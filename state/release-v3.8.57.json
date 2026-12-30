@@ -169,8 +169,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 218,
-    "ciRuns": 221,
+    "batchSeq": 219,
+    "ciRuns": 222,
     "landedPrs": 928,
     "landedBatches": 181,
     "redBatches": 31,
@@ -178,44 +178,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T02:10:29.303Z",
-      "type": "batch-started",
-      "batchId": "b170",
-      "prs": [
-        24494,
-        24508,
-        24512,
-        24565,
-        24566,
-        24567,
-        24570,
-        24497,
-        24498,
-        24499,
-        24503,
-        24506
-      ],
-      "sha": "c5ff451db7ff5f962ff80ccb521b9e39ae8432a6",
-      "detail": "12 PR(s) on ebcf03090b50; window 12; stacked on b169, compared with cbd4170c8257",
-      "labeledAt": {
-        "24494": "2026-12-29T00:50:10Z",
-        "24497": "2026-12-29T00:54:44Z",
-        "24498": "2026-12-29T00:54:50Z",
-        "24499": "2026-12-29T00:54:56Z",
-        "24503": "2026-12-29T00:55:02Z",
-        "24506": "2026-12-29T00:55:09Z",
-        "24508": "2026-12-29T00:50:34Z",
-        "24512": "2026-12-29T00:50:41Z",
-        "24565": "2026-12-29T00:54:17Z",
-        "24566": "2026-12-29T00:54:23Z",
-        "24567": "2026-12-29T00:54:29Z",
-        "24570": "2026-12-29T00:54:35Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52430590143"
-    },
     {
       "at": "2026-12-29T02:11:48.453Z",
       "type": "checks-green",
@@ -3893,9 +3855,134 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52642018536"
+    },
+    {
+      "at": "2026-12-30T00:19:47.536Z",
+      "type": "batch-started",
+      "batchId": "b219",
+      "prs": [
+        21508,
+        20099
+      ],
+      "sha": "99c1ca8957cd60b0b6195bec77a695c5b17c20b4",
+      "detail": "2 PR(s) on b8bf49fbe77f; window 12; stacked on b218, compared with 61440f14232d",
+      "labeledAt": {
+        "20099": "2026-12-30T00:18:18Z",
+        "21508": "2026-12-30T00:14:47Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52644512787"
     }
   ],
-  "updatedAt": "2026-12-30T00:12:52.628Z",
+  "updatedAt": "2026-12-30T00:19:49.096Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T00:12:40.935Z"
+  "lastFullReadAt": "2026-12-30T00:18:42.238Z",
+  "stack": [
+    {
+      "batchId": "b219",
+      "candidateRef": "omni-queue/release-v3.8.57/b219-99c1ca8957cd",
+      "candidateSha": "99c1ca8957cd60b0b6195bec77a695c5b17c20b4",
+      "baseSha": "b8bf49fbe77fd790092b67809971c95ac2fb6520",
+      "compareSha": "61440f14232d89402d7c37f32de37f759ff33220",
+      "treeSha": "db0065f113bdaa591f1855e9fbef058e57981b9c",
+      "prs": [
+        {
+          "n": 21508,
+          "head": "f0a584c13c285224070061f6ed7760b1a9d5a093",
+          "title": "feat(oauth): opt-in check that a Claude re-auth belongs to the same account",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T00:14:47Z"
+        },
+        {
+          "n": 20099,
+          "head": "d643b21f27a0b2f7bbf031c24bf93a14eb3cd4af",
+          "title": "feat(combos): opt-in routing and combo controls (7 features)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T00:18:18Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20378,
+          "head": "f46adf08e00241ddf4d198370d74f5f8ff03e5c4",
+          "title": "feat(quota): opt-in release of a stale exhausted quota sample with no reset",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T23:41:34Z"
+        },
+        {
+          "n": 20379,
+          "head": "538b9eddae8316d2c85da303825db70d87cc02b8",
+          "title": "feat(claude): opt-in per-session caps for the signed-thinking replay store",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T23:41:35Z"
+        },
+        {
+          "n": 18673,
+          "head": "866da0c1e025b36f364a9a247fe82cb532b0524b",
+          "title": "feat(adapta): expose all permitted text models from Adapta catalog",
+          "author": "dmedina2015",
+          "labeledAt": "2026-12-29T23:41:56Z"
+        },
+        {
+          "n": 19713,
+          "head": "71f3cdabefeefc3989f267bd69cedb2d7dde8d79",
+          "title": "v4: stream utils: stop scanning stream frames after content is seen",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T23:42:00Z"
+        },
+        {
+          "n": 21501,
+          "head": "40e852c6c696f45aa29398b9f06cab2eb0e7a1b1",
+          "title": "feat(pii): opt-in Luhn check before masking a 16-digit card number",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T23:42:01Z"
+        },
+        {
+          "n": 19764,
+          "head": "baa1e91db86771a9c9a75ec7c319418f7d89fdab",
+          "title": "v4: quota: cache the empty quota-snapshot lookup per connection",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T23:42:26Z"
+        },
+        {
+          "n": 22517,
+          "head": "ea36821c18a47a0d5fb92f04b9ea25e5b2d898e4",
+          "title": "feat(routing): shared System Transforms entry for anthropic-compatible relays",
+          "author": "MikeTuev",
+          "labeledAt": "2026-12-29T23:42:26Z"
+        },
+        {
+          "n": 22858,
+          "head": "3fe54f9ce5911edc93d36199502dfa60ea65f9e1",
+          "title": "v4: forward the Grok doom-loop check headers behind a flag",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T23:42:26Z"
+        },
+        {
+          "n": 19689,
+          "head": "5a87df0682beda39290509fd1e8f7c0af5d2b0ab",
+          "title": "v4: database: cache the hidden-model lists between model writes",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T23:42:55Z"
+        },
+        {
+          "n": 20374,
+          "head": "22d0455abd84c101dad9ab09991ecb246c4eefd2",
+          "title": "feat(combo): opt-in provider index for the model-lockout scan",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T23:43:01Z"
+        },
+        {
+          "n": 24035,
+          "head": "ab34d36a850a0501524a94e29caa8beeb020a790",
+          "title": "fix(sse): keep a real thinking budget for Claude under the Anthropic provider cap",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T23:56:13Z"
+        }
+      ],
+      "startedAt": "2026-12-30T00:19:39.097Z",
+      "status": "testing"
+    }
+  ]
 }
