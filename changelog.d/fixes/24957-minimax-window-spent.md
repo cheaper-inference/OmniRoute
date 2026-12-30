@@ -1,0 +1,1 @@
+- A spent MiniMax plan window (error code 2056) on `minimax` and `minimax-cn` is now asked once and rests the connection for 1 hour, or for the wait that MiniMax states. Before, it was sent again up to 12 times and the client was told to retry in 3 seconds. ([#24957](https://github.com/cheaper-inference/OmniRoute/pull/24957))
