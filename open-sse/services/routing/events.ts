@@ -83,6 +83,8 @@ export interface RoutingEvent {
   connectionId: string | null;
   /** API key id that authorized this request (usage attribution). Never the raw key. */
   apiKeyId: string | null;
+  /** Client tool label: the launched tool, else derived from User-Agent (e.g. "codex"). See agentContext. */
+  client?: string | null;
   ts: number;
 }
 
@@ -200,6 +202,7 @@ export function createRoutingEvent(input: {
   finishReason?: string | null;
   connectionId?: string | null;
   apiKeyId?: string | null;
+  client?: string | null;
   ts?: number;
 }): RoutingEvent {
   return {
@@ -225,6 +228,7 @@ export function createRoutingEvent(input: {
     finishReason: input.finishReason ?? null,
     connectionId: input.connectionId ?? null,
     apiKeyId: input.apiKeyId ?? null,
+    client: input.client ?? null,
     ts: input.ts ?? Date.now(),
   };
 }

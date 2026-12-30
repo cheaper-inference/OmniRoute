@@ -4,7 +4,10 @@ import {
   isModelCapacityOverloadError,
 } from "../../shared/utils/circuitBreaker";
 import { isRequestScopedUpstreamFailure } from "./comboFailureLogging";
-import { getTrustedLocalRateLimitResponse } from "@omniroute/open-sse/services/rateLimitManager/errors";
+import {
+  getTrustedLocalRateLimitResponse,
+  RATE_LIMIT_RPD_EXCEEDED_CODE,
+} from "@omniroute/open-sse/services/rateLimitManager/errors";
 import { TRANSLATION_FAILURE_CODE } from "@omniroute/open-sse/handlers/chatCore/translationFailure";
 import { isProviderCircuitOpenResult } from "@omniroute/open-sse/services/combo/comboPredicates.ts";
 import { isChatGptWebBridgeFailure } from "@omniroute/open-sse/utils/chatgptWebBridgeFailure.ts";
@@ -57,6 +60,19 @@ export function shouldTripProviderBreakerForResult(
     !isModelCapacityOverloadError(result.status) &&
     PROVIDER_BREAKER_FAILURE_STATUSES.has(Number(result.status))
   );
+}
+
+/**
+ * A local refusal that is about this account alone: its concurrency gate is full, or it
+ * used up `rateLimitOverrides.rpd`. Another account can still serve the request.
+ */
+export function isAccountLocalCapRefusal(result: {
+  response?: Response;
+  errorType?: string | null;
+}): boolean {
+  if (result.errorType === "account_semaphore_capacity") return true;
+  const local = result.response ? getTrustedLocalRateLimitResponse(result.response) : null;
+  return local?.code === RATE_LIMIT_RPD_EXCEEDED_CODE;
 }
 
 export type ProviderBreakerResultOutcome = "success" | "failure" | "ignore";

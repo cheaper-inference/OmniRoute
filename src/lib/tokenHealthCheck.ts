@@ -40,6 +40,7 @@ import {
   isInRefreshBackoff,
   preservesRefreshTokenOnUnrecoverable,
 } from "@/lib/tokenRefreshCircuit";
+import { clearsRefreshTokenOnUnrecoverable } from "@omniroute/open-sse/services/refreshTokenPreservation.ts";
 import { waitForGoogleRefreshSlot } from "@/lib/tokenHealthGoogleGap";
 import { isQuotaStillReportedExhausted } from "@/lib/tokenHealthQuotaGuard";
 
@@ -53,8 +54,7 @@ const EXPIRED_RETRY_MAX = 3; // max retry attempts for expired connections befor
 const ROTATING_REFRESH_PROVIDERS = new Set(Object.keys(ROTATION_LOCK_GROUP));
 
 export function shouldNullRefreshTokenAfterUnrecoverable(provider: unknown): boolean {
-  const id = String(provider || "").toLowerCase();
-  return ROTATING_REFRESH_PROVIDERS.has(id) && !preservesRefreshTokenOnUnrecoverable(id);
+  return clearsRefreshTokenOnUnrecoverable(provider);
 }
 
 const EXPIRED_RETRY_BACKOFF_MIN = 5; // backoff between expired retries (minutes)

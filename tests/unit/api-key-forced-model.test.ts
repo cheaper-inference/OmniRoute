@@ -304,14 +304,14 @@ test("R8: the catalog lists only the pinned model for a pinned key", async () =>
 
 test("R9: chat.ts resolves the pin before the policy check; the route forwards it", () => {
   const chat = read("src/sse/handlers/chat.ts");
-  const resolveAt = chat.indexOf(
-    "resolveRoutingModel(request, body, await resolveApiKeyForcedModel(request, log))"
-  );
+  const pinAt = chat.indexOf("const forcedModel = await resolveApiKeyForcedModel(request, log);");
+  const resolveAt = chat.indexOf("let modelStr = resolveRoutingModel(request, body, forcedModel);");
   // The policy validates the pinned model; a service-tier modifier (#21629) is only
   // stripped from that same modelStr, so the derivation must also follow the pin.
   const policyModelAt = chat.indexOf("const tierModifier = parseModelServiceTier(modelStr);");
   const policyAt = chat.indexOf("await enforceApiKeyPolicy(request, policyModel");
-  assert.ok(resolveAt > 0, "chat.ts must route through the key pin");
+  assert.ok(pinAt > 0, "chat.ts must read the key pin");
+  assert.ok(resolveAt > pinAt, "chat.ts must route through the key pin");
   assert.ok(policyModelAt > resolveAt, "the policy model must be derived from the pinned model");
   assert.ok(policyAt > policyModelAt, "the pinned model must be the one the policy validates");
 

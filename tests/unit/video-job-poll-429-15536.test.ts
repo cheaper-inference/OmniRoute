@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { getEventListeners } from "node:events";
 
 import { handleVideoJobGeneration } from "../../open-sse/handlers/videoGeneration/job.ts";
 import {
@@ -62,6 +63,52 @@ test("video job poll: persistent 429 stops after the consecutive-retry cap", asy
     assert.equal(result.success, false);
     assert.equal(result.status, 429);
     assert.ok(f.state.polls <= 6, `polled ${f.state.polls} times`);
+  } finally {
+    f.restore();
+  }
+});
+
+test("video job poll: a transient 429 past the poll window is still retried", async (t) => {
+  // Transient waits are bounded by the consecutive-retry cap, not by a deadline: a
+  // throttled read late in a long render must not end a job that was already paid.
+  const realNow = Date.now;
+  let skewMs = 0;
+  t.mock.method(Date, "now", () => realNow() + skewMs);
+  const f = installFetch([
+    () => {
+      skewMs = 24 * 60 * 60 * 1000;
+      return tooMany();
+    },
+    completed,
+  ]);
+  try {
+    const result = await run();
+    assert.equal(result.success, true, `expected success, got ${JSON.stringify(result)}`);
+    assert.equal(result.data!.data[0].url, "https://cdn.example/v.mp4");
+    assert.equal(f.state.polls, 2);
+  } finally {
+    f.restore();
+  }
+});
+
+test("video job: finished requests leave no abort listener on the caller's signal", async () => {
+  // fetchWithTimeout never removes the listener it adds, so each request must get its
+  // own derived signal; otherwise a long job stacks one listener per status read.
+  const controller = new AbortController();
+  const f = installFetch([tooMany, tooMany, completed]);
+  try {
+    const result = await handleVideoJobGeneration({
+      model: "agnes-video-v2.0",
+      presetName: "agnes-video-job",
+      body: { prompt: "ocean" },
+      credentials: { apiKey: "k" },
+      pollIntervalMs: 1,
+      maxPolls: 5,
+      signal: controller.signal,
+    });
+    assert.equal(result.success, true, `expected success, got ${JSON.stringify(result)}`);
+    assert.equal(f.state.polls, 3);
+    assert.equal(getEventListeners(controller.signal, "abort").length, 0);
   } finally {
     f.restore();
   }

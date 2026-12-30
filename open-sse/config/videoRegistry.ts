@@ -439,6 +439,19 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     ],
   },
 
+  pixelrouter: {
+    id: "pixelrouter",
+    baseUrl: "https://pixelrouter.ai/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "pixelrouter-video",
+    models: [
+      { id: "auto-video", name: "Auto Video (Pixel Router)" },
+      { id: "alibaba/wan-3-0-video", name: "WAN 3.0 (Pixel Router)" },
+      { id: "bytedance/seedance-2-5", name: "Seedance 2.5 (Pixel Router)" },
+    ],
+  },
+
   // WaveSpeedAI async prediction API, handled by the "wavespeed-video-job" preset: the model id
   // is the submit path (POST /api/v3/<model id>) and the request body is the model's own input
   // (prompt, duration, aspect_ratio, resolution, ...).
@@ -454,6 +467,16 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "bytedance/seedance-2.5/text-to-video", name: "Seedance 2.5 (WaveSpeedAI)" },
       { id: "alibaba/wan-3.0/text-to-video", name: "Wan 3.0 (WaveSpeedAI)" },
     ],
+  },
+  // ImagineArt async generation API, handled by the "imagineart-video-job" preset:
+  // POST /v1/video/generate { model, input }, polled from /v1/generations/<id>/status.
+  imagineart: {
+    id: "imagineart",
+    baseUrl: "https://api.imagine.art/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "imagineart-video-job",
+    models: [{ id: "happy-wan", name: "Happy Wan (ImagineArt)" }],
   },
   // FlexAI: submit → poll on /v1/videos/generations, clip returned inline as base64;
   // handled by the "flexai-video-job" preset.
