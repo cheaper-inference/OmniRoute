@@ -1,1 +1,0 @@
-- **fix(codex):** a Codex account on the ChatGPT `edu_plus` plan (Plus bought through an education offer) serves Sol and Astra again, and a plan-ineligible account skip is now logged at debug level with the recorded plan ([#20709](https://github.com/cheaper-inference/OmniRoute/pull/20709)) — thanks @kkkamur07

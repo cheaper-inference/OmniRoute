@@ -140,12 +140,18 @@ describe("Arena 403 in model tests (#23269)", () => {
 
   it("a late Arena 403 on the streaming chat route keeps numeric status 403", async () => {
     const arena403 = await arenaNeutral403();
-    const late = new Promise<Response>((resolve) => setTimeout(() => resolve(arena403), 50));
+    // The test, not the clock, decides when the upstream answers: `late` stays pending until
+    // the keepalive wrapper has already committed HTTP 200, so a slow runner cannot reorder them.
+    let releaseLate: (response: Response) => void = () => {};
+    const late = new Promise<Response>((resolve) => {
+      releaseLate = resolve;
+    });
     // Same error frame the /v1/chat/completions keepalive wrapper uses.
     const streamed = await withEarlyStreamKeepalive(late, {
       thresholdMs: 0,
       errorFrame: OPENAI_CHAT_ERROR_FRAME,
     });
+    releaseLate(arena403);
 
     assert.equal(streamed.status, 200);
     assert.deepEqual(await extractModelTestResponseText(streamed, true), {

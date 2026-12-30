@@ -265,11 +265,11 @@ Moduly nejvyšší úrovně, které stojí za to znát:
 | Cesta                 | Účel                                                                                                                  |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                          |
-| `db/migrations/`      | Číslované, idempotentní migrace `.sql` (236 souborů v době psaní; číslování strážců `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | Číslované, idempotentní migrace `.sql` (281 souborů v době psaní; číslování strážců `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Migrační běžec                                                                                                        |
 | `db/adapters/`        | adaptéry ovladačů SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                            |
 | `db/repositories/`    | implementace úložiště SQLite (komba, přednastavení hřiště, konfigurace směrování)                                     |
-| `db/<domain>.ts`      | Asi 175 doménových modulů (poskytovatelé, komba, apiKeys, nastavení, použití, …) — je vždy importuje přímo            |
+| `db/<domain>.ts`      | Asi 213 doménových modulů (poskytovatelé, komba, apiKeys, nastavení, použití, …) — je vždy importuje přímo            |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Inventář a zásady brány: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Zmrazené potlačení ESLint aplikované pomocí `npm run lint`                                                                    |
 | `quality/gate-manifest.json`             | Manifest brány zkontrolovaný `scripts/quality/gate-manifest.mjs`                                                              |
 | `quality/vitest-exclusions.json`         | Karanténní inventář pro `vitest.quarantine.config.ts`                                                                         |
-| `quality/skill-templates/`               | Kanonické šablony SKILL.md kontrolované `scripts/quality/check-skill-contract.mjs`                                            |
 | `quality/release-acceptance.schema.json` | Schéma důkazů o uvolnění a přijetí — viz [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                         |
 | `release/`                               | Odsouhlasení protokolu změn a nativní manifest wreq-js, inventář licencí a upozornění                                         |
 

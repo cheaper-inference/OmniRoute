@@ -284,6 +284,12 @@ export async function hasUsableCredentialsForModel(
   }
 }
 
+/** False for a provider that needs no account and has no stored connection: nobody set it up. */
+export async function hasStoredConnection(providerAlias: string): Promise<boolean> {
+  const connections = await getUsableConnectionsForModel(`${providerAlias}/`);
+  return !connections?.some(({ id }) => id === SYNTHETIC_NOAUTH_CONNECTION_ID);
+}
+
 /** A minimal reference to a usable provider connection, for per-connection lockout checks. */
 export interface UsableConnectionRef {
   id: string;

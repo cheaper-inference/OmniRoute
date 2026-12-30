@@ -19,6 +19,8 @@
  */
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
+import { readComboNoLogFlag } from "@omniroute/open-sse/handlers/chatCore/comboNoLog.ts";
+import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
 
 export interface RejectedRequestUsageInput {
   status: number;
@@ -45,6 +47,11 @@ export interface RejectedRequestUsageInput {
    * dashboard log detail had no request to inspect — see #7360 follow-up.
    */
   requestBody?: unknown;
+  /**
+   * When true (combo Logging off, per-key `no_log` or `x-omniroute-no-log` header), omit payload
+   * artifacts.
+   */
+  noLog?: boolean;
 }
 
 export async function recordRejectedRequestUsage(input: RejectedRequestUsageInput): Promise<void> {
@@ -65,6 +72,7 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     connectionId = undefined,
     startTime,
     requestBody = null,
+    noLog = false,
   } = input;
 
   const now = Date.now();
@@ -88,7 +96,9 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     // never redacted the transcript. Redact defensively here — a no-op clone for
     // any non-video body, structured field substitution (never bypassable by cue
     // content) for a video one. See videoBridgeSnapshotRedaction.ts.
-    requestBody: requestBody == null ? requestBody : redactVideoTranscriptFieldsForLog(requestBody),
+    requestBody:
+      noLog || requestBody == null ? null : redactVideoTranscriptFieldsForLog(requestBody),
+    noLog,
     comboName,
     comboStepId,
     comboExecutionKey,
@@ -100,20 +110,23 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
 
   // 2. usage_history — so the per-api-key usage counter reflects rejected
   //    traffic (success:false), matching persistFailureUsage semantics.
-  await saveRequestUsage({
-    provider,
-    model,
-    connectionId: connectionId ?? null,
-    apiKeyId,
-    apiKeyName,
-    tokens: {},
-    serviceTier: "standard",
-    status: String(status),
-    success: false,
-    latencyMs: duration,
-    comboStrategy: comboName || null,
-    endpoint: endpoint || "/v1/chat/completions",
-  }).catch(() => {});
+  await saveRequestUsage(
+    {
+      provider,
+      model,
+      connectionId: connectionId ?? null,
+      apiKeyId,
+      apiKeyName,
+      tokens: {},
+      serviceTier: "standard",
+      status: String(status),
+      success: false,
+      latencyMs: duration,
+      comboStrategy: comboName || null,
+      endpoint: endpoint || "/v1/chat/completions",
+    },
+    { deduplicate: false }
+  ).catch(() => {});
 }
 
 /**
@@ -136,6 +149,36 @@ export function summarizeComboAttemptedModels(models: unknown): string {
     )
     .filter((entry): entry is string => Boolean(entry));
   return modelStrings.length > 0 ? modelStrings.join(", ") : "-";
+}
+
+/**
+ * What a rejected combo request sent, who it belongs to, and whether its body may be kept: the
+ * combo's Logging switch, the API key's no-log flag and the `x-omniroute-no-log` header all opt
+ * out, as they do for a request that reaches handleChatCore.
+ */
+export function comboRejectionFields(
+  combo: { name: string; config?: unknown },
+  apiKeyInfo: { id?: string | null; name?: string | null; noLog?: unknown } | null | undefined,
+  clientRequest:
+    | {
+        endpoint?: string | null;
+        headers?: Parameters<typeof resolveNoLogEnabled>[1];
+        body?: unknown;
+      }
+    | null
+    | undefined
+): Pick<
+  RejectedRequestUsageInput,
+  "endpoint" | "requestBody" | "comboName" | "apiKeyId" | "apiKeyName" | "noLog"
+> {
+  return {
+    endpoint: clientRequest?.endpoint,
+    requestBody: clientRequest?.body ?? null,
+    comboName: combo.name,
+    apiKeyId: apiKeyInfo?.id ?? null,
+    apiKeyName: apiKeyInfo?.name ?? null,
+    noLog: readComboNoLogFlag(combo) || resolveNoLogEnabled(apiKeyInfo, clientRequest?.headers),
+  };
 }
 
 /**

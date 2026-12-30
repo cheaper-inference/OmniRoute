@@ -23,12 +23,36 @@ Aina ya `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) inafafanua matu
 | `proxy.pool.exhausted`    | Kila mwanachama wa wigo wa bwawa la wakala ametengwa                                                                                 |
 | `provider.reset_redeemed` | Kutuma otomatiki uwekaji upya uliowekwa kwenye benki kumekomboa mkopo wa kuweka upya au uwekaji upya wa kipindi cha Claude kila wiki |
 | `provider.exhausted`      | Kila akaunti ya mtoa huduma inapunguza kasi (mara moja kwa kila mtoa huduma kila baada ya dakika 10)                                 |
+| `connection.auth_failed`  | Akaunti moja imeshindwa uthibitishaji au inahitaji uthibitishaji upya (usajili wa wazi unahitajika)                                  |
 | `token.refresh_failed`    | Uonyeshaji upya wa tokeni OAuth haukufaulu kwa muunganisho wa mtoa huduma (usajili wa wazi unahitajika)                              |
 | `test.ping`               | Tukio la usanifu linalotumiwa na sehemu ya mwisho ya jaribio                                                                         |
 
 Usajili unakubali `"*"` kwa matukio ya kawaida. Ongeza `"token.refresh_failed"` kwa uwazi ili kupokea arifa za kuonyesha upya OAuth, ikiwa ni pamoja na wakati wa kujisajili kwa `"*"`. Arifa za kuonyesha upya hubeba mtoa huduma, ID ya muunganisho na uainishaji usiobadilika `refresh_failed`. Kitambulisho na maelezo ya hitilafu ya mkondo wa juu hayajajumuishwa.
 
 > Kumbuka: kisambazaji API kimefungwa, lakini tovuti za simu za uzalishaji kwa baadhi ya matukio yasiyo ya `test.ping` bado zinatua. Angalia `grep dispatchEvent` ili kuona ni njia zipi zinazoomba mtumaji kwa sasa katika toleo lako.
+
+### `connection.auth_failed`
+
+Hutaja akaunti moja (muunganisho) wa kundi la watoa huduma ambao umeshindwa uthibitishaji, kwa hivyo opereta hupata maelezo kuhusu kuingia kwa njia iliyobatilishwa huku kipanga njia kikiendelea kuwahudumia wateja kutoka kwa akaunti nyingine. Vyanzo viwili vinatuma:
+
+- `stage: "request"`: ombi la moja kwa moja lilipata uamuzi wa uthibitisho wa 401/403 kwa akaunti hii na kipanga njia kiliendelea. Aghalabu mara moja kwa akaunti kila baada ya dakika 10. Ombi ambalo tokeni yake ilionyeshwa upya kwa wakati na ambayo jaribio lake lilifanikiwa halitumi chochote.
+- `needsReauth: true`: hali ya akaunti imehamishwa hadi `expired` (tokeni ya kuonyesha upya iliyokataliwa, tokeni ya kuonyesha upya haipo, kuingia kubatilishwa). Imetumwa mara moja kwa kila kipindi, haijatolewa; `stage` ni `"request"` wakati ombi la moja kwa moja liliegesha akaunti na `"refresh"` kwa viburudisho vya chinichini na ukaguzi wa afya. Mtoa huduma aliyestaafu hajaripotiwa.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` ni jina la kuonyesha la muunganisho, au barua pepe yake iliyofichwa. `code` ni msimbo mfupi wa mashine (msimbo wa makosa ya mkondo au darasa la makosa la OmniRoute); maandishi ya bure yameshuka. Upakiaji haubebi tokeni, onyesha upya tokeni au mashirika ya kukabiliana na mkondo.
+
+Kama `token.refresh_failed`, tukio hili halijashughulikiwa na usajili wa `*` : webhook huipokea tu wakati orodha yake ya matukio inapotaja `connection.auth_failed`.
 
 ## Usanifu
 

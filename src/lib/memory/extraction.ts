@@ -234,8 +234,12 @@ export function extractFacts(response: string, apiKeyId: string, sessionId: stri
           source: "llm_response",
         },
         expiresAt: null,
-      }).catch((err) => {
-        log.error("memory.extraction.background.failed", { err: err?.message, apiKeyId });
+      }).catch((err: unknown) => {
+        const message =
+          err !== null && (typeof err === "object" || typeof err === "function") && "message" in err
+            ? err.message
+            : undefined;
+        log.error("memory.extraction.background.failed", { err: message, apiKeyId });
       });
     }
 

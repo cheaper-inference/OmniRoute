@@ -1,1 +1,0 @@
-- **ci:** a pull request from a fork that creates, changes, renames or deletes a file under `.github/workflows/` or `.github/actions/` now fails the PR Test Policy check with "workflow changes from forks are not accepted". Workflow changes come from maintainers.

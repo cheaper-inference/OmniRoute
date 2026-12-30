@@ -197,38 +197,41 @@ OmniRoute සෑම සම්පූර්ණ කිරීමකටම ඉල්�
 
 ## CLI
 
-OmniRoute හි CLI මඟින් පිරිවැය, භාවිතය සහ මිලකරණ විධාන නිරාවරණය කරයි ([`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) හි ලියාපදිංචි කර ඇත).
+OmniRoute හි CLI පිරිවැය, භාවිතය සහ මිල නියම කිරීම් ( [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) හි ලියාපදිංචි කර ඇත) නිරාවරණය කරයි.
 
 ### `omniroute cost`
 
-`/api/usage/analytics` වෙතින් සමුච්චිත කළ පිරිවැය වාර්තාවක්.
+`/api/usage/analytics` වෙතින් එකතු කරන ලද පිරිවැය වාර්තාවක්.
 
 ```bash
-omniroute cost                          # අවසන් දින 30, සැපයුම්කරු අනුව කාණ්ඩගත කර ඇත
-omniroute cost --period 7d              # අවසන් දින 7
-omniroute cost --group-by model         # provider | model | combo | api-key | day අනුව කාණ්ඩගත කරන්න
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-තීරු: කාණ්ඩය, ඉල්ලීම්, ආදාන/ප්රතිදාන ටෝකන, පිරිවැය (USD), සහ සමස්තයේ %. අවසානයේ සමස්ත එකතුවක් සහිත පේළියක් මුද්රණය කෙරේ (`--quiet` හෝ `--output json` සමඟ එය යටපත් කෙරේ).
+තීරු: කණ්ඩායම, ඉල්ලීම්, ටෝකන in/out, පිරිවැය (USD) සහ මුළු %. විශාල සම්පූර්ණ රේඛාවක් අවසානයේ මුද්‍රණය කර ඇත ( `--quiet` හෝ `--output json` සමඟ යටපත් කර ඇත).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # එක් එක් සැපයුම්කරු සඳහා පිරිවැය සාරාංශය
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# අයවැය
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+ඔබ Antigravity CLI වෙත පුරනය වන යන්ත්‍රය මත `omniroute usage agy` ධාවනය කරන්න. එය [ස්වදේශික කෝටා වාර්තාව](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) `agy usage` වෙතින් යොමු කරයි. `--json` සහ `--output json` යන දෙකම ස්වදේශික JSON ප්‍රතිචාරය ලබා දෙයි. වාර්තාව අයිති වන්නේ එම ප්‍රාදේශීය CLI වෙත පුරනය වී ඇති ගිණුමටය. මිලදී ගත් ණය ශේෂ සඳහා, ස්වදේශීය [`/credits` පැනලය](https://antigravity.google/docs/cli/commands/credits/) විවෘත කරන්න. ණය භාවිතය තෝරා ගැනීමයි. ඔබගේ සැලසුම් කෝටාව අවසන් වූ පසු බැර වියදම් කිරීමට සුදුසුකම් ලත් පුද්ගලික ගිණුමක් සඳහා Antigravity CLI සැකසීම් තුළ [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) සබල කරන්න.
 
 ### `omniroute pricing`
 
@@ -241,8 +244,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` මඟින් `GET /api/pricing/defaults` කියවයි. ඒ වෙනුවට තනි මාදිලිවල
-> මිල සංස්කරණය කිරීමට, **Pricing** උපකරණ පුවරු පිටුව හෝ `PATCH /api/pricing` භාවිත කරන්න.
+> `pricing defaults show` `GET /api/pricing/defaults` කියවයි. ඒ වෙනුවට තනි මාදිලි මිල සංස්කරණය කිරීමට, භාවිතා කරන්න** මිල නියම කිරීම** උපකරණ පුවරු පිටුව හෝ `PATCH /api/pricing`.
 
 ---
 

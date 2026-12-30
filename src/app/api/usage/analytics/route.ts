@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
-import { getRangeStartIso } from "@/lib/usage/analyticsDateRange";
+import { getRangeEndIso, getRangeStartIso } from "@/lib/usage/analyticsDateRange";
 import {
   dateKeyInTimeZone,
   fromDisplayDateTime,
@@ -34,6 +34,8 @@ import {
   type AnalyticsRollup,
 } from "@/lib/db/usageAnalytics";
 import { getFallbackStats, getErrorTypeBreakdown } from "@/lib/db/callLogStats";
+import { getComboForecastUsageRows } from "@/lib/db/comboForecast";
+import { buildComboUsage } from "@/lib/usage/analyticsCombos";
 import { buildByProviderRows } from "@/lib/usage/providerDisplayNames";
 import {
   toStringValue,
@@ -120,7 +122,7 @@ async function computeAnalyticsResponse(
     const includeFlatRateEstimates = searchParams.get("includeFlatRateEstimates") === "true";
 
     const sinceIso = startDate || getRangeStartIso(range, zone.data);
-    const untilIso = endDate || null;
+    const untilIso = getRangeEndIso(endDate ?? null);
     const presetsParam = searchParams.get("presets");
 
     const apiKeys = await getApiKeys();
@@ -203,6 +205,26 @@ async function computeAnalyticsResponse(
       ...(misses ? { misses } : {}),
     };
 
+    const rowCost = (row: object) =>
+      computeUsageRowCost(
+        row,
+        pricingByProvider,
+        PROVIDER_ID_TO_ALIAS,
+        normalizeModelName,
+        computeCostFromPricing,
+        !includeFlatRateEstimates,
+        pricingContext
+      );
+    if (searchParams.get("view") === "combos") {
+      // Usage history does not keep the combo name, so these totals come from the call log.
+      const comboRows = getComboForecastUsageRows({
+        since: sinceIso ?? "",
+        until: untilIso ?? undefined,
+        apiKeys: apiKeyIds,
+      });
+      return NextResponse.json({ byCombo: buildComboUsage(comboRows, rowCost) });
+    }
+
     const apiKeyWhereClause = appendWhereCondition(
       whereClause,
       "(api_key_id IS NOT NULL AND api_key_id != '') OR (api_key_name IS NOT NULL AND api_key_name != '')"
@@ -211,16 +233,7 @@ async function computeAnalyticsResponse(
       const byApiKey = buildApiKeyTotals(
         getApiKeyTotalsRows(apiKeyWhereClause, params),
         apiKeys,
-        (row) =>
-          computeUsageRowCost(
-            row as unknown as Record<string, unknown>,
-            pricingByProvider,
-            PROVIDER_ID_TO_ALIAS,
-            normalizeModelName,
-            computeCostFromPricing,
-            !includeFlatRateEstimates,
-            pricingContext
-          )
+        rowCost
       );
       return NextResponse.json({ byApiKey });
     }
@@ -701,7 +714,7 @@ async function computeAnalyticsResponse(
     } as any;
 
     if (presetsParam) {
-      const allowedRanges = new Set(["1d", "7d", "30d", "90d", "ytd", "all"]);
+      const allowedRanges = new Set(["1d", "7d", "30d", "90d", "mtd", "ytd", "all"]);
       const presetRanges = presetsParam
         .split(",")
         .map((preset) => preset.trim())

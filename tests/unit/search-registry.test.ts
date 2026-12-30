@@ -48,7 +48,16 @@ test("SEARCH_PROVIDERS has all registered providers", () => {
   assert.ok(SEARCH_PROVIDERS["codex-search"], "codex-search should exist");
   assert.ok(SEARCH_PROVIDERS["aimlapi-search"], "AI/ML API Toolbox should exist");
   assert.ok(SEARCH_PROVIDERS["desearch-search"], "desearch-search should exist");
-  assert.equal(Object.keys(SEARCH_PROVIDERS).length, 27);
+  assert.ok(SEARCH_PROVIDERS["serpsearch-search"], "serpsearch-search should exist");
+  assert.ok(SEARCH_PROVIDERS["outcrawl"], "outcrawl should exist");
+  assert.ok(SEARCH_PROVIDERS["wikipedia-search"], "wikipedia-search should exist");
+  assert.ok(SEARCH_PROVIDERS["serpbase-search"], "serpbase-search should exist");
+  assert.ok(SEARCH_PROVIDERS["fastcrw"], "fastcrw should exist");
+  assert.ok(SEARCH_PROVIDERS["apiserpent-search"], "apiserpent-search should exist");
+  assert.ok(SEARCH_PROVIDERS["dataforseo-search"], "dataforseo-search should exist");
+  assert.ok(SEARCH_PROVIDERS["mojeek-search"], "mojeek-search should exist");
+  assert.ok(SEARCH_PROVIDERS["epochal-search"], "epochal-search should exist");
+  assert.equal(Object.keys(SEARCH_PROVIDERS).length, 36);
 });
 
 test("duckduckgo-free config is a no-key, fallback-only provider", () => {
@@ -182,8 +191,9 @@ test("zai-search config is correct", () => {
 
 test("getAllSearchProviders returns flat list", () => {
   const all = getAllSearchProviders();
-  assert.equal(all.length, 27);
+  assert.equal(all.length, 36);
   assert.ok(all.some((p) => p.id === "desearch-search"));
+  assert.ok(all.some((p) => p.id === "epochal-search"));
   assert.ok(all.some((p) => p.id === "deepseek-search"));
   assert.ok(all.some((p) => p.id === "parallel-search"));
   assert.ok(all.some((p) => p.id === "keenable-search"));
@@ -442,6 +452,7 @@ test("v1SearchSchema accepts new search providers", async () => {
     "anysearch-search",
     "keenable-search",
     "desearch-search",
+    "epochal-search",
   ] as const;
 
   for (const provider of providers) {

@@ -4,11 +4,21 @@
 
 ---
 
-Ir-relays (Vercel, Deno, Cloudflare) itemmu l-konnessjoni upstream fuq backend
-serverless sabiex OmniRoute jkun jista’ joħroġ minn reġjun stabbli filwaqt li
-jżomm il-kjavi API tal-fornitur fuq in-naħa tas-server. Dan id-dokument ikopri ż-żewġ modi ta’
-falliment li l-operaturi jiltaqgħu magħhom fil-produzzjoni u l-modi ta’ rkupru li OmniRoute jipprovdi għal
-kull wieħed.
+Relays (Vercel, Deno, Cloudflare) itemmu l-konnessjoni upstream fuq backend bla server sabiex OmniRoute ikun jista' joħroġ minn reġjun stabbli filwaqt li jżomm il-fornitur API key server-side. Dan id-dokument ikopri verifika tal-kredenzjali lokali, dijanjosi tal-isfida diretta Cloudflare, u mogħdijiet ta 'rkupru.
+
+## Iċċekkja r-ringiela magħżula l-ewwel
+
+Fil** Settings → Proxy Pool** , sib l-endpoint użat mill-inkarigu tiegħek u kklikkja** Test** (`POST /api/settings/proxy/test` ma `proxyId`). Meta jiġi pprovdut `proxyId`, is-sonda ssolvi l-host salvati, it-tip, u l-kredenzjali tan-naħa tas-server flimkien mid-database minflok ma tħalli l-oqsma fornuti minn min iċempel jegħlbu d-destinazzjoni.
+
+| Tfittxija                             | Tifsira / `authStatus`                                                                                                                  |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Awth nieqsa jew mgħottija             | Valur vojt jew redat (`***`) — `authStatus: "missing"` qabel ma tikkuntattja lir-relay.                                                 |
+| Ma jistax jiddeċifra lokalment        | `relayAuthEnc` maħżuna ma tistax tiġi decrypted `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` qabel ma tikkuntattja r-relay. |
+| Relay ċaħad il-kredenzjali tiegħu     | Cloudflare Ħaddiem irrifjuta l-isfida diretta u bla mira (`x-omniroute-relay-check`) `401` — `authStatus: "rejected"`.                  |
+| Relay aċċetta l-kredenzjali tiegħu    | Cloudflare Ħaddiem għadda mill-isfida diretta (`204`) — `authStatus: "accepted"` (401/403 ġie minn hosting policy jew upstream).        |
+| Oriġini mhux magħrufa ta' 401 jew 403 | L-ebda prova ta' sfida ma ġiet ritornata (eż. Ħaddiem anzjan, Deno, Vercel) — `authStatus: "unknown"`.                                  |
+
+Aġġornata Cloudflare Il-ħaddiema jorbtu s-sigriet tar-relay permezz tal-Ħaddiem `secret_text` vinkolanti `OMNIROUTE_RELAY_AUTH` minflok ma jinkorporaw it-token ġewwa l-korp tal-iskript imtella, u jwieġbu sonda `GET` diretta mingħajr mira li ġġorr `x-omniroute-relay-check`.
 
 ## Kif tinħażen l-awtentikazzjoni tar-relay
 
@@ -22,30 +32,19 @@ użu jaħżen it-token tal-awtentikazzjoni tar-relay fil-field JSON `notes` tal-
 Fil-ħin tat-talba, `extractRelayAuth(notes)` jirritorna kwalunkwe forma li tkun preżenti,
 għalhekk ir-relay jibqa’ jaħdem wara li jerġa’ jinbeda.
 
-## Mod ta’ falliment 1 — token li ma jistax jiġi ddekriptat wara rotazzjoni tal-kjavi
+## Modalità ta 'falliment 1 — token mhux kriptografiku wara rotazzjoni taċ-ċavetta
 
-**Sintomu:** relays li qabel kienu jaħdmu issa jirritornaw żbalji upstream
-`401`/ta’ awtentikazzjoni wara rotazzjoni tal-ambjent jew tal-maniġer tas-sigrieti ta’
-`STORAGE_ENCRYPTION_KEY`. Il-blob `relayAuthEnc` maħżun ma jistax jibqa’
-jiġi ddekriptat, għalhekk `extractRelayAuth` jirritorna string vojta u r-relay ma jibgħat
-l-ebda awtentikazzjoni.
+**Sintomu:** relays li ħadmu qabel issa jirritornaw upstream `401`/auth żbalji wara ambjent jew rotazzjoni ta 'manager sigriet ta' `STORAGE_ENCRYPTION_KEY`. Il-blob `relayAuthEnc` maħżun ma jistax jiġi dekriptat aktar, għalhekk `extractRelayAuth` jirritorna s-sekwenza vojta u r-relay ma jibgħat l-ebda awtorizzazzjoni.
 
-**Irkupru — tiswija fil-post (mingħajr użu mill-ġdid):**
+**Recovery — tiswija fil-post (l-ebda reploy):**
 
-1. Iftaħ **Settings → Proxy Pool**.
-2. Ir-ringieli tar-relay li l-awtentikazzjoni tagħhom hija nieqsa juru badge safra `auth missing` u
-   buttuna **Repair**.
-3. Ikklikkja **Repair**. OmniRoute jsejjaħ
-   `POST /api/settings/proxies/[id]/repair-relay`, li:
-   - jiddekripta `relayAuthEnc` bil-kjavi **attwali**,
-   - jerġa’ jikteb it-test sempliċi `relayAuth` f’`notes`,
-   - jirritorna `{ repaired: true, mode: "recovered" }`.
+1. Miftuħa** Settings → Proxy Pool** .
+2. Il-fillieri tar-relay li l-awtowtika tagħhom hija nieqsa juru badge `auth missing` safra u a** Tiswija** buttuna.
+3. Ikklikkja** Tiswija** . OmniRoute jsejjaħ `POST /api/settings/proxies/[id]/repair-relay` biex jiċċekkja l-leġibbiltà lokali:
+   - jekk teżisti test ċar li jinqara jew kredenzjali kriptat, jirritorna `200 { repaired: false, mode: "noop" }` mingħajr ma jbiddel in-noti maħżuna;
+   - jekk il-kredenzjali tkun nieqsa jew ma tkunx tista' tiġi kkriptata (`STORAGE_ENCRYPTION_KEY` nuqqas ta' qbil jew telf), tirritorna `409` `error.details.mode: "redeploy"` u `error.details.authState` sabiex l-irkupru jkun jista' jerġa' jintuża b'mod espliċitu.
 
-Ir-relay jerġa’ jibda jservi mingħajr ma jkollok terġa’ ddaħħal kredenzjali tal-użu.
-
-Dan jaħdem biss jekk il-`STORAGE_ENCRYPTION_KEY` attwali jkun għadu jista’ jiddekripta l-
-blob. Jekk dawwart il-kjavi **mingħajr** migrazzjoni, il-blob ma jistax
-jiġi rkuprat.
+Dan jaħdem biss jekk iż `STORAGE_ENCRYPTION_KEY` attwali xorta tista 'decrypt l-blob. Jekk iddawwar iċ-ċavetta** mingħajr** migrazzjoni, il-blob ma jistax jiġi rkuprat.
 
 ## Mod ta’ falliment 2 — token li ma jistax jiġi rkuprat (il-kjavi preċedenti m’għadhomx disponibbli)
 
@@ -80,12 +79,10 @@ Rata għolja ta’ `x-relay-fallback` flimkien ma’ `relayAlive` baxx tfisser l
 sidecar mhuwiex f’saħħtu u għandek jew issewwih jew tibdel l-istrateġija tal-backend tar-relay
 għal `ts` (ara `RELAY_BACKEND_STRATEGY.md`).
 
-## Referenza tal-API
+## API referenza
 
-| Metodu | Mogħdija                                  | Korp                    | Suċċess                                                                                                                                                  | Falliment                                                                                       |
-| ------ | ----------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` meta jiġi derivat mill-ġdid; `200 { repaired: false, mode: "noop" }` meta t-test sempliċi jkun diġà preżenti | `409 { mode: "redeploy" }` ma jistax jiġi rkuprat; `400` mhuwiex tip ta’ relay; `404` ma nstabx |
+| Metodu | Mogħdija                                  | Korp                    | Suċċess                                                                                         | Nuqqas                                                                                                      |
+| ------ | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` meta test sempliċi jew awth encrypted jinqara lokalment | `409 { mode: "redeploy", details: { authState } }` mhux rekuperabbli; `400` mhux tip relay; `404` ma nstabx |
 
-Ir-route tal-lista `GET /api/settings/proxies` iżżid
-`relayInfo: { isRelay, authMissing, repairMode }` mingħajr sigrieti ma’ kull element sabiex id-dashboard
-ikun jista’ juri l-għażla tat-tiswija mingħajr qatt ma jesponi t-token.
+Ir-rotta tal-lista `GET /api/settings/proxies` tehmeż `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` bla sigriet ma 'kull oġġett sabiex id-dashboard ikun jista' jirrendi affordances tat-tiswija u jeditja n-noti tal-utent mingħajr qatt ma jesponi t-token.

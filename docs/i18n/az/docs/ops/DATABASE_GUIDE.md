@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Saxlanılan məlumatların şifrələnməsi
+## İstirahət zamanı şifrələmə
 
-Həssas sahələr (API açarları, OAuth tokenləri, bağlantı sətirləri) saxlanılarkən **AES-256-GCM** vasitəsilə şifrələnir.
+Həssas sahələr (API düymələri, OAuth tokenləri, əlaqə sətirləri) istifadə edərək istirahətdə şifrələnir.**AES-256-GCM** .
 
-### İş prinsipi
+### Necə işləyir
 
 ```ts
-// src/lib/db/encryption.ts (sadələşdirilib)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### İstifadə edildiyi yerlər
+### Harada istifadə olunur
 
-- `provider_connections.api_key` — tətbiq səviyyəsində şifrələnir
-- `provider_connections.access_token`, `refresh_token`, `id_token` — tətbiq səviyyəsində şifrələnir
-- `namespace = "secrets"` olan `key_value` qeydləri — tətbiq səviyyəsində şifrələnir
-- `proxy_registry.auth` — mövcud olduqda tətbiq səviyyəsində şifrələnir
+- `provider_connections.api_key` — proqram səviyyəsində şifrələnir
+- `provider_connections.access_token`, `refresh_token`, `id_token` — proqram səviyyəsində şifrələnir
+- proqram səviyyəsində şifrələnmiş `namespace = "secrets"` — ilə `key_value` girişləri
+- `proxy_registry.password` — proqram səviyyəsində şifrələnir
+- `webhooks.secret` — proqram səviyyəsində şifrələnmişdir (veb kanca imzası ilə hazırlanmış açar)
 
-### Şifrələmə açarı
+Proksi parolları və webhook sirləri `STORAGE_ENCRYPTION_KEY` dəsti ilə saxlandıqda şifrələnir. Açar təyin edilməmişdən əvvəl saxlanmış sətirlər işə salındıqda yenidən yazılmır: onlar redaktə olunana və yenidən yadda qalana qədər açıq mətn olaraq qalır və bu vaxt ərzində işləməyə davam edirlər. Köhnə cərgəni şifrələmək üçün idarə panelində proksi və ya veb kancanı açın və onu yenidən yadda saxlayın.
 
-Şifrələmə açarı **parol ifadəsindən** (`STORAGE_ENCRYPTION_KEY` mühit dəyişəni vasitəsilə təyin edilir) və **duzdan** (DB-də saxlanılır) yaradılır. Məlumatların şifrəsini açmaq üçün hər ikisi tələb olunur.
+### Şifrələmə Açarı
+
+Şifrələmə açarı a-dan əldə edilir** parol ifadəsi** ( `STORAGE_ENCRYPTION_KEY` env var vasitəsilə təyin olunur) və a** duz** ( DB-də saxlanılır). Hər ikisi məlumatların şifrəsini açmaq üçün tələb olunur.
 
 ```bash
-# Təhlükəsiz parol ifadəsi yaradın
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# .env faylında təyin edin
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritik**: Şifrələmə açarının itirilməsi bütün şifrələnmiş məlumatlara girişin itirilməsi deməkdir. **Açarın ehtiyat nüsxəsini verilənlər bazasından ayrı saxlayın**.
+> **Tənqidi** : Şifrələmə açarını itirmək bütün şifrələnmiş məlumatlara girişi itirmək deməkdir.** Açarı verilənlər bazasından ayrıca ehtiyat nüsxəsini çıxarın** .
 
-### Nələr şifrələnmir
+### NOT Şifrələnmiş nədir
 
-Performans səbəblərinə görə aşağıdakılar açıq mətn şəklində saxlanılır:
+Performans səbəbləri üçün aşağıdakılar açıq mətndə saxlanılır:
 
-- Provayderlərin görünən adları
-- Model tərifləri (onsuz da açıqdır)
+- Provayderin ekran adları
+- Model tərifləri (artıq ictimai)
 - Marşrutlaşdırma qaydaları
-- İstifadə qeydləri (PII yoxdur)
+- İstifadə qeydləri ( PII yoxdur)
 
 ---
 

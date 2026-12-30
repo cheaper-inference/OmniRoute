@@ -291,11 +291,12 @@ test("call-log artifact worker is kept and required in packaged runtimes", () =>
 });
 
 test("db ESM worker scope survives staging prune and ships in the tarball", () => {
-  // conversationCountWorker.js / healthCheckWorker.js are --format=esm bundles under a
+  // readQueryWorker.js / healthCheckWorker.js are --format=esm bundles under a
   // CommonJS standalone root; without this scoped package.json Node loads them as CJS.
   const staged = [
     "src/lib/db/healthCheckWorker.js",
-    "src/lib/db/conversationCountWorker.js",
+    "src/lib/db/readQueryWorker.js",
+    "src/lib/db/exportCopyWorker.js",
     "src/lib/db/package.json",
   ];
   assert.deepEqual(
@@ -413,6 +414,7 @@ test("findMissingArtifactPaths flags missing root runtime files in the tarball",
     "bin/mcp-server.mjs",
     "bin/mcpStdioConsoleGuard.mjs",
     "bin/nodeRuntimeSupport.mjs",
+    "bin/os-user-info-fallback.mjs",
     "config/cli-tools-manifest.json",
     "config/i18n.json",
     "config/release/wreq-js-native-manifest.json",
@@ -434,9 +436,10 @@ test("findMissingArtifactPaths flags missing root runtime files in the tarball",
     "dist/server-ws.mjs",
     "dist/src/lib/db/cleanup/package.json",
     "dist/src/lib/db/cleanup/vacuumSnapshotWorker.js",
-    "dist/src/lib/db/conversationCountWorker.js",
+    "dist/src/lib/db/exportCopyWorker.js",
     "dist/src/lib/db/healthCheckWorker.js",
     "dist/src/lib/db/package.json",
+    "dist/src/lib/db/readQueryWorker.js",
     "dist/src/lib/logExport/exportChild.js",
     "dist/src/lib/logExport/package.json",
     "dist/src/lib/usage/callLogArtifactWorker.js",

@@ -5,7 +5,6 @@ import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.t
 
 import { getDbInstance } from "./core";
 import { backupDbFile, backupDbFileAwaited } from "./backup";
-import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
 import {
   getProxyRefusalSeq,
   hasProxyRefusals,
@@ -13,7 +12,8 @@ import {
   proxySetAsideSeq,
 } from "@omniroute/open-sse/utils/proxyRefusalMemory.ts";
 import { isProxySkipRecentlyFailedEnabled } from "@/shared/utils/featureFlags";
-import { invalidateDbCache } from "./readCache";
+import { invalidateDbCache, registerDbReadCacheLoaders } from "./cacheInvalidation";
+import { applyRegisteredSettingsReload } from "./settingsReload";
 import { encrypt, decrypt } from "./encryption";
 import { decryptSecretColumn } from "./secretColumns";
 import {
@@ -21,17 +21,39 @@ import {
   hasBlockingProxyAssignment,
   resolveProxyForScopeFromRegistry,
 } from "./proxies";
+import {
+  clearOidcSessionGrants,
+  revokeLapsedOidcSessions,
+  type OidcIntervalTransition,
+} from "./dashboardSessions";
+import {
+  OIDC_REVALIDATION_SETTING,
+  OIDC_SESSIONS_VALID_AFTER_SETTING,
+  oidcRevalidationIntervalMs,
+} from "@/shared/utils/oidcSession";
 import { syncRotatingEgressExemptions } from "./proxies/rotatingEgress";
+import { isProxyRegistryStatusAlive } from "./proxies/guards";
 import { isEgressBucketedLockScope } from "@omniroute/open-sse/config/providerErrorRules.ts";
-import { getComboModelProvider as getComboEntryProvider } from "@/lib/combos/steps";
+import { comboCoversProvider } from "./proxies/comboScope";
 import {
   normalizeRequestBodyLimitMb,
   requestBodyLimitMbFromEnv,
 } from "@/shared/constants/bodySize";
 import { DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE } from "@/shared/constants/responsesPreviousResponseId";
+import { resolveUnsavedRetrySettings } from "@/lib/resilience/settings/cooldownWaitEnv";
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
 import { isInsecureDefaultPassword } from "@/shared/constants/insecureDefaultPasswords";
 import { type JsonRecord, toRecord } from "./settings/shared";
+import {
+  bumpProxyConfigGeneration,
+  cacheProxyResolution,
+  getCachedProxyResolution,
+  getProxyConfigGeneration,
+  type ProxyResolutionStamp,
+} from "./settings/proxyResolutionState";
+
+// Re-exported so existing `settings.bumpProxyConfigGeneration` importers keep working.
+export { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
 import { SETTINGS_REVISION_KEY, readSettingsRevision } from "./settings/revision";
 import { resolveNoAuthSharedProviderProxy } from "./settings/noAuthProxyFallback";
 import { PROXY_BULK_IMPORT_LIMIT_DEFAULT } from "@/shared/constants/proxyBulkImport";
@@ -65,42 +87,13 @@ type ProxyResolutionResult = {
   // Present only when a pool's `session` strategy chose the member from a session key.
   rotationStrategy?: "session";
 };
-// State observed when a resolution started; an entry is stored only if it still holds.
-type ProxyResolutionStamp = {
-  generation: number;
-  registryGeneration: number;
-  // Proxy refusal memory sequence (see isCachedPoolMemberSetAside).
-  refusalSeq: number;
-};
-type ProxyResolutionCacheEntry = ProxyResolutionStamp & { result: ProxyResolutionResult };
-
-const PROXY_RESOLUTION_CACHE_MAX_ENTRIES = 100;
+type ProxyResolutionCacheEntry =
+  import("./settings/proxyResolutionState").ProxyResolutionCacheEntry<ProxyResolutionResult>;
 
 function isTruthyEnvFlag(value: string | undefined): boolean {
   return typeof value === "string" && /^(1|true|yes|on)$/i.test(value.trim());
 }
 
-let proxyConfigGeneration = 0;
-const proxyResolutionCache = new Map<string, ProxyResolutionCacheEntry>();
-
-export function bumpProxyConfigGeneration() {
-  proxyConfigGeneration++;
-  proxyResolutionCache.clear();
-}
-
-function cacheProxyResolution(
-  connectionId: string,
-  stamp: ProxyResolutionStamp,
-  result: ProxyResolutionResult
-) {
-  if (stamp.generation !== proxyConfigGeneration) return;
-  if (stamp.registryGeneration !== getProxyRegistryGeneration()) return;
-  if (proxyResolutionCache.size >= PROXY_RESOLUTION_CACHE_MAX_ENTRIES) {
-    const oldestKey = proxyResolutionCache.keys().next().value;
-    if (oldestKey) proxyResolutionCache.delete(oldestKey);
-  }
-  proxyResolutionCache.set(connectionId, { ...stamp, result });
-}
 type ProxyMap = Record<string, ProxyValue>;
 
 interface ProxyConfig {
@@ -225,8 +218,7 @@ export async function getSettings() {
     // #13917: operator-configurable ceiling for POST /api/settings/proxies/bulk-import.
     // Resolved through resolveProxyBulkImportLimit at both enforcement points.
     proxyBulkImportLimit: PROXY_BULK_IMPORT_LIMIT_DEFAULT,
-    requestRetry: 3,
-    maxRetryIntervalSec: 30,
+    ...resolveUnsavedRetrySettings(), // requestRetry, maxRetryIntervalSec
     antigravitySignatureCacheMode: "enabled",
     // Null means inherit ANTIGRAVITY_CREDITS. Keep it distinct from a saved "off".
     antigravityCreditsMode: null,
@@ -242,6 +234,7 @@ export async function getSettings() {
     oidcRedirectPath: "/api/auth/oidc/callback",
     oidcAllowedSubjects: [], // optional sub or email whitelist
     oidcAdmissionClaim: null, // optional ID-token role/group admission policy
+    oidcSessionRevalidationMinutes: 0, // 0 = off; otherwise minutes between provider checks
     // Entra ID SSO for /v1/* (see docs/security/ENTRA_SSO.md). Off by default:
     // enabling it only ADDS a way to authenticate — static API keys keep working.
     entraSsoEnabled: false,
@@ -393,6 +386,10 @@ export async function getSettings() {
     },
     // #8848: opt-in per-connection Claude proactive warmup (empty = off for everyone).
     claudeWarmup: { connections: {} },
+    // Opt-in dashboard toasts for low quota windows and reset credits about to expire.
+    // Consumes nothing: while on, the Usage page lists a Codex account's banked credits
+    // hourly (a read) for their expiry. Off by default so nobody gets paged until they ask.
+    codexQuotaAlerts: { enabled: false },
     // Operator-set CLI client-version overrides for the Claude Code / Codex
     // identity presets (open-sse/config/cliVersions.ts). Empty record = no
     // override: resolution falls back to the env var, then the captured pin.
@@ -446,6 +443,65 @@ export function getSavedRequestBodyLimitMb(): number | null {
   }
 }
 
+async function auditOidcIntervalTransition(transition: OidcIntervalTransition): Promise<void> {
+  if (transition.endedCount <= 0) return;
+  try {
+    const { logAuditEvent } = await import("@/lib/compliance");
+    logAuditEvent({
+      action: "auth.oidc.session_ended",
+      actor: "system",
+      target: "dashboard-auth",
+      resourceType: "auth_session",
+      status: "success",
+      metadata: {
+        reason: transition.startedRevalidation ? "revalidation_enabled" : "provider_unavailable",
+        count: transition.endedCount,
+      },
+    });
+  } catch {
+    // Audit failure must never break a committed settings update.
+  }
+}
+
+function writeSettingsTransaction(
+  db: ReturnType<typeof getDbInstance>,
+  updates: Record<string, unknown>,
+  expectedRevision?: number
+): OidcIntervalTransition {
+  const insert = db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', ?, ?)"
+  );
+  let oidcTransition: OidcIntervalTransition = { startedRevalidation: false, endedCount: 0 };
+  db.transaction(() => {
+    const currentRevision = readSettingsRevision(db);
+    if (expectedRevision !== undefined && expectedRevision !== currentRevision) {
+      throw new SettingsRevisionConflictError(currentRevision);
+    }
+    if (updates[OIDC_REVALIDATION_SETTING] !== undefined) {
+      oidcTransition = revokeLapsedOidcSessions(db, oidcRevalidationIntervalMs(updates));
+    }
+    for (const [key, value] of Object.entries(updates)) {
+      const toStore = ENCRYPTED_SETTING_KEYS.has(key) ? encrypt(value as string) : value;
+      insert.run(key, JSON.stringify(toStore));
+    }
+    if (oidcTransition.startedRevalidation) {
+      insert.run(OIDC_SESSIONS_VALID_AFTER_SETTING, JSON.stringify(Math.floor(Date.now() / 1000)));
+    }
+    const endsRevalidation =
+      updates[OIDC_REVALIDATION_SETTING] !== undefined && oidcRevalidationIntervalMs(updates) === 0;
+    if (endsRevalidation || updates.sessionsValidAfter !== undefined) clearOidcSessionGrants(db);
+    if (updates.semanticCacheEnabled !== undefined) {
+      db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
+        "databaseSettings",
+        "cache.semanticCacheEnabled",
+        JSON.stringify(Boolean(updates.semanticCacheEnabled))
+      );
+    }
+    insert.run(SETTINGS_REVISION_KEY, JSON.stringify(currentRevision + 1));
+  })();
+  return oidcTransition;
+}
+
 export async function updateSettings(
   updates: Record<string, unknown>,
   options?: { expectedRevision?: number }
@@ -468,29 +524,12 @@ export async function updateSettings(
     console.error("[DB] Pre-write backup failed:", error instanceof Error ? error.message : error);
   });
 
-  const db = getDbInstance();
-  const insert = db.prepare(
-    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', ?, ?)"
+  const oidcTransition = writeSettingsTransaction(
+    getDbInstance(),
+    updates,
+    options?.expectedRevision
   );
-  const tx = db.transaction(() => {
-    const currentRevision = readSettingsRevision(db);
-    if (options?.expectedRevision !== undefined && options.expectedRevision !== currentRevision) {
-      throw new SettingsRevisionConflictError(currentRevision);
-    }
-    for (const [key, value] of Object.entries(updates)) {
-      const toStore = ENCRYPTED_SETTING_KEYS.has(key) ? encrypt(value as string) : value;
-      insert.run(key, JSON.stringify(toStore));
-    }
-    if (updates.semanticCacheEnabled !== undefined) {
-      db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
-        "databaseSettings",
-        "cache.semanticCacheEnabled",
-        JSON.stringify(Boolean(updates.semanticCacheEnabled))
-      );
-    }
-    insert.run(SETTINGS_REVISION_KEY, JSON.stringify(currentRevision + 1));
-  });
-  tx();
+  await auditOidcIntervalTransition(oidcTransition);
   if (updates.semanticCacheEnabled !== undefined) {
     const { clearSemanticCacheFlagCache } = await import("./databaseSettings");
     clearSemanticCacheFlagCache();
@@ -515,8 +554,7 @@ export async function updateSettings(
   const nextSettings = await getSettings();
 
   try {
-    const { applyRuntimeSettings } = await import("@/lib/config/runtimeSettings");
-    await applyRuntimeSettings(nextSettings, { source: "settings:update" });
+    await applyRegisteredSettingsReload(nextSettings, { source: "settings:update" });
   } catch (error) {
     console.warn(
       "[HOT_RELOAD] Failed to apply runtime settings after update:",
@@ -526,13 +564,18 @@ export async function updateSettings(
 
   // Onboarding / setup finished → one-shot Codex catalog revalidation (init case).
   if (setupJustCompleted) {
-    void import("@/shared/services/codexCatalogRevalidation")
-      .then(({ scheduleCodexCatalogRevalidationAfterInit }) => {
-        scheduleCodexCatalogRevalidationAfterInit();
-      })
-      .catch(() => {
-        // non-fatal
-      });
+    void (async () => {
+      const { notifyCodexCatalogRevalidationAfterInit } =
+        await import("@/shared/services/modelSyncBridge");
+      if (!notifyCodexCatalogRevalidationAfterInit()) {
+        // Fallback: if the codex module was not loaded/registered when we notified,
+        // load it (registers on init) and schedule the one-shot init revalidation.
+        const loaded = await import("@/shared/services/codexCatalogRevalidation");
+        loaded.scheduleCodexCatalogRevalidationAfterInit();
+      }
+    })().catch(() => {
+      // non-fatal
+    });
   }
 
   return nextSettings;
@@ -546,24 +589,6 @@ export async function isCloudEnabled() {
 // ──────────────── Proxy Config ────────────────
 
 const DEFAULT_PROXY_CONFIG: ProxyConfig = { global: null, providers: {}, combos: {}, keys: {} };
-const ALIAS_TO_PROVIDER_ID = Object.entries(PROVIDER_ID_TO_ALIAS).reduce(
-  (acc, [providerId, alias]) => {
-    if (alias) acc[alias] = providerId;
-    acc[providerId] = providerId;
-    return acc;
-  },
-  {} as Record<string, string>
-);
-
-function resolveProviderAliasOrId(providerOrAlias: string): string {
-  if (typeof providerOrAlias !== "string") return providerOrAlias;
-  return ALIAS_TO_PROVIDER_ID[providerOrAlias] || providerOrAlias;
-}
-
-function getComboModelProvider(modelEntry: unknown): string | null {
-  const providerOrAlias = getComboEntryProvider(modelEntry);
-  return providerOrAlias ? canonicalKimiProvider(resolveProviderAliasOrId(providerOrAlias)) : null;
-}
 
 function migrateProxyEntry(value: unknown): JsonRecord | null {
   if (!value) return null;
@@ -731,35 +756,157 @@ function isCachedPoolMemberDue(
   );
 }
 
-/** Resolve the connection's proxy and reject when an unavailable assignment blocks direct egress. */
-export async function resolveAssignedConnectionProxy(connectionId: string): Promise<ProxyValue> {
-  const { proxy } = await resolveProxyForConnection(connectionId);
-  if (!proxy && hasBlockingProxyAssignment(connectionId)) {
+export type AssignedProxyDecision = Pick<ProxyResolutionResult, "proxy" | "directBy">;
+
+/** Preserve explicit direct policy as distinct from the absence of an assigned proxy. */
+export async function resolveAssignedConnectionProxyDecision(
+  connectionId: string,
+  apiKeyId?: string,
+  comboId?: string | null
+): Promise<AssignedProxyDecision> {
+  const strict = comboId !== undefined || Boolean(apiKeyId);
+  const resolution = await resolveProxyForConnection(connectionId, apiKeyId, undefined, {
+    strictPerKeyProxy: strict,
+    comboId,
+  });
+  const { proxy } = resolution;
+  const directBy =
+    "directBy" in resolution &&
+    (resolution.directBy === "global-disabled" || resolution.directBy === "connection-disabled")
+      ? resolution.directBy
+      : undefined;
+  if (
+    !proxy &&
+    (!strict || !directBy) &&
+    hasBlockingProxyAssignment(connectionId, undefined, comboId, strict)
+  ) {
     throw new Error("The assigned proxy is unavailable");
   }
-  return proxy;
+  return { proxy, directBy };
+}
+
+/** Keep the existing proxy-only API for callers that don't need the egress decision. */
+export async function resolveAssignedConnectionProxy(
+  connectionId: string,
+  apiKeyId?: string,
+  comboId?: string | null
+): Promise<ProxyValue> {
+  return (await resolveAssignedConnectionProxyDecision(connectionId, apiKeyId, comboId)).proxy;
+}
+
+/** In strict assigned-proxy mode, an enabled key binding is required, not a preference. */
+function resolveApiKeyProxy(
+  db: ReturnType<typeof getDbInstance>,
+  apiKeyId: string,
+  strict: boolean
+): ProxyResolutionResult | null {
+  try {
+    const apiKeyRow = db.prepare("SELECT proxy_id FROM api_keys WHERE id = ?").get(apiKeyId) as
+      { proxy_id?: string | null } | undefined;
+    if (strict && !apiKeyRow) throw new Error("Missing API key");
+    if (!apiKeyRow?.proxy_id) return null;
+    const proxyRow = db
+      .prepare(
+        "SELECT p.type, p.host, p.port, p.username, p.password, p.family, p.status FROM proxy_registry p WHERE p.id = ?"
+      )
+      .get(apiKeyRow.proxy_id) as
+      | {
+          type: string;
+          host: string;
+          port: number;
+          username: string;
+          password: string;
+          family?: string;
+          status?: string | null;
+        }
+      | undefined;
+    if (strict && (!proxyRow || !isProxyRegistryStatusAlive(proxyRow.status))) {
+      throw new Error("Unavailable API key proxy");
+    }
+    if (!proxyRow) return null;
+    return {
+      proxy: {
+        type: proxyRow.type,
+        host: proxyRow.host,
+        port: proxyRow.port,
+        username: proxyRow.username,
+        password: decryptSecretColumn(proxyRow.password) ?? "",
+        family: typeof proxyRow.family === "string" ? proxyRow.family : "auto",
+      },
+      level: "apiKey",
+      levelId: apiKeyId,
+      source: "api_key",
+    };
+  } catch {
+    if (strict) throw new Error("The assigned API key proxy is unavailable");
+    return null;
+  }
+}
+
+/** Strictly selected registry tiers cannot degrade to a lower-priority egress. */
+async function resolveScopedRegistryProxy(
+  db: ReturnType<typeof getDbInstance>,
+  scope: "account" | "provider" | "combo" | "global",
+  scopeId: string | null,
+  sessionKey: string | null,
+  strict: boolean
+) {
+  const registry = await resolveProxyForScopeFromRegistry(scope, scopeId, { sessionKey });
+  if (registry?.proxy || !strict) return registry;
+  const assignment = db
+    .prepare(
+      "SELECT 1 FROM proxy_assignments WHERE scope = ? AND (? = 'global' OR scope_id = ?) LIMIT 1"
+    )
+    .get(scope, scope, scopeId);
+  if (assignment) throw new Error("The assigned proxy pool is unavailable");
+  return registry;
+}
+
+/** Resolve a selected combo's registry/legacy egress without degrading a dead assignment. */
+async function resolveRequestedComboProxy(
+  db: ReturnType<typeof getDbInstance>,
+  comboId: string,
+  combos: ProxyConfig["combos"],
+  sessionKey: string | null
+): Promise<ProxyResolutionResult | null> {
+  const registry = await resolveScopedRegistryProxy(db, "combo", comboId, sessionKey, true);
+  if (registry?.proxy) return registry;
+  if (combos?.[comboId]) {
+    return { proxy: withFamilyDefault(combos[comboId]), level: "combo", levelId: comboId };
+  }
+  return null;
 }
 
 export async function resolveProxyForConnection(
   connectionId: string,
   apiKeyId?: string,
   providerId?: string,
-  options?: { sessionKey?: string | null }
+  options?: { sessionKey?: string | null; strictPerKeyProxy?: boolean; comboId?: string | null }
 ) {
   const sessionKey = options?.sessionKey ?? null;
-  const cacheKey = providerId
+  const strictAssigned = options?.strictPerKeyProxy === true;
+  const strictPerKeyProxy = Boolean(apiKeyId) && strictAssigned;
+  const scopedCombo = options?.comboId !== undefined;
+  const legacyCacheKey = providerId
     ? `${connectionId}:${apiKeyId || ""}:${providerId}`
     : apiKeyId
       ? `${connectionId}:${apiKeyId}`
       : connectionId;
+  const cacheKey = scopedCombo
+    ? JSON.stringify(["scoped-combo", connectionId, apiKeyId, providerId, options?.comboId])
+    : legacyCacheKey;
   const stamp: ProxyResolutionStamp = {
-    generation: proxyConfigGeneration,
+    generation: getProxyConfigGeneration(),
     registryGeneration: getProxyRegistryGeneration(),
     refusalSeq: getProxyRefusalSeq(),
   };
   const db = getDbInstance();
   syncRotatingEgressExemptions();
-  const cached = proxyResolutionCache.get(cacheKey);
+  // Required key bindings must be read fresh after a key edit.
+  const cached =
+    strictAssigned || scopedCombo
+      ? undefined
+      : getCachedProxyResolution<ProxyResolutionResult>(cacheKey, stamp);
   if (
     cached &&
     cached.generation === stamp.generation &&
@@ -781,7 +928,8 @@ export async function resolveProxyForConnection(
       globalProxyEnabled = JSON.parse(proxyEnabledRow.value) !== false;
     }
   } catch {
-    // Default to true on read error
+    if (strictAssigned) throw new Error("The global proxy policy is unavailable");
+    // Default to true on read error for legacy callers.
   }
 
   if (!globalProxyEnabled) {
@@ -806,6 +954,7 @@ export async function resolveProxyForConnection(
       "SELECT provider, proxy_enabled, per_key_proxy_enabled FROM provider_connections WHERE id = ?"
     )
     .get(connectionId);
+  if (!row && strictAssigned) throw new Error("The connection proxy policy is unavailable");
   if (row) {
     connectionRecord = toRecord(row);
     connectionProvider =
@@ -826,7 +975,7 @@ export async function resolveProxyForConnection(
       levelId: null,
       directBy: "connection-disabled",
     };
-    cacheProxyResolution(cacheKey, stamp, result);
+    cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
     return result;
   }
 
@@ -842,7 +991,10 @@ export async function resolveProxyForConnection(
       globalPerKeyProxyEnabled = JSON.parse(perKeyRow.value) !== false;
     }
   } catch {
-    // Default to false on read error
+    if (strictPerKeyProxy && connectionPerKeyProxyEnabled) {
+      throw new Error("The API key proxy policy is unavailable");
+    }
+    // Default to false on read error for legacy callers.
   }
 
   const config = await getProxyConfig();
@@ -855,54 +1007,24 @@ export async function resolveProxyForConnection(
     const perKeyEnabled = globalPerKeyProxyEnabled && connectionPerKeyProxyEnabled;
 
     if (perKeyEnabled) {
-      try {
-        const apiKeyRow = db.prepare("SELECT proxy_id FROM api_keys WHERE id = ?").get(apiKeyId) as
-          { proxy_id?: string | null } | undefined;
-        if (apiKeyRow?.proxy_id) {
-          const proxyRow = db
-            .prepare(
-              "SELECT p.type, p.host, p.port, p.username, p.password, p.family FROM proxy_registry p WHERE p.id = ?"
-            )
-            .get(apiKeyRow.proxy_id) as
-            | {
-                type: string;
-                host: string;
-                port: number;
-                username: string;
-                password: string;
-                family?: string;
-              }
-            | undefined;
-          if (proxyRow) {
-            const result = {
-              proxy: {
-                type: proxyRow.type,
-                host: proxyRow.host,
-                port: proxyRow.port,
-                username: proxyRow.username,
-                password: decryptSecretColumn(proxyRow.password) ?? "",
-                family: typeof proxyRow.family === "string" ? proxyRow.family : "auto",
-              },
-              level: "apiKey" as const,
-              levelId: apiKeyId,
-              source: "api_key" as const,
-            };
-            cacheProxyResolution(cacheKey, stamp, result);
-            return result;
-          }
-        }
-      } catch {
-        // Fall through to existing resolution
+      const result = resolveApiKeyProxy(db, apiKeyId, strictPerKeyProxy);
+      if (result) {
+        cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
+        return result;
       }
     }
   }
 
   // Step 3: Account-level registry
-  const registryAccount = await resolveProxyForScopeFromRegistry("account", connectionId, {
+  const registryAccount = await resolveScopedRegistryProxy(
+    db,
+    "account",
+    connectionId,
     sessionKey,
-  });
+    strictAssigned
+  );
   if (registryAccount?.proxy) {
-    cacheProxyResolution(cacheKey, stamp, registryAccount);
+    cacheProxyResolution(cacheKey, stamp, registryAccount, getProxyRegistryGeneration());
     return registryAccount;
   }
 
@@ -913,7 +1035,7 @@ export async function resolveProxyForConnection(
       level: "key",
       levelId: connectionId,
     };
-    cacheProxyResolution(cacheKey, stamp, result);
+    cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
     return result;
   }
 
@@ -921,13 +1043,15 @@ export async function resolveProxyForConnection(
   if (connectionRecord) {
     // Step 6: Provider-level registry (only if proxy_enabled)
     if (connectionProvider && connectionProxyEnabled) {
-      const registryProvider = await resolveProxyForScopeFromRegistry(
+      const registryProvider = await resolveScopedRegistryProxy(
+        db,
         "provider",
         connectionProvider,
-        { sessionKey }
+        sessionKey,
+        strictAssigned
       );
       if (registryProvider?.proxy) {
-        cacheProxyResolution(cacheKey, stamp, registryProvider);
+        cacheProxyResolution(cacheKey, stamp, registryProvider, getProxyRegistryGeneration());
         return registryProvider;
       }
     }
@@ -939,6 +1063,15 @@ export async function resolveProxyForConnection(
     // registry write path and this read path had diverged, leaving combo-level
     // proxy assignment completely inert). Fall back to the legacy in-memory
     // combos map for any pre-existing legacy data.
+    if (scopedCombo) {
+      const requested = options?.comboId
+        ? await resolveRequestedComboProxy(db, options.comboId, config.combos, sessionKey)
+        : null;
+      if (requested) {
+        cacheProxyResolution(cacheKey, stamp, requested, getProxyRegistryGeneration());
+        return requested;
+      }
+    }
     if (connectionProvider && connectionProxyEnabled) {
       const combos = db.prepare("SELECT id, data FROM combos").all();
       for (const comboRow of combos) {
@@ -946,20 +1079,17 @@ export async function resolveProxyForConnection(
         const comboId = typeof comboRecord.id === "string" ? comboRecord.id : null;
         if (!comboId) continue;
         try {
-          const comboRaw = typeof comboRecord.data === "string" ? comboRecord.data : null;
-          if (!comboRaw) continue;
-          const combo = toRecord(JSON.parse(comboRaw));
-          const comboModels = Array.isArray(combo.models) ? combo.models : [];
-          const usesProvider = comboModels.some(
-            (entry) => getComboModelProvider(entry) === connectionProvider
-          );
-          if (!usesProvider) continue;
+          if (!comboCoversProvider(comboRecord.data, connectionProvider)) continue;
 
-          const registryCombo = await resolveProxyForScopeFromRegistry("combo", comboId, {
+          const registryCombo = await resolveScopedRegistryProxy(
+            db,
+            "combo",
+            comboId,
             sessionKey,
-          });
+            strictAssigned
+          );
           if (registryCombo?.proxy) {
-            cacheProxyResolution(cacheKey, stamp, registryCombo);
+            cacheProxyResolution(cacheKey, stamp, registryCombo, getProxyRegistryGeneration());
             return registryCombo;
           }
 
@@ -969,11 +1099,12 @@ export async function resolveProxyForConnection(
               level: "combo",
               levelId: comboId,
             };
-            cacheProxyResolution(cacheKey, stamp, result);
+            cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
             return result;
           }
-        } catch {
-          // Ignore malformed combo records during proxy resolution.
+        } catch (error) {
+          if (strictAssigned) throw error;
+          // Ignore malformed combo records during legacy proxy resolution.
         }
       }
     }
@@ -985,7 +1116,7 @@ export async function resolveProxyForConnection(
         level: "provider",
         levelId: connectionProvider,
       };
-      cacheProxyResolution(cacheKey, stamp, result);
+      cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
       return result;
     }
   }
@@ -998,24 +1129,33 @@ export async function resolveProxyForConnection(
   if (!connectionRecord) {
     const noAuthFallback = await resolveNoAuthSharedProviderProxy(config.providers, providerId);
     if (noAuthFallback) {
-      cacheProxyResolution(cacheKey, stamp, noAuthFallback);
+      cacheProxyResolution(cacheKey, stamp, noAuthFallback, getProxyRegistryGeneration());
       return noAuthFallback;
     }
   }
 
   // Step 9: Global registry
-  const registryGlobal = await resolveProxyForScopeFromRegistry("global", null, { sessionKey });
+  const registryGlobal = await resolveScopedRegistryProxy(
+    db,
+    "global",
+    null,
+    sessionKey,
+    strictAssigned
+  );
   if (registryGlobal?.proxy) {
-    cacheProxyResolution(cacheKey, stamp, registryGlobal);
+    cacheProxyResolution(cacheKey, stamp, registryGlobal, getProxyRegistryGeneration());
     return registryGlobal;
   }
 
   // Step 10: Legacy global
   if (config.global) {
     const result = { proxy: withFamilyDefault(config.global), level: "global", levelId: null };
-    cacheProxyResolution(cacheKey, stamp, result);
+    cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
     return result;
   }
+
+  // Strict assigned scopes never discover an unrelated registry/marketplace proxy.
+  if (strictAssigned) return { proxy: null, level: "direct", levelId: null };
 
   // Step 11: Auto-selection fallback (only when global proxy is enabled)
   try {
@@ -1029,7 +1169,12 @@ export async function resolveProxyForConnection(
         fallback.proxy && typeof fallback.proxy === "object"
           ? { ...fallback, proxy: withFamilyDefault(fallback.proxy as ProxyValue) }
           : fallback;
-      cacheProxyResolution(cacheKey, stamp, normalizedFallback as ProxyResolutionResult);
+      cacheProxyResolution(
+        cacheKey,
+        stamp,
+        normalizedFallback as ProxyResolutionResult,
+        getProxyRegistryGeneration()
+      );
       return normalizedFallback;
     }
   } catch (err) {
@@ -1084,6 +1229,7 @@ export {
   type PricingSourceMap,
   getPricing,
   getPricingWithSources,
+  getUpstreamPricing,
   getPricingForModel,
   updatePricing,
   resetPricing,
@@ -1108,4 +1254,20 @@ export {
   getCacheTrend,
   resetCacheMetrics,
 } from "./settings/cacheMetrics";
-export { getCachedSettings } from "./readCache";
+// Cached settings reader lives in readCache.ts; register loaders here so
+// readCache never dynamically imports this barrel (mega-SCC).
+registerDbReadCacheLoaders({
+  getSettings: () => getSettings(),
+  getSavedRequestBodyLimitMb: () => getSavedRequestBodyLimitMb(),
+  getProxyForLevel: (level, id) => getProxyForLevel(level, id),
+});
+
+/**
+ * Cached settings via readCache's registered reader (compat re-export:
+ * routes/tests import getCachedSettings from this barrel). Delegates through
+ * the loader registry so this module never imports readCache.
+ */
+export async function getCachedSettings(): Promise<Record<string, unknown>> {
+  const { getCachedSettings: readCached } = await import("./readCache");
+  return readCached();
+}

@@ -1,4 +1,5 @@
 import { isDigitalOceanPausedKey } from "../utils/digitaloceanError.ts";
+import { inOrder } from "../utils/orderedText.ts";
 import {
   ACCOUNT_DEACTIVATED_SIGNALS,
   CREDITS_EXHAUSTED_SIGNALS,
@@ -7,6 +8,8 @@ import {
   isOAuthInvalidToken,
 } from "./accountFallback.ts";
 import { isSubscriptionQuotaForStatus } from "./quotaTextCooldowns.ts";
+import { kimiRefusalScope } from "./kimiRefusal.ts";
+import { hasPlanHarnessEvidence } from "./planHarnessRefusal.ts";
 import { isCreditsExhaustedForStatus } from "./accountFallback/creditsExhaustedForStatus.ts";
 import { isProviderSafetyRefusalBody } from "../utils/providerSafety.ts";
 import { isModelScopedAccessDenial } from "./accountFallback/modelScopedAccessDenial.ts";
@@ -163,14 +166,15 @@ export const CONTEXT_OVERFLOW_SIGNALS = [
   "token limit",
   "too many tokens",
   "context length",
-  "exceed.*context",
   "messages exceed",
 ];
 
-export const CONTEXT_OVERFLOW_REGEX = new RegExp(CONTEXT_OVERFLOW_SIGNALS.join("|"), "i");
+const CONTEXT_OVERFLOW_REGEX = new RegExp(CONTEXT_OVERFLOW_SIGNALS.join("|"), "i");
+const EXCEEDS_CONTEXT = inOrder(/exceed/i, /context/i);
 
 export function isContextOverflow(errorText: string): boolean {
-  return CONTEXT_OVERFLOW_REGEX.test(String(errorText || ""));
+  const text = String(errorText || "");
+  return CONTEXT_OVERFLOW_REGEX.test(text) || EXCEEDS_CONTEXT.test(text);
 }
 
 // Operator-actionable account-state prompts — the account is NOT dead, the human
@@ -414,18 +418,8 @@ function hasClientAllowlistEvidence(bodyStr: string): boolean {
 // harness"). Unlike the relay allowlist above, the verdict does not depend on
 // which client called, so the chatCore leaf parks the connection for 24h only
 // for this wording (projectRouteFailure.ts).
-const PLAN_HARNESS_REFUSAL_PATTERNS = [
-  /\bcan only be used in the\b[^\n]{0,80}\bharness\b/i,
-  /\bgo plan can only be used\b/i,
-];
-
-function hasPlanHarnessEvidence(bodyStr: string): boolean {
-  const text = normaliseBody(bodyStr);
-  return PLAN_HARNESS_REFUSAL_PATTERNS.some((pattern) => pattern.test(text));
-}
-
 export function isPlanHarnessRefusal(bodyStr: string): boolean {
-  return hasPlanHarnessEvidence(bodyStr) && !hasAccountPenalty(bodyStr);
+  return hasPlanHarnessEvidence(normaliseBody(bodyStr)) && !hasAccountPenalty(bodyStr);
 }
 
 function isClientAllowlistRefusal(bodyStr: string): boolean {
@@ -550,27 +544,6 @@ export function isGrokContentRefusal(errorText: string): boolean {
   return /\bi can['’]t help with that request\b/i.test(String(errorText || ""));
 }
 
-/**
- * MegaBrain refuses a model the account cannot pay for with one of two 403s:
- * `plan_tier_required` (Claude, GPT and Gemini below Pro without Extra Usage: "…turn on
- * Extra Usage in Billing, or move to Pro…") and `extra_usage_off` (a Free account whose
- * Extra Usage is off: "Extra Usage is off, so your balance does not pay for models…").
- * Both refuse the model, not the account: the same token keeps serving the free and
- * included models. The generic 403 → FORBIDDEN would ban the only MegaBrain connection
- * on the account's first Claude request. The executor flattens the body to its message,
- * so the message wording is matched as well as the error types.
- */
-export function isMegabrainProvider(provider?: string | null): boolean {
-  const id = String(provider || "").toLowerCase();
-  return id === "megabrain" || id === "mb";
-}
-
-export function isMegabrainPlanTierRefusal(errorText: string): boolean {
-  return /\bplan_tier_required\b|\bextra_usage_off\b|\bextra usage\b|\bcome with pro and above\b/i.test(
-    String(errorText || "")
-  );
-}
-
 function responseBodyToString(responseBody: unknown): string {
   if (typeof responseBody === "string") return responseBody;
   if (responseBody !== null && typeof responseBody === "object") {
@@ -658,7 +631,12 @@ export function classifyProviderError(
   // Claude's native weekly 429 wording is provider-scoped; omitting provider
   // silently classified the long-window quota as a short RPM rate limit. On 400 the
   // phrase needs a structured code (same contract as the credit signal above).
-  const subscriptionQuotaExhausted = isSubscriptionQuotaForStatus(statusCode, provider, bodyStr);
+  const subscriptionQuotaExhausted = isSubscriptionQuotaForStatus(
+    statusCode,
+    provider,
+    bodyStr,
+    creditStructured ?? upstreamErrorBody
+  );
   const accountDeactivated = isAccountDeactivated(bodyStr);
   const oauthInvalid = isOAuthInvalidToken(bodyStr);
   const preserveQuota429 = shouldPreserveQuotaSignalsFor429(provider);
@@ -704,6 +682,11 @@ export function classifyProviderError(
     return PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND;
   }
 
+  const kimiScope = kimiRefusalScope(provider, statusCode, bodyStr);
+  if (kimiScope === "context") {
+    // A smaller request is served by the same model on the same account: nothing to lock.
+    return PROVIDER_ERROR_TYPES.CONTEXT_OVERFLOW;
+  }
   if (isModelScopedAccessDenial(provider, statusCode, responseBody, null, upstreamErrorBody)) {
     return PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND;
   }
@@ -799,10 +782,12 @@ export function classifyProviderError(
     // the connection permanently.
     return PROVIDER_ERROR_TYPES.REQUEST_REJECTED;
   }
-  if (statusCode === 403 && isMegabrainProvider(provider) && isMegabrainPlanTierRefusal(bodyStr)) {
-    // A model above the account's plan — see isMegabrainPlanTierRefusal. MODEL_NOT_FOUND
-    // locks only that model on this connection; must precede the generic 403 → FORBIDDEN.
-    return PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND;
+  if (kimiScope && isUnrecognized403Terminal(provider)) {
+    // Only the login reaches the FORBIDDEN fall-through below. An API key already gets a pause.
+    // A window gets the verdict of its documented 429, the billing cycle that of its older text.
+    if (kimiScope === "window") return PROVIDER_ERROR_TYPES.RATE_LIMITED;
+    if (kimiScope === "billing") return PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED;
+    return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
   }
   if (statusCode === 403) {
     // Cloud Code / Antigravity (Gemini Code Assist) 403s are almost always a
@@ -841,6 +826,14 @@ export function classifyProviderError(
         bodyStr.includes("User is not authorized to make this call")) ||
       isKiroVersionGateRejection(provider, bodyStr);
     if (isKiroProfile403) {
+      return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
+    }
+    // Cline and ClinePass keep some models for Cline's own products. The refusal is about that
+    // model and this kind of client; the credential still serves the other models.
+    if (
+      (p === "cline" || p === "clinepass") &&
+      /only available via cline product surfaces/i.test(bodyStr)
+    ) {
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
     // A Cloudflare Sentinel/Turnstile 403 is a TERMINAL block for browser-session

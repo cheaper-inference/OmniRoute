@@ -4,6 +4,11 @@ import assert from "node:assert/strict";
 import { invalidateOpenrouterQuotaCache } from "../../open-sse/services/openrouterQuotaFetcher.ts";
 import { getOpenrouterUsage } from "../../open-sse/services/usage/openrouter.ts";
 
+test.after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+});
+
 const originalFetch = globalThis.fetch;
 
 test.afterEach(() => {
@@ -110,5 +115,33 @@ test("OpenRouter balance without positive denominator does not invent 100 percen
   assert.equal(quota.used, 0);
   assert.equal(quota.remaining, 5);
   assert.equal(quota.remainingPercentage, undefined);
+  assert.equal(quota.unlimited, false);
+});
+
+test("OpenRouter exhausted account keeps its total without a remaining percentage", async () => {
+  const quota = await creditsQuota(
+    "openrouter-payg-exhausted",
+    { limit: null, limitRemaining: null },
+    { totalCredits: 10, totalUsage: 10 }
+  );
+
+  assert.equal(quota.total, 10);
+  assert.equal(quota.used, 0);
+  assert.equal(quota.remaining, 0);
+  assert.equal(quota.remainingPercentage, undefined);
+  assert.equal(quota.unlimited, true);
+});
+
+test("OpenRouter missing key remainder preserves the cap and does not infer usage", async () => {
+  const quota = await creditsQuota(
+    "openrouter-payg-missing-remainder",
+    { limit: 5, limitRemaining: null },
+    { totalCredits: 10, totalUsage: 2 }
+  );
+
+  assert.equal(quota.total, 5);
+  assert.equal(quota.used, 0);
+  assert.equal(quota.remaining, 0);
+  assert.equal(quota.remainingPercentage, 100);
   assert.equal(quota.unlimited, false);
 });
