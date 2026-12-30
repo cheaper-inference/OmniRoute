@@ -86,6 +86,7 @@ import {
 import { UPSTREAM_RESPONDED_ERROR_TYPE } from "../../utils/diagnostics.ts";
 import type { NonStreamingProviderLegResult } from "@/lib/skills/toolLoopTypes.ts";
 import { finalizeToolLoopError } from "../chatCore/nonStreamingFinalization.ts";
+import { resolveSentClaudeTier } from "../chatCore/serviceTier.ts";
 import { markCodexScopeRateLimited } from "../chatCore/codexFailover.ts";
 import { deleteSessionAccountAffinityBestEffort } from "@/lib/db/sessionAccountAffinity";
 import { writeTerminalStatus } from "@/shared/utils/terminalStatus";
@@ -837,7 +838,10 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       providerResponse.headers,
       looksLikeSSE ? { _streamed: true, _format: "sse-json", summary: responseBody } : responseBody
     );
-    effectiveServiceTier = resolveReportedServiceTier(responseBody) ?? effectiveServiceTier;
+    effectiveServiceTier =
+      resolveReportedServiceTier(responseBody) ??
+      resolveSentClaudeTier(provider, finalBody) ??
+      effectiveServiceTier;
     const accountRefusedReplyAsFailure = isRegisteredFeatureFlagEnabled(
       "NONSTREAM_REFUSED_REPLY_FAILURE_ACCOUNTING_ENABLED"
     );
