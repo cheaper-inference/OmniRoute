@@ -390,6 +390,7 @@ import {
   shouldDeferAntigravityQuotaStateToCaller,
 } from "../services/accountFallback.ts";
 import { resolveRetryAfterHeaderMaxMs } from "../services/upstreamRetryAfter.ts";
+import { isRenewingWindow429, statedWindowWait } from "./chatCore/renewingWindow429.ts";
 import {
   getIdempotencyWindowMs,
   saveIdempotencyWithConfiguredWindow,
@@ -731,6 +732,7 @@ async function handleChatCoreInner({
 }) {
   await yieldToEventLoop();
   delete (body as Record<string, unknown>)._omniroutePreviousResponseResumed;
+  delete (body as Record<string, unknown>)._omniroutePreviousResponsePassthrough;
   // A combo-forwarded reasoning draft reaches the upstream only: handled like a no-log request.
   const upstreamOnlyBody = takeUpstreamOnlyMarker(body);
   const {
@@ -3970,6 +3972,16 @@ async function handleChatCoreInner({
               console.warn(
                 `[provider] Node ${errorConnectionId} free quota exhausted (${statusCode}) for ${targetModel} -- ${lockNote}, connection stays active`
               );
+            } else if (isRenewingWindow429(statusCode, message, provider)) {
+              await updateProviderConnection(errorConnectionId, {
+                lastErrorType: errorType,
+                lastError: persistentMessage,
+                errorCode: statusCode,
+                ...statedWindowWait(retryAfterMs, isConnectionCoolingDisabled(errorConnectionId)),
+              });
+              console.warn(
+                `[provider] Node ${errorConnectionId} usage window reached (429) -- connection not parked`
+              );
             } else if (
               statusCode === 400 &&
               isAnthropicCreditProvider(provider) &&
@@ -4257,6 +4269,7 @@ async function handleChatCoreInner({
       contextEditingEnabled,
       contextLimit,
       copilotCompatibleReasoning,
+      correlationId,
       createErrorResult,
       credentials,
       currentModel,

@@ -1143,7 +1143,7 @@ rate limit is the same signal as an exhausted quota. Honest limits:
 
 - **22 routing strategies** (priority, weighted, round-robin, context-relay, fill-first, p2c, random, least-used, cost-optimized, reset-aware, reset-window, expiry-first, headroom, quota-weighted, strict-random, auto, lkgp, context-optimized, cache-optimized, fusion, pipeline, jev) — see [AUTO-COMBO.md](../routing/AUTO-COMBO.md).
 - **Reset-aware routing** (v3.8.0) — prioritizes connections by quota reset time.
-- **Background mode degradation** — Responses API `background: true` degraded to sync with warning.
+- **Background mode degradation** — a Responses API request that goes through Chat Completions loses `background: true` and completes synchronously, with a warning in the log. Providers that use the Responses API directly do not support it yet: see [Troubleshooting](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored).
 - **Dynamic tool limit detection** — backs off providers when tool count limits hit.
 - **Emergency fallback** — controlled by `OMNIROUTE_EMERGENCY_FALLBACK`; operators can override it from the Feature Flags page without a restart. Combo targets and automated probes (the dashboard account test, the combo live test, assessments) never take it, so a test reports the tested account's own error.
 

@@ -536,7 +536,8 @@ export function createDefaultClaudeCacheControl(
   return provider === "vertex" ||
     provider === "vertex-partner" ||
     honorClientTtl ||
-    glmCacheMarkersEnabled(provider)
+    glmCacheMarkersEnabled(provider) ||
+    kimiCacheMarkersEnabled(provider)
     ? { type: "ephemeral" }
     : { type: "ephemeral", ttl: "1h" };
 }
@@ -576,6 +577,19 @@ export function clientAsksDefaultCacheTtl(body: unknown): boolean {
   if (!isRegisteredFeatureFlagEnabled(CLAUDE_CACHE_HONOR_CLIENT_TTL_FLAG)) return false;
   const marker = firstClientCacheControl(body);
   return marker?.type === "ephemeral" && (marker.ttl === undefined || marker.ttl === "5m");
+}
+
+export const KIMI_CODING_PROMPT_CACHE_MARKERS_FLAG = "KIMI_CODING_PROMPT_CACHE_MARKERS";
+
+/**
+ * Opt-in: the kimi-coding Claude Messages transport takes OmniRoute-managed markers, `5m` with no
+ * ttl field like Kimi Code's own Anthropic client sends (system, last tool, last message block).
+ */
+function kimiCacheMarkersEnabled(provider?: string | null): boolean {
+  return (
+    (provider === "kimi-coding" || provider === "kimi-coding-apikey") &&
+    isRegisteredFeatureFlagEnabled(KIMI_CODING_PROMPT_CACHE_MARKERS_FLAG)
+  );
 }
 
 export const CLAUDE_CACHE_TAIL_TTL_1H_FLAG = "CLAUDE_CACHE_TAIL_TTL_1H";
@@ -748,6 +762,9 @@ export function prepareClaudeRequest(
   // Marker placement only. glm stays out of supportsPromptCaching: that also picks the
   // redacted_thinking replay, which Z.ai cannot validate.
   const addsCacheMarkers = supportsPromptCaching || glmCacheMarkersEnabled(provider);
+  // kimi-coding takes the system, tool and last-message markers only (not the conversation tail),
+  // and stays out of supportsPromptCaching for the same replay reason.
+  const addsEdgeCacheMarkers = addsCacheMarkers || kimiCacheMarkersEnabled(provider);
   const isKimiCoding = provider === "kimi-coding" || provider === "kimi-coding-apikey";
 
   // Non-Anthropic Claude-shape providers (kimi-coding, glmt, zai, …) cannot
@@ -786,7 +803,7 @@ export function prepareClaudeRequest(
     const anchorIndex = volatileStart > 0 ? volatileStart - 1 : systemBlocks.length - 1;
     body.system = systemBlocks.map((block, i) => {
       const { cache_control, ...rest } = block;
-      if (i === anchorIndex && addsCacheMarkers) {
+      if (i === anchorIndex && addsEdgeCacheMarkers) {
         return {
           ...rest,
           cache_control: createDefaultClaudeCacheControl(provider, opts.honorClientTtl),
@@ -1205,7 +1222,7 @@ export function prepareClaudeRequest(
       const { cache_control, ...rest } = tool;
       return rest;
     });
-    if (addsCacheMarkers) {
+    if (addsEdgeCacheMarkers) {
       for (let i = body.tools.length - 1; i >= 0; i--) {
         if (!body.tools[i].defer_loading) {
           body.tools[i].cache_control = createDefaultClaudeCacheControl(
@@ -1227,7 +1244,16 @@ export function prepareClaudeRequest(
   if (!preserveCacheControl && addsCacheMarkers) {
     markFinalToolResults(body, createClaudeTailCacheControl(provider, opts.honorClientTtl).ttl);
   }
-  if (addsCacheMarkers) {
+  // Kimi Code's client places its third marker on the last message block (not the 4-marker tail).
+  if (!preserveCacheControl && kimiCacheMarkersEnabled(provider) && Array.isArray(body.messages)) {
+    const last = body.messages.at(-1);
+    if (last)
+      markLastCacheableBlock(
+        ensureMessageContentArray(last),
+        createDefaultClaudeCacheControl(provider)
+      );
+  }
+  if (addsEdgeCacheMarkers) {
     enforceCacheControlBlockLimit(body);
   }
 

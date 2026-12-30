@@ -3,7 +3,11 @@
  */
 
 import { appendRequestLog } from "@/lib/usageDb";
-import { cacheCreationFields, readCacheWriteUsage } from "./cacheWriteUsage.ts";
+import {
+  applyCacheWriteAlias,
+  cacheCreationFields,
+  readCacheWriteUsage,
+} from "./cacheWriteUsage.ts";
 import {
   getLoggedInputTokens,
   getLoggedOutputTokens,
@@ -430,6 +434,13 @@ export function filterUsageForFormat(usage: UsageLike | null | undefined, target
   }
 
   if (fields === formatFields.default) {
+    // The usage of a stream is rebuilt here, so the opt-in alias is added to the rebuilt details.
+    const details = applyCacheWriteAlias(
+      { ...convertedUsage.prompt_tokens_details },
+      convertedUsage.cache_creation_input_tokens || undefined
+    );
+    if (details.cache_write_tokens !== undefined) convertedUsage.prompt_tokens_details = details;
+
     // Re-emit the provider-billed cost as a bare USD number (OpenRouter's own shape),
     // also when only the normalized `cost_usd` survived extraction. Never estimated.
     const reportedCostUsd = pickReportedCostUsd(convertedUsage);

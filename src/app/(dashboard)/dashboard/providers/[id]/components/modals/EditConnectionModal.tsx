@@ -892,7 +892,9 @@ export default function EditConnectionModal({
       }
       if (updates.providerSpecificData) {
         delete updates.providerSpecificData.disabledKinds;
-        updates.providerSpecificData.disableCooling = formData.disableCooling ? true : undefined;
+        // Explicit booleans, not `undefined`: the PUT route merges { ...existing, ...incoming }
+        // and JSON drops `undefined`, so a stored `true` could never be switched off.
+        updates.providerSpecificData.disableCooling = formData.disableCooling === true;
         // Per-connection transport: `null` clears the override so the request
         // falls back to the process default (feature flag / env).
         if (isCodex) {
@@ -908,9 +910,8 @@ export default function EditConnectionModal({
           );
         }
         if (isPlainAnthropicCompatible) {
-          updates.providerSpecificData.requireUserLastMessage = formData.requireUserLastMessage
-            ? true
-            : undefined;
+          updates.providerSpecificData.requireUserLastMessage =
+            formData.requireUserLastMessage === true;
         }
         if (isPlainAnthropicCompatible) {
           updates.providerSpecificData.keepMidConversationSystem =

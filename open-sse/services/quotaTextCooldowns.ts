@@ -39,12 +39,17 @@ export function isClaudeModelCreditEntitlementText(errorText: string | null | un
   return errorText?.toLowerCase().includes("usage credits are required for this model") ?? false;
 }
 
+/** Claude's monthly spend cap: a billing month, not a window, so it does not renew by itself. */
+export function isClaudeMonthlySpendLimitText(lower: string, provider?: string | null): boolean {
+  return provider === "claude" && lower.includes("monthly spend limit");
+}
+
 /** Claude-only subscription wording, isolated to keep the generic classifier bounded. */
 function isClaudeSubscriptionQuotaText(lower: string, provider?: string | null): boolean {
   return (
     provider === "claude" &&
     (lower.includes("this request would exceed your account's rate limit") ||
-      lower.includes("monthly spend limit") ||
+      isClaudeMonthlySpendLimitText(lower, provider) ||
       isClaudeModelCreditEntitlementText(lower))
   );
 }

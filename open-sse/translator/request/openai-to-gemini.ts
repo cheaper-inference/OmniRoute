@@ -213,6 +213,10 @@ type GeminiToolNameOptions = {
 
 const GEMINI_FOLD_FLAG = "GEMINI_FOLD_USER_AFTER_TOOL_RESULT_ENABLED";
 
+const GEMINI_SIGNATURE_SENTINEL_FLAG = "GEMINI_SIGNATURE_SENTINEL_ENABLED";
+// Models that return and check thought signatures: Gemini 2.5 and every major version >= 3.
+const GEMINI_SIGNING_MODEL = /(?:^|\/)gemini-(?:2\.5|[3-9]|[1-9]\d+)(?:$|[-.])/i;
+
 const TIERED_GEMINI_FLASH_MODEL = /(?:^|\/)gemini-3\.[678]-flash(?:-(?:tiered|low|medium|high))?$/i;
 
 function floorGeminiFlashThinkingLevel(model: string, level: string): string {
@@ -979,10 +983,19 @@ export function openaiToGeminiRequest(
     credentials && typeof credentials["_signatureNamespace"] === "string"
       ? credentials["_signatureNamespace"]
       : null;
+  const stripFunctionCallId = isVertexGeminiProvider(credentials?._provider);
   return openaiToGeminiBase(model, body, stream, {
     signatureNamespace,
     signaturelessToolCallMode: options.signaturelessToolCallMode,
-    stripFunctionCallId: isVertexGeminiProvider(credentials?._provider),
+    stripFunctionCallId,
+    // Opt-in: Gemini CLI, opencode and the Vercel AI SDK replay a call that has no signature
+    // with Google's documented sentinel. Vertex keeps the context-text history.
+    ...(!stripFunctionCallId &&
+    GEMINI_SIGNING_MODEL.test(model) &&
+    process.env.ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS !== "0" &&
+    isRegisteredFeatureFlagEnabled(GEMINI_SIGNATURE_SENTINEL_FLAG)
+      ? { supportsSignatureBypass: true }
+      : {}),
   });
 }
 
