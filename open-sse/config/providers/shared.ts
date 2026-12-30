@@ -216,6 +216,11 @@ export interface RegistryEntry {
   /** Requires an explicit provider or combo target instead of automatic routing. */
   manualRoutingOnly?: boolean;
   /**
+   * The provider charges per request, so a request that may already have reached it is not sent
+   * again on the same connection. Another connection or combo target can still serve it.
+   */
+  billsPerRequest?: boolean;
+  /**
    * Provider whose quota window thresholds this one inherits while
    * APIKEY_QUOTA_REFRESH_ENABLED is on. Its own thresholds win per window (#22007).
    */

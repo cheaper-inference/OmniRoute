@@ -1,0 +1,1 @@
+- **fix(providers):** Cline and ClinePass now show a shutdown notice in the provider list. Cline closed new accounts and subscriptions on December 16, 2026. Its credits, ClinePass and sign-in stop working on January 15, 2027. Connections you already have keep working until then. ([#24775](https://github.com/cheaper-inference/OmniRoute/pull/24775))

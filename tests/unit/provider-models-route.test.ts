@@ -930,6 +930,41 @@ test("provider models route keeps upstream discovery off until autoFetchModels i
   assert.ok(body.models.some((model) => model.id === "glm-5"));
 });
 
+test("Hengpan discovery never falls back to another connection's models", async () => {
+  const connectionA = await seedConnection("hengpan", { apiKey: "key-a" });
+  const connectionB = await seedConnection("hengpan", {
+    apiKey: "key-b",
+    providerSpecificData: { autoFetchModels: false },
+  });
+  await modelsDb.replaceSyncedAvailableModelsForConnection("hengpan", connectionA.id, [
+    { id: "model-for-a", name: "Model for A" },
+  ]);
+
+  const disabled = await callRoute(connectionB.id);
+  const disabledBody = await disabled.json();
+  assert.equal(disabled.status, 200);
+  assert.deepEqual(disabledBody.models, []);
+
+  globalThis.fetch = async () => new Response("unavailable", { status: 503 });
+  const failed = await callRoute(connectionB.id, "?refresh=true");
+  const failedBody = await failed.json();
+  assert.equal(
+    (failedBody.models || []).some((model) => model.id === "model-for-a"),
+    false
+  );
+
+  await modelsDb.replaceSyncedAvailableModelsForConnection("hengpan", connectionB.id, [
+    { id: "model-for-b", name: "Model for B" },
+  ]);
+  const cached = await callRoute(connectionB.id, "?refresh=true");
+  const cachedBody = await cached.json();
+  assert.equal(cached.status, 200);
+  assert.deepEqual(
+    cachedBody.models.map((model) => model.id),
+    ["model-for-b"]
+  );
+});
+
 test("provider models route uses synced models as the authoritative local catalog (#3148)", async () => {
   // A connection that resolves to the local catalog (auto-fetch off, no remote
   // discovery). Once a sync has populated the synced-models table for this
