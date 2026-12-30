@@ -1,0 +1,1 @@
+- **fix(gemini):** a PDF, audio or video file sent as `inlineData` to `/v1beta` or by an Antigravity client keeps its type. It was labeled as an image, so a Claude or OpenAI provider refused the request.
