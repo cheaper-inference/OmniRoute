@@ -6,10 +6,13 @@ const namespace = "minimax-h3-submission";
 const retentionMs = 24 * 60 * 60 * 1000;
 
 function claimSqlJs(db: SqliteAdapter, claim: () => boolean) {
+  // sql.js skips the directory sync on Windows. Refuse the claim before
+  // writing anything when the rename cannot be made durable.
+  if (process.platform === "win32" || !db.flush) throw new Error("Cannot persist H3 submission");
+
   // sql.js implements immediate() with a nestable savepoint and exposes no
   // inTransaction flag. A top-level BEGIN fails before touching an outer
   // transaction, which must never be exported by the synchronous flush.
-  if (!db.flush) throw new Error("Cannot persist H3 submission");
   db.exec("BEGIN IMMEDIATE");
   let claimed: boolean;
   try {

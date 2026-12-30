@@ -2084,6 +2084,8 @@ paths:
                 description: H3 image_generation partials carry image_index. Read through image_generation.completed or error.
         "409":
           description: An H3 submission identifier has already been used by this caller.
+        "503":
+          description: For H3, image_submission_unavailable means the reservation failed before dispatch. On Windows, reservations require native SQLite.
 
   /api/v1/providers/{provider}/images/generations:
     post:
@@ -17555,6 +17557,8 @@ paths:
                 description: H3 image_edit partials carry image_index. Read through image_edit.completed or error.
         "409":
           description: An H3 submission identifier has already been used by this caller.
+        "503":
+          description: For H3, image_submission_unavailable means the reservation failed before dispatch. On Windows, reservations require native SQLite.
   /api/v1/images/upscale:
     get:
       tags:

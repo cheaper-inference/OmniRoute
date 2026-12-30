@@ -475,6 +475,10 @@ disconnect after submission may still consume quota. Use a unique `Idempotency-K
 per operation. If supplied, `Idempotency-Key` and `X-Request-Id` are checked
 independently for the same caller for 24 hours. Reusing either after submission
 returns HTTP 409. The gateway stores only fingerprints and expiration times.
+If the reservation cannot be persisted, the gateway returns HTTP 503 before
+contacting MiniMax. This includes the sql.js fallback on Windows, where directory
+sync is unavailable. Use a native SQLite driver there. The authorization pipeline
+can supply `X-Request-Id` even when the client omits it.
 
 Codex GPT Image models (`codex/gpt-image-*`) return PNG only: the upstream answers `200` with
 PNG bytes even when `jpeg` or `webp` is requested. A request with any other `output_format`

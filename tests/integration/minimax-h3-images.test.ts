@@ -693,7 +693,7 @@ test("H3 cannot dispatch through a retryable image combo", async () => {
   assert.equal(result.outcome, "terminal");
 });
 
-test("a sql.js reservation is visible on disk before submission and fails closed on write errors", async () => {
+test("a sql.js reservation requires a supported directory sync and a durable write", async () => {
   const { createSqlJsAdapter } = await import("../../src/lib/db/adapters/sqljsAdapter.ts");
   const { claimImageSubmission } = await import("../../src/lib/db/imageSubmission.ts");
   const file = join(h.TEST_DATA_DIR, "h3-claims.sqlite");
@@ -703,6 +703,19 @@ test("a sql.js reservation is visible on disk before submission and fails closed
     db.exec(
       "CREATE TABLE key_value (namespace TEXT, key TEXT, value TEXT, PRIMARY KEY (namespace, key))"
     );
+    // Exercise the unsupported platform on every runner. Keep the override synchronous.
+    const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+    try {
+      Object.defineProperty(process, "platform", { ...platform, value: "win32" });
+      assert.throws(() => claimImageSubmission("caller", headers, db), /Cannot persist H3/);
+      const clientKey = new Headers({ "idempotency-key": randomUUID() });
+      assert.throws(() => claimImageSubmission("caller", clientKey, db), /Cannot persist H3/);
+    } finally {
+      Object.defineProperty(process, "platform", platform);
+    }
+    assert.equal(db.prepare("SELECT 1 FROM key_value").get(), undefined);
+    if (process.platform === "win32") return;
+
     assert.equal(claimImageSubmission("caller", headers, db), true);
     // Observe the published image before the original adapter closes or its timer fires.
     const reopened = await createSqlJsAdapter(file);
