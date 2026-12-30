@@ -3,311 +3,104 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b217",
+    "batchId": "b218",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b217-61440f14232d",
-    "candidateSha": "61440f14232d89402d7c37f32de37f759ff33220",
-    "baseSha": "569c93cc65d0da190279aa910710f699b200e79e",
-    "treeSha": "42bd856a134706a270010ee658f319125db9c98c",
+    "candidateRef": "omni-queue/release-v3.8.57/b218-b8bf49fbe77f",
+    "candidateSha": "b8bf49fbe77fd790092b67809971c95ac2fb6520",
+    "baseSha": "61440f14232d89402d7c37f32de37f759ff33220",
+    "treeSha": "8e2f254b06687f6dfb690e7b930ecc211c219718",
     "prs": [
       {
-        "n": 22688,
-        "head": "0b9df9ecf38b77087885067d841a51148e71ff04",
-        "title": "feat(providers): add Atlara as an API-key gateway provider",
-        "author": "sachinkrgarg",
-        "labeledAt": "2026-12-29T23:32:45Z"
+        "n": 20378,
+        "head": "f46adf08e00241ddf4d198370d74f5f8ff03e5c4",
+        "title": "feat(quota): opt-in release of a stale exhausted quota sample with no reset",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T23:41:34Z"
+      },
+      {
+        "n": 20379,
+        "head": "538b9eddae8316d2c85da303825db70d87cc02b8",
+        "title": "feat(claude): opt-in per-session caps for the signed-thinking replay store",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T23:41:35Z"
+      },
+      {
+        "n": 18673,
+        "head": "866da0c1e025b36f364a9a247fe82cb532b0524b",
+        "title": "feat(adapta): expose all permitted text models from Adapta catalog",
+        "author": "dmedina2015",
+        "labeledAt": "2026-12-29T23:41:56Z"
+      },
+      {
+        "n": 19713,
+        "head": "71f3cdabefeefc3989f267bd69cedb2d7dde8d79",
+        "title": "v4: stream utils: stop scanning stream frames after content is seen",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T23:42:00Z"
+      },
+      {
+        "n": 21501,
+        "head": "40e852c6c696f45aa29398b9f06cab2eb0e7a1b1",
+        "title": "feat(pii): opt-in Luhn check before masking a 16-digit card number",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T23:42:01Z"
+      },
+      {
+        "n": 19764,
+        "head": "baa1e91db86771a9c9a75ec7c319418f7d89fdab",
+        "title": "v4: quota: cache the empty quota-snapshot lookup per connection",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T23:42:26Z"
+      },
+      {
+        "n": 22517,
+        "head": "ea36821c18a47a0d5fb92f04b9ea25e5b2d898e4",
+        "title": "feat(routing): shared System Transforms entry for anthropic-compatible relays",
+        "author": "MikeTuev",
+        "labeledAt": "2026-12-29T23:42:26Z"
+      },
+      {
+        "n": 22858,
+        "head": "3fe54f9ce5911edc93d36199502dfa60ea65f9e1",
+        "title": "v4: forward the Grok doom-loop check headers behind a flag",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T23:42:26Z"
+      },
+      {
+        "n": 19689,
+        "head": "5a87df0682beda39290509fd1e8f7c0af5d2b0ab",
+        "title": "v4: database: cache the hidden-model lists between model writes",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T23:42:55Z"
+      },
+      {
+        "n": 20374,
+        "head": "22d0455abd84c101dad9ab09991ecb246c4eefd2",
+        "title": "feat(combo): opt-in provider index for the model-lockout scan",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T23:43:01Z"
+      },
+      {
+        "n": 24035,
+        "head": "ab34d36a850a0501524a94e29caa8beeb020a790",
+        "title": "fix(sse): keep a real thinking budget for Claude under the Anthropic provider cap",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T23:56:13Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T23:34:15.946Z",
+    "stage": "testing",
+    "startedAt": "2026-12-30T00:04:00.682Z",
     "attempts": 0,
-    "bisect": null,
-    "stackBase": "cbbc450ded22ccfa762631841afd35c2371a1ee3",
-    "chainPrs": [
-      {
-        "n": 24741,
-        "head": "8540e7aa9a12fc8b5b59dcbc4ec005abc1b22217",
-        "title": "test: type module alias and locale bundling fixtures",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:15:23Z"
-      },
-      {
-        "n": 24723,
-        "head": "e60a99fb3ffa4ad36fa45b8f781c44e9ac19a371",
-        "title": "test: type webhook event and retry responses in route tests",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:15:37Z"
-      },
-      {
-        "n": 24756,
-        "head": "66057564cc22ee72299a5a1acce3a5d0553e14b2",
-        "title": "fix(dashboard): show the generic icon for retired providers",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T21:15:41Z"
-      },
-      {
-        "n": 24725,
-        "head": "de1325c09f47a8ec0f0b975e5c7d9218fed1553a",
-        "title": "refactor: separate native embedding inputs and validate structured values",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:15:54Z"
-      },
-      {
-        "n": 24727,
-        "head": "06ba82901ef94315f4c0fae1bd8333c96a4029c0",
-        "title": "refactor: exercise empty compression runs and replay lifecycle",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:16:13Z"
-      },
-      {
-        "n": 24729,
-        "head": "0e67e0de121e6980c5e64b36b6c93a1eb2190be6",
-        "title": "refactor: narrow team costs and mutation responses and cover budget states",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:16:28Z"
-      },
-      {
-        "n": 24730,
-        "head": "32cda200c57cec29cc5f6ff24f3bc9d6b2425440",
-        "title": "test: type onboarding and timing translation checks",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:16:43Z"
-      },
-      {
-        "n": 24742,
-        "head": "d8cbaf4790707f6897c3503c8223e46964c0b302",
-        "title": "test: type tool loop fixtures and displaced tool results",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:16:59Z"
-      },
-      {
-        "n": 24743,
-        "head": "73024c42be4d38017fc18ff159c2039e0fee17eb",
-        "title": "refactor: share quota request handling and narrow signal values",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:17:16Z"
-      },
-      {
-        "n": 24744,
-        "head": "ea47cad9e72ff8d50dcd0652d5ec6648fa774d4e",
-        "title": "refactor: exercise partial model mappings and narrow repository entries",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:17:32Z"
-      },
-      {
-        "n": 24745,
-        "head": "bcbf85fd1acaa247c9ef09e546e4f5498f60ab99",
-        "title": "test: cover native Ollama request conversion and response boundaries",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:17:47Z"
-      },
-      {
-        "n": 24746,
-        "head": "465fd9d1afc5b10e4bcaa49a2ad62a45c3341131",
-        "title": "test: narrow compression status and retrieval test payloads",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:18:03Z"
-      },
-      {
-        "n": 24747,
-        "head": "4ba0be2746f9ca3db59c6d757621135ec42aedba",
-        "title": "test: narrow translation audit and settings key fixtures",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:18:16Z"
-      },
-      {
-        "n": 24748,
-        "head": "d4e857e9f3a41b63e33031654819f12dfb5beac3",
-        "title": "refactor: narrow tool identities and declared tool iterators in Responses translation",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:18:29Z"
-      },
-      {
-        "n": 24750,
-        "head": "afbf2e8fabe7bb7b3e4116ed66f67aa85fedf963",
-        "title": "refactor: share video broker request and abort handling across extraction paths",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:18:43Z"
-      },
-      {
-        "n": 24751,
-        "head": "20be2eee625fe5c943720488a04e8d907de69788",
-        "title": "test: cover cost aggregation, pricing rows and telemetry output in the CLI",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:18:58Z"
-      },
-      {
-        "n": 19718,
-        "head": "3f1490e071fbf6dc9f9ec80642e983465a220be7",
-        "title": "v4: usage and call logs: exact correlation filter and fewer database queries for USD-limited keys",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T21:26:29Z"
-      },
-      {
-        "n": 24585,
-        "head": "d1511639919ad7cad965024139c73e3bc0248b5a",
-        "title": "fix(tailscale): stop only the Funnel and the tailscaled that OmniRoute opened",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T21:32:05Z"
-      },
-      {
-        "n": 24724,
-        "head": "a0edfbe80a5b23a2c02869ac827e88e2b9d58297",
-        "title": "test: cover CLI message output and skill reference parsing",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:40:14Z"
-      },
-      {
-        "n": 23724,
-        "head": "0f2068d8c778ae8a260e5b2d32d057a9727da8dc",
-        "title": "feat(providers): add Fluence provider",
-        "author": "danielsdlv",
-        "labeledAt": "2026-12-29T21:40:47Z"
-      },
-      {
-        "n": 24084,
-        "head": "9e8a51408dbc3c93f9259017df454885b0f3d487",
-        "title": "fix(cli): read the number typed after --limit and three other options",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-29T21:56:54Z"
-      },
-      {
-        "n": 23158,
-        "head": "6dc5a28a8b496856325025bfdef964c63eac0185",
-        "title": "feat(video): add native Gemini Omni video generation via /v1beta/interactions",
-        "author": "dakaribeckerer-art",
-        "labeledAt": "2026-12-29T21:59:10Z"
-      },
-      {
-        "n": 24757,
-        "head": "db2a475a4563b7e389db65a585cef423b700ceb9",
-        "title": "fix(pricing): price reasoning tokens at the output rate for OpenAI, Codex and Gemini",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T22:00:27Z"
-      },
-      {
-        "n": 24033,
-        "head": "165a08802aeca353e689eb894f41be4dcc802bbf",
-        "title": "feat(resilience): add env defaults for the cooldown waits",
-        "author": "KeakReleaseBot",
-        "labeledAt": "2026-12-29T22:05:06Z"
-      },
-      {
-        "n": 24753,
-        "head": "53c3a78fa148b42019635b23a4a5dba472caf8a0",
-        "title": "fix(codex): a long own 429 stops the client instead of a silent wait",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T22:09:31Z"
-      },
-      {
-        "n": 24761,
-        "head": "f299d2833e61cdc2d504203e6c2f224a4a0c26da",
-        "title": "fix(usage): keep a spent Claude login paused when the reading omits the session",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:11:21Z"
-      },
-      {
-        "n": 24769,
-        "head": "20fc2077c214140ac4ed4c6c530a5d1b5e4799db",
-        "title": "fix(combo): tell our key-scope refusal from a provider's by its local marker",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:13:46Z"
-      },
-      {
-        "n": 24722,
-        "head": "0df8222d483f14102fa145c81dc04faf64a88bf2",
-        "title": "fix(providers): stop retrying a refused Command Code Go plan",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:14:30Z"
-      },
-      {
-        "n": 24767,
-        "head": "3d24aa3946d18b771aebab5f104f0902afc151ea",
-        "title": "fix(cli): use translation-safe wording in setup and update messages",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:16:06Z"
-      },
-      {
-        "n": 22343,
-        "head": "846996c18cc98fa5e9186e24a2b704c6d6195d84",
-        "title": "fix(gemini-web): map unavailable reasoning efforts to high",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-29T22:16:56Z"
-      },
-      {
-        "n": 24771,
-        "head": "28a03421d9d299937f85586f13d8591e2e6f6a4d",
-        "title": "fix(i18n): never save a blank answer from the Google engine as a translation",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:20:39Z"
-      },
-      {
-        "n": 24772,
-        "head": "c0fc2dcc09439e6aa279795340a81bf087b7c4b0",
-        "title": "test: fix two random test failures in the compat popover and the sql.js backup",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:21:55Z"
-      },
-      {
-        "n": 24670,
-        "head": "e02e81f283f1485eeaff8bc1d260f3233147c788",
-        "title": "fix(sse): keep a saved output limit above the thinking budget",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:24:08Z"
-      },
-      {
-        "n": 24765,
-        "head": "6bc6cd12db6f3514316eb2521688c48fc03dc1bf",
-        "title": "fix(api): read an API key's groups once per model listing",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:29:11Z"
-      },
-      {
-        "n": 23946,
-        "head": "783dd5479594a9b11f199592ce008bf922e41878",
-        "title": "fix(executors): retry once without a refused reasoning object or object-form json_schema",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T22:30:42Z"
-      },
-      {
-        "n": 24774,
-        "head": "53811a66fe5b9b806bd3932f8ff4beb878af2dd4",
-        "title": "fix(quality): add the four new tar advisories to the dev-only exception",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:35:52Z"
-      },
-      {
-        "n": 24749,
-        "head": "589ab2cd695a2eff4019cb65020adf890283e50f",
-        "title": "fix(api): send no empty models list to Codex 0.174+ so it keeps its bundled catalog",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T22:38:01Z"
-      },
-      {
-        "n": 24776,
-        "head": "86545fd1735f43d48e1c61a014136688f868ed04",
-        "title": "fix(cli): fill telemetry export, pricing list, pricing diff and cost by combo",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:46:10Z"
-      },
-      {
-        "n": 24759,
-        "head": "300bd2b3adcd9dbae704bfed24a526094f010f47",
-        "title": "fix(usage): count cached and reasoning tokens once in self-tracked monthly usage",
-        "author": "davidcelekli",
-        "labeledAt": "2026-12-29T22:53:39Z"
-      },
-      {
-        "n": 24775,
-        "head": "e70e5e0470cd8ce3caa19c93b077c3fbca6a0a7f",
-        "title": "fix(providers): show the Cline and ClinePass shutdown date",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T23:04:12Z"
-      }
-    ],
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "61440f14232d89402d7c37f32de37f759ff33220",
+      "ref": "omni-queue/release-v3.8.57/b217-61440f14232d",
+      "status": "green",
+      "startedAt": "2026-12-29T23:34:15.946Z",
+      "signatures": []
+    },
     {
       "baseSha": "569c93cc65d0da190279aa910710f699b200e79e",
       "ref": "omni-queue/release-v3.8.57/b216-569c93cc65d0",
@@ -370,95 +163,21 @@
       "status": "green",
       "startedAt": "2026-12-29T20:58:08.836Z",
       "signatures": []
-    },
-    {
-      "baseSha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
-      "ref": "omni-queue/release-v3.8.57/b207-568372b2eeb6",
-      "status": "green",
-      "startedAt": "2026-12-29T20:39:03.523Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 217,
-    "ciRuns": 220,
-    "landedPrs": 927,
-    "landedBatches": 180,
+    "batchSeq": 218,
+    "ciRuns": 221,
+    "landedPrs": 928,
+    "landedBatches": 181,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T02:08:01.135Z",
-      "type": "checks-green",
-      "batchId": "b168",
-      "prs": [
-        24479,
-        24480,
-        24482,
-        24483,
-        24485,
-        24486,
-        24487,
-        24488,
-        24489,
-        24490,
-        24491
-      ],
-      "sha": "3e6bfdb717854ae0d5e4b9418ee5b6148eab3391",
-      "detail": "green after re-running Gate / CI, Unit Tests (7/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52430590143"
-    },
-    {
-      "at": "2026-12-29T02:08:43.116Z",
-      "type": "land-blessed",
-      "batchId": "b168",
-      "prs": [
-        24479,
-        24480,
-        24482,
-        24483,
-        24485,
-        24486,
-        24487,
-        24488,
-        24489,
-        24490,
-        24491
-      ],
-      "sha": "3e6bfdb717854ae0d5e4b9418ee5b6148eab3391",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52430590143"
-    },
-    {
-      "at": "2026-12-29T02:08:46.262Z",
-      "type": "landed",
-      "batchId": "b168",
-      "prs": [
-        24479,
-        24480,
-        24482,
-        24483,
-        24485,
-        24486,
-        24487,
-        24488,
-        24489,
-        24490,
-        24491
-      ],
-      "sha": "3e6bfdb717854ae0d5e4b9418ee5b6148eab3391",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52430590143"
-    },
     {
       "at": "2026-12-29T02:10:29.303Z",
       "type": "batch-started",
@@ -4117,13 +3836,65 @@
       ],
       "sha": "61440f14232d89402d7c37f32de37f759ff33220",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52642018536"
+    },
+    {
+      "at": "2026-12-30T00:03:12.091Z",
+      "type": "land-blessed",
+      "batchId": "b217",
+      "prs": [
+        22688
+      ],
+      "sha": "61440f14232d89402d7c37f32de37f759ff33220",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52642018536"
+    },
+    {
+      "at": "2026-12-30T00:03:16.008Z",
+      "type": "landed",
+      "batchId": "b217",
+      "prs": [
+        22688
+      ],
+      "sha": "61440f14232d89402d7c37f32de37f759ff33220",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52642018536"
+    },
+    {
+      "at": "2026-12-30T00:04:09.761Z",
+      "type": "batch-started",
+      "batchId": "b218",
+      "prs": [
+        20378,
+        20379,
+        18673,
+        19713,
+        21501,
+        19764,
+        22517,
+        22858,
+        19689,
+        20374,
+        24035
+      ],
+      "sha": "b8bf49fbe77fd790092b67809971c95ac2fb6520",
+      "detail": "11 PR(s) on 61440f14232d; window 12",
+      "labeledAt": {
+        "18673": "2026-12-29T23:41:56Z",
+        "19689": "2026-12-29T23:42:55Z",
+        "19713": "2026-12-29T23:42:00Z",
+        "19764": "2026-12-29T23:42:26Z",
+        "20374": "2026-12-29T23:43:01Z",
+        "20378": "2026-12-29T23:41:34Z",
+        "20379": "2026-12-29T23:41:35Z",
+        "21501": "2026-12-29T23:42:01Z",
+        "22517": "2026-12-29T23:42:26Z",
+        "22858": "2026-12-29T23:42:26Z",
+        "24035": "2026-12-29T23:56:13Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52642018536"
     }
   ],
-  "updatedAt": "2026-12-30T00:03:09.962Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T00:02:01.652Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T00:03:09.962Z"
-  }
+  "updatedAt": "2026-12-30T00:04:11.467Z",
+  "batchWindow": 12
 }
