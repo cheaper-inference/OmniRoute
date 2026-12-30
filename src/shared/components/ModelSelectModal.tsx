@@ -366,7 +366,14 @@ export default function ModelSelectModal({
             source: normalizeModelCatalogSource(cm.source) === "imported" ? "imported" : "custom",
           }));
 
-        const allModels = [...aliasModels, ...customEntries];
+        const fetchedEntries = buildLiveModelEntries({
+          liveModels: fetchedModels[providerId] || [],
+          prefix: alias,
+          existingIds: [...aliasModels, ...customEntries].map((model) => model.id),
+          isHidden: isHiddenForProvider,
+        });
+
+        const allModels = [...aliasModels, ...customEntries, ...fetchedEntries];
 
         if (allModels.length > 0) {
           const matchedNode = providerNodes.find((node) => node.id === providerId);

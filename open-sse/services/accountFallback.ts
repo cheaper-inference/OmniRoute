@@ -103,6 +103,8 @@ import {
   registerCrossKeyModelCooldownProviderResolver,
   resetCrossKeyModelCooldowns,
 } from "./accountFallback/crossKeyModelCooldown.ts";
+import { bumpModelLockRevision } from "./accountFallback/modelLockRevision.ts";
+import { createRuntimeProfileMemo } from "./accountFallback/runtimeProfileMemo.ts";
 
 registerCrossKeyModelCooldownProviderResolver(resolveProviderId);
 
@@ -768,12 +770,14 @@ export function getProviderProfile(provider: string): ProviderProfile {
   return buildProviderProfile(category, null, provider);
 }
 
+const memoizedProviderProfile = createRuntimeProfileMemo<ProviderProfile>(buildProviderProfile);
+
 export async function getRuntimeProviderProfile(provider: string | null | undefined) {
   try {
     const { getCachedSettings } = await import("@/lib/db/readCache");
     const settings = await getCachedSettings();
     const category = getProviderCategory(provider || "");
-    return buildProviderProfile(category, settings, provider);
+    return memoizedProviderProfile(category, settings, provider);
   } catch {
     return getProviderProfile(provider || "");
   }
@@ -999,6 +1003,7 @@ export function lockModel(
   // model lockout either; terminal account states are handled elsewhere.
   if (isConnectionCoolingDisabled(connectionId)) return;
   ensureCleanupTimer();
+  bumpModelLockRevision();
   // Pass the status through: getModelLockKey narrows a 404 to the bare model, and
   // without it a 404 recorded with reason "unknown" locked the whole quota family.
   const key = getModelLockKey(provider, connectionId, model, reason, options.status);
@@ -1051,6 +1056,7 @@ const lockExactModelTuple = exactModelLock.createLockExactModel(
 );
 export const lockExactModel: typeof lockExactModelTuple = (provider, connectionId, ...rest) => {
   if (isConnectionCoolingDisabled(connectionId)) return;
+  bumpModelLockRevision();
   lockExactModelTuple(provider, connectionId, ...rest);
 };
 
@@ -1196,6 +1202,7 @@ export function clearModelLock(
   { crossKey = true }: { crossKey?: boolean } = {}
 ): boolean {
   if (!model) return false;
+  bumpModelLockRevision();
   const clearedKeys = exactModelLock.clearMultiKeyLock(
     modelLockouts,
     modelFailureState,
@@ -1222,6 +1229,7 @@ export function clearModelLockExemptingUpstreamResets(
   model: string | null | undefined
 ): boolean {
   if (!model) return false;
+  bumpModelLockRevision();
   return exactModelLock.clearMultiKeyLockExemptingUpstreamResets(
     modelLockouts,
     modelFailureState,
@@ -1243,6 +1251,7 @@ export function clearObservedQuotaFamilyLock(lock: ModelLockoutInfo): boolean {
   ) {
     return false;
   }
+  bumpModelLockRevision();
   return exactModelLock.clearMultiKeyLock(modelLockouts, modelFailureState, [key]);
 }
 
@@ -1355,6 +1364,7 @@ export function decayModelFailureCount(
  * Clear all in-memory model lockouts and failure state (for tests / full reset).
  */
 export function clearAllModelLockouts(): void {
+  bumpModelLockRevision();
   modelLockouts.clear();
   modelFailureState.clear();
   resetCrossKeyModelCooldowns();
@@ -1394,6 +1404,7 @@ export function restoreModelLockoutStateForPersistence(
 ): number {
   if (lockouts.length === 0 && failures.length === 0) return 0;
   ensureCleanupTimer();
+  bumpModelLockRevision();
   let restored = 0;
   for (const [key, entry] of lockouts) {
     if (entry.until <= now) continue; // expired — nothing to re-arm
