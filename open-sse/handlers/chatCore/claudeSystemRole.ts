@@ -190,6 +190,13 @@ function foldDirective(payload: Record<string, unknown>, message: Record<string,
   }
 }
 
+/** With no top-level output_config, the first directive's fields (such as `format`) become it. */
+function foldFirstDirective(payload: Record<string, unknown>, messages: unknown[]): void {
+  for (const message of messages as Array<Record<string, unknown> | null>) {
+    if (message && isSystemOrDeveloperRole(message.role)) foldDirective(payload, message);
+  }
+}
+
 /**
  * Hoists the leading run of text-bearing system-role messages (everything
  * before the first real user/assistant turn) into the top-level `system`
@@ -467,6 +474,7 @@ export function liftSystemRoleMessages(
   }
   // The lifts below keep an existing top-level output_config, so move the late effort up first.
   if (route?.sourceFormat === FORMATS.CLAUDE && !route.forcedEffort) {
+    foldFirstDirective(payload, messages);
     Object.assign(payload, hoistSystemDirectiveEffort(payload));
   }
   if (demotesMidConversationSystem(route)) {

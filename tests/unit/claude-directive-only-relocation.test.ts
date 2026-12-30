@@ -314,6 +314,23 @@ test("liftSystemRoleMessages: a late directive's effort beats the top-level defa
   assert.deepEqual(payload.output_config, { effort: "high" });
 });
 
+test("liftSystemRoleMessages: a directive's other fields survive when there is no top-level config", () => {
+  const format = { type: "json_schema", schema: { type: "object" } };
+  const payload: Record<string, unknown> = {
+    ...lateDirective(),
+    messages: [
+      { role: "user", content: "hello" },
+      { role: "system", content: [], output_config: { effort: "low", format } },
+      { role: "assistant", content: "hi" },
+      { role: "system", content: [], output_config: { effort: "high" } },
+      { role: "user", content: "go on" },
+    ],
+  };
+  delete payload.output_config;
+  liftSystemRoleMessages(payload, anthropicRoute);
+  assert.deepEqual(payload.output_config, { effort: "high", format });
+});
+
 test("liftSystemRoleMessages: a forced effort stays", () => {
   const payload: Record<string, unknown> = lateDirective();
   liftSystemRoleMessages(payload, { ...anthropicRoute, forcedEffort: true });
