@@ -18,6 +18,7 @@ const auth = await import("../../src/sse/services/auth.ts");
 const usage = await import("../../src/lib/usage/providerLimits.ts");
 const codexUsage = await import("../../open-sse/services/usage/codex.ts");
 const preflight = await import("../../open-sse/services/quotaPreflight.ts");
+const { persistCodexChildCooldown } = await import("../../open-sse/services/codexAccount/index.ts");
 const originalFetch = globalThis.fetch;
 let calls = 0;
 let liveUsed = 5;
@@ -347,4 +348,108 @@ test("active recovery cooldown suppressing recovery still invalidates held lease
   assert.equal((await select([connection.id], options))?.allRateLimited, true);
   assert.equal(calls, 1);
   assert.equal(leases.getActiveExclusiveConnectionLease(owner), null);
+});
+test("mixed pool with non-quota cooldown sibling does not mark quotaExhausted", async () => {
+  const exhausted = await seed(99);
+  cache.getQuotaCache(exhausted.id)!.quotas.weekly.observedAt = Date.now();
+  const cooling = await seed(5);
+  await providers.updateProviderConnection(cooling.id, {
+    rateLimitedUntil: new Date(Date.now() + 60_000).toISOString(),
+    errorCode: "503",
+  });
+  const selected = await select([exhausted.id, cooling.id]);
+  assert.equal(selected?.allRateLimited, true);
+  assert.equal("quotaExhausted" in (selected ?? {}), false);
+});
+test("live preflight propagates confirmed exhaustion without marking quota_unavailable", async () => {
+  await settings.updateSettings({
+    resilienceSettings: { quotaPreflight: { enabled: true, minRemainingPercent: 5 } },
+  });
+  const confirmed = await seed(5);
+  preflight.registerQuotaFetcher("codex", async () => ({
+    percentUsed: 0.99,
+    windows: { weekly: { percentUsed: 0.99, resetAt: resetAt() } },
+  }));
+  const confirmedResult = await select([confirmed.id]);
+  assert.equal(confirmedResult?.allRateLimited, true);
+  assert.equal((confirmedResult as { quotaExhausted?: boolean })?.quotaExhausted, true);
+
+  const unavailable = await seed(5);
+  await providers.updateProviderConnection(unavailable.id, {
+    providerSpecificData: {
+      ...unavailable.providerSpecificData,
+      allowPaidCredits: true,
+    },
+  });
+  preflight.registerQuotaFetcher("codex", async () => null);
+  const unavailableResult = await select([unavailable.id]);
+  assert.equal(unavailableResult?.allRateLimited, true);
+  assert.equal("quotaExhausted" in (unavailableResult ?? {}), false);
+});
+test("a live preflight refusal does not mark a pool that a sibling only cooled down", async () => {
+  await settings.updateSettings({
+    resilienceSettings: { quotaPreflight: { enabled: true, minRemainingPercent: 5 } },
+  });
+  preflight.registerQuotaFetcher("codex", async () => ({
+    percentUsed: 0.99,
+    windows: { weekly: { percentUsed: 0.99, resetAt: resetAt() } },
+  }));
+  const refusedLive = await seed(5, 1);
+  const cachedExhausted = await seed(99, 2);
+  cache.getQuotaCache(cachedExhausted.id)!.quotas.weekly.observedAt = Date.now();
+  const cooling = await seed(5, 3);
+  await providers.updateProviderConnection(cooling.id, {
+    rateLimitedUntil: new Date(Date.now() + 60_000).toISOString(),
+    errorCode: "429",
+  });
+  const selected = await select([refusedLive.id, cachedExhausted.id, cooling.id]);
+  assert.equal(selected?.allRateLimited, true);
+  assert.equal("quotaExhausted" in (selected ?? {}), false);
+});
+test("an account held for peak hours keeps the pool from being marked exhausted", async () => {
+  const exhausted = await seed(99, 1);
+  cache.getQuotaCache(exhausted.id)!.quotas.weekly.observedAt = Date.now();
+  const held = await seed(5, 2);
+  await providers.updateProviderConnection(held.id, {
+    providerSpecificData: {
+      ...held.providerSpecificData,
+      peakHourProtection: {
+        enabled: true,
+        windows: [
+          { startUtc: "00:00", endUtc: "12:00" },
+          { startUtc: "12:00", endUtc: "00:00" },
+        ],
+      },
+    },
+  });
+  const selected = await select([exhausted.id, held.id]);
+  assert.equal(selected?.allRateLimited, true);
+  assert.equal("quotaExhausted" in (selected ?? {}), false);
+});
+test("an account the live preflight cooled down stays marked on the next request", async () => {
+  await settings.updateSettings({
+    resilienceSettings: { quotaPreflight: { enabled: true, minRemainingPercent: 5 } },
+  });
+  preflight.registerQuotaFetcher("codex", async () => ({
+    percentUsed: 0.99,
+    windows: { weekly: { percentUsed: 0.99, resetAt: resetAt() } },
+  }));
+  const isMarked = async (allowed: string[]) =>
+    ((await select(allowed)) as { quotaExhausted?: boolean } | null)?.quotaExhausted === true;
+  const first = await seed(5, 1);
+  assert.equal(await isMarked([first.id]), true, "refused by the live preflight");
+  assert.equal(await isMarked([first.id]), true, "still cooling down from that refusal");
+
+  const second = await seed(5, 2);
+  assert.equal(await isMarked([first.id, second.id]), true, "one cooling down, one refused now");
+  assert.equal(await isMarked([first.id, second.id]), true, "both cooling down");
+
+  const upstreamLimited = await seed(5, 3);
+  await persistCodexChildCooldown({
+    connectionId: upstreamLimited.id,
+    model: "gpt-5.5",
+    rateLimitedUntil: new Date(Date.now() + 60_000).toISOString(),
+  });
+  assert.equal(await isMarked([upstreamLimited.id]), false, "an ordinary upstream cooldown");
+  assert.equal(await isMarked([first.id, upstreamLimited.id]), false, "mixed with an ordinary one");
 });
