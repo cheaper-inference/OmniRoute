@@ -4,61 +4,63 @@ import assert from "node:assert/strict";
 import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("prompt-tag-routing");
-const {
-  BaseExecutor,
-  buildOpenAIResponse,
-  buildRequest,
-  cleanup,
-  combosDb,
-  handleChat,
-  resetStorage,
-  seedApiKey,
-  seedConnection,
-  toPlainHeaders,
-} = harness;
+const { apiKeysDb, BaseExecutor, buildRequest, combosDb, handleChat, resetStorage } = harness;
 const { isFeatureFlagEnabled } = await import("../../src/shared/utils/featureFlags.ts");
 
-type FetchCall = {
-  url: string;
-  headers: Record<string, string>;
-  body: Record<string, any>;
-};
+const DEFAULT_MODEL = "gpt-4o-mini";
+const AUDIT_MODEL = "gpt-4.1-mini";
+const TAGGED = "[audit-pro] review the patch";
 
-type ChatMessage = Record<string, any>;
+type Message = Record<string, unknown>;
+type Sent = { status: number; model?: string; messages: Message[] };
 
-function installFetchRecorder(calls: FetchCall[]) {
-  globalThis.fetch = async (url, init: RequestInit = {}) => {
-    calls.push({
-      url: String(url),
-      headers: toPlainHeaders(init.headers),
-      body: init.body ? JSON.parse(String(init.body)) : {},
-    });
-    return buildOpenAIResponse("prompt tag routed");
+/** Sends one request through the chat route and returns what reached the provider. */
+async function send(
+  body: Record<string, unknown>,
+  options: { path?: string; authKey?: string; headers?: Record<string, string> } = {}
+): Promise<Sent> {
+  const dispatched: { model?: string; messages?: Message[] }[] = [];
+  globalThis.fetch = async (_url, init: RequestInit = {}) => {
+    dispatched.push(init.body ? JSON.parse(String(init.body)) : {});
+    return harness.buildOpenAIResponse("prompt tag routed");
+  };
+  const { path = "/v1/chat/completions", authKey, headers } = options;
+  const response = await handleChat(
+    buildRequest({
+      url: `http://localhost${path}`,
+      body: { stream: false, ...body },
+      authKey,
+      headers,
+    })
+  );
+  await response.text();
+  assert.ok(dispatched.length <= 1, "more than one dispatch");
+  return {
+    status: response.status,
+    model: dispatched[0]?.model,
+    messages: dispatched[0]?.messages ?? [],
   };
 }
 
-async function seedFixtures() {
-  await seedConnection("openai", { apiKey: "sk-openai-prompt-tag" });
-  await combosDb.createCombo({
-    name: "coding-fast",
-    strategy: "priority",
-    models: ["openai/gpt-4o-mini"],
-  });
-  await combosDb.createCombo({
-    name: "audit-pro",
-    strategy: "priority",
-    models: ["openai/gpt-4.1-mini"],
-  });
+const ask = (model: string, content: unknown = TAGGED) => ({
+  model,
+  messages: [{ role: "user", content }],
+});
+
+async function assertTagIgnored(sent: Sent, model = DEFAULT_MODEL) {
+  assert.deepEqual([sent.status, sent.model, sent.messages.at(-1)?.content], [200, model, TAGGED]);
 }
 
-function chatBody(model: string, messages: ChatMessage[]) {
-  return { model, stream: false, messages };
-}
+const createCombo = (name: string, model: string, extra: Record<string, unknown> = {}) =>
+  combosDb.createCombo({ name, strategy: "priority", models: [`openai/${model}`], ...extra });
 
 test.beforeEach(async () => {
   BaseExecutor.RETRY_CONFIG.delayMs = 0;
   process.env.PROMPT_TAG_ROUTING_ENABLED = "true";
   await resetStorage();
+  await harness.seedConnection("openai", { apiKey: "sk-test-0000" });
+  await createCombo("coding-fast", DEFAULT_MODEL);
+  await createCombo("audit-pro", AUDIT_MODEL);
 });
 
 test.afterEach(async () => {
@@ -71,135 +73,121 @@ test.after(async () => {
   await harness.cleanup();
 });
 
-test("a tag on a combo request switches the dispatched combo and strips the tag upstream", async () => {
-  await seedFixtures();
-  const calls: FetchCall[] = [];
-  installFetchRecorder(calls);
+for (const model of ["coding-fast", "combo/coding-fast", "auto", "auto/best-fast"]) {
+  test(`a tag picks the combo when the request asks for ${model}`, async () => {
+    const sent = await send(ask(model));
+    assert.deepEqual([sent.status, sent.model], [200, AUDIT_MODEL]);
+    assert.equal(sent.messages.at(-1)?.content, "review the patch");
+  });
+}
 
-  const response = await handleChat(
-    buildRequest({
-      body: chatBody("combo/coding-fast", [
-        { role: "user", content: "[audit-pro] review the patch" },
-      ]),
-    })
-  );
-  const json = (await response.json()) as any;
-
-  assert.equal(response.status, 200);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].body.model, "gpt-4.1-mini");
-  assert.equal(calls[0].body.messages.at(-1).content, "review the patch");
-  assert.equal(json.choices[0].message.content, "prompt tag routed");
+test("the tag still routes when the thread ends in a tool message", async () => {
+  const call = { name: "read_logs", arguments: "{}" };
+  const sent = await send({
+    model: "coding-fast",
+    messages: [
+      { role: "user", content: "[audit-pro] inspect the logs" },
+      {
+        role: "assistant",
+        content: null,
+        tool_calls: [{ id: "call_logs", type: "function", function: call }],
+      },
+      { role: "tool", tool_call_id: "call_logs", content: "done" },
+    ],
+  });
+  assert.deepEqual([sent.status, sent.model], [200, AUDIT_MODEL]);
+  assert.equal(sent.messages.find(({ role }) => role === "user")?.content, "inspect the logs");
 });
 
-test("a history ending in a tool message still routes by the earlier tag", async () => {
-  await seedFixtures();
-  const calls: FetchCall[] = [];
-  installFetchRecorder(calls);
-
-  const response = await handleChat(
-    buildRequest({
-      body: chatBody("combo/coding-fast", [
-        { role: "user", content: "[audit-pro] inspect the logs" },
-        {
-          role: "assistant",
-          content: null,
-          tool_calls: [
-            {
-              id: "call_logs",
-              type: "function",
-              function: { name: "read_logs", arguments: "{}" },
-            },
-          ],
-        },
-        { role: "tool", tool_call_id: "call_logs", content: "done" },
-      ]),
-    })
+test("a tag after a client reminder routes on /v1/messages and /v1/responses", async () => {
+  const parts = (type: string) => [
+    { type, text: "<system-reminder>context</system-reminder>" },
+    { type, text: TAGGED },
+  ];
+  const messages = await send(
+    { ...ask("coding-fast", parts("text")), max_tokens: 64 },
+    { path: "/v1/messages" }
   );
-
-  assert.equal(response.status, 200);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].body.model, "gpt-4.1-mini");
-  const userMessage = calls[0].body.messages.find(
-    (message: ChatMessage) => message.role === "user"
+  const responses = await send(
+    { model: "coding-fast", input: [{ role: "user", content: parts("input_text") }] },
+    { path: "/v1/responses" }
   );
-  assert.equal(userMessage.content, "inspect the logs");
+  for (const sent of [messages, responses]) {
+    assert.deepEqual([sent.status, sent.model], [200, AUDIT_MODEL]);
+    assert.doesNotMatch(JSON.stringify(sent.messages), /\[audit-pro\]/);
+  }
 });
 
-test("a tag cannot widen an API key's allowedCombos", async () => {
-  await seedFixtures();
-  const apiKey = await seedApiKey({ allowedCombos: ["coding-fast"] });
-  const calls: FetchCall[] = [];
-  installFetchRecorder(calls);
-
-  const response = await handleChat(
-    buildRequest({
-      authKey: apiKey.key,
-      body: chatBody("coding-fast", [{ role: "user", content: "[audit-pro] review the patch" }]),
-    })
-  );
-
-  assert.equal(response.status, 200);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].body.model, "gpt-4o-mini");
-  assert.equal(calls[0].body.messages.at(-1).content, "[audit-pro] review the patch");
+test("a concrete model wins over the tag", async () => {
+  await assertTagIgnored(await send(ask("openai/gpt-4o-mini")));
 });
 
-test("an explicit concrete model wins over the tag", async () => {
-  await seedFixtures();
-  const calls: FetchCall[] = [];
-  installFetchRecorder(calls);
-
-  const response = await handleChat(
-    buildRequest({
-      body: chatBody("openai/gpt-4o-mini", [
-        { role: "user", content: "[audit-pro] keep this concrete" },
-      ]),
-    })
-  );
-
-  assert.equal(response.status, 200);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].body.model, "gpt-4o-mini");
-  assert.equal(calls[0].body.messages.at(-1).content, "[audit-pro] keep this concrete");
+test("text in brackets that names no combo passes through", async () => {
+  const sent = await send(ask("coding-fast", "[see the docs] how does this work?"));
+  assert.deepEqual([sent.status, sent.model], [200, DEFAULT_MODEL]);
+  assert.equal(sent.messages.at(-1)?.content, "[see the docs] how does this work?");
 });
 
-test("prose in brackets passes through unchanged", async () => {
-  await seedFixtures();
-  const calls: FetchCall[] = [];
-  installFetchRecorder(calls);
-
-  const response = await handleChat(
-    buildRequest({
-      body: chatBody("combo/coding-fast", [
-        { role: "user", content: "[see the docs] how does this work?" },
-      ]),
-    })
-  );
-
-  assert.equal(response.status, 200);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].body.model, "gpt-4o-mini");
-  assert.equal(calls[0].body.messages.at(-1).content, "[see the docs] how does this work?");
+test("a tag cannot reach a combo the API key may not use", async () => {
+  const key = await harness.seedApiKey({ allowedCombos: ["coding-fast"] });
+  await assertTagIgnored(await send(ask("coding-fast"), { authKey: key.key }));
 });
 
-test("the default-off flag leaves a tagged combo request untouched", async () => {
+test("a tag cannot reach a combo whose name differs from the allowed one by case", async () => {
+  await createCombo("Audit-Pro", "gpt-4.1");
+  const key = await harness.seedApiKey({ allowedCombos: ["coding-fast", "audit-pro"] });
+  const sent = await send(ask("coding-fast", "[Audit-Pro] review"), { authKey: key.key });
+  assert.deepEqual([sent.status, sent.model], [200, DEFAULT_MODEL]);
+});
+
+test("a tag cannot replace the model the API key is pinned to", async () => {
+  const key = await harness.seedApiKey();
+  await apiKeysDb.updateApiKeyPermissions(key.id, { forcedModel: "coding-fast" });
+  await assertTagIgnored(await send(ask("coding-fast"), { authKey: key.key }));
+});
+
+test("a tag cannot replace the combo named by X-Route-Model", async () => {
+  const headers = { "X-Route-Model": "coding-fast" };
+  await assertTagIgnored(await send(ask("coding-fast"), { headers }));
+});
+
+test("a tag cannot replace the model chosen by a reasoning rule", async () => {
+  await harness.reasoningRulesDb.createReasoningRoutingRule({
+    name: "Prompt tag fixture",
+    description: "",
+    scope: "global",
+    apiKeyId: null,
+    comboId: null,
+    connectionId: null,
+    modelPattern: null,
+    sourceEffort: "any",
+    requestTags: [],
+    tagMatchMode: "any",
+    effortMode: "inherit",
+    targetEffort: null,
+    targetKind: "model",
+    targetModel: "openai/gpt-4o",
+    targetComboId: null,
+    budgetAction: "preserve",
+    budgetTokens: null,
+    priority: 0,
+    enabled: true,
+  });
+  await assertTagIgnored(await send(ask("coding-fast")), "gpt-4o");
+});
+
+test("a tag that names an inactive or empty combo is plain text", async () => {
+  await createCombo("paused", AUDIT_MODEL, { isActive: false });
+  await createCombo("no-chat", AUDIT_MODEL, { models: [] });
+  for (const name of ["paused", "no-chat"]) {
+    const sent = await send(ask("coding-fast", `[${name}] review`));
+    assert.deepEqual([sent.status, sent.model], [200, DEFAULT_MODEL], name);
+    assert.equal(sent.messages.at(-1)?.content, `[${name}] review`);
+  }
+});
+
+test("the flag is off by default and then the tag stays in the prompt", async () => {
   delete process.env.PROMPT_TAG_ROUTING_ENABLED;
   assert.equal(isFeatureFlagEnabled("PROMPT_TAG_ROUTING_ENABLED"), false);
-  await seedFixtures();
-  const calls: FetchCall[] = [];
-  installFetchRecorder(calls);
-
-  const response = await handleChat(
-    buildRequest({
-      body: chatBody("combo/coding-fast", [
-        { role: "user", content: "[audit-pro] review the patch" },
-      ]),
-    })
-  );
-
-  assert.equal(response.status, 200);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].body.model, "gpt-4o-mini");
-  assert.equal(calls[0].body.messages.at(-1).content, "[audit-pro] review the patch");
+  await assertTagIgnored(await send(ask("coding-fast")));
 });

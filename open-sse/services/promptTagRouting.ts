@@ -1,323 +1,77 @@
 /**
- * Prompt-level combo tags.
+ * Prompt-level combo tags (#20706): a `[tag]` at the start of a user message names the combo
+ * that answers, so a client keeps one model and switches combos from the prompt.
  *
- * A leading `[tag]` on the newest user message that carries one selects the routing
- * combo for the request, so a client can keep a single default combo and switch modes
- * per task (`[audit] …`, `[fast] …`) without touching its model picker.
+ * The newest tag of the thread wins and holds until another one is typed: agent clients send the
+ * whole thread on every step, usually with a tool result at the end. A tag that names no combo is
+ * plain text.
  *
- * Semantics, in order of importance:
- *
- *  1. The tag is read from the freshest user message that has one, not from the last
- *     message. Agent clients replay the whole thread on every step and usually end with
- *     `role: "tool"`, while the tag was typed several turns earlier; reading only the
- *     last user message would switch a single step and then flip back.
- *  2. An explicit model id wins over the tag. A request naming a concrete model means
- *     "route exactly here"; only a combo (or a virtual `auto/...` target) means "you
- *     decide", and that is the only case where a tag may intervene.
- *  3. A tag may only select a combo the API key is already allowed to use. The tag is
- *     prompt text, so it must never widen permissions.
- *  4. An unknown tag changes nothing and leaves the text intact, so prose such as
- *     `[see the docs]` passes through untouched.
- *
- * Pure functions only: no DB, no settings, no logging. The caller resolves the combo
- * list, the alias map and the key's allowed combos, then applies the returned body.
+ * No database, settings or permissions here: the caller says which combo a tag names, if any.
  */
 
-export type PromptTagBody = {
-  messages?: unknown;
-  input?: unknown;
-  model?: unknown;
-};
+type TaggedBody = { messages?: unknown; input?: unknown };
 
-export type PromptTagSlot = {
-  read: () => string;
-  write: (value: string) => void;
-};
+const LEADING_TAG = /^\s*\[([^[\]\n]{1,64})\][ \t]*/;
 
-export type PromptTagWhere = {
-  list: "messages" | "input";
-  /** Index of the message inside that list. */
-  index: number;
-  /** Index of the text part when the message content is an array, otherwise null. */
-  partIndex: number | null;
-};
-
-export type PromptTagHit = {
-  /** Tag text without its brackets, e.g. `audit`. */
-  tag: string;
-  /** Characters occupied by the brackets and the tag, for stripping. */
-  length: number;
-  slot: PromptTagSlot;
-  where: PromptTagWhere;
-};
-
-export type PromptTagResolution = {
-  combo: string | null;
-  reason: "ok" | "unknown" | "forbidden";
-};
-
-export type PromptTagRoutingOptions = {
-  combos: readonly string[];
-  aliases?: Readonly<Record<string, string>> | null;
-  /** Mirrors the API key permission list: null/undefined means unrestricted. */
-  allowedCombos?: readonly string[] | null;
-  /**
-   * The model the client admitted, captured before task/web-search/reasoning routing
-   * rewrites `body.model`. Eligibility must be decided on that value: a later rewrite
-   * to a combo would otherwise let a tag override an explicit model choice.
-   */
-  eligibleModel?: unknown;
-};
-
-const LEADING_TAG = /^\s*\[([^[\]\n]{1,64})\]/;
-const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._/:-]*$/;
-
-/** Reads a leading `[tag]` from a message body. */
-export function readPromptTag(
-  text: string | null | undefined
-): { tag: string; length: number } | null {
-  const match = LEADING_TAG.exec(String(text ?? ""));
-  if (!match) return null;
-  return { tag: match[1].trim(), length: match[0].length };
-}
-
-/** True for a tag that looks like an identifier (worth warning about when unknown). */
-export function isIdentifierTag(tag: string): boolean {
-  return IDENTIFIER.test(String(tag ?? ""));
-}
-
-function slotOf(message: unknown): { slot: PromptTagSlot; partIndex: number | null } | null {
-  if (!message || typeof message !== "object") return null;
-  const content = (message as { content?: unknown }).content;
-  if (typeof content === "string") {
-    const holder = message as { content: string };
-    return {
-      partIndex: null,
-      slot: {
-        read: () => holder.content,
-        write: (value: string) => {
-          holder.content = value;
-        },
-      },
-    };
-  }
-  if (Array.isArray(content)) {
-    for (let partIndex = 0; partIndex < content.length; partIndex += 1) {
-      const part = content[partIndex];
-      if (
-        part &&
-        typeof part === "object" &&
-        typeof (part as { text?: unknown }).text === "string"
-      ) {
-        const holder = part as { text: string };
-        return {
-          partIndex,
-          slot: {
-            read: () => holder.text,
-            write: (value: string) => {
-              holder.text = value;
-            },
-          },
-        };
-      }
-    }
-  }
-  return null;
-}
-
-function scanList(list: unknown, listName: "messages" | "input"): PromptTagHit | null {
-  if (!Array.isArray(list)) return null;
-  for (let index = list.length - 1; index >= 0; index -= 1) {
-    const message = list[index];
-    if (!message || typeof message !== "object") continue;
-    if ((message as { role?: unknown }).role !== "user") continue;
-    const located = slotOf(message);
-    if (!located) continue;
-    const tag = readPromptTag(located.slot.read());
-    if (tag) {
-      return {
-        ...tag,
-        slot: located.slot,
-        where: { list: listName, index, partIndex: located.partIndex },
-      };
-    }
-  }
-  return null;
-}
-
-/**
- * Locates the tag in a request body: chat-completions (`messages[]`), responses
- * (`input[]` or a bare `input` string).
- */
-export function findPromptTag(body: PromptTagBody | null | undefined): PromptTagHit | null {
-  if (!body) return null;
-  const fromMessages = scanList(body.messages, "messages");
-  if (fromMessages) return fromMessages;
-  const fromInput = scanList(body.input, "input");
-  if (fromInput) return fromInput;
-  if (typeof body.input === "string") {
-    const tag = readPromptTag(body.input);
-    if (tag) {
-      return {
-        ...tag,
-        slot: {
-          read: () => String(body.input ?? ""),
-          write: (value: string) => {
-            body.input = value;
-          },
-        },
-        where: { list: "input", index: -1, partIndex: null },
-      };
-    }
-  }
-  return null;
-}
-
-/** Removes the tag from its message in place and returns the remaining text. */
-export function stripPromptTag(hit: PromptTagHit): string {
-  const text = hit.slot.read();
-  const rest = text.slice(hit.length).replace(/^[ \t]+/, "");
-  hit.slot.write(rest);
-  return rest;
-}
-
-/**
- * Returns a copy of the body whose tagged message no longer carries the tag.
- *
- * This function does not mutate the caller's body. The handler reassigns its local `body`
- * to this stripped copy, so downstream dispatch sees the stripped request. A reference
- * captured earlier from the original body (such as the `clientRawRequest.effectiveInput`
- * continuation snapshot) can still carry the tag.
- */
-export function bodyWithoutPromptTag(body: PromptTagBody, hit: PromptTagHit): PromptTagBody {
-  const rest = hit.slot
-    .read()
-    .slice(hit.length)
-    .replace(/^[ \t]+/, "");
-  if (hit.where.index < 0) return { ...body, input: rest };
-
-  const rewrite = (list: unknown): unknown => {
-    if (!Array.isArray(list)) return list;
-    return list.map((message, index) => {
-      if (index !== hit.where.index || !message || typeof message !== "object") return message;
-      const content = (message as { content?: unknown }).content;
-      if (typeof content === "string") return { ...(message as object), content: rest };
-      if (Array.isArray(content) && hit.where.partIndex !== null) {
-        return {
-          ...(message as object),
-          content: content.map((part, partIndex) =>
-            partIndex === hit.where.partIndex ? { ...(part as object), text: rest } : part
-          ),
-        };
-      }
-      return message;
-    });
+/** Copies the body with `change` applied to each text a user wrote, oldest first. */
+function mapUserTexts<B extends TaggedBody>(body: B, change: (text: string) => string): B {
+  const inPart = (part: unknown) => {
+    const text = (part as { text?: unknown } | null)?.text;
+    return typeof text === "string" ? { ...(part as object), text: change(text) } : part;
   };
-
-  if (hit.where.list === "messages") return { ...body, messages: rewrite(body.messages) };
-  return { ...body, input: rewrite(body.input) };
+  const inMessage = (message: unknown) => {
+    const { role, content } = (message ?? {}) as { role?: unknown; content?: unknown };
+    if (role !== "user") return message;
+    if (typeof content === "string") return { ...(message as object), content: change(content) };
+    return Array.isArray(content)
+      ? { ...(message as object), content: content.map(inPart) }
+      : message;
+  };
+  const mapped = { ...body };
+  if (Array.isArray(body.messages)) mapped.messages = body.messages.map(inMessage);
+  if (Array.isArray(body.input)) mapped.input = body.input.map(inMessage);
+  else if (typeof body.input === "string") mapped.input = change(body.input);
+  return mapped;
 }
 
 /**
- * Resolves a tag to a combo name, honouring the key's allowances.
- *
- * Exact-case matches win. When several combos differ only by case the tag is ambiguous
- * and is treated as unknown rather than guessed — a routing surprise is worse than a
- * no-op.
- *
- * `allowedCombos` mirrors the API key permission list: `null` or `undefined` means the
- * key is unrestricted, an empty array means "no combos allowed".
+ * The combo the thread asks for, and the body without the tags that name one. All of them go, not
+ * only the newest, so the history sent upstream stays the same from one turn to the next.
  */
-export function resolvePromptTagCombo(
-  tag: string,
-  options: PromptTagRoutingOptions
-): PromptTagResolution {
-  const raw = String(tag ?? "").trim();
-  const key = raw.toLowerCase();
-  if (!key) return { combo: null, reason: "unknown" };
-
-  const listed = (options.combos ?? []).map((combo) => combo.trim()).filter(Boolean);
-  const bare = key.startsWith("combo/") ? key.slice("combo/".length) : key;
-  const rawBare = raw.startsWith("combo/") ? raw.slice("combo/".length) : raw;
-
-  const exactCase =
-    listed.find((combo) => combo === raw) ?? listed.find((combo) => combo === rawBare) ?? null;
-  const caseInsensitiveMatches = listed.filter(
-    (combo) => combo.toLowerCase() === key || combo.toLowerCase() === bare
-  );
-  if (!exactCase && caseInsensitiveMatches.length > 1) return { combo: null, reason: "unknown" };
-
-  const aliases = options.aliases ?? null;
-  const aliasTarget = aliases?.[key] ?? (bare !== key ? aliases?.[bare] : undefined) ?? null;
-
-  let comboName: string | null = null;
-  if (aliasTarget) comboName = String(aliasTarget).trim();
-  else if (exactCase) comboName = exactCase;
-  else if (caseInsensitiveMatches.length === 1) comboName = caseInsensitiveMatches[0];
-  else if (bare !== key && listed.some((combo) => combo.toLowerCase() === bare)) {
-    comboName = listed.find((combo) => combo.toLowerCase() === bare) ?? null;
-  }
-  if (!comboName) return { combo: null, reason: "unknown" };
-
-  if (options.allowedCombos == null) return { combo: comboName, reason: "ok" };
-
-  const allowed = (options.allowedCombos ?? []).map((entry) => {
-    const value = entry.trim().toLowerCase();
-    return value.startsWith("combo/") ? value.slice("combo/".length) : value;
+export async function routeByPromptTag<B extends TaggedBody>(
+  body: B,
+  comboFor: (tag: string) => Promise<string | null>
+): Promise<{ combo: string; body: B } | null> {
+  const tags: string[] = [];
+  mapUserTexts(body, (text) => {
+    const tag = LEADING_TAG.exec(text)?.[1];
+    if (tag) tags.push(tag);
+    return text;
   });
-  const allowedSet = new Set(allowed);
-  const target = comboName.toLowerCase();
-  const targetBare = target.startsWith("combo/") ? target.slice("combo/".length) : target;
-  if (allowedSet.has("*") || allowedSet.has(target) || allowedSet.has(targetBare)) {
-    return { combo: comboName, reason: "ok" };
-  }
-  return { combo: null, reason: "forbidden" };
+
+  const combos = new Map<string, string | null>();
+  for (const tag of new Set(tags)) combos.set(tag, await comboFor(tag));
+  const newest = tags.findLast((tag) => combos.get(tag));
+  const combo = newest && combos.get(newest);
+  if (!combo) return null;
+
+  const withoutTag = (text: string) => {
+    const [prefix, tag] = LEADING_TAG.exec(text) ?? [];
+    if (!prefix || !combos.get(tag)) return text;
+    const rest = text.slice(prefix.length);
+    // Some providers refuse an empty message.
+    return rest.trim() ? rest : text;
+  };
+  return { combo, body: mapUserTexts(body, withoutTag) };
 }
 
-/** True when the request already names a concrete model and must not be re-routed. */
-export function requestNamesExplicitModel(model: unknown, combos: readonly string[]): boolean {
-  const value = String(model ?? "")
-    .trim()
-    .toLowerCase();
-  if (!value) return false;
-  if (value.startsWith("combo/") || value.startsWith("auto/")) return false;
-  return !(combos ?? []).some((combo) => combo.trim().toLowerCase() === value);
-}
-
-export type PromptTagRoutingResult =
-  | { combo: string; tag: string; body: PromptTagBody }
-  | { combo: null; reason: "explicit-model" | "unknown" | "forbidden"; tag: string | null };
-
-/**
- * Applies prompt-tag routing to a request body.
- *
- * Returns the combo to route to plus the body with the tag stripped, or a `combo: null`
- * verdict the caller may log. Never mutates the caller's model: that decision stays with
- * the handler.
- */
-export function applyPromptTagRouting(
-  body: PromptTagBody | null | undefined,
-  options: PromptTagRoutingOptions
-): PromptTagRoutingResult {
-  if (!body) return { combo: null, reason: "unknown", tag: null };
-  const hit = findPromptTag(body);
-  if (!hit) return { combo: null, reason: "unknown", tag: null };
-
-  const eligibilityModel = options.eligibleModel ?? body.model;
-  if (requestNamesExplicitModel(eligibilityModel, options.combos)) {
-    return { combo: null, reason: "explicit-model", tag: hit.tag };
-  }
-
-  const resolved = resolvePromptTagCombo(hit.tag, options);
-  if (!resolved.combo) {
-    // resolvePromptTagCombo only reports "ok" together with a combo, so narrow explicitly
-    // instead of widening the caller's verdict union with a reason it cannot produce.
-    return {
-      combo: null,
-      reason: resolved.reason === "forbidden" ? "forbidden" : "unknown",
-      tag: hit.tag,
-    };
-  }
-
-  return { combo: resolved.combo, tag: hit.tag, body: bodyWithoutPromptTag(body, hit) };
+/** The combo a tag names. Two names that differ only by case are never guessed. */
+export function findTagCombo<C extends { name: string }>(
+  tag: string,
+  combos: readonly C[]
+): C | null {
+  const wanted = tag.trim().replace(/^combo\//i, "");
+  const named = combos.filter(({ name }) => name.toLowerCase() === wanted.toLowerCase());
+  const exact = named.find(({ name }) => name === wanted);
+  return exact ?? (named.length === 1 ? named[0] : null);
 }

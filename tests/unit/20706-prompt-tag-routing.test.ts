@@ -1,170 +1,93 @@
+import test from "node:test";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { findTagCombo, routeByPromptTag } from "../../open-sse/services/promptTagRouting.ts";
 
-import {
-  applyPromptTagRouting,
-  findPromptTag,
-  isIdentifierTag,
-  readPromptTag,
-  requestNamesExplicitModel,
-  resolvePromptTagCombo,
-  stripPromptTag,
-} from "../../open-sse/services/promptTagRouting.ts";
+const COMBOS = ["coding-fast", "audit-pro", "opencode-go"].map((name) => ({ name }));
+const comboFor = async (tag: string) => findTagCombo(tag, COMBOS)?.name ?? null;
 
-const COMBOS = ["coding-fast", "audit-pro", "opencode-go"];
+const user = (content: unknown) => ({ role: "user", content });
+const text = (value: string) => ({ type: "text", text: value });
 
-test("reads a leading tag and tolerates leading whitespace", () => {
-  assert.deepEqual(readPromptTag("[audit] проверь проект"), { tag: "audit", length: 7 });
-  assert.deepEqual(readPromptTag("  \n[cf] дальше"), { tag: "cf", length: 7 });
-  assert.equal(readPromptTag("без тега [audit]"), null);
-  assert.equal(readPromptTag(""), null);
+test("a leading tag picks the combo and leaves the text", async () => {
+  const body = { model: "coding-fast", messages: [user("[audit-pro]   review the patch")] };
+  const routed = await routeByPromptTag(body, comboFor);
+
+  assert.equal(routed?.combo, "audit-pro");
+  assert.deepEqual(routed?.body, { ...body, messages: [user("review the patch")] });
+  assert.equal(body.messages[0].content, "[audit-pro]   review the patch", "the caller's body");
 });
 
-test("finds the tag on the newest tagged user message, not on the last message", () => {
-  const body = {
-    messages: [
-      { role: "user", content: "[audit] проверь секреты" },
-      { role: "assistant", content: null, tool_calls: [{ id: "call_a", type: "function" }] },
-      { role: "tool", tool_call_id: "call_a", content: "ok" },
-      { role: "user", content: "продолжай" },
-    ],
-  };
-  const hit = findPromptTag(body);
-  assert.equal(hit?.tag, "audit");
+test("the tag holds for the thread until a newer one names another combo", async () => {
+  const thread = [
+    user("[audit-pro] inspect the logs"),
+    { role: "assistant", content: null, tool_calls: [{ id: "call_a", type: "function" }] },
+    { role: "tool", tool_call_id: "call_a", content: "[opencode-go] tool output" },
+    user("go on"),
+  ];
+  assert.equal((await routeByPromptTag({ messages: thread }, comboFor))?.combo, "audit-pro");
+
+  const newer = [...thread, user("[coding-fast] now fix it")];
+  const routed = await routeByPromptTag({ messages: newer }, comboFor);
+  assert.equal(routed?.combo, "coding-fast");
+  // Every tag that names a combo goes, so the history sent upstream is the same on each turn.
+  assert.deepEqual(routed?.body, {
+    messages: [user("inspect the logs"), ...thread.slice(1), user("now fix it")],
+  });
 });
 
-test("supports content parts and the responses input shape", () => {
-  const parts = { messages: [{ role: "user", content: [{ type: "text", text: "[og] привет" }] }] };
-  assert.equal(findPromptTag(parts)?.tag, "og");
+test("text in brackets that names no combo is left alone and hides no earlier tag", async () => {
+  for (const prose of ["[see the docs] how?", "[Image #1]", "[x] done", "[Request interrupted]"]) {
+    assert.equal(await routeByPromptTag({ messages: [user(prose)] }, comboFor), null);
 
-  const responses = { input: [{ role: "user", content: "[fast] hello" }] };
-  assert.equal(findPromptTag(responses)?.tag, "fast");
-
-  assert.equal(findPromptTag({ input: "[cf] hi" })?.tag, "cf");
+    const routed = await routeByPromptTag(
+      { messages: [user("[audit-pro] start"), user(prose)] },
+      comboFor
+    );
+    assert.equal(routed?.combo, "audit-pro", prose);
+    assert.deepEqual(routed?.body, { messages: [user("start"), user(prose)] });
+  }
 });
 
-test("strips the tag from the message text", () => {
-  const body = { messages: [{ role: "user", content: "[audit]   проверь" }] };
-  const hit = findPromptTag(body);
-  assert.ok(hit);
-  assert.equal(stripPromptTag(hit), "проверь");
-  assert.equal((body.messages[0] as { content: string }).content, "проверь");
-});
-
-test("resolves combo names, combo/<name> and aliases", () => {
-  assert.equal(resolvePromptTagCombo("audit-pro", { combos: COMBOS }).combo, "audit-pro");
-  assert.equal(resolvePromptTagCombo("combo/audit-pro", { combos: COMBOS }).combo, "audit-pro");
-  assert.equal(
-    resolvePromptTagCombo("audit", { combos: COMBOS, aliases: { audit: "audit-pro" } }).combo,
-    "audit-pro"
+test("every text part of a message is read", async () => {
+  const reminder = text("<system-reminder>context</system-reminder>");
+  const image = { type: "image_url", image_url: { url: "data:image/png;base64,AA==" } };
+  const routed = await routeByPromptTag(
+    { messages: [user([reminder, image, text("\n[audit-pro] review")])] },
+    comboFor
   );
-  assert.deepEqual(resolvePromptTagCombo("nope", { combos: COMBOS }), {
-    combo: null,
-    reason: "unknown",
-  });
+  assert.equal(routed?.combo, "audit-pro");
+  assert.deepEqual(routed?.body, { messages: [user([reminder, image, text("review")])] });
 });
 
-test("a tag never widens API key permissions", () => {
-  const restricted = { combos: COMBOS, allowedCombos: ["coding-fast"] };
-  assert.deepEqual(resolvePromptTagCombo("audit-pro", restricted), {
-    combo: null,
-    reason: "forbidden",
-  });
-  assert.equal(
-    resolvePromptTagCombo("audit-pro", { combos: COMBOS, allowedCombos: ["combo/audit-pro"] })
-      .combo,
-    "audit-pro"
-  );
-  assert.equal(
-    resolvePromptTagCombo("audit-pro", { combos: COMBOS, allowedCombos: ["*"] }).combo,
-    "audit-pro"
-  );
+test("a tool result inside a user message picks nothing", async () => {
+  const result = { type: "tool_result", tool_use_id: "t1", content: [text("[audit-pro] output")] };
+  assert.equal(await routeByPromptTag({ messages: [user([result])] }, comboFor), null);
 });
 
-test("an explicit model in the request outranks the tag", () => {
-  assert.equal(requestNamesExplicitModel("ttc/claude-sonnet-5-5", COMBOS), true);
-  assert.equal(requestNamesExplicitModel("combo/coding-fast", COMBOS), false);
-  assert.equal(requestNamesExplicitModel("coding-fast", COMBOS), false);
-  assert.equal(requestNamesExplicitModel("auto/best-fast", COMBOS), false);
-
-  const body = {
-    model: "ttc/claude-sonnet-5-5",
-    messages: [{ role: "user", content: "[audit] привет" }],
-  };
-  const verdict = applyPromptTagRouting(body, { combos: COMBOS });
-  assert.equal(verdict.combo, null);
-  assert.equal(verdict.combo === null && verdict.reason, "explicit-model");
-  assert.equal((body.messages[0] as { content: string }).content, "[audit] привет");
+test("a message that is only a tag keeps its text", async () => {
+  const body = { messages: [user("[audit-pro]")] };
+  const routed = await routeByPromptTag(body, comboFor);
+  assert.equal(routed?.combo, "audit-pro");
+  assert.deepEqual(routed?.body, body);
 });
 
-test("applies routing and strips the tag in the returned body only", () => {
-  const viaAlias = {
-    model: "combo/coding-fast",
-    messages: [{ role: "user", content: "[audit] привет" }],
-  };
-  const aliasVerdict = applyPromptTagRouting(viaAlias, {
-    combos: COMBOS,
-    aliases: { audit: "audit-pro" },
-  });
-  assert.equal(aliasVerdict.combo, "audit-pro");
-  assert.ok(aliasVerdict.combo);
-  // The helper leaves the caller's body intact; the handler later dispatches the returned
-  // copy. A pre-strip continuation snapshot can therefore still carry the tag.
-  assert.equal((viaAlias.messages[0] as { content: string }).content, "[audit] привет");
-  const sent = (aliasVerdict.body.messages as Array<{ content: string }>)[0];
-  assert.equal(sent.content, "привет");
-  // ...and the original message object is not the one sent upstream.
-  assert.notEqual(sent, viaAlias.messages[0]);
+test("the Responses input is read as items and as a string", async () => {
+  const items = await routeByPromptTag({ input: [user("[audit-pro] hello")] }, comboFor);
+  assert.deepEqual(items, { combo: "audit-pro", body: { input: [user("hello")] } });
 
-  const exact = {
-    model: "combo/coding-fast",
-    messages: [{ role: "user", content: "[audit-pro] привет" }],
-  };
-  assert.equal(applyPromptTagRouting(exact, { combos: COMBOS }).combo, "audit-pro");
+  const string = await routeByPromptTag({ input: "[audit-pro] hello" }, comboFor);
+  assert.deepEqual(string, { combo: "audit-pro", body: { input: "hello" } });
 });
 
-test("prose in brackets is not treated as a routing tag", () => {
-  const body = {
-    model: "combo/coding-fast",
-    messages: [{ role: "user", content: "[see the docs] как?" }],
-  };
-  const verdict = applyPromptTagRouting(body, { combos: COMBOS });
-  assert.equal(verdict.combo, null);
-  assert.equal(isIdentifierTag("see the docs"), false);
-  assert.equal(isIdentifierTag("audit"), true);
+test("a tag names a combo with or without the prefix and in any case", () => {
+  assert.equal(findTagCombo("combo/audit-pro", COMBOS)?.name, "audit-pro");
+  assert.equal(findTagCombo(" Audit-Pro ", COMBOS)?.name, "audit-pro");
+  assert.equal(findTagCombo("audit", COMBOS), null);
 });
 
-test("ambiguous case-insensitive combo names are not guessed", () => {
-  const mixed = ["Audit", "audit", "coding-fast"];
-  assert.equal(resolvePromptTagCombo("audit", { combos: mixed }).combo, "audit");
-  assert.deepEqual(resolvePromptTagCombo("AUDIT", { combos: mixed }), {
-    combo: null,
-    reason: "unknown",
-  });
-});
-
-test("eligibility is decided on the model the client admitted, not the rewritten one", () => {
-  // Task-aware routing rewrote body.model to a combo, but the client asked for a concrete model.
-  const body = {
-    model: "combo/coding-fast",
-    messages: [{ role: "user", content: "[audit] привет" }],
-  };
-  const verdict = applyPromptTagRouting(body, {
-    combos: COMBOS,
-    eligibleModel: "ttc/claude-sonnet-5-5",
-  });
-  assert.equal(verdict.combo, null);
-  assert.equal(verdict.combo === null && verdict.reason, "explicit-model");
-});
-
-test("strips the tag from content parts without touching the caller's parts", () => {
-  const body = { messages: [{ role: "user", content: [{ type: "text", text: "[og] привет" }] }] };
-  const verdict = applyPromptTagRouting(body, { combos: COMBOS, aliases: { og: "opencode-go" } });
-  assert.equal(verdict.combo, "opencode-go");
-  assert.ok(verdict.combo);
-  const originalParts = body.messages[0].content as Array<{ text: string }>;
-  assert.equal(originalParts[0].text, "[og] привет");
-  const sentParts = (verdict.body.messages as Array<{ content: Array<{ text: string }> }>)[0]
-    .content;
-  assert.equal(sentParts[0].text, "привет");
+test("combos that differ only by case are never guessed", () => {
+  const mixed = [{ name: "Audit" }, { name: "audit" }];
+  assert.equal(findTagCombo("audit", mixed)?.name, "audit");
+  assert.equal(findTagCombo("Audit", mixed)?.name, "Audit");
+  assert.equal(findTagCombo("AUDIT", mixed), null);
 });

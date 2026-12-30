@@ -4,7 +4,7 @@ export default {
   key: "PROMPT_TAG_ROUTING_ENABLED",
   label: "Prompt Tag Routing",
   description:
-    "Let a leading [tag] on the newest user message that carries one select the routing combo for the request. The tag applies only to combo-scoped requests, never widens an API key's allowed combos, and an explicit model id wins. Off by default: tags are left untouched and routing behaves exactly as before.",
+    "Let a [tag] at the start of a user message name the combo that answers. The newest tag holds for the rest of the conversation. It works only when the client asked for a combo or an auto route, names only active combos the API key may use, and never replaces a pinned model, X-Route-Model or another routing rule. When off, tags stay in the prompt and change nothing.",
   descriptionI18nKey: "featureFlagPromptTagRoutingEnabledDescription",
   category: "runtime",
   defaultValue: "false",
