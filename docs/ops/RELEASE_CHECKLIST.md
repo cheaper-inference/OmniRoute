@@ -101,6 +101,8 @@ version there later, run **Actions → Mirror Docker image to the Docker Hub org
 workflow** with `version=X.Y.Z` (and `promote_latest` for the highest stable version): it
 copies the existing images, no rebuild. That repository's Docker Hub overview is set by hand:
 the API that edits it rejects Organization Access Tokens.
+Paste the contents of `deploy/dockerhub/README.md`, the same file the publish workflow sends to
+`diegosouzapw/omniroute`.
 
 The same workflow also copies every release to the legacy GHCR package
 `ghcr.io/diegosouzapw/omniroute` until 2027-06-30, so installs still pinned to it keep updating;
@@ -117,13 +119,19 @@ and passkeys, and by default keeps the image as a 3-day run artifact without pub
 
 ### DigitalOcean Marketplace image
 
-After a stable release, manually dispatch the
+Once the workflow reaches the default branch, the
 [DigitalOcean Marketplace image workflow](../../.github/workflows/digitalocean-marketplace.yml)
-with the release version. It proceeds only when `cheaperinference/omniroute:latest`
-has the same digest as that version's tag. The default `submit=false` rehearses the
-snapshot build and HTTPS smoke test. Set `submit=true` to send the tested snapshot
-to DigitalOcean for review. See the [image kit](../../deploy/digitalocean/README.md)
-for credentials and manual build instructions.
+can follow a successful **Publish to Docker Hub** run for a stable tag.
+The repository variable `DO_MARKETPLACE_AUTO` defaults to manual dispatch only
+when unset or `off`. Use `build` for the snapshot and HTTPS smoke test or `submit`
+to also send the tested snapshot for review. Automatic runs skip versions with
+an existing snapshot.
+
+Manually dispatch with the release version to rebuild. The default
+`submit=false` builds and smoke-tests; `submit=true` also submits. Both triggers
+require matching digests for the release tag and `cheaperinference/omniroute:latest`.
+See the [image kit](../../deploy/digitalocean/README.md) for credentials and
+listing verification.
 
 ## Hotfix Fast-Lane (label `hotfix`)
 
@@ -155,7 +163,7 @@ matrix automatically, without any label.
 - [ ] All open Linear/issue items for this version are closed or pushed to next milestone
 - [ ] CI green on `release/vX.Y.0` branch
 - [ ] No `TODO(release)` markers in code: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker `runtime-os` base image up to date (currently `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
+- [ ] Docker `runtime-os` base image up to date (currently `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Version & Changelog
 
@@ -307,6 +315,7 @@ Do NOT run `npm run build` followed by a separate `npm run build:cli` for deploy
   - Opens GitHub Release with changelog body
   - Attaches Electron installers (if built)
 - [ ] Or manually:
+
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
@@ -403,11 +412,11 @@ Before shipping any v3.8.x release, verify these additional items:
 - [ ] `npm install -g omniroute@<this-version>` runs postinstall without fatal exit
 - [ ] Update path keeps optional deps: `omniroute update --apply` and the auto-updater
       run `npm install -g … --include=optional` so `optionalDependencies` (better-sqlite3,
-      keytar, tls-client, and the llmlingua SLM stack: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) survive an update. The ultra `modelPath` SLM tier also needs the
-      tinybert model, auto-downloaded to `${DATA_DIR}/models/llmlingua` on first use. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) then co-locates the SLM optional closure into
-      `dist/node_modules` so the worker resolves a SINGLE `@huggingface/transformers` ^4.2.0
+      keytar, and the llmlingua SLM stack: `@atjsh/llmlingua-2@3.0.0`,
+      `@huggingface/transformers`, `js-tiktoken`) survive an update. The ultra `modelPath` SLM
+      tier also needs the tinybert model, auto-downloaded to `${DATA_DIR}/models/llmlingua` on
+      first use. Postinstall (`scripts/build/colocateOptionals.mjs`) then co-locates the SLM
+      optional closure into `dist/node_modules` so the worker resolves a SINGLE `@huggingface/transformers` ^4.3.2
       instance — the standalone trace bundles only transformers, not the dynamically-imported
       optionals, so without this the worker would load llmlingua-2 against the root's transformers
       and the SLM tier would silently fail-open.

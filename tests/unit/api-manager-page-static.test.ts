@@ -151,7 +151,7 @@ test("access editor switches never submit the form (kit Switch via the Toggle ad
   for (const rel of [
     "src/app/(dashboard)/dashboard/api-manager/components/BypassProviderQuotaToggle.tsx",
     "src/app/(dashboard)/dashboard/api-manager/components/ChaosModeAccessToggle.tsx",
-    "src/app/(dashboard)/dashboard/api-manager/components/ApiKeyCompressionToggle.tsx",
+    "src/app/(dashboard)/dashboard/api-manager/components/ApiKeyPermissionToggle.tsx",
   ]) {
     const componentSource = fs.readFileSync(path.join(repoRoot, rel), "utf8");
     const compSwitches = (componentSource.match(/<Toggle\b/g) ?? []).length;
@@ -188,10 +188,13 @@ test("access form serializes All and empty Restrict Combo access distinctly (#12
     source,
     /allowAllCombos: apiKey\?\.allowedCombos\?\.includes\(ALL_COMBOS_ACCESS_RULE\) === true/
   );
+  // Restrict saves the list verbatim; All saves combo/* plus the combos the key names
+  // (behaviour covered in api-key-access-form.test.ts).
   assert.match(
     source,
-    /allowAllCombos\s*\?\s*\[ALL_COMBOS_ACCESS_RULE\]\s*:\s*formState\.selectedCombos/
+    /if \(!formState\.allowAllCombos\) return formState\.selectedCombos\.filter\(isValidComboName\);/
   );
+  assert.match(source, /return \[ALL_COMBOS_ACCESS_RULE, \.\.\.new Set\(named\)\];/);
 });
 
 test("behaviour tab persists the per-key prompt-compression switch", () => {
@@ -216,8 +219,16 @@ test("behaviour tab persists the per-key prompt-compression switch", () => {
   assert.match(component, /useTranslations\("settings"\)/);
   assert.match(component, /tSettings\("compressionTitle"\)/);
   assert.match(component, /tSettings\("compressionDesc"\)/);
-  assert.match(component, /[^-]checked=\{enabled\}/);
-  assert.doesNotMatch(component, /aria-checked=\{enabled\}/);
+  assert.match(component, /<ApiKeyPermissionToggle/);
+  const shared = fs.readFileSync(
+    path.join(
+      repoRoot,
+      "src/app/(dashboard)/dashboard/api-manager/components/ApiKeyPermissionToggle.tsx"
+    ),
+    "utf8"
+  );
+  assert.match(shared, /[^-]checked=\{enabled\}/);
+  assert.doesNotMatch(shared, /aria-checked=\{enabled\}/);
 });
 
 test("access editor exposes Claude Code default wildcard model", () => {

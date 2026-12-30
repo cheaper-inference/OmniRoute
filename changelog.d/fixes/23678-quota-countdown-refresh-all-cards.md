@@ -1,0 +1,1 @@
+- **fix(dashboard):** the Provider Limits "Resets in" countdown now recomputes for every quota card at once after "Refresh all"; the single page clock is threaded into each card instead of every card keeping a clock the refresh-all action never advanced (follow-up to #23621).

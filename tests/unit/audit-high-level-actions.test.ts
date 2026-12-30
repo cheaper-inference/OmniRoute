@@ -12,9 +12,9 @@ test("high-level actions module exposes runtime allowlist helpers", async () => 
   assert.equal(typeof mod.isHighLevelAction, "function");
 });
 
-// B/G3: allowlist aligned with logAuditEvent emitters (27 after batch_updated).
-test("HIGH_LEVEL_ACTIONS has exactly 27 entries", () => {
-  assert.equal(ALL.length, 27);
+// B/G3: allowlist aligned with logAuditEvent emitters.
+test("HIGH_LEVEL_ACTIONS has exactly 43 entries", () => {
+  assert.equal(ALL.length, 43);
 });
 
 test("HIGH_LEVEL_ACTIONS has no duplicates", () => {

@@ -22,14 +22,13 @@ OmniRoute **agreguje** nakonfigurovaná připojení do jednoho koncového bodu. 
 
 Tito poskytovatelé mají v auditovaném katalogu opakující se, bezklíčovou nebo neomezenou cestu volného přístupu. „Uncapped“ znamená žádný zveřejněný token cap; Stále mohou platit limity pro sazbu, souběžnost, účet, oblast a zásady:
 
-| Poskytovatel      | Modelky                                                                                             | Kvóta                                                                                                                                | Jak se připojit                                                                          |
-| ----------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 a další                                                 | Auditovaný katalog odhaduje sdílený měsíční fond 25 000 tokenů                                                                       | OAuth/account tok; ToS označené `avoid` v katalogu                                       |
-| **Opylení**       | Současná bezklíčová modelová sada; některé dřívější modely jsou ukončeny nebo jsou vyžadovány klíče | Bezklíčové; žádný publikovaný token cap                                                                                              | Žádné pověření poskytovatele pro bezklíčové modely                                       |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 a další                                 | Zdarma klíč API (bez omezení sazby, bez karty);** každý požadavek je zaprotokolován** pro výzkum (odhlásit se na logfare.ai/consent) | Okamžitý klíč na logfare.ai/register; ToS/privacy na logfare.ai/tos a logfare.ai/privacy |
-| **Cloudflare AI** | Katalog dělníků AI                                                                                  | Auditovaný fond odhaduje ~ 23 milionů tokens/month z publikovaných jednotek využití (katalog auditovaný 23. 11. 2026)                | Cloudflare účet a přihlašovací údaje API                                                 |
-| **Gemini**        | Gemini Flash rodina                                                                                 | Variabilní limity sazby project/model ; v nadpisu není zahrnut žádný pevný měsíční tokenový grant                                    | klíč Google AI Studio API ; zkontrolujte aktivní limity projektu                         |
-| **Groq**          | modely Llama, GPT-OSS a Qwen                                                                        | Auditované odhady fondu ~ 24 milionů tokens/month (4 krytky na model, auditovaný katalog 23. 11. 2026)                               | klíč Groq API ; platí limity sazeb                                                       |
+| Poskytovatel      | Modelky                                                                                             | Kvóta                                                                                                                 | Jak se připojit                                                  |
+| ----------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 a další                                                 | Auditovaný katalog odhaduje sdílený měsíční fond 25 000 tokenů                                                        | OAuth/account tok; ToS označené `avoid` v katalogu               |
+| **Opylení**       | Současná bezklíčová modelová sada; některé dřívější modely jsou ukončeny nebo jsou vyžadovány klíče | Bezklíčové; žádný publikovaný token cap                                                                               | Žádné pověření poskytovatele pro bezklíčové modely               |
+| **Cloudflare AI** | Katalog dělníků AI                                                                                  | Auditovaný fond odhaduje ~ 23 milionů tokens/month z publikovaných jednotek využití (katalog auditovaný 23. 11. 2026) | Cloudflare účet a přihlašovací údaje API                         |
+| **Gemini**        | Gemini Flash rodina                                                                                 | Variabilní limity sazby project/model ; v nadpisu není zahrnut žádný pevný měsíční tokenový grant                     | klíč Google AI Studio API ; zkontrolujte aktivní limity projektu |
+| **Groq**          | modely Llama, GPT-OSS a Qwen                                                                        | Auditované odhady fondu ~ 24 milionů tokens/month (4 krytky na model, auditovaný katalog 23. 11. 2026)                | klíč Groq API ; platí limity sazeb                               |
 
 ### Registrační granty a kredity specifické pro poskytovatele
 
@@ -107,28 +106,6 @@ Připojte několik poskytovatelů, jejichž podmínky a model ochrany osobních 
 
 ---
 
-## Pochází z dsh „Náš bezplatný model“
-
-Plugin [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) pro hostitele agenta dsh dosahuje dva upstreamy. OmniRoute již má poskytovatele pro každého, ale pouze jeden z nich je volná cesta v OmniRoute:
-
-| Plugin pruh | Proti proudu                              | poskytovatel OmniRoute               | Zdarma v OmniRoute? | Jak se připojit                                                             |
-| ----------- | ----------------------------------------- | ------------------------------------ | ------------------- | --------------------------------------------------------------------------- |
-| Kilo kanál  | Kilo AI brána (`api.kilo.ai/api/gateway`) | `kilo-gateway` (také znám jako `kg`) | Ano                 | Klíč API volitelný: ponechte jej prázdný, chcete-li použít volný fond brány |
-| Volný pruh  | OpenCode Zen (`opencode.ai`)              | `opencode-zen`                       | Žádný               | Váš vlastní klíč OpenCode API od [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Volejte bezplatný fond jako `kilo-gateway/<model>` nebo `kg/<model>`, například `kg/kilo-auto/free` (bezplatný automatický směrovač Kilo) nebo jeden z modelů `:free` brány. Volná sada se otáčí; `kilo-gateway` prochází ID modelů, která nejsou ve vestavěném seznamu OmniRoute, takže model, který brána dnes uvádí, lze volat dříve, než jej katalog zahrne. Na bezplatných modelových kartách Kilo je uvedeno, že výzvy mohou být zaznamenány poskytovatelem upstreamu a použity ke zlepšení jeho služeb, takže neposílejte citlivá data.
-
-**OpenCode.** Volný pruh pluginu je bezklíčová nabídka OpenCode. OmniRoute neposkytuje tuto nabídku jako bezplatný přístup:
-
-- Bezklíčový poskytovatel OpenCode OmniRoute byl odstraněn na žádost operátora OpenCode(viz [Odebrání poskytovatelé](../reference/REMOVED_PROVIDERS.md) ).
-- [Dokumentace koncového bodu](https://opencode.ai/v2/docs/console/models/#endpoints)OpenCode spojuje své bezplatné nabídky chatu s vlastním klientem OpenCode, takže je OmniRoute nepočítá ani neoznačuje jako bezplatné.
-
-ID modelu, které plugin zobrazuje, jako `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` a `nemotron-3.5-lightning-free`, jsou v katalogu `opencode-zen`. Propojte `opencode-zen` se svým vlastním klíčem OpenCode, abyste je mohli používat podle podmínek svého účtu OpenCode.
-
-**Místní port pluginu.** Plugin může vystavit své modely na místním portu kompatibilním s OpenAI (výchozí `18899`). Jakýkoli takový koncový bod lze přidat jako [vlastního poskytovatele kompatibilního s OpenAI](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ale OmniRoute plugin nenainstaluje, nespustí ani neaktualizuje a plugin rozhodne, který upstream obslouží každý požadavek. Výše uvedená omezení OpenCode se vztahují na nabídku OpenCode podle toho, který klient odešle požadavek.
-
----
-
 ## Správné čtení katalogu
 
 - `NOAUTH` znamená, že OmniRoute od vás nevyžaduje přihlašovací údaje poskytovatele; nezaručuje však
@@ -176,12 +153,12 @@ kvóty nebo zásad přístupu poskytovatele.
 
 Živý katalog s deduplikací fondu aktuálně uvádí:
 
-| Metrický                           |      Aktuální auditovaná hodnota | Výklad                                                                            |
-| ---------------------------------- | -------------------------------: | --------------------------------------------------------------------------------- |
-| Opakovaná vyčíslená dotace         |   **~ 111M zdarma tokens/month** | Sdílené fondy se počítají jednou; nezahrnuje nelimitované poskytovatele ze součtu |
-| První měsíc s granty na registraci | **~ 111 milionů za první měsíc** | Opakující se součet plus jednorázové a opakující se kredity                       |
+| Metrický                           |           Aktuální auditovaná hodnota | Výklad                                                                            |
+| ---------------------------------- | ------------------------------------: | --------------------------------------------------------------------------------- |
+| Opakovaná vyčíslená dotace         | **~ 135 milionů zdarma tokens/month** | Sdílené fondy se počítají jednou; nezahrnuje nelimitované poskytovatele ze součtu |
+| První měsíc s granty na registraci |      **~ 266 milionů za první měsíc** | Opakující se součet plus jednorázové a opakující se kredity                       |
 
-Jedná se o odhady z celého katalogu napříč samostatnými způsobilými účty, nikoli o příspěvek poskytnutý OmniRoute nebo předpověď pro novou instalaci. Vaše využitelná kapacita závisí na poskytovatelích, ke kterým se připojujete, a jejich aktuálních podmínkách. Hodnoty jsou počítány z `open-sse/config/freeModelCatalog.ts`; deduplikaci fondu, příznaky ToS, ukončené položky a metodologii registrace a kreditu naleznete v příručce [Free Tiers Reference](../reference/FREE_TIERS.md).
+Jedná se o odhady z celého katalogu napříč samostatnými způsobilými účty, nikoli o povolenku poskytnutou OmniRoute nebo předpověď pro novou instalaci. Vaše využitelná kapacita závisí na poskytovatelích, ke kterým se připojujete, a jejich aktuálních podmínkách. Hodnoty jsou počítány z `open-sse/config/freeModelCatalog.ts`; deduplikaci fondu, příznaky ToS, ukončené položky a metodologii registrace a kreditu naleznete v příručce [Free Tiers Reference](../reference/FREE_TIERS.md).
 
 ---
 

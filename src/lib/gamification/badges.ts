@@ -399,6 +399,34 @@ async function getStreak(apiKeyId: string): Promise<number> {
 
 // ─── Badge Evaluation Engine ─────────────────────────────────────────────────
 
+function meetsBadgeThreshold(
+  criteria: ThresholdCriteria,
+  metadata?: Record<string, unknown>
+): boolean {
+  if (!metadata || typeof metadata[criteria.metric] !== "number") return false;
+  const value = metadata[criteria.metric] as number;
+  return criteria.metric === "avg_latency"
+    ? value < criteria.threshold
+    : value >= criteria.threshold;
+}
+
+function isWithinJoinWindow(
+  firstLog: { first_at: string | null } | undefined,
+  criteria: FirstCriteria
+): boolean {
+  if (!firstLog?.first_at) return false;
+  // SQLite datetime('now') is UTC "YYYY-MM-DD HH:MM:SS" without a zone marker;
+  // a bare Date parse would read it as server-local time.
+  const joinDate = new Date(
+    /(?:Z|[+-]\d{2}:?\d{2})$/i.test(firstLog.first_at)
+      ? firstLog.first_at
+      : `${firstLog.first_at.replace(" ", "T")}Z`
+  );
+  const windowEnd = new Date(joinDate);
+  windowEnd.setUTCDate(windowEnd.getUTCDate() + criteria.window_days);
+  return new Date() <= windowEnd;
+}
+
 /**
  * Evaluate if an action triggers any badge unlocks.
  *
@@ -458,16 +486,7 @@ export async function evaluateBadges(
       }
 
       case "threshold": {
-        // Threshold badges are evaluated externally (e.g. latency, uptime)
-        // and triggered via metadata
-        if (metadata && typeof metadata[criteria.metric] === "number") {
-          const value = metadata[criteria.metric] as number;
-          if (criteria.metric === "avg_latency") {
-            unlocked = value < criteria.threshold;
-          } else {
-            unlocked = value >= criteria.threshold;
-          }
-        }
+        unlocked = meetsBadgeThreshold(criteria, metadata);
         break;
       }
 
@@ -487,18 +506,7 @@ export async function evaluateBadges(
           .prepare(`SELECT MIN(created_at) AS first_at FROM xp_audit_log WHERE api_key_id = ?`)
           .get(apiKeyId) as { first_at: string | null } | undefined;
 
-        if (firstLog?.first_at) {
-          // SQLite datetime('now') is UTC "YYYY-MM-DD HH:MM:SS" without a zone marker;
-          // a bare Date parse would read it as server-local time.
-          const joinDate = new Date(
-            /(?:Z|[+-]\d{2}:?\d{2})$/i.test(firstLog.first_at)
-              ? firstLog.first_at
-              : `${firstLog.first_at.replace(" ", "T")}Z`
-          );
-          const windowEnd = new Date(joinDate);
-          windowEnd.setUTCDate(windowEnd.getUTCDate() + (criteria as FirstCriteria).window_days);
-          unlocked = new Date() <= windowEnd;
-        }
+        unlocked = isWithinJoinWindow(firstLog, criteria);
         break;
       }
 
@@ -528,28 +536,7 @@ export async function evaluateBadges(
  * Idempotent — uses INSERT OR IGNORE so existing badges are not overwritten.
  */
 export async function seedBuiltinBadges(): Promise<void> {
-  const { getDbInstance } = await import("../db/core");
-  const db = getDbInstance();
-
-  const insert = db.prepare(
-    `INSERT OR IGNORE INTO badge_definitions (id, name, description, icon, category, rarity, criteria, hidden)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  );
-
-  const insertMany = db.transaction((badges: typeof BUILTIN_BADGES) => {
-    for (const badge of badges) {
-      insert.run(
-        badge.id,
-        badge.name,
-        badge.description,
-        badge.icon,
-        badge.category,
-        badge.rarity,
-        badge.criteria,
-        badge.hidden
-      );
-    }
-  });
-
-  insertMany(BUILTIN_BADGES);
+  const { gamificationDefinitionRepositories } =
+    await import("../db/repositories/gamificationDefinitionRepositories");
+  gamificationDefinitionRepositories.legacySync.seedBadgeDefinitions(BUILTIN_BADGES);
 }

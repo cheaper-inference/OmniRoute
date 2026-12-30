@@ -4,8 +4,10 @@ import assert from "node:assert/strict";
 import { BedrockExecutor, openAIToBedrockConverse } from "../../open-sse/executors/bedrock.ts";
 import { translateRequest } from "../../open-sse/translator/index.ts";
 import {
+  clientSentHonoredCacheControl,
   providerHonorsOpenAIFormatCacheControl,
   providerSupportsCaching,
+  shouldPreserveCacheControl,
 } from "../../open-sse/utils/cacheControlPolicy.ts";
 import { claudeModelSupportsThinking } from "../../open-sse/translator/request/openai-to-claude/thinkingConfig.ts";
 
@@ -212,6 +214,98 @@ test("bedrock keeps client cache_control through the OpenAI-format translation",
     { preserveCacheControl: true }
   );
   assert.deepEqual(out.messages[0].content[0].cache_control, CACHE);
+});
+
+test("Bedrock keeps system and tool result cache points through translation", () => {
+  const translate = (provider: string, preserveCacheControl: boolean) =>
+    translateRequest(
+      "openai",
+      "openai",
+      CLAUDE,
+      {
+        model: CLAUDE,
+        messages: [
+          { role: "system", content: "prefix", cache_control: CACHE },
+          { role: "user", content: "question" },
+          {
+            role: "assistant",
+            content: "calling",
+            tool_calls: [
+              { id: "call_1", type: "function", function: { name: "lookup", arguments: "{}" } },
+            ],
+          },
+          {
+            role: "tool",
+            tool_call_id: "call_1",
+            content: [{ type: "text", text: "result", cache_control: CACHE }],
+          },
+        ],
+      },
+      false,
+      null,
+      provider,
+      null,
+      { preserveCacheControl }
+    );
+
+  const payload = openAIToBedrockConverse(CLAUDE, translate("bedrock", true));
+  assert.deepEqual(
+    payload.messages[2].content.map((block) => Object.keys(block)[0]),
+    ["toolResult", "cachePoint"]
+  );
+  assert.deepEqual(payload.system, [{ text: "prefix" }, CACHE_POINT]);
+
+  for (const request of [
+    translate("bedrock", false),
+    translate("openai", true),
+    translate("alibaba", true),
+  ]) {
+    assert.equal(JSON.stringify(request.messages).includes("cache_control"), false);
+  }
+});
+
+test("auto mode turns the markers of a non-Claude-Code client into cache points (#24555)", () => {
+  const convert = (marker: Record<string, unknown>) => {
+    const body = {
+      model: CLAUDE,
+      messages: [
+        { role: "system", content: [{ type: "text", text: "stable prefix", ...marker }] },
+        { role: "user", content: [{ type: "text", text: "question", ...marker }] },
+      ],
+    };
+    const preserveCacheControl = shouldPreserveCacheControl({
+      userAgent: "Python-urllib/3.12",
+      isCombo: false,
+      targetProvider: "bedrock",
+      targetFormat: "openai",
+      targetModel: CLAUDE,
+      settings: { alwaysPreserveClientCache: "auto" },
+      clientSentCacheControl: clientSentHonoredCacheControl(
+        "bedrock",
+        body,
+        "openai",
+        null,
+        CLAUDE
+      ),
+    });
+    const translated = translateRequest(
+      "openai",
+      "openai",
+      CLAUDE,
+      body,
+      false,
+      null,
+      "bedrock",
+      null,
+      { preserveCacheControl }
+    );
+    return openAIToBedrockConverse(CLAUDE, translated);
+  };
+
+  const cached = convert({ cache_control: CACHE });
+  assert.deepEqual(cached.system, [{ text: "stable prefix" }, CACHE_POINT]);
+  assert.deepEqual(cached.messages[0].content, [{ text: "question" }, CACHE_POINT]);
+  assert.equal(countCachePoints(convert({}) as never), 0);
 });
 
 test("reasoning_effort maps to Claude manual thinking for budgeted Claude models", async () => {

@@ -5,6 +5,7 @@
     "primaryConfigPaths": {
       "aider": [".aider.conf.yml"],
       "amp": [],
+      "atomcode": ["config.toml"],
       "claude": [".claude/settings.json"],
       "cline": [".cline/data/globalState.json"],
       "codewhale": [".codewhale/config.toml"],
@@ -24,6 +25,7 @@
       "jcode": [".jcode/config.toml"],
       "kilo": [".local/share/kilo/auth.json"],
       "letta": [".letta/lc-local-backend/providers/auth.json"],
+      "mistral-vibe": ["config.toml"],
       "omp": [".omp/agent/models.yml"],
       "openclaw": [".openclaw/openclaw.json"],
       "opencode": [".config/opencode/opencode.json", ".config/opencode/opencode.jsonc"],
@@ -122,6 +124,19 @@
       "surfaces": {
         "catalog": true,
         "detect": false,
+        "run": false,
+        "configure": false,
+        "generate": false,
+        "launch": false
+      }
+    },
+    "atomcode": {
+      "displayName": "AtomCode",
+      "aliases": [],
+      "binaries": ["atomcode"],
+      "surfaces": {
+        "catalog": true,
+        "detect": true,
         "run": false,
         "configure": false,
         "generate": false,
@@ -560,17 +575,47 @@
         "launch": false
       }
     },
-    "omp": {
-      "displayName": "Oh My Pi",
-      "aliases": [],
-      "binaries": ["omp"],
+    "mistral-vibe": {
+      "displayName": "Mistral Vibe CLI",
+      "aliases": ["vibe", "mvibe"],
+      "binaries": ["vibe", "vibe-acp"],
       "surfaces": {
         "catalog": true,
         "detect": true,
         "run": false,
         "configure": false,
         "generate": false,
+        "launch": false
+      },
+      "agentBackend": {
+        "mode": "acp",
+        "binary": "vibe-acp",
+        "versionArgs": ["--version"],
+        "spawnArgs": [],
+        "providerAlias": "mistral-vibe"
+      }
+    },
+    "omp": {
+      "displayName": "Oh My Pi",
+      "aliases": ["oh-my-pi", "ohmypi"],
+      "binaries": ["omp"],
+      "surfaces": {
+        "catalog": true,
+        "detect": true,
+        "run": true,
+        "configure": true,
+        "generate": true,
         "launch": true
+      },
+      "configureRecipe": {
+        "mode": "module",
+        "module": "./setup-omp.mjs",
+        "exportName": "runSetupOmpCommand"
+      },
+      "runModel": {
+        "flag": "--model",
+        "prefix": "omniroute/",
+        "required": false
       }
     },
     "openclaude": {

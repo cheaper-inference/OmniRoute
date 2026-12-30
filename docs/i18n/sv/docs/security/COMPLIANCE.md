@@ -102,29 +102,22 @@ Index skapas för `timestamp`, `action`, `actor`, `resource_type`,
 `status` och `request_id`. Kolumner som saknas i äldre databaser läggs till via
 `ALTER TABLE` vid behov.
 
-## Lagringstid och rensning
+## Retention & Rengöring
 
-Två separata lagringsperioder används:
+Två separata retentionsfönster uppfylls:
 
-| Miljövariabel               | Standard | Gäller för                                                        |
+| Env var                     | Standard | Gäller                                                            |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Begränsning av antalet rader i `call_logs`                        |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Begränsning av antalet rader i `proxy_logs`                       |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Row-cap trim för `call_logs`                                      |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Row-cap trim för `proxy_logs`                                     |
 
-`cleanupExpiredLogs()` kör lagringsrensningen. Den anropas när servern startas
-från `src/instrumentation-node.ts`. Varje körning loggar en
-`compliance.cleanup`-granskningshändelse med antalet borttagna poster per tabell. Rensning av proxy- och anropsloggar
-görs i batchar (`BATCH_SIZE = 5000`) för att undvika långvariga skrivlås.
+`cleanupExpiredLogs()` kör retentionspasset. Det är schemalagt efter serverstart från `src/instrumentation-node.ts` utan att inväntas, så start väntar inte på att en stor förfallen `usage_history` backlog ska rullas upp och raderas. Passet körs i bakgrunden en UTC dag per uttalande och ger mellan dagar (varje dags sammanställning och borttagning körs fortfarande synkront på SQLite), och det schemalagda retentionspasset serialiseras bakom det istället för att överlappa. Varje körning loggar en `compliance.cleanup` revisionshändelse med antalet raderingar per tabell, och användningshistorikpasset loggar en förloppsrad per raderad dag. Trimning av proxylogg är batchad (`BATCH_SIZE = 5000`) för att undvika långa skrivlås. Utgångna `call_logs` rader och rader över `call_logs` locket raderas 500 åt gången. Passet ger efter för händelseslingan efter var och en av dessa batcher, så förfrågningar serveras däremellan.
 
-Manuell rensning av begärandehistorik är separat från lagringsrensningen. Sidan Request Logs
-anropar `POST /api/settings/purge-request-history`, vilket tar bort `call_logs`,
-äldre `request_detail_logs` och lokala begärandeartefakter under
-`${DATA_DIR}/call_logs/`.
+Manuell rensning av förfrågningshistorik är separat från lagring. Sidan Request Logs anropar `POST /api/settings/purge-request-history`, vilket tar bort `call_logs`, äldre `request_detail_logs` och lokala begärande artefakter under `${DATA_DIR}/call_logs/`.
 
-Standardvärden definieras i `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Standardinställningarna definieras i `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Opt-Out (per API nyckel)
 

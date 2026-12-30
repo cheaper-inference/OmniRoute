@@ -23,6 +23,7 @@ interface ClaudeConnectionLike {
   refreshToken?: string | null;
   expiresAt?: string | null;
   expiresIn?: number | null;
+  scope?: string | null;
   providerSpecificData?: JsonRecord | null;
 }
 
@@ -144,10 +145,16 @@ export function buildClaudeAuthPayload(connection: ClaudeConnectionLike): Claude
 
   const psd = toRecord(connection.providerSpecificData);
 
+  // A file import stores the list; a browser login stores only the granted scope string.
+  // Claude Code reads an empty list as "not logged in".
   const rawScopes = psd.scopes;
-  const scopes: string[] = Array.isArray(rawScopes)
+  const storedScopes: string[] = Array.isArray(rawScopes)
     ? rawScopes.filter((s): s is string => typeof s === "string")
     : [];
+  const scopes =
+    storedScopes.length > 0
+      ? storedScopes
+      : (toNonEmptyString(connection.scope)?.split(/\s+/) ?? []);
 
   const payload: ClaudeAuthFilePayload = {
     claudeAiOauth: {

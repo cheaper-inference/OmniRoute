@@ -6,6 +6,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { Socket } from "node:net";
 import { fetch as httpFetch, MockAgent, getGlobalDispatcher, setGlobalDispatcher } from "undici";
+import { nativeResponsesReply } from "../helpers/nativeResponsesReply.ts";
 import { eventually, serveRetentionRoutes, syntheticReply } from "./_videoRetentionHttp.ts";
 
 // Probe only: actual HTTP + real routes/guardrail/SQLite. Only video description
@@ -275,6 +276,10 @@ test("retention HTTP route matrix", { timeout: 300_000 }, async (t) => {
       requestCount++;
       seen();
       await gate;
+      if (responses) {
+        assert.equal(new URL(request.url).pathname, "/v1/responses");
+        return nativeResponsesReply(body.model, sentinel, body.stream === true);
+      }
       return syntheticReply(sentinel, body.stream === true, reasoningModel ? sentinel : undefined);
     };
     const correlationId = randomUUID();

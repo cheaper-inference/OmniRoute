@@ -10,7 +10,7 @@
  * Last synced: 2026-05 (B/G3 gap-closure). Source of truth: grep logAuditEvent repo.
  */
 export const HIGH_LEVEL_ACTIONS = [
-  // providers / connections — ALINHADO COM `logAuditEvent` real
+  // providers / connections — ALIGNED WITH the real `logAuditEvent`
   "provider.credentials.created",
   "provider.credentials.applied",
   "provider.credentials.updated",
@@ -21,6 +21,28 @@ export const HIGH_LEVEL_ACTIONS = [
   "provider.credentials.bulk_imported",
   "provider.credentials.imported",
   "provider.validation.ssrf_blocked",
+  "provider.credentials.exported",
+
+  // API keys
+  "apiKey.create",
+  "apiKey.regenerate",
+  "apiKey.ban",
+  "apiKey.unban",
+  "apiKey.activate",
+  "apiKey.deactivate",
+  "apiKey.scopes.grant",
+  "apiKey.scopes.revoke",
+  "apiKey.scopes.update",
+  "apiKey.delete",
+
+  // combos (model sync only)
+  "combo.stale_model_ref.pruned",
+  "combo.stale_model_refs.flagged",
+
+  // webhooks
+  "webhook.create",
+  "webhook.update",
+  "webhook.delete",
 
   // auth
   "auth.login.success",

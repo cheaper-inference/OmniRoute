@@ -210,40 +210,41 @@ Todos estos requieren autenticación de administración (loopback/JWT, vía `req
 
 ## CLI
 
-La CLI de OmniRoute proporciona comandos de costes, uso y precios (registrados en
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRoute de CLI expone comandos de costo, uso y fijación de precios (registrados en [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Un informe de costes agregado a partir de `/api/usage/analytics`.
+Un informe de costos agregado de `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # últimos 30 días, agrupados por proveedor
-omniroute cost --period 7d              # últimos 7 días
-omniroute cost --group-by model         # agrupar por provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Columnas: grupo, solicitudes, tokens de entrada/salida, coste (USD) y porcentaje del total. Al final
-se muestra una línea con el total general (se omite con `--quiet` o `--output json`).
+Columnas: grupo, solicitudes, tokens in/out, costo (USD) y % del total. Se imprime una línea de total general al final (suprimida con `--quiet` o `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # resumen de costes por proveedor
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Presupuestos
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Ejecute `omniroute usage agy` en la máquina donde inicia sesión en Antigravity CLI. Reenvía [el informe de cuota nativa](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) desde `agy usage`. Tanto `--json` como `--output json` devuelven la respuesta JSON nativa. El informe pertenece a la cuenta que inició sesión en ese CLI local. Para saldos de crédito comprados, abra el [panel nativo `/credits`](https://antigravity.google/docs/cli/commands/credits/). El uso del crédito es opcional. Habilite [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) en la configuración de Antigravity CLI para que una cuenta personal elegible gaste créditos después de que se agote la cuota de su plan.
 
 ### `omniroute pricing`
 
@@ -256,8 +257,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` consulta `GET /api/pricing/defaults`. Para editar los precios de modelos
-> individuales, utiliza en su lugar la página **Precios** del panel o `PATCH /api/pricing`.
+> `pricing defaults show` lee `GET /api/pricing/defaults`. Para editar los precios de modelos individuales, utilice el** Precios** página del panel de control o `PATCH /api/pricing`.
 
 ---
 

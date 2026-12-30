@@ -18,6 +18,15 @@ import {
 } from "@omniroute/open-sse/utils/errorSanitization.ts";
 
 type JsonRecord = Record<string, unknown>;
+type ErrorRecord = JsonRecord & { message: string; type: string; code: string };
+
+function isObject(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null;
+}
+
+function isList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
 
 /**
  * Upstream error fields safe to forward verbatim, beyond `message`. Anything not
@@ -59,10 +68,10 @@ function safeDiagnosticField(value: unknown): string | number | boolean | undefi
  * object. Rebuilding on the way out keeps the payload a normal JSON value.
  */
 function toPlainJson(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map((entry) => toPlainJson(entry));
-  if (value && typeof value === "object") {
+  if (isList(value)) return value.map((entry) => toPlainJson(entry));
+  if (isObject(value)) {
     const out: JsonRecord = {};
-    for (const [key, entry] of Object.entries(value as JsonRecord)) {
+    for (const [key, entry] of Object.entries(value)) {
       // Belt-and-braces: `sanitizeUpstreamDetails` already drops these via
       // PROTOTYPE_CONTROL_KEYS, but `out[key] = …` on a normal object would
       // ASSIGN the prototype if one ever got through. Own-property definition
@@ -85,9 +94,9 @@ function toPlainJson(value: unknown): unknown {
  * `fallbackMessage` is used when `source` carries no usable message, so the
  * client always receives something to show.
  */
-function buildErrorRecord(source: JsonRecord, fallbackMessage: string): JsonRecord {
+function buildErrorRecord(source: JsonRecord, fallbackMessage: string): ErrorRecord {
   const message = safeErrorField(extractErrorMessage(source)) ?? fallbackMessage;
-  const record: JsonRecord = {
+  const record: ErrorRecord = {
     message,
     type: safeErrorField(source.type) ?? "upstream_error",
     code: safeErrorField(source.code) ?? "upstream_error",
@@ -102,7 +111,10 @@ function buildErrorRecord(source: JsonRecord, fallbackMessage: string): JsonReco
   return record;
 }
 
-export function toJsonErrorPayload(rawError: unknown, fallbackMessage = "Upstream provider error") {
+export function toJsonErrorPayload(
+  rawError: unknown,
+  fallbackMessage = "Upstream provider error"
+): { error: ErrorRecord } {
   const fallback = {
     error: {
       message: sanitizeErrorMessage(fallbackMessage) || "Upstream provider error",
@@ -111,9 +123,8 @@ export function toJsonErrorPayload(rawError: unknown, fallbackMessage = "Upstrea
     },
   };
 
-  if (rawError && typeof rawError === "object") {
-    const rawErrorRecord = rawError as JsonRecord;
-    const errorObj = rawErrorRecord.error;
+  if (isObject(rawError)) {
+    const errorObj = rawError.error;
     if (typeof errorObj === "string") {
       return {
         error: {
@@ -123,28 +134,27 @@ export function toJsonErrorPayload(rawError: unknown, fallbackMessage = "Upstrea
         },
       };
     }
-    if (errorObj && typeof errorObj === "object") {
-      const errorRecord = errorObj as JsonRecord;
+    if (isObject(errorObj)) {
       // A nested `error` object is the upstream envelope's own error body. Keep
       // the allow-listed fields and drop every sibling — the old `return
       // rawError` / `...errorRecord` spread handed the client the whole object.
-      return { error: buildErrorRecord(errorRecord, fallbackMessage) };
+      return { error: buildErrorRecord(errorObj, fallbackMessage) };
     }
-    if (!("message" in rawErrorRecord)) {
-      const message = extractErrorMessage(rawErrorRecord);
+    if (!("message" in rawError)) {
+      const message = extractErrorMessage(rawError);
       if (message) {
-        const record = buildErrorRecord(rawErrorRecord, fallbackMessage);
+        const record = buildErrorRecord(rawError, fallbackMessage);
         // The remaining upstream context is still useful, but only after
         // sanitizeUpstreamDetails drops credential-shaped and prototype keys
         // and redacts every string inside it.
-        const sanitizedDetails = toPlainJson(sanitizeUpstreamDetails(rawErrorRecord));
+        const sanitizedDetails = toPlainJson(sanitizeUpstreamDetails(rawError));
         if (sanitizedDetails !== null && typeof sanitizedDetails === "object") {
           record.details = sanitizedDetails;
         }
         return { error: record };
       }
     }
-    return { error: buildErrorRecord(rawErrorRecord, fallbackMessage) };
+    return { error: buildErrorRecord(rawError, fallbackMessage) };
   }
 
   if (typeof rawError === "string") {
@@ -154,7 +164,7 @@ export function toJsonErrorPayload(rawError: unknown, fallbackMessage = "Upstrea
     }
 
     try {
-      const parsed = JSON.parse(trimmed);
+      const parsed: unknown = JSON.parse(trimmed);
       return toJsonErrorPayload(parsed, fallbackMessage);
     } catch {
       return {
@@ -173,8 +183,8 @@ export function toJsonErrorPayload(rawError: unknown, fallbackMessage = "Upstrea
 }
 
 export function extractErrorMessage(value: unknown): string | null {
-  if (!value || typeof value !== "object") return null;
-  const record = value as JsonRecord;
+  if (!isObject(value)) return null;
+  const record = value;
 
   if (typeof record.message === "string" && record.message.trim()) {
     return record.message.trim();
@@ -184,7 +194,7 @@ export function extractErrorMessage(value: unknown): string | null {
     return record.detail.trim();
   }
 
-  if (Array.isArray(record.errors)) {
+  if (isList(record.errors)) {
     const messages = record.errors
       .map((entry: unknown) => {
         if (typeof entry === "string") return entry.trim();
@@ -225,14 +235,14 @@ export function describeUpstreamFailure(
   const clamp = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, maxLength);
 
   if (typeof value === "string") return value.slice(0, maxLength);
-  if (!value || typeof value !== "object") return fallback;
+  if (!isObject(value)) return fallback;
 
-  const record = value as JsonRecord;
-  const cause = record.cause as JsonRecord | undefined;
+  const record = value;
+  const cause = record.cause;
   const code =
     typeof record.code === "string" && record.code
       ? record.code
-      : cause && typeof cause === "object" && typeof cause.code === "string" && cause.code
+      : isObject(cause) && typeof cause.code === "string" && cause.code
         ? cause.code
         : null;
 

@@ -25,14 +25,13 @@ OmniRoute **samler** konfigurerede forbindelser i ét slutpunkt. Du skal stadig 
 
 Disse udbydere har en tilbagevendende, nøglefri eller ubegrænset fri adgangssti i det reviderede katalog. "Uncapped" betyder ingen offentliggjort token cap; sats-, samtidigheds-, konto-, regionale- og politikgrænser kan stadig gælde:
 
-| Udbyder           | Modeller                                                                           | Kvota                                                                                                                     | Sådan forbinder du                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 og andre                               | Revideret katalog anslår en delt månedlig pulje på 25.000 tokens                                                          | OAuth/account flow; ToS har markeret `avoid` i kataloget                                         |
-| **Bestøvninger**  | Nuværende nøglefri modelsæt; nogle tidligere modeller er udgået eller kræves nøgle | Nøglefri; ingen offentliggjort token cap                                                                                  | Ingen udbyderoplysninger for de nøgleløse modeller                                               |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 og mere                | Gratis API nøgle (ingen satsgrænser, intet kort);** hver anmodning logges** til forskning (opt out på logfare.ai/consent) | Øjeblikkelig nøgle ved logfare.ai/register; ToS/privacy ved logfare.ai/tos og logfare.ai/privacy |
-| **Cloudflare AI** | Arbejder AI katalog                                                                | Revideret pulje estimerer ~ 23M tokens/month fra offentliggjorte brugsenheder (katalog revideret 2026-11-23)              | Cloudflare konto og API -legitimationsoplysninger                                                |
-| **Gemini**        | Gemini Flash familie                                                               | Variable project/model -hastighedsgrænser; ingen fast månedlig symbolsk bevilling indgår i overskriften                   | Google AI Studio API nøgle; kontrollere projektets aktive grænser                                |
-| **Groq**          | Llama, GPT-OSS og Qwen modeller                                                    | Revideret pulje anslår ~ 24M tokens/month (4 pr. model caps, katalog revideret 2026-11-23)                                | Groq API nøgle; satsgrænser gælder                                                               |
+| Udbyder           | Modeller                                                                           | Kvota                                                                                                        | Sådan forbinder du                                                |
+| ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 og andre                               | Revideret katalog anslår en delt månedlig pulje på 25.000 tokens                                             | OAuth/account flow; ToS har markeret `avoid` i kataloget          |
+| **Bestøvninger**  | Nuværende nøglefri modelsæt; nogle tidligere modeller er udgået eller kræves nøgle | Nøglefri; ingen offentliggjort token cap                                                                     | Ingen udbyderoplysninger for de nøgleløse modeller                |
+| **Cloudflare AI** | Arbejder AI katalog                                                                | Revideret pulje estimerer ~ 23M tokens/month fra offentliggjorte brugsenheder (katalog revideret 2026-11-23) | Cloudflare konto og API -legitimationsoplysninger                 |
+| **Gemini**        | Gemini Flash familie                                                               | Variable project/model -hastighedsgrænser; ingen fast månedlig symbolsk bevilling indgår i overskriften      | Google AI Studio API nøgle; kontrollere projektets aktive grænser |
+| **Groq**          | Llama, GPT-OSS og Qwen modeller                                                    | Revideret pulje anslår ~ 24M tokens/month (4 pr. model caps, katalog revideret 2026-11-23)                   | Groq API nøgle; satsgrænser gælder                                |
 
 ### Tilmeldingstilskud og udbyderspecifikke kreditter
 
@@ -110,28 +109,6 @@ Forbind flere udbydere, hvis vilkår og privatlivsmodel passer til dit brugstilf
 
 ---
 
-## Kommer fra dsh "Vores gratis model"
-
-[Dsh-vores-fri-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) -pluginet til dsh-agentværten når to opstrøms. OmniRoute har allerede en udbyder til hver, men kun én af dem er en gratis sti i OmniRoute:
-
-| Plugin bane | Opstrøms                                    | OmniRoute udbyder           | Gratis i OmniRoute? | Sådan forbinder du                                                         |
-| ----------- | ------------------------------------------- | --------------------------- | ------------------- | -------------------------------------------------------------------------- |
-| Kilo kanal  | Kilo AI gateway (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Ja                  | API -nøgle valgfri: Lad den være tom for at bruge gatewayens gratis pulje  |
-| Fri bane    | OpenCode Zen (`opencode.ai`)                | `opencode-zen`              | Ingen               | Din egen OpenCode API nøgle fra [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Kald den gratis pulje som `kilo-gateway/<model>` eller `kg/<model>`, for eksempel `kg/kilo-auto/free` (Kilos gratis auto-router) eller en af gatewayens `:free` modeller. Det frie sæt roterer; `kilo-gateway` passerer gennem model-id'er, der ikke er i OmniRoute's indbyggede liste, så en model, som gatewayen viser i dag, kan kaldes, før kataloget inkluderer den. Kilos gratis modelkort siger, at prompter kan logges af upstream-udbyderen og bruges til at forbedre dens tjenester, så send ikke følsomme data.
-
-**OpenCode.** Pluginnets gratis bane er OpenCode nøglefri tilbud. OmniRoute giver ikke dette tilbud som gratis adgang:
-
-- OmniRoute nøglefri OpenCode udbyder blev fjernet efter anmodning fra OpenCode operatør (se [Fjernede udbydere](../reference/REMOVED_PROVIDERS.md) ).
-- OpenCode[slutpunktsdokumentation](https://opencode.ai/v2/docs/console/models/#endpoints) knytter dets gratis chattilbud til OpenCode egen klient, så OmniRoute tæller eller mærker dem ikke som gratis.
-
-Model-id'erne, som plugin'et viser, såsom `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` og `nemotron-3.5-lightning-free`, er i `opencode-zen` kataloget. Forbind `opencode-zen` med din egen OpenCode nøgle for at bruge dem under din OpenCode -kontos vilkår.
-
-**Pluginnets lokale port.** Pluginnet kan eksponere sine modeller på en lokal OpenAI-kompatibel port (standard `18899`). Ethvert sådant slutpunkt kan tilføjes som en [brugerdefineret OpenAI-kompatibel udbyder](../guides/USER_GUIDE.md#custom-openai-compatible-providers), men OmniRoute installerer, starter eller opdaterer ikke pluginnet, og plugin'et bestemmer, hvilken upstream der tjener hver anmodning. OpenCode -begrænsningerne ovenfor gælder for OpenCode tilbud, uanset hvilken klient der sender anmodningen.
-
----
-
 ## Sådan læses kataloget korrekt
 
 - `NOAUTH` betyder, at OmniRoute ikke beder dig om legitimationsoplysninger til en udbyder; det
@@ -181,8 +158,8 @@ Det levende, pool-deduplikerede katalog rapporterer i øjeblikket:
 
 | Metrisk                               |         Aktuel revideret værdi | Fortolkning                                                           |
 | ------------------------------------- | -----------------------------: | --------------------------------------------------------------------- |
-| Tilbagevendende kvantificeret tilskud | **~ 111M gratis tokens/month** | Fælles puljer tælles én gang; udelukker udbydere uden loft fra summen |
-| Første måned med tilmeldingstilskud   |  **~ 111M i din første måned** | Tilbagevendende total plus engangs- og tilbagevendende kreditter      |
+| Tilbagevendende kvantificeret tilskud | **~ 135M gratis tokens/month** | Fælles puljer tælles én gang; udelukker udbydere uden loft fra summen |
+| Første måned med tilmeldingstilskud   |  **~ 266M i din første måned** | Tilbagevendende total plus engangs- og tilbagevendende kreditter      |
 
 Disse er estimater for hele kataloget på tværs af separate kvalificerede konti, ikke en godtgørelse leveret af OmniRoute eller en forudsigelse for en ny installation. Din brugbare kapacitet afhænger af de udbydere, du tilslutter, og deres aktuelle forhold. Værdierne er beregnet ud fra `open-sse/config/freeModelCatalog.ts`; se [Free Tiers-referencen](../reference/FREE_TIERS.md) for puljededuplikering, ToS flag, afbrudte poster og tilmeldingskreditmetoder.
 

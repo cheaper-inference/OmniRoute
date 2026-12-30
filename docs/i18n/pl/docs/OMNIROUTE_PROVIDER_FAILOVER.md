@@ -20,6 +20,17 @@ Domyślne zasady dotyczące różnych dostawców dopuszczają maksymalnie trzy p
   - Żądanie przypięte do połączenia (`x-omniroute-connection`) pozostaje na nim.
   - Identyfikator z prefiksem (`provider/model`) nigdy nie jest przekierowywany do innego dostawcy.
 
+## Jak identyfikator samego modelu wybiera dostawcę
+
+Identyfikator modelu bez przedrostka `provider/` trafia do dostawcy modelu, którego OmniRoute może rozpoznać. Zasady żyją w `resolveModelByProviderInference` (`open-sse/services/model.ts`) i nazywają tylko Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic i Gemini. Żadna reguła nie określa dostawcy sponsora; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` zawiedzie, jeśli tak się stanie.
+
+- Identyfikator w katalogu OpenAI, taki jak `gpt-5.5`, trafia do OpenAI nawet jeśli nie masz połączenia OpenAI. Wyjątkiem jest Codex. Gdy połączenie Codex jest aktywne, domyślne modele Codex CLI, takie jak `gpt-5.5`, przechodzą do Codex nawet jeśli OpenAI jest również połączone, a inne identyfikatory współdzielone przez oba katalogi przechodzą do Codex gdy OpenAI nie jest podłączony.
+- Kod Claude otrzymuje nagie identyfikatory `claude-*` tylko po włączeniu** Domyślny kod Claude** przełącz na stronie dostawcy kodu Claude. Domyślnie jest wyłączone.
+- Dzielone identyfikatory kodu Claude, takie jak `claude-sonnet-4-6`, również pasują do formy z kropkami używanej w innych katalogach (`claude-sonnet-4.6`). Jeśli jeden aktywny dostawca obsłuży formularz z kropkami, otrzyma żądanie. Jeśli kilku to zrobi i Anthropic jest jednym z nich, Anthropic to dostanie. W przeciwnym razie dostawca, z którym się łączysz, otrzyma to jako pierwszy, a pozostali staną się celami przełączania awaryjnego. Połączenia tworzone w ciągu tej samej milisekundy zachowują katalogowy porządek. Gdy żadna nie jest aktywna, identyfikator jest niejednoznaczny i wymaga prefiksu.
+- Jeśli żadna reguła nie ma zastosowania, pierwszy aktywny dostawca w kolejności katalogu podaje identyfikator: kolejność wbudowanego katalogu modeli OmniRoute, a następnie dostawców, których lista zsynchronizowanych modeli ma ten identyfikator. Inni aktywni dostawcy, którzy go obsługują, stają się celami przełączania awaryjnego (patrz wyżej). W przypadku kilku kandydatów i żadnego aktywnego, prośba nie jest jednoznaczna.
+- Dostawcy, którzy podają identyfikator tylko na liście zsynchronizowanych lub niestandardowych modeli, są uporządkowani według najstarszego aktywnego połączenia z każdym z nich, więc dostawca, z którym połączyłeś się jako pierwszy, prowadzi.
+- Przedrostek `provider/model` zawsze wygrywa.
+
 Stany obwodu to `closed`, `open` i `half_open`. Czas odnowienia planuje ograniczoną sondę; pomyślna sonda zamyka obwód, a nieudana sonda ponownie go otwiera.
 
 Przełączanie awaryjne dostawcy działa wewnątrz bramy. Zobacz [Kiedy sama OmniRoute jest nieosiągalna](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable), aby poznać zachowanie klienta podczas awarii bramy.

@@ -36,6 +36,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function isTranslationValues(
+  values: Record<string, unknown>
+): values is Record<string, string | number | Date> {
+  return Object.values(values).every(
+    (value) => typeof value === "string" || typeof value === "number" || value instanceof Date
+  );
+}
+
 function openWizard(editingWebhook?: WebhookItem) {
   const onClose = vi.fn();
   const onCreated = vi.fn();
@@ -52,7 +60,11 @@ function openWizard(editingWebhook?: WebhookItem) {
         }}
         onCreated={onCreated}
         editingWebhook={editingWebhook}
-        t={t}
+        t={(key, values) => {
+          if (values == null) return t(key);
+          if (!isTranslationValues(values)) throw new TypeError("Invalid translation values");
+          return t(key, values);
+        }}
       />
     );
   }
@@ -141,6 +153,26 @@ it("deletes an unfinished draft with keepalive when the wizard unmounts", async 
   expect(deletes()).toEqual([[draftPath, expect.objectContaining({ keepalive: true })]]);
 });
 
+const closeTab = () => fireEvent(window, new Event("pagehide"));
+
+it("deletes an unfinished draft with keepalive when the tab is closed or reloaded", async () => {
+  await openDraft();
+  closeTab();
+  expect(deletes()).toEqual([[draftPath, expect.objectContaining({ keepalive: true })]]);
+});
+
+it("creates the draft again if the browser brings the page back from its cache", async () => {
+  const { onClose } = await openDraft();
+  closeTab();
+  expect(screen.getByLabelText<HTMLInputElement>(/^Endpoint URL/).value).toBe(endpoint);
+  await act(async () => fireEvent.click(button("Next")));
+  await screen.findByRole("button", { name: "Send Test" }, waitOptions);
+  expect(requests("/api/webhooks", "POST")).toHaveLength(2);
+  fireEvent.click(button("Close"));
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1), waitOptions);
+  expect(deletes()).toHaveLength(2);
+});
+
 it("deletes the draft when the response to Next arrives after navigation", async () => {
   const pending = Promise.withResolvers<Response>();
   fetchMock.mockImplementation((url, init) =>
@@ -215,8 +247,41 @@ it("keeps the existing webhook when closing the edit wizard", async () => {
   await act(async () => fireEvent.click(button("Next")));
   await screen.findByRole("button", { name: "Send Test" }, waitOptions);
   expect(requests("/api/webhooks/existing-id", "PUT")).toHaveLength(1);
+  closeTab();
   fireEvent.click(button("Close"));
   expect(onClose).toHaveBeenCalledTimes(1);
   unmount();
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+});
+
+it("shows the save fallback when creation rejects with a non-Error value", async () => {
+  fetchMock.mockImplementation((url, init) =>
+    url === "/api/webhooks" && init?.method === "POST"
+      ? Promise.reject({ message: "offline" })
+      : defaultFetch(url, init)
+  );
+  const { onCreated } = openWizard();
+  await startDraft();
+  await screen.findByText("Failed to save webhook.", {}, waitOptions);
+  expect(onCreated).not.toHaveBeenCalled();
+  expect(deletes()).toHaveLength(0);
+});
+
+it.each([
+  ["non-Error rejection", () => Promise.reject(null), "Failed to save webhook."],
+  [
+    "structured response",
+    async () => Response.json({ error: { message: "Try again" } }, { status: 503 }),
+    "Try again",
+  ],
+] as const)("keeps the draft for retry after a Finish %s", async (_, fail, message) => {
+  const { onCreated, onClose } = await openDraft();
+  fetchMock.mockImplementationOnce(fail);
+  fireEvent.click(button("Finish"));
+  await screen.findByText(message, {}, waitOptions);
+  expect(onClose).not.toHaveBeenCalled();
+  expect(deletes()).toHaveLength(0);
+  fireEvent.click(button("Finish"));
+  await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1), waitOptions);
+  expect(requests(draftPath, "PUT")).toHaveLength(2);
 });

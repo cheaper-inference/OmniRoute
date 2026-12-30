@@ -12,6 +12,9 @@ export const cloudflare_aiProvider: RegistryEntry = {
   // 10K Neurons/day free: ~150 LLM responses or 500s Whisper audio — global edge.
   // #8717: omit dead ids (llama-3.3-70b-instruct, llama-3.1-8b-instruct,
   // gemma-3-12b-it, qwen2.5-coder-15b-instruct) — Workers AI returns 400/403/410.
+  // #21007: deepseek-r1-distill-qwen-32b, llama-3.2-3b-instruct, qwq-32b and kimi-k2.6 were
+  // retired on 2026-11-20 and return 410 (developers.cloudflare.com/changelog/post/
+  // 2026-11-05-planned-model-deprecations/).
   // #17881: contextLength values are the Workers AI model pages' "context_window"; without one
   // a combo cannot clamp its advertised window to the smallest member.
   models: [

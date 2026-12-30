@@ -6,21 +6,21 @@
 
 ## Pārskats
 
-Visi OmniRoute pārvaldības API maršruti tiek klasificēti vienā no trim aizsardzības
-līmeņiem. Klasifikācija ir statiska, definēta failā `src/server/authz/routeGuard.ts`
-un tiek izvērtēta pirms jebkura cita autentifikācijas atzara izpildes.
+Visi OmniRoute pārvaldības API maršruti ir klasificēti vienā no trim aizsardzības līmeņiem. Klasifikācija ir statiska, definēta `src/server/authz/routeGuard.ts` un tiek novērtēta pirms jebkuras citas autentifikācijas filiāles palaišanas.
+
+Izdevumā Microsoft Store pārvaldības politika vispirms piemēro `LOCAL_ONLY`, pēc tam atgriež `403 STORE_EDITION_DISABLED` ierobežotiem maršrutiem. Tas bloķē visas metodes iegultos pakalpojumu apdarinātājos zem `/api/services`, tostarp statusa un modeļa nolasīšanu, kā arī CLIProxyAPI atjauninājumu uzmeklēšanu zem `/api/version-manager/check-update`. Tas arī bloķē mutācijas zem `/api/local` (vietējo pakalpojumu palaišanas programmas), `/api/vnc-session`, `/api/system/version` (informācijas paneļa atjauninājumi) un `/api/plugins/marketplace/install`, kā arī ierobežotas MITM, satiksmes pārbaudes, tuneļa binārās un versiju pārvaldnieka darbības. Autorizācijas konveijeris tieši atbild CORS pirmspārbaudēm. Iebūvētās prasmes `eval_code` un `execute_command` ievieš izdevuma ierobežojumu pirms smilškastes skrējēja izsaukšanas.
 
 ## Līmeņi
 
 ### 1. līmenis — LOCAL_ONLY
 
-**Ieviesa:** `isLocalOnlyPath(path)` → loopback saimniekdatora pārbaude** Apvedceļš:** Pēc noklusējuma neviena. Šaurs izcirtums ceļiem `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, ja pieprasījumam ir derīga API atslēga ar `manage` tvērumu (skatiet [sadaļu Pārvaldīt tvēruma izņemšanu](#manage-scope-carve-out) ).
+**Ieviesa:** `isLocalOnlyPath(path)` → loopback saimniekdatora pārbaude** Apvedceļš:** Pēc noklusējuma neviena. Narrow carve-out for paths in `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` when the request carries a valid API key with the `manage` scope (see [Manage-scope carve-out](#manage-scope-carve-out) ).
 
-Šie maršruti rada bērnu procesus vai izpilda izpildlaika kodu. Pakļaujot tos trafikai bez cilpas, uzbrucējs, kurš ir ieguvis derīgu JWT (piemēram, caur Cloudflared/Ngrok tuneli), varētu aktivizēt procesu, kas rada — zināmu CVE klasi ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
+These routes spawn child processes or execute runtime code. Pakļaujot tos trafikai bez cilpas, uzbrucējs, kurš ir ieguvis derīgu JWT (piemēram, caur Cloudflared/Ngrok tuneli), varētu aktivizēt procesu, kas rada — zināmu CVE klasi ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**Kas ir GHSA-fhh6-4qxv-rpqj (uzbrukuma klase):** management/agent serveris atklāj galapunktu, kas palaiž apakšprocesu (`npm install`, `node`, pārlūkprogramma, starpniekserveris, `git`, `tar`, …). Ja šis galapunkts ir sasniedzams no ārpus resursdatora —, jo operators ievietoja OmniRoute aiz nginx/Cloudflare/Tailscale tuneļa un JWT noplūda vai autentifikācija ir nepareizi konfigurēta — uzbrucējs pārvērš "izsaukt API" par "palaist komandu resursdatorā" (attālā koda izpilde). OmniRoute to aizver, piespiežot a** cilpas resursdatora pārbaude bez nosacījumiem, pirms jebkādas autentifikācijas pārbaudes** , katrā nārsta spējīgā maršrutā: noplūdis marķieris virs tuneļa joprojām nevar sasniegt nārsta vietu.
+**Kas ir GHSA-fhh6-4qxv-rpqj (uzbrukuma klase):** a management/agent server exposes an endpoint that launches a subprocess (`npm install`, `node`, a browser, a proxy, `git`, `tar`, …). Ja šis galapunkts ir sasniedzams no ārpus resursdatora —, jo operators ievietoja OmniRoute aiz nginx/Cloudflare/Tailscale tuneļa un JWT noplūda vai autentifikācija ir nepareizi konfigurēta — uzbrucējs pārvērš "izsaukt API" par "palaist komandu resursdatorā" (attālā koda izpilde). OmniRoute to aizver, piespiežot a** loopback host check unconditionally, before any auth check** , on every spawn-capable route: a leaked token over a tunnel still can't reach the spawn.
 
-**Pilns LOCAL_ONLY komplekts.** Autoritatīvs avots ir `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` `src/server/authz/routeGuard.ts`; zemāk esošā tabula atspoguļo pašreizējo stāvokli. `check-route-guard-membership` vārti uzskaita katru `route.ts` zem prefiksiem, kas spēj radīt izplatīšanos, un neizdodas CI, ja kāds nav klasificēts tikai lokāli.
+**Pilns LOCAL_ONLY komplekts.** Autoritatīvs avots ir `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` `src/server/authz/routeGuard.ts`; zemāk esošā tabula atspoguļo pašreizējo stāvokli. The `check-route-guard-membership` gate enumerates every `route.ts` under the spawn-capable prefixes and fails CI if any is not classified local-only.
 
 | Prefikss / raksts                                                                                        | Kāpēc tas ir paredzēts tikai vietējiem                                                                                             |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -49,6 +49,7 @@ un tiek izvērtēta pirms jebkura cita autentifikācijas atzara izpildes.
 | `/api/jobs`, `/api/jobs/`                                                                                | Job Runner Control — izpilda plānoto saimniekdatora puses darbu                                                                    |
 | `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` pirms creds importēšanas                                                                           |
 | `/api/oauth/kiro/auto-import`                                                                            | Nolasa Kiro CLI akreditācijas datus no resursdatora                                                                                |
+| `/api/oauth/cliproxy-import`                                                                             | Nolasa CLIProxyAPI auth failus no resursdatora un importē tos kā savienojumus                                                      |
 | `/api/skills/collect/`                                                                                   | Prasmju kolekcija — detects/installs lokālie instrumenti                                                                           |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Prasmju apstrādātāja reģistrācija + izpilde — sasniegt smilškastes konteinera iznīcināšanu (GHSA-jx89)                             |
 | `/api/discovery/`                                                                                        | Vietējās network/provider atklāšanas zondes                                                                                        |
@@ -73,24 +74,25 @@ Noklusētie apietie prefiksi ir `/api/mcp/` un `/api/resilience/connections`. Ot
 
 Daži LOCAL_ONLY ceļi ir atbrīvoti tikai `GET`/`HEAD`/`OPTIONS`, izmantojot precīzu ceļu (`LOCAL_ONLY_API_GET_EXEMPTIONS`): lasīšana neveic nārsta, bet rakstīšanas metodes to veic. `GET /api/skills/executions` ir viens no tiem, — tajā ir uzskaitītas saglabātās izpildes rindas (divi SQLite nolasījumi), tāpēc Skills > Executions tiek ielādēts attālā informācijas panelī, savukārt `POST /api/skills/executions`, kas palaiž prasmi un sasniedz smilškastes konteinera izcelsmi, paliek tikai cilpai. Izņēmuma nolasījums attiecas uz MANAGEMENT līmeni.
 
-**#7895 — `mcp:connect` šaura darbības joma:** `/api/mcp/` carve-out ALSO pieņem nesēja atslēgu, kas satur šauru `mcp:connect` tvērumu (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), kas pārbaudīta, izmantojot `hasMcpConnectOrManageScope()` `src/server/authz/policies/management.ts`. Tas attiecas uz `/api/mcp/` ONLY — `mcp:connect` nepiešķir neko nevienā citā pārvaldības maršrutā (ieskaitot katru otro LOCAL_ONLY apiešanas prefiksu, ja tāds tiks pievienots), un tas ir apzināti izslēgts no `MANAGEMENT_API_KEY_SCOPES`. Atslēga, kas tur `manage`/`admin` joprojām izlaiž izgriezumu tieši tāpat kā iepriekš; `mcp:connect` ir zemāku privilēģiju alternatīva tikai attāliem MCP zvanītājiem, kuriem nav nepieciešama plaša pārvaldības piekļuve.
+**#7895 — `mcp:connect` šaura darbības joma:** `/api/mcp/` carve-out ALSO pieņem nesēja atslēgu, kas satur šauru `mcp:connect` tvērumu (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), kas pārbaudīta, izmantojot `hasMcpConnectOrManageScope()` `src/server/authz/policies/management.ts`. Tas attiecas uz MCP transporta maršrutiem ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` politikā) — katrs otrais `/api/mcp/*` maršruts, ieskaitot `/api/mcp/restart`, nepieciešams `manage`/`admin`. `mcp:connect` nepiešķir neko nevienā citā pārvaldības maršrutā (ieskaitot katru otro LOCAL_ONLY apiešanas prefiksu, ja tāds tiks pievienots), un tas tiek apzināti izslēgts no `MANAGEMENT_API_KEY_SCOPES`. Atslēga, kas tur `manage`/`admin` joprojām izlaiž izgriezumu tieši tāpat kā iepriekš; `mcp:connect` ir zemāku privilēģiju alternatīva tikai attāliem MCP zvanītājiem, kuriem nav nepieciešama plaša pārvaldības piekļuve.
 
-| Pieprasīt                                     | Ceļš                       | Rezultāts          |
-| --------------------------------------------- | -------------------------- | ------------------ |
-| Bez cilpas, bez nesēja                        | `/api/mcp/*`               | 403 LOCAL_ONLY     |
-| Bez cilpas, nesējs ar `manage` tvērumu        | `/api/mcp/*`               | Atļaut             |
-| Bez cilpas, nesējs ar `mcp:connect` tvērumu   | `/api/mcp/*`               | Atļaut             |
-| Bez cilpas, nesējs bez `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY     |
-| Bez cilpas, nesējs ar `mcp:connect` tvērumu   | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY     |
-| Bez cilpas, nesējs ar `manage` tvērumu        | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY     |
-| Loopback, any/no Bearer                       | jebkura LOCAL_ONLY         | Atļaut (vārti iet) |
+| Pieprasīt                                     | Ceļš                                    | Rezultāts          |
+| --------------------------------------------- | --------------------------------------- | ------------------ |
+| Bez cilpas, bez nesēja                        | `/api/mcp/*`                            | 403 LOCAL_ONLY     |
+| Bez cilpas, nesējs ar `manage` tvērumu        | `/api/mcp/*`                            | Atļaut             |
+| Bez cilpas, nesējs ar `mcp:connect` tvērumu   | `/api/mcp/{stream,sse,status,tools}`    | Atļaut             |
+| Bez cilpas, nesējs ar `mcp:connect` tvērumu   | cits `/api/mcp/*` (piemēram, `restart`) | 403 LOCAL_ONLY     |
+| Bez cilpas, nesējs bez `manage`/`mcp:connect` | `/api/mcp/*`                            | 403 LOCAL_ONLY     |
+| Bez cilpas, nesējs ar `mcp:connect` tvērumu   | `/api/cli-tools/runtime/*`              | 403 LOCAL_ONLY     |
+| Bez cilpas, nesējs ar `manage` tvērumu        | `/api/cli-tools/runtime/*`              | 403 LOCAL_ONLY     |
+| Loopback, any/no Bearer                       | jebkura LOCAL_ONLY                      | Atļaut (vārti iet) |
 
 #### Operatora norādījumi un audits
 
 Ja palaižat OmniRoute aiz apgrieztā starpniekservera vai tuneļa (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), cilpas pārbaude joprojām aizsargā maršrutus, kas spēj izveidot savienojumu virs — pieprasījums, kura klienta adrese nav atgriezeniskā cilpa, tiek noraidīts ar `403 LOCAL_ONLY`** pirms tiek palaists autentifikācija** , tāpēc noplūdis JWT nevar sasniegt spawn. Paliek divi operatora pienākumi:
 
 - **Nelabojiet 403, viltojot klienta IP kā atgriezenisko cilpu.** Iestatot `X-Forwarded-For: 127.0.0.1` vai starpniekserveri, kas pārraksta avota adresi uz atgriezenisko saiti, atkārtoti tiek atvērta tieši tā RCE klase, kuru šis līmenis aizver. Atklājiet dashboard/API caur starpniekserveri — nekad nārstot spējīgus maršrutus.
-- **Saglabājiet minimālu pārvaldības darbības jomas apiešanu.** Pēc noklusējuma var apiet tikai `/api/mcp/` un tikai lasāmo `/api/resilience/connections`, un tikai ar `manage` -scoped API atslēgu vai autentificētu informācijas paneļa sesiju. `SPAWN_CAPABLE_PREFIXES` nekad nevar pievienot apiešanas sarakstam. — zod shēma tos noraida un `isLocalOnlyBypassableByManageScope` tos noraida izpildlaikā (defence-in-depth), ko informācijas panelis nozīmē "nevar padarīt apiejamu". Tajā pašā aizliegumu sarakstā ir arī daži LOCAL_ONLY maršruti, kas neveidojas, bet nekad nedrīkst būt attāli sasniedzami: — `/api/oauth/kiro/auto-import` (nolasa resursdatora lokālos Kiro akreditācijas datus), `/api/discovery/` un `/api/issue-agent/`. Izpildlaika momentuzņēmumu ielādētājs arī izmet šādus ierakstus no saglabāto iestatījumu rindas, un mantotā JSON importēšana (`/api/settings/import-json`) nekad neieraksta apiešanas atslēgas. Katram `LOCAL_ONLY_API_PREFIXES` ierakstam ir jābūt vai nu aizliegumu sarakstā, vai arī tas ir jāpārskata kā piemērots apiešanai (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Dinamiskā segmenta un statiskā ceļa nārsta iespējas maršrutos zem `/api/providers/` (piem., `/login`, `/refresh-cursor`) attiecas uz regulāru izteiksmi balstītais `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` pavadonis `src/shared/constants/spawnCapablePrefixes.ts`, nevis plakanais `SPAWN_CAPABLE_PREFIXES` masīvs — plakanajam masīvam būtu jāaptver viss `/api/providers/` maršruta prefikss to uztveršanas dēlis. likumīgi izmantot pakalpojumu sniedzējam CRUD.
+- **Saglabājiet minimālu pārvaldības darbības jomas apiešanu.** Pēc noklusējuma var apiet tikai `/api/mcp/` un tikai lasāmo `/api/resilience/connections`, un tikai ar `manage` -scoped API atslēgu vai autentificētu informācijas paneļa sesiju. `SPAWN_CAPABLE_PREFIXES` nekad nevar pievienot apiešanas sarakstam. — zod shēma tos noraida un `isLocalOnlyBypassableByManageScope` tos noraida izpildlaikā (defence-in-depth), ko informācijas panelis nozīmē "nevar padarīt apiejamu". Tajā pašā aizliegumu sarakstā ir arī daži LOCAL_ONLY maršruti, kas nerodas, bet nekad nedrīkst būt attāli sasniedzami: — `/api/oauth/kiro/auto-import` (nolasa resursdatora vietējos Kiro akreditācijas datus), `/api/oauth/cliproxy-import` (nolasa CLIProxyAPI auth direktoriju resursdatorā), `/api/discovery/` un `/api/issue-agent/`. Izpildlaika momentuzņēmumu ielādētājs arī izmet šādus ierakstus no saglabāto iestatījumu rindas, un mantotā JSON importēšana (`/api/settings/import-json`) nekad neieraksta apiešanas atslēgas. Katram `LOCAL_ONLY_API_PREFIXES` ierakstam ir jābūt vai nu aizliegumu sarakstā, vai arī tas ir jāpārskata kā piemērots apiešanai (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Dinamiskā segmenta un statiskā ceļa nārsta iespējas maršrutos zem `/api/providers/` (piemēram, `/login`, `/refresh-cursor`) tiek segti ar regulāru izteiksmi balstītu `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` pavadoni `src/shared/constants/spawnCapablePrefixes.ts`, nevis plakanajā `SPAWN_CAPABLE_PREFIXES` masīvā — plakanajam masīvam būtu jāaptver viss maršruts, lai tos noķertu `/api/providers/` maršruta prefikss. likumīgi izmantot pakalpojumu sniedzējam CRUD.
 
 **Audita piekļuve** — lai pārbaudītu, ka nekas ārpus saimniekdatora nesasniedz šos maršrutus:
 
@@ -105,6 +107,8 @@ Dažiem maršrutiem ir jāpaliek sasniedzamiem no attālā informācijas paneļa
 | Maršruts                                                         | Attālināto zvanītāju pārbaude ir izlaista                                     |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI izpildlaika zonde (`allowLocalRuntimeProbe`) un CLI-atkāpšanās ģenerēšana |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI kataloga atklāšana; attālināts zvanītājs saņem 403                |
+| `POST /api/v1/images/generations`                                | Rosebud CLI paaudze; attālināts zvanītājs saņem 403 pirms jebkāda darba       |
 | `GET /api/headroom/status`                                       | `which headroom` un python `--version` zondes                                 |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`             |
 | `GET /api/tunnels/cloudflared` (GET atbrīvots no LOCAL_ONLY)     | `which cloudflared` PATH uzmeklēšana                                          |
@@ -126,7 +130,7 @@ Jauns lasīšanas maršruts, kas pārbauda saimniekdatoru, atbilst tam pašam mo
 | `/api/settings/import-json`               | Aizstāj pilnu iestatījumu lāse                                 |
 | `/api/providers/health-autopilot/actions` | Veic autopilota sanācijas darbības                             |
 | `/api/settings/obsidian`                  | Mints atkārtoti lietojamas WebDAV creds jebkurai velves saknei |
-| `/api/relay/tokens`                       | Minē, uzskaita, rediģē un atsauc releja marķierus              |
+| `/api/relay/tokens`                       | Minē, uzskaita, rediģē un atsauc releju marķierus              |
 | `/api/agent-skills/generate`              | Uzraksta un apgriež prasmju mapes resursdatorā                 |
 | `/api/skills/marketplace/install`         | Katrai atslēgai instalē globālas prasmes                       |
 | `/api/skills/skillssh/install`            | Katrai atslēgai instalē globālas prasmes                       |
@@ -139,7 +143,7 @@ Jauns lasīšanas maršruts, kas pārbauda saimniekdatoru, atbilst tam pašam mo
 
 **Atbilde uz pārkāpumu:** `401 Authentication required`
 
-`/api/settings/obsidian` aptver savu `/webdav` bērnu: `POST` norāda uz WebDAV failu pakalpojumu — ko apkalpo pielāgotais mezgla slānis, pirms Next.js, ārpus šī konveijera — pie zvanītāja izvēlētā saknes un atbalso tikko izveidotos pamata akreditācijas datus, `DELETE` pagriež tos, un vecākais `POST` REST API Obsidian. GHSA-62vw maskēja tikai `GET` paroles atklāšanu; emisija joprojām bija atteices līmenī (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` papildus atsakās no glabātuves, kas atrodas, atrodas iekšā vai satur datu direktoriju.
+`/api/settings/obsidian` aptver savu `/webdav` bērnu: `POST` norāda uz WebDAV failu pakalpojumu — ko apkalpo pielāgotais mezgla slānis, pirms Next.js, ārpus šī konveijera — pie zvanītāja izvēlētā saknes un atbalso tikko izveidotos pamata akreditācijas datus, `DELETE` pagriež tos, un vecākais `POST` REST API Obsidian. GHSA-62vw maskēja tikai `GET` paroles atklāšanu; emisija joprojām bija atteices līmenī (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` papildus atsakās no glabātuves, kas atrodas iekšā vai satur datu direktoriju.
 
 #### Akreditācijas datu eksportēšanu un atjaunošanu veic tikai operators
 
@@ -147,7 +151,7 @@ Iepriekš minētais līmenis nosaka tikai to, vai ir nepieciešami _daži_ akred
 
 ### Jaunas instalēšanas sāknēšanas programma ir tikai cilpas — no reāla līdzinieka, nevis `Host`
 
-Ja pārvaldības parole nav konfigurēta (un nav `INITIAL_PASSWORD`), `isAuthRequired()` programmā `src/shared/utils/apiAuth.ts` saglabā anonīmo sāknēšanas programmu atvērtu** tikai loopback vienaudžiem** . Atgriezeniskā cilpa tiek izlemta, pamatojoties uz uzticamajiem vienādranga signāliem šādā secībā: ar pilnvaru apzīmogots īsts TCP vienādrangs (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ko redz politika), paša cauruļvada `AUTHZ_HEADER_PEER_LOCALITY` spriedums (ko redz maršruta apstrādātāji, uzticams tikai tad, kad `OMNIROUTE_PEER_STAMP_TOKEN` ir iestatīts) vai īsts ligzdas vienādrangs tiešajiem zvanītājiem. `Host` / `nextUrl.hostname` nekad netiek apspriesti, un pirmās paroles rakstīšana (`POST /api/settings/require-login`) ir pakļauta tiem pašiem ierobežojumiem, nevis atvērta katram tīkla vienādrangam (GHSA-7pq4-8pvv-rx7r). `managementPolicy` skaidri nodod savu `peerContext` spriedumu, tāpēc ORIGINAL (pirmsjoslas) pieprasījuma galvenes to nekad neizšķir.
+Ja pārvaldības parole nav konfigurēta (un nav `INITIAL_PASSWORD`), `isAuthRequired()` programmā `src/shared/utils/apiAuth.ts` saglabā anonīmo sāknēšanas programmu atvērtu** tikai loopback vienaudžiem** . Atgriezeniskā cilpa tiek noteikta, pamatojoties uz uzticamajiem vienādranga signāliem šādā secībā: ar pilnvaru apzīmogots īsts TCP vienādrangs (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ko redz politika), paša cauruļvada `AUTHZ_HEADER_PEER_LOCALITY` spriedums (ko redz maršruta apstrādātāji, uzticams tikai tad, kad ir iestatīts `OMNIROUTE_PEER_STAMP_TOKEN` ) vai īsts ligzdas vienādrangs tiešajiem zvanītājiem. `Host` / `nextUrl.hostname` nekad netiek apspriesti, un pirmās paroles rakstīšana (`POST /api/settings/require-login`) ir pakļauta tiem pašiem ierobežojumiem, nevis atvērta katram tīkla vienādrangam (GHSA-7pq4-8pvv-rx7r). `managementPolicy` skaidri nodod savu `peerContext` spriedumu, tāpēc ORIGINAL (pirmsjoslas) pieprasījuma galvenes to nekad neizšķir.
 
 ### 3. līmenis — MANAGEMENT (noklusējums)
 
@@ -209,32 +213,30 @@ managementPolicy.evaluate(ctx)
 
 ## Drošības līmeņu dokumentēšana OpenAPI
 
-Pievienojot jaunu maršrutu failam `docs/openapi.yaml`, lietojiet atbilstošo
-piegādātāja paplašinājumu, ja maršrutu klasificē `routeGuard.ts`:
+Pievienojot jaunu maršrutu `docs/openapi.yaml`, lietojiet atbilstošo pārdevēja paplašinājumu , ja maršruts ir klasificēts pēc `routeGuard.ts`:
 
-| routeGuard.ts klasifikācija                  | YAML anotācija               | Ierobežojumu piemērošana                                 |
-| -------------------------------------------- | ---------------------------- | -------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                    | `x-loopback-only: true`      | Beznosacījumu bloķēšana ārpus atgriezeniskās cilpas      |
-| `ALWAYS_PROTECTED_API_PATHS`                 | `x-always-protected: true`   | Autentifikācija nepieciešama pat ar `requireLogin=false` |
-| Iekšējs administratora/atkļūdošanas maršruts | `x-internal: true`           | Pēc noklusējuma paslēpts no /dashboard/api-endpoints     |
-| Nav (publiska / standarta autentifikācija)   | (anotācija nav nepieciešama) | Standarta piekļuve, ko kontrolē `requireLogin`           |
+| routeGuard.ts klasifikācija              | YAML anotācija                | Izpilde                                                           |
+| ---------------------------------------- | ----------------------------- | ----------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                | `x-loopback-only: true`       | Tiek piemērots apgabala līmenis, ja vien tas nav atbrīvots        |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`          | neviena par atbrīvoto darbību | Drošas metodes (GET/HEAD/OPTIONS) paliek sasniedzamas šajos ceļos |
+| `ALWAYS_PROTECTED_API_PATHS`             | `x-always-protected: true`    | Nepieciešama autentifikācija pat ar `requireLogin=false`          |
+| Iekšējais admin/debug maršruts           | `x-internal: true`            | Pēc noklusējuma paslēpts no /dashboard/api-endpoints              |
+| Nav (publisks/standarta autentifikācija) | (nav nepieciešama anotācija)  | Standarta `requireLogin` -controlled piekļuve                     |
 
 ### Validācija
 
-Divi skripti nodrošina YAML anotāciju un `routeGuard.ts` savstarpējo atbilstību:
+Divi skripti nodrošina konsekvenci starp YAML anotācijām un `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — neizdodas, ja pārklājums ir < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — neizdodas, ja `x-loopback-only` vai
-  `x-always-protected` anotācijas atšķiras no kompilēšanas laika konstantēm
+- `scripts/check/check-openapi-coverage.mjs` — neizdodas, ja pārklājums < 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — neizdodas, ja `x-loopback-only` vai `x-always-protected` anotācijas atšķiras no kompilēšanas laika konstantēm
 
-Abi skripti tiek palaisti pirmskomitēšanas āķī un CI vidē.
+Abi skripti darbojas pirmsapstiprināšanas āķī un CI.
 
-### Kļūdaini pozitīvu rezultātu noteikums
+### Viltus pozitīvs noteikums
 
-Ja `x-always-protected` vai `x-loopback-only` ir anotēts maršrutam, kas NAV iekļauts
-`routeGuard.ts` konstantē, pārklājuma skripts neizdodas. Risinājums vienmēr ir saskaņot
-YAML ar to, ko faktiski nodrošina `routeGuard.ts`, — nevis pievienot maršrutus `routeGuard.ts`,
-vienlaikus neieviešot arī ierobežojumu piemērošanas loģiku.
+Ceļā, kas norādīts `LOCAL_ONLY_API_GET_EXEMPTIONS` nedrīkst izmantot `x-loopback-only` izmantojot drošās metodes darbības: izpildlaiks nodrošina, ka tie ir tīši sasniedzami (tunelī apkalpots informācijas panelis tos aptaujā), tāpēc anotācija būtu pārspīlēta. Pārbaudītājs arī īsteno šo virzienu.
+
+Ja `x-always-protected` vai `x-loopback-only` ir anotēts maršrutā, kas `routeGuard.ts` konstantē ir NOT, pārklājuma skripts neizdodas. Labojums vienmēr ir saskaņot YAML ar to, ko `routeGuard.ts` faktiski ievieš — lai nepievienotu `routeGuard.ts` maršrutus, neieviešot arī izpildes loģiku.
 
 ---
 

@@ -37,16 +37,19 @@ const token = "fixture-read-token";
 const limit = 1024 * 1024;
 const values = {
   creators: 1950,
+  discordMembers: 240,
   dockerPulls: 3000,
   instagramVideos: 200,
   instagramViews: 2000,
   npmDownloads30d: 500,
   releaseDownloads: 5000,
   repoViews14d: 600,
+  telegramMembers: 180,
   tiktokVideos: 300,
   tiktokViews: 3000,
   videoViews: 40903073,
   videos: 100,
+  whatsappFollowers: 120,
   youtubeVideos: 400,
   youtubeViews: 4000,
 };
@@ -61,6 +64,12 @@ const baseline = {
   ),
 };
 const baselineBytes = Buffer.from(JSON.stringify(baseline, null, 2) + "\n");
+const staleOptionalMetric = {
+  key: "youtubeSubscribers",
+  value: 100,
+  collectedAt: "2026-11-23T00:00:00Z",
+  source: "fixture",
+};
 
 function source() {
   return {
@@ -223,7 +232,7 @@ test("fetches raw reach.json once and saves the exact first snapshot", (t) => {
   h.useSource();
   const result = h.run();
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, "reach-facts: updated 13 metric(s), collected on 2026-11-27\n");
+  assert.equal(result.stdout, "reach-facts: updated 16 metric(s), collected on 2026-11-27\n");
   assert.equal(result.stderr, "");
   assert.deepEqual(h.calls(), [
     {
@@ -256,7 +265,7 @@ for (const credentialState of ["absent", "token only", "both present"]) {
       GITHUB_TOKEN: credentialState === "absent" ? undefined : "ambient-github-token",
     });
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.stdout, "reach-facts: updated 13 metric(s), collected on 2026-11-27\n");
+    assert.equal(result.stdout, "reach-facts: updated 16 metric(s), collected on 2026-11-27\n");
     assert.equal(result.stderr, "");
     assert.deepEqual(readFileSync(h.out), baselineBytes);
     assert.deepEqual(h.calls(), []);
@@ -537,9 +546,22 @@ const rejectedInputs: Array<[string, unknown, string]> = [
     "duplicate-key:youtubeViews",
   ],
   [
+    "duplicate key after a stale optional metric",
+    {
+      ...source(),
+      metrics: [...source().metrics, staleOptionalMetric, { ...staleOptionalMetric, collectedAt }],
+    },
+    "duplicate-key:youtubeSubscribers",
+  ],
+  [
     "missing required key",
     { ...source(), metrics: source().metrics.filter(({ key }) => key !== "videos") },
     "missing-key:videos",
+  ],
+  [
+    "missing required Telegram count",
+    { ...source(), metrics: source().metrics.filter(({ key }) => key !== "telegramMembers") },
+    "missing-key:telegramMembers",
   ],
   ["numeric string", changedMetric("videos", { value: "101" }), "invalid-value:videos"],
   ["zero", changedMetric("videos", { value: 0 }), "invalid-value:videos"],
@@ -574,6 +596,11 @@ const rejectedInputs: Array<[string, unknown, string]> = [
     "72 hours and one second old",
     changedMetric("videos", { collectedAt: "2026-11-24T23:59:59Z" }),
     "stale:videos",
+  ],
+  [
+    "stale required Discord count",
+    changedMetric("discordMembers", { collectedAt: staleOptionalMetric.collectedAt }),
+    "stale:discordMembers",
   ],
   [
     "one hour and one second in the future",
@@ -671,6 +698,30 @@ test("drops an absent optional key and includes an unknown valid key in sorted o
   assert.deepEqual(Object.keys(metrics), Object.keys(metrics).sort());
 });
 
+test("reports a skipped stale optional metric on both update and unchanged runs", (t) => {
+  const h = setup(t, null);
+  const input = source();
+  h.useSource({ ...input, metrics: [...input.metrics, staleOptionalMetric] });
+  const args = ["--source-file", h.fixture];
+  const result = h.run(args);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(
+    result.stdout,
+    "reach-facts: updated 16 metric(s), collected on 2026-11-27 (skipped stale optional: youtubeSubscribers)\n"
+  );
+  assert.equal(result.stderr, "");
+  assert.deepEqual(readFileSync(h.out), baselineBytes);
+
+  const unchanged = h.run(args);
+  assert.equal(unchanged.status, 0, unchanged.stderr);
+  assert.equal(
+    unchanged.stdout,
+    "reach-facts: unchanged (same-values) (skipped stale optional: youtubeSubscribers)\n"
+  );
+  assert.equal(unchanged.stderr, "");
+  assert.deepEqual(readFileSync(h.out), baselineBytes);
+});
+
 test("ignores changed metadata without rewriting the snapshot or changing its mtime", (t) => {
   const h = setup(t);
   const input = source();
@@ -703,7 +754,7 @@ test("dry run reports a real change without creating a snapshot", (t) => {
   h.useSource();
   const result = h.run(["--source-file", h.fixture, "--dry-run"]);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, "reach-facts: would update 13 metric(s), collected on 2026-11-27\n");
+  assert.equal(result.stdout, "reach-facts: would update 16 metric(s), collected on 2026-11-27\n");
   assert.equal(existsSync(h.out), false);
 });
 
@@ -773,4 +824,33 @@ test("exports pure validation and rendering without running the CLI on import", 
     ok: false,
     reason: "unsupported-schema",
   });
+});
+
+test("skips stale optional metrics and derives the snapshot date from accepted metrics", async () => {
+  const { validateReach } = await import("../../scripts/release/reach-facts.mjs");
+  const input = source();
+  const result = validateReach(
+    { ...input, metrics: [...input.metrics, staleOptionalMetric] },
+    { now }
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.snapshot, baseline);
+  assert.deepEqual(result.skipped, ["youtubeSubscribers"]);
+});
+
+test("skips a stale optional metric even when it fell more than 20 percent", async () => {
+  const { validateReach } = await import("../../scripts/release/reach-facts.mjs");
+  const input = source();
+  const previous = {
+    ...baseline,
+    metrics: { ...baseline.metrics, youtubeSubscribers: { value: 150, collectedAt } },
+  };
+  const result = validateReach(
+    { ...input, metrics: [...input.metrics, staleOptionalMetric] },
+    { now, previous }
+  );
+  // The snapshot leaves the metric out, so its drop must not freeze the update.
+  assert.equal(result.ok, true);
+  assert.equal(Object.hasOwn(result.snapshot.metrics, "youtubeSubscribers"), false);
+  assert.deepEqual(result.skipped, ["youtubeSubscribers"]);
 });

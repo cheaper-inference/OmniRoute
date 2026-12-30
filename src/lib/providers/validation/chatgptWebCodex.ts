@@ -75,7 +75,7 @@ export async function validateChatGptWebCodexProvider({
       return {
         valid: false,
         error:
-          "ChatGPT Web (Codex) browser verification needs a request from this machine. Validate the connection locally, or configure CHATGPT_WEB_CODEX_CDP_URL.",
+          "ChatGPT Web (Codex) browser verification is a host prerequisite: it needs Chrome/Chromium (with a display or Xvfb) on the machine hosting OmniRoute, or a private CDP endpoint. Remote requests cannot launch a local browser and re-copying the cookie will not help — validate the connection from the local OmniRoute dashboard on that host, or configure CHATGPT_WEB_CODEX_CDP_URL.",
       };
     }
     const { detectChromeExecutable } =
@@ -89,7 +89,7 @@ export async function validateChatGptWebCodexProvider({
       return {
         valid: false,
         error:
-          "Kein unterstütztes Chrome oder Chromium gefunden. Installiere Chromium oder konfiguriere den Browserpfad.",
+          "No supported Chrome or Chromium was found. Install Chromium or configure the browser path.",
       };
     }
     const validationId = `validation-${randomBytes(12).toString("hex")}`;

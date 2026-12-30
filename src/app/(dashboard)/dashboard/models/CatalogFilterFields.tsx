@@ -15,34 +15,36 @@ function humanize(value: string): string {
     .replace(/^\w/, (first) => first.toUpperCase());
 }
 
+export type CatalogSearchProps = {
+  totalCount: number;
+  hasActiveFilters: boolean;
+  onClear: () => void;
+};
+
 /** Search box, result count and the "clear filters" action above the filter grid. */
 export function FilterSearchRow({
-  label,
-  placeholder,
+  catalog,
   query,
   onQueryChange,
   totalCount,
-  countLabel,
   hasActiveFilters,
   onClear,
-}: {
-  label: string;
-  placeholder: string;
+}: CatalogSearchProps & {
+  catalog: "model" | "combo";
   query: string;
   onQueryChange: (query: string) => void;
-  totalCount: number;
-  countLabel: string;
-  hasActiveFilters: boolean;
-  onClear: () => void;
 }) {
   const t = useTranslations("modelCatalog");
+
+  const models = catalog === "model";
+  const countLabel = totalCount === 1 ? t(`${catalog}CountSingle`) : t(`${catalog}CountPlural`);
 
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
       <Input
-        label={label}
+        label={models ? t("searchModels") : t("searchCombos")}
         icon="search"
-        placeholder={placeholder}
+        placeholder={models ? t("searchModelsPlaceholder") : t("searchCombosPlaceholder")}
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
         className="min-w-0 flex-1"

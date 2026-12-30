@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveLastResortMessageBudget } from "../../open-sse/handlers/chatCore/lastResortBudget.ts";
+import { estimateFinalInputTokenBreakdown } from "../../open-sse/handlers/chatCore/contextEstimation.ts";
+import { compressContext, estimateTokens } from "../../open-sse/services/contextManager.ts";
 
 const oldToolsOnlyTarget = (ceiling: number, tools: number) => Math.max(1, ceiling - tools - 1);
 
@@ -85,4 +87,39 @@ test("returns null when non-message tokens already fill the ceiling", () => {
     }),
     null
   );
+});
+
+test("compressContext uses the whole message budget without taking system and tools off again", () => {
+  const body = {
+    system: "system ".repeat(800),
+    tools: [{ name: "read", description: "tool ".repeat(800) }],
+    messages: Array.from({ length: 41 }, (_, i) => ({
+      role: i % 2 === 0 ? "user" : "assistant",
+      content: `turn ${i} ${"history ".repeat(50)}`,
+    })),
+  };
+  const { messages, tools, system, instructions, total } = estimateFinalInputTokenBreakdown(body);
+  const fixed = tools + system + instructions;
+  const ceiling = total - 500;
+  const budget = resolveLastResortMessageBudget({
+    ceiling,
+    calibratedTokens: total,
+    messages,
+    tools,
+    system,
+    instructions,
+    total,
+  });
+  assert.ok(budget != null && fixed > 1000);
+
+  const result = compressContext(body, {
+    maxTokens: budget,
+    reserveTokens: 0,
+    countOverhead: false,
+  });
+
+  const kept = estimateTokens(result.body?.messages);
+  assert.equal(result.compressed, true);
+  assert.ok(kept + fixed <= ceiling, `kept ${kept} + ${fixed} is over ${ceiling}`);
+  assert.ok(kept > budget - fixed, `kept ${kept}, so ${fixed} was taken off ${budget} twice`);
 });

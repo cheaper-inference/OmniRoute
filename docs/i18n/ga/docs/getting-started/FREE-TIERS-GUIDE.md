@@ -22,18 +22,17 @@ Déanann OmniRoute na naisc chumraithe a **chomhiomlánú** in aon chríochphoin
 
 Tá cosán saor-rochtana athfhillteach, gan eochair nó gan teorainn leis na soláthraithe seo sa chatalóg iniúchta. ciallaíonn “gan teorainn” aon chaipín comharthaí foilsithe; féadfaidh teorainneacha ráta, comhairgeadra, cuntais, réigiúnacha agus beartais a bheith i bhfeidhm fós:
 
-| Soláthraí         | Múnlaí                                                                                         | Cuóta                                                                                                                                               | Conas Ceangal                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, agus daoine eile                                  | Measann catalóg iniúchta comhthiomsú míosúil 25K-token                                                                                              | sreabhadh OAuth/account ; ToS bratach `avoid` sa chatalóg                                   |
-| **Pailniú**       | Sraith samhail reatha gan eochair; tá deireadh le roinnt iar-mhúnlaí nó tá eochair-riachtanach | Gan eochair; gan caipín chomhartha foilsithe                                                                                                        | Gan aon sonraíocht soláthraí do na samhlacha gan eochair                                    |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, agus níos mó                      | Eochair API saor in aisce (gan teorainneacha rátaí, gan cárta);** tá gach iarratas logáilte** le haghaidh taighde (diúltaigh ag logfare.ai/consent) | Eochair toirt ag logfare.ai/register; ToS/privacy ag logfare.ai/tos agus logfare.ai/privacy |
-| **Cloudflare AI** | Oibrithe AI catalóg                                                                            | Meastacháin iniúchta iniúchta ~ 23M tokens/month ó aonaid úsáide foilsithe (iniúchadh ar an gcatalóg 2026-11-23)                                    | cuntas Cloudflare agus dintiúir API                                                         |
-| **Gemini**        | Gemini Flash teaghlaigh                                                                        | Teorainneacha ráta athraitheacha project/model ; níl aon deontas seasta míosúil san áireamh sa cheannlíne                                           | Google AI Stiúideo API eochair; seiceáil teorainneacha gníomhacha an tionscadail            |
-| **Groq**          | samhlacha Llama, GPT-OSS, agus Qwen                                                            | Meastacháin iniúchta iniúchta ~ 24M tokens/month (4 caipín in aghaidh an mhúnla, iniúchadh ar an gcatalóg 2026-11-23)                               | eochair Groq API ; teorainneacha rátaí i bhfeidhm                                           |
+| Soláthraí         | Múnlaí                                                                             | Cuóta                                                                                                                 | Conas Ceangal                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, agus daoine eile                      | Measann catalóg iniúchta comhthiomsú míosúil 25K-token                                                                | sreabhadh OAuth/account ; ToS bratach `avoid` sa chatalóg                        |
+| **Pailniú**       | Sraith samhail reatha gan eochair; tá roinnt iar-mhúnlaí scortha nó bunriachtanach | Gan eochair; gan caipín chomhartha foilsithe                                                                          | Gan aon sonraíocht soláthraí do na samhlacha gan eochair                         |
+| **Cloudflare AI** | Oibrithe AI catalóg                                                                | Meastacháin iniúchta iniúchta ~ 23M tokens/month ó aonaid úsáide foilsithe (iniúchadh ar an gcatalóg 2026-11-23)      | cuntas Cloudflare agus dintiúir API                                              |
+| **Gemini**        | Gemini Flash teaghlaigh                                                            | Teorainneacha ráta athraitheacha project/model ; níl aon deontas seasta míosúil san áireamh sa cheannlíne             | Google AI Stiúideo API eochair; seiceáil teorainneacha gníomhacha an tionscadail |
+| **Groq**          | samhlacha Llama, GPT-OSS, agus Qwen                                                | Meastacháin iniúchta iniúchta ~ 24M tokens/month (4 caipín in aghaidh an mhúnla, iniúchadh ar an gcatalóg 2026-11-23) | eochair Groq API ; teorainneacha rátaí i bhfeidhm                                |
 
 ### Deontais Chláraithe agus Creidmheasanna Soláthraí Sonracha
 
-Tairgeann na soláthraithe sin deontais sínithe nó creidmheasanna cur chun cinn, faoi réir a rialacha incháilitheachta. Mar a fíoraíodh ar 2026-10-08, éilíonn [praghsáil Cerebras](https://www.cerebras.ai/pricing) modh íocaíochta le haghaidh creidmheas aonuaire $5 a théann in éag tar éis 30 lá; ní cuóta comharthaí athfhillteacha é. Athraíonn [teorainneacha rátaí Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) de réir tionscadail, múnla, agus sraithe, mar sin ní dhéantar iad a thiontú ina ndeontas comharthaí míosúil ráthaithe.
+Tairgeann na soláthraithe sin deontais sínithe nó creidmheasanna ardú céime, faoi réir a rialacha incháilitheachta. Mar a fíoraíodh ar 2026-10-08, éilíonn [praghsáil Cerebras](https://www.cerebras.ai/pricing) modh íocaíochta le haghaidh creidmheas aonuaire $5 a théann in éag tar éis 30 lá; ní cuóta comharthaí athfhillteacha é. Athraíonn [teorainneacha rátaí Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) de réir tionscadail, múnla, agus sraithe, mar sin ní dhéantar iad a thiontú ina ndeontas comharthaí míosúil ráthaithe.
 
 | Soláthraí     | Creidmheasanna Saor in Aisce                                                   | Múnlaí                                 | Conas Faigh                                                                 |
 | ------------- | ------------------------------------------------------------------------------ | -------------------------------------- | --------------------------------------------------------------------------- |
@@ -107,28 +106,6 @@ Ceangail roinnt soláthraithe a bhfuil a dtéarmaí agus a múnla príobháideac
 
 ---
 
-## Ag teacht ó dsh "Ár Múnla Saor"
-
-Sroicheann an breiseán [múnla dsh-our-free-](https://github.com/Ebony-Vinyl/dsh-our-free-model) don ósta gníomhaire dsh dhá in aghaidh an tsrutha. Tá soláthraí OmniRoute do gach ceann acu cheana féin, ach níl ach ceann amháin acu ina chonair saor in aisce i OmniRoute:
-
-| Lána breiseán      | In aghaidh srutha                         | soláthraí OmniRoute           | Saor in aisce i OmniRoute? | Conas a nascadh                                                          |
-| ------------------ | ----------------------------------------- | ----------------------------- | -------------------------- | ------------------------------------------------------------------------ |
-| Cainéal Kilo       | Geata Kilo AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` ( ailias `kg`) | Tá                         | API key roghnach: fág folamh é chun linn snámha saor an gheata a úsáid   |
-| Lána saor in aisce | OpenCode Zen (`opencode.ai`)              | `opencode-zen`                | Níl                        | D'eochair OpenCode API féin ó [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Cile.** Glaoigh ar an linn snámha saor in aisce mar `kilo-gateway/<model>` nó `kg/<model>`, mar shampla `kg/kilo-auto/free` (uathródaire saor in aisce Kilo) nó ceann de mhúnlaí `:free` an gheata. Rothlaíonn an tsraith saor in aisce; Téann `kilo-gateway` trí aitheantas samhlacha nach bhfuil ar liosta ionsuite OmniRoute, agus mar sin is féidir samhail ar liostaí geataí inniu a ghlaoch sula n-áirítear sa chatalóg é. Deir cártaí samhail saor in aisce Kilo go bhféadfaidh an soláthraí réamhtheachtacha leideanna a logáil agus a úsáid chun a sheirbhísí a fheabhsú, mar sin ná seol sonraí íogaire.
-
-**OpenCode.** Is é lána saor in aisce an bhreiseáin tairiscint saor ó eochair OpenCode. Ní sholáthraíonn OmniRoute an tairiscint sin mar rochtain in aisce:
-
-- Baineadh soláthraí OpenCode gan eochair OmniRoute ar iarratas ón oibreoir OpenCode(féach [Soláthraithe Bainte](../reference/REMOVED_PROVIDERS.md) ).
-- Ceanglaíonn [doiciméadú críochphointe](https://opencode.ai/v2/docs/console/models/#endpoints)OpenCode a chuid tairiscintí comhrá saor in aisce le cliant OpenCode féin, mar sin ní chomhaireamh nó suaitheantas OmniRoute iad saor in aisce.
-
-Tá na haitheantas samhail a thaispeánann an breiseán, mar `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` agus `nemotron-3.5-lightning-free`, sa chatalóg `opencode-zen`. Ceangail `opencode-zen` le d'eochair OpenCode féin chun iad a úsáid faoi théarmaí do chuntais OpenCode.
-
-**Port áitiúil an bhreiseáin.** Is féidir leis an mbreiseán a mhúnlaí a nochtadh ar chalafort áitiúil OpenAI-comhoiriúnach (réamhshocraithe `18899`). Is féidir aon chríochphointe den sórt sin a chur leis mar [sholáthraí saincheaptha OpenAI-comhoiriúnach](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ach ní dhéanann OmniRoute an breiseán a shuiteáil, a thosú nó a nuashonrú, agus cinneann an breiseán cé acu réamhtheachtacha a fhreastalaíonn ar gach iarratas. Baineann na srianta OpenCode thuas le tairiscint OpenCode cibé cliant a sheolann an t-iarratas.
-
----
-
 ## An Chatalóg a Léamh i gCeart
 
 - Ciallaíonn `NOAUTH` nach n-iarrann OmniRoute dintiúr soláthraí ort; ní thugann sé
@@ -178,8 +155,8 @@ Tuairiscíonn an chatalóg beo, dídhúbailte linnte faoi láthair:
 
 | méadrach                              |                 Luach iniúchta reatha | Léiriú                                                                                         |
 | ------------------------------------- | ------------------------------------: | ---------------------------------------------------------------------------------------------- |
-| Deontas cainníochtaithe athfhillteach | **~ 111m saor in aisce tokens/month** | Linnte comhroinnte a chomhaireamh uair amháin; ní áirítear soláthraithe neamhtheoranta ón suim |
-| An chéad mhí le deontais clárúcháin   |             **~ 111M i do chéad mhí** | Iomlán athfhillteach móide creidmheasanna aonuaire agus athfhillteacha                         |
+| Deontas cainníochtaithe athfhillteach | **~ 135m saor in aisce tokens/month** | Linnte comhroinnte a chomhaireamh uair amháin; ní áirítear soláthraithe neamhtheoranta ón suim |
+| An chéad mhí le deontais clárúcháin   |             **~ 266M i do chéad mhí** | Iomlán athfhillteach móide creidmheasanna aonuaire agus athfhillteacha                         |
 
 Is meastacháin ar fud na catalóige iad seo thar chuntais incháilithe ar leith, ní liúntas arna soláthar ag OmniRoute nó réamh-mheastachán maidir le suiteáil úr. Braitheann d’acmhainn inúsáidte ar na soláthraithe a nascann tú leo agus ar a gcoinníollacha reatha. Ríomhtar na luachanna ó `open-sse/config/freeModelCatalog.ts`; féach an [Tagairt Sraithe Saor in Aisce](../reference/FREE_TIERS.md) maidir le dídúbailt linne, bratacha ToS, iontrálacha scortha, agus modheolaíocht sínithe-creidmheasa.
 
