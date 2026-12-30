@@ -35,6 +35,9 @@ export interface MemorySkillsInjectionResult {
   injectedCustomSkillNames: string[];
   memoryText?: string;
   memoryRefs?: MemoryRef[];
+  memorySlot?: unknown;
+  refreshed?: boolean;
+  missing?: number;
 }
 
 function getToolName(tool: unknown): string {
@@ -182,6 +185,7 @@ export async function injectMemoryAndSkills({
   const injectedCustomSkillNames: string[] = [];
   let memoryText: string | undefined;
   let memoryRefs: MemoryRef[] | undefined;
+  let memorySlot: unknown;
 
   if (
     memoryOwnerId &&
@@ -276,7 +280,13 @@ export async function injectMemoryAndSkills({
         );
         if (injected !== body) {
           memoryText = formatMemoryContext(memories);
-          if (grevCachingEnabled) memoryRefs = injectedMemoryRefs(memories);
+          if (grevCachingEnabled) {
+            memoryRefs = injectedMemoryRefs(memories);
+            const original = Array.isArray(body.messages) ? body.messages : [];
+            memorySlot = injected.messages?.find(
+              (m) => !original.includes(m) && m.role === "system" && m.content === memoryText
+            );
+          }
         }
         body = injected as typeof body;
         log?.debug?.("MEMORY", `Injected ${memories.length} memories for key=${memoryOwnerId}`);
@@ -403,7 +413,7 @@ export async function injectMemoryAndSkills({
     builtinToolNames: builtinOwnerSet,
     injectedCustomSkillNames,
     memoryText,
-    ...(memoryRefs ? { memoryRefs } : {}),
+    ...(memoryRefs ? { memoryRefs, memorySlot } : {}),
   };
 }
 

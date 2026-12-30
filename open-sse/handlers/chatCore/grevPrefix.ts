@@ -67,15 +67,24 @@ function snapshot(
   if (cursor !== messages.length) return null;
   return JSON.stringify({
     extra,
+    memoryIndex: extra.indexOf(result.memorySlot),
     added: merged.slice(tools.length),
     memoryText: result.memoryText,
     builtinToolNames: result.builtinToolNames,
     injectedCustomSkillNames: result.injectedCustomSkillNames,
   });
 }
-function reusablePrefix(key: string, stamp: string, owner: string) {
+function reusablePrefix(
+  key: string,
+  stamp: string,
+  owner: string,
+  audit: { refreshed: boolean; missing: number }
+) {
   const cached = prefixes.get(key);
-  if (cached?.stamp === stamp && memoriesCurrent(owner, cached.refs)) return cached;
+  if (cached?.stamp === stamp) {
+    if (memoriesCurrent(owner, cached.refs, audit)) return cached;
+    audit.refreshed = true;
+  }
   prefixes.delete(key);
   return null;
 }
@@ -126,7 +135,8 @@ export async function grevPrefix(
   }
   const tools = Array.isArray(body.tools) ? body.tools : [];
   const stamp = hash([current.revision, messages.slice(0, first + 1), tools]);
-  let cached = reusablePrefix(key, stamp, owner);
+  const audit = { refreshed: false, missing: 0 };
+  let cached = reusablePrefix(key, stamp, owner, audit);
   if (!cached) {
     const result = await inject({ ...input, grevCachingEnabled: true });
     cached = newPrefix(snapshot(result, current, tools, messages), stamp, result.memoryRefs);
@@ -136,9 +146,11 @@ export async function grevPrefix(
   if (prefixes.size >= 128) prefixes.delete(prefixes.keys().next().value!);
   cached.expires = now + idle;
   prefixes.set(key, cached);
-  const { extra, added, ...metadata } = JSON.parse(cached.data);
+  const { extra, added, memoryIndex, ...metadata } = JSON.parse(cached.data);
   return {
     ...metadata,
+    ...(memoryIndex >= 0 ? { memorySlot: extra[memoryIndex] } : {}),
+    ...audit,
     memorySettings: current.settings,
     body: {
       ...body,

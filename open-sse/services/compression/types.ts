@@ -266,6 +266,7 @@ export interface CompressionConfig {
   /** CCR (context-cache-retrieval) detail settings (minChars / retrievalRampFactor, #8388). */
   ccr?: CcrConfig;
   /** Opt-in context rollover: archives old history into ordered CCR markers (default off). */
+  grevCachingEnabled?: boolean;
   contextRollover?: ContextRolloverConfig;
   /** Provider-delegated context editing (Claude/Anthropic only). */
   contextEditing?: ContextEditingConfig;
