@@ -119,7 +119,7 @@ test("#4038 no CAS guard ⇒ persist always runs (opt-in; zero behavior change)"
 
 test("a failed refresh in one process does not erase the login another process is saving", async () => {
   const connection = (await providersDb.createProviderConnection({
-    provider: "claude",
+    provider: "cline",
     authType: "oauth",
     email: "two-processes@example.test",
     accessToken: "old-access",
@@ -167,3 +167,36 @@ test("a login that was replaced by one without a refresh token is still kept", a
   const stored = await providersDb.getProviderConnectionById(connection.id);
   assert.equal(stored?.accessToken, "setup-token-access");
 });
+
+// Both take a pasted token on an existing connection, and it has no refresh token.
+for (const provider of ["claude", "grok-cli"]) {
+  test(`a late refresh does not replace a pasted ${provider} token marked expired by mistake`, async () => {
+    const connection = (await providersDb.createProviderConnection({
+      provider,
+      authType: "oauth",
+      email: `pasted-${provider}@example.test`,
+      accessToken: "old-access",
+      refreshToken: "refresh-old",
+    })) as { id: string };
+    await providersDb.updateProviderConnection(connection.id, {
+      accessToken: "pasted-access",
+      refreshToken: null,
+      testStatus: "active",
+    });
+    // A failed refresh of the old login marks the connection expired, whatever it stores now.
+    await providersDb.updateProviderConnection(connection.id, {
+      testStatus: "expired",
+      isActive: false,
+    });
+
+    const late = await providersDb.updateProviderConnection(
+      connection.id,
+      { accessToken: "late-access", refreshToken: "refresh-late", testStatus: "active" },
+      { expectedRefreshToken: "refresh-old" }
+    );
+
+    assert.equal(late, null);
+    const stored = await providersDb.getProviderConnectionById(connection.id);
+    assert.equal(stored?.accessToken, "pasted-access");
+  });
+}
