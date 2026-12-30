@@ -214,7 +214,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // (open-sse/services/providerConnectionPool.ts), which goes through the shared
     // getCachedProviderConnections() read cache (its getProviderConnections site is the one
     // already inventoried under src/lib/db/readCache.ts). Read-only state lookup, no dispatch, 1->0.
-    "open-sse/services/tokenRefresh.ts": 1,
+    // The second read checks whether the stored login rotated again after a cached rotation.
+    // It reads the connection the caller already holds: no selection and no dispatch.
+    "open-sse/services/tokenRefresh.ts": 2,
     // Read-only adoption for the already-selected connection; it never selects an account.
     "open-sse/services/tokenRefresh/passiveCodex.ts": 1,
     // #15138: per-account test message config/send — reads the row for its stored test model
