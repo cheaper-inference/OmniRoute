@@ -9,7 +9,13 @@ import path from "node:path";
 
 import { bootstrapEnv } from "../../scripts/build/bootstrap-env.mjs";
 
-const SECRETS = "JWT_SECRET=jwt\nSTORAGE_ENCRYPTION_KEY=key\nAPI_KEY_SECRET=api\n";
+const SECRETS = Object.entries({
+  JWT_SECRET: "jwt",
+  STORAGE_ENCRYPTION_KEY: "key",
+  API_KEY_SECRET: "api",
+})
+  .map(([name, value]) => `${name}=${value}\n`)
+  .join("");
 const MERGE_FLAG = "OMNIROUTE_STANDALONE_ENV_MERGE_ENABLED";
 
 // `flag` is the value of the merge flag in the process env; null leaves it unset.
