@@ -2,9 +2,10 @@
  * TinyFish Search (https://docs.tinyfish.ai/search-api) for the unified search gateway.
  *
  * GET https://api.search.tinyfish.ai with the key in the `X-API-Key` header. Parameters used:
- * `query`, `domain_type` (`web` or `news`), `after_date` (YYYY-MM-DD) and the include/exclude
- * domain lists. Results: `results[]` with `title`, `url`, `snippet`, and `date` / `publisher`
- * on news results.
+ * `query`, `domain_type` (`web` or `news`), `location` (country code), `language`, `after_date`
+ * (YYYY-MM-DD) and the include/exclude domain lists. The API pages by number (`page`) but does not
+ * publish its page size, so an `offset` cannot be mapped to a page and is refused.
+ * Results: `results[]` with `title`, `url`, `snippet`, and `date` / `publisher` on news results.
  *
  * The key only goes to the fixed TinyFish host: no base URL override is honored, and redirects
  * are refused (`redirect: "error"`).
@@ -24,7 +25,6 @@ interface TinyFishSearchParams {
   token?: string;
   timeRange?: string;
   domainFilter?: string[];
-  /** Accepted for builder-signature compatibility; the first slice does not send it. */
   country?: string;
   language?: string;
   offset?: number;
@@ -54,10 +54,15 @@ export function buildTinyFishSearchRequest(
   config: SearchProviderConfig,
   params: TinyFishSearchParams
 ): { url: string; init: RequestInit } {
+  if ((params.offset ?? 0) !== 0) throw new Error("TinyFish Search does not support offset");
   const domainType = params.searchType === "news" ? "news" : "web";
   const url = new URL(config.baseUrl);
   url.searchParams.set("query", params.query);
   url.searchParams.set("domain_type", domainType);
+  if (params.country) url.searchParams.set("location", params.country);
+  // Plain language codes only ("pt", not "pt-BR").
+  const language = params.language?.split(/[-_]/)[0].toLowerCase();
+  if (language) url.searchParams.set("language", language);
 
   const includes = (params.domainFilter ?? []).filter((d) => !d.startsWith("-"));
   const excludes = (params.domainFilter ?? [])

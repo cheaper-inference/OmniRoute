@@ -1,1 +1,1 @@
-- **feat(search):** TinyFish search is available as a fallback-only web and news search provider; it reuses the stored TinyFish key and is never the first automatic choice. ([#20680](https://github.com/cheaper-inference/OmniRoute/pull/20680))
+- **feat(search):** TinyFish is available as a web and news search provider. It reuses the stored TinyFish key and runs only when a request names it (`provider: "tinyfish"`), never as an automatic choice or fallback ([#20680](https://github.com/cheaper-inference/OmniRoute/pull/20680)) — thanks @serenity-X

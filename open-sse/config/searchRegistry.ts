@@ -587,8 +587,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
 
   // TinyFish (https://docs.tinyfish.ai/search-api): GET https://api.search.tinyfish.ai with the
   // X-API-Key header. Shares the id of the TinyFish fetch pool (one stored key, as firecrawl does).
-  // Free up to 12,000 requests per day per the vendor page; cost 0. fallbackOnly: never displaces a
-  // configured paid provider and a fetch-only key does not become the first auto pick.
+  // Free up to 12,000 requests per day per the vendor page; cost 0. explicitOnly: a key stored for
+  // fetch never sends a search to this host unless the request names the provider.
   tinyfish: {
     id: "tinyfish",
     name: "TinyFish Search",
@@ -603,7 +603,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     maxMaxResults: 10,
     timeoutMs: 10_000,
     cacheTTLMs: 5 * 60 * 1000,
-    fallbackOnly: true,
+    explicitOnly: true,
+    fixedBaseUrl: true,
   },
 
   [DESEARCH_SEARCH_PROVIDER_ID]: {
