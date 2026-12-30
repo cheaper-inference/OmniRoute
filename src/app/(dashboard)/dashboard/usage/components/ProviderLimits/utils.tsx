@@ -334,6 +334,9 @@ export function normalizePlanTier(plan, provider?: string | null) {
   // Provider names that are not real plan tiers — treat as unknown
   if (PROVIDER_PLAN_FALLBACKS.has(raw.toLowerCase())) return unknownPlanTier(raw);
 
+  // Preserve prepaid "Org Wallet" badge verbatim instead of matching the generic "ORG" -> Enterprise rule.
+  if (upper === "ORG WALLET") return { ...unknownPlanTier(raw), label: "Org Wallet" };
+
   // Match Anthropic bootstrap strings (claude_max, default_claude_max_20x, etc.)
   // before the generic PRO/TEAM checks so underscored values don't fall through.
   const matched =
