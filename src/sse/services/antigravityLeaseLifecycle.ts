@@ -59,12 +59,12 @@ export function holdAntigravityLeaseThroughResponse(
         } else {
           controller.enqueue(value);
         }
-      } catch (error) {
+      } catch (error: unknown) {
         releaseOnce();
         controller.error(error);
       }
     },
-    async cancel(reason) {
+    async cancel(reason: unknown) {
       try {
         await reader.cancel(reason);
       } finally {

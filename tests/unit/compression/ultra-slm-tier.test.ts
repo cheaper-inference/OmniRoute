@@ -187,7 +187,10 @@ test("ultraEngine:'slm' with available stub backend records ultraTier:'slm'", as
     );
     assert.equal(r.stats.ultraTier, "slm");
     assert.ok(r.stats.techniquesUsed.includes("ultra-slm"));
-    assert.ok(r.stats.compressedTokens <= r.stats.originalTokens);
+    // The stub halves 60 characters. Round each token count up before computing savings.
+    assert.equal(r.stats.originalTokens, 15);
+    assert.equal(r.stats.compressedTokens, 8);
+    assert.equal(r.stats.savingsPercent, 46.7);
   } finally {
     __resetUltraEntryForTests();
   }
@@ -213,6 +216,8 @@ test("ultraEngine:'slm' but backend throws → ultraTier:'heuristic-fallback'", 
       }
     );
     assert.equal(r.stats.ultraTier, "heuristic-fallback");
+    assert.deepEqual(r.stats.techniquesUsed, ["ultra-heuristic-pruning"]);
+    assert.equal(r.stats.originalTokens, 15);
   } finally {
     __resetUltraEntryForTests();
   }

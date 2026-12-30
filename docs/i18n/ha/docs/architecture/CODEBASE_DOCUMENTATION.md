@@ -341,7 +341,7 @@ Modules na yankuna (kowanne yana mallakar tebur ɗaya ko fiye): `apiKeys.ts`, `b
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/` yana ƙunshe da fayilolin `.sql` guda 168 masu sigar (masu aminci idan aka maimaita su, kuma na transactional), kuma
+`migrations/` yana ƙunshe da fayilolin `.sql` guda 281 masu sigar (masu aminci idan aka maimaita su, kuma na transactional), kuma
 `migrationRunner.ts` ne ke aiwatar da su yayin farawa.
 
 Teburan da aka ƙirƙira a cikin migrations ɗin (jimilla 123):

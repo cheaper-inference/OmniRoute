@@ -51,6 +51,8 @@ env:
   CI_V8_NODE_VERSION: "24.22.3"
   CI_NODE_24_VERSION: "24"
   CI_NODE_26_VERSION: "26"
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+  GIT_HTTP_LOW_SPEED_TIME: "120"
 
 jobs:
   changes:
@@ -209,6 +211,7 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: changes
     # P3 (plano mestre): a release-PR viva fica DRAFT o ciclo inteiro — jobs pesados pulam
     # drafts (ciclo v3.8.44: 123 runs pesados re-disparados por merges na release, 88 cancelados).
@@ -1745,7 +1748,9 @@ jobs:
     # 12G/16G and 4 CPUs each — a hosted runner's profile) while the setup-node cost is
     # re-measured. Default off; forks, merge_group and push always stay hosted.
     runs-on: ${{ (vars.USE_VPS_TEST_RUNNER == 'true' && github.event_name != 'merge_group' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'omni-queue/')) && fromJSON('["self-hosted","omni-ci"]') || 'ubuntu-latest' }}
-    timeout-minutes: 15
+    # 40, not 25 (#22863): with VITEST_LCOV on, both suites also collect coverage. Without it
+    # the job took 9 to 15 min.
+    timeout-minutes: 40
     # needs: changes (not build) — no artifact consumed; see test-unit note.
     needs: changes
     if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true'))) }}
@@ -1753,6 +1758,10 @@ jobs:
       JWT_SECRET: ci-test-secret-with-sufficient-length-for-validation
       API_KEY_SECRET: ci-test-api-key-secret-long
       DISABLE_SQLITE_AUTO_BACKUP: "true"
+      # Coverage for the SonarQube job, which is its only reader (#22863): collected only on a
+      # pull request that job can scan. A fork has no SONAR_TOKEN and a candidate is never
+      # scanned.
+      VITEST_LCOV: ${{ github.event_name == 'pull_request' && vars.SONARQUBE_ENABLED == 'true' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'omni-queue/') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1769,11 +1778,21 @@ jobs:
       # wired into CI until the 2026-06-09 quality audit (Fase 6A.2).
       # WS5.2/5.3 (v3.8.49 plan): JUnit output feeds Trunk Flaky Tests (advisory upload
       # below). node:test stays OUT of the first wave (fd1-sensitive reporter stream).
-      - run: npm run test:vitest -- --reporter=default --reporter=junit --outputFile.junit=trunk-junit/vitest-mcp.xml
+      - run: npm run test:vitest -- --reporter=default --reporter=junit --outputFile.junit=trunk-junit/vitest-mcp.xml --coverage.enabled="$VITEST_LCOV" --coverage.reporter=lcovonly
       # vitest:ui went back to 870/870 green in the v3.8.49 quality plan (WS6.1,
       # PR #7127 — 69 fails triaged: matchMedia polyfill, node:test→vitest migration,
       # CompareTab D22 cap). Promoted to BLOCKING per the plan's post-merge step.
-      - run: npm run test:vitest:ui -- --reporter=default --reporter=junit --outputFile.junit=trunk-junit/vitest-ui.xml
+      - run: npm run test:vitest:ui -- --reporter=default --reporter=junit --outputFile.junit=trunk-junit/vitest-ui.xml --coverage.enabled="$VITEST_LCOV" --coverage.reporter=lcovonly
+      # Read by the SonarQube job only. The coverage gates judge the c8 report of test-coverage.
+      - name: Upload the Vitest coverage for SonarQube
+        if: ${{ env.VITEST_LCOV == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vitest-coverage
+          path: |
+            coverage/vitest-mcp/lcov.info
+            coverage/vitest-ui/lcov.info
+          if-no-files-found: error
       # Trunk Flaky Tests upload — advisory (never blocks), own-origin only (fork PRs
       # have no TRUNK_TOKEN). Pinned by SHA (tag v2.1.2).
       - name: Upload test results to Trunk (advisory)
@@ -1781,7 +1800,7 @@ jobs:
         # branch per candidate.
         if: ${{ always() && !startsWith(github.ref, 'refs/heads/omni-queue/') && !startsWith(github.head_ref, 'omni-queue/') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         continue-on-error: true
-        uses: trunk-io/analytics-uploader@a86313c7029d22e6ea2d5c346060a224d90053dc # v2.1.6
+        uses: trunk-io/analytics-uploader@9886de74a788c450c793109577a4d97bfb3e799f # v2.1.8
         with:
           junit-paths: trunk-junit/**/*.xml
           org-slug: omniroute
@@ -1984,12 +2003,12 @@ jobs:
   sonarqube:
     name: SonarQube
     runs-on: ubuntu-latest
-    needs: test-coverage
+    needs: [test-coverage, test-vitest]
     # Temporarily opt-in: the private project currently has no Sonar quota.
     # Re-enable without another code change by setting the repository Actions
     # variable SONARQUBE_ENABLED=true after quota/project access is restored.
     # Never on omni-queue/** candidates: the job env carries SONAR_TOKEN next to fork code.
-    if: ${{ vars.SONARQUBE_ENABLED == 'true' && !cancelled() && needs.test-coverage.result == 'success' && !startsWith(github.ref, 'refs/heads/omni-queue/') && !startsWith(github.head_ref, 'omni-queue/') }}
+    if: ${{ vars.SONARQUBE_ENABLED == 'true' && !cancelled() && needs.test-coverage.result == 'success' && needs.test-vitest.result == 'success' && !startsWith(github.ref, 'refs/heads/omni-queue/') && !startsWith(github.head_ref, 'omni-queue/') }}
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
@@ -2006,17 +2025,27 @@ jobs:
         with:
           name: coverage-report
           path: coverage/
-      # Without lcov.info the scan still "succeeds" and publishes 0.0% coverage on new code
+      # The Vitest reports land at coverage/vitest-mcp/ and coverage/vitest-ui/ (#22863). The
+      # artifact exists only when the scan below runs.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: ${{ github.event_name == 'pull_request' && env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != '' }}
+        with:
+          name: vitest-coverage
+          path: coverage/
+      # Without a report the scan still "succeeds" and publishes 0.0% coverage on new code
       # (#20725): fail here, naming the cause, instead of letting the quality gate blame the PR.
-      - name: Require coverage/lcov.info for the scan
+      # The same three files as sonar.javascript.lcov.reportPaths.
+      - name: Require the coverage reports for the scan
         if: ${{ github.event_name == 'pull_request' && env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != '' }}
         run: |
-          if [ ! -s coverage/lcov.info ]; then
-            echo "::error::coverage/lcov.info is missing or empty after downloading coverage-report; SonarQube would report 0% coverage on new code. Check the lcov reporter in the test-coverage job's merge step (#20725)."
-            ls -la coverage || true
-            exit 1
-          fi
-          echo "coverage/lcov.info: $(wc -l < coverage/lcov.info) lines"
+          for report in coverage/lcov.info coverage/vitest-mcp/lcov.info coverage/vitest-ui/lcov.info; do
+            if [ ! -s "$report" ]; then
+              echo "::error::$report is missing or empty after the artifact downloads; SonarQube would report 0% coverage on new code. Check the lcov reporter of the job that writes it: test-coverage for coverage/lcov.info (#20725), test-vitest for the others (#22863)."
+              ls -la coverage || true
+              exit 1
+            fi
+            echo "$report: $(wc -l < "$report") lines"
+          done
       - name: Explain SonarQube skip
         if: ${{ github.event_name != 'pull_request' || env.SONAR_TOKEN == '' || env.SONAR_HOST_URL == '' }}
         run: |
@@ -2215,7 +2244,7 @@ jobs:
         # branch per candidate.
         if: ${{ always() && !startsWith(github.ref, 'refs/heads/omni-queue/') && !startsWith(github.head_ref, 'omni-queue/') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         continue-on-error: true
-        uses: trunk-io/analytics-uploader@a86313c7029d22e6ea2d5c346060a224d90053dc # v2.1.6
+        uses: trunk-io/analytics-uploader@9886de74a788c450c793109577a4d97bfb3e799f # v2.1.8
         with:
           junit-paths: junit-e2e-results.xml
           org-slug: omniroute
@@ -2224,7 +2253,7 @@ jobs:
   test-integration:
     name: Integration Tests (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     # needs: changes (not build) — no artifact consumed; see test-unit note.
     needs: changes
     # Every ready code PR since 2026-11-28 (admission condition code, the unit suite's guard).

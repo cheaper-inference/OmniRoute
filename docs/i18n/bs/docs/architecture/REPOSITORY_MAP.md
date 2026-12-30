@@ -265,7 +265,7 @@ Moduli najvišeg nivoa koje vrijedi znati:
 | Put                   | Svrha                                                                                                                       |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL dnevnik)                                                                                   |
-| `db/migrations/`      | Numerisane, idempotentne `.sql` migracije (236 fajlova u vreme pisanja; `check-migration-numbering.mjs` čuvari numerisanje) |
+| `db/migrations/`      | Numerisane, idempotentne `.sql` migracije (281 fajlova u vreme pisanja; `check-migration-numbering.mjs` čuvari numerisanje) |
 | `db/migrationRunner/` | Migration runner                                                                                                            |
 | `db/adapters/`        | SQLite adapteri za drajver (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                |
 | `db/repositories/`    | implementacije SQLite repozitorija (kombo, unaprijed postavljena igrališta, konfiguracija rutiranja)                        |

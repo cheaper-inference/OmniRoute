@@ -426,7 +426,7 @@ export async function resolveAutoStrategyOrder(
     if (
       mediaRequirements.requiresVision &&
       combo.type === "auto" &&
-      isVisionCategoryAutoRoute(combo.id)
+      (combo.nativeVisionOnly === true || isVisionCategoryAutoRoute(combo.id))
     ) {
       eligibleTargets = eligibleTargets.filter((target) =>
         supportsNativeVision(target.providerId || target.provider, target.modelStr)
@@ -533,7 +533,8 @@ export async function resolveAutoStrategyOrder(
   const autoManifestHint: RoutingHint | null = await buildComplexityRoutingHint(
     eligibleTargets.filter((t) => t.kind === "model"),
     body,
-    log
+    log,
+    relayOptions?.sessionId
   );
 
   const {

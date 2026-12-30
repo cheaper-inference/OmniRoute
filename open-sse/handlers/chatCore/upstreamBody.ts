@@ -8,7 +8,11 @@ import {
   applyConfiguredPayloadRules,
   resolvePayloadRuleProtocols,
 } from "../../services/payloadRules.ts";
-import { getEffectiveToolLimit, getKnownToolLimit } from "../../services/toolLimitDetector.ts";
+import {
+  getDetectedLimit,
+  getEffectiveToolLimit,
+  getKnownToolLimit,
+} from "../../services/toolLimitDetector.ts";
 import { OMNIROUTE_WEB_SEARCH_FALLBACK_TOOL_NAME } from "../../services/webSearchFallback.ts";
 import { OMNIROUTE_WEB_FETCH_FALLBACK_TOOL_NAME } from "../../services/webFetchInterception.ts";
 import { CLAUDE_OAUTH_TOOL_PREFIX } from "../../translator/request/openai-to-claude.ts";
@@ -69,6 +73,10 @@ import { applyModelReasoningEffort, applyModelServiceTier } from "./serviceTier.
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 import { applySessionPromptCacheKey, originalCacheSession } from "./sessionPromptCacheKey.ts";
 import { deriveStableUUIDv4, getCodexPromptCacheKeyScope } from "../../config/codexIdentity.ts";
+import {
+  hasGeminiWebEffortPolicy,
+  mapPreparedGeminiWebEffort,
+} from "./requestedModelValidation.ts";
 
 type LoggerLike =
   | { debug?: (...args: unknown[]) => void; warn?: (tag: string, message: string) => void }
@@ -239,14 +247,42 @@ function applyToolCap(
   return { ...bodyToSend, tools: truncatedTools };
 }
 
+function parseDeclaredMaxTools(
+  providerSpecificData?: Record<string, unknown> | null
+): number | null {
+  if (!providerSpecificData || typeof providerSpecificData !== "object") return null;
+  const raw = providerSpecificData.maxTools;
+  if (typeof raw === "number" && Number.isInteger(raw) && raw > 0) {
+    return raw;
+  }
+  if (typeof raw === "string" && /^\d+$/.test(raw.trim())) {
+    const parsed = Number.parseInt(raw.trim(), 10);
+    if (parsed > 0) return parsed;
+  }
+  return null;
+}
+
 function truncateToolList(
   bodyToSend: Body,
   provider: string | null | undefined,
   bypassDefaultToolLimit: boolean,
   targetFormat: string | null | undefined,
-  log?: LoggerLike
+  log?: LoggerLike,
+  providerSpecificData?: Record<string, unknown> | null
 ): Body {
   if (!Array.isArray(bodyToSend.tools)) return bodyToSend;
+
+  const declaredMaxTools = parseDeclaredMaxTools(providerSpecificData);
+  const detectedLimit = getDetectedLimit(provider);
+
+  if (declaredMaxTools !== null) {
+    const effectiveLimit =
+      detectedLimit !== null ? Math.min(declaredMaxTools, detectedLimit) : declaredMaxTools;
+    if (bodyToSend.tools.length > effectiveLimit) {
+      bodyToSend = applyToolCap(bodyToSend, bodyToSend.tools, effectiveLimit, provider, log);
+    }
+    return bodyToSend;
+  }
 
   const knownLimit = getKnownToolLimit(provider);
   if (knownLimit !== null) {
@@ -346,6 +382,7 @@ type PrepareUpstreamBodyOptions = {
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
   modelServiceTier?: ModelServiceTierSelection;
+  requestedUnavailableGeminiWebEffort?: "xhigh" | "max" | null;
   bypassDefaultToolLimit?: boolean;
   isOpencodeClient?: boolean;
   /** Raw (pre-translation) request body — turn-scoped signals for adaptive effort (#13448). */
@@ -705,6 +742,34 @@ function applyPreparedSessionCacheKey(
   return bodyToSend;
 }
 
+function restoreGeminiWebEffortBeforePayloadRules(
+  body: Body,
+  opts: PrepareUpstreamBodyOptions
+): Body {
+  // Generic preparation may strip the client's effort. Let explicit payload
+  // rules see it before mapping the effective Gemini Web attempt to high.
+  const effort = opts.requestedUnavailableGeminiWebEffort;
+  if (hasGeminiWebEffortPolicy(opts.provider) && effort && readBodyReasoningEffort(body) === null) {
+    return { ...body, reasoning_effort: effort };
+  }
+  return body;
+}
+
+function applyPreparedGeminiWebEffort(
+  body: Body,
+  opts: PrepareUpstreamBodyOptions,
+  payloadRuleResult: Awaited<ReturnType<typeof applyConfiguredPayloadRules>>
+): Body {
+  if (!hasGeminiWebEffortPolicy(opts.provider)) return body;
+  return mapPreparedGeminiWebEffort(
+    body,
+    payloadRuleResult.payload,
+    opts.translatedBody,
+    Boolean(opts.requestedUnavailableGeminiWebEffort),
+    payloadRuleResult.applied
+  );
+}
+
 /**
  * Sign in with ChatGPT caches a prompt prefix per conversation, and the backend routes that
  * cache on the `session_id` header the chatgpt executor mirrors from `prompt_cache_key`.
@@ -757,6 +822,7 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     normalizeAttemptBody(opts),
     credentials?.providerSpecificData
   );
+  bodyToSend = restoreGeminiWebEffortBeforePayloadRules(bodyToSend, opts);
   const payloadRuleModel =
     typeof bodyToSend.model === "string" && bodyToSend.model.length > 0
       ? bodyToSend.model
@@ -820,6 +886,7 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
   }
   // After the sanitizers, which read `reasoning.effort`, and after payload rules can add it.
   bodyToSend = foldReasoningForOpenAIChat(bodyToSend, provider, targetFormat);
+  bodyToSend = applyPreparedGeminiWebEffort(bodyToSend, opts, payloadRuleResult);
   bodyToSend = defaultImageDetail(bodyToSend, isOpencodeClient);
   // Relevance selection runs before the provider cap so the cap keeps the useful tools.
   const disclosure = applyToolDisclosure(bodyToSend, opts.toolDisclosure, {
@@ -841,7 +908,8 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     provider,
     bypassDefaultToolLimit ?? false,
     targetFormat,
-    log
+    log,
+    credentials?.providerSpecificData
   );
   const connectionCacheOverride = resolveConnectionCacheOverride(credentials?.providerSpecificData);
   bodyToSend = applyPreparedSessionCacheKey(

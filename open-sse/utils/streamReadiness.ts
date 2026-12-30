@@ -1,6 +1,6 @@
 import {
   getEmptyTurnDiagnostics,
-  hasTrustedEmptyTurn,
+  hasTrustedEmptyTurnWithoutBlocks,
   inheritEmptyTurnPolicy,
 } from "./emptyTurnPolicy.ts";
 import { normalizeStreamFailurePayload, type StreamFailurePayload } from "./streamErrorFormat.ts";
@@ -120,23 +120,25 @@ function hasThinkingLiveness(value: Record<string, unknown>): boolean {
  */
 type UsefulContentOptions = { contentProbe?: boolean };
 
+function isUsefulToolSearchOrCompaction(
+  value: Record<string, unknown>,
+  contentProbe: boolean
+): boolean {
+  if (value.type === "compaction" && hasNonEmptyString(value.encrypted_content)) return true;
+  if (value.type === "tool_search_call") {
+    return contentProbe || isRecord(value.arguments) || hasNonEmptyString(value.call_id);
+  }
+  return contentProbe && (value.type === "function_call" || value.type === "tool_use");
+}
+
 function hasUsefulValue(value: unknown, contentProbe = false): boolean {
   if (hasNonEmptyString(value)) return true;
   if (Array.isArray(value)) return value.some((item) => hasUsefulValue(item, contentProbe));
   if (!isRecord(value)) return false;
 
-  // A Responses compaction item IS the turn's output: remote compaction
-  // completes with output = [{type:"compaction", encrypted_content}] and no
-  // assistant text. Deliberately NOT a blanket encrypted_content key — an
-  // encrypted reasoning item alone is not user-visible output and must keep
-  // tripping the #8649 empty-content guard.
-  // This shape is specific to Responses streams; chat-completion frames do not produce it.
-  if (value.type === "compaction" && hasNonEmptyString(value.encrypted_content)) return true;
-
-  if (contentProbe) {
-    // Tool starts commit an action even before their name/arguments arrive.
-    if (value.type === "function_call" || value.type === "tool_use") return true;
-  } else if (hasThinkingLiveness(value)) {
+  // A Responses compaction item or native tool_search_call IS the turn's output.
+  if (isUsefulToolSearchOrCompaction(value, contentProbe)) return true;
+  if (!contentProbe && hasThinkingLiveness(value)) {
     return true;
   }
 
@@ -517,7 +519,8 @@ export type StreamContentWatcher = {
   /**
    * True once a terminal frame declared a NORMAL stop (finish_reason "stop",
    * stop_reason "end_turn"/"stop_sequence") — the upstream's own verdict that
-   * the turn is complete, even when no content followed (#16072).
+   * the turn is complete, even when no content followed (#16072). Not updated once
+   * content is seen: the verdict only matters for a stream that carried no content.
    */
   sawNormalStopTerminal: () => boolean;
   /**
@@ -592,13 +595,20 @@ export function createStreamContentWatcher(
 
   return {
     note(text: string): void {
-      if (!text) return;
+      // Once content is proven every reader is satisfied (each tests `!sawContent()` or ORs
+      // it with the other flags), so later frames are not parsed or buffered and the
+      // other flags keep the value they had at that point.
+      if (!text || content) return;
       pending += text;
       for (;;) {
         const boundary = pending.search(/\r?\n\r?\n/);
         if (boundary === -1) break;
         inspect(pending.slice(0, boundary));
         pending = pending.slice(boundary).replace(/^\r?\n\r?\n/, "");
+        if (content) {
+          pending = "";
+          return;
+        }
       }
       if (pending.length > MAX_BUFFERED) {
         inspect(pending);
@@ -606,7 +616,7 @@ export function createStreamContentWatcher(
       }
     },
     finish(): void {
-      inspect(pending);
+      if (!content) inspect(pending);
       pending = "";
     },
     sawContent: () => content,
@@ -1202,7 +1212,7 @@ export async function ensureStreamReadiness(
           !contentWatcher.sawContent() &&
           !contentWatcher.sawError() &&
           !contentWatcher.sawLegitEmptyTerminal() &&
-          !hasTrustedEmptyTurn(response)
+          !hasTrustedEmptyTurnWithoutBlocks(response)
         ) {
           const reason = "Provider returned empty content";
           options.log?.warn?.(

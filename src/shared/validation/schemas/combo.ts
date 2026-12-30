@@ -222,6 +222,10 @@ export const comboRuntimeConfigSchema = z
     // #11134: shared per-request attempt budget. Bounds mirror
     // MAX_GLOBAL_ATTEMPTS_HARD_CAP (200) in comboPredicates.ts.
     maxGlobalAttempts: z.coerce.number().int().min(1).max(200).optional(),
+    // Opt-in call budget: over `budgetCalls` requests per `budgetWindowMs`, the combo is
+    // withheld and the request runs on its first target only. Both unset = no budget.
+    budgetCalls: z.coerce.number().int().min(1).max(1_000_000).optional(),
+    budgetWindowMs: z.coerce.number().int().min(1000).max(86_400_000).optional(),
     nestedComboMode: z.enum(["flatten", "execute"]).optional(),
     trackMetrics: z.boolean().optional(),
     reasoningTokenBufferEnabled: z.boolean().optional(),
@@ -241,6 +245,7 @@ export const comboRuntimeConfigSchema = z
     compressionMode: compressionModeSchema.optional(),
     comboCooldownWaitEnabled: z.boolean().optional(),
     failoverBeforeRetry: z.boolean().optional(),
+    trackStreamReadinessInCircuitBreaker: z.boolean().optional(),
     maxSetRetries: z.coerce.number().int().min(0).max(10).optional(),
     setRetryDelayMs: z.coerce.number().int().min(0).max(60000).optional(),
     zeroLatencyOptimizationsEnabled: z.boolean().optional(),
@@ -351,6 +356,9 @@ export const comboRuntimeConfigSchema = z
       })
       .strict()
       .optional(),
+    // Withhold request/response message content from call logs for this combo.
+    // Absent or false preserves the current logging behaviour.
+    noLog: z.boolean().optional(),
     // Context window requirements for combo target filtering and sorting.
     // minContextWindow: filters out models with context windows below this threshold.
     // maxContextWindow: filters out models with context windows above this threshold.

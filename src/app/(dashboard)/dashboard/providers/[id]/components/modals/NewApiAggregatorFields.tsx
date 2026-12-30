@@ -1,6 +1,6 @@
 "use client";
 
-import { Input, NumberInput } from "@/shared/components";
+import { Input, NumberInput, Toggle } from "@/shared/components";
 import { numberToText, textToNumber } from "../../../numberFieldText";
 import type { ProviderMessageTranslator } from "../../providerPageHelpers";
 
@@ -11,50 +11,58 @@ import type { ProviderMessageTranslator } from "../../providerPageHelpers";
 // (open-sse/services/newApiAggregatorQuotaFetcher.ts) reads these from
 // providerSpecificData to query the aggregator's /api/user/self endpoint.
 export type NewApiAggregatorFieldValues = {
+  newApiAggregatorBalance: boolean;
   consoleApiKey: string;
   newApiUserId: string;
   quotaPerUnit: string;
 };
 
 type NewApiAggregatorFieldsProps = {
-  enabled: boolean;
   values: NewApiAggregatorFieldValues;
   onChange: (patch: Partial<NewApiAggregatorFieldValues>) => void;
   t: ProviderMessageTranslator;
 };
 
 export default function NewApiAggregatorFields({
-  enabled,
   values,
   onChange,
   t,
 }: NewApiAggregatorFieldsProps) {
-  if (!enabled) return null;
   return (
     <>
-      <Input
-        label={t("consoleApiKeyOracleLabel")}
-        value={values.consoleApiKey}
-        onChange={(e) => onChange({ consoleApiKey: e.target.value })}
-        placeholder={t("consoleApiKeyOraclePlaceholder")}
-        hint={t("newApiAggregatorConsoleApiKeyHint")}
-        type="password"
+      <Toggle
+        label={t("newApiAggregatorToggleLabel")}
+        description={t("newApiAggregatorToggleHint")}
+        checked={values.newApiAggregatorBalance}
+        onChange={(checked: boolean) => onChange({ newApiAggregatorBalance: checked })}
       />
-      <Input
-        label={t("newApiUserIdLabel")}
-        value={values.newApiUserId}
-        onChange={(e) => onChange({ newApiUserId: e.target.value })}
-        placeholder={t("newApiUserIdPlaceholder")}
-        hint={t("newApiAggregatorUserIdHint")}
-      />
-      <NumberInput
-        label={t("newApiAggregatorQuotaPerUnitLabel")}
-        min={0}
-        value={textToNumber(values.quotaPerUnit)}
-        onValueChange={(value) => onChange({ quotaPerUnit: numberToText(value) })}
-        placeholder="500000"
-        hint={t("newApiAggregatorQuotaPerUnitHint")}
-      />
+      {values.newApiAggregatorBalance && (
+        <>
+          <Input
+            label={t("consoleApiKeyOracleLabel")}
+            value={values.consoleApiKey}
+            onChange={(e) => onChange({ consoleApiKey: e.target.value })}
+            placeholder={t("consoleApiKeyOraclePlaceholder")}
+            hint={t("newApiAggregatorConsoleApiKeyHint")}
+            type="password"
+          />
+          <Input
+            label={t("newApiUserIdLabel")}
+            value={values.newApiUserId}
+            onChange={(e) => onChange({ newApiUserId: e.target.value })}
+            placeholder={t("newApiUserIdPlaceholder")}
+            hint={t("newApiAggregatorUserIdHint")}
+          />
+          <NumberInput
+            label={t("newApiAggregatorQuotaPerUnitLabel")}
+            min={0}
+            value={textToNumber(values.quotaPerUnit)}
+            onValueChange={(value) => onChange({ quotaPerUnit: numberToText(value) })}
+            placeholder="500000"
+            hint={t("newApiAggregatorQuotaPerUnitHint")}
+          />
+        </>
+      )}
     </>
   );
 }

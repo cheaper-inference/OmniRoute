@@ -95,7 +95,12 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // the same class-B site moves with it, 8->7 here and 0->1 in the helper.
     // #21031: the built-in OpenAI edit uses the same scoped quota-preflight selector (class B).
     "src/app/api/v1/images/edits/openAIEdit.ts": 1,
-    "src/app/api/v1/images/edits/route.ts": 7,
+    // The built-in OpenRouter edit selects its account through the preflight helper that the
+    // LunaRoute and Leonardo edits already use: same key scope, one lookup less (class B).
+    // #22529 extracts an existing scoped quota-preflight lookup into the shared helper.
+    // Its class-B inventory is unchanged: one site moves from the route (6->5) to the helper (0->1).
+    "src/app/api/v1/images/edits/editRequestHelpers.ts": 1,
+    "src/app/api/v1/images/edits/route.ts": 5,
     // #18577: Rosebud selection has its own lookup, limited to the accounts whose catalog supports
     // the model and to any pinned retry account. Same quota-preflight lookup (class B).
     "src/app/api/v1/images/generations/route.ts": 4,
@@ -360,7 +365,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // guard. Class B: FREE lease-capable connections remain usable; ACTIVE leases
     // block the fresh lookup and every physical dispatch (behavioral runner/service tests).
     "src/lib/modelValidation/runner.ts": 1,
-    "src/lib/monitoring/providerHealthAutopilot.ts": 1,
+    // The health autopilot re-reads one row by id when a write reports nothing, to tell
+    // a refused write from a deleted connection. State lookup after the caller named
+    // the connection; it neither selects nor dispatches (class C).
+    "src/lib/monitoring/providerHealthAutopilot.ts": 2,
     "src/lib/monitoring/providerHealthMatrix.ts": 1,
     "src/lib/oauth/connectionPersistence.ts": 1,
     "src/lib/oauth/services/persistCursorConnection.ts": 1,
@@ -409,7 +417,6 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // Selective provider-account transfer: one read of every connection to build the
     // catalog, the export selection and the import match set. Read-only state, no dispatch.
     "src/lib/transfer/providerTransfer.ts": 1,
-    "src/lib/usage/callLogs.ts": 1,
     // #14728: Claude sibling of codexResetCredits.ts, same shape —
     // isConnectionUnavailableToAuxiliaryActivity() gates the lookup, so an ACTIVE
     // exclusive lease defers list/redeem (409 exclusive_lease_active).

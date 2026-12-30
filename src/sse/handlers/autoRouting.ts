@@ -23,7 +23,10 @@ import {
   failClosedAutoConfig,
   isEmptyClosedRoute,
 } from "@omniroute/open-sse/services/autoCombo/failClosedPool.ts";
-import type { VirtualAutoCombo } from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
+import type {
+  PoolModels,
+  VirtualAutoCombo,
+} from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { getCachedSettings } from "@/lib/db/readCache";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
@@ -145,7 +148,10 @@ async function applyAutoPrefix(
   }
 }
 
-export async function resolveAutoRoutingState(model: string): Promise<AutoRoutingState> {
+export async function resolveAutoRoutingState(
+  model: string,
+  { ignoreSwitch = false } = {}
+): Promise<AutoRoutingState> {
   const isAutoRouting = isReservedComboName(model);
   if (isAutoRouting) model = model.toLowerCase();
   const classified = classifyAutoModel(model);
@@ -157,7 +163,7 @@ export async function resolveAutoRoutingState(model: string): Promise<AutoRoutin
   const settings: Record<string, unknown> = classified.recognizedBuiltInAuto
     ? await getCachedSettings().catch(() => ({}))
     : {};
-  if (settings?.autoRoutingEnabled === false) {
+  if (settings?.autoRoutingEnabled === false && !ignoreSwitch) {
     return {
       model,
       ...classified,
@@ -210,24 +216,30 @@ export function emptyAutoRouteResponse(
 }
 
 /** The API key that asks for a route: what it excludes, and the accounts it can use. */
-type RouteKey = {
+export type RouteKey = {
   id?: string;
   allowedConnections?: string[] | null;
   allowedQuotas?: string[] | null;
 };
 
-/** Leaves the accounts the key cannot use, by the rules of dispatch, out of the explanation. */
-async function explainForKey(
+/** The only accounts the key can use, by the rules of dispatch. Null when it can use any. */
+export async function resolveKeyAccounts(key: RouteKey): Promise<string[] | null> {
+  const { allowedConnections } = await resolveScopedConnectionRestrictions(
+    resolveConnectionRestrictions(key, null, true),
+    key.allowedQuotas
+  );
+  return allowedConnections;
+}
+
+/** Leaves the accounts the key cannot use out of the explanation. */
+export async function explainForKey(
   route: VirtualAutoCombo,
   key?: RouteKey | null
 ): Promise<VirtualAutoCombo> {
   const { explainEmpty } = route;
   if (!explainEmpty || !key) return route;
-  const { allowedConnections } = await resolveScopedConnectionRestrictions(
-    resolveConnectionRestrictions(key, null, true),
-    key.allowedQuotas
-  );
-  return { ...route, explainEmpty: () => explainEmpty(allowedConnections) };
+  const accounts = await resolveKeyAccounts(key);
+  return { ...route, explainEmpty: () => explainEmpty(accounts) };
 }
 
 /** Waits for a locked model as long as a combo would. False when it may not, or was aborted. */
@@ -256,12 +268,17 @@ async function waitForModelLock(
 /**
  * Builds the pool of an `auto` route. A closed route left empty is built once more after a missing
  * quota is read and, for a caller that gives its `signal`, after a locked model comes back.
- * Throws when it cannot be built.
+ * Throws when it cannot be built. `models` replaces the chat models of the accounts: the rules of
+ * the route then pick among them.
  */
-async function buildAutoRoute(
+export async function buildAutoRoute(
   state: AutoRoutingState,
   key?: RouteKey | null,
-  { traceInvocationId, signal }: { traceInvocationId?: string; signal?: AbortSignal | null } = {}
+  {
+    traceInvocationId,
+    signal,
+    models,
+  }: { traceInvocationId?: string; signal?: AbortSignal | null; models?: PoolModels } = {}
 ): Promise<VirtualAutoCombo> {
   const { createVirtualAutoCombo: createVirtual } =
     await import("@omniroute/open-sse/services/autoCombo/virtualFactory.ts");
@@ -279,7 +296,8 @@ async function buildAutoRoute(
       state.model,
       traceInvocationId,
       // #16419 opt-in: resolved capabilities also feed the snapshot weights.
-      isAutoRequestResolvedCapabilitiesEnabled()
+      isAutoRequestResolvedCapabilitiesEnabled(),
+      models
     );
     return explainForKey(route, key);
   };
@@ -304,9 +322,16 @@ async function buildAutoRoute(
   return isBack ? rebuild() : route;
 }
 
-/** False only when `model` is a built-in `auto` route that this server would refuse. */
-export async function canServeAutoRoute(model: string, key?: RouteKey | null): Promise<boolean> {
-  const state = await resolveAutoRoutingState(model);
+/**
+ * False only when `model` is a built-in `auto` route that this server would refuse. An alias of the
+ * route is also served while auto routing is switched off: `ignoreSwitch` asks for that case.
+ */
+export async function canServeAutoRoute(
+  model: string,
+  key?: RouteKey | null,
+  options?: { ignoreSwitch: boolean }
+): Promise<boolean> {
+  const state = await resolveAutoRoutingState(model, options);
   if (state.response) return false;
   if (!state.isAutoRouting || !state.recognizedBuiltInAuto) return true;
   try {

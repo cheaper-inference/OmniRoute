@@ -265,7 +265,7 @@ Mga nangungunang antas na module na dapat malaman:
 | Daan                  | Layunin                                                                                                                                             |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                                        |
-| `db/migrations/`      | May numero, idempotent `.sql` migration (236 na file sa oras ng pagsulat; `check-migration-numbering.mjs` guards numbering)                         |
+| `db/migrations/`      | May numero, idempotent `.sql` migration (281 na file sa oras ng pagsulat; `check-migration-numbering.mjs` guards numbering)                         |
 | `db/migrationRunner/` | runner ng migration                                                                                                                                 |
 | `db/adapters/`        | SQLite driver adapters (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                                            |
 | `db/repositories/`    | SQLite repository na mga pagpapatupad (combos, playground preset, routing config)                                                                   |

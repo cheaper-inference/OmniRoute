@@ -22,7 +22,8 @@ function parsePins(raw: string): Set<string> {
   try {
     const value: unknown = JSON.parse(raw);
     if (Array.isArray(value)) {
-      return new Set(value.filter((id): id is string => typeof id === "string"));
+      const entries: readonly unknown[] = value;
+      return new Set(entries.filter((id) => typeof id === "string"));
     }
   } catch {
     // Ignore malformed legacy browser state.
