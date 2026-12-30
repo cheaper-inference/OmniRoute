@@ -4,11 +4,11 @@
 
 ---
 
-> **Stádas:** Glactha · **Comhthéacs:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Conradh:** `domain/routing/routerBackends.ts`
-> (clárlann chlóscríofa — cuirfear an cód ar fáil le [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Stádas:** Glactha · **Comhthéacs:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670),
+> [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) · **Conradh:** `domain/routing/routerBackends.ts`
+> (clárlann chlóscríofa — tagann an cód i dtír le [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868))
 
-Leagann an ADR seo síos go beacht an gaol atá idir `ts` (dúchasach), `bifrost`, `cliproxy`, `9router`, agus innill atá comhoiriúnach le VibeProxy, ionas nach meascfaidh rannpháirtithe dhá rud atá éagsúil ó thaobh na hailtireachta de. Déanann sé doiciméadú ar an gclárlann chlóscríofa a tugadh isteach leis an obair router-backend-registry mar an t-aon fhoinse fírinne don tsamhail sin.
+Leagann an ADR seo amach go sonrach an gaol idir `ts` (dúchasach), `bifrost`, `cliproxy`, `9router`, agus innill atá comhoiriúnach le VibeProxy, ionas nach meascfaidh rannpháirtithe dhá rud atá éagsúil ó thaobh na hailtireachta de. Déanann sé doiciméadú ar an gclárlann chlóscríofa a tugadh isteach leis an obair ar an gclárlann d’innill ródair mar an t-aon fhoinse fhírinne don tsamhail sin.
 
 ## An phríomh-idirdhealú — dhá ais ortagánacha
 
@@ -25,21 +25,28 @@ Déantar cur síos ar ról innill trí **dhá ais neamhspleácha**, atá ionchó
 
 An botún atá le seachaint: caitheamh le “seirbhís leabaithe” agus “inneall ródaithe” mar aon liosta amháin. Ní hionann iad. Is **nasc soláthraí a úsáideann an phíblíne dhúchasach** é inneall `supervised` (9router/cliproxy), ní hinneall malartach seolta don athsheachadán. Is é `bifrost` a mhalairt — inneall seolta don athsheachadán a bhí, go stairiúil, ina inneall `external` amháin.
 
-## An chlárlann — an t-aon fhoinse fírinne
+## An chlárlann — foinse aonair na fírinne
 
-Dearbhaíonn an conradh `domain/routing/routerBackends.ts` (cuirfear an cód ar fáil le [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) gach inneall uair amháin, mar aon lena shaolré, a chumais, a aitheantas seirbhíse, a phort réamhshocraithe, a chumraíocht sláinte, agus a thacaíocht teiliméadrachta. Déanann tomhaltóirí innill a chuardach trí `getRouterBackend(id)`, `listRouterBackends()`, agus `listRouterBackendsByCapability(cap)` seachas caitheamh le gach taobhcharr mar chás speisialta.
+Dearbhaíonn an conradh `domain/routing/routerBackends.ts` (tagann an cód i dtír le
+[#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868)) gach inneall uair amháin, lena
+shaolré, a chumais, a aitheantas seirbhíse, a phort réamhshocraithe, a chumraíocht sláinte, agus a thacaíocht teiliméadrachta. Aimsíonn tomhaltóirí innill trí `getRouterBackend(id)`,
+`listRouterBackends()`, agus `listRouterBackendsByCapability(cap)` in ionad gach sidecar a láimhseáil ar bhealach speisialta.
 
-| Inneall     | Saolré       | Seirbhís (ais A) | Inneall athsheachadáin (ais B) | Sláinte       | Port réamhshocraithe |
-| ----------- | ------------ | ---------------- | ------------------------------ | ------------- | -------------------- |
-| `ts`        | `in-process` | —                | `ts` (dúchasach)               | —             | —                    |
-| `bifrost`   | `external`¹  | —¹               | `bifrost` / `auto`             | `/health`     | —                    |
-| `cliproxy`  | `supervised` | `cliproxy`       | — (soláthraí)                  | `/v1/models`  | 8317                 |
-| `9router`   | `supervised` | `9router`        | — (soláthraí)                  | `/api/health` | 20130                |
-| `vibeproxy` | `external`   | —                | — (cuibheoir soláthraí)        | `/v1/models`  | —                    |
+| Cúlra       | Saolré       | Seirbhís (ais A) | Cúlra sealaíochta (ais B) | Sláinte       | Port réamhshocraithe |
+| ----------- | ------------ | ---------------- | ------------------------- | ------------- | -------------------- |
+| `ts`        | `in-process` | —                | `ts` (native)             | —             | —                    |
+| `bifrost`   | `external`¹  | —¹               | `bifrost` / `auto`        | `/health`     | —                    |
+| `cliproxy`  | `supervised` | `cliproxy`       | — (provider)              | `/v1/models`  | 8317                 |
+| `9router`   | `supervised` | `9router`        | — (provider)              | `/api/health` | 20130                |
+| `vibeproxy` | `external`   | —                | — (provider adapter)      | `/v1/models`  | —                    |
 
-¹ Tá ardú céime Bifrost go seirbhís leabaithe `supervised` (is féidir a shuiteáil/a thosú ó `/api/services/bifrost/`) á rianú in [#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); go dtí go gcumascfar é, is seirbhís `external` amháin é Bifrost (nach féidir a rochtain ach trí `BIFROST_BASE_URL`).
+Tá ardú céime Bifrost go seirbhís leabaithe `supervised` (suiteáilte/indáilte agus tosaithe ó
+`/api/services/bifrost/`) á rianú in
+[#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817); go dtí go gcumascfar é,
+níl Bifrost ar fáil ach mar `external` (inrochtana trí `BIFROST_BASE_URL` amháin).
 
-Ligeann `capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) do ghlaoiteoirí scagadh a dhéanamh de réir a bhfuil inneall in ann a dhéanamh i ndáiríre, seachas craobhacha de réir aitheantais a chódú go dolúbtha.
+Ligeann `capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
+`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) do ghlaoiteoirí scagadh de réir an méid is féidir le hinneall a dhéanamh i ndáiríre, seachas brainsí a chódú go crua de réir aitheantais.
 
 ## Ais A — seirbhísí leabaithe (taobh an phróisis mhaoirsithe)
 
@@ -84,27 +91,31 @@ an t-idirdhealaitheoir inghníomhaithe ag meaisín é. Déantar na teachtaireach
 **roimh fhíordheimhniú**, toisc go sceitheann na bealaí seo próisis mhac (Rialacha Dochta 15
 agus 17). Is é `403` de réir dearaidh a gheofar agus iad á rochtain trí thollán poiblí.
 
-## Ais B — inneall roódaithe an athsheachadáin (taobh an tseolta)
+## Ais B — inneall ródaithe an athsheachadáin (taobh an tseolta)
 
-Ní roghnaíonn ach conair seachfhreastalaí an athsheachadáin `/api/v1/relay/chat/completions` inneall
-seolta; ní théann príomhdhromchla `/api/v1/chat/completions` i gcomhairle le
-`routingBackend.ts` riamh.
+Is í cosán seachfhreastalaí an athsheachadáin `/api/v1/relay/chat/completions` amháin a roghnaíonn inneall seolta; ní dhéanann an príomhchomhéadan `/api/v1/chat/completions` comhairliúchán riamh le `routingBackend.ts`.
 
-- **Roghnú** (`resolveRelayRoutingBackend`): scorán timpeallachta domhanda amháin —
+- **Roghnú** (`resolveRelayRoutingBackend`): scorán comhshaoil domhanda amháin —
   `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Mura bhfuil sé socraithe, `auto` nuair atá Bifrost cumraithe+cumasaithe, nó `ts` murach sin.
+  Mura bhfuil sé socraithe, úsáidtear `auto` nuair atá Bifrost cumraithe agus
+  cumasaithe, agus `ts` ar shlí eile.
 - **Iompar:**
   - `bifrost` (éigeantach): teip Bifrost → `502` crua, gan aon chúltaca.
-  - `auto`: bain triail as Bifrost; ar theip/tréimhse shuaimhnithe, téigh ar aghaidh go ciúin chuig an bhfeidhmiúchán dúchasach.
-  - `ts` / tar éis cúltaisc: píblíne dhúchasach aistritheora/seiceadóra `open-sse`.
-- **Tréimhse shuaimhnithe:** tréimhse shuaimhnithe teipe in aghaidh `baseUrl` in `bifrostCooldown.ts`.
+  - `auto`: bain triail as Bifrost; má theipeann air nó má tá sé i dtréimhse
+    fhuaraithe, téigh ar aghaidh go ciúin chuig an leagan dúchasach.
+  - `ts` / tar éis an chúltaca: píblíne aistritheora/forghníomhaithe dúchasaí
+    `open-sse`.
+- **Tréimhse fhuaraithe:** tréimhse fhuaraithe teipe in aghaidh `baseUrl` in
+  `bifrostCooldown.ts`.
 
-Tá an roghnú **uile-nó-neamhní ar leibhéal an athsheachadáin faoi láthair** — níl aon mhalartú innill
-de réir soláthraí ná de réir iarratais ar `release/v3.8.43`. Tá an geata de réir iarratais á chur leis
-ag obair an lastliosta taobhphróisis
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) lastliosta +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-rud a ligeann do `auto` gan ach soláthraithe atá incháilithe de réir an lastliosta a ródú trí Bifrost.
+Tá an roghnú **uile-nó-tada ar leibhéal an athsheachadáin faoi láthair** — níl aon
+athrú innill in aghaidh an tsoláthraí ná in aghaidh na hiarrata ar
+`release/v3.8.43`. Tá an geata in aghaidh na hiarrata á chur leis mar chuid den
+obair ar an bhfearann-taobh
+([#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) fearann +
+[#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
+rud a ligeann do `auto` na soláthraithe incháilithe de réir an fhearainn a
+ródú trí Bifrost amháin.
 
 ## Comhtháthú na deaise
 

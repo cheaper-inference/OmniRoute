@@ -19,6 +19,7 @@ import {
   classifyErrorText,
   hasPerModelQuota,
   hasPerModelFailureScope,
+  isModelPermanentlyUnavailable,
   isProviderExhaustedReason,
   retryHintBypassesMaxCooldownMs,
 } from "../accountFallback.ts";
@@ -43,9 +44,11 @@ import { isVertexConnectionWidePermissionDenied } from "@/sse/services/vertexErr
 import { isSharedWalletCredits402 } from "../accountFallback/sharedWalletCredits.ts";
 import { isClaudeMinuteRateLimitText, isExplicitClaudeQuota429Text } from "../usage/claudeQuota.ts";
 import { getCachedClaudeQuotaScopeDecision } from "../claudeQuotaScopeBridge.ts";
+import { readClaudeScopeHeaders } from "../claudeScopeHeaders.ts";
 import { resolveProviderId } from "@/shared/constants/providers";
 import { LOCAL_MODEL_COOLDOWN_HEADER } from "../../utils/localCooldownHeader.ts";
 import { isExplicitModelCapacityFailure } from "../accountFallback/perModelFailureScope.ts";
+import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSubscriptionQuota.ts";
 import { targetSupportsEndpoint } from "./endpointCapabilities.ts";
 import { isModelScopedAccessDenial } from "../accountFallback/modelScopedAccessDenial.ts";
 import type { ComboLogger, ResolvedComboTarget } from "./types.ts";
@@ -147,6 +150,8 @@ export type ApplyComboTargetExhaustionOptions = {
   exhaustedLogLevel: "info" | "debug";
   /** Structured error object from upstream response — preferred over raw errorText for classification */
   structuredError?: { code?: string; type?: string; message?: string };
+  /** Parsed error body; `errorText` is only the extracted message. */
+  upstreamErrorBody?: unknown;
 };
 
 export type ComboTargetExhaustionResult = {
@@ -188,12 +193,14 @@ function deriveTargetFailure(
     opts.fallbackResult.usedUpstreamRetryHint === true
       ? fallbackCooldownMs
       : (opts.fallbackResult.quotaResetHintMs ?? 0);
-  // Only a transport header or google.rpc.RetryInfo is authoritative enough
-  // to bypass maxCooldownMs. Prose and generic JSON remain useful exact hints,
-  // but the operator cap still bounds them.
-  const fallbackLockoutHintVerified = retryHintBypassesMaxCooldownMs(
-    opts.fallbackResult.retryHintSource
-  );
+  // Only a transport header, google.rpc.RetryInfo, or a permanently retired model
+  // (HTTP 410 / MODEL_PERMANENTLY_UNAVAILABLE_PATTERNS 404, #21882) is authoritative
+  // enough to bypass maxCooldownMs.
+  const isRetiredModel =
+    opts.result.status === 410 ||
+    (opts.result.status === 404 && isModelPermanentlyUnavailable(opts.errorText));
+  const fallbackLockoutHintVerified =
+    isRetiredModel || retryHintBypassesMaxCooldownMs(opts.fallbackResult.retryHintSource);
   const selectedConnectionId =
     opts.result.headers?.get("X-OmniRoute-Selected-Connection-Id") ||
     opts.result.headers?.get("x-omniroute-selected-connection-id") ||
@@ -210,6 +217,7 @@ function deriveTargetFailure(
     status: opts.result.status,
     errorText: opts.errorText,
     model: opts.rawModel,
+    headers: readClaudeScopeHeaders(opts.result) ?? opts.result.headers,
   });
   const isModelScopedClaudeQuota = claudeQuotaScope.scope === "model";
   const isConnectionScopedClaudeQuota =
@@ -253,6 +261,14 @@ export function applyComboTargetExhaustion(
       } as const)
     : ({ scope: "provider", provider } as const);
   const canonicalProvider = provider ? resolveProviderId(provider) : provider;
+
+  // DigitalOcean's paused key and request quota belong to the selected connection.
+  // Do not force-allow a cooled key on later legs or exclude healthy sibling keys.
+  if (canonicalProvider === "digitalocean" && opts.fallbackResult.ruleScope === "connection") {
+    if (!effectiveTarget.connectionId) return { ...derived, providerExhausted: false };
+    sets.exhaustedConnections.add(`${provider}:${effectiveTarget.connectionId}`);
+    return { ...derived, providerExhausted: true, durableExhaustion: durableMark };
+  }
 
   // #10334: connection-scope account-wide quota exhaustion (agentrouter "额度不足";
   // exclusive in practice — no opencode-family rule matches 403 today)
@@ -301,7 +317,25 @@ export function applyComboTargetExhaustion(
   // can now resolve to "no credentials available" instead of retrying a
   // rate-limited sibling account, which is the intended, safer outcome.
   if (isAgentrouterConnectionQuotaScope(provider, opts.fallbackResult)) {
-    markAgentrouterConnectionQuotaExhaustion(effectiveTarget, { sets, log, tag });
+    markConnectionScopedQuotaExhaustion(effectiveTarget, { sets, log, tag });
+    return { ...derived, providerExhausted: true, durableExhaustion: durableMark };
+  }
+
+  // #23854: ChatGPT's Subscription Sharing usage limit is an account-wide quota
+  // window behind a single OAuth connection. Like agentrouter above, mark the
+  // connection exhausted for the remaining same-request legs (and never as a
+  // transient provider throttle that would force-allow reusing it).
+  if (
+    markChatGPTSubscriptionSharingQuotaExhaustion(effectiveTarget, {
+      status: result.status,
+      errorText,
+      structuredError,
+      sets,
+      log,
+      tag,
+      upstreamErrorBody: opts.upstreamErrorBody,
+    })
+  ) {
     return { ...derived, providerExhausted: true, durableExhaustion: durableMark };
   }
 
@@ -358,7 +392,15 @@ export function applyComboTargetExhaustion(
       .join(" ")
   );
   const quotaMisclassifiedAsAuth = isQuotaOrCreditsError(errorText, structuredError);
-  if (isModelScopedAccessDenial(provider, result.status, errorText, structuredError)) {
+  if (
+    isModelScopedAccessDenial(
+      provider,
+      result.status,
+      errorText,
+      structuredError,
+      opts.upstreamErrorBody
+    )
+  ) {
     return { ...derived, providerExhausted: false };
   }
   if (
@@ -593,15 +635,15 @@ function markSharedWalletCreditsExhaustion(
 }
 
 /**
- * #10334: connection-scope account quota exhaustion (agentrouter-exclusive in
- * practice — see above). Mirrors
+ * #10334 / #23854: connection-scope account quota exhaustion (agentrouter's
+ * "额度不足" rule and ChatGPT's Subscription Sharing quota). Mirrors
  * markAuthLevelExhaustion's connectionId-present/absent split — when the target carries a
- * connectionId, only that connection's account is exhausted (sibling agentrouter connections
- * for the same user may still have quota); fall back to whole-provider exhaustion only when no
+ * connectionId, only that connection's account is exhausted (sibling connections for the
+ * same provider may still have quota); fall back to whole-provider exhaustion only when no
  * connectionId is available.
  */
-function markAgentrouterConnectionQuotaExhaustion(
-  target: ResolvedComboTarget,
+function markConnectionScopedQuotaExhaustion(
+  target: Pick<ResolvedComboTarget, "provider" | "connectionId">,
   opts: Pick<ApplyComboTargetExhaustionOptions, "sets" | "log" | "tag">
 ): void {
   const { sets, log, tag } = opts;
@@ -620,6 +662,34 @@ function markAgentrouterConnectionQuotaExhaustion(
       `Provider ${provider} account quota exhausted (rule scope=connection, no connectionId) — marking for skip on remaining targets (#10334)`
     );
   }
+}
+
+/**
+ * #23854: mark the ChatGPT connection exhausted for the current request when
+ * the upstream failure is a Subscription Sharing quota refusal. Shared by the
+ * non-OK result path and the HTTP-200 stream-quality rejection path.
+ */
+export function markChatGPTSubscriptionSharingQuotaExhaustion(
+  target: Pick<ResolvedComboTarget, "provider" | "connectionId">,
+  opts: Pick<ApplyComboTargetExhaustionOptions, "sets" | "log" | "tag"> & {
+    status: number;
+    errorText: unknown;
+    structuredError?: { code?: string | null; type?: string | null; message?: string | null };
+    upstreamErrorBody?: unknown;
+  }
+): boolean {
+  const structured = {
+    code: opts.structuredError?.code,
+    type: opts.structuredError?.type,
+    upstreamBody: opts.upstreamErrorBody,
+  };
+  // Checked one by one: only the text that opens with the refusal counts.
+  const isQuota = [opts.errorText, opts.structuredError?.message].some((text) =>
+    isChatGPTSubscriptionSharingQuota(target.provider, opts.status, text, structured)
+  );
+  if (!isQuota) return false;
+  markConnectionScopedQuotaExhaustion(target, opts);
+  return true;
 }
 
 /**

@@ -17,6 +17,7 @@ const core = await import("../../src/lib/db/core.ts");
 const backupDb = await import("../../src/lib/db/backup.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const importRoute = await import("../../src/app/api/db-backups/import/route.ts");
+const { trackDbFileUser } = await import("../../src/lib/db/dbFileUsers.ts");
 
 function insertConnection(id: string) {
   const now = new Date().toISOString();
@@ -88,4 +89,20 @@ test("import takes a complete snapshot of the live database first, even with rou
   const snapshots = (await backupDb.listDbBackups()).filter((b) => b.reason === "pre-import");
   assert.equal(snapshots.length, 1, "exactly one pre-import snapshot");
   assert.equal(snapshots[0].connectionCount, 30, "the snapshot holds the pre-import rows");
+});
+
+test("the snapshot holds what was written while the import waited for a read", async () => {
+  let finishRead = () => {};
+  void trackDbFileUser(new Promise<void>((resolve) => (finishRead = resolve)));
+  const importing = postImport();
+  // Time for a snapshot that does not wait for the read.
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  insertConnection("written-while-waiting");
+  finishRead();
+  const response = await importing;
+  assert.equal(response.status, 200, await response.clone().text());
+
+  const snapshots = (await backupDb.listDbBackups()).filter((b) => b.reason === "pre-import");
+  const counts = snapshots.map((b) => b.connectionCount).sort((a, b) => a - b);
+  assert.deepEqual(counts, [2, 30], "candidate-conn and the row written during the wait");
 });

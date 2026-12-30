@@ -1,5 +1,6 @@
 "use client";
 import { useLocale, useTranslations } from "next-intl";
+import type { ReactElement } from "react";
 import Card from "@/shared/components/Card";
 import type { Detail } from "./helpers";
 import { money } from "./helpers";
@@ -8,7 +9,9 @@ type Translate = ReturnType<typeof useTranslations>;
 type BudgetStatus = NonNullable<Detail["budgetStatus"]>;
 
 function isIncomplete(status: BudgetStatus) {
-  return Boolean(status.hasUnpricedUsage || status.hasPartialRetainedUsage);
+  return Boolean(
+    status.hasUnpricedUsage || status.hasPricingFailure || status.hasPartialRetainedUsage
+  );
 }
 
 function meterColor(status: BudgetStatus) {
@@ -67,7 +70,7 @@ function BudgetNotices({
         <p role="alert" className="text-error">
           {overBudget
             ? t("overBudget", { amount: money(used - status.maxBudgetUsd, locale) })
-            : t("unpricedBudget")}
+            : t(status.hasPricingFailure ? "budgetUnavailable" : "unpricedBudget")}
         </p>
       )}
     </>
@@ -106,7 +109,7 @@ function BudgetFooter({
 }
 
 function BudgetBody({ status, locale, t }: { status: BudgetStatus; locale: string; t: Translate }) {
-  const used = status.estimatedListCostUsd ?? 0;
+  const used = status.accountedCostUsd ?? status.estimatedListCostUsd ?? 0;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap justify-between gap-2 tabular-nums">
@@ -128,7 +131,7 @@ export default function TeamBudgetCard({ detail }: { detail: Detail }) {
   const t = useTranslations("teamCosts");
   const locale = useLocale();
   const status = detail.budgetStatus;
-  let body;
+  let body: ReactElement;
   if (detail.team.status === "archived") {
     body = <p className="text-text-muted">{t("archivedBudget")}</p>;
   } else if (!status) {

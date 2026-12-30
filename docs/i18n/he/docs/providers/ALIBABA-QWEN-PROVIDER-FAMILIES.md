@@ -4,9 +4,7 @@
 
 ---
 
-מסמך זה מתעד את החלטת המימוש עבור
-[סוגיה #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). המוצרים הציבוריים
-מיוצגים כארבע משפחות ספקים. האזור הוא נתון חיבור, ולא מוצר נפרד.
+מסמך זה מתעד את החלטת היישום לסוגיית [#7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). המוצרים הציבוריים מיוצגים כארבע משפחות ספקים. אזור הוא נתוני חיבור, לא מוצר נפרד.
 
 ## החלטה
 
@@ -26,17 +24,16 @@ Qwen Cloud בתשלום לפי שימוש ו-Alibaba Cloud Model Studio חולק
 חשבונות דרך ממשקי מוצר שונים. המוצרים Alibaba ו-Qwen Cloud Token Plan משתמשים
 במשפחות נקודות קצה שונות, ולכן כל ארבעת המוצרים נשארים מזהי ספק נפרדים.
 
-## מטריצת נקודות קצה
+## מטריצת נקודת קצה
 
-| משפחת ספקים             | `global-sg`                                                              | `china-beijing`                                                      | פורמט תעבורה |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
+| משפחת ספק               | `global-sg`                                                              | `china-beijing`                                                      | פורמט חוט |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI    |
 
-מפתח ה-API ונקודת הקצה חייבים להשתייך לאותו מוצר ולאותו אזור. בחירת אזור משנה
-את נקודת הקצה המוגדרת מראש המשמשת לאימות ולבקשות רגילות.
+מפתח API ונקודת הקצה חייבים להיות שייכים לאותו מוצר ולאותו אזור. בחירת אזור משנה את נקודת הקצה המוגדרת מראש המשמשת לאימות ובקשות רגילות.
 
 ## חוזה החיבור
 

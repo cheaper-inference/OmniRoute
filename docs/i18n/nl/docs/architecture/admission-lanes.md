@@ -123,21 +123,10 @@ De lanes op byteniveau begrenzen het geheugenzware parseer-/compressiepad; de ad
 begrenzen de dispatchkosten per tenant. Criterium 1 van #9654 ("de piekbelasting van één sessie leidt niet tot een 503
 voor een andere") wordt onvoorwaardelijk afgedwongen door systeem 1 en door systeem 2 zodra opt-in is ingeschakeld.
 
-## 4. Langdurige `/v1/responses` in één proces (gezonde headroom)
+## 4. Lange `/v1/responses` in één proces (gezonde speelruimte)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) heeft
-`tryAcquireHealthyHeadroom` toegevoegd, zodat een tweede structureel zware aanvraag wordt toegelaten
-wanneer de heap zich onder `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` bevindt. Het BYTE-pad
-dat wordt gebruikt door `admitChatRequest` (bodies ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-standaard 256 KiB, inclusief `POST /v1/responses`) gebruikt **dezelfde** uitwijkmogelijkheid.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) heeft `tryAcquireHealthyHeadroom` toegevoegd zodat een tweede structureel zwaar verzoek wordt toegelaten wanneer de heap lager is dan `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Het BYTE pad dat door `admitChatRequest` wordt gebruikt (bodies ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, standaard 256 KiB, inclusief `POST /v1/responses`) gebruikt de** dezelfde** ontsnappen.
 
-Dit is de ondersteunde aanpak voor **één proces** om meer dan twee gelijktijdige, langdurige
-SSE-verbindingen met `/v1/responses` af te handelen: verhoog de primaire capaciteit + gezonde headroom slechts zover als de heap
-en het procesbrede budget voor bytes van lopende aanvragen (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110) toelaten. Tientallen langdurige SSE-clients (40–50) zijn een kwestie van
-dat geheugenbudget, niet van een harde productlimiet van “maximaal 2”. Een heap onder druk blijft aanvragen
-afwijzen met een opnieuw te proberen `503`, zodat #7849 niet terugkeert.
+Dit is de ondersteunde** één proces** recept voor meer dan twee gelijktijdige lange SSE `/v1/responses`: verhoog de primaire + gezonde hoofdruimte alleen voor zover de heap en het procesbrede inflight-bytebudget (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) dit toelaten. Tientallen lange SSE clients (40-50) is die geheugenbudgetvraag, geen harde “max 2” productlimiet. Een onder druk staande heap verliest nog steeds met opnieuw te proberen `503` zodat #7849 niet terugkeert.
 
-Om het aantal **heaps te vermenigvuldigen**, voert u N onafhankelijke `DATA_DIR`s uit (#11024). Gebruik nooit
-`replicas > 1` voor één SQLite-bestand (#10350). Deze sectie heropent niet
-de scale-out-aanpak met DATA_DIR.
+Naar** hoopjes vermenigvuldigen** , voer N onafhankelijke `DATA_DIR` s (#11024) uit. Nooit `replicas > 1` op één SQLite bestand (#10350). Deze sectie is geen heropening van het DATA_DIR scale-out-recept.

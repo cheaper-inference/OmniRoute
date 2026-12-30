@@ -22,7 +22,10 @@
  * every model, not just overridden ones.
  */
 
-import { getResolvedModelContextOverride } from "../../../src/lib/modelCapabilities";
+import {
+  getResolvedModelContextOverride,
+  getResolvedModelContextOverrideSource,
+} from "../../../src/lib/modelCapabilities";
 import { parseModel } from "../model.ts";
 
 /**
@@ -59,8 +62,11 @@ function stripTrailingEffortSuffix(modelId: string): string | null {
  * `provider/GLM-5.3-high` while `model_context_overrides` is keyed on
  * `GLM-5.3`. Dispatcher already strips the suffix; the compat filter did not.
  */
-function lookupOverrideWithEffortInheritance(modelStr: string): number | null {
-  const exact = getResolvedModelContextOverride(modelStr);
+function lookupWithEffortInheritance<T>(
+  modelStr: string,
+  lookup: (input: Parameters<typeof getResolvedModelContextOverride>[0]) => T | null
+): T | null {
+  const exact = lookup(modelStr);
   if (exact != null) return exact;
 
   const parsed = parseModel(modelStr);
@@ -69,9 +75,13 @@ function lookupOverrideWithEffortInheritance(modelStr: string): number | null {
   if (!base || base === modelId) return null;
 
   if (parsed.provider) {
-    return getResolvedModelContextOverride({ provider: parsed.provider, model: base });
+    return lookup({ provider: parsed.provider, model: base });
   }
-  return getResolvedModelContextOverride(base);
+  return lookup(base);
+}
+
+function lookupOverrideWithEffortInheritance(modelStr: string): number | null {
+  return lookupWithEffortInheritance(modelStr, (input) => getResolvedModelContextOverride(input));
 }
 
 /**
@@ -104,6 +114,21 @@ function resolveContextOverrideVerdict(
 export function getModelContextOverrideValue(modelStr: string | undefined): number | null {
   if (!modelStr) return null;
   return lookupOverrideWithEffortInheritance(modelStr);
+}
+
+/**
+ * Where the override behind `getModelContextOverrideValue(modelStr)` came from: `manual`
+ * (an operator declaring real capacity) or `auto:discovery` (a machine measurement, as
+ * fallible as the catalog number it replaced), or null when none is set. The lookup
+ * inherits through the effort suffix the same way, so the source is always the one of
+ * the record whose value the caller sees. Only `manual` earns the #13870 trust in
+ * `isNearBoundaryOverrideReject` (comboStructure.ts).
+ */
+export function getModelContextOverrideSource(
+  modelStr: string | undefined
+): ReturnType<typeof getResolvedModelContextOverrideSource> {
+  if (!modelStr) return null;
+  return lookupWithEffortInheritance(modelStr, getResolvedModelContextOverrideSource);
 }
 
 /**

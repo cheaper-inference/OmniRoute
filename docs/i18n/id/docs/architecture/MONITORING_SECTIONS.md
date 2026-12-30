@@ -26,21 +26,19 @@ Pemantauan     ← DITATA ULANG (Grup B, rencana 16)
 
 ---
 
-## Bagian Biaya (baru, tingkat 1)
+## Bagian biaya (baru, level 1)
 
 Awalan jalur: `/dashboard/costs/`
 
-| Item              | URL                                  | Deskripsi                                        |
-| ----------------- | ------------------------------------ | ------------------------------------------------ |
-| Ringkasan         | `/dashboard/costs`                   | Dasbor biaya agregat (dipindahkan dari Analitik) |
-| Harga             | `/dashboard/costs/pricing`           | Tabel harga per model                            |
-| Anggaran          | `/dashboard/costs/budget`            | Ambang batas anggaran + peringatan               |
-| Berbagi Kuota     | `/dashboard/costs/quota-share`       | Kumpulan Berbagi Kuota + penggunaan              |
-| Konfigurasi Paket | `/dashboard/costs/quota-share/plans` | Penggantian konfigurasi paket per penyedia       |
+| Barang              | URL                                  | Keterangan                                         |
+| ------------------- | ------------------------------------ | -------------------------------------------------- |
+| Ringkasan           | `/dashboard/costs`                   | Dasbor biaya gabungan (dipindahkan dari Analytics) |
+| Harga               | `/dashboard/costs/pricing`           | Tabel harga per model                              |
+| Anggaran            | `/dashboard/costs/budget`            | Peringatan + ambang batas anggaran                 |
+| Pembagian Kuota     | `/dashboard/costs/quota-share`       | Berbagi Kuota mengumpulkan penggunaan +            |
+| Konfigurasi Rencana | `/dashboard/costs/quota-share/plans` | Penggantian paket per penyedia                     |
 
-**Alasan**: Harga, Anggaran, dan Berbagi Kuota sebelumnya berada di bawah
-`Pemantauan > Parameter Biaya`. Memindahkannya ke bagian khusus tingkat teratas
-membuatnya lebih mudah ditemukan tanpa harus menavigasi melalui alat observabilitas.
+**Alasan** : Penetapan Harga, Anggaran, dan Pembagian Kuota sebelumnya berada di bawah `Monitoring > Costs Parameters`. Memindahkannya ke bagian tingkat atas khusus membuatnya dapat ditemukan tanpa menavigasi melalui alat observasi.
 
 ---
 
@@ -78,41 +76,34 @@ Pemantauan
 
 Keduanya sekarang berbeda:
 
-| Dimensi                        | Aktivitas (`/dashboard/activity`)                                        | Log Audit (`/dashboard/audit`)                       |
-| ------------------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------- |
-| **Tujuan**                     | Umpan peristiwa untuk pengguna ("apa yang baru saja terjadi")            | Log kepatuhan/keamanan                               |
-| **Sumber data**                | `GET /api/compliance/audit-log?level=high`                               | `GET /api/compliance/audit-log?level=all`            |
-| **Format**                     | Linimasa, dikelompokkan berdasarkan hari, verba + ikon yang mudah dibaca | Tabel padat berpaginasi, 50/halaman                  |
-| **Filter**                     | Kategori jenis peristiwa                                                 | Tindakan, tingkat keparahan, pelaku, rentang tanggal |
-| **Ekspor**                     | Tidak tersedia                                                           | Ekspor JSON                                          |
-| **Filter pelaku**              | Tidak berlaku                                                            | Dapat difilter berdasarkan pelaku                    |
-| **Peristiwa yang ditampilkan** | Hanya tindakan tingkat tinggi (daftar yang diizinkan)                    | Semua peristiwa audit                                |
+| Dimensi               | Aktivitas (`/dashboard/activity`)                                                        | Log Audit (`/dashboard/audit`)                      |
+| --------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **Tujuan**            | Umpan peristiwa yang dilihat pengguna ("apa yang terjadi baru-baru ini")                 | Log kepatuhan/keamanan                              |
+| **Sumber data**       | `GET /api/compliance/audit-log?level=high`                                               | `GET /api/compliance/audit-log?level=all`           |
+| **Format**            | Garis waktu, dikelompokkan berdasarkan hari, kata kerja yang dapat dibaca manusia ikon + | Tabel dengan halaman padat, 50/page                 |
+| **Filter**            | Kategori jenis acara                                                                     | Tindakan, tingkat keparahan, aktor, rentang tanggal |
+| **Ekspor**            | Tidak tersedia                                                                           | ekspor JSON                                         |
+| **Filter aktor**      | Tidak berlaku                                                                            | Dapat difilter menurut aktor                        |
+| **Acara ditampilkan** | Hanya tindakan tingkat tinggi (daftar yang diizinkan)                                    | Semua peristiwa audit                               |
 
-### Daftar tindakan tingkat tinggi yang diizinkan
+### Daftar Tindakan Tingkat Tinggi yang diizinkan
 
-Ditentukan di `src/lib/audit/highLevelActions.ts`. Mengontrol peristiwa mana yang muncul dalam
-umpan Aktivitas. Daftar yang diizinkan mencakup:
+Didefinisikan dalam `src/lib/audit/highLevelActions.ts`. Mengontrol acara mana yang muncul di umpan Aktivitas. Daftar yang diizinkan meliputi:
 
-- Peristiwa penambahan/penghapusan/pengujian penyedia
-- Pembuatan/pembaruan/penghapusan kombinasi
-- Siklus hidup kunci API (buat, cabut, rotasi)
-- Ambang batas anggaran tercapai
-- Login/logout autentikasi
-- Pembuatan sesi agen cloud
-- Pendaftaran alat MCP
-- Pembuatan/penghapusan webhook
-- Perubahan kumpulan/paket kuota (tindakan `quota.*`, Grup B)
-- Peristiwa platform (pembaruan, penerapan)
-- Pemasangan/penghapusan keahlian
+- Kredensial penyedia dibuat, diterapkan, diperbarui, dicabut, diimpor atau diekspor, dan diblokir upaya SSRF
+- kunci API dibuat, dibuat ulang, dihapus, dilarang, tidak diblokir, diaktifkan atau dinonaktifkan, dan perubahan cakupan
+- Kombo yang hilang atau masih menggunakan model yang keluar dari katalog penyedia, ditemukan oleh sinkronisasi model. Membuat, mengedit, dan menghapus kombo tidak mencatat peristiwa apa pun
+- Masuk dengan kata sandi, sebagian besar upaya gagal, dan keluar. Peristiwa `auth.passkey.*`, `auth.mfa.*` dan `cli.connect.*` hanya ada di Log Audit
+- Pembaruan pengaturan, termasuk yang gagal
+- webhook create/update/delete
+- Kumpulan kuota, rencanakan dan simpan perubahan (tindakan `quota.*`, Grup B)
+- Token sinkronisasi dibuat atau dicabut, dan mengungkapkan kunci layanan API
 
 Peristiwa yang tidak ada dalam daftar ini hanya muncul di Log Audit.
 
 ### Menambahkan tindakan tingkat tinggi baru
 
-Edit `src/lib/audit/highLevelActions.ts` dan tambahkan string tindakan ke
-`HIGH_LEVEL_ACTIONS`. Ini memerlukan PR (daftar tersebut merupakan kode, bukan
-sesuatu yang dapat dikonfigurasi melalui DB). Ikon yang sesuai dapat ditambahkan ke
-`src/lib/audit/activityIcons.ts`.
+Edit `src/lib/audit/highLevelActions.ts` dan tambahkan string tindakan ke `HIGH_LEVEL_ACTIONS`. Ini memerlukan PR (daftarnya berupa kode, bukan dapat dikonfigurasi DB). Ikon yang sesuai dapat ditambahkan ke `src/lib/audit/activityIcons.ts`.
 
 ---
 

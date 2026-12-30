@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { TextContentSchema } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
 
 import { MCP_SCOPE_LIST, MCP_TOOL_SCOPES } from "../../../src/shared/constants/mcpScopes.ts";
 import { evaluateToolScopes } from "../scopeEnforcement.ts";
 import { getMcpRadarCatalog } from "../radarCatalog.ts";
+import { radarCatalogOutput } from "../schemas/radarCatalog.ts";
 import { MCP_ESSENTIAL_TOOLS, MCP_TOOL_MAP } from "../schemas/tools.ts";
 import { createMcpServer } from "../server.ts";
 
@@ -49,6 +52,7 @@ const catalog = {
   ],
   meta: { version: "2026.08.08.1", tier: "community", fetchedAt: "2026-08-08T20:00:00Z" },
 };
+const olderCatalog = { ...catalog, meta: { ...catalog.meta, olderThanRelease: true } };
 
 describe("omniroute_radar_catalog", () => {
   it("is a phase-1 read-only registry tool with the dedicated Radar scope", () => {
@@ -101,6 +105,19 @@ describe("omniroute_radar_catalog", () => {
     );
   });
 
+  it("passes olderThanRelease through when the local catalog reports it", async () => {
+    const fetchJson = vi.fn().mockResolvedValue(olderCatalog);
+    expect((await getMcpRadarCatalog({}, { fetchJson })).meta).toEqual({
+      ...catalog.meta,
+      olderThanRelease: true,
+    });
+  });
+
+  it("keeps the three-key meta when olderThanRelease is absent", async () => {
+    const fetchJson = vi.fn().mockResolvedValue(catalog);
+    expect((await getMcpRadarCatalog({}, { fetchJson })).meta).toEqual(catalog.meta);
+  });
+
   it("allows read:radar and read:* but denies a missing scope when enforcement is active", () => {
     expect(evaluateToolScopes("omniroute_radar_catalog", ["read:radar"], true).allowed).toBe(true);
     expect(evaluateToolScopes("omniroute_radar_catalog", ["read:*"], true).allowed).toBe(true);
@@ -111,6 +128,12 @@ describe("omniroute_radar_catalog", () => {
     });
   });
 });
+
+function parseCatalogContent(content: unknown) {
+  const [{ text }] = z.tuple([TextContentSchema]).rest(z.unknown()).parse(content);
+  const body: unknown = JSON.parse(text);
+  return radarCatalogOutput.parse(body);
+}
 
 describe("omniroute_radar_catalog MCP dispatch", () => {
   const mockFetch = vi.fn();
@@ -145,7 +168,19 @@ describe("omniroute_radar_catalog MCP dispatch", () => {
     expect(mockFetch).toHaveBeenCalledOnce();
     expect(mockFetch.mock.calls[0][0]).toContain("/api/radar/catalog");
     expect(mockFetch.mock.calls[0][1]).not.toMatchObject({ method: "POST" });
-    const body = JSON.parse((result.content[0] as { text: string }).text);
+    const body = parseCatalogContent(result.content);
     expect(body.models).toHaveLength(2);
+  });
+
+  it("returns meta.olderThanRelease through the tool output schema", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => olderCatalog });
+    const result = await client.callTool({
+      name: "omniroute_radar_catalog",
+      arguments: { enabledOnly: false },
+    });
+    expect(result.isError).toBeFalsy();
+    const body = parseCatalogContent(result.content);
+    expect(body.meta?.olderThanRelease).toBe(true);
+    expect(body.meta?.version).toBe("2026.08.08.1");
   });
 });

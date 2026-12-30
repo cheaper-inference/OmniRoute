@@ -1,10 +1,12 @@
-import { printHeading, printInfo, printSuccess, printError } from "../io.mjs";
+import { announceServer, getBaseUrl, resolveCredential } from "../api.mjs";
+import { printHeading, printInfo, printSuccess, printError, printWarning } from "../io.mjs";
 import { t } from "../i18n.mjs";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolveDataDir } from "../data-dir.mjs";
 import { registerContexts } from "./contexts.mjs";
+import { runConfigDisconnectCommand, runConfigReconnectCommand } from "./config-connection.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 
 function ensureBackup(configPath) {
@@ -94,7 +96,7 @@ async function runConfigSetCommand(toolId, opts = {}) {
     return 1;
   }
 
-  const baseUrl = opts.baseUrl || "http://localhost:20128/v1";
+  const baseUrl = opts.baseUrl;
   const apiKey = opts.apiKey;
   const model = opts.model;
 
@@ -118,6 +120,7 @@ async function runConfigSetCommand(toolId, opts = {}) {
   });
   if (guard !== 0) return guard;
 
+  announceServer(baseUrl);
   const nonInteractive = opts.nonInteractive || opts.yes;
 
   if (!nonInteractive) {
@@ -150,6 +153,19 @@ async function runConfigSetCommand(toolId, opts = {}) {
 
   fs.writeFileSync(result.configPath, content, "utf-8");
   printSuccess(`Config written to ${result.configPath}`);
+  if (toolId === "claude") {
+    // Lets the dashboard and `config disconnect|reconnect` recognize this URL as OmniRoute's
+    // (#22815). The config is already written, so a failure here only warns.
+    try {
+      const { recordClaudeGatewayUrlFromSettings } =
+        await import("../../../src/shared/services/claudeGatewayUrls.ts");
+      recordClaudeGatewayUrlFromSettings(content);
+    } catch (error) {
+      printWarning(
+        `Could not record the Claude gateway URL: ${error instanceof Error ? error.message : error}`
+      );
+    }
+  }
   return 0;
 }
 
@@ -159,7 +175,7 @@ async function runConfigValidateCommand(toolId, opts = {}) {
     return 1;
   }
 
-  const baseUrl = opts.baseUrl || "http://localhost:20128/v1";
+  const baseUrl = opts.baseUrl;
   const apiKey = opts.apiKey || "test-key";
   const model = opts.model;
 
@@ -278,6 +294,12 @@ export async function runConfigLangListCommand(opts = {}) {
   return 0;
 }
 
+/** The server a tool will ask, and the key it will send there. */
+async function toolConnection(globalOpts) {
+  const apiKey = await resolveCredential({ ...globalOpts, inferenceOnly: true });
+  return { baseUrl: getBaseUrl(globalOpts), apiKey };
+}
+
 export function registerConfig(program) {
   const config = program.command("config").description("Show or update CLI tool configuration");
 
@@ -315,8 +337,7 @@ export function registerConfig(program) {
       const globalOpts = cmd.parent.optsWithGlobals();
       const exitCode = await runConfigSetCommand(tool, {
         ...opts,
-        apiKey: opts.apiKey || globalOpts.apiKey || process.env.OMNIROUTE_API_KEY,
-        baseUrl: opts.baseUrl || globalOpts.baseUrl || process.env.OMNIROUTE_BASE_URL,
+        ...(await toolConnection(globalOpts)),
         output: globalOpts.output,
       });
       if (exitCode !== 0) process.exit(exitCode);
@@ -331,10 +352,29 @@ export function registerConfig(program) {
       const globalOpts = cmd.parent.optsWithGlobals();
       const exitCode = await runConfigValidateCommand(tool, {
         ...opts,
-        apiKey: opts.apiKey || globalOpts.apiKey || process.env.OMNIROUTE_API_KEY,
-        baseUrl: opts.baseUrl || globalOpts.baseUrl || process.env.OMNIROUTE_BASE_URL,
+        ...(await toolConnection(globalOpts)),
         output: globalOpts.output,
       });
+      if (exitCode !== 0) process.exit(exitCode);
+    });
+
+  config
+    .command("disconnect <tool>")
+    .description(t("config.disconnect.description"))
+    .option("--json", t("common.jsonOpt"))
+    .option("--allow-container-write", t("config.connection.allowContainerWriteOpt"))
+    .action(async (tool, opts) => {
+      const exitCode = await runConfigDisconnectCommand(tool, opts);
+      if (exitCode !== 0) process.exit(exitCode);
+    });
+
+  config
+    .command("reconnect <tool>")
+    .description(t("config.reconnect.description"))
+    .option("--json", t("common.jsonOpt"))
+    .option("--allow-container-write", t("config.connection.allowContainerWriteOpt"))
+    .action(async (tool, opts) => {
+      const exitCode = await runConfigReconnectCommand(tool, opts);
       if (exitCode !== 0) process.exit(exitCode);
     });
 
@@ -354,8 +394,7 @@ export function registerConfig(program) {
       const globalOpts = cmd.parent.optsWithGlobals();
       const exitCode = await runConfigSetCommand("opencode", {
         ...opts,
-        apiKey: opts.apiKey || globalOpts.apiKey || process.env.OMNIROUTE_API_KEY,
-        baseUrl: opts.baseUrl || globalOpts.baseUrl || process.env.OMNIROUTE_BASE_URL,
+        ...(await toolConnection(globalOpts)),
         output: globalOpts.output,
       });
       if (exitCode !== 0) process.exit(exitCode);

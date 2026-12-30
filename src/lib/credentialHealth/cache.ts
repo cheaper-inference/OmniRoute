@@ -8,6 +8,7 @@
  * Tracks testStatus, lastError, lastTested per connectionId with
  * configurable TTL. Auto-expiry on read for stale entries.
  */
+import { PLAN_NOT_ACCEPTED } from "@omniroute/open-sse/services/planHarnessRefusal.ts";
 import { redactSecrets } from "@/shared/utils/logRedaction";
 import { resolveRegisteredFeatureFlag } from "@/shared/utils/featureFlagResolverBridge";
 
@@ -95,6 +96,8 @@ export const INVALID_CREDENTIAL_DIAGNOSES: ReadonlySet<string> = new Set([
   "reauth_required",
   "account_deactivated",
   "auth_required",
+  // The key is good, but its plan is refused on every request.
+  PLAN_NOT_ACCEPTED,
 ]);
 
 /**
@@ -109,19 +112,25 @@ export const NON_CREDENTIAL_PROBE_DIAGNOSES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Default-off flag: when on, only a cached `error` carrying one of the
+ * On by default flag (#20256): when on, only a cached `error` carrying one of the
  * INVALID_CREDENTIAL_DIAGNOSES blocks dispatch; inconclusive failures (timeouts, quota,
  * outages, and the scheduler's untyped catch-path errors) fall through as "unknown".
- * Off (default): other cached `error` diagnoses block, except known transport
- * failures which never prove bad credentials (#18037).
+ * Set to false to restore strict legacy behavior where other cached probe errors
+ * block dispatch for the cache TTL (5 minutes).
  */
 export const CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY_FLAG = "CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY";
+/** Must match the flag's `defaultValue` in featureFlagDefinitions.ts. */
+const CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY_DEFAULT = true;
 
 function isAuthDiagnosesOnlyGateEnabled(): boolean {
   try {
-    return resolveRegisteredFeatureFlag(CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY_FLAG);
+    return resolveRegisteredFeatureFlag(
+      CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY_FLAG,
+      CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY_DEFAULT
+    );
   } catch {
-    return false; // fail closed for non-transport probe errors
+    // A resolver that throws falls back to the flag default, like an unset flag.
+    return CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY_DEFAULT;
   }
 }
 

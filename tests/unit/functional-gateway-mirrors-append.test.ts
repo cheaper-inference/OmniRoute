@@ -242,3 +242,38 @@ test("default (flag off): a gateway can still be picked for its own owner's mode
     ["kilocode/some-free-model", "kc/kilocode/some-free-model"]
   );
 });
+
+test("an existing first-choice mirror prevents fallback and preserves the catalog reference", () => {
+  const models = [{ id: "deepseek/team/model" }, { id: "agentrouter/deepseek/team/model" }];
+  const checks: string[] = [];
+  const result = appendFunctionalGatewayMirrors(models, {
+    ...deps,
+    gatewayHasConnection: () => true,
+    gatewayCovers(provider, id) {
+      checks.push(provider + "/" + id);
+      return true;
+    },
+  });
+  assert.strictEqual(result, models);
+  assert.deepEqual(checks, ["agentrouter/team/model"]);
+});
+
+test("coverage skips disconnected gateways and stops after the first match", () => {
+  const checks: string[] = [];
+  const result = appendFunctionalGatewayMirrors([{ id: "deepseek/team/model" }], {
+    ...deps,
+    refined: true,
+    gatewayProviderIds: ["offline", "partial", "first", "later"],
+    isGateway: () => true,
+    gatewayHasConnection: (provider) => provider !== "offline",
+    gatewayCovers(provider, id) {
+      checks.push(provider + "/" + id);
+      return provider !== "partial";
+    },
+  });
+  assert.deepEqual(checks, ["partial/deepseek/team/model", "first/deepseek/team/model"]);
+  assert.deepEqual(
+    result.map((entry) => entry.id),
+    ["deepseek/team/model", "first/deepseek/team/model"]
+  );
+});

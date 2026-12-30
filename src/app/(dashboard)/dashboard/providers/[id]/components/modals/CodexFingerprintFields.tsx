@@ -1,3 +1,4 @@
+import Card from "@/shared/components/Card";
 import { Select, Toggle } from "@/shared/components";
 import { type CodexServiceTier } from "@/lib/providers/requestDefaults";
 import {
@@ -27,6 +28,7 @@ type CodexConnectionFieldsProps = {
   fingerprintMode: CodexFingerprintModeValue;
   promptCacheKeyScope: CodexPromptCacheKeyScopeValue;
   openaiStoreEnabled: boolean;
+  showOpenaiStore: boolean;
   allowPaidCredits: boolean;
   showFingerprintMode: boolean;
   /** "" = no per-connection override (inherit the process default). */
@@ -49,13 +51,14 @@ export function CodexConnectionFields({
   fingerprintMode,
   promptCacheKeyScope,
   openaiStoreEnabled,
+  showOpenaiStore,
   allowPaidCredits,
   showFingerprintMode,
   transport,
   onChange,
 }: CodexConnectionFieldsProps) {
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-border bg-bg-subtle p-4">
+    <Card.Section className="flex flex-col gap-4">
       <Select
         label={providerText(t, "codexTransportLabel", "Transport")}
         value={transport}
@@ -145,18 +148,20 @@ export function CodexConnectionFields({
           )}
         />
       )}
-      <Toggle
-        checked={openaiStoreEnabled}
-        onChange={(checked) => onChange({ codexOpenaiStoreEnabled: checked })}
-        label={t("openaiResponsesStoreLabel")}
-        description={t("openaiResponsesStoreDescription")}
-      />
+      {showOpenaiStore && (
+        <Toggle
+          checked={openaiStoreEnabled}
+          onChange={(checked) => onChange({ codexOpenaiStoreEnabled: checked })}
+          label={t("openaiResponsesStoreLabel")}
+          description={t("openaiResponsesStoreDescription")}
+        />
+      )}
       <Toggle
         checked={allowPaidCredits}
         onChange={(checked) => onChange({ allowPaidCredits: checked })}
         label={t("allowCodexPaidCreditsLabel")}
         description={t("allowCodexPaidCreditsDescription")}
       />
-    </div>
+    </Card.Section>
   );
 }

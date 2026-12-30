@@ -18,8 +18,11 @@
  */
 import { execFile } from "child_process";
 import { promisify } from "util";
+import { z } from "zod";
 import { createLogger } from "@/shared/utils/logger";
 import { buildNpmExecOptions } from "@/lib/services/installers/utils";
+import type { AutoUpdateMode } from "./autoUpdate";
+import { isNewer } from "./versionCompare";
 
 const execFileAsync = promisify(execFile);
 const log = createLogger("system/versionCheck");
@@ -49,6 +52,29 @@ const LOOKUP_TIMEOUT_MS = 10_000;
 const MAX_VERSION_RESPONSE_BYTES = 1024 * 1024;
 const LATEST_VERSION_CACHE_TTL_MS = 10 * 60_000;
 const MAX_LATEST_VERSION_CACHE_TTL_MS = 10 * 60_000;
+const DOCKER_MANIFEST_CACHE_TTL_MS = 5 * 60_000;
+const DOCKER_MANIFEST_TIMEOUT_MS = 4_000;
+const DOCKER_MANIFEST_ACCEPT = [
+  "application/vnd.oci.image.index.v1+json",
+  "application/vnd.docker.distribution.manifest.list.v2+json",
+  "application/vnd.oci.image.manifest.v1+json",
+  "application/vnd.docker.distribution.manifest.v2+json",
+].join(", ");
+const DOCKER_REGISTRIES = [
+  {
+    origin: "https://registry-1.docker.io",
+    tokenUrl: "https://auth.docker.io/token",
+    service: "registry.docker.io",
+    repository: "cheaperinference/omniroute",
+  },
+  {
+    origin: "https://ghcr.io",
+    tokenUrl: "https://ghcr.io/token",
+    service: "ghcr.io",
+    repository: "cheaper-inference/omniroute",
+  },
+];
+const dockerRegistryToken = z.object({ token: z.string().min(1) });
 
 /** npm-binary-free dist-tags source: `{ latest, next, nightly, lts, … }`. */
 const NPM_REGISTRY_DIST_TAGS_URL = "https://registry.npmjs.org/-/package/omniroute/dist-tags";
@@ -158,7 +184,7 @@ export async function getLatestVersionFromNpmCli(
       ["info", "omniroute", "version", "--json", "--prefer-online"],
       buildNpmExecOptions(process.platform, { timeoutMs: LOOKUP_TIMEOUT_MS })
     );
-    const parsed = JSON.parse(String(stdout).trim());
+    const parsed: unknown = JSON.parse(String(stdout).trim());
     return typeof parsed === "string" && parsed ? parsed : null;
   } catch {
     return null;
@@ -236,6 +262,16 @@ async function readBoundedJson(response: Response, signal?: AbortSignal): Promis
   return parseJsonFromChunks(chunks, totalBytes);
 }
 
+function isMetadataRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readVersionField(data: unknown, key: "version" | "tag_name"): string | null {
+  if (!isMetadataRecord(data)) return null;
+  const value = data[key];
+  return typeof value === "string" && value ? value : null;
+}
+
 export async function getLatestVersionFromRegistry(
   fetchImpl: typeof fetch = fetch
 ): Promise<string | null> {
@@ -246,8 +282,7 @@ export async function getLatestVersionFromRegistry(
       signal: controller.signal,
     });
     if (!res.ok) return null;
-    const data = (await readBoundedJson(res, controller.signal)) as { version?: unknown };
-    return typeof data?.version === "string" && data.version ? data.version : null;
+    return readVersionField(await readBoundedJson(res, controller.signal), "version");
   } catch {
     return null;
   } finally {
@@ -277,8 +312,7 @@ export async function getLatestVersionFromGitHub(
       },
     });
     if (!res.ok) return null;
-    const data = (await readBoundedJson(res, controller.signal)) as { tag_name?: unknown };
-    return typeof data?.tag_name === "string" && data.tag_name ? data.tag_name : null;
+    return readVersionField(await readBoundedJson(res, controller.signal), "tag_name");
   } catch {
     return null;
   } finally {
@@ -288,14 +322,81 @@ export async function getLatestVersionFromGitHub(
 
 const latestVersionCache = createCachedLookup<string>(() => resolveLatestVersion());
 const distTagsCache = createCachedLookup<ReleaseDistTags>(() => resolveDistTags());
+let dockerManifestCache: {
+  tag: string;
+  lookup: ReturnType<typeof createCachedLookup<{ published: boolean }>>;
+} | null = null;
+
+async function hasDockerManifest(registry: (typeof DOCKER_REGISTRIES)[number], tag: string) {
+  const tokenUrl = new URL(registry.tokenUrl);
+  tokenUrl.searchParams.set("service", registry.service);
+  tokenUrl.searchParams.set("scope", `repository:${registry.repository}:pull`);
+  const options = {
+    signal: AbortSignal.timeout(DOCKER_MANIFEST_TIMEOUT_MS),
+    cache: "no-store",
+    redirect: "error",
+  } satisfies RequestInit;
+
+  try {
+    const response = await fetch(tokenUrl, options);
+    if (!response.ok) {
+      await response.body?.cancel();
+      return false;
+    }
+    const token = dockerRegistryToken.safeParse(await readBoundedJson(response, options.signal));
+    if (!token.success) return false;
+
+    const manifest = await fetch(`${registry.origin}/v2/${registry.repository}/manifests/${tag}`, {
+      ...options,
+      method: "HEAD",
+      headers: { Accept: DOCKER_MANIFEST_ACCEPT, Authorization: `Bearer ${token.data.token}` },
+    });
+    return manifest.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Gate the dashboard notice on the exact stable Docker tag for published-image installs. */
+export async function resolveUpdateAvailability(
+  latest: string | null,
+  current: string,
+  mode: AutoUpdateMode,
+  opts: Pick<CachedLookupOptions<unknown>, "bypassCache" | "storeResult">
+): Promise<boolean> {
+  if (!latest || !isNewer(latest, current)) return false;
+  if (mode !== "docker-image" && mode !== "docker-trigger") return true;
+
+  const tag = /^v?(\d+\.\d+\.\d+)$/.exec(latest.trim())?.[1];
+  if (!tag) return false;
+
+  if (dockerManifestCache?.tag !== tag) {
+    // The running container cannot identify its pull registry. Require the tag on both channels.
+    dockerManifestCache = {
+      tag,
+      lookup: createCachedLookup(async () => {
+        const results = await Promise.all(
+          DOCKER_REGISTRIES.map((registry) => hasDockerManifest(registry, tag))
+        );
+        return { published: results.every(Boolean) };
+      }),
+    };
+  }
+
+  const result = await dockerManifestCache.lookup.resolve({
+    ...opts,
+    ttlMs: DOCKER_MANIFEST_CACHE_TTL_MS,
+  });
+  return result?.published ?? false;
+}
 
 /**
- * Drop the cached latest version and dist-tags (after an update, or on an
- * explicit refresh), so the next read goes back to npm.
+ * Drop cached release metadata and Docker manifest availability after an update.
  */
 export function clearLatestVersionCache(): void {
   latestVersionCache.clear();
   distTagsCache.clear();
+  dockerManifestCache = null;
 }
 
 /** Coalesce and briefly cache successful latest-version lookups. */
@@ -317,11 +418,10 @@ export async function resolveDistTagsCached(
 
 /** Keep only the release dist-tags whose value looks like a published version. */
 function sanitizeDistTags(raw: unknown): ReleaseDistTags | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const record = raw as Record<string, unknown>;
+  if (!isMetadataRecord(raw)) return null;
   const tags: ReleaseDistTags = {};
   for (const key of RELEASE_DIST_TAGS) {
-    const value = record[key];
+    const value = raw[key];
     if (typeof value === "string" && DIST_TAG_VERSION_RE.test(value)) tags[key] = value;
   }
   return Object.keys(tags).length ? tags : null;

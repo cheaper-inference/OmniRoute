@@ -184,8 +184,20 @@ function normalizeNestedSubObjects(
       delete normalized.cache;
     }
   }
+
+  if (
+    "quotaPreflightEnabled" in normalized &&
+    typeof normalized.quotaPreflightEnabled !== "boolean"
+  ) {
+    delete normalized.quotaPreflightEnabled;
+  }
 }
 
+/**
+ * Return a sanitized copy of a connection's `providerSpecificData` for storage: malformed
+ * request-default fields and non-boolean flags such as `nativeJsonSchema` are dropped, and an
+ * empty record yields `undefined`.
+ */
 export function normalizeProviderSpecificData(
   provider: string | null | undefined,
   value: unknown
@@ -266,6 +278,10 @@ export function normalizeProviderSpecificData(
     delete normalized.preserveEncryptedReasoning;
   }
 
+  if ("nativeJsonSchema" in normalized && typeof normalized.nativeJsonSchema !== "boolean") {
+    delete normalized.nativeJsonSchema;
+  }
+
   if ("blockExtraUsage" in normalized && typeof normalized.blockExtraUsage !== "boolean") {
     delete normalized.blockExtraUsage;
   }
@@ -292,6 +308,11 @@ export function normalizeProviderSpecificData(
     typeof normalized.keepMidConversationSystem !== "boolean"
   ) {
     delete normalized.keepMidConversationSystem;
+  }
+
+  // Strict chat-history repair (open-sse/utils/strictChatHistory.ts) — real booleans only.
+  if ("strictChatHistory" in normalized && typeof normalized.strictChatHistory !== "boolean") {
+    delete normalized.strictChatHistory;
   }
 
   // Claude OAuth usage-wall opt-ins (open-sse/services/claudeLowPriority.ts) — only

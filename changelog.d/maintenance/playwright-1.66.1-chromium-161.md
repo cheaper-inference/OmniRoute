@@ -1,0 +1,1 @@
+- **chore(deps):** Update Playwright to 1.66.1 and the bundled Chromium in `-web` images from 160.0.8195.19 to 161.0.8219.4, picking up Chrome security fixes released in 159.0.8154.107 and 159.0.8154.112 that the previous build did not have.

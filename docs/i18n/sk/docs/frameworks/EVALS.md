@@ -5,17 +5,16 @@
 ---
 
 > **Zdroj pravdy:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Posledná aktualizácia:** 2026-06-28 — v3.8.40
 
-OmniRoute obsahuje všeobecný hodnotiaci framework, ktorý môžete použiť na porovnávanie konfigurácií smerovania, jednotlivých poskytovateľov/modelov alebo vstavaných balíkov „golden set“. Pomocou neho môžete overovať zmeny smerovania, validovať nových poskytovateľov a podmieňovať vydania pred ich nasadením do produkčnej prevádzky.
+OmniRoute dodáva všeobecný hodnotiaci rámec, ktorý môžete použiť na porovnávanie konfigurácií smerovania, jedného providers/models alebo balíkov „zlatej sady“. Použite ho na overenie zmien smerovania, overenie nových poskytovateľov a vydania brány pred ich povýšením na produkčnú prevádzku.
 
-Framework sa skladá z:
+Rámec je implementovaný ako:
 
-- Samostatného vykonávacieho nástroja (`src/lib/evals/evalRunner.ts`), ktorý registruje vstavané balíky v pamäti, vyhodnocuje výstupy podľa očakávaných kritérií a agreguje hodnotiace prehľady.
-- Perzistentnej vrstvy (`src/lib/db/evals.ts`) pre vlastné (používateľom definované) balíky a historické spustenia v SQLite.
-- Orchestračnej vrstvy (`src/lib/evals/runtime.ts`), ktorá vykonáva každý prípad odoslaním skutočných volaní na `POST /v1/chat/completions`, zaznamenáva latenciu a výstupy a ukladá výsledky spustenia.
-- Koncových bodov REST pod `/api/evals/*` (iba s overením správcu).
-- Rozhrania ovládacieho panela v `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Čistý bežec (`src/lib/evals/evalRunner.ts`), ktorý registruje vstavané sady v pamäti, vyhodnocuje výstupy podľa očakávaných kritérií a agreguje skóre.
+- Perzistentná vrstva (`src/lib/db/evals.ts`) pre vlastné (používateľom definované) sady a historické spustenia v SQLite.
+- Orchestračná vrstva (`src/lib/evals/runtime.ts`), ktorá vykonáva každý prípad odoslaním skutočných volaní do `POST /v1/chat/completions`, zachytáva latenciu a výstupy a udržiava beh.
+- REST koncové body pod `/api/evals/*` (iba manažment-auth).
+- Povrch prístrojovej dosky na `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Koncepty
 

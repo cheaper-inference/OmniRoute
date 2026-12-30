@@ -1,0 +1,1 @@
+- **fix(v1):** `/v1/search` and `/v1/web/fetch` honor the `x-omniroute-connection` header pin and route the request to the specified single connection ([#24044](https://github.com/cheaper-inference/OmniRoute/pull/24044))

@@ -53,51 +53,51 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ---
 
-## Neden Vardır
+## Neden Var?
 
-PR [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777) ile kullanıma sunulmuştur. Temel gerekçeler:
+PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777) tanıtıldı. Motivasyon sorunları:
 
-| Sorun                                             | Yönergenin sağladığı çözüm                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Yalnızca IPv6 kullanan çıkışın IPv4'e sızması** | Bir proxy ana bilgisayarı hem A hem de AAAA kayıtlarına sahip olduğunda (veya işletim sistemi IPv4'ü tercih ettiğinde), Happy Eyeballs yalnızca IPv6 kullanan bir yol amaçlasanız bile IPv4 üzerinden dışarı bağlantı kurabilir. `ipv6`'ya sabitlemek bu sızıntıyı ortadan kaldırır.                                                                                                   |
-| **Paylaşılan çıkış anomalisi nedeniyle iptal**    | Dönen sağlayıcılar (codex/openai), çok sayıda hesap yüksek hacimde **aynı** IP üzerinden çıkış yaptığında token'ları iptal eder. Çıkış ailesini denetlemek, hesapları birbirinden ayrı ve öngörülebilir çıkış yollarında tutmanın bir parçasıdır (bununla birlikte kullanılan çıkış IP'si tanılamaları için [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) dosyasına bakın). |
-| **Uyumluluk/test için deterministik çıkış**       | Trafiğin belirli bir aile üzerinden çıktığını garanti etmeniz gerektiğinde `auto` yeterli değildir.                                                                                                                                                                                                                                                                                    |
+| Sorun                                           | Direktif neyi düzeltiyor?                                                                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IPv6-only çıkışı IPv4 sızıyor**               | Bir proxy ana bilgisayarı hem A hem de AAAA kayıtlarına sahip olduğunda (veya OS IPv4 tercih ettiğinde), Happy Eyeballs, IPv6-only yolunu amaçladığınızda bile IPv4 üzerinden arama yapabilir. `ipv6` sabitlenmesi bu sızıntıyı ortadan kaldırır.                                                                                                        |
+| **Paylaşılan çıkış anormalliğinin iptali**      | Dönüşümlü sağlayıcılar (codex/openai), çok sayıda hesap çıkış yaptığında belirteçleri iptal eder** Aynı** yüksek ses seviyesinde IP. Çıkış ailesini kontrol etmek, hesapları farklı, öngörülebilir çıkış yollarında tutmanın bir parçasıdır (bununla eşleşen çıkış IP tanılamaları için [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) bakın). |
+| **compliance/testing için deterministik çıkış** | Belirli bir aile üzerinden trafik izinlerini garanti etmeniz gerektiğinde `auto` yeterli değildir.                                                                                                                                                                                                                                                       |
 
-Yönerge kasıtlı olarak global değil, **proxy başınadır** — havuzunuzdaki farklı proxy'ler farklı politikalara sahip olabilir.
+Direktif kasıtlı olarak** vekil başına** , havuzunuzdaki global — farklı proxy'lerin farklı politikaları olabilir.
 
 ---
 
 ## Üç Değer
 
-| Değer  | Kullanıcı arayüzü etiketi | Davranış                                                                                                                                                                                   |
-| ------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `auto` | `Otomatik (çift yığın)`   | İşletim sistemi aileyi seçer. IP değişmezi olan bir proxy ana makinesi için aile, değişmezin kendisinde bulunur; bir ana makine adı için her iki aile de kullanılabilir. Varsayılan budur. |
-| `ipv4` | `Yalnızca IPv4`           | Bağlantıyı IPv4'e sabitler. Proxy ana makinesinin IPv4 (A) kaydı yoksa bağlantı güvenli biçimde başarısız olur.                                                                            |
-| `ipv6` | `Yalnızca IPv6`           | Bağlantıyı IPv6'ya sabitler. Proxy ana makinesinin IPv6 (AAAA) kaydı yoksa bağlantı güvenli biçimde başarısız olur.                                                                        |
+| Değer  | UI etiketi          | Davranış                                                                                                                                                         |
+| ------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto` | `Auto (dual-stack)` | OS aileyi seçer. Bir IP-literal proxy ana bilgisayarı için aile, değişmezin özünde yer alır; bir ana makine adı için her iki aile de uygundur. Bu varsayılandır. |
+| `ipv4` | `IPv4 only`         | Bağlantıyı IPv4 sabitler. Proxy ana bilgisayarında IPv4 (A) kaydı yoksa kapatılamaz.                                                                             |
+| `ipv6` | `IPv6 only`         | Bağlantıyı IPv6 sabitler. Proxy ana bilgisayarında IPv6 (AAAA) kaydı yoksa kapatılamaz.                                                                          |
 
-Kullanıcı arayüzü dizeleri `src/i18n/messages/en.json` dosyasında bulunur (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
+UI dizeleri `src/i18n/messages/en.json` yaşar (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
 
 ---
 
-## Nasıl Yapılandırılır?
+## Nasıl Yapılandırılır
 
 ### Kontrol Paneli
 
-Seçici, **Proxy Havuzu** sekmesindeki proxy formunda bulunur:
+Seçici, proxy formundadır.** Vekil Havuzu** sekme:
 
-1. **Kontrol Paneli → Ayarlar → Proxy → Proxy Havuzu** bölümünü açın
-2. Bir proxy ekleyin veya düzenleyin
-3. **IP ailesi** açılır menüsünü `Otomatik (çift yığın)`, `Yalnızca IPv4` veya `Yalnızca IPv6` olarak ayarlayın
-4. Kaydedin
+1. Açık** Kontrol Paneli → Ayarları → Proxy → Proxy Havuzu**
+2. Proxy ekleme veya düzenleme
+3. Ayarla**IP ailesi** `Auto (dual-stack)`, `IPv4 only` veya `IPv6 only` açılan menü
+4. Kaydetmek
 
-Denetim, `ProxyRegistryManager.tsx` tarafından oluşturulur (`proxy/ProxyPoolTab.tsx` içinde bağlanır).
+Kontrol `ProxyRegistryManager.tsx` tarafından gerçekleştirilir ( `proxy/ProxyPoolTab.tsx` monte edilmiştir).
 
 ### API
 
-`family` alanı, proxy kayıt defteri oluşturma/güncelleme yüklerinin bir parçasıdır; `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) tarafından doğrulanır ve `POST` / `PATCH /api/v1/management/proxies` tarafından işlenir:
+`family` alanı, `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) tarafından doğrulanan ve `POST` / `PATCH /api/v1/management/proxies` tarafından işlenen proxy kayıt defteri create/update yüklerinin bir parçasıdır:
 
 ```bash
-# Yalnızca IPv6 kullanan bir proxy oluştur
+# Create an IPv6-only proxy
 curl -X POST http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{
@@ -108,15 +108,15 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
     "family": "ipv6"
   }'
 
-# Mevcut bir proxy'yi yalnızca IPv4 kullanacak şekilde değiştir
+# Change an existing proxy to IPv4-only
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{ "id": "proxy-uuid-here", "family": "ipv4" }'
 ```
 
-Aynı alan, yukarı akış proxy girdileri için kullanılan satır içi proxy yapılandırma nesnesi tarafından da kabul edilir (`upstream_proxy_config.family`; bkz. [Veri Modeli](#data-model)).
+Aynı alan, yukarı akış proxy girişleri için kullanılan satır içi proxy yapılandırma nesnesi tarafından da kabul edilir (`upstream_proxy_config.family`, bkz. [Veri Modeli](#data-model) ).
 
-Proxy CRUD/atama API'sinin geri kalanı için [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md) belgesine bakın.
+Proxy CRUD/assignment API geri kalanı için bkz [PROXY_GUIDE](../ops/PROXY_GUIDE.md)
 
 ---
 

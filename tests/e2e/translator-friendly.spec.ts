@@ -37,7 +37,10 @@ test.describe("Translator friendly redesign (plano 19)", () => {
   test("clicking the Monitor tab swaps content and pushes ?tab=monitor", async ({ page }) => {
     await gotoDashboardRoute(page, "/dashboard/translator", { timeoutMs: TIMEOUT_MS });
 
-    await page.getByRole("tab", { name: /^monitor$/i }).first().click();
+    await page
+      .getByRole("tab", { name: /^monitor$/i })
+      .first()
+      .click();
     await expect(page).toHaveURL(/tab=monitor/, { timeout: 10_000 });
 
     // MonitorTab origin hint or stats card should now be visible.
@@ -74,19 +77,48 @@ test.describe("Translator friendly redesign (plano 19)", () => {
       })
     );
 
+    // Send mode is the default only when the instance has an active connection (KEA-10222).
+    await page.route("**/api/providers", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ connections: [{ provider: "openai", isActive: true }] }),
+      })
+    );
+
     await gotoDashboardRoute(page, "/dashboard/translator", { timeoutMs: TIMEOUT_MS });
 
     await page.locator("textarea").first().fill("Olá, quem é você?");
     await page
-      .getByRole("button", { name: /send and see response|enviar|translate now/i })
+      // The submit button names its own action ("Send" / "Enviar" in send mode), distinct from
+      // the "Send and see response" Mode option, which is a radio, not a button (KEA-9803).
+      .getByRole("button", { name: /^(send|enviar)$/i })
       .first()
       .click();
 
     // narratedSuccess / narratedDetected use the keys "translated"/"detected" in EN
     // and "traduzido"/"detectado" in PT-BR.
+    await expect(page.getByText(/translated|traduzido|detected|detectado/i).first()).toBeVisible({
+      timeout: 15_000,
+    });
+  });
+
+  test("with no provider connection the Translate tab starts in preview mode (KEA-10222)", async ({
+    page,
+  }) => {
+    await page.route("**/api/providers", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ connections: [] }),
+      })
+    );
+
+    await gotoDashboardRoute(page, "/dashboard/translator", { timeoutMs: TIMEOUT_MS });
+
+    // The submit button names the mode: "Preview" / "Visualização" instead of "Send" / "Enviar".
     await expect(
-      page.getByText(/translated|traduzido|detected|detectado/i).first()
+      page.getByRole("button", { name: /^(preview|visualização)$/i }).first()
     ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: /^(send|enviar)$/i })).toHaveCount(0);
   });
 
   test("deep-link ?advanced=streamtransform expands the Stream Transformer accordion", async ({
@@ -96,19 +128,15 @@ test.describe("Translator friendly redesign (plano 19)", () => {
       timeoutMs: TIMEOUT_MS,
     });
 
-    await expect(
-      page.getByText(/stream transformer/i).first()
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/stream transformer/i).first()).toBeVisible({ timeout: 15_000 });
   });
 
   test("deep-link ?tab=translate&advanced=testbench expands Test Bench accordion", async ({
     page,
   }) => {
-    await gotoDashboardRoute(
-      page,
-      "/dashboard/translator?tab=translate&advanced=testbench",
-      { timeoutMs: TIMEOUT_MS }
-    );
+    await gotoDashboardRoute(page, "/dashboard/translator?tab=translate&advanced=testbench", {
+      timeoutMs: TIMEOUT_MS,
+    });
 
     await expect(page.getByText(/test bench/i).first()).toBeVisible({ timeout: 15_000 });
   });

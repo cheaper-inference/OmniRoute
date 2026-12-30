@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@omniroute/ui-kit/table";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { DeliveryStatusBadge } from "./shared/DeliveryStatusBadge";
 
 interface Delivery {
@@ -37,7 +38,7 @@ export function WebhookDeliveriesPanel({ webhookId, t }: WebhookDeliveriesPanelP
     try {
       const res = await fetch(`/api/webhooks/${webhookId}/deliveries?limit=5`);
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || t("deliveries.loadFailed"));
+      if (!res.ok) throw new Error(extractApiErrorMessage(data, t("deliveries.loadFailed")));
       setDeliveries(Array.isArray(data.deliveries) ? data.deliveries : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("deliveries.loadFailed"));
@@ -67,10 +68,10 @@ export function WebhookDeliveriesPanel({ webhookId, t }: WebhookDeliveriesPanelP
   return (
     // The webhook card's border is the frame around this table (#19620).
     <Table
-      className="text-left text-xs"
+      variant="plain"
+      density="compact"
       scrollbarLabel={t("deliveries.title")}
       scrollLabel={t("deliveries.title")}
-      containerClassName="rounded-none border-0"
     >
       <TableHeader>
         <TableRow>

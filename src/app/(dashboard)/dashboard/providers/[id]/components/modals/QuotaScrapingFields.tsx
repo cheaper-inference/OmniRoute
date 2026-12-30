@@ -1,6 +1,8 @@
 "use client";
 
-import { Input } from "@/shared/components";
+import Card from "@/shared/components/Card";
+import { Input, Toggle } from "@/shared/components";
+import { MISTRAL_PROVIDERS } from "@/lib/providers/mistralPayAsYouGo";
 import { getProviderConnectionFamilyIds } from "@/shared/constants/providers";
 import { providerText, type ProviderMessageTranslator } from "../../providerPageHelpers";
 
@@ -27,6 +29,7 @@ type QuotaScrapingFieldsProps = {
 
 export default function QuotaScrapingFields(props: QuotaScrapingFieldsProps) {
   if (props.provider === "zed-hosted") return <ZedHostedBillingPortalField {...props} />;
+  if (MISTRAL_PROVIDERS.has(props.provider ?? "")) return <MistralPayAsYouGoField {...props} />;
   return <ConsoleSessionQuotaFields {...props} />;
 }
 
@@ -38,7 +41,7 @@ function ZedHostedBillingPortalField({
   editMode = false,
 }: QuotaScrapingFieldsProps) {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-bg-subtle p-4">
+    <Card.Section className="flex flex-col gap-3">
       <Input
         label={providerText(
           t,
@@ -61,7 +64,28 @@ function ZedHostedBillingPortalField({
         spellCheck={false}
         autoCapitalize="off"
       />
-    </div>
+    </Card.Section>
+  );
+}
+
+function MistralPayAsYouGoField({ values, onChange, t }: QuotaScrapingFieldsProps) {
+  return (
+    <Card.Section>
+      <Toggle
+        checked={values.allowPaidCredits === true}
+        onChange={(checked) => onChange({ allowPaidCredits: checked })}
+        label={providerText(
+          t,
+          "allowMistralPayAsYouGoLabel",
+          "Use pay-as-you-go after the included budget"
+        )}
+        description={providerText(
+          t,
+          "allowMistralPayAsYouGoDescription",
+          "Costs money. This connection keeps serving after the included budget is used up. Pay-as-you-go must also be on in your Mistral account, or Mistral refuses the requests."
+        )}
+      />
+    </Card.Section>
   );
 }
 
@@ -74,7 +98,7 @@ function ConsoleSessionQuotaFields({
 }: QuotaScrapingFieldsProps) {
   if (provider === "ollama-cloud") {
     return (
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-bg-subtle p-4">
+      <Card.Section className="flex flex-col gap-3">
         <Input
           label={providerText(t, "ollamaCloudUsageCookieLabel", "Ollama Cloud usage cookie")}
           name="ollamaCloudUsageCookie"
@@ -93,13 +117,13 @@ function ConsoleSessionQuotaFields({
           spellCheck={false}
           autoCapitalize="off"
         />
-      </div>
+      </Card.Section>
     );
   }
 
   if (getProviderConnectionFamilyIds("alibaba").includes(provider)) {
     return (
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-bg-subtle p-4">
+      <Card.Section className="flex flex-col gap-3">
         <Input
           label={providerText(
             t,
@@ -142,13 +166,13 @@ function ConsoleSessionQuotaFields({
           spellCheck={false}
           autoCapitalize="off"
         />
-      </div>
+      </Card.Section>
     );
   }
 
   if (QWEN_TOKEN_PLAN_PROVIDERS.has(provider ?? "")) {
     return (
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-bg-subtle p-4">
+      <Card.Section className="flex flex-col gap-3">
         <Input
           label={providerText(t, "qwenCloudCookieLabel", "Qwen / Model Studio console cookie")}
           name="qwenCloudCookie"
@@ -187,13 +211,13 @@ function ConsoleSessionQuotaFields({
           spellCheck={false}
           autoCapitalize="off"
         />
-      </div>
+      </Card.Section>
     );
   }
 
   if (VOLCENGINE_PLAN_PROVIDERS.has(provider ?? "")) {
     return (
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-bg-subtle p-4">
+      <Card.Section className="flex flex-col gap-3">
         <Input
           label={providerText(t, "volcConsoleCookieLabel", "Volcano Engine console cookie")}
           name="volcConsoleCookie"
@@ -215,13 +239,13 @@ function ConsoleSessionQuotaFields({
           spellCheck={false}
           autoCapitalize="off"
         />
-      </div>
+      </Card.Section>
     );
   }
 
   if (XIAOMI_MIMO_PROVIDERS.has(provider ?? "")) {
     return (
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-bg-subtle p-4">
+      <Card.Section className="flex flex-col gap-3">
         <Input
           label={providerText(t, "xiaomiMimoConsoleCookieLabel", "Xiaomi MiMo console cookie")}
           name="xiaomiMimoConsoleCookie"
@@ -244,7 +268,7 @@ function ConsoleSessionQuotaFields({
           spellCheck={false}
           autoCapitalize="off"
         />
-      </div>
+      </Card.Section>
     );
   }
 

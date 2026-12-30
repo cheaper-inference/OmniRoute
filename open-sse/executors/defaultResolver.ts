@@ -1,5 +1,7 @@
 import { DefaultExecutor } from "./default.ts";
+import { DigitalOceanExecutor } from "./digitalocean.ts";
 import { MuseCodeExecutor } from "./muse-code.ts";
+import { OllamaCloudExecutor } from "./ollama-cloud.ts";
 
 const defaultExecutorCache = new Map<string, DefaultExecutor>();
 
@@ -7,7 +9,10 @@ const defaultExecutorCache = new Map<string, DefaultExecutor>();
 export function getDefaultExecutor(provider: string): DefaultExecutor {
   let executor = defaultExecutorCache.get(provider);
   if (!executor) {
-    executor = provider === "muse-code" ? new MuseCodeExecutor() : new DefaultExecutor(provider);
+    if (provider === "muse-code") executor = new MuseCodeExecutor();
+    else if (provider === "ollama-cloud") executor = new OllamaCloudExecutor();
+    else if (provider === "digitalocean") executor = new DigitalOceanExecutor();
+    else executor = new DefaultExecutor(provider);
     defaultExecutorCache.set(provider, executor);
   }
   return executor;

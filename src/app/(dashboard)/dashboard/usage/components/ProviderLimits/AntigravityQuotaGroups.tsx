@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { Progress } from "@omniroute/ui-kit/progress";
+
 import { formatCountdown, getBarColor } from "./utils";
 import Button from "@/shared/components/Button";
 
@@ -92,7 +95,7 @@ export function resolveAntigravityQuotaGroups(
   if (effectiveClaudeSession || claudeWeekly || claudeModels.length > 0) {
     groups.push({
       id: "claude_gpt",
-      displayName: "Claude & GPT Models",
+      displayName: "Claude Models",
       windows: {
         ...(effectiveClaudeSession
           ? {
@@ -134,33 +137,37 @@ function QuotaWindowRow({
   window?: QuotaWindow;
   now?: number;
 }) {
+  const t = useTranslations("usage");
   if (!window) {
-    return <p className="text-[11px] text-text-muted">{label}: unavailable from upstream</p>;
+    return (
+      <p className="text-xs text-text-muted">
+        {label}: {t("noQuotaData")}
+      </p>
+    );
   }
 
   const remaining = Math.max(0, Math.min(100, Number(window.remainingPercentage) || 0));
   const countdown = formatCountdown(window.resetAt || null, now);
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex justify-between text-[11px] text-text-main">
+      <div className="flex justify-between text-2xs text-text-main">
         <span>{label}</span>
-        <span className="font-medium">{Math.round(remaining)}% left</span>
+        <span className="font-medium">
+          {t("providerQuotaTotalPercent", { percent: Math.round(remaining) })}
+        </span>
       </div>
-      <div
-        role="progressbar"
+      <Progress
+        semantics="meter"
+        value={remaining}
+        size="sm"
+        color={getBarColor(remaining).bar}
+        animate={false}
         aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={remaining}
-        className="h-1.5 overflow-hidden rounded-full bg-muted"
-      >
-        <div
-          className="h-full rounded-full transition-all"
-          style={{ width: `${remaining}%`, backgroundColor: getBarColor(remaining).bar }}
-        />
-      </div>
+      />
       {countdown ? (
-        <span className="text-[10px] text-text-muted">Resets in {countdown}</span>
+        <span className="text-3xs text-text-muted">
+          {t("resetsIn")} {countdown}
+        </span>
       ) : null}
     </div>
   );
@@ -173,6 +180,7 @@ export default function AntigravityQuotaGroups({
   groups: QuotaGroup[];
   now?: number;
 }) {
+  const t = useTranslations("usage");
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
   return (
@@ -186,13 +194,19 @@ export default function AntigravityQuotaGroups({
             key={group.id}
             className="rounded-md border border-border/60 bg-bg-subtle/40 p-2"
           >
-            <h4 className="mb-2 text-xs text-text-main">{group.displayName}</h4>
+            <h4 className="ci-heading mb-2" data-size="xs">
+              {group.displayName}
+            </h4>
             <div className="flex flex-col gap-2">
-              <QuotaWindowRow label="5 hour" window={group.windows?.session} now={now} />
-              <QuotaWindowRow label="Weekly" window={group.windows?.weekly} now={now} />
+              <QuotaWindowRow
+                label={t("healthFiveHour")}
+                window={group.windows?.session}
+                now={now}
+              />
+              <QuotaWindowRow label={t("weekly")} window={group.windows?.weekly} now={now} />
             </div>
-            <div className="mt-2 border-t border-border/40 pt-2 text-[11px] text-text-muted">
-              <p>Models available: {models.length}</p>
+            <div className="mt-2 border-t border-border/40 pt-2 text-2xs text-text-muted">
+              <p>{t("antigravityModelsAvailable", { count: models.length })}</p>
               {visibleModels.map((model) => (
                 <p key={model} className="truncate text-text-main" title={model}>
                   {formatModelName(model)}
@@ -205,7 +219,7 @@ export default function AntigravityQuotaGroups({
                   className="mt-1 h-auto min-h-0 px-0 py-0 text-primary hover:underline"
                   onClick={() => setExpandedGroups((current) => ({ ...current, [group.id]: true }))}
                 >
-                  Show {models.length - visibleModels.length} more
+                  {t("showMoreQuotas", { count: models.length - visibleModels.length })}
                 </Button>
               ) : expanded && models.length > 4 ? (
                 <Button
@@ -216,7 +230,7 @@ export default function AntigravityQuotaGroups({
                     setExpandedGroups((current) => ({ ...current, [group.id]: false }))
                   }
                 >
-                  Show less
+                  {t("showLessQuotas")}
                 </Button>
               ) : null}
             </div>

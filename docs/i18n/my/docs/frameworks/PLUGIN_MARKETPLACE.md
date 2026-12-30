@@ -4,50 +4,47 @@
 
 ---
 
-> **အမှန်တရား၏ မူလရင်းမြစ်:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/` နှင့်
+> **အမှန်တရား၏ အရင်းအမြစ်:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`,
+> `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`),
+> `src/app/api/plugins/` နှင့်
 > `src/app/(dashboard)/dashboard/plugins/`
-> **နောက်ဆုံး အပ်ဒိတ်လုပ်ထားသည့်ရက်:** 2026-06-28 — v3.8.40
 
-OmniRoute တွင် WordPress ပုံစံ plugin စနစ်တစ်ခု ပါဝင်သည်။ Plugin များသည်
-သီးခြားရပ်တည်နိုင်သော directory များဖြစ်ပြီး တစ်ခုစီတွင် `plugin.json` manifest နှင့် entry file တစ်ခုပါရှိကာ request pipeline (`onRequest` / `onResponse` / `onError`) နှင့်
-lifecycle event များ (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`) ကို
-ချိတ်ဆက်အသုံးပြုသည်။
+OmniRoute တွင် WordPress ပုံစံ plugin စနစ်တစ်ခု ပါဝင်သည်။ Plugin များသည် ကိုယ်ပိုင်အပြည့်အစုံ
+directory များဖြစ်ပြီး — တစ်ခုစီတွင် `plugin.json` manifest နှင့် entry file တစ်ခု ပါရှိကာ —
+request pipeline (`onRequest` / `onResponse` / `onError`) နှင့် lifecycle event များ
+(`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`) သို့ ချိတ်ဆက်လုပ်ဆောင်သည်။
 
-**Plugin Marketplace** သည် အဆိုပါစနစ်၏ အပေါ်တွင်ရှိသော ရှာဖွေတွေ့ရှိမှု layer ဖြစ်သည်။ ၎င်းသည်
-ထည့်သွင်းနိုင်သော plugin များ၏ ကြည့်ရှုရှာဖွေနိုင်သည့် catalog တစ်ခုကို ဖော်ပြပေးသည်။ မူလအတိုင်း catalog သည်
-အသင့်ပါရှိသော seed registry အသေးစားတစ်ခုဖြစ်ပြီး၊ operator တစ်ဦးက ၎င်းကို စိတ်ကြိုက် remote
-registry URL သို့ ညွှန်ပြနိုင်သည်။ ထိုသို့ပြုလုပ်ပါက fetch ကို DNS ဖြင့် ဖြေရှင်းစစ်ဆေးသော SSRF guard ဖြင့်
-ပိုမိုလုံခြုံအောင် ပြုလုပ်ထားသည် ([လုံခြုံရေး](#security) ကို ကြည့်ပါ)။
+**Plugin Marketplace** သည် ထိုစနစ်အပေါ်တွင် တည်ဆောက်ထားသော ရှာဖွေတွေ့ရှိမှုအလွှာ ဖြစ်သည်။ ၎င်းသည်
+ထည့်သွင်းနိုင်သော plugin များအတွက် ရှာဖွေကြည့်ရှုနိုင်သည့် catalog တစ်ခုကို ဖော်ပြပေးသည်။ မူလသတ်မှတ်ချက်အရ
+catalog သည် built-in seed registry အသေးစားတစ်ခု ဖြစ်ပြီး၊ operator က ၎င်းကို custom remote registry URL သို့
+ညွှန်ပြနိုင်သည်။ ထိုအခြေအနေတွင် fetch လုပ်ဆောင်မှုကို DNS ဖြင့် ဖြေရှင်းသော SSRF ကာကွယ်ရေးစနစ်က
+တင်းကျပ်စွာ ကာကွယ်ပေးသည် ([Security](#security) ကို ကြည့်ပါ)။
 
-Plugin route တိုင်းသည် **loopback-only** (Tier 1 — `LOCAL_ONLY`) ဖြစ်သည်။ Plugin များသည်
+Plugin route အားလုံးသည် **loopback-only** (Tier 1 — `LOCAL_ONLY`) ဖြစ်သည်။ Plugin များသည်
 child process များအတွင်း code ကို load လုပ်ပြီး execute လုပ်သောကြောင့် auth ရှိသည်ဖြစ်စေ မရှိသည်ဖြစ်စေ
-loopback မဟုတ်သော origin မှ route များကို ရောက်ရှိအသုံးပြု၍မရပါ။
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) ကို ကြည့်ပါ။
+non-loopback origin မှ route များကို ဝင်ရောက်၍ မရနိုင်ပါ။ [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md)
+ကို ကြည့်ပါ။
 
-## အစိတ်အပိုင်းများ အတူတကွ အလုပ်လုပ်ပုံ
+## Together ဘယ်လို လိုက်ဖက်လဲ။
 
 ```
 Dashboard (/dashboard/plugins)
-  ├─ "ထည့်သွင်းပြီး" tab  → GET /api/plugins            (listPlugins)
-  │                         POST /api/plugins/scan      (pluginManager.scan)
-  │                         POST /api/plugins/{name}/activate|deactivate
-  │                         DELETE /api/plugins/{name}   (ဖယ်ရှားခြင်း)
+  ├─ "Installed" tab  → GET /api/plugins            (listPlugins)
+  │                     POST /api/plugins/scan      (pluginManager.scan)
+  │                     POST /api/plugins/{name}/activate|deactivate
+  │                     DELETE /api/plugins/{name}   (uninstall)
   └─ "Marketplace" tab → GET /api/plugins/marketplace
                           → listMarketplacePlugins()
-                            ├─ စိတ်ကြိုက် URL မရှိ → အသင့်ပါရှိသော SEED_REGISTRY
-                            └─ စိတ်ကြိုက် URL → isSafeMarketplaceUrl() SSRF guard
-                                            → safeOutboundFetch(guard:"public-only")
+                            ├─ no custom URL → built-in SEED_REGISTRY
+                            └─ custom URL → isSafeMarketplaceUrl() SSRF guard
+                                          → safeOutboundFetch(guard:"public-only")
 ```
 
-- **Registry layer** — `src/lib/plugins/marketplace.ts`: catalog ကို စာရင်းပြုစုခြင်း / ရှာဖွေခြင်း ပြုလုပ်ပြီး
-  ချို့ယွင်းမှုတစ်စုံတစ်ရာဖြစ်ပါက seed registry ကို အစားထိုးအသုံးပြုသည်။
-- **Lifecycle layer** — `src/lib/plugins/manager.ts` (`pluginManager` singleton):
-  ထည့်သွင်းခြင်း၊ အဆင့်မြှင့်ခြင်း၊ အသက်သွင်းခြင်း၊ ပိတ်ထားခြင်း၊ ဖယ်ရှားခြင်း၊ scan လုပ်ခြင်းနှင့် startup တွင် load လုပ်ခြင်း။
-- **Manifest layer** — `src/lib/plugins/manifest.ts`: `plugin.json` အတွက် Zod schema နှင့် မူလတန်ဖိုးများ။
-- **Scanner** — `src/lib/plugins/scanner.ts`: plugin directory အောက်ရှိ disk ပေါ်မှ plugin များကို ရှာဖွေဖော်ထုတ်သည်။
-- **Loader** — `src/lib/plugins/loader.ts`: plugin တစ်ခုချင်းစီကို သီးခြားခွဲထားသော child process တစ်ခုတွင်
-  စတင်လုပ်ဆောင်ပြီး IPC မှတစ်ဆင့် hook call များကို ကြားခံဆောင်ရွက်ပေးသည်။
+- **Registry အလွှာ** — `src/lib/plugins/marketplace.ts`: စာရင်းများ / ကက်တလောက်ကိုရှာဖွေသည်၊ မည်သည့်ပျက်ကွက်မှုတွင်မျိုးစေ့မှတ်ပုံတင်ခြင်းသို့ပြန်ကျသွားသည်
+- **Lifecycle အလွှာ** — `src/lib/plugins/manager.ts` (`pluginManager` singleton ) : ထည့်သွင်း၊ အဆင့်မြှင့်တင်၊ အသက်သွင်း၊ ပိတ်လိုက်၊ ဖြုတ်လိုက်၊ စကင်န်ဖတ်၊ စတင်လုပ်ဆောင်ပါ။
+- **Manifest အလွှာ** — `src/lib/plugins/manifest.ts`: Zod schema + သည် `plugin.json` အတွက် ပုံသေများ။
+- **စကင်နာ** — `src/lib/plugins/scanner.ts`: plugin လမ်းညွှန်အောက်ရှိ disk ပေါ်ရှိ ပလပ်အင်များကို ရှာဖွေတွေ့ရှိသည်။
+- **Loader** — `src/lib/plugins/loader.ts`: သီးခြား Node.js ကလေးလုပ်ငန်းစဉ်တွင် ပလပ်အင်တစ်ခုစီကို ထုတ်ပေးပြီး ပွဲစားများက IPC ဖြင့် ဖုန်းခေါ်ဆိုမှုများကို ချိတ်သည်။ ကလေးသည် sandbox မဟုတ်ပါ။ (အောက်ပါ "Plugin execution isolation" ကိုကြည့်ပါ)။
 
 ## Marketplace Catalog
 
@@ -83,25 +80,25 @@ body ကို ပြန်ပေးခြင်း ဖြစ်ပါက `listM
 
 ## REST API
 
-Endpoint အားလုံးတွင် စီမံခန့်ခွဲမှု အထောက်အထားစစ်ဆေးခြင်း (`requireManagementAuth`) လိုအပ်ပြီး
-loopback မှသာ အသုံးပြုနိုင်သည် — `/api/plugins` နှင့် `/api/plugins/` ကို
+Endpoint အားလုံးသည် management auth (`requireManagementAuth`) လိုအပ်ပြီး **loopback-only** ဖြစ်သည် — `/api/plugins` နှင့် `/api/plugins/` ကို
 `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) တွင် စာရင်းသွင်းထားသည်။
 
-| Endpoint                         | Method | ဖော်ပြချက်                                                                                |
-| -------------------------------- | ------ | ----------------------------------------------------------------------------------------- |
-| `/api/plugins`                   | GET    | ထည့်သွင်းထားသော plugin များကို စာရင်းပြုစုခြင်း (ရွေးချယ်နိုင်သော `?status=` filter)      |
-| `/api/plugins`                   | POST   | အကြွင်းမဲ့ local path မှ plugin တစ်ခုကို ထည့်သွင်းခြင်း                                   |
-| `/api/plugins/scan`              | POST   | Plugin directory ကို scan လုပ်ပြီး plugin အသစ်များကို မှတ်ပုံတင်ခြင်း                     |
-| `/api/plugins/marketplace`       | GET    | Marketplace catalog entry များကို စာရင်းပြုစုခြင်း                                        |
-| `/api/plugins/[name]`            | GET    | ထည့်သွင်းထားသော plugin ၏ အသေးစိတ်အချက်အလက်များကို ရယူခြင်း                                |
-| `/api/plugins/[name]`            | DELETE | Plugin တစ်ခုကို ဖယ်ရှားခြင်း                                                              |
-| `/api/plugins/[name]/activate`   | POST   | အသက်သွင်းခြင်း (load လုပ်ခြင်း + hook များကို မှတ်ပုံတင်ခြင်း)                            |
-| `/api/plugins/[name]/deactivate` | POST   | ပိတ်ထားခြင်း (`onDeactivate` ကို ခေါ်ယူပြီး hook များကို မှတ်ပုံတင်ထားမှုမှ ပယ်ဖျက်ခြင်း) |
-| `/api/plugins/[name]/config`     | GET    | Plugin config + config schema ကို ရယူခြင်း                                                |
-| `/api/plugins/[name]/config`     | PUT    | Plugin config ကို အပ်ဒိတ်လုပ်ခြင်း (schema နှင့် တိုက်ဆိုင်စစ်ဆေးထားသည်)                  |
+| Endpoint                           | Method | Description                                                                            |
+| ---------------------------------- | ------ | -------------------------------------------------------------------------------------- |
+| `/api/plugins`                     | GET    | ထည့်သွင်းထားသော plugin များကို စာရင်းပြုစုရန် (`?status=` filter ကို ရွေးချယ်နိုင်သည်) |
+| `/api/plugins`                     | POST   | plugin sources directory မှ plugin တစ်ခု ထည့်သွင်းရန်                                  |
+| `/api/plugins/scan`                | POST   | plugin directory ကို scan ပြုလုပ်ပြီး plugin အသစ်များကို register လုပ်ရန်              |
+| `/api/plugins/marketplace`         | GET    | marketplace catalog entries များကို စာရင်းပြုစုရန်                                     |
+| `/api/plugins/marketplace/install` | POST   | marketplace plugin ကို အမည် (+ version) ဖြင့် ထည့်သွင်းရန်                             |
+| `/api/plugins/[name]`              | GET    | ထည့်သွင်းထားသော plugin ၏ အသေးစိတ်အချက်အလက်များကို ရယူရန်                               |
+| `/api/plugins/[name]`              | DELETE | plugin ကို uninstall လုပ်ရန်                                                           |
+| `/api/plugins/[name]/activate`     | POST   | Activate လုပ်ရန် (load + register hooks)                                               |
+| `/api/plugins/[name]/deactivate`   | POST   | Deactivate လုပ်ရန် (`onDeactivate` ကို fire ပြီး hooks များကို unregister လုပ်ခြင်း)   |
+| `/api/plugins/[name]/config`       | GET    | plugin config + config schema ကို ရယူရန်                                               |
+| `/api/plugins/[name]/config`       | PUT    | plugin config ကို update လုပ်ရန် (schema နှင့် တိုက်ဆိုင်စစ်ဆေးပြီး)                   |
 
 `GET /api/plugins` ၏ `status` filter သည်
-`installed` / `active` / `inactive` / `error` တို့အနက် တစ်ခုကို လက်ခံသည်။ မမှန်ကန်သော value တစ်ခုကို ပေးပါက `400` ပြန်ပေးသည်။
+`installed` / `active` / `inactive` / `error` တို့အနက် တစ်ခုကို လက်ခံသည်။ မမှန်ကန်သော value ဖြစ်ပါက `400` ကို ပြန်ပေးသည်။
 
 ### ထည့်သွင်းထားသော plugin များကို စာရင်းပြုစုခြင်း
 
@@ -110,7 +107,7 @@ curl http://localhost:20128/api/plugins \
   -H "Cookie: auth_token=..."
 ```
 
-### Local path တစ်ခုမှ ထည့်သွင်းခြင်း
+### Local path မှ ထည့်သွင်းခြင်း
 
 ```bash
 curl -X POST http://localhost:20128/api/plugins \
@@ -119,10 +116,13 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-`path` သည် **အကြွင်းမဲ့ path** ဖြစ်ရမည်ဖြစ်ပြီး `..` traversal segment များ သို့မဟုတ်
-null byte များ မပါဝင်ရပါ (Zod ဖြင့် အတည်ပြုထားသည်)။ Source directory တွင် မှန်ကန်သော
-`plugin.json` ပါဝင်ရမည် (သို့မဟုတ် ထိုဖိုင်ပါဝင်သည့် directory ၏ parent ဖြစ်ရမည်)။ အောင်မြင်ပါက response သည် `201` ဖြစ်ပြီး
-ထည့်သွင်းထားသော plugin row ကို ပြန်ပေးသည်။
+`path` သည် **absolute** path ဖြစ်ရမည်ဖြစ်ပြီး **plugin
+sources directory** အတွင်းရှိ directory တစ်ခုသို့ ညွှန်ပြရမည် — plugin root ၏ဘေးတွင်ရှိသော `plugin-sources` ဖြစ်သဖြင့် default အနေဖြင့်
+`~/.omniroute/plugin-sources/` သို့မဟုတ် ထို variable ကို သတ်မှတ်ထားသည့်အခါ
+`<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` ဖြစ်သည်
+(`src/lib/plugins/installSource.ts` ရှိ `getPluginSourcesDir()`)။ Plugin ကို ထိုနေရာသို့ ဦးစွာ copy သို့မဟုတ် clone လုပ်ပါ။ `path` တွင် `..` သို့မဟုတ် null byte ပါဝင်ပါက၊ ထို directory အပြင်ဘက်တွင် ရှိပါက၊ symlink မှတစ်ဆင့် ထို directory အပြင်ဘက်သို့ resolve ဖြစ်ပါက၊ target သည် ထို directory အပြင်ဘက်တွင်ရှိသော symlink ပါဝင်ပါက သို့မဟုတ် directory မရှိပါက install ကို `400` ဖြင့် ငြင်းပယ်သည်။ Source directory တွင် မှန်ကန်သော `plugin.json` ပါဝင်ရမည် (သို့မဟုတ် ထိုဖိုင်၏ parent ဖြစ်ရမည်)။ အောင်မြင်ပါက response သည် `201` ဖြစ်ပြီး ထည့်သွင်းထားသော plugin row ပါဝင်သည်။
+
+အခြား plugin routes များနှင့် မတူဘဲ ဤ route သည် login ကို disabled (`requireLogin=false`) လုပ်ထားသည့်အချိန်တွင်ပင် management credential (dashboard session သို့မဟုတ် manage-scoped API key) လိုအပ်သည် — code ထည့်သွင်းခြင်းသည် anonymous action မဟုတ်ပါ။ `POST /api/plugins/marketplace/install` (body `{ "name": "<plugin>" }`) အတွက်လည်း အလားတူပင် ဖြစ်သည်။
 
 ### Marketplace ကို ကြည့်ရှုခြင်း
 
@@ -131,7 +131,49 @@ curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
 
-### Plugin config ကို အပ်ဒိတ်လုပ်ခြင်း
+### Signed install (opt-in)
+
+`PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` feature flag ၏နောက်ကွယ်တွင် (default အနေဖြင့် off ဖြစ်သည်)၊
+`POST /api/plugins/marketplace/install` သည် **official signed index** မှသာ install လုပ်သည်။ Flag ကို off ထားပါက အောက်ပါအချက်များ မသက်ရောက်ဘဲ custom registry URL အပါအဝင် မူလ contract သည် မပြောင်းလဲပါ။
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+ဤ mode တွင် `version` သည် မဖြစ်မနေ လိုအပ်သည်။ အဆင့်များအားလုံးသည် `src/lib/plugins/` အတွင်းတွင် ဖြစ်သည်။
+
+1. Index နှင့် ၎င်း၏ detached signature ကို ရယူသည် (`marketplace.ts` မှတစ်ဆင့်
+   `safeOutboundFetch` ကို `public-only` guard၊ timeouts နှင့် size caps များဖြင့် အသုံးပြုသည်)။
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) သည် လက်ခံရရှိသည့် **exact bytes** ပေါ်ရှိ Ed25519
+   signature ကို လက်ရှိယုံကြည်ထားသော key တစ်ခုခုဖြင့် စစ်ဆေးပြီးမှသာ closed Zod schema ဖြင့် parse လုပ်သည် — HTTPS download URL၊ package တစ်ခုစီအတွက် မဖြစ်မနေ SHA-256၊ ထပ်တူမရှိသော name+version နှင့် လက်ရှိအချိန် ပါဝင်ရမည့် `issuedAt` /
+   `expiresAt` window တို့ လိုအပ်သည်။
+3. အတည်ပြုပြီးသော index တွင် exact `name` + `version` ကို ရှာဖွေသည်။
+4. Package ကို download လုပ်ပြီး `verifyMarketplaceArchive()` သည် ၎င်း၏ SHA-256 ကို signed index တွင် ဖော်ပြထားသော digest နှင့် နှိုင်းယှဉ်သည်။
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) သည် တူညီသော bytes များကို private staging directory ထဲသို့ ဖြည်ချသည်။ ပုံမှန် files နှင့် directories များကိုသာ ရေးသားပြီး links၊ absolute သို့မဟုတ် `..` paths၊ backslashes၊ NUL bytes၊ duplicate paths၊ entries 2000 ထက်ပိုခြင်းနှင့် ဖြည်ချပြီးနောက် 50 MiB ထက်ပိုခြင်းတို့ကို ငြင်းပယ်သည်။ Archive တွင် root တွင် သို့မဟုတ် directory တစ်ဆင့်အောက်တွင် `plugin.json` တစ်ခုတည်းသာ အတိအကျ ပါဝင်ရမည်ဖြစ်ပြီး ၎င်း၏ `name` နှင့် `version` သည် signed entry နှင့် တူညီရမည်။
+6. ထို့နောက်မှသာ ထုတ်ယူထားသော directory ဖြင့် `pluginManager.install()` ကို ခေါ်သည်။
+   ၎င်းတွင် ထည့်သွင်းပြီးသား plugin တစ်ခု၏ upgrade path လည်း ပါဝင်သည်။
+
+Verification အဆင့်တစ်ခုတွင် failure ဖြစ်ပါက manager ထံ မရောက်မီ `MarketplaceIntegrityError` ကို ဖြစ်ပေါ်စေသဖြင့် ထည့်သွင်းထားသော plugin နှင့် ၎င်း၏ registered version တို့သည် မူလအတိုင်း ရှိနေသည်။
+`pluginManager.install()` မှ ဖြစ်ပေါ်သော error သည် manager ၏ ရှိပြီးသား behavior အတိုင်း လိုက်နာပြီး plugin ကို registered အဖြစ် ချန်ထားနိုင်သည်။ Verification failure အတွက် response သည် fixed message ဖြစ်သည် (`400` verification failure၊ `404` unknown name+version၊ `502` index သို့မဟုတ် package unreachable၊ `503` not configured) ဖြစ်ပြီး failure ဖြစ်သည့် step ကို `error.reason` တွင် ထည့်ပေးသည်။ Upstream hosts၊ paths နှင့် stack traces များကို မည်သည့်အခါမျှ ပြန်မပေးပါ။ **Signed mode တွင် failure ဖြစ်ခြင်းသည် unsigned install ကို မည်သည့်အခါမျှ enable မလုပ်ပါ** — ဤ mode သည် `pluginMarketplaceUrl` setting ကို လုံးဝ မဖတ်ပါ။
+
+#### Flag ကို ဖွင့်မထားမီ owner က ပေးရမည့်အရာ
+
+Trust anchor သည်
+`src/lib/plugins/marketplaceIntegrity.ts` ရှိ `OFFICIAL_MARKETPLACE_TRUST` ဖြစ်သည်။ ၎င်းကို **empty** အဖြစ် ထည့်ပေးထားသည်။
+
+- `keys`: တရားဝင် Ed25519 အများသုံးသော့(များ) ဖြစ်ပြီး base64 SPKI-DER သို့မဟုတ် PEM ဖော်မတ် ဖြစ်ရမည်။ သော့လဲလှယ်ခြင်းအတွက် သော့အသစ်ကို ထည့်ပြီး ထပ်တူအသုံးပြုနိုင်သည့်ကာလအတွက် သော့အဟောင်းတွင် `notAfter` သတ်မှတ်ပါ။ အနားပေးပြီးသောသော့များနှင့် ပုံစံမမှန်သောသော့များကို ကျော်သွားမည်။ အများသုံးသော့များသာ repository ထဲတွင် ထည့်သွင်းရမည်။
+- `indexUrl` နှင့် `signatureUrl`: index JSON နှင့် ၎င်း၏ သီးခြားလက်မှတ် (တိကျသော index bytes များအပေါ်တွင် ပြုလုပ်ထားသော base64 Ed25519) တို့၏ HTTPS URL များ ဖြစ်ရမည်။
+
+ဤအရာများထဲမှ တစ်ခုခု ဗလာဖြစ်နေသရွေ့ flag ကို ဖွင့်လိုက်ပါက install လုပ်မှုတိုင်းသည် `503` ("not configured") ဖြင့် မအောင်မြင်မည်ဖြစ်သည်။ ဤ flag ကို မည်သည့်အရာကိုမျှ ကျော်လွှားရန် အသုံးပြု၍မရပါ။
+
+#### စိတ်ကြိုက် registry များ (အနာဂတ်အဆင့်)
+
+လက်မှတ်ဖြင့် အတည်ပြုခြင်းသည် တရားဝင် index ကိုသာ အကျုံးဝင်သည်။ operator က ရွေးချယ်ထားသောသော့ဖြင့် လက်မှတ်ထိုးထားသည့် စိတ်ကြိုက် registry သည် နောက်ပိုင်းတွင် သီးခြားလုပ်ဆောင်ရမည့် အဆင့်တစ်ခုဖြစ်သည်။ ထိုအဆင့်တွင် install request ၏ တိကျစွာသတ်မှတ်ထားသော field တစ်ခုမှ ရွေးချယ်သည့် ဒုတိယ `MarketplaceTrustSource` (index URL၊ signature URL၊ keys) ကို ထည့်သွင်းမည်ဖြစ်သည်။ extension point ကို `marketplaceIntegrity.ts` တွင် မှတ်တမ်းတင်ထားသော်လည်း ၎င်းကို မအကောင်အထည်ဖော်ရသေးပါ။ `pluginMarketplaceUrl` setting ကိုလည်း trust source အဖြစ် မည်သည့်အခါမျှ သတ်မှတ်မထားပါ။
+
+### plugin config ကို အပ်ဒိတ်လုပ်ခြင်း
 
 ```bash
 curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
@@ -140,10 +182,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` သည် ပေးထားသော value တစ်ခုစီကို plugin ၏
-`configSchema` (manifest တွင် ကြေညာထားသည်) နှင့် တိုက်ဆိုင်စစ်ဆေးသည်။ `number` field များသည် `min`/`max` ကို လိုက်နာပြီး
-`select` field များသည် ကြေညာထားသော `enum` နှင့် ကိုက်ညီရမည်။ Schema တွင် မပါဝင်သော key များကို
-ခွင့်ပြုပေးထားသည်။
+`PUT .../config` သည် request body ကို plugin ၏ `configSchema` (manifest တွင် ကြေညာထားသည်) နှင့် `src/lib/plugins/manifest.ts` မှ `validatePluginConfig()` ကို အသုံးပြု၍ အတည်ပြုစစ်ဆေးသည်။ key တစ်ခုချင်းစီကို schema တွင် ကြေညာထားရမည်၊ တန်ဖိုးများသည် ကြေညာထားသော type နှင့် ကိုက်ညီရမည်၊ `number` field များသည် `min`/`max` ကို လိုက်နာရမည်ဖြစ်ပြီး `select` field များသည် ကြေညာထားသော `enum` နှင့် ကိုက်ညီရမည်။ စည်းမျဉ်းဖောက်ဖျက်မှု မည်သည့်အရာမဆို ဖြစ်ပေါ်ပါက `400` ပြန်ပေးပြီး မည်သည့်အရာကိုမျှ သိမ်းဆည်းမည်မဟုတ်ပါ။ `configSchema` မကြေညာထားသော plugin တွင် ပြင်ဆင်သတ်မှတ်နိုင်သည့် key များ မရှိသောကြောင့် request ကို `400` ("Plugin does not declare any configurable keys") ဖြင့် ငြင်းပယ်မည်။
 
 ## ဖွဲ့စည်းသတ်မှတ်မှု
 
@@ -204,81 +243,94 @@ Dashboard ၏ "Marketplace" tab တွင် ဤ URL အတွက် field တ�
 
 ## လုံခြုံရေး
 
-### Route အဆင့် — loopback အတွက်သာ
+### လမ်းကြောင်းအဆင့် — loopback သာ
 
-Plugin များသည် spawn လုပ်ထားသော child process များအတွင်း code ကို execute လုပ်သောကြောင့် `/api/plugins`
-မျက်နှာပြင်တစ်ခုလုံးကို `LOCAL_ONLY` (Tier 1) အဖြစ် သတ်မှတ်ထားသည်။ Loopback enforcement ကို
-မည်သည့် auth check မတိုင်မီမဆို ခြွင်းချက်မရှိ လုပ်ဆောင်သောကြောင့် tunnel မှတစ်ဆင့်
-စက်ထံရောက်လာသော ပေါက်ကြားသွားသည့် management token တစ်ခုသည်ပင် plugin တစ်ခုကို
-install၊ activate သို့မဟုတ် uninstall မလုပ်နိုင်ပါ။
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) နှင့်
+Plugin များသည် ဖန်တီးထားသော child process များအတွင်း code ကို လုပ်ဆောင်သောကြောင့် `/api/plugins`
+မျက်နှာပြင်တစ်ခုလုံးကို `LOCAL_ONLY` (Tier 1) အဖြစ် သတ်မှတ်ထားသည်။ Loopback enforcement သည်
+auth စစ်ဆေးမှု မပြုလုပ်မီ **အမြဲတမ်း** လုပ်ဆောင်သောကြောင့် tunnel မှတစ်ဆင့် box သို့ ပေါက်ကြားသွားသော
+management token တစ်ခုရှိနေသော်လည်း plugin ကို install၊ activate သို့မဟုတ် uninstall ပြုလုပ်နိုင်မည်
+မဟုတ်ပါ။ [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) နှင့်
 Hard Rules #15 / #17 ကို ကြည့်ပါ။
 
-### Marketplace registry SSRF ကာကွယ်မှု
+### Marketplace registry SSRF guard
 
-Custom registry URL သည် တိုက်ခိုက်သူက လွှမ်းမိုးနိုင်သော configuration ဖြစ်သဖြင့်
-၎င်းကို fetch မလုပ်မီ `listMarketplacePlugins()` က အောက်ပါ အလွှာနှစ်ခုဖြင့် စစ်ဆေးသည်-
+Custom registry URL သည် တိုက်ခိုက်သူက လွှမ်းမိုးနိုင်သော configuration ဖြစ်သောကြောင့် မရယူမီ
+`listMarketplacePlugins()` သည် ၎င်းကို အလွှာနှစ်ခုဖြင့် စစ်ဆေးသည်-
 
 1. **`isSafeMarketplaceUrl(url)`** (`src/lib/plugins/marketplace.ts`):
-   - `http:` / `https:` မဟုတ်သည့်အရာအားလုံးကို ပယ်ချသည်။
-   - Canonical `isPrivateHost`
-     (`src/shared/network/outboundUrlGuard.ts`) ကို အသုံးပြု၍ literal private/loopback/link-local/ULA host များ (IPv4-mapped အပါအဝင် IPv4 **နှင့်** IPv6 နှစ်မျိုးလုံး) ကို ပယ်ချသည်။
-   - `A` နှင့် `AAAA` record **နှစ်မျိုးလုံး** ကို resolve လုပ်ပြီး resolve ရရှိသည့်
-     address များထဲမှ **တစ်ခုခု** private ဖြစ်ပါက ပယ်ချသည် — ယင်းက public-hostname → private-IP bypass ကို ပိတ်ဆို့ပေးသည်။
-   - **ပိတ်ထားသည့်ဘက်သို့ fail ဖြစ်သည်**- DNS resolution မအောင်မြင်ပါက URL ကို ပယ်ချသည်။
+   - `http:` / `https:` မဟုတ်သည့် မည်သည့်အရာကိုမဆို ပယ်ချသည်။
+   - Canonical `isPrivateHost` (`src/shared/network/outboundUrlGuard.ts`) ကို အသုံးပြု၍ literal private/loopback/link-local/ULA host များကို (IPv4 **နှင့်** IPv6၊ IPv4-mapped များအပါအဝင်) ပယ်ချသည်။
+   - `A` နှင့် `AAAA` record နှစ်မျိုးလုံးကို resolve လုပ်ပြီး resolve လုပ်ထားသည့် address တစ်ခုခုသည် private ဖြစ်ပါက ပယ်ချသည် — public hostname → private-IP bypass ကို ပိတ်ပင်သည်။
+   - **Fails closed**: DNS resolution မအောင်မြင်ပါက URL ကို ပယ်ချသည်။
 2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`**
-   (`src/shared/network/safeOutboundFetch.ts`): fetch လုပ်သည့်အချိန်တွင် public-only URL
-   guard ကို ထပ်မံအသုံးချပြီး **redirect များကို ပိတ်ဆို့သည်** (public → private `30x`
-   pivot မဖြစ်နိုင်ပါ)။
+   (`src/shared/network/safeOutboundFetch.ts`): fetch ပြုလုပ်ချိန်တွင် public-only URL guard ကို
+   ပြန်လည်အသုံးချပြီး redirect များကို **ပိတ်ဆို့** သည် (public → private `30x` pivot မဖြစ်နိုင်ပါ)။
 
-အလွှာတစ်ခုခုတွင် မအောင်မြင်သော URL သည် request ကို ရပ်တန့်စေမည်မဟုတ်ပါ — marketplace သည်
-ထည့်သွင်းပေးထားသည့် seed registry သို့ တိတ်တဆိတ် fallback လုပ်ပြီး သတိပေးချက်တစ်ခုကို log လုပ်သည်။
+အလွှာတစ်ခုခုတွင် မအောင်မြင်သော URL သည် request ကို ရပ်တန့်စေမည်မဟုတ်ပါ — marketplace သည် built-in
+seed registry သို့ တိတ်တဆိတ် fallback ပြုလုပ်ပြီး warning တစ်ခုကို log ပြုလုပ်သည်။
 
-> ဤ guard ကို A + AAAA နှစ်မျိုးလုံးအား resolve လုပ်ရန်နှင့် IPv4-only စစ်ဆေးမှုအစား
-> canonical `isPrivateHost` ကို အသုံးပြုရန်အတွက် PR #3774 တွင် အထူးအားဖြည့်ထားသည်။
+> A + AAAA ကို resolve ပြုလုပ်ရန်နှင့် IPv4-only check အစား canonical `isPrivateHost` ကို အသုံးပြုရန်
+> PR #3774 တွင် ဤ guard ကို အထူးတင်းကျပ်ထားသည်။
 
-### Plugin execution သီးခြားခွဲထားမှု
+### Plugin လုပ်ဆောင်မှု ခွဲထုတ်ခြင်း
 
-- **Process သီးခြားခွဲထားမှု** — `loadPlugin()` (`src/lib/plugins/loader.ts`) သည်
-  plugin တစ်ခုချင်းစီကို သီးခြား Node.js child process တစ်ခုအတွင်း spawn လုပ်ပြီး IPC မှတစ်ဆင့် ဆက်သွယ်သည်။
-  Hook call များတွင် `SIGTERM` → `SIGKILL` အဆင့်မြှင့်လုပ်ဆောင်မှုပါဝင်သော timeout ရှိသည်။
-- **Env allowlist** — child သည် allowlist တွင် ပါဝင်သော environment
-  variable အစုကိုသာ လက်ခံရရှိသည်။ Manifest က
-  `env` permission ကို တောင်းဆိုသည့်အခါမှသာ ပိုမိုကျယ်ပြန့်သောအစုကို ခွင့်ပြုသည်။
-- **Path ကန့်သတ်ထိန်းချုပ်မှု** — install/upgrade/uninstall သည် copy သို့မဟုတ် recursive delete မလုပ်မီ plugin
-  directory နှင့် `manifest.main` တို့သည် စီမံထားသော plugin root **အတွင်းတွင်သာ** resolve ဖြစ်ကြောင်း အတည်ပြုသည် (ပြုပြင်ထားသော DB path များနှင့်
-  `manifest.main` အတွင်းရှိ `../` traversal ကို ကာကွယ်သည်)။ Activation သည်
-  `realpath` မှတစ်ဆင့် symlink များကို resolve လုပ်ပြီး plugin
-  directory မှ လွတ်ထွက်သွားသော entry point ကို load လုပ်ရန် ငြင်းပယ်သည်။
-- **ရွေးချယ်နိုင်သော integrity pin** — manifest တစ်ခုသည် `integrity`
-  (`sha256-<base64>`, SRI format) field ကို ကြေညာနိုင်သည်။ ထို field ရှိပါက loader သည်
-  load လုပ်ချိန်တွင် entry file hash ကို စစ်ဆေးပြီး မကိုက်ညီပါက activate လုပ်ရန် ငြင်းပယ်သည်။ ၎င်းသည်
-  ရွေးချယ်အသုံးပြုနိုင်သော tamper-detection ဖြစ်ပြီး လုံခြုံရေးနယ်နိမိတ်တစ်ခု **မဟုတ်ပါ** — loopback-only routing
-  နှင့် permission model တို့ကသာ အမှန်တကယ် နယ်နိမိတ်များဖြစ်သည်။
+> **Plugin များကို ပုံမှန်အားဖြင့် sandbox ပြုလုပ်ထားခြင်း မရှိပါ။** Child သည် OmniRoute user အဖြစ်
+> လုပ်ဆောင်နေသော သာမန် Node.js process တစ်ခုဖြစ်ပြီး VM context နှင့် Node.js permission flags မရှိသောကြောင့်
+> plugin code သည် ထို user က ဖတ်ရှုရေးသားနိုင်သည့် မည်သည့်ဖိုင်ကိုမဆို ဖတ်ရှုရေးသားနိုင်သည်၊ program များကို
+> run လုပ်နိုင်သည်နှင့် network သို့ ရောက်ရှိနိုင်သည်။ `requires.permissions` သည် child ရရှိမည့် environment
+> variable များကိုသာ ဆုံးဖြတ်ပေးပြီး အခြား permission များကို enforce မပြုလုပ်ပါ။ ပုံမှန်အားဖြင့် ပိတ်ထားသော
+> opt-in `PLUGIN_PERMISSION_MODEL_ENABLED` feature flag သည် plugin တစ်ခုစီကို အဆိုပါ permission များမှ
+> တည်ဆောက်ထားသည့် Node.js permission model အောက်တွင် run လုပ်စေသည်။ သို့သော် Node.js က ကန့်သတ်မထားနိုင်သည့်
+> `network` ကို ခြွင်းချက်အဖြစ် သတ်မှတ်ထားသည် (see
+> [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system))။ သင်ယုံကြည်ရသော plugin များကိုသာ install လုပ်ပါ။
+> အောက်တွင်ဖော်ပြထားသော process boundary သည် crash နှင့် hang များကိုသာ ထိန်းချုပ်ပေးနိုင်ပြီး လုံခြုံရေး
+> နယ်နိမိတ်တစ်ခု မဟုတ်ပါ။
 
-## Manifest (`plugin.json`)
+- **Process isolation** — `loadPlugin()` (`src/lib/plugins/loader.ts`) သည် plugin တစ်ခုစီကို သီးခြား
+  Node.js child process တစ်ခုအတွင်း spawn လုပ်ပြီး IPC မှတစ်ဆင့် ဆက်သွယ်သည်။ Hook call များတွင် timeout
+  ရှိပြီး `SIGTERM` → `SIGKILL` escalation ကို အသုံးပြုသည်။
+- **Env allowlist** — Child သည် ခွင့်ပြုစာရင်းထဲရှိ environment variable များကိုသာ ရရှိသည်။ Manifest က
+  `env` permission ကို တောင်းဆိုသည့်အခါမှသာ ပိုမိုကျယ်ပြန့်သော set ကို ခွင့်ပြုသည်။
+- **Install source containment** — `POST /api/plugins` သည် plugin sources directory မှသာ ဖတ်ရှုသည်
+  ( “Install from a local path” ကို ကြည့်ပါ)။ Path ကို `realpath` ဖြင့် canonicalize ပြုလုပ်ရပြီး ထို
+  directory အတွင်းတွင်သာ တိတိကျကျ ရှိရမည်။ ထို directory အပြင်သို့ ထွက်သွားသော symlink ပါဝင်သည့် source
+  tree ကို မည်သည့်အရာမျှ copy မပြုလုပ်မီ ငြင်းပယ်သည်။
+- **Path containment** — install/upgrade/uninstall သည် copy သို့မဟုတ် recursive delete မပြုလုပ်မီ plugin
+  directory နှင့် `manifest.main` တို့သည် managed plugin root အတွင်းတွင် resolve ဖြစ်ကြောင်း အတည်ပြုသည်
+  (tampered DB paths နှင့် `manifest.main` အတွင်းရှိ `../` traversal များကို ကာကွယ်သည်)။ Activation
+  သည် symlink များကို `realpath` ဖြင့် resolve ပြုလုပ်ပြီး plugin directory အပြင်သို့ ထွက်သွားသော entry
+  point ကို load ပြုလုပ်ရန် ငြင်းပယ်သည်။
+- **Optional integrity pin** — Manifest သည် `integrity` (`sha256-<base64>`, SRI format) field ကို
+  ကြေညာနိုင်သည်။ ထို field ရှိပါက loader သည် load ပြုလုပ်ချိန်တွင် entry file hash ကို verify ပြုလုပ်ပြီး
+  mismatch ဖြစ်ပါက activate ပြုလုပ်ရန် ငြင်းပယ်သည်။ ၎င်းသည် opt-in tamper-detection ဖြစ်ပြီး
+  **လုံခြုံရေးနယ်နိမိတ် မဟုတ်ပါ** — loaded plugin က လုပ်ဆောင်နိုင်သည့်အရာများကို ကန့်သတ်မထားပါ။
+- **Hooks အတွင်း client credentials မရှိခြင်း** — `onRequest`,
+  `onResponse` နှင့် `onError` သို့ ပေးပို့သည့် context မှ `authorization`, `x-api-key`,
+  `proxy-authorization` နှင့် `cookie` headers များကို ဖယ်ရှားထားပြီး API key record တွင် key
+  value မပါရှိပါ (`redactPluginContext()` in `src/lib/plugins/hooks.ts`)။
 
-`PluginManifestSchema` (`src/lib/plugins/manifest.ts`) ဖြင့် အတည်ပြုစစ်ဆေးသည်-
+## မန်နီးဖက်စ် (`plugin.json`)
 
-| Field              | အမျိုးအစား | မှတ်ချက်များ                                                                         |
-| ------------------ | ---------- | ------------------------------------------------------------------------------------ |
-| `name`             | string     | မဖြစ်မနေလိုအပ်သည်; kebab-case (`^[a-z0-9-]+$`), စာလုံး 1–100 လုံး                    |
-| `version`          | string     | မဖြစ်မနေလိုအပ်သည်; semver (`MAJOR.MINOR.PATCH`)                                      |
-| `description`      | string?    | စာလုံး ≤ 500 လုံး                                                                    |
-| `author`           | string?    | စာလုံး ≤ 200 လုံး                                                                    |
-| `license`          | string?    | ပုံသေတန်ဖိုးမှာ `MIT` ဖြစ်သည်                                                        |
-| `main`             | string?    | Entry file; ပုံသေတန်ဖိုးမှာ `index.js` ဖြစ်သည်                                       |
-| `source`           | enum?      | `local` \| `marketplace` (ပုံသေတန်ဖိုးမှာ `local`)                                   |
-| `tags`             | string[]?  | ရှာဖွေရေး tag များ                                                                   |
-| `requires`         | object?    | `{ omniroute?, permissions[] }`                                                      |
-| `hooks`            | object?    | Plugin က မည်သည့် hook များကို implement လုပ်ထားကြောင်း ကြေညာသည့် boolean တန်ဖိုးများ |
-| `skills`           | object[]?  | ရွေးချယ်နိုင်သော skill သတ်မှတ်ချက်များ                                               |
-| `enabledByDefault` | boolean?   | Install လုပ်သည့်အခါ အလိုအလျောက် activate လုပ်သည်                                     |
-| `configSchema`     | object?    | Config field များ၏ map (`string`/`number`/`boolean`/`select`)                        |
-| `integrity`        | string?    | ရွေးချယ်နိုင်သော `sha256-<base64>` entry-file pin                                    |
+`PluginManifestSchema` (`src/lib/plugins/manifest.ts`) မှ အတည်ပြုထားသည် ။
 
-Permission များကို
-`network` / `file-read` / `file-write` / `env` / `exec` enum မှ ရယူသည်။
+| လယ်ကွင်း           | ရိုက်ပါ။        | မှတ်စုများ                                                    |
+| ------------------ | --------------- | ------------------------------------------------------------- |
+| `name`             | ကြိုးတစ်ချောင်း | လိုအပ်သည်; kebab-case (`^[a-z0-9-]+$`) 1-100 စာလုံးများ       |
+| `version`          | ကြိုးတစ်ချောင်း | လိုအပ်သည်; semver (`MAJOR.MINOR.PATCH`)                       |
+| `description`      | ကြိုးတစ်ချောင်း | ≤ 500 စာလုံးများ                                              |
+| `author`           | ကြိုးတစ်ချောင်း | ≤ 200 စာလုံးများ                                              |
+| `license`          | ကြိုးတစ်ချောင်း | ပုံသေသည် `MIT` သို့ဖြစ်သည်။                                   |
+| `main`             | ကြိုးတစ်ချောင်း | ဝင်ခွင့်ဖိုင်; `index.js` ကို ပုံသေသတ်မှတ်သည်။                |
+| `source`           | enum?           | `local` \| `marketplace` (မူရင်း `local` သို့ )               |
+| `tags`             | string[]?       | တက်ဂ်များကို ရှာဖွေပါ။                                        |
+| `requires`         | အရာဝတ္ထု?       | `{ omniroute?, permissions[] }`                               |
+| `hooks`            | အရာဝတ္ထု?       | မည်သည့်ပလပ်အင်ကို ချိတ်ထားသည်ကို ဘော်လီယန်များက ကြေညာသည်။     |
+| `skills`           | အရာဝတ္ထု[]?     | ရွေးချယ်နိုင်သောကျွမ်းကျင်မှု အဓိပ္ပါယ်ဖွင့်ဆိုချက်များ       |
+| `enabledByDefault` | ဘူလီယံ?         | တပ်ဆင်မှုတွင် အလိုအလျောက် စဖွင့်ပါ။                           |
+| `configSchema`     | အရာဝတ္ထု?       | config အကွက်များမြေပုံ (`string`/`number`/`boolean`/`select`) |
+| `integrity`        | ကြိုးတစ်ချောင်း | ရွေးချယ်နိုင်သော `sha256-<base64>` entry-file pin             |
+
+ခွင့်ပြုချက်များကို enum `network` / `file-read` / `file-write` / `env` / `exec` မှထုတ်ယူသည်။ `env` သာလျှင် runtime အကျိုးသက်ရောက်မှု (ကလေးအတွက် အနည်းငယ်ပိုကြီးသော ပတ်ဝန်းကျင်-ပြောင်းလဲနိုင်သော ခွင့်ပြုစာရင်း) အခြားအရာများသည် ကြေငြာချက်များဖြစ်ပြီး ပြဌာန်းထားခြင်းမရှိပါ။
 
 ## ဘဝစက်ဝန်း စီးဆင်းမှု
 
@@ -337,19 +389,16 @@ directory တစ်ခုအပေါ် `install` ကို ထပ်မံလ�
 Plugin metrics/analytics များကို နောက်ထပ်ဇယားများတွင် ခြေရာခံထားသည်
 (`090_plugin_metrics.sql`, `091_plugin_analytics.sql`)။
 
-## ဒက်ရှ်ဘုတ်
+## ဒိုင်ခွက်
 
-`/dashboard/plugins` ရှိ dashboard စာမျက်နှာ
-(`src/app/(dashboard)/dashboard/plugins/page.tsx`) တွင် tab နှစ်ခု ပါဝင်သည်：
+`/dashboard/plugins` (`src/app/(dashboard)/dashboard/plugins/page.tsx`) ရှိ ဒက်ရှ်ဘုတ်စာမျက်နှာတွင် တက်ဘ်နှစ်ခုပါရှိသည်-
 
-- **ထည့်သွင်းပြီး** — ထည့်သွင်းထားသော plugins များကို ၎င်းတို့၏ ကြေညာထားသည့် hooks များ၊
-  activate/deactivate toggle၊ uninstall ခလုတ်နှင့် "Plugins များကို စကင်ဖတ်ရန်"
-  လုပ်ဆောင်ချက် (`POST /api/plugins/scan`) တို့ဖြင့် စာရင်းပြုစုဖော်ပြသည်။
-- **Marketplace** — `GET /api/plugins/marketplace` မှ catalog ကို
-  custom registry URL သတ်မှတ်ရန် field တစ်ခုနှင့်အတူ ပြသသည်။
+- **တပ်ဆင်ထားသည်။** — ၎င်းတို့၏ကြေငြာချိတ်များ၊ activate/deactivate ခလုတ်၊ ဖြုတ်ရန်ခလုတ်၊ နှင့် "ပလပ်အင်များအတွက် စကင်န်ဖတ်ရန်" လုပ်ဆောင်ချက် (`POST /api/plugins/scan`) တို့ဖြင့် ထည့်သွင်းထားသည့် ပလပ်အင်များကို စာရင်းပြုစုထားသည်။
+- **ဈေး** — စိတ်ကြိုက် registry URL ကို သတ်မှတ်ရန် အကွက်တစ်ခုဖြင့် `GET /api/plugins/marketplace` မှ ကတ်တလောက်ကို ပြသသည်။
 
-Plugin တစ်ခုချင်းစီ၏ config စာမျက်နှာသည် `/dashboard/plugins/[name]/config`
-(`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`) တွင် ရှိသည်။
+စာမျက်နှာသည် OmniRoute လုပ်ငန်းစဉ်၏ အခွင့်ထူးများ အပြည့်ဖြင့် ပလပ်အင်များကို လုပ်ဆောင်ကြောင်း အမြဲသတိပေးပါသည်။
+
+per-plugin config စာမျက်နှာသည် `/dashboard/plugins/[name]/config` (`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`) တွင်နေထိုင်သည်။
 
 ## ထပ်မံကြည့်ရှုရန်
 

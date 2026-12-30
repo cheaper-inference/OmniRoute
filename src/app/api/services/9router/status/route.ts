@@ -3,6 +3,7 @@ import { getServiceRow } from "@/lib/db/versionManager";
 import { getInstalledVersion, getLatestVersion } from "@/lib/services/installers/ninerouter";
 import { getOrCreateApiKey, maskApiKey } from "@/lib/services/apiKey";
 import { createErrorResponse } from "@/lib/api/errorResponse";
+import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { logAuditEvent } from "@/lib/compliance/index";
 
@@ -42,6 +43,10 @@ export async function GET(request: Request = new Request("http://localhost/")): 
     };
 
     if (reveal === "key") {
+      // The plaintext key needs a real management credential even when login is disabled.
+      const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
+      if (authError) return authError;
+
       const confirmHeader = request.headers.get("X-Reveal-Confirm");
       if (confirmHeader !== "yes") {
         return createErrorResponse({
@@ -54,7 +59,7 @@ export async function GET(request: Request = new Request("http://localhost/")): 
         return createErrorResponse({ status: 404, message: "No API key found for 9router." });
       }
 
-      // Gravar no audit log (best-effort — falha silenciosa para não bloquear reveal)
+      // Write to the audit log (best-effort — fail silently so reveal is not blocked)
       try {
         logAuditEvent({
           action: "service.reveal_api_key",

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Badge, Button, Card, Select, Spinner, Toggle } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import Tooltip from "@/shared/components/Tooltip";
+import Notice from "@/shared/components/Notice";
 
 interface FeatureFlagCardProps {
   flag: {
@@ -17,6 +18,8 @@ interface FeatureFlagCardProps {
     source: "db" | "env" | "default";
     configuredSource?: "db" | "env" | "default";
     sourceKey?: string;
+    /** Read directly from the environment by its consumers; a stored override never reaches them. */
+    envOnly?: boolean;
     requiresRestart: boolean;
     warningLevel?: "info" | "caution" | "danger";
   };
@@ -68,9 +71,9 @@ function EnvPrecedenceWarning({
 }) {
   if (flag.key !== "EXPOSE_CC_DISCOVERY_ALIASES" || flag.source !== "env") return null;
   return (
-    <p className="mb-3 rounded border border-warning/30 bg-warning-bg px-2 py-1 text-xs text-warning">
+    <Notice variant="warning" className="mb-3">
       {text}
-    </p>
+    </Notice>
   );
 }
 
@@ -83,6 +86,7 @@ export default function FeatureFlagCard({
 }: FeatureFlagCardProps) {
   const t = useTranslations("featureFlags");
   const enabled = flag.type === "boolean" ? isEnabled(flag.effectiveValue) : false;
+  const locked = flag.envOnly === true;
   const source = SOURCE_STYLES[flag.source];
 
   return (
@@ -110,14 +114,14 @@ export default function FeatureFlagCard({
               size="sm"
               ariaLabel={flag.label}
               checked={enabled}
-              disabled={saving}
+              disabled={saving || locked}
               onChange={() => onToggle(flag.key, enabled ? "false" : "true")}
             />
           ) : (
             <Select
               compact
               aria-label={flag.label}
-              disabled={saving}
+              disabled={saving || locked}
               value={flag.effectiveValue}
               onChange={(e) => onToggle(flag.key, e.target.value)}
               options={(flag.enumValues ?? []).map((val) => ({
@@ -167,6 +171,10 @@ export default function FeatureFlagCard({
         </Tooltip>
       )}
 
+      {locked && (
+        <p className="text-xs text-text-muted mb-2">{t("envOnlyHint")}</p>
+      )}
+
       <EnvPrecedenceWarning flag={flag} text={t("ccDiscoveryAliasesEnvWarning")} />
 
       {/* Bottom row: source badge + reset button */}
@@ -181,7 +189,7 @@ export default function FeatureFlagCard({
           )}
         </div>
 
-        {(flag.configuredSource ?? flag.source) === "db" && (
+        {!locked && (flag.configuredSource ?? flag.source) === "db" && (
           <Button
             variant="ghost"
             size="sm"

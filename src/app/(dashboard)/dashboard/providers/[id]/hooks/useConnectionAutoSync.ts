@@ -1,15 +1,11 @@
 "use client";
 
 import { useCallback, type Dispatch, type SetStateAction } from "react";
+import { omitMediaServiceSettings } from "@/shared/constants/serviceKinds";
 
 import type { ConnectionRowConnection } from "../components/ConnectionRow";
 import type { ProviderMessageTranslator } from "../providerPageHelpers";
-
-interface NotificationStore {
-  success: (message: string) => void;
-  error: (message: string) => void;
-  info: (message: string) => void;
-}
+import { updateConnectionToggle, type NotificationStore } from "./connectionToggle";
 
 export function useConnectionAutoSync(
   connections: ConnectionRowConnection[],
@@ -27,23 +23,16 @@ export function useConnectionAutoSync(
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            providerSpecificData: { ...(existingPsd || {}), autoSync: enabled },
+            providerSpecificData: {
+              ...omitMediaServiceSettings(existingPsd || {}),
+              autoSync: enabled,
+            },
           }),
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         setConnections((previous) =>
-          previous.map((connection) =>
-            connection.id === connectionId
-              ? {
-                  ...connection,
-                  providerSpecificData: {
-                    ...(connection.providerSpecificData || {}),
-                    autoSync: enabled,
-                  },
-                }
-              : connection
-          )
+          updateConnectionToggle(previous, connectionId, "autoSync", enabled)
         );
         let immediateSyncFailed = false;
         if (newlyEnabled) {

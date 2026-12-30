@@ -8,28 +8,28 @@
 
 ---
 
-## Hakbang 1: I-install ang OmniRoute
+## Hakbang 1: I-install OmniRoute
 
-Piliin ang paraang gusto mo:
+Piliin ang iyong gustong paraan:
 
-### Opsyon A: npm (Inirerekomenda)
+### Pagpipilian A: npm (Inirerekomenda)
 
 ```bash
 npm install -g omniroute
 ```
 
-### Opsyon B: Docker
+### Pagpipilian B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-Ang `:latest` ang pinakamataas na **na-publish** na stable na SemVer. Hindi nito sinusundan ang git `main`. I-pin ang `diegosouzapw/omniroute:X.Y.Z` para sa GitOps. Tingnan ang [Mga Image Tag / Release Channel](../guides/DOCKER_GUIDE.md#release-channels).
+ang `:latest` ang pinakamataas** inilathala** matatag SemVer. ginagawa nito** hindi** subaybayan ang git `main`. I-pin `cheaperinference/omniroute:X.Y.Z` para sa GitOps. Tingnan [ang Mga Tag ng Larawan / Mga Channel ng Paglabas](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Opsyon C: Mula sa Source
+### Pagpipilian C: Mula sa Pinagmulan
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -73,15 +73,15 @@ Sa iyong IDE o CLI tool, itakda ang:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [kopyahin mula sa Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-Iyon lang! Ginagamit na ngayon ng iyong IDE ang OmniRoute na may awtomatikong pagpili ng provider.
+yun lang! Gumagamit na ngayon ang iyong IDE OmniRoute na may awtomatikong pagpili ng provider.
 
-### Halimbawa ng IDE: VSCode/Continue.dev
+### IDE Halimbawa: VSCode/Continue.dev
 
-1. Sa VSCode, i-install ang extension na [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
+1. Sa VSCode, i-install ang [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) extension.
 2. I-update ang iyong `~/.continue/config.yaml` upang idagdag ang mga sumusunod na linya:
 
 ```
@@ -92,13 +92,12 @@ Iyon lang! Ginagamit na ngayon ng iyong IDE ang OmniRoute na may awtomatikong pa
     apiKey: <YOUR_KEY>
 ```
 
-3. Sa chat pane ng Continue.dev, piliin ang `OmniRoute - Auto` at makakapagpadala ka ng mga request sa OmniRoute.
-4. (Opsyonal) Pagsasanay para sa mambabasa—ipa-update sa iyong IDE ang `config.yaml` kasama ang lahat ng iba pang paunang ginawang configuration 😊
+3. Sa Continue.dev chat pane, piliin `OmniRoute - Auto` at gagawa ka ng mga kahilingan sa OmniRoute.
+4. (Opsyonal) Mag-ehersisyo para sa mambabasa - ipa-update ng iyong IDE ang `config.yaml` kasama ang lahat ng iba pang prebuilt na configuration 😊
 
-### Halimbawa ng CLI: Codex CLI
+### CLI Halimbawa: Codex CLI
 
-1. Sa iyong operating system, permanenteng itakda ang environment variable.
-   Para sa macOS/Linux (idagdag sa iyong `~/.bashrc` o `~/.zshrc`):
+1. Sa iyong operating system, patuloy na itakda ang variable ng kapaligiran. Para sa macOS/Linux (idagdag sa iyong `~/.bashrc` o `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
@@ -110,21 +109,21 @@ Para sa Windows (Command Prompt):
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Ngayon, ilunsad natin ang Codex na naka-configure para sa OmniRoute. Patakbuhin ang:
+2. Ngayon ilunsad natin Codex, ngunit na-configure para sa OmniRoute. Patakbuhin:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Magagawa mo ito nang manu-mano gamit ang `codex` at mga command line parameter upang tukuyin ang endpoint at API key, ngunit sa command sa itaas, ang OmniRoute na ang bahala sa lahat para sa iyo.
+Magagawa mo ito nang manu-mano sa pamamagitan ng `codex` at mga parameter ng command line upang tukuyin ang endpoint at api key, ngunit sa command sa itaas, OmniRoute ang bahala sa lahat para sa iyo.
 
-Gumagana rin ang paglulunsad gamit ang iisang command para sa iba pang CLI sa pamamagitan ng generic launcher—sinusuportahan ng `omniroute run <target>` ang `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, at `gemini` (tingnan ang [Mga Integrasyon ng CLI](../guides/CLI-INTEGRATIONS.md)).
+Gumagana ang parehong one-command launch para sa iba pang CLIs sa pamamagitan ng generic na launcher — `omniroute run <target>` na sumusuporta `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, at `gemini` (tingnan ang [CLI Integrations](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Dapat nagpapadala na ngayon ang CLI ng mga request sa OmniRoute.
+3. Ang CLI ay dapat na nagpapadala ng mga kahilingan sa OmniRoute ngayon.
 
-### Tiyaking nagru-route ang iyong tool sa OmniRoute
+### Kumpirmahin na ang iyong tool ay nagruruta sa OmniRoute
 
-Makikita mo ang mga detalye ng request sa pamamagitan ng pag-click sa [Monitoring/Logs](http://localhost:20128/dashboard/logs) mula sa kaliwang sidebar. Kapag nag-click ka, makikita mo ang higit pang detalye. Bilang karagdagang tala, makikita mo kung anong impormasyon ang ipinapadala mula sa paborito mong harness. Kapaki-pakinabang ito para sa pag-aaral at pag-debug.
+Maaari mong makita ang mga detalye ng kahilingan sa pamamagitan ng pag-click [Monitoring/Logs](http://localhost:20128/dashboard/logs) mula sa kaliwang sidebar. Ang pag-click sa pamamagitan ay nagpapakita sa iyo ng higit pang mga detalye. Bilang isang side note, makikita mo kung anong impormasyon ang ipinapadala mula sa iyong paboritong harness. Ito ay kapaki-pakinabang mula sa isang pang-edukasyon at pag-debug na pananaw.
 
 ---
 
@@ -163,6 +162,6 @@ Awtomatikong nilalaktawan ng OmniRoute ang mga provider na hindi gumana at sinus
 
 ## Kailangan ng Tulong?
 
-- **[Pag-troubleshoot](../guides/TROUBLESHOOTING.md)** — Mga karaniwang problema at solusyon
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Suporta mula sa komunidad
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Mag-ulat ng mga bug
+- **[Pag-troubleshoot](../guides/TROUBLESHOOTING.md)** — Mga karaniwang isyu at pag-aayos
+- **[Discord](https://discord.gg/U47eFqAXCn)** — Suporta sa komunidad
+- **[GitHub Mga Isyu](https://github.com/cheaper-inference/OmniRoute/issues)** — Mag-ulat ng mga bug

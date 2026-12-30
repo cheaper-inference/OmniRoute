@@ -59,7 +59,7 @@ const eslintConfig = [
   // Pacote 4 (plano mestre testes+CI, 2026-07-04) — zero-warning policy: TODA regra roda
   // como "error" e a dívida pré-existente vive congelada por arquivo+regra em
   // config/quality/eslint-suppressions.json (ESLint bulk suppressions nativo). Violação
-  // NOVA = vermelho no ato (lint-staged no pre-commit + job lint-guard no fast path);
+  // NOVA = vermelho no ato (lint-staged no pre-commit + --max-warnings 0 no job Lint do ci.yml);
   // o drift de +41/+88 warnings/ciclo que era rebaselinado às cegas na release morre no
   // PR que o introduz. Aperto do baseline: npx eslint . --prune-suppressions
   // --suppressions-location config/quality/eslint-suppressions.json (na release).
@@ -246,6 +246,11 @@ const eslintConfig = [
       "packages/ui-kit/**",
       "_references/**",
       "_mono_repo/**",
+      // _cache/ e _trash/ — caches locais e a lixeira local (gitignored por /_*/). O ESLint 10
+      // não lê o .gitignore; sem estas linhas, `eslint .` no checkout principal desce em cópias
+      // inteiras do repositório guardadas ali.
+      "_cache/**",
+      "_trash/**",
       "review/**",
       // Electron app
       "electron/**",
