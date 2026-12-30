@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { TextContentSchema } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
 
 import { MCP_SCOPE_LIST, MCP_TOOL_SCOPES } from "../../../src/shared/constants/mcpScopes.ts";
 import { evaluateToolScopes } from "../scopeEnforcement.ts";
 import { getMcpRadarCatalog } from "../radarCatalog.ts";
+import { radarCatalogOutput } from "../schemas/radarCatalog.ts";
 import { MCP_ESSENTIAL_TOOLS, MCP_TOOL_MAP } from "../schemas/tools.ts";
 import { createMcpServer } from "../server.ts";
 
@@ -126,6 +129,12 @@ describe("omniroute_radar_catalog", () => {
   });
 });
 
+function parseCatalogContent(content: unknown) {
+  const [{ text }] = z.tuple([TextContentSchema]).rest(z.unknown()).parse(content);
+  const body: unknown = JSON.parse(text);
+  return radarCatalogOutput.parse(body);
+}
+
 describe("omniroute_radar_catalog MCP dispatch", () => {
   const mockFetch = vi.fn();
   let client: Client;
@@ -159,7 +168,7 @@ describe("omniroute_radar_catalog MCP dispatch", () => {
     expect(mockFetch).toHaveBeenCalledOnce();
     expect(mockFetch.mock.calls[0][0]).toContain("/api/radar/catalog");
     expect(mockFetch.mock.calls[0][1]).not.toMatchObject({ method: "POST" });
-    const body = JSON.parse((result.content[0] as { text: string }).text);
+    const body = parseCatalogContent(result.content);
     expect(body.models).toHaveLength(2);
   });
 
@@ -170,8 +179,8 @@ describe("omniroute_radar_catalog MCP dispatch", () => {
       arguments: { enabledOnly: false },
     });
     expect(result.isError).toBeFalsy();
-    const body = JSON.parse((result.content[0] as { text: string }).text);
-    expect(body.meta.olderThanRelease).toBe(true);
-    expect(body.meta.version).toBe("2026.08.08.1");
+    const body = parseCatalogContent(result.content);
+    expect(body.meta?.olderThanRelease).toBe(true);
+    expect(body.meta?.version).toBe("2026.08.08.1");
   });
 });
