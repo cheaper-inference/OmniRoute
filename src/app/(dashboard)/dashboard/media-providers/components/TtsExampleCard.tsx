@@ -6,6 +6,7 @@ import { getSpeechProvider } from "@omniroute/open-sse/config/audioRegistry.ts";
 import Button from "@/shared/components/Button";
 import { Slider } from "@omniroute/ui-kit/slider";
 import { Field } from "@omniroute/ui-kit/field";
+import Notice from "@/shared/components/Notice";
 import Select from "@/shared/components/Select";
 import Textarea from "@/shared/components/Textarea";
 import { useApiKey } from "../../providers/hooks/useApiKey";
@@ -86,11 +87,30 @@ function downloadSpeech(blob: Blob) {
   link.click();
 }
 
+function SpeechCatalogError({ retry }: { retry: () => void }) {
+  const t = useTranslations("miniPlayground");
+  const tProviders = useTranslations("providers");
+  return (
+    <Notice
+      variant="critical"
+      layout="inline"
+      icon="error"
+      actions={
+        <Button variant="ghost" size="sm" onClick={retry}>
+          {t("retry")}
+        </Button>
+      }
+    >
+      {tProviders("failedFetchModels")}
+    </Notice>
+  );
+}
+
 export function TtsExampleCard({ providerId }: Props) {
   const t = useTranslations("miniPlayground");
   const textareaId = useId();
   const { apiKey, keys } = useApiKey();
-  const { models, retry } = useProviderModels(providerId, "speech");
+  const { models, loading, error: catalogError, retry } = useProviderModels(providerId, "speech");
 
   const speechProvider = getSpeechProvider(providerId);
   const [model, setModel] = useState<string>("");
@@ -104,14 +124,11 @@ export function TtsExampleCard({ providerId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const audioBlobRef = useRef<Blob | null>(null);
 
-  const { modelOptions, effectiveModel, requestModel } = resolveSpeechModel(
-    speechProvider,
-    models,
-    model
-  );
+  const selection = resolveSpeechModel(speechProvider, models, model);
+  const disabled = loading || catalogError !== null || !selection.effectiveModel;
   const { voices, effectiveVoice } = resolveSpeechVoice(providerId, speechProvider, voice);
   const buildBody = () => ({
-    model: requestModel,
+    model: selection.requestModel,
     ...(effectiveVoice ? { voice: effectiveVoice } : {}),
     input: inputText,
     speed: parseFloat(speed) || 1.0,
@@ -129,7 +146,7 @@ export function TtsExampleCard({ providerId }: Props) {
   });
 
   const handleRun = async () => {
-    if (!effectiveModel) {
+    if (disabled) {
       setError(t("selectTtsModel"));
       return;
     }
@@ -201,19 +218,20 @@ export function TtsExampleCard({ providerId }: Props) {
         onRun={handleRun}
         curlSnippet={curlSnippet}
         running={running}
-        disabled={!effectiveModel}
+        disabled={disabled}
         result={audioResult}
         error={error}
         resultRenderer={renderAudio}
       >
+        {catalogError !== null && <SpeechCatalogError retry={retry} />}
         {/* Model + Voice row */}
         <div className="grid grid-cols-2 gap-2">
           <Select
             label={t("model")}
             aria-label={t("model")}
-            value={effectiveModel}
+            value={selection.effectiveModel}
             onChange={(e) => setModel(e.target.value)}
-            options={modelOptions}
+            options={selection.modelOptions}
           />
           <Select
             label={t("voice")}

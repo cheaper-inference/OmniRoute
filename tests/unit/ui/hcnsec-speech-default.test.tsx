@@ -28,9 +28,13 @@ it("selects the HCNSec voice and MP3 for a connected provider in the media playg
   expect(kitSelectValue(kitSelectByLabel("Format"))).toBe("mp3");
 });
 
-it("uses the speech model and voice on the HCNSec provider page", async () => {
+it("retries the speech catalog safely and uses the recovered HCNSec model and voice", async () => {
+  let attempts = 0;
   const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
     if (String(input) === "/api/v1/providers/hcnsec/models?subtype=speech") {
+      if (++attempts === 1) {
+        return Response.json({ error: { message: "upstream diagnostics" } }, { status: 503 });
+      }
       return Response.json({
         data: [
           {
@@ -43,14 +47,25 @@ it("uses the speech model and voice on the HCNSec provider page", async () => {
       });
     }
     if (String(input) === "/api/keys") return Response.json({ keys: [] });
+    if (String(input) === "/api/provider-models?provider=hcnsec") {
+      return Response.json({ models: [] });
+    }
     return new Response(null, { status: 502 });
   });
   vi.stubGlobal("fetch", fetchMock);
   render(<TtsExampleCard providerId="hcnsec" />);
 
+  expect((await screen.findByRole("alert")).textContent).toContain("Failed to fetch models");
+  expect(screen.queryByText(/upstream diagnostics/)).toBeNull();
+  expect(kitSelectValue(kitSelectByLabel("Model"))).toBe("");
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: /Run/ }).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   await waitFor(() =>
     expect(kitSelectValue(kitSelectByLabel("Model"))).toBe(`hcnsec/${speechModel}`)
   );
+  expect(attempts).toBe(2);
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(fetchMock.mock.calls.every(([, init]) => (init?.method ?? "GET") === "GET")).toBe(true);
   expect(kitSelectValue(kitSelectByLabel("Voice"))).toBe(voice);
   fireEvent.click(screen.getByRole("button", { name: /Run/ }));
   await waitFor(() =>

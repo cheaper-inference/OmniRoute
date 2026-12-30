@@ -13919,6 +13919,8 @@
     "webSearchSample": "What is OmniRoute?",
     "webSearch": "Web Search",
     "documentUrl": "Document URL",
+    "ocrDataUrlHint": "Paste a document as a data URL. Remote URLs are not supported.",
+    "ocrImageDataUrlHint": "Paste a Base64 image data URL. Remote URLs and PDFs are not supported.",
     "browserAudioUnsupported": "Your browser does not support audio.",
     "browserVideoUnsupported": "Your browser does not support video.",
     "searchResultFallback": "Result {number}",

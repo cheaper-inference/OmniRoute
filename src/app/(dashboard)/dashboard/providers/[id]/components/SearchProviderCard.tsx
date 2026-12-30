@@ -15,26 +15,26 @@ import ServiceModelGroups from "./ServiceModelGroups";
 
 interface SearchProviderCardProps {
   providerId: string;
-  connections: ServiceConnection[];
-  copied: string | null;
-  onCopy: (value: string, key: string) => void;
+  connections?: ServiceConnection[];
+  copied?: string | null;
+  onCopy?: (value: string, key: string) => void;
   t: ProviderMessageTranslator;
 }
 
 export default function SearchProviderCard({
   providerId,
-  connections,
+  connections = [],
   copied,
   onCopy,
   t,
 }: SearchProviderCardProps) {
   const [query, setQuery] = useState("");
+  const active = connections.filter((c) => c.isActive !== false && c.provider === providerId);
+  const enabled = active.length > 0 || (!connections.length && isNoAuthProviderKey(providerId));
   const { models, error, loading } = useProviderModels(
-    connections.some((c) => c.isActive !== false) ||
-      (!connections.length && isNoAuthProviderKey(providerId))
-      ? providerId
-      : "",
-    "services"
+    onCopy && enabled ? providerId : "",
+    "services",
+    active
   );
   const services = buildServiceCatalog(
     providerId,
@@ -48,7 +48,7 @@ export default function SearchProviderCard({
   return (
     <Card>
       <h2 className="text-lg mb-4">{t("searchProvider")}</h2>
-      {services.rows.length ? (
+      {onCopy && services.rows.length ? (
         <div className="flex min-w-0 flex-col gap-3">
           <Input
             type="search"

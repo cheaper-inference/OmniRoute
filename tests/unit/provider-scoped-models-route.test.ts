@@ -168,6 +168,65 @@ test("a Qoder login cannot supply the image switch for a different account's PAT
   assert.ok(!(await scoped("qoder")).some((row) => row.type === "image"));
 });
 
+test("disabling images keeps only chat on a dual-purpose OpenRouter row", async () => {
+  await seedConnection("openrouter", { providerSpecificData: { disabledKinds: ["image"] } });
+  const id = "google/gemini-3-pro-image";
+  const rows = await scoped("openrouter");
+  assert.ok(!rows.some((row) => row.type === "image"));
+  const chat = rows.find((row) => row.id === id);
+  assert.equal(chat?.type, "chat");
+  assert.deepEqual(chat.supported_endpoints, ["chat"]);
+  assert.deepEqual(chat.output_modalities, ["text"]);
+  assert.ok(!("supported_sizes" in chat) && !("media_capabilities" in chat));
+  const original = (await scoped("openrouter", false)).find((row) => row.id === id);
+  assert.equal(original?.type, "image");
+  assert.deepEqual(original.supported_endpoints, ["chat", "images"]);
+});
+
+test("chat projection honors the key's connection scope and model exclusions", async (t) => {
+  const previous = process.env.API_KEY_SECRET;
+  process.env.API_KEY_SECRET = crypto.randomUUID();
+  t.after(() => {
+    if (previous === undefined) delete process.env.API_KEY_SECRET;
+    else process.env.API_KEY_SECRET = previous;
+  });
+  const id = "google/gemini-3-pro-image";
+  const chatOnly = await seedConnection("openrouter", {
+    apiKey: crypto.randomUUID(),
+    providerSpecificData: { disabledKinds: ["image"] },
+  });
+  const excluded = await seedConnection("openrouter", {
+    apiKey: crypto.randomUUID(),
+    providerSpecificData: { excludedModels: [id] },
+  });
+  const keys = await import("../../src/lib/db/apiKeys.ts");
+  const key = await keys.createApiKey("Scoped dual-purpose model", "catalog-test");
+  const visible = async (connection: string) => {
+    await keys.updateApiKeyPermissions(key.id, {
+      allowedConnections: [connection],
+      allowedModels: [`openrouter/${id}`],
+    });
+    return (await scoped("openrouter", true, key.key)).map((row) => [row.id, row.type]);
+  };
+  assert.deepEqual(await visible(chatOnly.id), [[id, "chat"]]);
+  assert.deepEqual(await visible(excluded.id), []);
+});
+
+test("a Codex catalog alias must be eligible on the same account as its dispatch ID", async () => {
+  await seedConnection("codex", {
+    apiKey: crypto.randomUUID(),
+    providerSpecificData: { disabledKinds: ["image"] },
+  });
+  await seedConnection("codex", {
+    apiKey: crypto.randomUUID(),
+    providerSpecificData: { excludedModels: ["gpt-6.1-sol", "codex/gpt-5.6-terra"] },
+  });
+  const ids = (await scoped("codex")).filter((row) => row.type === "image").map((row) => row.id);
+  assert.ok(ids.includes("gpt-5.6-sol-image"));
+  assert.ok(!ids.includes("gpt-6.1-sol-image"));
+  assert.ok(!ids.includes("gpt-5.6-terra-image"));
+});
+
 test("provider models route returns only selected provider models with unprefixed ids", async () => {
   await seedConnection("openai", { name: "openai-main" });
   await seedConnection("claude", {

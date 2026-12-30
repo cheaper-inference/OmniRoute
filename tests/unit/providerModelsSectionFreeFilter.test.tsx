@@ -133,14 +133,19 @@ function buildProps(overrides: Partial<ProviderModelsSectionProps>): ProviderMod
 
 const roots: Array<{ root: ReturnType<typeof createRoot>; el: HTMLDivElement }> = [];
 
-function render(props: ProviderModelsSectionProps) {
+function createTestRoot() {
   const el = document.createElement("div");
   document.body.appendChild(el);
   const root = createRoot(el);
+  roots.push({ root, el });
+  return root;
+}
+
+function render(props: ProviderModelsSectionProps) {
+  const root = createTestRoot();
   act(() => {
     root.render(<ProviderModelsSection {...props} />);
   });
-  roots.push({ root, el });
   return root;
 }
 
@@ -217,6 +222,62 @@ describe("Provider service catalog", () => {
       `${providerId}/${standard}`,
       `${providerId}/${live}`,
     ]);
+  });
+
+  it("reloads omitted models only when the active account's policy changes", async () => {
+    const published = [images[0]];
+    catalog(published);
+    const root = createTestRoot();
+    const p = props();
+    const update = (providerSpecificData: unknown) => {
+      const connections = [{ ...p.connections[0], providerSpecificData }];
+      return act(async () =>
+        root.render(<ProviderModelsSection {...p} connections={connections} />)
+      );
+    };
+    const requests = () => vi.mocked(fetch).mock.calls.filter(([url]) => url === endpoint);
+    await update({ excludedModels: [live, "other"] });
+    expect(document.body.textContent).toContain(`${providerId}/${standard}`);
+    expect(document.body.textContent).not.toContain(live);
+
+    const toJSON = vi.fn();
+    await update({ excluded_models: `other, ${live}`, autoFetchModels: true, toJSON });
+    expect(toJSON).not.toHaveBeenCalled();
+    expect(requests()).toHaveLength(1);
+
+    published.push(images[1]);
+    await update({ excludedModels: [] });
+    expect(document.body.textContent).toContain(`${providerId}/${live}`);
+    expect(requests()).toHaveLength(2);
+  });
+
+  it("refreshes search services on re-enable and ignores a late disabled response", async () => {
+    const provider = "tavily-search";
+    const url = `/api/v1/providers/${provider}/models?view=services`;
+    const root = createTestRoot();
+    const card = { providerId: provider, t, onCopy: vi.fn() };
+    await act(async () => root.render(<SearchProviderCard providerId={provider} t={t} />));
+    const unrelated = [{ provider: "other" }, { provider, isActive: false }];
+    await act(async () => root.render(<SearchProviderCard {...card} connections={unrelated} />));
+    expect(fetch).not.toHaveBeenCalled();
+
+    const stale = Promise.withResolvers<Response>();
+    const data = [{ id: provider, owned_by: provider, type: "webFetch" }];
+    vi.mocked(fetch)
+      .mockReturnValueOnce(stale.promise)
+      .mockResolvedValueOnce(Response.json({ data }));
+    const update = (disabledKinds: string[]) => {
+      const connections = [{ provider, providerSpecificData: { disabledKinds } }];
+      return act(async () =>
+        root.render(<SearchProviderCard {...card} connections={connections} />)
+      );
+    };
+    await update(["webFetch"]);
+    await update([]);
+    expect(document.querySelector("section code")?.textContent).toBe(provider);
+    await act(async () => stale.resolve(Response.json({ data: [] })));
+    expect(document.querySelector("section code")?.textContent).toBe(provider);
+    expect(vi.mocked(fetch).mock.calls.map(([path]) => path)).toEqual([url, url]);
   });
 
   it("groups video and speech alongside images and chat", async () => {

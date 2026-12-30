@@ -34,17 +34,38 @@ type Props = {
   t: (key: string) => string;
 };
 
-export default function ServiceModelGroups({
-  provider,
+function ServiceModelGrid({
   rows,
-  chatCount,
   copied,
   onCopy,
-  t,
-}: Props) {
+  copyLabel,
+}: Pick<Props, "rows" | "copied" | "onCopy"> & { copyLabel: string }) {
+  return (
+    <AutoGrid>
+      {rows.map(({ id, value }) => (
+        <div
+          key={value}
+          className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+        >
+          <code className="min-w-0 break-all font-mono text-xs leading-5">{value}</code>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            tone="muted"
+            icon={copied === `model-${id}` ? "check" : "content_copy"}
+            onClick={() => onCopy(value, `model-${id}`)}
+            title={copyLabel}
+            aria-label={`${copyLabel} ${id}`}
+          />
+        </div>
+      ))}
+    </AutoGrid>
+  );
+}
+
+function useServiceLabel(t: Props["t"]) {
   const media = useTranslations("media.kinds");
-  if (!rows.length) return null;
-  function label(kind: CatalogKind) {
+  return (kind: CatalogKind) => {
     switch (kind) {
       case "image":
         return t("imageModels");
@@ -59,7 +80,19 @@ export default function ServiceModelGroups({
       default:
         return media(kind);
     }
-  }
+  };
+}
+
+export default function ServiceModelGroups({
+  provider,
+  rows,
+  chatCount,
+  copied,
+  onCopy,
+  t,
+}: Props) {
+  const label = useServiceLabel(t);
+  if (!rows.length) return null;
   return (
     <div className="mb-3 flex min-w-0 flex-col gap-4">
       {serviceKinds.map((kind) => {
@@ -90,25 +123,12 @@ export default function ServiceModelGroups({
                 </Link>
               )}
             </div>
-            <AutoGrid>
-              {items.map(({ id, value }) => (
-                <div
-                  key={value}
-                  className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
-                >
-                  <code className="min-w-0 break-all font-mono text-xs leading-5">{value}</code>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    tone="muted"
-                    icon={copied === `model-${id}` ? "check" : "content_copy"}
-                    onClick={() => onCopy(value, `model-${id}`)}
-                    title={t(web ? "copyServiceId" : "copyModel")}
-                    aria-label={`${t(web ? "copyServiceId" : "copyModel")} ${id}`}
-                  />
-                </div>
-              ))}
-            </AutoGrid>
+            <ServiceModelGrid
+              rows={items}
+              copied={copied}
+              onCopy={onCopy}
+              copyLabel={t(web ? "copyServiceId" : "copyModel")}
+            />
           </section>
         );
       })}

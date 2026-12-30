@@ -1,5 +1,6 @@
 import { getAllOcrModels } from "@omniroute/open-sse/config/ocrRegistry.ts";
 import { getSpeechProvider } from "@omniroute/open-sse/config/audioRegistry.ts";
+import { parseImageModel } from "@omniroute/open-sse/config/imageRegistry.ts";
 import {
   getAllSearchProviders,
   getSearchCredentialFallbacks,
@@ -18,6 +19,39 @@ type ServiceScope = {
   providerNodeIdByPrefix: Record<string, string>;
 };
 
+function serviceKind(type: unknown, subtype: unknown) {
+  if (type !== "audio") return type;
+  if (subtype === "speech") return "tts";
+  if (subtype === "transcription") return "stt";
+  return undefined;
+}
+
+function connectionOwner(owner: string, kind: unknown, prefixes: Record<string, string>) {
+  const credentials = kind === "tts" ? getSpeechProvider(owner)?.credentialProviderId : undefined;
+  return credentials || prefixes[owner] || owner;
+}
+
+function serviceModelIds(owner: string, id: string, root: unknown, kind: unknown) {
+  const ids = new Set([id, typeof root === "string" ? root : id.slice(id.indexOf("/") + 1)]);
+  if (kind === "image") {
+    // A catalog ID such as codex/gpt-6.1-sol-image dispatches as gpt-6.1-sol.
+    const target = parseImageModel(id);
+    if (target.provider === owner && target.model) {
+      ids.add(target.model);
+      ids.add(`${owner}/${target.model}`);
+    }
+  }
+  return [...ids];
+}
+
+function chatOnly(row: Record<string, unknown>): Record<string, unknown>[] {
+  if (row.type !== "image" || !Array.isArray(row.supported_endpoints)) return [];
+  const endpoints = row.supported_endpoints.filter((e) => e === "chat" || e === "responses");
+  if (!endpoints.length) return [];
+  const { supported_sizes: _sizes, media_capabilities: _media, ...model } = row;
+  return [{ ...model, type: "chat", supported_endpoints: endpoints, output_modalities: ["text"] }];
+}
+
 /** A single account must satisfy the key, service switch and model filter.
  * Never combine the permissions of two different connections. */
 export function filterProviderServices(
@@ -25,7 +59,8 @@ export function filterProviderServices(
   { connectionsByProvider, providerNodeIdByPrefix }: ServiceScope,
   allowedIds?: string[] | null
 ) {
-  return rows.filter(({ type, subtype, owned_by, id, root }) => {
+  return rows.flatMap((row) => {
+    const { type, subtype, owned_by, id, root } = row;
     if (
       typeof owned_by !== "string" ||
       typeof id !== "string" ||
@@ -33,33 +68,26 @@ export function filterProviderServices(
       type === "chat" ||
       type === "llm"
     )
-      return true;
-    const kind =
-      type !== "audio"
-        ? type
-        : subtype === "speech"
-          ? "tts"
-          : subtype === "transcription"
-            ? "stt"
-            : undefined;
-    const credentials =
-      kind === "tts" ? getSpeechProvider(owned_by)?.credentialProviderId : undefined;
-    const owner = credentials || providerNodeIdByPrefix[owned_by] || owned_by;
+      return [row];
+    const kind = serviceKind(type, subtype);
+    const owner = connectionOwner(owned_by, kind, providerNodeIdByPrefix);
     const accounts = connectionsByProvider.get(owner);
     // The base catalog also contains credential-free providers.
-    if (!accounts?.length) return !allowedIds?.length;
-    const bare = typeof root === "string" ? root : id.slice(id.indexOf("/") + 1);
-    return accounts.some(
-      ({ id: connectionId, providerSpecificData, qoderImageEligible }) =>
-        (!allowedIds?.length || allowedIds.includes(connectionId)) &&
-        (owner !== "qoder" || kind !== "image" || qoderImageEligible) &&
-        isMediaServiceEnabled(
-          providerSpecificData,
-          isConnectionMediaKind(kind) ? kind : undefined
-        ) &&
-        !isModelExcludedByConnection(id, providerSpecificData) &&
-        !isModelExcludedByConnection(bare, providerSpecificData)
+    if (!accounts?.length) return allowedIds?.length ? [] : [row];
+    const ids = serviceModelIds(owner, id, root, kind);
+    const eligible = accounts.filter(
+      (account) =>
+        (!allowedIds?.length || allowedIds.includes(account.id)) &&
+        !ids.some((model) => isModelExcludedByConnection(model, account.providerSpecificData))
     );
+    if (!eligible.length) return [];
+    const service = isConnectionMediaKind(kind) ? kind : undefined;
+    const enabled = eligible.some(
+      ({ providerSpecificData, qoderImageEligible }) =>
+        (owner !== "qoder" || kind !== "image" || qoderImageEligible) &&
+        isMediaServiceEnabled(providerSpecificData, service)
+    );
+    return enabled ? [row] : chatOnly(row);
   });
 }
 

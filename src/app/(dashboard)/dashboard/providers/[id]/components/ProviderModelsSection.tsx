@@ -238,12 +238,11 @@ export default function ProviderModelsSection({
   // id — the one the capability resolver reads model_context_overrides by and the
   // PUT guard validates — not the storage alias.
   const isCatalogBranch = !isManagedAvailableModelsProvider && !providerInfo?.passthroughModels;
-  const hasConnection =
-    (!connections.length && isNoAuthProviderKey(providerId)) ||
-    connections.some(
-      (c) => c.isActive !== false && (c.provider === providerId || c.provider === providerAlias)
-    );
-  const catalog = useProviderCatalog(hasConnection ? providerId : "", "services");
+  const active = connections.filter(
+    (c) => c.isActive !== false && (c.provider === providerId || c.provider === providerAlias)
+  );
+  const enabled = active.length > 0 || (!connections.length && isNoAuthProviderKey(providerId));
+  const catalog = useProviderCatalog(enabled ? providerId : "", "services", active);
   const services = useMemo(
     () =>
       buildServiceCatalog(

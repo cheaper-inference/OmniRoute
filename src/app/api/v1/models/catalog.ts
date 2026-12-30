@@ -2758,17 +2758,16 @@ async function applyCatalogKeyScope(
   apiKey: string,
   apiKeyPermissions: typeof import("@/lib/db/apiKeys"),
   models: CatalogBase["models"],
-  base: CatalogBase,
-  providerServices?: boolean
-) {
+  base: CatalogBase
+): Promise<{ rows: CatalogBase["models"]; allowedIds?: string[] }> {
   // Re-read scope after waiting for the base, as it may have changed during the build.
   const keyMeta = await apiKeyPermissions.getApiKeyMetadata(apiKey);
   if (keyMeta?.allowedQuotas?.length) {
-    return buildCatalogQuotaModels(keyMeta.allowedQuotas, base);
+    return { rows: await buildCatalogQuotaModels(keyMeta.allowedQuotas, base) };
   }
   // #6406: an authenticated env-var master key without metadata sees the
   // unscoped catalog, like the anonymous path when auth is disabled.
-  if (!keyMeta) return models;
+  if (!keyMeta) return { rows: models };
 
   const { filterCatalogModelsForKey } = await import("./catalogKeyFilter");
   const finalModels = await filterCatalogModelsForKey(
@@ -2779,7 +2778,7 @@ async function applyCatalogKeyScope(
     createCatalogBuildYielder()
   );
   const allowedIds = keyMeta.allowedConnections;
-  if (!allowedIds?.length) return finalModels;
+  if (!allowedIds?.length) return { rows: finalModels };
 
   const eligibleQoderImageIds = new Set(
     base.qoderImageEligibility.flatMap(({ id, modelIds }) =>
@@ -2797,7 +2796,7 @@ async function applyCatalogKeyScope(
     allowedIds,
     base.geminiDecisionsEligibility
   );
-  return providerServices ? filterProviderServices(scoped, base, allowedIds) : scoped;
+  return { rows: scoped, allowedIds };
 }
 
 /**
@@ -2818,6 +2817,23 @@ function getCatalogBaseForRequest(
   return buildUnifiedModelsCatalogBase(prefix, settings, revealHidden);
 }
 
+async function selectScopedCatalogModels(
+  base: CatalogBase,
+  flags: CatalogBuildFlags,
+  { apiKey, apiKeyPermissions, earlyKeyMeta }: Awaited<ReturnType<typeof resolveCatalogKeyScope>>
+) {
+  const models = selectCatalogModels(base, earlyKeyMeta, flags.combosOnly);
+  const services = flags.providerServices && !flags.combosOnly;
+  if (services) models.push(...base.serviceRows);
+  const { rows, allowedIds } =
+    apiKey && apiKeyPermissions
+      ? await applyCatalogKeyScope(apiKey, apiKeyPermissions, models, base)
+      : { rows: models, allowedIds: undefined };
+  // Project dual-purpose rows only after account scoping. A chat-only projection
+  // must never hide the original connection restrictions from the service filter.
+  return services ? filterProviderServices(rows, base, allowedIds) : rows;
+}
+
 async function buildUnifiedModelsResponseCore(
   request: Request,
   flags: CatalogBuildFlags,
@@ -2830,8 +2846,8 @@ async function buildUnifiedModelsResponseCore(
     const launchRejection = launchAnonymousRemoteRejection(request, diagnosticHeaders);
     if (launchRejection) return launchRejection;
 
-    const { apiKey, apiKeyPermissions, earlyKeyMeta, keyPostFilters } =
-      await resolveCatalogKeyScope(request);
+    const scope = await resolveCatalogKeyScope(request);
+    const { earlyKeyMeta, keyPostFilters } = scope;
     const { isModelAllowedForKey } = keyPostFilters;
     const providerInName = settings.catalogProviderInName === true;
     const responseOptions = { providerInName, isModelAllowedForKey };
@@ -2863,20 +2879,7 @@ async function buildUnifiedModelsResponseCore(
       flags,
       generation
     );
-    let finalModels = selectCatalogModels(base, earlyKeyMeta, flags.combosOnly);
-    if (flags.providerServices && !flags.combosOnly) {
-      finalModels.push(...base.serviceRows);
-      finalModels = filterProviderServices(finalModels, base);
-    }
-    if (apiKey && apiKeyPermissions) {
-      finalModels = await applyCatalogKeyScope(
-        apiKey,
-        apiKeyPermissions,
-        finalModels,
-        base,
-        flags.providerServices
-      );
-    }
+    let finalModels = await selectScopedCatalogModels(base, flags, scope);
 
     finalModels = await applyCatalogPostFilters(
       request,
