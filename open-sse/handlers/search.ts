@@ -1366,7 +1366,8 @@ async function tryZaiMCPProvider(
   startTime: number,
   globalStartTime: number,
   globalTimeoutMs: number,
-  log?: any
+  log?: any,
+  connectionId?: string
 ): Promise<SearchHandlerResult> {
   const { query, searchType, maxResults } = params;
 
@@ -1395,6 +1396,7 @@ async function tryZaiMCPProvider(
       status: 200,
       model: config.id,
       provider: config.id,
+      connectionId: connectionId || null,
       duration,
       requestType: "search",
       costUsd: usage.search_cost_usd,
@@ -1435,6 +1437,7 @@ async function tryZaiMCPProvider(
       status: isTimeout ? 504 : 502,
       model: config.id,
       provider: config.id,
+      connectionId: connectionId || null,
       duration: Date.now() - startTime,
       requestType: "search",
       error: err.message,
@@ -1995,7 +1998,8 @@ async function tryProvider(
       startTime,
       globalStartTime,
       globalTimeoutMs,
-      log
+      log,
+      connectionId
     );
   }
 

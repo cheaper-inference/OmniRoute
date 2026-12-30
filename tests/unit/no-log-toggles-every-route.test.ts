@@ -8,18 +8,22 @@ import { setTimeout as sleep } from "node:timers/promises";
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-no-log-routes-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 
-// The Logging switches promise that message content is never stored. Only the chat handler
+// The Logging switches promise that call logs never store message content. Only the chat handler
 // resolves them before it saves, so the other routes rely on the call-log writer to do it.
 const core = await import("../../src/lib/db/core.ts");
 const { getSettings, updateSettings } = await import("../../src/lib/db/settings.ts");
-const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const { createProviderConnection, createProviderNode } =
+  await import("../../src/lib/db/providers.ts");
 const { mergeModelCompatOverride } = await import("../../src/lib/db/models.ts");
-const { getCallLogById } = await import("../../src/lib/usage/callLogs.ts");
+const { getCallLogById, waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const { runWithCallLogApiKeyContext } = await import("../../src/lib/usage/callLogApiKeyContext.ts");
 const { persistResponsesWsCallHistory } =
   await import("../../src/app/api/internal/codex-responses-ws/history.ts");
 const { handleEmbedding } = await import("../../open-sse/handlers/embeddings.ts");
 const { handleImageGeneration } = await import("../../open-sse/handlers/imageGeneration.ts");
+const { handleSearch } = await import("../../open-sse/handlers/search.ts");
+const searchRoute = await import("../../src/app/api/v1/search/route.ts");
+const { logAdmissionRejection } = await import("../../src/sse/handlers/admissionRejectionLog.ts");
 const { updateSettingsSchema } = await import("../../src/shared/validation/settingsSchemas.ts");
 
 const PRIVATE_TEXT = "private text of this request";
@@ -31,15 +35,46 @@ type Route = {
   send: (connectionId: string) => Promise<unknown>;
 };
 
-async function withUpstream(reply: unknown, run: () => Promise<unknown>): Promise<void> {
+async function withFetch(reply: typeof fetch, run: () => Promise<unknown>): Promise<void> {
   const original = globalThis.fetch;
-  globalThis.fetch = async () => Response.json(reply);
+  globalThis.fetch = reply;
   try {
     await run();
   } finally {
     globalThis.fetch = original;
   }
 }
+
+const withUpstream = (reply: unknown, run: () => Promise<unknown>) =>
+  withFetch(async () => Response.json(reply), run);
+
+/** Answers the three MCP calls of a Z.AI search with an empty result. */
+const zaiMcpServer: typeof fetch = async (_url, init) => {
+  const { id, method } = init?.body ? JSON.parse(String(init.body)) : { id: null, method: "" };
+  if (method === "initialize") {
+    const serverInfo = { name: "zai-mcp", version: "1.0" };
+    const result = { protocolVersion: "2024-11-05", capabilities: {}, serverInfo };
+    return Response.json({ jsonrpc: "2.0", id, result });
+  }
+  if (method === "tools/call") {
+    const content = [{ type: "text", text: JSON.stringify(JSON.stringify([])) }];
+    return Response.json({ jsonrpc: "2.0", id, result: { content } });
+  }
+  return new Response(null, { status: method === "notifications/initialized" ? 202 : 405 });
+};
+
+const searchZai = (connectionId: string) =>
+  handleSearch({
+    query: PRIVATE_TEXT,
+    provider: "zai-search",
+    maxResults: 2,
+    searchType: "web",
+    credentials: { apiKey: "test-key" },
+    connectionId,
+    log: null,
+  });
+
+let cachedSearches = 0;
 
 const routes: Route[] = [
   {
@@ -93,6 +128,38 @@ const routes: Route[] = [
         },
       }),
   },
+  {
+    name: "Z.AI search",
+    provider: "zai-search",
+    model: "zai-search",
+    send: (connectionId) => withFetch(zaiMcpServer, () => searchZai(connectionId)),
+  },
+  {
+    // The second identical search is answered from the cache, and the route saves its row.
+    name: "cached search",
+    provider: "serper-search",
+    model: "serper-search",
+    send: async () => {
+      const query = `${PRIVATE_TEXT} ${++cachedSearches}`;
+      const reply = { organic: [{ title: "Result", link: "https://example.com", snippet: "s" }] };
+      const search = async () => {
+        const response = await searchRoute.POST(
+          new Request("http://localhost/api/v1/search", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ query, provider: "serper-search", search_type: "web" }),
+          })
+        );
+        return ((await response.json()) as { cached?: boolean }).cached;
+      };
+      await withUpstream(reply, async () => {
+        assert.equal(await search(), false);
+        assert.ok(await waitForCallLogSaves(15_000));
+        core.getDbInstance().exec("DELETE FROM call_logs;");
+        assert.equal(await search(), true);
+      });
+    },
+  },
 ];
 
 type SavedRow = { id: string; status: number; model: string; detail_state: string };
@@ -128,7 +195,7 @@ test.before(async () => {
 });
 
 test.beforeEach(() => {
-  core.getDbInstance().exec("DELETE FROM call_logs;");
+  core.getDbInstance().exec("DELETE FROM call_logs; DELETE FROM provider_connections;");
 });
 
 test.after(() => {
@@ -174,6 +241,58 @@ for (const route of routes) {
     }
   });
 }
+
+test("Z.AI search: the connection switch withholds the query of a failed search", async () => {
+  const unreachable: typeof fetch = async () => {
+    throw new Error("Connection refused");
+  };
+  await withFetch(unreachable, async () => searchZai(await connect("zai-search", true)));
+  const { row, stored } = await readSavedCall();
+  assert.equal(row.status, 502);
+  assert.equal(stored.includes(PRIVATE_TEXT), false, "the message content was stored");
+});
+
+// A request rejected before dispatch has no provider yet: its row has "-" and the client's model.
+const reject = async (model: string) => {
+  await logAdmissionRejection(Response.json({ error: { code: "busy" } }, { status: 503 }), {
+    path: "/v1/chat/completions",
+    model,
+    requestBody: { model, messages: [{ role: "user", content: PRIVATE_TEXT }] },
+    apiKeyId: null,
+    apiKeyName: null,
+    correlationId: null,
+  });
+  const { row, stored } = await readSavedCall();
+  assert.equal(row.status, 503);
+  return stored.includes(PRIVATE_TEXT);
+};
+
+test("rejected request: the model switch follows the provider named in the model", async (t) => {
+  const nodeId = "openai-compatible-chat-no-log";
+  await createProviderNode({
+    id: nodeId,
+    type: "openai-compatible",
+    name: "My node",
+    prefix: "mynode",
+    apiType: "chat",
+    baseUrl: "https://example.com/v1",
+  });
+  mergeModelCompatOverride("codex", "gpt-5.5", { noLog: true });
+  mergeModelCompatOverride(nodeId, "vendor/model-a", { noLog: true });
+  const cases: Array<[model: string, stored: boolean]> = [
+    ["codex/gpt-5.5", false],
+    ["cx/gpt-5.5", false],
+    ["mynode/vendor/model-a", false],
+    ["cx/gpt-5.6-sol", true],
+    ["openai/gpt-5.5", true],
+  ];
+  for (const [model, stored] of cases) {
+    await t.test(`${model} is ${stored ? "stored" : "withheld"}`, async () => {
+      core.getDbInstance().exec("DELETE FROM call_logs;");
+      assert.equal(await reject(model), stored);
+    });
+  }
+});
 
 test("the global switch has one setting, loggingEnabled", async () => {
   const settings = (await getSettings()) as Record<string, unknown>;
