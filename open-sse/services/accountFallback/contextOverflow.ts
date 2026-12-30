@@ -4,6 +4,14 @@
 // and functions, dependency-free so it cannot create an import cycle.
 // Keep in sync with the public re-exports in accountFallback.ts.
 
+// Context overflow patterns — the prompt exceeds the model's maximum context length,
+// or the request body exceeds an upstream list cap (Pydantic
+// "List should have at most N items after validation").
+// Different providers phrase this differently. Used to decide whether a 400 error
+// should trigger combo fallback (a different model may have a larger context window).
+// Exported so combo.ts's isContextOverflow400() guard (open-sse/services/combo.ts)
+// can reuse this single source of truth instead of maintaining its own,
+// independently-drifting pattern list (see issue #6637).
 // Upstream Pydantic validators reject oversized request bodies with
 // "List should have at most N items after validation".
 export const MESSAGE_COUNT_LIMIT_RE = /\blist should have at most\b/i;
