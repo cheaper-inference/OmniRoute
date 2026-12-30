@@ -77,7 +77,20 @@ describe("flag definitions", () => {
 });
 
 describe("response-cache request headers", () => {
-  test("a client's X-OpenRouter-Cache, -TTL and -Clear headers reach OpenRouter (flag off)", () => {
+  test("flag off: a client's X-OpenRouter-Cache, -TTL and -Clear headers are dropped (as today)", () => {
+    const headers = build("openrouter", {
+      "x-openrouter-cache": "true",
+      "X-OpenRouter-Cache-TTL": "600",
+      "x-openrouter-cache-clear": "true",
+    });
+    assert.deepEqual(
+      Object.keys(headers).filter((k) => /^x-openrouter-cache/i.test(k)),
+      []
+    );
+  });
+
+  test("flag on: a client's X-OpenRouter-Cache, -TTL and -Clear headers reach OpenRouter", () => {
+    process.env[RESPONSE_CACHE] = "true";
     const headers = build("openrouter", {
       "x-openrouter-cache": "true",
       "X-OpenRouter-Cache-TTL": "600",
@@ -89,7 +102,8 @@ describe("response-cache request headers", () => {
     assert.equal(Object.keys(headers).filter((k) => /^x-openrouter-cache$/i.test(k)).length, 1);
   });
 
-  test("a client's false is forwarded; a bad value or a TTL out of range is not", () => {
+  test("flag on: a client's false is forwarded; a bad value or a TTL out of range is not", () => {
+    process.env[RESPONSE_CACHE] = "true";
     const off = build("openrouter", { "x-openrouter-cache": "false" });
     assert.equal(pick(off, "x-openrouter-cache"), "false");
     const bad = build("openrouter", {
@@ -97,12 +111,13 @@ describe("response-cache request headers", () => {
       "x-openrouter-cache-ttl": "99999",
       "x-openrouter-cache-clear": "1",
     });
-    assert.equal(pick(bad, "x-openrouter-cache"), undefined);
+    assert.equal(pick(bad, "x-openrouter-cache"), "true");
     assert.equal(pick(bad, "x-openrouter-cache-ttl"), undefined);
     assert.equal(pick(bad, "x-openrouter-cache-clear"), undefined);
   });
 
-  test("other providers never get the headers", () => {
+  test("flag on: other providers never get the headers", () => {
+    process.env[RESPONSE_CACHE] = "true";
     const headers = build("openai", { "x-openrouter-cache": "true" });
     assert.equal(pick(headers, "x-openrouter-cache"), undefined);
   });
@@ -242,7 +257,8 @@ describe("through the real request path (handleChatCore)", () => {
     assert.equal(sent.body.caching, "auto");
   });
 
-  test("client response-cache headers reach OpenRouter on a chat request", async () => {
+  test("flag on: client response-cache headers reach OpenRouter on a chat request", async () => {
+    process.env[RESPONSE_CACHE] = "true";
     const sent = await send({
       endpoint: "/v1/chat/completions",
       model: "openai/gpt-4o",

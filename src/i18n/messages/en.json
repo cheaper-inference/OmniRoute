@@ -16354,7 +16354,7 @@
       },
       "OPENROUTER_RESPONSE_CACHE_ENABLED": {
         "label": "OpenRouter Response Cache",
-        "description": "Send X-OpenRouter-Cache: true on every request to OpenRouter, so OpenRouter serves an identical repeated request from its response cache at no charge for the default 300 s. A cached answer is returned verbatim whatever the temperature, and a tool-call answer is replayed too. A client that sends its own X-OpenRouter-Cache (true or false), -TTL or -Clear header always wins, with the flag on or off. Off by default: OmniRoute adds no cache header; only a client's own header is forwarded."
+        "description": "Send X-OpenRouter-Cache: true on every request to OpenRouter, so OpenRouter serves an identical repeated request from its response cache at no charge for the default 300 s. A client can opt out with X-OpenRouter-Cache: false, and its X-OpenRouter-Cache-TTL and X-OpenRouter-Cache-Clear headers are forwarded. The cache belongs to the OpenRouter API key: two users of the same connection who send the same request get the same stored answer. A cached answer is returned verbatim whatever the temperature, and a tool-call answer is replayed too. Off by default: no cache header is sent, not even the client's own."
       },
       "OPENROUTER_QWEN_CACHE_MARKERS_ENABLED": {
         "label": "OpenRouter Qwen Cache Markers",
