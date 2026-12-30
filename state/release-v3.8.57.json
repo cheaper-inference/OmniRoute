@@ -2,7 +2,104 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b225",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b225-d34528147657",
+    "candidateSha": "d34528147657224643408a0d99e123e577ee1ece",
+    "baseSha": "e3d130526c581b50d1a95a705166aaa7bf609827",
+    "treeSha": "f587cf746e0498511b733a3a5e00f9d9c2dedb6b",
+    "prs": [
+      {
+        "n": 23007,
+        "head": "c46abced7e98bbb375be812f2ee292448cd11fe0",
+        "title": "feat(security): quarantine a connection origin and keep unlock exact",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-30T13:26:00Z"
+      },
+      {
+        "n": 22253,
+        "head": "0896b217b4c15e64273aa40bfabce82eef973b97",
+        "title": "feat(mcp): register the official Antigravity CLI for native ACP",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-30T13:26:02Z"
+      },
+      {
+        "n": 22346,
+        "head": "1920ea2bb972ce4fb72faf4c465bf64f9075d0d5",
+        "title": "feat(models): expose Gemini Web and ChatGPT Web adapter limits",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-30T13:26:02Z"
+      },
+      {
+        "n": 24611,
+        "head": "8179e27b5b1673e0aab24af12a2aba30277f49b4",
+        "title": "fix(providers): return Muse Spark web streaming tool calls",
+        "author": "feiiiiii5",
+        "labeledAt": "2026-12-30T13:26:04Z"
+      },
+      {
+        "n": 22699,
+        "head": "124d6f21dff81aed7dafc9cd9c9712c138d47fe3",
+        "title": "feat(analytics): add stacked daily cost by API key chart toggle",
+        "author": "yugui923",
+        "labeledAt": "2026-12-30T13:26:05Z"
+      },
+      {
+        "n": 19306,
+        "head": "ae7aa09e4671c473d1811fb9ed2cb0733635cc9c",
+        "title": "feat(dashboard): display request payload size in request logger details",
+        "author": "bufftop25",
+        "labeledAt": "2026-12-30T13:26:07Z"
+      },
+      {
+        "n": 21135,
+        "head": "c763a372e32d9b504f3b56cf25a5b2058ddcbcd4",
+        "title": "feat(usage): add opt-in reasoning effort collection for call logs",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-30T13:26:07Z"
+      },
+      {
+        "n": 23208,
+        "head": "15a02c274601406aacb19b3cd3820865a32472f4",
+        "title": "feat(analytics): show proven unclassified input tokens",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-30T13:26:07Z"
+      },
+      {
+        "n": 22175,
+        "head": "866af90a57211a8506af3e9791d44b367f9b7edd",
+        "title": "fix(resilience): opt-in short 429 fallback for unconfigured daily-quota cooldowns",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T13:26:08Z"
+      },
+      {
+        "n": 23157,
+        "head": "5d6350c603afe0ee0f4aaf7ca2106e661621deb5",
+        "title": "fix(combo): propagate preflight quota_exhausted verdict to quota-only fallback",
+        "author": "dakaribeckerer-art",
+        "labeledAt": "2026-12-30T13:26:08Z"
+      },
+      {
+        "n": 24780,
+        "head": "fd8e0682807dae1f84409c9f8960f54fb97583b1",
+        "title": "fix(compression): protect active user messages across assistant tool calls",
+        "author": "wucm667",
+        "labeledAt": "2026-12-30T13:26:09Z"
+      },
+      {
+        "n": 23169,
+        "head": "ce341c3754373da8adea26e005b5b6421dbbf43e",
+        "title": "feat(cli-tools): opt-in CLAUDE_SETTINGS_EXTRA_ENV_ENABLED writes the non-essential-traffic switch to Claude settings",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T13:26:10Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-30T13:27:21.266Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "e3d130526c581b50d1a95a705166aaa7bf609827",
@@ -79,8 +176,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 224,
-    "ciRuns": 227,
+    "batchSeq": 226,
+    "ciRuns": 229,
     "landedPrs": 953,
     "landedBatches": 188,
     "redBatches": 32,
@@ -88,27 +185,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T04:19:29.455Z",
-      "type": "checks-green",
-      "batchId": "b176",
-      "prs": [
-        24287
-      ],
-      "sha": "69bea8c08ca5e46dedcfeb88d2a62532def833ca",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52447623212"
-    },
-    {
-      "at": "2026-12-29T04:19:54.075Z",
-      "type": "land-blessed",
-      "batchId": "b176",
-      "prs": [
-        24287
-      ],
-      "sha": "69bea8c08ca5e46dedcfeb88d2a62532def833ca",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52447623212"
-    },
     {
       "at": "2026-12-29T04:19:57.089Z",
       "type": "landed",
@@ -3495,8 +3571,178 @@
       ],
       "sha": "e3d130526c581b50d1a95a705166aaa7bf609827",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52748622664"
+    },
+    {
+      "at": "2026-12-30T13:27:30.151Z",
+      "type": "batch-started",
+      "batchId": "b225",
+      "prs": [
+        23007,
+        22253,
+        22346,
+        24611,
+        22699,
+        19306,
+        21135,
+        23208,
+        22175,
+        23157,
+        24780,
+        23169
+      ],
+      "sha": "d34528147657224643408a0d99e123e577ee1ece",
+      "detail": "12 PR(s) on e3d130526c58; window 12",
+      "labeledAt": {
+        "19306": "2026-12-30T13:26:07Z",
+        "21135": "2026-12-30T13:26:07Z",
+        "22175": "2026-12-30T13:26:08Z",
+        "22253": "2026-12-30T13:26:02Z",
+        "22346": "2026-12-30T13:26:02Z",
+        "22699": "2026-12-30T13:26:05Z",
+        "23007": "2026-12-30T13:26:00Z",
+        "23157": "2026-12-30T13:26:08Z",
+        "23169": "2026-12-30T13:26:10Z",
+        "23208": "2026-12-30T13:26:07Z",
+        "24611": "2026-12-30T13:26:04Z",
+        "24780": "2026-12-30T13:26:09Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52759474215"
+    },
+    {
+      "at": "2026-12-30T13:27:39.303Z",
+      "type": "batch-started",
+      "batchId": "b226",
+      "prs": [
+        24338,
+        20236
+      ],
+      "sha": "5c644286fbacc309903386ba407275822be77dde",
+      "detail": "2 PR(s) on d34528147657; window 12; stacked on b225, compared with e3d130526c58",
+      "labeledAt": {
+        "20236": "2026-12-30T13:26:13Z",
+        "24338": "2026-12-30T13:26:11Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52759474215"
     }
   ],
-  "updatedAt": "2026-12-30T12:21:09.407Z",
-  "batchWindow": 12
+  "updatedAt": "2026-12-30T13:27:40.938Z",
+  "batchWindow": 12,
+  "stack": [
+    {
+      "batchId": "b226",
+      "candidateRef": "omni-queue/release-v3.8.57/b226-5c644286fbac",
+      "candidateSha": "5c644286fbacc309903386ba407275822be77dde",
+      "baseSha": "d34528147657224643408a0d99e123e577ee1ece",
+      "compareSha": "e3d130526c581b50d1a95a705166aaa7bf609827",
+      "treeSha": "5506ce12e897627cb85c4d4d412528c352770f72",
+      "prs": [
+        {
+          "n": 24338,
+          "head": "b29c0db8176f8624f7c53457f6d81a17c60124b6",
+          "title": "fix(combo): reset-aware session stickiness respects the quota-ranked model",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-30T13:26:11Z"
+        },
+        {
+          "n": 20236,
+          "head": "f61e1d5a6af839997a2063ac6514f2c14bbcb8b7",
+          "title": "feat(observability): opt-in Prometheus metrics, empty-200 failover, batched usage and 3 more",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T13:26:13Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23007,
+          "head": "c46abced7e98bbb375be812f2ee292448cd11fe0",
+          "title": "feat(security): quarantine a connection origin and keep unlock exact",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-30T13:26:00Z"
+        },
+        {
+          "n": 22253,
+          "head": "0896b217b4c15e64273aa40bfabce82eef973b97",
+          "title": "feat(mcp): register the official Antigravity CLI for native ACP",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-30T13:26:02Z"
+        },
+        {
+          "n": 22346,
+          "head": "1920ea2bb972ce4fb72faf4c465bf64f9075d0d5",
+          "title": "feat(models): expose Gemini Web and ChatGPT Web adapter limits",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-30T13:26:02Z"
+        },
+        {
+          "n": 24611,
+          "head": "8179e27b5b1673e0aab24af12a2aba30277f49b4",
+          "title": "fix(providers): return Muse Spark web streaming tool calls",
+          "author": "feiiiiii5",
+          "labeledAt": "2026-12-30T13:26:04Z"
+        },
+        {
+          "n": 22699,
+          "head": "124d6f21dff81aed7dafc9cd9c9712c138d47fe3",
+          "title": "feat(analytics): add stacked daily cost by API key chart toggle",
+          "author": "yugui923",
+          "labeledAt": "2026-12-30T13:26:05Z"
+        },
+        {
+          "n": 19306,
+          "head": "ae7aa09e4671c473d1811fb9ed2cb0733635cc9c",
+          "title": "feat(dashboard): display request payload size in request logger details",
+          "author": "bufftop25",
+          "labeledAt": "2026-12-30T13:26:07Z"
+        },
+        {
+          "n": 21135,
+          "head": "c763a372e32d9b504f3b56cf25a5b2058ddcbcd4",
+          "title": "feat(usage): add opt-in reasoning effort collection for call logs",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-30T13:26:07Z"
+        },
+        {
+          "n": 23208,
+          "head": "15a02c274601406aacb19b3cd3820865a32472f4",
+          "title": "feat(analytics): show proven unclassified input tokens",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-30T13:26:07Z"
+        },
+        {
+          "n": 22175,
+          "head": "866af90a57211a8506af3e9791d44b367f9b7edd",
+          "title": "fix(resilience): opt-in short 429 fallback for unconfigured daily-quota cooldowns",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T13:26:08Z"
+        },
+        {
+          "n": 23157,
+          "head": "5d6350c603afe0ee0f4aaf7ca2106e661621deb5",
+          "title": "fix(combo): propagate preflight quota_exhausted verdict to quota-only fallback",
+          "author": "dakaribeckerer-art",
+          "labeledAt": "2026-12-30T13:26:08Z"
+        },
+        {
+          "n": 24780,
+          "head": "fd8e0682807dae1f84409c9f8960f54fb97583b1",
+          "title": "fix(compression): protect active user messages across assistant tool calls",
+          "author": "wucm667",
+          "labeledAt": "2026-12-30T13:26:09Z"
+        },
+        {
+          "n": 23169,
+          "head": "ce341c3754373da8adea26e005b5b6421dbbf43e",
+          "title": "feat(cli-tools): opt-in CLAUDE_SETTINGS_EXTRA_ENV_ENABLED writes the non-essential-traffic switch to Claude settings",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T13:26:10Z"
+        }
+      ],
+      "startedAt": "2026-12-30T13:27:33.542Z",
+      "status": "testing"
+    }
+  ]
 }
