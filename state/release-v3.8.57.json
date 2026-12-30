@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b231",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b231-66a3871bbb6d",
+    "candidateSha": "66a3871bbb6d4bd7cf4e161f9e3bbf6392ce7439",
+    "baseSha": "a538420529a5beffeca5cc050689ea021a5f8dfc",
+    "treeSha": "faea9cf7501380afed9c9b2cbf0ea9df8485ac45",
+    "prs": [
+      {
+        "n": 20654,
+        "head": "2df724410734c5da3cbe10e3fc67413723b143eb",
+        "title": "feat(dashboard): hide fixed reasoning variants on the OpenAI Codex provider",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-30T15:40:34Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-30T15:41:47.911Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "a538420529a5beffeca5cc050689ea021a5f8dfc",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 230,
-    "ciRuns": 233,
+    "batchSeq": 231,
+    "ciRuns": 234,
     "landedPrs": 974,
     "landedBatches": 194,
     "redBatches": 32,
@@ -88,17 +108,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T05:50:03.474Z",
-      "type": "landed",
-      "batchId": "b181",
-      "prs": [
-        24604,
-        24471
-      ],
-      "sha": "c1edb3bc738650ac6447ea1952aa5b0b6966c1ca",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52459332613"
-    },
     {
       "at": "2026-12-29T05:50:55.645Z",
       "type": "batch-started",
@@ -3483,8 +3492,24 @@
       ],
       "sha": "a538420529a5beffeca5cc050689ea021a5f8dfc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52780300943"
+    },
+    {
+      "at": "2026-12-30T15:41:52.672Z",
+      "type": "batch-started",
+      "batchId": "b231",
+      "prs": [
+        20654
+      ],
+      "sha": "66a3871bbb6d4bd7cf4e161f9e3bbf6392ce7439",
+      "detail": "1 PR(s) on a538420529a5; window 12",
+      "labeledAt": {
+        "20654": "2026-12-30T15:40:34Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52783121613"
     }
   ],
-  "updatedAt": "2026-12-30T15:26:01.513Z",
+  "updatedAt": "2026-12-30T15:41:54.607Z",
   "batchWindow": 12
 }
