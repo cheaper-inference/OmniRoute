@@ -1,0 +1,1 @@
+- Codex app-server: the system prompt of a request (Responses `instructions`, or a Chat system message) is now sent to the app-server as developer instructions. Before, it was dropped. ([#24783](https://github.com/cheaper-inference/OmniRoute/pull/24783))
