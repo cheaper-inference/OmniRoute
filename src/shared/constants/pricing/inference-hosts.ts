@@ -337,6 +337,17 @@ export const DEFAULT_PRICING_INFERENCE = {
     // and GET https://api.nodecode.ai/v1/models (nodecode-cyber-v1).
     "nodecode-cyber-v1": { input: 0.33, output: 1.32, cached: 0.009 },
   },
+  oaklm: {
+    // OakLM's own prepaid USD/1M rates, verified 2026-12-31 at https://oaklm.com/prices.json.
+    "deepseek-v4.1-flash-1214": { input: 0.018, output: 0.09, cached: 0.0015 },
+    "glm-5.4": { input: 0.66, output: 2.18, cached: 0.121 },
+    "kimi-k3.2-flash": { input: 0.27, output: 1.06, cached: 0.0054 },
+    "kimi-k3.1-pro": { input: 0.55, output: 3.6, cached: 0.055 },
+    "qwen4-max": { input: 0.65, output: 2.2, cached: 0.034 },
+    "minimax-m4": { input: 0.53, output: 2, cached: 0.033 },
+    "grok-4.7": { input: 0.52, output: 1.55, cached: 0.13 },
+    "glm-5.3": { input: 0.075, output: 0.72, cached: 0.023 },
+  },
   fastrun: {
     // fastrun's USD/1M rates (consumption tax included), verified 2026-12-23 at
     // https://fastrun.si/api/models. Input is prompt_tokens minus cached_tokens; thinking

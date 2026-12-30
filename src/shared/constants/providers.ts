@@ -280,6 +280,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "hengpan",
   "iteracompute",
   "modapi",
+  "oaklm",
   "trustedrouter",
   "atlara",
   "flatkey",
