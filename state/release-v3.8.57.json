@@ -3,13 +3,55 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b233",
+    "batchId": "b234",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b233-8b52a225d3d5",
-    "candidateSha": "8b52a225d3d5119992e0157edeff59a04fef1610",
-    "baseSha": "b1f7b59099ffe16fc734d1595bb8a5c364f17904",
-    "treeSha": "4fb1842f5675a7c9723579e08fbcfdd3ad899976",
+    "candidateRef": "omni-queue/release-v3.8.57/b234-fc2b81bd8c99",
+    "candidateSha": "fc2b81bd8c997f0e99f437c2e4d956b4d9b67045",
+    "baseSha": "8b52a225d3d5119992e0157edeff59a04fef1610",
+    "treeSha": "7fbc82a2d9151287997b46e3981ce06b47d41b2c",
     "prs": [
+      {
+        "n": 22836,
+        "head": "561ed9e8a4b01c2bd4343fcb0514eac30b90dd12",
+        "title": "feat(dashboard): show the observed exit IP when testing proxies",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-30T16:16:36Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-30T16:18:26.668Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "a538420529a5beffeca5cc050689ea021a5f8dfc",
+    "chainPrs": [
+      {
+        "n": 20654,
+        "head": "2df724410734c5da3cbe10e3fc67413723b143eb",
+        "title": "feat(dashboard): hide fixed reasoning variants on the OpenAI Codex provider",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-30T15:40:34Z"
+      },
+      {
+        "n": 22743,
+        "head": "f22e5c7197b56b301b5fdd92716494589a0293c6",
+        "title": "feat(cli): retain review drafts and check diff revisions",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-30T15:42:46Z"
+      },
+      {
+        "n": 21505,
+        "head": "a362a18eb8c1e15682479b0ea9df7583f7c63706",
+        "title": "feat(cli): opt-in merge of the default data dir .env in the standalone launcher",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T15:43:47Z"
+      },
+      {
+        "n": 21365,
+        "head": "1c0154f4c499661988c689cc01265aaf88f2741e",
+        "title": "fix(auto-combo): skip unavailable credentialed Devin CLI",
+        "author": "aldoeliacim",
+        "labeledAt": "2026-12-30T15:46:22Z"
+      },
       {
         "n": 24256,
         "head": "2d7f8719aa9d46c39dc95ff2bc1e9ed168b6789c",
@@ -66,45 +108,16 @@
         "author": "jktan0504",
         "labeledAt": "2026-12-30T16:13:49Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T16:16:23.829Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "a538420529a5beffeca5cc050689ea021a5f8dfc",
-    "chainPrs": [
-      {
-        "n": 20654,
-        "head": "2df724410734c5da3cbe10e3fc67413723b143eb",
-        "title": "feat(dashboard): hide fixed reasoning variants on the OpenAI Codex provider",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-30T15:40:34Z"
-      },
-      {
-        "n": 22743,
-        "head": "f22e5c7197b56b301b5fdd92716494589a0293c6",
-        "title": "feat(cli): retain review drafts and check diff revisions",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-30T15:42:46Z"
-      },
-      {
-        "n": 21505,
-        "head": "a362a18eb8c1e15682479b0ea9df7583f7c63706",
-        "title": "feat(cli): opt-in merge of the default data dir .env in the standalone launcher",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T15:43:47Z"
-      },
-      {
-        "n": 21365,
-        "head": "1c0154f4c499661988c689cc01265aaf88f2741e",
-        "title": "fix(auto-combo): skip unavailable credentialed Devin CLI",
-        "author": "aldoeliacim",
-        "labeledAt": "2026-12-30T15:46:22Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "8b52a225d3d5119992e0157edeff59a04fef1610",
+      "ref": "omni-queue/release-v3.8.57/b233-8b52a225d3d5",
+      "status": "green",
+      "startedAt": "2026-12-30T16:16:23.829Z",
+      "signatures": []
+    },
     {
       "baseSha": "b1f7b59099ffe16fc734d1595bb8a5c364f17904",
       "ref": "omni-queue/release-v3.8.57/b232-b1f7b59099ff",
@@ -167,67 +180,21 @@
       "status": "green",
       "startedAt": "2026-12-30T11:42:37.448Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d040e123cc82a48c2cb5de0ca1453598e9216851",
-      "ref": "omni-queue/release-v3.8.57/b223-d040e123cc82",
-      "status": "green",
-      "startedAt": "2026-12-30T10:48:04.754Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 234,
-    "ciRuns": 237,
-    "landedPrs": 978,
-    "landedBatches": 196,
+    "batchSeq": 235,
+    "ciRuns": 238,
+    "landedPrs": 986,
+    "landedBatches": 197,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T06:39:33.873Z",
-      "type": "land-blessed",
-      "batchId": "b184",
-      "prs": [
-        24357,
-        24614
-      ],
-      "sha": "c5977053a4d7d19017b81827a7df5dde0e63cc48",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52466024924"
-    },
-    {
-      "at": "2026-12-29T06:39:36.788Z",
-      "type": "landed",
-      "batchId": "b184",
-      "prs": [
-        24357,
-        24614
-      ],
-      "sha": "c5977053a4d7d19017b81827a7df5dde0e63cc48",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52466024924"
-    },
-    {
-      "at": "2026-12-29T06:40:27.268Z",
-      "type": "batch-started",
-      "batchId": "b186",
-      "prs": [
-        23889
-      ],
-      "sha": "7d2ebbb9f1122b580d04cf1ebde1bb85cf32f7e9",
-      "detail": "1 PR(s) on d00664cc0cca; window 12; stacked on b185, compared with 475c8d1c2034",
-      "labeledAt": {
-        "23889": "2026-12-29T06:31:21Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52466024924"
-    },
     {
       "at": "2026-12-29T06:48:29.911Z",
       "type": "checks-green",
@@ -3602,26 +3569,158 @@
       ],
       "sha": "8b52a225d3d5119992e0157edeff59a04fef1610",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52795012288"
+    },
+    {
+      "at": "2026-12-30T16:47:56.305Z",
+      "type": "land-blessed",
+      "batchId": "b233",
+      "prs": [
+        24256,
+        24783,
+        24782,
+        21819,
+        20653,
+        22739,
+        25047,
+        20984
+      ],
+      "sha": "8b52a225d3d5119992e0157edeff59a04fef1610",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52795012288"
+    },
+    {
+      "at": "2026-12-30T16:47:59.220Z",
+      "type": "landed",
+      "batchId": "b233",
+      "prs": [
+        24256,
+        24783,
+        24782,
+        21819,
+        20653,
+        22739,
+        25047,
+        20984
+      ],
+      "sha": "8b52a225d3d5119992e0157edeff59a04fef1610",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52795012288"
+    },
+    {
+      "at": "2026-12-30T16:49:33.875Z",
+      "type": "batch-started",
+      "batchId": "b235",
+      "prs": [
+        25050,
+        19981,
+        25052,
+        20680,
+        20673,
+        20104,
+        20228,
+        24620,
+        23770,
+        21816
+      ],
+      "sha": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
+      "detail": "10 PR(s) on fc2b81bd8c99; window 12; stacked on b234, compared with a538420529a5",
+      "labeledAt": {
+        "19981": "2026-12-30T16:22:27Z",
+        "20104": "2026-12-30T16:42:56Z",
+        "20228": "2026-12-30T16:44:44Z",
+        "20673": "2026-12-30T16:40:05Z",
+        "20680": "2026-12-30T16:36:02Z",
+        "21816": "2026-12-30T16:47:15Z",
+        "23770": "2026-12-30T16:46:54Z",
+        "24620": "2026-12-30T16:45:40Z",
+        "25050": "2026-12-30T16:18:16Z",
+        "25052": "2026-12-30T16:28:58Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52795012288"
     }
   ],
-  "updatedAt": "2026-12-30T16:47:54.001Z",
+  "updatedAt": "2026-12-30T16:49:35.307Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T16:17:40.543Z",
+  "lastFullReadAt": "2026-12-30T16:48:21.158Z",
   "stack": [
     {
-      "batchId": "b234",
-      "candidateRef": "omni-queue/release-v3.8.57/b234-fc2b81bd8c99",
-      "candidateSha": "fc2b81bd8c997f0e99f437c2e4d956b4d9b67045",
-      "baseSha": "8b52a225d3d5119992e0157edeff59a04fef1610",
+      "batchId": "b235",
+      "candidateRef": "omni-queue/release-v3.8.57/b235-515255d6f7cd",
+      "candidateSha": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
+      "baseSha": "fc2b81bd8c997f0e99f437c2e4d956b4d9b67045",
       "compareSha": "a538420529a5beffeca5cc050689ea021a5f8dfc",
-      "treeSha": "7fbc82a2d9151287997b46e3981ce06b47d41b2c",
+      "treeSha": "dc3e4866b62adc8713dd3bde12d74f153ad4ab31",
       "prs": [
         {
-          "n": 22836,
-          "head": "561ed9e8a4b01c2bd4343fcb0514eac30b90dd12",
-          "title": "feat(dashboard): show the observed exit IP when testing proxies",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-30T16:16:36Z"
+          "n": 25050,
+          "head": "29fbdfce90d1fab57c3fe218fa4aea2d64efb083",
+          "title": "docs(agentbridge): say that the proxy port is always 443",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T16:18:16Z"
+        },
+        {
+          "n": 19981,
+          "head": "c80bc68a1dafba8adcd2300a035d8ee63a5b72c5",
+          "title": "fix(cli): write OpenCode reasoning variants and expose supported_reasoning_levels in /v1/models",
+          "author": "krzemienski",
+          "labeledAt": "2026-12-30T16:22:27Z"
+        },
+        {
+          "n": 25052,
+          "head": "653f6fb056dc806210e34c5de2718e450848c3ed",
+          "title": "fix(dashboard): keep the session-ended notice right while checks overlap",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T16:28:58Z"
+        },
+        {
+          "n": 20680,
+          "head": "da1438c92220418a29c263fa4fa7ea12fc8ef9ac",
+          "title": "feat(search): add TinyFish web and news search, used only when a request names it",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T16:36:02Z"
+        },
+        {
+          "n": 20673,
+          "head": "6d18355e8c3341103492794720494e8b1e9fb16b",
+          "title": "feat(providers): opt-in Claude refusal explanation as assistant text",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T16:40:05Z"
+        },
+        {
+          "n": 20104,
+          "head": "ca4a5557015265182d17fe7336af9847e0a61381",
+          "title": "feat(routing): opt-in request shaping for Claude clients and streaming (6 features)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T16:42:56Z"
+        },
+        {
+          "n": 20228,
+          "head": "7c9a3679f254f2a44e00afae719eba7c397f080a",
+          "title": "feat(monitoring): report degraded guardrail and config state in the health response",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T16:44:44Z"
+        },
+        {
+          "n": 24620,
+          "head": "e1eb207c7c22a786b02f66de94cc6a3bd885f5bd",
+          "title": "fix(sse): treat root routing and latency_checkpoint as metadata subtrees",
+          "author": "wucm667",
+          "labeledAt": "2026-12-30T16:45:40Z"
+        },
+        {
+          "n": 23770,
+          "head": "a0d12a680ef0979371bf2aba28b160b64d02b62b",
+          "title": "fix(types): clear 54 strict core errors in request, cache and quota helpers",
+          "author": "blovett80",
+          "labeledAt": "2026-12-30T16:46:54Z"
+        },
+        {
+          "n": 21816,
+          "head": "35417d059f36604b862f5182f375f8bd8ddb227f",
+          "title": "feat(chat): optionally convert client stream=false to stream=true for immediate first bytes",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-30T16:47:15Z"
         }
       ],
       "chainPrs": [
@@ -3708,14 +3807,17 @@
           "title": "feat(compression): expose an automatic Ultra threshold preset",
           "author": "jktan0504",
           "labeledAt": "2026-12-30T16:13:49Z"
+        },
+        {
+          "n": 22836,
+          "head": "561ed9e8a4b01c2bd4343fcb0514eac30b90dd12",
+          "title": "feat(dashboard): show the observed exit IP when testing proxies",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-30T16:16:36Z"
         }
       ],
-      "startedAt": "2026-12-30T16:18:26.668Z",
+      "startedAt": "2026-12-30T16:49:26.009Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T16:47:54.001Z"
-  }
+  ]
 }
