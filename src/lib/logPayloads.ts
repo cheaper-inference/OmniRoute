@@ -6,9 +6,11 @@ import { projectResponsesFailureOutput } from "@omniroute/open-sse/utils/respons
 import {
   PII_STORED,
   isPiiSanitizationEnabled,
+  rewritesPiiResponses,
   sanitizePII,
   sanitizePIIAsync,
 } from "./piiSanitizer";
+import { withoutLogprobs } from "./responseLogprobs";
 
 const SENSITIVE_KEYS = new Set([
   "api_key",
@@ -517,6 +519,9 @@ export function redactPayload(payload: unknown): unknown {
   return redacted;
 }
 
+/** The kept copy leaves out the logprobs that the client does not get either. */
+const keptNode = <T>(node: T): T => (rewritesPiiResponses() ? withoutLogprobs(node) : node);
+
 function sanitizePayloadPIIWalk(payload: unknown): unknown {
   if (typeof payload === "string") {
     return sanitizePII(payload, PII_STORED).text;
@@ -532,7 +537,7 @@ function sanitizePayloadPIIWalk(payload: unknown): unknown {
   }
 
   const sanitized: JsonRecord = {};
-  for (const [key, value] of Object.entries(payload)) {
+  for (const [key, value] of Object.entries(keptNode(payload))) {
     sanitized[key] = sanitizePayloadPIIWalk(value);
   }
   return sanitized;
@@ -574,7 +579,7 @@ async function sanitizePayloadPIIWalkNodeAsync(
   }
 
   const sanitized: JsonRecord = {};
-  for (const [key, value] of Object.entries(node)) {
+  for (const [key, value] of Object.entries(keptNode(node))) {
     sanitized[key] = await sanitizePayloadPIIWalkNodeAsync(value, state);
   }
   return sanitized;

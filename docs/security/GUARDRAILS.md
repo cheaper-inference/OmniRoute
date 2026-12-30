@@ -1415,6 +1415,12 @@ deliberately when the behavior changes.
 | Reversible PII vault                | Requests handled by `handleChat` only, when `PII_REDACTION_ENABLED` and `PII_REVERSIBLE_VAULT_ENABLED` are on. Tokens are minted by the `pii-masker` pre-call and restored at the `handleChat` exit (`src/lib/pii/requestTokenVaultScope.ts`). Disabling `pii-masker` for a request means nothing is minted.                                                                                                                  |
 | Injection-guard middleware (legacy) | Every prompt-bearing `/v1` route, chat-family included (see [route coverage](#injection-guard-route-coverage--red-team-phase-8--block-d)). Prompt injection only.                                                                                                                                                                                                                                                             |
 
+With a response mask on (`PII_RESPONSE_SANITIZATION` in `redact` or `block`
+mode, or credential redaction), `logprobs` comes back empty: `null` in
+`/v1/chat/completions` and `/v1/completions`, `[]` in `/v1/responses`. The values
+are per token of the provider's reply, so they do not line up with the masked text.
+With `PII_RESPONSE_SANITIZATION`, the call log leaves them out too.
+
 ### What is not covered
 
 - **Media, embeddings and data routes** (`/v1/images/*`, `/v1/embeddings`,
