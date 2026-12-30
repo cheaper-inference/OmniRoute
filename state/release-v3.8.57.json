@@ -2,179 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b222",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b222-21bf25c331b4",
-    "candidateSha": "21bf25c331b4bf53229404cc59e594d4954bfe8f",
-    "baseSha": "0971ac3ed9f780c94d4bfaab87facfc6df7c158e",
-    "treeSha": "fed633260b1f5b3a7bff150aefce2e9f98e1bb76",
-    "prs": [
-      {
-        "n": 22529,
-        "head": "29fa76ee3f94e576deb8c175e5a71f1174573ce9",
-        "title": "feat(images): reuse generated Leonardo images by reference",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-30T01:05:30Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T01:06:42.864Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "61440f14232d89402d7c37f32de37f759ff33220",
-    "chainPrs": [
-      {
-        "n": 20378,
-        "head": "f46adf08e00241ddf4d198370d74f5f8ff03e5c4",
-        "title": "feat(quota): opt-in release of a stale exhausted quota sample with no reset",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T23:41:34Z"
-      },
-      {
-        "n": 20379,
-        "head": "538b9eddae8316d2c85da303825db70d87cc02b8",
-        "title": "feat(claude): opt-in per-session caps for the signed-thinking replay store",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T23:41:35Z"
-      },
-      {
-        "n": 18673,
-        "head": "866da0c1e025b36f364a9a247fe82cb532b0524b",
-        "title": "feat(adapta): expose all permitted text models from Adapta catalog",
-        "author": "dmedina2015",
-        "labeledAt": "2026-12-29T23:41:56Z"
-      },
-      {
-        "n": 19713,
-        "head": "71f3cdabefeefc3989f267bd69cedb2d7dde8d79",
-        "title": "v4: stream utils: stop scanning stream frames after content is seen",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T23:42:00Z"
-      },
-      {
-        "n": 21501,
-        "head": "40e852c6c696f45aa29398b9f06cab2eb0e7a1b1",
-        "title": "feat(pii): opt-in Luhn check before masking a 16-digit card number",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T23:42:01Z"
-      },
-      {
-        "n": 19764,
-        "head": "baa1e91db86771a9c9a75ec7c319418f7d89fdab",
-        "title": "v4: quota: cache the empty quota-snapshot lookup per connection",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T23:42:26Z"
-      },
-      {
-        "n": 22517,
-        "head": "ea36821c18a47a0d5fb92f04b9ea25e5b2d898e4",
-        "title": "feat(routing): shared System Transforms entry for anthropic-compatible relays",
-        "author": "MikeTuev",
-        "labeledAt": "2026-12-29T23:42:26Z"
-      },
-      {
-        "n": 22858,
-        "head": "3fe54f9ce5911edc93d36199502dfa60ea65f9e1",
-        "title": "v4: forward the Grok doom-loop check headers behind a flag",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T23:42:26Z"
-      },
-      {
-        "n": 19689,
-        "head": "5a87df0682beda39290509fd1e8f7c0af5d2b0ab",
-        "title": "v4: database: cache the hidden-model lists between model writes",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T23:42:55Z"
-      },
-      {
-        "n": 20374,
-        "head": "22d0455abd84c101dad9ab09991ecb246c4eefd2",
-        "title": "feat(combo): opt-in provider index for the model-lockout scan",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T23:43:01Z"
-      },
-      {
-        "n": 24035,
-        "head": "ab34d36a850a0501524a94e29caa8beeb020a790",
-        "title": "fix(sse): keep a real thinking budget for Claude under the Anthropic provider cap",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T23:56:13Z"
-      },
-      {
-        "n": 21508,
-        "head": "f0a584c13c285224070061f6ed7760b1a9d5a093",
-        "title": "feat(oauth): opt-in check that a Claude re-auth belongs to the same account",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T00:14:47Z"
-      },
-      {
-        "n": 20099,
-        "head": "d643b21f27a0b2f7bbf031c24bf93a14eb3cd4af",
-        "title": "feat(combos): opt-in routing and combo controls (7 features)",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T00:18:18Z"
-      },
-      {
-        "n": 21263,
-        "head": "cfa746a9f2c7482f18d15b9633c87d31f6b20d9f",
-        "title": "fix(cli): preserve Codex picker and environment settings",
-        "author": "mgamerszone",
-        "labeledAt": "2026-12-30T00:19:05Z"
-      },
-      {
-        "n": 24781,
-        "head": "6b7ba5a47f6e73d679f3f2f56c897234225f2921",
-        "title": "fix(deps): bump ws to 8.23.4",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T00:20:12Z"
-      },
-      {
-        "n": 23680,
-        "head": "053f7f08d3513763f3cf99a293513a2eb704432d",
-        "title": "feat(providers): support OpenCode v2 server API",
-        "author": "anonimanonymus007229",
-        "labeledAt": "2026-12-30T00:24:12Z"
-      },
-      {
-        "n": 24589,
-        "head": "aaf87e336574b21741a4cd808d98480aa63caf4b",
-        "title": "fix(routing): do not resend to providers that charge per request",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T00:25:13Z"
-      },
-      {
-        "n": 21419,
-        "head": "1f11b4dd6f4c6a88b53fadfc913a9fb4f502c2fb",
-        "title": "feat(docker): add an opt-in hardened (DHI) runtime variant for proxy-only deployments",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T00:25:45Z"
-      },
-      {
-        "n": 23721,
-        "head": "cb06da62fb0e084368a3fb1dc2c50044bbfa16bb",
-        "title": "fix(search): bound opt-in preferred provider failover",
-        "author": "megamen32",
-        "labeledAt": "2026-12-30T00:27:26Z"
-      },
-      {
-        "n": 18631,
-        "head": "8ed480e8d91db439ebf52317338a63923a02ae16",
-        "title": "feat(dashboard): opt-in quota window and expiring reset credit alerts",
-        "author": "Junior-HJ",
-        "labeledAt": "2026-12-30T00:39:52Z"
-      },
-      {
-        "n": 24777,
-        "head": "7eb7968afa9ab6dafbb55cf730a1a5e5a488f6a4",
-        "title": "docs(guides): answer the points where a first install gets stuck",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T00:42:10Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "21bf25c331b4bf53229404cc59e594d4954bfe8f",
+      "ref": "omni-queue/release-v3.8.57/b222-21bf25c331b4",
+      "status": "green",
+      "startedAt": "2026-12-30T01:06:42.864Z",
+      "signatures": []
+    },
     {
       "baseSha": "0971ac3ed9f780c94d4bfaab87facfc6df7c158e",
       "ref": "omni-queue/release-v3.8.57/b221-0971ac3ed9f7",
@@ -237,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-29T22:11:05.723Z",
       "signatures": []
-    },
-    {
-      "baseSha": "97d0dd10a0dd73edf7290defe0539117478bb090",
-      "ref": "omni-queue/release-v3.8.57/b212-97d0dd10a0dd",
-      "status": "green",
-      "startedAt": "2026-12-29T22:10:54.103Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -252,56 +81,13 @@
   "counters": {
     "batchSeq": 222,
     "ciRuns": 225,
-    "landedPrs": 949,
-    "landedBatches": 185,
+    "landedPrs": 950,
+    "landedBatches": 186,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T03:43:08.836Z",
-      "type": "checks-green",
-      "batchId": "b173",
-      "prs": [
-        24526,
-        24527,
-        24531,
-        24533,
-        24534,
-        24535,
-        24571,
-        24133,
-        24355,
-        24530,
-        24575,
-        21506
-      ],
-      "sha": "7dcf5801e56c7e565b3bafc61263365d9290dcde",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52443073720"
-    },
-    {
-      "at": "2026-12-29T03:44:05.929Z",
-      "type": "land-blessed",
-      "batchId": "b173",
-      "prs": [
-        24526,
-        24527,
-        24531,
-        24533,
-        24534,
-        24535,
-        24571,
-        24133,
-        24355,
-        24530,
-        24575,
-        21506
-      ],
-      "sha": "7dcf5801e56c7e565b3bafc61263365d9290dcde",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52443073720"
-    },
     {
       "at": "2026-12-29T03:44:08.453Z",
       "type": "landed",
@@ -3791,13 +3577,29 @@
       ],
       "sha": "21bf25c331b4bf53229404cc59e594d4954bfe8f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52655756430"
+    },
+    {
+      "at": "2026-12-30T01:36:19.423Z",
+      "type": "land-blessed",
+      "batchId": "b222",
+      "prs": [
+        22529
+      ],
+      "sha": "21bf25c331b4bf53229404cc59e594d4954bfe8f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52655756430"
+    },
+    {
+      "at": "2026-12-30T01:36:23.705Z",
+      "type": "landed",
+      "batchId": "b222",
+      "prs": [
+        22529
+      ],
+      "sha": "21bf25c331b4bf53229404cc59e594d4954bfe8f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52655756430"
     }
   ],
-  "updatedAt": "2026-12-30T01:36:17.043Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T01:30:01.200Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T01:36:17.043Z"
-  }
+  "updatedAt": "2026-12-30T01:36:30.706Z",
+  "batchWindow": 12
 }
