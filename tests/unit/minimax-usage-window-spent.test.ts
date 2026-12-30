@@ -6,7 +6,8 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
 
 const h = await createChatPipelineHarness("minimax-window");
 const { getProviderConnectionById } = await import("../../src/lib/db/providers.ts");
-const { clearAllModelLockouts } = await import("../../open-sse/services/accountFallback.ts");
+const { clearAllModelLockouts, getAllModelLockouts } =
+  await import("../../open-sse/services/accountFallback.ts");
 const { createCombo } = await import("../../src/lib/db/combos.ts");
 const originalFetch = globalThis.fetch;
 
@@ -53,27 +54,34 @@ async function run(
   const text = await response.text();
   const stored = await getProviderConnectionById(String(connection.id));
   const restMs = Date.parse(String(stored?.rateLimitedUntil ?? "")) - Date.now();
+  const lock = getAllModelLockouts().find(
+    (entry) => entry.connectionId === String(connection.id) && entry.model === "MiniMax-M3"
+  );
   return {
     status: response.status,
     retryAfter: Number(response.headers.get("Retry-After")),
     text,
     calls,
     restMs: Number.isFinite(restMs) ? restMs : 0,
+    lockMs: lock?.remainingMs ?? 0,
     testStatus: stored?.testStatus,
   };
 }
 
 const HOUR_MS = 60 * 60_000;
+// The spent-cap hour, cut by the default model lockout limit.
+const LOCK_MS = HOUR_MS / 2;
 
 for (const provider of ["minimax", "minimax-cn"]) {
   for (const stream of [false, true]) {
-    test(`${provider}: a spent window is asked once and rests (stream: ${stream})`, async () => {
+    test(`${provider}: a spent window is asked once and the model rests (stream: ${stream})`, async () => {
       const r = await run(provider, SPENT, { stream });
       assert.equal(r.status, 429, r.text);
       assert.equal(r.calls, 1);
-      assert.ok(r.retryAfter > 3500, `Retry-After ${r.retryAfter}: ${r.text}`);
-      assert.ok(r.restMs > HOUR_MS - 60_000, `rest ${r.restMs}`);
-      assert.equal(r.testStatus, "unavailable");
+      assert.ok(r.retryAfter > 1700, `Retry-After ${r.retryAfter}: ${r.text}`);
+      assert.ok(r.lockMs > LOCK_MS - 60_000, `lock ${r.lockMs}`);
+      assert.equal(r.restMs, 0);
+      assert.equal(r.testStatus, "active");
     });
   }
 }
@@ -84,20 +92,20 @@ test("minimax: the error envelope on HTTP 200", async () => {
   const r = await run("minimax", body, { status: 200 });
   assert.equal(r.status, 429, r.text);
   assert.equal(r.calls, 1);
-  assert.ok(r.restMs > HOUR_MS - 60_000, `rest ${r.restMs}`);
+  assert.ok(r.lockMs > LOCK_MS - 60_000, `lock ${r.lockMs}`);
 });
 
 test("minimax: a longer wait that the provider states is kept", async () => {
   const r = await run("minimax", SPENT, { headers: { "Retry-After": "7200" } });
   assert.equal(r.calls, 1);
   assert.ok(r.retryAfter > 7100 && r.retryAfter <= 7200, `Retry-After ${r.retryAfter}`);
-  assert.ok(r.restMs > 2 * HOUR_MS - 60_000, `rest ${r.restMs}`);
+  assert.ok(r.lockMs > 2 * HOUR_MS - 60_000, `lock ${r.lockMs}`);
 });
 
 test("minimax: a shorter wait that the provider states is kept", async () => {
   const r = await run("minimax", SPENT, { headers: { "Retry-After": "600" } });
   assert.ok(r.retryAfter > 500 && r.retryAfter <= 600, `Retry-After ${r.retryAfter}`);
-  assert.ok(r.restMs <= 600_000, `rest ${r.restMs}`);
+  assert.ok(r.lockMs > 500_000 && r.lockMs <= 600_000, `lock ${r.lockMs}`);
 });
 
 test("minimax: another 429 keeps the short rest", async () => {
