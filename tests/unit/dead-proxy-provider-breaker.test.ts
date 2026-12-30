@@ -56,7 +56,7 @@ test("requests through a dead connection proxy leave the provider breaker closed
 test("a direct connection error with the same code still counts as before", () => {
   const code = "PROXY_UNREACHABLE";
   const direct = Object.assign(new Error("connect ECONNREFUSED 192.0.2.1:443"), { code });
-  const viaProxy = Object.assign(new Error("Proxy request failed: connect ECONNREFUSED"), { code });
+  const deadProxy = Object.assign(new Error("[Proxy Fast-Fail] Proxy unreachable"), { code });
   assert.equal(isProxyPathFailure(direct), false);
-  assert.equal(isProxyPathFailure(viaProxy), true);
+  assert.equal(isProxyPathFailure(deadProxy), true);
 });

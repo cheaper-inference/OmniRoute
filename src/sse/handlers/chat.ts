@@ -2476,6 +2476,7 @@ async function handleSingleModelChat(
             attempt: requestRetryAttempt,
             budgetLeftMs: requestRetryBudgetLeftMs,
             lastErrorCode: credentials.lastErrorCode,
+            proxyStillDown: credentials.proxyStillDown,
           });
 
           if (retryDecision.shouldRetry && antigravity429AlreadyRetried) {

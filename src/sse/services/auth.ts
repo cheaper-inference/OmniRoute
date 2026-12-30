@@ -32,7 +32,10 @@ import {
   classifyGeminiProjectBlock,
   GEMINI_PROJECT_BLOCK_COOLDOWN_MS,
 } from "./geminiProjectBlock.ts";
-import { isCooldownRetrySkipRefusalsEnabled } from "./cooldownAwareRetry.ts";
+import {
+  areAllProxiesStillDown,
+  isCooldownRetrySkipRefusalsEnabled,
+} from "./cooldownAwareRetry.ts";
 import { isPerAccountCatalogProvider } from "./perAccountCatalogFilter.ts";
 import { describeUpstreamFailure } from "@/shared/utils/upstreamError";
 import {
@@ -2107,6 +2110,7 @@ export async function getProviderCredentials(
             : earliestConn?.errorCode || null,
           cooldownScope: allBlockedByModelCooldown ? "model" : "connection",
           cooldownModel: allBlockedByModelCooldown ? requestedModel : null,
+          proxyStillDown: areAllProxiesStillDown(cooldownStates, excludedConnectionIds),
           ...copilotRejectionFlag(provider, requestedModel, connections, connectionFilterStatus),
           ...codexChatgptRejectionFlag(
             provider,
