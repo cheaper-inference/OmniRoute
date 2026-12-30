@@ -171,7 +171,8 @@ export function driveCursorH2(
       settleOnEnd();
     };
     const onErr = (err: Error) => {
-      if (settled) return;
+      // After `end` every byte is here: a late reset must not discard the frame being read.
+      if (settled || endPending) return;
       settled = true;
       teardown();
       reject(err);
