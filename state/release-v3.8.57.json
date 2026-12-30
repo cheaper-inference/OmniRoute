@@ -3,30 +3,65 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b245",
+    "batchId": "b246",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b245-cbd332a2294a",
-    "candidateSha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
-    "baseSha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
-    "treeSha": "573e52bce9c8491cbc225ac49e14586b28ddfb32",
+    "candidateRef": "omni-queue/release-v3.8.57/b246-c9aa6fb96eb2",
+    "candidateSha": "c9aa6fb96eb2296ad7aa4d9375b2bf21da5ccdc3",
+    "baseSha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
+    "treeSha": "c5b9951f2653ca5dcefb123c8e2a05d95f4c24e2",
     "prs": [
       {
-        "n": 24925,
-        "head": "5016ac01103b2ce17525aa10666f23f0e78295fe",
-        "title": "fix(antigravity): do not run a tool call whose arguments were cut off",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-30T19:31:22Z"
+        "n": 24754,
+        "head": "4a29745d359633a0194b491ab14a8daea9a36798",
+        "title": "fix(sse): drain inactive channels before channel transitions in PII streaming",
+        "author": "wucm667",
+        "labeledAt": "2026-12-30T19:36:39Z"
       },
       {
-        "n": 24939,
-        "head": "0379c729d4e75713d3a8cf1cf51c4c255e947095",
-        "title": "fix(api-keys): the web_fetch skill keeps to the connections of the key",
+        "n": 24918,
+        "head": "4088f0470178af6b8a65424bda5f1e4f48a43d65",
+        "title": "fix(github): keep the connection settings across a Copilot token refresh",
         "author": "serenity-X",
-        "labeledAt": "2026-12-30T19:32:05Z"
+        "labeledAt": "2026-12-30T19:40:43Z"
+      },
+      {
+        "n": 25071,
+        "head": "2fcfdfe21915d773b5fdc56fb12fe08436894444",
+        "title": "test(sse): prove client aborts by event order instead of a 400 ms limit",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T19:41:48Z"
+      },
+      {
+        "n": 25070,
+        "head": "e32c753afced6a967fa138c23c71f22f11055bb5",
+        "title": "test(pii): compare equal work when checking that PII scans stay linear",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T19:45:07Z"
+      },
+      {
+        "n": 24926,
+        "head": "5d04ccee9fea5e9e9512435aa325167750404857",
+        "title": "fix(oauth): keep disabled state, excluded models and order on a CLIProxyAPI import",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T19:47:59Z"
+      },
+      {
+        "n": 24938,
+        "head": "a6167c2a175c19648616567dc0ccdb8d6613c009",
+        "title": "fix(api-keys): the endpoint limit of a key applies to every path of an endpoint",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T19:49:36Z"
+      },
+      {
+        "n": 25073,
+        "head": "1ce0d693f638220dfece62c3b7f470d75530d2a4",
+        "title": "test(memory): give each seeded memory its own key in the reindex test",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T19:51:43Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T19:37:06.298Z",
+    "stage": "testing",
+    "startedAt": "2026-12-30T20:00:36.496Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "167813ebcf5ab3c3db1575743e779fc62332f71b",
@@ -177,11 +212,31 @@
         "title": "fix(batches): count the output tokens of Responses batches",
         "author": "Kelpy2004",
         "labeledAt": "2026-12-30T19:26:27Z"
+      },
+      {
+        "n": 24925,
+        "head": "5016ac01103b2ce17525aa10666f23f0e78295fe",
+        "title": "fix(antigravity): do not run a tool call whose arguments were cut off",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-30T19:31:22Z"
+      },
+      {
+        "n": 24939,
+        "head": "0379c729d4e75713d3a8cf1cf51c4c255e947095",
+        "title": "fix(api-keys): the web_fetch skill keeps to the connections of the key",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T19:32:05Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
+      "ref": "omni-queue/release-v3.8.57/b245-cbd332a2294a",
+      "status": "green",
+      "startedAt": "2026-12-30T19:37:06.298Z",
+      "signatures": []
+    },
     {
       "baseSha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
       "ref": "omni-queue/release-v3.8.57/b244-e671d45aade5",
@@ -244,99 +299,21 @@
       "status": "green",
       "startedAt": "2026-12-30T16:51:43.340Z",
       "signatures": []
-    },
-    {
-      "baseSha": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
-      "ref": "omni-queue/release-v3.8.57/b235-515255d6f7cd",
-      "status": "green",
-      "startedAt": "2026-12-30T16:49:26.009Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 246,
-    "ciRuns": 249,
-    "landedPrs": 1043,
-    "landedBatches": 208,
+    "batchSeq": 247,
+    "ciRuns": 250,
+    "landedPrs": 1045,
+    "landedBatches": 209,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T17:24:43.458Z",
-      "type": "batch-started",
-      "batchId": "b197",
-      "prs": [
-        24603,
-        24079,
-        24674,
-        24081,
-        24640,
-        24642,
-        24643,
-        24645,
-        24647,
-        24650
-      ],
-      "sha": "c35adc037ec9d6bded6e7bdb69f5325018dbcba7",
-      "detail": "10 PR(s) on 5576882d8fde; window 12; stacked on b196, compared with c9b3b949743e",
-      "labeledAt": {
-        "24079": "2026-12-29T16:59:24Z",
-        "24081": "2026-12-29T17:16:33Z",
-        "24603": "2026-12-29T16:53:08Z",
-        "24640": "2026-12-29T17:21:10Z",
-        "24642": "2026-12-29T17:21:32Z",
-        "24643": "2026-12-29T17:21:51Z",
-        "24645": "2026-12-29T17:22:08Z",
-        "24647": "2026-12-29T17:22:28Z",
-        "24650": "2026-12-29T17:22:50Z",
-        "24674": "2026-12-29T17:06:02Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52573570370"
-    },
-    {
-      "at": "2026-12-29T17:25:14.186Z",
-      "type": "checks-green",
-      "batchId": "b196",
-      "prs": [
-        24068,
-        24622,
-        24626,
-        24613,
-        24143,
-        23982,
-        20082,
-        24669,
-        24599
-      ],
-      "sha": "5576882d8fdebbdf6857bd42f1d299d723749aeb",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52574214985"
-    },
-    {
-      "at": "2026-12-29T17:26:10.505Z",
-      "type": "land-blessed",
-      "batchId": "b196",
-      "prs": [
-        24068,
-        24622,
-        24626,
-        24613,
-        24143,
-        23982,
-        20082,
-        24669,
-        24599
-      ],
-      "sha": "5576882d8fdebbdf6857bd42f1d299d723749aeb",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52574214985"
-    },
     {
       "at": "2026-12-29T17:26:15.882Z",
       "type": "landed",
@@ -3677,68 +3654,65 @@
       ],
       "sha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52829964952"
+    },
+    {
+      "at": "2026-12-30T20:07:03.391Z",
+      "type": "land-blessed",
+      "batchId": "b245",
+      "prs": [
+        24925,
+        24939
+      ],
+      "sha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52829964952"
+    },
+    {
+      "at": "2026-12-30T20:07:06.402Z",
+      "type": "landed",
+      "batchId": "b245",
+      "prs": [
+        24925,
+        24939
+      ],
+      "sha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52829964952"
+    },
+    {
+      "at": "2026-12-30T20:07:54.350Z",
+      "type": "batch-started",
+      "batchId": "b247",
+      "prs": [
+        25077
+      ],
+      "sha": "38c0355c909033e2ad96932582dca76d47a0296e",
+      "detail": "1 PR(s) on c9aa6fb96eb2; window 12; stacked on b246, compared with 167813ebcf5a",
+      "labeledAt": {
+        "25077": "2026-12-30T20:06:16Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52829964952"
     }
   ],
-  "updatedAt": "2026-12-30T20:07:00.527Z",
+  "updatedAt": "2026-12-30T20:07:56.083Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T19:59:36.354Z",
+  "lastFullReadAt": "2026-12-30T20:07:14.999Z",
   "stack": [
     {
-      "batchId": "b246",
-      "candidateRef": "omni-queue/release-v3.8.57/b246-c9aa6fb96eb2",
-      "candidateSha": "c9aa6fb96eb2296ad7aa4d9375b2bf21da5ccdc3",
-      "baseSha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
+      "batchId": "b247",
+      "candidateRef": "omni-queue/release-v3.8.57/b247-38c0355c9090",
+      "candidateSha": "38c0355c909033e2ad96932582dca76d47a0296e",
+      "baseSha": "c9aa6fb96eb2296ad7aa4d9375b2bf21da5ccdc3",
       "compareSha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-      "treeSha": "c5b9951f2653ca5dcefb123c8e2a05d95f4c24e2",
+      "treeSha": "aaf85ff8140593313c126fc97f3cdfacdccdf943",
       "prs": [
         {
-          "n": 24754,
-          "head": "4a29745d359633a0194b491ab14a8daea9a36798",
-          "title": "fix(sse): drain inactive channels before channel transitions in PII streaming",
-          "author": "wucm667",
-          "labeledAt": "2026-12-30T19:36:39Z"
-        },
-        {
-          "n": 24918,
-          "head": "4088f0470178af6b8a65424bda5f1e4f48a43d65",
-          "title": "fix(github): keep the connection settings across a Copilot token refresh",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T19:40:43Z"
-        },
-        {
-          "n": 25071,
-          "head": "2fcfdfe21915d773b5fdc56fb12fe08436894444",
-          "title": "test(sse): prove client aborts by event order instead of a 400 ms limit",
+          "n": 25077,
+          "head": "c13630a7c522a45ca17302881167a207bf3a17c7",
+          "title": "test(auto-combo): match the upstream host exactly in the Devin recovery test",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T19:41:48Z"
-        },
-        {
-          "n": 25070,
-          "head": "e32c753afced6a967fa138c23c71f22f11055bb5",
-          "title": "test(pii): compare equal work when checking that PII scans stay linear",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T19:45:07Z"
-        },
-        {
-          "n": 24926,
-          "head": "5d04ccee9fea5e9e9512435aa325167750404857",
-          "title": "fix(oauth): keep disabled state, excluded models and order on a CLIProxyAPI import",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T19:47:59Z"
-        },
-        {
-          "n": 24938,
-          "head": "a6167c2a175c19648616567dc0ccdb8d6613c009",
-          "title": "fix(api-keys): the endpoint limit of a key applies to every path of an endpoint",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T19:49:36Z"
-        },
-        {
-          "n": 25073,
-          "head": "1ce0d693f638220dfece62c3b7f470d75530d2a4",
-          "title": "test(memory): give each seeded memory its own key in the reindex test",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T19:51:43Z"
+          "labeledAt": "2026-12-30T20:06:16Z"
         }
       ],
       "chainPrs": [
@@ -3902,14 +3876,59 @@
           "title": "fix(api-keys): the web_fetch skill keeps to the connections of the key",
           "author": "serenity-X",
           "labeledAt": "2026-12-30T19:32:05Z"
+        },
+        {
+          "n": 24754,
+          "head": "4a29745d359633a0194b491ab14a8daea9a36798",
+          "title": "fix(sse): drain inactive channels before channel transitions in PII streaming",
+          "author": "wucm667",
+          "labeledAt": "2026-12-30T19:36:39Z"
+        },
+        {
+          "n": 24918,
+          "head": "4088f0470178af6b8a65424bda5f1e4f48a43d65",
+          "title": "fix(github): keep the connection settings across a Copilot token refresh",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T19:40:43Z"
+        },
+        {
+          "n": 25071,
+          "head": "2fcfdfe21915d773b5fdc56fb12fe08436894444",
+          "title": "test(sse): prove client aborts by event order instead of a 400 ms limit",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T19:41:48Z"
+        },
+        {
+          "n": 25070,
+          "head": "e32c753afced6a967fa138c23c71f22f11055bb5",
+          "title": "test(pii): compare equal work when checking that PII scans stay linear",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T19:45:07Z"
+        },
+        {
+          "n": 24926,
+          "head": "5d04ccee9fea5e9e9512435aa325167750404857",
+          "title": "fix(oauth): keep disabled state, excluded models and order on a CLIProxyAPI import",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T19:47:59Z"
+        },
+        {
+          "n": 24938,
+          "head": "a6167c2a175c19648616567dc0ccdb8d6613c009",
+          "title": "fix(api-keys): the endpoint limit of a key applies to every path of an endpoint",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T19:49:36Z"
+        },
+        {
+          "n": 25073,
+          "head": "1ce0d693f638220dfece62c3b7f470d75530d2a4",
+          "title": "test(memory): give each seeded memory its own key in the reindex test",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T19:51:43Z"
         }
       ],
-      "startedAt": "2026-12-30T20:00:36.496Z",
+      "startedAt": "2026-12-30T20:07:51.475Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T20:07:00.527Z"
-  }
+  ]
 }
