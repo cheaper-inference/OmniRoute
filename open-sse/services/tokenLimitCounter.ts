@@ -14,6 +14,7 @@
 
 import { getDbInstance } from "../../src/lib/db/core.ts";
 import {
+  modelUsageFilter,
   readKimiBudgetHistory,
   resetWindowIfElapsed,
   getWindowUsage,
@@ -86,12 +87,13 @@ export function seedWindowUsageFromHistory(
 
   let row: unknown;
   if (limit.scopeType === "model") {
+    const filter = modelUsageFilter(db, limit.scopeValue);
     row = db
       .prepare(
         `SELECT ${tokenSum} FROM usage_history
-         WHERE api_key_id = ? AND model = ? AND timestamp >= ?${upperClause}`
+         WHERE api_key_id = ? AND ${filter.sql} AND timestamp >= ?${upperClause}`
       )
-      .get(limit.apiKeyId, limit.scopeValue, ...bounds);
+      .get(limit.apiKeyId, ...filter.args, ...bounds);
   } else if (limit.scopeType === "provider") {
     row = db
       .prepare(

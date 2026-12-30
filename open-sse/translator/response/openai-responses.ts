@@ -4,6 +4,7 @@
  */
 import { register } from "../registry.ts";
 import {
+  applyCacheWriteAlias,
   cacheCreationFields,
   mergeCacheCreationFields,
   readCacheWriteUsage,
@@ -2065,6 +2066,7 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
           state.usage.prompt_tokens_details.cache_creation_tokens = cacheCreationTokens;
           state.usage.prompt_tokens_details.cache_creation_in_prompt =
             anthropicKeys || sourceWriteInPrompt !== false;
+          applyCacheWriteAlias(state.usage.prompt_tokens_details);
         }
       }
 
