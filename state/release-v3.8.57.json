@@ -3,30 +3,23 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b226",
+    "batchId": "b227",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b226-5c644286fbac",
-    "candidateSha": "5c644286fbacc309903386ba407275822be77dde",
-    "baseSha": "d34528147657224643408a0d99e123e577ee1ece",
-    "treeSha": "5506ce12e897627cb85c4d4d412528c352770f72",
+    "candidateRef": "omni-queue/release-v3.8.57/b227-abec7c03bf19",
+    "candidateSha": "abec7c03bf194fc0eba4691a8266d3f74b297a01",
+    "baseSha": "5c644286fbacc309903386ba407275822be77dde",
+    "treeSha": "94da35e08511236d36a1838a0686751e73a37a7b",
     "prs": [
       {
-        "n": 24338,
-        "head": "b29c0db8176f8624f7c53457f6d81a17c60124b6",
-        "title": "fix(combo): reset-aware session stickiness respects the quota-ranked model",
-        "author": "jjxyxsjr",
-        "labeledAt": "2026-12-30T13:26:11Z"
-      },
-      {
-        "n": 20236,
-        "head": "f61e1d5a6af839997a2063ac6514f2c14bbcb8b7",
-        "title": "feat(observability): opt-in Prometheus metrics, empty-200 failover, batched usage and 3 more",
+        "n": 20105,
+        "head": "856b2e676dbd8e286a1c822ac4f3d9b767ea2ff1",
+        "title": "feat(cli-tools): safer Codex catalog and config writes, wider backup route, Hermes profiles (6 features)",
         "author": "serenity-X",
-        "labeledAt": "2026-12-30T13:26:13Z"
+        "labeledAt": "2026-12-30T13:41:18Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T13:27:33.542Z",
+    "stage": "testing",
+    "startedAt": "2026-12-30T13:59:22.074Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "e3d130526c581b50d1a95a705166aaa7bf609827",
@@ -114,11 +107,31 @@
         "title": "feat(cli-tools): opt-in CLAUDE_SETTINGS_EXTRA_ENV_ENABLED writes the non-essential-traffic switch to Claude settings",
         "author": "serenity-X",
         "labeledAt": "2026-12-30T13:26:10Z"
+      },
+      {
+        "n": 24338,
+        "head": "b29c0db8176f8624f7c53457f6d81a17c60124b6",
+        "title": "fix(combo): reset-aware session stickiness respects the quota-ranked model",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-30T13:26:11Z"
+      },
+      {
+        "n": 20236,
+        "head": "f61e1d5a6af839997a2063ac6514f2c14bbcb8b7",
+        "title": "feat(observability): opt-in Prometheus metrics, empty-200 failover, batched usage and 3 more",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T13:26:13Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "5c644286fbacc309903386ba407275822be77dde",
+      "ref": "omni-queue/release-v3.8.57/b226-5c644286fbac",
+      "status": "green",
+      "startedAt": "2026-12-30T13:27:33.542Z",
+      "signatures": []
+    },
     {
       "baseSha": "d34528147657224643408a0d99e123e577ee1ece",
       "ref": "omni-queue/release-v3.8.57/b225-d34528147657",
@@ -181,13 +194,6 @@
       "status": "green",
       "startedAt": "2026-12-29T23:34:15.946Z",
       "signatures": []
-    },
-    {
-      "baseSha": "569c93cc65d0da190279aa910710f699b200e79e",
-      "ref": "omni-queue/release-v3.8.57/b216-569c93cc65d0",
-      "status": "green",
-      "startedAt": "2026-12-29T23:13:52.366Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -196,50 +202,13 @@
   "counters": {
     "batchSeq": 227,
     "ciRuns": 230,
-    "landedPrs": 965,
-    "landedBatches": 189,
+    "landedPrs": 967,
+    "landedBatches": 190,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T04:51:17.977Z",
-      "type": "batch-started",
-      "batchId": "b179",
-      "prs": [
-        24556,
-        22878
-      ],
-      "sha": "344dea56cfef0e5213646edf4dfd881ba5c18e8d",
-      "detail": "2 PR(s) on 4de129ca7ed6; window 12; stacked on b178, compared with 475c8d1c2034",
-      "labeledAt": {
-        "22878": "2026-12-29T04:46:29Z",
-        "24556": "2026-12-29T04:45:48Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52451674633"
-    },
-    {
-      "at": "2026-12-29T05:03:51.774Z",
-      "type": "checks-red",
-      "batchId": "b178",
-      "prs": [
-        24597,
-        24600
-      ],
-      "sha": "4de129ca7ed658bcfacce56191ff0ff9eaf03ddd",
-      "detail": "Gate / Quality",
-      "failedChecks": [
-        {
-          "name": "Gate / Quality",
-          "conclusion": "cancelled"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52453443275"
-    },
     {
       "at": "2026-12-29T05:03:51.774Z",
       "type": "flaky-rerun",
@@ -3644,134 +3613,32 @@
       ],
       "sha": "5c644286fbacc309903386ba407275822be77dde",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52765708133"
-    }
-  ],
-  "updatedAt": "2026-12-30T14:04:10.220Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T13:58:35.580Z",
-  "stack": [
+    },
     {
-      "batchId": "b227",
-      "candidateRef": "omni-queue/release-v3.8.57/b227-abec7c03bf19",
-      "candidateSha": "abec7c03bf194fc0eba4691a8266d3f74b297a01",
-      "baseSha": "5c644286fbacc309903386ba407275822be77dde",
-      "compareSha": "e3d130526c581b50d1a95a705166aaa7bf609827",
-      "treeSha": "94da35e08511236d36a1838a0686751e73a37a7b",
+      "at": "2026-12-30T14:04:12.794Z",
+      "type": "land-blessed",
+      "batchId": "b226",
       "prs": [
-        {
-          "n": 20105,
-          "head": "856b2e676dbd8e286a1c822ac4f3d9b767ea2ff1",
-          "title": "feat(cli-tools): safer Codex catalog and config writes, wider backup route, Hermes profiles (6 features)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T13:41:18Z"
-        }
+        24338,
+        20236
       ],
-      "chainPrs": [
-        {
-          "n": 23007,
-          "head": "c46abced7e98bbb375be812f2ee292448cd11fe0",
-          "title": "feat(security): quarantine a connection origin and keep unlock exact",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-30T13:26:00Z"
-        },
-        {
-          "n": 22253,
-          "head": "0896b217b4c15e64273aa40bfabce82eef973b97",
-          "title": "feat(mcp): register the official Antigravity CLI for native ACP",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-30T13:26:02Z"
-        },
-        {
-          "n": 22346,
-          "head": "1920ea2bb972ce4fb72faf4c465bf64f9075d0d5",
-          "title": "feat(models): expose Gemini Web and ChatGPT Web adapter limits",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-30T13:26:02Z"
-        },
-        {
-          "n": 24611,
-          "head": "8179e27b5b1673e0aab24af12a2aba30277f49b4",
-          "title": "fix(providers): return Muse Spark web streaming tool calls",
-          "author": "feiiiiii5",
-          "labeledAt": "2026-12-30T13:26:04Z"
-        },
-        {
-          "n": 22699,
-          "head": "124d6f21dff81aed7dafc9cd9c9712c138d47fe3",
-          "title": "feat(analytics): add stacked daily cost by API key chart toggle",
-          "author": "yugui923",
-          "labeledAt": "2026-12-30T13:26:05Z"
-        },
-        {
-          "n": 19306,
-          "head": "ae7aa09e4671c473d1811fb9ed2cb0733635cc9c",
-          "title": "feat(dashboard): display request payload size in request logger details",
-          "author": "bufftop25",
-          "labeledAt": "2026-12-30T13:26:07Z"
-        },
-        {
-          "n": 21135,
-          "head": "c763a372e32d9b504f3b56cf25a5b2058ddcbcd4",
-          "title": "feat(usage): add opt-in reasoning effort collection for call logs",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-30T13:26:07Z"
-        },
-        {
-          "n": 23208,
-          "head": "15a02c274601406aacb19b3cd3820865a32472f4",
-          "title": "feat(analytics): show proven unclassified input tokens",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-30T13:26:07Z"
-        },
-        {
-          "n": 22175,
-          "head": "866af90a57211a8506af3e9791d44b367f9b7edd",
-          "title": "fix(resilience): opt-in short 429 fallback for unconfigured daily-quota cooldowns",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T13:26:08Z"
-        },
-        {
-          "n": 23157,
-          "head": "5d6350c603afe0ee0f4aaf7ca2106e661621deb5",
-          "title": "fix(combo): propagate preflight quota_exhausted verdict to quota-only fallback",
-          "author": "dakaribeckerer-art",
-          "labeledAt": "2026-12-30T13:26:08Z"
-        },
-        {
-          "n": 24780,
-          "head": "fd8e0682807dae1f84409c9f8960f54fb97583b1",
-          "title": "fix(compression): protect active user messages across assistant tool calls",
-          "author": "wucm667",
-          "labeledAt": "2026-12-30T13:26:09Z"
-        },
-        {
-          "n": 23169,
-          "head": "ce341c3754373da8adea26e005b5b6421dbbf43e",
-          "title": "feat(cli-tools): opt-in CLAUDE_SETTINGS_EXTRA_ENV_ENABLED writes the non-essential-traffic switch to Claude settings",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T13:26:10Z"
-        },
-        {
-          "n": 24338,
-          "head": "b29c0db8176f8624f7c53457f6d81a17c60124b6",
-          "title": "fix(combo): reset-aware session stickiness respects the quota-ranked model",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-30T13:26:11Z"
-        },
-        {
-          "n": 20236,
-          "head": "f61e1d5a6af839997a2063ac6514f2c14bbcb8b7",
-          "title": "feat(observability): opt-in Prometheus metrics, empty-200 failover, batched usage and 3 more",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T13:26:13Z"
-        }
+      "sha": "5c644286fbacc309903386ba407275822be77dde",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52765708133"
+    },
+    {
+      "at": "2026-12-30T14:04:17.946Z",
+      "type": "landed",
+      "batchId": "b226",
+      "prs": [
+        24338,
+        20236
       ],
-      "startedAt": "2026-12-30T13:59:22.074Z",
-      "status": "testing"
+      "sha": "5c644286fbacc309903386ba407275822be77dde",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52765708133"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T14:04:10.220Z"
-  }
+  "updatedAt": "2026-12-30T14:04:31.356Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-30T14:04:26.344Z"
 }
