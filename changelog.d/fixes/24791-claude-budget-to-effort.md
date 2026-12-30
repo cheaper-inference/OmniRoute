@@ -1,0 +1,1 @@
+- **fix(claude):** a manual thinking budget sent to an adaptive-only Claude model now becomes `output_config.effort` (low, medium or high), so the client thinking level has an effect again. ([#24791](https://github.com/cheaper-inference/OmniRoute/pull/24791))
