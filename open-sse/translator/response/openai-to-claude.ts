@@ -670,12 +670,10 @@ export function openaiToClaudeResponse(chunk, state) {
         stopThinkingBlock(state, results);
       }
 
-      // Rehydrate any Markdown boundary suffix buffered from the previous chunk
-      // before searching for XML tool calls, so the prefix is not lost.
-      // Stream order: the markdown hold, then the tag head held by the XML scanner, then new text.
-      const bufferedPrefix = (state._markdownBuffer || "") + (state._xmlInvokeBuffer || "");
+      // Take the Markdown token held from the previous chunk. It is older than any text the tag
+      // scanners hold, so it goes back in front of their output and never through them.
+      const bufferedPrefix = state._markdownBuffer || "";
       state._markdownBuffer = "";
-      state._xmlInvokeBuffer = "";
 
       // DSML tool calls (DeepSeek-V4-Flash's full-width-pipe format) can appear
       // in content instead of the standard JSON tool_calls. Run the DSML
@@ -711,10 +709,7 @@ export function openaiToClaudeResponse(chunk, state) {
       );
 
       // Check for XML <invoke> blocks that some models emit instead of JSON tool_calls
-      const { cleaned, toolCalls: xmlToolCalls } = extractXmlInvokeBlocks(
-        bufferedPrefix + dotsContent,
-        state
-      );
+      const { cleaned, toolCalls: xmlToolCalls } = extractXmlInvokeBlocks(dotsContent, state);
 
       // Accumulate extracted tool calls for emission at finish. DSML, Dots, and XML
       // invoke tool calls share the same pending queue and finish emission.
@@ -735,7 +730,7 @@ export function openaiToClaudeResponse(chunk, state) {
         fenceClosingRun,
         lineIndent,
       } = splitMarkdownBoundary(
-        cleaned,
+        bufferedPrefix + cleaned,
         state._markdownCodeSpanRun || 0,
         state._markdownTrailingBackslash === true,
         state._markdownFenceRun || 0,
