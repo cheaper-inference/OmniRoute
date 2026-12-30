@@ -596,6 +596,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         status: err.status,
         connectionId: getCurrentConnectionId(),
         apiKeyId: apiKeyInfo?.id,
+        client: agentContext?.client,
       });
       releasePendingRow();
       return {
@@ -1060,6 +1061,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           status: HTTP_STATUS.BAD_REQUEST,
           connectionId: successConnectionId,
           apiKeyId: apiKeyInfo?.id,
+          client: agentContext?.client,
         });
       }
       log?.warn?.(
@@ -1200,6 +1202,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           finishReason: routingFinishReason(translatedResponse),
           connectionId: credentials?.connectionId ?? null,
           apiKeyId: apiKeyInfo?.id ?? null,
+          client: agentContext?.client,
         })
       );
       return {
@@ -1401,6 +1404,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         finishReason: routingFinishReason(translatedResponse),
         connectionId: credentials?.connectionId ?? null,
         apiKeyId: apiKeyInfo?.id ?? null,
+        client: agentContext?.client,
       })
     );
 
@@ -1505,6 +1509,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           finishReason: null,
           connectionId: credentials?.connectionId ?? null,
           apiKeyId: apiKeyInfo?.id ?? null,
+          client: agentContext?.client,
         })
       );
       return {
