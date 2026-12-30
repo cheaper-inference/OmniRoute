@@ -1,4 +1,5 @@
 import { formatRetryAfter } from "@omniroute/open-sse/services/accountFallback.ts";
+import { isProxyStillDownText } from "@omniroute/open-sse/utils/proxyFastFail.ts";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { WAIT_FOR_COOLDOWN_MAX_BUDGET_MS } from "@/lib/resilience/settings/normalize";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
@@ -138,6 +139,7 @@ export type CooldownRetryDeclineReason =
   | "max_attempts"
   | "no_retry_time"
   | "non_retryable_code"
+  | "proxy_unreachable"
   | "exceeds_max_wait"
   | "exceeds_budget";
 
@@ -164,12 +166,48 @@ function getPreWaitDeclineReason(
   return null;
 }
 
+interface AccountCooldownState {
+  connection: { id: string; lastError?: string | null };
+  connectionCooldownMs: number | null;
+  codexScopeCooldownMs: number | null;
+  retryableModelCooldownMs: number | null;
+}
+
+/**
+ * True when no account can come back by waiting: each one that is cooling down, or that this
+ * request already tried, stopped at a proxy that an earlier attempt had found down. A cooldown
+ * does not repair a proxy. An account with any other cooldown keeps the wait.
+ */
+export function areAllProxiesStillDown(
+  states: readonly AccountCooldownState[],
+  triedIds: ReadonlySet<string>
+): boolean {
+  const returning = states.filter(
+    (state) =>
+      state.connectionCooldownMs !== null ||
+      state.codexScopeCooldownMs !== null ||
+      state.retryableModelCooldownMs !== null ||
+      triedIds.has(state.connection.id)
+  );
+  return (
+    returning.length > 0 &&
+    returning.every(
+      (state) =>
+        state.connectionCooldownMs !== null &&
+        state.codexScopeCooldownMs === null &&
+        state.retryableModelCooldownMs === null &&
+        isProxyStillDownText(state.connection.lastError ?? "")
+    )
+  );
+}
+
 export function getCooldownAwareRetryDecision({
   retryAfter,
   settings,
   attempt,
   budgetLeftMs,
   lastErrorCode,
+  proxyStillDown,
 }: {
   retryAfter: unknown;
   settings: CooldownAwareRetrySettings;
@@ -189,6 +227,8 @@ export function getCooldownAwareRetryDecision({
    * the wait the same way (#16305).
    */
   lastErrorCode?: unknown;
+  /** See {@link areAllProxiesStillDown}. */
+  proxyStillDown?: boolean;
 }): {
   shouldRetry: boolean;
   retryAfter: string | null;
@@ -198,7 +238,9 @@ export function getCooldownAwareRetryDecision({
 } {
   const closest = computeClosestRetryAfter(retryAfter);
   const effectiveBudgetLeftMs = budgetLeftMs ?? settings.budgetMs;
-  const preWaitReason = getPreWaitDeclineReason(settings, attempt, closest.waitMs, lastErrorCode);
+  const preWaitReason =
+    getPreWaitDeclineReason(settings, attempt, closest.waitMs, lastErrorCode) ??
+    (proxyStillDown ? "proxy_unreachable" : null);
   if (preWaitReason !== null || closest.waitMs === null) {
     return {
       shouldRetry: false,
@@ -248,6 +290,8 @@ export function describeCooldownRetryDecline(
       return "wait declined (no_retry_time): the cooldown has no retry time";
     case "non_retryable_code":
       return `wait declined (non_retryable_code): cooldown status ${String(context.lastErrorCode)} does not clear by waiting`;
+    case "proxy_unreachable":
+      return "wait declined (proxy_unreachable): the proxy of every cooling account was already down";
     case "exceeds_max_wait":
       return `wait declined (exceeds_max_wait): cooldown ${waitSec}s > Max Wait Per Attempt ${settings.maxRetryWaitSec}s`;
     case "exceeds_budget":

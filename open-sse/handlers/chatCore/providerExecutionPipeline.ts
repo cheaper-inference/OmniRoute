@@ -19,6 +19,7 @@ import { createErrorResult, parseUpstreamError } from "../../utils/error.ts";
 import { applyStatusRestatement } from "../../config/upstreamStatusRestatement.ts";
 import { appendGoogleDailyQuotaViolation } from "../../services/googleDailyQuota.ts";
 import { recoverAnthropicThinkingSignature } from "./thinkingSignatureRecovery.ts";
+import { isCloudCodeModelNotAvailable } from "../../services/accountFallback/modelScopedAccessDenial.ts";
 import {
   isAnthropicThinkingSignatureError,
   isAnthropicThinkingModifiedError,
@@ -377,6 +378,12 @@ async function readModelFallbackMessages(response: Response) {
     // keep statusText
   }
   return { fallbackMessage, overflowMessage };
+}
+
+/** Another effort tier of a model this account may not use is refused too. */
+async function isFinalModelRefusal(provider: string, response: Response): Promise<boolean> {
+  const body = await readResponseTextWithinCap(response.clone()).catch(() => "");
+  return isCloudCodeModelNotAvailable(provider, response.status, body);
 }
 
 async function toOutcome(
@@ -838,7 +845,10 @@ export async function runProviderExecutionPipeline(
       const { fallbackMessage, overflowMessage } = await readModelFallbackMessages(
         attempt.response
       );
-      if (isModelUnavailableError(status, fallbackMessage, target.provider)) {
+      if (
+        isModelUnavailableError(status, fallbackMessage, target.provider) &&
+        !(await isFinalModelRefusal(target.provider, attempt.response))
+      ) {
         const nextModel = await resolveFamilyFallback(
           wire.currentModel,
           wire.triedModels,

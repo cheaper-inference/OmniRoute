@@ -3,6 +3,7 @@ import {
   CREDENTIAL_LABEL_WORDS,
   LABELLED_SECRET_TAIL,
 } from "@omniroute/open-sse/utils/credentialPatterns.ts";
+import { exactValueRanges } from "@/shared/utils/credentialExactValues";
 
 export const TOKEN_BOUNDARY = /[\s"'\\{}\[\],]/;
 export const IMAGE_DATA = /data:image\/[a-zA-Z0-9.+-]+;base64,[a-zA-Z0-9+/=]*/g;
@@ -17,6 +18,16 @@ function beforeCrossingMatch(text: string, pattern: RegExp, cut: number, forward
     if (start < cut && start + match[0].length > cut)
       return forward ? start + match[0].length : start;
   }
+  return cut;
+}
+
+/**
+ * Move a cut that falls inside the operator's exact values to where they start, or end. Values
+ * that overlap are one stretch, as where they are masked: a cut inside it would show the rest.
+ */
+function outsideExactValues(text: string, cut: number, forward = false): number {
+  for (const [start, end] of exactValueRanges(text))
+    if (start < cut && end > cut) return forward ? end : start;
   return cut;
 }
 
@@ -67,7 +78,7 @@ export function credentialSafeCut(text: string, desired: number): number {
 export function credentialMatchSafeCut(text: string, desired: number): number {
   let cut = beforeCrossingMatch(text, IMAGE_DATA, desired);
   for (const { regex } of CREDENTIAL_PATTERNS) cut = beforeCrossingMatch(text, regex, cut);
-  return cut;
+  return outsideExactValues(text, cut);
 }
 
 // The start of the text, a separator, or an escape such as "\n" in a JSON string.
@@ -106,5 +117,5 @@ export function openCredentialStart(text: string): number {
 export function credentialCompleteCut(text: string, desired: number): number {
   let cut = beforeCrossingMatch(text, IMAGE_DATA, desired, true);
   for (const { regex } of CREDENTIAL_PATTERNS) cut = beforeCrossingMatch(text, regex, cut, true);
-  return cut;
+  return outsideExactValues(text, cut, true);
 }

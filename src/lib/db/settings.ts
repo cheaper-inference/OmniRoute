@@ -73,6 +73,8 @@ const ENCRYPTED_SETTING_KEYS: ReadonlySet<string> = new Set([
   "skillsmpApiKey",
   "cliproxyapi_api_key",
   "ngrokAuthToken",
+  // Operator exact-value denylist for the credential masker: secrets, so encrypted at rest.
+  "credentialExactValues",
 ]);
 
 type ProxyValue = JsonRecord | string | null;

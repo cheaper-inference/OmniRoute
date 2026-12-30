@@ -495,6 +495,7 @@ export async function PUT(request) {
       targetFormat,
       normalizeToolCallId,
       preserveOpenAIDeveloperRole,
+      preserveVideoUrl,
       upstreamHeaders,
       compatByProtocol,
       noLog,
@@ -522,6 +523,7 @@ export async function PUT(request) {
     if ("normalizeToolCallId" in raw) updates.normalizeToolCallId = normalizeToolCallId;
     if ("preserveOpenAIDeveloperRole" in raw)
       updates.preserveOpenAIDeveloperRole = preserveOpenAIDeveloperRole;
+    if ("preserveVideoUrl" in raw) updates.preserveVideoUrl = preserveVideoUrl;
     if ("upstreamHeaders" in raw) updates.upstreamHeaders = upstreamHeaders;
     if ("noLog" in raw) updates.noLog = noLog;
     if ("supportsVision" in raw) updates.supportsVision = supportsVision;
@@ -616,6 +618,7 @@ export async function PUT(request) {
             "source",
             "normalizeToolCallId",
             "preserveOpenAIDeveloperRole",
+            "preserveVideoUrl",
             "upstreamHeaders",
             "compatByProtocol",
             "noLog",
@@ -630,6 +633,7 @@ export async function PUT(request) {
         ) &&
         ("normalizeToolCallId" in raw ||
           "preserveOpenAIDeveloperRole" in raw ||
+          "preserveVideoUrl" in raw ||
           "upstreamHeaders" in raw ||
           "compatByProtocol" in raw ||
           "noLog" in raw ||
@@ -662,6 +666,12 @@ export async function PUT(request) {
           patch.preserveOpenAIDeveloperRole =
             preserveOpenAIDeveloperRole === null || typeof preserveOpenAIDeveloperRole === "boolean"
               ? preserveOpenAIDeveloperRole
+              : undefined;
+        }
+        if ("preserveVideoUrl" in raw) {
+          patch.preserveVideoUrl =
+            preserveVideoUrl === null || typeof preserveVideoUrl === "boolean"
+              ? preserveVideoUrl
               : undefined;
         }
         if ("compatByProtocol" in raw && compatByProtocol && typeof compatByProtocol === "object") {
@@ -709,6 +719,10 @@ export async function PUT(request) {
     // Model request settings live in the compat overlay for custom rows too.
     if (hasRequestSettings) {
       mergeModelCompatOverride(provider, storedModelId, requestSettings);
+    }
+    // The resolver falls back to the compat list, so a reset has to clear both stores.
+    if (preserveVideoUrl === null) {
+      mergeModelCompatOverride(provider, storedModelId, { preserveVideoUrl: null });
     }
 
     return Response.json({

@@ -24,7 +24,7 @@ const fetchBefore = globalThis.fetch;
 let alternate = 0;
 globalThis.fetch = async (input) => {
   const url = String(input instanceof Request ? input.url : input);
-  if (url.includes("api.openai.com")) alternate++;
+  if (new URL(url).hostname === "api.openai.com") alternate++;
   throw new Error("synthetic fixture forbids upstream");
 };
 const core = await import("../../src/lib/db/core.ts");

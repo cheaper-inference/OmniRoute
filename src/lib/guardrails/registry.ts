@@ -12,6 +12,7 @@ import { AudioBridgeGuardrail } from "./audioBridge";
 import { VideoBridgeGuardrail } from "./videoBridge";
 import { CredentialMaskerGuardrail } from "./credentialMasker";
 import { AgentGuardGuardrail } from "./agentGuard/guardrail";
+import { ResponseSanitizerGuardrail } from "./responseSanitizer";
 import { noteGuardrailFailOpen } from "@/lib/readinessChecks";
 
 /**
@@ -324,6 +325,7 @@ export function registerDefaultGuardrails() {
   guardrailRegistry.register(new PIIMaskerGuardrail());
   guardrailRegistry.register(new CredentialMaskerGuardrail());
   guardrailRegistry.register(new PromptInjectionGuardrail());
+  guardrailRegistry.register(new ResponseSanitizerGuardrail());
   defaultGuardrailsRegistered = true;
 
   return guardrailRegistry;

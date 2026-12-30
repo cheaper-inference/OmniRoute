@@ -65,6 +65,8 @@ const NO_SERVER: Record<string, string> = {
   "setup-qwen": `only writes the address; ${OTHER_TEST}`,
   status: "checks this machine",
   stop: "stops the local server",
+  "sync remote":
+    "needs a configured storage first; covered by sync-remote-portable-export.test.mjs",
   "tokens scopes": "prints a fixed list",
   tray: "controls the local tray",
   uninstall: "removes this installation",
