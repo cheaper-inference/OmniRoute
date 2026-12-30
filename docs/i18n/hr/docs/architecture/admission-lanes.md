@@ -123,22 +123,10 @@ memoriju; prilagodljive trake ograničavaju trošak otpreme po zakupcu. Kriterij
 („nagli porast prometa jedne sesije ne uzrokuje odgovor 503 za drugu”) bezuvjetno provodi
 sustav 1, a sustav 2 nakon što se omogući uključivanjem.
 
-## 4. Dugi `/v1/responses` u jednom procesu (rezerva pri zdravom stanju)
+## 4. Jednoprocesni dugi `/v1/responses` (zdravi prostor za glavu)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) dodao je
-`tryAcquireHealthyHeadroom` kako bi se prihvatio drugi strukturno zahtjevan zahtjev
-kada je zauzeće gomile ispod `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Put BYTE
-koji upotrebljava `admitChatRequest` (tijela ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-zadano 256 KiB, uključujući `POST /v1/responses`) koristi **istu** iznimku.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) je dodao `tryAcquireHealthyHeadroom` tako da je drugi strukturno težak zahtjev primljen kada je gomila ispod `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Putanja BYTE koju koristi `admitChatRequest` (tijela ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, zadano 256 KiB, uključujući `POST /v1/responses`) koristi** isti** pobjeći.
 
-Ovo je podržani recept za **jedan proces** s više od dva istodobna duga
-SSE `/v1/responses`: povećavajte primarno ograničenje i rezervu pri zdravom stanju samo
-onoliko koliko dopuštaju gomila i proračun bajtova zahtjeva u obradi na razini cijelog
-procesa (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Deseci dugih SSE klijenata
-(40–50) pitanje su tog memorijskog proračuna, a ne strogog ograničenja proizvoda na
-„najviše 2”. Opterećena gomila i dalje odbacuje zahtjeve uz ponovljivi odgovor `503`,
-kako se problem iz #7849 ne bi vratio.
+Ovo je podržano** jednoprocesni** recept za više od dva istovremena duga SSE `/v1/responses`: podignite primarni + zdravi prostor samo onoliko koliko dopušta hrpa i proračun inflight-bajta za cijeli proces (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Deseci dugih SSE klijenata (40–50) pitanje je proračuna memorije, a ne čvrsto ograničenje proizvoda "najviše 2". Hrpa pod pritiskom i dalje se odbacuje sa `503` koji se može ponovno pokušati tako da se #7849 ne vraća.
 
-Kako biste **umnožili gomile**, pokrenite N neovisnih `DATA_DIR` direktorija (#11024).
-Nikada nemojte postaviti `replicas > 1` za jednu SQLite datoteku (#10350). Ovaj odjeljak
-ne predstavlja ponovno otvaranje recepta za horizontalno skaliranje pomoću `DATA_DIR`.
+Do** umnožiti gomile** , pokrenite N neovisnih `DATA_DIR` s (#11024). Nikada ne `replicas > 1` na jednoj SQLite datoteci (#10350). Ovaj odjeljak nije ponovno otvaranje DATA_DIR skaliranog recepta.

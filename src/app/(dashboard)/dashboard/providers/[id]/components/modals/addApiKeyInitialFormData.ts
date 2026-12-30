@@ -1,12 +1,11 @@
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { resolveByteplusEndpointMode } from "@omniroute/open-sse/config/byteplus.ts";
 import { defaultValidationModelIdForProvider } from "../../providerPageHelpers";
-import { computeConnectionDefaultName } from "./computeConnectionDefaultName";
 import { EMPTY_QUOTA_SCRAPING_FIELDS } from "./QuotaScrapingFields";
 import { EMPTY_GLM_TEAM_QUOTA_FIELDS } from "./GlmTeamQuotaFields";
 
 export interface AddApiKeyInitialFormContext {
   provider?: string;
-  existingConnectionNames: string[];
   initialBaseUrl?: string;
   defaultBaseUrl: string;
   showsRegion: boolean;
@@ -15,20 +14,16 @@ export interface AddApiKeyInitialFormContext {
 
 /**
  * Fresh form state for the Add API key modal. Used both as the initial state and
- * on every open, so a reopened modal never shows the credentials of a previous
- * add. The default name is recomputed from the live connection names each time
- * so a second key does not reuse an existing name (#6499, #11033, #15006).
+ * on every open, so a reopened modal never shows the previous credentials.
  */
 export function createInitialAddApiKeyFormData({
   provider,
-  existingConnectionNames,
   initialBaseUrl,
   defaultBaseUrl,
   showsRegion,
   defaultRegion,
 }: AddApiKeyInitialFormContext) {
   return {
-    name: computeConnectionDefaultName(existingConnectionNames),
     apiKey: "",
     tokenSecret: "", // #5446 — Modal Token Secret (joined with apiKey as id:secret)
     m365RefreshToken: "",
@@ -37,12 +32,16 @@ export function createInitialAddApiKeyFormData({
     baseUrl: initialBaseUrl || defaultBaseUrl,
     cx: "",
     region: showsRegion ? defaultRegion : "",
+    vertexProjectId: "",
+    jamaibaseProjectId: "",
     awsAccessKeyId: "",
     awsSessionToken: "",
     apiRegion: "international",
+    endpointMode: resolveByteplusEndpointMode(undefined),
     validationModelId: defaultValidationModelIdForProvider(provider), // #5446 item 4 — Modal probe model pre-fill
     routingTags: "",
     excludedModels: "",
+    azureDeploymentNames: "",
     customUserAgent: "",
     huggingfaceBillTo: "",
     accountId: "",
@@ -57,6 +56,7 @@ export function createInitialAddApiKeyFormData({
     ccCompatibleSummarizeThinking: false,
     passthroughModels: false,
     importFreeModelsOnly: false,
+    cacheControlPassthroughEnabled: false,
     commandCodeZdrEnabled: false,
     tunnelId: "",
     runtimeKey: "",

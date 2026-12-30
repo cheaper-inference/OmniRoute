@@ -1,9 +1,8 @@
 /**
  * Minimal Telegram Bot API client — the two calls a Mini App backend needs.
  *
- * Deliberately tiny (fetch-based, no SDK dependency): sendMessage for chat
- * replies and setWebhook for webhook registration. Streaming is emulated
- * by the caller via progressive edits (sendMessage / editMessageText).
+ * The chat proxy sends complete replies with sendMessage. Deployments can
+ * register the bot webhook with setWebhook.
  */
 import {
   getTelegramBotApiBase,
@@ -18,13 +17,6 @@ export interface TelegramSendMessageParams {
   parse_mode?: "Markdown" | "HTML";
   reply_to_message_id?: number;
   disable_web_page_preview?: boolean;
-}
-
-export interface TelegramEditMessageParams {
-  chat_id: number | string;
-  message_id: number;
-  text: string;
-  parse_mode?: "Markdown" | "HTML";
 }
 
 export interface TelegramUser {
@@ -79,12 +71,6 @@ export async function sendTelegramMessage(
   params: TelegramSendMessageParams
 ): Promise<TelegramMessage> {
   return botFetch<TelegramMessage>("sendMessage", params);
-}
-
-export async function editTelegramMessage(
-  params: TelegramEditMessageParams
-): Promise<TelegramMessage> {
-  return botFetch<TelegramMessage>("editMessageText", params);
 }
 
 /**

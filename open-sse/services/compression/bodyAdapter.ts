@@ -4,8 +4,16 @@ type MessageLike = {
   [COMPRESSION_INPUT_INDEX]?: number;
   [DEVELOPER_ROLE_NORMALIZED]?: boolean;
   [KIRO_TOOL_RESULT_PATH]?: KiroToolResultPath;
+  [GEMINI_TOOL_RESULT_INDEX]?: number;
   [key: string]: unknown;
 };
+
+const GEMINI_TOOL_RESULT_INDEX = Symbol("geminiToolResultIndex");
+const GEMINI_TOOL_RESULT_FIELDS = ["result", "output", "content", "text"] as const;
+const GEMINI_TOOL_RESULT_MAX_DEPTH = 8;
+const GEMINI_TOOL_RESULT_MAX_CHARS = 10 * 1024 * 1024;
+const GEMINI_JSON_PARSE_MAX_CHARS = 64 * 1024;
+const GEMINI_JSON_CLOSERS: Partial<Record<string, string>> = { "{": "}", "[": "]", '"': '"' };
 
 export const CODEX_RESPONSE_ITEM_META = Symbol("codexResponseItemMeta");
 
@@ -61,6 +69,56 @@ type KiroToolResultPath = {
   toolResultIndex: number;
   contentIndex: number;
 };
+
+export interface CompressionMessageSymbolMeta {
+  inputIndex?: number;
+  developerRoleNormalized?: boolean;
+  kiroToolResultPath?: KiroToolResultPath;
+}
+
+function readMessageSymbolMeta(message: unknown): CompressionMessageSymbolMeta | null {
+  if (!isRecord(message)) return null;
+  const m = message as MessageLike;
+  const inputIndex =
+    typeof m[COMPRESSION_INPUT_INDEX] === "number" ? m[COMPRESSION_INPUT_INDEX] : undefined;
+  const developerRoleNormalized = m[DEVELOPER_ROLE_NORMALIZED] === true ? true : undefined;
+  const kiroToolResultPath = m[KIRO_TOOL_RESULT_PATH];
+  if (inputIndex === undefined && !developerRoleNormalized && !kiroToolResultPath) return null;
+  return {
+    ...(inputIndex !== undefined ? { inputIndex } : {}),
+    ...(developerRoleNormalized ? { developerRoleNormalized } : {}),
+    ...(kiroToolResultPath ? { kiroToolResultPath } : {}),
+  };
+}
+
+export function extractCompressionMessageSymbols(
+  messages: unknown[]
+): Array<CompressionMessageSymbolMeta | null> | null {
+  let hasAny = false;
+  const meta = messages.map((msg) => {
+    const entry = readMessageSymbolMeta(msg);
+    if (entry) hasAny = true;
+    return entry;
+  });
+  return hasAny ? meta : null;
+}
+
+export function applyCompressionMessageSymbols(
+  messages: unknown[],
+  meta: Array<CompressionMessageSymbolMeta | null> | null | undefined
+): void {
+  if (!Array.isArray(meta)) return;
+  const count = Math.min(messages.length, meta.length);
+  for (let i = 0; i < count; i++) {
+    const entry = meta[i];
+    const msg = messages[i];
+    if (!entry || !isRecord(msg)) continue;
+    const target = msg as MessageLike;
+    if (entry.inputIndex !== undefined) target[COMPRESSION_INPUT_INDEX] = entry.inputIndex;
+    if (entry.developerRoleNormalized) target[DEVELOPER_ROLE_NORMALIZED] = true;
+    if (entry.kiroToolResultPath) target[KIRO_TOOL_RESULT_PATH] = entry.kiroToolResultPath;
+  }
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -673,6 +731,132 @@ function rewriteKiroEntry(
     userInputMessage: {
       ...uim,
       userInputMessageContext: { ...ctx, toolResults: nextToolResults },
+    },
+  };
+}
+
+function isGeminiToolError(value: Record<string, unknown>): boolean {
+  return Object.hasOwn(value, "error") || value.status === "error" || value.is_error === true;
+}
+
+function isGeminiTextContainer(value: Record<string, unknown>): boolean {
+  return (
+    !isGeminiToolError(value) &&
+    (value.type === undefined || value.type === "text" || value.type === "input_text")
+  );
+}
+
+function isGeminiPlainToolText(text: string): boolean {
+  if (!text.length || text.length > GEMINI_TOOL_RESULT_MAX_CHARS) return false;
+  const trimmed = text.trim();
+  const ending = GEMINI_JSON_CLOSERS[trimmed[0]];
+  if (!ending || !trimmed.endsWith(ending)) return true;
+  // Preserve large JSON-shaped values without allocating a parsed copy.
+  if (trimmed.length > GEMINI_JSON_PARSE_MAX_CHARS) return false;
+  try {
+    JSON.parse(trimmed);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+function mapGeminiArray(items: unknown[], visit: (item: unknown) => unknown): unknown[] {
+  let nextItems: unknown[] | undefined;
+  items.forEach((item, index) => {
+    const next = visit(item);
+    if (next !== item) {
+      nextItems ??= items.slice();
+      nextItems[index] = next;
+    }
+  });
+  return nextItems ?? items;
+}
+
+function mapGeminiToolResponse(
+  value: unknown,
+  visitText: (text: string) => string,
+  depth = 0
+): unknown {
+  if (depth > GEMINI_TOOL_RESULT_MAX_DEPTH) return value;
+  if (typeof value === "string") return visitText(value);
+  const visit = (child: unknown) => mapGeminiToolResponse(child, visitText, depth + 1);
+  if (Array.isArray(value)) return mapGeminiArray(value, visit);
+  if (!isRecord(value) || !isGeminiTextContainer(value)) return value;
+
+  let nextValue: Record<string, unknown> | undefined;
+  for (const key of GEMINI_TOOL_RESULT_FIELDS) {
+    if (!Object.hasOwn(value, key)) continue;
+    const next = visit(value[key]);
+    if (next !== value[key]) {
+      nextValue ??= { ...value };
+      nextValue[key] = next;
+    }
+  }
+  return nextValue ?? value;
+}
+
+function mapGeminiResponsePart(part: unknown, visitText: (text: string) => string): unknown {
+  if (!isRecord(part) || !Object.hasOwn(part, "functionResponse")) return part;
+  const response = part.functionResponse;
+  if (!isRecord(response) || !Object.hasOwn(response, "response") || isGeminiToolError(response)) {
+    return part;
+  }
+  const next = mapGeminiToolResponse(response.response, visitText);
+  return next === response.response
+    ? part
+    : { ...part, functionResponse: { ...response, response: next } };
+}
+
+function mapGeminiContents(contents: unknown[], visitText: (text: string) => string): unknown[] {
+  return mapGeminiArray(contents, (content) => {
+    if (!isRecord(content) || !Array.isArray(content.parts)) return content;
+    const parts = mapGeminiArray(content.parts, (part) => mapGeminiResponsePart(part, visitText));
+    return parts === content.parts ? content : { ...content, parts };
+  });
+}
+
+/** RTK's view of native Gemini and Cloud Code tool results, with positions for lossless restore. */
+export function adaptGeminiToolResultsForCompression(
+  body: Record<string, unknown>
+): CompressionBodyAdapter | null {
+  const request =
+    isRecord(body.request) && Array.isArray(body.request.contents) ? body.request : null;
+  const contents = (request ?? body).contents;
+  if (!Array.isArray(contents)) return null;
+
+  const messages: MessageLike[] = [];
+  let position = 0;
+  mapGeminiContents(contents, (text) => {
+    const index = position++;
+    if (isGeminiPlainToolText(text)) {
+      messages.push({ role: "tool", content: text, [GEMINI_TOOL_RESULT_INDEX]: index });
+    }
+    return text;
+  });
+  if (messages.length === 0) return null;
+
+  return {
+    body: { ...body, messages },
+    adapted: true,
+    restore(compressedBody) {
+      const rewrites = new Map<number, string>();
+      if (Array.isArray(compressedBody.messages)) {
+        for (const message of compressedBody.messages as MessageLike[]) {
+          const index = message[GEMINI_TOOL_RESULT_INDEX];
+          if (index !== undefined && typeof message.content === "string") {
+            rewrites.set(index, message.content);
+          }
+        }
+      }
+      let nextPosition = 0;
+      const nextContents = mapGeminiContents(
+        contents,
+        (text) => rewrites.get(nextPosition++) ?? text
+      );
+      return request
+        ? { ...body, request: { ...request, contents: nextContents } }
+        : { ...body, contents: nextContents };
     },
   };
 }

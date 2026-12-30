@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Plagin tuzilishi
+## Plagin anatomiyasi
 
 Plagin `omniroute-cmd-<name>` (yoki `@scope/omniroute-cmd-<name>`) nomli npm paketidir.
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # "type": "module" va "main": "index.mjs" boʻlishi shart
-├── index.mjs        # register(program, ctx) va ixtiyoriy meta'ni eksport qiladi
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "OmniRoute uchun plaginim",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,20 +88,19 @@ export function register(program, ctx) {
 | `ctx.baseUrl`                | `string`         | Aniqlangan asosiy URL                                                  |
 | `ctx.apiKey`                 | `string \| null` | Taqdim etilgan boʻlsa, API kaliti                                      |
 
-## Aniqlash
+## Kashfiyot
 
-Plaginlar quyidagi joylardan aniqlanadi:
+Plaginlar quyidagilardan topiladi:
 
-1. `~/.omniroute/plugins/<name>/` — foydalanuvchining lokal oʻrnatmalari
-2. `OMNIROUTE_PLUGIN_PATH` muhit oʻzgaruvchisi — maxsus katalog
+1. `~/.omniroute/plugins/node_modules/<name>/` — bu yerda `omniroute plugin install` paketlarni joylashtiradi ( `npm -g` emas, npm `--prefix`)
+2. `~/.omniroute/plugins/<name>/` — qo'lda ko'chirilgan plagin kataloglari
+3. `OMNIROUTE_PLUGIN_PATH` env var — maxsus katalogi
 
-Ikkalasi ham **faqat CLI uchun**. Server tomonidagi plaginlar ish muhiti (proksi ichida ishlaydigan marketplace/`plugin.json`
-plaginlari) oʻzining alohida skaneri va alohida qayta belgilash sozlamasi —
-`OMNIROUTE_PLUGINS_DIR`ga ega; qarang:
-[PLUGIN_MARKETPLACE.md → Plagin katalogi](./PLUGIN_MARKETPLACE.md#plugin-directory).
-Ulardan birini sozlash boshqasiga taʼsir qilmaydi.
+Symbog'langan kataloglar (npm `plugin install ./dir` uchun nima yaratadi) kuzatiladi.
 
-Yuklash xatolari ushlanadi va ogohlantirish sifatida chiqariladi — buzilgan plagin hech qachon CLI ishini toʻxtatmaydi.
+Ikkalasi ham** Faqat CLI** . Server tomonidagi plaginning ish vaqti (proksi-server ichida ishlaydigan bozor/`plugin.json` plaginlari) o'z skaneriga ega, `OMNIROUTE_PLUGINS_DIR` — [PLUGIN_MARKETPLACE.md → Plugin katalogiga qarang](./PLUGIN_MARKETPLACE.md#plugin-directory). Birini sozlash boshqasiga ta'sir qilmaydi.
+
+Yuklash xatoliklari ushlanib, ogohlantirish sifatida chop etiladi — buzilgan plagin hech qachon CLI buzmaydi.
 
 ## Xavfsizlik
 

@@ -1,4 +1,5 @@
 import { capMaxOutputTokens } from "../../../../src/lib/modelCapabilities.ts";
+import { PROVIDER_MAX_TOKENS } from "../../../config/constants.ts";
 
 // Anthropic constraints for the thinking + max_tokens contract:
 //   - thinking.budget_tokens must be >= 1024 when thinking is enabled
@@ -8,12 +9,18 @@ const MIN_CLAUDE_THINKING_BUDGET = 1024;
 const MIN_RESPONSE_ROOM = 1024;
 
 function safeCapMaxOutputTokens(model: string, provider?: string | null): number | null {
+  let cap: number | null = null;
   try {
-    const cap = capMaxOutputTokens(provider ? { provider, model } : model);
-    return typeof cap === "number" && cap > 0 ? cap : null;
+    const modelCap = capMaxOutputTokens(provider ? { provider, model } : model);
+    cap = typeof modelCap === "number" && modelCap > 0 ? modelCap : null;
   } catch {
-    return null;
+    cap = null;
   }
+  // chatCore clamps max_tokens to the provider's API cap after translation (#711), so the
+  // budget has to be sized against that ceiling too, or budget_tokens ends up >= max_tokens.
+  const providerCap = provider ? PROVIDER_MAX_TOKENS[provider] : undefined;
+  if (providerCap === undefined) return cap;
+  return cap === null ? providerCap : Math.min(cap, providerCap);
 }
 
 /**
@@ -65,7 +72,16 @@ export function fitThinkingToMaxTokens(
     };
   }
 
-  const responseRoom = Math.max(callerMaxTokens, MIN_RESPONSE_ROOM);
+  // A provider cap (65536 for Anthropic) sits just above the default max_tokens (64000). Reserving
+  // all of that for the answer left 1536 thinking tokens for every effort above low. Under that cap
+  // the answer room gives way to the requested budget, but never below half of the cap. A model
+  // whose own cap is lower keeps the fallback below.
+  const wantedRoom = Math.max(callerMaxTokens, MIN_RESPONSE_ROOM);
+  const providerCap = provider ? PROVIDER_MAX_TOKENS[provider] : undefined;
+  const responseRoom =
+    modelCap !== null && modelCap === providerCap
+      ? Math.min(wantedRoom, Math.max(modelCap - requestedBudget, Math.floor(modelCap / 2)))
+      : wantedRoom;
   const target =
     modelCap === null
       ? responseRoom + requestedBudget
@@ -80,7 +96,15 @@ export function fitThinkingToMaxTokens(
 
   // Cap too tight for any thinking — disable rather than send an invalid request.
   if (fittedBudget < MIN_CLAUDE_THINKING_BUDGET) {
-    return { maxTokens: modelCap ?? Math.max(callerMaxTokens, 1), thinking: undefined };
+    // Keep the caller's explicit cap (same clamp as the no-thinking branch above); only the model
+    // cap may lower it. Returning the bare model cap raised a 256-token request to 64000.
+    return {
+      maxTokens:
+        modelCap === null
+          ? Math.max(callerMaxTokens, 1)
+          : Math.min(Math.max(callerMaxTokens, 1), modelCap),
+      thinking: undefined,
+    };
   }
 
   const adjustedThinking: Record<string, unknown> = { ...thinking };

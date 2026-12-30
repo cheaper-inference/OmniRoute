@@ -6,15 +6,24 @@
 
 Esta página explica el comportamiento local de `.env` del proyecto y cómo gestionar los archivos de entorno y los secretos al desarrollar OmniRoute.
 
-## Comportamiento de postinstall para .env
+## Configuración de pago
 
-El proyecto puede generar un archivo `.env` local durante `npm install` / `postinstall` para facilitar el trabajo de los desarrolladores. Este archivo está destinado exclusivamente al desarrollo y las pruebas locales y nunca debe confirmarse en el control de versiones.
+Ejecute estos comandos en una caja con su propio árbol de dependencia.
+
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+El script de instalación prepara el perfil `root-dev`, verifica las dependencias instaladas, sincroniza `.env` desde `.env.example` e instala Husky. Ejecute `npm run env:sync` nuevamente después de realizar cambios en la plantilla. Se preservan los valores existentes.
+
+CI se instala con `npm ci --ignore-scripts` y utiliza [la política revisada](../config/quality/npm-install-scripts.json) para trabajos que necesitan Bun o OpenCode. Ejecuta las comprobaciones del tiempo de ejecución nativo y sincroniza `.env` tanto para instalaciones nuevas como para cachés de dependencia restauradas. Para ver qué gancho selecciona un perfil, ejecute `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
 
 Puntos clave:
 
-- El archivo `.gitignore` del repositorio ya ignora los archivos `.env*` (consulta la entrada de `.gitignore`). No elimines ni modifiques esa regla a menos que tengas la intención deliberada de confirmar un archivo de ejemplo específico y dispongas de un proceso documentado para ello.
-- Si se confirma accidentalmente un secreto real en el repositorio, rota o revoca la credencial de inmediato y elimínala del historial del repositorio (por ejemplo, mediante `git filter-repo` o un flujo de corrección equivalente). Ponte en contacto con el responsable de seguridad o de contacto si necesitas ayuda.
-- Para CI y producción, utiliza los secretos de CI o un gestor de secretos (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, etc.) en lugar de confirmar secretos en archivos.
+- El `.gitignore` del repositorio ya ignora los archivos `.env*` (consulte la entrada `.gitignore` ). No elimine ni modifique esa regla a menos que tenga la intención de enviar deliberadamente un archivo de ejemplo específico y tenga un proceso documentado para ello.
+- Si se confirma accidentalmente un secreto real en el repositorio, rotate/revoke la credencial inmediatamente y elimínela del historial del repositorio (por ejemplo, usando `git filter-repo` o un flujo de trabajo de corrección equivalente). Póngase en contacto con el propietario security/contact si necesita ayuda.
+- Para CI y producción, utilice los secretos CI o un administrador de secretos (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, etc.) en lugar de confirmar secretos en archivos.
 
 ## Flujo de trabajo local recomendado
 

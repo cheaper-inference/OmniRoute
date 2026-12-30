@@ -26,6 +26,23 @@ Were onye na-eweta ọrụ dị ka **ụlọ ọrụ netwọkụ ekwentị**. D�
 Lee **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** maka ntuziaka nhazi izugbe, oke ndị dị na ya, idozi nsogbu, na ntụziaka nyocha njirimara akọwapụtara maka onye na-eweta ọrụ ọ bụla.
 ---
 
+## ndakọrịta Kimi API
+
+Moonshot Open Platform API na-eji onye na-eweta ID na ụdị prefix `kimi`, dịka ọmụmaatụ `kimi/k3`. Arịrịọ `moonshot/...` dị adị ka na-arụ ọrụ. Koodu Kimi, igodo API-igodo Kimi na Weebụ Kimi ka bụ njikọ dị iche iche.
+
+Njikọ koodu Kimi na koodu Kimi API-igodo nwekwara ike iji njedebe nzaghachi Kimi. Dezie njikọ wee tọọ ya**API protocol** ka** Azịza-dakọtara** . Njikọ na-enweghị nhọrọ ahụ na-edobe protocol ha dị ugbu a.
+
+On upgrade, migration `20261115232030_canonical_kimi_provider` preserves connection IDs, credentials and custom base URLs while merging saved API provider settings, routing targets, access rules and provider budgets. Ojiji akụkọ ihe mere eme na ndekọ oku na-edobe aha ndekọ aha ha. Ntọala Kimi doro anya na-emeri esemokwu nkịtị; Ụdị akwụkwọ ntuziaka na-ewepụ mkpa ọ dị. Ego mmefu ego ndị na-eweta ihe na-ejigide ojiji emefuru yana okpu nwere ike sie ike. Amụma token nke ihe nlereanya na-edobe eriri, IDs, okpu, nhazi oge, ọnụ ọgụgụ na tọgharịa ndekọ n'onwe ya. Usoro ntọgharị ndị na-eweta ndị na-enye aka na-ekwekọghị ekwekọ, windo Kimi na-arụ ọrụ na-emegiderịta onwe ya, ma ọ bụ esemokwu Chaos selector nke ga-eme ka nhọrọ akaụntụ kwụsịlata n'ụzọ atọm; dozie esemokwu ndị ahụ tupu ịmalitegharịa nkwalite ahụ. A ka dokwara JSON nketa enweghị ike ịgụ. Ọgba aghara echekwara echekwabara aha ya `kimi` ma ọ bụ `moonshot` na-akwụsịkwa mbugharị mgbe njikọ ID dakọtara aha ahụ yana njikọ nkwalite nkwalite ọzọ na-eji otu aha onye na-eweta ihe, gụnyere nkwụsị nkwarụ na njikọ adịghị arụ ọrụ; nyegharịa njikọ na-adakọta aha ma ọ bụ dozie nkwụsị ahụ tupu ịmalitegharịa.
+
+Nchọpụta ihe nlereanya na-eji ntọala njikọ ahọpụtara URL, gụnyere ebe njedebe CN. Ma iyi na ndị na-abụghị ndị ahịa na-eji SSE elu; ndị ahịa na-abụghị ndị ahịa na-anata nchekwa JSON.
+
+## Ndị na-eweta ihe nganiihu na-eji
+
+Ndị na-eweta ndị a na-eji njikọ igodo API, na ụdị nkata ha chọrọ prefix nke ndị na-eweta:
+
+- **LunaRoute** (`lunaroute/` ma ọ bụ `lr/`) na-ekpuchi nkata, nzaghachi, ozi, ntinye, ngbanwe, ndegharị ọdịyo, ọgbọ onyonyo na ndezi onyonyo site na iji otu igodo. Dịka ọmụmaatụ, `lunaroute/glm-5.3-flash` na-arụ ọrụ na `/v1/chat/completions`. Ndezi onyonyo na-anabata ihe ruru onyonyo ntụaka anọ. Edepụtara ụdị mkpebi ya n'okpuru [Mkpebi Ụdị](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) na-enye `scaledown/summarize` na `scaledown/extract` na `/v1/chat/completions`.
+
 ## Mmalite Ngwa Ngwa: Jikọọ Onye Na-enye Ọrụ Mbụ Gị
 
 ### Nhazi nhọrọ nke ndị na-enye ọrụ n’efu n’oge mmalite mbụ

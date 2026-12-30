@@ -5,18 +5,12 @@
 ---
 
 > **Fonte da verdade:** `src/lib/cloudAgent/` e `src/app/api/v1/agents/tasks/`
-> **Última atualização:** 2026-06-28 — v3.8.40 (atualização do frontmatter; 4 agentes, incluindo cursor-cloud)
 
-O OmniRoute orquestra agentes de programação de terceiros hospedados na nuvem (Codex Cloud, Cursor,
-Devin, Jules) como tarefas de longa duração. Cada agente é encapsulado por uma interface uniforme para que
-os clientes possam enviar um prompt + URL do repositório e receber resultados sem precisar lidar com
-APIs específicas de cada provedor.
+OmniRoute orquestra agentes de codificação hospedados na nuvem de terceiros (Codex Cloud, Cursor, Devin, Jules) como tarefas de longa execução. Cada agente é protegido por uma interface uniforme para que os clientes possam enviar um prompt + repo URL e receber resultados sem lidar com APIs específico do provedor.
 
-Uma tarefa de Agente de Nuvem **não** é uma conclusão de chat comum. Ela é uma unidade de trabalho
-durável e composta por várias etapas, que pode levar de minutos a horas, produzir um Pull Request como
-artefato e oferecer suporte a mensagens de acompanhamento e (em alguns provedores) etapas de aprovação do plano.
+Uma tarefa do Cloud Agent é** não** uma conclusão regular do bate-papo. É uma unidade de trabalho durável e de várias etapas que pode levar de minutos a horas, pode produzir uma solicitação pull como seu artefato e suporta mensagens de acompanhamento e (em alguns provedores) portas de aprovação de plano.
 
-![Ciclo de vida de uma tarefa de Agente de Nuvem](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Fonte: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 

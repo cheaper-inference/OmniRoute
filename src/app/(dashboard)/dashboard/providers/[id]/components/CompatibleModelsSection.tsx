@@ -9,7 +9,11 @@
  */
 import React, { useState, useCallback, useMemo } from "react";
 import { filterUnavailableModelRows } from "@/lib/providers/mergeProviderModelListing";
-import { sortModelsFreeFirst, isModelFreeBadge } from "@/shared/utils/freeModels";
+import {
+  sortModelsFreeFirst,
+  isModelFreeBadge,
+  stripProviderQualifier,
+} from "@/shared/utils/freeModels";
 import { Button, Input } from "@/shared/components";
 import {
   matchesModelCatalogQuery,
@@ -24,6 +28,7 @@ import {
   type CompatModelRow,
 } from "../providerPageHelpers";
 import { ModelVisibilityToolbar } from "./ModelRow";
+import CompatibleModelImportModal from "./CompatibleModelImportModal";
 import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import { useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
 import { useModelOutputOverrides } from "../hooks/useModelOutputOverrides";
@@ -134,6 +139,7 @@ export default function CompatibleModelsSection({
   const [newModel, setNewModel] = useState("");
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [previewConnectionId, setPreviewConnectionId] = useState<string | null>(null);
   const [modelFilter, setModelFilter] = useState("");
   const [visibilityFilter, setVisibilityFilter] = useState<"all" | "visible" | "hidden">("all");
   const [freeFilter, setFreeFilter] = useState<"all" | "free" | "paid">("all");
@@ -300,7 +306,11 @@ export default function CompatibleModelsSection({
 
   const handleAdd = async () => {
     if (!newModel.trim() || adding) return;
-    const modelId = newModel.trim();
+    const typedId = newModel.trim();
+    const bareId = stripProviderQualifier(providerStorageAlias, typedId);
+    // `openrouter/auto` is OpenRouter's own id, not `auto` with a pasted provider prefix.
+    const modelId =
+      providerStorageAlias === "openrouter" && !bareId.includes("/") ? typedId : bareId;
     const resolvedAlias = resolveAlias(modelId, modelAliases);
     if (!resolvedAlias) {
       notify.error(t("allSuggestedAliasesExist"));
@@ -331,8 +341,10 @@ export default function CompatibleModelsSection({
         throw new Error(errorData.error?.message || t("failedSaveCustomModel"));
       }
 
-      // Only create alias after customModel is saved successfully
-      await onSetAlias(modelId, resolvedAlias, providerStorageAlias);
+      // Only create alias after customModel is saved successfully, under the id the server
+      // stored: it drops a compatible node's configured prefix from a pasted `<prefix>/<model>`.
+      const { model } = await customModelRes.json();
+      await onSetAlias(model.id, resolvedAlias, providerStorageAlias);
       setNewModel("");
       notify.success(t("modelAddedSuccess", { modelId }));
       onModelsChanged?.();
@@ -344,14 +356,19 @@ export default function CompatibleModelsSection({
     }
   };
 
+  const activeConnectionId = connections.find((conn) => conn.isActive !== false && conn.id)?.id;
+  const useSelectiveImport = providerStorageAlias !== "openrouter";
+
   const handleImport = async () => {
-    if (!allowImport || importing) return;
-    const activeConnection = connections.find((conn) => conn.isActive !== false);
-    if (!activeConnection?.id) return;
+    if (!allowImport || importing || !activeConnectionId) return;
+    if (useSelectiveImport) {
+      setPreviewConnectionId(activeConnectionId);
+      return;
+    }
 
     setImporting(true);
     try {
-      await onImportWithProgress(activeConnection.id);
+      await onImportWithProgress(activeConnectionId);
     } catch (error) {
       console.error("Error importing models:", error);
       notify.error(t("failedImportModelsTryAgain"));
@@ -360,7 +377,7 @@ export default function CompatibleModelsSection({
     }
   };
 
-  const canImport = connections.some((conn) => conn.isActive !== false);
+  const canImport = Boolean(activeConnectionId);
 
   // Handle delete: remove from both alias and customModels DB
   const handleDeleteModel = async (modelId: string, alias?: string | null) => {
@@ -410,13 +427,33 @@ export default function CompatibleModelsSection({
             onClick={handleImport}
             disabled={!canImport || importing}
           >
-            {importing ? t("importingModels") : t("importFromModels")}
+            {useSelectiveImport
+              ? providerText(t, "fetchModelsForImport", "Fetch models")
+              : t(importing ? "importingModels" : "importFromModels")}
           </Button>
         )}
       </div>
 
       {allowImport && !canImport && (
         <p className="text-xs text-text-muted">{t("addConnectionToImport")}</p>
+      )}
+
+      {previewConnectionId && (
+        <CompatibleModelImportModal
+          connectionId={previewConnectionId}
+          provider={providerStorageAlias}
+          registeredIds={
+            new Set([
+              ...availableModels.map((model) => model.id),
+              ...customModels.map((model) => model.id),
+              ...fallbackModels.map((model) => model.id),
+              ...providerAliases.map(([, target]) => target.slice(providerStorageAlias.length + 1)),
+            ])
+          }
+          onClose={() => setPreviewConnectionId(null)}
+          onModelsChanged={onModelsChanged}
+          t={t}
+        />
       )}
 
       {allModels.length > 0 && (
@@ -473,15 +510,19 @@ export default function CompatibleModelsSection({
                       const discovered = availableModels.find((row) => row.id === modelId);
                       const selected = customModelMap.get(modelId);
                       const catalog = fallbackModels.find((row) => row.id === modelId);
+                      // Endpoint list and provenance come from the SAME row: mixing
+                      // a discovered list with a registry row's absent provenance
+                      // rendered a declared card as "Assumed".
+                      const endpointSource = selected?.supportedEndpoints?.length
+                        ? selected
+                        : discovered?.supportedEndpoints?.length
+                          ? discovered
+                          : catalog?.supportedEndpoints?.length
+                            ? catalog
+                            : undefined;
                       return {
-                        supportedEndpoints:
-                          selected?.supportedEndpoints ??
-                          discovered?.supportedEndpoints ??
-                          catalog?.supportedEndpoints,
-                        endpointCapabilitySource:
-                          selected?.endpointCapabilitySource ??
-                          discovered?.endpointCapabilitySource ??
-                          catalog?.endpointCapabilitySource,
+                        supportedEndpoints: endpointSource?.supportedEndpoints,
+                        endpointCapabilitySource: endpointSource?.endpointCapabilitySource,
                         discoveredEndpoints: discovered?.supportedEndpoints,
                         resettable: Boolean(
                           discovered && selected?.endpointCapabilitySource === "operator"

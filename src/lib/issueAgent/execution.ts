@@ -1,5 +1,6 @@
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatAdmissionIdentity";
 import type { RecordedTriageRun } from "@/lib/issueAgent/recordedTriage";
+import { runAsBackgroundRequest } from "@omniroute/open-sse/utils/requestPriority.ts";
 
 export interface RecordedTriageExecutionInput {
   run: RecordedTriageRun;
@@ -85,25 +86,24 @@ export async function executeRecordedTriageChatCompletion(
   );
 
   try {
-    const response = await post(
-      new Request("http://localhost/api/v1/chat/completions", {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${resolveSelfLoopBearer()}`,
-          "x-omniroute-no-memory": "true",
-          ...(routingPolicy ? { "X-OmniRoute-Mode": routingPolicy } : {}),
-        },
-        body: JSON.stringify({
-          model: resolveModel(input),
-          messages: buildMessages(input.run),
-          max_tokens: 1200,
-          temperature: 0,
-          stream: false,
-        }),
-      })
-    );
+    const request = new Request("http://localhost/api/v1/chat/completions", {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${resolveSelfLoopBearer()}`,
+        "x-omniroute-no-memory": "true",
+        ...(routingPolicy ? { "X-OmniRoute-Mode": routingPolicy } : {}),
+      },
+      body: JSON.stringify({
+        model: resolveModel(input),
+        messages: buildMessages(input.run),
+        max_tokens: 1200,
+        temperature: 0,
+        stream: false,
+      }),
+    });
+    const response = await runAsBackgroundRequest(() => post(request));
 
     return { status: response.status, body: await response.json() };
   } catch (error) {

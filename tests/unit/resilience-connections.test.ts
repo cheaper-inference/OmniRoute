@@ -21,6 +21,7 @@ import {
   resetAllCircuitBreakers,
 } from "../../src/shared/utils/circuitBreaker.ts";
 import { lockModel, clearAllModelLockouts } from "../../open-sse/services/accountFallback.ts";
+import { connectionCircuitBreakerName } from "../../open-sse/services/connectionCircuitBreaker.ts";
 import { resolveProviderId } from "../../src/shared/constants/providers.ts";
 import * as routeGuard from "../../src/server/authz/routeGuard.ts";
 
@@ -330,6 +331,79 @@ test("alias join: connection provider=cx matches breaker name=codex via resolveP
   assert.ok(c1, "connection should exist");
   assert.ok(c1.breaker !== null, "breaker should be found via alias resolution");
   assert.equal(c1.breaker.state, "OPEN");
+});
+
+// --- Scoped breaker joins ------------------------------------------------------------
+
+test("only the connection with an open scoped breaker is blocked, then recovers", async (t) => {
+  const provider = "cc"; // The connection stores an alias; the live breaker uses the canonical key.
+  const blockedId = await seedConnection({ provider, authType: "apikey", name: "blocked" });
+  const siblingId = await seedConnection({ provider, authType: "apikey", name: "sibling" });
+  const circuit = getCircuitBreaker(connectionCircuitBreakerName("claude", blockedId), {
+    failureThreshold: 1,
+    resetTimeout: 30_000,
+  });
+  t.after(() => circuit.reset());
+  circuit._onFailure("rate_limit");
+
+  const query = `?provider=${provider}&windowMs=0`;
+  const response = await GET(makeReq(query));
+  assert.equal(response.status, 200);
+  const opening = await json(response);
+  const blocked = findConn(opening, blockedId);
+  assert.equal(blocked.connectionStatus, "circuit_open");
+  assert.equal(blocked.breaker?.state, "OPEN");
+  assert.equal(blocked.breaker?.lastFailureKind, "rate_limit");
+  assert.ok((blocked.breaker?.retryAfterMs ?? 0) > 0);
+  assert.equal(findConn(opening, siblingId).connectionStatus, "healthy");
+  assert.equal(findConn(opening, siblingId).breaker, null);
+  assert.equal(opening.meta.unhealthyBreakerCount, 1);
+
+  circuit.lastFailureTime = Date.now() - 60_000;
+  const recovering = await json(await GET(makeReq(query)));
+  assert.equal(findConn(recovering, blockedId).breaker?.state, "HALF_OPEN");
+  assert.equal(findConn(recovering, siblingId).connectionStatus, "healthy");
+
+  await circuit.execute(async () => true);
+  const recovered = await json(await GET(makeReq(query)));
+  assert.equal(findConn(recovered, blockedId).connectionStatus, "healthy");
+  assert.equal(findConn(recovered, blockedId).breaker?.lastClose?.reason, "probe-success");
+  assert.equal(recovered.meta.unhealthyBreakerCount, 0);
+});
+
+test("a provider-wide open breaker takes precedence over a connection breaker", async (t) => {
+  const provider = "provider-breaker-fixture";
+  const id = await seedConnection({ provider, authType: "apikey", name: "scoped" });
+  const terminalId = await seedConnection({
+    provider,
+    authType: "apikey",
+    name: "terminal",
+    testStatus: "banned",
+  });
+  const providerCircuit = getCircuitBreaker(provider, {
+    failureThreshold: 1,
+    resetTimeout: 60_000,
+  });
+  const scopedCircuit = getCircuitBreaker(connectionCircuitBreakerName(provider, id), {
+    failureThreshold: 1,
+    resetTimeout: 30_000,
+  });
+  t.after(() => {
+    providerCircuit.reset();
+    scopedCircuit.reset();
+  });
+
+  providerCircuit._onFailure("transient");
+  scopedCircuit._onFailure("rate_limit");
+  const both = await json(await GET(makeReq(`?provider=${provider}`)));
+  assert.equal(findConn(both, id).connectionStatus, "circuit_open");
+  assert.equal(findConn(both, id).breaker?.lastFailureKind, "transient");
+  assert.equal(findConn(both, terminalId).connectionStatus, "terminal");
+
+  providerCircuit.reset();
+  const scopedOnly = await json(await GET(makeReq(`?provider=${provider}`)));
+  assert.equal(findConn(scopedOnly, id).connectionStatus, "circuit_open");
+  assert.equal(findConn(scopedOnly, id).breaker?.lastFailureKind, "rate_limit");
 });
 
 // --- Last close verdict ----------------------------------------------------------------

@@ -54,34 +54,35 @@ Cursor 执行器会保留与实时目录完全匹配的模型；如果没有匹�
 
 这不会改变直接 Claude、Claude 兼容或 Vertex 路由的推理强度规范化。可用性仍取决于所选 Cursor 账户的模型目录和权限。
 
-## Cursor CLI 透传
+## 令牌使用和缓存令牌
 
-路由：`src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`。前缀 `/api/cursor-cli/` 已在
-`src/shared/constants/publicApiRoutes.ts` 中注册，因为该处理程序会
-自行执行身份验证：
+Cursor仅在结束回合的`turn_ended`更新中报告准确的令牌计数、缓存读取和缓存写入，并且该更新总计整个运行。在`tool_calls`上暂停并在同一流上恢复的段没有此类更新，因此OmniRoute估计其使用情况： `usage.estimated`是`true`，提示从请求中计数，而`prompt_tokens_details.cached_tokens`是上一个段的提示，上限为本段的提示（第一个段报告没有缓存令牌）。恢复转弯的最后一段以相同的方式估计：它忽略Cursor的运行总计并报告其自己的提示（ `open-sse/executors/cursor.ts`中的`buildCursorUsage` ）。运行总计减去先前段报告的内容是计费余额，而不是该段提示的大小，并且客户端根据`prompt_tokens`调整其上下文大小。将`estimated: true`段上的`cached_tokens`视为估计值，而不是Cursor自己的数字。
 
-| 路径                                                                                                                       | CLI 应提供的身份验证         | OmniRoute 执行的操作                                                                                                            |
-| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                         | `Bearer <OmniRoute API key>` | 验证密钥，签发一个有效期为 1 小时的 HS256 JWT（使用 `JWT_SECRET` 签名）并将其返回                                               |
-| 其他所有路径（`/aiserver.v1.*`、`/agent.v1.AgentService/RunSSE`、`/aiserver.v1.BidiService/BidiAppend`、`/v1/traces`，……） | `Bearer <that JWT>`          | 验证签发者、受众和有效期，选择一个活跃的 `cursor-api` 连接，将 Authorization 标头替换为交换得到的 Cursor 令牌，并将响应流式传回 |
+## Cursor CLI直通
 
-CLI 会从收到的任何令牌中解码 `exp`，因此，如果向其提供不透明令牌，它几乎会在每次请求前都重新执行交换；签发的 JWT 可避免这种情况。OmniRoute 返回 401 时，CLI 会再次执行交换。
+路线： `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`。前缀`/api/cursor-cli/`在`src/shared/constants/publicApiRoutes.ts`中注册，因为处理程序强制执行自己的身份验证：
+
+| 小路                                                                                                                           | 期望来自CLI授权              | OmniRoute是做什么的                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                             | `Bearer <OmniRoute API key>` | 验证密钥，铸造一个 1h HS256 JWT （用`JWT_SECRET`签名）并返回它                                             |
+| 所有其他路径（`/aiserver.v1.*`， `/agent.v1.AgentService/RunSSE`， `/aiserver.v1.BidiService/BidiAppend`， `/v1/traces`，...） | `Bearer <that JWT>`          | 验证issuer/audience/expiry，选择活动的`cursor-api`连接，交换交换的Cursor令牌的授权标头并将回复流式传输回来 |
+
+仅转发`/aiserver.v1.*`、 `/agent.v1.*`和`/v1/traces` 。任何其他路径都会回答 404 并且永远不会发送到Cursor。连接是从OmniRoute API密钥允许使用的`cursor-api`连接中选取的（其`allowedConnections`列表，用于聊天）；没有该列表的密钥可以使用其中任何一个。
+
+CLI从它收到的任何令牌中解码`exp` ，因此给它一个不透明的令牌使其在几乎每个请求之前重新交换；铸造的JWT避免了这种情况。来自OmniRoute的 401 使CLI再次交换。
 
 ### 设置
 
-1. 创建一个 OmniRoute API 密钥（控制面板 → API 密钥）和一个 `cursor-api`
-   连接。
-2. 指示 CLI 对 agent 流使用 HTTP/1.1。在
-   `~/.cursor/cli-config.json` 中：
+1. 创建OmniRoute API密钥（仪表板→ API密钥）和`cursor-api`连接。
+2. 告诉CLI使用HTTP/1.1作为代理流。在`~/.cursor/cli-config.json`中：
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   如果不这样设置，CLI 会通过 HTTP/2 向单独配置的 agent 主机发起 agent 轮次，只有控制平面 RPC 会经过该端点。
+   如果没有这个， CLI将打开代理，将HTTP/2转移到单独配置的代理主机，并且只有控制平面RPCs通过端点。
 
-3. 让 CLI 通过 OmniRoute 运行：
+3. 针对OmniRoute运行CLI ：
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -89,17 +90,19 @@ CLI 会从收到的任何令牌中解码 `exp`，因此，如果向其提供不�
    agent -p --trust "Reply with exactly OK"
    ```
 
-每一跳都会记录到日志中，其中提供者为 `cursor-api`，请求类型为 `cursor-cli`，路径为 `/api/cursor-cli/<rpc>`，并归属于对应的 OmniRoute API 密钥及处理该请求的连接。
+每个跃点作为提供者`cursor-api`、请求类型`cursor-cli`、路径`/api/cursor-cli/<rpc>`登陆日志，归因于OmniRoute API密钥和为其提供服务的连接。
 
-### 故障模式
+### 失效模式
 
-| 情况                                        | 返回给 CLI 的响应                           |
-| ------------------------------------------- | ------------------------------------------- |
-| OmniRoute 密钥未知且 `REQUIRE_API_KEY=true` | 交换时返回 401 `unauthenticated`            |
-| `REQUIRE_API_KEY=false`                     | 匿名会话（与 `/v1/*` 的行为一致）           |
-| 会话 JWT 已过期、来自其他系统或被篡改       | 401，CLI 会重新执行交换                     |
-| OmniRoute API 密钥在交换后被撤销            | 下一个 RPC 返回 401                         |
-| 没有活跃的 `cursor-api` 连接                | 503 `unavailable`                           |
-| Cursor 拒绝该连接的密钥                     | 401 `unauthenticated`，已缓存的会话会被丢弃 |
-| 无法访问上游                                | 502 `unavailable`（已净化的消息）           |
-| 未设置 `JWT_SECRET`                         | 交换时返回 503                              |
+| 情况                                        | 对CLI的回应                           |
+| ------------------------------------------- | ------------------------------------- |
+| 未知的OmniRoute密钥和`REQUIRE_API_KEY=true` | 401 `unauthenticated`交换             |
+| `REQUIRE_API_KEY=false`                     | 匿名会话（镜像`/v1/*`行为）           |
+| 过期/国外/被篡改的会话JWT                   | 401、 CLI重新交换                     |
+| OmniRoute API密钥交换后被撤销               | 401 下一个RPC                         |
+| 没有活动的`cursor-api`连接                  | 503 `unavailable`                     |
+| 密钥仅允许其他连接                          | 403 `permission_denied`               |
+| 转发前缀之外的路径                          | 404 `unimplemented`                   |
+| Cursor拒绝连接的密钥                        | 401 `unauthenticated`，缓存会话已删除 |
+| 上游不可达                                  | 502 `unavailable` （经过净化的消息）  |
+| `JWT_SECRET`未设置                          | 503 交换                              |

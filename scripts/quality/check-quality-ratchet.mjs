@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { describeGateMode, resolveGateModeInfo } from "../check/lib/gateMode.mjs";
+import { describeMetricFilter, metricSelected, parseMetricFilter } from "./lib/metric-filter.mjs";
 
 const cwd = process.cwd();
 function getArg(name, fallback) {
@@ -24,8 +25,19 @@ const SUMMARY = getArg("--summary", null);
 const UPDATE = process.argv.includes("--update");
 // --allow-missing: pula métricas do baseline ausentes do metrics (em vez de falhar).
 // Uso local: cobertura só existe no CI; localmente quality:gate roda com este flag.
-// No CI o job quality-gate roda SEM o flag (estrito — baixa o coverage mergeado antes).
+// In ci.yml the Coverage job judges `--only coverage.` WITHOUT this flag (strict: a coverage
+// metric missing from the merged report fails), and the Quality Ratchet job judges
+// `--except coverage.` with it (rtlPhysicalClasses is measured by its own gate).
 const ALLOW_MISSING = process.argv.includes("--allow-missing");
+// --only <prefix> / --except <prefix>: judge one slice of the baseline (lib/metric-filter.mjs).
+// Unselected metrics are not this run's: neither judged, nor missing, nor in the summary.
+let FILTER;
+try {
+  FILTER = parseMetricFilter(process.argv);
+} catch (error) {
+  console.error(`[quality-ratchet] ${error.message}`);
+  process.exit(2);
+}
 // --require-tighten: falha quando uma métrica melhorou além de tightenSlack sem que o
 // baseline tenha sido apertado. Garante que melhorias permanentes sejam capturadas.
 // Sem esta flag, melhorias são apenas registradas (comportamento v1 — retrocompat).
@@ -80,6 +92,7 @@ const improvements = [];
 const rows = [];
 
 for (const [key, spec] of Object.entries(baseline.metrics)) {
+  if (!metricSelected(key, FILTER)) continue;
   const current = metrics[key];
   const base = spec.value;
   const dir = spec.direction; // "down" = menor-é-melhor | "up" = maior-é-melhor
@@ -129,6 +142,20 @@ for (const [key, spec] of Object.entries(baseline.metrics)) {
     }
   }
   rows.push([key, base, current, status]);
+}
+
+// A filter that selects nothing (a typo in the prefix) would pass as "0 metrics, OK": refuse it.
+const FILTER_TEXT = describeMetricFilter(FILTER);
+if (FILTER_TEXT) {
+  if (rows.length === 0) {
+    console.error(
+      `[quality-ratchet] ${FILTER_TEXT} selects no metric of ${path.basename(BASELINE)}`
+    );
+    process.exit(2);
+  }
+  console.log(
+    `[quality-ratchet] ${FILTER_TEXT}: ${rows.length} of ${Object.keys(baseline.metrics).length} baseline metrics judged by this run`
+  );
 }
 
 // Behavior 3: warn about orphan metrics (present in collected metrics but absent in baseline).

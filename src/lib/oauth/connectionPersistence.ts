@@ -14,12 +14,16 @@ import {
 } from "@/models";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
+import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity";
 import { sameM365Account, m365MetadataAfterSignIn } from "@/lib/providers/m365Identity";
 import {
   antigravityDegradedProjectState,
   antigravityPersistStatus,
   type AntigravityDegradedProjectState,
 } from "@/lib/oauth/antigravityProjectGate";
+import { hasActiveCooldown } from "@/lib/usage/providerLimits";
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { hasDifferentClaudeAccountUUID } from "@/lib/db/webSessionDedup";
 
 /**
  * Constant-time string comparison to prevent timing-oracle attacks (CWE-208).
@@ -73,8 +77,18 @@ function isSameCodexAccount(
  */
 function isSameClaudeAccount(
   existingProviderData: Record<string, any> | null | undefined,
-  incomingProviderData: Record<string, any> | null | undefined
+  incomingProviderData: Record<string, any> | null | undefined,
+  checkAccountUUID: boolean
 ): boolean {
+  if (
+    checkAccountUUID &&
+    hasDifferentClaudeAccountUUID(
+      existingProviderData?.accountUUID,
+      incomingProviderData?.accountUUID
+    )
+  ) {
+    return false;
+  }
   const incomingOrganization = incomingProviderData?.organizationUUID;
   const existingOrganization = existingProviderData?.organizationUUID;
   if (incomingOrganization && existingOrganization) {
@@ -110,8 +124,23 @@ export function findExistingOAuthConnectionMatch(
     }
     return existing.find((row) => row.authType === "oauth" && sameM365Account(row, tokenData));
   }
+  if (provider === "qwenwork-enterprise") {
+    return existing.find(
+      (row) =>
+        row.authType === "oauth" &&
+        (!connectionId || row.id === connectionId) &&
+        sameQwenworkEnterpriseIdentity(row.providerSpecificData, tokenData.providerSpecificData)
+    );
+  }
+  const checkClaudeIdentity =
+    provider === "claude" && isFeatureFlagEnabled("CLAUDE_REAUTH_IDENTITY_ENABLED");
   return existing.find((c) => {
-    if (c.id && safeEqual(connectionId, c.id)) return true;
+    if (c.id && safeEqual(connectionId, c.id)) {
+      return (
+        !checkClaudeIdentity ||
+        isSameClaudeAccount(c.providerSpecificData, tokenData.providerSpecificData, true)
+      );
+    }
     // Email dedup only when the payload actually carries an email. Without this
     // guard `safeEqual(undefined, undefined)` is true, so an email-less payload
     // would false-match the first email-less connection of the provider.
@@ -121,7 +150,11 @@ export function findExistingOAuthConnectionMatch(
       return isSameCodexAccount(c.providerSpecificData, tokenData.providerSpecificData);
     }
     if (provider === "claude") {
-      return isSameClaudeAccount(c.providerSpecificData, tokenData.providerSpecificData);
+      return isSameClaudeAccount(
+        c.providerSpecificData,
+        tokenData.providerSpecificData,
+        checkClaudeIdentity
+      );
     }
     return true;
   });
@@ -161,22 +194,53 @@ export function buildOAuthConnectionCreatePayload(
   };
 }
 
-/** Replace all token-lifetime metadata together when a user signs in again. */
+/**
+ * Replace token-lifetime metadata when a user signs in again.
+ *
+ * If the connection is currently cooling down from a real upstream rate-limit / quota
+ * exhaustion (#20067, Codex review), rotating or renewing OAuth credentials does NOT
+ * replenish the upstream quota. In that case, preserving rateLimitedUntil and backoffLevel
+ * prevents dispatching traffic straight back into the exhausted window, and preserving
+ * the error metadata (lastErrorType, errorCode, lastErrorAt) ensures that observed quota
+ * resets (e.g. Claude #17043) can subsequently recognize and release the cooldown.
+ *
+ * When there is no active cooldown, all error metadata and backoff state are cleanly reset.
+ */
 export function buildOAuthTokenUpdate(
   tokenData: Record<string, unknown>,
-  expiresAt: string | null
+  expiresAt: string | null,
+  existingConnection?: Record<string, unknown> | null,
+  now: number = Date.now()
 ) {
+  const activeCooldown =
+    existingConnection != null &&
+    hasActiveCooldown(existingConnection as { rateLimitedUntil?: string | null }, now);
+
   return {
     ...tokenData,
     expiresAt,
     tokenExpiresAt: expiresAt,
-    lastError: null,
-    lastErrorAt: null,
-    lastErrorType: null,
-    lastErrorSource: null,
-    errorCode: null,
+    ...(activeCooldown
+      ? {}
+      : {
+          testStatus: "active",
+          lastError: null,
+          lastErrorAt: null,
+          lastErrorType: null,
+          lastErrorSource: null,
+          errorCode: null,
+          rateLimitedUntil: null,
+          backoffLevel: 0,
+        }),
   };
 }
+
+/**
+ * A sign-in that matched an existing connection is a re-login of that account: its fresh
+ * providerSpecificData must not drop the operator settings it never carries
+ * (customUserAgent, Codex fingerprint / prompt-cache scope, request defaults, routing tags).
+ */
+export const OAUTH_RELOGIN_UPDATE_OPTS = { relogin: true } as const;
 
 /** Preserve the selected M365 row's label while replacing legacy credentials and metadata. */
 function m365ConnectionUpdate(
@@ -235,12 +299,16 @@ export async function persistOAuthConnection(
     const match = findExistingOAuthConnectionMatch(existing, provider, tokenData, connectionId);
     const matchId = typeof match?.id === "string" ? match.id : null;
     if (matchId) {
-      connection = await updateProviderConnection(matchId, {
-        ...buildOAuthTokenUpdate(tokenData, expiresAt),
-        ...m365ConnectionUpdate(provider, match, tokenData),
-        ...antigravityPersistStatus(degradedProject),
-        isActive: true,
-      });
+      connection = await updateProviderConnection(
+        matchId,
+        {
+          ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
+          ...m365ConnectionUpdate(provider, match, tokenData),
+          ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
+          isActive: true,
+        },
+        OAUTH_RELOGIN_UPDATE_OPTS
+      );
     }
   }
   if (!connection) {

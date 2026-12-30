@@ -132,32 +132,32 @@ Kasutatakse esimest vastet. See tähendab, et saate määrata globaalse puhverse
 
 ---
 
-## Puhverserverite register (CRUD)
+## Puhverserveri register (CRUD)
 
-Puhverserverite register on SQLite'i tabel (`proxy_registry`), mis talletab kõik teie puhverserverid. Igal puhverserveril on:
+Puhverserveri register on SQLite tabel (`proxy_registry`), mis salvestab kõik teie puhverserverid. Igal puhverserveril on:
 
-| Väli       | Tüüp    | Kirjeldus                                            |
-| ---------- | ------- | ---------------------------------------------------- |
-| `id`       | UUID    | Kordumatu identifikaator                             |
-| `name`     | String  | Inimloetav silt                                      |
-| `type`     | String  | Protokoll: `http`, `https`, `socks5`                 |
-| `host`     | String  | Puhverserveri hostinimi või IP                       |
-| `port`     | Integer | Pordinumber                                          |
-| `username` | String  | Autentimise kasutajanimi (talletamisel krüpteeritud) |
-| `password` | String  | Autentimise parool (talletamisel krüpteeritud)       |
-| `region`   | String  | Geograafilise piirkonna silt                         |
-| `notes`    | String  | Vabas vormis märkmed                                 |
-| `status`   | String  | `active` või `inactive`                              |
-| `source`   | String  | `manual` või `oneproxy`                              |
+| Väli       | Tüüp    | Kirjeldus                                           |
+| ---------- | ------- | --------------------------------------------------- |
+| `id`       | UUID    | Unikaalne identifikaator                            |
+| `name`     | String  | Inimloetav silt                                     |
+| `type`     | String  | Protokoll: `http`, `https`, `socks5`                |
+| `host`     | String  | Puhverserveri hostinimi või IP                      |
+| `port`     | Täisarv | Pordi number                                        |
+| `username` | String  | Kasutajanimi autentimine (puhkeolekus krüpteeritud) |
+| `password` | String  | Auth parool (puhkeolekus krüpteeritud)              |
+| `region`   | String  | Geograafilise piirkonna silt                        |
+| `notes`    | String  | Vabatekstilised märkmed                             |
+| `status`   | String  | `active` või `inactive`                             |
+| `source`   | String  | `manual` või `oneproxy`                             |
 
 ### Puhverserveri loomine
 
 **Juhtpaneeli kaudu:**
 
-1. Avage **Seaded → Puhverserver**
-2. Klõpsake **Lisa puhverserver**
-3. Sisestage tüüp, host, port ja valikulised autentimisandmed
-4. Salvestage
+1. Mine aadressile** Seaded → Proxy**
+2. Klõpsake** Lisa puhverserver**
+3. Sisestage tüüp, host, port ja valikulised autentimismandaadid
+4. Salvesta
 
 **API kaudu:**
 
@@ -187,19 +187,23 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Märkus:** autentimisandmed säilitatakse, kui te ei saada sõnaselgelt mittetühje asendusväärtusi. Tühjade stringide saatmisel väljade `username`/`password` jaoks säilitatakse talletatud väärtused.
+HTTP, HTTPS ja SOCKS5 puhul jätke salvestatud mandaatide säilitamiseks `username` ja `password` välja. Selgesõnaline tühi string tühjendab selle välja.
+
+### Relee redigeerimine
+
+Cloudflare, Vercel ja Deno puhul muutke hostiks ainult sama relee usaldusväärne lõpp-punkt. OmniRoute saadab selle relee mandaadi konfigureeritud hostile. Tavalised muudatused säilitavad selle, sealhulgas selle krüpteeritud esituse. Armatuurlaud redigeerib operaatori märkmeid eraldi. Tühjad või nullmärkmed kustutavad ainult selle teksti. 1000 tähemärgi piirang hõlmab kõiki privaatseid metaandmeid. Taustaprogrammide vahetamiseks looge eraldi kirje.
 
 ### Puhverserveri kustutamine
 
 ```bash
-# Nurjub, kui puhverserver on määratud mis tahes ulatusele
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Sundkustutamine (eemaldab ka määrangud)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Puhverserverite loetlemine
+### Nimekirja puhverserverid
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
@@ -208,25 +212,25 @@ curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ### Puhverserverite määramine ulatustele
 
 ```bash
-# Määramine globaalsele ulatusele
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Määramine konkreetsele teenusepakkujale
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Määramine konkreetsele ühendusele/võtmele
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Kehtiva puhverserveri lahendamine
+### Tõhusa puhverserveri lahendamine
 
-Kontrollige, millist puhverserverit antud ühenduse jaoks kasutataks:
+Kontrollige, millist puhverserverit antud ühenduse jaoks kasutatakse:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
@@ -234,9 +238,9 @@ curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 
 Tagastab lahendatud puhverserveri koos selle taseme (`account`, `provider` või `global`) ja allikaga.
 
-### Hulgimääramine
+### Hulgiülesanne
 
-Määrake üks puhverserver korraga mitmele teenusepakkujale või ühendusele:
+Määrake üks puhverserver korraga mitmele pakkujale või ühendusele:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,136 +252,136 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Import/eksport
+### Import/Export
 
-Puhverserverid sisalduvad **varundus-/taastesüsteemis**. OmniRoute'i konfiguratsiooni eksportimiseks:
+Puhverserverid on lisatud**Backup/Restore** süsteem. Kui ekspordite oma OmniRoute konfiguratsiooni:
 
-1. Avage **Juhtpaneel → Seaded → Varundamine**
-2. Klõpsake **Ekspordi** — kaasatakse puhverserverite register ja määrangud
-3. Taastamiseks klõpsake **Impordi** ja laadige varundusfail üles
+1. Mine aadressile** Armatuurlaud → Seaded → Varundamine**
+2. Klõpsake** Ekspordi** — puhverserveri register ja ülesanded on kaasas
+3. Taastamiseks klõpsake nuppu** Import** ja laadige üles varukoopiafail
 
-Puhverserverite register toetab ka **hosti+pordi alusel lisamist või värskendamist** — kui impordite juba olemasoleva puhverserveri (sama host ja port), värskendatakse seda duplikaadi loomise asemel.
+Toetab ka puhverserveri register** katkestas host + port** — kui impordite puhverserveri, mis on juba olemas (sama host ja port), värskendatakse seda duplikaadi loomise asemel.
 
-### Pärandandmete migreerimine
+### Pärandränne
 
-Kui seadistasite puhverserverid vanemas versioonis (enne registri kasutuselevõttu), migreerib OmniRoute need automaatselt:
+Kui konfigureerisite puhverserverid vanemas versioonis (eelregistris), migreerib OmniRoute need automaatselt:
 
 ```
-Vana key_value hoidla → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-See toimub üks kord esimesel käivitamisel pärast versiooniuuendust. Uuesti käivitamiseks kasutage funktsiooni `migrateLegacyProxyConfigToRegistry({ force: true })`.
+See juhtub üks kord esimesel käivitamisel pärast täiendamist. Kasutage uuesti käivitamiseks `migrateLegacyProxyConfigToRegistry({ force: true })`.
 
 ---
 
-## 1proxy tasuta puhverserverite turg
+## 1 puhverserveri tasuta puhverserveri turg
 
-> 🆕 **Lisas [@oyi77](https://github.com/oyi77)** — PR [#1847](https://github.com/diegosouzapw/OmniRoute/pull/1847) (probleem [#1788](https://github.com/diegosouzapw/OmniRoute/issues/1788))
+> 🆕** Panustas [@oyi77](https://github.com/oyi77)** — PR [#1847](https://github.com/cheaper-inference/OmniRoute/pull/1847) (probleem [#1788](https://github.com/cheaper-inference/OmniRoute/issues/1788) )
 
-OmniRoute integreerub **[1proxy](https://1proxy-api.aitradepulse.com)** kogukonnaplatvormiga, et pakkuda juurdepääsu **sadadele tasuta valideeritud puhverserveritele** üle kogu maailma. See sobib ideaalselt kasutajatele, kellel puudub oma puhverserveritaristu.
+OmniRoute integreerub** [1 puhverserver](https://1proxy-api.aitradepulse.com)** kogukonna platvorm, millele juurdepääsu pakkuda** sadu tasuta kinnitatud puhverservereid** kogu maailmast. See sobib suurepäraselt kasutajatele, kellel pole oma puhverserveri infrastruktuuri.
 
-### Tööpõhimõte
+### Kuidas see töötab
 
 ```
-┌─────────────┐  Sünkroonimine ┌─────────────────┐  Rotatsioon  ┌──────────────────┐
-│  1proxy API │ ──────────────▶ │  proxy_registry │ ───────────▶ │ Teenusepakkuja   │
-│   (väline)  │   kuni 500      │ source=oneproxy │  kvaliteedi  │       API        │
-└─────────────┘ puhverserverit  └─────────────────┘    järgi     └──────────────────┘
+┌─────────────┐     Sync      ┌─────────────────┐    Rotate     ┌──────────┐
+│  1proxy API │ ────────────▶ │  proxy_registry  │ ────────────▶ │ Provider │
+│  (external) │   up to 500   │  source=oneproxy │  by quality   │   API    │
+└─────────────┘    proxies    └─────────────────┘               └──────────┘
 ```
 
-1. **Sünkroonimine** — OmniRoute hangib 1proxy API-st valideeritud puhverserverid
-2. **Salvestamine** — Puhverserverid salvestatakse samasse tabelisse `proxy_registry` väärtusega `source = 'oneproxy'`
-3. **Filtreerimine** — Filtreerige protokolli, riigi ja kvaliteediskoori järgi
-4. **Rotatsioon** — Valige parim puhverserver kvaliteedi-, juhusliku või järjestikuse strateegia abil
-5. **Automaatne halvendamine** — Ebaõnnestunud puhverserverite kvaliteediskoori vähendatakse; alla lävendi langemisel → märgitakse mitteaktiivseks
+1. **Sünkroonimine** — OmniRoute toob kinnitatud puhverserverid 1-puhverserverist API
+2. **Kauplus** — Puhverserverid salvestatakse `source = 'oneproxy'`-ga samasse `proxy_registry` tabelisse
+3. **Filter** — Filtreeri protokolli, riigi, kvaliteediskoori järgi
+4. **Pöörake** — Valige parim puhverserver, kasutades kvaliteetseid, juhuslikke või järjestikuseid strateegiaid
+5. **Automaatne lagunemine** — Ebaõnnestunud puhverserverite kvaliteediskoor väheneb; alla läve → märgitud passiivseks
 
 ### Puhverserverite sünkroonimine
 
 **Juhtpaneeli kaudu:**
 
-1. Avage vahekaart **Seaded → 1proxy**
-2. Klõpsake nuppu **„Sünkrooni kohe”**
-3. Vaadake statistikat: puhverserverite koguarv, aktiivsete arv, keskmine kvaliteet ja jaotus riikide kaupa
+1. Mine aadressile** Seaded → 1 puhverserver** sakk
+2. Klõpsake** "Sünkrooni kohe"**
+3. Vaata statistikat: puhverserverid kokku, aktiivsete arv, keskmine kvaliteet, jaotus riikide kaupa
 
 **API kaudu:**
 
 ```bash
-# Käivita sünkroonimine
+# Trigger sync
 curl -X POST http://localhost:20128/api/settings/oneproxy \
   -H "Content-Type: application/json" \
   -d '{}'
 
-# Vastus:
+# Response:
 # { "success": true, "added": 127, "updated": 45, "failed": 2, "total": 172 }
 ```
 
 ### Puhverserverite filtreerimine
 
 ```bash
-# Filtreeri protokolli järgi
+# Filter by protocol
 curl "http://localhost:20128/api/settings/oneproxy?protocol=socks5"
 
-# Filtreeri riigi järgi
+# Filter by country
 curl "http://localhost:20128/api/settings/oneproxy?countryCode=US"
 
-# Filtreeri minimaalse kvaliteediskoori järgi
+# Filter by minimum quality score
 curl "http://localhost:20128/api/settings/oneproxy?minQuality=80"
 
-# Kombineeri filtrid
+# Combine filters
 curl "http://localhost:20128/api/settings/oneproxy?protocol=http&countryCode=DE&minQuality=70"
 ```
 
-### Puhverserverite kvaliteediskoorid
+### Puhverserveri kvaliteediskoorid
 
-Iga 1proxy puhverserver sisaldab metaandmeid:
+Igal 1-puhverserveril on metaandmed:
 
 | Väli            | Kirjeldus                                          |
 | --------------- | -------------------------------------------------- |
-| `qualityScore`  | 1proxy valideerimise hinnang skaalal 0–100         |
-| `latencyMs`     | Mõõdetud võrgu latentsus                           |
+| `qualityScore`  | Hinnang 0–100 alates 1 puhverserveri kinnitamisest |
+| `latencyMs`     | Mõõdetud võrgu latentsusaeg                        |
 | `anonymity`     | `transparent`, `anonymous` või `elite`             |
-| `googleAccess`  | Kas puhverserver pääseb juurde Google'i teenustele |
+| `googleAccess`  | Kas puhverserver pääseb juurde Google teenustele   |
 | `countryCode`   | Kahetäheline ISO riigikood                         |
-| `lastValidated` | Viimase valideerimise ajatempel                    |
+| `lastValidated` | Viimase kinnitamise ajatempel                      |
 
 Kvaliteediskoore kohandatakse dünaamiliselt:
 
-- **Ebaõnnestunud päringud** vähendavad skoori 10 punkti võrra
-- **Skoori langemisel väärtuseni ≤10** → puhverserver märgitakse olekuga `inactive`
-- Mitteaktiivsed puhverserverid jäetakse rotatsioonist välja
+- **Ebaõnnestunud taotlused** vähendage punktisummat 10 punkti võrra
+- **Tulemus langeb ≤ 10-ni** → puhverserver on tähistatud kui `inactive`
+- Mitteaktiivsed puhverserverid jäetakse pööramisest välja
 
 ### Rotatsioonistrateegiad
 
 ```bash
-# Kvaliteedipõhine rotatsioon (parim puhverserver esimesena) — vaikimisi
+# Rotate by quality (best proxy first) — default
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -H "Content-Type: application/json" \
   -d '{"strategy": "quality"}'
 
-# Juhuslik rotatsioon
+# Random rotation
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -d '{"strategy": "random"}'
 
-# Järjestikune (kõige varem valideeritud esimesena)
+# Sequential (least recently validated first)
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -d '{"strategy": "sequential"}'
 ```
 
 ### Kaitselüliti
 
-1proxy sünkroonimisel on sisseehitatud kaitselüliti:
+1 puhverserveri sünkroonimisel on sisseehitatud kaitselüliti:
 
-- Pärast **5 järjestikust sünkroonimistõrget** blokeeritakse edasised sünkroonimiskatsed
-- Lähtestamiseks kasutage funktsiooni `resetOneproxyCircuitBreaker()` või taaskäivitage server
+- Pärast** 5 järjestikust sünkroonimistõrget** , edasised sünkroonimiskatsed on blokeeritud
+- Lähtestage: `resetOneproxyCircuitBreaker()` või taaskäivitage server
 - Sünkroonimise olek on saadaval aadressil `GET /api/settings/oneproxy?action=status`
 
-### 1proxy puhverserverite kustutamine
+### 1 puhverserveri tühjendamine
 
 ```bash
-# Kustuta üks 1proxy puhverserver
+# Delete a single 1proxy proxy
 curl -X DELETE "http://localhost:20128/api/settings/oneproxy?id=proxy-uuid"
 
-# Kustuta KÕIK 1proxy puhverserverid (käsitsi lisatud puhverservereid ei muudeta)
+# Clear ALL 1proxy proxies (manual proxies are untouched)
 curl -X DELETE "http://localhost:20128/api/settings/oneproxy?clearAll=1"
 ```
 
@@ -777,52 +781,28 @@ Kasutage `random`
 ühtlaselt)
 ```
 
-## Teie enda puhverserverite automaatne välistamine tõrgete korral
+## Automaatne rikete välistamine teie enda puhverserveritele
 
-1proxy turuplatsi puul vähendab juba iseseisvalt automaatselt tõrkuvate puhverserverite prioriteeti (vt
-[Puhverserveri kvaliteediskoorid](#proxy-quality-scores)). Registrisse **teie**
-lisatud puhverserverite jaoks pakub taustal töötav seisundikontrolli ajastaja
-(`src/lib/proxyHealth/scheduler.ts`) samasugust käitumist, mille puhul „tõrkuv liige
-välistatakse ahelast automaatselt“, ilma midagi kustutamata:
+1-puhverserveri turukogum degradeerib juba automaatselt ebaõnnestunud puhverserverid iseseisvalt (vt [puhverserveri kvaliteediskoorid](#proxy-quality-scores) ). Puhverserveritele** sina** Registrisse lisatuna pakub tausta tervise ajakava (`src/lib/proxyHealth/scheduler.ts`) sama käitumist "välja surnud liige automaatselt ketist välja" ilma midagi kustutamata:
 
 ```bash
-# .env — keela puhverserver ajutiselt pärast 3 järjestikust nurjunud kontrolli ja luba see
-# automaatselt uuesti, kui see hakkab kontrollidele jälle vastama.
+# .env — soft-disable a proxy after 3 consecutive failed probes, re-enable it
+# automatically once it starts answering probes again.
 PROXY_AUTO_DISABLE=true
 PROXY_AUTO_REMOVE_AFTER=3
 ```
 
-Kuidas see sobitub mitme puhverserveriga ahelasse:
+Kuidas see sobib mitme puhverserveri ahelasse:
 
-1. Ajastaja kontrollib iga registreeritud puhverserverit iga `PROXY_HEALTH_INTERVAL_MS`
-   järel (vaikimisi 10 min; minimaalselt 1 min).
-2. Pärast `PROXY_AUTO_REMOVE_AFTER` järjestikust **lõplikku** tõrget (tegelik
-   ühenduse tõrge — ajalõppu ega kontrollsihtmärgi enda 5xx-vastust ei arvestata; vt
-   [Puhverserveri seisundi kontrollimine](#proxy-health-checking-v3816)) määratakse puhverserveri
-   `status` väärtuseks `dead`.
-3. `dead` on üks olekutest, mille puuli/rotatsiooni lahendamisel kasutatav aktiivse
-   oleku filter välistab, mistõttu ulatuse rotatsioon (tsükliline / juhuslik / kleepuv /
-   latentsuspõhine — vt [Rotatsioonistrateegia otsustuspuu](#rotation-strategy-decision-tree))
-   lõpetab kohe selle puhverserveri määramise uutele päringutele. See ei mõjuta
-   ühtegi teist puuli puhverserverit ning kogu puul ei lähe kunagi märkamatult üle
-   otseühendusele — vt [4-tasemelise puhverserverisüsteemi](#4-level-proxy-system)
-   tõrkekindlalt suletud kaitsemehhanismi.
-4. Ajastaja jätkab `dead` olekus puhverserverite kontrollimist sama intervalliga.
-   Järgmine edukas kontroll muudab `status` väärtuse tagasi väärtuseks `active`
-   ning puhverserver lisatakse uuesti rotatsiooni — käsitsi taaslisamine pole vajalik.
+1. Planeerija uurib iga registreeritud puhverserverit iga `PROXY_HEALTH_INTERVAL_MS` järel (vaikimisi 10 min; minimaalselt 1 min).
+2. Pärast `PROXY_AUTO_REMOVE_AFTER` järjest** veenev** tõrkeid (tõeline ühenduse tõrge — ajalõpp või sondi sihtmärgi enda 5xx ei lähe kunagi arvesse, vt [Puhverserveri tervisekontroll](#proxy-health-checking-v3816) ), puhverserveri `status` on seatud väärtusele `dead`.
+3. `dead` on üks olekutest, mille pool/rotation eraldusvõimega kasutatav elusoleku filter välistab, seega peatab ulatuse pööramine (ümber-robin / juhuslik / kleepuv / latentsus / seanss — vt [Rotation Strategy Decision Tree](#rotation-strategy-decision-tree) ) koheselt selle puhverserveri üleandmise uutele päringutele. Ühtegi teist puhverserverit basseinis see ei mõjuta ja kogu bassein ei lange kunagi vaikselt tagasi otseühendusse — vt [4-tasemelise puhverserveri süsteemi](#4-level-proxy-system) tõrkesulgemise kaitset.
+4. Planeerija uurib `dead` puhverservereid samal intervallil. Järgmine edukas sond pöörab `status` tagasi `active` ja see siseneb uuesti pöörlemisse — käsitsi uuesti lisamist pole vaja.
 
-See on teadlikult **valikuline ja mittekahjustav**: vaikimisi ajastaja ainult
-loendab ja logib tõrkeid (vt poliitikat C failis `decision.ts`) ning
-`PROXY_AUTO_DISABLE` ei kustuta kunagi rida — selleks on eraldi agressiivsem
-lipp `PROXY_AUTO_REMOVE`. Kui mõlema väärtuseks on määratud `true`, on
-`PROXY_AUTO_REMOVE` ülimuslik (kustutamisele kuuluva puhverserveri ajutisel
-vahepealsel keelamisel pole mõtet). Muutujate täieliku loendi leiate
-[Keskkonna konfiguratsiooni](../reference/ENVIRONMENT.md) teatmikust.
+See on meelega** vabatahtlik ja mittepurustav** : vaikimisi loendab ja logib planeerija ainult tõrkeid (vt poliitikat C jaotises `decision.ts`) ja `PROXY_AUTO_DISABLE` ei kustuta kunagi rida — selleks on eraldiseisev, agressiivsem `PROXY_AUTO_REMOVE` lipp. Kui mõlemad on seatud väärtusele `true`, võidab `PROXY_AUTO_REMOVE` (kustutaval puhverserveril pole vahepealset pehmet keelamist kasu). Täieliku muutujate loendi leiate viitest [Environment Config](../reference/ENVIRONMENT.md).
 
 ---
 
-> 📖 **Seotud dokumentatsioon:**
+> 📖** Seotud dokumentatsioon:**
 >
-> - [Kasutusjuhend](../guides/USER_GUIDE.md) — Üldine seadistamine ja konfigureerimine
-> - [API teatmik](../reference/API_REFERENCE.md) — Täielik API dokumentatsioon
-> - [Keskkonna konfiguratsioon](../reference/ENVIRONMENT.md) — Kõik keskkonnamuutujad
+> - [Kasutusjuhend](../guides/USER_GUIDE.md) — Üldine häälestus ja konfiguratsioon – [API Viide](../reference/API_REFERENCE.md) — Täielik API dokumentatsioon – [Keskkonna konfiguratsioon](../reference/ENVIRONMENT.md) — Kõik keskkonnamuutujad

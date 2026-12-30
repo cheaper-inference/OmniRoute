@@ -47,53 +47,63 @@
 
 ---
 
-## 2. Google One AI Pro: Ètò Ìwọ̀n-ìlò
+## 2. Google Ọkan AI Pro: Quota System
 
-> Wo [Àwọn Ìwé Antigravity: Àwọn Ètò](https://antigravity.google/docs/plans) fún àlàyé ìwọ̀n-ìlò láti orísun ìjọba àti [Àwọn Ìyípadà sí Àwọn Ètò Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) fún àwọn ìmúdójúìwọ̀n iye owó tuntun.
+> Wo [Antigravity Docs: Awọn ero](https://antigravity.google/docs/plans) fun awọn alaye ipin aṣẹ osise ati [Awọn iyipada si Awọn ero Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) fun awọn imudojuiwọn idiyele tuntun.
 
-Google Antigravity ń lo **ìwọ̀n-ìlò alápele méjì** tí ó dá lórí "Iṣẹ́ Tí A Ṣe" (ìwúwo ìṣirò), kì í ṣe iye àwọn ìfiránṣẹ́.
+Google Antigravity nlo a** ipin meji-Layer** da lori "Ṣeṣe Iṣẹ" (iwọn iṣiro), kii ṣe kika ifiranṣẹ.
 
-### Àwọn Pele Méjì Náà
+### Google Ọkan AI kirediti
 
-| Pele               | Ohun tí ó jẹ́                   | Àkókò ìsọdọ̀tun                                                                   |
-| ------------------ | ------------------------------ | -------------------------------------------------------------------------------- |
-| **Ìpele wákàtí 5** | Àkójọpọ̀ "iṣẹ́ tí a ṣe" lẹ́sẹ̀kẹsẹ̀ | A máa tún un ṣe lẹ́yìn wákàtí 5 láti ìbéèrè àkọ́kọ́ nínú sáà kan                    |
-| **Ìpìlẹ̀ ọjọ́ 7**    | Òpin líle ọ̀sọ̀ọ̀sẹ̀               | Ó borí ìsọdọ̀tun wákàtí 5 tí a bá dé òpin; ó máa dí ìlò títí di sáà ọjọ́ 7 tó tẹ̀lé |
+Ninu** Dasibodu → Eto → afisona → Antigravity Google AI Kirediti** , yan nigbati OmniRoute nlo awọn kirẹditi fun Antigravity ati Antigravity CLI:
 
-**Bí a ṣe ń ṣírò "Iṣẹ́ Tí A Ṣe"**: Àwọn iṣẹ́ tí ó nílò olùṣe púpọ̀ (fún àpẹẹrẹ, "Ṣàtúnṣe gbogbo ibi ìpamọ́ yìí") máa ń lo ìwọ̀n-ìlò kíákíá ju àwọn iṣẹ́ rírọrùn lọ (fún àpẹẹrẹ, "Ṣàtúnṣe iṣẹ́ yìí"). Kò sí pátákó ìṣàkóso alákòóso-àkókò tí ń fi ìlò hàn.
+- **Alaabo (aiyipada)** (`off`): ma ṣe lo Google Ọkan AI kirediti.
+- **Tun gbiyanju lori irẹwẹsi ipin** (`retry`): gbiyanju ipin deede ni akọkọ, lẹhinna tun gbiyanju pẹlu awọn kirẹditi nikan lẹhin ipin ti o yẹ-rẹwẹsi HTTP 429.
+- **Nigbagbogbo (awọn kirẹditi akọkọ)** (`always`): beere awọn kirẹditi lori ibeere akọkọ. Eyi le jẹ awọn kirẹditi isanwo lẹsẹkẹsẹ, pẹlu lakoko awọn sọwedowo iwọntunwọnsi kirẹditi. Ṣe atunwo awọn ofin Google ati eewu imuṣiṣẹ akọọlẹ ṣaaju ṣiṣe lilo kirẹditi.
 
-### Àwọn Ìpele Ètò
+Aṣayan ti o fipamọ, pẹlu** Alaabo** , kan laisi tun bẹrẹ ati dojuti `ANTIGRAVITY_CREDITS`. Ṣaaju ki o to ṣafipamọ yiyan kan, dasibodu naa fihan iye ti o munadoko ti a jogun lati oniyipada ayika yẹn, tabi** Alaabo** ti o ba ti oniyipada sonu tabi invalid.
 
-| Ètò          | Iye owó    | Ìwọ̀n-ìlò                                   | Òpin ọ̀sọ̀ọ̀sẹ̀                                 |
-| ------------ | ---------- | ------------------------------------------ | ------------------------------------------- |
-| Ọ̀fẹ́          | $0         | Ìwọ̀n-ìlò tó níyelórí, tí a ń sọ̀tun lọ́sọ̀ọ̀sẹ̀ | Bẹ́ẹ̀ ni                                      |
-| AI Pro       | $19.99/mo  | Ìwọ̀n-ìlò gíga, ìsọdọ̀tun yíyí wákàtí 5      | Bẹ́ẹ̀ ni (ó borí ti wákàtí 5 tí a bá dé òpin) |
-| AI Ultra 5x  | $99.99/mo  | Ìwọ̀n-ìlò Pro ní ìlọ́po 5                    | Kò sí òpin ọ̀sọ̀ọ̀sẹ̀                           |
-| AI Ultra 20x | $199.99/mo | Ìwọ̀n-ìlò Pro ní ìlọ́po 20                   | Kò sí òpin ọ̀sọ̀ọ̀sẹ̀                           |
+### Awọn Layer Meji
 
-### Àwọn Àwòṣe Gemini àti Àwọn Tí Kì Í Ṣe Gemini
+| Layer             | Kini o jẹ                        | Yiyi pada                                                               |
+| ----------------- | -------------------------------- | ----------------------------------------------------------------------- |
+| **5-wakati ṣẹṣẹ** | Adagun lẹsẹkẹsẹ ti "iṣẹ ti a ṣe" | Tunto awọn wakati 5 lẹhin ibeere akọkọ ni igba kan                      |
+| **Ipilẹ ọjọ 7**   | Osẹ-lile fila                    | Yipadanu isọdọtun wakati 5 ti o ba lu; tiipa titi di akoko 7-ọjọ ti nbọ |
 
-- **Àwọn àwòṣe Gemini** (Flash + Pro): Wọ́n ń pín òpin ìwọ̀n kan ṣoṣo, tí a ń dín kù ní ìbámu pẹ̀lú iye owó API. Bí Flash bá din owó ní ìlọ́po 8 ju Pro lọ, o máa rí àwọn token Flash ní ìlọ́po 8 sí i.
-- **Àwọn àwòṣe tí kì í ṣe Gemini** (Claude, GPT-OSS): Wọ́n ní àwọn òpin ìwọ̀n **ọ̀tọ̀ọ̀tọ̀**. Wọ́n lè ṣì wà fún lílò kódà nígbà tí a bá ti dí Gemini mọ́.
+**Bawo ni "Iṣẹ Ti Ṣe" ṣe iṣiro** : Awọn iṣẹ-ṣiṣe ti o wuwo-aṣoju (fun apẹẹrẹ "Olutumọ gbogbo ibi ipamọ yii") iyọkuro iye ti o yara ju awọn iṣẹ ṣiṣe ti o rọrun lọ (fun apẹẹrẹ "Fix iṣẹ yii"). Ko si dasibodu akoko gidi ti o nfihan agbara.
 
-### Àwọn Kírẹ́díìtì AI (Ìlò Àfikún)
+### Eto Tiers
 
-> Wo [Àwọn kírẹ́díìtì Google One AI](https://support.google.com/googleone/answer/14534406) fún bí àwọn kírẹ́díìtì ṣe ń ṣiṣẹ́.
+| Ètò          | Iye owo    | Pipin                                      | Osẹ iye to                         |
+| ------------ | ---------- | ------------------------------------------ | ---------------------------------- |
+| Ọfẹ          | $0         | Ipinnu ti o nilari, isọdọtun ni ọsẹ kọọkan | Bẹẹni                              |
+| AI Pro       | $19.99/mo  | Iwọn giga, isọdọtun yiyi wakati 5          | Bẹẹni (padanu 5-wakati ti o ba lu) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro ipin                                | Ko si opin ọsẹ                     |
+| AI Ultra 20x | $199.99/mo | 20x Pro ipin                               | Ko si opin ọsẹ                     |
 
-Nígbà tí ìwọ̀n-ìlò ìpìlẹ̀ bá tán:
+### Gemini vs Non-Gemini Models
 
-- **Kò láéláé**: Dúró de ìsọdọ̀tun ìwọ̀n-ìlò; ó máa fi "A ti dé òpin ìwọ̀n-ìlò àwòṣe ìpìlẹ̀" hàn
-- **Nígbà gbogbo**: Lo àwọn kírẹ́díìtì AI fúnra rẹ̀; ó máa padà sí ìpìlẹ̀ nígbà tí a bá sọ ọ́ di tuntun
+- **Gemini awọn awoṣe** (Flash + Pro): Pin opin oṣuwọn ẹyọkan, ti a fa silẹ nipasẹ idiyele API. Ti Flash ba din owo 8x ju Pro, o gba 8x diẹ sii awọn ami Flash.
+- **Awọn awoṣe ti kii ṣe Gemini** (Claude, GPT-OSS): Ni** lọtọ** oṣuwọn ifilelẹ. Le wa paapaa nigbati Gemini wa ni titiipa.
 
-A máa ń ra àwọn kírẹ́díìtì lọ́tọ̀, a sì máa ń yọ wọ́n kúrò ní ìbámu pẹ̀lú iye owó API boṣewa.
+### Awọn Kirẹditi AI (Apapọ)
 
-### Àwọn Àlàyé Pàtàkì
+> Wo [Google Ọkan AI kirediti](https://support.google.com/googleone/answer/14534406) fun bi awọn kirediti ṣiṣẹ.
 
-- Ìwọ̀n-ìlò jẹ́ **èyí tí a ń pín ní ìpele àkọọ́lẹ̀** — àkọọ́lẹ̀ Google kan náà nínú Antigravity IDE, CLI, àti OmniRoute ń pín àkójọpọ̀ ìwọ̀n-ìlò kan náà
-- Àkọọ́lẹ̀ Google kọ̀ọ̀kan ní ìwọ̀n-ìlò tirẹ̀ tí ó dá dúró — ọ̀pọ̀ àkọọ́lẹ̀ = ọ̀pọ̀ àkójọpọ̀ ìwọ̀n-ìlò
-- Àwọn olùlò AI Pro ti fi ẹ̀dùn hàn nípa **dídí wọn mọ́ fún ọjọ́ 7** dípò ìsọdọ̀tun wákàtí 5 nígbà tí wọ́n bá dé ìwọ̀n ìpìlẹ̀ ọ̀sọ̀ọ̀sẹ̀ (Google ti fìdí rẹ̀ múlẹ̀ pé wọ́n mọ̀ọ́mọ̀ ṣe èyí nítorí ìbéèrè gíga)
+Nigbati ipin ipilẹ ba ti pari:
 
-**Nígbà tí ìwọ̀n-ìlò àkọọ́lẹ̀ rẹ bá tán**: OmniRoute máa tún gbìyànjú fúnra rẹ̀ pẹ̀lú àkọọ́lẹ̀ tó wà lẹ́yìn nínú ipa ọ̀nà àpapọ̀. Kò nílò kí o dá sí i fúnra rẹ.
+- **Kò** : Duro fun ipin lati sọ; fihan "apin awoṣe Ipilẹ ti o ti de"
+- **Nigbagbogbo** : Auto-lilo AI kirediti; yipada pada si ipetele nigbati o ba tunse
+
+Awọn kirẹditi ti ra lọtọ ati yọkuro ni idiyele API boṣewa.
+
+### Awọn alaye bọtini
+
+- Iye ni** pin iroyin-ipele** — akọọlẹ Google kanna ni Antigravity IDE, CLI, ati OmniRoute pin adagun ipin kan
+- Iwe akọọlẹ Google kọọkan ni ipin ominira tirẹ — awọn akọọlẹ lọpọlọpọ = awọn adagun ipin ipin pupọ
+- AI Pro awọn olumulo ti royin** 7-ọjọ lockouts** dipo awọn atunto wakati 5 nigbati ipilẹ ọsẹ kan ba lu (Google jẹrisi eyi jẹ nipasẹ apẹrẹ fun ibeere giga)
+
+**Nigbati akọọlẹ rẹ ba ti pari** : OmniRoute tun gbiyanju laifọwọyi pẹlu akọọlẹ ti o wa atẹle ni ipa ọna konbo. Ko si idasi ọwọ ti nilo.
 
 ---
 
@@ -261,16 +271,12 @@ OmniRoute máa ń ṣàwárí projectId, ó sì máa ń ṣe onboarding láìf�
 
 ---
 
-## Ìtọ́kasí Kíákíá
+## Awọn ọna Reference
 
-| Iṣẹ́                      | Àṣẹ / URL                                                                               |
-| ------------------------ | --------------------------------------------------------------------------------------- |
-| Yí ẹkùn àkọọ́lẹ̀ padà      | [Google Country Association Form](https://policies.google.com/country-association-form) |
-| Ìwọlé agy CLI            | `agy login`                                                                             |
-| Ṣàyẹ̀wò projectId nínú DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                |
-| Ṣàyẹ̀wò àwọn àkọsílẹ̀      | `podman logs omniroute 2>&1 \| grep projectId`                                          |
-| Sọ token di tuntun       | Dashboard → Providers → agy → Tẹ àmì ìsọdọtun                                           |
-
----
-
-_Ìgbà ìkẹyìn tí a ṣe àfikún: 2026-07-31. Ó dá lórí OmniRoute v3.8.50._
+| Iṣẹ-ṣiṣe               | Aṣẹ / URL                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| Yi agbegbe iroyin pada | [Google Orilẹ-ede Association Fọọmù](https://policies.google.com/country-association-form) |
+| agy CLI wiwọle         | `agy login`                                                                                |
+| Ṣayẹwo projectId ni DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                   |
+| Ṣayẹwo awọn akọọlẹ     | `podman logs omniroute 2>&1 \| grep projectId`                                             |
+| Sọ àmi                 | Dasibodu → Awọn olupese → agy → Tẹ aami sọtun                                              |

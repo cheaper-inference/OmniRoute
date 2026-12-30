@@ -169,6 +169,22 @@ describe("CompressionCockpit", () => {
     expect(container.querySelector("[data-testid='cockpit-view-waterfall']")).toBeTruthy();
   });
 
+  it("keeps per-engine and total savings consistent across canvas and waterfall views", () => {
+    const container = mount(<CompressionCockpit run={SAMPLE_RUN} />);
+    const savings = (testId: string) =>
+      Array.from(
+        container.querySelectorAll(`[data-testid="${testId}"]`),
+        (node) => node.textContent
+      );
+    const steps = ["-22.0%", "-12.4%", "-19.1%"];
+    expect(savings("savings-percent")).toEqual(steps);
+    expect(savings("io-savings-percent")).toEqual(["-51.2%"]);
+
+    click(container.querySelector("[data-testid='cockpit-view-waterfall']"));
+    expect(savings("waterfall-savings-text")).toEqual(steps);
+    expect(savings("waterfall-total-savings")).toEqual(["-51.2%"]);
+  });
+
   it("switches to the waterfall inspector and back to the canvas", () => {
     const container = mount(<CompressionCockpit run={SAMPLE_RUN} />);
     // Default view is the ReactFlow canvas, waterfall hidden.

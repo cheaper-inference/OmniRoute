@@ -5,10 +5,13 @@ import {
   type ProviderCredentials,
   type ExecutorLog,
 } from "./base.ts";
+import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import { hasChatGptPlanScope } from "../config/chatgpt.ts";
+import { sanitizeCodexWebSearchAction } from "../services/responsesInputSanitizer.ts";
 import { getAccessToken, runWithOnPersist } from "../services/tokenRefresh.ts";
 import { errorResponse } from "../utils/error.ts";
+import { deriveCodexConversationCacheKey } from "./codex/promptCacheKey.ts";
 
 const record = z.record(z.string(), z.unknown());
 const bodySchema = record;
@@ -66,9 +69,9 @@ export function prepareChatGptRequest(model: string, source: unknown) {
         ? body.input
         : [];
   body.input = input.map((value) => {
-    const item = record.parse(value);
+    const item = record.parse(sanitizeCodexWebSearchAction(value));
     if (item.type === "additional_tools") checkTools(item.tools);
-    // Preserve opaque reasoning and tool items; normalize only message roles.
+    // Preserve opaque reasoning and tool items; normalize only message roles and web-search actions.
     return item.role === "system" ? { ...item, role: "developer" } : { ...item };
   });
   if (body.tools !== undefined) {
@@ -77,9 +80,44 @@ export function prepareChatGptRequest(model: string, source: unknown) {
     const clientTools = tools.filter((tool) => tool.type === "function" || tool.type === "custom");
     body.tools = tools.filter((tool) => tool.type !== "function" && tool.type !== "custom");
     if (clientTools.length)
-      (body.input as unknown[]).unshift({ type: "additional_tools", tools: clientTools });
+      (body.input as unknown[]).unshift({
+        type: "additional_tools",
+        role: "developer",
+        tools: clientTools,
+      });
   }
   return body;
+}
+
+/**
+ * Returns the request as the conversation anchor sees it: without the `additional_tools`
+ * item that {@link prepareChatGptRequest} prepends. That item is payload packaging, not
+ * conversation content, so adding or removing tools must not change the derived key.
+ * @param request - Prepared ChatGPT request body.
+ * @returns The request with `additional_tools` input items left out.
+ */
+function withoutToolPackaging(request: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(request.input)) return request;
+  const input = request.input.filter((item) => record.parse(item).type !== "additional_tools");
+  return { ...request, input };
+}
+
+/**
+ * Moves top-level `instructions` into `input` as a developer message with the OpenAI provider's
+ * own hoist: GPT-6.2 does not cache `instructions` on this API (#20846). The hoist writes to the
+ * front of `input`, so leading `additional_tools` items are set aside to keep the tools first.
+ * @param request - Prepared ChatGPT request body.
+ * @returns The request with its text system prompt right after the leading tools.
+ */
+function moveInstructionsAfterTools(request: Record<string, unknown>): Record<string, unknown> {
+  const input = request.input as Record<string, unknown>[];
+  const firstOther = input.findIndex((item) => item.type !== "additional_tools");
+  const toolCount = firstOther === -1 ? input.length : firstOther;
+  const moved = hoistOpenAIResponsesInstructionsToInput({
+    ...request,
+    input: input.slice(toolCount),
+  });
+  return { ...moved, input: [...input.slice(0, toolCount), ...moved.input] };
 }
 
 export class ChatGptExecutor extends BaseExecutor {
@@ -100,8 +138,31 @@ export class ChatGptExecutor extends BaseExecutor {
     };
   }
 
-  transformRequest(model: string, body: unknown) {
-    return prepareChatGptRequest(model, body);
+  /**
+   * Builds the public Responses payload and gives it a per-conversation `prompt_cache_key`.
+   * A client key is kept; otherwise one is derived from the turn-1 anchor (#23635), and the
+   * base executor repeats it as the `session_id` header. The key is derived before the system
+   * prompt moves into `input`, so a client's own developer message still counts in it.
+   * @param model - Upstream model id.
+   * @param body - Client request body.
+   * @param _stream - Unused; ChatGPT requests always stream.
+   * @param credentials - Connection credentials that scope the derived key per account.
+   * @returns The request body sent upstream.
+   */
+  transformRequest(
+    model: string,
+    body: unknown,
+    _stream?: boolean,
+    credentials?: ProviderCredentials | null
+  ) {
+    const request = prepareChatGptRequest(model, body);
+    // Without a stable key the Responses API picks a new one per request and later turns miss the cache.
+    const clientKey = request.prompt_cache_key;
+    if (typeof clientKey !== "string" || !clientKey.trim()) {
+      const derived = deriveCodexConversationCacheKey(withoutToolPackaging(request), credentials);
+      if (derived) request.prompt_cache_key = derived;
+    }
+    return moveInstructionsAfterTools(request);
   }
 
   async refreshCredentials(credentials: ProviderCredentials, log: ExecutorLog | null) {

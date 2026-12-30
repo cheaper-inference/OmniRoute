@@ -26,7 +26,9 @@ export interface CostKey {
 
 export const costKey = (provider: string, model: string): string => `${provider}/${model}`;
 
-function blend(pricing: { input?: unknown; output?: unknown } | null | undefined): number | null {
+export function blend(
+  pricing: { input?: unknown; output?: unknown } | null | undefined
+): number | null {
   const input = Number(pricing?.input);
   if (!Number.isFinite(input) || input < 0) return null;
   const output = Number(pricing?.output);
@@ -34,7 +36,7 @@ function blend(pricing: { input?: unknown; output?: unknown } | null | undefined
   return input * (1 - OUTPUT_TOKEN_RATIO) + output * OUTPUT_TOKEN_RATIO;
 }
 
-async function lookupBlended(
+export async function lookupBlendedCandidateCost(
   provider: string,
   model: string,
   getPricing: PricingLookup
@@ -66,7 +68,7 @@ export async function resolvePoolCosts(
   const entries = await Promise.all(
     [...unique.entries()].map(
       async ([key, item]) =>
-        [key, await lookupBlended(item.provider, item.model, getPricing)] as const
+        [key, await lookupBlendedCandidateCost(item.provider, item.model, getPricing)] as const
     )
   );
   const priced = entries.filter((e): e is readonly [string, number] => e[1] !== null);

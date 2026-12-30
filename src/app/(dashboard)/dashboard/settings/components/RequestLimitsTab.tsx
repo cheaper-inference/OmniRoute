@@ -1,19 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Card, Input } from "@/shared/components";
+import { Button, Card, NumberInput } from "@/shared/components";
 import {
   DEFAULT_REQUEST_BODY_LIMIT_MB,
   MAX_REQUEST_BODY_LIMIT_MB,
   MIN_REQUEST_BODY_LIMIT_MB,
 } from "@/shared/constants/bodySize";
 import { useTranslations } from "next-intl";
+import { fieldNumber, fieldText } from "./numberFieldText";
 
 type Message = { type: "success" | "error"; text: string };
 
-interface SettingsResponse {
-  maxBodySizeMb?: number;
-  [key: string]: unknown;
+function readBodyLimit(settings: unknown): unknown {
+  if (settings == null) throw new TypeError("Missing request limit settings");
+  return typeof settings === "object" && "maxBodySizeMb" in settings
+    ? settings.maxBodySizeMb
+    : undefined;
 }
 
 function normalizeInputValue(value: unknown): string {
@@ -36,15 +39,15 @@ export default function RequestLimitsTab() {
     fetch("/api/settings")
       .then((response) => {
         if (!response.ok) throw new Error(`Settings API returned ${response.status}`);
-        return response.json() as Promise<SettingsResponse>;
+        return response.json();
       })
-      .then((settings) => {
+      .then((settings: unknown) => {
         if (!active) return;
-        const nextValue = normalizeInputValue(settings.maxBodySizeMb);
+        const nextValue = normalizeInputValue(readBodyLimit(settings));
         setValue(nextValue);
         setSavedValue(nextValue);
       })
-      .catch((error) => {
+      .catch((error: unknown) => {
         console.error("Failed to load request limit settings:", error);
         if (active) {
           setMessage({ type: "error", text: t("requestBodyLimitLoadFailed") });
@@ -93,12 +96,12 @@ export default function RequestLimitsTab() {
 
       if (!response.ok) throw new Error(`Settings API returned ${response.status}`);
 
-      const settings = (await response.json()) as SettingsResponse;
-      const saved = normalizeInputValue(settings.maxBodySizeMb ?? nextValue);
+      const settings: unknown = await response.json();
+      const saved = normalizeInputValue(readBodyLimit(settings) ?? nextValue);
       setValue(saved);
       setSavedValue(saved);
       setMessage({ type: "success", text: t("requestBodyLimitSaveSuccess") });
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Failed to save request body limit:", error);
       setMessage({ type: "error", text: t("requestBodyLimitSaveFailed") });
     } finally {
@@ -110,16 +113,18 @@ export default function RequestLimitsTab() {
     <Card title={t("requestBodyLimitTitle")} subtitle={t("requestBodyLimitDescription")}>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end gap-3">
-          <Input
+          <NumberInput
             id="request-body-limit-mb"
-            type="number"
             label={t("requestBodyLimitInputLabel")}
+            suffix="MB"
             min={MIN_REQUEST_BODY_LIMIT_MB}
             max={MAX_REQUEST_BODY_LIMIT_MB}
+            // The screen shows its own range error; the field does not replace the value.
+            clamp={false}
             step={1}
-            value={value}
-            onChange={(event) => {
-              setValue(event.target.value);
+            value={fieldNumber(value)}
+            onValueChange={(next) => {
+              setValue(fieldText(next));
               setMessage(null);
             }}
             onKeyDown={(event) => {
@@ -129,7 +134,6 @@ export default function RequestLimitsTab() {
             className="w-40"
             disabled={loading || saving}
           />
-          <span className="pb-2.5 text-xs text-text-muted">MB</span>
           <Button
             size="sm"
             variant="primary"
