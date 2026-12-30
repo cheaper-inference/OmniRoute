@@ -12,3 +12,14 @@ export function visibleCodexModels<T extends { id?: unknown; owned_by?: unknown 
     return !match || !ids.has(match[1]);
   });
 }
+
+/**
+ * The /v1/models rows under the operator's setting. Call it after the API-key scope: a key that
+ * may use only a fixed-level model then keeps that model in its list.
+ */
+export function applyCodexVariantVisibility<T extends { id?: unknown; owned_by?: unknown }>(
+  rows: T[],
+  settings: { codexHideForcedReasoningModels?: unknown }
+): T[] {
+  return settings.codexHideForcedReasoningModels === true ? visibleCodexModels(rows) : rows;
+}

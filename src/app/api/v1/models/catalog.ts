@@ -10,7 +10,7 @@ import { getSettings } from "@/lib/db/settings";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { extractAliasBackedModels } from "./aliasBackedModels";
 import { codexAstraSyncedFields, shouldHideCodexAstra } from "./catalogCodexAstra";
-import { visibleCodexModels } from "@/shared/constants/codexVariantVisibility";
+import { applyCodexVariantVisibility } from "@/shared/constants/codexVariantVisibility";
 import { loadCatalogConnections } from "./catalogConnections";
 import { upsertDecisionCatalogModel } from "./catalogDecisionModels";
 import {
@@ -2904,10 +2904,7 @@ async function buildUnifiedModelsResponseCore(
       dropEffortTierRows(finalModels, base.leanCatalog),
       { ...base.postFilterContext, ...keyPostFilters }
     );
-    // After the key scope: a key that may use only a fixed-level model keeps it in its list.
-    if (settings.codexHideForcedReasoningModels === true) {
-      finalModels = visibleCodexModels(finalModels);
-    }
+    finalModels = applyCodexVariantVisibility(finalModels, settings);
 
     const getDefaultContextFallback = createDefaultContextFallback(base);
     let enrichmentSnapshot: CatalogEnrichmentSnapshot | undefined;
