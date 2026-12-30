@@ -201,8 +201,8 @@ function AutoTriggerInput({
   value,
   onCommit,
   ariaLabel,
-  min = AUTO_TRIGGER_MIN,
-  max = AUTO_TRIGGER_MAX,
+  min,
+  max,
   disabled = false,
 }: {
   value: number;
@@ -218,9 +218,8 @@ function AutoTriggerInput({
     const tokens = Number(text);
     // Keep a value the field itself rejects (non-integer, negative, over max) in the box
     // rather than coercing it; an empty box still means 0.
-    if (!Number.isInteger(tokens) || tokens < min || tokens > max) {
-      return;
-    }
+    const inRange = tokens >= (min ?? AUTO_TRIGGER_MIN) && tokens <= (max ?? AUTO_TRIGGER_MAX);
+    if (!Number.isInteger(tokens) || !inRange) return;
     setDraft(null);
     if (tokens !== value) onCommit(tokens);
   };
@@ -230,8 +229,8 @@ function AutoTriggerInput({
       aria-label={ariaLabel}
       size="xs"
       inputClassName="w-24"
-      min={min}
-      max={max}
+      min={min ?? AUTO_TRIGGER_MIN}
+      max={max ?? AUTO_TRIGGER_MAX}
       disabled={disabled}
       value={draft ?? String(value)}
       onChange={(e) => setDraft(e.target.value)}
