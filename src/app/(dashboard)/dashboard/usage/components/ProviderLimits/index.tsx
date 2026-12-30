@@ -371,6 +371,14 @@ export default function ProviderLimits({
       ),
     [connections, nodeMap]
   );
+  const providerIconUrls = useMemo(() => {
+    const urls: Record<string, string> = {};
+    for (const [id, node] of nodeMap) {
+      const iconUrl = typeof node.iconUrl === "string" ? node.iconUrl.trim() : "";
+      if (iconUrl) urls[id] = iconUrl;
+    }
+    return urls;
+  }, [nodeMap]);
 
   useEffect(() => {
     let alive = true;
@@ -1134,6 +1142,7 @@ export default function ProviderLimits({
           lastRefreshedAt={lastRefreshedAt}
           emailsVisible={emailsVisible}
           providerLabels={providerLabels}
+          providerIconUrls={providerIconUrls}
           now={clockNow}
           renderInlineQuotaSummary={(quota) => renderInlineQuotaSummary(quota.quotas)}
           onRefresh={refreshProvider}

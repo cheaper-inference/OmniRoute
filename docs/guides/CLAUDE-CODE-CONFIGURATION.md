@@ -8,6 +8,7 @@ lastUpdated: 2026-11-18
 
 Point the **Claude Code** CLI (`claude`) at OmniRoute — local or a remote VPS —
 with per-model profiles, mirroring the Codex setup.
+See [Fork a chat or start a separate Git worktree](./CLAUDE-WORKTREES.md) for local previews, selected changes and recovery.
 
 ---
 
