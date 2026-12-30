@@ -78,6 +78,7 @@ test("models --json returns 0 and prints JSON when server responds", async () =>
 
     assert.equal(result, 0);
     const parsed = modelList.parse(JSON.parse(output));
+    assert.equal(parsed.length, 2);
     assert.deepEqual(
       parsed,
       mockModels.map(({ id, provider }) => ({ id, provider }))
