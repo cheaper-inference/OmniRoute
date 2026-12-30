@@ -107,7 +107,7 @@ function countScanChecks(text: string) {
 test("plain text is charged without checking each character in every scan", () => {
   const text = "useful nonsecret context ".repeat(4096);
   const calls = countScanChecks(text);
-  // The assignment pass may still visit every character, but the signature pass can skip prose.
+  // Both passes charge in bounded batches instead of calling budget.step per character.
   assert.ok(calls < text.length * 1.1, `${calls} work checks for ${text.length} characters`);
 });
 

@@ -17,11 +17,11 @@ export type CredentialSpan = {
   type: CredentialCategory;
   kind: "signature" | "explicit" | "preserved";
 };
+
 const SECRET_MARKER = "[REDACTED:secret]";
+
 const FIELD_SUFFIX = new RegExp(`(?:^|_)(?:${SECRET_LABEL_KEYWORDS})$`, "i");
-// Signed or encrypted strings must replay byte for byte. Mirrors the legacy masker's contract:
-// a whole-string base64 blob only lets long-prefix patterns rewrite it, because short prefixes
-// (sk-, hf_, AIza) hit random base64url about once in 30 blobs of 8 KB.
+
 export const OPAQUE_PATTERN_NAMES = new Set([
   "private_key",
   "jwt",
@@ -36,6 +36,7 @@ export const OPAQUE_PATTERN_NAMES = new Set([
 ]);
 
 const IMAGE_HEADER = "data:image/";
+
 const IMAGE_MARKER = ";base64,";
 
 function asciiAlphanumeric(code: number): boolean {
@@ -53,7 +54,6 @@ function imagePayloadChar(code: number): boolean {
   );
 }
 
-// A regex over an unfinished header can block the scan pump for the whole input.
 function* imageEnd(
   text: string,
   start: number,
@@ -95,7 +95,6 @@ export function* isAllImageValue(
   return true;
 }
 
-// Inline image bytes must not change during credential masking (#13462).
 function* imageDataUrlRegions(
   text: string,
   budget: CredentialScanBudget
@@ -123,11 +122,6 @@ function base64UrlRunEnd(text: string): number {
   return padding > 2 ? -1 : end;
 }
 
-/**
- * A whole-string base64 blob. Implemented as a linear scan: the equivalent regular
- * expression overflows the stack on a multi-megabyte run, and a fail-closed caller turned that
- * into a 503 for a body the baseline accepted.
- */
 function* withoutImageRegions(
   spans: CredentialSpan[],
   regions: Array<{ start: number; end: number }>,
@@ -160,7 +154,6 @@ export function isOpaqueBlob(text: string): boolean {
   return true;
 }
 
-/** Budgeted variant for the scan path; yields so a long run cannot stall the pump slice. */
 export function* isOpaqueBlobAsync(
   text: string,
   budget: CredentialScanBudget
@@ -174,11 +167,12 @@ export function* isOpaqueBlobAsync(
   }
   return true;
 }
+
 const REFERENCE =
   /^(?:\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%)$/;
+
 const MARKER = /^(?:<password>|\[REDACTED(?::[A-Za-z0-9_]+)?\]|<<PII_[A-Za-z0-9_]{1,40}>>)$/;
-// Compiled once: the label lane tests a bounded window at every word start, so building a RegExp
-// there would add a per-position compile to every scan.
+
 const LABEL_KEYWORD_TAIL = new RegExp(`(?:${SECRET_LABEL_KEYWORDS})$`, "i");
 
 export class CredentialDetections {
@@ -268,6 +262,7 @@ function* preservedReference(
 function horizontal(c: string): boolean {
   return c === " " || c === "\t";
 }
+
 function identifier(c: string): boolean {
   return /[A-Za-z0-9_]/.test(c ?? "");
 }
@@ -314,9 +309,12 @@ function* scanWhile(
   budget: CredentialScanBudget
 ): Generator<void, number, void> {
   let p = start;
-  while (p < end && matches(text[p])) {
-    p++;
-    if (budget.step()) yield;
+  while (p < end) {
+    const chunkStart = p;
+    const next = Math.min(p + 4096, end);
+    while (p < next && matches(text[p])) p++;
+    if (p > chunkStart && budget.step(p - chunkStart)) yield;
+    if (p < next) break;
   }
   return p;
 }
@@ -386,10 +384,10 @@ function* environmentSpans(
 ): Generator<void, CredentialSpan[], void> {
   const spans: CredentialSpan[] = [];
   let start = 0;
-  for (let p = 0; p <= text.length; p++) {
-    if (budget.step()) yield;
-    if (p !== text.length && text[p] !== "\n" && text[p] !== "\r") continue;
-    const span = yield* assignment(text, start, p, budget);
+  while (start <= text.length) {
+    const end = yield* lineEnd(text, start, budget);
+    if (budget.step(end - start + 1)) yield;
+    const span = yield* assignment(text, start, end, budget);
     if (span) {
       budget.allocate(5);
       spans.push(span);
@@ -397,8 +395,8 @@ function* environmentSpans(
       // field array to hundreds of MiB before any later check could run.
       if (spans.length > MAX_SPANS) throw new CredentialProtectionFailure();
     }
-    if (text[p] === "\r" && text[p + 1] === "\n") p++;
-    start = p + 1;
+    if (end === text.length) break;
+    start = text[end] === "\r" && text[end + 1] === "\n" ? end + 2 : end + 1;
   }
   return spans;
 }
@@ -452,9 +450,11 @@ function* appendUnchangedText(
 }
 
 type CatalogEntry = (typeof CREDENTIAL_PATTERNS)[number];
+
 const ranks = new Map<CredentialCategory, number>(CREDENTIAL_PATTERNS.map((p, i) => [p.name, i]));
-const NO_PATTERNS: readonly CatalogEntry[] = [];
+
 const byInitial = new Map<string, CatalogEntry[]>();
+
 for (const pattern of CREDENTIAL_PATTERNS) {
   for (const prefix of pattern.scan.prefixes) {
     const first = prefix[0].toLowerCase();
@@ -463,7 +463,9 @@ for (const pattern of CREDENTIAL_PATTERNS) {
     byInitial.set(first, list);
   }
 }
+
 const alphabets = new Map<string, RegExp>();
+
 function inAlphabet(c: string, alphabet: string): boolean {
   let regex = alphabets.get(alphabet);
   if (!regex) {
@@ -472,16 +474,19 @@ function inAlphabet(c: string, alphabet: string): boolean {
   }
   return regex.test(c ?? "");
 }
+
 export function credentialTypeRank(type: CredentialCategory): number {
   return rank(type);
 }
+
 function rank(type: CredentialCategory): number {
   return ranks.get(type) ?? CREDENTIAL_PATTERNS.length;
 }
+
 function word(c: string): boolean {
   return /^[A-Za-z0-9_]$/.test(c ?? "");
 }
-/** ASCII-only case folding, matching the catalog's non-Unicode `/i` patterns. */
+
 function asciiEqualFold(left: string, right: string): boolean {
   if (left.length !== right.length) return false;
   for (let index = 0; index < left.length; index++) {
@@ -493,7 +498,9 @@ function asciiEqualFold(left: string, right: string): boolean {
   }
   return true;
 }
+
 const stickyByPattern = new Map<string, RegExp>();
+
 function stickyFor(pattern: CredentialPattern): RegExp {
   let regex = stickyByPattern.get(pattern.name);
   if (!regex) {
@@ -502,6 +509,7 @@ function stickyFor(pattern: CredentialPattern): RegExp {
   }
   return regex;
 }
+
 function regexAt(text: string, start: number, pattern: CredentialPattern, width: number): number {
   const left = Math.max(0, start - 1);
   const part = text.slice(left, start + width + 1);
@@ -517,10 +525,19 @@ function* consume(
   alphabet: string,
   budget: CredentialScanBudget
 ): Generator<void, number, void> {
+  const table = asciiAlphabetTable(alphabet);
   let end = start;
-  while (end < text.length && inAlphabet(text[end], alphabet)) {
-    end++;
-    if (budget.step()) yield;
+  while (end < text.length) {
+    const chunkStart = end;
+    const next = Math.min(end + 4096, text.length);
+    while (end < next) {
+      const code = text.charCodeAt(end);
+      if (!(code < 128 ? table[code] : inAlphabet(text[end], alphabet))) break;
+      end++;
+    }
+    const scanned = end - chunkStart;
+    if (scanned > 0 && budget.step(scanned)) yield;
+    if (end < next) break;
   }
   return end;
 }
@@ -730,11 +747,9 @@ function* runEnd(
 }
 
 type SignatureLane = { spans: CredentialSpan[]; index: number };
-// A retained span costs a few hundred bytes; a body with more than this many detectable fields
-// is rejected rather than allowed to grow past the documented heap envelope.
+
 export const MAX_SPANS = 100000;
 
-/** Sorted union that never drops a span and keeps the most specific category on overlap. */
 export function unionCredentialSpans(all: CredentialSpan[]): CredentialSpan[] {
   const sorted = [...all].sort((left, right) => left.start - right.start || left.end - right.end);
   const union: CredentialSpan[] = [];
@@ -753,62 +768,163 @@ export function unionCredentialSpans(all: CredentialSpan[]): CredentialSpan[] {
   return union;
 }
 
-function startsLabel(text: string, p: number): boolean {
-  return /[A-Za-z0-9_-]/.test(text[p]) && !/[A-Za-z0-9_-]/.test(text[p - 1] ?? "");
-}
-
-function createSignatureLanes(budget: CredentialScanBudget, opaque: boolean) {
-  const lanes = new Map<CredentialCategory, SignatureLane>();
-  for (const pattern of CREDENTIAL_PATTERNS) {
-    if (opaque && !OPAQUE_PATTERN_NAMES.has(pattern.name)) continue;
-    budget.dispatch();
-    budget.allocate(3);
-    lanes.set(pattern.name, { spans: [], index: 0 });
+function* lineEnd(
+  text: string,
+  start: number,
+  budget: CredentialScanBudget
+): Generator<void, number, void> {
+  let p = start;
+  while (p < text.length) {
+    const chunkStart = p;
+    const next = Math.min(p + 4096, text.length);
+    for (; p < next; p++) {
+      const code = text.charCodeAt(p);
+      if (code === 10 || code === 13) return p;
+    }
+    if (budget.step(next - chunkStart)) yield;
   }
-  return lanes;
+  return text.length;
 }
 
-// Every label and header needs a separator. All other signatures have a literal prefix.
-const SIGNATURE_PREFIXES = Array.from(
-  new Set(
-    CREDENTIAL_PATTERNS.flatMap(({ scan }) =>
-      scan.kind === "header" || scan.kind === "label" ? [] : [...scan.prefixes]
-    )
-  )
-);
-const HEADER_PREFIXES = CREDENTIAL_PATTERNS.flatMap(({ scan }) =>
-  scan.kind === "header" ? scan.prefixes.map((prefix) => prefix.toLowerCase()) : []
-);
-const PREFIX_OVERLAP =
-  Math.max(...[...SIGNATURE_PREFIXES, ...HEADER_PREFIXES].map((prefix) => prefix.length)) - 1;
-const PROSE_BLOCK = 4096;
+const byInitialCode: Array<CatalogEntry[] | undefined> = new Array(128);
 
-function proseEnd(text: string, start: number): number {
-  const end = Math.min(start + PROSE_BLOCK, text.length);
-  const block = text.slice(start, end + PREFIX_OVERLAP);
-  if (block.includes(":") || block.includes("=")) return start;
-  if (SIGNATURE_PREFIXES.some((prefix) => block.includes(prefix))) return start;
-  if (end === text.length) return end;
+for (const [first, list] of byInitial) byInitialCode[first.charCodeAt(0)] = list;
 
-  // Inside one continuous word, its initial label check already covered the suffix.
-  // Headers can start mid-word and have a separator beyond the lookahead.
-  if (!startsLabel(text, start) && /^[A-Za-z0-9_-]+$/.test(block.slice(0, PROSE_BLOCK))) {
-    const lower = block.toLowerCase();
-    return HEADER_PREFIXES.some((prefix) => lower.includes(prefix)) ? start : end;
+function isLabelChar(code: number): boolean {
+  return (
+    (code >= 48 && code <= 57) ||
+    (code >= 65 && code <= 90) ||
+    (code >= 97 && code <= 122) ||
+    code === 45 ||
+    code === 95
+  );
+}
+
+function labelStart(text: string, p: number, code: number): boolean {
+  return isLabelChar(code) && (p === 0 || !isLabelChar(text.charCodeAt(p - 1)));
+}
+
+const alphabetTables = new Map<string, Uint8Array>();
+
+function asciiAlphabetTable(alphabet: string): Uint8Array {
+  let table = alphabetTables.get(alphabet);
+  if (!table) {
+    table = new Uint8Array(128);
+    for (let code = 0; code < 128; code++) {
+      if (inAlphabet(String.fromCharCode(code), alphabet)) table[code] = 1;
+    }
+    alphabetTables.set(alphabet, table);
   }
-
-  // Resume before the last word. A label near the edge may have its separator arbitrarily
-  // far away, but it cannot span a space followed by a non-whitespace, non-separator byte.
-  const space = block.lastIndexOf(" ", PROSE_BLOCK - 2);
-  if (space < 0 || /\s/.test(block[space + 1])) return start;
-  return start + space + 1;
+  return table;
 }
 
-function* skipProse(text: string, start: number, budget: CredentialScanBudget) {
-  if (text.length - start < 512) return start;
-  const end = proseEnd(text, start);
-  if (end > start && budget.step(end - start)) yield;
-  return end;
+function patternsAtCode(code: number): CatalogEntry[] | undefined {
+  const folded = code >= 65 && code <= 90 ? code + 32 : code;
+  return folded < 128 ? byInitialCode[folded] : undefined;
+}
+
+function startsAsciiFoldAt(text: string, p: number, prefix: string): boolean {
+  if (p + prefix.length > text.length) return false;
+  for (let index = 0; index < prefix.length; index++) {
+    let code = text.charCodeAt(p + index);
+    if (code >= 65 && code <= 90) code += 32;
+    let expected = prefix.charCodeAt(index);
+    if (expected >= 65 && expected <= 90) expected += 32;
+    if (code !== expected) return false;
+  }
+  return true;
+}
+
+function prefixMatchesAt(text: string, p: number, pattern: CatalogEntry): boolean {
+  const { kind, prefixes } = pattern.scan;
+  for (const prefix of prefixes) {
+    if (kind === "header") {
+      if (startsAsciiFoldAt(text, p, prefix)) return true;
+    } else if (text.startsWith(prefix, p)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isAsciiWhitespaceCode(code: number): boolean {
+  return code === 32 || (code >= 9 && code <= 13);
+}
+
+function plausibleLabelStart(text: string, p: number): boolean {
+  const limit = Math.min(text.length, p + 129);
+  let cursor = p;
+  while (cursor < limit && isLabelChar(text.charCodeAt(cursor))) cursor++;
+  if (cursor === limit) return true;
+  const quote = text.charCodeAt(cursor);
+  if (quote === 34 || quote === 39) {
+    cursor++;
+    if (cursor === limit) return true;
+  }
+  while (cursor < limit) {
+    const code = text.charCodeAt(cursor);
+    if (isAsciiWhitespaceCode(code)) {
+      cursor++;
+      continue;
+    }
+    if (code >= 128) return true;
+    return code === 58 || code === 61;
+  }
+  return cursor === limit;
+}
+
+function labelCandidateAt(text: string, p: number, code: number): boolean {
+  return labelStart(text, p, code) && plausibleLabelStart(text, p);
+}
+
+// Non-generator pure prefilter: iterates at most a handful of candidate patterns per starting char
+// so the scan loop never delegates per character into extra nested generator frames.
+function prefetchedPatternsAt(
+  text: string,
+  p: number,
+  code: number,
+  lanes: Map<CredentialCategory, SignatureLane>,
+  out: CatalogEntry[]
+): number {
+  const patterns = patternsAtCode(code);
+  if (!patterns) return 0;
+  let n = 0;
+  for (const pattern of patterns) {
+    if (lanes.has(pattern.name) && prefixMatchesAt(text, p, pattern)) {
+      out[n++] = pattern;
+    }
+  }
+  return n;
+}
+
+function* collectSignatureBlock(
+  text: string,
+  start: number,
+  end: number,
+  lanes: Map<CredentialCategory, SignatureLane>,
+  label: CatalogEntry | null,
+  covered: Map<CredentialCategory, number>,
+  state: { spans: number },
+  budget: CredentialScanBudget
+): Generator<void, void, void> {
+  let batchStart = start;
+  const matched: CatalogEntry[] = [];
+  for (let p = start; p < end; p++) {
+    const code = text.charCodeAt(p);
+    const hits = prefetchedPatternsAt(text, p, code, lanes, matched);
+    for (let k = 0; k < hits; k++) {
+      yield* collectSignature(text, p, matched[k], lanes, covered, state, budget);
+    }
+    if (label && labelCandidateAt(text, p, code)) {
+      yield* collectSignature(text, p, label, lanes, covered, state, budget);
+    }
+    if (p + 1 - batchStart >= 256) {
+      const batch = p + 1 - batchStart;
+      batchStart = p + 1;
+      if (budget.step(batch)) yield;
+    }
+  }
+  if (end > batchStart && budget.step(end - batchStart)) yield;
 }
 
 function* collectSignatureLanes(
@@ -816,26 +932,21 @@ function* collectSignatureLanes(
   budget: CredentialScanBudget,
   opaque: boolean
 ): Generator<void, Map<CredentialCategory, SignatureLane>, void> {
-  const lanes = createSignatureLanes(budget, opaque);
-  const label = opaque ? undefined : CREDENTIAL_PATTERNS.find((p) => p.name === "labelled_secret");
+  const lanes = new Map<CredentialCategory, SignatureLane>();
+  const label = opaque
+    ? null
+    : (CREDENTIAL_PATTERNS.find((p) => p.name === "labelled_secret") ?? null);
   const covered = new Map<CredentialCategory, number>();
   const state = { spans: 0 };
-  for (let p = 0; p < text.length; p++) {
-    if (p % PROSE_BLOCK === 0) {
-      const next = yield* skipProse(text, p, budget);
-      if (next > p) {
-        p = next - 1;
-        continue;
-      }
-    }
-    if (budget.step()) yield;
-    const patterns = byInitial.get(text[p].toLowerCase()) ?? NO_PATTERNS;
-    for (const pattern of patterns) {
-      yield* collectSignature(text, p, pattern, lanes, covered, state, budget);
-    }
-    if (label && startsLabel(text, p)) {
-      yield* collectSignature(text, p, label, lanes, covered, state, budget);
-    }
+  for (const pattern of CREDENTIAL_PATTERNS) {
+    if (opaque && !OPAQUE_PATTERN_NAMES.has(pattern.name)) continue;
+    budget.dispatch();
+    budget.allocate(3);
+    lanes.set(pattern.name, { spans: [], index: 0 });
+  }
+  for (let block = 0; block < text.length; block += 4096) {
+    const end = Math.min(block + 4096, text.length);
+    yield* collectSignatureBlock(text, block, end, lanes, label, covered, state, budget);
   }
   return lanes;
 }
@@ -1002,11 +1113,6 @@ export function* protectText(
   return result;
 }
 
-/**
- * Decode `\uXXXX` escapes into a shadow text, scan it with the normal lanes, and map the spans
- * back to the raw document. Malformed JSON loses escape decoding, so this recovers a credential
- * that was hidden behind an escape under any key.
- */
 export function* credentialSpansInDecodedEscapes(
   text: string,
   budget: CredentialScanBudget
@@ -1049,7 +1155,6 @@ export function* credentialSpansInDecodedEscapes(
   return union;
 }
 
-/** Raw offset of decoded boundary d: each preceding escape added 5 raw characters. */
 function rawBoundaryAt(d: number, rawEscapes: number[]): number {
   let lo = 0;
   let hi = rawEscapes.length;
