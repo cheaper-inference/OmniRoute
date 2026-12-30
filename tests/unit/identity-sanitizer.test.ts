@@ -140,9 +140,11 @@ test("identity sanitizer: code spans, lookalike hosts, bare apex and schema inst
     "OpenClaw docs https://openclaw.ai/a and https://openclaw.ai.evil.test/x and https://evil.test/?u=docs.openclaw.ai ok `run OpenClaw now` end"
   );
   assert.ok(t.includes("`run OpenClaw now`"));
-  assert.ok(!t.includes("https://openclaw.ai/a"));
-  assert.ok(t.includes("https://openclaw.ai.evil.test/x"));
-  assert.ok(t.includes("https://evil.test/?u=docs.openclaw.ai"));
+  // The link to the product's own site is gone; the two lookalikes stay as they were.
+  assert.deepEqual(t.match(/https:\S+/g), [
+    "https://openclaw.ai.evil.test/x",
+    "https://evil.test/?u=docs.openclaw.ai",
+  ]);
   const tool = {
     name: "x",
     description: "OpenClaw tool",
