@@ -20,12 +20,12 @@ function entry(providerId: string, modelId: string) {
 }
 
 const EXPECTED: Record<string, Array<[string, string[]]>> = {
+  // contract changed: the claude registry no longer lists Opus 4.5.
   claude: [
     ["claude-fable-5", FIVE],
     ["claude-opus-4-8", FIVE],
     ["claude-opus-4-7", FIVE],
     ["claude-opus-4-6", FOUR],
-    ["claude-opus-4-5-20251101", THREE],
   ],
   // contract changed: the anthropic registry uses the API's dashed ids and no longer lists Opus 4.5.
   anthropic: [

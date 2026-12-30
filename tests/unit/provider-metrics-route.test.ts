@@ -145,3 +145,22 @@ test("GET /api/provider-metrics returns sanitized 500 when metrics cannot be loa
   assert.equal(body.error?.message.includes("at /"), false);
   assert.equal(JSON.stringify(body).includes("SqliteError"), false);
 });
+
+test("topology keeps the latest failure separate from a newer redirect", async () => {
+  const db = core.getDbInstance();
+  const insert = db.prepare(
+    "INSERT INTO call_logs (id, timestamp, provider, status, duration) VALUES (?, ?, ?, ?, ?)"
+  );
+  for (const provider of ["openai", "anthropic", "mistral"]) seedProviderConnection(provider);
+  insert.run("old", "2026-05-22T10:00:00.000Z", "openai", 503, 50);
+  insert.run("current", "2026-05-22T10:05:00.000Z", "anthropic", 400, 50);
+  insert.run("recovered", "2026-05-22T10:06:00.000Z", "mistral", 500, 50);
+  insert.run("redirect", "2026-05-22T10:07:00.000Z", "mistral", 399, 50);
+
+  const response = await providerMetricsRoute.GET();
+  assert.equal(response.status, 200);
+  const { metrics, topology } = (await response.json()) as ProviderMetricsResponse;
+  assert.equal(metrics.mistral.lastErrorAt, "2026-05-22T10:06:00.000Z");
+  assert.equal(topology.lastProvider, "mistral");
+  assert.equal(topology.errorProvider, "anthropic");
+});

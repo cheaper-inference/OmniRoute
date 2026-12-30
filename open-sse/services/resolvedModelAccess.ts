@@ -57,3 +57,8 @@ export function isLocalModelPolicyResponse(response: unknown): boolean {
     (response as Record<symbol, unknown>)[LOCAL_MODEL_POLICY] === true
   );
 }
+
+/** A rebuilt response is a new object: carry the marker over, or the refusal reads as upstream's. */
+export function inheritLocalModelPolicyResponse(source: Response, target: Response): Response {
+  return isLocalModelPolicyResponse(source) ? markLocalModelPolicyResponse(target) : target;
+}

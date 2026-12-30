@@ -1,5 +1,5 @@
-import { apiFetch } from "./api.mjs";
 import { t } from "./i18n.mjs";
+import { askServer } from "./runtime.mjs";
 
 // This selects the management route, not the ID validator. The server owns
 // compatible-node validation and hydrates the connection from that exact node.
@@ -8,22 +8,15 @@ export function usesProviderNodeNamespace(provider) {
 }
 
 export async function addProviderNodeKey(provider, apiKey, opts = {}) {
+  const request = { method: "POST", body: { provider, apiKey, name: provider } };
   try {
-    const response = await apiFetch("/api/providers", {
-      ...opts,
-      method: "POST",
-      body: { provider, apiKey, name: provider },
-      retry: false,
-      acceptNotOk: true,
-    });
-    if (!response.ok) {
-      console.error(t("common.error", { message: `HTTP ${response.status}` }));
-      return 1;
+    if (await askServer("/api/providers", request, opts)) {
+      console.log(t("keys.added", { provider }));
+      return 0;
     }
-    console.log(t("keys.added", { provider }));
-    return 0;
-  } catch {
     console.error(t("common.serverOffline"));
-    return 1;
+  } catch (err) {
+    console.error(t("common.error", { message: err.message }));
   }
+  return 1;
 }

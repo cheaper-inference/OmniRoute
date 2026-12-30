@@ -26,21 +26,19 @@ Spremljanje      ← PREUREJENO (skupina B, načrt 16)
 
 ---
 
-## Razdelek Stroški (nov, 1. raven)
+## Razdelek s stroški (novo, raven 1)
 
 Predpona poti: `/dashboard/costs/`
 
-| Element               | URL                                  | Opis                                                         |
-| --------------------- | ------------------------------------ | ------------------------------------------------------------ |
-| Pregled               | `/dashboard/costs`                   | Združena nadzorna plošča stroškov (premaknjena iz Analitike) |
-| Cene                  | `/dashboard/costs/pricing`           | Tabela cen po modelih                                        |
-| Proračun              | `/dashboard/costs/budget`            | Proračunski pragovi + opozorila                              |
-| Deljenje kvot         | `/dashboard/costs/quota-share`       | Skupine za deljenje kvot + uporaba                           |
-| Konfiguracija načrtov | `/dashboard/costs/quota-share/plans` | Preglasitve načrtov po ponudnikih                            |
+| Postavka             | URL                                  | Opis                                                                     |
+| -------------------- | ------------------------------------ | ------------------------------------------------------------------------ |
+| Pregled              | `/dashboard/costs`                   | Nadzorna plošča z združenimi stroški (premaknjena iz storitve Analytics) |
+| Cene                 | `/dashboard/costs/pricing`           | Tabela cen po modelu                                                     |
+| Proračun             | `/dashboard/costs/budget`            | Opozorila + glede proračunskih pragov                                    |
+| Delitev kvote        | `/dashboard/costs/quota-share`       | Quota Share pools uporaba +                                              |
+| Konfiguracija načrta | `/dashboard/costs/quota-share/plans` | Preglasitve načrta za posameznega ponudnika                              |
 
-**Utemeljitev**: Cene, Proračun in Deljenje kvot so bili prej v razdelku
-`Spremljanje > Parametri stroškov`. Če jih premaknemo v namenski razdelek najvišje ravni,
-jih je mogoče najti brez krmarjenja po orodjih za opazljivost.
+**Utemeljitev** : Cene, proračun in delitev kvot so bili prej pod `Monitoring > Costs Parameters`. Če jih premaknete v namenski razdelek na najvišji ravni, jih lahko odkrijete brez navigacije skozi orodja za opazovanje.
 
 ---
 
@@ -74,44 +72,38 @@ Spremljanje
 
 ---
 
-## Dejavnost v primerjavi z Revizijskim dnevnikom
+## Dejavnost proti revizijskemu dnevniku
 
-Zdaj sta jasno ločena:
+Ta dva sta zdaj različna:
 
-| Vidik                 | Dejavnost (`/dashboard/activity`)                                   | Revizijski dnevnik (`/dashboard/audit`)      |
-| --------------------- | ------------------------------------------------------------------- | -------------------------------------------- |
-| **Namen**             | Uporabniku namenjen vir dogodkov (»kaj se je zgodilo pred kratkim«) | Dnevnik skladnosti/varnosti                  |
-| **Vir podatkov**      | `GET /api/compliance/audit-log?level=high`                          | `GET /api/compliance/audit-log?level=all`    |
-| **Oblika**            | Časovnica, združena po dnevih, človeku razumljivi glagoli + ikone   | Strnjena oštevilčena tabela, 50/stran        |
-| **Filtri**            | Kategorija vrste dogodka                                            | Dejanje, resnost, izvajalec, datumski razpon |
-| **Izvoz**             | Ni na voljo                                                         | Izvoz JSON                                   |
-| **Filter izvajalca**  | Ni relevantno                                                       | Filtriranje po izvajalcu                     |
-| **Prikazani dogodki** | Samo dejanja na visoki ravni (seznam dovoljenih)                    | Vsi revizijski dogodki                       |
+| Dimenzija             | Dejavnost (`/dashboard/activity`)                                  | Dnevnik nadzora (`/dashboard/audit`)      |
+| --------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
+| **Namen**             | Uporabniški vir dogodkov (»kaj se je nedavno zgodilo«)             | Dnevnik skladnosti/varnosti               |
+| **Vir podatkov**      | `GET /api/compliance/audit-log?level=high`                         | `GET /api/compliance/audit-log?level=all` |
+| **Oblika**            | Časovnica, razvrščena po dnevih, človeku berljive ikone glagolov + | Gosto ostranjena tabela, 50/page          |
+| **Filtri**            | Kategorija vrste dogodka                                           | Dejanje, resnost, akter, časovno obdobje  |
+| **Izvozi**            | Ni na voljo                                                        | izvoz JSON                                |
+| **Filter igralcev**   | Ni primerno                                                        | Možnost filtriranja po igralcu            |
+| **Prikazani dogodki** | Samo dejanja na visoki ravni (seznam dovoljenih)                   | Vsi revizijski dogodki                    |
 
 ### Seznam dovoljenih dejanj na visoki ravni
 
-Določen je v `src/lib/audit/highLevelActions.ts`. Nadzira, kateri dogodki so prikazani v
-viru Dejavnost. Seznam dovoljenih vključuje:
+Definirano v `src/lib/audit/highLevelActions.ts`. Nadzoruje, kateri dogodki so prikazani v viru dejavnosti. Seznam dovoljenih vključuje:
 
-- Dogodke dodajanja/odstranjevanja/preizkušanja ponudnikov
-- Ustvarjanje/posodabljanje/brisanje kombinacij
-- Življenjski cikel ključev API (ustvarjanje, preklic, rotacija)
-- Dosežen proračunski prag
-- Prijavo/odjavo pri preverjanju pristnosti
-- Ustvarjanje seje agenta v oblaku
-- Registracijo orodja MCP
-- Ustvarjanje/brisanje spletnih kavljev
-- Spremembe skupin/načrtov kvot (dejanja `quota.*`, skupina B)
-- Dogodke platforme (posodobitev, uvedba)
-- Namestitev/odstranitev veščin
+- Poverilnice ponudnika so bile ustvarjene, uporabljene, posodobljene, preklicane, uvožene ali izvožene ter blokirani poskusi SSRF
+- ustvarjeni, ponovno generirani, izbrisani, prepovedani, preklicani, aktivirani ali deaktivirani ključi API in spremembe obsega
+- Kombinacije, ki so izgubile ali še vedno uporabljajo model, ki je zapustil katalog ponudnika, najden s sinhronizacijo modela. Ustvarjanje, urejanje in brisanje kombinacije ne beleži nobenega dogodka
+- Prijave z geslom, večina neuspelih poskusov in odjava. Dogodki `auth.passkey.*`, `auth.mfa.*` in `cli.connect.*` so samo v dnevniku nadzora
+- Posodobitve nastavitev, vključno s tistimi, ki niso uspele
+- Webhook create/update/delete
+- Spremembe zbirke kvot, načrta in shranjevanja (dejanja `quota.*`, skupina B)
+- Žetoni sinhronizacije so ustvarjeni ali preklicani in razkrije ključ storitve API
 
-Dogodki, ki niso na tem seznamu, so prikazani samo v Revizijskem dnevniku.
+Dogodki, ki niso na tem seznamu, so prikazani samo v dnevniku nadzora.
 
 ### Dodajanje novega dejanja na visoki ravni
 
-Uredite `src/lib/audit/highLevelActions.ts` in dodajte niz dejanja v
-`HIGH_LEVEL_ACTIONS`. Za to je potreben PR (seznam je del kode in ga ni mogoče
-konfigurirati prek zbirke podatkov). Ustrezno ikono lahko dodate v `src/lib/audit/activityIcons.ts`.
+Uredite `src/lib/audit/highLevelActions.ts` in dodajte akcijski niz v `HIGH_LEVEL_ACTIONS`. To zahteva PR (seznam je koda, ki ga ni mogoče konfigurirati z DB). Ustrezno ikono lahko dodate v `src/lib/audit/activityIcons.ts`.
 
 ---
 

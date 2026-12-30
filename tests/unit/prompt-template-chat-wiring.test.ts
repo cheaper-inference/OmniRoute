@@ -26,8 +26,9 @@ test.after(() => harness.cleanup());
 
 async function send(template_params?: Record<string, unknown>) {
   const upstream: Array<Record<string, unknown>> = [];
-  globalThis.fetch = async (_url, init) => {
-    const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+  globalThis.fetch = async (_url: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    const body: unknown = JSON.parse(String(init?.body));
+    assert.ok(body && typeof body === "object" && "model" in body);
     upstream.push(body);
     return buildOpenAIResponse("ok", String(body.model));
   };
@@ -44,8 +45,16 @@ async function send(template_params?: Record<string, unknown>) {
   return { response, upstream };
 }
 
-const firstContent = (body: Record<string, unknown>) =>
-  (body.messages as Array<{ content: unknown }>)[0].content;
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function firstContent(body: Record<string, unknown>) {
+  assert.ok(isUnknownArray(body.messages));
+  const first = body.messages[0];
+  assert.ok(first && typeof first === "object" && "content" in first);
+  return first.content;
+}
 
 test("flag off: the template:// text goes upstream unchanged", async () => {
   const { response, upstream } = await send({ name: "Ada" });

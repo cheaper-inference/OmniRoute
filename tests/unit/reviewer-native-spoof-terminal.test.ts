@@ -94,6 +94,46 @@ for (const format of [FORMATS.OPENAI, FORMATS.OPENAI_RESPONSES]) {
     assert.deepEqual(r.errors, []);
     assert.equal(r.rejected, false);
   });
+  test(`a bare [DONE] after message_stop still completes for ${format}`, async () => {
+    const wire = prefix() + event("message_stop", { type: "message_stop" }) + "data: [DONE]\n\n";
+    const r = await run(wire, format, { chunk: 1 });
+    assert.match(r.output, success);
+    assert.deepEqual(r.statuses, [200], JSON.stringify(r));
+    assert.deepEqual(r.errors, []);
+    assert.equal(r.rejected, false);
+  });
+  test(`a bare error sharing the [DONE] frame is no success for ${format}`, async () => {
+    const wire = prefix() + event("message_stop", { type: "message_stop" });
+    const r = await run(wire + '{"error":{"message":"busy"}}\ndata: [DONE]\n\n', format);
+    assert.ok(!r.statuses.includes(200), JSON.stringify(r));
+    assert.deepEqual(r.errors, ["invalid_sse_payload"]);
+  });
+  for (const [label, cut] of [
+    ["before message_delta", prefix().split("event: message_delta")[0]],
+    ["after message_delta", prefix()],
+  ]) {
+    // [DONE] says nothing about a Claude turn: the end of the connection decides.
+    test(`a stream cut ${label} ends the same with and without [DONE] for ${format}`, async () => {
+      const [bare, marked] = [
+        await run(cut, format, { chunk: 1 }),
+        await run(cut + "data: [DONE]\n\n", format, { chunk: 1 }),
+      ].map(({ output, statuses, errors, rejected }) => ({
+        statuses,
+        errors,
+        rejected,
+        hasText: output.includes("héllo"),
+        ends: output.match(/"finish_reason":"\w+"|event: response\.(?:completed|failed)/g),
+      }));
+      assert.deepEqual(marked, bare);
+      assert.equal(marked.hasText, true);
+      if (format === FORMATS.OPENAI && label === "after message_delta") {
+        // Only the closing event is missing: the turn already gave its stop reason.
+        assert.deepEqual(marked.ends, ['"finish_reason":"stop"']);
+        return;
+      }
+      assert.doesNotMatch(JSON.stringify(marked.ends), /stop|tool_calls/);
+    });
+  }
   for (const nl of ["\n", "\r\n", "\r"]) {
     test(`genuine Claude stop ${JSON.stringify(nl)} with fragmented UTF-8 for ${format}`, async () => {
       const r = await run(

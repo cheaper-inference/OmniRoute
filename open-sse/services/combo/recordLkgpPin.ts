@@ -7,33 +7,7 @@
  * rejects: routing callers ignore it, tests await it.
  */
 
-type WarnLogger = { warn?: (tag: string, msg: string, data?: unknown) => void } | null;
-type SetLkgp = (
-  comboName: string,
-  modelKey: string,
-  provider: string,
-  connectionId?: string
-) => Promise<void>;
-
-async function writePins(
-  comboName: string,
-  executionKey: string,
-  comboId: string | null | undefined,
-  provider: string,
-  connectionId: string | undefined,
-  setLKGPFn: SetLkgp | undefined
-): Promise<void> {
-  const set = setLKGPFn ?? (await import("@/lib/db/settings")).setLKGP;
-  const comboKey = comboId || comboName;
-  if (comboKey === comboName) {
-    await set(comboName, comboKey, provider, connectionId);
-    return;
-  }
-  await Promise.all([
-    set(comboName, executionKey, provider, connectionId),
-    set(comboName, comboKey, provider, connectionId),
-  ]);
-}
+import { writePins, type SetLkgp, type WarnLogger } from "./lkgpPinStore.ts";
 
 export function recordLkgpPin(opts: {
   comboName: string;
@@ -43,7 +17,7 @@ export function recordLkgpPin(opts: {
   connectionId: string | undefined;
   log?: WarnLogger;
   tag?: string;
-  /** Test seam; the routing path always resolves the writer from @/lib/db/settings. */
+  /** Test seam; the routing path always resolves the writer from @/lib/db/settings/lkgp. */
   setLKGP?: SetLkgp;
 }): Promise<void> {
   const { comboName, executionKey, comboId, provider, connectionId } = opts;

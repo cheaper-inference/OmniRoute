@@ -13,6 +13,7 @@ import { ensureSemanticCacheDbBridge } from "@/lib/cache/semanticCacheDbBridge";
 import { resetSemanticCacheManager } from "@omniroute/open-sse/services/cache/semanticCacheManager";
 import { getEmbeddingOptions } from "./embeddingOptions";
 import { z } from "zod";
+import { readConfigBody } from "@/app/api/settings/readConfigBody";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { redactCacheSecrets, CacheCredentialEndpointError } from "@/lib/db/cacheSecrets";
 import { validateEmbeddingEndpoint } from "@omniroute/open-sse/services/cache/embeddingEndpoint";
@@ -92,6 +93,18 @@ const DEFAULTS = {
   modelCatalogCacheTtlMs: 60_000,
 };
 
+// Runtime isSemanticCacheEnabled() requires both flat settings and
+// databaseSettings.cache.semanticCacheEnabled to be enabled (#20399).
+function isRuntimeSemanticCacheEnabled(
+  cache: Partial<UserDatabaseSettings["cache"]>,
+  flatSettings: { semanticCacheEnabled?: unknown }
+): boolean {
+  const dbEnabled =
+    ((cache as Record<string, unknown>).semanticCacheEnabled ?? DEFAULTS.semanticCacheEnabled) !==
+    false;
+  return dbEnabled && flatSettings.semanticCacheEnabled !== false;
+}
+
 export async function GET(request: NextRequest) {
   if (!(await isAuthenticated(request))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -115,6 +128,8 @@ export async function GET(request: NextRequest) {
         // so reporting the databaseSettings "cache" copy would show a value the
         // runtime never uses.
         config[key] = flatSettings[key] ?? DEFAULTS[key];
+      } else if (key === "semanticCacheEnabled") {
+        config[key] = isRuntimeSemanticCacheEnabled(cache, flatSettings);
       } else {
         config[key] = (cache as Record<string, unknown>)[key] ?? DEFAULTS[key];
       }
@@ -151,14 +166,10 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch {
-      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-    }
+    const parsed = await readConfigBody(request);
+    if ("error" in parsed) return parsed.error;
 
-    const validation = validateBody(cacheConfigUpdateSchema, rawBody);
+    const validation = validateBody(cacheConfigUpdateSchema, parsed.body);
     if (isValidationFailure(validation)) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
@@ -253,9 +264,10 @@ export async function PUT(request: NextRequest) {
     }
 
     // idempotencyWindowMs and alwaysPreserveClientCache are read from the flat
-    // general settings (see GET) — persisting them into the databaseSettings
-    // "cache" section would be a silent no-op for the runtime, which is what
-    // made this endpoint's alwaysPreserveClientCache writes ineffective before.
+    // general settings by the runtime (see GET) — persisting them only into the
+    // databaseSettings "cache" section would be a silent no-op for the runtime.
+    // semanticCacheEnabled is already mirrored to flat settings inside
+    // updateDatabaseSettings()'s transaction (#20399).
     const flatUpdates: Record<string, unknown> = {};
     if (body.idempotencyWindowMs !== undefined) {
       flatUpdates.idempotencyWindowMs = body.idempotencyWindowMs;

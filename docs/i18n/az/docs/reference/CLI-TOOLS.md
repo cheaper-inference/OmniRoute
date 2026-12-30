@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Hər biri `--remote <url> --api-key <key>` (uzaqdan OmniRoute qarşı yerli aləti konfiqurasiya edin), `--dry-run` (yazmadan önizləmə) və `--port` qəbul edir. Modelin avtomatik kəşfi olmayan alətlər (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) `--model <id>` (və interaktiv olmayan qaçışlar üçün `--yes` ) alır. `setup-5dive` `$HOME` altında yazılmayan yeganə reseptdir: o, donanma hostunda kökə məxsus auth profilini yazmaqla 5 dalış agent donanmasını konfiqurasiya edir, ona görə də `sudo` vasitəsilə yenidən icra edir və özünün uzaq rejimi yoxdur. Doğru env yeridilmiş və heç bir konfiqurasiya yazılmamış CLI işə salmaq üçün ümumi `omniroute run <target>` başlatma qurğusundan istifadə edin (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes — hədəflər və ləqəblər `bin/cli/cli-manifest.mjs` dan gəlir); `omniroute launch` (Claude Code) və `omniroute launch-codex` (Codex) hər alət üçün köhnə işə salma qurğuları əlçatan olaraq qalır. Gemini CLI yalnız işə salınır: o, `omniroute run` hədəfidir, lakin `setup-*`/`configure` resepti yoxdur.
+Hər biri `--remote <url> --api-key <key>` (uzaqdan OmniRoute qarşı yerli aləti konfiqurasiya edin), `--dry-run` (yazmadan önizləmə) və `--port` qəbul edir. Modelin avtomatik kəşfi olmayan alətlər (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) `--model <id>` (və interaktiv olmayan qaçışlar üçün `--yes` ) alır. `setup-5dive` `$HOME` altında yazılmayan yeganə reseptdir: o, donanma hostunda kökə məxsus auth profilini yazmaqla 5 dalış agent donanmasını konfiqurasiya edir, ona görə də `sudo` vasitəsilə yenidən icra edir və özünün uzaq rejimi yoxdur. Doğru env yeridilmiş və heç bir konfiqurasiya yazılmamış CLI işə salmaq üçün ümumi `omniroute run <target>` başlatma qurğusundan istifadə edin (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes, omp — hədəfləri və ləqəblər `bin/cli/cli-manifest.mjs` dən gəlir); `omniroute launch` (Claude Code) və `omniroute launch-codex` (Codex) hər alət üçün köhnə işə salma qurğuları əlçatan olaraq qalır. Gemini CLI yalnız işə salınır: o, `omniroute run` hədəfidir, lakin `setup-*`/`configure` resepti yoxdur.
 
-> **Tam istinad:** əsas cədvəl - hər əmrin nə yazdığı, hər bayraq, yerli və uzaq və hansı alətlər `/v1` şəkilçisini istəyir - yaşayır** [CLI inteqrasiyaları](../guides/CLI-INTEGRATIONS.md)** .
+> **Tam istinad:** master cədvəli — hər əmrin nə yazdığı, hər bir bayraq, yerli və uzaqdan və hansı alətlərin `/v1` şəkilçisini istədiyi — də yaşayır** [CLI İnteqrasiyaları](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Bunları bir konteynerin içərisində işlədin
 
-OmniRoute konteynerinin daxilində yerinə yetirilən `setup-*` əmri konteynerin öz evinə yazır, heç bir host CLI oxumur və konteynerlə birlikdə yox olur. OmniRoute bunu aşkar edir və `2` yazmaq əvəzinə təlimatlarla çıxış edir. Dəstəklənən iki yol – CLI hostda quraşdırın və konteynerə `omniroute connect` və ya konfiqurasiya dirəklərini bağlayın və `CLI_CONFIG_HOME` ( `host` profilini tərtib edin) təyin edin. Hər bir `setup-*` əmri, üstəgəl `omniroute configure` və `omniroute config set`, konteynerin öz CLIs konfiqurasiya edərkən `--allow-container-write` qəbul edir, əslində nəzərdə tutduğunuz budur; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` eyni şeyi server üçün edir. [Docker Bələdçisi → Host CLI alətlərinin konfiqurasiyasına](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) baxın.
+OmniRoute konteynerinin daxilində yerinə yetirilən `setup-*` əmri konteynerin öz evinə yazır, heç bir host CLI oxumur və konteynerlə birlikdə yox olur. OmniRoute bunu aşkar edir və `2` yazmaq əvəzinə təlimatlarla çıxış edir. Dəstəklənən iki yol — CLI hostda və `omniroute connect` konteynerə quraşdırın və ya konfiqurasiya dirəklərini bağlayın və `CLI_CONFIG_HOME` təyin edin ( `host` profilini tərtib edin). Konteynerin öz CLIs konfiqurasiya edərkən hər `setup-*` əmri, üstəgəl `omniroute configure` və `omniroute config set` `--allow-container-write` qəbul edir, əslində nəzərdə tutduğunuz budur; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` server üçün eyni şeyi edir. [Docker Bələdçisi → Host CLI alətlərinin konfiqurasiyasına](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) baxın.
 
-Tablosuna aiddir** son nöqtəni tətbiq edin** (`POST /api/cli-tools/apply`) eyni mühafizəni tətbiq edir: konteynerdə, hədəfi hostdan bağlanmayan bir yazı cavab verir**`422`** `containerEphemeralTarget: true` ilə təhlükəsiz xəta mətni və — host resepti olan alətlər üçün (claude, codex, opencode, cline, kilo, davam) — əvəzinə hostda işləmək üçün `hostSetupCommand` (məsələn, `omniroute setup-opencode`); heç nə yazılmayıb. `dryRun: true` konteyner rejimində işləməyə davam edir və diskə toxunmadan redaktə edilmiş önizləmə + hədəf yolunu qaytarır. Preview məzmunu kopyalamaq və ya idxal etmək üçün etimadnamə daşıyan konfiqurasiya deyil. Hostda orijinal tool/base URL/API key/model girişləri ilə tətbiq edin və ya göstərilən host tərəfində quraşdırma əmrindən istifadə edin. Ön baxış başlığı və sorğu müqaviləsi üçün [CLI konfiqurasiya təhlükəsizliyinə](../security/CLI-CONFIGURATION.md) baxın. Bu davranış qəsdəndir və `tests/unit/api/cli-tools/apply-container-guard.test.ts` tərəfindən reqressiya ilə qorunur - heç vaxt mühafizəçini çıxararaq 422-ni "düzəltməyin".
+Tablosuna aiddir** son nöqtəni tətbiq edin** (`POST /api/cli-tools/apply`) eyni mühafizəni tətbiq edir: konteynerdə, hədəfi hostdan bağlanmayan bir yazı cavab verir**`422`** `containerEphemeralTarget: true` ilə təhlükəsiz xəta mətni və host resepti (claude, codex, opencode, cline, kilo, davam) olan alətlər üçün — əvəzinə hostda işləmək üçün — a `hostSetupCommand` (məsələn, `omniroute setup-opencode`); heç nə yazılmayıb. `dryRun: true` konteyner rejimində işləməyə davam edir və diskə toxunmadan redaktə edilmiş ilkin baxış + hədəf yolunu qaytarır. Preview məzmunu kopyalamaq və ya idxal etmək üçün etimadnamə daşıyan konfiqurasiya deyil. Hostda orijinal tool/base URL/API key/model daxiletmələri ilə tətbiq edin və ya göstərilən host tərəfində quraşdırma əmrindən istifadə edin. Önizləmə başlığı və sorğu müqaviləsi üçün [CLI konfiqurasiya təhlükəsizliyinə](../security/CLI-CONFIGURATION.md) baxın. Bu davranış qəsdəndir və `tests/unit/api/cli-tools/apply-container-guard.test.ts` — tərəfindən reqressiya ilə qorunur, heç vaxt mühafizəçini çıxararaq 422-ni "düzəltməyin".
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -349,7 +352,7 @@ npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 2. Alətinizi şəbəkədə tapın
 3. Alət təfərrüatları səhifəsini açmaq üçün kartı vurun
 4. API açarınızı və URL əsasını seçin
-5. klikləyin** Konfiqurasiyanı tətbiq edin** və ya əl ilə konfiqurasiya parçasını kopyalayın
+5. basın** Konfiqurasiyanı tətbiq edin** və ya əl ilə konfiqurasiya parçasını kopyalayın
 
 ---
 
@@ -446,6 +449,64 @@ EOF
 
 ---
 
+#### Oh My Pi (omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) `~/.omp/agent/models.yml`-dan xüsusi OpenAI-a uyğun provayderləri oxuyan terminal kodlaşdırma agentidir. Avtomatlaşdırılmış resept `omniroute setup-omp` dir (həmçinin `omniroute configure omp` kimi əldə edilə bilər, bu, hər bir rol modeli seçicisini əvvəlcə əlavə edir). `~/.omp/agent/` altında iki fayl yazır:
+
+- `models.yml` — `api: openai-completions`, `baseUrl` daxil olmaqla `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (ətraf mühit dəyişəni NAME — açar dəyəri heç vaxt diskə düşmür) və strukturlaşdırılmış kəşf konfiqurasiyası ilə `providers.omniroute` bloku, buna görə də kataloq modelləri avtomatik olaraq görünür. Mövcud provayderlər qorunur, miras `models.json` `models.yml` -ə köçürülür (heç vaxt bağlanmır) və təhlil olunmayan `models.yml` üzərinə yazılmaq əvəzinə rədd edilir.
+- `config.yml` — isteğe bağlı `modelRoles` birləşməsi. Yalnız seçdiyiniz rollar yazılır; seçilməmiş rollar və əlaqəli olmayan parametrlər düymələri toxunulmaz qalır.
+
+**Quraşdırın** (birini seçin; [oh-my-pi](https://github.com/can1357/oh-my-pi) -dən rəsmi üsullar):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+On rol və hər birini necə bağlamaq olar (dəyərlər əlavə `:thinking` şəkilçisi ilə `omniroute/<id>` ; `@alias` istinadları qəbul edilir və YAML də sitat gətirilir):
+
+| Rol       | ilə bağlayın                              |
+| --------- | ----------------------------------------- |
+| `default` | `--model <id>` (və ya `--role default=…`) |
+| `smol`    | `--role smol=<id>`                        |
+| `slow`    | `--role slow=<id>`                        |
+| `vision`  | `--role vision=<id>`                      |
+| `plan`    | `--role plan=<id>`                        |
+| `memory`  | `--role memory=<id>`                      |
+| `commit`  | `--role commit=<id>`                      |
+| `tiny`    | `--role tiny=<id>`                        |
+| `task`    | `--role task=<id>`                        |
+| `advisor` | `--role advisor=<id>`                     |
+
+`--roles-all` bir keçiddə hər rola `--model` seçimi təyin edir. `--dry-run` hər iki faylı yazmadan önizləyir; `models.yml` (və rollar ona birləşdirildikdə `config.yml` -nin) vaxt möhürülənmiş ehtiyat nüsxəsi hər üzərinə yazılmadan əvvəl yazılır (`--no-backup` imtina edir).
+
+**Doğrulayın:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Test:** `omp -p "reply with the single word OK"` (və ya atılan təcrid olunmuş OMP evinə qarşı yazılmaması üçün `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` ).
+
+**Problemlərin aradan qaldırılması:**
+
+- **Səssiz geri dönüş:** `models.yml` etibarsızdırsa, omp öz daxili provayderlərini səhvsiz saxlayır — run `omp models omniroute`; boş siyahı OmniRoute provayderinin yüklənmədiyini bildirir. Təmir etmək üçün `omniroute setup-omp` yenidən işə salın.
+- `omniroute run omp` davamlı heç nə yazmır: müvəqqəti təcrid olunmuş OMP evini reallaşdırır (çıxış zamanı çıxarılır) və uşaq mühitindən ziddiyyətli `OPENAI_*` / `ANTHROPIC_*` dəyişənlərini təmizləyir.
+- **Omp nə görür:** kəşf OmniRoute nın `/v1/models` tək-tək əks etdirir, buna görə də `/model` seçicisi image/no-auth kataloqları və kombin ləqəbləri daxil olmaqla serverin — sadaladığı hər modeli siyahıya alır. Kataloqunda `max_output_tokens` (məsələn `grok-cli`) buraxılmayan kombinlər və provayderlər maksimum çıxış və düşünmə səviyyələri üçün omp defoltlarını göstərir. Siyahını `omp models find <pattern>` və açıq şəkildə pin rolları ilə daralt; hər bir provayder üçün seçilmiş `models:` ləğvi hələ də əl ilə əlavə etsəniz, hörmətlidir.
+
+---
+
 #### Pi Kodlama Agenti
 
 Rəsmi Pi Coding Agent paketini `npm install -g --ignore-scripts @earendil-works/pi-coding-agent` ilə quraşdırın. Pi `~/.pi/agent/models.json` dən xüsusi provayderləri oxuyur; bütün agent kataloqunu köçürmək üçün `PI_CODING_AGENT_DIR` təyin edin. İdarə paneli həmin ləğvi izləyir. Pi xüsusi son nöqtələrdən modelləri kəşf etmir, ona görə də OmniRoute seçilmiş modeli Pi-nin `openai-completions` API və OmniRoute OpenAI-a uyğun `/v1` son nöqtəsindən istifadə edərək `models[]` yazır.
@@ -538,7 +599,7 @@ Redaktə etdikdən sonra VS Kodunu yenidən başladın.
 
 #### VS Kodu İnsayderləri (`chatLanguageModels.json`)
 
-VS Code Insiders xüsusi son nöqtə modelləri üçün konfiqurasiya edildikdə və OmniRoute xüsusi başlıq sahəsi olmadan işləməsini istədiyiniz zaman bundan istifadə edin.
+VS Code Insiders xüsusi son nöqtə modelləri üçün konfiqurasiya edildikdə və OmniRoute fərdi başlıq sahəsi olmadan işləməsini istədiyiniz zaman bundan istifadə edin.
 
 **Tövsiyə olunan yer:**
 
@@ -594,194 +655,176 @@ kiro-cli status
 
 ## 10. Daxili OmniRoute CLI
 
-`omniroute` icra faylı serverin həyat dövrünün idarə edilməsi, quraşdırma, diaqnostika və təchizatçıların idarə edilməsi üçün əmrlər təqdim edir. Giriş nöqtəsi: `bin/omniroute.mjs`.
+`omniroute` binar server həyat dövrü, quraşdırma, diaqnostika və provayderin idarə edilməsi üçün əmrləri təmin edir. Giriş nöqtəsi: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Serveri başladın (standart port 20128)
-omniroute setup                        # İnteraktiv quraşdırma ustası
-omniroute doctor                       # Konfiqurasiyanı, DB-ni, portları və icra mühitini yoxlayın
-omniroute providers list               # Konfiqurasiya edilmiş təchizatçı bağlantıları
-omniroute providers test-all           # Hər aktiv bağlantını sınaqdan keçirin
-omniroute reset-password               # Administrator parolunu sıfırlayın
-omniroute logs                         # Sorğu jurnallarını axın şəklində göstərin
-omniroute health                       # Ətraflı sağlamlıq vəziyyəti (qoruyucu açarlar, keş, yaddaş)
-omniroute --version                    # Versiyanı göstərin
-omniroute --help                       # Bütün əmrləri göstərin
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### Quraşdırma və ilkin sazlama
+### Quraşdırma və Başlama
 
 ```bash
-omniroute setup                        # İnteraktiv quraşdırma ustası
-omniroute setup --non-interactive      # CI/avtomatlaşdırma rejimi (mühit dəyişənlərini + bayraqları oxuyur)
-omniroute setup --password '<value>'   # Administrator parolunu birbaşa təyin edin
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Təchizatçını bir əməliyyatla əlavə edib sınaqdan keçirin
+  --test-provider                      # Add and test a provider in one shot
 ```
 
 Qeyri-interaktiv quraşdırma üçün tanınan mühit dəyişənləri:
 
-| Dəyişən             | Məqsəd                                                                                  |
-| ------------------- | --------------------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | Təchizatçının API açarı (Commander `.env()` vasitəsilə `--api-key` ilə əlaqələndirilir) |
-| `DATA_DIR`          | OmniRoute məlumat qovluğunu əvəz edin                                                   |
+| Var                 | Məqsəd                                                                       |
+| ------------------- | ---------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Provayder API açarı (Commander `.env()` vasitəsilə `--api-key` ilə bağlıdır) |
+| `DATA_DIR`          | OmniRoute məlumat kataloqunu ləğv edin                                       |
 
-Bütün digər qeyri-interaktiv girişlər mühit dəyişənləri kimi deyil, bayraqlar şəklində ötürülür:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(yuxarıdakı `omniroute setup` seçimlərinə baxın).
+Bütün digər qeyri-interaktiv daxiletmələr mühit dəyişənləri deyil, bayraqlar kimi ötürülür: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (yuxarıdakı `omniroute setup` seçimlərinə baxın).
 
 ### Diaqnostika
 
 ```bash
-omniroute doctor                       # Konfiqurasiyanı, DB-ni, portları, icra mühitini, yaddaşı və işləkliyi yoxlayın
-omniroute doctor --json                # Maşın tərəfindən oxuna bilən JSON
-omniroute doctor --no-liveness         # HTTP sağlamlıq yoxlamasını ötürün
-omniroute doctor --host 0.0.0.0        # İşləklik hostunu əvəz edin
-omniroute doctor --liveness-url <url>  # Sağlamlıq son nöqtəsinin tam URL ünvanını əvəz edin
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-`doctor` bu yoxlamaları icra edir: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` və `Server liveness`. Hər hansı yoxlamanın nəticəsi `fail` olarsa, sıfırdan fərqli çıxış kodu ilə tamamlanır.
+Həkim bu yoxlamaları aparır: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` və `Server liveness`. Hər hansı bir çek `fail` olarsa, o, sıfırdan çıxır.
 
-### Təchizatçıların idarə edilməsi
+### Provayder İdarəetmə
 
 ```bash
-omniroute providers available                       # OmniRoute təchizatçı kataloqu
-omniroute providers available --search openai       # Kataloqu id/ad/alias/kateqoriyaya görə filtrləyin
-omniroute providers available --category api-key    # Kateqoriyaya görə filtrləyin (api-key, oauth, free, ...)
-omniroute providers available --json                # Maşın tərəfindən oxuna bilən JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Konfiqurasiya edilmiş təchizatçı bağlantıları
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Konfiqurasiya edilmiş bir bağlantını sınaqdan keçirin
-omniroute providers test-all                        # Hər aktiv bağlantını sınaqdan keçirin
-omniroute providers validate                        # Yalnız lokal struktur yoxlaması
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Mövcud OAuth axını
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` ilk növbədə API-dən istifadə edir və buna görə də
-aktiv lokal və ya uzaq kontekstdə işləyir. Giriş məlumatları
-`--credential-stdin` və ya `--credential-env` vasitəsilə verilməlidir; `--dry-run --json` yalnız
-redaktə edilmiş mövcudluq/struktur məlumatını bildirir. `providers available` OmniRoute kataloqunu oxuyur;
-`providers list/test/test-all/validate` öz lokal SQLite davranışını saxlayır və
-serverin işləməsini tələb etmir.
+`providers add/import/auth/edit/remove` API-dir və buna görə də aktiv yerli və ya uzaq kontekstdə işləyir. Etibarnamə daxil etmək `--credential-stdin` və ya `--credential-env` istifadə etməlidir; `--dry-run --json` hesabatları yalnız redaktə edilmiş presence/shape. `providers available` OmniRoute kataloqunu oxuyur; `providers list/test/test-all/validate` yerli SQLite davranışını saxlayır və serverin işləməsini tələb etmir.
 
-Fərdi OpenAI-uyğun və ya Anthropic-uyğun qovşaq üçün giriş məlumatlarını
-`omniroute nodes add` tərəfindən qaytarılan qovşaq ID-sinə `omniroute keys add "$NODE_ID" --stdin` vasitəsilə əlavə edin.
-Bunun üçün işlək server və aktiv kontekst üzrə idarəetmə autentifikasiyası tələb olunur.
-CLI qovşağı yoxlayan və onun son nöqtə parametrlərini bağlantıya
-köçürən `POST /api/providers` sorğusundan istifadə edir. Qovşaq mövcud olmadıqda, avtorizasiya uğursuz olduqda və ya
-server əlçatan olmadıqda lokal ehtiyat giriş məlumatı yaradılmadan xəta qaytarılır.
+Fərdi OpenAI uyğun və ya Antropik uyğun qovşaq üçün `omniroute keys add "$NODE_ID" --stdin` istifadə edərək `omniroute nodes add` tərəfindən qaytarılan ID qovşağına etimadnamələri əlavə edin. Bu, aktiv kontekst üçün işləyən server və idarəetmə identifikasiyası tələb edir. CLI qovşağı təsdiqləyən və son nöqtə parametrlərini əlaqəyə köçürən `POST /api/providers` istifadə edir. Çatışmayan node, avtorizasiya xətası və ya əlçatmaz server yerli ehtiyat etimadnaməsini yaratmadan xətanı qaytarır.
 
-`nodes add --base-url` qovşağın son nöqtəsini təyin edir; bu, `OMNIROUTE_BASE_URL` daxilindəki
-server ünvanından fərqlidir. OpenAPI faylları üçün
-`omniroute openapi dump --format json --out ./openapi.json` istifadə edin; qlobal `--output`
-təyinat faylının adını deyil, CLI ekran formatını seçir.
+`nodes add --base-url` qovşağın son nöqtəsini təyin edir; `OMNIROUTE_BASE_URL`-dəki server ünvanından fərqlidir. OpenAPI faylları üçün `omniroute openapi dump --format json --out ./openapi.json` istifadə edin; qlobal `--output` təyinat fayl adını deyil, CLI ekran formatını seçir.
 
-### Bərpa və sıfırlama
+### Bərpa və Sıfırlama
 
 ```bash
-omniroute reset-password                # Administrator parolunu sıfırlayın (həmçinin: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Şifrələnmiş giriş məlumatlarının sıfırlanması üçün xəbərdarlıq + sınaq icrasını göstərin
-omniroute reset-encrypted-columns --force  # SQLite daxilindəki şifrələnmiş giriş məlumatlarını faktiki olaraq null edin
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Giriş məlumatlarının ixracı (⚠ ehtiyatla istifadə edin)
+### Etibarnamənin ixracı (⚠ ehtiyatla idarə olunur)
 
 ```bash
-omniroute auth export                                 # Xəbərdarlıq + təsdiq mərhələsini göstərin — DB-yə giriş yoxdur
-omniroute auth export --force                          # BÜTÜN bağlantıların ŞİFRƏSİ AÇILMIŞ giriş məlumatlarını JSON kimi stdout-a ixrac edin
-omniroute auth export --force --id <id>                 # Yalnız uyğun gələn bağlantını ixrac edin
-omniroute auth export --force --format env               # OMNIROUTE_<PROVIDER>_<FIELD>=<value> sətirlərini çıxarın
-omniroute auth export --force --out creds.json           # Fayla yazın (0600 icazələri ilə yaradılır)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` **yalnız lokal rejimdə** işləyir (birbaşa SQLite oxunuşu, HTTP marşrutu yoxdur) və bilərəkdən
-**açıq mətn** şəklində `apiKey`/`accessToken`/`refreshToken`/`idToken` dəyərlərini göstərir/yazır — bu, xəta deyil,
-funksionallığın özüdür. `--force` olmadan verilənlər bazasından heç nə oxunmur və heç nəyin şifrəsi açılmır. Hər hansı açıq mətn çıxarılmazdan əvvəl stderr-ə
-həmişə xəbərdarlıq banneri yazılır. `STORAGE_ENCRYPTION_KEY` dəyişəninin
-təyin edilməsini tələb edir. Şifrəsi açıla bilməyən sahə (köhnəlmiş açar, zədələnmiş şifrəli mətn) bütün ixracı dayandırmaq və ya əsas xətanı ifşa etmək əvəzinə
-`<field>DecryptFailed: true` kimi bildirilir.
+`auth export` edir** yalnız yerli** (birbaşa SQLite oxunur, HTTP marşrutu yoxdur) və qəsdən prints/writes** açıq mətn** `apiKey`/`accessToken`/`refreshToken`/`idToken` — dəyərləri səhv deyil, xüsusiyyətdir. Verilənlər bazasından heç nə oxunmur və `--force` olmadan heç nə deşifrə edilmir. Stderr xəbərdarlığı banneri həmişə hər hansı açıq mətn buraxılmazdan əvvəl çap olunur. `STORAGE_ENCRYPTION_KEY` təyin edilməsini tələb edir. Şifrəni açmaq mümkün olmayan sahə (köhnə açar, zədələnmiş şifrə mətni) bütün ixracı dayandırmaq və ya əsas xətanı sızdırmaq əvəzinə `<field>DecryptFailed: true` kimi bildirilir.
 
 ### Digər alt əmrlər
 
-Başqa cür qeyd edilmədiyi təqdirdə, bunlar işlək OmniRoute serverinin mövcud olduğunu nəzərdə tutur:
+Başqa cür qeyd edilmədiyi təqdirdə, bunlar işləyən OmniRoute serverini nəzərdə tutur:
 
 ```bash
-omniroute status                       # İcra mühitinin ətraflı statusu
-omniroute logs                         # Sorğu jurnallarını axınla göstər (--json, --search, --follow)
-omniroute config list                  # Konfiqurasiya edilmiş CLI alətlərini göstər
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Mövcud provayderləri siyahıla (providers list üçün alias)
-omniroute provider add                 # OmniRoute-u alətdə provayder kimi qeydiyyatdan keçir
-omniroute keys add | list | remove     # API açarlarını idarə et
-omniroute models [provider]            # Modelləri siyahıla (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Konfiqurasiya və DB-nin ani surətini yarat
-omniroute restore                      # Əvvəlki ani surətdən bərpa et
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Ətraflı sağlamlıq statusu (qoruyucular, keş, yaddaş)
-omniroute quota                        # Provayder kvotasının istifadəsi
-omniroute cache                        # Keş statusu
-omniroute cache clear                  # Semantik və imza keşlərini təmizlə
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # MCP serverinin statusu / yenidən başladılması
-omniroute a2a status | card            # A2A serverinin statusu / agent kartı
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Tunelləri idarə et (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Mühit dəyişənlərinə bax / onları təyin et (müvəqqəti)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Provayder bağlantısının ilkin testi
-omniroute update                       # Yeniləmələri yoxla
-omniroute completion                   # Shell avtomatik tamamlamasını yarat
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
 ### Ümumi bayraqlar
 
-| Bayraq              | Təsvir                                                             |
-| ------------------- | ------------------------------------------------------------------ |
-| `--no-open`         | Başladıqda brauzeri avtomatik açma                                 |
-| `--port <n>`        | API portunu əvəzlə (standart olaraq 20128)                         |
-| `--mcp`             | stdio üzərindən MCP serveri kimi işə sal (IDE-lər üçün)            |
-| `--non-interactive` | CI rejimi (sorğular yoxdur; env/bayraqlardan oxuyur)               |
-| `--json`            | Maşın tərəfindən oxuna bilən JSON çıxışı (doctor, providers və s.) |
-| `--help`, `-h`      | Əmrə xas köməyi göstər                                             |
-| `--version`, `-v`   | Quraşdırılmış versiyanı göstər                                     |
+| bayraq              | Təsvir                                                      |
+| ------------------- | ----------------------------------------------------------- |
+| `--no-open`         | Başlanğıcda brauzeri avtomatik açmayın                      |
+| `--port <n>`        | API portunu ləğv edin (defolt 20128)                        |
+| `--mcp`             | stdio üzərindən MCP server kimi işə salın ( IDEs üçün)      |
+| `--non-interactive` | CI rejimi (sorğu yoxdur; env/flags dən oxuyur)              |
+| `--json`            | Maşınla oxuna bilən JSON çıxışı (həkim, provayderlər və s.) |
+| `--help`, `-h`      | Komandaya aid yardımı göstərin                              |
+| `--version`, `-v`   | Quraşdırılmış versiyanı çap edin                            |
 
 ---
 
-## Mövcud API Son Nöqtələri
+## Mövcud API Endpoints
 
-| Son nöqtə                  | Təsvir                            | İstifadə sahəsi                       |
-| -------------------------- | --------------------------------- | ------------------------------------- |
-| `/v1/chat/completions`     | Standart çat (bütün provayderlər) | Bütün müasir alətlər                  |
-| `/v1/responses`            | Responses API (OpenAI formatı)    | Codex, agent əsaslı iş axınları       |
-| `/v1/completions`          | Köhnə mətn tamamlamaları          | `prompt:` istifadə edən köhnə alətlər |
-| `/v1/embeddings`           | Mətn vektorlaşdırmaları           | RAG, axtarış                          |
-| `/v1/images/generations`   | Şəkil generasiyası                | GPT-Image, Flux və s.                 |
-| `/v1/audio/speech`         | Mətndən nitqə                     | ElevenLabs, OpenAI TTS                |
-| `/v1/audio/transcriptions` | Nitqdən mətnə                     | Deepgram, AssemblyAI                  |
+| Son nöqtə                  | Təsvir                               | Üçün istifadə edin                    |
+| -------------------------- | ------------------------------------ | ------------------------------------- |
+| `/v1/chat/completions`     | Standart söhbət (bütün provayderlər) | Bütün müasir alətlər                  |
+| `/v1/responses`            | Cavablar API (OpenAI formatı)        | Codex, agent iş axınları              |
+| `/v1/completions`          | Köhnə mətn tamamlamaları             | `prompt:` istifadə edən köhnə alətlər |
+| `/v1/embeddings`           | Mətn daxiletmələri                   | RAG, axtarış                          |
+| `/v1/images/generations`   | Şəkil generasiyası                   | GPT-Image, Flux və s.                 |
+| `/v1/audio/speech`         | Mətndən nitqə                        | ElevenLabs, OpenAI TTS                |
+| `/v1/audio/transcriptions` | Nitqdən mətnə                        | Deepgram, AssemblyAI                  |
 
-Tokenləşdirilmiş OmniRoute URL-si ilə istifadəyə hazır nümunələr:
+Tokenləşdirilmiş OmniRoute URL ilə yapışdırmağa hazır nümunələr:
 
 ```txt
-Token nümunəsi: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Standart OpenAI bazası: http://localhost:20128/v1
-VS Code modelləri: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code çatı: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code cavabları: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama teqləri: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama çatı: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

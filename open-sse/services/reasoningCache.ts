@@ -13,7 +13,6 @@
  * @see Issue #1628
  */
 
-import { createHash } from "node:crypto";
 import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 import {
   clearAllReasoningCache,
@@ -52,6 +51,15 @@ const REASONING_REPLAY_PROVIDERS = new Set([
   "command-code",
 ]);
 
+// Qwen4 defaults to preserve_thinking: it emits reasoning_content and accepts
+// the field echoed back on follow-up tool turns, so keep real captured or
+// translated reasoning instead of stripping it. These models accept an absent
+// field on a cache miss (guest hosts such as NVIDIA/Inferway do not require a
+// placeholder), so they are preservation-only rather than placeholder contracts.
+const PRESERVE_ONLY_REASONING_REPLAY_MODEL_PATTERNS = [
+  /(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i,
+];
+
 const REASONING_REPLAY_MODEL_PATTERNS = [
   /deepseek-r1/i,
   /deepseek-reasoner/i,
@@ -62,7 +70,9 @@ const REASONING_REPLAY_MODEL_PATTERNS = [
   // generic aliases such as kimi-latest as strict thinking models.
   /kimi[-/]k\d/i,
   /qwq/i,
-  /qwen.*think/i,
+  // `nothink` contains `think`, so exclude the opt-out variants explicitly.
+  /qwen(?!.*nothink).*think/i,
+  ...PRESERVE_ONLY_REASONING_REPLAY_MODEL_PATTERNS,
   /glm.*think/i,
   // MiMo (Xiaomi) thinking models — defensive match if a wildcard route
   // assigns a non-`xiaomi-mimo` provider ID to a mimo-* model alias.
@@ -90,6 +100,17 @@ function normalizeProviderForCache(provider: string | null | undefined): string 
 
 function normalizeModelForCache(model: string | null | undefined): string {
   return String(model ?? "").trim();
+}
+
+/**
+ * Check if a model is preservation-only: keep/replay real reasoning supplied by
+ * the client or cache, but do not synthesize a placeholder on a cache miss.
+ */
+export function isPreserveOnlyReasoningReplayModel(model: string | null | undefined): boolean {
+  const normalizedModel = normalizeModelForCache(model);
+  return PRESERVE_ONLY_REASONING_REPLAY_MODEL_PATTERNS.some((pattern) =>
+    pattern.test(normalizedModel)
+  );
 }
 
 /**
@@ -321,6 +342,11 @@ export function buildReasoningCacheScope(
   return sessionKey ? `${apiKeyScope}\x1f${sessionKey}` : apiKeyScope;
 }
 
+/** The scope when it names a session (api key + session), else null: no session, no per-session bucket. */
+export function sessionScopeOf(scope: string | null | undefined): string | null {
+  return scope?.includes("\x1f") ? scope : null;
+}
+
 /**
  * Cache key for reasoning tied to one tool call. Clients can reuse ids such as `call_0` and route
  * the same conversation through several providers/models, so the id only selects an entry inside
@@ -357,14 +383,13 @@ export function buildAssistantMessageCacheKey(
   if (!message || message.role !== "assistant") return "";
 
   const transcript = messages.slice(0, messageIndex + 1).map(canonicalizeHistoryMessage);
-  const hash = createHash("sha256").update(normalizedScope);
+  // One string, then the shared fingerprint helper: same SHA-256 hex as the former incremental
+  // hash over the same parts, so existing cache keys still match.
+  let material = normalizedScope;
   if (provider !== undefined || model !== undefined) {
-    const normalizedProvider = normalizeProviderForCache(provider);
-    const normalizedModel = normalizeModelForCache(model);
-    hash.update("\x1f").update(normalizedProvider).update("\x1f").update(normalizedModel);
+    material += `\x1f${normalizeProviderForCache(provider)}\x1f${normalizeModelForCache(model)}`;
   }
-  const digest = hash.update("\x1f").update(JSON.stringify(transcript)).digest("hex");
-  return `conversation:${digest}`;
+  return `conversation:${opaqueTokenFingerprint(`${material}\x1f${JSON.stringify(transcript)}`)}`;
 }
 
 /**

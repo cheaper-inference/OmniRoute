@@ -101,7 +101,7 @@ export function registerContextEng(program) {
   filters
     .command("add")
     .requiredOption("--pattern <p>", t("context.rtk.filters.pattern"))
-    .option("--priority <n>", t("context.rtk.filters.priority"), parseInt, 100)
+    .option("--priority <n>", t("context.rtk.filters.priority"), (v) => parseInt(v, 10), 100)
     .option("--action <a>", t("context.rtk.filters.action"), "drop")
     .action(async (opts, cmd) => {
       const body = { pattern: opts.pattern, priority: opts.priority, action: opts.action };

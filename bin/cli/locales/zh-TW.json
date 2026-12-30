@@ -184,7 +184,9 @@
     "quota": {
       "description": "顯示提供者配額使用情況",
       "provider": "按提供者 ID 篩選",
-      "check": "顯示新請求是否有可用配額"
+      "check": "顯示新請求是否有可用配額",
+      "subscriptionWindows": "快取訂閱Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (重置{resetAt})"
     },
     "agy": {
       "description": "顯示本機登入 Antigravity CLI帳戶的配額",

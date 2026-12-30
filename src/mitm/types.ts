@@ -26,8 +26,8 @@ export interface MitmTarget {
   name: string;
   icon: string;
   color: string;
-  hosts: string[];                  // ex.: ["api.githubcopilot.com"]
-  port: number;                     // default 443
+  hosts: string[]; // ex.: ["api.githubcopilot.com"]
+  port: number; // default 443
   endpointPatterns: string[];
   defaultModels: Array<{ id: string; name: string; alias: string }>;
   setupTutorial: {
@@ -35,21 +35,30 @@ export interface MitmTarget {
     detection: { command: string; platform: "linux" | "macos" | "windows" | "all" };
   };
   handler: () => Promise<{ default: new () => MitmHandlerBase }>;
-  riskNoticeKey: string;            // i18n key
-  viability?: "investigating" | "supported" | "deprecated";  // Trae = "investigating"
+  riskNoticeKey: string; // i18n key
+  viability?: "investigating" | "supported" | "deprecated"; // Trae = "investigating"
 }
 
 /**
  * Serializable view of a MitmTarget for Server→Client Component props.
  * Omits `handler` (a function): Next.js forbids passing functions across the
  * Server/Client boundary, and the UI never invokes it. See agent-bridge/page.tsx.
+ * `captureOnly`: the proxy does not apply model mappings to this agent.
  */
-export type MitmTargetView = Omit<MitmTarget, "handler">;
+export type MitmTargetView = Omit<MitmTarget, "handler"> & { captureOnly?: boolean };
 
 export const MitmTargetSchema = z.object({
   id: z.enum([
-    "antigravity", "kiro", "copilot", "codex", "cursor", "zed",
-    "claude-code", "open-code", "trae", "ghe-copilot",
+    "antigravity",
+    "kiro",
+    "copilot",
+    "codex",
+    "cursor",
+    "zed",
+    "claude-code",
+    "open-code",
+    "trae",
+    "ghe-copilot",
   ]),
   name: z.string(),
   icon: z.string(),
@@ -57,7 +66,9 @@ export const MitmTargetSchema = z.object({
   hosts: z.array(z.string()).min(1),
   port: z.number().int().positive().max(65535).default(443),
   endpointPatterns: z.array(z.string()).default([]),
-  defaultModels: z.array(z.object({ id: z.string(), name: z.string(), alias: z.string() })).default([]),
+  defaultModels: z
+    .array(z.object({ id: z.string(), name: z.string(), alias: z.string() }))
+    .default([]),
   setupTutorial: z.object({
     steps: z.array(z.string()),
     detection: z.object({

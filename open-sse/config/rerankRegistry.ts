@@ -159,9 +159,58 @@ export const RERANK_PROVIDERS = {
     authHeader: "bearer",
     models: [{ id: "rerank", name: "NaN Rerank" }],
   },
+
+  evren: {
+    id: "evren",
+    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/rerank",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "qwen3-reranker-8b", name: "Qwen3 Reranker 8B" }],
+  },
+
+  // LunaRoute exposes a Cohere v2-compatible rerank surface. The model id is
+  // corroborated by LunaRoute's current Pi extension catalog fixtures; the
+  // dedicated /v1/rerank/models listing remains the runtime authority.
+  lunaroute: {
+    id: "lunaroute",
+    baseUrl: "https://gw.lunaroute.com/v1/rerank",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "bge-rr-v2-m3", name: "BGE Reranker v2 M3" }],
+  },
+
+  // Not Cohere-compatible: ranks `{ text }` objects and answers `{data:[{index,score}]}`.
+  // open-sse/handlers/pineconeRerank.ts handles both directions.
+  pinecone: {
+    id: "pinecone",
+    baseUrl: "https://api.pinecone.io/rerank",
+    authType: "apikey",
+    authHeader: "api-key",
+    format: "pinecone",
+    redirect: "error",
+    models: [{ id: "bge-reranker-v2-m3", name: "BGE Reranker v2 M3" }],
+  },
+
+  "contextual-ai": {
+    id: "contextual-ai",
+    baseUrl: "https://api.contextual.ai/v1/rerank",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "contextual-ai",
+    redirect: "error",
+    models: [
+      { id: "ctxl-rerank-v2-instruct-multilingual", name: "Rerank v2 Instruct Multilingual" },
+      {
+        id: "ctxl-rerank-v2-instruct-multilingual-mini",
+        name: "Rerank v2 Instruct Multilingual Mini",
+      },
+      { id: "ctxl-rerank-v1-instruct", name: "Rerank v1 Instruct" },
+    ],
+  },
 };
 
 const RERANK_PROVIDER_ALIASES = {
+  lr: "lunaroute",
   jina: "jina-ai",
   voyage: "voyage-ai",
 };

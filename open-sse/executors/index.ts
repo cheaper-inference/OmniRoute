@@ -76,6 +76,8 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   cerebrium: () => import("./cerebrium.ts").then((m) => new m.CerebriumExecutor()),
   inferbase: () => import("./inferbase.ts").then((m) => new m.InferbaseExecutor()),
   jamaibase: () => import("./jamaibase.ts").then((m) => new m.JamaiBaseExecutor()),
+  "coze-cn": () => import("./coze-cn.ts").then((m) => new m.CozeCnExecutor()),
+  iask: () => import("./iask.ts").then((m) => new m.IaskExecutor()),
   oneminai: () => import("./oneminai.ts").then((m) => new m.OneMinAiExecutor()),
   "1min": () => import("./oneminai.ts").then((m) => new m.OneMinAiExecutor()), // Alias
   pollinations: () => import("./pollinations.ts").then((m) => new m.PollinationsExecutor()),
@@ -149,9 +151,6 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   huggingchat: () => import("./huggingchat.ts").then((m) => new m.HuggingChatExecutor()),
   hc: () => import("./huggingchat.ts").then((m) => new m.HuggingChatExecutor()), // Alias
   "yuanbao-web": () => import("./yuanbao-web.ts").then((m) => new m.YuanbaoWebExecutor()),
-  "tencent-aistudio-web": () =>
-    import("./tencent-aistudio-web.ts").then((m) => new m.TencentAIStudioWebExecutor()),
-  tasw: () => import("./tencent-aistudio-web.ts").then((m) => new m.TencentAIStudioWebExecutor()), // Alias
   ybw: () => import("./yuanbao-web.ts").then((m) => new m.YuanbaoWebExecutor()), // Alias
   "notrack-web": () => import("./notrack-web.ts").then((m) => new m.NotrackWebExecutor()),
   ntw: () => import("./notrack-web.ts").then((m) => new m.NotrackWebExecutor()), // Alias
@@ -193,8 +192,6 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   "cloudflare-playground": () =>
     import("./cloudflare-playground.ts").then((m) => new m.CloudflarePlaygroundExecutor()),
   cfp: () => import("./cloudflare-playground.ts").then((m) => new m.CloudflarePlaygroundExecutor()), // Alias for cloudflare-playground
-  "tinycms-web": () => import("./tinycms.ts").then((m) => new m.TinyCmsExecutor()),
-  tcw: () => import("./tinycms.ts").then((m) => new m.TinyCmsExecutor()), // Alias
   hyperagent: () => import("./hyperagent.ts").then((m) => new m.HyperAgentExecutor()),
   ha: () => import("./hyperagent.ts").then((m) => new m.HyperAgentExecutor()), // Alias
   zmf: () => import("./zenmux-free.ts").then((m) => new m.ZenmuxFreeExecutor()), // Alias for zenmux-free
@@ -212,6 +209,8 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   chatplayground: () => import("./chatplayground.ts").then((m) => new m.ChatPlaygroundExecutor()),
   cpl: () =>
     import("./chatplayground.ts").then((m) => new m.ChatPlaygroundExecutor("chatplayground")), // Alias
+  "google-ai-ultra-hermes": () =>
+    import("./googleAiUltra.ts").then((m) => new m.GoogleAiUltraExecutor()),
   "inf-code": () => import("./inf-code.ts").then((m) => new m.InfCodeExecutor("inf-code")),
 };
 

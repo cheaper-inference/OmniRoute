@@ -12,6 +12,16 @@ function forwardAuthHeaders(request: Request): Record<string, string> {
   return headers;
 }
 
+function catalogModels(body: unknown): unknown[] {
+  if (body === null) throw new TypeError("Expected a non-null model catalog");
+  if (Array.isArray(body)) return body;
+  if (typeof body !== "object") return [];
+
+  const data = "data" in body ? body.data : undefined;
+  const models = data || ("models" in body ? body.models : undefined);
+  return Array.isArray(models) ? models : [];
+}
+
 export async function loadProfileCatalog(
   request: Request,
   fetchCatalog: typeof fetch = fetchModelSyncInternal,
@@ -28,8 +38,6 @@ export async function loadProfileCatalog(
     return { ok: false, reason: `catalog_http_${res.status}` };
   }
 
-  const body = await res.json();
-  const candidateModels = Array.isArray(body) ? body : body.data || body.models || [];
-  const models = Array.isArray(candidateModels) ? candidateModels : [];
+  const models = catalogModels(await res.json());
   return { ok: true, models, baseUrl };
 }

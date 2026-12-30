@@ -15,13 +15,13 @@ export function buildStreamFailureSnapshot(
       typeof eventCountOverride === "number"
         ? eventCountOverride
         : providerCollector.getEventCount();
-  } catch (error) {
+  } catch (error: unknown) {
     console.debug("[STREAM] stream failure event count error:", error);
   }
   let providerSummary: unknown;
   try {
     providerSummary = providerCollector.getSummary();
-  } catch (error) {
+  } catch (error: unknown) {
     console.debug("[STREAM] stream failure summary error:", error);
   }
   return providerSummary === undefined || providerSummary === null

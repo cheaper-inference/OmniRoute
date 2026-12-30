@@ -1,1 +1,0 @@
-- **fix(usage):** stop storing a flat-rate plan's reported `cost = 0` as a provider cost, so `opencode-go` usage rows stay priceable and `includeFlatRateEstimates` works ([#22860](https://github.com/cheaper-inference/OmniRoute/pull/22860))

@@ -44,7 +44,6 @@ export const KNOWN_CATALOG_ONLY: Record<string, string> = {
   oci: "OCI Generative AI roteado via baseUrl de conexão.",
   sap: "SAP AI Core roteado via baseUrl de conexão.",
   datarobot: "Enterprise provider roteado via baseUrl de conexão.",
-  clarifai: "Clarifai PAT roteado via baseUrl de conexão.",
   "360ai": "Regional provider roteado via baseUrl de conexão.",
   gitlab: "GitLab (non-Duo) roteado via executor especializado + baseUrl de conexão.",
   "poe-web": "Web/cookie provider roteado via executor especializado (PoeWebExecutor).",

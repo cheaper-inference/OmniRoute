@@ -20,6 +20,17 @@
   - 固定到連線 (`x-omniroute-connection`) 的請求將保留在該連線上。
   - 帶有前綴的 id (`provider/model`) 永遠不會重新路由到另一個提供者。
 
-电路状态为`closed`、 `open`和`half_open`。冷卻時間安排有界探針；成功的探頭會關閉電路，失敗的探頭會重新開啟電路。
+## 裸模型 ID 如何選擇其提供者
 
-提供程序故障转移在网关内部运行。請參閱網關中斷期間客戶端行為[無法存取OmniRoute本身時](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable)。
+沒有`provider/`前綴的模型 ID 會轉到模型自己的提供者， OmniRoute可以知道。規則位於`resolveModelByProviderInference` (`open-sse/services/model.ts`) 中，它們僅命名為Codex、 OpenAI、 OpenCode Zen 、 Claude Code 、 Anthropic和Gemini。沒有規則指定贊助商；如果這樣做， `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts`就會失敗。
+
+- 即使您沒有OpenAI連接， OpenAI目錄中的 id（例如`gpt-5.5`）也會轉到OpenAI 。 Codex是個例外。當Codex連接處於活動狀態時，即使OpenAI也已連接， Codex CLI的預設模型（例如`gpt-5.5`）也會轉到Codex ，而當OpenAI未連接時，兩個目錄共享的其他 id 也會轉到Codex 。
+- Claude Code gets bare `claude-*` ids only when you turn on the **Claude Code default** toggle on the Claude Code provider page. It is off by default.
+- Claude Code 的連字號 ID，例如`claude-sonnet-4-6`，也與其他目錄使用的點分形式 (`claude-sonnet-4.6`) 相符。如果一個活躍的提供者提供點形式的服務，它就會收到請求。如果有多個這樣做，並且Anthropic是其中之一， Anthropic得到它。否則，您首先連接的提供者會取得它，而其他提供者將成為故障轉移目標。在同一毫秒內建立的連線保持目錄順序。如果沒有活動，則 id 不明確且需要前綴。
+- 當沒有規則適用時，目錄順序中的第一個活動提供者提供 id： OmniRoute內建模型目錄的順序，然後是同步模型清單具有該 id 的提供者。為其提供服務的其他活動提供者成為故障轉移目標（見上文）。由於存在多個候選者，但沒有一個處於活躍狀態，請求會因不明確而失敗。
+- 僅在其同步或自訂模型清單中列出 ID 的提供者按您與每個提供者最舊的活動連線進行排序，因此您首先連線的提供者會領先。
+- `provider/model`前綴總是獲勝。
+
+電路狀態為`closed`、 `open`和`half_open`。冷卻時間安排有界探針；成功的探頭會關閉電路，失敗的探頭會重新開啟電路。
+
+提供者故障轉移在網關內部運作。請參閱網關中斷期間客戶端行為[無法存取OmniRoute本身時](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable)。

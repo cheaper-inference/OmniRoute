@@ -14,9 +14,9 @@ import {
 import { FORMATS } from "../../open-sse/translator/formats.ts";
 
 test("convertNDJSONToSSE wraps each non-empty line as a data: frame", () => {
-  const out = convertNDJSONToSSE('{"a":1}\n{"b":2}\n');
-  assert.ok(out.includes('data: {"a":1}\n'));
-  assert.ok(out.includes('data: {"b":2}\n'));
+  const expected = 'data: {"a":1}\n\ndata: {"b":2}\n\n';
+  assert.equal(convertNDJSONToSSE('{"a":1}\n{"b":2}\n'), expected);
+  assert.equal(convertNDJSONToSSE(' {"a":1} \r\n  \r\n{"b":2}\n'), expected);
   assert.equal(convertNDJSONToSSE(""), "");
 });
 

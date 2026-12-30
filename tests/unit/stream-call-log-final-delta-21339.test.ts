@@ -12,7 +12,10 @@ const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 type ChatMessage = { content?: string | null; reasoning_content?: string };
-type OnCompletePayload = { responseBody?: { choices?: Array<{ message?: ChatMessage }> } };
+type OnCompletePayload = {
+  responseBody?: { choices?: Array<{ message?: ChatMessage }> };
+  providerPayload?: { summary?: { content?: Array<{ text?: string }> } };
+};
 
 const encoder = new TextEncoder();
 const sse = (payload: unknown) => `data: ${JSON.stringify(payload)}\n\n`;
@@ -24,6 +27,7 @@ async function runStream(
   clientText: string;
   content: string | null | undefined;
   message: ChatMessage | undefined;
+  providerText: string | undefined;
 }> {
   let completed: OnCompletePayload | undefined;
   const source = new ReadableStream({
@@ -47,7 +51,8 @@ async function runStream(
     )
   ).text();
   const message = completed?.responseBody?.choices?.[0]?.message;
-  return { clientText, content: message?.content, message };
+  const providerText = completed?.providerPayload?.summary?.content?.[0]?.text;
+  return { clientText, content: message?.content, message, providerText };
 }
 
 const claudeHead = [
@@ -63,7 +68,9 @@ const claudeFinal = sse({
   index: 0,
   delta: { type: "text_delta", text: "world" },
 });
-const claudeFormats = { targetFormat: FORMATS.CLAUDE, sourceFormat: FORMATS.OPENAI };
+// Every Claude stream in this file stops before `message_stop`, so it is a cut. For a Chat client the
+// logged response body is then the error (tested below); a Gemini client still gets the answer there.
+const claudeFormats = { targetFormat: FORMATS.CLAUDE, sourceFormat: FORMATS.GEMINI };
 
 test("Claude upstream: a final delta with no trailing newline reaches the call log", async () => {
   const { clientText, content } = await runStream(
@@ -87,6 +94,21 @@ test("Claude upstream: the normal blank-line framing does not duplicate the delt
   const { content } = await runStream([...claudeHead, claudeFinal], claudeFormats);
   assert.equal(content, "Hello world");
 });
+
+for (const [framing, ending] of [
+  ["no trailing newline", ""],
+  ["one trailing newline", "\n"],
+  ["the normal blank line", "\n\n"],
+]) {
+  test(`Claude upstream, Chat client: a cut with ${framing} keeps the answer in the logged provider response`, async () => {
+    const { clientText, providerText } = await runStream(
+      [...claudeHead, claudeFinal.replace(/\n+$/, ending)],
+      { targetFormat: FORMATS.CLAUDE, sourceFormat: FORMATS.OPENAI }
+    );
+    assert.ok(clientText.includes("world"), "the client receives the final delta");
+    assert.equal(providerText, "Hello world");
+  });
+}
 
 const geminiHead = [
   sse({ candidates: [{ content: { role: "model", parts: [{ text: "Hello " }] } }] }),

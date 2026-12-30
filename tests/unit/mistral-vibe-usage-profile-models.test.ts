@@ -87,6 +87,75 @@ test("getUsageForProvider dispatches mistral-vibe using OAuth accessToken", asyn
   }
 });
 
+test("getUsageForProvider reads the budget the mistral-vibe transport spends", async (t) => {
+  const FEATURE_FLAG_RESOLVER_KEY = Symbol.for("omniroute.featureFlagResolver");
+  const globals = globalThis as Record<symbol, unknown>;
+  const originalFetch = globalThis.fetch;
+  const originalResolver = globals[FEATURE_FLAG_RESOLVER_KEY];
+  // The plan's Vibe month is spent; the pay-as-you-go allowance still has room.
+  const budget = {
+    vibe_budget: { usage_percentage: 100, initial_budget: 15, currency: "USD" },
+    api_budget: { usage_percentage: 40, initial_budget: 20, currency: "USD" },
+  };
+  const setFlag = (enabled: boolean) => {
+    globals[FEATURE_FLAG_RESOLVER_KEY] = (key: string) =>
+      key === "MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED" && enabled;
+  };
+  const budgetsFor = async (planType: string, providerSpecificData?: Record<string, unknown>) => {
+    globalThis.fetch = (async (input: string | URL | Request) =>
+      new Response(
+        JSON.stringify(
+          String(input).includes("/v1/billing/budget")
+            ? budget
+            : { plan_type: planType, plan_name: "INDIVIDUAL" }
+        ),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )) as typeof fetch;
+    const usage = (await getUsageForProvider({
+      provider: "mistral-vibe",
+      accessToken: "vk-oauth-token-123",
+      providerSpecificData,
+    })) as { quotas?: Record<string, { remainingPercentage?: number }> };
+    return Object.keys(usage.quotas ?? {});
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    if (originalResolver === undefined) delete globals[FEATURE_FLAG_RESOLVER_KEY];
+    else globals[FEATURE_FLAG_RESOLVER_KEY] = originalResolver;
+  });
+
+  setFlag(false);
+  assert.deepEqual(await budgetsFor("CHAT"), ["Vibe Budget"], "ACP is the default transport");
+  assert.deepEqual(await budgetsFor("CHAT", { transportMode: "acp" }), ["Vibe Budget"]);
+  assert.deepEqual(
+    await budgetsFor("CHAT", { transportMode: "http" }),
+    ["API Budget"],
+    "a plain HTTP call from a Vibe plan key bills api_budget"
+  );
+  assert.deepEqual(
+    await budgetsFor("CHAT", { transportMode: "http", httpCallSourceAttribution: true }),
+    ["API Budget"],
+    "the per-connection switch alone does not stamp the request"
+  );
+
+  setFlag(true);
+  assert.deepEqual(
+    await budgetsFor("CHAT", { transportMode: "http", httpCallSourceAttribution: true }),
+    ["Vibe Budget"],
+    "an attributed HTTP call spends the plan's Vibe month"
+  );
+  assert.deepEqual(
+    await budgetsFor("CHAT", { transportMode: "http" }),
+    ["API Budget"],
+    "the flag alone does not stamp the request"
+  );
+  assert.deepEqual(
+    await budgetsFor("API", { transportMode: "http", httpCallSourceAttribution: true }),
+    ["API Budget"],
+    "a Studio key is never stamped"
+  );
+});
+
 test("ProviderLimits constants and resolvePlanValue support mistral-vibe plans", () => {
   assert.equal(PROVIDER_LABEL["mistral-vibe"], "Mistral Vibe CLI");
   assert.equal(typeof PROVIDER_ORDER["mistral-vibe"], "number");

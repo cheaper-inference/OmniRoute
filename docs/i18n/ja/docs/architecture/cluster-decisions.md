@@ -21,43 +21,43 @@ OmniRouteの既存のデプロイ構成は、すでに軽量かつ実証済み�
 
 ここで示す2つのプロファイルは、**SQLiteの上限に達したデプロイ向けのスケールアウトオプション**であり、移行ではありません。どちらもデフォルトでは無効です。
 
-## 2つのプロファイル
+## 二人のプロフィール
 
-### `memory` — Qdrantベクトルメモリ・サイドカー
+### `memory` — Qdrantベクトル メモリ サイドカー
 
-**有効化すべき状況：**
+**いつオンにするか:**
 
-- デプロイあたりの埋め込み数が100万件を超える場合（sqlite-vecは大規模になると低速化し始めます）。
-- `omniroute-1/2/3`間で共有ベクトル状態を必要とするマルチレプリカ構成。
-- すでに外部Qdrantクラスター（Qdrant Cloud、オンプレミス）を利用している場合。
+- > デプロイメントごとに 100 万個の埋め込み (sqlite-vec は大規模になると遅くなり始めます)。
+- `omniroute-1/2/3`全体でベクトル状態を共有する必要があるマルチレプリカのデプロイメント。
+- すでに外部Qdrantクラスター (Qdrantクラウド、オンプレミス) があります。
 
-**追加されるもの：**
+**追加される内容:**
 
-| サービス | イメージ                | ポート      | 備考                                                    |
+| サービス | 画像                    | ポート      | 注意事項                                                |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSWインデックス、永続ボリューム`omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSWインデックス。永続ボリューム`omniroute_qdrant_data` |
 
-**有効化方法：** Settings UIで`qdrantEnabled = true`に切り替えるか、`QDRANT_HOST=qdrant`環境変数を設定します。優先順位（設定テーブル → 環境変数 → デフォルト）については、[`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts)を参照してください。
+**アクティベーション:**設定UIで`qdrantEnabled = true`を反転します**または**`QDRANT_HOST=qdrant`環境を設定します。優先規則については、 [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts)参照してください (設定テーブル→ env var →デフォルト)。
 
-**環境変数：** `QDRANT_HOST`、`QDRANT_PORT`、`QDRANT_API_KEY`、`QDRANT_COLLECTION`、`QDRANT_VECTOR_SIZE`、`QDRANT_HNSW_EF_CONSTRUCT`（`.env.example`の1672～1683行目を参照）。
+**環境変数:** `QDRANT_HOST`、 `QDRANT_PORT`、 `QDRANT_API_KEY`、 `QDRANT_COLLECTION`、 `QDRANT_VECTOR_SIZE`、 `QDRANT_HNSW_EF_CONSTRUCT` ( `.env.example`行 1672 ～ 1683 を参照)。
 
-### `bifrost` — Bifrost Tier-1ルーター・サイドカー
+### `bifrost` — Bifrost Tier-1ルーター サイドカー
 
-**有効化すべき状況：**
+**いつオンにするか:**
 
-- 3つ以上の`omniroute`レプリカを実行しており、プロバイダーのローテーションを単一のGoプロセスに集約したい場合。
-- すべてのレプリカからアップストリームプロバイダーへのリクエストについて、監査／ログ記録を一元化したい場合。
-- OmniRouteレプリカとは独立してTier-1ルーティングレイヤーを水平スケーリングしたい場合。
+- ≥ 3 `omniroute`レプリカを実行し、プロバイダーのローテーションを単一の Go プロセスに集中させたいと考えています。
+- すべてのレプリカにわたる上流プロバイダー要求に対して単一のaudit/loggingサーフェスが必要です。
+- OmniRouteレプリカから独立したTier-1ルーティング層の水平スケーリングが必要です。
 
-**追加されるもの：**
+**追加される内容:**
 
-| サービス  | イメージ                          | ポート | 備考                                                                 |
-| --------- | --------------------------------- | ------ | -------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | GoベースのTier-1ルーター、永続ログボリューム`omniroute_bifrost_logs` |
+| サービス  | 画像                              | ポート | 注意事項                                                               |
+| --------- | --------------------------------- | ------ | ---------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go ベースのTier-1ルーター。永続ログ ボリューム`omniroute_bifrost_logs` |
 
-**有効化方法：** `.env.example`で`BIFROST_BASE_URL=http://bifrost:8080`を設定します。既存のサイドカープロキシルート[`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts)（PR #4381で追加）が、この設定を自動的に読み取ります。
+**アクティベーション:** `BIFROST_BASE_URL=http://bifrost:8080` `.env.example`に設定します。 [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts)の既存のサイドカー プロキシ ルート ( PR #4381で追加) はこれを自動的に選択します。
 
-**環境変数：** `BIFROST_BASE_URL`、`BIFROST_API_KEY`、`BIFROST_STREAMING_ENABLED`、`BIFROST_TIMEOUT_MS`（`.env.example`の1685～1695行目を参照）。
+**環境変数:** `BIFROST_BASE_URL`、 `BIFROST_API_KEY`、 `BIFROST_STREAMING_ENABLED`、 `BIFROST_TIMEOUT_MS` ( `.env.example`行 1685 ～ 1695 を参照)。
 
 ## このPRで明示的に対応**しない**こと
 

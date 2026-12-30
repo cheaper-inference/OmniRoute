@@ -26,6 +26,23 @@ Bayangkan penyedia seperti **operator seluler**. Sama seperti Anda memerlukan op
 Lihat **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** untuk petunjuk penyiapan umum, batasan, pemecahan masalah, dan panduan autentikasi khusus penyedia.
 ---
 
+## kompatibilitas Kimi API
+
+Platform Terbuka Moonshot API menggunakan penyedia ID dan awalan model `kimi`, misalnya `kimi/k3`. Permintaan `moonshot/...` yang ada masih berfungsi. Kode Kimi, kunci API Kode Kimi, dan Web Kimi tetap merupakan integrasi terpisah.
+
+Koneksi kunci API Kode Kimi dan Kode Kimi juga dapat menggunakan titik akhir Responses Kimi. Edit koneksi dan atur** protokol API** ke** Kompatibel dengan tanggapan** . Koneksi tanpa pilihan itu tetap menggunakan protokolnya saat ini.
+
+Saat peningkatan, migrasi `20261115232030_canonical_kimi_provider` mempertahankan koneksi IDs, kredensial, dan basis kustom URLs sambil menggabungkan pengaturan penyedia API yang disimpan, target perutean, aturan akses, dan anggaran penyedia. Penggunaan historis dan log panggilan menyimpan nama tercatatnya. Pengaturan Kimi eksplisit memenangkan konflik biasa; penggantian model manual tetap diprioritaskan. Anggaran token penyedia mempertahankan penggunaan yang dibelanjakan dan batas yang diaktifkan lebih ketat. Kebijakan token model menyimpan string cakupan yang tepat, IDs, caps, jadwal, penghitung, dan reset log secara independen. Jadwal penyetelan ulang penyedia yang diaktifkan tidak kompatibel, jendela kuota Kimi aktif yang bertentangan, atau konflik pemilih Chaos yang akan memperluas pilihan akun menghentikan migrasi secara atomik; selesaikan konflik tersebut sebelum mencoba kembali pemutakhiran. JSON warisan yang tidak dapat dibaca tetap dipertahankan. Penggantian Chaos yang disimpan bernama `kimi` atau `moonshot` juga menghentikan migrasi ketika koneksi ID cocok dengan nama tersebut dan koneksi pra-peningkatan lainnya menggunakan nama penyedia mentah yang sama, termasuk penggantian yang dinonaktifkan dan koneksi tidak aktif; ganti nama koneksi yang bertabrakan atau selesaikan override sebelum mencoba lagi.
+
+Penemuan model menggunakan basis koneksi yang dipilih URL, termasuk titik akhir CN. Klien streaming dan non-stream menggunakan SSE upstream; klien nonstream menerima JSON yang di-buffer.
+
+## Penyedia yang digunakan berdasarkan awalan
+
+Penyedia ini menggunakan koneksi kunci API, dan model obrolan mereka memerlukan awalan penyedia:
+
+- **LunaRoute** (`lunaroute/` atau `lr/`) mencakup obrolan, Tanggapan, Pesan, penyematan, pemeringkatan ulang, transkripsi audio, pembuatan gambar, dan pengeditan gambar dengan satu kunci. Misalnya, `lunaroute/glm-5.3-flash` berfungsi pada `/v1/chat/completions`. Pengeditan gambar menerima hingga 4 gambar referensi. Model keputusannya tercantum dalam [Typed Decisions](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) menawarkan `scaledown/summarize` dan `scaledown/extract` di `/v1/chat/completions`.
+
 ## Mulai Cepat: Hubungkan Penyedia Pertama Anda
 
 ### Penyiapan opsional penyedia gratis saat pertama kali dijalankan

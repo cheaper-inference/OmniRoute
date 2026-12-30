@@ -130,15 +130,26 @@ export function readVibeHttpOptions(credentials: ProviderCredentials): {
 }
 
 /**
+ * True when both attribution switches are on: the connection opted in and the
+ * feature flag allows it. Whether the key is a Vibe plan key is a separate
+ * question, answered by `whoami`.
+ */
+export function isVibeCallSourceAttributionOn(providerSpecificData: unknown): boolean {
+  const psd = (providerSpecificData || {}) as Record<string, unknown>;
+  return (
+    psd.httpCallSourceAttribution === true && isFeatureFlagEnabled(MISTRAL_VIBE_CALL_SOURCE_FLAG)
+  );
+}
+
+/**
  * True when the request should carry `metadata.call_source = "vibe_code"`:
  * flag on, connection opted in, and the key really is a Vibe (`chat`) plan key.
  */
 export async function shouldStampVibeCallSource(
   credentials: ProviderCredentials
 ): Promise<boolean> {
-  const { attributionEnabled, apiKey } = readVibeHttpOptions(credentials);
-  if (!attributionEnabled || !apiKey) return false;
-  if (!isFeatureFlagEnabled(MISTRAL_VIBE_CALL_SOURCE_FLAG)) return false;
+  const { apiKey } = readVibeHttpOptions(credentials);
+  if (!apiKey || !isVibeCallSourceAttributionOn(credentials.providerSpecificData)) return false;
   return (await resolveVibePlanType(apiKey)) === "chat";
 }
 

@@ -570,3 +570,57 @@ test("transformToOllama emits nothing after the terminal message", async () => {
     ]
   );
 });
+
+test("transformToOllama delivers content sent after finish_reason before the single done:true", async () => {
+  const out = await readNdjson(
+    transformToOllama(
+      sseUpstream([
+        contentDelta("hi"),
+        finishChunk("stop"),
+        contentDelta(" there"),
+        "data: [DONE]\n",
+      ]),
+      "m"
+    )
+  );
+
+  assert.deepEqual(
+    out.map((m) => [m.message.content, m.done]),
+    [
+      ["hi", false],
+      [" there", false],
+      ["", true],
+    ]
+  );
+});
+
+test("transformToOllama keeps late tool-call content ahead of the terminal tool calls", async () => {
+  const out = await readNdjson(
+    transformToOllama(
+      sseUpstream([
+        sseLine({
+          choices: [
+            {
+              index: 0,
+              delta: {
+                tool_calls: [{ index: 0, id: "c1", function: { name: "f", arguments: "{}" } }],
+              },
+              finish_reason: "tool_calls",
+            },
+          ],
+        }),
+        contentDelta("late"),
+      ]),
+      "m"
+    )
+  );
+
+  assert.deepEqual(
+    out.map((m) => [m.message.content, m.done]),
+    [
+      ["late", false],
+      ["", true],
+    ]
+  );
+  assert.deepEqual(out.at(-1).message.tool_calls, [{ function: { name: "f", arguments: {} } }]);
+});

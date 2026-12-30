@@ -47,6 +47,7 @@ import {
   type UsageWriteOptions,
 } from "./usageWriteRetry";
 import { getCallLogApiKeyContext, type CallLogApiKeyContext } from "./callLogApiKeyContext";
+import { getCallLogRequestTypeContext } from "./callLogRequestTypeContext";
 
 export type PendingRequestMetadata = {
   clientEndpoint?: string | null;
@@ -94,6 +95,7 @@ export type PendingRequestDetail = {
   sessionTag?: string | null;
   apiKeyId?: string | null;
   apiKeyName?: string | null;
+  requestType?: string | null; // internal test tag (model-test/combo-test) for log filters
   stale?: boolean;
   sweptAt?: number | null;
   streamChunks?: {
@@ -291,6 +293,21 @@ function pendingDetailBytes(detail: PendingRequestDetail): number {
     bytes += estimatePendingBytes(detail[field]);
   }
   return bytes;
+}
+
+/**
+ * Merge normalized metadata into a tracked detail. Only a payload field can move
+ * the retained byte total, so scalar-only updates (stage, status, tokens) skip the
+ * before/after walks over the retained previews.
+ */
+function applyPendingMetadata(detail: PendingRequestDetail, normalized: PendingRequestMetadata) {
+  if (!PENDING_PAYLOAD_FIELDS.some((field) => field in normalized)) {
+    Object.assign(detail, normalized);
+    return;
+  }
+  const before = pendingDetailBytes(detail);
+  Object.assign(detail, normalized);
+  pendingState.totalPendingDetailBytes += pendingDetailBytes(detail) - before;
 }
 
 function removePendingCorrelationFor(detail: PendingRequestDetail): void {
@@ -610,6 +627,7 @@ export function trackPendingRequest(
         provider,
         connectionId,
         startedAt: now,
+        requestType: getCallLogRequestTypeContext() ?? null,
         ...normalizedMetadata,
       };
       pendingRequests.details[connectionId][modelKey].push(newDetail);
@@ -669,9 +687,7 @@ export function updatePendingRequest(
   const detail = details[lastIdx];
   const normalized = normalizePendingMetadata(metadata);
   if (!pendingRequests.details[connectionId]?.[modelKey]?.includes(detail)) return;
-  const before = pendingDetailBytes(detail);
-  Object.assign(detail, normalized);
-  pendingState.totalPendingDetailBytes += pendingDetailBytes(detail) - before;
+  applyPendingMetadata(detail, normalized);
   enforcePendingByteCeiling();
 }
 
@@ -683,9 +699,7 @@ export function updatePendingRequestById(
   if (!detail) return false;
   const normalized = normalizePendingMetadata(metadata);
   if (resolvePendingIdentity(id) !== detail) return false;
-  const before = pendingDetailBytes(detail);
-  Object.assign(detail, normalized);
-  pendingState.totalPendingDetailBytes += pendingDetailBytes(detail) - before;
+  applyPendingMetadata(detail, normalized);
   enforcePendingByteCeiling();
   return true;
 }

@@ -76,6 +76,17 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /app/data
+            - name: tmp
+              mountPath: /tmp
+            # Standalone builds bake distDir=".build/next" (next.config.mjs), so
+            # Next.js writes runtime cache entries under /app/.build/next/cache.
+            - name: next-cache
+              mountPath: /app/.build/next/cache
+            # The embedded CLIProxyAPI service creates its account directory here on
+            # start and exits when it cannot. An emptyDir keeps the lifetime those
+            # accounts already had: the pod's.
+            - name: cliproxy-auth
+              mountPath: /home/node/.cli-proxy-api
           lifecycle:
             preStop:
               exec:
@@ -143,10 +154,20 @@ spec:
               memory: 4Gi
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: false
+            # Writable paths (/app/data PVC; /tmp, /app/.build/next/cache and
+            # /home/node/.cli-proxy-api emptyDirs) are mounted explicitly above. Note: runtime
+            # OMNIROUTE_BASE_PATH bundle patching requires building the image
+            # with --build-arg OMNIROUTE_BASE_PATH or overriding this in an overlay.
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: omniroute-data
+        - name: tmp
+          emptyDir: {}
+        - name: next-cache
+          emptyDir: {}
+        - name: cliproxy-auth
+          emptyDir: {}

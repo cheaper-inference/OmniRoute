@@ -15,6 +15,7 @@ import type { ToolBatchStatus } from "@/shared/types/cliBatchStatus";
 import { cn } from "@/shared/utils/cn";
 import CliStatusBadge from "./CliStatusBadge";
 import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
+import { ensureV1, getTunnelUrl, readPresets } from "./cliEndpoints";
 
 const SETTINGS_ENDPOINT = "/api/cli-tools/vibe-settings";
 const PRESETS_KEY = "omniroute.mistralVibeEndpointPresets";
@@ -24,7 +25,6 @@ type Message = { type: "success" | "error"; text: string } | null;
 type ModelOption = { value: string; label?: string };
 type ApiKeyOption = { id: string; name?: string; key?: string };
 type EndpointOption = { id: string; label: string; url: string };
-type SavedEndpoint = { name: string; baseUrl: string };
 type Backup = { id: string; createdAt: string };
 
 type VibeStatus = {
@@ -80,38 +80,6 @@ const errorText = (body: unknown, fallback: string): string => {
   return fallback;
 };
 
-const ensureV1 = (value: string): string => {
-  const trimmed = value.trim().replace(/\/+$/, "");
-  if (!trimmed) return "";
-  return `${trimmed.replace(/(?:\/v1)+$/, "")}/v1`;
-};
-
-const readPresets = (): SavedEndpoint[] => {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(PRESETS_KEY) ?? "[]");
-    if (!Array.isArray(value)) return [];
-    return value.filter((item): item is SavedEndpoint =>
-      Boolean(
-        item &&
-        typeof item === "object" &&
-        typeof item.name === "string" &&
-        typeof item.baseUrl === "string"
-      )
-    );
-  } catch {
-    return [];
-  }
-};
-
-const getTunnelUrl = (body: unknown): string => {
-  if (!body || typeof body !== "object") return "";
-  const record = body as Record<string, unknown>;
-  for (const key of ["apiUrl", "publicUrl", "tunnelUrl"]) {
-    if (typeof record[key] === "string" && record[key]) return ensureV1(record[key]);
-  }
-  return "";
-};
-
 const buildManualToml = (baseUrl: string, model: string): string => {
   const selectedModel = model || "provider/model-id";
   const resolvedBaseUrl = baseUrl || "http://127.0.0.1:<API_PORT>/v1";
@@ -165,17 +133,35 @@ function parseEndpointOptions(bodies: unknown[]): EndpointOption[] {
     const url = getTunnelUrl(bodies[index + 1]);
     if (url) next.push({ id: name, label: name, url });
   });
-  readPresets().forEach((preset, index) => {
+  readPresets(PRESETS_KEY).forEach((preset, index) => {
     next.push({ id: `saved-${index}`, label: preset.name, url: ensureV1(preset.baseUrl) });
   });
   next.push({ id: CUSTOM_ENDPOINT, label: "Custom", url: "" });
   return next;
 }
 
-function useMistralVibeEndpoints() {
+/**
+ * The endpoint the saved config points at: the listed option with that URL, or
+ * Custom when none has it. Empty when the CLI is not configured for OmniRoute.
+ */
+function findSavedEndpoint(endpoints: EndpointOption[], savedBaseUrl: string): string {
+  if (!savedBaseUrl) return "";
+  const listed = endpoints.find(
+    (endpoint) => endpoint.id !== CUSTOM_ENDPOINT && endpoint.url === savedBaseUrl
+  );
+  return listed?.id ?? CUSTOM_ENDPOINT;
+}
+
+function useMistralVibeEndpoints(savedApiBase: string) {
   const [endpoints, setEndpoints] = useState<EndpointOption[]>([]);
-  const [selectedEndpoint, setSelectedEndpoint] = useState("");
-  const [customEndpoint, setCustomEndpoint] = useState("");
+  // Only what the operator picked or typed. Until then the card shows the saved
+  // endpoint, so applying another model does not move the CLI to the first option.
+  const [pickedEndpoint, setSelectedEndpoint] = useState("");
+  const [typedEndpoint, setCustomEndpoint] = useState<string | null>(null);
+  const savedBaseUrl = ensureV1(savedApiBase);
+  const savedEndpoint = findSavedEndpoint(endpoints, savedBaseUrl);
+  const selectedEndpoint = pickedEndpoint || savedEndpoint || endpoints[0]?.id || CUSTOM_ENDPOINT;
+  const customEndpoint = typedEndpoint ?? (savedEndpoint === CUSTOM_ENDPOINT ? savedBaseUrl : "");
 
   const refreshEndpoints = useCallback(async () => {
     const requests = [
@@ -188,9 +174,7 @@ function useMistralVibeEndpoints() {
     const bodies = await Promise.all(
       results.map(async (r) => (r.status === "fulfilled" && r.value.ok ? r.value.json() : null))
     );
-    const next = parseEndpointOptions(bodies);
-    setEndpoints(next);
-    setSelectedEndpoint((current) => current || next[0]?.id || CUSTOM_ENDPOINT);
+    setEndpoints(parseEndpointOptions(bodies));
   }, []);
 
   const baseUrl = useMemo(() => {
@@ -286,8 +270,8 @@ function useMistralVibeCardState(isExpanded: boolean, apiKeys: ApiKeyOption[]) {
   const [resetting, setResetting] = useState(false);
   const [selectedKeyId, setSelectedKeyId] = useState("");
   const [restoringBackup, setRestoringBackup] = useState<string | null>(null);
-  const ep = useMistralVibeEndpoints();
   const sb = useMistralVibeStatusAndBackups();
+  const ep = useMistralVibeEndpoints(sb.status?.config?.provider?.api_base ?? "");
   const effectiveKeyId = selectedKeyId || apiKeys[0]?.id || "";
 
   const { refreshEndpoints } = ep;
@@ -690,6 +674,20 @@ function MistralVibeStatusNotices({
   return null;
 }
 
+/**
+ * `config.toml` names OmniRoute but `.env` has no key for it. A restored backup
+ * leaves the CLI like this, because a backup holds `config.toml` only.
+ */
+function MistralVibeMissingKeyNotice({ status }: { status: VibeStatus | null }) {
+  const t = useTranslations("cliTools");
+  if (!status?.hasOmniRoute || status.apiKeyConfigured !== false) return null;
+  return (
+    <Notice variant="warning" icon="warning">
+      {t("mistralVibeApiKeyMissing", { envPath: status.envPath || "~/.vibe/.env" })}
+    </Notice>
+  );
+}
+
 function MistralVibeExpandedBody({
   state,
   cliReady,
@@ -720,6 +718,7 @@ function MistralVibeExpandedBody({
         status={state.status}
         cliReady={cliReady}
       />
+      <MistralVibeMissingKeyNotice status={state.status} />
       <MistralVibeEndpointRows
         status={state.status}
         endpoints={state.endpoints}

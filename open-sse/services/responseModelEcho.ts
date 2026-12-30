@@ -39,6 +39,15 @@ export function echoModelInObject(obj: unknown, echoModel: string | null | undef
   return obj;
 }
 
+/** Rewrite the `model` of a nested payload object. Returns false when it has none. */
+function echoNestedModel(nested: unknown, echoModel: string): boolean {
+  if (!nested || typeof nested !== "object" || Array.isArray(nested)) return false;
+  const record = nested as Record<string, unknown>;
+  if (typeof record.model !== "string") return false;
+  record.model = echoModel;
+  return true;
+}
+
 /**
  * Rewrite the `model` field inside a single SSE line. Only `data: {json}` lines that
  * carry a string `model` are rewritten; `data: [DONE]`, comments, event lines, and
@@ -58,13 +67,10 @@ export function echoModelInSseLine(line: string, echoModel: string | null | unde
     }
     // #3697: Responses API events nest `model` under `response.model` — see
     // echoModelInObject for the shape.
-    const nested = parsed.response;
-    if (nested && typeof nested === "object" && !Array.isArray(nested)) {
-      const nestedRec = nested as Record<string, unknown>;
-      if (typeof nestedRec.model === "string") {
-        nestedRec.model = echoModel;
-        changed = true;
-      }
+    if (echoNestedModel(parsed.response, echoModel)) changed = true;
+    // Anthropic streams name the model once, in `message_start.message.model`.
+    if (parsed.type === "message_start" && echoNestedModel(parsed.message, echoModel)) {
+      changed = true;
     }
     if (!changed) return line;
     return `data: ${JSON.stringify(parsed)}`;
