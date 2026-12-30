@@ -1,0 +1,1 @@
+- **fix(gemini):** `thinkingLevel` from an Antigravity client, and any `thinkingConfig` in a Gemini body sent to the chat routes, is passed on as `reasoning_effort`. It was dropped, so the model ran at its default effort.

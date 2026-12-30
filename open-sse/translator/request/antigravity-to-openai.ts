@@ -13,7 +13,7 @@ import { applyGeminiToolChoice } from "../helpers/geminiRequestParams.ts";
 import { geminiMediaToOpenAI } from "../helpers/mediaContentParts.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
 import { normalizeEffort } from "@/shared/reasoning/effortStandardization";
-import { effortFromGeminiThinkingBudget } from "../helpers/geminiThinkingEffort.ts";
+import { effortFromGeminiThinkingConfig } from "../helpers/geminiThinkingEffort.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -68,8 +68,8 @@ export function antigravityToOpenAIRequest(model, body, stream) {
     }
 
     // Thinking config → reasoning_effort (skipped when an explicit override is present).
-    if (effortOverride === undefined && config.thinkingConfig) {
-      const effort = effortFromGeminiThinkingBudget(config.thinkingConfig.thinkingBudget || 0);
+    if (effortOverride === undefined) {
+      const effort = effortFromGeminiThinkingConfig(config.thinkingConfig);
       if (effort) result.reasoning_effort = effort;
     }
   }

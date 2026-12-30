@@ -34,6 +34,17 @@ for (const [name, translate] of translators) {
     );
   });
 
+  test(`${name}: thinkingConfig becomes reasoning_effort`, () => {
+    const effort = (thinkingConfig: Body) =>
+      translate({ contents: [user], generationConfig: { thinkingConfig } }).reasoning_effort;
+    assert.equal(effort({ thinkingLevel: "HIGH" }), "high");
+    assert.equal(effort({ thinkingLevel: "minimal" }), "low");
+    assert.equal(effort({ thinkingLevel: "low", thinkingBudget: 20000 }), "low");
+    assert.equal(effort({ thinkingBudget: 20000 }), "high");
+    assert.equal(effort({ thinkingBudget: -1 }), undefined);
+    assert.equal(effort({ includeThoughts: true }), undefined);
+  });
+
   test(`${name}: toolConfig mode becomes tool_choice`, () => {
     assert.equal(translate(withMode({ mode: "NONE" })).tool_choice, "none");
     assert.equal(translate(withMode({ mode: "AUTO" })).tool_choice, undefined);
