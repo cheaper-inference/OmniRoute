@@ -1,1 +1,0 @@
-- **fix(command-code):** Claude models on the CLI fallback now answer streamed requests, and a `/v1/messages` request gets a Claude message. Before, streams failed with `Invalid Claude SSE frame` and a non-stream `/v1/messages` request got a Chat body.
