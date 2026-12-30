@@ -3,30 +3,58 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b219",
+    "batchId": "b220",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b219-99c1ca8957cd",
-    "candidateSha": "99c1ca8957cd60b0b6195bec77a695c5b17c20b4",
-    "baseSha": "b8bf49fbe77fd790092b67809971c95ac2fb6520",
-    "treeSha": "db0065f113bdaa591f1855e9fbef058e57981b9c",
+    "candidateRef": "omni-queue/release-v3.8.57/b220-5b448e2d4673",
+    "candidateSha": "5b448e2d4673a22392a419d735783a74380c0f50",
+    "baseSha": "99c1ca8957cd60b0b6195bec77a695c5b17c20b4",
+    "treeSha": "0b1213ec4c29011bcc1e4dadce2d04af0a7e3952",
     "prs": [
       {
-        "n": 21508,
-        "head": "f0a584c13c285224070061f6ed7760b1a9d5a093",
-        "title": "feat(oauth): opt-in check that a Claude re-auth belongs to the same account",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T00:14:47Z"
+        "n": 21263,
+        "head": "cfa746a9f2c7482f18d15b9633c87d31f6b20d9f",
+        "title": "fix(cli): preserve Codex picker and environment settings",
+        "author": "mgamerszone",
+        "labeledAt": "2026-12-30T00:19:05Z"
       },
       {
-        "n": 20099,
-        "head": "d643b21f27a0b2f7bbf031c24bf93a14eb3cd4af",
-        "title": "feat(combos): opt-in routing and combo controls (7 features)",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T00:18:18Z"
+        "n": 24781,
+        "head": "6b7ba5a47f6e73d679f3f2f56c897234225f2921",
+        "title": "fix(deps): bump ws to 8.23.4",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T00:20:12Z"
+      },
+      {
+        "n": 23680,
+        "head": "053f7f08d3513763f3cf99a293513a2eb704432d",
+        "title": "feat(providers): support OpenCode v2 server API",
+        "author": "anonimanonymus007229",
+        "labeledAt": "2026-12-30T00:24:12Z"
+      },
+      {
+        "n": 24589,
+        "head": "aaf87e336574b21741a4cd808d98480aa63caf4b",
+        "title": "fix(routing): do not resend to providers that charge per request",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T00:25:13Z"
+      },
+      {
+        "n": 21419,
+        "head": "1f11b4dd6f4c6a88b53fadfc913a9fb4f502c2fb",
+        "title": "feat(docker): add an opt-in hardened (DHI) runtime variant for proxy-only deployments",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T00:25:45Z"
+      },
+      {
+        "n": 23721,
+        "head": "cb06da62fb0e084368a3fb1dc2c50044bbfa16bb",
+        "title": "fix(search): bound opt-in preferred provider failover",
+        "author": "megamen32",
+        "labeledAt": "2026-12-30T00:27:26Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T00:19:39.097Z",
+    "stage": "testing",
+    "startedAt": "2026-12-30T00:34:58.505Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "61440f14232d89402d7c37f32de37f759ff33220",
@@ -107,11 +135,31 @@
         "title": "fix(sse): keep a real thinking budget for Claude under the Anthropic provider cap",
         "author": "serenity-X",
         "labeledAt": "2026-12-29T23:56:13Z"
+      },
+      {
+        "n": 21508,
+        "head": "f0a584c13c285224070061f6ed7760b1a9d5a093",
+        "title": "feat(oauth): opt-in check that a Claude re-auth belongs to the same account",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T00:14:47Z"
+      },
+      {
+        "n": 20099,
+        "head": "d643b21f27a0b2f7bbf031c24bf93a14eb3cd4af",
+        "title": "feat(combos): opt-in routing and combo controls (7 features)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T00:18:18Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "99c1ca8957cd60b0b6195bec77a695c5b17c20b4",
+      "ref": "omni-queue/release-v3.8.57/b219-99c1ca8957cd",
+      "status": "green",
+      "startedAt": "2026-12-30T00:19:39.097Z",
+      "signatures": []
+    },
     {
       "baseSha": "b8bf49fbe77fd790092b67809971c95ac2fb6520",
       "ref": "omni-queue/release-v3.8.57/b218-b8bf49fbe77f",
@@ -174,125 +222,21 @@
       "status": "green",
       "startedAt": "2026-12-29T21:28:32.526Z",
       "signatures": []
-    },
-    {
-      "baseSha": "241d1200c9c8f5c3753fe2c341ce3af4529ebeab",
-      "ref": "omni-queue/release-v3.8.57/b209-241d1200c9c8",
-      "status": "green",
-      "startedAt": "2026-12-29T21:09:00.824Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 220,
-    "ciRuns": 223,
-    "landedPrs": 939,
-    "landedBatches": 182,
+    "batchSeq": 221,
+    "ciRuns": 224,
+    "landedPrs": 941,
+    "landedBatches": 183,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T02:42:24.079Z",
-      "type": "landed",
-      "batchId": "b170",
-      "prs": [
-        24494,
-        24508,
-        24512,
-        24565,
-        24566,
-        24567,
-        24570,
-        24497,
-        24498,
-        24499,
-        24503,
-        24506
-      ],
-      "sha": "c5ff451db7ff5f962ff80ccb521b9e39ae8432a6",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52434985798"
-    },
-    {
-      "at": "2026-12-29T02:43:50.812Z",
-      "type": "batch-started",
-      "batchId": "b171",
-      "prs": [
-        24507,
-        24513,
-        24470,
-        24514,
-        24515,
-        24516,
-        24517,
-        24518,
-        24519,
-        24573,
-        24522,
-        24523
-      ],
-      "sha": "9003f1ebc6eef7870e3af19fefdeb187fde32efd",
-      "detail": "12 PR(s) on c5ff451db7ff; window 12",
-      "labeledAt": {
-        "24470": "2026-12-29T00:59:36Z",
-        "24507": "2026-12-29T00:55:14Z",
-        "24513": "2026-12-29T00:55:20Z",
-        "24514": "2026-12-29T00:59:43Z",
-        "24515": "2026-12-29T00:59:50Z",
-        "24516": "2026-12-29T00:59:56Z",
-        "24517": "2026-12-29T01:00:03Z",
-        "24518": "2026-12-29T01:00:14Z",
-        "24519": "2026-12-29T01:00:21Z",
-        "24522": "2026-12-29T02:25:34Z",
-        "24523": "2026-12-29T02:25:37Z",
-        "24573": "2026-12-29T02:25:31Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52434985798"
-    },
-    {
-      "at": "2026-12-29T02:44:05.977Z",
-      "type": "batch-started",
-      "batchId": "b172",
-      "prs": [
-        24525,
-        24560,
-        24563,
-        24034,
-        21640,
-        21847,
-        21326,
-        24132,
-        24492,
-        24493,
-        24495,
-        24496
-      ],
-      "sha": "606f702db1e51c2054a9b45409614a6827540ebd",
-      "detail": "12 PR(s) on 9003f1ebc6ee; window 12; stacked on b171, compared with c5ff451db7ff",
-      "labeledAt": {
-        "21326": "2026-12-29T02:26:00Z",
-        "21640": "2026-12-29T02:25:54Z",
-        "21847": "2026-12-29T02:25:57Z",
-        "24034": "2026-12-29T02:25:50Z",
-        "24132": "2026-12-29T02:26:03Z",
-        "24492": "2026-12-29T02:26:06Z",
-        "24493": "2026-12-29T02:26:10Z",
-        "24495": "2026-12-29T02:26:13Z",
-        "24496": "2026-12-29T02:26:16Z",
-        "24525": "2026-12-29T02:25:41Z",
-        "24560": "2026-12-29T02:25:44Z",
-        "24563": "2026-12-29T02:25:47Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52434985798"
-    },
     {
       "at": "2026-12-29T03:11:52.263Z",
       "type": "checks-green",
@@ -3882,61 +3826,74 @@
       ],
       "sha": "99c1ca8957cd60b0b6195bec77a695c5b17c20b4",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52648721886"
+    },
+    {
+      "at": "2026-12-30T00:47:19.554Z",
+      "type": "land-blessed",
+      "batchId": "b219",
+      "prs": [
+        21508,
+        20099
+      ],
+      "sha": "99c1ca8957cd60b0b6195bec77a695c5b17c20b4",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52648721886"
+    },
+    {
+      "at": "2026-12-30T00:47:23.123Z",
+      "type": "landed",
+      "batchId": "b219",
+      "prs": [
+        21508,
+        20099
+      ],
+      "sha": "99c1ca8957cd60b0b6195bec77a695c5b17c20b4",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52648721886"
+    },
+    {
+      "at": "2026-12-30T00:48:42.557Z",
+      "type": "batch-started",
+      "batchId": "b221",
+      "prs": [
+        18631,
+        24777
+      ],
+      "sha": "0971ac3ed9f780c94d4bfaab87facfc6df7c158e",
+      "detail": "2 PR(s) on 5b448e2d4673; window 12; stacked on b220, compared with 61440f14232d",
+      "labeledAt": {
+        "18631": "2026-12-30T00:39:52Z",
+        "24777": "2026-12-30T00:42:10Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52648721886"
     }
   ],
-  "updatedAt": "2026-12-30T00:47:17.247Z",
+  "updatedAt": "2026-12-30T00:48:45.059Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T00:34:01.253Z",
+  "lastFullReadAt": "2026-12-30T00:47:30.112Z",
   "stack": [
     {
-      "batchId": "b220",
-      "candidateRef": "omni-queue/release-v3.8.57/b220-5b448e2d4673",
-      "candidateSha": "5b448e2d4673a22392a419d735783a74380c0f50",
-      "baseSha": "99c1ca8957cd60b0b6195bec77a695c5b17c20b4",
+      "batchId": "b221",
+      "candidateRef": "omni-queue/release-v3.8.57/b221-0971ac3ed9f7",
+      "candidateSha": "0971ac3ed9f780c94d4bfaab87facfc6df7c158e",
+      "baseSha": "5b448e2d4673a22392a419d735783a74380c0f50",
       "compareSha": "61440f14232d89402d7c37f32de37f759ff33220",
-      "treeSha": "0b1213ec4c29011bcc1e4dadce2d04af0a7e3952",
+      "treeSha": "00b1217a54ea701e775180dcb8bfb98645fec436",
       "prs": [
         {
-          "n": 21263,
-          "head": "cfa746a9f2c7482f18d15b9633c87d31f6b20d9f",
-          "title": "fix(cli): preserve Codex picker and environment settings",
-          "author": "mgamerszone",
-          "labeledAt": "2026-12-30T00:19:05Z"
+          "n": 18631,
+          "head": "8ed480e8d91db439ebf52317338a63923a02ae16",
+          "title": "feat(dashboard): opt-in quota window and expiring reset credit alerts",
+          "author": "Junior-HJ",
+          "labeledAt": "2026-12-30T00:39:52Z"
         },
         {
-          "n": 24781,
-          "head": "6b7ba5a47f6e73d679f3f2f56c897234225f2921",
-          "title": "fix(deps): bump ws to 8.23.4",
+          "n": 24777,
+          "head": "7eb7968afa9ab6dafbb55cf730a1a5e5a488f6a4",
+          "title": "docs(guides): answer the points where a first install gets stuck",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T00:20:12Z"
-        },
-        {
-          "n": 23680,
-          "head": "053f7f08d3513763f3cf99a293513a2eb704432d",
-          "title": "feat(providers): support OpenCode v2 server API",
-          "author": "anonimanonymus007229",
-          "labeledAt": "2026-12-30T00:24:12Z"
-        },
-        {
-          "n": 24589,
-          "head": "aaf87e336574b21741a4cd808d98480aa63caf4b",
-          "title": "fix(routing): do not resend to providers that charge per request",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T00:25:13Z"
-        },
-        {
-          "n": 21419,
-          "head": "1f11b4dd6f4c6a88b53fadfc913a9fb4f502c2fb",
-          "title": "feat(docker): add an opt-in hardened (DHI) runtime variant for proxy-only deployments",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T00:25:45Z"
-        },
-        {
-          "n": 23721,
-          "head": "cb06da62fb0e084368a3fb1dc2c50044bbfa16bb",
-          "title": "fix(search): bound opt-in preferred provider failover",
-          "author": "megamen32",
-          "labeledAt": "2026-12-30T00:27:26Z"
+          "labeledAt": "2026-12-30T00:42:10Z"
         }
       ],
       "chainPrs": [
@@ -4030,14 +3987,52 @@
           "title": "feat(combos): opt-in routing and combo controls (7 features)",
           "author": "serenity-X",
           "labeledAt": "2026-12-30T00:18:18Z"
+        },
+        {
+          "n": 21263,
+          "head": "cfa746a9f2c7482f18d15b9633c87d31f6b20d9f",
+          "title": "fix(cli): preserve Codex picker and environment settings",
+          "author": "mgamerszone",
+          "labeledAt": "2026-12-30T00:19:05Z"
+        },
+        {
+          "n": 24781,
+          "head": "6b7ba5a47f6e73d679f3f2f56c897234225f2921",
+          "title": "fix(deps): bump ws to 8.23.4",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T00:20:12Z"
+        },
+        {
+          "n": 23680,
+          "head": "053f7f08d3513763f3cf99a293513a2eb704432d",
+          "title": "feat(providers): support OpenCode v2 server API",
+          "author": "anonimanonymus007229",
+          "labeledAt": "2026-12-30T00:24:12Z"
+        },
+        {
+          "n": 24589,
+          "head": "aaf87e336574b21741a4cd808d98480aa63caf4b",
+          "title": "fix(routing): do not resend to providers that charge per request",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T00:25:13Z"
+        },
+        {
+          "n": 21419,
+          "head": "1f11b4dd6f4c6a88b53fadfc913a9fb4f502c2fb",
+          "title": "feat(docker): add an opt-in hardened (DHI) runtime variant for proxy-only deployments",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T00:25:45Z"
+        },
+        {
+          "n": 23721,
+          "head": "cb06da62fb0e084368a3fb1dc2c50044bbfa16bb",
+          "title": "fix(search): bound opt-in preferred provider failover",
+          "author": "megamen32",
+          "labeledAt": "2026-12-30T00:27:26Z"
         }
       ],
-      "startedAt": "2026-12-30T00:34:58.505Z",
+      "startedAt": "2026-12-30T00:48:07.238Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T00:47:17.247Z"
-  }
+  ]
 }
