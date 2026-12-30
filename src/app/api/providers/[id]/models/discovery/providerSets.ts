@@ -57,6 +57,7 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   "fluence",
   "hopscotch",
   "unorouter",
+  "crowllm",
   "uncloseai",
   "opencode-go",
   "baseten",
