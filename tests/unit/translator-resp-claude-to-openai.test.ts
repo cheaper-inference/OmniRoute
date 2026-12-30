@@ -631,6 +631,23 @@ test("Claude stream: a tool input that arrives whole in content_block_start reac
   ]);
 });
 
+test("Claude stream: a list as the input of content_block_start still closes with {}", () => {
+  const state = { ...createState(), toolCallIndex: 0 };
+  claudeToOpenAIResponse(
+    {
+      type: "content_block_start",
+      index: 0,
+      content_block: { type: "tool_use", id: "tool0", name: "list_files", input: [] },
+    },
+    state
+  );
+  const stopped = claudeToOpenAIResponse({ type: "content_block_stop", index: 0 }, state);
+
+  assert.deepEqual(stopped[0].choices[0].delta.tool_calls, [
+    { index: 0, function: { arguments: "{}" } },
+  ]);
+});
+
 test("Claude stream: input_json_delta wins over the input of content_block_start", () => {
   const state = { ...createState(), toolCallIndex: 0 };
   claudeToOpenAIResponse(
