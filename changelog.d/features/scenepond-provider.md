@@ -1,1 +1,0 @@
-- **feat(providers):** add Scenepond (`https://open.scenepond.ai/v1`) as an OpenAI-compatible gateway provider with offline seed models and published USD/1M token rates.
