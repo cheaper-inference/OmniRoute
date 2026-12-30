@@ -23,6 +23,12 @@ function builtinForPrefix(prefix: string): string | undefined {
   return Object.values(REGISTRY).find((entry) => entry.id === prefix || entry.alias === prefix)?.id;
 }
 
+/** Whether a connected built-in provider answers to the prefix, ahead of a node that has it. */
+export function isAnsweredByBuiltin(prefix: string): boolean {
+  const provider = builtinForPrefix(prefix);
+  return provider !== undefined && getProviderConnectionsCount({ provider, isActive: true }) > 0;
+}
+
 /** The built-in provider that a node's prefix names. System One reserves ids that chat does not. */
 function builtinForNode(type: unknown, prefix: string): string | undefined {
   if (compatibleTypes.has(String(type))) return builtinForPrefix(prefix);
