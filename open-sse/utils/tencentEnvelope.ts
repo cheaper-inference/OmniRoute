@@ -122,7 +122,8 @@ export function extractJsonErrorFields(
       readDetailMessage(record.detail) ||
       tencent.message ||
       (typeof record.error === "string" ? record.error : null),
-    errorCode: errorObj?.code || record.code || tencent.errorCode,
+    errorCode:
+      errorObj?.code || errorObj?.omlx_code || record.code || record.omlx_code || tencent.errorCode,
     errorType: errorObj?.type || record.type,
   };
 }
