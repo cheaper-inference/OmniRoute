@@ -154,7 +154,7 @@ The container serves the API; the CLI configures your host tools.
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute connect http://localhost:20128   # point the CLI at the container
 omniroute setup-codex                      # writes the real ~/.codex on your host
 ```

@@ -807,10 +807,7 @@ export class KiroExecutor extends BaseExecutor {
           buffer.push(chunk);
 
           // Parse events from buffer
-          let iterations = 0;
-          const maxIterations = 1000;
-          while (buffer.length >= 16 && iterations < maxIterations) {
-            iterations++;
+          while (buffer.length >= 16) {
             const totalLength = buffer.peekUint32BE(0);
 
             if (!totalLength || totalLength < 16 || totalLength > buffer.length) break;
@@ -1234,10 +1231,6 @@ export class KiroExecutor extends BaseExecutor {
                 }
               }
             }
-          }
-
-          if (iterations >= maxIterations) {
-            console.warn("[Kiro] Max iterations reached in event parsing");
           }
         },
 

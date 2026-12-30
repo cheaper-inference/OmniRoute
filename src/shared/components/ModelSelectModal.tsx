@@ -366,7 +366,14 @@ export default function ModelSelectModal({
             source: normalizeModelCatalogSource(cm.source) === "imported" ? "imported" : "custom",
           }));
 
-        const allModels = [...aliasModels, ...customEntries];
+        const fetchedEntries = buildLiveModelEntries({
+          liveModels: fetchedModels[providerId] || [],
+          prefix: alias,
+          existingIds: [...aliasModels, ...customEntries].map((model) => model.id),
+          isHidden: isHiddenForProvider,
+        });
+
+        const allModels = [...aliasModels, ...customEntries, ...fetchedEntries];
 
         if (allModels.length > 0) {
           const matchedNode = providerNodes.find((node) => node.id === providerId);
@@ -518,8 +525,9 @@ export default function ModelSelectModal({
     const filtered: Record<string, any> = {};
 
     Object.entries(groupedModels).forEach(([providerId, group]: [string, any]) => {
+      // The matcher normalises the query itself; a lowercased copy would break `/regex/` syntax.
       const matchedModels = group.models.filter((model) =>
-        matchesModelCatalogQuery(query, {
+        matchesModelCatalogQuery(searchQuery, {
           modelId: model.id,
           modelName: model.name,
           provider: group.name,

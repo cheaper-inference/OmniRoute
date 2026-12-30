@@ -7,6 +7,12 @@
  */
 import { z } from "zod";
 import { ANTIGRAVITY_CREDITS_MODES } from "@omniroute/open-sse/config/antigravityCreditsMode.ts";
+import {
+  EXACT_VALUE_MAX_COUNT,
+  EXACT_VALUE_MAX_LENGTH,
+  EXACT_VALUE_MIN_LENGTH,
+  isValidExactValueList,
+} from "@/shared/utils/credentialExactValues";
 import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
 import { OIDC_REVALIDATION_MAX_MINUTES } from "@/shared/utils/oidcSession";
 import { CONNECTION_TEST_PROMPT_MAX_LENGTH } from "@/shared/constants/connectionTest";
@@ -203,6 +209,14 @@ export const updateSettingsSchema = z.object({
   newPassword: z.string().min(1).max(200).optional(),
   currentPassword: z.string().max(200).optional(),
   credentialRedactionEnabled: z.boolean().optional(),
+  /** Exact secret values the credential masker hides, one per line (10-200 chars, max 50). */
+  credentialExactValues: z
+    .string()
+    .max(EXACT_VALUE_MAX_COUNT * (EXACT_VALUE_MAX_LENGTH + 2))
+    .refine(isValidExactValueList, {
+      message: `each value must be ${EXACT_VALUE_MIN_LENGTH} to ${EXACT_VALUE_MAX_LENGTH} characters, at most ${EXACT_VALUE_MAX_COUNT} values`,
+    })
+    .optional(),
   theme: z.string().max(50).optional(),
   language: z.string().max(10).optional(),
   /** Name of the combo that `omniroute combo switch` picked. */
@@ -283,6 +297,7 @@ export const updateSettingsSchema = z.object({
   setupComplete: z.boolean().optional(),
   blockedProviders: z.array(z.string().max(100)).optional(),
   noAuthFallbackDisabledProviders: z.array(z.string().max(100)).optional(),
+  codexHideForcedReasoningModels: z.boolean().optional(),
   hidePaidModels: z.boolean().optional(),
   // #9418/#13562: catalog/auto-combo already consume both flags (open-sse
   // autoCombo + /v1/models catalog), but neither was ever added here — Zod
@@ -478,6 +493,13 @@ export const updateSettingsSchema = z.object({
   claudeWarmup: z
     .object({
       connections: z.record(z.string().max(100), z.boolean()).optional(),
+    })
+    .optional(),
+  // Opt-in dashboard toasts for low quota windows and reset credits about to
+  // expire. Consumes nothing (see src/lib/db/settings.ts); default false there.
+  codexQuotaAlerts: z
+    .object({
+      enabled: z.boolean().optional(),
     })
     .optional(),
   responsesPreviousResponseIdMode: z.enum(RESPONSES_PREVIOUS_RESPONSE_ID_MODES).optional(),

@@ -4,7 +4,7 @@ import test from "node:test";
 import { streamJsonlToOpenAi } from "../../open-sse/executors/huggingchat/jsonlStream.ts";
 
 for (const [label, input, deltas] of [
-  ["unterminated token", '{"type":"stream","token":"end"}', [{ content: "end" }]],
+  ["unterminated final answer", '{"type":"finalAnswer","text":"end"}', [{ content: "end" }]],
   ["standalone final answer", '{"type":"finalAnswer","text":"ok"}\n', [{ content: "ok" }]],
   [
     "reasoning and final suffix",

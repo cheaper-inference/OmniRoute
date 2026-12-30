@@ -25,30 +25,19 @@ export function getObsidianToken(): string | null {
   }
 }
 
+/** Throws when the write fails, so nobody reports the token as saved. */
 export function setObsidianToken(token: string): void {
-  try {
-    const db = getDbInstance();
-    const encrypted = encrypt(token) ?? token;
-    db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
-      OBSIDIAN_NAMESPACE,
-      OBSIDIAN_TOKEN_KEY,
-      JSON.stringify(encrypted)
-    );
-  } catch {
-    // Non-fatal — token still works in-memory if persistence fails.
-  }
+  const encrypted = encrypt(token) ?? token;
+  getDbInstance()
+    .prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)")
+    .run(OBSIDIAN_NAMESPACE, OBSIDIAN_TOKEN_KEY, JSON.stringify(encrypted));
 }
 
+/** Throws when the delete fails, so nobody reports the token as removed. */
 export function clearObsidianToken(): void {
-  try {
-    const db = getDbInstance();
-    db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?").run(
-      OBSIDIAN_NAMESPACE,
-      OBSIDIAN_TOKEN_KEY
-    );
-  } catch {
-    // Non-fatal.
-  }
+  getDbInstance()
+    .prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?")
+    .run(OBSIDIAN_NAMESPACE, OBSIDIAN_TOKEN_KEY);
 }
 
 type TextSetting = "base_url" | "vault_path" | "webdav_username";
