@@ -37,6 +37,10 @@ const IMAGE_PROVIDER_VALIDATION_ENDPOINTS: Record<
   pixelrouter: {
     path: "/balance",
   },
+  // Account balance: a free authenticated read (401 for an invalid key).
+  imagineart: {
+    path: "/usage/balance",
+  },
   recraft: {
     path: "/v1/users/me",
   },

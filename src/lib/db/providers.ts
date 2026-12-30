@@ -52,6 +52,7 @@ import {
   lateRefreshTokenExpectedFor,
   noteLateRefreshTokenWritten,
 } from "@omniroute/open-sse/services/tokenRefresh/lateWrite.ts";
+import { clearsRefreshTokenOnUnrecoverable } from "@omniroute/open-sse/services/refreshTokenPreservation.ts";
 import {
   notifyCoolingOptOutEnabled,
   registerCoolingOptOutResolver,
@@ -1304,6 +1305,17 @@ function storedRefreshTokenDiffers(
       refreshToken: existingCamel.refreshToken as string | null | undefined,
     }).refreshToken ?? null;
   if (wanted.every((token) => token === current)) return false;
+  // A refresh that lost the race for a single-use token clears it and marks the row expired.
+  // That is not a newer login, so the winner's tokens must still be saved. Only the health check
+  // clears it, with source "oauth" and only for some providers. In any other case an empty token
+  // is a newer sign-in that has none, so the write is skipped.
+  if (
+    current === null &&
+    existingCamel.testStatus === "expired" &&
+    existingCamel.lastErrorSource === "oauth" &&
+    clearsRefreshTokenOnUnrecoverable(existingCamel.provider)
+  )
+    return false;
   console.warn(
     "[Providers] skipped a connection write: the stored refresh token changed since the write was computed",
     { connectionId: id }
