@@ -13251,6 +13251,9 @@
     "viewSwitcherAria": "Cache view"
   },
   "proxyConfigModal": {
+    "exitIp": "Exit IP",
+    "exitIpUnavailable": "IP unavailable",
+    "exitCountryHint": "Reported by the IP test service. The physical location may differ.",
     "levelGlobal": "Global",
     "levelProvider": "Provider",
     "levelCombo": "Combo",
