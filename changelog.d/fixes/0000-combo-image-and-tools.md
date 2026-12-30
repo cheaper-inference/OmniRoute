@@ -1,1 +1,0 @@
-- fix(combo): an image request with tools is no longer sent to a target that accepts images but cannot call tools. With no target that does both, the client gets a 400 that says so.
