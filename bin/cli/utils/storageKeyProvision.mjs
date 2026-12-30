@@ -1,7 +1,7 @@
 const INFO_FLAGS = new Set(["-h", "--help", "-V", "--version"]);
 const INFO_COMMANDS = new Set(["help", "completion"]);
-// `uninstall` removes OmniRoute: it must not create DATA_DIR/.env on its way out.
-const NO_STORAGE_COMMANDS = new Set(["uninstall"]);
+// Local forks and uninstall never need server storage or a new DATA_DIR/.env.
+const NO_STORAGE_COMMANDS = new Set(["uninstall", "fork"]);
 const GLOBAL_VALUE_FLAGS = new Set([
   "--api-key",
   "--base-url",
@@ -67,7 +67,7 @@ function firstCommand(args) {
       continue;
     }
     if (GLOBAL_SWITCHES.has(arg) || GLOBAL_VALUE_FLAGS.has(arg.split("=", 1)[0])) continue;
-    return arg;
+    return arg === "--" ? args[index + 1] : arg;
   }
   return undefined;
 }
