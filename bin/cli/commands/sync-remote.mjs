@@ -317,6 +317,7 @@ export function registerSyncRemote(program) {
 
   remote
     .command("configure")
+    .description("Choose where the encrypted backup is stored")
     .option("--backend <github|rclone>", "storage backend")
     .option("--target <target>", "owner/repo:path or remote:path")
     .option("--branch <branch>", "github branch (default main)", "main")
@@ -341,12 +342,18 @@ export function registerSyncRemote(program) {
       console.log("Remote sync configured: " + opts.backend);
     });
 
-  remote.command("push").action(async (opts, cmd) => {
-    const code = await runSyncRemotePush({ opts: cmd.optsWithGlobals() });
-    if (code) process.exit(code);
-  });
-  remote.command("pull").action(async (opts, cmd) => {
-    const code = await runSyncRemotePull({ opts: cmd.optsWithGlobals() });
-    if (code) process.exit(code);
-  });
+  remote
+    .command("push")
+    .description("Encrypt the current database and replace the stored backup with it")
+    .action(async (opts, cmd) => {
+      const code = await runSyncRemotePush({ opts: cmd.optsWithGlobals() });
+      if (code) process.exit(code);
+    });
+  remote
+    .command("pull")
+    .description("Replace the whole local database with the stored backup, after saving a copy")
+    .action(async (opts, cmd) => {
+      const code = await runSyncRemotePull({ opts: cmd.optsWithGlobals() });
+      if (code) process.exit(code);
+    });
 }
