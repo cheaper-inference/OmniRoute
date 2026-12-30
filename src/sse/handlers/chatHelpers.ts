@@ -30,6 +30,7 @@ import {
 import * as log from "../utils/logger";
 import { updateProviderCredentials } from "../services/tokenRefresh";
 import { detectFormatFromEndpoint } from "@omniroute/open-sse/services/provider.ts";
+import { noteUpstreamAnswer } from "./chat/claudeLimitHeaders.ts";
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat.ts";
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
@@ -895,7 +896,11 @@ export async function executeChatWithBreaker({
         runWithProxyContext(proxyInfo?.proxy || null, () =>
           invokeChatCoreWithContext(persistentMeta, coreParams)
         )
-      ).then((result) => markCredentialRefreshRejected(result, credentialRefreshRejected));
+      ).then((result) => {
+        const connectionId = refreshedCredentials?.connectionId || credentials.connectionId;
+        noteUpstreamAnswer({ provider, connectionId, apiKeyInfo, isCombo }, result);
+        return markCredentialRefreshRejected(result, credentialRefreshRejected);
+      });
 
     const tlsTrackingIdentity = {
       provider,
