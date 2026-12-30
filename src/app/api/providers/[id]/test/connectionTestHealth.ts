@@ -4,6 +4,7 @@ import {
   prepareKeyHealthRecovery,
   syncHealthFromDB,
 } from "@omniroute/open-sse/services/apiKeyRotator.ts";
+import { PLAN_NOT_ACCEPTED } from "@omniroute/open-sse/services/planHarnessRefusal.ts";
 import { isPassiveCodex } from "@omniroute/open-sse/services/tokenRefresh.ts";
 import { applyDetectedControlUpdate, type ApiKeyValidationResult } from "./apiKeyTestResult";
 
@@ -59,6 +60,9 @@ export async function persistConnectionTestHealth({
   const isTerminalFailure =
     !result.valid &&
     terminalTestStatuses.has(String(diagnosis.code ?? diagnosis.type ?? "").toLowerCase());
+  // The scheduler tests every connection every few minutes. A plan refused in chat is already
+  // paused for longer than the short pause below, which would put it back in routing.
+  const keepsPause = isTerminalFailure || diagnosis.type === PLAN_NOT_ACCEPTED;
   const updateData: Record<string, unknown> = {
     testStatus:
       provider === "chatgpt" && !result.valid && diagnosis.code === "expired"
@@ -90,7 +94,7 @@ export async function persistConnectionTestHealth({
     rateLimitedUntil:
       clearErrorState || (provider === "chatgpt" && !result.valid && diagnosis.code === "expired")
         ? null
-        : isTerminalFailure || result.valid
+        : keepsPause || result.valid
           ? connection.rateLimitedUntil || null
           : new Date(Date.now() + 30_000).toISOString(),
   };

@@ -421,3 +421,27 @@ test("mirror dedupe ignores a self parent and an unknown parent", () => {
   const rows = [row("a/x", { parent: "a/x" }), row("b/x", { parent: "gone/x" })];
   assert.deepEqual(selectView(rows, spec({})).ids, ["a/x", "b/x"]);
 });
+
+test("frozen catalog lists support combined protocol and tool filters without aliasing the output", () => {
+  const capabilities = Object.freeze(["tool_calling", "vision"]);
+  const rows = Object.freeze([
+    row("both", {
+      capabilities,
+      protocols: Object.freeze(["openai-chat", "gemini-native"] as const),
+    }),
+    row("wrong-protocol", { capabilities, protocols: ["anthropic-messages"] }),
+    row("no-tools", { capabilities: ["vision"], protocols: ["openai-chat"] }),
+    row("empty-protocols", { capabilities, protocols: [] }),
+    row("unspecified", { capabilities }),
+  ]);
+  const result = selectView(
+    rows,
+    spec({ protocols: ["openai-chat"], capabilities: ["tools", "vision"] })
+  );
+  assert.deepEqual(result.ids, ["both", "unspecified"]);
+  for (const selected of result.rows) {
+    assert.deepEqual(selected.capabilities, capabilities);
+    assert.notEqual(selected.capabilities, capabilities);
+  }
+  assert.notEqual(result.rows[0].capabilities, result.rows[1].capabilities);
+});

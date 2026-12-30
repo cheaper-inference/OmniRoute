@@ -166,6 +166,11 @@ export async function getPricingWithSources(): Promise<{
   };
 }
 
+/** The merged prices without the user's own: what each model costs before any override. */
+export async function getUpstreamPricing(): Promise<PricingByProvider> {
+  return mergeLayers({ ...(await getPricingLayers()), user: {} });
+}
+
 /** Case-insensitive key lookup; returns the first matching key in insertion order. */
 type PricingKeyFinder = <T>(
   obj: Record<string, T> | undefined | null,

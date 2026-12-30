@@ -309,6 +309,28 @@ Two common pitfalls:
 
 See [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) and [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) for the original confusion this documents.
 
+### Pick a combo from the prompt
+
+With `PROMPT_TAG_ROUTING_ENABLED` on (it is off by default), a `[tag]` at the start of a user message names the combo that answers. The client keeps one model selected, and the person switches combos while typing:
+
+```json
+{
+  "model": "coding-fast",
+  "messages": [{ "role": "user", "content": "[audit-pro] review the patch" }]
+}
+```
+
+This request goes to the `audit-pro` combo, and the provider receives `review the patch`.
+
+- The tag is the combo name, with or without `combo/`. Upper and lower case count only when two combos have the same name otherwise.
+- The newest tag holds until another one is typed. The client has to send the whole conversation, as agent clients do.
+- A tag that names no combo is plain text: `[see the docs]` stays in the prompt. So does the name of an inactive combo, of a combo with no chat models, or of one the API key may not use.
+- The request has to ask for a combo or an `auto` route. A concrete model always wins, also when a model→combo mapping sends it to a combo.
+- A pinned API key, `X-Route-Model`, a pre-request hook, task or web-search routing and a reasoning rule keep their choice.
+- A message that is only a tag still picks the combo, but keeps its text, because some providers refuse an empty message.
+
+Anyone who can write the prompt can pick any combo the API key may use. Limit the combos of the key when other people write the prompts.
+
 ## How It Works (Persisted Auto-Combos)
 
 The Auto-Combo Engine dynamically scores provider/model candidates using **16 declared
@@ -818,7 +840,7 @@ The candidate builder reuses decoded synced and custom catalog rows only when th
 
 5% of requests (configurable) are routed to random providers for exploration. Disabled in incident mode.
 
-A conversation that already has a usable account takes no part in random draws: neither exploration nor the rotation between close scores moves it, because a move costs the upstream prompt cache. It changes model when another candidate's score is at least 0.1 higher, or when its account is paused, out of quota or outside the API key's list. New conversations still take part, and so does every request when `disableSessionStickiness` is on. This applies to the `rules` and `score` routers.
+A conversation that already has a usable account takes no part in random draws: neither exploration nor the rotation between close scores moves it, because a move costs the upstream prompt cache. It stays on the model it opened on even when a cheaper one is available: the price advantage of another model does not count towards moving it, and a higher price still counts against that model. It changes model when another candidate's score is at least 0.1 higher without that advantage (for example, both were measured and the other one is much faster), when its model is above the request budget, or when its account is paused, out of quota or outside the API key's list. A model with no measured latency is scored with an assumed one; when either side of that comparison is assumed, the other model counts as no faster than the one in use. New conversations still take part, and so does every request when `disableSessionStickiness` is on. This applies to the `rules` and `score` routers.
 
 ## API
 
@@ -851,7 +873,8 @@ Persisted `strategy: "auto"` combos can set `config.routerStrategy` (or legacy
 - `rules` — default weighted scoring
 - `score` — selects the highest configured weighted score. Exact ties preserve configured
   candidate order; the existing `explorationRate` samples from the full ranked pool. A
-  conversation in progress stays on its model unless another scores at least 0.1 higher.
+  conversation in progress stays on its model unless another scores at least 0.1 higher without
+  counting a lower price.
 - `cost` / `eco` — cheapest healthy provider
 - `latency` / `fast` — lowest p95 latency with reliability penalty
 - `sla-aware` / `sla` — prefer candidates that satisfy p95 latency, error-rate, and optional

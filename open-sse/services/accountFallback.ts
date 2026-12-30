@@ -103,6 +103,8 @@ import {
   registerCrossKeyModelCooldownProviderResolver,
   resetCrossKeyModelCooldowns,
 } from "./accountFallback/crossKeyModelCooldown.ts";
+import { bumpModelLockRevision } from "./accountFallback/modelLockRevision.ts";
+import { createRuntimeProfileMemo } from "./accountFallback/runtimeProfileMemo.ts";
 
 registerCrossKeyModelCooldownProviderResolver(resolveProviderId);
 
@@ -203,6 +205,10 @@ import { capScaledCooldownMs } from "./accountFallback/cooldownCap.ts";
 import { resolveApiKeyForbiddenFallback } from "./accountFallback/nonRetryableUpstream.ts";
 import { isBadKey400 } from "./accountFallback/badKey400.ts";
 import * as exactModelLock from "./accountFallback/exactModelLock.ts";
+import {
+  isLockProviderIndexEnabled,
+  ProviderIndexedMap,
+} from "./accountFallback/lockProviderIndex.ts";
 import {
   declaredUpstreamResetAt,
   mergeUpstreamResetAt,
@@ -461,63 +467,16 @@ export function capErrorText(text: string): string {
 export const DASHSCOPE_DEAD_ACCOUNT_RE =
   /\barrearage\b|please make sure your account is in good standing|accessdenied\.unpurchased|please make sure you are eligible for using the model/i;
 
-// Context overflow patterns — the prompt exceeds the model's maximum context length.
-// Different providers phrase this differently. Used to decide whether a 400 error
-// should trigger combo fallback (a different model may have a larger context window).
-// Exported so combo.ts's isContextOverflow400() guard (open-sse/services/combo.ts)
-// can reuse this single source of truth instead of maintaining its own,
-// independently-drifting pattern list (see issue #6637).
-export const CONTEXT_OVERFLOW_PATTERNS = [
-  /\binput is too long\b/i,
-  /\binput too long\b/i,
-  /\bcontext.*(too long|exceeded|overflow|limit)/i,
-  /\btoo many tokens\b/i,
-  /\bprompt is too long\b/i,
-  /\bcontext window/i,
-  /\bmaximum context/i,
-  // "The prompt is longer than the model's context length" (Kimi/Moonshot and gateways in front of
-  // it) and "exceeds the context length". Not a bare `context length`: a validation echo such as
-  // "context length must be an integer" is not an overflow.
-  /\blonger than\b[^.]*\bcontext[ _-]?length\b/i,
-  /\bexceed(?:s|ed|ing)?\b[^.]*\bcontext[ _-]?length\b/i,
-  // Safe: every consumer routes through isContextOverflowText(), which excludes TPM/RPM wording first.
-  /\bmax.*token/i,
-  /\btoken limit/i,
-  /\brequest too large\b/i,
-];
-
-/** Rate-limit TPM/RPM wording must never be treated as context overflow. */
-export function isTokenRateLimitWording(errorText: string | null | undefined): boolean {
-  const text = String(errorText || "");
-  if (!text) return false;
-  return (
-    /maximum input tokens?\s+per\s+(?:minute|second|hour|day)\b/i.test(text) ||
-    /\btokens?\s+per\s+(?:minute|second|hour|day)\b/i.test(text) ||
-    /\btpm\b/i.test(text) ||
-    /\brpm\b/i.test(text)
-  );
-}
-
-// Phrases that only a real context overflow uses; they outrank the validation exclusion below.
-const STRONG_CONTEXT_OVERFLOW_RE =
-  /\b(?:maximum context|context (?:length|window))\b|context_length_exceeded|\b(?:prompt is |input (?:is )?)too long\b/i;
-
-/** Shared context-overflow text match with TPM/RPM and parameter-validation exclusions. */
-export function isContextOverflowText(errorText: string | null | undefined): boolean {
-  const text = String(errorText || "");
-  if (!text) return false;
-  if (isTokenRateLimitWording(text)) return false;
-  if (!STRONG_CONTEXT_OVERFLOW_RE.test(text)) {
-    if (/\b(?:invalid_value|invalid_type)\b/i.test(text)) return false;
-    if (
-      /\b(?:max_tokens|max_completion_tokens|max_output_tokens)\b/i.test(text) &&
-      /\b(?:invalid|illegal|param(?:eter)?|expected|must be|range)\b/i.test(text)
-    ) {
-      return false;
-    }
-  }
-  return CONTEXT_OVERFLOW_PATTERNS.some((p) => p.test(text));
-}
+// Context overflow text helpers moved to ./accountFallback/contextOverflow.ts
+// (leaf module, no import cycle). accountFallback.ts re-exports the public names
+// so consumer import paths stay unchanged.
+import { isContextOverflowText } from "./accountFallback/contextOverflow.ts";
+export {
+  CONTEXT_OVERFLOW_PATTERNS,
+  isTokenRateLimitWording,
+  isContextOverflowText,
+  extractEstimatedInputTokensFromOverflowText,
+} from "./accountFallback/contextOverflow.ts";
 
 // Structured error codes that reliably indicate model access denied
 // (more reliable than regex on human-readable messages).
@@ -764,12 +723,14 @@ export function getProviderProfile(provider: string): ProviderProfile {
   return buildProviderProfile(category, null, provider);
 }
 
+const memoizedProviderProfile = createRuntimeProfileMemo<ProviderProfile>(buildProviderProfile);
+
 export async function getRuntimeProviderProfile(provider: string | null | undefined) {
   try {
     const { getCachedSettings } = await import("@/lib/db/readCache");
     const settings = await getCachedSettings();
     const category = getProviderCategory(provider || "");
-    return buildProviderProfile(category, settings, provider);
+    return memoizedProviderProfile(category, settings, provider);
   } catch {
     return getProviderProfile(provider || "");
   }
@@ -782,12 +743,12 @@ export async function getRuntimeProviderProfile(provider: string | null | undefi
 const MODEL_LOCKOUTS_KEY = Symbol.for("omniroute.modelLockouts");
 const MODEL_FAILURE_STATE_KEY = Symbol.for("omniroute.modelFailureState");
 const globalLockoutStore = globalThis as unknown as Record<symbol, unknown>;
+// The shared map is a ProviderIndexedMap (opt-in provider index, #20374). Every bundle copy runs
+// the same source, so the instance one copy stores has the index methods for the others.
 const modelLockouts =
-  (globalLockoutStore[MODEL_LOCKOUTS_KEY] as Map<string, ModelLockoutEntry> | undefined) ??
-  ((globalLockoutStore[MODEL_LOCKOUTS_KEY] = new Map<string, ModelLockoutEntry>()) as Map<
-    string,
-    ModelLockoutEntry
-  >);
+  (globalLockoutStore[MODEL_LOCKOUTS_KEY] as ProviderIndexedMap<ModelLockoutEntry> | undefined) ??
+  ((globalLockoutStore[MODEL_LOCKOUTS_KEY] =
+    new ProviderIndexedMap<ModelLockoutEntry>()) as ProviderIndexedMap<ModelLockoutEntry>);
 const modelFailureState =
   (globalLockoutStore[MODEL_FAILURE_STATE_KEY] as Map<string, ModelFailureState> | undefined) ??
   ((globalLockoutStore[MODEL_FAILURE_STATE_KEY] = new Map<string, ModelFailureState>()) as Map<
@@ -995,6 +956,7 @@ export function lockModel(
   // model lockout either; terminal account states are handled elsewhere.
   if (isConnectionCoolingDisabled(connectionId)) return;
   ensureCleanupTimer();
+  bumpModelLockRevision();
   // Pass the status through: getModelLockKey narrows a 404 to the bare model, and
   // without it a 404 recorded with reason "unknown" locked the whole quota family.
   const key = getModelLockKey(provider, connectionId, model, reason, options.status);
@@ -1047,6 +1009,7 @@ const lockExactModelTuple = exactModelLock.createLockExactModel(
 );
 export const lockExactModel: typeof lockExactModelTuple = (provider, connectionId, ...rest) => {
   if (isConnectionCoolingDisabled(connectionId)) return;
+  bumpModelLockRevision();
   lockExactModelTuple(provider, connectionId, ...rest);
 };
 
@@ -1192,6 +1155,7 @@ export function clearModelLock(
   { crossKey = true }: { crossKey?: boolean } = {}
 ): boolean {
   if (!model) return false;
+  bumpModelLockRevision();
   const clearedKeys = exactModelLock.clearMultiKeyLock(
     modelLockouts,
     modelFailureState,
@@ -1218,6 +1182,7 @@ export function clearModelLockExemptingUpstreamResets(
   model: string | null | undefined
 ): boolean {
   if (!model) return false;
+  bumpModelLockRevision();
   return exactModelLock.clearMultiKeyLockExemptingUpstreamResets(
     modelLockouts,
     modelFailureState,
@@ -1239,6 +1204,7 @@ export function clearObservedQuotaFamilyLock(lock: ModelLockoutInfo): boolean {
   ) {
     return false;
   }
+  bumpModelLockRevision();
   return exactModelLock.clearMultiKeyLock(modelLockouts, modelFailureState, [key]);
 }
 
@@ -1351,6 +1317,7 @@ export function decayModelFailureCount(
  * Clear all in-memory model lockouts and failure state (for tests / full reset).
  */
 export function clearAllModelLockouts(): void {
+  bumpModelLockRevision();
   modelLockouts.clear();
   modelFailureState.clear();
   resetCrossKeyModelCooldowns();
@@ -1390,6 +1357,7 @@ export function restoreModelLockoutStateForPersistence(
 ): number {
   if (lockouts.length === 0 && failures.length === 0) return 0;
   ensureCleanupTimer();
+  bumpModelLockRevision();
   let restored = 0;
   for (const [key, entry] of lockouts) {
     if (entry.until <= now) continue; // expired — nothing to re-arm
@@ -1481,7 +1449,14 @@ export function scanTransientModelLock(provider: string, model: string | null | 
   if (templates.length === 0) return null;
 
   let earliest: ModelLockoutEntry | null = null;
-  for (const [key, entry] of modelLockouts) {
+  // Every template key starts with the canonical provider, so the opt-in index may narrow the
+  // scan to that provider's locks. The full scan stays the reference (and the default).
+  const canonical = getCanonicalLockProvider(provider);
+  const candidates =
+    isLockProviderIndexEnabled() && !canonical.includes(":")
+      ? modelLockouts.entriesOfProvider(canonical)
+      : modelLockouts;
+  for (const [key, entry] of candidates) {
     cleanupModelLockKey(key, now);
     if (entry.until <= now) continue;
     if (!isTransientComboCooldownReason(entry.reason)) continue;
@@ -1496,6 +1471,11 @@ export function scanTransientModelLock(provider: string, model: string | null | 
     lockedAt: new Date(earliest.lockedAt).toISOString(),
     failureCount: earliest.failureCount,
   };
+}
+
+/** @internal exported for testing only. */
+export function getLockProviderIndexStateForTests(): "off" | "built" {
+  return modelLockouts.indexBuilt ? "built" : "off";
 }
 
 export type ModelLockoutInfo = {
@@ -2314,14 +2294,17 @@ export function checkFallbackError(
     retryAfterMaxMs?: number
   ): number | null {
     if (!headers) return null;
-    const recordHeaders = headers as Record<string, string>;
 
     // Retry-After header (strict and capped when the provider has a B12 ceiling; an invalid
     // or expired value is discarded so the independent X-RateLimit-Reset below still applies).
     const retryAfterAt = resolveRetryAfterResetAtMs(headers, nowMs, retryAfterMaxMs);
     if (retryAfterAt !== null) return retryAfterAt;
+    return parseRateLimitReset(headers);
+  }
 
-    // X-RateLimit-Reset
+  function parseRateLimitReset(headers: Headers | Record<string, string> | null): number | null {
+    if (!headers) return null;
+    const recordHeaders = headers as Record<string, string>;
     const rlReset =
       typeof (headers as Headers).get === "function"
         ? (headers as Headers).get("x-ratelimit-reset")
@@ -2785,20 +2768,42 @@ export function checkFallbackError(
         }
       } else {
         // Operator node clock first; host-midnight estimate when unconfigured.
-        const tzMs = nextConfiguredResetMs(
-          dailyReset?.timezone,
-          dailyReset?.hour,
-          dailyReset?.nowMs ?? Date.now()
-        );
-        const msUntilTomorrow = tzMs ?? getMsUntilTomorrow();
-        // Cap at 24 hours to handle timezone edge cases
-        const cooldownMs = Math.min(msUntilTomorrow, 24 * 60 * 60 * 1000);
-        return {
-          shouldFallback: true,
-          cooldownMs,
-          reason: RateLimitReason.QUOTA_EXHAUSTED,
-          dailyQuotaExhausted: true,
-        };
+        const nowMs = dailyReset?.nowMs ?? Date.now();
+        const tzMs = nextConfiguredResetMs(dailyReset?.timezone, dailyReset?.hour, nowMs);
+        // DAILY_QUOTA_SHORT_FALLBACK_ENABLED (default off): with the flag
+        // on, a 429 with no usable reset time — no node clock and no upstream
+        // Reset header — falls through to the short 429 path below instead of
+        // guessing host midnight, exactly like the TPD branch above. Flag off,
+        // a non-429 status, or any usable reset time keeps the legacy cooldown.
+        const flagOn = isRegisteredFeatureFlagEnabled("DAILY_QUOTA_SHORT_FALLBACK_ENABLED");
+        // "Retry-After: 0" or a past date gives no wait, so X-RateLimit-Reset is read next.
+        const headerMs =
+          flagOn && isRateLimitStatus
+            ? [
+                parseResetFromHeaders(headers, nowMs, profile?.retryAfterHeaderMaxMs),
+                parseRateLimitReset(headers),
+              ]
+                .map((resetAtMs) => (resetAtMs ?? 0) - nowMs)
+                .find((waitMs) => waitMs > 0)
+            : undefined;
+        if (tzMs == null && flagOn && isRateLimitStatus && headerMs === undefined) {
+          // no clock, no header — short 429, do not guess midnight
+          console.warn(
+            "[accountFallback] daily-quota 429 without a provider daily-reset clock or Reset header; using short cooldown (flag on)",
+            { provider }
+          );
+        } else {
+          const msUntilTomorrow = tzMs ?? headerMs ?? getMsUntilTomorrow();
+          // Cap at 24 hours to handle timezone edge cases (also the cap for a
+          // header reset, so the flag-on cooldown never outlasts the legacy one)
+          const cooldownMs = Math.min(msUntilTomorrow, 24 * 60 * 60 * 1000);
+          return {
+            shouldFallback: true,
+            cooldownMs,
+            reason: RateLimitReason.QUOTA_EXHAUSTED,
+            dailyQuotaExhausted: true,
+          };
+        }
       }
     }
 

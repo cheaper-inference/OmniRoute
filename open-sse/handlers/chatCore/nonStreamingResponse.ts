@@ -10,6 +10,7 @@ import {
   formatDroppedRequestFields,
   getDroppedRequestFields,
 } from "../../utils/droppedRequestFields.ts";
+import { MOVED_SCHEMA_FIELD } from "../../utils/jsonSchemaPrompt.ts";
 import { isUnpricedMeteredCost, meteredBudgetCost } from "@/lib/usage/meteredBudgetPolicy";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { readCpaAuthIndex, toFailureUsageAggregate } from "./failureUsage.ts";
@@ -62,7 +63,10 @@ import { lockModel } from "../../services/accountFallback.ts";
 import { getSourcedTokenLimit } from "../../services/contextManager.ts";
 
 import { buildPostCallGuardrailContext } from "../chatCore/postCallGuardrailContext.ts";
-import { buildNonStreamingResponseHeaders } from "../chatCore/nonStreamingResponseHeaders.ts";
+import {
+  buildNonStreamingResponseHeaders,
+  contextWindowForServedModel,
+} from "../chatCore/nonStreamingResponseHeaders.ts";
 import { maybeWrapForcedNonStreamingResponsesJson } from "../chatCore/responsesJsonToSse.ts";
 import { extractToolSchemaMap } from "../../translator/response/openai-responses/toolSchemas.ts";
 import { runProviderExecutionPipeline } from "../chatCore/providerExecutionPipeline.ts";
@@ -229,6 +233,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     compressionResponseMeta,
     effectiveEffortMeta,
     contextEditingEnabled,
+    contextLimit,
     customToolNames,
     toolSearchToolNames,
     fallbackAttempts,
@@ -591,6 +596,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         status: err.status,
         connectionId: getCurrentConnectionId(),
         apiKeyId: apiKeyInfo?.id,
+        client: agentContext?.client,
       });
       releasePendingRow();
       return {
@@ -1055,6 +1061,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           status: HTTP_STATUS.BAD_REQUEST,
           connectionId: successConnectionId,
           apiKeyId: apiKeyInfo?.id,
+          client: agentContext?.client,
         });
       }
       log?.warn?.(
@@ -1195,6 +1202,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           finishReason: routingFinishReason(translatedResponse),
           connectionId: credentials?.connectionId ?? null,
           apiKeyId: apiKeyInfo?.id ?? null,
+          client: agentContext?.client,
         })
       );
       return {
@@ -1248,7 +1256,10 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
 
     // ── Phase 9.1: Cache store (non-streaming, temp=0) ──
     storeSemanticCacheResponse({
-      enabled: semanticCacheEnabled,
+      // A schema moved into the prompt: the cache keeps no header to say so.
+      enabled:
+        semanticCacheEnabled &&
+        !getDroppedRequestFields(providerResponse).includes(MOVED_SCHEMA_FIELD),
       body: bodyForCacheWrite,
       headers: clientRawRequest?.headers,
       translatedResponse,
@@ -1326,6 +1337,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       sourceFormat,
       providerHeaders,
       apiKeyInfo,
+      resolvedContextWindow: contextWindowForServedModel(
+        contextLimit,
+        currentModel,
+        effectiveModel
+      ),
     });
     // #6426: align response body `model` with the `X-OmniRoute-Model` header
     // (both must be the resolved backend model). Some upstreams (notably legacy
@@ -1388,6 +1404,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         finishReason: routingFinishReason(translatedResponse),
         connectionId: credentials?.connectionId ?? null,
         apiKeyId: apiKeyInfo?.id ?? null,
+        client: agentContext?.client,
       })
     );
 
@@ -1492,6 +1509,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           finishReason: null,
           connectionId: credentials?.connectionId ?? null,
           apiKeyId: apiKeyInfo?.id ?? null,
+          client: agentContext?.client,
         })
       );
       return {

@@ -28,6 +28,9 @@ const { updatePricing } = await import("../../src/lib/db/settings.ts");
 const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
 const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const usageLimits = await import("../../src/lib/usage/apiKeyUsageLimits.ts");
+const { runImageRequestWithAccounting } =
+  await import("../../src/lib/usage/imageRequestAccounting.ts");
+const { getCallLogApiKeyContext } = await import("../../src/lib/usage/callLogApiKeyContext.ts");
 const imageRoute = await import("../../src/app/api/v1/images/generations/route.ts");
 const imageEditRoute = await import("../../src/app/api/v1/images/edits/route.ts");
 const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
@@ -169,6 +172,48 @@ function generationRequest(key: string, model: string) {
   });
 }
 
+test("concurrent image attempts pass only their own accounting identity to dispatch", async () => {
+  let entered = 0;
+  let release = () => {};
+  const allEntered = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  const attempts = [
+    { id: "fixture-key-a", connectionId: "fixture-connection-a" },
+    { id: "fixture-key-b", connectionId: "fixture-connection-b" },
+    { id: null, connectionId: "fixture-connection-c" },
+  ];
+  const results = await Promise.all(
+    attempts.map(({ id, connectionId }) =>
+      runImageRequestWithAccounting(
+        {
+          endpoint: "/v1/images/generations",
+          provider: "leonardo",
+          model: "phoenix",
+          apiKeyInfo: id ? { id } : null,
+          credentials: { connectionId },
+          startTime: Date.now(),
+        },
+        async (requestApiKeyId) => {
+          if (++entered === attempts.length) release();
+          await allEntered;
+          const context = getCallLogApiKeyContext();
+          assert.equal(requestApiKeyId, id);
+          assert.equal(context?.apiKeyId, id);
+          assert.equal(context?.connectionId, connectionId);
+          return { success: false };
+        }
+      )
+    )
+  );
+  assert.deepEqual(
+    results,
+    attempts.map(() => ({ success: false }))
+  );
+  assert.equal(getCallLogApiKeyContext(), null);
+});
+
 test("direct /v1/images/generations moves the key's USD spend and the limit then blocks the key", async () => {
   await updatePricing({ openai: { "gpt-image-2": IMAGE_PRICE } });
   const connection = await seedConnection("openai");
@@ -203,6 +248,76 @@ test("direct /v1/images/generations moves the key's USD spend and the limit then
   assert.match(blockedBody.error.message, /weekly usage quota/i);
   assert.equal(hits.length, 1, "the blocked call never reaches the upstream");
 });
+
+for (const route of ["direct", "provider-scoped", "combo", "sandbox"]) {
+  test(`Pixel Router ${route} image accounts the verified charge once against the calling key`, async () => {
+    const sandbox = route === "sandbox";
+    const model = "bytedance/seedream-5-5";
+    const target = `pixelrouter/${model}`;
+    const connection = await providersDb.createProviderConnection({
+      provider: "pixelrouter",
+      authType: "apikey",
+      name: "pixelrouter-image",
+      apiKey: sandbox ? "pr_test_" + "b".repeat(48) : "pr_live_" + "a".repeat(64),
+      isActive: true,
+      testStatus: "active",
+    });
+    const key = await createLimitedKey(0.03);
+    if (route === "combo") {
+      await combosDb.createCombo({ name: "router-images", strategy: "priority", models: [target] });
+    }
+    if (route === "provider-scoped" || sandbox) {
+      await updatePricing({ pixelrouter: { [model]: { output_cost_per_image: 0.09 } } });
+    }
+    const quote = { sandbox, type: "image", model, cost_usd: 0.05 };
+    let submits = 0;
+    globalThis.fetch = async (url) => {
+      if (String(url).endsWith("/quotes")) return Response.json(quote);
+      if (String(url).endsWith("/balance"))
+        return Response.json({ sandbox, frozen: false, available_usd: 1 });
+      assert.equal(String(url), "https://pixelrouter.ai/v1/generations");
+      submits++;
+      return Response.json({
+        ...quote,
+        id: (sandbox ? "gen_" : "live_") + "332ffb64-8caf-43c4-88bf-1d16dd8b410a",
+        status: "completed",
+        output: "https://pixelrouter.ai/media/lake.png",
+        cost_usd: 0.04,
+      });
+    };
+    const call = () => {
+      const request = generationRequest(key.key, route === "combo" ? "router-images" : target);
+      return route === "provider-scoped"
+        ? providerImageRoute.POST(request, { params: Promise.resolve({ provider: "pixelrouter" }) })
+        : imageRoute.POST(request);
+    };
+    const response = await call();
+    assert.equal(response.status, 200);
+    assert.deepEqual(Object.keys(await response.json()).sort(), ["created", "data"]);
+    const expected = sandbox ? 0 : 0.04;
+    if (route !== "provider-scoped") {
+      assert.equal(response.headers.get("X-OmniRoute-Cost-Status"), "known");
+      assert.equal(response.headers.get("X-OmniRoute-Response-Cost"), expected.toFixed(10));
+    }
+    const rows = core
+      .getDbInstance()
+      .prepare(
+        "SELECT api_key_id, connection_id, provider_cost_usd, calculated_cost_usd FROM usage_history"
+      )
+      .all();
+    assert.deepEqual(rows, [
+      {
+        api_key_id: key.id,
+        connection_id: connection.id,
+        provider_cost_usd: expected,
+        calculated_cost_usd: null,
+      },
+    ]);
+    assert.equal((await spendOf(key.key)).weeklySpentUsd, expected);
+    if (!sandbox) assert.equal((await call()).status, 429);
+    assert.equal(submits, 1);
+  });
+}
 
 test("image combo generation records usage and call_logs against the key and the selected connection", async () => {
   await updatePricing({ openai: { "gpt-image-2": IMAGE_PRICE } });

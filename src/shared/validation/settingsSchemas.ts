@@ -283,6 +283,7 @@ export const updateSettingsSchema = z.object({
   setupComplete: z.boolean().optional(),
   blockedProviders: z.array(z.string().max(100)).optional(),
   noAuthFallbackDisabledProviders: z.array(z.string().max(100)).optional(),
+  codexHideForcedReasoningModels: z.boolean().optional(),
   hidePaidModels: z.boolean().optional(),
   // #9418/#13562: catalog/auto-combo already consume both flags (open-sse
   // autoCombo + /v1/models catalog), but neither was ever added here — Zod
@@ -478,6 +479,13 @@ export const updateSettingsSchema = z.object({
   claudeWarmup: z
     .object({
       connections: z.record(z.string().max(100), z.boolean()).optional(),
+    })
+    .optional(),
+  // Opt-in dashboard toasts for low quota windows and reset credits about to
+  // expire. Consumes nothing (see src/lib/db/settings.ts); default false there.
+  codexQuotaAlerts: z
+    .object({
+      enabled: z.boolean().optional(),
     })
     .optional(),
   responsesPreviousResponseIdMode: z.enum(RESPONSES_PREVIOUS_RESPONSE_ID_MODES).optional(),
@@ -747,6 +755,7 @@ export const updateSettingsSchema = z.object({
   // The floor matches the handler's minimum; the ceiling stops a typo from
   // holding a worker for hours.
   searchTimeoutMs: z.number().int().min(1_000).max(120_000).optional(),
+  searchProviderOrder: z.array(z.string().trim().min(1).max(60)).max(100).optional(),
   // Per-provider timeout overrides in ms, keyed by search provider id.
   searchProviderTimeoutsMs: z
     .record(z.string().max(60), z.number().int().min(1).max(120_000))

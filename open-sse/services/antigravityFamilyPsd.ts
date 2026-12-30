@@ -16,6 +16,7 @@ import { getRegisteredConnectionStore } from "../utils/registeredConnectionStore
 type JsonRecord = Record<string, unknown>;
 
 const FAMILY_PSD_KEY = "antigravityFamilyRateLimitedUntil";
+const FAMILY_SOURCE_PSD_KEY = "antigravityFamilyRateLimitSource";
 
 function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
@@ -30,40 +31,75 @@ function parseUntilMs(value: unknown): number {
   return NaN;
 }
 
+function nextFamilyCooldownPsd(
+  psd: JsonRecord,
+  family: Exclude<AntigravityQuotaFamily, "other">,
+  rateLimitedUntil: string,
+  source: "fallback" | "quota_preflight" | undefined
+): JsonRecord | null {
+  const untils = asRecord(psd[FAMILY_PSD_KEY]);
+  const sources = asRecord(psd[FAMILY_SOURCE_PSD_KEY]);
+  const existingMs = parseUntilMs(untils[family]);
+  const nextMs = parseUntilMs(rateLimitedUntil);
+  if (!Number.isFinite(nextMs)) return null;
+
+  const existingActive = Number.isFinite(existingMs) && existingMs > Date.now();
+  const isPreflight = source === "quota_preflight";
+  const wasPreflight = sources[family] === "quota_preflight";
+  if (existingActive && isPreflight && !wasPreflight) return null;
+  if (existingActive && existingMs >= nextMs && (isPreflight || !wasPreflight)) return null;
+
+  const nextSources: JsonRecord = { ...sources };
+  if (isPreflight) nextSources[family] = "quota_preflight";
+  else delete nextSources[family];
+
+  const nextPsd: JsonRecord = {
+    ...psd,
+    [FAMILY_PSD_KEY]: {
+      ...untils,
+      [family]: existingActive && existingMs >= nextMs ? untils[family] : rateLimitedUntil,
+    },
+  };
+  if (Object.keys(nextSources).length > 0) nextPsd[FAMILY_SOURCE_PSD_KEY] = nextSources;
+  else delete nextPsd[FAMILY_SOURCE_PSD_KEY];
+  return nextPsd;
+}
+
 export async function persistAntigravityFamilyCooldown(params: {
   connectionId: string;
   model: string;
   rateLimitedUntil: string;
+  source?: "fallback" | "quota_preflight";
 }): Promise<JsonRecord | null> {
   if (!params.model.trim()) return null;
   const family = getAntigravityQuotaFamily(params.model);
   if (family === "other") return null;
 
   const store = getRegisteredConnectionStore();
-  const updateProviderConnection = store?.updateProviderConnection;
   const getProviderConnectionById = store?.getProviderConnectionById;
-  if (!store || !updateProviderConnection || !getProviderConnectionById) return null;
+  if (!store || !getProviderConnectionById) return null;
   const conn = (await getProviderConnectionById(params.connectionId)) as {
     provider?: string;
     providerSpecificData?: JsonRecord | null;
   } | null;
   if (!conn || !isAntigravityQuotaProvider(conn.provider ?? null)) return null;
 
-  const psd = asRecord(conn.providerSpecificData);
-  const untils = asRecord(psd[FAMILY_PSD_KEY]);
-  const existingMs = parseUntilMs(untils[family]);
-  const nextMs = parseUntilMs(params.rateLimitedUntil);
-  if (!Number.isFinite(nextMs)) return psd;
-  if (Number.isFinite(existingMs) && existingMs > Date.now() && existingMs >= nextMs) {
-    return psd;
-  }
-
-  const nextPsd: JsonRecord = {
-    ...psd,
-    [FAMILY_PSD_KEY]: { ...untils, [family]: params.rateLimitedUntil },
-  };
-  await updateProviderConnection(params.connectionId, { providerSpecificData: nextPsd });
-  return nextPsd;
+  let resultPsd: JsonRecord = asRecord(conn.providerSpecificData);
+  await store.mergeConnectionProviderSpecificData(params.connectionId, (currentPsd) => {
+    const psd = asRecord(currentPsd);
+    const nextPsd = nextFamilyCooldownPsd(psd, family, params.rateLimitedUntil, params.source);
+    if (!nextPsd) {
+      resultPsd = psd;
+      return null;
+    }
+    resultPsd = nextPsd;
+    return {
+      [FAMILY_PSD_KEY]: nextPsd[FAMILY_PSD_KEY],
+      [FAMILY_SOURCE_PSD_KEY]:
+        FAMILY_SOURCE_PSD_KEY in nextPsd ? nextPsd[FAMILY_SOURCE_PSD_KEY] : undefined,
+    };
+  });
+  return resultPsd;
 }
 
 /**
@@ -96,10 +132,14 @@ export async function clearAntigravityFamilyCooldown(
 
   const nextUntils = { ...untils };
   delete nextUntils[family];
+  const nextSources = { ...asRecord(psd[FAMILY_SOURCE_PSD_KEY]) };
+  delete nextSources[family];
   const nextPsd: JsonRecord = { ...psd, [FAMILY_PSD_KEY]: nextUntils };
   // Never leave an empty record behind: an absent key and `{}` read the same, and the
   // absent one keeps the row clean.
   if (Object.keys(nextUntils).length === 0) delete nextPsd[FAMILY_PSD_KEY];
+  if (Object.keys(nextSources).length > 0) nextPsd[FAMILY_SOURCE_PSD_KEY] = nextSources;
+  else delete nextPsd[FAMILY_SOURCE_PSD_KEY];
   await updateProviderConnection(connectionId, { providerSpecificData: nextPsd });
   return true;
 }

@@ -26,7 +26,8 @@ async function runUpdate(
   locale: string,
   latest: string,
   opts: Record<string, unknown>,
-  answer = ""
+  answer = "",
+  prepareHome: (home: string) => void = () => {}
 ) {
   const fakeBin = mkdtempSync(path.join(tmpdir(), "omniroute-cli-update-lang-"));
   const calls = path.join(fakeBin, "calls");
@@ -35,6 +36,7 @@ async function runUpdate(
     `#!/bin/sh\necho "$*" >> "${calls}"\nif [ "$1" = "view" ]; then echo "${latest}"; fi\n`,
     { mode: 0o755 }
   );
+  prepareHome(fakeBin);
   const { HOME, PATH } = process.env;
   const { log } = console;
   const { createInterface } = readline;
@@ -122,6 +124,23 @@ test("update --check keeps its English lines", posix, async () => {
   ]) {
     assert.ok(output.includes(line), `missing "${line}" in:\n${output}`);
   }
+});
+
+test("update says it was cancelled when the backup cannot be created", posix, async () => {
+  // A regular file where the data directory goes makes the real backup fail.
+  const blockBackups = (home: string) => writeFileSync(path.join(home, ".omniroute"), "");
+  const { exitCode, output, prompt, installs } = await runUpdate(
+    "en",
+    "999.0.0",
+    {},
+    "y",
+    blockBackups
+  );
+  assert.equal(exitCode, 1);
+  assert.equal(prompt, "", "it stops before asking");
+  assert.deepEqual(installs, [], "nothing is installed");
+  const expected = "Could not create the backup. The update was cancelled.";
+  assert.ok(output.includes(expected), `expected "${expected}" in:\n${output}`);
 });
 
 test("the command list describes update instead of showing its progress message", () => {
