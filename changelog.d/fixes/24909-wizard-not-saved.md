@@ -1,0 +1,1 @@
+- **fix(dashboard):** the provider wizard now keeps the form and says "Provider not saved" when nothing was saved, instead of "Provider saved with warnings" ([#24909](https://github.com/cheaper-inference/OmniRoute/pull/24909))
