@@ -444,3 +444,30 @@ describe("useTrafficStream polling fallback", () => {
     expect(fetchMock.mock.calls.length).toBe(callsAtUnmount);
   });
 });
+
+it("updates only buffered rows while paused and resumes in arrival order", () => {
+  FakeWebSocket.prototype.refuse = () => {};
+  const state = mountHook();
+  const socket = sockets[0];
+  const send = (event: unknown) => socket.onmessage?.({ data: JSON.stringify(event) });
+  act(() => {
+    socket.open();
+    send({ type: "snapshot", data: [REQ("visible")] });
+    latestActions!.pause();
+    send({ type: "new", data: REQ("first") });
+    send({ type: "new", data: REQ("second") });
+    send({ type: "update", data: { ...REQ("first"), status: 201 } });
+    send({ type: "update", data: { ...REQ("visible"), status: 404 } });
+    send({ type: "clear" });
+    send({ type: "snapshot", data: [] });
+  });
+  expect(state().pendingCount).toBe(2);
+  expect(state().requests).toEqual([REQ("visible")]);
+  act(() => latestActions!.resume());
+  expect(state().pendingCount).toBe(0);
+  expect(state().requests).toEqual([
+    { ...REQ("first"), status: 201 },
+    REQ("second"),
+    REQ("visible"),
+  ]);
+});
