@@ -3,51 +3,37 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b248",
+    "batchId": "b249",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b248-5092d771399e",
-    "candidateSha": "5092d771399e4d782e2260ac70d90335fdea9405",
-    "baseSha": "38c0355c909033e2ad96932582dca76d47a0296e",
-    "treeSha": "291be40f628df94128d0ad30fcde3d545474a7c5",
+    "candidateRef": "omni-queue/release-v3.8.57/b249-710a8b3ad3dd",
+    "candidateSha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
+    "baseSha": "5092d771399e4d782e2260ac70d90335fdea9405",
+    "treeSha": "5cac0a70e6841df5a5293b304eb4b2c07864a809",
     "prs": [
       {
-        "n": 24898,
-        "head": "35e4a233e1c6a5a96dcdc144dca103111fde1a90",
-        "title": "fix(cursor): read a compressed frame that arrives just before the stream ends",
+        "n": 24760,
+        "head": "f6a6e534e67782ea32f7366a742e6136eb1e1aec",
+        "title": "fix(kiro): parallel requests refresh a login once",
         "author": "serenity-X",
-        "labeledAt": "2026-12-30T20:07:14Z"
+        "labeledAt": "2026-12-30T20:36:38Z"
       },
       {
-        "n": 24934,
-        "head": "4fbcb4596d2209caa0669434d3ce5fe43647abe7",
-        "title": "fix(accounts): an error page or a quoted phrase no longer marks an account as banned",
+        "n": 24762,
+        "head": "f5aa36312a6822f112c902053b9f158c4a9b1130",
+        "title": "fix(xai): parallel requests refresh an xAI OAuth login once",
         "author": "serenity-X",
-        "labeledAt": "2026-12-30T20:09:56Z"
+        "labeledAt": "2026-12-30T20:36:56Z"
       },
       {
-        "n": 24878,
-        "head": "a3cfd296faef9936ae5f2a65ad4de39fb24f3e9d",
-        "title": "fix(combo): accept declared video input on custom provider nodes",
-        "author": "Spartantechcompany",
-        "labeledAt": "2026-12-30T20:14:51Z"
-      },
-      {
-        "n": 25079,
-        "head": "b7b4b686dcd3511a73dbcfbaddb37e37e599b93b",
-        "title": "fix(providers): read the DataRobot model list from the address it serves",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T20:16:50Z"
-      },
-      {
-        "n": 22849,
-        "head": "cc26de6b0e0e9022080815eaf2f5ad8b8db4fecf",
-        "title": "feat(sse): join routing spans to the caller's trace",
-        "author": "lanjak",
-        "labeledAt": "2026-12-30T20:21:20Z"
+        "n": 24764,
+        "head": "452e86d701e897edf49431bec83663d0eeaa12ff",
+        "title": "fix(grok-cli): parallel refreshes of one Grok Build login send its token once",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T20:37:14Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T20:32:42.855Z",
+    "stage": "testing",
+    "startedAt": "2026-12-30T20:39:05.846Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "167813ebcf5ab3c3db1575743e779fc62332f71b",
@@ -268,11 +254,52 @@
         "title": "test(auto-combo): match the upstream host exactly in the Devin recovery test",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-30T20:06:16Z"
+      },
+      {
+        "n": 24898,
+        "head": "35e4a233e1c6a5a96dcdc144dca103111fde1a90",
+        "title": "fix(cursor): read a compressed frame that arrives just before the stream ends",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T20:07:14Z"
+      },
+      {
+        "n": 24934,
+        "head": "4fbcb4596d2209caa0669434d3ce5fe43647abe7",
+        "title": "fix(accounts): an error page or a quoted phrase no longer marks an account as banned",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T20:09:56Z"
+      },
+      {
+        "n": 24878,
+        "head": "a3cfd296faef9936ae5f2a65ad4de39fb24f3e9d",
+        "title": "fix(combo): accept declared video input on custom provider nodes",
+        "author": "Spartantechcompany",
+        "labeledAt": "2026-12-30T20:14:51Z"
+      },
+      {
+        "n": 25079,
+        "head": "b7b4b686dcd3511a73dbcfbaddb37e37e599b93b",
+        "title": "fix(providers): read the DataRobot model list from the address it serves",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T20:16:50Z"
+      },
+      {
+        "n": 22849,
+        "head": "cc26de6b0e0e9022080815eaf2f5ad8b8db4fecf",
+        "title": "feat(sse): join routing spans to the caller's trace",
+        "author": "lanjak",
+        "labeledAt": "2026-12-30T20:21:20Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "5092d771399e4d782e2260ac70d90335fdea9405",
+      "ref": "omni-queue/release-v3.8.57/b248-5092d771399e",
+      "status": "green",
+      "startedAt": "2026-12-30T20:32:42.855Z",
+      "signatures": []
+    },
     {
       "baseSha": "38c0355c909033e2ad96932582dca76d47a0296e",
       "ref": "omni-queue/release-v3.8.57/b247-38c0355c9090",
@@ -335,73 +362,21 @@
       "status": "green",
       "startedAt": "2026-12-30T17:53:10.480Z",
       "signatures": []
-    },
-    {
-      "baseSha": "df8b5c1ee2c27dc0695606fe809f1b1cb55eeb80",
-      "ref": "omni-queue/release-v3.8.57/b238-df8b5c1ee2c2",
-      "status": "green",
-      "startedAt": "2026-12-30T17:24:00.951Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 249,
-    "ciRuns": 252,
-    "landedPrs": 1053,
-    "landedBatches": 211,
+    "batchSeq": 250,
+    "ciRuns": 253,
+    "landedPrs": 1058,
+    "landedBatches": 212,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T18:14:08.119Z",
-      "type": "batch-started",
-      "batchId": "b200",
-      "prs": [
-        24662
-      ],
-      "sha": "f32faf7d3fc030eaf336fb498938e0360673189f",
-      "detail": "1 PR(s) on 3d58f720e2cc; window 12; stacked on b199, compared with c9b3b949743e",
-      "labeledAt": {
-        "24662": "2026-12-29T18:12:32Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52583029356"
-    },
-    {
-      "at": "2026-12-29T18:23:21.503Z",
-      "type": "checks-green",
-      "batchId": "b199",
-      "prs": [
-        24520,
-        24521,
-        24528,
-        24532,
-        24667
-      ],
-      "sha": "3d58f720e2ccda55d8b83cf8f0fd2a22d1b43bf0",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52584850887"
-    },
-    {
-      "at": "2026-12-29T18:24:10.390Z",
-      "type": "land-blessed",
-      "batchId": "b199",
-      "prs": [
-        24520,
-        24521,
-        24528,
-        24532,
-        24667
-      ],
-      "sha": "3d58f720e2ccda55d8b83cf8f0fd2a22d1b43bf0",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52584850887"
-    },
     {
       "at": "2026-12-29T18:24:14.369Z",
       "type": "landed",
@@ -3727,40 +3702,116 @@
       ],
       "sha": "5092d771399e4d782e2260ac70d90335fdea9405",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52839691962"
+    },
+    {
+      "at": "2026-12-30T21:06:16.289Z",
+      "type": "land-blessed",
+      "batchId": "b248",
+      "prs": [
+        24898,
+        24934,
+        24878,
+        25079,
+        22849
+      ],
+      "sha": "5092d771399e4d782e2260ac70d90335fdea9405",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52839691962"
+    },
+    {
+      "at": "2026-12-30T21:06:20.439Z",
+      "type": "landed",
+      "batchId": "b248",
+      "prs": [
+        24898,
+        24934,
+        24878,
+        25079,
+        22849
+      ],
+      "sha": "5092d771399e4d782e2260ac70d90335fdea9405",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52839691962"
+    },
+    {
+      "at": "2026-12-30T21:08:45.129Z",
+      "type": "batch-started",
+      "batchId": "b250",
+      "prs": [
+        25055,
+        25081,
+        22900,
+        14863,
+        15907,
+        25080
+      ],
+      "sha": "dd99c9306d168fba08ac7a0a15d703ee49d06e61",
+      "detail": "6 PR(s) on 710a8b3ad3dd; window 12; stacked on b249, compared with 167813ebcf5a",
+      "labeledAt": {
+        "14863": "2026-12-30T20:50:25Z",
+        "15907": "2026-12-30T20:52:41Z",
+        "22900": "2026-12-30T20:48:48Z",
+        "25055": "2026-12-30T20:42:57Z",
+        "25080": "2026-12-30T20:53:35Z",
+        "25081": "2026-12-30T20:44:23Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52839691962"
     }
   ],
-  "updatedAt": "2026-12-30T21:06:13.855Z",
+  "updatedAt": "2026-12-30T21:08:47.950Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T20:38:11.116Z",
+  "lastFullReadAt": "2026-12-30T21:06:37.735Z",
   "stack": [
     {
-      "batchId": "b249",
-      "candidateRef": "omni-queue/release-v3.8.57/b249-710a8b3ad3dd",
-      "candidateSha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
-      "baseSha": "5092d771399e4d782e2260ac70d90335fdea9405",
+      "batchId": "b250",
+      "candidateRef": "omni-queue/release-v3.8.57/b250-dd99c9306d16",
+      "candidateSha": "dd99c9306d168fba08ac7a0a15d703ee49d06e61",
+      "baseSha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
       "compareSha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-      "treeSha": "5cac0a70e6841df5a5293b304eb4b2c07864a809",
+      "treeSha": "f8bbbdb7f55373b72e3725b7fe06ca6b70ef7760",
       "prs": [
         {
-          "n": 24760,
-          "head": "f6a6e534e67782ea32f7366a742e6136eb1e1aec",
-          "title": "fix(kiro): parallel requests refresh a login once",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T20:36:38Z"
+          "n": 25055,
+          "head": "10a656d540c1f97c68e6a6626203c85e124e9a16",
+          "title": "feat(providers): Bedrock guardrail per connection and two opt-in OpenRouter cache flags",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T20:42:57Z"
         },
         {
-          "n": 24762,
-          "head": "f5aa36312a6822f112c902053b9f158c4a9b1130",
-          "title": "fix(xai): parallel requests refresh an xAI OAuth login once",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T20:36:56Z"
+          "n": 25081,
+          "head": "6922e25dba8c9d14f84faf971dcf5382bcc37492",
+          "title": "fix(dashboard): let connection settings be switched off",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T20:44:23Z"
         },
         {
-          "n": 24764,
-          "head": "452e86d701e897edf49431bec83663d0eeaa12ff",
-          "title": "fix(grok-cli): parallel refreshes of one Grok Build login send its token once",
+          "n": 22900,
+          "head": "6da969a7aa7f7d9dcaa889eb25781dfaf252f68c",
+          "title": "feat(translator): opt-in usage alias, prompt cache key, Qoder and OpenClaw flags, chunk provider field (7 flags)",
           "author": "serenity-X",
-          "labeledAt": "2026-12-30T20:37:14Z"
+          "labeledAt": "2026-12-30T20:48:48Z"
+        },
+        {
+          "n": 14863,
+          "head": "fabf5f6dcbf180306a01d1ea40fc2be166722b7a",
+          "title": "feat(dashboard): API key details view and self-service quota settings",
+          "author": "fouadSalkini",
+          "labeledAt": "2026-12-30T20:50:25Z"
+        },
+        {
+          "n": 15907,
+          "head": "eef463c6e180e83de4d10e967db3d6a9d457c389",
+          "title": "feat(dashboard): add model intelligence comparison panel",
+          "author": "pizzav-xyz",
+          "labeledAt": "2026-12-30T20:52:41Z"
+        },
+        {
+          "n": 25080,
+          "head": "ffeda332340cc742e0f4712d62428290f4b022b5",
+          "title": "docs: say OmniCopilot 1.5.6 is the current release on both stores",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T20:53:35Z"
         }
       ],
       "chainPrs": [
@@ -4015,14 +4066,31 @@
           "title": "feat(sse): join routing spans to the caller's trace",
           "author": "lanjak",
           "labeledAt": "2026-12-30T20:21:20Z"
+        },
+        {
+          "n": 24760,
+          "head": "f6a6e534e67782ea32f7366a742e6136eb1e1aec",
+          "title": "fix(kiro): parallel requests refresh a login once",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T20:36:38Z"
+        },
+        {
+          "n": 24762,
+          "head": "f5aa36312a6822f112c902053b9f158c4a9b1130",
+          "title": "fix(xai): parallel requests refresh an xAI OAuth login once",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T20:36:56Z"
+        },
+        {
+          "n": 24764,
+          "head": "452e86d701e897edf49431bec83663d0eeaa12ff",
+          "title": "fix(grok-cli): parallel refreshes of one Grok Build login send its token once",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T20:37:14Z"
         }
       ],
-      "startedAt": "2026-12-30T20:39:05.846Z",
+      "startedAt": "2026-12-30T21:07:46.450Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T21:06:13.855Z"
-  }
+  ]
 }
