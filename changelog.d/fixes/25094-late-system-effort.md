@@ -1,0 +1,1 @@
+- **fix(claude):** an effort change in a later `system` turn now reaches Anthropic API-key and compatible providers, instead of losing to the request-level default when the turn is moved into `system`. ([#25094](https://github.com/cheaper-inference/OmniRoute/pull/25094))
