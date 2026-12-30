@@ -3,30 +3,86 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b238",
+    "batchId": "b239",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b238-df8b5c1ee2c2",
-    "candidateSha": "df8b5c1ee2c27dc0695606fe809f1b1cb55eeb80",
-    "baseSha": "374720389b66e29b99384b789c92fa37491b382a",
-    "treeSha": "b137be92a3ed5d2706a110a50912620ef46140cb",
+    "candidateRef": "omni-queue/release-v3.8.57/b239-167813ebcf5a",
+    "candidateSha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
+    "baseSha": "df8b5c1ee2c27dc0695606fe809f1b1cb55eeb80",
+    "treeSha": "f36ca43d4d66b115a39ff49767ccd680e79a1dd0",
     "prs": [
       {
-        "n": 25056,
-        "head": "7e4e5a97d5d5bde0cd91a3fe7e3cf83da828e207",
-        "title": "fix(i18n): stop counting a blank as a translation in the catalog gate",
+        "n": 25057,
+        "head": "45b9730bde762142ab56bed6907b5efa700e1496",
+        "title": "fix(huggingchat): end a cut answer as an error instead of a complete one",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T17:18:49Z"
+        "labeledAt": "2026-12-30T17:25:50Z"
       },
       {
-        "n": 22755,
-        "head": "bea23ec3c6b70ecc22279cdc31e34889713625d3",
-        "title": "feat(sse): per-connection stream readiness timeout per model",
-        "author": "LiberaTeMetuMortis",
-        "labeledAt": "2026-12-30T17:19:49Z"
+        "n": 20327,
+        "head": "d3929ff6d41171d1d1ad924ebf4abe69d5efec07",
+        "title": "feat(dashboard): per-connection transport selector for codex and qoder",
+        "author": "Junior-HJ",
+        "labeledAt": "2026-12-30T17:31:39Z"
+      },
+      {
+        "n": 21808,
+        "head": "9f4a2822654583fa5b158cbc1fd5529cdba42cf5",
+        "title": "feat(providers): allow free-only import for providers with live pricing (vercel-ai-gateway)",
+        "author": "Rahulsharma0810",
+        "labeledAt": "2026-12-30T17:33:55Z"
+      },
+      {
+        "n": 22928,
+        "head": "c43105a87efe33e9830fb3cf53a268f03e1d3593",
+        "title": "fix(gemini-web): select and verify thinking levels from the chat endpoint (#22415)",
+        "author": "DevEstacion",
+        "labeledAt": "2026-12-30T17:34:24Z"
+      },
+      {
+        "n": 20992,
+        "head": "c926a8184c0939f50bac7a6dc4ab4e305a6a9bda",
+        "title": "feat(sse): opt-in identity sanitizer for system prompts and tool descriptions",
+        "author": "edosulai",
+        "labeledAt": "2026-12-30T17:34:52Z"
+      },
+      {
+        "n": 20711,
+        "head": "a96fb5dbcff27e55c9ebf53dfaf1e2bfa34177a3",
+        "title": "feat(routing): prompt-level combo tags — \"[audit] …\" selects a combo, sticky per thread, explicit model wins (#20706)",
+        "author": "webxed",
+        "labeledAt": "2026-12-30T17:36:51Z"
+      },
+      {
+        "n": 19149,
+        "head": "ba807a191bdebae1a19aa4926824be52add48b5d",
+        "title": "feat(dashboard): allow multiple quota provider filters",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-30T17:40:49Z"
+      },
+      {
+        "n": 25058,
+        "head": "b89cfee702041ca4ee385e73f19bfe15db436bba",
+        "title": "fix(api): replace the saved Notion token and report failed token writes",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T17:43:26Z"
+      },
+      {
+        "n": 25059,
+        "head": "3de7af590ffe5281de2356b343c557ea0482df7e",
+        "title": "fix(usage): keep unreported cache counters out of the Cache Health verdict",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T17:44:01Z"
+      },
+      {
+        "n": 22862,
+        "head": "c8285830396f9f8d1e1fb35de06655f50b8602ad",
+        "title": "fix(mistral): send x-affinity so a conversation keeps its cached prefix",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T17:50:02Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T17:24:00.951Z",
+    "stage": "testing",
+    "startedAt": "2026-12-30T17:53:10.480Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "a538420529a5beffeca5cc050689ea021a5f8dfc",
@@ -282,11 +338,31 @@
         "title": "feat(dashboard): hide Antigravity quota groups per account",
         "author": "JxnLexn",
         "labeledAt": "2026-12-30T17:18:08Z"
+      },
+      {
+        "n": 25056,
+        "head": "7e4e5a97d5d5bde0cd91a3fe7e3cf83da828e207",
+        "title": "fix(i18n): stop counting a blank as a translation in the catalog gate",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T17:18:49Z"
+      },
+      {
+        "n": 22755,
+        "head": "bea23ec3c6b70ecc22279cdc31e34889713625d3",
+        "title": "feat(sse): per-connection stream readiness timeout per model",
+        "author": "LiberaTeMetuMortis",
+        "labeledAt": "2026-12-30T17:19:49Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "df8b5c1ee2c27dc0695606fe809f1b1cb55eeb80",
+      "ref": "omni-queue/release-v3.8.57/b238-df8b5c1ee2c2",
+      "status": "green",
+      "startedAt": "2026-12-30T17:24:00.951Z",
+      "signatures": []
+    },
     {
       "baseSha": "374720389b66e29b99384b789c92fa37491b382a",
       "ref": "omni-queue/release-v3.8.57/b237-374720389b66",
@@ -349,13 +425,6 @@
       "status": "green",
       "startedAt": "2026-12-30T14:29:14.630Z",
       "signatures": []
-    },
-    {
-      "baseSha": "200888fcc20f62ba19d173ee890767884c16489c",
-      "ref": "omni-queue/release-v3.8.57/b228-200888fcc20f",
-      "status": "green",
-      "startedAt": "2026-12-30T14:12:18.386Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -364,34 +433,13 @@
   "counters": {
     "batchSeq": 239,
     "ciRuns": 242,
-    "landedPrs": 1010,
-    "landedBatches": 201,
+    "landedPrs": 1012,
+    "landedBatches": 202,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T15:11:42.260Z",
-      "type": "checks-green",
-      "batchId": "b189",
-      "prs": [
-        24596
-      ],
-      "sha": "1dfd7663af3481bdeb9abb36a15e79311785b2f5",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52549341965"
-    },
-    {
-      "at": "2026-12-29T15:12:07.443Z",
-      "type": "land-blessed",
-      "batchId": "b189",
-      "prs": [
-        24596
-      ],
-      "sha": "1dfd7663af3481bdeb9abb36a15e79311785b2f5",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52549341965"
-    },
     {
       "at": "2026-12-29T15:12:10.717Z",
       "type": "landed",
@@ -3904,365 +3952,32 @@
       ],
       "sha": "df8b5c1ee2c27dc0695606fe809f1b1cb55eeb80",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52806951046"
-    }
-  ],
-  "updatedAt": "2026-12-30T17:54:26.240Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T17:52:15.049Z",
-  "stack": [
+    },
     {
-      "batchId": "b239",
-      "candidateRef": "omni-queue/release-v3.8.57/b239-167813ebcf5a",
-      "candidateSha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-      "baseSha": "df8b5c1ee2c27dc0695606fe809f1b1cb55eeb80",
-      "compareSha": "a538420529a5beffeca5cc050689ea021a5f8dfc",
-      "treeSha": "f36ca43d4d66b115a39ff49767ccd680e79a1dd0",
+      "at": "2026-12-30T17:54:28.527Z",
+      "type": "land-blessed",
+      "batchId": "b238",
       "prs": [
-        {
-          "n": 25057,
-          "head": "45b9730bde762142ab56bed6907b5efa700e1496",
-          "title": "fix(huggingchat): end a cut answer as an error instead of a complete one",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T17:25:50Z"
-        },
-        {
-          "n": 20327,
-          "head": "d3929ff6d41171d1d1ad924ebf4abe69d5efec07",
-          "title": "feat(dashboard): per-connection transport selector for codex and qoder",
-          "author": "Junior-HJ",
-          "labeledAt": "2026-12-30T17:31:39Z"
-        },
-        {
-          "n": 21808,
-          "head": "9f4a2822654583fa5b158cbc1fd5529cdba42cf5",
-          "title": "feat(providers): allow free-only import for providers with live pricing (vercel-ai-gateway)",
-          "author": "Rahulsharma0810",
-          "labeledAt": "2026-12-30T17:33:55Z"
-        },
-        {
-          "n": 22928,
-          "head": "c43105a87efe33e9830fb3cf53a268f03e1d3593",
-          "title": "fix(gemini-web): select and verify thinking levels from the chat endpoint (#22415)",
-          "author": "DevEstacion",
-          "labeledAt": "2026-12-30T17:34:24Z"
-        },
-        {
-          "n": 20992,
-          "head": "c926a8184c0939f50bac7a6dc4ab4e305a6a9bda",
-          "title": "feat(sse): opt-in identity sanitizer for system prompts and tool descriptions",
-          "author": "edosulai",
-          "labeledAt": "2026-12-30T17:34:52Z"
-        },
-        {
-          "n": 20711,
-          "head": "a96fb5dbcff27e55c9ebf53dfaf1e2bfa34177a3",
-          "title": "feat(routing): prompt-level combo tags — \"[audit] …\" selects a combo, sticky per thread, explicit model wins (#20706)",
-          "author": "webxed",
-          "labeledAt": "2026-12-30T17:36:51Z"
-        },
-        {
-          "n": 19149,
-          "head": "ba807a191bdebae1a19aa4926824be52add48b5d",
-          "title": "feat(dashboard): allow multiple quota provider filters",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-30T17:40:49Z"
-        },
-        {
-          "n": 25058,
-          "head": "b89cfee702041ca4ee385e73f19bfe15db436bba",
-          "title": "fix(api): replace the saved Notion token and report failed token writes",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T17:43:26Z"
-        },
-        {
-          "n": 25059,
-          "head": "3de7af590ffe5281de2356b343c557ea0482df7e",
-          "title": "fix(usage): keep unreported cache counters out of the Cache Health verdict",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T17:44:01Z"
-        },
-        {
-          "n": 22862,
-          "head": "c8285830396f9f8d1e1fb35de06655f50b8602ad",
-          "title": "fix(mistral): send x-affinity so a conversation keeps its cached prefix",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T17:50:02Z"
-        }
+        25056,
+        22755
       ],
-      "chainPrs": [
-        {
-          "n": 20654,
-          "head": "2df724410734c5da3cbe10e3fc67413723b143eb",
-          "title": "feat(dashboard): hide fixed reasoning variants on the OpenAI Codex provider",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-30T15:40:34Z"
-        },
-        {
-          "n": 22743,
-          "head": "f22e5c7197b56b301b5fdd92716494589a0293c6",
-          "title": "feat(cli): retain review drafts and check diff revisions",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-30T15:42:46Z"
-        },
-        {
-          "n": 21505,
-          "head": "a362a18eb8c1e15682479b0ea9df7583f7c63706",
-          "title": "feat(cli): opt-in merge of the default data dir .env in the standalone launcher",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T15:43:47Z"
-        },
-        {
-          "n": 21365,
-          "head": "1c0154f4c499661988c689cc01265aaf88f2741e",
-          "title": "fix(auto-combo): skip unavailable credentialed Devin CLI",
-          "author": "aldoeliacim",
-          "labeledAt": "2026-12-30T15:46:22Z"
-        },
-        {
-          "n": 24256,
-          "head": "2d7f8719aa9d46c39dc95ff2bc1e9ed168b6789c",
-          "title": "feat(dashboard): display Umans AI wallet balance and custom node icons in Provider Limits",
-          "author": "b3nw",
-          "labeledAt": "2026-12-30T15:52:39Z"
-        },
-        {
-          "n": 24783,
-          "head": "3e9eed6e3789d322d6dfb70c5515651242bc23b4",
-          "title": "fix(codex): send the system prompt to the app-server as developer instructions",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T15:54:40Z"
-        },
-        {
-          "n": 24782,
-          "head": "26acee1001693b5f15ce3991734c56dcc22025a8",
-          "title": "fix(db): keep a refreshed login when another process cleared the stored token",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T15:55:59Z"
-        },
-        {
-          "n": 21819,
-          "head": "9f8ecbc2a630e3585fd59dd2a2511198b0f7e968",
-          "title": "feat(resilience): crash-storm breaker for self-inflicted failure storms",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-30T15:56:29Z"
-        },
-        {
-          "n": 20653,
-          "head": "b85a59c25a27e6d71ce859bf5906bf5cf9a7116f",
-          "title": "fix(dashboard): list decision endpoints and count matching catalog models",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-30T16:03:28Z"
-        },
-        {
-          "n": 22739,
-          "head": "a5e49e1104517a0d7ce928fef0630bf2537ffdf7",
-          "title": "feat(cli): fork local projects into isolated Claude Code worktrees",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-30T16:09:10Z"
-        },
-        {
-          "n": 25047,
-          "head": "d70beef554c701f2ba64d786727034f51e3b505d",
-          "title": "refactor(sse): move three helper groups out of auth.ts",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T16:11:07Z"
-        },
-        {
-          "n": 20984,
-          "head": "a03e2bad3bf7185e842d91340f9fe66d97895d7e",
-          "title": "feat(compression): expose an automatic Ultra threshold preset",
-          "author": "jktan0504",
-          "labeledAt": "2026-12-30T16:13:49Z"
-        },
-        {
-          "n": 22836,
-          "head": "561ed9e8a4b01c2bd4343fcb0514eac30b90dd12",
-          "title": "feat(dashboard): show the observed exit IP when testing proxies",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-30T16:16:36Z"
-        },
-        {
-          "n": 25050,
-          "head": "29fbdfce90d1fab57c3fe218fa4aea2d64efb083",
-          "title": "docs(agentbridge): say that the proxy port is always 443",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T16:18:16Z"
-        },
-        {
-          "n": 19981,
-          "head": "c80bc68a1dafba8adcd2300a035d8ee63a5b72c5",
-          "title": "fix(cli): write OpenCode reasoning variants and expose supported_reasoning_levels in /v1/models",
-          "author": "krzemienski",
-          "labeledAt": "2026-12-30T16:22:27Z"
-        },
-        {
-          "n": 25052,
-          "head": "653f6fb056dc806210e34c5de2718e450848c3ed",
-          "title": "fix(dashboard): keep the session-ended notice right while checks overlap",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T16:28:58Z"
-        },
-        {
-          "n": 20680,
-          "head": "da1438c92220418a29c263fa4fa7ea12fc8ef9ac",
-          "title": "feat(search): add TinyFish web and news search, used only when a request names it",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T16:36:02Z"
-        },
-        {
-          "n": 20673,
-          "head": "6d18355e8c3341103492794720494e8b1e9fb16b",
-          "title": "feat(providers): opt-in Claude refusal explanation as assistant text",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T16:40:05Z"
-        },
-        {
-          "n": 20104,
-          "head": "ca4a5557015265182d17fe7336af9847e0a61381",
-          "title": "feat(routing): opt-in request shaping for Claude clients and streaming (6 features)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T16:42:56Z"
-        },
-        {
-          "n": 20228,
-          "head": "7c9a3679f254f2a44e00afae719eba7c397f080a",
-          "title": "feat(monitoring): report degraded guardrail and config state in the health response",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T16:44:44Z"
-        },
-        {
-          "n": 24620,
-          "head": "e1eb207c7c22a786b02f66de94cc6a3bd885f5bd",
-          "title": "fix(sse): treat root routing and latency_checkpoint as metadata subtrees",
-          "author": "wucm667",
-          "labeledAt": "2026-12-30T16:45:40Z"
-        },
-        {
-          "n": 23770,
-          "head": "a0d12a680ef0979371bf2aba28b160b64d02b62b",
-          "title": "fix(types): clear 54 strict core errors in request, cache and quota helpers",
-          "author": "blovett80",
-          "labeledAt": "2026-12-30T16:46:54Z"
-        },
-        {
-          "n": 21816,
-          "head": "35417d059f36604b862f5182f375f8bd8ddb227f",
-          "title": "feat(chat): optionally convert client stream=false to stream=true for immediate first bytes",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-30T16:47:15Z"
-        },
-        {
-          "n": 24099,
-          "head": "d041dede9200e2b7847c03e942271a70cc095e7f",
-          "title": "feat(api): transcribe files with gemini-transcribe-1",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-30T16:50:11Z"
-        },
-        {
-          "n": 24943,
-          "head": "431989a28c2af93835441893e681aa55dc95f8aa",
-          "title": "fix(combo): keep trying targets after a shared message-count cap",
-          "author": "alnpokrovsky",
-          "labeledAt": "2026-12-30T16:55:00Z"
-        },
-        {
-          "n": 20107,
-          "head": "18a45bca6ad9c8d135a097dec977617f8214bb16",
-          "title": "feat(observability): export breaker, provider stats, budget time zone (6 features)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T16:56:57Z"
-        },
-        {
-          "n": 22700,
-          "head": "a2714371933dd3aa3f4b13c1cc4c31fbda090c3b",
-          "title": "feat(analytics): add API vs subscription billing filter toggle",
-          "author": "yugui923",
-          "labeledAt": "2026-12-30T17:02:00Z"
-        },
-        {
-          "n": 19964,
-          "head": "a090f16ecb608965bea714335e41a54022e685a2",
-          "title": "feat(providers): query Muse Code console quota windows",
-          "author": "wray-lee",
-          "labeledAt": "2026-12-30T17:02:38Z"
-        },
-        {
-          "n": 25054,
-          "head": "2d6df6307b393ed7fdbbe3f4b8f6768384814a3e",
-          "title": "fix(compliance): include the whole last day when an audit end date has no time",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T17:08:20Z"
-        },
-        {
-          "n": 22851,
-          "head": "c4eebb8654baf138397cb08ed58de8724e5e1336",
-          "title": "feat(sse): name the client tool on routing spans",
-          "author": "lanjak",
-          "labeledAt": "2026-12-30T17:09:29Z"
-        },
-        {
-          "n": 24803,
-          "head": "74a53621cf9a050b06faed86037837f1b7d17383",
-          "title": "fix(sse): keep the indent and the final newline of a non-stream reply",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T17:10:09Z"
-        },
-        {
-          "n": 21877,
-          "head": "9b3739516bc8b54b7c949350660b6c8d06a2e719",
-          "title": "fix(codex): refresh client version before cold inference",
-          "author": "aldoeliacim",
-          "labeledAt": "2026-12-30T17:11:13Z"
-        },
-        {
-          "n": 24831,
-          "head": "c27cdf0ead579f24bbc364398970d5341df54a04",
-          "title": "fix(usage): keep the reported input count for hosted tools and url sources",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T17:11:42Z"
-        },
-        {
-          "n": 23763,
-          "head": "e0d365e5f2ab08aa8dd1a7a33674bad886e7ccea",
-          "title": "feat(providers): add ImagineArt image and video generation provider",
-          "author": "sx4im",
-          "labeledAt": "2026-12-30T17:12:16Z"
-        },
-        {
-          "n": 24819,
-          "head": "0a64e5dd251456120221b90145a849b16f111492",
-          "title": "fix(sse): keep the source lists of search-grounded replies",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T17:14:21Z"
-        },
-        {
-          "n": 20309,
-          "head": "e23a2e5160456f8cdbd340d338a2a68ee93c2b0a",
-          "title": "feat(dashboard): hide Antigravity quota groups per account",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-30T17:18:08Z"
-        },
-        {
-          "n": 25056,
-          "head": "7e4e5a97d5d5bde0cd91a3fe7e3cf83da828e207",
-          "title": "fix(i18n): stop counting a blank as a translation in the catalog gate",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T17:18:49Z"
-        },
-        {
-          "n": 22755,
-          "head": "bea23ec3c6b70ecc22279cdc31e34889713625d3",
-          "title": "feat(sse): per-connection stream readiness timeout per model",
-          "author": "LiberaTeMetuMortis",
-          "labeledAt": "2026-12-30T17:19:49Z"
-        }
+      "sha": "df8b5c1ee2c27dc0695606fe809f1b1cb55eeb80",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52806951046"
+    },
+    {
+      "at": "2026-12-30T17:54:31.826Z",
+      "type": "landed",
+      "batchId": "b238",
+      "prs": [
+        25056,
+        22755
       ],
-      "startedAt": "2026-12-30T17:53:10.480Z",
-      "status": "testing"
+      "sha": "df8b5c1ee2c27dc0695606fe809f1b1cb55eeb80",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52806951046"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T17:54:26.239Z"
-  }
+  "updatedAt": "2026-12-30T17:54:48.536Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-30T17:54:39.070Z"
 }
