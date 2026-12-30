@@ -61,17 +61,28 @@ export type TurnResult = {
 };
 
 /**
- * The opencode error of a failed turn (`{ name, data: { statusCode? } }` on the
- * assistant message or a `session.error` event), or null. Only the error name and
- * an upstream HTTP status are kept: the message text can carry local paths or
- * credentials and never reaches the client (Hard Rule 12).
+ * The opencode error of a failed turn — v1 `{ name, data: { statusCode? } }`
+ * (assistant message or `session.error` event) or v2 StructuredError
+ * `{ type, status? }` — or null. Only the error name/type and an upstream HTTP
+ * status are kept: the message text can carry local paths or credentials and
+ * never reaches the client (Hard Rule 12).
  */
 export function turnErrorOf(error: unknown): TurnError | null {
   if (!error || typeof error !== "object") return null;
-  const record = error as { name?: unknown; data?: { statusCode?: unknown } };
-  const rawName = typeof record.name === "string" ? record.name : "";
-  const name = /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(rawName) ? rawName : "UnknownError";
-  const statusCode = Number(record.data?.statusCode);
+  const record = error as {
+    name?: unknown;
+    type?: unknown;
+    data?: { statusCode?: unknown };
+    status?: unknown;
+  };
+  const rawName =
+    typeof record.name === "string"
+      ? record.name
+      : typeof record.type === "string"
+        ? record.type
+        : "";
+  const name = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(rawName) ? rawName : "UnknownError";
+  const statusCode = Number(record.data?.statusCode ?? record.status);
   const status =
     Number.isInteger(statusCode) && statusCode >= 400 && statusCode <= 599 ? statusCode : 502;
   return { name, status };
@@ -237,6 +248,128 @@ export function parseCatalog(payload: CatalogPayload | null | undefined): {
     }
   }
   return { byModel, defaultProvider: pickDefaultProvider(payload?.default) };
+}
+
+// ── Model catalog (v2 GET /api/model) ───────────────────────────────────────
+
+export type V2CatalogModel = {
+  id?: unknown;
+  modelID?: unknown;
+  providerID?: unknown;
+  name?: unknown;
+  type?: unknown;
+  enabled?: unknown;
+  capabilities?: {
+    tools?: unknown;
+    input?: unknown;
+    output?: unknown;
+  };
+  cost?: unknown;
+  limit?: { context?: unknown; output?: unknown };
+};
+
+export type V2CatalogPayload = { data?: unknown };
+
+function v2CostIsFree(cost: unknown): boolean {
+  if (!Array.isArray(cost)) return true;
+  return cost.every((entry) => {
+    if (!entry || typeof entry !== "object") return true;
+    const record = entry as { input?: unknown; output?: unknown };
+    return Number(record.input ?? 0) === 0 && Number(record.output ?? 0) === 0;
+  });
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
+function trimmedString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** The original string when it has non-whitespace content (untrimmed), else null. */
+function nonEmptyString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
+function v2ModelFromRaw(id: string, providerID: string, raw: V2CatalogModel): OpencodeServerModel {
+  const capabilities =
+    raw.capabilities && typeof raw.capabilities === "object" ? raw.capabilities : {};
+  const inputs = stringList(capabilities.input);
+  const outputs = stringList(capabilities.output);
+  const limit = raw.limit && typeof raw.limit === "object" ? raw.limit : {};
+  return {
+    providerID,
+    modelID: id,
+    name: nonEmptyString(raw.name) ?? id,
+    isFree: v2CostIsFree(raw.cost),
+    contextLength: Number(limit.context ?? 0),
+    outputLimit: Number(limit.output ?? 0),
+    toolCalling: Boolean(capabilities.tools),
+    reasoning: outputs.includes("reasoning") || outputs.includes("thinking"),
+    image: inputs.includes("image"),
+  };
+}
+
+type V2CatalogEntry = {
+  id: string;
+  providerID: string;
+  upstreamID: string;
+  model: OpencodeServerModel;
+};
+
+/** One enabled chat entry of the v2 catalog, or null for anything not exposed. */
+function v2CatalogEntry(entry: unknown): V2CatalogEntry | null {
+  if (!entry || typeof entry !== "object") return null;
+  const raw = entry as V2CatalogModel;
+  if (raw.enabled === false) return null;
+  const type = typeof raw.type === "string" ? raw.type : "chat";
+  if (type !== "chat") return null;
+  const id = trimmedString(raw.id);
+  const providerID = trimmedString(raw.providerID);
+  if (!id || !providerID) return null;
+  return {
+    id,
+    providerID,
+    upstreamID: trimmedString(raw.modelID),
+    model: v2ModelFromRaw(id, providerID, raw),
+  };
+}
+
+/**
+ * Indexes the v2 catalog (`{ data: Model.Info[] }`). Only enabled chat models
+ * are exposed; each is keyed by its reference id (`Model.Ref.id`) and by its
+ * upstream `modelID` when the two differ. Session model refs use `id`, so the
+ * catalog entry stores that id as `modelID`.
+ */
+export function parseV2Catalog(payload: V2CatalogPayload | null | undefined): {
+  byModel: Map<string, OpencodeServerModel>;
+  defaultProvider: string;
+} {
+  const byModel = new Map<string, OpencodeServerModel>();
+  const aliases: Array<[string, OpencodeServerModel]> = [];
+  let defaultProvider = "opencode";
+  let hasProvider = false;
+  const list = Array.isArray(payload?.data) ? payload.data : [];
+  for (const entry of list) {
+    const parsed = v2CatalogEntry(entry);
+    if (!parsed) continue;
+    if (!hasProvider) {
+      defaultProvider = parsed.providerID;
+      hasProvider = true;
+    }
+    if (!byModel.has(parsed.id)) byModel.set(parsed.id, parsed.model);
+    if (parsed.upstreamID && parsed.upstreamID !== parsed.id) {
+      aliases.push([parsed.upstreamID, parsed.model]);
+    }
+  }
+  // Canonical reference ids always win over another model's upstream alias.
+  for (const [alias, model] of aliases) {
+    if (!byModel.has(alias)) byModel.set(alias, model);
+  }
+  return { byModel, defaultProvider };
 }
 
 // ── Request: OpenAI messages → opencode parts ────────────────────────────────
@@ -436,6 +569,43 @@ export function buildParts(turns: Turn[]): OpencodePart[] {
   return parts;
 }
 
+export type V2Prompt = {
+  text: string;
+  files: Array<{ uri: string; name?: string }>;
+};
+
+/**
+ * v2 session-wide rule applied after the agent's own rules (last match wins):
+ * deny every tool action, so a request can never execute commands/files even
+ * though v2 has no per-request `tools: {}` override.
+ */
+export const V2_DENY_ALL_PERMISSIONS = [{ action: "*", resource: "*", effect: "deny" }] as const;
+
+/**
+ * Builds a v2 prompt (`POST /api/session/:id/prompt` takes flat text + file
+ * attachments; there is no per-request system/tools override). System chunks
+ * and the tool protocol therefore go into the prompt text, and only `data:`
+ * attachments are forwarded: v2 accepts `file:`/`data:`/`media:` URIs, and a
+ * client-supplied `file:` URL would read arbitrary files on the server.
+ */
+export function buildV2Prompt(body: Record<string, unknown>, extraSystem = ""): V2Prompt {
+  const { systemChunks, turns } = buildTurns(body);
+  const lines: string[] = [];
+  for (const chunk of [...systemChunks, extraSystem]) {
+    if (chunk && chunk.trim()) lines.push(`[system] ${chunk}`);
+  }
+  const files: V2Prompt["files"] = [];
+  for (const turn of turns) {
+    if (turn.text) lines.push(`${ROLE_LABEL[turn.role] || `[${turn.role}]`} ${turn.text}`);
+    for (const file of turn.files) {
+      if (!file.url || !file.url.startsWith("data:")) continue;
+      files.push({ uri: file.url, name: `attachment.${mimeExtension(file.mime)}` });
+      lines.push(`${ROLE_LABEL[turn.role] || "[user]"} [attachment: ${file.mime || "file"}]`);
+    }
+  }
+  return { text: lines.join("\n\n").trim(), files };
+}
+
 // ── Tools ────────────────────────────────────────────────────────────────────
 
 export function normalizeTools(body: Record<string, unknown>): NormalizedTools {
@@ -595,6 +765,145 @@ export function turnResultFromParts(
     text: joinText((part) => part.type === "text"),
     reasoning: joinText((part) => isReasoningType(part.type)),
     ...(error ? { error } : {}),
+  };
+}
+
+type V2Message = {
+  id?: unknown;
+  type?: unknown;
+  finish?: unknown;
+  error?: unknown;
+  tokens?: unknown;
+  content?: unknown;
+};
+
+function emptyTokenUsage(): NonNullable<OpencodeMessageInfo["tokens"]> {
+  return { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } };
+}
+
+function addTokenUsage(
+  target: NonNullable<OpencodeMessageInfo["tokens"]>,
+  source: unknown
+): boolean {
+  if (!source || typeof source !== "object") return false;
+  const record = source as {
+    input?: unknown;
+    output?: unknown;
+    reasoning?: unknown;
+    cache?: { read?: unknown; write?: unknown };
+  };
+  const num = (value: unknown): number => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  };
+  target.input = (target.input || 0) + num(record.input);
+  target.output = (target.output || 0) + num(record.output);
+  target.reasoning = (target.reasoning || 0) + num(record.reasoning);
+  target.cache = target.cache || { read: 0, write: 0 };
+  target.cache.read = (target.cache.read || 0) + num(record.cache?.read);
+  target.cache.write = (target.cache.write || 0) + num(record.cache?.write);
+  return true;
+}
+
+type V2TurnState = {
+  sawAssistant: boolean;
+  sawTokens: boolean;
+  id?: string;
+  finish?: string;
+  error: unknown;
+  idleError: unknown;
+};
+
+/** `{ data: [...] }` or a bare list; anything else is an empty turn. */
+function v2MessageList(messages: unknown): unknown[] {
+  if (Array.isArray(messages)) return messages;
+  const data = (messages as { data?: unknown } | null)?.data;
+  return Array.isArray(data) ? data : [];
+}
+
+function appendV2Content(content: unknown, texts: string[], reasonings: string[]): void {
+  if (!Array.isArray(content)) return;
+  for (const part of content) {
+    if (!part || typeof part !== "object") continue;
+    const contentPart = part as { type?: unknown; text?: unknown };
+    if (typeof contentPart.text !== "string") continue;
+    if (contentPart.type === "text") texts.push(contentPart.text);
+    else if (isReasoningType(contentPart.type)) reasonings.push(contentPart.text);
+  }
+}
+
+/** Folds one assistant or idle message-list entry into the turn state. */
+function foldV2Message(
+  entry: unknown,
+  state: V2TurnState,
+  texts: string[],
+  reasonings: string[],
+  tokens: NonNullable<OpencodeMessageInfo["tokens"]>
+): void {
+  if (!entry || typeof entry !== "object") return;
+  const record = entry as V2Message;
+  if (record.type === "idle") {
+    if (record.error) state.idleError = record.error;
+    return;
+  }
+  if (record.type !== "assistant") return;
+  foldV2Assistant(record, state, texts, reasonings, tokens);
+}
+
+/** Folds one assistant message into the turn state (id, finish, error, tokens). */
+function foldV2Assistant(
+  record: V2Message,
+  state: V2TurnState,
+  texts: string[],
+  reasonings: string[],
+  tokens: NonNullable<OpencodeMessageInfo["tokens"]>
+): void {
+  state.sawAssistant = true;
+  if (typeof record.id === "string") state.id = record.id;
+  if (typeof record.finish === "string") state.finish = record.finish;
+  if (record.error) state.error = record.error;
+  appendV2Content(record.content, texts, reasonings);
+  if (addTokenUsage(tokens, record.tokens)) state.sawTokens = true;
+}
+
+function v2TurnInfo(
+  state: V2TurnState,
+  tokens: NonNullable<OpencodeMessageInfo["tokens"]>
+): OpencodeMessageInfo {
+  if (!state.sawAssistant) return {};
+  return {
+    role: "assistant",
+    ...(state.id ? { id: state.id } : {}),
+    ...(state.finish ? { finish: state.finish } : {}),
+    ...(state.sawTokens ? { tokens } : {}),
+    ...(state.error ? { error: state.error } : {}),
+  };
+}
+
+/**
+ * Result of a v2 `GET /api/session/:id/message` response (`{ data: Session.Message.Info[] }`).
+ * A fresh session holds only this turn's messages; assistant content parts are
+ * joined per type (like v1 parts) and tokens are summed across assistant steps.
+ */
+export function turnResultFromV2Messages(messages: unknown): TurnResult {
+  const texts: string[] = [];
+  const reasonings: string[] = [];
+  const tokens = emptyTokenUsage();
+  const state: V2TurnState = {
+    sawAssistant: false,
+    sawTokens: false,
+    error: null,
+    idleError: null,
+  };
+  for (const entry of v2MessageList(messages)) {
+    foldV2Message(entry, state, texts, reasonings, tokens);
+  }
+  const turnError = turnErrorOf(state.error || state.idleError);
+  return {
+    info: v2TurnInfo(state, tokens),
+    text: texts.join(""),
+    reasoning: reasonings.join(""),
+    ...(turnError ? { error: turnError } : {}),
   };
 }
 
@@ -797,6 +1106,152 @@ export class OpencodeTurnCollector {
     if (emission.chunk === null) return;
     if (emission.countsAsDelta && !isReasoning) this.deltaText.push(emission.chunk);
     (isReasoning ? this.sinks.onReasoning : this.sinks.onText)?.(emission.chunk);
+  }
+}
+
+function v2SegmentKey(data: Record<string, unknown>): string {
+  const messageID = typeof data.assistantMessageID === "string" ? data.assistantMessageID : "";
+  const ordinal = Number(data.ordinal);
+  return `${messageID}:${Number.isFinite(ordinal) ? ordinal : 0}`;
+}
+
+/**
+ * Terminal v2 events for a turn on a fresh session. v2 emits both the newer
+ * `session.execution.*` lifecycle and the `session.idle` / `session.status`
+ * idle markers; any of them means no more deltas will arrive.
+ */
+export function isV2TerminalEvent(event: EventLike): boolean {
+  if (!event?.type) return false;
+  if (
+    event.type === "session.idle" ||
+    event.type === "session.execution.succeeded" ||
+    event.type === "session.execution.failed" ||
+    event.type === "session.execution.interrupted"
+  ) {
+    return true;
+  }
+  if (event.type === "session.status") {
+    const status = (event.data || {}).status as { type?: unknown } | undefined;
+    return status?.type === "idle";
+  }
+  return false;
+}
+
+/**
+ * Folds a v2 session's events (`event.data`, `session.text.delta` /
+ * `session.reasoning.delta` and their `.ended` snapshots, `session.step.*`,
+ * `session.execution.*`) into the assistant turn. `ended` snapshots are used
+ * when their deltas were not seen, and never re-emit text already forwarded.
+ */
+export class OpencodeV2TurnCollector {
+  private readonly textParts = new Map<string, string>();
+  private readonly reasoningParts = new Map<string, string>();
+  private readonly deltaText: string[] = [];
+  private readonly tokens = emptyTokenUsage();
+  private info: OpencodeMessageInfo = { role: "assistant" };
+
+  constructor(private readonly sinks: TurnSinks = {}) {}
+
+  handle(event: EventLike): void {
+    const data = (event?.data || {}) as Record<string, unknown>;
+    if (event.type === "session.text.delta") this.onDelta(data, "text");
+    else if (event.type === "session.reasoning.delta") this.onDelta(data, "reasoning");
+    else if (event.type === "session.text.ended") this.onEnded(data, "text");
+    else if (event.type === "session.reasoning.ended") this.onEnded(data, "reasoning");
+    else if (event.type === "session.step.started") this.onStepStarted(data);
+    else if (event.type === "session.step.ended") this.onStepEnded(data);
+    else if (event.type === "session.step.failed") this.onStepFailed(data);
+    else if (event.type === "session.execution.failed") this.onExecutionFailed(data);
+    else if (event.type === "session.execution.interrupted") this.onExecutionInterrupted(data);
+  }
+
+  result(): TurnResult {
+    const joined = (map: Map<string, string>): string =>
+      [...map.values()].filter((value) => value.length > 0).join("");
+    const text = joined(this.textParts) || this.deltaText.join("");
+    const reasoning = joined(this.reasoningParts);
+    const error = turnErrorOf(this.info.error);
+    return {
+      info: { ...this.info },
+      text,
+      reasoning,
+      ...(error ? { error } : {}),
+    };
+  }
+
+  private tokenSnapshot(): void {
+    const cache = this.tokens.cache || { read: 0, write: 0 };
+    this.info.tokens = {
+      input: this.tokens.input,
+      output: this.tokens.output,
+      reasoning: this.tokens.reasoning,
+      cache: { read: cache.read, write: cache.write },
+    };
+  }
+
+  private onDelta(data: Record<string, unknown>, kind: "text" | "reasoning"): void {
+    const delta = typeof data.delta === "string" ? data.delta : "";
+    if (!delta) return;
+    const key = v2SegmentKey(data);
+    const map = kind === "text" ? this.textParts : this.reasoningParts;
+    map.set(key, (map.get(key) || "") + delta);
+    if (kind === "text") this.deltaText.push(delta);
+    (kind === "text" ? this.sinks.onText : this.sinks.onReasoning)?.(delta);
+  }
+
+  private onEnded(data: Record<string, unknown>, kind: "text" | "reasoning"): void {
+    const text = typeof data.text === "string" ? data.text : "";
+    const key = v2SegmentKey(data);
+    const map = kind === "text" ? this.textParts : this.reasoningParts;
+    const previous = map.get(key);
+    if (previous === text) return;
+    map.set(key, text);
+    const sink = kind === "text" ? this.sinks.onText : this.sinks.onReasoning;
+    if (previous === undefined || previous === "") {
+      if (!text) return;
+      if (kind === "text") this.deltaText.push(text);
+      sink?.(text);
+      return;
+    }
+    if (text.startsWith(previous) && text.length > previous.length) {
+      const tail = text.slice(previous.length);
+      if (kind === "text") this.deltaText.push(tail);
+      sink?.(tail);
+    }
+  }
+
+  private setAssistantID(data: Record<string, unknown>): void {
+    if (typeof data.assistantMessageID === "string") this.info.id = data.assistantMessageID;
+    if (typeof data.sessionID === "string") this.info.sessionID = data.sessionID;
+    this.info.role = "assistant";
+  }
+
+  private onStepStarted(data: Record<string, unknown>): void {
+    this.setAssistantID(data);
+    delete this.info.error;
+  }
+
+  private onStepEnded(data: Record<string, unknown>): void {
+    this.setAssistantID(data);
+    if (typeof data.finish === "string") this.info.finish = data.finish;
+    if (addTokenUsage(this.tokens, data.tokens)) this.tokenSnapshot();
+  }
+
+  private onStepFailed(data: Record<string, unknown>): void {
+    this.setAssistantID(data);
+    if (data.error) this.info.error = data.error;
+    if (typeof data.finish === "string") this.info.finish = data.finish;
+    else if (!this.info.finish) this.info.finish = "error";
+    if (addTokenUsage(this.tokens, data.tokens)) this.tokenSnapshot();
+  }
+
+  private onExecutionFailed(data: Record<string, unknown>): void {
+    if (data.error) this.info.error = data.error;
+  }
+
+  private onExecutionInterrupted(data: Record<string, unknown>): void {
+    const reason = typeof data.reason === "string" ? data.reason : "interrupted";
+    this.info.error = { type: "Interrupted", message: reason };
   }
 }
 

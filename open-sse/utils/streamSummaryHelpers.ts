@@ -238,6 +238,26 @@ export function trackClaudeNativeToolCall(
   }
 }
 
+/** Calls of a Claude client summary, as chat tool calls: the exact calls the client received. */
+export function toolCallsFromClaudeSummary(summary: unknown): StreamToolCall[] {
+  const content = asRecord(summary).content;
+  const calls: StreamToolCall[] = [];
+  for (const block of Array.isArray(content) ? content : []) {
+    const b = asRecord(block);
+    if (b.type !== "tool_use") continue;
+    calls.push({
+      id: typeof b.id === "string" ? b.id : null,
+      index: calls.length,
+      type: "function",
+      function: {
+        name: typeof b.name === "string" ? b.name : "",
+        arguments: typeof b.input === "string" ? b.input : JSON.stringify(b.input ?? {}),
+      },
+    });
+  }
+  return calls;
+}
+
 /**
  * Chat-shaped tool calls for the completion summary: the Chat/textual calls, then native Claude
  * `tool_use` blocks and Responses `function_call` items (each once, by call id). The result is
