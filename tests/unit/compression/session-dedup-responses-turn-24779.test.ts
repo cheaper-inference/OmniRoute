@@ -97,6 +97,11 @@ describe("session-dedup current turn on the Responses API (#24779)", () => {
         [running, { type, call_id: "c1" }, { type: `${type}_output`, call_id: "c1", output: "" }],
       ]
     ),
+    ["it searches for a tool", [running, { type: "tool_search_call", call_id: "c1" }]],
+    ...["tool_search_output", "tool_search_result"].map((type): [string, Item[]] => [
+      `the search comes back as ${type}`,
+      [running, { type, call_id: "c1", tools: [] }],
+    ]),
   ];
 
   for (const [label, later] of open) {
@@ -122,6 +127,17 @@ describe("session-dedup current turn on the Responses API (#24779)", () => {
     const later = [
       say("assistant", "All steps completed."),
       say("user", "thanks, now restart"),
+      call("c1"),
+      output("c1"),
+    ];
+    assert.match(latestApproval(later), MARKER);
+  });
+
+  it("does not mark an earlier final reply when the later turn opens with an image link", () => {
+    const image = { type: "input_image", image_url: "https://example.com/screen.png" };
+    const later = [
+      say("assistant", "All steps completed."),
+      { type: "message", role: "user", content: [image] },
       call("c1"),
       output("c1"),
     ];

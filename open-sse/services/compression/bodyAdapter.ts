@@ -42,6 +42,9 @@ const RESPONSES_TOOL_CALL_TYPES = new Set([
   "custom_tool_call",
   "local_shell_call",
   "apply_patch_call",
+  "tool_search_call",
+  "tool_search", // tool_search_output
+  "tool_search_result",
 ]);
 
 /** True for an assistant message from a Responses `input[]` that is followed by a tool call. */
@@ -49,11 +52,19 @@ export function isResponsesToolTurnMessage(message: unknown): boolean {
   return isRecord(message) && (message as MessageLike)[RESPONSES_TOOL_TURN] === true;
 }
 
-/** Mark the assistant messages just before a tool call, or before the output of an earlier one. */
-function markResponsesToolTurn(messages: MessageLike[], item: ResponsesItem): void {
+/**
+ * Mark the assistant messages just before a tool call, or before the output of an earlier one,
+ * back to `turnStart`. A user message with only an image link is not mapped, so it is not in
+ * `messages` to stop at.
+ */
+function markResponsesToolTurn(
+  messages: MessageLike[],
+  item: ResponsesItem,
+  turnStart: number
+): void {
   if (typeof item.type !== "string") return;
   if (!RESPONSES_TOOL_CALL_TYPES.has(item.type.replace(/_output$/, ""))) return;
-  for (let i = messages.length - 1; messages[i]?.role === "assistant"; i--) {
+  for (let i = messages.length - 1; i >= turnStart && messages[i].role === "assistant"; i--) {
     if (messages[i][RESPONSES_TOOL_TURN]) return; // the ones before it are marked too
     messages[i][RESPONSES_TOOL_TURN] = true;
   }
@@ -483,11 +494,13 @@ export function adaptBodyForCompression(
     : [{ type: "message", role: "user", content: body.input }];
   const mappings: Array<{ index: number; item: ResponsesItem }> = [];
   const messages: MessageLike[] = [];
+  let turnStart = 0;
 
   inputItems.forEach((item, index) => {
     if (!isRecord(item)) return;
-    markResponsesToolTurn(messages, item);
+    markResponsesToolTurn(messages, item, turnStart);
     const message = responsesItemToMessage(item);
+    if (message?.role === "user") turnStart = messages.length;
     if (!message || !hasCompressibleContent(message)) return;
     mappings.push({ index, item: item as ResponsesItem });
     messages.push({ ...message, [COMPRESSION_INPUT_INDEX]: index });
