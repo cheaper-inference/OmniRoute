@@ -132,6 +132,25 @@ export function computeClosestRetryAfter(retryAfter: unknown): {
   };
 }
 
+/**
+ * The retry time and status of a cooling-down selection, for getCooldownAwareRetryDecision.
+ * A model lock still blocks during the millisecond it ends in (`isModelLocked` keeps it until
+ * `now > until`), while a connection cooldown does not. Retrying a model lock at exactly
+ * `retryAfter` finds it locked again and uses up the retry, so its retry time is one
+ * millisecond later.
+ */
+export function cooldownRetryInput(selection: {
+  retryAfter?: unknown;
+  lastErrorCode?: unknown;
+  cooldownScope?: unknown;
+}): { retryAfter: unknown; lastErrorCode: unknown } {
+  const { retryAfter, lastErrorCode, cooldownScope } = selection;
+  if (cooldownScope !== "model" || !retryAfter) return { retryAfter, lastErrorCode };
+  const endsAtMs = new Date(retryAfter as string | number | Date).getTime();
+  if (!Number.isFinite(endsAtMs)) return { retryAfter, lastErrorCode };
+  return { retryAfter: new Date(endsAtMs + 1).toISOString(), lastErrorCode };
+}
+
 /** Why an all-connections-cooling-down request did not wait (#23110). */
 export type CooldownRetryDeclineReason =
   | "disabled"

@@ -1,0 +1,3 @@
+- **fix(resilience):** with `useUpstreamRetryHints` off, a retry hint in a 429 body no longer drains the connection's request queue, so the local cooldown alone decides when to retry
+- **fix(dev):** proxy settings keep applying in `npm run dev` after Next.js resets `globalThis.fetch` on a route rebuild (was: `invalid onRequestStart method`)
+- **fix(resilience):** Wait for Cooldown no longer spends its retry in the last millisecond of a model lock, which returned a 429 although the cooldown was over

@@ -8,6 +8,7 @@ import http from "node:http";
 import net from "node:net";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { createManagementSessionHeaders } from "../helpers/managementSession.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-resilience-http-e2e-"));
 const DASHBOARD_PORT = await getFreePort();
@@ -17,11 +18,16 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "resilience-http-e2e-secret-123456";
 process.env.REQUIRE_API_KEY = "false";
+process.env.JWT_SECRET = process.env.JWT_SECRET || "resilience-http-e2e-jwt-secret-123456";
 
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const combosDb = await import("../../src/lib/db/combos.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
+const { connectionCircuitBreakerName } =
+  await import("../../open-sse/services/connectionCircuitBreaker.ts");
+const { SAME_ACCOUNT_TRANSPORT_RETRY_MAX } =
+  await import("../../src/sse/services/sameAccountTransportRetry.ts");
 
 function getFreePort() {
   return new Promise<number>((resolve, reject) => {
@@ -289,6 +295,8 @@ async function stopProcess(child: ReturnType<typeof spawn>) {
   await Promise.race([exited, sleep(5_000)]);
 }
 
+const seededConnectionBreakers = new Set<string>();
+
 async function seedCompatibleProvider(prefix: string, apiKey: string, baseUrl: string) {
   const providerId = `openai-compatible-chat-e2e-${prefix}`;
   await providersDb.createProviderNode({
@@ -299,7 +307,7 @@ async function seedCompatibleProvider(prefix: string, apiKey: string, baseUrl: s
     apiType: "chat",
     baseUrl,
   });
-  await providersDb.createProviderConnection({
+  const connection = await providersDb.createProviderConnection({
     provider: providerId,
     authType: "apikey",
     name: `conn-${prefix}`,
@@ -311,6 +319,10 @@ async function seedCompatibleProvider(prefix: string, apiKey: string, baseUrl: s
       apiType: "chat",
     },
   });
+  // Combo targets name the provider by its model prefix, direct requests by its node id.
+  for (const provider of [providerId, prefix]) {
+    seededConnectionBreakers.add(connectionCircuitBreakerName(provider, String(connection.id)));
+  }
   return { providerId, model: `${prefix}/test-model`, apiKey };
 }
 
@@ -412,8 +424,8 @@ async function patchResilience(baseUrl: string, config: Record<string, unknown>)
   return payload;
 }
 
-async function getJson(url: string) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+async function getJson(url: string, headers: Headers = new Headers()) {
+  const response = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
   const json = (await response.json()) as any;
   return { response, json };
 }
@@ -430,6 +442,11 @@ async function postChat(baseUrl: string, model: string, content: string) {
     signal: AbortSignal.timeout(20_000),
   });
   const text = await response.text();
+  if (response.status === 500 && !text) {
+    // An empty 500 comes from the Next server itself; its log is the only trace of the cause.
+    console.error(["Empty 500 from the app server", ...(app?.stderrLines ?? [])].join("\n"));
+    console.error((app?.stdoutLines ?? []).slice(-60).join("\n"));
+  }
   const json = text ? JSON.parse(text) : {};
   return { response, json };
 }
@@ -649,7 +666,7 @@ test("priority combo falls back on 503 and skips the cooled-down primary on the 
   assert.equal(relay.getState(TOKENS.p2).hits, 2);
 });
 
-test.skip("wait-for-cooldown honors upstream Retry-After when enabled", async () => {
+test("wait-for-cooldown honors upstream Retry-After when enabled", async () => {
   assert.ok(app);
   await patchResilience(
     app.baseUrl,
@@ -685,7 +702,7 @@ test.skip("wait-for-cooldown honors upstream Retry-After when enabled", async ()
   assert.ok(elapsed >= 800, `expected upstream wait >= 800ms, got ${elapsed}ms`);
 });
 
-test.skip("connection cooldown can ignore upstream Retry-After and use the configured local cooldown", async () => {
+test("connection cooldown can ignore upstream Retry-After and use the configured local cooldown", async () => {
   assert.ok(app);
   await patchResilience(
     app.baseUrl,
@@ -724,11 +741,16 @@ test.skip("connection cooldown can ignore upstream Retry-After and use the confi
   );
 });
 
-test.skip("provider circuit breaker opens after repeated final failures and Health reports it", async () => {
+test("provider circuit breaker opens after repeated final failures and Health reports it", async () => {
   assert.ok(app);
   await patchResilience(
     app.baseUrl,
     buildResilienceConfig({
+      connectionCooldown: {
+        apikey: {
+          baseCooldownMs: 200,
+        },
+      },
       waitForCooldown: {
         enabled: false,
         maxRetries: 0,
@@ -743,12 +765,30 @@ test.skip("provider circuit breaker opens after repeated final failures and Heal
       },
     })
   );
-  relay.resetState(TOKENS.p5, [
-    buildError(503, "breaker failure #1"),
-    buildError(503, "breaker failure #2"),
-  ]);
+  // Health serves a snapshot for up to 30s, longer than this breaker stays open. Resetting the
+  // breakers drops it; the combo request then registers combo-path breakers for the name check.
+  const healthUrl = `${app.baseUrl}/api/monitoring/health`;
+  const session = await createManagementSessionHeaders();
+  const reset = await fetch(healthUrl, { method: "DELETE", headers: session });
+  assert.equal(reset.status, 200, await reset.text());
+  const combo = await postChat(app.baseUrl, "res-priority-fallback", "register combo breakers");
+  assert.equal(combo.response.status, 200, JSON.stringify(combo.json));
+
+  // A 503 is retried on the same account before it becomes a final failure (#9708), so
+  // each failed request costs this many upstream hits and counts once for the breaker.
+  const hitsPerFailure = 1 + SAME_ACCOUNT_TRANSPORT_RETRY_MAX;
+  relay.resetState(
+    TOKENS.p5,
+    Array.from({ length: 2 * hitsPerFailure }, (_, i) =>
+      buildError(503, `breaker failure #${Math.floor(i / hitsPerFailure) + 1}`)
+    )
+  );
 
   const first = await postChat(app.baseUrl, "p5/test-model", "breaker first failure");
+  assert.equal(relay.getState(TOKENS.p5).hits, hitsPerFailure);
+  // Outlast the local cooldown: a request refused by it never reaches the provider and
+  // answers 429 model_cooldown, which must not count as a provider failure.
+  await sleep(400);
   const second = await postChat(app.baseUrl, "p5/test-model", "breaker second failure");
   const third = await postChat(app.baseUrl, "p5/test-model", "breaker should now be open");
 
@@ -757,9 +797,10 @@ test.skip("provider circuit breaker opens after repeated final failures and Heal
   assert.equal(third.response.status, 503);
   assert.match(String(second.json.error?.message || ""), /reset after/i);
   assert.match(String(third.json.error?.message || ""), /circuit breaker is open/i);
-  assert.equal(relay.getState(TOKENS.p5).hits, 1);
+  assert.equal(relay.getState(TOKENS.p5).hits, 2 * hitsPerFailure);
 
-  const health = await getJson(`${app.baseUrl}/api/monitoring/health`);
+  // Breaker details are only served to a management session (GHSA-mvf8-qc78-5mxm).
+  const health = await getJson(healthUrl, session);
   assert.equal(health.response.status, 200);
   const breakerEntry = (health.json.providerBreakers || []).find(
     (entry: Record<string, unknown>) => entry.provider === "openai-compatible-chat-e2e-p5"
@@ -768,15 +809,17 @@ test.skip("provider circuit breaker opens after repeated final failures and Heal
   assert.equal(breakerEntry.state, "OPEN");
   assert.ok(Number(breakerEntry.failureCount) >= 2);
   assert.ok(Number(breakerEntry.retryAfterMs) > 0);
-  assert.ok(
-    (health.json.providerBreakers || []).every(
-      (entry: Record<string, unknown>) => !String(entry.provider || "").includes(":")
-    )
-  );
+  // Only provider-wide and per-connection breakers may exist, never a combo-local one.
+  const unexpectedBreakers = (health.json.providerBreakers || [])
+    .map((entry: Record<string, unknown>) => String(entry.provider || ""))
+    .filter((name: string) => name.includes(":") && !seededConnectionBreakers.has(name));
+  assert.deepEqual(unexpectedBreakers, []);
 });
 
 test("combo respects the global provider breaker and falls through without a combo-local breaker", async () => {
   assert.ok(app);
+  // The previous test left p5's breaker OPEN: the combo must not contact it at all.
+  relay.resetState(TOKENS.p5);
   relay.resetState(TOKENS.p2);
 
   const result = await postChat(
@@ -787,7 +830,7 @@ test("combo respects the global provider breaker and falls through without a com
 
   assert.equal(result.response.status, 200, JSON.stringify(result.json));
   assert.equal(result.json.choices[0].message.content, "secondary stable");
-  assert.equal(relay.getState(TOKENS.p5).hits, 1);
+  assert.equal(relay.getState(TOKENS.p5).hits, 0);
   assert.equal(relay.getState(TOKENS.p2).hits, 1);
 });
 
