@@ -82,6 +82,7 @@ test("encodeAgentRunRequest with multi-message system prompt joins them", () => 
   });
   assert.equal(blobStore.size, 1);
   const [stored] = [...blobStore.values()];
+  assert.ok(Buffer.isBuffer(stored));
   const parsed: unknown = JSON.parse(stored.toString("utf8"));
   assert.partialDeepStrictEqual(parsed, {
     role: "system",
