@@ -3,6 +3,10 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { PROMPT_COMPACTED_HEADER } from "../config/responseHeaders.ts";
+import {
+  DEFAULT_CHATGPT_WEB_MAX_PROMPT_CHARS,
+  resolveChatGptWebMaxPromptChars,
+} from "../config/webAdapterLimits.ts";
 import { acquireBrowserContext, openPage, releaseBrowserContext } from "../services/browserPool.ts";
 import type { ExecuteInput, ProviderCredentials } from "../executors/base.ts";
 import {
@@ -21,20 +25,13 @@ import {
 } from "./chatgptWebBrowserSession.ts";
 import { parseToolCallsFromText, serializeToolsToPrompt } from "../translator/webTools.ts";
 
+export { resolveChatGptWebMaxPromptChars };
+
 type JsonRecord = Record<string, unknown>;
 
 /** The page every clean-room turn runs on: ChatGPT's temporary chat, which keeps no history. */
 export const CHATGPT_WEB_PAGE_URL = "https://chatgpt.com/?temporary-chat=true";
 const MAX_PROMPT_BYTES = 4 * 1024 * 1024;
-/**
- * ChatGPT Web rejects a single composer submission that is too large ("The message you
- * submitted was too long"). Observed ceiling on a Free account: a 86k-char submission is
- * refused while ~1k works, so keep well inside it. Agentic clients routinely send a 66k-char
- * system prompt plus 19k of tool schemas, so the flattening step MUST budget, not just flatten.
- */
-const DEFAULT_MAX_PROMPT_CHARS = 24_000;
-const MIN_MAX_PROMPT_CHARS = 4_000;
-const MAX_CONFIGURABLE_PROMPT_CHARS = 200_000;
 const SYSTEM_PROMPT_BUDGET_CHARS = 4_000;
 const TOOL_SYSTEM_PROMPT_BUDGET_CHARS = 1_600;
 const MAX_SCALED_SYSTEM_PROMPT_BUDGET_CHARS = 12_000;
@@ -84,25 +81,6 @@ export interface PreparedChatGptWebBrowserRequest {
 function positiveTimeout(value: unknown, fallback: number): number {
   const parsed = typeof value === "number" ? value : Number(value);
   return Number.isFinite(parsed) && parsed >= MIN_TURN_TIMEOUT_MS ? Math.floor(parsed) : fallback;
-}
-
-/**
- * Maximum flattened prompt size sent to ChatGPT Web. Defaults to 24,000 chars so
- * Free accounts stay safely below ChatGPT's composer rejection threshold, while
- * operators on paid tiers can raise it via CHATGPT_WEB_MAX_PROMPT_CHARS.
- * Out-of-range values (outside 4,000..200,000) fall back to 24,000.
- */
-export function resolveChatGptWebMaxPromptChars(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = env.CHATGPT_WEB_MAX_PROMPT_CHARS;
-  const parsed = typeof raw === "number" ? raw : Number(raw);
-  if (
-    Number.isFinite(parsed) &&
-    parsed >= MIN_MAX_PROMPT_CHARS &&
-    parsed <= MAX_CONFIGURABLE_PROMPT_CHARS
-  ) {
-    return Math.floor(parsed);
-  }
-  return DEFAULT_MAX_PROMPT_CHARS;
 }
 
 /**
@@ -675,7 +653,7 @@ function trimSystemMessages(
   tools: unknown[],
   maxPromptChars: number
 ): { messages: Array<{ role: string; text: string }>; trimmed: boolean } {
-  const scale = Math.max(1, maxPromptChars / DEFAULT_MAX_PROMPT_CHARS);
+  const scale = Math.max(1, maxPromptChars / DEFAULT_CHATGPT_WEB_MAX_PROMPT_CHARS);
   const baseSystemBudget =
     tools.length > 0 ? TOOL_SYSTEM_PROMPT_BUDGET_CHARS : SYSTEM_PROMPT_BUDGET_CHARS;
   const systemPromptBudget = Math.min(

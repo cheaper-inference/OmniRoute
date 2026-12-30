@@ -266,7 +266,7 @@ test("Antigravity emits text before ordered tool calls and clears them after fin
           delta: {
             content: "ready",
             tool_calls: [
-              { index: 1, function: { name: "second", arguments: "{" } },
+              { index: 1, function: { name: "second", arguments: "{}" } },
               { index: 0, function: { name: "first", arguments: '{"id":7}' } },
             ],
           },

@@ -30,6 +30,7 @@ import {
   type ConnectionCacheOverride,
 } from "../../utils/cacheControlPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { getHeaderValueCaseInsensitive } from "./headers.ts";
 import { defaultImageDetail } from "./opencodeImageDetail.ts";
 import { raiseResponsesOutputFloor } from "../../utils/responsesOutputFloor.ts";
@@ -41,6 +42,8 @@ import { isGpt62Model } from "../../config/gpt62Models.ts";
 import { splitClaudeEffortSuffix } from "../../config/providerModels.ts";
 import { acceptsThinkingDisabled } from "../../config/thinkingDisabledProviders.ts";
 import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
+import { resolveClaudeSessionCacheKey } from "./claudeSessionCacheKey.ts";
+import { dedupeBuiltinWebTools } from "./webToolDedup.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
 import { sanitizeRequestForResolvedTarget } from "../../services/targetRequestSanitizer.ts";
@@ -337,18 +340,35 @@ function responsesBodyPrefixMessages(body: Body): Array<{ role: string; content:
   return messages;
 }
 
+// Mistral and xAI accept `prompt_cache_key` on their Responses endpoints too. xAI's default
+// connections still get none: `providerSupportsCaching` needs the connection's own opt-in.
+// Opt-in (RESPONSES_PROMPT_CACHE_KEY): the public OpenAI Responses API gets the derived key too.
+function responsesTakesPromptCacheKey(provider: string | null | undefined): boolean {
+  if (provider === "mistral" || provider === "xai") return true;
+  return provider === "openai" && isRegisteredFeatureFlagEnabled("RESPONSES_PROMPT_CACHE_KEY");
+}
+
 // Inject prompt_cache_key only for providers that support it.
 async function injectPromptCacheKey(
   bodyToSend: Body,
   provider: string | null | undefined,
   targetFormat: string,
-  connectionCacheOverride: ConnectionCacheOverride | null
+  connectionCacheOverride: ConnectionCacheOverride | null,
+  clientHeaders?: unknown
 ): Promise<Body> {
+  const sessionKey =
+    providerSupportsCaching(
+      provider,
+      undefined,
+      connectionCacheOverride,
+      bodyToSend.model as string
+    ) && !providerRejectsPromptCacheKey(provider, connectionCacheOverride)
+      ? resolveClaudeSessionCacheKey(bodyToSend, provider, targetFormat, clientHeaders)
+      : null;
+  if (sessionKey) return { ...bodyToSend, prompt_cache_key: sessionKey };
   const isChat = targetFormat === FORMATS.OPENAI && Array.isArray(bodyToSend.messages);
-  // Mistral and xAI accept `prompt_cache_key` on their Responses endpoints too. xAI's default
-  // connections still get none: `providerSupportsCaching` needs the connection's own opt-in.
   const isResponses =
-    targetFormat === FORMATS.OPENAI_RESPONSES && (provider === "mistral" || provider === "xai");
+    targetFormat === FORMATS.OPENAI_RESPONSES && responsesTakesPromptCacheKey(provider);
   if (
     (isChat || isResponses) &&
     providerSupportsCaching(
@@ -950,6 +970,8 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     log,
     credentials?.providerSpecificData
   );
+  // After selection and the cap: a built-in web tool goes only when its MCP replacement survived.
+  bodyToSend = dedupeBuiltinWebTools(bodyToSend, opts.clientRawRequest?.headers);
   const connectionCacheOverride = resolveConnectionCacheOverride(credentials?.providerSpecificData);
   bodyToSend = applyPreparedSessionCacheKey(
     bodyToSend,
@@ -962,7 +984,8 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     bodyToSend,
     provider,
     targetFormat,
-    connectionCacheOverride
+    connectionCacheOverride,
+    opts.clientRawRequest?.headers
   );
 
   return bodyToSend;

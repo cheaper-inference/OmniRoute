@@ -3589,6 +3589,29 @@
       "stream": "https://api.fireworks.ai/inference/v1/chat/completions"
     }
   },
+  "flatkey": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://router.flatkey.ai/v1/chat/completions",
+      "stream": "https://router.flatkey.ai/v1/chat/completions"
+    }
+  },
   "flexai": {
     "format": "openai",
     "headers": {
@@ -4660,6 +4683,29 @@
       "stream": "https://helyxai.space/v1/chat/completions"
     }
   },
+  "hengpan": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://www.hengpanmedia.com/gateway/v1/chat/completions",
+      "stream": "https://www.hengpanmedia.com/gateway/v1/chat/completions"
+    }
+  },
   "heroku": {
     "format": "openai",
     "headers": {
@@ -4727,6 +4773,29 @@
     "url": {
       "nonStream": "https://wqai.morvism.ir/v1/chat/completions",
       "stream": "https://wqai.morvism.ir/v1/chat/completions"
+    }
+  },
+  "hopscotch": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.hopscotchlabs.ai/v1/chat/completions",
+      "stream": "https://api.hopscotchlabs.ai/v1/chat/completions"
     }
   },
   "hostinger": {
