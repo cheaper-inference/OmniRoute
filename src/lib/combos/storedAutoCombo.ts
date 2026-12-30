@@ -1,4 +1,7 @@
-import { isBuiltInAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
+import {
+  isBuiltInAutoRoute,
+  yieldsToSavedCombo,
+} from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
 import { getCachedComboByName } from "@/lib/db/readCache";
 import { isReservedComboName } from "./autoNames";
 
@@ -10,13 +13,35 @@ export async function getStoredAutoComboByName(name: string) {
   return Array.isArray(insensitive?.models) && insensitive.models.length > 0 ? insensitive : null;
 }
 
-/** Resolve a reserved request that can still be served by a saved route. */
-export async function resolveStoredAutoCombo(model: string) {
-  if (!isReservedComboName(model) || isBuiltInAutoRoute(model)) return null;
-  const exact = await getStoredAutoComboByName(model);
-  if (exact) return exact;
+/** Whether a saved combo can answer for this reserved name. */
+export function canStoredComboServe(model: string): boolean {
+  return isReservedComboName(model) && (!isBuiltInAutoRoute(model) || yieldsToSavedCombo(model));
+}
 
-  // The second legacy candidate, auto/<suffix>, is the exact name already tried.
-  const suffix = model.slice("auto/".length);
-  return getStoredAutoComboByName(`auto/best-${suffix}`);
+/** The names a saved combo can have to answer for `model`, in order. */
+export function storedAutoComboNames(model: string): string[] {
+  return [model, `auto/best-${model.slice("auto/".length)}`];
+}
+
+/**
+ * Resolve a reserved request that is served by a saved route. Whoever needs to know what answers for
+ * a name asks here: null leaves the name to the built-in router, or to nobody.
+ */
+export async function resolveStoredAutoCombo(model: string) {
+  if (!canStoredComboServe(model)) return null;
+  for (const name of storedAutoComboNames(model)) {
+    const combo = await getStoredAutoComboByName(name);
+    if (combo) return combo;
+  }
+  return null;
+}
+
+/** The saved combo that answers in place of the built-in route of its name. */
+export async function getComboOverBuiltInRoute(model: string) {
+  return yieldsToSavedCombo(model) ? resolveStoredAutoCombo(model) : null;
+}
+
+/** Whether the built-in router serves `model`. */
+export async function isServedByBuiltInRoute(model: string): Promise<boolean> {
+  return isBuiltInAutoRoute(model) && !(await getComboOverBuiltInRoute(model));
 }

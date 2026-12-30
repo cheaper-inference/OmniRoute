@@ -10,8 +10,7 @@
 
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
 import { isReservedComboName } from "@/lib/combos/autoNames";
-import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
-import { isBuiltInAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
+import { isServedByBuiltInRoute, resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
 import { getSettings as defaultGetSettings } from "@/lib/db/settings";
 import { getCompatibleModelVision, getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 // Installs the native-vision rule the combo engine reads (auto/vision target filter).
@@ -410,7 +409,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
 
     // The `auto` route that serves the request, asked for by its name or by an alias.
     // Its images stay with the models and accounts the route may use.
-    let autoRoute = isBuiltInAutoRoute(model) ? model : null;
+    let autoRoute = (await isServedByBuiltInRoute(model)) ? model : null;
 
     // Declare before the conditional so they're available to the rest of preCall
     let forceVisionBridge = false;
@@ -519,7 +518,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         forceVisionBridge = true;
         comboVisionBridgeDecision = "process";
       }
-      if (bareResolvedTargetModel && isBuiltInAutoRoute(bareResolvedTargetModel)) {
+      if (bareResolvedTargetModel && (await isServedByBuiltInRoute(bareResolvedTargetModel))) {
         autoRoute = bareResolvedTargetModel;
       }
       if (requestedModelVision === true && !forceVisionBridge && !autoRoute) {

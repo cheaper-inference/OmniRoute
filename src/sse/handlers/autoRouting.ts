@@ -26,6 +26,7 @@ import type {
   VirtualAutoCombo,
 } from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
+import { getComboOverBuiltInRoute } from "@/lib/combos/storedAutoCombo";
 import { getCachedSettings } from "@/lib/db/readCache";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { isAutoRequestResolvedCapabilitiesEnabled } from "@/shared/utils/featureFlags";
@@ -148,7 +149,9 @@ export async function resolveAutoRoutingState(
 ): Promise<AutoRoutingState> {
   const isAutoRouting = isReservedComboName(model);
   if (isAutoRouting) model = model.toLowerCase();
-  const classified = classifyAutoModel(model);
+  const classified = (await getComboOverBuiltInRoute(model))
+    ? { recognizedBuiltInAuto: false }
+    : classifyAutoModel(model);
 
   if (!isAutoRouting) {
     return { model, ...classified, isAutoRouting, response: null };

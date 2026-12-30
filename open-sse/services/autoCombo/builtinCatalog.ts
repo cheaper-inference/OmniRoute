@@ -234,6 +234,23 @@ export function isBuiltInAutoRoute(model: string): boolean {
   return id === "auto" || isResolvableBuiltinAutoId(id);
 }
 
+/** Families added after saved combos could already hold their name. */
+const LATER_FAMILIES: ReadonlySet<ModelFamily> = new Set<ModelFamily>([
+  "claude-fable",
+  "gemini-carbon",
+  "gemini-neon",
+  "gemini-hydrogen",
+  "gpt-astra",
+  "gpt-sol",
+]);
+
+/** A built-in route that gives way to a saved combo of its name: a later family, or any tier. */
+export function yieldsToSavedCombo(model: string): boolean {
+  const id = model.toLowerCase();
+  const spec = id.startsWith("auto/") ? parseFamilySuffix(id.slice("auto/".length)) : null;
+  return spec !== null && (spec.tier !== undefined || LATER_FAMILIES.has(spec.family));
+}
+
 /** The `(variant, spec)` pair `createBuiltinAutoCombo` hands to the virtual factory. */
 export type BuiltinAutoMaterialization = {
   variant: AutoVariant | undefined;
