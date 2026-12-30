@@ -169,9 +169,16 @@ function validateOutput(body: Body): Failure | undefined {
     return invalid("disable_prompt_enhanced requires explicit size or aspect_ratio");
   }
   if (body.response_format !== "b64_json") return;
+  return validateBase64Output(body);
+}
+
+function validateBase64Output(body: Body): Failure | undefined {
   if (body.stream) return invalid("MiniMax H3 streaming requires response_format=url");
-  const [w, h] = explicit && body.size ? body.size.split("x").map(Number) : [];
-  const pixels = explicit ? w * h : AREA_PIXELS[body.area ?? "4K"];
+  let pixels = AREA_PIXELS[body.area ?? "4K"];
+  if (body.size && body.size !== "auto") {
+    const [w, h] = body.size.split("x").map(Number);
+    pixels = w * h;
+  }
   const limit = body.output_format === "png" ? 20_000_000 : 80_000_000;
   if (pixels * (body.n ?? 1) > limit) {
     return invalid(`MiniMax H3 b64_json output exceeds ${limit} total pixels`);
@@ -265,13 +272,10 @@ function prepareForm(body: Body, files: H3Input["files"]): FormData | Failure {
   return form;
 }
 
-/** Build one allowlisted upstream payload, leaving absent options to MiniMax. */
-export function prepareH3Request(input: H3Input): H3Prepared {
+function validateInputs(input: H3Input, fields: Record<string, unknown>): Failure | undefined {
   const { operation, files } = input;
   if (!Object.hasOwn(jsonSchemas, operation)) return invalid("Unsupported MiniMax H3 operation");
   if (files !== undefined && operation !== "edits") return invalid("Only image edits accept files");
-  const schema = files === undefined ? jsonSchemas[operation] : multipart;
-  const fields = normalize(input);
   if ("mask" in fields || "mask_url" in fields) return invalid("MiniMax H3 does not support masks");
   if (
     (Array.isArray(fields.images) && fields.images.length > MAX_IMAGES) ||
@@ -279,6 +283,15 @@ export function prepareH3Request(input: H3Input): H3Prepared {
   ) {
     return invalid("Expected at most 16 images");
   }
+}
+
+/** Build one allowlisted upstream payload, leaving absent options to MiniMax. */
+export function prepareH3Request(input: H3Input): H3Prepared {
+  const { operation, files } = input;
+  const fields = normalize(input);
+  const invalidInput = validateInputs(input, fields);
+  if (invalidInput) return invalidInput;
+  const schema = files === undefined ? jsonSchemas[operation] : multipart;
   const parsed = schema.safeParse(fields);
   if (!parsed.success) {
     const field = parsed.error.issues[0].path[0];

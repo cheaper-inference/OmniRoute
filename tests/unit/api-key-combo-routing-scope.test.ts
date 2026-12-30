@@ -236,7 +236,7 @@ const ROUTE_COMBO_ROUTING: Record<string, Array<string | null>> = {
   "src/app/api/v1/audio/transcriptions/route.ts": ['"exact"'],
   "src/app/api/v1/audio/translations/route.ts": ['"exact"'],
   "src/app/api/v1/images/generations/route.ts": ['"exact"'],
-  // H3 edits dispatch directly before combo lookup. Only the middle call runs a stored combo.
+  // Only the middle call runs a stored combo. Neither direct edit path grants a combo shortcut.
   "src/app/api/v1/images/edits/route.ts": [null, '"exact"', null],
   "src/app/api/v1/videos/generations/route.ts": ['"exact"'],
   "src/app/api/v1/music/generations/route.ts": ['"exact"'],

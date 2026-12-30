@@ -48,9 +48,12 @@ export function interruptedH3(signal: AbortSignal, cause?: unknown): H3Failure {
 
 // The OpenAI-compatible API puts its internal code at the end of error.message.
 // Older account/plan errors may use code, status_code or base_resp instead.
-function messageCode(value: unknown): string | undefined {
-  if (typeof value !== "string") return;
-  return /[（(]([1-9]\d{3,5})[）)]$/u.exec(value.trimEnd())?.[1];
+function messageCode(...values: unknown[]): string | undefined {
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    const code = /[（(]([1-9]\d{3,5})[）)]$/u.exec(value.trimEnd())?.[1];
+    if (code) return code;
+  }
 }
 
 function safeCode(value: unknown): string | undefined {
@@ -157,6 +160,11 @@ export function h3Failure(status?: number, code?: string): H3Failure {
   };
 }
 
+function providerHttpStatus(http: unknown): number | undefined {
+  if (typeof http !== "string" && typeof http !== "number") return;
+  if (/^[45]\d{2}$/u.test(String(http))) return Number(http);
+}
+
 /** Only projected codes and HTTP statuses may leave this boundary. */
 export function h3ProviderError(value: Record<string, unknown>): H3Failure | undefined {
   const nested = isRecord(value.error) ? value.error : undefined;
@@ -168,11 +176,7 @@ export function h3ProviderError(value: Record<string, unknown>): H3Failure | und
     nested?.status_code,
     base?.status_code,
   ];
-  const suffix =
-    messageCode(nested?.message) ??
-    messageCode(value.message) ??
-    messageCode(value.error) ??
-    messageCode(base?.status_msg);
+  const suffix = messageCode(nested?.message, value.message, value.error, base?.status_msg);
   if (
     value.type !== "error" &&
     value.error == null &&
@@ -182,10 +186,5 @@ export function h3ProviderError(value: Record<string, unknown>): H3Failure | und
     return;
   }
   const code = preferredH3Code([...codes.map(safeCode), safeCode(value.error), suffix]);
-  const http = nested?.http_code;
-  const status =
-    (typeof http === "string" || typeof http === "number") && /^[45]\d{2}$/u.test(String(http))
-      ? Number(http)
-      : undefined;
-  return h3Failure(status, code);
+  return h3Failure(providerHttpStatus(nested?.http_code), code);
 }

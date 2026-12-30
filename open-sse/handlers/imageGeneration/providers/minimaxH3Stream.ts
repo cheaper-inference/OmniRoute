@@ -10,6 +10,7 @@ import {
   interruptedH3,
   isRecord,
   preferredH3Code,
+  type H3Failure,
 } from "./minimaxH3Errors.ts";
 import {
   h3Created,
@@ -20,12 +21,15 @@ import {
   type H3Context,
   type H3ImageResult,
   type H3Result,
+  type H3Success,
 } from "./minimaxH3Response.ts";
 
 export type H3Stream = {
   success: true;
   stream: ReadableStream<Uint8Array>;
   done: Promise<H3Result>;
+  /** Count validated partials independently of the public terminal event. */
+  settlement: Promise<{ completed: boolean; billable?: H3Success }>;
 };
 
 // Streaming H3 returns URLs only. Bound both an unterminated frame and the whole decoded stream.
@@ -57,15 +61,7 @@ class H3Events {
     }
     const type = item.type;
     const failure = h3ProviderError(item);
-    if (type === "error" && failure) {
-      // A native terminal error signals zero successes. Its individual errors
-      // have already been sent and must not be repeated in the terminal frame.
-      if (this.seen.size !== this.failedCodes.length) invalidStream();
-      const code = failure.code ?? preferredH3Code(this.failedCodes);
-      this.result = h3Failure(failure.status, code);
-      this.result.body = { ...h3ErrorBody(this.result), ...h3Metadata(item, this.ctx, 0) };
-      return this.result.body;
-    }
+    if (type === "error" && failure) return this.fail(item, failure);
     const created = h3Created(item.created);
     const common = { type, created, model: this.ctx.model };
     if (type === `${this.prefix}.completed`) {
@@ -81,6 +77,25 @@ class H3Events {
       return { ...common, ...metadata };
     }
 
+    return this.partial(item, common, failure);
+  }
+
+  private fail(item: Record<string, unknown>, failure: H3Failure) {
+    // A native terminal error signals zero successes. Its individual errors
+    // have already been sent and must not be repeated in the terminal frame.
+    if (this.seen.size !== this.failedCodes.length) invalidStream();
+    const code = failure.code ?? preferredH3Code(this.failedCodes);
+    this.result = h3Failure(failure.status, code);
+    this.result.body = { ...h3ErrorBody(this.result), ...h3Metadata(item, this.ctx, 0) };
+    return this.result.body;
+  }
+
+  private partial(
+    item: Record<string, unknown>,
+    common: { type: string; created: number; model: string },
+    failure?: H3Failure
+  ) {
+    const { type } = common;
     const index = item.image_index;
     if (
       typeof index !== "number" ||
@@ -105,6 +120,15 @@ class H3Events {
     const format = h3OutputFormat(item.output_format);
     this.format ??= format;
     return { ...common, image_index: index, ...image, ...(format && { output_format: format }) };
+  }
+
+  settlement(result: H3Result) {
+    if (result.success) return { completed: true, billable: result };
+    // Missing indices, rejected frames and failed images never count. There is
+    // no verified final usage or cost to attach to an interrupted response.
+    const data = this.results.filter((image) => !image.error);
+    const billable = data.length ? h3Success({ created: h3Created(undefined), data }) : undefined;
+    return { completed: false, billable };
   }
 }
 
@@ -168,5 +192,11 @@ export function streamH3(
       if (!cancelled) target.close();
     }
   }
-  return { success: true, stream, done: pump().catch(() => interruptedH3(signal)) };
+  const done = pump().catch(() => interruptedH3(signal));
+  return {
+    success: true,
+    stream,
+    done,
+    settlement: done.then((result) => events.settlement(result)),
+  };
 }

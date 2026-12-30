@@ -169,7 +169,7 @@ async function sendDirectWithRetry(
           ),
         },
         withPayloadTraffic(raw, null, deps.recordTraffic),
-        imageTimeout ?? timeoutFor(attempt === 0 && replayTimeout ? 0 : 1)
+        directAttemptTimeout(imageTimeout, timeoutFor, attempt, replayTimeout)
       );
     } catch (error) {
       // Validation tags errors, so inspect the original connection code first.
@@ -196,6 +196,16 @@ function directTimeoutForWithOverride(
 ): (attempt: number) => number {
   if (responseTimeoutOverride <= 0) return baseTimeoutFor;
   return (attempt) => Math.max(baseTimeoutFor(attempt), responseTimeoutOverride);
+}
+
+function directAttemptTimeout(
+  imageTimeout: number | undefined,
+  timeoutFor: (attempt: number) => number,
+  attempt: number,
+  replayTimeout: boolean
+): number {
+  if (imageTimeout !== undefined) return imageTimeout;
+  return timeoutFor(attempt === 0 && replayTimeout ? 0 : 1);
 }
 
 function directAttemptDispatcher(

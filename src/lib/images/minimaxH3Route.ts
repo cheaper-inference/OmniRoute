@@ -3,7 +3,8 @@ import {
   requestMinimaxH3,
   type H3ErrorBody,
   type H3Failure,
-  type H3Result,
+  type H3Stream,
+  type H3Success,
 } from "@omniroute/open-sse/handlers/imageGeneration/providers/minimaxH3.ts";
 import {
   isMinimaxH3,
@@ -82,11 +83,8 @@ function reserve(request: Request, caller: string): H3Failure | null {
   }
 }
 
-async function selectAccount({ provider, model, scope }: RouteInput) {
-  const {
-    policy: { apiKeyInfo: key },
-    allowedConnections,
-  } = scope;
+async function checkKeyAccess({ provider, model, scope }: RouteInput) {
+  const key = scope.policy.apiKeyInfo;
   if (key?.allowedEndpoints?.length && !key.allowedEndpoints.includes("images")) {
     return errorResponse(403, "Images are not allowed for this API key");
   }
@@ -109,6 +107,16 @@ async function selectAccount({ provider, model, scope }: RouteInput) {
   ) {
     return errorResponse(429, "Image request quota exceeded");
   }
+}
+
+async function selectAccount(input: RouteInput) {
+  const denied = await checkKeyAccess(input);
+  if (denied) return denied;
+  const {
+    provider,
+    model,
+    scope: { allowedConnections },
+  } = input;
   const selected = await getProviderCredentialsWithQuotaPreflight(
     provider,
     null,
@@ -133,12 +141,64 @@ async function selectAccount({ provider, model, scope }: RouteInput) {
   return { account, selected };
 }
 
+async function submit(input: RouteInput, account: z.infer<typeof selectedAccount>) {
+  const { provider, model, operation, body, files, request, scope } = input;
+  const proxyInfo = account.connectionId
+    ? await resolveProxyForConnection(account.connectionId)
+    : null;
+  return runCommittedWithProxyContext(proxyInfo?.proxy ?? null, () =>
+    requestMinimaxH3({
+      provider,
+      model,
+      operation,
+      body,
+      files,
+      credentials: {
+        apiKey: account.apiKey ?? undefined,
+        accessToken: account.accessToken ?? undefined,
+      },
+      signal: request.signal,
+      beforeSubmit: () => reserve(request, scope.policy.apiKeyInfo?.id || "local"),
+    })
+  );
+}
+
+function streamResponse(
+  result: H3Stream,
+  headers: Headers,
+  requestId: string,
+  settle: (images: H3Success, completed: boolean) => Promise<number | null>
+) {
+  headers.set("content-type", "text/event-stream; charset=utf-8");
+  headers.set("x-accel-buffering", "no");
+  headers.set("x-omniroute-cost-status", "unknown");
+  headers.set("x-omniroute-request-id", requestId);
+  // Settlement runs once, even when downstream cancellation skips flush.
+  const settled = result.settlement
+    .then(({ billable, completed }) => {
+      if (billable) return settle(billable, completed);
+    })
+    .catch(() => {
+      console.error("[MiniMax H3] Image stream did not finalize");
+    });
+  return new Response(
+    result.stream.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        async flush() {
+          await settled;
+        },
+      })
+    ),
+    { headers }
+  );
+}
+
 /**
  * Direct H3 requests own their entire batch and stream. They never enter the
  * single-image fan-out pool or the account/combination fallback loops.
  */
 export async function serveMinimaxH3(input: RouteInput): Promise<Response> {
-  const { request, provider, model, operation, startTime, scope, files, body } = input;
+  const { request, provider, model, operation, startTime, scope } = input;
   if (!isMinimaxH3(provider, model)) return errorResponse(400, "Expected a MiniMax H3 image model");
   if (request.signal.aborted) return rejectRetry(499, "Request cancelled");
   const selection = await selectAccount(input);
@@ -158,13 +218,12 @@ export async function serveMinimaxH3(input: RouteInput): Promise<Response> {
   };
   const transportRejection = await authorizeRequiredApiKeyStream(request.signal);
   if (transportRejection) return transportRejection;
-  const settle = async (result: H3Result) => {
-    if (!result.success) return null;
+  const settle = async (result: H3Success, completed: boolean) => {
     let costUsd: number | null = null;
     try {
       await runImageRequestWithAccounting(accounting, async () => result);
       costUsd = imageRequestBill(result)?.costUsd ?? null;
-      await clearRecoveredProviderState(selected);
+      if (completed) await clearRecoveredProviderState(selected);
     } catch {
       // A local write failure must not cause a second paid generation.
       console.error("[MiniMax H3] Could not finalize request accounting");
@@ -173,50 +232,13 @@ export async function serveMinimaxH3(input: RouteInput): Promise<Response> {
   };
 
   try {
-    const proxyInfo = account.connectionId
-      ? await resolveProxyForConnection(account.connectionId)
-      : null;
-    const result = await runCommittedWithProxyContext(proxyInfo?.proxy ?? null, () =>
-      requestMinimaxH3({
-        provider,
-        model,
-        operation,
-        body,
-        files,
-        credentials: {
-          apiKey: account.apiKey ?? undefined,
-          accessToken: account.accessToken ?? undefined,
-        },
-        signal: request.signal,
-        beforeSubmit: () => reserve(request, apiKeyInfo?.id || "local"),
-      })
-    );
+    const result = await submit(input, account);
     if (result.success === false) {
       return rejectRetry(result.status, result.error, result.code, result.body);
     }
     const headers = new Headers({ "cache-control": "no-store", "x-should-retry": "false" });
-    if ("stream" in result) {
-      headers.set("content-type", "text/event-stream; charset=utf-8");
-      headers.set("x-accel-buffering", "no");
-      headers.set("x-omniroute-cost-status", "unknown");
-      headers.set("x-omniroute-request-id", requestId);
-      // Begin forwarding immediately. Wait for the single final bill at EOF;
-      // cancellation also settles done even if the downstream never reads EOF.
-      const settled = result.done.then(settle).catch(() => {
-        console.error("[MiniMax H3] Image stream did not finalize");
-      });
-      return new Response(
-        result.stream.pipeThrough(
-          new TransformStream<Uint8Array, Uint8Array>({
-            async flush() {
-              await settled;
-            },
-          })
-        ),
-        { headers }
-      );
-    }
-    const costUsd = await settle(result);
+    if ("stream" in result) return streamResponse(result, headers, requestId, settle);
+    const costUsd = await settle(result, true);
     attachOmniRouteMetaHeaders(headers, {
       provider,
       model: `${provider}/${model}`,

@@ -178,17 +178,8 @@ export function h3Success(data: H3Success["data"]): H3Success {
   return { success: true, data, ...(isRecord(data.usage) && { usage: data.usage }) };
 }
 
-export function parseH3Json(text: string, status: number, ctx: H3Context): H3Result {
-  const httpError = status >= 400 ? status : undefined;
-  let payload: unknown;
-  try {
-    payload = JSON.parse(text);
-  } catch {
-    return h3Failure(httpError);
-  }
-  if (!isRecord(payload)) return h3Failure(httpError);
-  const envelope = h3ProviderError(payload);
-  const items: unknown[] = Array.isArray(payload.data) ? payload.data : [];
+function readH3Items(data: unknown, ctx: H3Context, allowImages: boolean) {
+  const items: unknown[] = Array.isArray(data) ? data : [];
   const complete = items.length === ctx.n;
   const results: H3ImageResult[] = [];
   const failures: H3Failure[] = [];
@@ -199,21 +190,47 @@ export function parseH3Json(text: string, status: number, ctx: H3Context): H3Res
     if (failure) {
       failures.push(failure);
       results.push(h3ImageFailure(failure.code));
-    } else if (complete && !httpError && !envelope) {
+    } else if (complete && allowImages) {
       const image = isRecord(item) ? h3Image(item, ctx) : undefined;
       // An unsafe or malformed slot cannot move the later images to different positions.
       results.push(image ?? h3ImageFailure());
       if (image) delivered++;
     }
   }
+  return { results, failures, delivered, allFailed: complete && failures.length === ctx.n };
+}
+
+function resolveH3BatchFailure(
+  httpError: number | undefined,
+  envelope: H3Failure | undefined,
+  failures: H3Failure[],
+  allFailed: boolean
+): H3Failure {
+  const code = envelope?.code ?? preferredH3Code(failures.map((failure) => failure.code));
+  const mixed = allFailed && failures.some((item) => item.status !== failures[0].status);
+  const fallback = failures.find((item) => item.code === code)?.status;
+  return h3Failure(httpError ?? envelope?.status ?? (mixed ? 500 : fallback), code);
+}
+
+export function parseH3Json(text: string, status: number, ctx: H3Context): H3Result {
+  const httpError = status >= 400 ? status : undefined;
+  let payload: unknown;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    return h3Failure(httpError);
+  }
+  if (!isRecord(payload)) return h3Failure(httpError);
+  const envelope = h3ProviderError(payload);
+  const { results, failures, delivered, allFailed } = readH3Items(
+    payload.data,
+    ctx,
+    !httpError && !envelope
+  );
   const metadata = h3Metadata(payload, ctx, delivered);
   if (delivered === 0) {
     if (!httpError && !envelope && !failures.length) return h3Failure();
-    const allFailed = complete && failures.length === ctx.n;
-    const code = envelope?.code ?? preferredH3Code(failures.map((failure) => failure.code));
-    const mixed = allFailed && failures.some((item) => item.status !== failures[0].status);
-    const fallback = failures.find((item) => item.code === code)?.status;
-    const failure = h3Failure(httpError ?? envelope?.status ?? (mixed ? 500 : fallback), code);
+    const failure = resolveH3BatchFailure(httpError, envelope, failures, allFailed);
     failure.body = {
       ...h3ErrorBody(failure),
       ...metadata,

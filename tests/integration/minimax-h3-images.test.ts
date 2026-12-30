@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { join } from "node:path";
 import test from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
 import OpenAI, { toFile } from "openai";
@@ -689,4 +690,194 @@ test("H3 cannot dispatch through a retryable image combo", async () => {
     dispatch: async () => assert.fail("must not submit"),
   });
   assert.equal(result.outcome, "terminal");
+});
+
+test("a sql.js reservation is visible on disk before submission and fails closed on write errors", async () => {
+  const { createSqlJsAdapter } = await import("../../src/lib/db/adapters/sqljsAdapter.ts");
+  const { claimImageSubmission } = await import("../../src/lib/db/imageSubmission.ts");
+  const file = join(h.TEST_DATA_DIR, "h3-claims.sqlite");
+  const db = await createSqlJsAdapter(file);
+  const headers = new Headers({ "x-request-id": randomUUID() });
+  try {
+    db.exec(
+      "CREATE TABLE key_value (namespace TEXT, key TEXT, value TEXT, PRIMARY KEY (namespace, key))"
+    );
+    assert.equal(claimImageSubmission("caller", headers, db), true);
+    // Observe the published image before the original adapter closes or its timer fires.
+    const reopened = await createSqlJsAdapter(file);
+    try {
+      assert.equal(claimImageSubmission("caller", headers, reopened), false);
+    } finally {
+      reopened.close();
+    }
+    const unavailable = {
+      ...db,
+      flush() {
+        throw new Error("write failed");
+      },
+    };
+    const other = new Headers({ "idempotency-key": randomUUID() });
+    assert.throws(() => claimImageSubmission("caller", other, unavailable), /write failed/);
+    db.immediate(() => {
+      assert.throws(() => claimImageSubmission("nested", headers, db));
+    });
+    assert.equal(claimImageSubmission("nested", headers, db), true);
+  } finally {
+    db.close();
+  }
+});
+
+for (const stop of ["eof", "duplicate", "cancel"] as const) {
+  test(`stream ${stop}: account once for delivered images, without inferring terminal usage`, async () => {
+    const auth = await h.seedApiKey({ noLog: true, allowedConnections: [cnId] });
+    const before = receipts().length;
+    const frames = [2, 0].map((image_index) => ({
+      type: "image_generation.partial_succeeded",
+      image_index,
+      url: `${url}-${image_index}`,
+      created: 100 + image_index,
+    }));
+    if (stop === "duplicate") frames.push(frames[0]);
+    respond = () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            for (const event of frames) {
+              controller.enqueue(
+                new TextEncoder().encode(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
+              );
+            }
+            if (stop !== "cancel") controller.close();
+          },
+        }),
+        { headers: { "content-type": "text/event-stream" } }
+      );
+    const response = await post(
+      { model: cn, prompt, stream: true, n: 3 },
+      "images/generations",
+      auth.key
+    );
+    assert.equal(response.status, 200);
+    const reader = response.body!.getReader();
+    const read = async () => new TextDecoder().decode((await reader.read()).value);
+    for (const index of [2, 0]) {
+      const frame = await read();
+      assert.match(frame, /event: image_generation\.partial_succeeded/);
+      assert.ok(frame.includes(`"image_index":${index}`));
+    }
+    if (stop === "cancel") {
+      await reader.cancel();
+      assert.ok(
+        await h.waitFor(() => requests[0].signal.aborted && receipts().length > before, 10000)
+      );
+    } else {
+      assert.match(await read(), /^event: error\n/);
+      assert.equal((await reader.read()).done, true);
+    }
+    assert.equal(requests.length, 1);
+    assert.equal(receipts().length, before + 1);
+    const row = receipts().at(-1);
+    assert.equal(row?.billing_quantity, 2);
+    assert.equal(row?.provider_cost_usd, null);
+    assert.equal(row?.connection_id, cnId);
+    const id = response.headers.get("x-omniroute-request-id");
+    const log = await h.waitFor(
+      () =>
+        h.core
+          .getDbInstance()
+          .prepare<{ api_key_id: string }>("SELECT * FROM call_logs WHERE id = ?")
+          .get(id),
+      10000
+    );
+    assert.equal(log?.api_key_id, auth.id);
+    assert.doesNotMatch(JSON.stringify(log), /private-|cdn\.invalid/);
+  });
+}
+
+test("an interrupted stream with only failed partials has no image charge", async () => {
+  const before = receipts().length;
+  respond = () => sse({ type: "image_generation.partial_failed", image_index: 0, code: "1027" });
+  const result = await post({ model: cn, prompt, stream: true, n: 2 });
+  assert.match(await result.text(), /event: error\n/);
+  assert.equal(receipts().length, before);
+  assert.equal(requests.length, 1);
+});
+
+test("an interrupted H3 batch debits the key's per-image tariff only for successful slots", async () => {
+  const { getApiKeyUsageLimitStatus } = await import("../../src/lib/usage/apiKeyUsageLimits.ts");
+  await h.settingsDb.updatePricing({ "minimax-cn": { [model]: { output_cost_per_image: 0.03 } } });
+  const auth = await h.seedApiKey({ noLog: true, allowedConnections: [cnId] });
+  await h.apiKeysDb.updateApiKeyPermissions(auth.id, {
+    usageLimitEnabled: true,
+    weeklyUsageLimitUsd: 1,
+  });
+  const image = { type: "image_generation.partial_succeeded", url };
+  respond = () =>
+    sse(
+      { ...image, image_index: 1 },
+      { type: "image_generation.partial_failed", image_index: 0, code: "1027" },
+      { ...image, image_index: 3 }
+    );
+  const response = await post(
+    { model: cn, prompt, n: 4, stream: true },
+    "images/generations",
+    auth.key
+  );
+  assert.match(await response.text(), /event: error\n/);
+  assert.equal(requests.length, 1);
+  const metadata = await h.apiKeysDb.getApiKeyMetadata(auth.key);
+  assert.ok(metadata);
+  assert.equal((await getApiKeyUsageLimitStatus(metadata)).weeklySpentUsd, 0.06);
+});
+
+test("a failed edit combo lookup cannot fall through to a paid H3 request", async (t) => {
+  const { routingConfigRepositories } =
+    await import("../../src/lib/db/repositories/routingConfigRepositories.ts");
+  t.mock.method(routingConfigRepositories.combos, "findByName", async () => {
+    throw new Error("private-lookup-error");
+  });
+  const response = await post({ model: cn, prompt, image: reference }, "images/edits");
+  assert.equal(response.status, 500);
+  assert.doesNotMatch(await response.text(), /private-lookup-error/);
+  assert.equal(requests.length, 0);
+});
+
+test("a stored edit combo takes precedence over an H3 model for JSON and multipart images", async () => {
+  const other = await h.seedConnection("openrouter");
+  assert.ok(other);
+  const auth = await h.seedApiKey({ noLog: true, allowedConnections: [intlId, String(other.id)] });
+  await h.combosDb.createCombo({
+    name: model,
+    strategy: "priority",
+    models: ["openrouter/google/gemini-3.1-flash-image-preview"],
+  });
+  const denied = await h.seedApiKey({ allowedCombos: ["other-combo"], allowedModels: [model] });
+  invalidateDbCache();
+  const refused = await post({ model, prompt, image: reference }, "images/edits", denied.key);
+  assert.equal(refused.status, 403);
+  assert.equal(requests.length, 0);
+  respond = () => Response.json({ data: [{ b64_json: png.toString("base64") }] });
+  const json = await post(
+    { model, prompt, images: [{ image_url: dataUri }] },
+    "images/edits",
+    auth.key
+  );
+  assert.equal(json.status, 200);
+  const body = new FormData();
+  body.set("prompt", prompt);
+  body.set("model", model);
+  body.set("image", new Blob([new Uint8Array(png)], { type: "image/png" }), "image.png");
+  const multipart = await edits.POST(
+    new Request("http://localhost/v1/images/edits", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${auth.key}` },
+      body,
+    })
+  );
+  assert.equal(multipart.status, 200);
+  assert.equal(requests.length, 2);
+  for (const request of requests) {
+    assert.equal(new URL(request.url).hostname, "openrouter.ai");
+    assert.ok((await request.text()).includes(png.toString("base64")));
+  }
 });

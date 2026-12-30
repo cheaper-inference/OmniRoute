@@ -34,6 +34,7 @@ export const PROXY_FETCH_RESPONSE_TIMEOUT_MS = Symbol.for("omniroute.proxyFetch.
 // Classify once, before the direct-context shortcut or the relay URL rewrite.
 export const MINIMAX_H3 = Symbol("minimaxH3");
 export const MINIMAX_H3_TIMEOUT_MS = 610_000;
+const H3_ORIGINS = new Set(["https://api.minimax.cn", "https://api.minimax.io"]);
 const H3_PATHS = new Set(["/v1/images/generations", "/v1/images/edits"]);
 export type FetchWithDispatcherOptions = RequestInit & {
   dispatcher?: unknown;
@@ -57,26 +58,25 @@ export type FetchWithDispatcher = (
   init?: FetchWithDispatcherOptions
 ) => Promise<Response>;
 
+function isMinimaxH3Post(target: string, method: string | undefined): boolean {
+  if (method?.toUpperCase() !== "POST") return false;
+  try {
+    const url = new URL(target);
+    return (
+      H3_ORIGINS.has(url.origin) && !url.username && !url.password && H3_PATHS.has(url.pathname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function minimaxH3RequestOptions(
   input: RequestInfo | URL,
   target: string,
   options: FetchWithDispatcherOptions
 ): FetchWithDispatcherOptions | null {
   const request = typeof input === "string" || input instanceof URL ? undefined : input;
-  if ((options.method ?? request?.method)?.toUpperCase() !== "POST") return null;
-  let url: URL;
-  try {
-    url = new URL(target);
-  } catch {
-    return null;
-  }
-  if (
-    (url.origin !== "https://api.minimax.cn" && url.origin !== "https://api.minimax.io") ||
-    url.username ||
-    url.password ||
-    !H3_PATHS.has(url.pathname)
-  )
-    return null;
+  if (!isMinimaxH3Post(target, options.method ?? request?.method)) return null;
 
   // Node's Request is not an installed Undici Request. Carry its stream once,
   // including when the actual fetch URL will be the relay's instead.

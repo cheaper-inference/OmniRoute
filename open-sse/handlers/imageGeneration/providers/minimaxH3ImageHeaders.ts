@@ -73,6 +73,14 @@ function box(data: Buffer, type: string) {
   }
 }
 
+function associatedExtent(indices: Buffer, indexBytes: number, extents: Map<number, Dimensions>) {
+  const mask = indexBytes === 1 ? 0x7f : 0x7fff;
+  for (let offset = 0; offset < indices.length; offset += indexBytes) {
+    const extent = extents.get(indices.readUIntBE(offset, indexBytes) & mask);
+    if (extent) return extent;
+  }
+}
+
 // A HEIF can also describe thumbnails, tiles or other photos. Resolve the
 // primary item (pitm) to its own spatial extent via the ipma associations.
 function primaryExtent(pitm: Buffer, ipma: Buffer, extents: Map<number, Dimensions>) {
@@ -81,7 +89,6 @@ function primaryExtent(pitm: Buffer, ipma: Buffer, extents: Map<number, Dimensio
   const primary = pitm.readUIntBE(4, primaryBytes);
   const itemBytes = ipma[0] === 0 ? 2 : 4;
   const indexBytes = ipma[3] & 1 ? 2 : 1;
-  const mask = indexBytes === 1 ? 0x7f : 0x7fff;
   const count = ipma.readUInt32BE(4);
   let offset = 8;
   for (let i = 0; i < count; i++) {
@@ -92,29 +99,30 @@ function primaryExtent(pitm: Buffer, ipma: Buffer, extents: Map<number, Dimensio
     const end = offset + indexBytes * associations;
     if (end > ipma.length) return;
     if (item === primary) {
-      for (; offset < end; offset += indexBytes) {
-        const extent = extents.get(ipma.readUIntBE(offset, indexBytes) & mask);
-        if (extent) return extent;
-      }
-      return;
+      return associatedExtent(ipma.subarray(offset, end), indexBytes, extents);
     }
     offset = end;
   }
 }
 
-function heif(data: Buffer): Dimensions | undefined {
-  if (data.toString("latin1", 4, 8) !== "ftyp") return;
+function isHeifContainer(data: Buffer): boolean {
+  if (data.toString("latin1", 4, 8) !== "ftyp") return false;
   const ftyp = box(data, "ftyp");
   if (
     !ftyp ||
     ftyp.length < 8 ||
     !/^(?:hei[cfmsx]|hev[cmsx]|mif1|msf1)$/.test(ftyp.toString("latin1", 0, 4))
   ) {
-    return;
+    return false;
   }
   for (let pos = 8; pos + 4 <= ftyp.length; pos += 4) {
-    if (/^avi[fs]$/.test(ftyp.toString("latin1", pos, pos + 4))) return;
+    if (/^avi[fs]$/.test(ftyp.toString("latin1", pos, pos + 4))) return false;
   }
+  return true;
+}
+
+function heif(data: Buffer): Dimensions | undefined {
+  if (!isHeifContainer(data)) return;
   const meta = box(data, "meta")?.subarray(4);
   const properties = meta && box(meta, "iprp");
   const container = properties && box(properties, "ipco");

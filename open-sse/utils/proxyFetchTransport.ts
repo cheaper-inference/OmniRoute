@@ -124,13 +124,30 @@ export async function dispatchProxyFetch(
   const { source, proxyUrl } = resolveRoute(runtime, target);
   if (!proxyUrl)
     return dispatchDirectFetch(input, options, deps, runtime, target, source, connectGuard);
+  return dispatchProxiedFetch(input, options, deps, runtime, {
+    target,
+    source,
+    proxyUrl,
+    context,
+    isH3: !!h3,
+  });
+}
+
+async function dispatchProxiedFetch(
+  input: RequestInfo | URL,
+  options: FetchWithDispatcherOptions,
+  deps: ProxyFetchDeps,
+  runtime: ProxyTransportRuntime,
+  route: { target: string; source: string; proxyUrl: string; context: unknown; isH3: boolean }
+): Promise<Response> {
+  const { target, source, proxyUrl, context, isH3 } = route;
   const trafficProxy = source === "context" ? context : proxyUrl;
   if (context && typeof context === "object" && isRelayType((context as { type?: string }).type)) {
     const provider = relayProvider(runtime);
     return sendRelay(input, options, deps, context as RelayConfig, trafficProxy, target, provider);
   }
   const store = runtime.tlsFingerprintContext.getStore();
-  if (!h3 && isTlsSendEligible(input, options, target, store, proxyUrl)) {
+  if (!isH3 && isTlsSendEligible(input, options, target, store, proxyUrl)) {
     const response = await tryTlsSend(input, options, target, store, proxyUrl, trafficProxy, deps);
     if (response) return response;
   }

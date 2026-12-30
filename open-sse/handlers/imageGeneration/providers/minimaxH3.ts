@@ -37,23 +37,7 @@ const MAX_JSON_BYTES = 2 * 1024 * 1024;
 const MAX_BASE64_BYTES = 128 * 1024 * 1024;
 const MAX_ERROR_BYTES = 64 * 1024;
 
-async function readH3Response(
-  response: Response,
-  ctx: H3Context,
-  streaming: boolean,
-  deadline: StreamDeadlineSignal
-): Promise<H3Result | H3Stream> {
-  const { signal } = deadline;
-  if (signal.aborted || response.redirected || (response.status < 400 && response.status !== 200)) {
-    void response.body?.cancel().catch(() => {});
-    return signal.aborted ? interruptedH3(signal) : h3Failure();
-  }
-  const mime = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
-  if (response.ok && mime === "text/event-stream") {
-    if (streaming && response.body) return streamH3(response.body, ctx, deadline);
-    void response.body?.cancel().catch(() => {});
-    return h3Failure();
-  }
+function h3ResponseByteLimit(response: Response, ctx: H3Context, streaming: boolean): number {
   // Even a streaming request can be rejected with a normal HTTP JSON error.
   const limit =
     !response.ok || streaming
@@ -63,17 +47,40 @@ async function readH3Response(
         : MAX_JSON_BYTES;
   // A 20 MP PNG alone can exceed the generic 64 MiB text default after Base64
   // encoding. Keep the bounded H3 limit and respect a stricter operator setting.
-  const maxBytes = process.env.OMNIROUTE_MAX_NONSTREAMING_RESPONSE_BYTES?.trim()
+  return process.env.OMNIROUTE_MAX_NONSTREAMING_RESPONSE_BYTES?.trim()
     ? Math.min(limit, getMaxNonStreamingResponseBytes())
     : limit;
+}
+
+function cancelH3Body(response: Response): void {
+  void response.body?.cancel().catch(() => {});
+}
+
+async function readH3Response(
+  response: Response,
+  ctx: H3Context,
+  streaming: boolean,
+  deadline: StreamDeadlineSignal
+): Promise<H3Result | H3Stream> {
+  const { signal } = deadline;
+  if (signal.aborted || response.redirected || (response.status < 400 && response.status !== 200)) {
+    cancelH3Body(response);
+    return signal.aborted ? interruptedH3(signal) : h3Failure();
+  }
+  const mime = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (response.ok && mime === "text/event-stream") {
+    if (streaming && response.body) return streamH3(response.body, ctx, deadline);
+    cancelH3Body(response);
+    return h3Failure();
+  }
+  const maxBytes = h3ResponseByteLimit(response, ctx, streaming);
   const text = await readResponseTextWithinCap(response, maxBytes, signal);
   signal.throwIfAborted();
   const result = parseH3Json(text, response.status, ctx);
   return streaming && result.success ? h3Failure() : result;
 }
 
-/** H3 is non-idempotent. The caller owns the proxy context; submit exactly once, with no redirects. */
-export async function requestMinimaxH3(input: H3Request): Promise<H3Result | H3Stream> {
+function prepareH3Submission(input: H3Request) {
   const { provider, operation, model, credentials, signal: client } = input;
   if (
     (provider !== "minimax" && provider !== "minimax-cn") ||
@@ -92,7 +99,7 @@ export async function requestMinimaxH3(input: H3Request): Promise<H3Result | H3S
       status: prepared.status,
       error: prepared.error,
       submissionState: "definitive-failure",
-    };
+    } satisfies H3Failure;
   }
 
   const host = provider === "minimax-cn" ? "https://api.minimax.cn" : "https://api.minimax.io";
@@ -105,6 +112,10 @@ export async function requestMinimaxH3(input: H3Request): Promise<H3Result | H3S
       (secret): secret is string => typeof secret === "string" && secret.length > 0
     ),
   };
+  return { success: true, client, host, ctx, prepared, token: token.data } as const;
+}
+
+function startH3Deadline(client: H3Request["signal"]) {
   const deadlineController = new AbortController();
   const { signal } = deadlineController;
   const abort = () => deadlineController.abort(client?.reason);
@@ -119,10 +130,19 @@ export async function requestMinimaxH3(input: H3Request): Promise<H3Result | H3S
     clearTimeout(timer);
     client?.removeEventListener("abort", abort);
   };
+  return { signal, deadlineController, cleanup };
+}
+
+/** H3 is non-idempotent. The caller owns the proxy context; submit exactly once, with no redirects. */
+export async function requestMinimaxH3(input: H3Request): Promise<H3Result | H3Stream> {
+  const submission = prepareH3Submission(input);
+  if (submission.success === false) return submission;
+  const { client, host, ctx, prepared, token } = submission;
+  const { signal, deadlineController, cleanup } = startH3Deadline(client);
   let sent = false;
   let streaming = false;
   try {
-    const headers: Record<string, string> = { Authorization: `Bearer ${token.data}` };
+    const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
     const { body } = prepared;
     const form = body instanceof FormData;
     if (!form) headers["Content-Type"] = "application/json";
@@ -141,7 +161,7 @@ export async function requestMinimaxH3(input: H3Request): Promise<H3Result | H3S
     sent = true;
     // A transport may ignore abort and eventually hand back a live response.
     // Keep the response guard attached so that a late body is still cancelled.
-    const upstream = fetch(host + PATHS[operation], init).then((response) =>
+    const upstream = fetch(host + PATHS[ctx.operation], init).then((response) =>
       readH3Response(response, ctx, prepared.stream, { signal, deadlineController })
     );
     const result = await raceClientAbort(upstream, signal);
