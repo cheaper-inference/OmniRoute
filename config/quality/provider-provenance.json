@@ -2376,6 +2376,8 @@
     "mistral-vibe",
     "deepseek-search",
     "epochal-search",
+    "fluence",
+    "atlara",
     "imagineart"
   ],
   "factsByProvider": {

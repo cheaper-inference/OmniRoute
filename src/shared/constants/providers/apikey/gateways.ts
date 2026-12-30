@@ -800,6 +800,19 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an API key at https://nodecode.ai/account/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.nodecode.ai/v1 (model nodecode-cyber-v1).",
   },
+  fluence: {
+    id: "fluence",
+    serviceKinds: ["llm"],
+    alias: "fluence",
+    name: "Fluence",
+    icon: "router",
+    color: "#2F5BFF",
+    textIcon: "FL",
+    passthroughModels: true,
+    website: "https://inference.fluence.cloud",
+    apiHint:
+      "Create an API key at https://inference.fluence.cloud/app/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.fluence.cloud/v1.",
+  },
   "api-airforce": {
     id: "api-airforce",
     serviceKinds: ["llm"],
@@ -1875,5 +1888,19 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiKeyUrl: "https://modapi.ai/keys",
     apiHint:
       "Create an API key at https://modapi.ai/keys, then paste it here as a Bearer token. OpenAI-compatible base URL: https://modapi.ai/v1. Pay as you go, billed at a discount on each model's official rate.",
+  },
+  atlara: {
+    id: "atlara",
+    alias: "atl",
+    name: "Atlara",
+    icon: "cloud_queue",
+    color: "#2563EB",
+    textIcon: "AT",
+    website: "https://atlara.ai",
+    apiKeyUrl: "https://cloud.atlara.ai",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    apiHint:
+      "Create an API key at cloud.atlara.ai, then paste it here as a Bearer token. Local-first, OpenAI-compatible API; base URL: https://api.atlara.ai/v1. API docs: https://cloud.atlara.ai/docs.",
   },
 };

@@ -110,12 +110,16 @@ class ScoreTierRotator {
 
   constructor(private readonly comboName: string) {}
 
-  pick(candidates: ScoredProvider[], held?: ScoredProvider): ScoredProvider {
+  pick(
+    candidates: ScoredProvider[],
+    held?: ScoredProvider,
+    weights?: ScoringWeights
+  ): ScoredProvider {
     if (candidates.length === 0) {
       throw new Error(`ScoreTierRotator: no candidates to pick from for combo=${this.comboName}`);
     }
     if (candidates.length === 1) return candidates[0];
-    if (held && candidates.includes(held) && keepHeldOrBest(candidates, held) === held) return held;
+    if (held && candidates.includes(held)) return keepHeldOrBest(candidates, held, weights);
 
     const tiers = groupIntoTiers(candidates);
     const best = candidates[0].score;
@@ -323,7 +327,7 @@ export function selectProvider(
     selected = candidates_[idx];
   } else {
     const rotator = getRotator(config.name);
-    selected = rotator.pick(candidates_, held);
+    selected = rotator.pick(candidates_, held, weights);
   }
 
   // Budget cap enforcement
@@ -344,7 +348,7 @@ export function selectProvider(
       const budgetOk = candidates_.filter((s) => estimatedCostFor(s) <= config.budgetCap!);
       if (budgetOk.length > 0) {
         const rotator = getRotator(`${config.name}#budget`);
-        selected = rotator.pick(budgetOk, held);
+        selected = rotator.pick(budgetOk, held, weights);
       } else {
         const cheapest = [...candidates_].sort(
           (a, b) => estimatedCostFor(a) - estimatedCostFor(b)

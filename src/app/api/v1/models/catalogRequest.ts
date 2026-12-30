@@ -128,6 +128,19 @@ export function isCodexModelCatalogClient(request: Request): boolean {
 }
 
 /**
+ * Whether the Codex catalog refresh gets the empty `models` array. Codex 0.174+ takes a decodable
+ * `models` array from a custom provider as its whole catalog, so an empty one leaves it without
+ * model metadata; without the key it keeps its bundled list. A ChatGPT login still needs the array.
+ */
+export function wantsEmptyCodexModels(request: Request): boolean {
+  if (!isCodexModelCatalogClient(request)) return false;
+  if (request.headers.has("chatgpt-account-id")) return true;
+  const version = new URL(request.url).searchParams.get("client_version") ?? "";
+  const [major, minor] = version.split(".").map(Number);
+  return !(major > 0 || minor >= 174);
+}
+
+/**
  * Detect a `GET /v1/models` catalog request coming from the Claude Code CLI,
  * for the cc-discovery usage metric only (never changes the response shape).
  * Reuses the same `claude-cli` User-Agent substring check as

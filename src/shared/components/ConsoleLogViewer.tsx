@@ -131,8 +131,9 @@ function readPageMeta(res: Response): { nextCursor: string | null; scanLimited: 
 
 async function logPageError(res: Response, onExpired: () => void): Promise<Error> {
   if (res.status === 410) onExpired();
-  const payload = await res.json().catch(() => null);
-  const message = payload?.error?.message;
+  const payload: unknown = await res.json().catch(() => null);
+  const error = payload && typeof payload === "object" && "error" in payload ? payload.error : null;
+  const message = error && typeof error === "object" && "message" in error ? error.message : null;
   return new Error(typeof message === "string" ? message : `HTTP ${res.status}`);
 }
 
