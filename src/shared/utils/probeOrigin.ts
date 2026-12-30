@@ -20,7 +20,8 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 
-type ProbeContext = { probe: true; isolateFailures?: boolean };
+type ProbeOptions = { isolateFailures?: boolean; selectedConnectionId?: string };
+type ProbeContext = ProbeOptions & { probe: true };
 
 const probeContext = new AsyncLocalStorage<ProbeContext>();
 
@@ -30,13 +31,13 @@ const probeContext = new AsyncLocalStorage<ProbeContext>();
  * background probes the operator never pressed a button for (the daily quota
  * revalidation), whose failure must never reach the connection's state.
  */
-export function runAsProbe<T>(
-  fn: () => Promise<T>,
-  options: { isolateFailures?: boolean } = {}
-): Promise<T> {
-  const store: ProbeContext =
-    options.isolateFailures === true ? { probe: true, isolateFailures: true } : { probe: true };
-  return probeContext.run(store, fn);
+export function runAsProbe<T>(fn: () => Promise<T>, options: ProbeOptions = {}): Promise<T> {
+  return probeContext.run({ ...options, probe: true }, fn);
+}
+
+/** A concrete model-test account supplied by the in-process probe runner. */
+export function getProbeConnectionId(): string | undefined {
+  return probeContext.getStore()?.selectedConnectionId;
 }
 
 export function isProbeContext(): boolean {

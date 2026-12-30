@@ -133,24 +133,15 @@ function parseBrokerResult(value: unknown, frameCount: number): BrokerExtraction
   };
 }
 
-export async function extractVideoFramesViaBroker(
+type BrokerDependencies = { fetchImpl?: typeof fetch; maxResponseBytes?: number };
+
+async function requestBrokerResult(
+  url: URL,
   bytes: Uint8Array,
-  options: BrokerExtractionOptions,
-  dependencies: { fetchImpl?: typeof fetch; maxResponseBytes?: number } = {}
-): Promise<BrokerExtractionResult> {
-  if (options.signal?.aborted) throw new Error("Video extraction request aborted");
-  const baseUrl = resolveVideoBridgeBrokerBaseUrl();
-  const url = new URL(`${baseUrl}${VIDEO_BRIDGE_BROKER_PATH}`);
-  url.searchParams.set("frames", String(options.frameCount));
-  if (options.samplingPolicy && options.samplingPolicy !== "uniform") {
-    url.searchParams.set("samplingPolicy", options.samplingPolicy);
-  }
-  if (options.focusWindow?.startSeconds !== undefined) {
-    url.searchParams.set("start", String(options.focusWindow.startSeconds));
-  }
-  if (options.focusWindow?.endSeconds !== undefined) {
-    url.searchParams.set("end", String(options.focusWindow.endSeconds));
-  }
+  options: Pick<BrokerExtractionOptions, "timeoutMs" | "signal">,
+  dependencies: BrokerDependencies,
+  abortMessage = "Video extraction request aborted"
+): Promise<unknown> {
   const fetchImpl = dependencies.fetchImpl ?? fetchModelSyncInternal;
   const timeoutSignal = AbortSignal.timeout(options.timeoutMs);
   const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
@@ -167,7 +158,7 @@ export async function extractVideoFramesViaBroker(
       signal,
     });
   } catch {
-    if (signal.aborted) throw new Error("Video extraction request aborted");
+    if (signal.aborted) throw new Error(abortMessage);
     throw new Error("Video extraction broker is unavailable");
   }
   if (!response.ok) {
@@ -177,10 +168,29 @@ export async function extractVideoFramesViaBroker(
     MAX_BROKER_RESPONSE_BYTES,
     dependencies.maxResponseBytes ?? MAX_BROKER_RESPONSE_BYTES
   );
-  return parseBrokerResult(
-    await readBoundedResponse(response, maxResponseBytes),
-    options.frameCount
-  );
+  return readBoundedResponse(response, maxResponseBytes);
+}
+
+export async function extractVideoFramesViaBroker(
+  bytes: Uint8Array,
+  options: BrokerExtractionOptions,
+  dependencies: BrokerDependencies = {}
+): Promise<BrokerExtractionResult> {
+  if (options.signal?.aborted) throw new Error("Video extraction request aborted");
+  const baseUrl = resolveVideoBridgeBrokerBaseUrl();
+  const url = new URL(`${baseUrl}${VIDEO_BRIDGE_BROKER_PATH}`);
+  url.searchParams.set("frames", String(options.frameCount));
+  if (options.samplingPolicy && options.samplingPolicy !== "uniform") {
+    url.searchParams.set("samplingPolicy", options.samplingPolicy);
+  }
+  if (options.focusWindow?.startSeconds !== undefined) {
+    url.searchParams.set("start", String(options.focusWindow.startSeconds));
+  }
+  if (options.focusWindow?.endSeconds !== undefined) {
+    url.searchParams.set("end", String(options.focusWindow.endSeconds));
+  }
+  const raw = await requestBrokerResult(url, bytes, options, dependencies);
+  return parseBrokerResult(raw, options.frameCount);
 }
 
 // ─── Subtitle probe (#11659) ──────────────────────────────────────────────
@@ -239,39 +249,13 @@ export interface BrokerAudioExtractionOptions {
 export async function extractVideoSubtitlesViaBroker(
   bytes: Uint8Array,
   options: BrokerSubtitleExtractionOptions,
-  dependencies: { fetchImpl?: typeof fetch; maxResponseBytes?: number } = {}
+  dependencies: BrokerDependencies = {}
 ): Promise<VideoSubtitleBrokerResponse> {
   if (options.signal?.aborted) throw new Error("Video extraction request aborted");
   const baseUrl = resolveVideoBridgeBrokerBaseUrl();
   const url = new URL(`${baseUrl}${VIDEO_BRIDGE_BROKER_PATH}`);
   url.searchParams.set("subtitles", "1");
-  const fetchImpl = dependencies.fetchImpl ?? fetchModelSyncInternal;
-  const timeoutSignal = AbortSignal.timeout(options.timeoutMs);
-  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
-  let response: Response;
-  try {
-    response = await fetchImpl(url, {
-      method: "POST",
-      body: Buffer.from(bytes),
-      headers: {
-        "Content-Type": "application/octet-stream",
-        ...buildVideoBridgeBrokerHeaders(),
-      },
-      redirect: "error",
-      signal,
-    });
-  } catch {
-    if (signal.aborted) throw new Error("Video extraction request aborted");
-    throw new Error("Video extraction broker is unavailable");
-  }
-  if (!response.ok) {
-    throw new Error(`Video extraction broker failed (${response.status})`);
-  }
-  const maxResponseBytes = Math.min(
-    MAX_BROKER_RESPONSE_BYTES,
-    dependencies.maxResponseBytes ?? MAX_BROKER_RESPONSE_BYTES
-  );
-  const raw = await readBoundedResponse(response, maxResponseBytes);
+  const raw = await requestBrokerResult(url, bytes, options, dependencies);
   const parsed = VideoSubtitleBrokerResponseSchema.safeParse(raw);
   if (!parsed.success) {
     throw new Error("Video extraction broker returned invalid subtitle metadata");
@@ -312,37 +296,18 @@ function parseBrokerAudioResult(value: unknown): BrokerAudioExtractionResult {
 export async function extractVideoAudioViaBroker(
   bytes: Uint8Array,
   options: BrokerAudioExtractionOptions,
-  dependencies: { fetchImpl?: typeof fetch; maxResponseBytes?: number } = {}
+  dependencies: BrokerDependencies = {}
 ): Promise<BrokerAudioExtractionResult> {
   if (options.signal?.aborted) throw new Error("Video audio extraction request aborted");
   const baseUrl = resolveVideoBridgeBrokerBaseUrl();
   const url = new URL(`${baseUrl}${VIDEO_BRIDGE_BROKER_PATH}`);
   url.searchParams.set("mode", "audio");
-  const fetchImpl = dependencies.fetchImpl ?? fetchModelSyncInternal;
-  const timeoutSignal = AbortSignal.timeout(options.timeoutMs);
-  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
-  let response: Response;
-  try {
-    response = await fetchImpl(url, {
-      method: "POST",
-      body: Buffer.from(bytes),
-      headers: {
-        "Content-Type": "application/octet-stream",
-        ...buildVideoBridgeBrokerHeaders(),
-      },
-      redirect: "error",
-      signal,
-    });
-  } catch {
-    if (signal.aborted) throw new Error("Video audio extraction request aborted");
-    throw new Error("Video extraction broker is unavailable");
-  }
-  if (!response.ok) {
-    throw new Error(`Video extraction broker failed (${response.status})`);
-  }
-  const maxResponseBytes = Math.min(
-    MAX_BROKER_RESPONSE_BYTES,
-    dependencies.maxResponseBytes ?? MAX_BROKER_RESPONSE_BYTES
+  const raw = await requestBrokerResult(
+    url,
+    bytes,
+    options,
+    dependencies,
+    "Video audio extraction request aborted"
   );
-  return parseBrokerAudioResult(await readBoundedResponse(response, maxResponseBytes));
+  return parseBrokerAudioResult(raw);
 }

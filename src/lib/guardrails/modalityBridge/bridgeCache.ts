@@ -99,7 +99,7 @@ function cacheEntryBytes(entry: BridgeCacheEntry): number {
       producerModel: entry.producerModel,
     });
     return Buffer.byteLength(entry.value, "utf8") + Buffer.byteLength(metadata, "utf8");
-  } catch (error) {
+  } catch (error: unknown) {
     console.debug("[MODALITY_BRIDGE_CACHE] Entry size calculation failed open", {
       errorType: error instanceof Error ? error.name : typeof error,
     });
@@ -145,9 +145,9 @@ export class BridgeCache implements BridgeCacheStore {
     this.entries.set(key, { bytes, entry, expiresAt: now + this.opts.ttlMs });
     this.totalBytes += bytes;
     while (this.entries.size > maxEntries || this.totalBytes > maxBytes) {
-      const oldest = this.entries.keys().next().value;
-      if (oldest === undefined) break;
-      this.delete(oldest);
+      const oldest = this.entries.keys().next();
+      if (oldest.done === true || oldest.value === undefined) break;
+      this.delete(oldest.value);
     }
   }
 

@@ -15,6 +15,7 @@ import {
   type CodexConnectionFence,
 } from "./codexConnectionFences";
 
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
 import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { getDbInstance, rowToCamel, cleanNulls } from "./core";
@@ -55,7 +56,7 @@ import {
   notifyCoolingOptOutEnabled,
   registerCoolingOptOutResolver,
 } from "@omniroute/open-sse/services/coolingOptOut.ts";
-import { applyAutomaticDisableMarker } from "@/lib/providers/operatorDisable";
+import { applyAutomaticDisableMarker, keepDisableMarkers } from "@/lib/providers/operatorDisable";
 import { isRetestAutoDisabledEnabled } from "@/lib/credentialHealth/retestAutoDisabledFlag";
 import { ensureProviderSpecificDataSecretsEncrypted } from "./providers/migrations";
 import { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
@@ -83,6 +84,7 @@ import { hasCoolingOptOut, stripTransientCoolingForOptOut } from "./providers/co
 import { withoutRefusalReset } from "./providers/storedRefusal";
 import { invalidateCoolingOptOutCache, isConnectionCoolingDisabled } from "./providers/rateLimit";
 import { sameM365Account } from "@/lib/providers/m365Identity";
+import { hasQuarantineMembership } from "./securityQuarantineStorage";
 import {
   notifyOnExpiredTransition,
   type ConnectionAuthFailureContext,
@@ -552,6 +554,23 @@ function findExistingCookieConnection(
   return null;
 }
 
+// A refused activation must not erase why the connection was off. Check
+// membership inside the write transaction, for edits and re-imports alike.
+function preserveQuarantine(
+  db: DbLike,
+  id: string,
+  previous: JsonRecord,
+  merged: JsonRecord,
+  persistence: JsonRecord = merged
+) {
+  if (!hasQuarantineMembership(db, id)) return;
+  const kept = keepDisableMarkers(previous.providerSpecificData, merged.providerSpecificData);
+  merged.isActive = false;
+  merged.providerSpecificData = kept;
+  persistence.isActive = false;
+  persistence.providerSpecificData = kept;
+}
+
 export async function createProviderConnection(data: JsonRecord) {
   // Omission must remain omission through the existing-row merge (including
   // internal callers that supply an optional property with value undefined).
@@ -659,6 +678,10 @@ export async function createProviderConnection(data: JsonRecord) {
       // organization with the same email and the same accountUUID, so
       // organizationUUID is what separates the accounts.
       const incomingOrganizationUuid = toStringOrNull(providerSpecificData.organizationUUID);
+      const incomingAccountUuid =
+        data.provider === "claude" && isFeatureFlagEnabled("CLAUDE_REAUTH_IDENTITY_ENABLED")
+          ? toStringOrNull(providerSpecificData.accountUUID)
+          : null;
       const emailMatches = db
         .prepare(
           "SELECT * FROM provider_connections WHERE provider = ? AND auth_type = 'oauth' AND email = ?"
@@ -670,7 +693,8 @@ export async function createProviderConnection(data: JsonRecord) {
             row,
             incomingUsername,
             incomingProfileArn,
-            incomingOrganizationUuid
+            incomingOrganizationUuid,
+            incomingAccountUuid
           )
         ) || null;
     }
@@ -763,6 +787,7 @@ export async function createProviderConnection(data: JsonRecord) {
       }
     }
     db.transaction(() => {
+      preserveQuarantine(db, existingId, decryptedExisting, merged, persistence);
       if (promotedCodexIdentity) {
         reconcileCodexUsageHistory(db, {
           connectionId: existingId,
@@ -1133,6 +1158,12 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
    * overwrite a credential an operator replaced in the meantime.
    */
   expectedProviderSpecificData?: Record<string, unknown>;
+  /**
+   * Apply the write only while apiKey still holds this exact (decrypted) value. The comparison
+   * runs inside the same transaction as the write, so a login saved by a running turn cannot
+   * replace one an operator saved after the turn read the row.
+   */
+  expectedApiKey?: string | null;
   /** Internal token rotation: the exact version committed by this write, never a later reread. */
   onCodexFenceCommitted?: (fence: CodexConnectionFence) => void;
   mergeApiKey?: (currentApiKey: string | null, incomingApiKey: string) => string;
@@ -1280,6 +1311,37 @@ function storedRefreshTokenDiffers(
   return true;
 }
 
+/** True when either credential the write is fenced on no longer holds the expected value. */
+function storedCredentialFenceDiffers(
+  id: string,
+  existingCamel: JsonRecord,
+  opts?: ProviderConnectionUpdateOpts
+): boolean {
+  return (
+    storedProviderSpecificDataDiffers(existingCamel, opts) ||
+    storedApiKeyDiffers(id, existingCamel, opts)
+  );
+}
+
+/** True when apiKey no longer holds the exact value the write expects. */
+function storedApiKeyDiffers(
+  id: string,
+  existingCamel: JsonRecord,
+  opts?: ProviderConnectionUpdateOpts
+): boolean {
+  if (!opts || opts.expectedApiKey === undefined) return false;
+  const current =
+    typeof existingCamel.apiKey === "string"
+      ? (decryptConnectionFields({ apiKey: existingCamel.apiKey }).apiKey ?? null)
+      : null;
+  if (current === (opts.expectedApiKey ?? null)) return false;
+  console.warn(
+    "[Providers] skipped a connection write: the stored apiKey changed since the write was computed",
+    { connectionId: id }
+  );
+  return true;
+}
+
 /** True when providerSpecificData no longer holds the exact value the write expects. */
 function storedProviderSpecificDataDiffers(
   existingCamel: JsonRecord,
@@ -1348,12 +1410,13 @@ export async function updateProviderConnection(
     const kept = withoutRefusalReset(data, existingCamel, opts);
     const updateData = applyApiKeyMerge(kept, existingCamel, opts?.mergeApiKey);
     const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
+    preserveQuarantine(db, id, existingCamel, merged);
     const existingRecord = toRecord(existing);
 
     if (!canApplyCodexConnectionUpdate(id, merged, existingCamel, opts?.expectedCodexFence)) {
       return null;
     }
-    if (storedProviderSpecificDataDiffers(existingCamel, opts)) return null;
+    if (storedCredentialFenceDiffers(id, existingCamel, opts)) return null;
     reconcileCodexUsageHistory(db, {
       connectionId: id,
       existing: existingRecord,

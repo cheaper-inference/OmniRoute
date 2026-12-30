@@ -84,12 +84,13 @@ describe("flattenToolHistory", () => {
     // assistant tool_calls flattened
     assert.equal(out[1].tool_calls, undefined);
     assert.ok(typeof out[1].content === "string");
-    assert.ok((out[1].content as string).includes("find"));
-    assert.ok((out[1].content as string).includes(TOOL_CALL_PREFIX));
+    assert.ok(out[1].content.includes("find"));
+    assert.ok(out[1].content.includes(TOOL_CALL_PREFIX));
     // tool role -> assistant prose
     assert.equal(out[2].role, "assistant");
-    assert.ok((out[2].content as string).includes("['a.js']"));
-    assert.ok((out[2].content as string).includes(TOOL_RESULT_PREFIX));
+    assert.ok(typeof out[2].content === "string");
+    assert.ok(out[2].content.includes("['a.js']"));
+    assert.ok(out[2].content.includes(TOOL_RESULT_PREFIX));
     assert.deepEqual(out[3], { role: "user", content: "describe it" });
   });
 
@@ -132,7 +133,7 @@ describe("flattenToolHistory", () => {
       null,
       undefined,
       { role: "assistant", content: "b" },
-    ] as Array<Record<string, unknown> | null | undefined>;
+    ];
     const out = flattenToolHistory(msgs);
     assert.equal(out.length, 2);
   });
@@ -144,7 +145,8 @@ describe("flattenToolHistory", () => {
     ];
     const out = flattenToolHistory(msgs);
     assert.equal(out[1].role, "assistant");
-    assert.ok((out[1].content as string).includes("result"));
+    assert.ok(typeof out[1].content === "string");
+    assert.ok(out[1].content.includes("result"));
   });
 
   it("handles assistant with text content + tool_calls (preserves the text)", () => {
@@ -200,7 +202,7 @@ describe("flattenToolHistory", () => {
         tool_calls: [{ function: { name: "n" } }],
       },
     ];
-    const snapshot = JSON.parse(JSON.stringify(msgs));
+    const snapshot = structuredClone(msgs);
     flattenToolHistory(msgs);
     assert.deepEqual(msgs, snapshot);
   });

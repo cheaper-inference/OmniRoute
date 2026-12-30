@@ -125,3 +125,33 @@ test("#10809: custom+vision true and custom text-only verbatim entries are respe
   assert.equal(byId["provider/vllm/my-vision-model"].supportsVision, true);
   assert.equal(byId["provider/vllm/my-text-model"].supportsVision, undefined);
 });
+
+test("catalog normalization skips malformed entries and strips only the matching prefix", () => {
+  const models = readCatalogModels({
+    catalog: {
+      invalid: { models: null },
+      first: {
+        models: [null, { id: 42 }, { id: "" }, { id: "first/a", type: "audio", subtype: "speech" }],
+      },
+      second: { models: [{ id: "first/b", input_modalities: ["video"] }] },
+    },
+  });
+  assert.deepEqual(models, [
+    {
+      provider: "first",
+      model: "a",
+      fullModel: "first/a",
+      type: "audio",
+      subtype: "speech",
+      supportsVision: undefined,
+    },
+    {
+      provider: "second",
+      model: "first/b",
+      fullModel: "second/first/b",
+      type: undefined,
+      subtype: undefined,
+      supportsVision: true,
+    },
+  ]);
+});

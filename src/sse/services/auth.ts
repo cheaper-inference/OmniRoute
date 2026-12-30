@@ -108,6 +108,12 @@ import {
   needsFreshSessionAdmission,
 } from "./freshSessionAdmission";
 import { getConnectionErrorPenalty, getConnectionRecencyPenalty } from "./p2cScoreTerms.ts";
+import {
+  hasNonQuotaCooldownSibling,
+  isRestOfPoolOutOfQuota,
+  markPoolWaitingOnQuota,
+  withQuotaExhaustedMark,
+} from "./quotaExhaustedPool.ts";
 import { getP2CLatencyPenalties } from "@omniroute/open-sse/services/connectionLatencyTracker.ts";
 import {
   getCachedClaudeQuotaScopeDecision as readClaudeScope,
@@ -313,7 +319,7 @@ import {
   getNextFromDeckSync,
   planNextFromDeckSync,
 } from "@/shared/utils/shuffleDeck";
-import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
+import { getProbeConnectionId, shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import {
   applyExclusiveConnectionLeasePolicy,
   invalidateManagedConnectionLease,
@@ -930,7 +936,9 @@ function buildQuotaPreflightRateLimitedResult(
     id: string;
     quotaPercent?: number;
     resetAt?: string | null;
-  }>
+    confirmedQuotaExhausted?: boolean;
+  }>,
+  markQuotaExhausted = false
 ) {
   const retryAfter =
     getEarliestFutureDate(blockedByPreflight.map((entry) => entry.resetAt ?? null)) ||
@@ -946,13 +954,14 @@ function buildQuotaPreflightRateLimitedResult(
 
   log.info("AUTH", `${provider} | quota preflight filtered account(s): ${blockedSummary}`);
 
-  return {
+  const result = {
     allRateLimited: true,
     retryAfter,
     retryAfterHuman: formatRetryAfter(retryAfter),
     lastError: `All ${provider} accounts blocked by quota preflight`,
     lastErrorCode: 429,
   };
+  return markQuotaExhausted ? withQuotaExhaustedMark(result) : result;
 }
 
 // Provider-scoped mutexes prevent race conditions during account selection without
@@ -1079,14 +1088,15 @@ function quotaRejection<T extends object>(
   result: T,
   provider: string,
   options: CredentialSelectionOptions,
-  meta: QuotaRejectionMeta
+  meta: QuotaRejectionMeta,
+  markQuotaExhausted = true
 ): T {
   if (provider === "codex" && options._deferQuotaLeaseInvalidation) {
     Object.defineProperty(result, QUOTA_REJECTION_META, { value: meta });
   } else {
     invalidateManagedLease(options, "QUOTA_UNAVAILABLE");
   }
-  return result;
+  return markQuotaExhausted ? withQuotaExhaustedMark(result) : result;
 }
 
 type DeferredLeaseSelection = {
@@ -1336,6 +1346,20 @@ export async function getProviderCredentials(
     return null;
   }
 
+  const probeConnectionId = getProbeConnectionId();
+  if (probeConnectionId) {
+    if (
+      probeConnectionId === SYNTHETIC_NOAUTH_CONNECTION_ID ||
+      (allowedConnections && !allowedConnections.includes(probeConnectionId))
+    ) {
+      return null;
+    }
+    allowedConnections = [probeConnectionId];
+    // Ordinary forced pins can yield to affinity, cooldowns or quota. Keep the
+    // probe inside the selected account's pool and leave conversation pins alone.
+    options = { ...options, forcedConnectionId: probeConnectionId, sessionKey: null };
+  }
+
   const selectionLock = options._leaseRetryWithLockHeld
     ? null
     : createSelectionLock(getSelectionMutexKey(provider, options));
@@ -1478,7 +1502,11 @@ export async function getProviderCredentials(
       connections = connections.filter((conn) => conn.id === admissionPin);
     }
     let explicitProbeKind: "probe" | "suppressed" | "skip" = "skip";
-    if (forcedConnectionId && !connections.some((c) => c.id === forcedConnectionId)) {
+    if (
+      !probeConnectionId &&
+      forcedConnectionId &&
+      !connections.some((c) => c.id === forcedConnectionId)
+    ) {
       const pinnedRaw = await getCachedProviderConnectionById(forcedConnectionId);
       const candidate = pinnedRaw ? toProviderConnection(pinnedRaw) : null;
       const pinnedRow =
@@ -2094,7 +2122,7 @@ export async function getProviderCredentials(
             getEarliestRateLimitedUntil(providerPool) ?? earliest
           );
         }
-        return {
+        const waiting = {
           allRateLimited: true,
           retryAfter: earliest,
           retryAfterHuman: formatRetryAfter(earliest),
@@ -2117,6 +2145,13 @@ export async function getProviderCredentials(
           connectionsCount: connections.length,
           rejectReasons,
         };
+        return markPoolWaitingOnQuota(
+          waiting,
+          connections,
+          connectionFilterStatus,
+          provider,
+          requestedModel
+        );
       }
       const syntheticFallback = await maybeSyntheticNoAuthFallback(
         resolvedId,
@@ -2271,7 +2306,8 @@ export async function getProviderCredentials(
           blockers: peakHourEligibleConnections.map((connection) =>
             quotaRecoveryBlocker(connection, requestedModel, "policy")
           ),
-        }
+        },
+        !hasNonQuotaCooldownSibling(connections, connectionFilterStatus, provider, requestedModel)
       );
     }
 
@@ -2413,7 +2449,8 @@ export async function getProviderCredentials(
               quotaRecoveryBlocker(connection, requestedModel, "exhausted")
             ),
           ],
-        }
+        },
+        !hasNonQuotaCooldownSibling(connections, connectionFilterStatus, provider, requestedModel)
       );
     }
 
@@ -2895,6 +2932,7 @@ export async function getProviderCredentialsWithQuotaPreflight(
     id: string;
     quotaPercent?: number;
     resetAt?: string | null;
+    confirmedQuotaExhausted?: boolean;
   }> = [];
   const excludedConnectionIds = normalizeExcludedConnectionIds(
     excludeConnectionId,
@@ -2923,7 +2961,14 @@ export async function getProviderCredentialsWithQuotaPreflight(
     if (!credentials) {
       if (blockedByPreflight.length > 0) {
         finalQuotaRejection();
-        return buildQuotaPreflightRateLimitedResult(provider, blockedByPreflight);
+        const allPreflightConfirmed = blockedByPreflight.every(
+          (entry) => entry.confirmedQuotaExhausted !== false
+        );
+        return buildQuotaPreflightRateLimitedResult(
+          provider,
+          blockedByPreflight,
+          allPreflightConfirmed
+        );
       }
       return null;
     }
@@ -2964,7 +3009,14 @@ export async function getProviderCredentialsWithQuotaPreflight(
         credentials.allRateLimited &&
         blockedByPreflight.length > 0
       ) {
-        return buildQuotaPreflightRateLimitedResult(provider, blockedByPreflight);
+        const allPreflightConfirmed =
+          isRestOfPoolOutOfQuota(credentials) &&
+          blockedByPreflight.every((entry) => entry.confirmedQuotaExhausted !== false);
+        return buildQuotaPreflightRateLimitedResult(
+          provider,
+          blockedByPreflight,
+          allPreflightConfirmed
+        );
       }
       return credentials;
     }
@@ -3062,6 +3114,7 @@ export async function getProviderCredentialsWithQuotaPreflight(
       id: connectionId,
       quotaPercent: preflight.quotaPercent,
       resetAt: unavailableUntil,
+      confirmedQuotaExhausted: preflight.reason !== "quota_unavailable",
     });
     excludedConnectionIds.add(connectionId);
     pendingCredentialSelection = await selectedCredentials.selectNextLeaseCandidate?.(connectionId);
@@ -4672,13 +4725,18 @@ export interface RecoveredStateExpectation {
 }
 export async function clearRecoveredProviderState(
   credentials: unknown,
-  expectedState?: RecoveredStateExpectation
+  expectedState?: RecoveredStateExpectation,
+  options?: { preserveCodexScopes?: boolean }
 ): Promise<{ applied: boolean }> {
   const recoverable = credentials as Partial<RecoverableConnectionState> | null;
   if (typeof recoverable?.connectionId !== "string" || !recoverable.connectionId)
     return { applied: false };
   if (expectedState) {
-    const applied = await clearConnectionErrorIfUnchanged(recoverable.connectionId, expectedState);
+    const applied = await clearConnectionErrorIfUnchanged(
+      recoverable.connectionId,
+      expectedState,
+      options
+    );
     if (!applied) {
       log.info(
         "AUTH",

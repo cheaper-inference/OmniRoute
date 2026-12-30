@@ -121,3 +121,20 @@ test("setup says in the active language that login stays disabled", async () => 
   const { output } = await runSetup("es", {}, ["n", "n"]);
   assert.ok(output.includes(es.setup.loginDisabled), output);
 });
+
+test("setup says how to supply a missing provider key in words that translate safely", async () => {
+  // Machine translation read "Pass --api-key" as "skip" or "exit" in several languages.
+  await assert.rejects(
+    runSetup("en", { nonInteractive: true, addProvider: true, provider: "openai" }),
+    { message: "Provider API key is required. Use --api-key or set OMNIROUTE_API_KEY." }
+  );
+});
+
+test("setup names the API key before the provider when it asks for one", async () => {
+  // With "{name} API key", machine translation dropped the word "key" in several languages.
+  const { questions } = await runSetup("en", { addProvider: true, provider: "openai" }, [
+    "n",
+    "sk-test",
+  ]);
+  assert.equal(questions[1], "API key for OpenAI: ");
+});

@@ -89,6 +89,25 @@ const ARCHIVED_KNOWN_FRESH_INPUT_SQL = knownFreshInputSql(
   `cached_input_unknown_requests IS NOT NULL AND (${ARCHIVED_CACHE_UNKNOWN_SQL}) = 0`
 );
 
+// Input on rows without a cache reading: the row's whole input when the reading is missing,
+// 0 when it is known, and NULL when the row cannot prove either. These read the stored
+// columns, not the validated ones: an invalid reading is not a missing one.
+const RAW_UNCLASSIFIED_INPUT_SQL = `CASE
+            WHEN typeof(tokens_input) <> 'integer' OR tokens_input NOT BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER} THEN NULL
+            WHEN tokens_cache_read IS NULL THEN tokens_input
+            WHEN typeof(tokens_cache_read) = 'integer' AND tokens_cache_read BETWEEN 0 AND tokens_input THEN 0
+            ELSE NULL
+          END`;
+const ARCHIVED_UNCLASSIFIED_INPUT_SQL = `CASE
+            WHEN typeof(total_input_tokens) <> 'integer' OR total_input_tokens NOT BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER} THEN NULL
+            WHEN cached_input_unknown_requests = 0
+              AND typeof(total_cache_read_tokens) = 'integer'
+              AND total_cache_read_tokens BETWEEN 0 AND total_input_tokens THEN 0
+            WHEN cached_input_unknown_requests = total_requests AND total_requests > 0
+              AND total_cache_read_tokens IS NULL THEN total_input_tokens
+            ELSE NULL
+          END`;
+
 /**
  * Columns that let a query give the same answer whether it reads event rows or rows
  * already grouped by `materializeAnalyticsRollup` (./rollup): an exact token total
@@ -120,6 +139,7 @@ const RAW_SELECT_COLUMNS = `
           ${RAW_CACHE_READ_SQL} as tokens_cache_read,
           ${RAW_CACHE_READ_SQL} as cached_input_tokens,
           ${RAW_KNOWN_FRESH_INPUT_SQL} as known_fresh_input,
+          ${RAW_UNCLASSIFIED_INPUT_SQL} as unclassified_input_tokens,
           tokens_cache_creation,
           tokens_reasoning,
           service_tier,
@@ -240,6 +260,7 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           0 as tokens_cache_read,
           ${ARCHIVED_CACHE_READ_SQL} as cached_input_tokens,
           ${ARCHIVED_KNOWN_FRESH_INPUT_SQL} as known_fresh_input,
+          ${ARCHIVED_UNCLASSIFIED_INPUT_SQL} as unclassified_input_tokens,
           0 as tokens_cache_creation,
           0 as tokens_reasoning,
           'standard' as service_tier,

@@ -103,6 +103,7 @@ import {
   mergeNativeToolCalls,
   noteChoiceFinishes,
   summaryTextTailMarker,
+  toolCallsFromClaudeSummary,
   trackClaudeNativeToolCall,
   type StreamToolCall as ToolCall,
 } from "./streamSummaryHelpers.ts";
@@ -153,6 +154,7 @@ import {
 } from "./streamTerminalHelpers.ts";
 import { restoreResponsesToolNames } from "../translator/helpers/responsesToolNameRestore.ts";
 import { withBuyerCostMicro, type StreamCompletePayload } from "./streamCompletePayload.ts";
+import { createUpstreamTerminalObserver } from "./upstreamTerminalObserver.ts";
 import { readBuyerCostMicro, registerStreamBuyerCost } from "./buyerCostMicro.ts";
 
 function isLateOutputProbeEnabled(): boolean {
@@ -250,6 +252,7 @@ type StreamOptions = {
   clientToolChoice?: unknown;
   model?: string | null;
   connectionId?: string | null;
+  sessionKey?: string | null; // owner session of the Claude thinking store's opt-in caps
   apiKeyInfo?: unknown;
   body?: unknown;
   onComplete?: ((payload: StreamCompletePayload) => void) | null;
@@ -269,6 +272,7 @@ type StreamOptions = {
 
 type TranslateState = ReturnType<typeof initState> & {
   provider?: string | null;
+  sessionKey?: string | null;
   toolNameMap?: unknown;
   signatureNamespace?: string | null;
   usage?: unknown;
@@ -309,26 +313,6 @@ type TranslateState = ReturnType<typeof initState> & {
   /** openai-to-claude: finish chunk parked until a usage chunk arrives or the stream ends. */
   pendingClaudeFinishChoice?: unknown;
 };
-
-/** Calls of a Claude client summary, as chat tool calls: the exact calls the client received. */
-function toolCallsFromClaudeSummary(summary: unknown): ToolCall[] {
-  const content = asRecord(summary).content;
-  const calls: ToolCall[] = [];
-  for (const block of Array.isArray(content) ? content : []) {
-    const b = asRecord(block);
-    if (b.type !== "tool_use") continue;
-    calls.push({
-      id: typeof b.id === "string" ? b.id : null,
-      index: calls.length,
-      type: "function",
-      function: {
-        name: typeof b.name === "string" ? b.name : "",
-        arguments: typeof b.input === "string" ? b.input : JSON.stringify(b.input ?? {}),
-      },
-    });
-  }
-  return calls;
-}
 
 function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
@@ -1039,6 +1023,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     requestToolIdentityMap = null,
     streamBufferBytes = DEFAULT_STREAM_BUFFER_BYTES,
     pendingRequestId = null,
+    sessionKey = null,
   } = options;
   let buyerCostMicro: number | null = null;
   const clientToolUseNames: string[] = []; // tool_use names the Claude client got, session turns only
@@ -1192,6 +1177,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     mode === STREAM_MODE.TRANSLATE
       ? {
           ...(initTranslateStreamState(sourceFormat, connectionId, model) as TranslateState),
+          sessionKey,
           provider,
           toolNameMap,
           copilotCompatibleReasoning,
@@ -1251,6 +1237,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   const nativeClaudeUsage = createNativeClaudeUsageTracker(body);
   const nativeContent = createGeneratedContentTracker();
   const observedContentLength = () => nativeContent.getLength();
+  const upstreamTerminal = createUpstreamTerminalObserver();
   // Log metadata only: the payload (and so the client wire) is left as it was.
   const observeBuyerCostMicro = (payload: unknown) => {
     const reportedCost = readBuyerCostMicro(payload);
@@ -1260,6 +1247,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   const observeProviderPayload = (payload: unknown) => {
     reportedChatTotal = updateReportedChatTotal(payload, providerWireFormat, reportedChatTotal);
     timing.observeProviderOutput(payload);
+    upstreamTerminal.observe(payload, providerWireFormat);
     observeBuyerCostMicro(payload);
     nativeClaudeUsage.observe(payload);
     nativeContent.observe(payload);
@@ -1419,11 +1407,11 @@ export function createSSEStream(options: StreamOptions = {}) {
   const decoder = new TextDecoder();
   // Framing validation applies to every Claude-wire upstream: a forged or
   // malformed frame must never become a success terminal, whichever client
-  // format is being served. A missing message_stop at EOF is not an error here:
-  // the disconnect-aware handler closes open blocks and synthesizes an honest
-  // `max_tokens` terminal (upstream contract), so a cut stream can never look
-  // like a clean `end_turn`. Claude-format clients still get message_stop held
-  // until a clean EOF so a stop-then-error stream never publishes success.
+  // format is being served. A missing message_stop at EOF is judged elsewhere:
+  // for a Claude client the disconnect-aware handler closes open blocks and writes
+  // an honest `max_tokens` terminal; for a Chat or Responses client the translator
+  // reports a turn without a stop reason as an error. Claude-format clients get
+  // message_stop held until a clean EOF so a stop-then-error never publishes success.
   const guardClaude = providerWireFormat === FORMATS.CLAUDE;
   const holdClaudeStop = guardClaude && clientExpectsClaudeStream;
   let lastTextEndedWithCr = false;
@@ -3444,6 +3432,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 }
               },
               pushProviderPayload: observeProviderPayload,
+              noteProviderDone: upstreamTerminal.noteDone,
               pushClientPayload: (payload: unknown) => clientPayloadCollector.push(payload),
               sanitizeUsagePayload: tailEof.tap(usageGuard.sanitizePassthrough, noteTailPayload),
               setPassthroughResponsesId: (value: string) => {
@@ -3953,6 +3942,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 outcomeRecorded = true;
                 onComplete({
                   status: 200,
+                  upstreamTerminalObserved: upstreamTerminal.wasObserved(),
                   usage,
                   cacheEvidence: usage?.cache_evidence as StreamCompletePayload["cacheEvidence"],
                   responseBody,
@@ -4038,6 +4028,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               pushProviderPayload: (payload) => {
                 observeProviderPayload(payload);
               },
+              noteProviderDone: upstreamTerminal.noteDone,
               accumulateContent: (parsed) => {
                 // Snapshot-only: the base flush never mirrored reasoning aliases into the
                 // payload, and translating here must keep the client events unchanged.
@@ -4086,9 +4077,9 @@ export function createSSEStream(options: StreamOptions = {}) {
             const parsed = parseSSELine(buffer.trim());
             clovaEventNames?.tag(buffer.trim(), parsed);
             if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
-            if (
+            if (parsed && markUpstreamDone(parsed, state)) upstreamTerminal.noteDone();
+            else if (
               parsed &&
-              !markUpstreamDone(parsed, state) &&
               (targetFormat !== FORMATS.OPENAI_RESPONSES ||
                 !isDuplicateResponsesSequence(parsed.sequence_number)) &&
               !(shouldDropResponsesCommentary && dropCommentary(parsed)) &&
@@ -4416,6 +4407,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               outcomeRecorded = true;
               onComplete({
                 status: 200,
+                upstreamTerminalObserved: upstreamTerminal.wasObserved(),
                 usage: accountingUsage,
                 cacheEvidence: state?.cacheEvidence,
                 responseBody,
@@ -4518,7 +4510,8 @@ export function createSSETransformStreamWithLogger(
   requestToolIdentityMap: Map<string, { namespace: string; name: string }> | null = null,
   clientTools: unknown = null,
   streamBufferBytes: number = DEFAULT_STREAM_BUFFER_BYTES,
-  pendingRequestId: StreamPendingRequestIdentity | null = null
+  pendingRequestId: StreamPendingRequestIdentity | null = null,
+  sessionKey: string | null = null
 ) {
   return createSSEStream({
     mode: STREAM_MODE.TRANSLATE,
@@ -4541,6 +4534,7 @@ export function createSSETransformStreamWithLogger(
     streamBufferBytes,
     clientTools,
     pendingRequestId,
+    sessionKey,
   });
 }
 
