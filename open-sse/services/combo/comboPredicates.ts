@@ -1047,6 +1047,22 @@ export function getConnectionStatusQuotaCutoffReason(
  * statuses that must never be dispatched, and a bare `unavailable` status even
  * when no timestamp was written alongside it.
  */
+function isPersistedConnectionOpencodeGoFreeExempt(
+  target: { modelStr: string; provider?: string | null },
+  connection: Record<string, unknown>
+): boolean {
+  const connProvider = typeof connection.provider === "string" ? connection.provider : null;
+  return isOpencodeGoPlanLimitExemptForModel(
+    {
+      provider: connProvider,
+      lastErrorType: typeof connection.lastErrorType === "string" ? connection.lastErrorType : null,
+      lastError: typeof connection.lastError === "string" ? connection.lastError : null,
+    },
+    target.provider ?? connProvider,
+    target.modelStr
+  );
+}
+
 export function getPersistedConnectionCooldownSkipReason(
   target: { modelStr: string; connectionId?: string | null; provider?: string | null },
   connection: Record<string, unknown> | null | undefined,
@@ -1057,17 +1073,8 @@ export function getPersistedConnectionCooldownSkipReason(
   if (verificationUntil) {
     return `Skipping ${target.modelStr} — connection ${target.connectionId} requires account verification until ${verificationUntil}`;
   }
-  const connProvider = typeof connection.provider === "string" ? connection.provider : null;
-  const exemptOpencodeGoFree = isOpencodeGoPlanLimitExemptForModel(
-    {
-      provider: connProvider,
-      lastErrorType: typeof connection.lastErrorType === "string" ? connection.lastErrorType : null,
-      lastError: typeof connection.lastError === "string" ? connection.lastError : null,
-    },
-    target.provider ?? connProvider,
-    target.modelStr
-  );
-  if (hasFutureRateLimitUntil(connection.rateLimitedUntil) && !exemptOpencodeGoFree) {
+  const exemptOpencodeGoFree = isPersistedConnectionOpencodeGoFreeExempt(target, connection);
+  if (!exemptOpencodeGoFree && hasFutureRateLimitUntil(connection.rateLimitedUntil)) {
     return `Skipping ${target.modelStr} — connection ${target.connectionId} has persisted cooldown until ${String(connection.rateLimitedUntil)}`;
   }
   if (allowRateLimitedConnection) return null;
