@@ -213,6 +213,7 @@ export async function addCustomModel(
   apiFormat:
     | "chat-completions"
     | "responses"
+    | "codex-live"
     | "embeddings"
     | "rerank"
     | "audio-transcriptions"

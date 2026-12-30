@@ -36,11 +36,9 @@ export function isUnifiedChatSourceModelSelectable(
   connectionsOf?: ConnectionsOf
 ): boolean {
   if (!isCatalogModelServed(provider, model.id, connectionsOf)) return false;
-  if (
-    getModelEndpointDecision(provider, model.id, model.supportedEndpoints).reason ===
-    "provider-policy"
-  )
-    return false;
+  const endpointDecision = getModelEndpointDecision(provider, model.id, model.supportedEndpoints);
+  if (endpointDecision.reason === "provider-policy") return false;
+  if (endpointDecision.reason === "codex-live-registry") return true;
 
   // #16929 (opt-in, MODEL_ENDPOINT_CAPABILITY_GATE_ENABLED): a discovered tag is a
   // capability statement, not evidence of an executable provider handler. With the

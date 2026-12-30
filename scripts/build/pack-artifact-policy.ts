@@ -83,6 +83,7 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   // tests/unit/pack-artifact-server-ws-closure.test.ts.
   "systemd-notify.mjs",
   "responses-ws-proxy.mjs",
+  "codex-agent-control-ws.mjs",
   "responses-pii.mjs",
   // Emitted by assembleStandalone; the loader imports it instead of esbuild.
   "responses-pii.bundle.mjs",
@@ -293,6 +294,7 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "dist/server.js",
   "dist/server-ws.mjs",
   "dist/responses-ws-proxy.mjs",
+  "dist/codex-agent-control-ws.mjs",
   // Imported by dist/responses-ws-proxy.mjs (PII layer loader) — closure test.
   "dist/responses-pii.mjs",
   "dist/responses-pii.bundle.mjs",

@@ -90,6 +90,7 @@ export const COLLECTORS = [
   },
   // Node native runner — test:integration (top-level only)
   { glob: "tests/integration/*.test.ts", sources: ["package.json"] },
+  { glob: "tests/integration/codex-live-{agent,webrtc}-smoke.test.mjs", sources: ["package.json"] },
   // Node native runner — test:services:int (gated RUN_SERVICES_INT=1; embedded-service
   // installer/lifecycle tests — slow, network-dependent, never runs unopted in CI)
   { glob: "tests/integration/services/*.test.ts", sources: ["package.json"] },

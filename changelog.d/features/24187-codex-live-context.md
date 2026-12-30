@@ -1,0 +1,1 @@
+- **feat(codex):** Choose GPT Live 1.2 or 1.1 for WebRTC voice calls, seed agent sessions with `initial_items`, and send silent context with the `commentary` channel ([#24187](https://github.com/cheaper-inference/OmniRoute/pull/24187)) — thanks @zhiru and @JxnLexn

@@ -376,6 +376,11 @@ function ModelCatalogTableRow({
       <TableCell className="max-w-sm whitespace-normal align-top">
         <span className="block break-words font-medium text-text-main">{model.name}</span>
         <span className="mt-0.5 block break-all font-mono text-xs text-text-muted">{model.id}</span>
+        {model.endpoint?.transport === "webrtc" && (
+          <span className="mt-0.5 block break-words font-mono text-xs text-text-muted">
+            {model.endpoint.method} {model.endpoint.path} · WebRTC
+          </span>
+        )}
       </TableCell>
       <ModelTypeCell model={model} />
       <ModelCapabilitiesCell capabilities={capabilities} />
@@ -398,7 +403,7 @@ function ModelCatalogTableRow({
           <Button
             variant="secondary"
             size="sm"
-            disabled={isTesting || bulkRunning}
+            disabled={isTesting || bulkRunning || model.endpoint?.transport === "webrtc"}
             onClick={() => onTestModel(model.providerId, model.id)}
             data-testid={`test-model-${model.id}`}
           >

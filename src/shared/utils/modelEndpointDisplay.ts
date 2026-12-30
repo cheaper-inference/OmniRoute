@@ -1,4 +1,9 @@
 import {
+  CODEX_LIVE_ENDPOINT,
+  isCodexLiveModel,
+} from "@omniroute/open-sse/config/codexLiveRegistry.ts";
+
+import {
   isTrustedEndpointCapabilitySource,
   normalizeModelSupportedEndpoints,
 } from "@/shared/constants/modelSupportedEndpoints";
@@ -38,6 +43,8 @@ export function resolveModelEndpointDisplay(
   supportedEndpoints?: readonly string[],
   source?: string
 ): { endpoints: string[]; source: string | undefined } {
+  if (isCodexLiveModel(provider, modelId))
+    return { endpoints: [CODEX_LIVE_ENDPOINT], source: "inferred" };
   if (provider === "openai" && !isTrustedEndpointCapabilitySource(source)) {
     const id = modelId.startsWith("openai/") ? modelId.slice("openai/".length) : modelId;
     if (CHAT_AND_RESPONSES.has(id)) return { endpoints: ["chat", "responses"], source: "inferred" };
