@@ -1,0 +1,1 @@
+- A PDF given by `file_url` (Chat or Responses) now reaches Claude targets as a URL document. Before, the file was removed without a message. ([#25108](https://github.com/cheaper-inference/OmniRoute/pull/25108))
