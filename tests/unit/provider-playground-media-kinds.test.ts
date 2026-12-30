@@ -61,3 +61,8 @@ test("no provider whose video the registry flags unsupported gets a video card (
 test("a provider with no kinds at all still gets the chat card", () => {
   assert.deepEqual(resolvePlaygroundKinds("no-such-provider-playground-kinds"), ["llm"]);
 });
+
+test("OCR providers get a document playground", () => {
+  assert.deepEqual(resolvePlaygroundKinds("ocr-space"), ["ocr"]);
+  assert.ok(resolvePlaygroundKinds("mistral").includes("ocr"));
+});

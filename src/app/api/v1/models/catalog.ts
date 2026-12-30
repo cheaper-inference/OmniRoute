@@ -89,7 +89,6 @@ import {
 } from "@/lib/modelMetadataRegistry";
 import { createModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
 import {
-  getModelsDevPricing,
   getSyncedCapability,
   peekCachedReasoningEfforts,
   upsertSyncedCapabilities,
@@ -118,7 +117,7 @@ import {
   LaunchSessionChangedError,
   launchViewFromKeyMetadata,
 } from "./catalogLaunchView";
-import { catalogMetadataLookup } from "./catalogResponse";
+import { createCatalogEnrichmentSnapshot, createDefaultContextFallback } from "./catalogEnrichment";
 import {
   isNoAuthProviderBlocked,
   isNoAuthProviderKey,
@@ -128,7 +127,6 @@ import {
 import type { ApiKeyMetadata } from "@/shared/utils/apiKeyPolicy";
 import {
   getSourcedTokenLimit,
-  getTokenLimit,
   hasContextLengthEnvOverride,
 } from "@omniroute/open-sse/services/contextManager";
 import { resolveCatalogSsoRequest } from "./catalogSsoRequest";
@@ -187,6 +185,7 @@ import { isCatalogModelServed, isUnifiedChatSourceModelSelectable } from "./cata
 import { decideHidePaid } from "./catalogPaidFilter";
 import { findCatalogRegistryModel } from "./catalogRegistryLookup";
 import { isHiddenUnderAnyKey, specialtyRelativeIdResolver } from "./catalogSpecialtyVisibility";
+import { filterProviderServices, providerServiceRows } from "./catalogServices";
 import { isModelExposureAllowed } from "@/shared/utils/modelExposureList";
 import {
   isForeignProviderNodePrefix,
@@ -236,6 +235,8 @@ export { __setCatalogSettingsReaderForTest } from "./catalogSettingsRead";
  * dropped and the refresh ran on a plain `setTimeout`.
  */
 export type CatalogResponseOptions = {
+  /** Include provider operations that do not belong in the default model picker. */
+  providerServices?: boolean;
   scheduleBackgroundRefresh?: BackgroundRefreshScheduler;
   /** Management-only build that keeps operator-hidden models (`/api/models/catalog`). */
   revealHidden?: boolean;
@@ -245,6 +246,7 @@ export type CatalogResponseOptions = {
 
 /** Build-time switches forwarded from {@link getUnifiedModelsResponse} to the catalog builder. */
 type CatalogBuildFlags = {
+  providerServices?: boolean;
   /** Keep operator-hidden model rows (management catalog only, #16749). */
   revealHidden?: boolean;
   /** Advertise only combos (`settings.exposeCombosOnly`). */
@@ -290,18 +292,6 @@ function claimLaunchSessionRetry(err: unknown, request: Request): boolean {
   launchRetriedRequests.add(request);
   forgetLaunchSessionForRequest(request);
   return true;
-}
-
-/**
- * Model id whose token limit fills a missing `context_length`: the routed model of a
- * `no-think/` alias, else the entry's root, else the last segment of its id.
- */
-function contextFallbackModelId(model: any): string | undefined {
-  return (
-    catalogMetadataLookup(model)?.model ||
-    model.root ||
-    (typeof model.id === "string" ? model.id.split("/").pop() : undefined)
-  );
 }
 
 /**
@@ -355,6 +345,7 @@ export async function getUnifiedModelsResponse(
   }
 
   const buildFlags: CatalogBuildFlags = {
+    providerServices: options.providerServices === true,
     combosOnly: resolveCombosOnly(settingsForAuth, options),
     revealHidden: options.revealHidden === true,
   };
@@ -365,6 +356,7 @@ export async function getUnifiedModelsResponse(
       (req) => buildCatalogPayload(req, buildFlags),
       {
         ...resolveCatalogCacheVisibility(settingsForAuth),
+        providerServices: buildFlags.providerServices,
         exposeCombosOnly: buildFlags.combosOnly,
         scheduleBackgroundRefresh: options.scheduleBackgroundRefresh,
         revealHidden: buildFlags.revealHidden,
@@ -452,6 +444,11 @@ type CatalogBuildContext = {
 };
 
 type CatalogBase = CatalogBuildContext & {
+  connectionsByProvider: Map<
+    string,
+    Awaited<ReturnType<typeof loadCatalogConnections>>["connections"]
+  >;
+  serviceRows: Array<Record<string, unknown>>;
   models: Array<Record<string, unknown>>;
   autoRowCount: number;
   modelsWithoutShadowing: Array<Record<string, unknown>> | undefined;
@@ -2563,6 +2560,16 @@ async function prepareCatalogBuild(
       : undefined;
   return {
     ...context,
+    connectionsByProvider,
+    serviceRows: providerServiceRows(
+      blockedProviders,
+      isProviderActive,
+      (owner, id, kind) =>
+        providerSupportsModel(owner, id) &&
+        !isModelHiddenBulk(owner, id, null, kind) &&
+        !shouldHideByExposure(owner, id) &&
+        !shouldHidePaid(owner, id)
+    ),
     models,
     autoRowCount,
     modelsWithoutShadowing,
@@ -2751,7 +2758,8 @@ async function applyCatalogKeyScope(
   apiKey: string,
   apiKeyPermissions: typeof import("@/lib/db/apiKeys"),
   models: CatalogBase["models"],
-  base: CatalogBase
+  base: CatalogBase,
+  providerServices?: boolean
 ) {
   // Re-read scope after waiting for the base, as it may have changed during the build.
   const keyMeta = await apiKeyPermissions.getApiKeyMetadata(apiKey);
@@ -2784,51 +2792,12 @@ async function applyCatalogKeyScope(
       model.type !== "image" ||
       (typeof model.id === "string" && eligibleQoderImageIds.has(model.id))
   );
-  return filterGeminiDecisionsForKeyScope(afterQoder, allowedIds, base.geminiDecisionsEligibility);
-}
-
-function createDefaultContextFallback({
-  aliasToProviderId,
-  capabilityResolutionSnapshot,
-}: CatalogBuildContext) {
-  return (model: Record<string, unknown>): number | undefined => {
-    if (typeof model.context_length === "number") return undefined;
-    if (model.owned_by === "combo") return undefined;
-    if (model.type && model.type !== "chat") return undefined;
-
-    const provider = typeof model.owned_by === "string" ? model.owned_by : null;
-    if (!provider) return undefined;
-    const canonicalId = aliasToProviderId[provider] || provider;
-
-    // #20415: a passthrough provider's default is a placeholder, not a real window.
-    const registry = REGISTRY[canonicalId];
-    if (registry?.passthroughModels) return undefined;
-    if (registry?.defaultContextLength) return registry.defaultContextLength;
-
-    const modelId = contextFallbackModelId(model);
-    return modelId
-      ? getTokenLimit(canonicalId, modelId, capabilityResolutionSnapshot)
-      : getTokenLimit(canonicalId, null, capabilityResolutionSnapshot);
-  };
-}
-
-function createCatalogEnrichmentSnapshot({
-  capabilityResolutionSnapshot,
-  providerNodeIdByPrefix,
-  textOnlyTransportProviders,
-}: CatalogBuildContext): CatalogEnrichmentSnapshot {
-  let modelsDevPricing: ReturnType<typeof getModelsDevPricing> | null = null;
-  try {
-    modelsDevPricing = getModelsDevPricing();
-  } catch {
-    // Pricing lookup is optional; hardcoded defaults still enrich the response.
-  }
-  return {
-    modelsDevPricing,
-    capabilityResolutionSnapshot,
-    providerNodeIdsByPrefix: providerNodeIdByPrefix,
-    textOnlyTransportProviders,
-  };
+  const scoped = filterGeminiDecisionsForKeyScope(
+    afterQoder,
+    allowedIds,
+    base.geminiDecisionsEligibility
+  );
+  return providerServices ? filterProviderServices(scoped, base, allowedIds) : scoped;
 }
 
 /**
@@ -2895,8 +2864,18 @@ async function buildUnifiedModelsResponseCore(
       generation
     );
     let finalModels = selectCatalogModels(base, earlyKeyMeta, flags.combosOnly);
+    if (flags.providerServices && !flags.combosOnly) {
+      finalModels.push(...base.serviceRows);
+      finalModels = filterProviderServices(finalModels, base);
+    }
     if (apiKey && apiKeyPermissions) {
-      finalModels = await applyCatalogKeyScope(apiKey, apiKeyPermissions, finalModels, base);
+      finalModels = await applyCatalogKeyScope(
+        apiKey,
+        apiKeyPermissions,
+        finalModels,
+        base,
+        flags.providerServices
+      );
     }
 
     finalModels = await applyCatalogPostFilters(

@@ -30,12 +30,15 @@ it("selects the HCNSec voice and MP3 for a connected provider in the media playg
 
 it("uses the speech model and voice on the HCNSec provider page", async () => {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
-    if (String(input) === "/api/v1/providers/hcnsec/models") {
+    if (String(input) === "/api/v1/providers/hcnsec/models?subtype=speech") {
       return Response.json({
         data: [
-          { id: "auto", type: "chat" },
-          { id: "Qwen3-Embedding-8B", type: "embedding" },
-          { id: speechModel, type: "audio", subtype: "speech" },
+          {
+            id: speechModel,
+            qualifiedId: `hcnsec/${speechModel}`,
+            type: "audio",
+            subtype: "speech",
+          },
         ],
       });
     }
@@ -45,7 +48,9 @@ it("uses the speech model and voice on the HCNSec provider page", async () => {
   vi.stubGlobal("fetch", fetchMock);
   render(<TtsExampleCard providerId="hcnsec" />);
 
-  await waitFor(() => expect(kitSelectValue(kitSelectByLabel("Model"))).toBe(speechModel));
+  await waitFor(() =>
+    expect(kitSelectValue(kitSelectByLabel("Model"))).toBe(`hcnsec/${speechModel}`)
+  );
   expect(kitSelectValue(kitSelectByLabel("Voice"))).toBe(voice);
   fireEvent.click(screen.getByRole("button", { name: /Run/ }));
   await waitFor(() =>
@@ -57,4 +62,15 @@ it("uses the speech model and voice on the HCNSec provider page", async () => {
   const init = fetchMock.mock.calls.find(([url]) => url === "/api/v1/audio/speech")?.[1];
   expect(JSON.parse(String(init?.body))).toMatchObject({ model: `hcnsec/${speechModel}`, voice });
   await screen.findByText("HTTP 502");
+});
+
+it("does not reintroduce hidden speech models from the static provider registry", async () => {
+  const fetchMock = vi.fn(async () => Response.json({ data: [], keys: [], models: [] }));
+  vi.stubGlobal("fetch", fetchMock);
+  render(<TtsExampleCard providerId="hcnsec" />);
+  await waitFor(() =>
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/providers/hcnsec/models?subtype=speech")
+  );
+  expect(kitSelectValue(kitSelectByLabel("Model"))).toBe("");
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: /Run/ }).disabled).toBe(true);
 });

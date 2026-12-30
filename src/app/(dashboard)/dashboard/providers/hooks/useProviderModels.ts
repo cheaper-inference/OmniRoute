@@ -13,8 +13,11 @@ export interface ProviderModel {
   type?: string;
   /** Audio subtype, e.g. "transcription" or "speech". */
   subtype?: string;
-  /** Provider-qualified id for speech requests. */
+  /** Provider-qualified id for requests and the dashboard clipboard. */
   qualifiedId?: string;
+  name?: string;
+  isFree?: boolean;
+  supported_endpoints?: string[];
 }
 
 interface UseProviderModelsResult {
@@ -82,9 +85,16 @@ async function syncEmptyCatalog(
  * The hook is stable for the lifetime of the component (only re-fetches if
  * `providerId` changes).
  */
-export function useProviderModels(providerId: string, subtype?: "speech"): UseProviderModelsResult {
+export function useProviderModels(
+  providerId: string,
+  subtype?: "speech" | "services"
+): UseProviderModelsResult {
   const t = useTranslations("providers");
-  const [models, setModels] = useState<ProviderModel[]>([]);
+  const [result, setResult] = useState<{
+    providerId: string;
+    subtype?: string;
+    models: ProviderModel[];
+  } | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   // Cancels any in-flight load (component unmount or a retry superseding the
@@ -94,12 +104,19 @@ export function useProviderModels(providerId: string, subtype?: "speech"): UsePr
   const load = useCallback(() => {
     cleanupRef.current?.();
     let cancelled = false;
-    const catalogUrl = `/api/v1/providers/${encodeURIComponent(providerId)}/models${subtype ? "?subtype=speech" : ""}`;
+    const query =
+      subtype === "speech" ? "?subtype=speech" : subtype === "services" ? "?view=services" : "";
+    const catalogUrl = `/api/v1/providers/${encodeURIComponent(providerId)}/models${query}`;
     const run = async () => {
+      const setModels = (models: ProviderModel[]) => setResult({ providerId, subtype, models });
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(catalogUrl);
+        // Viewing additional service models must never trigger a model import.
+        const res =
+          subtype === "services"
+            ? await fetch(catalogUrl, { headers: { "x-skip-model-sync": "1" } })
+            : await fetch(catalogUrl);
         if (!res.ok) {
           const body = (await res.json().catch(() => null)) as {
             error?: { message?: string };
@@ -111,7 +128,7 @@ export function useProviderModels(providerId: string, subtype?: "speech"): UsePr
         const data = (await res.json()) as { data?: ProviderModel[] };
         if (cancelled) return;
 
-        let list = data.data ?? [];
+        const list = data.data ?? [];
 
         // Auto-sync from upstream if local catalog is empty
         if (!subtype && list.length === 0) {
@@ -155,5 +172,11 @@ export function useProviderModels(providerId: string, subtype?: "speech"): UsePr
 
   // Without a providerId nothing ever loads, so the exposed loading flag is
   // derived instead of being reset synchronously inside the effect above.
-  return { models, loading: providerId ? loading : false, error, retry };
+  const current = result?.providerId === providerId && result?.subtype === subtype;
+  return {
+    models: current && !error ? result.models : [],
+    loading: providerId ? loading : false,
+    error,
+    retry,
+  };
 }

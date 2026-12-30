@@ -8,6 +8,7 @@ import { Field } from "@omniroute/ui-kit/field";
 import Select from "@/shared/components/Select";
 import Textarea from "@/shared/components/Textarea";
 import { useProviderModels } from "../../providers/hooks/useProviderModels";
+import { serviceKind } from "../../providers/providerServiceCatalog";
 import { useMediaExample } from "./useMediaExample";
 import { PlaygroundCard } from "./PlaygroundCard";
 
@@ -97,15 +98,23 @@ export function ImageExampleCard({ providerId }: Props) {
   const textareaId = useId();
   const suggestedId = useId();
   const tMedia = useTranslations("media");
-  const { models } = useProviderModels(providerId);
+  const { models, loading, error: catalogError } = useProviderModels(providerId, "services");
   const suggestedModels = useHfSuggestedImageModels(providerId);
 
-  const firstModel = models[0]?.id ?? "dall-e-3";
+  const images = models.filter((m) => serviceKind(m) === "image");
+  const knownModelIds = new Set(images.map((m) => m.id));
+  const suggestedOnly = suggestedModels.filter((m) => !knownModelIds.has(m.id));
+  const modelOptions = [
+    ...images.map((m) => ({ value: m.qualifiedId ?? `${providerId}/${m.id}`, label: m.id })),
+    ...suggestedOnly.map((m) => ({ value: `${providerId}/${m.id}`, label: m.id })),
+  ];
   const [model, setModel] = useState<string>("");
   const [prompt, setPrompt] = useState<string>(() => t("imageSample"));
   const [size, setSize] = useState<string>("1024x1024");
 
-  const effectiveModel = model || firstModel;
+  const effectiveModel =
+    modelOptions.find((option) => option.value === model)?.value ??
+    (images.length ? modelOptions[0].value : "");
   const buildBody = () => ({ model: effectiveModel, prompt, size, n: 1 });
 
   const { running, result, error, curlSnippet, handleRun } = useMediaExample(
@@ -114,10 +123,13 @@ export function ImageExampleCard({ providerId }: Props) {
     buildBody
   );
 
-  const staticModelOptions = models.length > 0 ? models : [{ id: "dall-e-3" }];
-  const knownModelIds = new Set(staticModelOptions.map((m) => m.id));
-  const suggestedOnly = suggestedModels.filter((m) => !knownModelIds.has(m.id));
-  const modelOptions = [...staticModelOptions, ...suggestedOnly.map((m) => ({ id: m.id }))];
+  if (loading || catalogError || !modelOptions.length) {
+    return (
+      <p className="text-sm text-text-muted">
+        {catalogError || tMedia(loading ? "loadingModels" : "noModels")}
+      </p>
+    );
+  }
 
   return (
     <PlaygroundCard
@@ -126,6 +138,7 @@ export function ImageExampleCard({ providerId }: Props) {
       onRun={handleRun}
       curlSnippet={curlSnippet}
       running={running}
+      disabled={!effectiveModel}
       result={result}
       error={error}
       resultRenderer={(data) => ImageResultRenderer(data, tMedia("generatedImageAlt"))}
@@ -133,9 +146,9 @@ export function ImageExampleCard({ providerId }: Props) {
       {/* Model */}
       <Select
         label={t("model")}
-        value={model || firstModel}
+        value={effectiveModel}
         onChange={(e) => setModel(e.target.value)}
-        options={modelOptions.map((m) => ({ value: m.id, label: m.id }))}
+        options={modelOptions}
       />
       {/* Suggested models from HuggingFace Hub (image kind only) */}
       {suggestedOnly.length > 0 && (
@@ -148,9 +161,9 @@ export function ImageExampleCard({ providerId }: Props) {
               <Button
                 key={m.id}
                 size="sm"
-                variant={effectiveModel === m.id ? "primary" : "outline"}
-                onClick={() => setModel(m.id)}
-                aria-pressed={effectiveModel === m.id}
+                variant={effectiveModel === `${providerId}/${m.id}` ? "primary" : "outline"}
+                onClick={() => setModel(`${providerId}/${m.id}`)}
+                aria-pressed={effectiveModel === `${providerId}/${m.id}`}
               >
                 {m.id}
               </Button>

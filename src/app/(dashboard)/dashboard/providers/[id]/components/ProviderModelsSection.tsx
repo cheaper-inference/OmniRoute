@@ -18,11 +18,16 @@ import Icon from "@/shared/components/Icon";
 import { useMemo, useState } from "react";
 import { ActionBar, AutoGrid, Button, Checkbox } from "@/shared/components";
 import { matchesModelCatalogQuery } from "@/shared/utils/modelCatalogSearch";
+import { isNoAuthProviderKey } from "@/shared/utils/noAuthProviders";
 import { sortModelsFreeFirst } from "@/shared/utils/freeModels";
+import { useProviderModels as useProviderCatalog } from "../../hooks/useProviderModels";
+import { buildServiceCatalog, filterServices } from "../../providerServiceCatalog";
+import ServiceModelGroups from "./ServiceModelGroups";
 import { isModelFreeForProviderPage } from "../providerModelFreeFilter";
 import {
   getDisplayModelAlias,
   providerText,
+  type CompatModelRow,
   type ProviderMessageTranslator,
 } from "../providerPageHelpers";
 import ModelRow, { ModelVisibilityToolbar } from "./ModelRow";
@@ -70,11 +75,11 @@ export interface ProviderModelsSectionProps {
   comboUsage?: Record<string, string[]>;
   syncedAvailableModels: any[];
   syncedCatalogAuthoritative?: boolean;
-  compatibleFallbackModels: any[];
+  compatibleFallbackModels?: CompatModelRow[];
 
   // Clipboard
   copied: string | null;
-  onCopy: (text: string) => void;
+  onCopy: (text: string, key?: string) => void;
 
   // Model alias handlers
   onSetAlias: (modelId: string, alias: string, providerAlias: string) => Promise<void>;
@@ -233,6 +238,43 @@ export default function ProviderModelsSection({
   // id — the one the capability resolver reads model_context_overrides by and the
   // PUT guard validates — not the storage alias.
   const isCatalogBranch = !isManagedAvailableModelsProvider && !providerInfo?.passthroughModels;
+  const hasConnection =
+    (!connections.length && isNoAuthProviderKey(providerId)) ||
+    connections.some(
+      (c) => c.isActive !== false && (c.provider === providerId || c.provider === providerAlias)
+    );
+  const catalog = useProviderCatalog(hasConnection ? providerId : "", "services");
+  const services = useMemo(
+    () =>
+      buildServiceCatalog(
+        providerId,
+        providerAlias,
+        providerDisplayAlias,
+        connections,
+        catalog.error || catalog.loading ? [] : catalog.models,
+        strictFreeBadge,
+        [
+          ...(compatibleFallbackModels ?? []),
+          ...models,
+          ...syncedAvailableModels,
+          ...modelMeta.customModels,
+        ]
+      ),
+    [
+      providerId,
+      providerAlias,
+      providerDisplayAlias,
+      connections,
+      catalog.error,
+      catalog.loading,
+      catalog.models,
+      strictFreeBadge,
+      compatibleFallbackModels,
+      models,
+      syncedAvailableModels,
+      modelMeta.customModels,
+    ]
+  );
   const { contextOverrides, savingContextModelId, saveContextWindowOverride } =
     useProviderContextOverrides(providerId, t, { enabled: isCatalogBranch });
   // #23363: same "Vision capable" control as compatible rows, under the same
@@ -346,6 +388,7 @@ export default function ProviderModelsSection({
           {codexFilter}
         </ActionBar>
         <CompatibleModelsSection
+          services={services}
           providerStorageAlias={providerStorageAlias}
           providerDisplayAlias={providerDisplayAlias}
           modelAliases={modelAliases}
@@ -431,6 +474,7 @@ export default function ProviderModelsSection({
           )}
         </ActionBar>
         <PassthroughModelsSection
+          services={services}
           providerAlias={providerAlias}
           modelAliases={modelAliases}
           comboUsage={comboUsage}
@@ -498,7 +542,25 @@ export default function ProviderModelsSection({
       </ActionBar>
     ) : null;
 
-  if (models.length === 0) {
+  // Keep the operator's chat metadata, then include any additional published
+  // variants (e.g. reasoning levels) missing from the imported chat list.
+  const chatModels = models.filter(services.isChat);
+  if (!syncedCatalogAuthoritative && allowModelImport) {
+    const known = new Set(models.map((model) => model.id));
+    for (const model of services.chat) {
+      if (known.has(model.id)) continue;
+      known.add(model.id);
+      chatModels.push({ id: model.id, name: model.name, source: "system" });
+    }
+  }
+  const serviceRows = filterServices(
+    services,
+    modelFilter,
+    visibilityFilter,
+    freeFilter,
+    sortFreeFirst
+  );
+  if (!chatModels.length && !services.rows.length) {
     return (
       <div>
         {importButton}
@@ -520,7 +582,7 @@ export default function ProviderModelsSection({
     {}
   );
 
-  const modelsWithVisibility = models.map((model) => ({
+  const modelsWithVisibility = chatModels.map((model) => ({
     ...model,
     isHidden: effectiveModelHidden(model.id),
     isFree: isModelFreeForProviderPage(
@@ -558,13 +620,13 @@ export default function ProviderModelsSection({
   return (
     <div>
       {importButton}
-      {modelsWithVisibility.length > 0 && (
+      {(modelsWithVisibility.length > 0 || services.rows.length > 0) && (
         <ModelVisibilityToolbar
           t={t}
           filterValue={modelFilter}
           onFilterChange={setModelFilter}
-          activeCount={activeCount}
-          totalCount={modelsWithVisibility.length}
+          activeCount={activeCount + services.rows.length}
+          totalCount={modelsWithVisibility.length + services.rows.length}
           onSelectAll={() =>
             handleBulkToggleModelHidden(
               providerId,
@@ -581,7 +643,7 @@ export default function ProviderModelsSection({
           }
           selectAllDisabled={hiddenFilteredCount === 0 || bulkVisibilityAction !== null}
           deselectAllDisabled={visibleFilteredCount === 0 || bulkVisibilityAction !== null}
-          onTestAll={() => handleTestAll(testAllTargets)}
+          onTestAll={testAllTargets.length ? () => handleTestAll(testAllTargets) : undefined}
           testingAll={testingAll}
           testProgress={testProgress}
           visibilityFilter={visibilityFilter}
@@ -594,6 +656,14 @@ export default function ProviderModelsSection({
           onSortFreeFirstChange={setSortFreeFirst}
         />
       )}
+      <ServiceModelGroups
+        provider={providerId}
+        rows={serviceRows}
+        chatCount={displayModels.length}
+        copied={copied}
+        onCopy={onCopy}
+        t={t}
+      />
       <AutoGrid>
         {displayModels.map((model) => {
           return (
@@ -659,7 +729,7 @@ export default function ProviderModelsSection({
             />
           );
         })}
-        {filteredModels.length === 0 && modelFilter && (
+        {filteredModels.length === 0 && !serviceRows.length && modelFilter && (
           <p className="col-span-full text-sm text-text-muted py-2">
             {providerText(t, "noModelsMatch", `No models match "${modelFilter}"`, {
               filter: modelFilter,

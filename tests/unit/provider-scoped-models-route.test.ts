@@ -62,6 +62,112 @@ test.after(async () => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
+async function scoped(provider: string, services = true, key?: string) {
+  const url = `http://localhost/api/v1/providers/${provider}/models${services ? "?view=services" : ""}`;
+  const response = await providerModelsRoute.GET(
+    new Request(url, { headers: key ? { Authorization: `Bearer ${key}` } : {} }),
+    { params: Promise.resolve({ provider }) }
+  );
+  assert.equal(response.status, 200);
+  return ((await response.json()) as ProviderModelsResponse).data;
+}
+
+test("the grouped view alone publishes registered OCR models and honors exclusions and key scope", async (t) => {
+  const previous = process.env.API_KEY_SECRET;
+  process.env.API_KEY_SECRET = crypto.randomUUID();
+  t.after(() => {
+    if (previous === undefined) delete process.env.API_KEY_SECRET;
+    else process.env.API_KEY_SECRET = previous;
+  });
+  await seedConnection("mistral", {
+    providerSpecificData: { excludedModels: ["mistral-ocr-2512"] },
+  });
+  const original = await scoped("mistral", false);
+  const ocr = (await scoped("mistral")).filter((m) => m.type === "ocr");
+  assert.deepEqual(
+    ocr.map((m) => m.qualifiedId),
+    ["mistral/mistral-ocr-latest"]
+  );
+  assert.deepEqual(await scoped("mistral", false), original);
+  const keys = await import("../../src/lib/db/apiKeys.ts");
+  const key = await keys.createApiKey("Scoped service catalog", "catalog-test");
+  await keys.updateApiKeyPermissions(key.id, { allowedModels: ["mistral/other"] });
+  assert.deepEqual(await scoped("mistral", true, key.key), []);
+});
+
+test("service listings use executable search and fetch IDs including shared credentials", async () => {
+  await seedConnection("tavily-search");
+  await seedConnection("deepseek");
+  await seedConnection("brave-search", { isActive: false });
+  const web = async (id: string) =>
+    (await scoped(id))
+      .filter((row) => row.type === "webSearch" || row.type === "webFetch")
+      .map((row) => [row.type, row.id]);
+  assert.deepEqual(await web("tavily-search"), [
+    ["webSearch", "tavily-search"],
+    ["webFetch", "tavily-search"],
+  ]);
+  assert.deepEqual(await web("deepseek"), [
+    ["webSearch", "deepseek-search"],
+    ["webFetch", "deepseek-search"],
+  ]);
+  assert.deepEqual(await web("brave-search"), []);
+  assert.deepEqual(await scoped("tavily-search", false), []);
+});
+
+test("service opt-outs and exclusions must both pass on the same allowed account", async (t) => {
+  const previous = process.env.API_KEY_SECRET;
+  process.env.API_KEY_SECRET = crypto.randomUUID();
+  t.after(() => {
+    if (previous === undefined) delete process.env.API_KEY_SECRET;
+    else process.env.API_KEY_SECRET = previous;
+  });
+  const first = await seedConnection("minimax-cn", {
+    apiKey: crypto.randomUUID(),
+    providerSpecificData: { disabledKinds: ["image", "video", "stt"] },
+  });
+  const second = await seedConnection("minimax-cn", {
+    apiKey: crypto.randomUUID(),
+    providerSpecificData: {
+      excludedModels: ["MiniMax-Hailuo-02"],
+      disabledKinds: ["stt"],
+    },
+  });
+  assert.notEqual(first.id, second.id);
+  const all = await scoped("minimax-cn");
+  assert.deepEqual(
+    all
+      .filter((m) => m.type === "video")
+      .map((m) => m.id)
+      .sort(),
+    ["MiniMax-Hailuo-2.3", "T2V-01", "T2V-01-Director"]
+  );
+  assert.ok(!all.some((m) => m.subtype === "transcription"));
+  const keys = await import("../../src/lib/db/apiKeys.ts");
+  const key = await keys.createApiKey("Account-scoped services", "catalog-test");
+  await keys.updateApiKeyPermissions(key.id, {
+    allowedConnections: [first.id],
+    allowedModels: ["minimax-cn/MiniMax-Hailuo-2.3", "minimax-cn/speech-2.8-turbo"],
+  });
+  assert.deepEqual((await keys.getApiKeyMetadata(key.key))?.allowedConnections, [first.id]);
+  const restricted = await scoped("minimax-cn", true, key.key);
+  assert.deepEqual(
+    restricted.map((m) => m.qualifiedId),
+    ["minimax-cn/speech-2.8-turbo"]
+  );
+  assert.ok((await scoped("minimax-cn", false)).some((m) => m.subtype === "transcription"));
+});
+
+test("a Qoder login cannot supply the image switch for a different account's PAT", async () => {
+  await seedConnection("qoder", {
+    apiKey: "pt-catalog-fixture",
+    providerSpecificData: { disabledKinds: ["image"] },
+  });
+  await seedConnection("qoder", { apiKey: "dt-login-fixture" });
+  assert.ok((await scoped("qoder", false)).some((row) => row.type === "image"));
+  assert.ok(!(await scoped("qoder")).some((row) => row.type === "image"));
+});
+
 test("provider models route returns only selected provider models with unprefixed ids", async () => {
   await seedConnection("openai", { name: "openai-main" });
   await seedConnection("claude", {

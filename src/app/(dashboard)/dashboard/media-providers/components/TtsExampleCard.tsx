@@ -28,14 +28,6 @@ const ENDPOINT_PATH = "/api/v1/audio/speech";
 const VOICES = ["alloy", "echo", "fable", "onyx", "nova", "shimmer", "rachel", "bella", "adam"];
 const GEMINI_VOICES = ["Kore", "Puck", "Charon", "Aoede", "Fenrir"];
 
-function getSpeechModels(
-  models: ProviderModel[],
-  registered?: Array<{ id: string }>
-): Pick<ProviderModel, "id" | "qualifiedId">[] {
-  const discovered = models.filter((model) => model.subtype === "speech");
-  return [discovered, registered, models].find((options) => options?.length) ?? [];
-}
-
 type SpeechProvider = ReturnType<typeof getSpeechProvider>;
 
 function resolveSpeechModel(
@@ -43,8 +35,9 @@ function resolveSpeechModel(
   models: ProviderModel[],
   selected: string
 ) {
-  const speechModels = speechProvider ? getSpeechModels(models, speechProvider.models) : models;
-  const modelOptions = speechModels.map((item) => ({
+  // The speech-only response already applies visibility and credential-owner
+  // checks. A static fallback would reintroduce models the operator hid.
+  const modelOptions = models.map((item) => ({
     value: item.qualifiedId ?? item.id,
     label: item.id,
   }));
@@ -208,6 +201,7 @@ export function TtsExampleCard({ providerId }: Props) {
         onRun={handleRun}
         curlSnippet={curlSnippet}
         running={running}
+        disabled={!effectiveModel}
         result={audioResult}
         error={error}
         resultRenderer={renderAudio}

@@ -31,7 +31,11 @@ export async function OPTIONS() {
  */
 export async function GET(request: Request, { params }: { params: Promise<{ provider: string }> }) {
   const { provider: rawProvider } = await params;
-  const speechOnly = new URL(request.url).searchParams.get("subtype") === "speech";
+  const query = new URL(request.url).searchParams;
+  const speechOnly = query.get("subtype") === "speech";
+  // A chat model and a dedicated service can share a bare ID. Only the
+  // dashboard's grouped view needs both rows; preserve the original API shape.
+  const services = !speechOnly && query.get("view") === "services";
   if (isServiceBackendPluginId(rawProvider)) {
     const models = getServiceModels(rawProvider).filter(
       (model) => model.available !== false && (!speechOnly || model.subtype === "speech")
@@ -88,7 +92,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
     }
   }
 
-  const response = await unifiedModels.load(request);
+  const response = await unifiedModels.load(request, {}, { providerServices: services });
   const payload = (await response
     .clone()
     .json()
@@ -98,7 +102,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
     return response;
   }
 
-  const speechProvider = speechOnly ? getSpeechProviderForConnection(providerId) : undefined;
+  const speechProvider =
+    speechOnly || services ? getSpeechProviderForConnection(providerId) : undefined;
   const speechPrefix = speechProvider && `${speechProvider.id}/`;
   const toUnprefixedModelId = (model: Record<string, any>) => {
     const root = typeof model.root === "string" && model.root.trim().length > 0 ? model.root : null;
@@ -106,7 +111,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
 
     const id = typeof model.id === "string" ? model.id : "";
     if (!id) return id;
-    if (speechPrefix && id.startsWith(speechPrefix)) return id.slice(speechPrefix.length);
+    if (speechPrefix && model.subtype === "speech" && id.startsWith(speechPrefix))
+      return id.slice(speechPrefix.length);
     if (id.startsWith(`${providerAlias}/`)) return id.slice(providerAlias.length + 1);
     if (id.startsWith(`${providerId}/`)) return id.slice(providerId.length + 1);
     if (compatiblePrefix && id.startsWith(`${compatiblePrefix}/`)) {
@@ -117,22 +123,23 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
 
   const acceptedOwners = new Set([providerId, providerAlias]);
   if (compatiblePrefix) acceptedOwners.add(compatiblePrefix);
-  if (speechProvider) acceptedOwners.add(speechProvider.id);
-  const filtered = payload.data.filter(
-    (model) =>
-      typeof model?.owned_by === "string" &&
-      acceptedOwners.has(model.owned_by) &&
-      (!speechOnly || (model.type === "audio" && model.subtype === "speech"))
-  );
+  const filtered = payload.data.filter((model) => {
+    if (typeof model?.owned_by !== "string") return false;
+    const speech = model.type === "audio" && model.subtype === "speech";
+    if (speechOnly && !speech) return false;
+    return acceptedOwners.has(model.owned_by) || (speech && model.owned_by === speechProvider?.id);
+  });
   const deduped = new Map<string, Record<string, any>>();
 
   for (const model of filtered) {
     const unprefixedId = toUnprefixedModelId(model);
     if (!unprefixedId) continue;
-    if (deduped.has(unprefixedId)) continue;
-    deduped.set(unprefixedId, {
+    const key = services ? JSON.stringify([model.type, model.subtype, unprefixedId]) : unprefixedId;
+    if (deduped.has(key)) continue;
+    deduped.set(key, {
       ...model,
       id: unprefixedId,
+      ...(services ? { qualifiedId: model.object === "service" ? unprefixedId : model.id } : {}),
       ...(speechOnly ? { qualifiedId: speechPrefix ? speechPrefix + unprefixedId : model.id } : {}),
       parent: null,
     });

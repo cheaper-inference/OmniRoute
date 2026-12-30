@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
-import { useProviderModels } from "../../providers/hooks/useProviderModels";
+import { useServiceModel } from "./useServiceModel";
 import { useMediaExample } from "./useMediaExample";
 import { PlaygroundCard } from "./PlaygroundCard";
 
@@ -17,13 +17,8 @@ const SAMPLE_DOCUMENT_URL = "https://arxiv.org/pdf/2201.04234";
 
 export function OcrExampleCard({ providerId }: Props) {
   const t = useTranslations("miniPlayground");
-  const { models } = useProviderModels(providerId);
-
-  const firstModel = models[0]?.id ?? "";
-  const [model, setModel] = useState<string>("");
+  const { options, effectiveModel, setModel, message } = useServiceModel(providerId, "ocr");
   const [documentUrl, setDocumentUrl] = useState<string>(SAMPLE_DOCUMENT_URL);
-
-  const effectiveModel = model || firstModel;
 
   const buildBody = () => ({
     model: effectiveModel,
@@ -36,7 +31,7 @@ export function OcrExampleCard({ providerId }: Props) {
     buildBody
   );
 
-  const modelOptions = models.length > 0 ? models : [{ id: "mistral-ocr-latest" }];
+  if (message) return <p className="text-sm text-text-muted">{message}</p>;
 
   return (
     <PlaygroundCard
@@ -51,9 +46,9 @@ export function OcrExampleCard({ providerId }: Props) {
       {/* Model select */}
       <Select
         label={t("model")}
-        value={model || firstModel}
+        value={effectiveModel}
         onChange={(e) => setModel(e.target.value)}
-        options={modelOptions.map((m) => ({ value: m.id, label: m.id }))}
+        options={options}
       />
       {/* Document URL */}
       <Input
