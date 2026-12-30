@@ -194,6 +194,7 @@ import {
   isRequestLargerThanRateLimit,
 } from "@omniroute/open-sse/services/accountFallback/perModelFailureScope.ts";
 import { isChatGPTSubscriptionSharingQuota } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
+import { withDailyQuotaReset } from "@omniroute/open-sse/services/dailyQuotaResetHeader.ts";
 import { postOutputFailureReachesLockout } from "@omniroute/open-sse/services/accountFallback/postOutputFailureStreak.ts";
 import { isOpencodeFreeTierRefusalForProvider } from "@omniroute/open-sse/executors/opencodeGeoBlock.ts";
 import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencodeFreeTierSkip.ts";
@@ -3318,7 +3319,7 @@ export async function markAccountUnavailable(
     /** Caller is the combo engine — it records its own model-level lockouts. */
     isCombo?: boolean;
     headers?: Headers | Record<string, string> | null;
-    /** Raw upstream headers. Read by the Claude quota-scope decision only, never by retry hints. */
+    /** Raw upstream headers: Claude quota scope and the reset of a daily-quota 429, no other hint. */
     quotaScopeHeaders?: Headers | Record<string, string> | null;
     correlationId?: string | null;
     streamOutputEmitted?: boolean;
@@ -3729,7 +3730,7 @@ export async function markAccountUnavailable(
       backoffLevel,
       model,
       provider,
-      options.headers ?? null,
+      withDailyQuotaReset(options.headers, options.quotaScopeHeaders, { status, errorText }),
       effectiveProviderProfile,
       options.structuredError && {
         ...options.structuredError,
