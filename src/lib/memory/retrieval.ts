@@ -70,14 +70,19 @@ function hasTable(tableName: string): boolean {
 
 /**
  * Fetch memories from SQLite by an array of IDs, preserving order.
+ * When `apiKeyId` is provided, enforces authoritative SQLite ownership so a stale vector index
+ * (e.g. Qdrant payload out of sync across processes) can never leak memories across API keys.
  */
-function fetchMemoriesByIds(ids: string[]): Memory[] {
+function fetchMemoriesByIds(ids: string[], apiKeyId?: string): Memory[] {
   if (ids.length === 0) return [];
   const db = getDbInstance();
   const placeholders = ids.map(() => "?").join(", ");
-  const rows = db
-    .prepare(`SELECT * FROM memories WHERE id IN (${placeholders})`)
-    .all(...ids) as MemoryRow[];
+  const sql =
+    apiKeyId !== undefined
+      ? `SELECT * FROM memories WHERE id IN (${placeholders}) AND api_key_id = ?`
+      : `SELECT * FROM memories WHERE id IN (${placeholders})`;
+  const params = apiKeyId !== undefined ? [...ids, apiKeyId] : ids;
+  const rows = db.prepare(sql).all(...params) as MemoryRow[];
 
   const byId = new Map<string, Memory>();
   for (const row of rows) {
@@ -379,38 +384,40 @@ async function retrieveMemoriesInternal(
               });
               if (qres.ok && qres.results && qres.results.length > 0) {
                 const hitIds = qres.results.map((r) => r.id);
-                const hitMemories = fetchMemoriesByIds(hitIds);
-                const scoreMap = new Map(qres.results.map((r) => [r.id, r.score]));
-                let qdrantItems = hitMemories.map((m) => ({
-                  memory: m,
-                  score: scoreMap.get(m.id) ?? 0,
-                  tier: "qdrant" as const,
-                }));
-                if (settings.rerankEnabled && settings.rerankProviderModel && config.query) {
-                  qdrantItems = (await applyRerank(
-                    qdrantItems,
-                    config.query,
-                    settings.rerankProviderModel
-                  )) as typeof qdrantItems;
-                }
-                for (const entry of qdrantItems) {
-                  const memoryTokens = estimateTokens(entry.memory.content);
-                  if (totalTokens + memoryTokens > maxTokens) {
-                    if (memories.length === 0) {
-                      memories.push(entry);
-                      totalTokens += memoryTokens;
-                    }
-                    break;
+                const hitMemories = fetchMemoriesByIds(hitIds, apiKeyId);
+                if (hitMemories.length > 0) {
+                  const scoreMap = new Map(qres.results.map((r) => [r.id, r.score]));
+                  let qdrantItems = hitMemories.map((m) => ({
+                    memory: m,
+                    score: scoreMap.get(m.id) ?? 0,
+                    tier: "qdrant" as const,
+                  }));
+                  if (settings.rerankEnabled && settings.rerankProviderModel && config.query) {
+                    qdrantItems = (await applyRerank(
+                      qdrantItems,
+                      config.query,
+                      settings.rerankProviderModel
+                    )) as typeof qdrantItems;
                   }
-                  memories.push(entry);
-                  totalTokens += memoryTokens;
+                  for (const entry of qdrantItems) {
+                    const memoryTokens = estimateTokens(entry.memory.content);
+                    if (totalTokens + memoryTokens > maxTokens) {
+                      if (memories.length === 0) {
+                        memories.push(entry);
+                        totalTokens += memoryTokens;
+                      }
+                      break;
+                    }
+                    memories.push(entry);
+                    totalTokens += memoryTokens;
+                  }
+                  log.info("memory.retrieval.complete", {
+                    apiKeyId,
+                    count: memories.length,
+                    tier: "qdrant",
+                  });
+                  return memories.map((e) => e.memory);
                 }
-                log.info("memory.retrieval.complete", {
-                  apiKeyId,
-                  count: memories.length,
-                  tier: "qdrant",
-                });
-                return memories.map((e) => e.memory);
               }
             } catch (err: unknown) {
               log.warn("memory.retrieval.qdrant.fail", {
@@ -507,38 +514,40 @@ async function retrieveMemoriesInternal(
               });
               if (qres.ok && qres.results && qres.results.length > 0) {
                 const hitIds = qres.results.map((r) => r.id);
-                const hitMemories = fetchMemoriesByIds(hitIds);
-                const scoreMap = new Map(qres.results.map((r) => [r.id, r.score]));
-                let qdrantItems = hitMemories.map((m) => ({
-                  memory: m,
-                  score: scoreMap.get(m.id) ?? 0,
-                  tier: "qdrant" as const,
-                }));
-                if (settings.rerankEnabled && settings.rerankProviderModel && config.query) {
-                  qdrantItems = (await applyRerank(
-                    qdrantItems,
-                    config.query,
-                    settings.rerankProviderModel
-                  )) as typeof qdrantItems;
-                }
-                for (const entry of qdrantItems) {
-                  const memoryTokens = estimateTokens(entry.memory.content);
-                  if (totalTokens + memoryTokens > maxTokens) {
-                    if (memories.length === 0) {
-                      memories.push(entry);
-                      totalTokens += memoryTokens;
-                    }
-                    break;
+                const hitMemories = fetchMemoriesByIds(hitIds, apiKeyId);
+                if (hitMemories.length > 0) {
+                  const scoreMap = new Map(qres.results.map((r) => [r.id, r.score]));
+                  let qdrantItems = hitMemories.map((m) => ({
+                    memory: m,
+                    score: scoreMap.get(m.id) ?? 0,
+                    tier: "qdrant" as const,
+                  }));
+                  if (settings.rerankEnabled && settings.rerankProviderModel && config.query) {
+                    qdrantItems = (await applyRerank(
+                      qdrantItems,
+                      config.query,
+                      settings.rerankProviderModel
+                    )) as typeof qdrantItems;
                   }
-                  memories.push(entry);
-                  totalTokens += memoryTokens;
+                  for (const entry of qdrantItems) {
+                    const memoryTokens = estimateTokens(entry.memory.content);
+                    if (totalTokens + memoryTokens > maxTokens) {
+                      if (memories.length === 0) {
+                        memories.push(entry);
+                        totalTokens += memoryTokens;
+                      }
+                      break;
+                    }
+                    memories.push(entry);
+                    totalTokens += memoryTokens;
+                  }
+                  log.info("memory.retrieval.complete", {
+                    apiKeyId,
+                    count: memories.length,
+                    tier: "qdrant",
+                  });
+                  return memories.map((e) => e.memory);
                 }
-                log.info("memory.retrieval.complete", {
-                  apiKeyId,
-                  count: memories.length,
-                  tier: "qdrant",
-                });
-                return memories.map((e) => e.memory);
               }
             } catch (err: unknown) {
               log.warn("memory.retrieval.qdrant.fail", {
@@ -733,52 +742,54 @@ export async function retrievePreview(
           );
           if (qres.ok && qres.results && qres.results.length > 0) {
             const hitIds = qres.results.map((r) => r.id);
-            const hitMemories = fetchMemoriesByIds(hitIds).slice(0, limit);
-            const scoreMap = new Map(qres.results.map((r) => [r.id, r.score]));
-            let items: Array<{
-              memory: Memory;
-              score: number;
-              tier: "qdrant";
-              vecScore: number | null;
-              ftsScore: null;
-            }> = hitMemories.map((m) => ({
-              memory: m,
-              score: scoreMap.get(m.id) ?? 0,
-              tier: "qdrant" as const,
-              vecScore: scoreMap.get(m.id) ?? null,
-              ftsScore: null,
-            }));
+            const hitMemories = fetchMemoriesByIds(hitIds, apiKeyId || undefined).slice(0, limit);
+            if (hitMemories.length > 0) {
+              const scoreMap = new Map(qres.results.map((r) => [r.id, r.score]));
+              let items: Array<{
+                memory: Memory;
+                score: number;
+                tier: "qdrant";
+                vecScore: number | null;
+                ftsScore: null;
+              }> = hitMemories.map((m) => ({
+                memory: m,
+                score: scoreMap.get(m.id) ?? 0,
+                tier: "qdrant" as const,
+                vecScore: scoreMap.get(m.id) ?? null,
+                ftsScore: null,
+              }));
 
-            if (settings.rerankEnabled && settings.rerankProviderModel) {
-              items = (await applyRerank(
-                items,
-                query,
-                settings.rerankProviderModel
-              )) as typeof items;
-              rerankApplied = true;
+              if (settings.rerankEnabled && settings.rerankProviderModel) {
+                items = (await applyRerank(
+                  items,
+                  query,
+                  settings.rerankProviderModel
+                )) as typeof items;
+                rerankApplied = true;
+              }
+
+              for (const item of items) {
+                if (result.length >= limit) break;
+                const tokens = estimateTokens(item.memory.content);
+                if (totalTokens + tokens > maxTokens && result.length > 0) break;
+                result.push({ ...item, tokens });
+                totalTokens += tokens;
+              }
+
+              return {
+                items: result,
+                resolution: {
+                  embeddingSource: resolution.source,
+                  embeddingModel: resolution.model,
+                  vectorStore: "qdrant",
+                  strategyUsed: strategy,
+                  rerankApplied,
+                  fallbackReason: null,
+                },
+                totalTokens,
+                budgetMaxTokens: maxTokens,
+              };
             }
-
-            for (const item of items) {
-              if (result.length >= limit) break;
-              const tokens = estimateTokens(item.memory.content);
-              if (totalTokens + tokens > maxTokens && result.length > 0) break;
-              result.push({ ...item, tokens });
-              totalTokens += tokens;
-            }
-
-            return {
-              items: result,
-              resolution: {
-                embeddingSource: resolution.source,
-                embeddingModel: resolution.model,
-                vectorStore: "qdrant",
-                strategyUsed: strategy,
-                rerankApplied,
-                fallbackReason: null,
-              },
-              totalTokens,
-              budgetMaxTokens: maxTokens,
-            };
           }
           // Qdrant returned nothing — fall through to sqlite-vec for parity
           // with production (so the Playground reflects the same fallback).

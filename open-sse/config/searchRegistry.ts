@@ -607,6 +607,29 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     fallbackOnly: true,
   },
 
+  // TinyFish (https://docs.tinyfish.ai/search-api): GET https://api.search.tinyfish.ai with the
+  // X-API-Key header. Shares the id of the TinyFish fetch pool (one stored key, as firecrawl does).
+  // Free on the Hobby plan up to a daily allowance; the Builder plan bills each request, which is
+  // still recorded as cost 0. explicitOnly: a key stored for fetch never sends a search to this host
+  // unless the request names the provider.
+  tinyfish: {
+    id: "tinyfish",
+    name: "TinyFish Search",
+    baseUrl: "https://api.search.tinyfish.ai",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    costPerQuery: 0,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web", "news"],
+    defaultMaxResults: 10,
+    maxMaxResults: 10,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    explicitOnly: true,
+    fixedBaseUrl: true,
+  },
+
   [DESEARCH_SEARCH_PROVIDER_ID]: {
     id: DESEARCH_SEARCH_PROVIDER_ID,
     name: "Desearch",

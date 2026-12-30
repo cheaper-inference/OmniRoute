@@ -225,10 +225,16 @@ test("CodexAppServerClient: notifications reach the handler; responses settle re
 
 // ── Executor: lifecycle order + streaming SSE Response ───────────────────────
 
+/** What a Codex app-server answers to a method it does not know. */
+const UNKNOWN_METHOD = {
+  code: -32600,
+  message: "Invalid request: unknown variant `thread/inject_items`, expected one of `initialize`",
+};
+
 /** Drive a full streaming turn against a fake transport and return the SSE text. */
 async function runStreamingTurn(
   body: ExecuteInput["body"] = { input: "hello there" },
-  rejectReplay = false
+  rejectInject: false | { code: number; message: string } = false
 ): Promise<{
   sent: Array<Record<string, unknown>>;
   sseText: string;
@@ -247,12 +253,8 @@ async function runStreamingTurn(
     queueMicrotask(() => {
       if (frame.method === "thread/start") {
         ctrl.emit({ jsonrpc: "2.0", id: frame.id, result: { threadId: "thr_1" } });
-      } else if (frame.method === "thread/inject_items" && rejectReplay) {
-        ctrl.emit({
-          jsonrpc: "2.0",
-          id: frame.id,
-          error: { code: -32601, message: "Unsupported method" },
-        });
+      } else if (frame.method === "thread/inject_items" && rejectInject) {
+        ctrl.emit({ jsonrpc: "2.0", id: frame.id, error: rejectInject });
       } else if (frame.method === "turn/start") {
         ctrl.emit({
           jsonrpc: "2.0",
@@ -303,6 +305,60 @@ test("CodexAppServerExecutor: streaming turn emits initialize → thread/start �
   const turnParams = turnStart!.params as Record<string, unknown>;
   assert.equal(turnParams.threadId, "thr_1");
   assert.deepEqual(turnParams.input, [{ type: "text", text: "hello there", text_elements: [] }]);
+});
+
+const injectedItems = (sent: Array<Record<string, unknown>>) =>
+  sent
+    .filter((f) => f.method === "thread/inject_items")
+    .map((f) => (f.params as { items: unknown[] }).items);
+const FRENCH = {
+  type: "message",
+  role: "developer",
+  content: [{ type: "input_text", text: "Answer in French." }],
+};
+
+test("CodexAppServerExecutor: the system prompt reaches the thread as one developer message", async () => {
+  const { sent } = await runStreamingTurn({
+    instructions: "Answer in French.",
+    input: "hello there",
+  });
+  assert.deepEqual(injectedItems(sent), [[FRENCH]]);
+
+  // developerInstructions would replace the operator's own developer_instructions (config.toml).
+  const threadStart = sent.find((f) => f.method === "thread/start");
+  assert.equal("developerInstructions" in (threadStart!.params as object), false);
+
+  // The user text stays in turn/start, and the instructions are not repeated there.
+  const turnStart = sent.find((f) => f.method === "turn/start");
+  assert.deepEqual((turnStart!.params as Record<string, unknown>).input, [
+    { type: "text", text: "hello there", text_elements: [] },
+  ]);
+});
+
+test("CodexAppServerExecutor: the system prompt goes once, ahead of the replayed tool history", async () => {
+  const call = { type: "function_call", name: "get_weather", call_id: "c1", arguments: "{}" };
+  const output = { type: "function_call_output", call_id: "c1", output: "18C" };
+  const { sent } = await runStreamingTurn({
+    instructions: "Answer in French.",
+    input: [call, output],
+  });
+  assert.deepEqual(injectedItems(sent), [[FRENCH, call, output]]);
+});
+
+test("CodexAppServerExecutor: a request without instructions injects nothing", async () => {
+  for (const instructions of [undefined, "", "  "]) {
+    const { sent } = await runStreamingTurn({ instructions, input: "hello there" });
+    assert.deepEqual(injectedItems(sent), []);
+  }
+});
+
+test("CodexAppServerExecutor: an app-server without thread/inject_items still answers a plain turn", async () => {
+  const body = { instructions: "Answer in French.", input: "hello there" };
+  const old = await runStreamingTurn(body, UNKNOWN_METHOD);
+  assert.match(old.sseText, /event: response\.completed/);
+
+  const broken = await runStreamingTurn(body, { code: -32603, message: "internal error" });
+  assert.match(broken.sseText, /event: response\.failed/);
 });
 
 test("CodexAppServerExecutor: turn/start forwards input_image parts as image inputs (#21963)", async () => {
@@ -750,7 +806,7 @@ test("CodexAppServerExecutor: rejected replay fails without silently losing tool
     {
       input: [{ type: "function_call_output", call_id: "call_history", output: "completed" }],
     },
-    true
+    UNKNOWN_METHOD
   );
   assert.equal(
     sent.some((frame) => frame.method === "turn/start"),
