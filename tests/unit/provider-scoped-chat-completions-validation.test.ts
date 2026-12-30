@@ -12,6 +12,7 @@
 //     bodies, non-string models, and unknown providers.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod";
 
 const { POST } =
   await import("../../src/app/api/v1/providers/[provider]/chat/completions/route.ts");
@@ -26,6 +27,8 @@ after(async () => {
     // best-effort cleanup — never fail the suite on teardown
   }
 });
+
+const errorResponse = z.object({ error: z.object({ message: z.string() }) });
 
 function makeRequest(body: string) {
   return new Request("http://localhost/v1/providers/openai/chat/completions", {
@@ -47,7 +50,7 @@ test("#5907 a loosely-valid body (no messages) is no longer rejected by the remo
     params("openai")
   );
   assert.equal(res.status, 400);
-  const body = await res.json();
+  const body = errorResponse.parse(await res.json());
   assert.match(
     body.error.message,
     /does not belong to provider/i,
@@ -63,14 +66,14 @@ test("#5907 rejects invalid JSON with 400", async () => {
 test("#5907 rejects a non-object body (array) with 400", async () => {
   const res = await POST(makeRequest(JSON.stringify([1, 2, 3])), params("openai"));
   assert.equal(res.status, 400);
-  const body = await res.json();
+  const body = errorResponse.parse(await res.json());
   assert.match(body.error.message, /must be a JSON object/i);
 });
 
 test("#5907 rejects a non-string model with 400", async () => {
   const res = await POST(makeRequest(JSON.stringify({ model: 123 })), params("openai"));
   assert.equal(res.status, 400);
-  const body = await res.json();
+  const body = errorResponse.parse(await res.json());
   assert.match(body.error.message, /model must be a string/i);
 });
 
@@ -81,6 +84,6 @@ test("#5907 rejects an unknown provider with 400", async () => {
 
 test("#5907 route errors are sanitized (no stack trace leak in body)", async () => {
   const res = await POST(makeRequest("{bad"), params("openai"));
-  const body = await res.json();
+  const body: unknown = await res.json();
   assert.ok(!JSON.stringify(body).includes("at /"), "error body must not leak a stack trace");
 });
