@@ -488,7 +488,6 @@ export class CodexAppServerExecutor extends BaseExecutor {
           hasTools,
           isPersistent,
           dynamicTools: toolMaps.specs,
-          instructions: extractInstructions(input.body),
           state,
         });
         if (!threadId) return null;
@@ -498,9 +497,7 @@ export class CodexAppServerExecutor extends BaseExecutor {
           bindTurnAbortListener(input.signal, client, state, events, lifecycle.markTerminated);
         }
 
-        if (replayItems) {
-          await client.request("thread/inject_items", { threadId, items: replayItems });
-        }
+        await injectThreadItems(client, threadId, input, replayItems);
         if (state.terminated) return null;
 
         const turnInput: CodexUserInput[] = replayItems
@@ -673,11 +670,9 @@ async function initializeAndStartThread(params: {
   hasTools: boolean;
   isPersistent: boolean;
   dynamicTools: ReturnType<typeof buildAppServerToolMaps>["specs"];
-  instructions?: string;
   state: AppServerTurnRuntime;
 }): Promise<string | null> {
-  const { client, config, policy, hasTools, isPersistent, dynamicTools, instructions, state } =
-    params;
+  const { client, config, policy, hasTools, isPersistent, dynamicTools, state } = params;
   client.threadId = "";
   await client.connect(config.url, config.token);
   if (state.terminated) return null;
@@ -696,13 +691,41 @@ async function initializeAndStartThread(params: {
     approvalPolicy: policy.approvalPolicy,
     sandbox: policy.sandbox,
     ...(hasTools ? { dynamicTools } : {}),
-    ...(instructions ? { developerInstructions: instructions } : {}),
   })) as { thread?: { id?: unknown }; threadId?: unknown };
   if (state.terminated) return null;
   const threadId = appServerThreadId(threadResult);
   state.activeThreadId = threadId;
   client.threadId = threadId;
   return threadId;
+}
+
+/**
+ * Add the system prompt, as a developer message, and the tool history to the fresh thread.
+ * `developerInstructions` on thread/start would replace the `developer_instructions` that the
+ * operator set in the app-server's own config.toml; a message is added to them instead.
+ */
+async function injectThreadItems(
+  client: CodexAppServerClient,
+  threadId: string,
+  input: ExecuteInput,
+  replayItems: unknown[] | null
+): Promise<void> {
+  const text = extractInstructions(input.body);
+  const systemPrompt = {
+    type: "message",
+    role: "developer",
+    content: [{ type: "input_text", text }],
+  };
+  const items = [...(text ? [systemPrompt] : []), ...(replayItems ?? [])];
+  if (items.length === 0) return;
+  try {
+    await client.request("thread/inject_items", { threadId, items });
+  } catch (err) {
+    // Codex before 0.121 has no thread/inject_items. A turn without tool history still runs there,
+    // without the system prompt; tool history is never dropped in silence.
+    if (replayItems || !/unknown variant/.test(String(err))) throw err;
+    input.log?.warn?.("CODEX", "app-server older than Codex 0.121: the system prompt was not sent");
+  }
 }
 
 function attachTurnToolCallHandler(
