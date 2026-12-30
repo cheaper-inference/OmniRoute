@@ -23,8 +23,8 @@ const seed = z.number().int().min(0).max(2147483647).optional();
 /**
  * How each KIE video model takes a source photo, from its page under https://docs.kie.ai/market
  * (2026-12-30). An option with a default is required by the page, and the default is its cheapest
- * value. Left as they were: Seedance 2 and Sora 2 (no page) and Veo 3.1 (the page says both of
- * the tiers in this catalog were retired on 2026-12-09).
+ * value. Left as they were: Seedance 2 and Sora 2 (no page) and Veo 3.1, whose page asks for the
+ * model "veo-3-1" with the tier in `input.model`, unlike the request sent here.
  */
 const KIE_VIDEO_SPECS: ReadonlyMap<string, KieVideoSpec> = new Map<string, KieVideoSpec>([
   [
