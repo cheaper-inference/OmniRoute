@@ -423,6 +423,29 @@ test("lkgp — keeps a conversation on its model unless another one clearly wins
   assert.equal(select([first, failing, cheapest], failing), "openai/cheapest");
 });
 
+test("lkgp — a price-first route keeps its model once that model is measured (#24692)", () => {
+  const select = (used: Partial<ProviderCandidate>, unused: Partial<ProviderCandidate>) =>
+    getStrategy("lkgp").select(
+      [
+        cand({ provider: "openai", model: "openai/used", ...used }),
+        cand({ provider: "openai", model: "openai/unused", ...unused }),
+        cand({ provider: "openai", model: "openai/dear", costPer1MTokens: 20, ...unused }),
+      ],
+      {
+        taskType: "default",
+        lastKnownGoodProvider: "openai",
+        weights: MODE_PACKS["cost-saver"],
+      }
+    ).model;
+  const guess = { p95LatencyMs: 1500, latencyStdDev: 750, latencyAssumed: true };
+  const slow = { p95LatencyMs: 6000, latencyStdDev: 3000, latencyAssumed: false };
+  const fast = { ...slow, p95LatencyMs: 900, latencyStdDev: 100 };
+
+  assert.equal(select(guess, guess), "openai/used");
+  assert.equal(select(slow, guess), "openai/used", "a guess does not beat a measured latency");
+  assert.equal(select(slow, fast), "openai/unused", "between measured models, speed counts");
+});
+
 test("lkgp — preserves provider stickiness when another provider has a cheaper candidate", () => {
   const pool = [
     cand({

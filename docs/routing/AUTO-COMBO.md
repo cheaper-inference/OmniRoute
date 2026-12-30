@@ -1008,8 +1008,9 @@ Tries the **last known good provider** (if set) first, then falls back to the
 follow-up requests in a conversation.
 
 When price has the largest weight (the `cost-saver` pack, or custom weights that do the same), it
-scores the models of that provider and picks the best one. A conversation stays on its current
-model unless another one clearly wins. With any other weights, it picks the first model in the pool.
+scores the models of that provider and picks the best one. Speed counts only once every one of those
+models has a measured latency. A conversation stays on its current model unless another one clearly
+wins. With any other weights, it picks the first model in the pool.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -1027,8 +1028,12 @@ class LKGPStrategyImpl implements RouterStrategy {
       );
       if (candidates.length > 0) {
         if (weighsPriceMost(context.weights)) {
+          const guessed = candidates.some((c) => c.latencyAssumed);
           const scored = getStrategy("score").select(candidates, {
             ...context,
+            weights: guessed
+              ? { ...context.weights, latencyInv: 0, stability: 0 }
+              : context.weights,
             explorationRate: 0,
           });
           return { ...scored, strategy: this.name /* ... */ };

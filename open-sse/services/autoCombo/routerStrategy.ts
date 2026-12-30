@@ -395,8 +395,14 @@ class LKGPStrategyImpl implements RouterStrategy {
       if (candidates.length > 0) {
         // Price-first routes score that provider's models; the others keep the pool order (#24692).
         if (weighsPriceMost(context.weights)) {
+          // A model nobody used yet has a guessed latency. Counting it would move the route to
+          // another model each time the current one gets measured.
+          const guessed = candidates.some((c) => c.latencyAssumed);
           const scored = getStrategy("score").select(candidates, {
             ...context,
+            weights: guessed
+              ? { ...context.weights, latencyInv: 0, stability: 0 }
+              : context.weights,
             explorationRate: 0,
           });
           return {
