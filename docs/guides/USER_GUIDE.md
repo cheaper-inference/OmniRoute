@@ -251,6 +251,11 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 You can reorder combo cards directly in **Dashboard → Combos** by dragging the handle on each card. The order is stored in SQLite and restored on reload.
 
+For a combo with no Chat targets, its card shows the number of targets configured for
+each non-empty capability route. Edit opens on Chat if it has targets, or on the first
+configured capability otherwise. In Guided mode, the Steps stage shows the selected
+route's targets; switching capabilities from Steps keeps that stage open.
+
 ### Find a provider, model, or account
 
 In Create or Edit Combo, the step-by-step Provider, Model, Account, and combo-reference
@@ -1249,7 +1254,6 @@ through OpenRouter if only OpenRouter has a key.
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
@@ -1257,6 +1261,7 @@ through OpenRouter if only OpenRouter has a key.
 - `qwen/`
 - `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
 - `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` (every model except `tts-ai/kokoro` needs a `voice` in the request)
 
 Supported audio formats for transcription: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. TTS output formats depend on the provider (mp3, wav, opus, pcm, mulaw).
 

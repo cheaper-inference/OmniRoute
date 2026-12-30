@@ -70,6 +70,8 @@ export interface EmptyTurnRetryDeps {
   routing?: RetryRouting;
   /** Connections already marked failover-only in this request; never replay them (#23766). */
   usedConnectionIds?: ReadonlySet<string> | readonly string[] | null;
+  /** The provider bills per request: an account that already answered this turn is not asked again. */
+  otherAccountsOnly?: boolean;
   executeProviderRequest: (model: string, allowDedup: boolean) => Promise<unknown>;
   /** Pauses the account in `credentials`, whose plan is spent, before the next one is picked (#23854). */
   onAccountSpent?: (refused: Response) => unknown;
@@ -124,6 +126,7 @@ export async function runEmptyTurnRetryLoop(
       break;
     }
     if (isSpentAccount(verdict)) await pauseSpentAccount(deps, providerResponse, spentAccounts);
+    if (deps.otherAccountsOnly) spentAccounts.add(deps.credentials.connectionId);
     const adoptedRetry = await attemptRetry(
       deps,
       providerResponse,
@@ -186,6 +189,12 @@ function noteBudgetExhausted(
   note(verdict, null, true);
 }
 
+/** The accounts the next pick leaves out; with per-request billing, also those that answered. */
+function accountsToSkip(deps: EmptyTurnRetryDeps, spentAccounts: Set<unknown>) {
+  if (!deps.otherAccountsOnly) return deps.usedConnectionIds;
+  return [...(deps.usedConnectionIds ?? []), ...[...spentAccounts].map(String)];
+}
+
 interface AdoptedRetry {
   upstreamHttpSelection?: HttpAttemptSelection | null;
   response: Response;
@@ -231,9 +240,9 @@ async function attemptRetry(
     provider: deps.provider,
     model: deps.currentModel,
     current: deps.credentials,
-    usedConnectionIds: deps.usedConnectionIds,
+    usedConnectionIds: accountsToSkip(deps, spentAccounts),
   })) as { connectionId?: string; providerSpecificData?: unknown } | null;
-  // A spent account is never asked again: one account, a pinned one or a lease ends here.
+  // A spent or billed account is never asked again: one account, a pinned one or a lease ends here.
   if (!nextCreds?.connectionId || spentAccounts.has(nextCreds.connectionId)) return null;
   if (deps.automaticOpenAIResponses && !isPublicOpenAIConnection(nextCreds.providerSpecificData))
     return null;

@@ -3606,6 +3606,14 @@ paths:
     post:
       tags: [Combos]
       summary: Create routing combo
+      parameters:
+        - name: force
+          in: query
+          required: false
+          description: >-
+            Save even when OMNIROUTE_COMBO_MODEL_WRITE_CHECK would reject an unknown model.
+          schema:
+            type: boolean
       requestBody:
         required: true
         content:
@@ -3635,6 +3643,13 @@ paths:
         its current value. An array that IS sent replaces the stored one outright.
       parameters:
         - $ref: "#/components/parameters/ResourceId"
+        - name: force
+          in: query
+          required: false
+          description: >-
+            Save even when OMNIROUTE_COMBO_MODEL_WRITE_CHECK would reject an unknown model.
+          schema:
+            type: boolean
       requestBody:
         required: true
         content:
@@ -3658,6 +3673,13 @@ paths:
         its current value. An array that IS sent replaces the stored one outright.
       parameters:
         - $ref: "#/components/parameters/ResourceId"
+        - name: force
+          in: query
+          required: false
+          description: >-
+            Save even when OMNIROUTE_COMBO_MODEL_WRITE_CHECK would reject an unknown model.
+          schema:
+            type: boolean
       requestBody:
         required: true
         content:
@@ -4963,9 +4985,11 @@ paths:
           description: >-
             `apiKeys` returns only `byApiKey`: lifetime requests, cost and last use for each
             configured API key, from one grouped query. The API Manager key list uses it.
+            `combos` returns only `byCombo`: requests, tokens and catalog-priced cost of each
+            combo in the range, read from the call log.
           schema:
             type: string
-            enum: [apiKeys]
+            enum: [apiKeys, combos]
       responses:
         "200":
           description: >-
@@ -5417,6 +5441,29 @@ paths:
     get:
       tags: [Pricing]
       summary: Get model pricing
+      parameters:
+        - name: provider
+          in: query
+          description: Provider id or alias. Returns rows in `items` instead of the whole table.
+          schema:
+            type: string
+        - name: model
+          in: query
+          description: Text the model id contains. Returns rows in `items` or `diff`.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Maximum number of rows in `items`. Without it, every row is returned.
+          schema:
+            type: integer
+            minimum: 1
+        - name: diff
+          in: query
+          description: >-
+            With `true`, returns in `diff` each price the user changed next to the upstream one.
+          schema:
+            type: boolean
       responses:
         "200":
           description: Current pricing configuration
@@ -9164,9 +9211,25 @@ paths:
       tags: [Telemetry]
       summary: Get telemetry summary
       description: Returns aggregated telemetry data including request metrics and performance stats.
+      parameters:
+        - name: period
+          in: query
+          description: Window in hours or days, such as `24h` or `7d`. The default is five minutes.
+          schema:
+            type: string
+        - name: format
+          in: query
+          description: >-
+            `jsonl` returns the recorded requests in `events` instead of the summary. The server
+            keeps the last 1000 since it started.
+          schema:
+            type: string
+            enum: [jsonl]
       responses:
         "200":
           description: Telemetry summary data
+        "400":
+          description: The period is not a number of hours or days
 
   /api/token-health:
     get:
@@ -16676,6 +16739,8 @@ paths:
       responses:
         "200":
           description: OK
+        "409":
+          description: Port 443 is in use by another Tailscale entry, or its entries could not be read
   /api/tunnels/tailscale/install:
     post:
       tags:
@@ -18823,6 +18888,7 @@ paths:
                       aimlapi,
                       outcrawl,
                       fastcrw,
+                      epochal-search,
                     ]
                 format:
                   type: string

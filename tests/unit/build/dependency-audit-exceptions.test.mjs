@@ -303,3 +303,21 @@ test("the committed exceptions do not set aside a glob advisory in the Electron 
     []
   );
 });
+
+test("the committed tar exception covers the four tar advisories of 2026-12-29 (#21921)", () => {
+  // One unlisted advisory makes the whole tar record count again, with the severity of the listed
+  // ones (high), so audit:deps fails on every non-PR run.
+  const published = [
+    advisory("GHSA-5vw7-xqq4-x9hg", "moderate"),
+    advisory("GHSA-2h56-6pjq-xv8m", "low"),
+    advisory("GHSA-9pfw-68pj-348w", "low"),
+    advisory("GHSA-hjrx-998g-jwmr", "low"),
+  ];
+  const report = npmAuditReport();
+  report.vulnerabilities.tar.via.push(...published);
+  const { exceptions } = loadDependencyExceptions();
+  const { applicable } = resolveApplicableExceptions(exceptions, devLock(), WITHIN);
+  const { counts, excepted } = applyExceptionsToNpmAudit(report, applicable);
+  assert.deepEqual(excepted, ["node-gyp", "tar"]);
+  assert.equal(counts.high, 0);
+});

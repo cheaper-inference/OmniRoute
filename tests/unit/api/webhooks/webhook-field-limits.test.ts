@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-webhook-limits-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -50,6 +51,11 @@ const urlOfLength = (length: number) => {
   return prefix + "a".repeat(length - prefix.length);
 };
 
+const createdWebhookSchema = z.object({ webhook: z.object({ id: z.string() }) });
+const fieldErrorSchema = z.object({
+  error: z.object({ details: z.array(z.object({ field: z.string() })) }),
+});
+
 const create = (body: unknown) =>
   webhooksRoute.POST(jsonRequest("http://localhost/api/webhooks", "POST", body));
 const update = (id: string, body: unknown) =>
@@ -60,7 +66,8 @@ const validateUrl = async (url: string) => {
   const res = await validateUrlRoute.POST(
     jsonRequest("http://localhost/api/webhooks/validate-url", "POST", { url })
   );
-  return { status: res.status, body: await res.json() };
+  const body: unknown = await res.json();
+  return { status: res.status, body };
 };
 
 describe("webhook field limits shared with the dashboard form", () => {
@@ -74,7 +81,7 @@ describe("webhook field limits shared with the dashboard form", () => {
     const secret = "s".repeat(400);
     const res = await create({ kind: "custom", url, secret });
     assert.equal(res.status, 201);
-    const { webhook } = await res.json();
+    const { webhook } = createdWebhookSchema.parse(await res.json());
     const stored = getWebhook(webhook.id);
     assert.equal(stored?.url, url);
     assert.equal(stored?.secret?.length, 400, "the secret is not truncated on the way in");
@@ -92,8 +99,8 @@ describe("webhook field limits shared with the dashboard form", () => {
   it("POST refuses a URL over the limit, naming the field", async () => {
     const res = await create({ kind: "custom", url: urlOfLength(WEBHOOK_URL_MAX_LENGTH + 1) });
     assert.equal(res.status, 400);
-    const body = await res.json();
-    assert.ok(body.error.details.some((detail: { field: string }) => detail.field === "url"));
+    const body = fieldErrorSchema.parse(await res.json());
+    assert.ok(body.error.details.some((detail) => detail.field === "url"));
   });
 
   it("POST refuses a secret over the limit, naming the field", async () => {
@@ -103,16 +110,16 @@ describe("webhook field limits shared with the dashboard form", () => {
       secret: "s".repeat(WEBHOOK_SECRET_MAX_LENGTH + 1),
     });
     assert.equal(res.status, 400);
-    const body = await res.json();
+    const body = fieldErrorSchema.parse(await res.json());
     assert.deepEqual(
-      body.error.details.map((detail: { field: string }) => detail.field),
+      body.error.details.map((detail) => detail.field),
       ["secret"]
     );
   });
 
   it("PUT enforces the same limits", async () => {
     const created = await create({ kind: "custom", url: "https://example.com/hook" });
-    const { webhook } = await created.json();
+    const { webhook } = createdWebhookSchema.parse(await created.json());
 
     const longUrl = await update(webhook.id, { url: urlOfLength(WEBHOOK_URL_MAX_LENGTH + 1) });
     assert.equal(longUrl.status, 400);
