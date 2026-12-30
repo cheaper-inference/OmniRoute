@@ -3,23 +3,30 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b227",
+    "batchId": "b228",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b227-abec7c03bf19",
-    "candidateSha": "abec7c03bf194fc0eba4691a8266d3f74b297a01",
-    "baseSha": "5c644286fbacc309903386ba407275822be77dde",
-    "treeSha": "94da35e08511236d36a1838a0686751e73a37a7b",
+    "candidateRef": "omni-queue/release-v3.8.57/b228-200888fcc20f",
+    "candidateSha": "200888fcc20f62ba19d173ee890767884c16489c",
+    "baseSha": "abec7c03bf194fc0eba4691a8266d3f74b297a01",
+    "treeSha": "9ea752c215bd7c046d099c62d68abbfa0132fdf8",
     "prs": [
       {
-        "n": 20105,
-        "head": "856b2e676dbd8e286a1c822ac4f3d9b767ea2ff1",
-        "title": "feat(cli-tools): safer Codex catalog and config writes, wider backup route, Hermes profiles (6 features)",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T13:41:18Z"
+        "n": 22531,
+        "head": "3158df10c1267568624eb87685be6a7b4c9c86a6",
+        "title": "fix(dashboard): select the account for provider model tests",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-30T14:05:08Z"
+      },
+      {
+        "n": 25045,
+        "head": "32cb3bc883558db398ccbabaf9c499e90fbecdb4",
+        "title": "chore(release): providers train of 6 PRs for v3.8.57",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T14:10:45Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T13:59:22.074Z",
+    "stage": "testing",
+    "startedAt": "2026-12-30T14:12:18.386Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "e3d130526c581b50d1a95a705166aaa7bf609827",
@@ -121,11 +128,24 @@
         "title": "feat(observability): opt-in Prometheus metrics, empty-200 failover, batched usage and 3 more",
         "author": "serenity-X",
         "labeledAt": "2026-12-30T13:26:13Z"
+      },
+      {
+        "n": 20105,
+        "head": "856b2e676dbd8e286a1c822ac4f3d9b767ea2ff1",
+        "title": "feat(cli-tools): safer Codex catalog and config writes, wider backup route, Hermes profiles (6 features)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T13:41:18Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "abec7c03bf194fc0eba4691a8266d3f74b297a01",
+      "ref": "omni-queue/release-v3.8.57/b227-abec7c03bf19",
+      "status": "green",
+      "startedAt": "2026-12-30T13:59:22.074Z",
+      "signatures": []
+    },
     {
       "baseSha": "5c644286fbacc309903386ba407275822be77dde",
       "ref": "omni-queue/release-v3.8.57/b226-5c644286fbac",
@@ -188,75 +208,21 @@
       "status": "green",
       "startedAt": "2026-12-30T00:04:00.682Z",
       "signatures": []
-    },
-    {
-      "baseSha": "61440f14232d89402d7c37f32de37f759ff33220",
-      "ref": "omni-queue/release-v3.8.57/b217-61440f14232d",
-      "status": "green",
-      "startedAt": "2026-12-29T23:34:15.946Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 228,
-    "ciRuns": 231,
-    "landedPrs": 967,
-    "landedBatches": 190,
+    "batchSeq": 229,
+    "ciRuns": 232,
+    "landedPrs": 968,
+    "landedBatches": 191,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T05:06:16.920Z",
-      "type": "land-blessed",
-      "batchId": "b178",
-      "prs": [
-        24597,
-        24600
-      ],
-      "sha": "4de129ca7ed658bcfacce56191ff0ff9eaf03ddd",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52453575932"
-    },
-    {
-      "at": "2026-12-29T05:06:20.639Z",
-      "type": "landed",
-      "batchId": "b178",
-      "prs": [
-        24597,
-        24600
-      ],
-      "sha": "4de129ca7ed658bcfacce56191ff0ff9eaf03ddd",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52453575932"
-    },
-    {
-      "at": "2026-12-29T05:08:13.568Z",
-      "type": "batch-started",
-      "batchId": "b180",
-      "prs": [
-        24120,
-        24602,
-        24436,
-        21374,
-        24437
-      ],
-      "sha": "c3e2a2acdd15474cc62f8e22740ab624d6d18ce7",
-      "detail": "5 PR(s) on 344dea56cfef; window 12; stacked on b179, compared with 475c8d1c2034",
-      "labeledAt": {
-        "21374": "2026-12-29T04:56:36Z",
-        "24120": "2026-12-29T04:52:34Z",
-        "24436": "2026-12-29T04:56:19Z",
-        "24437": "2026-12-29T05:02:36Z",
-        "24602": "2026-12-29T04:52:51Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52453575932"
-    },
     {
       "at": "2026-12-29T05:19:45.327Z",
       "type": "checks-green",
@@ -3637,33 +3603,81 @@
       ],
       "sha": "abec7c03bf194fc0eba4691a8266d3f74b297a01",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52769952472"
+    },
+    {
+      "at": "2026-12-30T14:28:20.193Z",
+      "type": "land-blessed",
+      "batchId": "b227",
+      "prs": [
+        20105
+      ],
+      "sha": "abec7c03bf194fc0eba4691a8266d3f74b297a01",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52769952472"
+    },
+    {
+      "at": "2026-12-30T14:28:23.469Z",
+      "type": "landed",
+      "batchId": "b227",
+      "prs": [
+        20105
+      ],
+      "sha": "abec7c03bf194fc0eba4691a8266d3f74b297a01",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52769952472"
+    },
+    {
+      "at": "2026-12-30T14:29:21.248Z",
+      "type": "batch-started",
+      "batchId": "b229",
+      "prs": [
+        20368,
+        19687,
+        19629
+      ],
+      "sha": "9ee1f4b4a380ff56676042be9778e1479d74b58a",
+      "detail": "3 PR(s) on 200888fcc20f; window 12; stacked on b228, compared with e3d130526c58",
+      "labeledAt": {
+        "19629": "2026-12-30T14:21:06Z",
+        "19687": "2026-12-30T14:16:21Z",
+        "20368": "2026-12-30T14:11:52Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52769952472"
     }
   ],
-  "updatedAt": "2026-12-30T14:28:17.992Z",
+  "updatedAt": "2026-12-30T14:29:22.742Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T14:11:29.957Z",
+  "lastFullReadAt": "2026-12-30T14:28:28.449Z",
   "stack": [
     {
-      "batchId": "b228",
-      "candidateRef": "omni-queue/release-v3.8.57/b228-200888fcc20f",
-      "candidateSha": "200888fcc20f62ba19d173ee890767884c16489c",
-      "baseSha": "abec7c03bf194fc0eba4691a8266d3f74b297a01",
+      "batchId": "b229",
+      "candidateRef": "omni-queue/release-v3.8.57/b229-9ee1f4b4a380",
+      "candidateSha": "9ee1f4b4a380ff56676042be9778e1479d74b58a",
+      "baseSha": "200888fcc20f62ba19d173ee890767884c16489c",
       "compareSha": "e3d130526c581b50d1a95a705166aaa7bf609827",
-      "treeSha": "9ea752c215bd7c046d099c62d68abbfa0132fdf8",
+      "treeSha": "c0297e3b1a3565ad7b46e906c4d952410a3cb783",
       "prs": [
         {
-          "n": 22531,
-          "head": "3158df10c1267568624eb87685be6a7b4c9c86a6",
-          "title": "fix(dashboard): select the account for provider model tests",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-30T14:05:08Z"
+          "n": 20368,
+          "head": "47ffec67ffe958daf1877890507746c65d5cb55e",
+          "title": "feat(grok): bulk import Grok CLI accounts",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T14:11:52Z"
         },
         {
-          "n": 25045,
-          "head": "32cb3bc883558db398ccbabaf9c499e90fbecdb4",
-          "title": "chore(release): providers train of 6 PRs for v3.8.57",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T14:10:45Z"
+          "n": 19687,
+          "head": "59956f551ac4e3eb061505228b2982b8f5087a7a",
+          "title": "perf(services): two performance changes (combo metrics, queued job cancel)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T14:16:21Z"
+        },
+        {
+          "n": 19629,
+          "head": "b881697191268d9c722ca3db0dd6ba46e3ac6353",
+          "title": "perf(services): cache the Copilot rejection catalog version and reuse the runtime provider profile",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T14:21:06Z"
         }
       ],
       "chainPrs": [
@@ -3771,14 +3785,24 @@
           "title": "feat(cli-tools): safer Codex catalog and config writes, wider backup route, Hermes profiles (6 features)",
           "author": "serenity-X",
           "labeledAt": "2026-12-30T13:41:18Z"
+        },
+        {
+          "n": 22531,
+          "head": "3158df10c1267568624eb87685be6a7b4c9c86a6",
+          "title": "fix(dashboard): select the account for provider model tests",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-30T14:05:08Z"
+        },
+        {
+          "n": 25045,
+          "head": "32cb3bc883558db398ccbabaf9c499e90fbecdb4",
+          "title": "chore(release): providers train of 6 PRs for v3.8.57",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T14:10:45Z"
         }
       ],
-      "startedAt": "2026-12-30T14:12:18.386Z",
+      "startedAt": "2026-12-30T14:29:14.630Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T14:28:17.992Z"
-  }
+  ]
 }
