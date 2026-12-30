@@ -2385,7 +2385,8 @@
     "deepseek-search",
     "epochal-search",
     "fluence",
-    "atlara"
+    "atlara",
+    "hopscotch"
   ],
   "factsByProvider": {
     "nutrient": {

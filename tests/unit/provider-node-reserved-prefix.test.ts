@@ -360,6 +360,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunomi"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlara"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atl"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("hopscotch"), true);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
