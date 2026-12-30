@@ -178,6 +178,44 @@ function normalizeSemanticSystemRoles(
   }
 }
 
+function normalizeSemanticMessages(
+  translatedBody: Record<string, unknown>,
+  provider: string,
+  effectiveModel: string,
+  isFirstPartyAnthropic: boolean
+): void {
+  // Legacy models reject role:"system" messages. Supported models accept
+  // them behind a beta, and hoisting them breaks the prompt cache prefix.
+  // The native OAuth policy remains unchanged. The regular API has a separate
+  // documented, model-and-shape-scoped policy for plain text system turns.
+  normalizeSemanticSystemRoles(translatedBody, provider, effectiveModel);
+  if (Array.isArray(translatedBody.messages)) {
+    translatedBody.messages = splitMisplacedToolResults(
+      translatedBody.messages as ClaudeMessage[]
+    ) as typeof translatedBody.messages;
+  }
+  if (isFirstPartyAnthropic) {
+    ensureCacheControlOnLastUserMessage(translatedBody, { countTools: provider === "anthropic" });
+  }
+}
+
+function migrateOutputFormat(translatedBody: Record<string, unknown>): void {
+  // Migrate deprecated top-level `output_format` → `output_config.format`.
+  // Anthropic returns a 400 on the legacy field; some clients (e.g. ForgeCode)
+  // still emit it. Preserves an existing output_config.format if present.
+  if (translatedBody.output_format !== undefined) {
+    // Copy-on-write: output_config may be the caller's shared object (shallow
+    // body copy per combo leg); writing format into it leaks to the other legs.
+    const oc =
+      translatedBody.output_config && typeof translatedBody.output_config === "object"
+        ? { ...(translatedBody.output_config as Record<string, unknown>) }
+        : {};
+    if (oc.format === undefined) oc.format = translatedBody.output_format;
+    translatedBody.output_config = oc;
+    delete translatedBody.output_format;
+  }
+}
+
 export function buildClaudePassthroughBody({
   body,
   provider,
@@ -231,20 +269,8 @@ export function buildClaudePassthroughBody({
     normalizeAdvisorToolModels(translatedBody);
   }
 
-  // Legacy models reject role:"system" messages. Supported models accept
-  // them behind a beta, and hoisting them breaks the prompt cache prefix.
-  // The native OAuth policy remains unchanged. The regular API has a separate
-  // documented, model-and-shape-scoped policy for plain text system turns.
   if (isClaudeCodeSemanticPassthrough) {
-    normalizeSemanticSystemRoles(translatedBody, provider, effectiveModel);
-    if (Array.isArray(translatedBody.messages)) {
-      translatedBody.messages = splitMisplacedToolResults(
-        translatedBody.messages as ClaudeMessage[]
-      ) as typeof translatedBody.messages;
-    }
-    if (isFirstPartyAnthropic) {
-      ensureCacheControlOnLastUserMessage(translatedBody, { countTools: provider === "anthropic" });
-    }
+    normalizeSemanticMessages(translatedBody, provider, effectiveModel, isFirstPartyAnthropic);
   } else {
     // Same guard as the CC-bridge path: only preserve tool_result blocks
     // for Anthropic-native targets. See issue #13971. This branch only runs
@@ -267,20 +293,7 @@ export function buildClaudePassthroughBody({
 
   log?.debug?.("FORMAT", `claude passthrough (preserveCache=${preserveCacheControl})`);
 
-  // Migrate deprecated top-level `output_format` → `output_config.format`.
-  // Anthropic returns a 400 on the legacy field; some clients (e.g. ForgeCode)
-  // still emit it. Preserves an existing output_config.format if present.
-  if (translatedBody.output_format !== undefined) {
-    // Copy-on-write: output_config may be the caller's shared object (shallow
-    // body copy per combo leg); writing format into it leaks to the other legs.
-    const oc =
-      translatedBody.output_config && typeof translatedBody.output_config === "object"
-        ? { ...(translatedBody.output_config as Record<string, unknown>) }
-        : {};
-    if (oc.format === undefined) oc.format = translatedBody.output_format;
-    translatedBody.output_config = oc;
-    delete translatedBody.output_format;
-  }
+  migrateOutputFormat(translatedBody);
 
   // Fix #1719: Strip output_config.format for non-Anthropic Claude-compatible providers
   // (first-party `claude` OAuth and `anthropic` API-key keep it).

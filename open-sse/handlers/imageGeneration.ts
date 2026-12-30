@@ -94,7 +94,6 @@ import { handleMuseImageGeneration } from "./imageGeneration/providers/museImage
 import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image.ts";
 import { handleGeminiAiImageGeneration } from "./imageGeneration/providers/geminiAiStudio.ts";
 import { handleBlackForestLabsImageGeneration } from "./imageGeneration/providers/blackForestLabs.ts";
-import { handleRenderhourImageGeneration } from "./imageGeneration/providers/renderhour.ts";
 import { handleWavespeedImageGeneration } from "./imageGeneration/providers/wavespeed.ts";
 import { handleQoderImageGeneration } from "./imageGeneration/providers/qoder.ts";
 import {
@@ -428,6 +427,7 @@ export async function handleImageGeneration({
   prepareFalInput = null,
   onCredentialsRefreshed = undefined,
   logPath = "/v1/images/generations",
+  requestApiKeyId = null as string | null,
 }) {
   body = clampPollBody(body);
   // Retirement guards: the retired-provider sets hold bare provider ids only, so testing
@@ -577,6 +577,7 @@ export async function handleImageGeneration({
           signal,
           clientHeaders,
           peerLocality,
+          requestApiKeyId,
         }),
     });
   }
@@ -717,18 +718,6 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
-    });
-  }
-
-  if (providerConfig.format === "renderhour-image") {
-    return handleRenderhourImageGeneration({
-      model,
-      provider,
-      providerConfig,
-      body,
-      credentials,
-      log,
-      signal,
     });
   }
 
@@ -920,6 +909,7 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
+      requestApiKeyId,
     });
   }
   if (providerConfig.format === "ideogram-image") {

@@ -96,3 +96,46 @@ test("buildComparison returns null delta when either side lacks the value", () =
   assert.equal(cmp.deltas.cost, null);
   assert.equal(cmp.deltas.sameIdentity, false);
 });
+
+test("normalizeRunSide keeps valid neighbors of malformed history entries in order", () => {
+  const hit = { id: "m", key: "k", type: "fact", snippet: "saved" };
+  const detail = {
+    events: [
+      { state: "queued" },
+      { state: "bad", message: 1 },
+      [],
+      { state: "done", message: "ready" },
+    ],
+    activities: [
+      { content: "start" },
+      null,
+      { content: "bad", timestamp: 2 },
+      { content: "finish" },
+    ],
+    metadata: { memoryHits: [null, [hit], { ...hit, snippet: false }, hit] },
+  };
+  const task = normalizeRunSide(a2aItem, detail);
+  const agent = normalizeRunSide(caItem, detail);
+  assert.deepEqual(
+    task.events.map((event) => event.label),
+    ["queued", "ready"]
+  );
+  assert.deepEqual(task.memoryHits, [hit]);
+  assert.deepEqual(
+    agent.events.map((event) => event.label),
+    ["start", "finish"]
+  );
+  assert.deepEqual(agent.memoryHits, []);
+});
+
+test("comparison preserves zero values and rejects nonfinite operands on either side", () => {
+  const zero = normalizeRunSide({ ...caItem, durationMs: 0, cost: 0 }, {});
+  const finite = normalizeRunSide(caItem, {});
+  assert.equal(buildComparison(finite, zero).deltas.cost, -0.5);
+  assert.equal(buildComparison(zero, finite).deltas.durationMs, 10000);
+  for (const value of [NaN, Infinity, -Infinity]) {
+    const invalid = normalizeRunSide({ ...caItem, durationMs: value, cost: value }, {});
+    assert.equal(buildComparison(invalid, zero).deltas.durationMs, null);
+    assert.equal(buildComparison(zero, invalid).deltas.cost, null);
+  }
+});

@@ -70,11 +70,11 @@ jobs run at the same time. `GET /api/pricing?includeSources=1` returns
 **LiteLLM sync** is opt-in, disabled by default. Its environment variables
 (see [`.env.example`](../../.env.example)) are:
 
-| Env var                 | Default   | Purpose                                                                     |
-| ----------------------- | --------- | --------------------------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`   | Enable background LiteLLM pricing sync.                                     |
-| `PRICING_SYNC_INTERVAL` | `86400`   | Sync interval in seconds (daily).                                           |
-| `PRICING_SYNC_SOURCES`  | `litellm` | Source selection for this sync only; currently only `litellm` is supported. |
+| Env var                 | Default   | Purpose                                                                       |
+| ----------------------- | --------- | ----------------------------------------------------------------------------- |
+| `PRICING_SYNC_ENABLED`  | `false`   | Enable background LiteLLM pricing sync.                                       |
+| `PRICING_SYNC_INTERVAL` | `86400`   | Sync interval in seconds (daily).                                             |
+| `PRICING_SYNC_SOURCES`  | `litellm` | Source selection for this sync only; `litellm` and `freetheai` are supported. |
 
 **models.dev sync** is separate from the LiteLLM sync and is also disabled
 by default. Enable it in Settings (models.dev sync) or use these variables:
@@ -302,6 +302,9 @@ omniroute cost --api-key <name-or-id> --limit 50
 Columns: group, requests, tokens in/out, cost (USD), and % of total. A grand total line
 is printed at the end (suppressed with `--quiet` or `--output json`).
 
+`--group-by combo` reads the call log, so it covers only requests that went through a combo and
+are still inside the call log retention.
+
 ### `omniroute usage`
 
 ```bash
@@ -340,6 +343,9 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
+> `pricing list` matches `--provider` by id or alias and `--model` by part of the model id.
+> `pricing diff` prints only the prices you changed, next to the upstream price.
+>
 > `pricing defaults show` reads `GET /api/pricing/defaults`. To edit individual model
 > prices instead, use the **Pricing** dashboard page or `PATCH /api/pricing`.
 
@@ -359,3 +365,13 @@ omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read 
 
 For where this fits in the broader dashboard, see the [User Guide](./USER_GUIDE.md) and
 the [Features Gallery](./FEATURES.md).
+
+## Cheaper Inference PAYG balance
+
+Provider Limits can show the Cheaper Inference account's available and reserved USD amounts.
+
+1. Open [Cheaper Inference API Keys](https://api.cheaperinference.com/dashboard/keys) and edit the existing key used by OmniRoute.
+2. Enable **Read account data** (`account:read`) and save. Keep **Run inference** enabled if this key also serves model requests.
+3. In OmniRoute, open **Provider Quota → Provider Limits** and refresh **Cheaper Inference**. If the provider issued a replacement key value, update the saved provider connection before refreshing.
+
+The card uses spendable `available_usd` for **Available** and shows any in-flight holds under **Reserved**.

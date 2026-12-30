@@ -15,6 +15,7 @@ import {
   isFalImageEditModel,
 } from "@omniroute/open-sse/handlers/imageGeneration/providers/fal.ts";
 import { handleLeonardoImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration/providers/leonardo.ts";
+import { handleLeonardoEditRequest } from "./leonardoEdit.ts";
 import { GEMINI_IMAGE_MAX_REFERENCES } from "@omniroute/open-sse/handlers/imageGeneration/providers/geminiInline.ts";
 import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
 import { editSuccessResponse } from "@/lib/images/editCost";
@@ -54,10 +55,13 @@ import {
 import { projectComboForEndpoint } from "@omniroute/open-sse/services/combo/endpointCapabilities.ts";
 import { orderCapabilityTargets } from "@omniroute/open-sse/services/combo/capabilityTargetOrder.ts";
 import { isAllRateLimitedCredentials } from "@/app/api/v1/_shared/rateLimit";
+import { runImageRequestWithAccounting } from "@/lib/usage/imageRequestAccounting";
 import {
-  runImageRequestWithAccounting,
-  type ImageRequestAccounting,
-} from "@/lib/usage/imageRequestAccounting";
+  jsonResponse,
+  editAccounting,
+  imageEditPreflight,
+  type EditAccountingBase,
+} from "./editRequestHelpers.ts";
 import * as log from "@/sse/utils/logger";
 import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
@@ -77,6 +81,7 @@ import {
   MAX_CODEX_IMAGE_EDIT_REFERENCES,
   MAX_CODEX_GPT_IMAGE_EDIT_REFERENCES,
 } from "@/lib/images/imageRouteModel";
+import { retiredProviderResponse } from "@/app/api/v1/_shared/retiredProvider";
 import { isMicrosoftDesignerWebProviderRetiredError } from "@/shared/constants/designerWebRetirement";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
@@ -103,10 +108,6 @@ import {
   readBuiltinOpenAIEditMask,
   runDirectBuiltinOpenAIEdit,
 } from "./openAIEdit.ts";
-import {
-  CHATGPT_WEB_RETIRED_ERROR_CODE,
-  isCommonChatGptWebRetirementError,
-} from "@/shared/constants/chatgptWebRetirement";
 /**
  * /v1/images/edits — OpenAI-compatible image-edit endpoint.
  *
@@ -152,57 +153,6 @@ function isCodexEditSizeRejection(images: Array<{ bytes: Buffer; mime: string }>
       MAX_CODEX_IMAGE_EDIT_TOTAL_BYTES &&
     images.every((image) => !validateCodexImageEditReference(image, Number.POSITIVE_INFINITY))
   );
-}
-
-function jsonResponse(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
-
-/** Key + start time every edit attempt is attributed to (call_logs + usage_history). */
-type EditAccountingBase = Pick<ImageRequestAccounting, "apiKeyInfo" | "startTime">;
-
-function editAccounting(
-  base: EditAccountingBase,
-  provider: string,
-  model: string | null | undefined,
-  credentials: unknown,
-  comboStrategy?: string
-): ImageRequestAccounting {
-  return { ...base, endpoint: "/v1/images/edits", provider, model, credentials, comboStrategy };
-}
-
-async function imageEditPreflight(
-  provider: string,
-  allowedConnections: string[] | null,
-  resolvedModel: string
-): Promise<{ credentials: unknown } | Response> {
-  const credentials = await getProviderCredentialsWithQuotaPreflight(
-    provider,
-    null,
-    allowedConnections,
-    resolvedModel,
-    { serviceKind: "image" }
-  );
-  if (!credentials) {
-    return errorResponse(HTTP_STATUS.UNAUTHORIZED, `No credentials for provider: ${provider}`);
-  }
-  const rateLimit = credentials as {
-    allRateLimited?: boolean;
-    retryAfter?: string | number | Date | null;
-    retryAfterHuman?: string;
-  };
-  if (rateLimit.allRateLimited) {
-    return unavailableResponse(
-      HTTP_STATUS.RATE_LIMITED,
-      `[${provider}] All accounts rate limited`,
-      rateLimit.retryAfter,
-      rateLimit.retryAfterHuman
-    );
-  }
-  return { credentials };
 }
 
 async function handleSyntxEditRequest(params: {
@@ -349,10 +299,13 @@ function isSupportedBuiltinEditFormat(
   parsed: ReturnType<typeof parseImageModel>,
   providerConfig: NonNullable<ReturnType<typeof getImageProvider>>
 ): boolean {
+  if (providerConfig.id === "openrouter") {
+    const entry = getImageModelEntry(`${providerConfig.id}/${parsed.model}`);
+    return entry !== null && entry.inputModalities.includes("image");
+  }
   if (
     DIRECT_EDIT_FORMATS.has(providerConfig.format) ||
     isAgnesEditTarget(parsed, providerConfig) ||
-    providerConfig.id === "openrouter" ||
     providerConfig.id === "lunaroute"
   ) {
     return true;
@@ -429,6 +382,7 @@ async function dispatchImageEditTarget(
   target: EditComboTarget,
   credentials: unknown,
   ctx: ImageEditContext,
+  requestApiKeyId: string | null,
   comboId: string | null,
   strictAgnesCombo: boolean,
   quotaOnlyFallback: boolean,
@@ -622,6 +576,7 @@ async function dispatchImageEditTarget(
       credentials: credentials as never,
       log,
       initImage: images[0] ?? null,
+      requestApiKeyId,
     })) as ImageComboDispatchResult;
   }
 
@@ -901,7 +856,7 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
           credentials,
           projected.combo.strategy || "priority"
         ),
-        () =>
+        (requestApiKeyId) =>
           dispatchScopedAgnesComboBackup(
             target,
             credentials,
@@ -912,6 +867,7 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
                 target,
                 credentials,
                 ctx,
+                requestApiKeyId,
                 projected.combo.id ?? null,
                 strictAgnesCombo,
                 quotaOnlyFallback,
@@ -961,11 +917,13 @@ async function postHandler(request: Request, _context?: unknown) {
   if (!input) {
     return errorResponse(
       HTTP_STATUS.BAD_REQUEST,
-      "Invalid request body. Send multipart/form-data or JSON with a data-URL image."
+      "Invalid request body. Send multipart/form-data or JSON with an image or Leonardo image_ref."
     );
   }
 
   const {
+    imageRef,
+    hasImageRefConflict,
     prompt,
     model,
     size,
@@ -993,10 +951,16 @@ async function postHandler(request: Request, _context?: unknown) {
       HTTP_STATUS.BAD_REQUEST
     );
   }
+  if (hasImageRefConflict) {
+    return errorResponse(
+      HTTP_STATUS.BAD_REQUEST,
+      "Use image_ref without image files, URLs, or masks"
+    );
+  }
   if (imageInputCount !== images.length) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid reference image");
   }
-  if (!imageBytes || imageBytes.length === 0) {
+  if (imageRef === undefined && (!imageBytes || imageBytes.length === 0)) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Missing required field: image");
   }
   if (!model) {
@@ -1005,43 +969,49 @@ async function postHandler(request: Request, _context?: unknown) {
 
   const fullModel = model;
 
-  // #12547: a bare combo/alias name iterates the combo's edit-capable targets
+  // #12547: a stored combo name iterates the combo's edit-capable targets
   // (mirrors generations' #9239 diversion, which runs before resolveImageRouteModel).
   // Without this, resolveImageRouteModel flattens the combo to its first target, so a
   // combo whose first target isn't edit-capable hard-errors even when a later target is.
-  if (!fullModel.includes("/")) {
-    let combo: unknown = null;
-    try {
-      combo = await getComboByName(fullModel);
-    } catch {
-      combo = null;
+  let combo: unknown = null;
+  try {
+    combo = await getComboByName(fullModel);
+  } catch (err) {
+    // The name may belong to a combo, so never dispatch it as a plain model.
+    log.error("IMAGE", `Combo resolution failed for ${fullModel}: ${err}`);
+    return errorResponse(HTTP_STATUS.SERVER_ERROR, "Failed to resolve combo");
+  }
+  if (combo) {
+    const comboPolicy = await enforceApiKeyPolicy(request, fullModel, {
+      comboRouting: "exact",
+    });
+    if (comboPolicy.rejection) return comboPolicy.rejection;
+    if (imageRef !== undefined) {
+      return errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        "image_ref requires a Leonardo model, not a combo"
+      );
     }
-    if (combo) {
-      const comboPolicy = await enforceApiKeyPolicy(request, fullModel, {
-        comboRouting: "exact-bare",
-      });
-      if (comboPolicy.rejection) return comboPolicy.rejection;
-      const scope = await resolveKeyConnectionScope(comboPolicy.apiKeyInfo);
-      if (scope.rejection) return scope.rejection;
-      return executeImageEditCombo(fullModel, {
-        options: input.options,
-        controls: input.controls,
-        prompt,
-        size,
-        responseFormat,
-        images,
-        imageBytes,
-        imageMime,
-        imageInputCount,
-        hasMask,
-        keyScope: {
-          allowedConnections: scope.allowedConnections,
-          isTargetAllowed: createComboTargetKeyGate(comboPolicy, fullModel),
-        },
-        request,
-        accounting: { apiKeyInfo: comboPolicy.apiKeyInfo, startTime },
-      });
-    }
+    const scope = await resolveKeyConnectionScope(comboPolicy.apiKeyInfo);
+    if (scope.rejection) return scope.rejection;
+    return executeImageEditCombo(fullModel, {
+      options: input.options,
+      controls: input.controls,
+      prompt,
+      size,
+      responseFormat,
+      images,
+      imageBytes,
+      imageMime,
+      imageInputCount,
+      hasMask,
+      keyScope: {
+        allowedConnections: scope.allowedConnections,
+        isTargetAllowed: createComboTargetKeyGate(comboPolicy, fullModel),
+      },
+      request,
+      accounting: { apiKeyInfo: comboPolicy.apiKeyInfo, startTime },
+    });
   }
 
   // Resolve combo/alias, custom-provider prefix, and built-in ids consistently with
@@ -1051,12 +1021,8 @@ async function postHandler(request: Request, _context?: unknown) {
   try {
     resolvedModel = await resolveImageRouteModel(fullModel);
   } catch (error) {
-    if (isCommonChatGptWebRetirementError(error)) {
-      return errorResponse(error.status, error.message, {
-        type: "provider_error",
-        code: CHATGPT_WEB_RETIRED_ERROR_CODE,
-      });
-    }
+    const retired = retiredProviderResponse(error);
+    if (retired) return retired;
     if (isMicrosoftDesignerWebProviderRetiredError(error)) {
       return errorResponse(HTTP_STATUS.GONE, error.message);
     }
@@ -1074,6 +1040,9 @@ async function postHandler(request: Request, _context?: unknown) {
 
   const parsed = parseImageModel(resolvedModel);
   const providerConfig = parsed.provider ? getImageProvider(parsed.provider) : null;
+  if (imageRef !== undefined && providerConfig?.format !== "leonardo-image") {
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, "image_ref requires a Leonardo model");
+  }
   if ("error" in input.controls && usesOpenAIEditControls(providerConfig)) {
     return errorResponse(input.controls.status, input.controls.error);
   }
@@ -1359,31 +1328,20 @@ async function postHandler(request: Request, _context?: unknown) {
     });
   }
 
-  // #18671: Leonardo uploads the reference as an init image and runs image-to-image.
+  // #18671 / #18798: upload a file, or reuse a generated image on its original account.
   if (providerConfig?.format === "leonardo-image") {
-    const preflight = await imageEditPreflight(parsed.provider, allowedConnections, resolvedModel);
-    if (preflight instanceof Response) return preflight;
-    const result = await runImageRequestWithAccounting(
-      editAccounting(accounting, parsed.provider, parsed.model, preflight.credentials),
-      () =>
-        handleLeonardoImageGeneration({
-          provider: parsed.provider,
-          model: parsed.model,
-          providerConfig,
-          body: { prompt, size: size ?? undefined },
-          credentials: preflight.credentials as never,
-          log,
-          initImage: images[0] ?? null,
-        })
-    );
-    if (result.success) {
-      await clearRecoveredProviderState(preflight.credentials);
-      return editSuccessResponse(accounting, parsed.provider, parsed.model, result.data);
-    }
-    return jsonResponse(
-      toJsonErrorPayload(result.error, "Image edit provider error"),
-      result.status ?? HTTP_STATUS.BAD_GATEWAY
-    );
+    return handleLeonardoEditRequest({
+      parsed,
+      providerConfig,
+      allowedConnections,
+      resolvedModel,
+      imageRef,
+      apiKeyId: policy.apiKeyInfo?.id ?? null,
+      prompt,
+      size,
+      images,
+      accounting,
+    });
   }
 
   // Built-in OpenRouter uses its unified Image API for reference-image
@@ -1391,34 +1349,16 @@ async function postHandler(request: Request, _context?: unknown) {
   // provider-specific adapter (#10197), rather than the multipart
   // /images/edits path used by custom OpenAI-compatible nodes.
   if (providerConfig?.id === "openrouter") {
-    const credentials = await getProviderCredentialsWithQuotaPreflight(
-      parsed.provider,
-      null,
-      allowedConnections,
-      resolvedModel,
-      { serviceKind: "image" }
-    );
-    if (!credentials) {
+    const editModelEntry = getImageModelEntry(resolvedModel);
+    if (editModelEntry && !editModelEntry.inputModalities.includes("image")) {
       return errorResponse(
-        HTTP_STATUS.UNAUTHORIZED,
-        `No credentials for provider: ${parsed.provider}`
+        HTTP_STATUS.BAD_REQUEST,
+        `Model ${resolvedModel} does not support image edits`
       );
     }
-    // The credential resolver returns a union of fifteen shapes; only the
-    // rate-limited one carries these fields. Same narrowing the call sites above use.
-    const rateLimitInfo = credentials as {
-      allRateLimited?: boolean;
-      retryAfter?: string | number | Date | null;
-      retryAfterHuman?: string;
-    };
-    if (rateLimitInfo.allRateLimited) {
-      return unavailableResponse(
-        HTTP_STATUS.RATE_LIMITED,
-        `[${parsed.provider}] All accounts rate limited`,
-        rateLimitInfo.retryAfter,
-        rateLimitInfo.retryAfterHuman
-      );
-    }
+    const preflight = await imageEditPreflight(parsed.provider, allowedConnections, resolvedModel);
+    if (preflight instanceof Response) return preflight;
+    const { credentials } = preflight;
 
     const result = await runImageRequestWithAccounting(
       editAccounting(accounting, parsed.provider, parsed.model, credentials),

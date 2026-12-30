@@ -117,3 +117,33 @@ describe("overviewProjection", () => {
     assert.equal(columns.done.length, 1);
   });
 });
+
+it("keeps undated terminal work in arrival order behind dated results", () => {
+  const snapshot: OrchSnapshot = {
+    ...snap,
+    nodes: [
+      { id: "a2a:first", kind: "work", state: "failed", label: "first" },
+      {
+        id: "a2a:dated",
+        kind: "work",
+        state: "succeeded",
+        label: "dated",
+        updatedAt: snap.generatedAt,
+      },
+      { id: "a2a:second", kind: "work", state: "succeeded", label: "second" },
+      { id: "a2a:pending", kind: "work", state: "queued", label: "pending" },
+    ],
+  };
+  const { columns, counts } = overviewProjection(snapshot, 0);
+  assert.deepEqual(
+    columns.done.map(({ id }) => id),
+    ["a2a:dated", "a2a:first", "a2a:second"]
+  );
+  assert.deepEqual(
+    columns.queued.map(({ id }) => id),
+    ["a2a:pending"]
+  );
+  assert.equal(counts.succeeded, 2);
+  assert.equal(counts.failed, 1);
+  assert.equal(counts.queued, 1);
+});

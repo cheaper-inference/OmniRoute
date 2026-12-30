@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 func doBridgeRequest(
@@ -373,5 +374,68 @@ func TestBridgeMarksFailuresAfterRedirectAsAfterResponse(t *testing.T) {
 	firstHop := bridgeFailure(t, refused+"/start")
 	if firstHop.Code != "ECONNREFUSED" || firstHop.AfterResponse {
 		t.Fatalf("first hop = %+v, want ECONNREFUSED without afterResponse", firstHop)
+	}
+}
+
+// slowBody delays one read of the request body.
+type slowBody struct {
+	io.ReadCloser
+	slowRead int
+	reads    int
+}
+
+func (b *slowBody) Read(p []byte) (int, error) {
+	b.reads++
+	if b.reads == b.slowRead {
+		time.Sleep(50 * time.Millisecond)
+	}
+	return b.ReadCloser.Read(p)
+}
+
+// An upstream may answer before the bridge has finished reading the request body: before the first
+// read, or between the last byte and the read that finds the end. The response must arrive whole.
+func TestBridgeKeepsResponseWhenUpstreamAnswersEarly(t *testing.T) {
+	for _, tc := range []struct {
+		name              string
+		slowRead          int
+		upstreamReadsBody bool
+	}{
+		{name: "before the first read", slowRead: 1},
+		{name: "before the final read", slowRead: 2, upstreamReadsBody: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				rc := http.NewResponseController(w)
+				if err := rc.EnableFullDuplex(); err != nil {
+					t.Errorf("upstream full duplex: %v", err)
+				}
+				if tc.upstreamReadsBody {
+					_, _ = io.Copy(io.Discard, r.Body)
+				}
+				_, _ = io.WriteString(w, "first\n")
+				_ = rc.Flush()
+				time.Sleep(150 * time.Millisecond)
+				_, _ = io.Copy(io.Discard, r.Body)
+				_, _ = io.WriteString(w, "second\n")
+			}))
+			defer upstream.Close()
+
+			pool := newTransportPool()
+			defer pool.closeAll()
+			handler := newBridgeHandler("test-secret", pool)
+			bridge := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				r.Body = &slowBody{ReadCloser: r.Body, slowRead: tc.slowRead}
+				handler.ServeHTTP(w, r)
+			}))
+			defer bridge.Close()
+
+			_, body := doBridgeRequest(t, bridge.URL, "test-secret", targetMeta{
+				URL:    upstream.URL,
+				Method: http.MethodPost,
+			}, "{}")
+			if string(body) != "first\nsecond\n" {
+				t.Fatalf("response = %q, want both chunks", body)
+			}
+		})
 	}
 }

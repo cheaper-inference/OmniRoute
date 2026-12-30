@@ -152,7 +152,12 @@ async function applyCatalogSettings(
   contextChanged: boolean
 ) {
   const owned = usesOmniRouteCodexCatalog(doc, codexDir);
-  if (!modelCatalog && !(contextChanged && (owned || readCodexContextWindow(doc) !== null))) {
+  const contextWindow = readCodexContextWindow(doc);
+  if (modelCatalog === false && contextWindow === null) {
+    if (owned) delete doc.model_catalog_json;
+    return null;
+  }
+  if (!modelCatalog && !(contextChanged && (owned || contextWindow !== null))) {
     return null;
   }
   const result = await syncCodexConfigCatalog(request, codexDir, doc);
@@ -276,6 +281,7 @@ export async function GET(request: Request) {
     }
 
     const config = await readConfig();
+    const doc = tryParseCodexConfig(config);
 
     return NextResponse.json({
       installed: runtime.installed,
@@ -285,8 +291,9 @@ export async function GET(request: Request) {
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
       config: maskedConfigText(config),
-      contextWindow: readCodexContextWindow(tryParseCodexConfig(config)),
+      contextWindow: readCodexContextWindow(doc),
       hasOmniRoute: hasOmniRouteConfig(config),
+      modelCatalogEnabled: doc !== null && usesOmniRouteCodexCatalog(doc, getCodexDir()),
       configPath: getCodexConfigPath(),
     });
   } catch (error) {
