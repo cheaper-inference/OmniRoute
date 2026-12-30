@@ -13,12 +13,14 @@
  *   - An object component matches its JSON shape and a numeric msg matches.
  */
 
-import test, { mock } from "node:test";
+import test, { mock, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { NextRequest } from "next/server";
 
+import { resetDbInstance } from "../../src/lib/db/core";
 import { updateSettings } from "../../src/lib/db/settings";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cli-logs-tail-"));
@@ -32,9 +34,59 @@ process.env.APP_LOG_FILE_PATH = tailLogPath;
 
 const { GET } = await import("../../src/app/api/cli-tools/logs/route.ts");
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseLine(line: string): unknown {
+  try {
+    return JSON.parse(line);
+  } catch {
+    return null;
+  }
+}
+
+function isLogEntry(value: unknown): value is { msg: string; component?: string } {
+  return (
+    isRecord(value) &&
+    typeof value.msg === "string" &&
+    (value.component === undefined || typeof value.component === "string")
+  );
+}
+
+async function readLogs(response: Response) {
+  const body: unknown = await response.json();
+  assert.ok(Array.isArray(body));
+  const entries: unknown[] = body;
+  assert.ok(entries.every(isLogEntry));
+  return entries;
+}
+
+function trackTailReads(t: TestContext) {
+  const open = fs.openSync;
+  const reads = t.mock.method(fs, "readSync");
+  const firstRead = new Map<number, number>();
+  t.mock.method(fs, "openSync", (...args: Parameters<typeof open>) => {
+    const fd = open(...args);
+    if (args[0] === tailLogPath && !firstRead.has(fd)) firstRead.set(fd, reads.mock.callCount());
+    return fd;
+  });
+  return () => {
+    let readCalls = 0;
+    let largestWindow = 0;
+    for (const [index, call] of reads.mock.calls.entries()) {
+      const start = firstRead.get(call.arguments[0]);
+      if (start === undefined || index < start || call.result === undefined) continue;
+      readCalls++;
+      largestWindow = Math.max(largestWindow, call.result);
+    }
+    return { readCalls, largestWindow };
+  };
+}
+
 function makeReq(queryString = "") {
   const url = `http://localhost/api/cli-tools/logs${queryString ? `?${queryString}` : ""}`;
-  return new Request(url);
+  return new NextRequest(url);
 }
 
 test.before(async () => {
@@ -43,6 +95,7 @@ test.before(async () => {
 
 test.after(async () => {
   await updateSettings({ requireLogin: true });
+  resetDbInstance();
   process.env.APP_LOG_FILE_PATH = origAppLogPath;
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   mock.restoreAll();
@@ -71,33 +124,16 @@ test("50 MB file with limit 50 reads only the tail and returns 50 lines", async 
   // The base route never calls openSync/readSync (it uses readFileSync),
   // so the call-count assertion below fails on base (RED) and the byte
   // assertion proves the window stays bounded with the change (GREEN).
-  const realOpenSync = fs.openSync.bind(fs);
-  const realReadSync = fs.readSync.bind(fs);
-  const tailedFds = new Set<number>();
-  let readCalls = 0;
-  let largestWindow = 0;
-  t.mock.method(fs, "openSync", (...args: unknown[]) => {
-    const fd = (realOpenSync as (...a: never[]) => number)(...(args as never[]));
-    if (args[0] === tailLogPath) tailedFds.add(fd);
-    return fd as never;
-  });
-  t.mock.method(fs, "readSync", (...args: unknown[]) => {
-    const n = (realReadSync as (...a: never[]) => number)(...(args as never[]));
-    if (typeof args[0] === "number" && tailedFds.has(args[0])) {
-      readCalls += 1;
-      if (n > largestWindow) largestWindow = n;
-    }
-    return n as never;
-  });
+  const readStats = trackTailReads(t);
 
   try {
     const res = await GET(makeReq("limit=50"));
     assert.equal(res.status, 200);
-    const body = await res.json();
-    assert.ok(Array.isArray(body));
+    const body = await readLogs(res);
     assert.equal(body.length, 50);
     assert.equal(body[0].msg, `tail entry ${total - 50} ${pad}`);
     assert.equal(body[49].msg, `tail entry ${total - 1} ${pad}`);
+    const { readCalls, largestWindow } = readStats();
     assert.ok(readCalls > 0, "tail path must read through openSync/readSync");
     assert.ok(
       largestWindow < size,
@@ -123,7 +159,7 @@ test("short file returns the same lines as a full read", async () => {
 
     const res = await GET(makeReq("limit=50"));
     assert.equal(res.status, 200);
-    const body = await res.json();
+    const body = await readLogs(res);
 
     // Oracle: the same full-read semantics the route applied before the change.
     const raw = fs.readFileSync(tailLogPath, "utf-8");
@@ -131,18 +167,12 @@ test("short file returns the same lines as a full read", async () => {
       .trim()
       .split("\n")
       .filter(Boolean)
-      .map((line) => {
-        try {
-          return JSON.parse(line);
-        } catch {
-          return null;
-        }
-      })
-      .filter((e) => e !== null)
+      .map(parseLine)
+      .filter(isRecord)
       .slice(-50);
     assert.deepEqual(
-      body.map((e: { msg?: string }) => e.msg),
-      oracle.map((e: { msg?: string }) => e.msg)
+      body.map((e) => e.msg),
+      oracle.map((e) => e.msg)
     );
     assert.equal(body.length, 4);
   } finally {
@@ -189,33 +219,14 @@ test("filter matched only higher up widens the window and returns the lines", as
     const size = fs.statSync(tailLogPath).size;
     assert.ok(size > 768 * 1024, `fixture must exceed two windows, got ${size}`);
 
-    const realOpenSync = fs.openSync.bind(fs);
-    const realReadSync = fs.readSync.bind(fs);
-    const tailedFds = new Set<number>();
-    let readCalls = 0;
-    let largestWindow = 0;
-    t.mock.method(fs, "openSync", (...args: unknown[]) => {
-      const fd = (realOpenSync as (...a: never[]) => number)(...(args as never[]));
-      if (args[0] === tailLogPath) tailedFds.add(fd);
-      return fd as never;
-    });
-    t.mock.method(fs, "readSync", (...args: unknown[]) => {
-      const n = (realReadSync as (...a: never[]) => number)(...(args as never[]));
-      if (typeof args[0] === "number" && tailedFds.has(args[0])) {
-        readCalls += 1;
-        // One window read issues one large readSync; the largest single read
-        // is the window size, not the cumulative overlap across windows.
-        if (n > largestWindow) largestWindow = n;
-      }
-      return n as never;
-    });
+    const readStats = trackTailReads(t);
 
     const res = await GET(makeReq("filter=needle&limit=50"));
     assert.equal(res.status, 200);
-    const body = await res.json();
-    assert.ok(Array.isArray(body));
+    const body = await readLogs(res);
     assert.equal(body.length, 50);
-    assert.ok(body.every((e: { component?: string }) => (e.component || "").includes("needle")));
+    assert.ok(body.every((e) => (e.component || "").includes("needle")));
+    const { readCalls, largestWindow } = readStats();
     assert.ok(readCalls > 1, `window must widen past the first window (${readCalls} reads)`);
     assert.ok(
       largestWindow > 256 * 1024,
@@ -237,8 +248,7 @@ test("missing file returns an empty list", async () => {
   try {
     const res = await GET(makeReq());
     assert.equal(res.status, 200);
-    const body = await res.json();
-    assert.ok(Array.isArray(body));
+    const body = await readLogs(res);
     assert.equal(body.length, 0);
   } finally {
     process.env.APP_LOG_FILE_PATH = saved;
@@ -272,8 +282,8 @@ test("hour filter holds on a 25-hour day", async () => {
 
     const res = await GET(makeReq("limit=50"));
     assert.equal(res.status, 200);
-    const body = await res.json();
-    const msgs = body.map((e: { msg?: string }) => e.msg);
+    const body = await readLogs(res);
+    const msgs = body.map((e) => e.msg);
     assert.ok(msgs.includes("fresh"), "entry inside the hour is kept");
     assert.ok(msgs.includes("nodate"), "undated entry is kept");
     assert.ok(!msgs.includes("stale"), "entry older than one hour is dropped");
@@ -295,11 +305,11 @@ test("multibyte characters split by the window edge decode without replacement",
 
     const res = await GET(makeReq("limit=50"));
     assert.equal(res.status, 200);
-    const body = await res.json();
+    const body = await readLogs(res);
     const text = JSON.stringify(body);
     assert.ok(!text.includes("�"), "response must not contain replacement characters");
     assert.ok(
-      body.some((e: { msg?: string }) => (e.msg || "").includes("caf\u00e9")),
+      body.some((e) => (e.msg || "").includes("caf\u00e9")),
       "multibyte content survives the tail read"
     );
   } finally {
@@ -319,17 +329,17 @@ test("object component matches its JSON shape and numeric msg matches", async ()
 
     const resX = await GET(makeReq("filter=x"));
     assert.equal(resX.status, 200);
-    const bodyX = await resX.json();
+    const bodyX = await readLogs(resX);
     assert.ok(
-      bodyX.some((e: { msg?: string }) => e.msg === "hello"),
+      bodyX.some((e) => e.msg === "hello"),
       "object component entry matches its JSON shape"
     );
 
     const resNum = await GET(makeReq("filter=123"));
     assert.equal(resNum.status, 200);
-    const bodyNum = await resNum.json();
+    const bodyNum = await readLogs(resNum);
     assert.ok(
-      bodyNum.some((e: { msg?: string }) => String(e.msg).includes("123")),
+      bodyNum.some((e) => String(e.msg).includes("123")),
       "numeric msg entry matches"
     );
   } finally {
@@ -380,8 +390,7 @@ test("short file with small limit filter and hour window matches a full read", a
 
     const res = await GET(makeReq("filter=needle&limit=2"));
     assert.equal(res.status, 200);
-    const body = await res.json();
-    assert.ok(Array.isArray(body));
+    const body = await readLogs(res);
 
     // Oracle: the previous full-read semantics (whole file, then the same hour,
     // token and slice gates the route applies), so the bounded tail must render
@@ -391,23 +400,18 @@ test("short file with small limit filter and hour window matches a full read", a
       .trim()
       .split("\n")
       .filter(Boolean)
-      .map((line) => {
-        try {
-          return JSON.parse(line);
-        } catch {
-          return null;
-        }
-      })
-      .filter((e) => e !== null)
-      .filter((e: { time?: unknown; timestamp?: unknown }) => {
+      .map(parseLine)
+      .filter(isRecord)
+      .filter((e) => {
         const ts = e.time || e.timestamp;
         if (ts) {
-          const entryTime = new Date(ts as string | number).getTime();
+          assert.ok(typeof ts === "string" || typeof ts === "number");
+          const entryTime = new Date(ts).getTime();
           if (entryTime < oneHourAgo) return false;
         }
         return true;
       })
-      .filter((e: { component?: unknown; module?: unknown; msg?: unknown; message?: unknown }) => {
+      .filter((e) => {
         const haystack = [e.component || "", e.module || "", e.msg ?? e.message ?? ""]
           .map(String)
           .join(" ")
@@ -416,14 +420,14 @@ test("short file with small limit filter and hour window matches a full read", a
       })
       .slice(-2);
     assert.deepEqual(
-      body.map((e: { msg?: string }) => e.msg),
-      oracle.map((e: { msg?: string }) => String(e.msg ?? e.message ?? ""))
+      body.map((e) => e.msg),
+      oracle.map((e) => String(e.msg ?? e.message ?? ""))
     );
     // Hand-computed expectation: the slice keeps the last two needle matches,
     // the hour gate drops the old one, the missing stamp keeps the undated one.
     assert.equal(body.length, 2);
     assert.deepEqual(
-      body.map((e: { msg?: string }) => e.msg),
+      body.map((e) => e.msg),
       ["recent needle three", "undated needle"]
     );
   } finally {
