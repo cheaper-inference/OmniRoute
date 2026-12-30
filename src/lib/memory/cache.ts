@@ -34,9 +34,9 @@ class MemoryCachingLayer {
     if (this.cache.has(key)) {
       this.cache.delete(key);
     } else if (this.cache.size >= this.maxSize) {
-      const oldestKey = this.cache.keys().next().value;
-      if (oldestKey) {
-        this.cache.delete(oldestKey);
+      const oldest = this.cache.keys().next();
+      if (oldest.done === false && oldest.value) {
+        this.cache.delete(oldest.value);
       }
     }
 
