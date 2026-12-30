@@ -15,6 +15,55 @@ import Notice from "@/shared/components/Notice";
 import CodePreview from "@/shared/components/CodePreview";
 import { CardSection } from "@/shared/components/Card";
 
+type Translate = ReturnType<typeof useTranslations<"cliTools">>;
+type Translated = { t: Translate };
+type TextField = Translated & { onChange: (value: string) => void };
+type Toggle = (open: boolean) => void;
+interface PiStatus {
+  installed?: boolean;
+  runnable?: boolean;
+  commandPath?: string | null;
+  modelsPath?: string;
+  configError?: string | null;
+  error?: string;
+  hasOmniRoute?: boolean;
+  omniRouteOwned?: boolean;
+  omniRouteUnowned?: boolean;
+  baseUrl?: string | null;
+  model?: string | null;
+}
+type PiBackup = { id: string; originalFile: string; createdAt: string };
+type RestoreProps = Translated & {
+  restoringBackup: string | null;
+  onRestore: (id: string) => Promise<void>;
+};
+type PiMessage = { type: "success" | "error"; text: string; containerEphemeralTarget?: boolean };
+type Outcome = { ok: boolean; message: PiMessage };
+interface PiToolCardProps {
+  tool: { name: string; image?: string; color?: string };
+  isExpanded?: boolean;
+  onToggle?: () => void;
+  baseUrl: string;
+  hasActiveProviders: boolean;
+  apiKeys: readonly { id: string; key: string }[];
+  activeProviders: React.ComponentProps<typeof ModelSelectModal>["activeProviders"];
+  cloudEnabled: boolean;
+  batchStatus: { configStatus?: string | null } | null;
+  lastConfiguredAt: string | null;
+}
+type PiCard = ReturnType<typeof derivePiCardState> &
+  Translated &
+  Pick<PiToolCardProps, "apiKeys" | "hasActiveProviders" | "cloudEnabled"> & {
+    status: ReturnType<typeof usePiStatus>;
+    actions: ReturnType<typeof usePiActions>;
+    setSelectedApiKeyId: (id: string) => void;
+    showBackups: boolean;
+    setShowBackups: Toggle;
+    openModelModal: () => void;
+    openManualConfig: () => void;
+    apply: () => Promise<void>;
+  };
+
 /** Pi loads this provider with its OpenAI-compatible transport. */
 const PI_PROVIDER_API = "openai-completions";
 
@@ -23,7 +72,7 @@ const PI_BACKUPS_URL = "/api/cli-tools/backups";
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
 /** Pi requires an explicit `/v1` suffix on OmniRoute's base URL. */
-function ensurePiV1BaseUrl(baseUrl) {
+function ensurePiV1BaseUrl(baseUrl: string) {
   const trimmed = String(baseUrl || "")
     .trim()
     .replace(/\/+$/, "");
@@ -31,7 +80,7 @@ function ensurePiV1BaseUrl(baseUrl) {
 }
 
 /** The message a failed CLI-tools API response carries, or the fallback. */
-function apiErrorText(data, fallback) {
+function apiErrorText(data: { error?: string | { message?: string } } | null, fallback: string) {
   return (typeof data?.error === "string" ? data.error : data?.error?.message) || fallback;
 }
 
@@ -40,28 +89,47 @@ function apiErrorText(data, fallback) {
  * `readSuccessBody: false` keeps a success that carries no JSON body from
  * being misreported as a failure (backup restore).
  */
-async function sendPiRequest(request, { successText, failureText, readSuccessBody = true }) {
+async function sendPiRequest(
+  request: () => Promise<Response>,
+  options: { failureText: string } & (
+    | { readSuccessBody?: true; successText: (data: { message?: string }) => string }
+    | { readSuccessBody: false; successText: () => string }
+  )
+): Promise<Outcome> {
   try {
     const res = await request();
-    if (res.ok && !readSuccessBody) {
-      return { ok: true, message: { type: "success", text: successText(null) } };
+    if (res.ok && options.readSuccessBody === false) {
+      return { ok: true, message: { type: "success", text: options.successText() } };
     }
     const data = await res.json();
-    if (res.ok) return { ok: true, message: { type: "success", text: successText(data) } };
+    if (res.ok) return { ok: true, message: { type: "success", text: options.successText(data) } };
     return {
       ok: false,
       message: {
         type: "error",
-        text: apiErrorText(data, failureText),
+        text: apiErrorText(data, options.failureText),
         containerEphemeralTarget: Boolean(data.containerEphemeralTarget),
       },
     };
   } catch (error) {
-    return { ok: false, message: { type: "error", text: error.message } };
+    return {
+      ok: false,
+      message: { type: "error", text: error instanceof Error ? error.message : String(error) },
+    };
   }
 }
 
-function buildPiManualConfigs({ modelsPath, baseUrl, apiKeyHint, selectedModel }) {
+function buildPiManualConfigs({
+  modelsPath,
+  baseUrl,
+  apiKeyHint,
+  selectedModel,
+}: {
+  modelsPath?: string;
+  baseUrl: string;
+  apiKeyHint?: string;
+  selectedModel: string;
+}) {
   return [
     {
       filename: modelsPath || "~/.pi/agent/models.json",
@@ -88,10 +156,10 @@ function buildPiManualConfigs({ modelsPath, baseUrl, apiKeyHint, selectedModel }
  * Runtime/config state from `GET /pi-settings` plus the backups list. The model
  * and endpoint fields start from the live config once, then stay user-owned.
  */
-function usePiStatus(isExpanded, baseUrl) {
-  const [piStatus, setPiStatus] = useState(null);
+function usePiStatus(isExpanded: boolean, baseUrl: string) {
+  const [piStatus, setPiStatus] = useState<PiStatus | null>(null);
   const [checkingPi, setCheckingPi] = useState(false);
-  const [backups, setBackups] = useState([]);
+  const [backups, setBackups] = useState<PiBackup[]>([]);
   const [selectedModel, setSelectedModel] = useState("");
   const [endpointUrl, setEndpointUrl] = useState(baseUrl || DEFAULT_DISPLAY_BASE_URL);
   const hasInitializedModel = useRef(false);
@@ -126,7 +194,7 @@ function usePiStatus(isExpanded, baseUrl) {
         hasInitializedEndpoint.current = true;
       }
     } catch (error) {
-      setPiStatus({ error: error.message });
+      setPiStatus({ error: error instanceof Error ? error.message : String(error) });
     } finally {
       setCheckingPi(false);
     }
@@ -146,7 +214,7 @@ function usePiStatus(isExpanded, baseUrl) {
     await fetchBackups();
   }, [checkPiStatus, fetchBackups]);
 
-  const editEndpoint = (value) => {
+  const editEndpoint = (value: string) => {
     hasInitializedEndpoint.current = true;
     setEndpointUrl(value);
   };
@@ -169,20 +237,25 @@ function usePiStatus(isExpanded, baseUrl) {
 }
 
 /** Apply / reset / restore-backup actions and the message they leave on the card. */
-function usePiActions(t, refresh, clearModel) {
+function usePiActions(t: Translate, refresh: () => Promise<void>, clearModel: () => void) {
   const [applying, setApplying] = useState(false);
   const [restoring, setRestoring] = useState(false);
-  const [restoringBackup, setRestoringBackup] = useState(null);
-  const [message, setMessage] = useState(null);
+  const [restoringBackup, setRestoringBackup] = useState<string | null>(null);
+  const [message, setMessage] = useState<PiMessage | null>(null);
 
-  const settle = async (outcome, onSuccess = () => {}) => {
+  const settle = async (outcome: Outcome, onSuccess = () => {}) => {
     setMessage(outcome.message);
     if (!outcome.ok) return;
     onSuccess();
     await refresh();
   };
 
-  const handleApply = async (body) => {
+  const handleApply = async (body: {
+    baseUrl: string;
+    apiKey: string | null;
+    keyId: string | null;
+    model: string;
+  }) => {
     setApplying(true);
     setMessage(null);
     try {
@@ -215,7 +288,7 @@ function usePiActions(t, refresh, clearModel) {
     }
   };
 
-  const handleRestoreBackup = async (backupId) => {
+  const handleRestoreBackup = async (backupId: string) => {
     setRestoringBackup(backupId);
     try {
       const outcome = await sendPiRequest(
@@ -248,7 +321,18 @@ function usePiActions(t, refresh, clearModel) {
   };
 }
 
-function PiCardHeader({ tool, t, isExpanded, onToggle, statusBadge }) {
+function PiCardHeader({
+  tool,
+  t,
+  isExpanded,
+  onToggle,
+  statusBadge,
+}: Translated &
+  Required<Pick<PiToolCardProps, "tool" | "isExpanded" | "onToggle">> & {
+    statusBadge: Pick<PiToolCardProps, "batchStatus" | "lastConfiguredAt"> & {
+      effectiveConfigStatus: string | null;
+    };
+  }) {
   return (
     <div className="flex items-center justify-between hover:cursor-pointer" onClick={onToggle}>
       <div className="flex items-center gap-3">
@@ -262,7 +346,7 @@ function PiCardHeader({ tool, t, isExpanded, onToggle, statusBadge }) {
               className="size-8 object-contain rounded-lg"
               sizes="32px"
               onError={(e) => {
-                (e.currentTarget as HTMLElement).style.display = "none";
+                e.currentTarget.style.display = "none";
               }}
             />
           ) : (
@@ -290,14 +374,18 @@ function PiCardHeader({ tool, t, isExpanded, onToggle, statusBadge }) {
   );
 }
 
-function runtimeHeadline(t, piStatus, cliReady) {
+function runtimeHeadline(t: Translate, piStatus: PiStatus, cliReady: boolean) {
   if (cliReady) return t("cliDetectedReady", { tool: "Pi" });
   return piStatus.installed
     ? t("cliNotRunnable", { tool: "Pi" })
     : t("cliNotDetected", { tool: "Pi" });
 }
 
-function PiRuntimeStatus({ t, piStatus, cliReady }) {
+function PiRuntimeStatus({
+  t,
+  piStatus,
+  cliReady,
+}: Translated & { piStatus: PiStatus; cliReady: boolean }) {
   return (
     <CardSection className="flex items-start gap-3">
       <Icon
@@ -322,7 +410,7 @@ function PiRuntimeStatus({ t, piStatus, cliReady }) {
   );
 }
 
-function PiInstallHint({ t }) {
+function PiInstallHint({ t }: Translated) {
   return (
     <CardSection>
       <p className="text-sm font-medium mb-1">{t("piInstallTitle")}</p>
@@ -341,7 +429,7 @@ function PiInstallHint({ t }) {
 }
 
 /** Corrupt / foreign models.json — do not let this read as "empty". */
-function PiConfigErrorNotice({ t, configError }) {
+function PiConfigErrorNotice({ t, configError }: Translated & { configError: string }) {
   return (
     <Notice variant="critical" icon="error" title={t("piConfigInvalidTitle")}>
       {configError}
@@ -349,7 +437,7 @@ function PiConfigErrorNotice({ t, configError }) {
   );
 }
 
-function PiConfiguredNotice({ t, piStatus }) {
+function PiConfiguredNotice({ t, piStatus }: Translated & { piStatus: PiStatus }) {
   return (
     <Notice variant="success" icon="check_circle" title={t("piOmnirouteConfigured")}>
       <p>
@@ -363,7 +451,7 @@ function PiConfiguredNotice({ t, piStatus }) {
   );
 }
 
-function PiEndpointField({ t, endpointUrl, onChange }) {
+function PiEndpointField({ t, endpointUrl, onChange }: TextField & { endpointUrl: string }) {
   return (
     <div className="flex flex-col gap-2">
       <label className="text-sm text-text-muted" htmlFor="pi-omniroute-endpoint">
@@ -382,7 +470,19 @@ function PiEndpointField({ t, endpointUrl, onChange }) {
   );
 }
 
-function PiModelField({ t, selectedModel, onChange, onPick, onManual, hasActiveProviders }) {
+function PiModelField({
+  t,
+  selectedModel,
+  onChange,
+  onPick,
+  onManual,
+  hasActiveProviders,
+}: TextField & {
+  selectedModel: string;
+  onPick: () => void;
+  onManual: () => void;
+  hasActiveProviders: boolean;
+}) {
   return (
     <div className="flex flex-col gap-2">
       <label className="text-sm text-text-muted">{t("model")}</label>
@@ -406,7 +506,13 @@ function PiModelField({ t, selectedModel, onChange, onPick, onManual, hasActiveP
   );
 }
 
-function PiApiKeyField({ t, apiKeys, effectiveApiKeyId, onChange, cloudEnabled }) {
+function PiApiKeyField({
+  t,
+  apiKeys,
+  effectiveApiKeyId,
+  onChange,
+  cloudEnabled,
+}: TextField & Pick<PiToolCardProps, "apiKeys" | "cloudEnabled"> & { effectiveApiKeyId: string }) {
   return (
     <div className="flex flex-col gap-2">
       <label className="text-sm text-text-muted">{t("apiKey")}</label>
@@ -427,7 +533,20 @@ function PiApiKeyField({ t, apiKeys, effectiveApiKeyId, onChange, cloudEnabled }
   );
 }
 
-function PiActionButtons({ t, configured, canReset, selectedModel, actions, onApply }) {
+function PiActionButtons({
+  t,
+  configured,
+  canReset,
+  selectedModel,
+  actions,
+  onApply,
+}: Translated & {
+  configured: boolean;
+  canReset: boolean;
+  selectedModel: string;
+  actions: PiCard["actions"];
+  onApply: PiCard["apply"];
+}) {
   return (
     <div className="flex items-center gap-2 pt-2">
       <Button
@@ -455,7 +574,7 @@ function PiActionButtons({ t, configured, canReset, selectedModel, actions, onAp
   );
 }
 
-function PiMessageBanner({ message }) {
+function PiMessageBanner({ message }: { message: PiMessage }) {
   const success = message.type === "success";
   return (
     <Notice variant={success ? "success" : "critical"} icon={success ? "check_circle" : "error"}>
@@ -467,7 +586,7 @@ function PiMessageBanner({ message }) {
 }
 
 /** Copy-paste fallback for remote/headless installs. */
-function PiManualPreview({ t }) {
+function PiManualPreview({ t }: Translated) {
   return (
     <CardSection>
       <p className="text-xs font-medium text-text-muted mb-2">{t("piManualConfigTitle")}</p>
@@ -480,7 +599,12 @@ function PiManualPreview({ t }) {
   );
 }
 
-function PiBackupRow({ t, backup, restoringBackup, onRestore }) {
+function PiBackupRow({
+  t,
+  backup,
+  restoringBackup,
+  onRestore,
+}: RestoreProps & { backup: PiBackup }) {
   return (
     <div className="flex items-center justify-between gap-2 p-2 rounded bg-bg-subtle/50 text-xs">
       <div className="flex flex-col">
@@ -499,7 +623,14 @@ function PiBackupRow({ t, backup, restoringBackup, onRestore }) {
   );
 }
 
-function PiBackupsSection({ t, backups, restoringBackup, onRestore, showBackups, setShowBackups }) {
+function PiBackupsSection({
+  t,
+  backups,
+  restoringBackup,
+  onRestore,
+  showBackups,
+  setShowBackups,
+}: RestoreProps & { backups: PiBackup[]; showBackups: boolean; setShowBackups: Toggle }) {
   return (
     <div className="border-t border-border pt-3 mt-1">
       <Button variant="ghost" size="sm" tone="muted" onClick={() => setShowBackups(!showBackups)}>
@@ -532,11 +663,13 @@ function PiBackupsSection({ t, backups, restoringBackup, onRestore, showBackups,
 }
 
 /** Configuration form shown once pi runs and its models.json is readable. */
-function PiConfigureSection({ card }) {
+function PiConfigureSection({ card }: { card: PiCard }) {
   const { t, status, actions, configStatus } = card;
   return (
     <>
-      {configStatus === "configured" && <PiConfiguredNotice t={t} piStatus={status.piStatus} />}
+      {configStatus === "configured" && status.piStatus && (
+        <PiConfiguredNotice t={t} piStatus={status.piStatus} />
+      )}
       <PiEndpointField t={t} endpointUrl={status.endpointUrl} onChange={status.editEndpoint} />
       <PiModelField
         t={t}
@@ -575,7 +708,7 @@ function PiConfigureSection({ card }) {
   );
 }
 
-function PiExpandedBody({ card }) {
+function PiExpandedBody({ card }: { card: PiCard }) {
   const { t, status, cliReady } = card;
   const { piStatus, checkingPi } = status;
   // models.json the user (or another tool) hand-edited into something Pi
@@ -609,9 +742,13 @@ function derivePiCardState({
   apiKeys,
   endpointUrl,
   baseUrl,
+}: Pick<PiToolCardProps, "baseUrl" | "apiKeys" | "batchStatus"> & {
+  piStatus: PiStatus | null;
+  selectedApiKeyId: string;
+  endpointUrl: string;
 }) {
   const cliReady = !!(piStatus?.installed && piStatus?.runnable);
-  let configStatus = null;
+  let configStatus: "configured" | "not_configured" | null = null;
   if (cliReady) configStatus = piStatus.hasOmniRoute ? "configured" : "not_configured";
   return {
     cliReady,
@@ -619,7 +756,7 @@ function derivePiCardState({
     effectiveConfigStatus: configStatus || batchStatus?.configStatus || null,
     // Only offer Reset for an entry OmniRoute owns; a hand-edited provider that
     // merely points at this instance is not ours to delete.
-    canReset: configStatus === "configured" && piStatus.omniRouteOwned !== false,
+    canReset: configStatus === "configured" && piStatus?.omniRouteOwned !== false,
     // (#523) Store the key *id* (not the masked string) so the backend resolves
     // the real secret from the DB before writing it to models.json.
     effectiveApiKeyId: selectedApiKeyId || (apiKeys?.length > 0 ? apiKeys[0].id : ""),
@@ -627,9 +764,29 @@ function derivePiCardState({
   };
 }
 
-function PiModals({ card, activeProviders, modalOpen, setModalOpen, showManual, setShowManual }) {
+function PiModals({
+  card,
+  activeProviders,
+  modalOpen,
+  setModalOpen,
+  showManual,
+  setShowManual,
+}: Pick<PiToolCardProps, "activeProviders"> & {
+  card: PiCard;
+  modalOpen: boolean;
+  setModalOpen: Toggle;
+  showManual: boolean;
+  setShowManual: Toggle;
+}) {
   const { t, status, apiKeys, effectiveApiKeyId } = card;
-  const handleSelectModel = (model) => {
+  const handleSelectModel = (model: unknown) => {
+    if (
+      !model ||
+      typeof model !== "object" ||
+      !("value" in model) ||
+      typeof model.value !== "string"
+    )
+      return;
     status.setSelectedModel(model.value);
     setModalOpen(false);
   };
@@ -679,7 +836,7 @@ export default function PiToolCard({
   cloudEnabled,
   batchStatus,
   lastConfiguredAt,
-}) {
+}: PiToolCardProps) {
   const t = useTranslations("cliTools");
   const status = usePiStatus(isExpanded, baseUrl);
   const actions = usePiActions(t, status.refresh, status.clearModel);
