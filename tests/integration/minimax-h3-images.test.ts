@@ -1,0 +1,692 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+import { setImmediate as tick } from "node:timers/promises";
+import OpenAI, { toFile } from "openai";
+import sharp from "sharp";
+import { installOfflineCatalogNetwork } from "../_helpers/offlineCatalogNetwork.ts";
+import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
+
+const offline = installOfflineCatalogNetwork();
+const h = await createChatPipelineHarness("minimax-images");
+const generations = await import("../../src/app/api/v1/images/generations/route.ts");
+const edits = await import("../../src/app/api/v1/images/edits/route.ts");
+const scoped =
+  await import("../../src/app/api/v1/providers/[provider]/images/generations/route.ts");
+const { handleImageGeneration } = await import("../../open-sse/handlers/imageGeneration.ts");
+const { runImageComboTargets } = await import("../../open-sse/services/imageCombo.ts");
+const { _setEgressProbeForTests, clearEgressCache } = await import("../../src/lib/proxyEgress.ts");
+const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
+const model = "MiniMax-H3-Image";
+const cn = `minimax-cn/${model}`;
+const fast = `minimax/${model}-Highspeed`;
+const url = "https://cdn.invalid/one.jpg?sig=private-output";
+const prompt = "a private-test-prompt with blue sky";
+const requests: Request[] = [];
+const success = () =>
+  Response.json({ created: 42, data: [{ url }], usage: { generated_images: 1, cost_usd: 0.03 } });
+let respond: (req: Request) => Response | Promise<Response> = success;
+let key: string;
+let cnId: string;
+let intlId: string;
+let client: OpenAI;
+// Finish async setup before registering tests: a top-level await in between
+// tests can let the root after hook close the harness while loading this file.
+const png = await sharp({ create: { width: 256, height: 128, channels: 3, background: "#3084b2" } })
+  .png()
+  .toBuffer();
+
+async function route(request: Request) {
+  switch (new URL(request.url).pathname) {
+    case "/v1/images/generations":
+      return generations.POST(request);
+    case "/v1/images/edits":
+      return edits.POST(request);
+    case "/v1/providers/minimax-cn/images/generations":
+      return scoped.POST(request, { params: Promise.resolve({ provider: "minimax-cn" }) });
+    default:
+      throw new Error("Unexpected route");
+  }
+}
+function post(
+  body: Record<string, unknown>,
+  path = "images/generations",
+  authKey = key,
+  headers: Record<string, string> = {}
+) {
+  return route(h.buildRequest({ url: `http://localhost/v1/${path}`, body, authKey, headers }));
+}
+
+test.before(async () => {
+  _setEgressProbeForTests(async () => ({ ip: "192.0.2.1", latencyMs: 0, success: true }));
+  await h.resetStorage();
+  process.env.REQUIRE_API_KEY = "true";
+  offline.activate();
+  const china = await h.seedConnection("minimax-cn", { apiKey: `sk-cp-${randomUUID()}` });
+  const international = await h.seedConnection("minimax");
+  assert.ok(china && international);
+  cnId = String(china.id);
+  intlId = String(international.id);
+  key = String((await h.seedApiKey({ noLog: true, allowedConnections: [cnId, intlId] })).key);
+  client = new OpenAI({
+    apiKey: key,
+    maxRetries: 0,
+    baseURL: "http://localhost/v1",
+    fetch: (input, init) => route(new Request(input, init)),
+  });
+  invalidateDbCache();
+  globalThis.fetch = async (input, init) => {
+    const request = new Request(input, init);
+    requests.push(request);
+    return respond(request);
+  };
+});
+test.beforeEach(() => {
+  requests.length = 0;
+  respond = success;
+});
+test.after(async () => {
+  try {
+    await tick();
+    await h.callLogsDb.waitForCallLogSaves(10000);
+    clearEgressCache();
+    _setEgressProbeForTests(null);
+    await h.cleanup();
+    assert.deepEqual(
+      offline.unexpectedRequests.filter(
+        (s) =>
+          !s.startsWith("https://registry.npmjs.org/") && !s.startsWith("https://api.github.com/")
+      ),
+      []
+    );
+  } finally {
+    await offline.restore();
+  }
+});
+
+test("H3 reaches native /images/generations via the shared image dispatcher", async () => {
+  const r = await handleImageGeneration({
+    body: { model: `minimax/${model}`, prompt, n: 1, size: "1536x864" },
+    credentials: { apiKey: "fixture-token" },
+    log: null,
+  });
+  assert.equal(requests[0]?.url, "https://api.minimax.io/v1/images/generations");
+  assert.equal(r.success, true);
+  assert.equal((await requests[0].json()).size, "1536x864");
+});
+
+test("an unknown H3 version never falls through to legacy Image-01", async () => {
+  for (const id of [`${cn}-unknown`, `minimax/${model}-unknown`, "minimax-cn/image-01"]) {
+    const result = await handleImageGeneration({
+      body: { model: id, prompt },
+      credentials: { apiKey: "fixture-token" },
+      log: null,
+    });
+    assert.equal(result.success, false);
+  }
+  assert.equal(requests.length, 0);
+});
+
+test("SDK generation: one regional POST, ordered partial batch and a single debit for successes", async () => {
+  const db = h.core.getDbInstance();
+  const before = db.prepare<{ n: number }>("SELECT count(*) AS n FROM usage_history").get();
+  assert.ok(before);
+  const usage = {
+    generated_images: 1,
+    cost_usd: 0.6,
+    input_tokens: 7,
+    output_tokens: 20,
+    total_tokens: 27,
+    input_tokens_details: { text_tokens: 7, image_tokens: 0 },
+    output_tokens_details: { image_tokens: 20 },
+  };
+  const image = { url, size: "1536x1024", revised_prompt: "Blue skies at sunrise" };
+  respond = () =>
+    Response.json({
+      created: 42,
+      data: [image, { error: { code: "1027", message: "private-failure" }, url }],
+      output_format: "jpeg",
+      request_id: "trace-123",
+      usage,
+      secret: "never-echo",
+    });
+  const result = await client.images
+    .generate({ model: cn, prompt, n: 2, size: "1536x1024", response_format: "url", stream: false })
+    .withResponse();
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, "https://api.minimax.cn/v1/images/generations");
+  assert.deepEqual(await requests[0].json(), {
+    model,
+    prompt,
+    n: 2,
+    size: "1536x1024",
+    response_format: "url",
+    stream: false,
+  });
+  assert.deepEqual(result.data, {
+    created: 42,
+    data: [image, { error: { code: "1027", message: "output image failed content safety check" } }],
+    output_format: "jpeg",
+    request_id: "trace-123",
+    usage,
+  });
+  assert.doesNotMatch(JSON.stringify(result.data), /never-echo|private-failure/);
+  assert.equal(result.response.headers.get("x-omniroute-cost-status"), "known");
+  const row = db
+    .prepare(
+      "SELECT model,connection_id,billing_quantity,provider_cost_usd,tokens_input,tokens_output FROM usage_history ORDER BY rowid DESC LIMIT 1"
+    )
+    .get();
+  assert.deepEqual(row, {
+    model,
+    connection_id: cnId,
+    billing_quantity: 1,
+    provider_cost_usd: 0.6,
+    tokens_input: 7,
+    tokens_output: 20,
+  });
+  assert.deepEqual(db.prepare("SELECT count(*) AS n FROM usage_history").get(), {
+    n: Number(before.n) + 1,
+  });
+});
+
+const reference = "https://example.com/photo/1.jpg?sig=private-reference";
+const dataUri = "data:image/png;base64," + png.toString("base64");
+function receipts() {
+  return h.core
+    .getDbInstance()
+    .prepare<Record<string, unknown>>(
+      "SELECT endpoint,model,connection_id,billing_unit,billing_quantity,provider_cost_usd FROM usage_history ORDER BY rowid"
+    )
+    .all();
+}
+
+test("an unpriced partial edit records only delivered images, without storing image content", async () => {
+  const before = receipts().length;
+  const encoded = Buffer.from("private-image-bytes").toString("base64");
+  const image = { b64_json: encoded, revised_prompt: prompt, size: "2720x1536" };
+  const usage = { generated_images: 1, input_tokens: 17, output_tokens: 34, total_tokens: 51 };
+  respond = () =>
+    Response.json({
+      created: 123,
+      data: [{ ...image, error: { code: "1027", message: reference } }, image],
+      request_id: "trace-edit",
+      output_format: "jpeg",
+      usage: { ...usage, debug: reference },
+    });
+  const response = await post(
+    {
+      model: fast,
+      prompt,
+      images: [{ image_url: reference }],
+      response_format: "b64_json",
+      n: 2,
+      area: "2K",
+    },
+    "images/edits"
+  );
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-omniroute-cost-status"), "unknown");
+  assert.equal(response.headers.has("x-omniroute-response-cost"), false);
+  assert.deepEqual(await response.json(), {
+    created: 123,
+    data: [{ error: { code: "1027", message: "output image failed content safety check" } }, image],
+    request_id: "trace-edit",
+    output_format: "jpeg",
+    usage,
+  });
+  assert.equal(requests.length, 1);
+  assert.equal(receipts().length, before + 1);
+  const db = h.core.getDbInstance();
+  const receipt = db
+    .prepare<Record<string, unknown>>("SELECT * FROM usage_history ORDER BY rowid DESC LIMIT 1")
+    .get();
+  assert.ok(receipt);
+  assert.equal(receipt.billing_unit, "image");
+  assert.equal(receipt.billing_quantity, 1);
+  assert.equal(receipt.provider_cost_usd, null);
+  assert.equal(receipt.calculated_cost_usd, null);
+  assert.equal(receipt.tokens_input, 17);
+  assert.equal(receipt.tokens_output, 34);
+  assert.ok(await h.callLogsDb.waitForCallLogSaves(10000));
+  const requestId = response.headers.get("x-omniroute-request-id");
+  assert.ok(requestId && requestId !== "trace-edit");
+  const log = db.prepare("SELECT * FROM call_logs WHERE id = ?").get(requestId);
+  assert.ok(log);
+  const persisted = JSON.stringify([receipt, log]);
+  assert.doesNotMatch(persisted, /private-|example\.com|sk-cp-/);
+  assert.ok(!persisted.includes(encoded) && !persisted.includes(key));
+});
+
+test("Highspeed is an explicit regional choice; n=10 is one unpriced batch", async () => {
+  respond = () => Response.json({ data: Array.from({ length: 10 }, (_, i) => ({ url: url + i })) });
+  const response = await post({
+    model: fast,
+    prompt,
+    n: 10,
+    area: "4K",
+    aspect_ratio: "16:9",
+    output_format: "webp",
+    aigc_watermark: false,
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-omniroute-cost-status"), "unknown");
+  assert.equal((await response.json()).data.length, 10);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, "https://api.minimax.io/v1/images/generations");
+  assert.equal((await requests[0].json()).model, model + "-Highspeed");
+  assert.deepEqual(receipts().at(-1), {
+    model: model + "-Highspeed",
+    connection_id: intlId,
+    endpoint: "/v1/images/generations",
+    billing_unit: "image",
+    billing_quantity: 10,
+    provider_cost_usd: null,
+  });
+});
+
+test("JSON edits preserve mixed remote, file-id and inline references; no local GETs", async () => {
+  const images = [reference, "mm_file://abc-123", dataUri].map((image_url) => ({ image_url }));
+  const response = await post(
+    { model: cn, prompt, images, area: "2K", aspect_ratio: "3:2" },
+    "images/edits"
+  );
+  assert.equal(response.status, 200);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, "https://api.minimax.cn/v1/images/edits");
+  assert.deepEqual(await requests[0].json(), {
+    model,
+    prompt,
+    images,
+    area: "2K",
+    aspect_ratio: "3:2",
+  });
+  assert.equal(receipts().at(-1)?.endpoint, "/v1/images/edits");
+});
+
+test("SDK multipart: both references, scalar options and base64 response", async () => {
+  respond = () => Response.json({ data: [{ b64_json: "AQID" }] });
+  const response = await client.images.edit({
+    model: fast,
+    prompt,
+    image: [
+      await toFile(png, "one.png", { type: "image/png" }),
+      await toFile(png, "two.png", { type: "image/png" }),
+    ],
+    response_format: "b64_json",
+    output_format: "webp",
+    output_compression: 81,
+    size: "1024x1024",
+    stream: false,
+  });
+  assert.deepEqual(response.data, [{ b64_json: "AQID" }]);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, "https://api.minimax.io/v1/images/edits");
+  const form = await requests[0].formData();
+  const files = form.getAll("image[]");
+  assert.equal(files.length, 2);
+  assert.deepEqual(Buffer.from(await (files[1] as File).arrayBuffer()), png);
+  assert.equal(form.get("model"), model + "-Highspeed");
+  assert.equal(form.get("output_compression"), "81");
+  assert.equal(form.get("stream"), "false");
+});
+
+function sse(...events: Record<string, unknown>[]) {
+  return new Response(
+    ": keepalive\n\n" +
+      events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(""),
+    { headers: { "Content-Type": "text/event-stream" } }
+  );
+}
+for (const edit of [false, true])
+  test(`SDK streaming ${edit ? "edit" : "generation"}: partial failure is delivered; only the success is billed`, async () => {
+    const prefix = edit ? "image_edit" : "image_generation";
+    respond = () =>
+      sse(
+        {
+          type: prefix + ".partial_failed",
+          image_index: 1,
+          created: 99,
+          code: "1027",
+          message: "private-error",
+        },
+        {
+          type: prefix + ".partial_succeeded",
+          image_index: 0,
+          url,
+          created: 100,
+          output_format: "jpeg",
+          size: "5440x3072",
+          revised_prompt: "Morning light",
+        },
+        {
+          type: prefix + ".completed",
+          created: 101,
+          usage: { generated_images: 1, cost_usd: 0.2 },
+          request_id: "request-1",
+        }
+      );
+    const params = { model: cn, prompt, n: 2, stream: true as const };
+    const before = receipts().length;
+    const events = edit
+      ? await client.images.edit({
+          ...params,
+          image: await toFile(png, "1.png", { type: "image/png" }),
+        })
+      : await client.images.generate(params);
+    const frames: { type: string }[] = [];
+    for await (const frame of events) frames.push(frame);
+    assert.deepEqual(
+      frames.map((frame) => frame.type),
+      ["partial_failed", "partial_succeeded", "completed"].map((x) => prefix + "." + x)
+    );
+    assert.doesNotMatch(JSON.stringify(frames), /private-error/);
+    assert.deepEqual(frames[0], {
+      type: prefix + ".partial_failed",
+      image_index: 1,
+      model,
+      created: 99,
+      code: "1027",
+      message: "output image failed content safety check",
+    });
+    assert.deepEqual(frames[1], {
+      type: prefix + ".partial_succeeded",
+      model,
+      image_index: 0,
+      url,
+      created: 100,
+      output_format: "jpeg",
+      size: "5440x3072",
+      revised_prompt: "Morning light",
+    });
+    assert.deepEqual(frames[2], {
+      type: prefix + ".completed",
+      model,
+      created: 101,
+      usage: { generated_images: 1, cost_usd: 0.2 },
+      request_id: "request-1",
+    });
+    assert.equal(requests.length, 1);
+    assert.equal(receipts().length, before + 1);
+    assert.equal(receipts().at(-1)?.billing_quantity, 1);
+    assert.equal(receipts().at(-1)?.provider_cost_usd, 0.2);
+  });
+
+test("built-in prompt enhancement stays in a single Images request with no size override", async () => {
+  const full = "🐈".repeat(32_000);
+  respond = () =>
+    Response.json({
+      created: 10,
+      data: [{ url, revised_prompt: "A more precise description", size: "5440x3072" }],
+    });
+  const result = await post({ model: cn, prompt: full });
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).data[0].revised_prompt, "A more precise description");
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, "https://api.minimax.cn/v1/images/generations");
+  assert.deepEqual(await requests[0].json(), { model, prompt: full });
+  assert.equal((await post({ model: cn, prompt: full + "!" })).status, 400);
+  assert.equal(requests.length, 1);
+});
+
+const emptyUsage = {
+  generated_images: 0,
+  input_tokens: 0,
+  output_tokens: 0,
+  total_tokens: 0,
+  input_tokens_details: { text_tokens: 0, image_tokens: 0 },
+  output_tokens_details: { image_tokens: 0 },
+};
+
+test("all-failed edit returns a complete safe HTTP error and never bills or retries", async () => {
+  const before = receipts().length;
+  respond = (req) =>
+    Response.json(
+      {
+        type: "error",
+        error: {
+          message: `private-detail ${req.headers.get("authorization")} (1000)`,
+          type: "server_error",
+          http_code: "500",
+        },
+        created: 123,
+        data: [
+          { error: { code: "1027", message: `private-failure ${reference}` } },
+          { error: { code: 1000, message: "private-detail" }, url, revised_prompt: prompt },
+        ],
+        usage: { ...emptyUsage, debug: "private-debug" },
+        request_id: "trace-err",
+        secret: "private-detail",
+      },
+      { status: 500 }
+    );
+  const response = await post(
+    { model: cn, prompt, images: [{ image_url: reference }], n: 2 },
+    "images/edits"
+  );
+  assert.equal(response.status, 500);
+  assert.equal(response.headers.get("x-should-retry"), "false");
+  const body = await response.json();
+  assert.doesNotMatch(JSON.stringify(body), /private-|sk-cp-|Bearer/);
+  assert.equal(body.type, "error");
+  assert.equal(body.error.type, "server_error");
+  assert.equal(body.error.http_code, "500");
+  assert.match(body.error.message, /\(1000\)$/);
+  assert.equal(body.request_id, "trace-err");
+  assert.equal(body.created, 123);
+  assert.deepEqual(body.usage, emptyUsage);
+  assert.deepEqual(body.data, [
+    { error: { code: "1027", message: "output image failed content safety check" } },
+    { error: { code: "1000", message: "image generation failed" } },
+  ]);
+  assert.equal(receipts().length, before);
+  assert.equal(requests.length, 1);
+});
+
+test("streaming rejection before headers remains JSON with a safe trace and native HTTP code", async () => {
+  const before = receipts().length;
+  respond = () =>
+    Response.json(
+      {
+        type: "error",
+        error: { type: "private-type", message: `private-error ${reference} (2056)` },
+        request_id: "trace-429",
+      },
+      { status: 429 }
+    );
+  const response = await post({ model: fast, prompt, stream: true });
+  assert.equal(response.status, 429);
+  assert.match(response.headers.get("content-type") ?? "", /application\/json/);
+  assert.equal(response.headers.get("x-should-retry"), "false");
+  const body = await response.json();
+  assert.doesNotMatch(JSON.stringify(body), /private-/);
+  assert.equal(body.request_id, "trace-429");
+  assert.equal(body.error.type, "rate_limit_error");
+  assert.equal(body.error.http_code, "429");
+  assert.equal(body.error.code, "minimax_2056");
+  assert.match(body.error.message, /\(2056\)$/);
+  assert.equal(receipts().length, before);
+  assert.equal(requests.length, 1);
+});
+
+test("failed edit SSE sends indexed failures and one terminal error with zero usage and no debit", async () => {
+  const before = receipts().length;
+  const failed = {
+    type: "image_edit.partial_failed",
+    code: "1027",
+    message: "private-diagnostic",
+    created: 123,
+  };
+  respond = () =>
+    sse(
+      { ...failed, image_index: 1 },
+      { ...failed, image_index: 0 },
+      {
+        type: "error",
+        error: {
+          type: "unprocessable_entity_error",
+          message: "private-reason (1027)",
+          http_code: "422",
+        },
+        request_id: "trace-422",
+        usage: emptyUsage,
+      }
+    );
+  const response = await post(
+    { model: cn, prompt, n: 2, stream: true, images: [{ image_url: reference }] },
+    "images/edits"
+  );
+  assert.equal(response.status, 200);
+  const text = await response.text();
+  assert.doesNotMatch(text, /private-|completed/);
+  const events = text
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .map((line) => JSON.parse(line.slice(6)));
+  assert.equal(events.length, 3);
+  assert.deepEqual(
+    events.slice(0, 2).map((event) => event.image_index),
+    [1, 0]
+  );
+  assert.equal(events[2].type, "error");
+  assert.equal(events[2].error.http_code, "422");
+  assert.match(events[2].error.message, /\(1027\)$/);
+  assert.deepEqual(events[2].usage, emptyUsage);
+  assert.equal(events[2].request_id, "trace-422");
+  assert.equal(events[2].data, undefined);
+  assert.equal(events[2].created, undefined);
+  assert.equal(receipts().length, before);
+  assert.equal(requests.length, 1);
+});
+
+test("invalid inputs, masks and unsupported streaming never submit, even on scoped routes", async () => {
+  const images = [{ image_url: reference }];
+  for (const extra of [
+    { mask: dataUri, images },
+    { image: "http://127.0.0.1/a" },
+    { images: [] },
+    { images: Array(17).fill(images[0]) },
+    { images, stream: true, response_format: "b64_json" },
+    { images, n: 11 },
+    { images, size: "1024x1024", area: "1K" },
+  ]) {
+    assert.equal((await post({ model: cn, prompt, ...extra }, "images/edits")).status, 400);
+  }
+  assert.equal(
+    (await post({ model, prompt, n: 11 }, "providers/minimax-cn/images/generations")).status,
+    400
+  );
+  assert.equal(requests.length, 0);
+});
+
+test("key policy checks model, region and images permissions before any reference or credential egress", async () => {
+  const standard = await h.seedApiKey({ allowedModels: [cn], allowedConnections: [cnId] });
+  const foreign = await h.seedApiKey({ allowedConnections: [intlId] });
+  const chat = await h.seedApiKey();
+  await h.apiKeysDb.updateApiKeyPermissions(chat.id, { allowedEndpoints: ["chat"] });
+  invalidateDbCache();
+  const payload = { model: cn, prompt };
+  for (const path of [
+    "images/generations",
+    "images/edits",
+    "providers/minimax-cn/images/generations",
+  ]) {
+    const body = path === "images/edits" ? { ...payload, image: reference } : payload;
+    assert.equal((await post(body, path, chat.key)).status, 403);
+    assert.equal((await post(body, path, foreign.key)).status, 403);
+    assert.equal(
+      (await post({ ...body, model: cn + "-Highspeed" }, path, standard.key)).status,
+      403
+    );
+  }
+  assert.equal(requests.length, 0);
+});
+
+test("no retry for an upstream refusal, including a second usable account and default SDK retries", async () => {
+  const secondary = await h.seedConnection("minimax-cn", { name: "second-account" });
+  assert.ok(secondary);
+  const broad = await h.seedApiKey({ allowedConnections: [cnId, String(secondary.id)] });
+  invalidateDbCache();
+  const retrying = new OpenAI({
+    apiKey: broad.key,
+    baseURL: "http://localhost/v1",
+    fetch: (input, init) => route(new Request(input, init)),
+  });
+  const before = receipts().length;
+  respond = () => Response.json({ error: { message: "private-error (2068)" } }, { status: 503 });
+  await assert.rejects(retrying.images.generate({ model: cn + "-Highspeed", prompt }), {
+    status: 503,
+    code: "minimax_2068",
+  });
+  assert.equal(requests.length, 1);
+  assert.equal(receipts().length, before);
+  assert.equal((await requests[0].json()).model, model + "-Highspeed");
+});
+
+test("idempotency claims are independent, scoped, durable and acquired after validation", async () => {
+  const headers = { "idempotency-key": "private-dedupe-key", "x-request-id": "private-request" };
+  const path = "images/generations";
+  const body = { model: cn, prompt };
+  assert.equal((await post({ ...body, n: 0 }, path, key, headers)).status, 400);
+  const start = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<Response>();
+  respond = () => {
+    start.resolve();
+    return finish.promise;
+  };
+  const pending = post(body, path, key, headers);
+  await start.promise;
+  const duplicate = await post({ model, prompt }, "providers/minimax-cn/images/generations", key, {
+    ...headers,
+    "x-request-id": "new",
+  });
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.headers.get("x-should-retry"), "false");
+  finish.resolve(new Response(null, { status: 504 }));
+  assert.equal((await pending).status, 504);
+  assert.equal((await post(body, path, key, { ...headers, "idempotency-key": "new" })).status, 409);
+  assert.equal(requests.length, 1);
+  respond = success;
+  const other = await h.seedApiKey({ allowedConnections: [cnId] });
+  assert.equal((await post(body, path, other.key, headers)).status, 200);
+  assert.equal(requests.length, 2);
+  const rows = h.core
+    .getDbInstance()
+    .prepare("SELECT * FROM key_value WHERE namespace='minimax-h3-submission'")
+    .all();
+  assert.equal(rows.length, 4);
+  assert.doesNotMatch(JSON.stringify(rows), /private-/);
+});
+
+test("cancellation after dispatch reaches exactly one provider; a replay is refused", async () => {
+  const ac = new AbortController();
+  const entered = Promise.withResolvers<void>();
+  respond = () => {
+    entered.resolve();
+    return new Promise<Response>(() => {});
+  };
+  const headers = { "idempotency-key": "aborted-request" };
+  const body = { model: cn, prompt };
+  const req = h.buildRequest({
+    url: "http://localhost/v1/images/generations",
+    body,
+    authKey: key,
+    headers,
+  });
+  const pending = route(new Request(req, { signal: ac.signal }));
+  await entered.promise;
+  ac.abort();
+  assert.equal((await pending).status, 499);
+  assert.ok(requests[0].signal.aborted);
+  assert.equal((await post(body, "images/generations", key, headers)).status, 409);
+  assert.equal(requests.length, 1);
+});
+
+test("H3 cannot dispatch through a retryable image combo", async () => {
+  const result = await runImageComboTargets([{ modelStr: cn }, { modelStr: fast }], {
+    resolveProvider: () => ({ provider: "minimax-cn", model }),
+    resolveCredentials: async () => assert.fail("must not select credentials"),
+    dispatch: async () => assert.fail("must not submit"),
+  });
+  assert.equal(result.outcome, "terminal");
+});

@@ -4,16 +4,22 @@ import {
   type ImageEditControls,
 } from "@omniroute/open-sse/handlers/imageGeneration/editControls.ts";
 import { getCachedSettings } from "@/lib/db/readCache";
-import { getImageModelEntry } from "@omniroute/open-sse/config/imageRegistry.ts";
+import { getImageModelEntry, parseImageModel } from "@omniroute/open-sse/config/imageRegistry.ts";
+import { isMinimaxH3 } from "@omniroute/open-sse/handlers/imageGeneration/providers/minimaxH3Request.ts";
 import {
   MAX_CODEX_IMAGE_EDIT_REFERENCES,
   extractImageEditInputFromJson,
   resolveRemoteImageEditReferences,
 } from "@/lib/images/imageRouteModel";
-import { getBodySizeLimit, readRequestBodyWithLimit } from "@/shared/middleware/bodySizeGuard";
+import {
+  getBodySizeLimit,
+  readRequestBodyWithLimit,
+  RequestBodyTooLargeError,
+} from "@/shared/middleware/bodySizeGuard";
 import * as log from "@/sse/utils/logger";
 
 export interface EditInput {
+  h3?: { provider: string; model: string; multipart: boolean };
   controls: ImageEditControls;
   options?: Record<string, unknown>;
   prompt: string;
@@ -27,6 +33,13 @@ export interface EditInput {
   hasMask: boolean;
   imageRef?: unknown;
   hasImageRefConflict?: boolean;
+}
+
+function h3Target(id: string | undefined, length: number, multipart: boolean) {
+  const { provider, model } = parseImageModel(id?.trim());
+  if (!isMinimaxH3(provider, model)) return;
+  if (length > 64 * 1024 * 1024) throw new RequestBodyTooLargeError(64 * 1024 * 1024);
+  return { provider, model, multipart };
 }
 
 const ImageEditJsonSchema = z
@@ -104,12 +117,22 @@ function readMultipartControls(formData: FormData): ImageEditControls {
   });
 }
 
-async function readMultipartImage(formData: FormData): Promise<EditInput> {
-  const options = await readMultipartOptions(formData);
+async function readMultipartImage(formData: FormData, length: number): Promise<EditInput | null> {
   const promptRaw = formData.get("prompt");
   const prompt = typeof promptRaw === "string" ? promptRaw.trim() : "";
   const modelRaw = formData.get("model");
   const model = typeof modelRaw === "string" ? modelRaw.trim() : null;
+  const h3 = h3Target(model, length, true);
+  const options: Record<string, unknown> = h3
+    ? Object.create(null)
+    : await readMultipartOptions(formData);
+  if (h3) {
+    for (const [name, value] of formData) {
+      if (name === "image" || name === "image[]") continue;
+      if (Object.hasOwn(options, name) || typeof value !== "string") return null;
+      options[name] = value;
+    }
+  }
   const sizeRaw = formData.get("size");
   const size = typeof sizeRaw === "string" ? sizeRaw.trim() : null;
   const respRaw = formData.get("response_format");
@@ -124,6 +147,7 @@ async function readMultipartImage(formData: FormData): Promise<EditInput> {
   const images = refs.length ? [] : await readMultipartImageFiles(imageEntries);
   const firstImage = images[0] ?? null;
   return {
+    h3,
     options,
     controls: readMultipartControls(formData),
     prompt,
@@ -156,8 +180,9 @@ export async function readEditInput(request: Request): Promise<EditInput | null>
       const formData = await new Response(rawBody, {
         headers: { "content-type": contentType },
       }).formData();
-      return await readMultipartImage(formData);
-    } catch {
+      return await readMultipartImage(formData, rawBody.byteLength);
+    } catch (error) {
+      if (error instanceof RequestBodyTooLargeError) throw error;
       log.warn("IMAGE", "Invalid multipart edit body");
       return null;
     }
@@ -184,6 +209,24 @@ export async function readEditInput(request: Request): Promise<EditInput | null>
           hasMask,
         };
       }
+      // MiniMax consumes references itself. Do not prefetch URLs on the gateway
+      // (especially before checking caller permissions) or discard mm_file IDs.
+      const h3 = h3Target(parsed.data.model, rawBody.byteLength, false);
+      if (h3)
+        return {
+          h3,
+          model: parsed.data.model,
+          prompt: parsed.data.prompt?.trim() ?? "",
+          options: parsed.data,
+          controls: parseImageEditControls(parsed.data),
+          size: null,
+          responseFormat: null,
+          imageBytes: null,
+          imageMime: null,
+          images: [],
+          imageInputCount: 0,
+          hasMask: Object.hasOwn(parsed.data, "mask") || Object.hasOwn(parsed.data, "mask_url"),
+        };
       // Before model routing, only registered hosted Codex models opt in to
       // 128 remote references. GPT Image and unresolved combos keep the
       // conservative 16-reference prefetch guard.
@@ -201,7 +244,8 @@ export async function readEditInput(request: Request): Promise<EditInput | null>
             hasMask,
           }
         : null;
-    } catch {
+    } catch (error) {
+      if (error instanceof RequestBodyTooLargeError) throw error;
       log.warn("IMAGE", "Invalid JSON edit body");
       return null;
     }

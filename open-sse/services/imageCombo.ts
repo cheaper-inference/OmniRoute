@@ -44,6 +44,7 @@ import {
 import { projectComboForEndpoint } from "./combo/endpointCapabilities.ts";
 import { orderCapabilityTargets } from "./combo/capabilityTargetOrder.ts";
 import { clearErrorAfterMediaSuccess } from "./mediaRecovery.ts";
+import { isMinimaxH3 } from "../handlers/imageGeneration/providers/minimaxH3Request.ts";
 
 /**
  * Caller-facing shape of handleImageGeneration(). The handler is untyped and
@@ -221,6 +222,17 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
   for (let targetIndex = 0; targetIndex < targets.length; targetIndex += 1) {
     const target = targets[targetIndex];
     const { provider, model } = opts.resolveProvider(target);
+    // A combo cannot safely retry a non-idempotent H3 job, including on a
+    // different provider. Require the caller to choose the regional model.
+    if (isMinimaxH3(provider, model)) {
+      return {
+        outcome: "terminal",
+        provider,
+        status: 400,
+        error: "Use a direct MiniMax H3 image model outside a combo",
+        fallbackCount,
+      };
+    }
     if (!provider) {
       lastError = { status: 400, error: `Invalid image model: ${target.modelStr}` };
       fallbackCount += 1;

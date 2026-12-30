@@ -399,6 +399,7 @@
     "cron-parser": "^5.10.7",
     "csv-stringify": "^6.8.3",
     "dompurify": "^3.5.1",
+    "eventsource-parser": "^3.1.0",
     "express": "^5.2.1",
     "fflate": "^0.8.4",
     "fumadocs-core": "^16.15.4",

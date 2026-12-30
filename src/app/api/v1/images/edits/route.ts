@@ -90,6 +90,8 @@ import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { RequestBodyTooLargeError } from "@/shared/middleware/bodySizeGuard";
 import { readEditInput, type EditInput } from "./editInput.ts";
+import { enforceApiKeyPolicyWithScope } from "@/app/api/v1/_shared/keyScopedRoute";
+import { serveMinimaxH3 } from "@/lib/images/minimaxH3Route";
 import {
   agnesComboReferenceRejection,
   agnesEditValidationError,
@@ -959,6 +961,21 @@ async function postHandler(request: Request, _context?: unknown) {
   }
   if (imageInputCount !== images.length) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid reference image");
+  }
+  if (input.h3) {
+    const { provider, model: target, multipart } = input.h3;
+    const scope = await enforceApiKeyPolicyWithScope(request, model);
+    if (scope.rejection) return scope.rejection;
+    return serveMinimaxH3({
+      request,
+      provider,
+      model: target,
+      operation: "edits",
+      scope,
+      startTime,
+      body: input.options,
+      files: multipart ? images : undefined,
+    });
   }
   if (imageRef === undefined && (!imageBytes || imageBytes.length === 0)) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Missing required field: image");

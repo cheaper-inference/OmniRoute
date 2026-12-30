@@ -22,6 +22,10 @@ import { ZENMUX_IMAGE_PROVIDER } from "./providers/registry/zenmux/imageModels.t
 import { MUSE_CODE_IMAGE_PROVIDER } from "./providers/registry/muse-code/imageModels.ts";
 import { COPILOT_M365_IMAGE_PROVIDER } from "./providers/registry/copilot-m365-web/imageModels.ts";
 import { CODEX_IMAGE_PROVIDER } from "./providers/registry/codex/imageModels.ts";
+import {
+  MINIMAX_H3_IMAGE_MODELS,
+  MINIMAX_H3_SIZES,
+} from "./providers/registry/minimax/imageModels.ts";
 import { QODER_IMAGE_PROVIDER } from "./providers/registry/qoder/imageModels.ts";
 import { OPENROUTER_IMAGE_MODELS } from "./providers/registry/openrouter/imageModels.ts";
 import { GROK_BUILD_PROXY_BASE_URL } from "./grokBuildEndpoints.ts";
@@ -524,9 +528,8 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     models: [{ id: "gen2", name: "Gen 2 Image" }],
     supportedSizes: ["16:9", "9:16", "1:1", "4:3", "3:4"],
   },
-  // #2482: MiniMax already has entries in musicRegistry/audioRegistry/videoRegistry,
-  // but was missing an image provider entirely, so MiniMax image-model requests
-  // fell through the format dispatch below to a 400/unmatched-format response.
+  // Image-01 keeps its legacy endpoint (#2482). H3 dispatch selects the regional
+  // /images/{generations,edits} endpoint by provider and model.
   minimax: {
     id: "minimax",
     baseUrl: "https://api.minimax.io/v1/image_generation",
@@ -536,8 +539,18 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     models: [
       { id: "image-01", name: "MiniMax Image-01" },
       { id: "image-01-live", name: "MiniMax Image-01 Live" },
+      ...MINIMAX_H3_IMAGE_MODELS,
     ],
     supportedSizes: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "1024x1024"],
+  },
+  "minimax-cn": {
+    id: "minimax-cn",
+    baseUrl: "https://api.minimax.cn/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "minimax-image",
+    models: MINIMAX_H3_IMAGE_MODELS,
+    supportedSizes: MINIMAX_H3_SIZES,
   },
   leonardo: {
     id: "leonardo",
