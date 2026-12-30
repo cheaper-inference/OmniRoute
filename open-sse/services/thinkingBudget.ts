@@ -501,14 +501,16 @@ function operatorOverridesThinking(body: JsonRecord, cfg: Partial<ThinkingBudget
   );
 }
 
-/** A level the Gemini target accepts stays a level unless the operator overrides it. */
-function normalizeUnlessNativeGeminiLevel(
+/** A level that the target or the translator reads stays a level unless the operator overrides it. */
+function normalizeUnlessGeminiLevelIsRead(
   body: JsonRecord,
   cfg: Partial<ThinkingBudgetConfig>,
-  model: string | undefined
+  model: string | undefined,
+  geminiToOpenAI: boolean
 ) {
-  if (model && !operatorOverridesThinking(body, cfg)) {
-    if (explicitNativeGeminiLevel(body, nativeGeminiLevels(model))) return body;
+  if (!operatorOverridesThinking(body, cfg)) {
+    if (geminiToOpenAI) return body;
+    if (model && explicitNativeGeminiLevel(body, nativeGeminiLevels(model))) return body;
   }
   return normalizeThinkingLevel(body);
 }
@@ -524,6 +526,7 @@ function normalizeUnlessNativeGeminiLevel(
  * @param {string} [nativeGeminiModel] - Model id when the target reads a native Gemini level
  * @param {string} [routedProvider] - Provider the request is routed to ("" when unknown)
  * @param {boolean} [claudeToClaude] - Claude-format body sent to a Claude-format target
+ * @param {boolean} [geminiToOpenAI] - Gemini-format body that goes through gemini-to-openai
  * @returns {object} Modified body
  */
 export function applyThinkingBudget(
@@ -531,7 +534,8 @@ export function applyThinkingBudget(
   config: Partial<ThinkingBudgetConfig> | null = null,
   nativeGeminiModel?: string,
   routedProvider?: string,
-  claudeToClaude = false
+  claudeToClaude = false,
+  geminiToOpenAI = false
 ) {
   const cfg = config || getConfig();
   if (!body || typeof body !== "object") return body;
@@ -545,7 +549,12 @@ export function applyThinkingBudget(
   }
 
   // Pre-processing: convert string thinkingLevel to numeric budget
-  let processed = normalizeUnlessNativeGeminiLevel(bodyRecord, cfg, nativeGeminiModel);
+  let processed = normalizeUnlessGeminiLevelIsRead(
+    bodyRecord,
+    cfg,
+    nativeGeminiModel,
+    geminiToOpenAI
+  );
 
   // Pre-processing: auto-inject thinking config for -thinking suffix models
   processed = ensureThinkingConfig(processed);

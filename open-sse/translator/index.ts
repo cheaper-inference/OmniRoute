@@ -516,7 +516,8 @@ export function translateRequest(
     null,
     readsNativeGeminiLevel ? normalizedModel : undefined,
     normalizedProvider,
-    sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE
+    sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE,
+    sourceFormat === FORMATS.GEMINI && !readsNativeGeminiLevel
   );
   // Explicit reasoning-routing policies are final. The marker is internal and is
   // consumed here before any provider translation can see it.

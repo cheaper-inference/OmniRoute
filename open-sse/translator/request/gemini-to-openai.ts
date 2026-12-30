@@ -48,7 +48,8 @@ export function geminiToOpenAIRequest(model, body, stream) {
       );
       if (stop.length > 0) result.stop = stop;
     }
-    const effort = effortFromGeminiThinkingConfig(config.thinkingConfig);
+    // The operator's budget is written to thinking_config, next to what the client sent.
+    const effort = effortFromGeminiThinkingConfig(config.thinking_config ?? config.thinkingConfig);
     if (effort) result.reasoning_effort = effort;
   }
 
