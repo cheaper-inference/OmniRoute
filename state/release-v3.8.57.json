@@ -3,13 +3,34 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b225",
+    "batchId": "b226",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b225-d34528147657",
-    "candidateSha": "d34528147657224643408a0d99e123e577ee1ece",
-    "baseSha": "e3d130526c581b50d1a95a705166aaa7bf609827",
-    "treeSha": "f587cf746e0498511b733a3a5e00f9d9c2dedb6b",
+    "candidateRef": "omni-queue/release-v3.8.57/b226-5c644286fbac",
+    "candidateSha": "5c644286fbacc309903386ba407275822be77dde",
+    "baseSha": "d34528147657224643408a0d99e123e577ee1ece",
+    "treeSha": "5506ce12e897627cb85c4d4d412528c352770f72",
     "prs": [
+      {
+        "n": 24338,
+        "head": "b29c0db8176f8624f7c53457f6d81a17c60124b6",
+        "title": "fix(combo): reset-aware session stickiness respects the quota-ranked model",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-30T13:26:11Z"
+      },
+      {
+        "n": 20236,
+        "head": "f61e1d5a6af839997a2063ac6514f2c14bbcb8b7",
+        "title": "feat(observability): opt-in Prometheus metrics, empty-200 failover, batched usage and 3 more",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T13:26:13Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-30T13:27:33.542Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "e3d130526c581b50d1a95a705166aaa7bf609827",
+    "chainPrs": [
       {
         "n": 23007,
         "head": "c46abced7e98bbb375be812f2ee292448cd11fe0",
@@ -94,14 +115,16 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-30T13:26:10Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T13:27:21.266Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "d34528147657224643408a0d99e123e577ee1ece",
+      "ref": "omni-queue/release-v3.8.57/b225-d34528147657",
+      "status": "green",
+      "startedAt": "2026-12-30T13:27:21.266Z",
+      "signatures": []
+    },
     {
       "baseSha": "e3d130526c581b50d1a95a705166aaa7bf609827",
       "ref": "omni-queue/release-v3.8.57/b224-e3d130526c58",
@@ -164,89 +187,21 @@
       "status": "green",
       "startedAt": "2026-12-29T23:13:52.366Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3fbe51b1268cc2372898baf5783de0fa046b28a6",
-      "ref": "omni-queue/release-v3.8.57/b215-3fbe51b1268c",
-      "status": "green",
-      "startedAt": "2026-12-29T22:45:25.460Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 226,
-    "ciRuns": 229,
-    "landedPrs": 953,
-    "landedBatches": 188,
+    "batchSeq": 227,
+    "ciRuns": 230,
+    "landedPrs": 965,
+    "landedBatches": 189,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T04:35:14.421Z",
-      "type": "batch-started",
-      "batchId": "b178",
-      "prs": [
-        24597,
-        24600
-      ],
-      "sha": "4de129ca7ed658bcfacce56191ff0ff9eaf03ddd",
-      "detail": "2 PR(s) on 48e68cb9007b; window 12; stacked on b177, compared with 475c8d1c2034",
-      "labeledAt": {
-        "24597": "2026-12-29T04:30:10Z",
-        "24600": "2026-12-29T04:33:52Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52449658042"
-    },
-    {
-      "at": "2026-12-29T04:48:16.921Z",
-      "type": "checks-green",
-      "batchId": "b177",
-      "prs": [
-        24549,
-        22850,
-        24484,
-        24500,
-        24501,
-        24502,
-        24504,
-        24505,
-        24510,
-        24511,
-        24538,
-        20989
-      ],
-      "sha": "48e68cb9007b097fba9f3f2a7cf6b6cb8438ca1c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52451421438"
-    },
-    {
-      "at": "2026-12-29T04:49:20.148Z",
-      "type": "land-blessed",
-      "batchId": "b177",
-      "prs": [
-        24549,
-        22850,
-        24484,
-        24500,
-        24501,
-        24502,
-        24504,
-        24505,
-        24510,
-        24511,
-        24538,
-        20989
-      ],
-      "sha": "48e68cb9007b097fba9f3f2a7cf6b6cb8438ca1c",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52451421438"
-    },
     {
       "at": "2026-12-29T04:49:24.176Z",
       "type": "landed",
@@ -3639,32 +3594,85 @@
       ],
       "sha": "d34528147657224643408a0d99e123e577ee1ece",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52764585884"
+    },
+    {
+      "at": "2026-12-30T13:57:57.424Z",
+      "type": "land-blessed",
+      "batchId": "b225",
+      "prs": [
+        23007,
+        22253,
+        22346,
+        24611,
+        22699,
+        19306,
+        21135,
+        23208,
+        22175,
+        23157,
+        24780,
+        23169
+      ],
+      "sha": "d34528147657224643408a0d99e123e577ee1ece",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52764585884"
+    },
+    {
+      "at": "2026-12-30T13:58:00.580Z",
+      "type": "landed",
+      "batchId": "b225",
+      "prs": [
+        23007,
+        22253,
+        22346,
+        24611,
+        22699,
+        19306,
+        21135,
+        23208,
+        22175,
+        23157,
+        24780,
+        23169
+      ],
+      "sha": "d34528147657224643408a0d99e123e577ee1ece",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52764585884"
+    },
+    {
+      "at": "2026-12-30T13:59:28.320Z",
+      "type": "batch-started",
+      "batchId": "b227",
+      "prs": [
+        20105
+      ],
+      "sha": "abec7c03bf194fc0eba4691a8266d3f74b297a01",
+      "detail": "1 PR(s) on 5c644286fbac; window 12; stacked on b226, compared with e3d130526c58",
+      "labeledAt": {
+        "20105": "2026-12-30T13:41:18Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52764585884"
     }
   ],
-  "updatedAt": "2026-12-30T13:57:54.389Z",
+  "updatedAt": "2026-12-30T13:59:29.809Z",
   "batchWindow": 12,
+  "lastFullReadAt": "2026-12-30T13:58:35.580Z",
   "stack": [
     {
-      "batchId": "b226",
-      "candidateRef": "omni-queue/release-v3.8.57/b226-5c644286fbac",
-      "candidateSha": "5c644286fbacc309903386ba407275822be77dde",
-      "baseSha": "d34528147657224643408a0d99e123e577ee1ece",
+      "batchId": "b227",
+      "candidateRef": "omni-queue/release-v3.8.57/b227-abec7c03bf19",
+      "candidateSha": "abec7c03bf194fc0eba4691a8266d3f74b297a01",
+      "baseSha": "5c644286fbacc309903386ba407275822be77dde",
       "compareSha": "e3d130526c581b50d1a95a705166aaa7bf609827",
-      "treeSha": "5506ce12e897627cb85c4d4d412528c352770f72",
+      "treeSha": "94da35e08511236d36a1838a0686751e73a37a7b",
       "prs": [
         {
-          "n": 24338,
-          "head": "b29c0db8176f8624f7c53457f6d81a17c60124b6",
-          "title": "fix(combo): reset-aware session stickiness respects the quota-ranked model",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-30T13:26:11Z"
-        },
-        {
-          "n": 20236,
-          "head": "f61e1d5a6af839997a2063ac6514f2c14bbcb8b7",
-          "title": "feat(observability): opt-in Prometheus metrics, empty-200 failover, batched usage and 3 more",
+          "n": 20105,
+          "head": "856b2e676dbd8e286a1c822ac4f3d9b767ea2ff1",
+          "title": "feat(cli-tools): safer Codex catalog and config writes, wider backup route, Hermes profiles (6 features)",
           "author": "serenity-X",
-          "labeledAt": "2026-12-30T13:26:13Z"
+          "labeledAt": "2026-12-30T13:41:18Z"
         }
       ],
       "chainPrs": [
@@ -3751,14 +3759,24 @@
           "title": "feat(cli-tools): opt-in CLAUDE_SETTINGS_EXTRA_ENV_ENABLED writes the non-essential-traffic switch to Claude settings",
           "author": "serenity-X",
           "labeledAt": "2026-12-30T13:26:10Z"
+        },
+        {
+          "n": 24338,
+          "head": "b29c0db8176f8624f7c53457f6d81a17c60124b6",
+          "title": "fix(combo): reset-aware session stickiness respects the quota-ranked model",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-30T13:26:11Z"
+        },
+        {
+          "n": 20236,
+          "head": "f61e1d5a6af839997a2063ac6514f2c14bbcb8b7",
+          "title": "feat(observability): opt-in Prometheus metrics, empty-200 failover, batched usage and 3 more",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T13:26:13Z"
         }
       ],
-      "startedAt": "2026-12-30T13:27:33.542Z",
+      "startedAt": "2026-12-30T13:59:22.074Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T13:57:54.389Z"
-  }
+  ]
 }
