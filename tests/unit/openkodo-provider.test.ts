@@ -12,6 +12,7 @@ import { describe, it } from "node:test";
 
 import { REGISTRY } from "../../open-sse/config/providers/index.ts";
 import { getDiscoveryClass } from "../../src/lib/providerModels/discoveryClass.ts";
+import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { parseModel } from "../../open-sse/services/model.ts";
 import { resolveProviderAlias } from "../../open-sse/services/providerAlias.ts";
 import { PROVIDER_ENDPOINTS } from "../../src/shared/constants/config.ts";
@@ -19,6 +20,7 @@ import { APIKEY_PROVIDERS } from "../../src/shared/constants/providers.ts";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
 const API_ROOT = "https://api.openkodo.ai/v1";
+const KEY_CHECK_URL = "https://api.openkodo.ai/api/plugin/usage";
 
 describe("openkodo provider", () => {
   it("registers openkodo as an OpenAI-compatible registry provider", () => {
@@ -80,5 +82,24 @@ describe("openkodo provider", () => {
     assert.equal(snapshot.openkodo.url.stream, `${API_ROOT}/chat/completions`);
     assert.equal(snapshot.openkodo.url.nonStream, `${API_ROOT}/chat/completions`);
     assert.equal(snapshot.openkodo.headers.apiKey.Authorization, "Bearer <TOK>");
+  });
+
+  it("checks the key on the authenticated usage endpoint, because /v1/models is public", async (t) => {
+    assert.equal(REGISTRY.openkodo.testKeyModelsUrl, KEY_CHECK_URL);
+    const calls: string[] = [];
+    t.mock.method(globalThis, "fetch", async (input: unknown, init?: RequestInit) => {
+      calls.push(String(input));
+      if (String(input) !== KEY_CHECK_URL) return Response.json({ data: [{ id: "public-model" }] });
+      return new Headers(init?.headers).get("authorization") === "Bearer unit-test-good"
+        ? Response.json({ plan: "Go" })
+        : Response.json({ error: { message: "Invalid key" } }, { status: 401 });
+    });
+
+    const bad = await validateProviderApiKey({ provider: "openkodo", apiKey: "unit-test-bad" });
+    assert.equal(bad.valid, false);
+    assert.equal(bad.error, "Invalid API key");
+    const good = await validateProviderApiKey({ provider: "openkodo", apiKey: "unit-test-good" });
+    assert.equal(good.valid, true);
+    assert.deepEqual(calls, [KEY_CHECK_URL, KEY_CHECK_URL]);
   });
 });
