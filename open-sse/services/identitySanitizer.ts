@@ -19,6 +19,17 @@ const LITERALS: Array<[string, string]> = [
   ["OpenClaw\x27s", "the platform\x27s"],
 ];
 
+// A neighbour that makes the word part of a path, file name, variable, handle or identifier.
+const TOKEN_BEFORE_RE = /(?:[\w\-/\\.~@:`$]|\$\{)$/;
+const TOKEN_AFTER_RE = /^(?:[\w\-/\\]|\.[A-Za-z0-9])/;
+
+function isInsideToken(s: string, from: number, end: number): boolean {
+  return (
+    TOKEN_BEFORE_RE.test(s.slice(Math.max(0, from - 2), from)) ||
+    TOKEN_AFTER_RE.test(s.slice(end, end + 2))
+  );
+}
+
 function wordSweep(s: string, word: string, repl: string): string {
   let from = s.indexOf(word);
   if (from < 0) return s;
@@ -26,17 +37,7 @@ function wordSweep(s: string, word: string, repl: string): string {
   let last = 0;
   const n = word.length;
   while (from >= 0) {
-    const p = from > 0 ? s.charCodeAt(from - 1) : 32;
-    const q = from + n < s.length ? s.charCodeAt(from + n) : 32;
-    const bad = (c: number, after: boolean) =>
-      (c >= 48 && c <= 57) ||
-      (c >= 65 && c <= 90) ||
-      (c >= 97 && c <= 122) ||
-      c === 95 ||
-      c === 45 ||
-      c === 47 ||
-      (!after && (c === 46 || c === 126 || c === 64 || c === 58 || c === 96));
-    if (!bad(p, false) && !bad(q, true)) {
+    if (!isInsideToken(s, from, from + n)) {
       out += s.slice(last, from) + repl;
       last = from + n;
     }

@@ -169,3 +169,21 @@ test("identity sanitizer: code spans, lookalike hosts, bare apex and schema inst
   assert.deepEqual(p.cfg.enum, [{ description: "OpenClaw" }]);
   assert.deepEqual(p.cfg.default, { description: "OpenClaw" });
 });
+
+test("identity sanitizer: paths, file names and variables that contain the word are preserved", () => {
+  const kept = [
+    String.raw`C:\OpenClaw\workspace`,
+    String.raw`C:\Users\me\OpenClaw`,
+    "OpenClaw.json",
+    "/opt/OpenClaw/bin",
+    "$OPENCLAW",
+    "${OPENCLAW}",
+    "OPENCLAW_HOME",
+  ];
+  for (const token of kept) {
+    const text = `OpenClaw keeps its state in ${token} today`;
+    assert.equal(sanitizeText(text), `the platform keeps its state in ${token} today`);
+  }
+  assert.equal(sanitizeText("Ask OpenClaw. Then stop."), "Ask the platform. Then stop.");
+  assert.equal(sanitizeText("You are OpenClaw."), "You are the platform.");
+});
