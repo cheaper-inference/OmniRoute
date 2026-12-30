@@ -159,7 +159,7 @@ export function resolveToolCallIndex(
 }
 
 /** Parse tool-call arguments; null when the JSON is cut off or invalid (no arguments means `{}`). */
-function parseToolArguments(raw: string | undefined): Record<string, unknown> | null {
+export function parseToolArguments(raw: string | undefined): Record<string, unknown> | null {
   try {
     return JSON.parse(raw || "{}") as Record<string, unknown>;
   } catch {
