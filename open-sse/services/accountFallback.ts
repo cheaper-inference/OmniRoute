@@ -663,6 +663,8 @@ function isGoogleCloudCodeTosViolation(lowerText: string): boolean {
  */
 export function isAccountDeactivated(errorText: string): boolean {
   const lower = String(errorText || "").toLowerCase();
+  // The operator's own keywords match anywhere in the body (docs/security/BAN_DETECTION.md).
+  if (_customBannedSignals.some((sig) => lower.includes(sig))) return true;
   return (
     !isHtmlPage(lower) &&
     (isGoogleCloudCodeTosViolation(lower) ||

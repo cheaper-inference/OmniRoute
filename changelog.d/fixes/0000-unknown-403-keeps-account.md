@@ -1,1 +1,0 @@
-- **Accounts:** an HTML error page, or an error that only quotes words from your request, no longer marks an account as banned or deactivated. The connection gets the normal short cooldown. A ban message of the provider works as before.
