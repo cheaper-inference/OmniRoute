@@ -161,9 +161,6 @@
   "src/app/api/oauth/kiro/auto-import/route.ts": {
     "TS2345": 1
   },
-  "src/app/api/omniroute/route/preview/route.ts": {
-    "TS2345": 1
-  },
   "src/app/api/playground/presets/[id]/route.ts": {
     "TS2339": 3
   },
@@ -359,9 +356,6 @@
   "src/app/manifest.ts": {
     "TS2820": 1
   },
-  "src/lib/apiBridgeServer.ts": {
-    "TS2345": 2
-  },
   "src/lib/combos/builderDraft.ts": {
     "TS2741": 1
   },
@@ -380,16 +374,10 @@
   "src/lib/monitoring/providerHealthAutopilot.ts": {
     "TS2352": 4
   },
-  "src/lib/plugins/testRunner.ts": {
-    "TS2739": 2
-  },
   "src/lib/providerModels/managedModelImport.ts": {
     "TS2352": 4
   },
   "src/lib/providers/codexConnectionDefaults.ts": {
-    "TS2345": 2
-  },
-  "src/lib/proxyHealth/scheduler.ts": {
     "TS2345": 2
   },
   "src/lib/proxyHealth/statusPolicy.ts": {

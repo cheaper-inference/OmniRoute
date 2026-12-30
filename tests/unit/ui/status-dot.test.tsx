@@ -58,6 +58,14 @@ describe("StatusDot (U0 — pulsing presence indicator)", () => {
     }
   });
 
+  it("keeps the solid error dot when the pulse is disabled", () => {
+    const container = mount(<StatusDot color="blue" error pulse={false} />);
+    expect(container.querySelector(".animate-ping")).toBeNull();
+    const dots = container.querySelectorAll<HTMLElement>("span[style]");
+    expect(dots).toHaveLength(1);
+    expect(dots[0].style.backgroundColor).toBe(normalizeColor(FLOW_EDGE_COLORS.error));
+  });
+
   it("applies the sizeClass to the wrapper (defaults to size-1.5)", () => {
     const dflt = mount(<StatusDot color="rgb(1, 2, 3)" />);
     expect(dflt.querySelector(".size-1\\.5")).toBeTruthy();

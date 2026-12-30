@@ -259,27 +259,6 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
   }),
   orcarouter: e5({ live: [], hasFree: undefined, freeNote: /rotating.*voucher/i }),
   paraloncloud: e5({ live: [], hasFree: true, freeNote: /250,000.*5 images.*no card/i }),
-  logfare: e5(
-    {
-      live: [
-        "logfare/auto",
-        "deepseek-v4.1-flash",
-        "deepseek-v4.1-flash-1017",
-        "stealth/psychotic-killer",
-      ].map((modelId) => ({
-        modelId,
-        freeType: "recurring-daily",
-        monthlyTokens: 60_000_000,
-        poolKey: "logfare-regular",
-        tos: "caution",
-        gates: ["discord"],
-      })),
-      unit: "requests",
-      hasFree: true,
-      freeNote: /Discord.*no card.*2,500 requests\/day.*500\/hour.*20\/minute/i,
-    },
-    { socialGated: 60_000_000 }
-  ),
   gigachat: e5(
     {
       live: [
@@ -809,6 +788,22 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     }),
     lastWave: "N4",
   },
+  moondream: {
+    ...e2({
+      live: [
+        {
+          modelId: "moondream3.1-9B-A2B",
+          monthlyTokens: 0,
+          freeType: "recurring-credit",
+          poolKey: "moondream",
+          tos: "caution",
+        },
+      ],
+      hasFree: true,
+      freeNote: /\$5 of credit every month/i,
+    }),
+    lastWave: "M3",
+  },
   "experiential-labs": {
     ...e2({
       live: [],
@@ -1281,15 +1276,21 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
   nvidia: {
     ...w05([[["google/gemma-4-31b-it", "openai/gpt-oss-20b"], "id-retired"]], {
       live: [
-        {
-          modelId: "nvidia/nemotron-3.5-super-vl-120b-a12b",
-          freeType: "recurring-uncapped",
-          monthlyTokens: 0,
-          poolKey: "nvidia",
-          tos: "caution",
-          trainsOnPrompts: true,
-        },
-      ],
+        "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        "poolside/laguna-xs-2.1",
+        "nvidia/nemotron-3-ultra-550b-a55b",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "moonshotai/kimi-k3.1-pro",
+        "stepfun-ai/step-5-preview",
+      ].map((modelId) => ({
+        modelId,
+        freeType: "recurring-uncapped",
+        monthlyTokens: 0,
+        poolKey: "nvidia",
+        tos: "caution" as const,
+        trainsOnPrompts: true,
+      })),
       hasFree: true,
       freeNote: /Developer Program.*prototyping/,
     }),

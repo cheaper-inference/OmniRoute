@@ -414,43 +414,53 @@ node --import tsx/esm --test \
 
 ---
 
-## ระดับความเข้มข้น (v3.8.16+)
+## ระดับความเข้ม (v3.8.16 +)
 
-RTK รองรับ **3 ระดับความเข้มข้น** ที่เป็นการแลกเปลี่ยนระหว่าง **ความดุดันในการบีบอัด** กับ **ความปลอดภัย** ระดับนี้กำหนดผ่าน `config.intensity` ใน config ของ engine
+RTK รองรับ** 3 ระดับความเข้ม** การแลกเปลี่ยนระหว่าง** ความก้าวร้าวของการบีบอัด** และ** ความปลอดภัย** . ระดับถูกตั้งค่าผ่าน `config.intensity` ในการกำหนดค่าเครื่องยนต์
 
-### ทั้ง 3 ระดับ
+### ระดับ 3
 
-| ระดับ                    | เกณฑ์การตัดทอน   | การประหยัดโทเค็น | ความเสี่ยง | เหมาะสำหรับ                |
-| ------------------------ | ---------------- | ---------------- | ---------- | -------------------------- |
-| `minimal`                | 24 บรรทัดต่อส่วน | ~20-40%          | ต่ำมาก     | Production ที่มีบริบทสำคัญ |
-| `standard` (ค่าเริ่มต้น) | 24 บรรทัดต่อส่วน | ~50-70%          | ต่ำ        | เซสชันการเขียนโค้ดประจำวัน |
-| `aggressive`             | 16 บรรทัดต่อส่วน | ~70-90%          | ปานกลาง    | เซสชันยาว ประหยัดสูงสุด    |
+| ระดับ                    | งบประมาณสาย (`maxLinesPerResult` x) | หัว/หางเก็บไว้ | การออมโทเค็น | เสี่ยง  | ดีที่สุดสำหรับ            |
+| ------------------------ | ----------------------------------- | -------------- | ------------ | ------- | ------------------------- |
+| `minimal`                | x1.5 (180 บรรทัดที่ค่าเริ่มต้น 120) | 24 / 24        | ~20-40%      | ต่ำมาก  | การผลิตที่มีบริบทที่สำคัญ |
+| `standard` (ค่าเริ่มต้น) | x1 (120 เส้น)                       | 24 / 24        | ~50-70%      | ต่ำ     | เซสชันการเข้ารหัสรายวัน   |
+| `aggressive`             | x0.5 (60 เส้น)                      | 16 / 16        | ~70-90%      | ปานกลาง | เซสชันยาว ประหยัดสูงสุด   |
 
-### จุดที่การตัดทอนเกิดขึ้น
+ความเข้มจะปรับขนาดเท่านั้น** งบประมาณ line/char** . ไม่ใช่สวิตช์เพื่อความปลอดภัย: ทุกขั้นตอนตัวกรองจะทำงานในทุกระดับ ดังนั้น `minimal` ยังคงปล่อยบรรทัดที่จับคู่ `dropPatterns` ของตัวกรองและยังคงใช้ `includePatterns` อยู่
 
-เกณฑ์การตัดทอนส่งผลต่อ `lineFilter.ts`:
+### ในกรณีที่การตัดทอนเกิดขึ้น
+
+งบประมาณคำนวณเป็น `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`) ปรับขนาดเป็น `maxLinesPerResult` / `maxCharsPerResult` ที่ไซต์การโทร (`index.ts:369-374`) และบังคับใช้โดย `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// จาก open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-ทั้ง **ส่วนหัว** และ **ส่วนท้าย** ของแต่ละส่วนจะถูกเก็บไว้ ส่วนเนื้อหาตรงกลางจะถูกตัดทิ้งเมื่อการตัดทอนเริ่มทำงาน
+ทั้ง** ศีรษะ** และ** หาง** ของแต่ละส่วนจะถูกเก็บรักษาไว้ เนื้อหาตรงกลางจะถูกละทิ้งเมื่อมีการตัดทอน เส้นความรุนแรงและบรรทัดที่ตรงกับ `preserve.*Patterns` ของตัวกรองจะถูกเก็บไว้นอกส่วนเหล่านั้น และเครื่องหมาย `[rtk:truncated N lines]` จะถูกนับใหม่หลังจากผ่านอักขระ ดังนั้นตัวเลขในข้อความจะตรงกับสิ่งที่ขาดหายไปเสมอ
 
-### อะไรถูกเก็บไว้ vs. อะไรถูกตัดออก
+### สิ่งที่ยังคงอยู่กับสิ่งที่ถูกตัด
 
-| เนื้อหา                   | minimal    | standard   | aggressive |
-| ------------------------- | ---------- | ---------- | ---------- |
-| ข้อผิดพลาด / stack trace  | ✅ เก็บไว้ | ✅ เก็บไว้ | ✅ เก็บไว้ |
-| เทสที่ล้มเหลว             | ✅ เก็บไว้ | ✅ เก็บไว้ | ✅ เก็บไว้ |
-| ข้อผิดพลาดจากการ build    | ✅ เก็บไว้ | ✅ เก็บไว้ | ✅ เก็บไว้ |
-| เทสที่ผ่าน (แบบ verbose)  | ✅ เก็บไว้ | 🟡 ยุบรวม  | 🟡 ยุบรวม  |
-| เอาต์พุตทั่วไป (info log) | 🟡 ยุบรวม  | 🟡 ยุบรวม  | ❌ ตัดทิ้ง |
-| แถบความคืบหน้า            | 🟡 ยุบรวม  | ❌ ตัดทิ้ง | ❌ ตัดทิ้ง |
-| แบนเนอร์ / ASCII art      | 🟡 ยุบรวม  | ❌ ตัดทิ้ง | ❌ ตัดทิ้ง |
+| เนื้อหา                      | น้อยที่สุด      | มาตรฐาน         | ก้าวร้าว        |
+| ---------------------------- | --------------- | --------------- | --------------- |
+| ข้อผิดพลาด/การติดตามสแต็ก    | ✅ เก็บรักษาไว้ | ✅ เก็บรักษาไว้ | ✅ เก็บรักษาไว้ |
+| ความล้มเหลวในการทดสอบ        | ✅ เก็บรักษาไว้ | ✅ เก็บรักษาไว้ | ✅ เก็บรักษาไว้ |
+| ข้อผิดพลาดในการสร้าง         | ✅ เก็บรักษาไว้ | ✅ เก็บรักษาไว้ | ✅ เก็บรักษาไว้ |
+| การทดสอบผ่าน (รายละเอียด)    | ✅ เก็บรักษาไว้ | 🟡 ทรุดตัวลง    | 🟡 ทรุดตัวลง    |
+| เอาต์พุตประจำ (บันทึกข้อมูล) | 🟡 ทรุดตัวลง    | 🟡 ทรุดตัวลง    | ❌ ลดลง         |
+| แถบความคืบหน้า               | 🟡 ทรุดตัวลง    | ❌ ลดลง         | ❌ ลดลง         |
+| แบนเนอร์ / ศิลปะ ASCII       | 🟡 ทรุดตัวลง    | ❌ ลดลง         | ❌ ลดลง         |
 
-### การเลือกระดับความเข้มข้นที่เหมาะสม
+### การรับประกันขั้นบรรทัด
+
+- **เส้นผลลัพธ์อยู่รอด** บรรทัดสถานะทางออก (`exit code 0` / `exit code 1`) โทเค็นสถานะตัวพิมพ์ใหญ่ เช่น สคริปต์ที่พิมพ์บนเช็คที่ผ่าน และเครื่องหมาย `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` ของไปป์ไลน์จะได้รับการยกเว้นจาก `dropPatterns` โดยจะเก็บไว้โดย `includePatterns` เสมอ และไม่เคยยุบ (`severityVocabulary.ts:isOutcomeLine` เรียกจาก `lineFilter.ts`) Verbose per-test lines (บรรทัด per-test ที่ลงท้ายด้วย `ok` หรือบรรทัด `PASS` ที่ตั้งชื่อไฟล์ทดสอบ) ยังคงสามารถดร็อปได้: นั่นคือสิ่งที่ jest/cargo รวมรายการไว้เพื่อ
+- **ตัวกรองสามารถลบบรรทัดได้เมื่อคำสั่งได้รับการยืนยันเท่านั้น** การเลือกตัวกรองยังย้อนกลับไปที่ `match.patterns` ของตัวกรองนั้นด้วย และหนึ่งเนื้อหาที่เข้าชมคือความเชื่อมั่น `0.25` ขั้นตอนการลบบรรทัด (`includePatterns` / `dropPatterns` / `collapsePatterns`) จึงต้องอาศัยความมั่นใจของตัวตรวจ `>= 0.5` หรือรูปแบบ `commands` ของตัวกรองที่ตรงกับคำสั่งที่ตรวจพบ (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`) สำหรับหลักฐานที่อ่อนแอกว่า ตัวกรองยังคงสนับสนุนรูปแบบ preserve/priority แต่ก็ไม่สามารถลบสิ่งใดออกได้
+- **ผลลัพธ์หลายไฟล์จะถูกตัดออกต่อไฟล์** ผลลัพธ์ของเครื่องมือที่เชื่อมไฟล์หลายไฟล์ (`--- path ---`, `=== path ===`, `<file path=...>`) จะถูกแบ่งออกเป็นเซ็กเมนต์ และแต่ละไฟล์จะเก็บส่วนหัวของตัวเองบวกกับเนื้อหาบางส่วนของตัวเอง โดยแต่ละไฟล์มีจำนวนการดร็อปของตัวเอง (`smartTruncate.ts:splitFileSegments`) น้อยกว่าสองส่วนหัวหมายความว่าไม่มีการแยก ดังนั้นการอ่านไฟล์เดียวจะไม่ถูกเปลี่ยนรูปแบบ
+- **การอ่านที่ไม่ใช่เชลล์ไม่ได้ต่อยอดกับการโจมตีของตัวตรวจจับเนื้อหาเพียงครั้งเดียว** สำหรับเครื่องมือสไตล์ `read`/`glob`/`grep` การจัดหมวดหมู่จำเป็นต้องมีรูปแบบเนื้อหาสองรูปแบบที่สอดคล้องกัน ก่อนที่จะใช้ line/char cap ทั่วไป (`index.ts:isDocumentLikeRead`)
+
+### การเลือกความเข้มที่เหมาะสม
 
 ```
                   Is losing context catastrophic?
@@ -476,9 +486,9 @@ config.intensity === "aggressive" ? 16 : 24,
       └──────┴─────────┘
 ```
 
-### การกำหนดค่าความเข้มข้น
+### การกำหนดค่าความเข้ม
 
-**ต่อ combo** (ใน config ของ combo):
+**ต่อคอมโบ** (ในการกำหนดค่าคอมโบ):
 
 ```json
 {
@@ -491,11 +501,9 @@ config.intensity === "aggressive" ? 16 : 24,
 }
 ```
 
-**ผ่านโค้ด**:
+**โดยทางโปรแกรม** : :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) เป็น
-`CompressionEngine` และไม่มีเมธอด `updateConfig` ให้อัปเดต config ของ engine
-ผ่าน registry helper แทน:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) เป็น `CompressionEngine` และไม่มีวิธี `updateConfig` อัปเดตการกำหนดค่าของกลไกผ่านตัวช่วยรีจิสทรีแทน:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -503,9 +511,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### การตรวจสอบผลลัพธ์
+### การตรวจสอบผลกระทบ
 
-ใช้ **Verify Gate** (ดูด้านล่าง) เพื่อยืนยันว่าฟิลเตอร์ของคุณปลอดภัยที่ระดับความเข้มข้นที่เลือก:
+ใช้** ตรวจสอบประตู** (ดูด้านล่าง) เพื่อยืนยันว่าตัวกรองของคุณปลอดภัยตามความเข้มข้นที่คุณเลือก:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -518,57 +526,57 @@ if (!result.passed) {
 
 ---
 
-## การพัฒนาตัวกรองแบบกำหนดเอง (v3.8.16+)
+## การพัฒนาตัวกรองแบบกำหนดเอง (v3.8.16 +)
 
-ไดเรกทอรี `engines/rtk/filters/` มี **ไฟล์ JSON ของตัวกรองในตัวมากกว่า 49 รายการ** คุณสามารถเพิ่มตัวกรองของคุณเองเพื่อบีบอัดเอาต์พุตจากเครื่องมือแบบกำหนดเองที่ค่าเริ่มต้นยังไม่รองรับ
+ไดเร็กทอรี `engines/rtk/filters/` ประกอบด้วย** ไฟล์ JSON ตัวกรองในตัว 49 +** . คุณสามารถเพิ่มของคุณเองเพื่อบีบอัดเอาต์พุตจากเครื่องมือแบบกำหนดเองที่ไม่ครอบคลุมโดยค่าเริ่มต้น
 
-### สคีมาของตัวกรอง (Zod)
+### สคีมาตัวกรอง (Zod)
 
 ```ts
 {
-  "id": "string",                      // จำเป็น ตัวระบุตัวกรอง (รูปแบบ kebab-case เช่น "python-traceback")
-  "label": "string",                   // จำเป็น ชื่อตัวกรองที่มนุษย์อ่านเข้าใจได้
-  "description": "string",             // ไม่บังคับ (ค่าเริ่มต้น: "") คำอธิบายสั้น ๆ ว่าตัวกรองทำอะไร
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // ไม่บังคับ (0-100, ค่าเริ่มต้น: 50) ลำดับการทำงาน (ค่ายิ่งสูงยิ่งทำงานก่อน)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // ชื่อคำสั่งที่ต้องการจับคู่ (เช่น "python", "pytest")
-    "patterns": ["string"],            // รูปแบบ Regex สำหรับจับคู่เอาต์พุต
-    "outputTypes": ["string"]          // คลาสของเอาต์พุตที่ตรวจพบ (เช่น "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // ไม่บังคับ (ค่าเริ่มต้น: false) ลบรหัสสี ANSI
-    "replace": [                       // กฎการค้นหาและแทนที่ (ค่าเริ่มต้น: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // หยุดการประมวลผลทันทีเมื่อรูปแบบตรงกัน (ค่าเริ่มต้น: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // ข้ามหากรูปแบบนี้ตรงกัน
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // บรรทัดที่ต้องการเก็บไว้ (รูปแบบ Regex, ค่าเริ่มต้น: [])
-    "dropPatterns": ["string"],        // บรรทัดที่ต้องการตัดทิ้ง (รูปแบบ Regex, ค่าเริ่มต้น: [])
-    "collapsePatterns": ["string"],    // บรรทัดที่ต้องการยุบให้เหลือเพียงหนึ่งรายการ (ค่าเริ่มต้น: [])
-    "deduplicate": boolean,            // ไม่บังคับ (ค่าเริ่มต้น: false) ลบบรรทัดที่ซ้ำกัน
-    "truncateLineAt": number,          // ไม่บังคับ (ค่าเริ่มต้น: 0) ตัดทอนบรรทัดให้มีจำนวนอักขระไม่เกินค่าสูงสุด
-    "maxLines": number,                // ไม่บังคับ (ค่าเริ่มต้น: 0) จำกัดจำนวนบรรทัดทั้งหมดแบบตายตัว
-    "headLines": number,               // ไม่บังคับ (ค่าเริ่มต้น: 20) เก็บ N บรรทัดแรกของเอาต์พุตที่ตรงกัน
-    "tailLines": number,               // ไม่บังคับ (ค่าเริ่มต้น: 20) เก็บ N บรรทัดสุดท้ายของเอาต์พุตที่ตรงกัน
-    "onEmpty": "string",               // ไม่บังคับ (ค่าเริ่มต้น: "") ข้อความสำรองหากทุกบรรทัดถูกกรองออก
-    "filterStderr": boolean            // ไม่บังคับ (ค่าเริ่มต้น: false) กรองเอาต์พุต stderr ด้วย
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // รูปแบบที่ต้องเก็บรักษาไว้เสมอ (ค่าเริ่มต้น: [])
-    "summaryPatterns": ["string"]      // รูปแบบสำหรับบรรทัดสรุปสุดท้าย (ค่าเริ่มต้น: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // การทดสอบแบบอินไลน์สำหรับการตรวจสอบยืนยัน (ค่าเริ่มต้น: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // จำเป็น ชื่อการทดสอบ
-      "input": "sample output",        // จำเป็น ข้อความอินพุตตัวอย่าง
-      "expected": "expected output",   // จำเป็น เอาต์พุตที่บีบอัดแล้วซึ่งคาดหวัง
-      "command": "optional command"    // ไม่บังคับ บริบทของคำสั่ง
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
@@ -617,34 +625,34 @@ if (!result.passed) {
 }
 ```
 
-### การโหลดตัวกรองแบบกำหนดเอง
+### กำลังโหลดตัวกรองแบบกำหนดเอง
 
-วางไฟล์ไว้ในตำแหน่งที่ระบบรู้จัก:
+วางไฟล์ในตำแหน่งที่รู้จัก:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # ระดับผู้ใช้
-<project>/.rtk/filters/my-filter.json      # ระดับโปรเจกต์
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-ตัวกรองจะถูกโหลดโดยอัตโนมัติเมื่อเริ่มต้นระบบผ่าน `loadRtkFilters()` ใน `open-sse/services/compression/engines/rtk/filterLoader.ts` ตัวโหลดจะค้นหาตัวกรองจาก:
+ตัวกรองจะถูกโหลดโดยอัตโนมัติเมื่อเริ่มต้นระบบผ่าน `loadRtkFilters()` ใน `open-sse/services/compression/engines/rtk/filterLoader.ts` ตัวโหลดค้นพบตัวกรองจาก:
 
-- แค็ตตาล็อกในตัว: `open-sse/services/compression/engines/rtk/filters/`
-- ไดเรกทอรีของผู้ใช้: `~/.omniroute/rtk/filters/`
-- ไดเรกทอรีของโปรเจกต์: `<project>/.rtk/filters/`
+- แคตตาล็อกในตัว: `open-sse/services/compression/engines/rtk/filters/`
+- ไดเรกทอรีผู้ใช้: `~/.omniroute/rtk/filters/`
+- ไดเรกทอรีโครงการ: `<project>/.rtk/filters/`
 
-หากต้องการโหลดตัวกรองด้วยโปรแกรม:
+หากต้องการโหลดตัวกรองโดยทางโปรแกรม:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// ตัวเลือก: customFiltersEnabled (โหลดตัวกรองของผู้ใช้/โปรเจกต์ โดยเปิดไว้เป็นค่าเริ่มต้น),
-// trustProjectFilters, refresh
+// Options: customFiltersEnabled (load user/project filters, default on),
+// trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### การตรวจสอบความถูกต้อง
+### การตรวจสอบ
 
-ตัวกรองจะได้รับการตรวจสอบกับสคีมา Zod ขณะโหลด ตัวกรองที่มีโครงสร้างไม่ถูกต้องจะโหลดไม่สำเร็จและบันทึกข้อผิดพลาด:
+ตัวกรองได้รับการตรวจสอบกับสคีมา Zod ขณะโหลด ตัวกรองที่มีโครงสร้างไม่ดีจะไม่สามารถโหลดและบันทึกข้อผิดพลาดได้:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -652,39 +660,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-หากต้องการตรวจสอบตัวกรองที่ติดตั้งไว้ทั้งหมด ให้เรียก `runRtkFilterTests()` ซึ่งส่งออกมาจาก `open-sse/services/compression/engines/rtk/verify.ts`
+หากต้องการตรวจสอบตัวกรองที่ติดตั้งทั้งหมด ให้เรียก `runRtkFilterTests()` ซึ่งส่งออกจาก `open-sse/services/compression/engines/rtk/verify.ts`
 
-### แนวทางปฏิบัติที่ดี
+### แนวทางปฏิบัติที่ดีที่สุด
 
-1. **ใส่ `tests[]` เสมอ** — การทดสอบเหล่านี้พิสูจน์ว่าตัวกรองของคุณทำงานได้ และช่วยป้องกันการถดถอย
-2. **ใช้ `matchOutput` สำหรับการลัดขั้นตอน** — หากบรรทัดเดียวอธิบายเรื่องราวทั้งหมดได้ ให้ใช้บรรทัดนั้นแทนทั้งบล็อก
-3. **เลือกใช้ `keep` แทน `strip`** — กฎ "เก็บรักษาไว้เสมอ" ที่ระบุอย่างชัดเจนปลอดภัยกว่ากฎ "ลบออกเสมอ"
-4. **ทดสอบที่ระดับความเข้มข้นทั้ง 3 ระดับ** — `minimal` ไม่ควรทำอะไรเลย ส่วน `aggressive` ยังคงต้องเก็บรักษาข้อผิดพลาดไว้
-5. **ใช้ฟิลด์ `unless`** — ป้องกันการลัดขั้นตอนด้วยเงื่อนไข "อย่าทริกเกอร์หากมี X อยู่"
+1. **รวม `tests[]` เสมอ** — พวกเขาพิสูจน์ว่าตัวกรองของคุณใช้งานได้และป้องกันการถดถอย
+2. **ใช้ `matchOutput` สำหรับการลัดวงจร** — หากมีบรรทัดเดียวบอกเล่าเรื่องราว ให้แทนที่ทั้งบล็อก
+3. **ชอบ `keep` มากกว่า `strip`** กฎ "เก็บรักษาไว้เสมอ" ที่ชัดเจน — นั้นปลอดภัยกว่า "ลบเสมอ"
+4. **ทดสอบที่ระดับความเข้มข้นทั้ง 3 ระดับ** — `minimal` ขยายงบประมาณบรรทัดเท่านั้น ดังนั้นตัวกรองที่ลบมากเกินไปจะมองเห็นได้อย่างเท่าเทียมกันที่นั่น `aggressive` ยังคงควรรักษาข้อผิดพลาดไว้
+5. **ใช้ฟิลด์ `unless`** — ป้องกันการลัดวงจรด้วย "อย่าทริกเกอร์หากมี X อยู่"
 
 ---
 
-## การกู้คืนเอาต์พุตดิบและเกตตรวจสอบ
+## การกู้คืนเอาต์พุตดิบ & ตรวจสอบเกต
 
-เมื่อ RTK บีบอัดเอาต์พุตอย่างเข้มข้น คุณสามารถ **กู้คืนข้อความต้นฉบับ** เพื่อใช้ในการดีบัก การตรวจสอบ หรือการเล่นซ้ำได้
+เมื่อ RTK บีบอัดเอาต์พุตอย่างรุนแรง คุณก็ทำได้** กู้คืนข้อความต้นฉบับ** สำหรับการดีบัก ตรวจสอบ หรือเล่นซ้ำ
 
-### วิธีการทำงานของการกู้คืนเอาต์พุตดิบ
+### วิธีการทำงานของการกู้คืนเอาท์พุตดิบ
 
 ```
-เอาต์พุตต้นฉบับ (10K โทเค็น)
+Original output (10K tokens)
         │
         ▼
-RTK บีบอัด (โดยตั้งค่า rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ เอาต์พุตที่บีบอัดแล้ว (2K โทเค็น)  ──▶ ส่งไปยัง LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ เอาต์พุตต้นฉบับ (10K โทเค็น)       ──▶ จัดเก็บใน DB
-                                                  (เชื่อมโยงด้วย request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
 ### การเปิดใช้งานการจัดเก็บเอาต์พุตดิบ
 
-**ต่อคำขอ** (ในการกำหนดค่าแบบผสม):
+**ตามคำขอ** (ในการกำหนดค่าคอมโบ):
 
 ```json
 {
@@ -693,43 +701,42 @@ RTK บีบอัด (โดยตั้งค่า rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // ขีดจำกัด 1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**ค่าเริ่มต้น**: `rawOutput.enabled: false` (ช่วยประหยัดพื้นที่จัดเก็บ)
+**ค่าเริ่มต้น** : `rawOutput.enabled: false` (บันทึกที่เก็บข้อมูล)
 
-### ค่าใช้จ่ายด้านพื้นที่จัดเก็บ
+### ต้นทุนการจัดเก็บ
 
-| ต่อคำขอ                    | ขีดจำกัด 1MB | ขีดจำกัด 10MB |
+| ตามคำขอ                    | สูงสุด 1MB   | สูงสุด 10MB   |
 | -------------------------- | ------------ | ------------- |
-| เอาต์พุตที่บีบอัดโดยเฉลี่ย | ~5KB         | ~5KB          |
-| เอาต์พุตดิบที่จัดเก็บ      | ~50-500KB    | ~500KB-5MB    |
-| เมื่อมี 1000 คำขอ/วัน      | 50-500MB/วัน | 500MB-5GB/วัน |
+| เอาต์พุตการบีบอัดโดยเฉลี่ย | ~ 5KB        | ~ 5KB         |
+| เอาต์พุตดิบที่เก็บไว้      | ~ 50-500KB   | ~ 500KB-5MB   |
+| ด้วย 1,000 requests/day    | 50-500MB/day | 500MB-5GB/day |
 
-> **คำแนะนำ**: เปิดใช้งานเอาต์พุตดิบเฉพาะสำหรับ **เซสชันการดีบัก** หรือ **การตรวจสอบแบบสุ่มตัวอย่าง** เท่านั้น ไม่ควรเปิดใช้งานตลอดเวลา
+> **คำแนะนำ** : เปิดใช้งานเอาต์พุตดิบเท่านั้นสำหรับ** เซสชันการดีบัก** หรือ** การตรวจสอบตัวอย่าง** ไม่ใช่เปิดตลอดเวลา
 
-### การกู้คืนข้อมูลต้นฉบับ
+### การกู้คืนต้นฉบับ
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId จากสถิติการบีบอัด
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` จะถูกส่งคืนใน `CompressionStats.rtkRawOutputPointers[]` หลังการบีบอัด
-ดูลายเซ็นของฟังก์ชันได้ที่ `open-sse/services/compression/engines/rtk/rawOutput.ts:102`
+`pointerId` จะถูกส่งกลับเป็น `CompressionStats.rtkRawOutputPointers[]` หลังจากการบีบอัด ดู `open-sse/services/compression/engines/rtk/rawOutput.ts:102` สำหรับลายเซ็นของฟังก์ชัน
 
-### เกตตรวจสอบ
+### ประตูยืนยัน
 
-**การตรวจสอบตัวกรอง RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) จะตรวจสอบความถูกต้องของตัวกรองทั้งหมดเทียบกับ `tests[]` และทำให้มั่นใจว่าการทำงานถูกต้องในระดับความเข้มข้นทั้ง 3 ระดับ
+ที่** การตรวจสอบตัวกรอง RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) ตรวจสอบตัวกรองทั้งหมดเทียบกับ `tests[]` และตรวจสอบให้แน่ใจว่าพฤติกรรมถูกต้องที่ระดับความเข้มทั้ง 3 ระดับ
 
-**เรียกใช้ `runRtkFilterTests()`** เพื่อดำเนินการตรวจสอบ:
+**โทร `runRtkFilterTests()`** เพื่อดำเนินการตรวจสอบ:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -749,26 +756,26 @@ if (!result.passed) {
 }
 ```
 
-**สิ่งที่ระบบตรวจสอบ**:
+**สิ่งที่ตรวจสอบได้** : :
 
-1. ตัวกรองทุกตัวโหลดได้และผ่านการตรวจสอบสคีมา
-2. แต่ละรายการใน `tests[]` ให้ผลลัพธ์ตามที่คาดไว้
-3. ระดับความเข้มข้น `minimal` จะไม่ดำเนินการใดๆ (คงข้อมูลต้นฉบับไว้ และใช้เฉพาะตัวกรองเชิงโครงสร้าง)
-4. ระดับความเข้มข้น `aggressive` จะคงข้อผิดพลาด การทดสอบที่ล้มเหลว และสแต็กเทรซไว้
-5. เอาต์พุตที่บีบอัดแล้วจะไม่มีขนาดใหญ่กว่าอินพุตต้นฉบับ
+1. ทุกตัวกรองจะโหลดและผ่านการตรวจสอบสคีมา
+2. ทุกรายการ `tests[]` จะสร้างเอาต์พุตที่คาดหวัง
+3. ความเข้ม `minimal` ทำให้งบประมาณรายการกว้างขึ้น (x1.5) แต่ยังคงใช้ทุกขั้นตอนการกรอง
+4. ความเข้มข้น `aggressive` จะรักษาข้อผิดพลาด ความล้มเหลวในการทดสอบ และการติดตามสแต็ก
+5. เอาต์พุตที่บีบอัดจะไม่ใหญ่กว่าอินพุตดั้งเดิม
 
-- ซอร์ส: `open-sse/services/compression/engines/rtk/` (63 ไฟล์, ~70KB)
+- ที่มา: `open-sse/services/compression/engines/rtk/` (โมดูลเครื่องยนต์บวก `filters/`)
 
-- **ก่อนผสานการเปลี่ยนแปลงตัวกรอง** — ตรวจสอบให้แน่ใจเสมอว่าการทดสอบผ่าน
-- **หลังอัปเกรดกลไก RTK** — สคีมาอาจมีการเปลี่ยนแปลง
-- **เป็นระยะระหว่างการเฝ้าติดตาม** — ป้องกันความคลาดเคลื่อนของฟิกซ์เจอร์ทดสอบ
-- **เมื่อเพิ่มเครื่องมือหรือตระกูลคำสั่งใหม่** — พิสูจน์ว่าตัวกรองใหม่ทำงานได้
+- **ก่อนที่จะรวมการเปลี่ยนแปลงตัวกรอง** — ตรวจสอบให้แน่ใจเสมอว่าการทดสอบผ่าน
+- **หลังจากอัพเกรดเครื่องยนต์ RTK** สคีมา — อาจมีการเปลี่ยนแปลง
+- **ในการติดตามเป็นระยะๆ** — ป้องกันการดริฟท์ในฟิกซ์เจอร์ทดสอบ
+- **เมื่อเพิ่มตระกูล tool/command ใหม่** — พิสูจน์ว่าตัวกรองใหม่ใช้งานได้
 
 ---
 
 ## ดูเพิ่มเติม
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — ภาพรวมฉบับสมบูรณ์ของไปป์ไลน์การบีบอัด
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — รีจิสทรีเอนจินและเอนจินในตัว
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — เอนจินแบบกำหนดเอง แพ็กภาษา และไปป์ไลน์แบบซ้อน
-- ซอร์ส: `open-sse/services/compression/engines/rtk/` (63 ไฟล์, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — ภาพรวมไปป์ไลน์การบีบอัดแบบเต็ม
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) รีจิสทรี — Engine และเอ็นจิ้นในตัว
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — เอ็นจิ้นแบบกำหนดเอง, แพ็กภาษา, ไปป์ไลน์แบบเรียงซ้อน
+- ที่มา: `open-sse/services/compression/engines/rtk/` (โมดูลเครื่องยนต์บวก `filters/`)

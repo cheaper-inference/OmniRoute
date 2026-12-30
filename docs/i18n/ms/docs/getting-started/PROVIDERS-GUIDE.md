@@ -26,6 +26,23 @@ Anggap penyedia seperti **syarikat telekomunikasi**. Sama seperti anda memerluka
 Lihat **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** untuk arahan persediaan umum, pengehadan, penyelesaian masalah dan panduan pengesahan khusus untuk setiap penyedia.
 ---
 
+## keserasian Kimi API
+
+Moonshot Open Platform API menggunakan pembekal ID dan model awalan `kimi`, contohnya `kimi/k3`. Permintaan `moonshot/...` sedia ada masih berfungsi. Kod Kimi, kunci API Kod Kimi dan Web Kimi kekal sebagai penyepaduan yang berasingan.
+
+Sambungan kunci API Kod Kimi dan Kod Kimi juga boleh menggunakan titik akhir Respons Kimi. Edit sambungan dan tetapkan** protokol API** kepada** Respons-serasi** . Sambungan tanpa pilihan itu mengekalkan protokol semasa mereka.
+
+Semasa naik taraf, migrasi `20261115232030_canonical_kimi_provider` mengekalkan sambungan IDs, bukti kelayakan dan URLs asas tersuai sambil menggabungkan tetapan pembekal API yang disimpan, sasaran penghalaan, peraturan akses dan belanjawan penyedia. Penggunaan sejarah dan log panggilan menyimpan nama yang direkodkan. Tetapan Kimi eksplisit memenangi konflik biasa; model manual mengatasi mengekalkan keutamaan. Belanjawan token pembekal mengekalkan penggunaan yang dibelanjakan dan had didayakan yang lebih ketat. Dasar token model menyimpan rentetan skop tepat, IDs, had, jadual, pembilang dan log tetapan semula secara bebas. Jadual tetapan semula pembekal didayakan yang tidak serasi, tetingkap kuota Kimi aktif yang bercanggah atau konflik pemilih Chaos yang akan meluaskan pemilihan akaun menghentikan penghijrahan secara atom; selesaikan konflik tersebut sebelum mencuba semula peningkatan. JSON warisan yang tidak boleh dibaca kekal dikekalkan. Penggantian Chaos yang disimpan bernama `kimi` atau `moonshot` juga menghentikan penghijrahan apabila sambungan ID sepadan dengan nama tersebut dan sambungan pra-naik taraf lain menggunakan nama pembekal mentah yang sama, termasuk penggantian dilumpuhkan dan sambungan tidak aktif; menamakan semula sambungan yang berlanggar atau menyelesaikan penggantian sebelum mencuba semula.
+
+Penemuan model menggunakan URL asas sambungan yang dipilih, termasuk titik akhir CN. Kedua-dua pelanggan strim dan bukan strim menggunakan SSE huluan ; pelanggan bukan strim menerima buffer JSON.
+
+## Penyedia yang digunakan oleh awalan
+
+Penyedia ini menggunakan sambungan kunci API dan model sembang mereka memerlukan awalan pembekal:
+
+- **LunaRoute** (`lunaroute/` atau `lr/`) meliputi sembang, Respons, Mesej, pembenaman, penarafan semula, transkripsi audio, penjanaan imej dan penyuntingan imej dengan satu kekunci. Sebagai contoh, `lunaroute/glm-5.3-flash` berfungsi pada `/v1/chat/completions`. Penyuntingan imej menerima sehingga 4 imej rujukan. Model keputusannya disenaraikan di bawah [Keputusan Ditaip](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) menawarkan `scaledown/summarize` dan `scaledown/extract` pada `/v1/chat/completions`.
+
 ## Mula Pantas: Sambungkan Penyedia Pertama Anda
 
 ### Persediaan penyedia percuma pilihan semasa penggunaan pertama

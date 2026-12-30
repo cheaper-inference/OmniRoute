@@ -14,21 +14,45 @@ Der Dispatcher signiert jede Zustellung mit HMAC-SHA256, versucht es bei vorübe
 
 Der `WebhookEvent` Typ (`src/lib/webhooks/eventDescriptions.ts`) definiert die unterstützten Ereignisse:
 
-| Ereignis                  | Wird ausgelöst, wenn                                                                                           |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `request.completed`       | Eine Proxy-Anfrage wird erfolgreich abgeschlossen                                                              |
-| `request.failed`          | Eine Proxy-Anfrage schlägt schließlich fehl retries/fallback                                                   |
-| `quota.exceeded`          | Ein API -Schlüssel überschreitet einen budget/quota -Schwellenwert                                             |
-| `proxy.set_aside`         | Ein Mitglied des Proxy-Pools wird nach wiederholter Ablehnung außer Dienst gestellt (nur Übergang).            |
-| `proxy.pool.exhausted`    | Jedes Mitglied eines Proxy-Pool-Bereichs wird beiseite gelegt                                                  |
-| `provider.reset_redeemed` | Automatisch angewendete Bank-Resets lösen ein Reset-Guthaben oder den wöchentlichen Claude -Sitzungs-Reset ein |
-| `provider.exhausted`      | Jeder Account eines Anbieters wird abgekühlt (höchstens einmal pro Anbieter alle 10 Minuten)                   |
-| `token.refresh_failed`    | Eine OAuth -Token-Aktualisierung schlägt für eine Anbieterverbindung fehl (explizites Abonnement erforderlich) |
-| `test.ping`               | Synthetisches Ereignis, das vom Testendpunkt verwendet wird                                                    |
+| Ereignis                  | Wird ausgelöst, wenn                                                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `request.completed`       | Eine Proxy-Anfrage wird erfolgreich abgeschlossen                                                                                                |
+| `request.failed`          | Eine Proxy-Anfrage schlägt schließlich fehl retries/fallback                                                                                     |
+| `quota.exceeded`          | Ein API -Schlüssel überschreitet einen budget/quota -Schwellenwert                                                                               |
+| `proxy.set_aside`         | Ein Mitglied des Proxy-Pools wird nach wiederholter Ablehnung außer Dienst gestellt (nur Übergang).                                              |
+| `proxy.pool.exhausted`    | Jedes Mitglied eines Proxy-Pool-Bereichs wird beiseite gelegt                                                                                    |
+| `provider.reset_redeemed` | Automatisch angewendete Bank-Resets lösen ein Reset-Guthaben oder den wöchentlichen Claude -Sitzungs-Reset ein                                   |
+| `provider.exhausted`      | Jeder Account eines Anbieters wird abgekühlt (höchstens einmal pro Anbieter alle 10 Minuten)                                                     |
+| `connection.auth_failed`  | Die Authentifizierung eines Kontos ist fehlgeschlagen oder eine erneute Authentifizierung ist erforderlich (explizites Abonnement erforderlich). |
+| `token.refresh_failed`    | Eine OAuth -Token-Aktualisierung schlägt für eine Anbieterverbindung fehl (explizites Abonnement erforderlich)                                   |
+| `test.ping`               | Synthetisches Ereignis, das vom Testendpunkt verwendet wird                                                                                      |
 
 Abonnements akzeptieren `"*"` für Standardveranstaltungen. Fügen Sie `"token.refresh_failed"` explizit hinzu, um OAuth Aktualisierungswarnungen zu erhalten, auch beim Abonnieren mit `"*"`. Aktualisierungswarnungen enthalten den Anbieter, die Verbindungs- ID und die feste `refresh_failed` Klassifizierung. Anmeldeinformationen und Upstream-Fehlerdetails sind ausgeschlossen.
 
 > Hinweis: Der Dispatcher API ist verkabelt, aber Produktionsanrufstandorte für einige der Nicht-`test.ping` Ereignisse landen immer noch. Überprüfen Sie `grep dispatchEvent` um zu sehen, welche Pfade derzeit den Dispatcher in Ihrer Version aufrufen.
+
+### `connection.auth_failed`
+
+Benennt das eine Konto (die Verbindung) eines Anbieterpools, bei dem die Authentifizierung fehlgeschlagen ist, sodass ein Betreiber von einer widerrufenen Anmeldung erfährt, während der Router weiterhin Clients von den anderen Konten bedient. Zwei Quellen senden es:
+
+- `stage: "request"`: Eine Live-Anfrage hat zu einem 401/403 -Authentifizierungsurteil für dieses Konto geführt und der Router hat weitergemacht. Höchstens einmal pro Konto alle 10 Minuten. Eine Anfrage, deren Token rechtzeitig aktualisiert wurde und deren Wiederholungsversuch erfolgreich war, sendet nichts.
+- `needsReauth: true`: Der Status des Kontos wurde auf `expired` verschoben (ein abgelehnter Aktualisierungstoken, ein fehlender Aktualisierungstoken, eine widerrufene Anmeldung). Einmal pro Episode gesendet, nie dedupliziert; `stage` ist `"request"` wenn eine Live-Anfrage das Konto geparkt hat, und `"refresh"` für Hintergrundaktualisierungen und Zustandsprüfungen. Ein ausgeschiedener Anbieter wird nicht gemeldet.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` ist der Anzeigename der Verbindung oder ihre maskierte E-Mail-Adresse. `code` ist ein kurzer Maschinencode (ein Upstream-Fehlercode oder die Fehlerklasse von OmniRoute); Freitext wird gelöscht. Die Nutzlast enthält niemals Token, Aktualisierungstoken oder Upstream-Antworttexte.
+
+Wie `token.refresh_failed` ist dieses Ereignis nicht durch ein `*` Abonnement abgedeckt: Ein Webhook empfängt es nur, wenn seine Ereignisliste `connection.auth_failed` heißt.
 
 ## Architektur
 

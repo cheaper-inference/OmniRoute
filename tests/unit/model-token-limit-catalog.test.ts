@@ -12,6 +12,8 @@ const core = await import("../../src/lib/db/core.ts");
 const contextOverrides = await import("../../src/lib/db/modelContextOverrides.ts");
 const capabilityOverrides = await import("../../src/lib/db/modelCapabilityOverrides.ts");
 const models = await import("../../src/lib/db/models.ts");
+const syncedPersistence =
+  await import("../../src/lib/db/models/syncedAvailableModelPersistence.ts");
 const providers = await import("../../src/lib/db/providers.ts");
 const catalog = await import("../../src/app/api/v1/models/catalog.ts");
 const overrideRoute = await import("../../src/app/api/model-capability-overrides/route.ts");
@@ -102,6 +104,9 @@ test("v1 model catalog projects a synced Codex context to both public aliases", 
       outputTokenLimit: 128000,
     },
   ]);
+  // The write schedules a reconcile that pins the declared 272K window 5 s later. On a slow
+  // machine it ran before the last assertions, which read the catalog without that pin.
+  syncedPersistence.cancelPendingPostSyncReconcile();
   assert.equal(
     contextOverrides.setModelContextOverride("codex", "gpt-5.6-sol", LIMITS.context),
     true

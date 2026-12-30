@@ -36,10 +36,12 @@ export interface ProviderConnectionLike {
   expiresAt?: string | null;
   tokenExpiresAt?: string | null;
   providerSpecificData?: JsonRecord;
+  quotaWindowThresholds?: Record<string, number> | null;
   testStatus?: string;
   isActive?: boolean;
   lastError?: string | null;
   lastErrorAt?: string | null;
+  lastUsedAt?: string | null;
   lastErrorType?: string | null;
   lastErrorSource?: string | null;
   errorCode?: string | number | null;

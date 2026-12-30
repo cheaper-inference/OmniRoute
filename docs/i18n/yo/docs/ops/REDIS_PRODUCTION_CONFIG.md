@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Ṣajọ Eto
 
-Awọn prod compose (`docker-compose.prod.yml`) nlo `redis:8.6.2-alpine`. Fi kun:
+Awọn prod compose (`docker-compose.prod.yml`) nlo `redis:8.8.5-alpine`. Fi kun:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -168,7 +168,7 @@ Awọn metiriki bọtini lati wo:
 
 Olupin eyikeyi ti a lo nibi gbọdọ ṣiṣe awọn iwe afọwọkọ Lua: opin oṣuwọn jẹ ọkan `EVAL`. Lori olupin laisi Lua, `checkRateLimit()` ṣe igbasilẹ `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` ati iṣiro fun ilana kan, nitorinaa ẹda kọọkan ṣe imudara opin lori tirẹ. Ile-itaja ifaramọ igba pinpin (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) tun ka ati ṣe imudojuiwọn awọn pinni pẹlu `EVAL`; laisi Lua o ṣe igbasilẹ `[SESSION_AFFINITY] Redis error; falling back to SQLite.` ati ẹda kọọkan tọju awọn pinni tirẹ. Awọn ẹru iṣẹ miiran lo awọn aṣẹ lasan (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes ati ṣeto), ati pe ẹyìn Redis kaṣe atunmọ ko firanṣẹ awọn aṣẹ `FT.*`.
 
-Idanwo pẹlu OmniRoute 3.8.52: KiviDB 1.2.0 pẹlu aworan Lua rẹ (`kividb/kividb:v1.2.0-lua`). Idiwọn oṣuwọn (pẹlu ilana keji pinpin awọn onka), kaṣe auth, ibi-itaja ipin, fifọ Circuit warmup, ile itaja kaṣe atunmọ, ati ibeere `/v1/chat/completions` nipasẹ olutọju iwiregbe kọja 18 ti awọn sọwedowo 19 ti o kọja lori Redis 8.10.3. Eyi ti o yato si: `INCRBYFLOAT` awọn ile itaja `0.1 + 0.2` bi `0.30000000000000004` nibiti awọn ile itaja Redis `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Ile-itaja ipin-ipin naa n ṣalaye mejeeji pẹlu `parseFloat`, ṣugbọn awọn nọmba meji yatọ ni awọn nọmba ti o kẹhin, nitorinaa lafiwe ti o ṣubu ni deede lori aala ipin kan le jade ni oriṣiriṣi. Ile itaja ijora igba kii ṣe apakan ti ṣiṣe yẹn. ( [Eto](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [awọn abajade](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
+Idanwo pẹlu OmniRoute 3.8.52: KiviDB 1.2.0 pẹlu aworan Lua rẹ (`kividb/kividb:v1.2.0-lua`). Idiwọn oṣuwọn (pẹlu ilana keji pinpin awọn onka), kaṣe auth, ibi-itaja ipin, fifọ Circuit warmup, ile itaja kaṣe atunmọ, ati ibeere `/v1/chat/completions` nipasẹ olutọju iwiregbe kọja 18 ti awọn sọwedowo 19 ti o kọja lori Redis 8.10.3. Eyi ti o yato si: `INCRBYFLOAT` awọn ile itaja `0.1 + 0.2` bi `0.30000000000000004` nibiti awọn ile itaja Redis `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Ile-itaja ipin-ipin naa n ṣalaye mejeeji pẹlu `parseFloat`, ṣugbọn awọn nọmba meji yatọ ni awọn nọmba ti o kẹhin, nitorinaa lafiwe ti o ṣubu ni deede lori aala ipin kan le jade ni oriṣiriṣi. Ile-itaja ibaramu igba kii ṣe apakan ti ṣiṣe yẹn. ( [Eto](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [awọn abajade](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
 ---
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite fallback                              |
 | `src/lib/quota/redisQuotaStore.ts` | Onibara Redis lọtọ fun ile itaja ipin ipin aṣayan               |
 | `src/lib/quota/storeFactory.ts`    | Yipada laarin `sqlite` ati `redis` awakọ ipin                   |
-| `docker-compose.prod.yml`          | Prod Redis eiyan (aworan `redis:8.6.2-alpine`)                  |
+| `docker-compose.prod.yml`          | Prod Redis eiyan (aworan `redis:8.8.5-alpine`)                  |
 | `.env.example`                     | Redis env vars iwe aṣẹ                                          |
-| `src/app/api/local/redis/`         | awọn ọna API fun orchestration eiyan dev                        |
+| `src/app/api/local/redis/`         | API ipa-fun dev eiyan orchestration                             |
 | `bin/cli/commands/redis.mjs`       | CLI pipaṣẹ fun dev eiyan orchestration                          |

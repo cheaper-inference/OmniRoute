@@ -3,10 +3,12 @@ import {
   stripTrailingGeminiModelTurns,
 } from "../translator/helpers/geminiTrailingModelTurn.ts";
 import { PROVIDERS } from "../config/constants.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import {
   getVertexHost,
   getVertexModelTransport,
   normalizeVertexModelId,
+  resolveVertexLocation,
 } from "../config/vertexModels.ts";
 import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./base.ts";
 import {
@@ -337,6 +339,33 @@ function stripVertexTrailingModelTurns(model: string, body: unknown): void {
   }
 }
 
+/** Vertex billing-tier routing headers a client (Gemini CLI in Vertex mode) may send. */
+const VERTEX_ROUTING_HEADERS = [
+  "X-Vertex-AI-LLM-Request-Type",
+  "X-Vertex-AI-LLM-Shared-Request-Type",
+] as const;
+const VERTEX_ROUTING_VALUE = /^[A-Za-z0-9_.-]{1,64}$/;
+
+/**
+ * VERTEX_ROUTING_HEADER_FORWARD_ENABLED: copy the two routing headers from the client request to
+ * the Vertex call. They pick the dedicated or flex tier, which changes billing, so the flag is off
+ * by default. Only a plain token value is forwarded.
+ */
+function forwardVertexRoutingHeaders(
+  headers: Record<string, string>,
+  clientHeaders: Record<string, string> | null | undefined
+): void {
+  if (!clientHeaders || !isRegisteredFeatureFlagEnabled("VERTEX_ROUTING_HEADER_FORWARD_ENABLED")) {
+    return;
+  }
+  const byName = new Map(Object.entries(clientHeaders).map(([k, v]) => [k.toLowerCase(), v]));
+  for (const name of VERTEX_ROUTING_HEADERS) {
+    const value = byName.get(name.toLowerCase());
+    const token = typeof value === "string" ? value.trim() : "";
+    if (VERTEX_ROUTING_VALUE.test(token)) headers[name] = token;
+  }
+}
+
 export class VertexExecutor extends BaseExecutor {
   constructor() {
     super("vertex", PROVIDERS.vertex);
@@ -431,11 +460,19 @@ export class VertexExecutor extends BaseExecutor {
     }
     const project =
       projectIdFromServiceAccount(credentials) || configuredProject || "unknown-project";
-    const region = credentials?.providerSpecificData?.region || "us-central1";
+    // A region the operator configured is always kept; only the built-in default moves
+    // to a location the model is served from.
+    const region =
+      credentials?.providerSpecificData?.region ||
+      resolveVertexLocation(canonicalModel, "us-central1");
     return buildProjectScopedVertexUrl(canonicalModel, stream, project, region, opaqueApiKey);
   }
 
-  buildHeaders(credentials: VertexUrlCredentials, stream = true) {
+  buildHeaders(
+    credentials: VertexUrlCredentials,
+    stream = true,
+    clientHeaders?: Record<string, string> | null
+  ) {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (credentials.accessToken) {
       headers["Authorization"] = `Bearer ${credentials.accessToken}`;
@@ -447,6 +484,7 @@ export class VertexExecutor extends BaseExecutor {
     if (stream) {
       headers["Accept"] = "text/event-stream";
     }
+    forwardVertexRoutingHeaders(headers, clientHeaders);
     return headers;
   }
 }

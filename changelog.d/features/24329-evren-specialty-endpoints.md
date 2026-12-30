@@ -1,0 +1,1 @@
+- **feat(providers):** EVREN now supports embeddings, reranking, transcription, speech, OCR and moderation, along with Laya and Clef on the decisions endpoint. Its quota display reports token windows and concurrent requests when the provider supplies them ([#24329](https://github.com/cheaper-inference/OmniRoute/pull/24329)).

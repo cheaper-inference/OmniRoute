@@ -39,7 +39,6 @@ registry (dedicated fetchers other than Codex):
 - `agentrouter`
 - `bailian-coding-plan`
 - `context7`
-- `crof`
 - `deepseek`
 - `firecrawl`
 - `freemodel-dev`

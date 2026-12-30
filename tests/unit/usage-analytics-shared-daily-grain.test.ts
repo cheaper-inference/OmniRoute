@@ -52,14 +52,15 @@ function countGrainScans(run: () => Promise<unknown>): Promise<number> {
   db.prepare = function (this: unknown, sql: string) {
     const text = String(sql);
     // The four shared-grain queries read the unified source and group by day, provider, model and
-    // tier only. The API-key query groups by one more column and reads usage_history directly.
+    // tier only. The API-key and account queries group by one more column.
+    const groupBy = text.slice(text.indexOf("GROUP BY"));
     if (
       /FROM\s+\(/.test(text) &&
       /GROUP BY DATE\(timestamp\)/.test(text) &&
       /LOWER\(provider\)/.test(text) &&
       /LOWER\(model\)/.test(text) &&
       /serviceTier/.test(text) &&
-      !/api_key/.test(text.slice(text.indexOf("GROUP BY")))
+      !/api_key|accountKey/.test(groupBy)
     ) {
       scans++;
     }
@@ -130,4 +131,25 @@ test("the answer does not change between a cold and a repeated build", async () 
   analyticsCache.clearAnalyticsResponseCache();
   const second = await (await get()).json();
   assert.deepEqual(second, first);
+});
+
+test("opt-in provider daily rows match the dedicated endpoint without another history scan", async () => {
+  const { GET } = await import("../../src/app/api/usage/requests-by-provider-date/route.ts");
+  const query = "range=all&timeZone=America%2FNew_York";
+  const response = await analyticsRoute.GET(
+    new Request(`http://localhost/api/usage/analytics?${query}&includeProviderDailyUsage=true`)
+  );
+  assert.equal(response.status, 200);
+  const expected = await GET(
+    new Request(`http://localhost/api/usage/requests-by-provider-date?${query}`)
+  );
+  assert.equal(expected.status, 200);
+  const normalize = (rows: Array<{ date: string; provider: string }>) =>
+    [...rows].sort((a, b) => a.date.localeCompare(b.date) || a.provider.localeCompare(b.provider));
+  assert.deepEqual(
+    normalize((await response.json()).providerDailyUsage),
+    normalize((await expected.json()).rows)
+  );
+  const ordinary = await (await get()).json();
+  assert.equal(ordinary.providerDailyUsage, undefined);
 });

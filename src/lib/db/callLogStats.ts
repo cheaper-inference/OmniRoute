@@ -1,12 +1,13 @@
 import { logicalCallSql, logicalCallWhere } from "./logicalCallSql";
 import { getDbInstance } from "./core";
+import { LIVE_PROVIDER_FILTER_SQL } from "./readQueries";
+import { runReadQuery } from "./readQueryOffThread";
 import { ERROR_TYPE_CONTRACT } from "@omniroute/open-sse/services/errorClassifier.ts";
 import {
   SEARCH_CREDENTIAL_FALLBACKS,
   SEARCH_PROVIDERS,
 } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { foldUsageRowsByFamily } from "@/lib/providerFamilyAgg";
-import { NOAUTH_PROVIDERS } from "@/shared/constants/providers/noauth";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 
 /**
@@ -50,6 +51,10 @@ export interface SearchProviderStatRow {
   provider: string;
   requests: number;
   avg_latency_ms: number | null;
+  /** Recorded per-call cost over billable rows (successful, non-semantic-cache). */
+  recorded_cost_usd: number;
+  /** Billable rows with no recorded cost; price them from the registry per-query cost. */
+  legacy_billable_count: number;
 }
 
 export interface SearchRecentRow {
@@ -69,80 +74,17 @@ export interface SearchAggregateStats {
 export interface SearchProviderCountRow {
   provider: string;
   cnt: number;
+  recorded_cost_usd: number;
+  legacy_billable_count: number;
 }
 
 // ---------------------------------------------------------------------------
 // /api/provider-metrics — aggregate per-provider stats
 // ---------------------------------------------------------------------------
 
-// Ids and aliases of the no-auth providers. They are catalogue constants, but filtered to
-// a safe charset anyway since they are inlined into the SQL text below.
-const NOAUTH_PROVIDER_KEYS = Object.values(NOAUTH_PROVIDERS)
-  .flatMap((provider: { id: string; alias?: string }) => [provider.id, provider.alias])
-  .filter((key): key is string => typeof key === "string" && /^[a-z0-9._-]+$/i.test(key));
-
-/**
- * `call_logs c` rows whose provider still exists: it has a `provider_connections` row
- * (#10714 — a deleted provider must not resurface from retained logs), or it is a
- * no-auth provider, which works without one and logs with connection_id "noauth".
- */
-const LIVE_PROVIDER_FILTER_SQL = `(
-        EXISTS (SELECT 1 FROM provider_connections pc WHERE pc.provider = c.provider)
-        OR c.provider IN (${NOAUTH_PROVIDER_KEYS.map((key) => `'${key}'`).join(", ") || "NULL"})
-      )`;
-
-/**
- * Returns one row per provider with call-level aggregates plus last-status
- * subselects. Excludes rows where provider is NULL or '-', and excludes
- * providers with no live row in `provider_connections` — a deleted provider
- * connection must not keep surfacing as a ghost topology node forever from
- * its retained historical call_logs rows. See #10714. No-auth providers never
- * get a connection row (they are on unless blocked), so they are admitted by id
- * instead — see `LIVE_PROVIDER_FILTER_SQL`.
- *
- * Rows stay per raw provider (one per topology node, index-backed subqueries);
- * family totals are folded in JS by `foldMetricRowsByFamily` (#15005).
- */
-export const PROVIDER_METRICS_SQL = `SELECT
-      c.provider,
-      COUNT(*) as totalRequests,
-      SUM(CASE WHEN status >= 200 AND status < 400 THEN 1 ELSE 0 END) as totalSuccesses,
-      ROUND(AVG(duration)) as avgLatencyMs,
-      COUNT(duration) as latencySamples,
-      MAX(timestamp) as lastRequestAt,
-      MAX(
-        CASE
-          WHEN (status IS NOT NULL AND (status < 200 OR status >= 400))
-            OR error_summary IS NOT NULL
-          THEN timestamp
-          ELSE NULL
-        END
-      ) as lastErrorAt,
-      (
-        SELECT c2.status
-        FROM call_logs c2
-        WHERE ${logicalCallSql("c2")} AND c2.provider = c.provider
-        ORDER BY c2.timestamp DESC, c2.id DESC
-        LIMIT 1
-      ) as lastStatus,
-      (
-        SELECT c3.status
-        FROM call_logs c3
-        WHERE ${logicalCallSql("c3")} AND c3.provider = c.provider
-          AND (
-            (c3.status IS NOT NULL AND (c3.status < 200 OR c3.status >= 400))
-            OR c3.error_summary IS NOT NULL
-          )
-        ORDER BY c3.timestamp DESC, c3.id DESC
-        LIMIT 1
-      ) as lastErrorStatus
-    FROM call_logs c
-    WHERE ${logicalCallSql("c")} AND c.provider IS NOT NULL AND c.provider != '-'
-      AND ${LIVE_PROVIDER_FILTER_SQL}
-    GROUP BY c.provider`;
-
-export function getProviderMetrics(): ProviderMetricRow[] {
-  return getDbInstance().prepare(PROVIDER_METRICS_SQL).all() as ProviderMetricRow[];
+/** One row per provider (see `providerMetrics` in readQueries.ts), run off the event loop (#17944). */
+export function getProviderMetrics(): Promise<ProviderMetricRow[]> {
+  return runReadQuery<ProviderMetricRow>("providerMetrics");
 }
 
 // ---------------------------------------------------------------------------
@@ -249,9 +191,14 @@ function isSearchStatsHideDeletedConnectionsEnabled(): boolean {
   }
 }
 
+/** A billable search row: success, no error, and not served from the semantic cache. */
+const SEARCH_BILLABLE_SQL = `c.status >= 200 AND c.status < 300
+          AND c.error_summary IS NULL AND c.cache_source IS NOT 'semantic'`;
+
 /**
- * Per-provider request count and average latency for search requests.
- * Rows pass the search live-provider guard (see getSearchLiveProviderGuardSql).
+ * Per-provider request count, average latency, recorded cost and legacy-row count
+ * for search requests. Rows pass the search live-provider guard (see
+ * getSearchLiveProviderGuardSql).
  */
 export function getSearchProviderStats(): SearchProviderStatRow[] {
   const db = getDbInstance();
@@ -259,7 +206,9 @@ export function getSearchProviderStats(): SearchProviderStatRow[] {
     .prepare(
       `
         SELECT c.provider, COUNT(*) as requests,
-          CAST(AVG(c.duration) AS INTEGER) as avg_latency_ms
+          CAST(AVG(c.duration) AS INTEGER) as avg_latency_ms,
+          TOTAL(CASE WHEN ${SEARCH_BILLABLE_SQL} THEN c.cost_usd END) as recorded_cost_usd,
+          COUNT(CASE WHEN c.cost_usd IS NULL AND ${SEARCH_BILLABLE_SQL} THEN 1 END) as legacy_billable_count
         FROM call_logs c
         WHERE c.request_type = 'search'
           AND ${getSearchLiveProviderGuardSql()}
@@ -318,14 +267,16 @@ export function getSearchAggregateStats(todayIso: string): SearchAggregateStats 
 }
 
 /**
- * Per-provider request count for search entries, ordered by count descending.
+ * Per-provider counts and costs for search entries, ordered by count descending.
  * Rows pass the search live-provider guard (see getSearchLiveProviderGuardSql).
  */
 export function getSearchProviderCounts(): SearchProviderCountRow[] {
   const db = getDbInstance();
   return db
     .prepare(
-      `SELECT c.provider, COUNT(*) as cnt
+      `SELECT c.provider, COUNT(*) as cnt,
+          TOTAL(CASE WHEN ${SEARCH_BILLABLE_SQL} THEN c.cost_usd END) as recorded_cost_usd,
+          COUNT(CASE WHEN c.cost_usd IS NULL AND ${SEARCH_BILLABLE_SQL} THEN 1 END) as legacy_billable_count
          FROM call_logs c WHERE c.request_type = 'search'
           AND ${getSearchLiveProviderGuardSql()}
          GROUP BY c.provider ORDER BY cnt DESC`

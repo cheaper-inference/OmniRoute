@@ -166,36 +166,36 @@ Tas palīdz OmniRoute noteikt, kuri pakalpojumu sniedzēji vislabāk atbilst jū
 
 ## Bieži uzdotie jautājumi
 
-### "Vai vienmēr tiks izvēlēts visdārgākais modelis?"
+### "Vai tas vienmēr izvēlēsies dārgāko modeli?"
 
-**Nē.** Pēc noklusējuma izmaksas veido tikai 15% no vērtējuma. Lēts, ātrs un darbspējīgs pakalpojumu sniedzējs var pārspēt dārgu pakalpojumu sniedzēju. Izmantojiet `auto/cheap`, ja vēlaties izmaksām piešķirt vēl lielāku prioritāti.
+**Nē.** Izmaksas pēc noklusējuma ir tikai 15% no rezultāta. Lēts, ātrs un veselīgs pakalpojumu sniedzējs var pārspēt dārgu pakalpojumu sniedzēju. Izmantojiet `auto/cheap` ja vēlaties noteikt izmaksas vēl vairāk.
 
-### "Kas notiek, ja pakalpojumu sniedzējs pārtrauc darboties?"
+### "Ko darīt, ja pakalpojumu sniedzējs nedarbojas?"
 
-OmniRoute to automātiski izlaiž un izmēģina nākamo. Ja pakalpojumu sniedzējs atkārtoti nedarbojas, tas tiek īslaicīgi izslēgts (uz 5–30 minūtēm). Jums nekas nav jādara.
+OmniRoute automātiski to izlaiž un mēģina nākamo. Ja pakalpojumu sniedzējs joprojām neizdodas, tas tiek īslaicīgi izslēgts (5–30 minūtes). Jums nekas nav jādara.
 
-### "Vai varu redzēt, kurš pakalpojumu sniedzējs tika izmantots?"
+### "Vai es varu redzēt, kurš pakalpojumu sniedzējs tika izmantots?"
 
-Pārbaudiet atbildes galvenes — OmniRoute katrā atbildē norāda izmantoto pakalpojumu sniedzēju un modeli.
+Pārbaudiet atbilžu galvenes — OmniRoute ietver nodrošinātāju un modeli, kas izmantots katrā atbildē.
 
-### "Vai sistēma mācās no mana lietojuma?"
+### "Vai tas mācās no mana lietojuma?"
 
-Jā! Vērtēšanas sistēma izmanto vēsturiskos datus (latentumu, kļūdu īpatsvaru un veiksmīgo pieprasījumu īpatsvaru), lai laika gaitā pieņemtu labākus lēmumus.
+Jā! Vērtēšanas sistēma izmanto vēsturiskos datus (latenci, kļūdu biežumu, panākumu līmeni), lai laika gaitā pieņemtu labākus lēmumus.
 
 ### "Kāda ir atšķirība starp `auto` un `auto/smart`?"
 
-- `auto` — Līdzsvarots režīms, 5% izpēte
-- `auto/smart` — Kvalitāte pirmajā vietā (tādi paši svari kā `auto/coding`), 10% izpēte
+- `auto` — Līdzsvarota, 5% izpēte
+- `auto/smart` — Kvalitāte vispirms (tāds pats svars kā `auto/coding`), 10% izpēte
 
-Izmantojiet `auto/smart`, ja vēlaties vislabāko kvalitāti un jums netraucē neregulāra izpēte.
+Izmantojiet `auto/smart` ja vēlaties iegūt vislabāko kvalitāti un neregulāri veikt izpēti.
 
-### "Vai varu piespiedu kārtā izvēlēties konkrētu pakalpojumu sniedzēju?"
+### "Vai es varu piespiest konkrētu pakalpojumu sniedzēju?"
 
-Jā! Izmantojiet kombināciju ar `priority` stratēģiju, nevis `auto`, un pēc tam laukā `model` norādiet kombinācijas **precīzo nosaukumu** (piemēram, `model: "my-combo"` — nevis `auto`). Plašāku informāciju skatiet [tehniskajā uzziņu materiālā](../routing/AUTO-COMBO.md).
+Jā! Izmantojiet kombināciju ar `priority` stratēģiju, nevis `auto`, pēc tam nosūtiet kombinācijas** precīzs nosaukums** kā `model` lauks (piemēram, `model: "my-combo"` — nevis `auto`). Saglabātais pasūtījums ir sākuma punkts; [pieprasījuma saderība](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) var mainīt to, kurš mērķis tiek izmēģināts pirmais.
 
-### "Ar ko tas atšķiras no cikliskās sadales?"
+### "Ar ko tas atšķiras no apļa cīņas?"
 
-Cikliskā sadale secīgi pārslēdzas starp pakalpojumu sniedzējiem. Automātiskā kombinācija **novērtē katru pakalpojumu sniedzēju** un izvēlas labāko. Tā ir gudrāka — tiek ņemta vērā darbspēja, ātrums, izmaksas un kvalitāte.
+Apļveida cikli caur pakalpojumu sniedzējiem kārtībā. Automātiskā kombinācija** punktus katram pakalpojumu sniedzējam** un izvēlas labāko. Tas ir gudrāks —, kas ņem vērā veselību, ātrumu, izmaksas un kvalitāti.
 
 ---
 

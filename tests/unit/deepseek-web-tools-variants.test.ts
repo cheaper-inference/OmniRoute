@@ -420,3 +420,37 @@ describe("deepseekWebTools — buildToolConversationPrompt (agentic context)", (
     assert.ok(!/Continue the task/i.test(prompt), "no continue anchor on the first turn");
   });
 });
+
+test("conversation prompt preserves call order and resolves tool results by id", () => {
+  const prompt = buildToolConversationPrompt(
+    [
+      { role: "user", content: " question " },
+      {
+        role: "assistant",
+        content: " checking ",
+        tool_calls: [
+          { id: "a", function: { name: "first", arguments: { n: 1 } } },
+          { id: "b", function: { name: "second", arguments: '{ "flag": true }' } },
+        ],
+      },
+      { role: "system", content: " rules " },
+      { role: "tool", tool_call_id: "b", name: "ignored", content: "  " },
+      { role: "tool", tool_call_id: "a", content: " done " },
+      { role: "tool", tool_call_id: "missing", name: "fallback", content: "extra" },
+    ],
+    "tools"
+  );
+  assert.equal(
+    prompt,
+    [
+      "tools",
+      "rules",
+      "User: question",
+      'Assistant: checking\n<tool>{"name": "first", "arguments": {"n":1}}</tool>\n<tool>{"name": "second", "arguments": { "flag": true }}</tool>',
+      "Tool result (second): (no output)",
+      "Tool result (first): done",
+      "Tool result (fallback): extra",
+      "Continue the task using the tool results above. Do NOT repeat tool calls that already succeeded; perform the next step or give the final answer.",
+    ].join("\n\n")
+  );
+});
