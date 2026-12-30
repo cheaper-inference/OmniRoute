@@ -698,7 +698,7 @@ export function translateRequest(
                 }
               : credentials;
           const converted = toOpenAI(model, result, stream, step1Credentials);
-          result = keepRuleEffort(converted, result, sourceFormat, rule);
+          result = keepRuleEffort(converted as Record<string, unknown>, result, sourceFormat, rule);
           // Responses creates messages after the initial role pass; normalize before
           // Gemini targets consume the pivot and discard unsupported developer turns.
           if (
