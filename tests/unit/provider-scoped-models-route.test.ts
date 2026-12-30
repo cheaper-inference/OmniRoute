@@ -109,7 +109,9 @@ test("combos-only keeps provider services and speech available only to a dashboa
   const { DASHBOARD_SESSION_COOKIE, mintDashboardSessionToken, verifyDashboardSessionToken } =
     await import("../../src/shared/utils/dashboardSessionToken.ts");
   const provider = "minimax-cn";
-  await seedConnection(provider, { providerSpecificData: { disabledKinds: ["video"] } });
+  const connection = await seedConnection(provider, {
+    providerSpecificData: { disabledKinds: ["video"] },
+  });
   await updateSettings({ exposeCombosOnly: true, requireAuthForModels: false });
   const key = await createApiKey("Public catalog", "catalog-test");
   const token = await mintDashboardSessionToken(new TextEncoder().encode(process.env.JWT_SECRET));
@@ -153,6 +155,22 @@ test("combos-only keeps provider services and speech available only to a dashboa
     );
   }
   assert.deepEqual((await list("", { cookie })).rows, []);
+  const setSpeech = (enabled: boolean) =>
+    providersDb.updateProviderConnection(
+      connection.id,
+      {},
+      { mediaServiceChange: { kind: "tts", enabled } }
+    );
+  await setSpeech(false);
+  const grouped = await list("?view=services", { cookie });
+  assert.ok(grouped.rows.some((row) => row.subtype === "transcription"));
+  assert.ok(!grouped.rows.some((row) => row.subtype === "speech"));
+  for (const query of ["?subtype=speech", "?view=services&subtype=speech"]) {
+    assert.deepEqual((await list(query, { cookie })).rows, [], query);
+  }
+  await setSpeech(true);
+  const restored = await list("?subtype=speech", { cookie });
+  assert.ok(restored.rows.some((row) => row.qualifiedId === "minimax-cn/speech-2.8-turbo"));
   const { revokeDashboardSession } = await import("../../src/lib/db/dashboardSessions.ts");
   const session = await verifyDashboardSessionToken(token);
   assert.ok(session);

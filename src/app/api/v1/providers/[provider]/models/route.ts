@@ -120,7 +120,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
     request,
     {},
     {
-      providerServices: services,
+      providerServices: picker,
       ignoreExposeCombosOnly: picker && (await isDashboardPicker(request, rawProvider)),
     }
   );
