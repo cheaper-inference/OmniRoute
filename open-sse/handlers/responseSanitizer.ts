@@ -357,12 +357,16 @@ function sanitizeMessageContent(msgRecord: JsonRecord, options: ParseOptions = {
     const strippedContent = stripInternalReasoningPlaceholder(
       stripInternalToolEnvelopeText(msgRecord.content)
     );
+    // Reasoning tags are read from the trimmed text; a reply without them keeps its whitespace.
+    const trimmed = strippedContent.trim();
     const nativeReasoning = getReadableReasoningValue(msgRecord);
     const { content, thinking } =
       options.parseTextualReasoningTags === true && !nativeReasoning
-        ? extractThinkingFromContent(strippedContent)
-        : { content: strippedContent, thinking: null };
-    const sanitized: JsonRecord = { content: collapseExcessiveNewlines(content) };
+        ? extractThinkingFromContent(trimmed)
+        : { content: trimmed, thinking: null };
+    const sanitized: JsonRecord = {
+      content: collapseExcessiveNewlines(content === trimmed ? strippedContent : content),
+    };
     if (thinking) sanitized.reasoning_content = thinking;
     return sanitized;
   }
@@ -395,11 +399,12 @@ function applyDotsToolCallSanitization(sanitized: JsonRecord, msgRecord: JsonRec
   // Non-streaming body only: a whole message, so nothing is held back for a later chunk.
   // sanitizeOpenAIResponse normalizes the choice's finish_reason after parsing the calls.
   const dotsResult = parseDotsToolCalls(sanitized.content, { final: true });
+  const visible = dotsResult.content.trim() ? dotsResult.content : null;
   if (dotsResult.toolCalls.length > 0 && !msgRecord.tool_calls && !sanitized.tool_calls) {
-    sanitized.content = dotsResult.content || null;
+    sanitized.content = visible;
     sanitized.tool_calls = dotsResult.toolCalls;
   } else if (dotsResult.content !== sanitized.content) {
-    sanitized.content = dotsResult.content || null;
+    sanitized.content = visible;
   }
 }
 
