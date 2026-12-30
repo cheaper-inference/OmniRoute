@@ -133,7 +133,7 @@ function classifyEvrenModel(
 // These gateways list every modality in /v1/models and name the task in the last part of the
 // id: `<vendor>/<model>/chat`, `/text-to-video`, `/edit`, `/embedding`. No row says which
 // endpoint serves it, so the id is the only evidence. An id without a task part stays as is.
-const TASK_SUFFIXED_PROVIDERS = new Set(["popnow"]);
+const TASK_SUFFIXED_PROVIDERS = new Set(["popnow", "sparkray"]);
 
 function classifyTaskSuffixedModel(
   provider: string | undefined,

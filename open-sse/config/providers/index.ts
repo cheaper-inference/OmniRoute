@@ -442,6 +442,7 @@ import { lunomiProvider } from "./registry/lunomi/index.ts";
 import { modapiProvider } from "./registry/modapi/index.ts";
 import { scaledownProvider } from "./registry/scaledown/index.ts";
 import { iteracomputeProvider } from "./registry/iteracompute/index.ts";
+import { sparkrayProvider } from "./registry/sparkray/index.ts";
 import { bf16Provider } from "./registry/bf16/index.ts";
 import { euJevProvider } from "./registry/eu-jev/index.ts";
 import { aisenseapiProvider } from "./registry/aisenseapi/index.ts";
@@ -895,6 +896,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   iteracompute: iteracomputeProvider,
   nodecode: nodecodeProvider,
   fluence: fluenceProvider,
+  sparkray: sparkrayProvider,
   bf16: bf16Provider,
   atlara: atlaraProvider,
   "eu-jev": euJevProvider,
