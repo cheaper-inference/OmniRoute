@@ -50,10 +50,20 @@ export function promptToChatBody(body: CompletionPayload): CompletionPayload {
   return chatBody;
 }
 
+function isChatTokenLogprob(entry: ChatTokenLogprob | null): boolean {
+  const top = entry?.top_logprobs ?? [];
+  return (
+    typeof entry?.token === "string" &&
+    Array.isArray(entry.bytes ?? []) &&
+    Array.isArray(top) &&
+    top.every((other) => typeof other?.token === "string")
+  );
+}
+
 /** Chat logprobs in the legacy shape. Anything else (null, already legacy) is returned as is. */
 function legacyLogprobs(logprobs: unknown, { length, decoder }: ChoiceProgress): unknown {
   const content = (logprobs as { content?: ChatTokenLogprob[] } | null)?.content;
-  if (!Array.isArray(content)) return logprobs ?? null;
+  if (!Array.isArray(content) || !content.every(isChatTokenLogprob)) return logprobs ?? null;
   let offset = length;
   return {
     tokens: content.map((t) => t.token),
