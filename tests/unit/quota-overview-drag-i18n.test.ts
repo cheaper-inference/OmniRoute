@@ -23,6 +23,7 @@ for (const file of files) {
   const locale = file.slice(0, -5);
   test(`${locale} drag position is translated, has matching ICU parameters and all plural categories`, () => {
     const source = locale === "en" ? english : readDragPosition(file);
+    assert.ok(source.trim().length > 0, file);
     assert.ok(!source.includes("__MISSING__"));
     if (locale !== "en") assert.notEqual(source, english);
     const message = new IntlMessageFormat(source, locale);
