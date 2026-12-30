@@ -800,6 +800,50 @@ test("complete email ending a sentence drains before content and tool_calls whil
   assert.equal(incompleteReasoning, "Checking contact [EMAIL_REDACTED] done.");
 });
 
+async function reopenReasoning(first: string, ...later: string[]): Promise<string> {
+  const output = await runStandalonePii([
+    singleChoiceChunk({ reasoning_content: first }),
+    singleChoiceChunk({ content: "meanwhile " }),
+    ...later.map((text) => singleChoiceChunk({ reasoning_content: text })),
+    singleChoiceChunk({ content: "done" }),
+    singleChoiceChunk({}, "stop"),
+    "data: [DONE]\n\n",
+  ]);
+  return parseChatChunks(output)
+    .map((f) => f.choices?.[0]?.delta?.reasoning_content ?? "")
+    .join("");
+}
+
+test("an email right after a sentence released at a channel switch is masked (#24693)", async () => {
+  const cases: Array<[string, string[], string]> = [
+    ["I am done.", ["bob@example.com is next"], "I am done.[EMAIL_REDACTED] is next"],
+    ["See alice@example.org.", ["bob@example.com"], "See [EMAIL_REDACTED].[EMAIL_REDACTED]"],
+    ["contact alice.", ["smith@example.com"], "contact alice.[EMAIL_REDACTED]"],
+    ["I am done.", ["bo", "b@exam", "ple.com is next"], "I am done.[EMAIL_REDACTED] is next"],
+    ["I am done.", ["\u200B", "bob@example.com"], "I am done.\u200B[EMAIL_REDACTED]"],
+  ];
+  for (const [first, later, expected] of cases) {
+    assert.equal(
+      await reopenReasoning(first, ...later),
+      expected,
+      `${first} + ${later.join(" | ")}`
+    );
+  }
+});
+
+test("a rule that reads the text before a value still sees a released sentence (#24693)", async () => {
+  setPiiSettings({ enabledTypes: ["za_vat"], customPatterns: [] });
+  const value = "4123456789";
+  assert.equal(
+    await reopenReasoning("Look up the VAT.", ` ${value} ok`).then((t) => t.includes(value)),
+    false
+  );
+  assert.equal(
+    await reopenReasoning("Look up the row.", ` ${value} ok`),
+    `Look up the row. ${value} ok`
+  );
+});
+
 test("incomplete SSN split across a reopened reasoning channel stays masked (#24693)", async () => {
   const output = await runStandalonePii([
     singleChoiceChunk({ reasoning_content: "SSN 123-45-" }),

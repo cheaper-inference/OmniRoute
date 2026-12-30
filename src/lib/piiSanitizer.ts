@@ -306,9 +306,19 @@ function scanEmailMatches(cleanText: string, regex: RegExp, from: number): Patte
 }
 
 /** Every match that starts at `from` or later, valid or not. */
-function collectPatternMatches(pattern: PIIPattern, cleanText: string, from = 0): PatternMatch[] {
+function collectPatternMatches(
+  pattern: PIIPattern,
+  cleanText: string,
+  from = 0,
+  base = 0
+): PatternMatch[] {
   if (pattern.name === "email") {
-    return cleanText.includes("@") ? scanEmailMatches(cleanText, pattern.regex, from) : [];
+    if (!cleanText.includes("@")) return [];
+    // With a `base`, the search does not see the text before it.
+    return scanEmailMatches(cleanText.slice(base), pattern.regex, from - base).map((match) => ({
+      ...match,
+      index: match.index + base,
+    }));
   }
   const matches: PatternMatch[] = [];
   pattern.regex.lastIndex = from;
@@ -496,6 +506,8 @@ export interface PiiStreamState {
   sent: string;
   /** How much of the text after it a pattern has read, when its last match reached past it. */
   read: Map<RegExp, number>;
+  /** Set when `sent` ends in email characters that went out: the next email starts on its own. */
+  emailRestarts?: boolean;
 }
 
 /** Where the last run of email characters starts: the next text may still turn it into one. */
@@ -584,7 +596,7 @@ export function drainPiiStreamText(
 
 /** The masking of `sanitizePiiStreamText`, and the values it found. */
 function maskStreamText(
-  { sent, read }: PiiStreamState,
+  { sent, read, emailRestarts }: PiiStreamState,
   pending: string,
   keep: number,
   patterns: PIIPattern[],
@@ -595,19 +607,21 @@ function maskStreamText(
   const ranges: RedactRange[] = [];
   const searches = patterns.map((pattern) => {
     const from = sent.length + (read.get(pattern.regex) ?? 0);
-    const matches = collectPatternMatches(pattern, ctx.cleanText, from);
+    const base = emailRestarts && pattern.name === "email" ? sent.length : 0;
+    const matches = collectPatternMatches(pattern, ctx.cleanText, from, base);
     scanPatternMatches(pattern, ctx, ranges, matches);
     return { regex: pattern.regex, from, matches };
   });
   const masksEmail = patterns.some(({ name }) => name === "email");
   const cut = findStreamCut(ctx, sent.length, keep, ranges, masksEmail);
   const cleanCut = ctx.cleanToOrig.findIndex((index) => index >= cut);
-  // An email cut at the hold limit goes on in the next text, which is then searched on its own.
-  const splitsEmail =
-    masksEmail && keep > 0 && cleanCut > findOpenEmail(ctx.cleanText, sent.length);
+  const sendsOpenEmail = masksEmail && cleanCut > findOpenEmail(ctx.cleanText, sent.length);
   const state: PiiStreamState = {
-    sent: splitsEmail ? "" : precedingContext(ctx.cleanText, cleanCut),
+    // An email cut at the hold limit goes on in the next text, which is then searched on its own.
+    sent: sendsOpenEmail && keep > 0 ? "" : precedingContext(ctx.cleanText, cleanCut),
     read: new Map(),
+    // A drain also sends the end of a sentence ("done."), and an email can follow it directly.
+    emailRestarts: sendsOpenEmail || (emailRestarts && cleanCut === sent.length),
   };
   for (const { regex, from, matches } of searches) {
     const last = matches.findLast(({ index }) => index < cleanCut);
