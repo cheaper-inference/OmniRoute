@@ -148,6 +148,10 @@ function isQuotaOnlyFallbackTerminal(
   if (classification === "blocked") return true;
   return !localRejection && classification !== "quota";
 }
+/** A multi-image job that may have been submitted: another target could be billed twice. */
+function isAmbiguousImageBatch(result: ImageComboDispatchResult, requested = 1): boolean {
+  return result.submissionState === "ambiguous" && requested > 1;
+}
 /** Preserve ordinary fallback while disallowing unsafe transitions into or out of Agnes. */
 function classifyImageComboFailure<T extends ImageComboTarget>(
   result: ImageComboDispatchResult,
@@ -177,7 +181,7 @@ function classifyImageComboFailure<T extends ImageComboTarget>(
   const localRejection = agnesStep && isLocalImageRejection(result);
   const status = result.status || 500;
   const terminal =
-    (result.submissionState === "ambiguous" && (opts.requestedImageCount ?? 1) > 1) ||
+    isAmbiguousImageBatch(result, opts.requestedImageCount) ||
     isTerminalMediaFailure({
       // A proven local proxy rejection is account-specific.
       status: status === 503 && localRejection ? 400 : status,
