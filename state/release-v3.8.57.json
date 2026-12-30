@@ -3,72 +3,30 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b254",
+    "batchId": "b255",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b254-ef185c4ae3d5",
-    "candidateSha": "ef185c4ae3d592fabb9f2fb03e386805bedb3291",
-    "baseSha": "06b1d5f3a18489bb1b828e00a2bf03fe9ab7d130",
-    "treeSha": "6601e9ab2254387040a0062c12cdb4aac4c65637",
+    "candidateRef": "omni-queue/release-v3.8.57/b255-f4081b6cb6ef",
+    "candidateSha": "f4081b6cb6ef14728424861d41a331b25ea4200e",
+    "baseSha": "ef185c4ae3d592fabb9f2fb03e386805bedb3291",
+    "treeSha": "8a91c4c66b13117fa491562002a8d444ede175eb",
     "prs": [
       {
-        "n": 25024,
-        "head": "1a3cfe118f3e9099ed581779dbcea49ff6e1bd4d",
-        "title": "fix(antigravity): a cut non-stream answer is not returned as complete",
+        "n": 24791,
+        "head": "8884755be4ff01bfb01e20eb492af787d4bf780d",
+        "title": "fix(claude): turn a manual thinking budget into effort on adaptive-only models",
         "author": "serenity-X",
-        "labeledAt": "2026-12-30T21:52:45Z"
+        "labeledAt": "2026-12-30T22:29:14Z"
       },
       {
-        "n": 24948,
-        "head": "5f9cefad26ab6a2dbfb07c8887a6bbe4b17537df",
-        "title": "fix(usage): cost Claude fast mode on Opus 5.5 at 2x",
+        "n": 22903,
+        "head": "7af59b8e4f77a14b0ff281ba52392eb5249126fb",
+        "title": "feat(translator): opt-in Responses stores, previous_response_id pass-through, cache markers and request-shape flags",
         "author": "serenity-X",
-        "labeledAt": "2026-12-30T21:53:39Z"
-      },
-      {
-        "n": 25099,
-        "head": "538abcf1a64d1371409c8da5df6d9a1a5c02ac46",
-        "title": "fix(combo): stop an image combo once the client cancels",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T21:56:10Z"
-      },
-      {
-        "n": 25096,
-        "head": "2d8c80c3eb9d1ab5334e6a9b7b66162aa4325b9c",
-        "title": "fix(sse): keep OpenCode's own prompt and tools in free relay mode",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T21:56:51Z"
-      },
-      {
-        "n": 24985,
-        "head": "bf4c4cc9587da297da0799df4d22fe0f0fcaa3e5",
-        "title": "fix(translator): keep an image_url sent as a plain string on Gemini",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T21:58:15Z"
-      },
-      {
-        "n": 25098,
-        "head": "e23ee8d49e477ad0cf48ff016c645f25af970248",
-        "title": "fix(sse): wait until a model lock is over before retrying",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T22:00:03Z"
-      },
-      {
-        "n": 25039,
-        "head": "804e6dea810b23e9b9b77f2bf659f01b242753b1",
-        "title": "fix(antigravity): a failed first event keeps its status and cause",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T22:00:54Z"
-      },
-      {
-        "n": 25103,
-        "head": "210ec5bfe710e9be163893825cd67085216e5dbc",
-        "title": "test(cli): do not race the start of a child process",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T22:05:30Z"
+        "labeledAt": "2026-12-30T22:34:20Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T22:25:25.668Z",
+    "stage": "testing",
+    "startedAt": "2026-12-30T22:35:41.803Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "80727d5be210034bf46631bb5f38cee79414295f",
@@ -198,11 +156,73 @@
         "title": "fix(dashboard): guard playground Enter submission during IME composition",
         "author": "wucm667",
         "labeledAt": "2026-12-30T21:51:04Z"
+      },
+      {
+        "n": 25024,
+        "head": "1a3cfe118f3e9099ed581779dbcea49ff6e1bd4d",
+        "title": "fix(antigravity): a cut non-stream answer is not returned as complete",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T21:52:45Z"
+      },
+      {
+        "n": 24948,
+        "head": "5f9cefad26ab6a2dbfb07c8887a6bbe4b17537df",
+        "title": "fix(usage): cost Claude fast mode on Opus 5.5 at 2x",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T21:53:39Z"
+      },
+      {
+        "n": 25099,
+        "head": "538abcf1a64d1371409c8da5df6d9a1a5c02ac46",
+        "title": "fix(combo): stop an image combo once the client cancels",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T21:56:10Z"
+      },
+      {
+        "n": 25096,
+        "head": "2d8c80c3eb9d1ab5334e6a9b7b66162aa4325b9c",
+        "title": "fix(sse): keep OpenCode's own prompt and tools in free relay mode",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T21:56:51Z"
+      },
+      {
+        "n": 24985,
+        "head": "bf4c4cc9587da297da0799df4d22fe0f0fcaa3e5",
+        "title": "fix(translator): keep an image_url sent as a plain string on Gemini",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T21:58:15Z"
+      },
+      {
+        "n": 25098,
+        "head": "e23ee8d49e477ad0cf48ff016c645f25af970248",
+        "title": "fix(sse): wait until a model lock is over before retrying",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T22:00:03Z"
+      },
+      {
+        "n": 25039,
+        "head": "804e6dea810b23e9b9b77f2bf659f01b242753b1",
+        "title": "fix(antigravity): a failed first event keeps its status and cause",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T22:00:54Z"
+      },
+      {
+        "n": 25103,
+        "head": "210ec5bfe710e9be163893825cd67085216e5dbc",
+        "title": "test(cli): do not race the start of a child process",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T22:05:30Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "ef185c4ae3d592fabb9f2fb03e386805bedb3291",
+      "ref": "omni-queue/release-v3.8.57/b254-ef185c4ae3d5",
+      "status": "green",
+      "startedAt": "2026-12-30T22:25:25.668Z",
+      "signatures": []
+    },
     {
       "baseSha": "06b1d5f3a18489bb1b828e00a2bf03fe9ab7d130",
       "ref": "omni-queue/release-v3.8.57/b253-06b1d5f3a184",
@@ -265,13 +285,6 @@
       "status": "green",
       "startedAt": "2026-12-30T19:37:06.298Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
-      "ref": "omni-queue/release-v3.8.57/b244-e671d45aade5",
-      "status": "green",
-      "startedAt": "2026-12-30T19:28:32.751Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -280,36 +293,13 @@
   "counters": {
     "batchSeq": 255,
     "ciRuns": 258,
-    "landedPrs": 1086,
-    "landedBatches": 217,
+    "landedPrs": 1094,
+    "landedBatches": 218,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T20:27:16.206Z",
-      "type": "checks-green",
-      "batchId": "b205",
-      "prs": [
-        20280,
-        24691
-      ],
-      "sha": "e094a34ad774b8dbddaa95135d756ecea799142b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52606856040"
-    },
-    {
-      "at": "2026-12-29T20:27:56.964Z",
-      "type": "land-blessed",
-      "batchId": "b205",
-      "prs": [
-        20280,
-        24691
-      ],
-      "sha": "e094a34ad774b8dbddaa95135d756ecea799142b",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52606856040"
-    },
     {
       "at": "2026-12-29T20:27:59.956Z",
       "type": "landed",
@@ -3655,225 +3645,44 @@
       ],
       "sha": "ef185c4ae3d592fabb9f2fb03e386805bedb3291",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52857328849"
-    }
-  ],
-  "updatedAt": "2026-12-30T22:57:22.944Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T22:34:46.913Z",
-  "stack": [
+    },
     {
-      "batchId": "b255",
-      "candidateRef": "omni-queue/release-v3.8.57/b255-f4081b6cb6ef",
-      "candidateSha": "f4081b6cb6ef14728424861d41a331b25ea4200e",
-      "baseSha": "ef185c4ae3d592fabb9f2fb03e386805bedb3291",
-      "compareSha": "80727d5be210034bf46631bb5f38cee79414295f",
-      "treeSha": "8a91c4c66b13117fa491562002a8d444ede175eb",
+      "at": "2026-12-30T22:57:25.161Z",
+      "type": "land-blessed",
+      "batchId": "b254",
       "prs": [
-        {
-          "n": 24791,
-          "head": "8884755be4ff01bfb01e20eb492af787d4bf780d",
-          "title": "fix(claude): turn a manual thinking budget into effort on adaptive-only models",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T22:29:14Z"
-        },
-        {
-          "n": 22903,
-          "head": "7af59b8e4f77a14b0ff281ba52392eb5249126fb",
-          "title": "feat(translator): opt-in Responses stores, previous_response_id pass-through, cache markers and request-shape flags",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T22:34:20Z"
-        }
+        25024,
+        24948,
+        25099,
+        25096,
+        24985,
+        25098,
+        25039,
+        25103
       ],
-      "chainPrs": [
-        {
-          "n": 24924,
-          "head": "40f3434d278bb6b9aee9f55771e21daa5f2b8f39",
-          "title": "fix(gemini): pass on the thinking level of Antigravity and Gemini requests",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-30T21:18:27Z"
-        },
-        {
-          "n": 14860,
-          "head": "c8c7e4af3aabc9b6690cd04ec986224f5ec61a2e",
-          "title": "feat(dashboard): team reports for agent sessions by member and project",
-          "author": "fouadSalkini",
-          "labeledAt": "2026-12-30T21:24:27Z"
-        },
-        {
-          "n": 25072,
-          "head": "e2d222975b6846f38f2c526fc2a313c0a76d3a89",
-          "title": "fix(routing): leave models past their shutdown date out of the auto pool",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T21:25:59Z"
-        },
-        {
-          "n": 19167,
-          "head": "0555ad6863b52a68b14137be3d032b1ea649d859",
-          "title": "feat(images): expose opt-in Codex quota snapshots from successful images",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-30T21:26:42Z"
-        },
-        {
-          "n": 25075,
-          "head": "07fc7feebe20bb0a65d827c867da6b9c6011d0cb",
-          "title": "feat(mcp): annotate every built-in MCP tool in tools/list",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T21:30:44Z"
-        },
-        {
-          "n": 24942,
-          "head": "0a2d06b93e842b37175c5440bb34213478836ec1",
-          "title": "fix(claude): keep thinking text for thinking.display updates on an API key",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T21:32:39Z"
-        },
-        {
-          "n": 24940,
-          "head": "7c5ece8a3519d6aab7bd966f005486026612ab4e",
-          "title": "fix(logs): keys listed in NO_LOG_API_KEY_IDS stay unlogged after their first use",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T21:34:29Z"
-        },
-        {
-          "n": 24944,
-          "head": "6cb4c1e2c0f54135909339ed37c6a92a897f0dab",
-          "title": "fix(completions): support logprobs on /v1/completions",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-30T21:35:04Z"
-        },
-        {
-          "n": 25076,
-          "head": "8583ad7d115d637be693de625175b0bdc26b9ea0",
-          "title": "fix(providers): name the missing NoTrack cookies and state Exa's free plan",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T21:36:47Z"
-        },
-        {
-          "n": 24946,
-          "head": "8bde7d3662fa0e2ab79028ff99b7f48d3cc9607d",
-          "title": "fix(usage): cost GPT-6.2 and 6.3 Codex Fast requests at 2x",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T21:37:17Z"
-        },
-        {
-          "n": 25016,
-          "head": "a7c841da52967116ce5145aa0b95471030970f49",
-          "title": "fix(resilience): keep free OpenCode Go models usable when the paid plan limit is reached",
-          "author": "krishna-bairagi",
-          "labeledAt": "2026-12-30T21:37:47Z"
-        },
-        {
-          "n": 25009,
-          "head": "92d908142c4a8b1efce41e2dc8bf17f5d37a2c92",
-          "title": "fix(models): stop a newer or smaller model from taking an older model spec by prefix",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T21:38:50Z"
-        },
-        {
-          "n": 24856,
-          "head": "344d56381b38deb6891c11bd646d18e7c726f326",
-          "title": "fix(resilience): pause an account on a usage-window 429 instead of parking it",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T21:39:30Z"
-        },
-        {
-          "n": 24949,
-          "head": "6ed71dd5feae4a2ece0701775bf519f6923f1b97",
-          "title": "fix(sse): keep the MiniMax error message of an empty 200 reply",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T21:41:14Z"
-        },
-        {
-          "n": 25092,
-          "head": "beb0a9dd8cfae04497c2e5f1bf9bf3aa56a15c92",
-          "title": "docs(api): describe what background: true really does on /v1/responses",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T21:42:27Z"
-        },
-        {
-          "n": 25044,
-          "head": "299d285a28f02d981fe84d57d8d36c644cb7fa6c",
-          "title": "fix(cli): strip inherited comp_hash from unmatched model catalog entries",
-          "author": "wucm667",
-          "labeledAt": "2026-12-30T21:43:58Z"
-        },
-        {
-          "n": 24964,
-          "head": "2d6e24796a238a00f670e495dd72c351739952cc",
-          "title": "fix(claude): show the plan limit headers on the client 429",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T21:45:57Z"
-        },
-        {
-          "n": 24963,
-          "head": "4fc16243d0fe3af1e5a4b81ed6671980c023a25c",
-          "title": "fix(dashboard): guard playground Enter submission during IME composition",
-          "author": "wucm667",
-          "labeledAt": "2026-12-30T21:51:04Z"
-        },
-        {
-          "n": 25024,
-          "head": "1a3cfe118f3e9099ed581779dbcea49ff6e1bd4d",
-          "title": "fix(antigravity): a cut non-stream answer is not returned as complete",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T21:52:45Z"
-        },
-        {
-          "n": 24948,
-          "head": "5f9cefad26ab6a2dbfb07c8887a6bbe4b17537df",
-          "title": "fix(usage): cost Claude fast mode on Opus 5.5 at 2x",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T21:53:39Z"
-        },
-        {
-          "n": 25099,
-          "head": "538abcf1a64d1371409c8da5df6d9a1a5c02ac46",
-          "title": "fix(combo): stop an image combo once the client cancels",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T21:56:10Z"
-        },
-        {
-          "n": 25096,
-          "head": "2d8c80c3eb9d1ab5334e6a9b7b66162aa4325b9c",
-          "title": "fix(sse): keep OpenCode's own prompt and tools in free relay mode",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T21:56:51Z"
-        },
-        {
-          "n": 24985,
-          "head": "bf4c4cc9587da297da0799df4d22fe0f0fcaa3e5",
-          "title": "fix(translator): keep an image_url sent as a plain string on Gemini",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T21:58:15Z"
-        },
-        {
-          "n": 25098,
-          "head": "e23ee8d49e477ad0cf48ff016c645f25af970248",
-          "title": "fix(sse): wait until a model lock is over before retrying",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T22:00:03Z"
-        },
-        {
-          "n": 25039,
-          "head": "804e6dea810b23e9b9b77f2bf659f01b242753b1",
-          "title": "fix(antigravity): a failed first event keeps its status and cause",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T22:00:54Z"
-        },
-        {
-          "n": 25103,
-          "head": "210ec5bfe710e9be163893825cd67085216e5dbc",
-          "title": "test(cli): do not race the start of a child process",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T22:05:30Z"
-        }
+      "sha": "ef185c4ae3d592fabb9f2fb03e386805bedb3291",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52857328849"
+    },
+    {
+      "at": "2026-12-30T22:57:28.335Z",
+      "type": "landed",
+      "batchId": "b254",
+      "prs": [
+        25024,
+        24948,
+        25099,
+        25096,
+        24985,
+        25098,
+        25039,
+        25103
       ],
-      "startedAt": "2026-12-30T22:35:41.803Z",
-      "status": "testing"
+      "sha": "ef185c4ae3d592fabb9f2fb03e386805bedb3291",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52857328849"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T22:57:22.944Z"
-  }
+  "updatedAt": "2026-12-30T22:57:52.669Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-30T22:57:48.403Z"
 }
