@@ -9,8 +9,11 @@ const isChatCustom = (value: unknown): value is JsonRecord & { custom: JsonRecor
 // A tool declaration or a tool_choice reference.
 function toFunction(entry: unknown): unknown {
   if (!isChatCustom(entry)) return entry;
-  const { name, description, parameters, input_schema, strict } = entry.custom;
+  // The rest of the wrapper stays: a client can put its cache marker there.
+  const { custom, ...rest } = entry;
+  const { name, description, parameters, input_schema, strict } = custom;
   return {
+    ...rest,
     type: "function",
     function: {
       name,
@@ -26,6 +29,16 @@ function toFunction(entry: unknown): unknown {
   };
 }
 
+// The reply is always a `function` call, so a function tool wins over a custom tool with its name.
+function toFunctions(tools: unknown[]): unknown[] {
+  const names = new Set(
+    tools.flatMap((tool) => (isRecord(tool) && isRecord(tool.function) ? [tool.function.name] : []))
+  );
+  return tools
+    .filter((tool) => !isChatCustom(tool) || !names.has(tool.custom.name))
+    .map(toFunction);
+}
+
 function toFunctionCall(call: unknown): unknown {
   if (!isChatCustom(call)) return call;
   const { custom, ...rest } = call;
@@ -38,7 +51,7 @@ function toFunctionCall(call: unknown): unknown {
  * targets that have no freeform tools. Only top-level keys of `body` are replaced.
  */
 export function unwrapChatCustomTools(body: JsonRecord): void {
-  if (Array.isArray(body.tools)) body.tools = body.tools.map(toFunction);
+  if (Array.isArray(body.tools)) body.tools = toFunctions(body.tools);
   if (Array.isArray(body.messages)) {
     body.messages = body.messages.map((message) =>
       isRecord(message) && Array.isArray(message.tool_calls)

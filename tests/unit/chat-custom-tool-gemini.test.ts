@@ -9,6 +9,11 @@ await import("../../open-sse/translator/bootstrap.ts");
 const { translateRequest } = await import("../../open-sse/translator/index.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
+test.after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+});
+
 type Declaration = { name: string; description: string; parameters: Record<string, unknown> };
 type Config = { mode?: string; allowedFunctionNames?: string[] };
 type Out = {
@@ -57,6 +62,38 @@ test("a custom tool that carries its own schema keeps that schema", () => {
   );
 
   assert.deepEqual(declaration.parameters, schema);
+});
+
+test("a function tool wins over a custom tool with the same name", () => {
+  const schema = { type: "object", properties: { patch: { type: "string" } } };
+  const own = {
+    type: "function",
+    function: { name: "apply_patch", description: "Own schema", parameters: schema },
+  };
+
+  const [declaration, ...rest] = declarations(toGemini({ tools: [PATCH, own] }));
+
+  assert.equal(rest.length, 0);
+  assert.equal(declaration.description, "Own schema");
+  assert.deepEqual(declaration.parameters, schema);
+});
+
+test("the cache marker of a custom tool still reaches Claude", () => {
+  const marker = { type: "ephemeral", ttl: "5m" };
+  const content = [{ type: "text", text: "go", cache_control: marker }];
+  const out = translateRequest(
+    FORMATS.OPENAI,
+    FORMATS.CLAUDE,
+    "claude-sonnet-4",
+    { messages: [{ role: "user", content }], tools: [{ ...PATCH, cache_control: marker }] },
+    false,
+    null,
+    null,
+    null,
+    { preserveCacheControl: true }
+  ) as unknown as { tools: Array<{ cache_control?: unknown }> };
+
+  assert.deepEqual(out.tools[0].cache_control, marker);
 });
 
 test("a forced custom tool stays forced", () => {
