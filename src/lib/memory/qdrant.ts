@@ -386,6 +386,18 @@ async function drainResponseBody(res: Response): Promise<void> {
   }
 }
 
+/** The stored fields an edit can change without touching the vector. */
+function editablePayload(input: SemanticMemoryPointInput): JsonRecord {
+  return {
+    apiKeyId: input.apiKeyId || "",
+    sessionId: input.sessionId || "",
+    key: input.key || "",
+    content: input.content || "",
+    metadata: input.metadata || {},
+    expiresAtUnix: input.expiresAt ? Math.floor(new Date(input.expiresAt).getTime() / 1000) : null,
+  };
+}
+
 /**
  * Re-sync an updated memory to Qdrant.
  * When the embedded text (`key`/`content`) changed, re-embeds via `upsertSemanticMemoryPoint`.
@@ -427,23 +439,9 @@ export async function syncSemanticMemoryPoint(
     }
     await drainResponseBody(existingRes);
 
-    const expiresAtUnix = input.expiresAt
-      ? Math.floor(new Date(input.expiresAt).getTime() / 1000)
-      : null;
-
     const payloadRes = await qdrantFetch(cfg, `${collectionPath}/points/payload?wait=true`, {
       method: "POST",
-      body: JSON.stringify({
-        payload: {
-          apiKeyId: input.apiKeyId || "",
-          sessionId: input.sessionId || "",
-          key: input.key || "",
-          content: input.content || "",
-          metadata: input.metadata || {},
-          expiresAtUnix,
-        },
-        points: [input.id],
-      }),
+      body: JSON.stringify({ payload: editablePayload(input), points: [input.id] }),
     });
 
     const latencyMs = Date.now() - start;

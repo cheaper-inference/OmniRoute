@@ -69,6 +69,22 @@ function enqueueQdrantSync(id: string, task: () => Promise<void>): Promise<void>
   return tracked;
 }
 
+// Qdrant is optional and SQLite is the source of truth, so a request waits this long at most. The
+// sync itself keeps its place in the chain and finishes later.
+const QDRANT_SYNC_WAIT_MS = 5_000;
+
+async function waitForQdrantSync(sync: Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, QDRANT_SYNC_WAIT_MS);
+  });
+  try {
+    await Promise.race([sync, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function readLatestPointInput(id: string): SemanticMemoryPointInput | null {
   try {
     const db = getDbInstance();
@@ -424,6 +440,45 @@ export async function getMemory(id: string): Promise<Memory | null> {
   return memory;
 }
 
+function buildMemoryUpdate(
+  updates: Partial<Omit<Memory, "id" | "createdAt">>,
+  now: string
+): { fields: string[]; values: unknown[] } {
+  const fields: string[] = [];
+  const values: unknown[] = [];
+
+  if (updates.apiKeyId !== undefined) {
+    fields.push("api_key_id = ?");
+    values.push(updates.apiKeyId);
+  }
+  if (updates.type !== undefined) {
+    fields.push("type = ?");
+    values.push(updates.type);
+  }
+  if (updates.key !== undefined) {
+    fields.push("key = ?");
+    values.push(updates.key);
+  }
+  if (updates.content !== undefined) {
+    fields.push("content = ?");
+    values.push(updates.content);
+  }
+  if (updates.metadata !== undefined) {
+    fields.push("metadata = ?");
+    values.push(JSON.stringify(updates.metadata));
+  }
+  if (updates.expiresAt !== undefined) {
+    fields.push("expires_at = ?");
+    values.push(updates.expiresAt?.toISOString() ?? null);
+  }
+
+  // Always update the updatedAt timestamp
+  fields.push("updated_at = ?");
+  values.push(now);
+
+  return { fields, values };
+}
+
 /**
  * Update a memory entry
  */
@@ -471,38 +526,7 @@ export async function updateMemory(
       }
     }
 
-    const fields: string[] = [];
-    const values: unknown[] = [];
-
-    if (updates.apiKeyId !== undefined) {
-      fields.push("api_key_id = ?");
-      values.push(updates.apiKeyId);
-    }
-    if (updates.type !== undefined) {
-      fields.push("type = ?");
-      values.push(updates.type);
-    }
-    if (updates.key !== undefined) {
-      fields.push("key = ?");
-      values.push(updates.key);
-    }
-    if (updates.content !== undefined) {
-      fields.push("content = ?");
-      values.push(updates.content);
-    }
-    if (updates.metadata !== undefined) {
-      fields.push("metadata = ?");
-      values.push(JSON.stringify(updates.metadata));
-    }
-    if (updates.expiresAt !== undefined) {
-      fields.push("expires_at = ?");
-      values.push(updates.expiresAt?.toISOString() ?? null);
-    }
-
-    // Always update the updatedAt timestamp
-    fields.push("updated_at = ?");
-    values.push(now);
-
+    const { fields, values } = buildMemoryUpdate(updates, now);
     values.push(id); // For WHERE clause
 
     const stmt = db.prepare(`UPDATE memories SET ${fields.join(", ")} WHERE id = ?`);
@@ -533,7 +557,7 @@ export async function updateMemory(
     updates.expiresAt !== undefined;
   if (qdrantSyncNeeded) {
     const shouldReembed = contentChanged || keyChanged;
-    await enqueueQdrantSync(id, async () => {
+    const sync = enqueueQdrantSync(id, async () => {
       const latest = readLatestPointInput(id);
       if (!latest) return;
       try {
@@ -545,6 +569,8 @@ export async function updateMemory(
         log.warn?.("qdrant.sync.error", { id, error: String(e) });
       }
     });
+    // Only a new owner waits, because Qdrant filters by it. Other edits return right away.
+    if (apiKeyIdChanged) await waitForQdrantSync(sync);
   }
 
   return true;
@@ -570,14 +596,16 @@ export async function deleteMemory(id: string): Promise<boolean> {
   }
 
   // 2. Delete from Qdrant (best-effort, serialized after any in-flight syncs for this id)
-  await enqueueQdrantSync(id, async () => {
-    await deleteSemanticMemoryPoint(id).catch((e: unknown) =>
-      log.warn("memory.qdrant.delete.fail", {
-        id,
-        error: sanitizeErrorMessage(e instanceof Error ? e.message : String(e)),
-      })
-    );
-  });
+  await waitForQdrantSync(
+    enqueueQdrantSync(id, async () => {
+      await deleteSemanticMemoryPoint(id).catch((e: unknown) =>
+        log.warn("memory.qdrant.delete.fail", {
+          id,
+          error: sanitizeErrorMessage(e instanceof Error ? e.message : String(e)),
+        })
+      );
+    })
+  );
 
   // 3. Delete from SQLite
   const db = getDbInstance();

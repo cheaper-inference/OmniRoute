@@ -723,6 +723,91 @@ test("updateMemory serializes concurrent Qdrant syncs per memory id so latest ap
   assert.equal(writtenApiKeyIds[writtenApiKeyIds.length - 1], keyB.id);
 });
 
+/** Qdrant that accepts every request and only answers once released. */
+function holdQdrant() {
+  const requests: string[] = [];
+  let release: () => void = () => {};
+  let markStarted: () => void = () => {};
+  const started = new Promise<void>((resolve) => {
+    markStarted = resolve;
+  });
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    requests.push(typeof input === "string" ? input : input.toString());
+    markStarted();
+    await released;
+    return new Response("unavailable", { status: 500 });
+  }) as typeof fetch;
+  return { requests, started, release };
+}
+
+async function createMemoryThenEnableQdrant(key: string) {
+  const memory = await store.createMemory({
+    apiKeyId: "",
+    sessionId: "",
+    type: MemoryType.FACTUAL,
+    key,
+    content: "Saved before Qdrant stalled",
+    metadata: {},
+    expiresAt: null,
+  });
+  await updateSettings({
+    qdrantEnabled: true,
+    qdrantHost: "http://127.0.0.1:6333",
+    qdrantCollection: "test_mem_stalled",
+  });
+  return memory;
+}
+
+test("editing a memory does not wait for a stalled Qdrant", async () => {
+  const memory = await createMemoryThenEnableQdrant("qdrant.stalled.edit");
+  const qdrant = holdQdrant();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const outcome = await Promise.race([
+      store.updateMemory(memory.id, { metadata: { edited: true } }),
+      new Promise<string>((resolve) => {
+        timer = setTimeout(() => resolve("still waiting for Qdrant"), 2000);
+      }),
+    ]);
+    assert.equal(outcome, true);
+    assert.deepEqual((await store.getMemory(memory.id))?.metadata, { edited: true });
+    await qdrant.started;
+    assert.equal(qdrant.requests.length, 1, "the edit is still sent to Qdrant in the background");
+  } finally {
+    clearTimeout(timer);
+    qdrant.release();
+    await drainSetImmediate();
+  }
+});
+
+test("assigning a key and deleting stop waiting for a stalled Qdrant after five seconds", async (t) => {
+  const keyA = await createApiKey("Team A", "machine-1");
+  const memory = await createMemoryThenEnableQdrant("qdrant.stalled.assign");
+  const qdrant = holdQdrant();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const assign = store.updateMemory(memory.id, { apiKeyId: keyA.id });
+    await qdrant.started;
+    t.mock.timers.tick(5_000);
+    assert.equal(await assign, true);
+    assert.equal((await store.getMemory(memory.id))?.apiKeyId, keyA.id);
+
+    const remove = store.deleteMemory(memory.id);
+    await drainSetImmediate();
+    t.mock.timers.tick(5_000);
+    assert.equal(await remove, true);
+    assert.equal(await store.getMemory(memory.id), null);
+    assert.equal(qdrant.requests.length, 1, "the delete keeps its place behind the pending sync");
+  } finally {
+    t.mock.timers.reset();
+    qdrant.release();
+    await drainSetImmediate();
+  }
+});
+
 test("syncSemanticMemoryPoint 404 fallback completes full upsert with new apiKeyId and retrieval guards SQLite ownership", async () => {
   const keyA = await createApiKey("Team A", "machine-1");
   const keyB = await createApiKey("Team B", "machine-1");

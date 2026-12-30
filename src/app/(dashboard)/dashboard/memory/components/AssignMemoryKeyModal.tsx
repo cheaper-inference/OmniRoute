@@ -19,16 +19,12 @@ interface Props {
   onAssigned: () => void;
 }
 
-/**
- * Assign an owning API key to a memory that has none (or whose previous key was deleted) (#23114).
- */
-export default function AssignMemoryKeyModal({
+function useKeyAssignment({
   memory,
-  apiKeys,
   isOpen,
   onClose,
   onAssigned,
-}: Props) {
+}: Pick<Props, "memory" | "isOpen" | "onClose" | "onAssigned">) {
   const t = useTranslations("memory");
   const [selectedKeyId, setSelectedKeyId] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -54,11 +50,6 @@ export default function AssignMemoryKeyModal({
       requestSeqRef.current += 1;
     };
   }, [memory?.id, isOpen]);
-
-  const handleClose = () => {
-    if (isSaving) return;
-    onClose();
-  };
 
   const handleAssign = async () => {
     if (!memory || !selectedKeyId || isSaving) return;
@@ -94,6 +85,32 @@ export default function AssignMemoryKeyModal({
         setIsSaving(false);
       }
     }
+  };
+
+  return { selectedKeyId, setSelectedKeyId, isSaving, error, handleAssign };
+}
+
+/**
+ * Assign an owning API key to a memory that has none (or whose previous key was deleted) (#23114).
+ */
+export default function AssignMemoryKeyModal({
+  memory,
+  apiKeys,
+  isOpen,
+  onClose,
+  onAssigned,
+}: Props) {
+  const t = useTranslations("memory");
+  const { selectedKeyId, setSelectedKeyId, isSaving, error, handleAssign } = useKeyAssignment({
+    memory,
+    isOpen,
+    onClose,
+    onAssigned,
+  });
+
+  const handleClose = () => {
+    if (isSaving) return;
+    onClose();
   };
 
   return (
