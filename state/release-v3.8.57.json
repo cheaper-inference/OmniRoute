@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 231,
-    "ciRuns": 234,
+    "batchSeq": 232,
+    "ciRuns": 235,
     "landedPrs": 974,
     "landedBatches": 194,
     "redBatches": 32,
@@ -108,22 +108,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T05:50:55.645Z",
-      "type": "batch-started",
-      "batchId": "b183",
-      "prs": [
-        24610
-      ],
-      "sha": "87a63718fb2943c0010599ecb46431905a0c552c",
-      "detail": "1 PR(s) on aec30323418f; window 12; stacked on b182, compared with 475c8d1c2034",
-      "labeledAt": {
-        "24610": "2026-12-29T05:48:45Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52459332613"
-    },
     {
       "at": "2026-12-29T06:07:42.324Z",
       "type": "checks-green",
@@ -3508,8 +3492,73 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52783121613"
+    },
+    {
+      "at": "2026-12-30T15:47:44.349Z",
+      "type": "batch-started",
+      "batchId": "b232",
+      "prs": [
+        22743,
+        21505,
+        21365
+      ],
+      "sha": "b1f7b59099ffe16fc734d1595bb8a5c364f17904",
+      "detail": "3 PR(s) on 66a3871bbb6d; window 12; stacked on b231, compared with a538420529a5",
+      "labeledAt": {
+        "21365": "2026-12-30T15:46:22Z",
+        "21505": "2026-12-30T15:43:47Z",
+        "22743": "2026-12-30T15:42:46Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52784166983"
     }
   ],
-  "updatedAt": "2026-12-30T15:41:54.607Z",
-  "batchWindow": 12
+  "updatedAt": "2026-12-30T15:47:46.030Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-30T15:47:03.973Z",
+  "stack": [
+    {
+      "batchId": "b232",
+      "candidateRef": "omni-queue/release-v3.8.57/b232-b1f7b59099ff",
+      "candidateSha": "b1f7b59099ffe16fc734d1595bb8a5c364f17904",
+      "baseSha": "66a3871bbb6d4bd7cf4e161f9e3bbf6392ce7439",
+      "compareSha": "a538420529a5beffeca5cc050689ea021a5f8dfc",
+      "treeSha": "26e73438f5ed6f2024f53cb4a032dfc5d25b8d90",
+      "prs": [
+        {
+          "n": 22743,
+          "head": "f22e5c7197b56b301b5fdd92716494589a0293c6",
+          "title": "feat(cli): retain review drafts and check diff revisions",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-30T15:42:46Z"
+        },
+        {
+          "n": 21505,
+          "head": "a362a18eb8c1e15682479b0ea9df7583f7c63706",
+          "title": "feat(cli): opt-in merge of the default data dir .env in the standalone launcher",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T15:43:47Z"
+        },
+        {
+          "n": 21365,
+          "head": "1c0154f4c499661988c689cc01265aaf88f2741e",
+          "title": "fix(auto-combo): skip unavailable credentialed Devin CLI",
+          "author": "aldoeliacim",
+          "labeledAt": "2026-12-30T15:46:22Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20654,
+          "head": "2df724410734c5da3cbe10e3fc67413723b143eb",
+          "title": "feat(dashboard): hide fixed reasoning variants on the OpenAI Codex provider",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-30T15:40:34Z"
+        }
+      ],
+      "startedAt": "2026-12-30T15:47:37.639Z",
+      "status": "testing"
+    }
+  ]
 }
