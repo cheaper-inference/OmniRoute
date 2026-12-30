@@ -83,11 +83,19 @@ export function CodexConnectionFields({
               CodexTransportValue | typeof TRANSPORT_DEFAULT_VALUE,
           })
         }
-        hint={providerText(
-          t,
-          "codexTransportDescription",
-          "How OmniRoute reaches Codex. Default keeps the HTTP Responses transport; WebSocket and app-server require their feature flag to be enabled."
-        )}
+        hint={
+          transport === "app-server"
+            ? providerText(
+                t,
+                "codexTransportAppServerHint",
+                "App-server needs the address and token of a running codex app-server: set OMNIROUTE_CODEX_APPSERVER_WS and OMNIROUTE_CODEX_APPSERVER_WS_TOKEN on the OmniRoute host. Without them this account stays on HTTP, and either way it no longer takes audio input directly."
+              )
+            : providerText(
+                t,
+                "codexTransportDescription",
+                "How OmniRoute reaches Codex. Default keeps the HTTP Responses transport; WebSocket and app-server require their feature flag to be enabled."
+              )
+        }
       />
       <Select
         label={t("defaultThinkingStrengthLabel")}

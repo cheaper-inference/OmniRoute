@@ -7571,6 +7571,7 @@
     "codexTransportWebsocket": "WebSocket",
     "codexTransportAppServer": "App-server (local codex)",
     "codexTransportDescription": "How OmniRoute reaches Codex. Default keeps the HTTP Responses transport; WebSocket and app-server require their feature flag to be enabled.",
+    "codexTransportAppServerHint": "App-server needs the address and token of a running codex app-server: set OMNIROUTE_CODEX_APPSERVER_WS and OMNIROUTE_CODEX_APPSERVER_WS_TOKEN on the OmniRoute host. Without them this account stays on HTTP, and either way it no longer takes audio input directly.",
     "qoderCliTransportLabel": "qodercli transport",
     "qoderCliTransportDefault": "Default (inherit process setting)",
     "qoderCliTransportPrint": "Print (one process per request)",

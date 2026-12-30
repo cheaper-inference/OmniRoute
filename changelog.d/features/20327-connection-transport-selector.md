@@ -1,0 +1,1 @@
+- **feat(dashboard):** choose per connection how OmniRoute reaches Codex (HTTP, WebSocket or app-server) and how it runs qodercli (print or ACP) from the connection edit modal; the choice survives a new sign-in, and the app-server option says which address and token it needs ([#20327](https://github.com/cheaper-inference/OmniRoute/pull/20327)) — thanks @Junior-HJ
