@@ -515,6 +515,14 @@ async function handleChatImplementation(...args: Parameters<typeof handleAdmitte
   return runWithConnectionSlot(signal, () => handleAdmittedChat(...args), log);
 }
 
+// A Responses string input is shorthand for one user message. Keep the wire
+// request untouched and use this form only when saving or extending history.
+function continuationInput(input: unknown): unknown[] | undefined {
+  if (Array.isArray(input)) return input;
+  if (typeof input === "string") return [{ type: "message", role: "user", content: input }];
+  return undefined;
+}
+
 async function handleAdmittedChat(
   request: any,
   clientRawRequest: any = null,
@@ -985,9 +993,7 @@ async function handleAdmittedChat(
         correlationId: reqId,
       });
     }
-    const deltaInput = Array.isArray((body as { input?: unknown }).input)
-      ? (body as { input: unknown[] }).input
-      : [];
+    const deltaInput = continuationInput(body.input) ?? [];
     body = { ...body, input: withStoredHistory(deltaInput, stored) };
     delete (body as { previous_response_id?: unknown }).previous_response_id;
     // resume flag for the attempt store in handleChatCore (inherited downstream via body).
@@ -1022,10 +1028,12 @@ async function handleAdmittedChat(
   // previous_response_id reconstruction above ran, when it applies. A future
   // continuation lookup against THIS response must resolve from this field,
   // not the raw one. See the logClientRawRequest doc comment in requestLogger.ts.
-  if (clientRawRequest && Array.isArray((body as { input?: unknown }).input)) {
-    (clientRawRequest as { effectiveInput?: unknown }).effectiveInput = (
-      body as { input: unknown[] }
-    ).input;
+  if (
+    clientRawRequest &&
+    (sourceFormat === FORMATS.OPENAI_RESPONSES || Array.isArray(body.input))
+  ) {
+    const effectiveInput = continuationInput(body.input);
+    if (effectiveInput) clientRawRequest.effectiveInput = effectiveInput;
   }
 
   // Guardrail pre-call pipeline — prompt injection, PII masking, and future custom rules.
