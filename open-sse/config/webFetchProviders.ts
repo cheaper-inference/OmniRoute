@@ -15,6 +15,7 @@ export const WEB_FETCH_PROVIDERS = Object.freeze([
   "outcrawl",
   "fastcrw",
   "epochal-search",
+  "olostep-search",
 ] as const);
 
 export type WebFetchProviderId = (typeof WEB_FETCH_PROVIDERS)[number];
@@ -48,6 +49,9 @@ export const WEB_FETCH_FREE_QUOTA: Readonly<Record<WebFetchProviderId, WebFetchF
   // Billed per call from the account balance; no free allowance.
   // https://api-docs.deepseek.com/guides/search/#billing
   "deepseek-search": { monthly: 0, unit: "requests" },
+  // 1 credit per page, drawn from the account's credit balance; no recurring allowance.
+  // https://docs.olostep.com/features/scrapes
+  "olostep-search": { monthly: 0, unit: "credits" },
   aimlapi: { monthly: 0, unit: "requests" },
   // 1 credit per page, drawn from the same 1,000 monthly credits as search.
   // https://outcrawl.ai/docs/billing/credits.md

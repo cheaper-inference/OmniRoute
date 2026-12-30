@@ -84,6 +84,7 @@ test("v1 search GET lists all search providers", async () => {
     "keenable-search",
     "tinyfish",
     "desearch-search",
+    "olostep-search",
     "aimlapi-search",
     "codex-search",
     "serpsearch-search",
