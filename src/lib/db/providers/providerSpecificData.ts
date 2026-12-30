@@ -80,6 +80,10 @@ const RELOGIN_KEPT_SETTING_KEYS = [
   "httpCallSourceAttribution",
   "acpBinary",
   "vibeHome",
+  // Bedrock: chat requests go out unfiltered without the guardrail.
+  "guardrailIdentifier",
+  "guardrailVersion",
+  "guardrailTrace",
 ] as const;
 
 export type ConnectionProviderSpecificDataOptions = {
@@ -102,6 +106,16 @@ function carryMissingKeys(
       target[key] = existing[key];
     }
   }
+}
+
+/** A version number belongs to one Bedrock guardrail, so a new identifier does not inherit it. */
+function dropVersionOfAnotherGuardrail(
+  target: Metadata,
+  incoming: Metadata,
+  existing: Metadata
+): void {
+  if (Object.hasOwn(incoming, "guardrailVersion")) return;
+  if (target.guardrailIdentifier !== existing.guardrailIdentifier) delete target.guardrailVersion;
 }
 
 /** OAuth refreshes cannot reset operator controls they do not supply. */
@@ -139,6 +153,7 @@ export function normalizeConnectionProviderSpecificData(
         existingProviderSpecificData,
         RELOGIN_KEPT_SETTING_KEYS
       );
+      dropVersionOfAnotherGuardrail(withExpiry, providerSpecificData, existingProviderSpecificData);
     }
     // A fresh Claude login always mints a new device id; keep the one already in use.
     if (provider === "claude" && isValidCliUserID(existingProviderSpecificData.cliUserID)) {
