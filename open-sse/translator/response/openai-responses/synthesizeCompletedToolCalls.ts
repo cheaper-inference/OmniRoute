@@ -5,6 +5,7 @@
 // Without this, state.toolCallIndex stays 0 and state.currentToolCallId stays
 // null, so computeFinishReason returns "stop" instead of "tool_calls",
 // breaking the agent loop for downstream Chat Completions clients.
+import { isCompleteToolCallArguments } from "../../../handlers/sseParser/truncation.ts";
 import { fallbackToolCallId } from "../../helpers/toolCallHelper.ts";
 import { normalizeToolName, stripEmptyOptionalToolArgs } from "./pureHelpers.ts";
 
@@ -294,6 +295,17 @@ export function drainOpenToolCallArgs(
     if (chunk) chunks.push(chunk);
   }
   return chunks;
+}
+
+/**
+ * True when a call is still open and its arguments are not a whole JSON object. Read it before
+ * `drainOpenToolCallArgs`, which empties the argument buffers.
+ */
+export function hasHalfToolCall(state: OpenCallState): boolean {
+  if (!(state.toolCallByCallId instanceof Map)) return false;
+  return [...state.toolCallByCallId.values()].some(
+    (entry) => !isCompleteToolCallArguments(entry.argsBuffer)
+  );
 }
 
 /** Build the terminal chunk (finish_reason + usage) once all tool calls are synthesized. */
