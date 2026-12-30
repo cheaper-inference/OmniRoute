@@ -24,9 +24,10 @@ import { randomUUID } from "crypto";
 
 export { resolveSearchBaseUrl, SearchBaseUrlOverrideError } from "./search/baseUrl.ts";
 import { resolveSearchBaseUrl, searchBaseUrlGuard, type SearchUrlGuard } from "./search/baseUrl.ts";
-import type { SearchUsage } from "./search/reportedCost.ts";
+import { recordSearchUsageCost, type SearchUsage } from "./search/reportedCost.ts";
 import {
   getSearchProvider,
+  supportsSearchType,
   isUnconfiguredLoopbackSearchProvider,
   type SearchProviderConfig,
 } from "../config/searchRegistry.ts";
@@ -50,7 +51,10 @@ import * as serpbaseSearch from "./search/serpbaseSearch.ts";
 import * as fastcrwSearch from "./search/fastcrwSearch.ts";
 import * as apiserpentSearch from "./search/apiserpentSearch.ts";
 import * as dataforseoSearch from "./search/dataforseoSearch.ts";
+import * as mojeekSearch from "./search/mojeekSearch.ts";
 import { DESEARCH_SEARCH_PROVIDER_ID } from "../config/desearch.ts";
+import * as epochalSearch from "./search/epochalSearch.ts";
+import { EPOCHAL_SEARCH_PROVIDER_ID } from "../config/epochal.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
 import {
   buildAimlapiSearchRequest,
@@ -145,6 +149,7 @@ interface SearchHandlerOptions {
   credentials: Record<string, any>;
   alternateProvider?: string;
   alternateCredentials?: Record<string, any> | null;
+  preferredAlternates?: Array<{ provider: string; credentials: Record<string, unknown> }>;
   log?: any;
   /** Connection ID (proxy resolution + call-log attribution) and API key ID (per-key proxy). */
   connectionId?: string;
@@ -174,9 +179,14 @@ function clampSearchTimeoutMs(
   return Math.min(MAX_SEARCH_TIMEOUT_MS, Math.max(floor, Math.floor(override)));
 }
 
-function resolveGlobalTimeoutMs(override?: number, provider?: string, alternate?: string): number {
+function resolveGlobalTimeoutMs(
+  override?: number,
+  provider?: string,
+  alternate?: string,
+  preferred: readonly string[] = []
+): number {
   // An explicit operator budget still wins, including values below Codex's 60s.
-  const extendedProvider = [provider, alternate].find(
+  const extendedProvider = [provider, alternate, ...preferred].find(
     (id) => id === "codex-search" || id === AIMLAPI_SEARCH_PROVIDER_ID
   );
   const fallback =
@@ -827,6 +837,8 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   fastcrw: fastcrwSearch.buildFastcrwSearchRequest,
   "apiserpent-search": apiserpentSearch.buildApiserpentSearchRequest,
   "dataforseo-search": dataforseoSearch.buildDataforseoSearchRequest,
+  "mojeek-search": mojeekSearch.buildMojeekSearchRequest,
+  [EPOCHAL_SEARCH_PROVIDER_ID]: epochalSearch.buildEpochalSearchRequest,
 };
 
 function buildRequest(
@@ -1490,6 +1502,9 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   fastcrw: withDomainFilter(fastcrwSearch.normalizeFastcrwSearchResponse),
   "apiserpent-search": withDomainFilter(apiserpentSearch.normalizeApiserpentSearchResponse),
   "dataforseo-search": withDomainFilter(dataforseoSearch.normalizeDataforseoSearchResponse),
+  "mojeek-search": withDomainFilter(mojeekSearch.normalizeMojeekSearchResponse),
+  [EPOCHAL_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
+    epochalSearch.normalizeEpochalSearchResponse(data, makeResult, domainFilter),
 };
 
 function normalizeResponse(
@@ -1552,6 +1567,24 @@ function normalizeJinaSearchResponse(
   return { results, totalResults: results.length };
 }
 
+/**
+ * A preferred chain returns one outcome, and the caller charges that one. A paid search
+ * that came back empty and was passed over is charged here, or nobody would charge it.
+ */
+function recordPassedOverSearchCost(
+  apiKeyId: string | undefined,
+  outcome: SearchHandlerResult,
+  log?: { warn?: (tag: string, message: string) => void } | null
+): void {
+  // "local" is the callers' sentinel for a search made without an API key.
+  if (!outcome.success || !outcome.data || apiKeyId === "local") return;
+  try {
+    recordSearchUsageCost(apiKeyId, outcome.data.provider, outcome.data.usage);
+  } catch (err) {
+    log?.warn?.("SEARCH", `Cost recording failed: ${sanitizeErrorMessage(err)}`);
+  }
+}
+
 export async function handleSearch(options: SearchHandlerOptions): Promise<SearchHandlerResult> {
   const {
     query,
@@ -1568,6 +1601,7 @@ export async function handleSearch(options: SearchHandlerOptions): Promise<Searc
     credentials,
     alternateProvider,
     alternateCredentials,
+    preferredAlternates,
     log,
     connectionId,
     apiKeyId,
@@ -1575,7 +1609,12 @@ export async function handleSearch(options: SearchHandlerOptions): Promise<Searc
     providerTimeoutsMs,
   } = options;
   const startTime = Date.now();
-  const globalTimeoutMs = resolveGlobalTimeoutMs(timeoutMs, providerId, alternateProvider);
+  const globalTimeoutMs = resolveGlobalTimeoutMs(
+    timeoutMs,
+    providerId,
+    alternateProvider,
+    preferredAlternates?.map(({ provider }) => provider)
+  );
   const providerTimeoutOverride = clampSearchTimeoutMs(providerTimeoutsMs?.[providerId], 0, 1);
 
   // 1. Sanitize input
@@ -1625,6 +1664,77 @@ export async function handleSearch(options: SearchHandlerOptions): Promise<Searc
     if (perplexityValidation.error) {
       return { success: false, status: 400, error: perplexityValidation.error };
     }
+  }
+
+  if (preferredAlternates?.length) {
+    // All candidates have already been admitted and credentialed by the caller.
+    const attempted = new Set<string>();
+    let firstOutcome: SearchHandlerResult | undefined;
+    for (const candidate of [{ provider: providerId, credentials }, ...preferredAlternates]) {
+      if (Date.now() - startTime >= globalTimeoutMs) break;
+      if (attempted.has(candidate.provider)) continue;
+      attempted.add(candidate.provider);
+
+      let config =
+        candidate.provider === providerId ? primaryConfig : getSearchProvider(candidate.provider);
+      if (!config || config.disabled || !supportsSearchType(config, searchType)) continue;
+      const override = clampSearchTimeoutMs(providerTimeoutsMs?.[config.id], 0, 1);
+      if (override) config = { ...config, timeoutMs: override };
+      const providerSpecificData = candidate.credentials.providerSpecificData;
+      let baseUrl: string;
+      try {
+        baseUrl = resolveSearchBaseUrl(config, {
+          ...requestParams,
+          providerSpecificData:
+            providerSpecificData && typeof providerSpecificData === "object"
+              ? (providerSpecificData as Record<string, unknown>)
+              : undefined,
+        });
+      } catch (err) {
+        // A refused base URL fails this attempt only; the next provider still gets its turn.
+        const error = sanitizeErrorMessage(err);
+        log?.warn?.("SEARCH", `${config.id} skipped, base URL refused: ${error}`);
+        firstOutcome ??= { success: false, status: 400, error };
+        continue;
+      }
+      if (isUnconfiguredLoopbackSearchProvider({ ...config, baseUrl })) {
+        firstOutcome ??= { success: false, status: 503, error: "SearXNG needs a configured URL." };
+        continue;
+      }
+
+      const candidateConnection = candidate.credentials.connectionId;
+      const result = await tryProvider(
+        config,
+        requestParams,
+        candidate.credentials,
+        startTime,
+        log,
+        candidate.provider === providerId
+          ? connectionId
+          : typeof candidateConnection === "string"
+            ? candidateConnection
+            : undefined,
+        apiKeyId,
+        globalTimeoutMs
+      );
+      firstOutcome ??= result;
+      if (result.success) {
+        const answered = Boolean(result.data?.results.length);
+        if (firstOutcome !== result) {
+          recordPassedOverSearchCost(apiKeyId, answered ? firstOutcome : result, log);
+        }
+        if (answered) return result;
+        continue;
+      }
+      if (!isFailoverStatus(config, result.status)) break;
+    }
+    return (
+      firstOutcome ?? {
+        success: false,
+        status: 504,
+        error: "Search timeout budget exhausted.",
+      }
+    );
   }
 
   // 4. Try primary provider (skip catalog-default SearXNG localhost:8888,

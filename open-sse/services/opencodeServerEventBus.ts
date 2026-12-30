@@ -51,13 +51,36 @@ export type EventProperties = {
   info?: OpencodeMessageInfo;
   error?: unknown;
 };
-export type EventLike = { type?: string; properties?: Record<string, unknown> };
+export type EventLike = {
+  type?: string;
+  /** v1 event payload. */
+  properties?: Record<string, unknown>;
+  /** v2 event payload (the envelope replaced `properties` with `data`). */
+  data?: Record<string, unknown>;
+};
+
+export type OpencodeEventBusOptions = {
+  /** SSE path on the server: `/event` (v1, default) or `/api/event` (v2). */
+  path?: string | (() => string);
+  /** Headers for the stream connection, evaluated on every (re)connect (e.g. v2 Basic auth). */
+  headers?: () => Record<string, string>;
+};
 
 // One shared /event connection for the whole process. opencode publishes every
 // session's events on it, so requests filter by sessionID (+ the assistant
 // messageID, otherwise the echoed user prompt leaks into the content).
 export class OpencodeEventBus {
-  constructor(private readonly getBaseUrl: () => string) {}
+  private readonly getPath: () => string;
+  private readonly getHeaders?: () => Record<string, string>;
+
+  constructor(
+    private readonly getBaseUrl: () => string,
+    options: OpencodeEventBusOptions = {}
+  ) {
+    const path = options.path || "/event";
+    this.getPath = typeof path === "function" ? path : () => path;
+    this.getHeaders = options.headers;
+  }
 
   private listeners = new Map<string, Set<(event: EventLike) => void>>();
   private task: Promise<void> | null = null;
@@ -158,10 +181,8 @@ export class OpencodeEventBus {
     let attempt = 0;
     while (generation === this.generation && this.listeners.size > 0) {
       try {
-        const response = await fetch(`${this.getBaseUrl()}/event`, {
-          headers: { accept: "text/event-stream" },
-          signal,
-        });
+        const headers = { accept: "text/event-stream", ...(this.getHeaders?.() || {}) };
+        const response = await fetch(`${this.getBaseUrl()}${this.getPath()}`, { headers, signal });
         if (!response.ok || !response.body) throw new Error(`event stream HTTP ${response.status}`);
         attempt = 0;
         await this.consume(response.body);
@@ -203,7 +224,7 @@ export class OpencodeEventBus {
   }
 
   private dispatch(event: EventLike): void {
-    const properties = (event?.properties || {}) as EventProperties;
+    const properties = (event?.data || event?.properties || {}) as EventProperties;
     const part = (properties.part || {}) as { sessionID?: string };
     const info = (properties.info || {}) as { sessionID?: string };
     const sessionID = properties.sessionID || part.sessionID || info.sessionID;

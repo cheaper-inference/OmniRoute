@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
+import { z } from "zod";
 import en from "../../src/i18n/messages/en.json";
 import zh from "../../src/i18n/messages/zh-CN.json";
 import QuotaHealthOverview from "@/app/(dashboard)/dashboard/usage/components/ProviderLimits/QuotaHealthOverview";
@@ -41,11 +42,17 @@ function overview(locale = "en") {
 function mount(locale = "en") {
   return render(overview(locale));
 }
-function legend() {
-  return document.querySelector<HTMLElement>("[data-legend]")!;
+function legend(root: ParentNode = document) {
+  const element = root.querySelector<HTMLElement>("[data-legend]");
+  if (!element) throw new Error("Missing quota legend");
+  return element;
 }
 function controlled(button: HTMLElement) {
-  return document.getElementById(button.getAttribute("aria-controls")!)!;
+  const id = button.getAttribute("aria-controls");
+  if (!id) throw new Error("Missing aria-controls on legend toggle");
+  const element = document.getElementById(id);
+  if (!element) throw new Error("Missing controlled element: " + id);
+  return element;
 }
 afterEach(() => {
   cleanup();
@@ -192,10 +199,22 @@ it("synchronizes relevant storage events without reacting to unrelated keys", ()
 });
 it("all catalogs translate both toggle labels without ICU parameters", () => {
   const directory = path.resolve("src/i18n/messages");
+  const catalog = z.object({
+    usage: z.object({ healthLegendHide: z.string(), healthLegendShow: z.string() }),
+  });
   const files = fs.readdirSync(directory).filter((file) => file.endsWith(".json"));
   expect(files).toHaveLength(67);
+  expect(files).toContain("zh-TW.json");
   for (const file of files) {
-    const usage = JSON.parse(fs.readFileSync(path.join(directory, file), "utf8")).usage;
+    const parsed = catalog.safeParse(
+      JSON.parse(fs.readFileSync(path.join(directory, file), "utf8"))
+    );
+    if (!parsed.success) throw new Error(file + ": " + parsed.error.message);
+    const { usage } = parsed.data;
+    if (file === "zh-TW.json") {
+      expect(usage.healthLegendHide).toBe("隱藏圖例");
+      expect(usage.healthLegendShow).toBe("顯示圖例");
+    }
     for (const name of ["healthLegendHide", "healthLegendShow"] as const) {
       expect(usage[name], `${file}:${name}`).toEqual(expect.any(String));
       expect(usage[name].trim()).not.toBe("");
@@ -203,9 +222,6 @@ it("all catalogs translate both toggle labels without ICU parameters", () => {
       if (file !== "en.json") expect(usage[name]).not.toBe(en.usage[name]);
     }
   }
-  const traditional = JSON.parse(fs.readFileSync(path.join(directory, "zh-TW.json"), "utf8"));
-  expect(traditional.usage.healthLegendHide).toBe("隱藏圖例");
-  expect(traditional.usage.healthLegendShow).toBe("顯示圖例");
 });
 it("keeps SSR and the hydration snapshot visible before applying the stored preference", async () => {
   localStorage.setItem(key, "1");
@@ -214,7 +230,7 @@ it("keeps SSR and the hydration snapshot visible before applying the stored pref
   container.innerHTML = html;
   document.body.appendChild(container);
   expect(container.querySelector('[aria-expanded="true"]')).toHaveTextContent("Hide legend");
-  expect(isInaccessible(container.querySelector("[data-legend]")!)).toBe(false);
+  expect(isInaccessible(legend(container))).toBe(false);
   const onRecoverableError = vi.fn();
   let root: ReturnType<typeof hydrateRoot>;
   await act(async () => {

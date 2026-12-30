@@ -36,8 +36,28 @@ CREATE TABLE IF NOT EXISTS upstream_proxy_config (
 );
 `;
 
-let testDb;
-let testDbPath;
+type ProxyInput = Parameters<typeof upstreamProxyDb.upsertUpstreamProxyConfig>[0];
+
+interface ProxyRow {
+  id: number;
+  provider_id: string;
+  mode: string;
+  cliproxyapi_model_mapping: string | null;
+  native_priority: number;
+  cliproxyapi_priority: number;
+  enabled: number;
+  created_at: string;
+  updated_at: string;
+}
+
+let testDb: Database.Database;
+let testDbPath: string;
+
+function parseMapping(value: string) {
+  const mapping: unknown = JSON.parse(value);
+  assert.ok(mapping === null || (typeof mapping === "object" && !Array.isArray(mapping)));
+  return mapping;
+}
 
 beforeEach(() => {
   testDbPath = path.join(fileTmpDir, `test-${Date.now()}.db`);
@@ -63,7 +83,7 @@ async function resetModuleStorage() {
   fs.mkdirSync(moduleDataDir, { recursive: true });
 }
 
-function upsert(db, data) {
+function upsert(db: Database.Database, data: ProxyInput) {
   db.prepare(
     `
     INSERT OR REPLACE INTO upstream_proxy_config
@@ -80,12 +100,18 @@ function upsert(db, data) {
     data.cliproxyapiPriority ?? 2,
     data.enabled !== false ? 1 : 0
   );
-  return getConfig(db, data.providerId);
+  return requireConfig(db, data.providerId);
 }
 
-function getConfig(db, providerId) {
+function requireConfig(db: Database.Database, providerId: string) {
+  const config = getConfig(db, providerId);
+  assert.ok(config, `expected a config for ${providerId}`);
+  return config;
+}
+
+function getConfig(db: Database.Database, providerId: string) {
   const row = db
-    .prepare("SELECT * FROM upstream_proxy_config WHERE provider_id = ?")
+    .prepare<[string], ProxyRow>("SELECT * FROM upstream_proxy_config WHERE provider_id = ?")
     .get(providerId);
   if (!row) return null;
   return {
@@ -94,7 +120,7 @@ function getConfig(db, providerId) {
     mode: row.mode,
     cliproxyapiModelMapping:
       row.cliproxyapi_model_mapping && typeof row.cliproxyapi_model_mapping === "string"
-        ? JSON.parse(row.cliproxyapi_model_mapping)
+        ? parseMapping(row.cliproxyapi_model_mapping)
         : null,
     nativePriority: row.native_priority,
     cliproxyapiPriority: row.cliproxyapi_priority,
@@ -104,9 +130,9 @@ function getConfig(db, providerId) {
   };
 }
 
-function getAllConfigs(db) {
+function getAllConfigs(db: Database.Database) {
   return db
-    .prepare("SELECT * FROM upstream_proxy_config ORDER BY provider_id")
+    .prepare<[], ProxyRow>("SELECT * FROM upstream_proxy_config ORDER BY provider_id")
     .all()
     .map((r) => ({
       id: r.id,
@@ -114,7 +140,7 @@ function getAllConfigs(db) {
       mode: r.mode,
       cliproxyapiModelMapping:
         r.cliproxyapi_model_mapping && typeof r.cliproxyapi_model_mapping === "string"
-          ? JSON.parse(r.cliproxyapi_model_mapping)
+          ? parseMapping(r.cliproxyapi_model_mapping)
           : null,
       nativePriority: r.native_priority,
       cliproxyapiPriority: r.cliproxyapi_priority,
@@ -124,9 +150,9 @@ function getAllConfigs(db) {
     }));
 }
 
-function getProvidersByMode(db, mode) {
+function getProvidersByMode(db: Database.Database, mode: string) {
   return db
-    .prepare(
+    .prepare<[string], ProxyRow>(
       "SELECT * FROM upstream_proxy_config WHERE mode = ? AND enabled = 1 ORDER BY provider_id"
     )
     .all(mode)
@@ -135,7 +161,7 @@ function getProvidersByMode(db, mode) {
       providerId: r.provider_id,
       mode: r.mode,
       cliproxyapiModelMapping: r.cliproxyapi_model_mapping
-        ? JSON.parse(r.cliproxyapi_model_mapping)
+        ? parseMapping(r.cliproxyapi_model_mapping)
         : null,
       nativePriority: r.native_priority,
       cliproxyapiPriority: r.cliproxyapi_priority,
@@ -143,10 +169,10 @@ function getProvidersByMode(db, mode) {
     }));
 }
 
-function getFallbackChain(db, providerId) {
+function getFallbackChain(db: Database.Database, providerId: string) {
   const config = getConfig(db, providerId);
   if (!config) return [];
-  const chain = [];
+  const chain: { executor: "native" | "cliproxyapi"; priority: number }[] = [];
   if (config.enabled) {
     chain.push({ executor: "native", priority: config.nativePriority });
     if (config.mode === "cliproxyapi" || config.mode === "fallback") {
@@ -209,7 +235,7 @@ describe("db/upstreamProxy (logic)", () => {
 
     it("should return config for provider", () => {
       upsert(testDb, { providerId: "claude", mode: "fallback" });
-      assert.equal(getConfig(testDb, "claude").mode, "fallback");
+      assert.equal(requireConfig(testDb, "claude").mode, "fallback");
     });
   });
 
@@ -236,7 +262,7 @@ describe("db/upstreamProxy (logic)", () => {
           "UPDATE upstream_proxy_config SET mode = ?, updated_at = datetime('now') WHERE provider_id = ?"
         )
         .run("cliproxyapi", "u");
-      assert.equal(getConfig(testDb, "u").mode, "cliproxyapi");
+      assert.equal(requireConfig(testDb, "u").mode, "cliproxyapi");
     });
 
     it("should update model mapping", () => {
@@ -246,7 +272,7 @@ describe("db/upstreamProxy (logic)", () => {
           "UPDATE upstream_proxy_config SET cliproxyapi_model_mapping = ?, updated_at = datetime('now') WHERE provider_id = ?"
         )
         .run(JSON.stringify({ k: "v" }), "u2");
-      assert.deepEqual(getConfig(testDb, "u2").cliproxyapiModelMapping, { k: "v" });
+      assert.deepEqual(requireConfig(testDb, "u2").cliproxyapiModelMapping, { k: "v" });
     });
 
     it("should update multiple fields", () => {
@@ -256,7 +282,7 @@ describe("db/upstreamProxy (logic)", () => {
           "UPDATE upstream_proxy_config SET mode = ?, native_priority = ?, enabled = ?, updated_at = datetime('now') WHERE provider_id = ?"
         )
         .run("fallback", 3, 0, "m");
-      const config = getConfig(testDb, "m");
+      const config = requireConfig(testDb, "m");
       assert.equal(config.mode, "fallback");
       assert.equal(config.nativePriority, 3);
       assert.equal(config.enabled, false);
@@ -269,7 +295,7 @@ describe("db/upstreamProxy (logic)", () => {
           "UPDATE upstream_proxy_config SET cliproxyapi_model_mapping = NULL WHERE provider_id = ?"
         )
         .run("n");
-      assert.equal(getConfig(testDb, "n").cliproxyapiModelMapping, null);
+      assert.equal(requireConfig(testDb, "n").cliproxyapiModelMapping, null);
     });
   });
 
@@ -377,11 +403,12 @@ describe("db/upstreamProxy (module coverage)", () => {
       url: "https://proxy.example.com",
     });
     assert.equal(upstreamProxyDb.validateProxyUrl("ftp://proxy.example.com").valid, false);
-    assert.match(
-      upstreamProxyDb.validateProxyUrl("http://169.254.169.254").error,
-      /private\/internal address/
-    );
-    assert.match(upstreamProxyDb.validateProxyUrl("not-a-url").error, /Invalid URL/);
+    const internal = upstreamProxyDb.validateProxyUrl("http://169.254.169.254");
+    assert.equal(internal.valid, false);
+    assert.match(internal.error, /private\/internal address/);
+    const malformed = upstreamProxyDb.validateProxyUrl("not-a-url");
+    assert.equal(malformed.valid, false);
+    assert.match(malformed.error, /Invalid URL/);
   });
 
   it("round-trips configs through upsert, update, mode filters and fallback ordering", async () => {
@@ -399,6 +426,7 @@ describe("db/upstreamProxy (module coverage)", () => {
     });
 
     const loaded = await upstreamProxyDb.getUpstreamProxyConfig("claude");
+    assert.ok(loaded);
     assert.deepEqual(loaded.cliproxyapiModelMapping, { "claude-4": "claude-4-cli" });
 
     const updated = await upstreamProxyDb.updateUpstreamProxyConfig("claude", {
@@ -406,6 +434,7 @@ describe("db/upstreamProxy (module coverage)", () => {
       cliproxyapiModelMapping: null,
       enabled: true,
     });
+    assert.ok(updated);
     assert.equal(updated.mode, "cliproxyapi");
     assert.equal(updated.cliproxyapiModelMapping, null);
 
@@ -431,6 +460,7 @@ describe("db/upstreamProxy (module coverage)", () => {
     ).run("broken", "fallback", "{not-json", 1, 2, 1);
 
     const broken = await upstreamProxyDb.getUpstreamProxyConfig("broken");
+    assert.ok(broken);
     assert.equal(broken.cliproxyapiModelMapping, null);
 
     await assert.rejects(

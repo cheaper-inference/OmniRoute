@@ -117,6 +117,9 @@ export function rowMatchesFilter(row: any, filter: Record<string, any>): boolean
   ) {
     return false;
   }
+  if (filter.correlationIdExact && row?.correlationId !== String(filter.correlationIdExact)) {
+    return false;
+  }
   if (filter.search) {
     const term = String(filter.search);
     const haystack = [
@@ -297,6 +300,7 @@ const callLogQuerySchema = z.object({
   combo: z.string().optional(),
   search: z.string().optional(),
   correlationId: z.string().optional(),
+  correlationIdExact: z.string().optional(),
   limit: pageValue.optional(),
   offset: pageValue.optional(),
   excludeTests: z

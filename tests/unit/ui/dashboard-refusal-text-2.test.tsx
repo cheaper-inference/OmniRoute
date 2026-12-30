@@ -102,6 +102,7 @@ it("a Tailscale tunnel enabled through another tunnel says that it needs localho
 it("a Tailscale tunnel disabled through another tunnel says that it needs localhost access", async () => {
   serve("POST", `${tailscale}/disable`, throughTunnel, { ...signedIn, running: true });
   await pressTunnel("Tailscale Funnel", "Stop Funnel");
+  await confirm("Stop Funnel");
 
   await expectReason(/^This endpoint requires localhost access$/);
 });
