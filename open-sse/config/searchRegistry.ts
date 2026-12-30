@@ -64,8 +64,8 @@ export interface SearchProviderConfig {
   primaryWhenConfigured?: boolean;
   disabled?: boolean;
   /**
-   * After a 429 or 503, stop calling this provider until its `Retry-After` passes. For keyless
-   * providers, which have no connection to cool down (see handlers/search/keylessBackoff.ts).
+   * After a 429 or 503, stop calling this provider until its `Retry-After` passes. Only for calls
+   * without a key, which have no connection to cool down (see handlers/search/keylessBackoff.ts).
    */
   honorRetryAfter?: boolean;
   /**
@@ -560,6 +560,28 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     extraResultCost: 0.001,
   },
 
+  // Only explicit requests use Context.dev. Its anonymous tier has rate limits, not a monthly allowance.
+  "contextdev-search": {
+    id: "contextdev-search",
+    name: "Context.dev",
+    baseUrl: "https://api.context.dev/v1/search",
+    method: "POST",
+    authType: "none",
+    authHeader: "bearer",
+    // Free without a key. With one, contextdevSearch.ts prices the credits each answer reports.
+    costPerQuery: 0,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-26",
+    searchTypes: ["web", "news"],
+    defaultMaxResults: 5,
+    maxMaxResults: 100,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    explicitOnly: true,
+    fixedBaseUrl: true,
+    honorRetryAfter: true,
+  },
+
   // Keenable (https://keenable.ai): keyless by default through /v1/search/public
   // (per-IP rate limits). A configured key moves the call to /v1/search and only
   // lifts those limits. authType "none" keeps the keyless path reachable, as with
@@ -910,6 +932,7 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   anysearch: "anysearch-search",
   anysearch_search: "anysearch-search",
   parallel: "parallel-search",
+  contextdev: "contextdev-search",
   keenable: "keenable-search",
   desearch: DESEARCH_SEARCH_PROVIDER_ID,
   epochal: EPOCHAL_SEARCH_PROVIDER_ID,
@@ -1003,26 +1026,64 @@ function isRemoteCleartextUrl(raw: string): boolean {
   return !(host === "localhost" || host === "::1" || /^127(?:\.\d{1,3}){3}$/.test(host));
 }
 
-/**
- * Auto-select candidates for a search type, cheapest first: every non-fallback provider
- * plus fallback-only providers that may become primary once configured. Callers must
- * confirm the latter with {@link isOperatorConfiguredPrimary} after resolving credentials.
- */
-export function autoSearchCandidates(searchType: string): SearchProviderConfig[] {
+/** Normalize operator preferences without changing provider eligibility. */
+export function normalizedSearchProviderOrder(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [
+    ...new Set(
+      value
+        .filter((entry): entry is string => typeof entry === "string")
+        .map((entry) => resolveSearchProviderId(entry))
+        .filter((id) => Object.hasOwn(SEARCH_PROVIDERS, id))
+    ),
+  ];
+}
+
+/** Rank preferred providers first; remaining eligible providers stay in cost order. */
+export function autoSearchCandidates(
+  searchType: string,
+  preferredOrder: readonly string[] = []
+): SearchProviderConfig[] {
+  const ranks = new Map(preferredOrder.map((id, rank) => [id, rank]));
   return Object.values(SEARCH_PROVIDERS)
     .filter(
       (provider) =>
         !provider.explicitOnly &&
-        (!provider.fallbackOnly || provider.primaryWhenConfigured === true) &&
+        (!provider.fallbackOnly ||
+          provider.primaryWhenConfigured === true ||
+          ranks.has(provider.id)) &&
         supportsSearchType(provider, searchType)
     )
-    .sort((a, b) => a.costPerQuery - b.costPerQuery);
+    .sort(
+      (a, b) =>
+        (ranks.get(a.id) ?? ranks.size) - (ranks.get(b.id) ?? ranks.size) ||
+        a.costPerQuery - b.costPerQuery
+    );
 }
 
-/** Credentials admit this candidate for auto-select (see {@link autoSearchCandidates}). */
-export function admitsAutoCandidate(provider: SearchProviderConfig, credentials: unknown): boolean {
+/**
+ * A listed provider with no address to configure (Keenable, DuckDuckGo) leaves
+ * {@link isOperatorConfiguredPrimary} nothing to check, so the operator's order admits it.
+ */
+function isListedWithoutAddress(
+  provider: SearchProviderConfig,
+  preferredOrder: readonly string[]
+): boolean {
+  return !provider.primaryWhenConfigured && preferredOrder.includes(provider.id);
+}
+
+/** Credentials must still be admitted by the caller's policy before ordering. */
+export function admitsAutoCandidate(
+  provider: SearchProviderConfig,
+  credentials: unknown,
+  preferredOrder: readonly string[] = []
+): boolean {
   if (!credentials) return false;
-  return !provider.fallbackOnly || isOperatorConfiguredPrimary(provider, credentials);
+  return (
+    !provider.fallbackOnly ||
+    isOperatorConfiguredPrimary(provider, credentials) ||
+    isListedWithoutAddress(provider, preferredOrder)
+  );
 }
 
 export function getSearchProvider(providerId: string): SearchProviderConfig | null {

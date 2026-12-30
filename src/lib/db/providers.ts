@@ -15,6 +15,7 @@ import {
   type CodexConnectionFence,
 } from "./codexConnectionFences";
 
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
 import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { getDbInstance, rowToCamel, cleanNulls } from "./core";
@@ -51,12 +52,13 @@ import {
   lateRefreshTokenExpectedFor,
   noteLateRefreshTokenWritten,
 } from "@omniroute/open-sse/services/tokenRefresh/lateWrite.ts";
+import { clearsRefreshTokenOnUnrecoverable } from "@omniroute/open-sse/services/refreshTokenPreservation.ts";
 import {
   notifyCoolingOptOutEnabled,
   registerCoolingOptOutResolver,
 } from "@omniroute/open-sse/services/coolingOptOut.ts";
 import { registerRpdStore } from "@omniroute/open-sse/services/rateLimitManager/rpdStore.ts";
-import { applyAutomaticDisableMarker } from "@/lib/providers/operatorDisable";
+import { applyAutomaticDisableMarker, keepDisableMarkers } from "@/lib/providers/operatorDisable";
 import { isRetestAutoDisabledEnabled } from "@/lib/credentialHealth/retestAutoDisabledFlag";
 import { ensureProviderSpecificDataSecretsEncrypted } from "./providers/migrations";
 import { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
@@ -85,6 +87,7 @@ import { hasCoolingOptOut, stripTransientCoolingForOptOut } from "./providers/co
 import { withoutRefusalReset } from "./providers/storedRefusal";
 import { invalidateCoolingOptOutCache, isConnectionCoolingDisabled } from "./providers/rateLimit";
 import { sameM365Account } from "@/lib/providers/m365Identity";
+import { hasQuarantineMembership } from "./securityQuarantineStorage";
 import {
   notifyOnExpiredTransition,
   type ConnectionAuthFailureContext,
@@ -554,6 +557,23 @@ function findExistingCookieConnection(
   return null;
 }
 
+// A refused activation must not erase why the connection was off. Check
+// membership inside the write transaction, for edits and re-imports alike.
+function preserveQuarantine(
+  db: DbLike,
+  id: string,
+  previous: JsonRecord,
+  merged: JsonRecord,
+  persistence: JsonRecord = merged
+) {
+  if (!hasQuarantineMembership(db, id)) return;
+  const kept = keepDisableMarkers(previous.providerSpecificData, merged.providerSpecificData);
+  merged.isActive = false;
+  merged.providerSpecificData = kept;
+  persistence.isActive = false;
+  persistence.providerSpecificData = kept;
+}
+
 export async function createProviderConnection(data: JsonRecord) {
   // Omission must remain omission through the existing-row merge (including
   // internal callers that supply an optional property with value undefined).
@@ -661,6 +681,10 @@ export async function createProviderConnection(data: JsonRecord) {
       // organization with the same email and the same accountUUID, so
       // organizationUUID is what separates the accounts.
       const incomingOrganizationUuid = toStringOrNull(providerSpecificData.organizationUUID);
+      const incomingAccountUuid =
+        data.provider === "claude" && isFeatureFlagEnabled("CLAUDE_REAUTH_IDENTITY_ENABLED")
+          ? toStringOrNull(providerSpecificData.accountUUID)
+          : null;
       const emailMatches = db
         .prepare(
           "SELECT * FROM provider_connections WHERE provider = ? AND auth_type = 'oauth' AND email = ?"
@@ -672,7 +696,8 @@ export async function createProviderConnection(data: JsonRecord) {
             row,
             incomingUsername,
             incomingProfileArn,
-            incomingOrganizationUuid
+            incomingOrganizationUuid,
+            incomingAccountUuid
           )
         ) || null;
     }
@@ -765,6 +790,7 @@ export async function createProviderConnection(data: JsonRecord) {
       }
     }
     db.transaction(() => {
+      preserveQuarantine(db, existingId, decryptedExisting, merged, persistence);
       if (promotedCodexIdentity) {
         reconcileCodexUsageHistory(db, {
           connectionId: existingId,
@@ -1281,6 +1307,17 @@ function storedRefreshTokenDiffers(
       refreshToken: existingCamel.refreshToken as string | null | undefined,
     }).refreshToken ?? null;
   if (wanted.every((token) => token === current)) return false;
+  // A refresh that lost the race for a single-use token clears it and marks the row expired.
+  // That is not a newer login, so the winner's tokens must still be saved. Only the health check
+  // clears it, with source "oauth" and only for some providers. In any other case an empty token
+  // is a newer sign-in that has none, so the write is skipped.
+  if (
+    current === null &&
+    existingCamel.testStatus === "expired" &&
+    existingCamel.lastErrorSource === "oauth" &&
+    clearsRefreshTokenOnUnrecoverable(existingCamel.provider)
+  )
+    return false;
   console.warn(
     "[Providers] skipped a connection write: the stored refresh token changed since the write was computed",
     { connectionId: id }
@@ -1387,6 +1424,7 @@ export async function updateProviderConnection(
     const kept = withoutRefusalReset(data, existingCamel, opts);
     const updateData = applyApiKeyMerge(kept, existingCamel, opts?.mergeApiKey);
     const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
+    preserveQuarantine(db, id, existingCamel, merged);
     const existingRecord = toRecord(existing);
 
     if (!canApplyCodexConnectionUpdate(id, merged, existingCamel, opts?.expectedCodexFence)) {

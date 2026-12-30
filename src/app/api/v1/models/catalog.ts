@@ -10,6 +10,7 @@ import { getSettings } from "@/lib/db/settings";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { extractAliasBackedModels } from "./aliasBackedModels";
 import { codexAstraSyncedFields, shouldHideCodexAstra } from "./catalogCodexAstra";
+import { applyCodexVariantVisibility } from "@/shared/constants/codexVariantVisibility";
 import { loadCatalogConnections } from "./catalogConnections";
 import { upsertDecisionCatalogModel } from "./catalogDecisionModels";
 import {
@@ -2687,12 +2688,16 @@ export async function warmUnifiedModelsCatalogBase(
 
 async function resolveCatalogKeyScope(request: Request) {
   const apiKey = extractCatalogApiKey(request);
-  const apiKeyPermissions = apiKey ? await import("@/lib/db/apiKeys") : null;
+  const keysDb = apiKey ? await import("@/lib/db/apiKeys") : null;
+  // One model check serves the whole listing, so the key's groups are read once (#24671).
+  const isModelAllowedForKey = keysDb?.createListingModelAccess();
+  const apiKeyPermissions = keysDb && { ...keysDb, isModelAllowedForKey };
   const earlyKeyMeta =
     apiKey && apiKeyPermissions ? await apiKeyPermissions.getApiKeyMetadata(apiKey) : null;
   const keyPostFilters = {
     allowCcDiscoveryAliases: earlyKeyMeta?.allowCcDiscoveryAliases !== false,
     launchView: launchViewFromKeyMetadata(earlyKeyMeta),
+    isModelAllowedForKey,
   };
   return { apiKey, apiKeyPermissions, earlyKeyMeta, keyPostFilters };
 }
@@ -2858,7 +2863,9 @@ async function buildUnifiedModelsResponseCore(
 
     const { apiKey, apiKeyPermissions, earlyKeyMeta, keyPostFilters } =
       await resolveCatalogKeyScope(request);
-    const responseOptions = { providerInName: settings.catalogProviderInName === true };
+    const { isModelAllowedForKey } = keyPostFilters;
+    const providerInName = settings.catalogProviderInName === true;
+    const responseOptions = { providerInName, isModelAllowedForKey };
 
     // #8770: quota keys only list their pool's hidden qtSd/* combos. Resolve
     // their combo metadata without starting or waiting on the full catalog.
@@ -2897,6 +2904,7 @@ async function buildUnifiedModelsResponseCore(
       dropEffortTierRows(finalModels, base.leanCatalog),
       { ...base.postFilterContext, ...keyPostFilters }
     );
+    finalModels = applyCodexVariantVisibility(finalModels, settings);
 
     const getDefaultContextFallback = createDefaultContextFallback(base);
     let enrichmentSnapshot: CatalogEnrichmentSnapshot | undefined;
