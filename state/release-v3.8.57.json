@@ -3,13 +3,62 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b252",
+    "batchId": "b253",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b252-e6c35f70a556",
-    "candidateSha": "e6c35f70a5562fc55b9675e6fa692bb8bf400512",
-    "baseSha": "80727d5be210034bf46631bb5f38cee79414295f",
-    "treeSha": "b3fcdda07c35babfc5555314db87cec208f53076",
+    "candidateRef": "omni-queue/release-v3.8.57/b253-06b1d5f3a184",
+    "candidateSha": "06b1d5f3a18489bb1b828e00a2bf03fe9ab7d130",
+    "baseSha": "e6c35f70a5562fc55b9675e6fa692bb8bf400512",
+    "treeSha": "4aaea8e568de8e3ad10713081c0baf0a4b4ece10",
     "prs": [
+      {
+        "n": 24856,
+        "head": "344d56381b38deb6891c11bd646d18e7c726f326",
+        "title": "fix(resilience): pause an account on a usage-window 429 instead of parking it",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T21:39:30Z"
+      },
+      {
+        "n": 24949,
+        "head": "6ed71dd5feae4a2ece0701775bf519f6923f1b97",
+        "title": "fix(sse): keep the MiniMax error message of an empty 200 reply",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T21:41:14Z"
+      },
+      {
+        "n": 25092,
+        "head": "beb0a9dd8cfae04497c2e5f1bf9bf3aa56a15c92",
+        "title": "docs(api): describe what background: true really does on /v1/responses",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T21:42:27Z"
+      },
+      {
+        "n": 25044,
+        "head": "299d285a28f02d981fe84d57d8d36c644cb7fa6c",
+        "title": "fix(cli): strip inherited comp_hash from unmatched model catalog entries",
+        "author": "wucm667",
+        "labeledAt": "2026-12-30T21:43:58Z"
+      },
+      {
+        "n": 24964,
+        "head": "2d6e24796a238a00f670e495dd72c351739952cc",
+        "title": "fix(claude): show the plan limit headers on the client 429",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T21:45:57Z"
+      },
+      {
+        "n": 24963,
+        "head": "4fc16243d0fe3af1e5a4b81ed6671980c023a25c",
+        "title": "fix(dashboard): guard playground Enter submission during IME composition",
+        "author": "wucm667",
+        "labeledAt": "2026-12-30T21:51:04Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-30T21:53:22.869Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "80727d5be210034bf46631bb5f38cee79414295f",
+    "chainPrs": [
       {
         "n": 24924,
         "head": "40f3434d278bb6b9aee9f55771e21daa5f2b8f39",
@@ -94,14 +143,16 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-30T21:38:50Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T21:52:19.791Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "e6c35f70a5562fc55b9675e6fa692bb8bf400512",
+      "ref": "omni-queue/release-v3.8.57/b252-e6c35f70a556",
+      "status": "green",
+      "startedAt": "2026-12-30T21:52:19.791Z",
+      "signatures": []
+    },
     {
       "baseSha": "80727d5be210034bf46631bb5f38cee79414295f",
       "ref": "omni-queue/release-v3.8.57/b251-80727d5be210",
@@ -164,73 +215,21 @@
       "status": "green",
       "startedAt": "2026-12-30T19:06:02.712Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f25a2a333d2cb73692a0e8c301a7733574490988",
-      "ref": "omni-queue/release-v3.8.57/b242-f25a2a333d2c",
-      "status": "green",
-      "startedAt": "2026-12-30T18:57:51.864Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 253,
-    "ciRuns": 256,
-    "landedPrs": 1068,
-    "landedBatches": 215,
+    "batchSeq": 254,
+    "ciRuns": 257,
+    "landedPrs": 1080,
+    "landedBatches": 216,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T19:16:24.349Z",
-      "type": "batch-started",
-      "batchId": "b204",
-      "prs": [
-        24672
-      ],
-      "sha": "e524850681bc6fa469031a3a415fca703c851cb2",
-      "detail": "1 PR(s) on 7edc9be2bd98; window 12; stacked on b203, compared with f32faf7d3fc0",
-      "labeledAt": {
-        "24672": "2026-12-29T19:12:32Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52593809809"
-    },
-    {
-      "at": "2026-12-29T19:42:21.445Z",
-      "type": "checks-green",
-      "batchId": "b203",
-      "prs": [
-        24509,
-        23460,
-        24655,
-        23939,
-        24423
-      ],
-      "sha": "7edc9be2bd9857e8a52924d47ef9260cd6fc3020",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52598801276"
-    },
-    {
-      "at": "2026-12-29T19:43:01.327Z",
-      "type": "land-blessed",
-      "batchId": "b203",
-      "prs": [
-        24509,
-        23460,
-        24655,
-        23939,
-        24423
-      ],
-      "sha": "7edc9be2bd9857e8a52924d47ef9260cd6fc3020",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52598801276"
-    },
     {
       "at": "2026-12-29T19:43:04.429Z",
       "type": "landed",
@@ -3508,60 +3507,148 @@
       ],
       "sha": "e6c35f70a5562fc55b9675e6fa692bb8bf400512",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52852257861"
+    },
+    {
+      "at": "2026-12-30T22:24:00.571Z",
+      "type": "land-blessed",
+      "batchId": "b252",
+      "prs": [
+        24924,
+        14860,
+        25072,
+        19167,
+        25075,
+        24942,
+        24940,
+        24944,
+        25076,
+        24946,
+        25016,
+        25009
+      ],
+      "sha": "e6c35f70a5562fc55b9675e6fa692bb8bf400512",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52852257861"
+    },
+    {
+      "at": "2026-12-30T22:24:04.607Z",
+      "type": "landed",
+      "batchId": "b252",
+      "prs": [
+        24924,
+        14860,
+        25072,
+        19167,
+        25075,
+        24942,
+        24940,
+        24944,
+        25076,
+        24946,
+        25016,
+        25009
+      ],
+      "sha": "e6c35f70a5562fc55b9675e6fa692bb8bf400512",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52852257861"
+    },
+    {
+      "at": "2026-12-30T22:25:32.738Z",
+      "type": "batch-started",
+      "batchId": "b254",
+      "prs": [
+        25024,
+        24948,
+        25099,
+        25096,
+        24985,
+        25098,
+        25039,
+        25103
+      ],
+      "sha": "ef185c4ae3d592fabb9f2fb03e386805bedb3291",
+      "detail": "8 PR(s) on 06b1d5f3a184; window 12; stacked on b253, compared with 80727d5be210",
+      "labeledAt": {
+        "24948": "2026-12-30T21:53:39Z",
+        "24985": "2026-12-30T21:58:15Z",
+        "25024": "2026-12-30T21:52:45Z",
+        "25039": "2026-12-30T22:00:54Z",
+        "25096": "2026-12-30T21:56:51Z",
+        "25098": "2026-12-30T22:00:03Z",
+        "25099": "2026-12-30T21:56:10Z",
+        "25103": "2026-12-30T22:05:30Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52852257861"
     }
   ],
-  "updatedAt": "2026-12-30T22:23:58.303Z",
+  "updatedAt": "2026-12-30T22:25:34.252Z",
   "batchWindow": 12,
+  "lastFullReadAt": "2026-12-30T22:24:37.150Z",
   "stack": [
     {
-      "batchId": "b253",
-      "candidateRef": "omni-queue/release-v3.8.57/b253-06b1d5f3a184",
-      "candidateSha": "06b1d5f3a18489bb1b828e00a2bf03fe9ab7d130",
-      "baseSha": "e6c35f70a5562fc55b9675e6fa692bb8bf400512",
+      "batchId": "b254",
+      "candidateRef": "omni-queue/release-v3.8.57/b254-ef185c4ae3d5",
+      "candidateSha": "ef185c4ae3d592fabb9f2fb03e386805bedb3291",
+      "baseSha": "06b1d5f3a18489bb1b828e00a2bf03fe9ab7d130",
       "compareSha": "80727d5be210034bf46631bb5f38cee79414295f",
-      "treeSha": "4aaea8e568de8e3ad10713081c0baf0a4b4ece10",
+      "treeSha": "6601e9ab2254387040a0062c12cdb4aac4c65637",
       "prs": [
         {
-          "n": 24856,
-          "head": "344d56381b38deb6891c11bd646d18e7c726f326",
-          "title": "fix(resilience): pause an account on a usage-window 429 instead of parking it",
+          "n": 25024,
+          "head": "1a3cfe118f3e9099ed581779dbcea49ff6e1bd4d",
+          "title": "fix(antigravity): a cut non-stream answer is not returned as complete",
           "author": "serenity-X",
-          "labeledAt": "2026-12-30T21:39:30Z"
+          "labeledAt": "2026-12-30T21:52:45Z"
         },
         {
-          "n": 24949,
-          "head": "6ed71dd5feae4a2ece0701775bf519f6923f1b97",
-          "title": "fix(sse): keep the MiniMax error message of an empty 200 reply",
+          "n": 24948,
+          "head": "5f9cefad26ab6a2dbfb07c8887a6bbe4b17537df",
+          "title": "fix(usage): cost Claude fast mode on Opus 5.5 at 2x",
           "author": "serenity-X",
-          "labeledAt": "2026-12-30T21:41:14Z"
+          "labeledAt": "2026-12-30T21:53:39Z"
         },
         {
-          "n": 25092,
-          "head": "beb0a9dd8cfae04497c2e5f1bf9bf3aa56a15c92",
-          "title": "docs(api): describe what background: true really does on /v1/responses",
+          "n": 25099,
+          "head": "538abcf1a64d1371409c8da5df6d9a1a5c02ac46",
+          "title": "fix(combo): stop an image combo once the client cancels",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T21:42:27Z"
+          "labeledAt": "2026-12-30T21:56:10Z"
         },
         {
-          "n": 25044,
-          "head": "299d285a28f02d981fe84d57d8d36c644cb7fa6c",
-          "title": "fix(cli): strip inherited comp_hash from unmatched model catalog entries",
-          "author": "wucm667",
-          "labeledAt": "2026-12-30T21:43:58Z"
+          "n": 25096,
+          "head": "2d8c80c3eb9d1ab5334e6a9b7b66162aa4325b9c",
+          "title": "fix(sse): keep OpenCode's own prompt and tools in free relay mode",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T21:56:51Z"
         },
         {
-          "n": 24964,
-          "head": "2d6e24796a238a00f670e495dd72c351739952cc",
-          "title": "fix(claude): show the plan limit headers on the client 429",
+          "n": 24985,
+          "head": "bf4c4cc9587da297da0799df4d22fe0f0fcaa3e5",
+          "title": "fix(translator): keep an image_url sent as a plain string on Gemini",
           "author": "serenity-X",
-          "labeledAt": "2026-12-30T21:45:57Z"
+          "labeledAt": "2026-12-30T21:58:15Z"
         },
         {
-          "n": 24963,
-          "head": "4fc16243d0fe3af1e5a4b81ed6671980c023a25c",
-          "title": "fix(dashboard): guard playground Enter submission during IME composition",
-          "author": "wucm667",
-          "labeledAt": "2026-12-30T21:51:04Z"
+          "n": 25098,
+          "head": "e23ee8d49e477ad0cf48ff016c645f25af970248",
+          "title": "fix(sse): wait until a model lock is over before retrying",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T22:00:03Z"
+        },
+        {
+          "n": 25039,
+          "head": "804e6dea810b23e9b9b77f2bf659f01b242753b1",
+          "title": "fix(antigravity): a failed first event keeps its status and cause",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T22:00:54Z"
+        },
+        {
+          "n": 25103,
+          "head": "210ec5bfe710e9be163893825cd67085216e5dbc",
+          "title": "test(cli): do not race the start of a child process",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T22:05:30Z"
         }
       ],
       "chainPrs": [
@@ -3648,14 +3735,52 @@
           "title": "fix(models): stop a newer or smaller model from taking an older model spec by prefix",
           "author": "serenity-X",
           "labeledAt": "2026-12-30T21:38:50Z"
+        },
+        {
+          "n": 24856,
+          "head": "344d56381b38deb6891c11bd646d18e7c726f326",
+          "title": "fix(resilience): pause an account on a usage-window 429 instead of parking it",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T21:39:30Z"
+        },
+        {
+          "n": 24949,
+          "head": "6ed71dd5feae4a2ece0701775bf519f6923f1b97",
+          "title": "fix(sse): keep the MiniMax error message of an empty 200 reply",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T21:41:14Z"
+        },
+        {
+          "n": 25092,
+          "head": "beb0a9dd8cfae04497c2e5f1bf9bf3aa56a15c92",
+          "title": "docs(api): describe what background: true really does on /v1/responses",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T21:42:27Z"
+        },
+        {
+          "n": 25044,
+          "head": "299d285a28f02d981fe84d57d8d36c644cb7fa6c",
+          "title": "fix(cli): strip inherited comp_hash from unmatched model catalog entries",
+          "author": "wucm667",
+          "labeledAt": "2026-12-30T21:43:58Z"
+        },
+        {
+          "n": 24964,
+          "head": "2d6e24796a238a00f670e495dd72c351739952cc",
+          "title": "fix(claude): show the plan limit headers on the client 429",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T21:45:57Z"
+        },
+        {
+          "n": 24963,
+          "head": "4fc16243d0fe3af1e5a4b81ed6671980c023a25c",
+          "title": "fix(dashboard): guard playground Enter submission during IME composition",
+          "author": "wucm667",
+          "labeledAt": "2026-12-30T21:51:04Z"
         }
       ],
-      "startedAt": "2026-12-30T21:53:22.869Z",
+      "startedAt": "2026-12-30T22:25:25.668Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T22:23:58.303Z"
-  }
+  ]
 }
