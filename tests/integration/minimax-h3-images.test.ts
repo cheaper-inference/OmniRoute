@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import fs from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
@@ -726,6 +727,43 @@ test("a sql.js reservation is visible on disk before submission and fails closed
     db.close();
   }
 });
+
+test(
+  "a sql.js directory fsync failure after rename blocks the H3 submission",
+  { skip: process.platform === "win32" },
+  async (t) => {
+    const { createSqlJsAdapter, SqlJsPostRenameDurabilityError } =
+      await import("../../src/lib/db/adapters/sqljsAdapter.ts");
+    const { claimImageSubmission } = await import("../../src/lib/db/imageSubmission.ts");
+    const file = join(h.TEST_DATA_DIR, "h3-directory-sync.sqlite");
+    const db = await createSqlJsAdapter(file);
+    const headers = new Headers({ "x-request-id": randomUUID() });
+    const fsync = fs.fsyncSync;
+    let attempts = 0;
+    try {
+      db.exec(
+        "CREATE TABLE key_value (namespace TEXT, key TEXT, value TEXT, PRIMARY KEY (namespace, key))"
+      );
+      t.mock.method(fs, "fsyncSync", (fd: number) => {
+        if (fs.fstatSync(fd).isDirectory() && ++attempts === 1) {
+          throw new Error("simulated directory fsync failure");
+        }
+        fsync(fd);
+      });
+      assert.throws(
+        () => claimImageSubmission("caller", headers, db),
+        SqlJsPostRenameDurabilityError
+      );
+      assert.ok(fs.existsSync(file));
+      // The image was published. Retry only the pending sync and keep the claim.
+      db.flush?.();
+      assert.equal(attempts, 2);
+      assert.equal(claimImageSubmission("caller", headers, db), false);
+    } finally {
+      db.close();
+    }
+  }
+);
 
 for (const stop of ["eof", "duplicate", "cancel"] as const) {
   test(`stream ${stop}: account once for delivered images, without inferring terminal usage`, async () => {

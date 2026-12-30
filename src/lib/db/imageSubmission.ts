@@ -19,8 +19,8 @@ function claimSqlJs(db: SqliteAdapter, claim: () => boolean) {
     db.exec("ROLLBACK");
     throw error;
   }
-  // COMMIT alone only updates memory. Publish before the paid request.
-  if (claimed) db.flush();
+  // A published rename can still be lost on a crash if the directory sync fails.
+  if (claimed) db.flush({ strictDirectorySync: true });
   return claimed;
 }
 
