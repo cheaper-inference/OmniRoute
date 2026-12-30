@@ -329,7 +329,8 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
               if (parsedMime) mimeType = parsedMime;
             }
           }
-          const rawData = rawDataStr.replace(/^data:[a-zA-Z0-9/+-]+;base64,/, "");
+          // The type may carry dots (docx, xlsx) and parameters, so match up to the comma.
+          const rawData = rawDataStr.replace(/^data:[^,]*;base64,/, "");
           parts.push({
             inlineData: {
               mimeType: String(mimeType),
