@@ -35,7 +35,11 @@ const read = async (id: string) => (await providersDb.getProviderConnectionById(
 /** An account the upstream refused. By default the setting is off, so it stays switched on. */
 async function refused(
   provider: string,
-  { autoDisable = false, ...extra }: Row & { autoDisable?: boolean } = {}
+  {
+    autoDisable = false,
+    backoffLevel = 0,
+    ...extra
+  }: Row & { autoDisable?: boolean; backoffLevel?: number } = {}
 ): Promise<string> {
   await settingsDb.updateSettings({ autoDisableBannedAccounts: autoDisable });
   const later = new Date(Date.now() + 60 * 60 * 1000).toISOString();
@@ -52,6 +56,7 @@ async function refused(
     testStatus: "active",
     ...extra,
   })) as { id: string };
+  if (backoffLevel > 0) await providersDb.updateProviderConnection(row.id, { backoffLevel });
   await writeRefusedAccountStatus(
     row.id,
     {
@@ -118,6 +123,10 @@ test("no automatic status write brings the account back", async () => {
     });
     await assertStillRefused(id, testStatus);
   }
+});
+
+test("a backoff reset decided before the refusal does not bring the account back", async () => {
+  const id = await refused("claude", { backoffLevel: 3 });
   await providersDb.resetConnectionBackoff(id);
   await assertStillRefused(id, "backoff reset");
 });

@@ -53,6 +53,11 @@ export async function writeTerminalStatus(
   if (typeof patch.isActive === "boolean") {
     update.isActive = patch.isActive;
   }
+  if (opts.permanentBan) {
+    // A refusal is not a cooldown: nothing that waits for one to end may touch this account.
+    update.rateLimitedUntil = null;
+    update.backoffLevel = 0;
+  }
   await updateProviderConnection(connectionId, update, {
     ...opts,
     ...(authFailure ? { authFailure } : {}),
