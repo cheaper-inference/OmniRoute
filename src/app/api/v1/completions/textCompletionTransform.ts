@@ -24,7 +24,14 @@ interface CompletionChoice {
 interface ChatTokenLogprob {
   token: string;
   logprob: number;
+  bytes?: number[] | null;
   top_logprobs?: { token: string; logprob: number }[];
+}
+
+/** How far the text of one choice has come, and the bytes of a character split over two tokens. */
+interface ChoiceProgress {
+  length: number;
+  decoder: TextDecoder;
 }
 
 /**
@@ -44,19 +51,21 @@ export function promptToChatBody(body: CompletionPayload): CompletionPayload {
 }
 
 /** Chat logprobs in the legacy shape. Anything else (null, already legacy) is returned as is. */
-function legacyLogprobs(logprobs: unknown, startOffset: number): unknown {
+function legacyLogprobs(logprobs: unknown, { length, decoder }: ChoiceProgress): unknown {
   const content = (logprobs as { content?: ChatTokenLogprob[] } | null)?.content;
   if (!Array.isArray(content)) return logprobs ?? null;
-  let offset = startOffset;
+  let offset = length;
   return {
     tokens: content.map((t) => t.token),
     token_logprobs: content.map((t) => t.logprob),
     top_logprobs: content.map((t) =>
-      Object.fromEntries((t.top_logprobs ?? []).map((top) => [top.token, top.logprob]))
+      Object.fromEntries([...(t.top_logprobs ?? []), t].map((top) => [top.token, top.logprob]))
     ),
     text_offset: content.map((t) => {
       const start = offset;
-      offset += t.token.length;
+      offset += t.bytes
+        ? decoder.decode(Uint8Array.from(t.bytes), { stream: true }).length
+        : t.token.length;
       return start;
     }),
   };
@@ -81,25 +90,26 @@ function choiceText(choice: CompletionChoice | null): string {
  * the model they asked for, and the `x-omniroute-model` response header
  * already advertises the request-side identifier — the body must match.
  *
- * `textLengths` holds the length of the text already streamed for each choice, so
- * that `text_offset` keeps counting across the chunks of a stream.
+ * `progress` holds what was already streamed of each choice, so that `text_offset`
+ * keeps counting across the chunks of a stream.
  */
 export function toTextCompletionObject(
   obj: CompletionPayload,
   requestedModel?: string,
-  textLengths = new Map<number, number>()
+  progress = new Map<number, ChoiceProgress>()
 ): CompletionPayload {
   if (!obj || typeof obj !== "object" || !Array.isArray(obj.choices)) return obj;
 
   const choices = obj.choices.map((c: CompletionChoice | null, i: number) => {
     const text = choiceText(c);
     const index = typeof c?.index === "number" ? c.index : i;
-    const start = textLengths.get(index) ?? 0;
-    textLengths.set(index, start + text.length);
+    const sent = progress.get(index) ?? { length: 0, decoder: new TextDecoder() };
+    const logprobs = legacyLogprobs(c?.logprobs, sent);
+    progress.set(index, { ...sent, length: sent.length + text.length });
     return {
       text,
       index,
-      logprobs: legacyLogprobs(c?.logprobs, start),
+      logprobs,
       finish_reason: c?.finish_reason ?? null,
     };
   });
@@ -125,12 +135,12 @@ export function toTextCompletionObject(
 export function transformSseData(
   payload: string,
   requestedModel?: string,
-  textLengths?: Map<number, number>
+  progress?: Map<number, ChoiceProgress>
 ): string {
   const trimmed = payload.trim();
   if (trimmed === "" || trimmed === "[DONE]") return trimmed;
   try {
-    return JSON.stringify(toTextCompletionObject(JSON.parse(trimmed), requestedModel, textLengths));
+    return JSON.stringify(toTextCompletionObject(JSON.parse(trimmed), requestedModel, progress));
   } catch {
     return trimmed;
   }
@@ -139,11 +149,11 @@ export function transformSseData(
 function transformLine(
   line: string,
   requestedModel: string | undefined,
-  textLengths: Map<number, number>
+  progress: Map<number, ChoiceProgress>
 ): string {
   if (!line.startsWith("data:")) return line;
   const payload = line.slice("data:".length).replace(/^ /, "");
-  return "data: " + transformSseData(payload, requestedModel, textLengths);
+  return "data: " + transformSseData(payload, requestedModel, progress);
 }
 
 /**
@@ -155,7 +165,7 @@ export function createTextCompletionStreamTransformer(
 ): TransformStream<Uint8Array, Uint8Array> {
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
-  const textLengths = new Map<number, number>();
+  const progress = new Map<number, ChoiceProgress>();
   let buffer = "";
   return new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
@@ -164,12 +174,12 @@ export function createTextCompletionStreamTransformer(
       while ((idx = buffer.indexOf("\n")) >= 0) {
         const line = buffer.slice(0, idx);
         buffer = buffer.slice(idx + 1);
-        controller.enqueue(encoder.encode(transformLine(line, requestedModel, textLengths) + "\n"));
+        controller.enqueue(encoder.encode(transformLine(line, requestedModel, progress) + "\n"));
       }
     },
     flush(controller) {
       if (buffer.length > 0)
-        controller.enqueue(encoder.encode(transformLine(buffer, requestedModel, textLengths)));
+        controller.enqueue(encoder.encode(transformLine(buffer, requestedModel, progress)));
     },
   });
 }
