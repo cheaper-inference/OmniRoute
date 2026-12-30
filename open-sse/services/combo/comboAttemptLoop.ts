@@ -75,6 +75,7 @@ import { isProviderInCooldown } from "../providerCooldownTracker.ts";
 import type { AttemptLoopDeps, AttemptLoopState, ExecuteTargetResult } from "./attemptLoopTypes.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
 import { resolveSkippedConnectionCooldownTerminal } from "./skippedConnectionCooldown.ts";
+import { isCredentialProtectionFailure } from "../../utils/credentialProtectionTypes.ts";
 
 /** A second in-flight copy of a body larger than this sits in the TLS send buffer. */
 const HEDGE_MAX_BODY_BYTES = 256 * 1024;
@@ -541,6 +542,17 @@ export async function dispatchWithCooldownRetry(opts: {
             deps.signal?.removeEventListener("abort", onClientAbort);
           }
         })().catch((err) => {
+          // task.then(..., ...) above already handles rejections for runningTasks bookkeeping;
+          // Promise.race in the dispatch loop below propagates this error to the caller.
+          if (isCredentialProtectionFailure(err)) {
+            // A protection failure is a local fail-closed outcome, not an upstream fault: cancel
+            // sibling attempts and propagate unchanged so the outer handler returns the single
+            // fixed 503 response without trying fallback targets.
+            for (const ac of state.abortControllers.values()) {
+              if (!ac.signal.aborted) ac.abort(new Error(COMBO_HEDGE_CANCELLED_REASON));
+            }
+            throw err;
+          }
           const logError = deps.log.error ?? deps.log.warn;
           logError("COMBO", `Speculative task error for target ${i}`, err);
           // G2 (silent-stop fix): never leave the speculative loop waiting on an
@@ -562,7 +574,10 @@ export async function dispatchWithCooldownRetry(opts: {
         });
 
         runningTasks.add(task);
-        task.finally(() => runningTasks.delete(task));
+        void task.then(
+          () => runningTasks.delete(task),
+          () => runningTasks.delete(task)
+        );
 
         if (
           !recovery &&

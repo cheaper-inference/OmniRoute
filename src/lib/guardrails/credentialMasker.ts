@@ -1,5 +1,14 @@
 import { CREDENTIAL_PATTERNS } from "@omniroute/open-sse/utils/credentialPatterns.ts";
+import {
+  OPAQUE_PATTERN_NAMES,
+  isOpaqueBlob,
+} from "@omniroute/open-sse/utils/credentialTextScanner.ts";
 import { getSettings } from "@/lib/db/settings";
+import {
+  getCredentialPolicy,
+  noteCredentialProtectionRedaction,
+  resolveCredentialPolicyFrom,
+} from "./credentialProtectionScope";
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
 
 export { CREDENTIAL_PATTERNS };
@@ -23,28 +32,19 @@ export interface CredentialRedactionResult {
 
 /** Credential redaction switch shared by the pre/post-call hooks and stored session turns. */
 export async function isCredentialRedactionEnabled(): Promise<boolean> {
-  const settings = await getSettings();
+  // Inside a request the scope owns the decision: re-reading settings here could disagree with
+  // the policy the registry and the streaming gate already saw for the same request.
+  const scoped = getCredentialPolicy();
+  if (scoped) return scoped.enabled;
   return (
-    settings.credentialRedactionEnabled === true ||
-    process.env.CREDENTIAL_REDACTION_ENABLED === "true"
-  );
+    await resolveCredentialPolicyFrom(async () => (await getSettings()) as Record<string, unknown>)
+  ).enabled;
 }
 
 // Signed or encrypted fields and long base64 blobs must replay byte for byte. Only patterns with a
 // long distinctive prefix may rewrite them: the short-prefix ones (hf_, r8_, sk-, gh*_, npm_, AIza)
 // hit random base64url about once in 30 blobs of 8 KB and would break the signature.
-const OPAQUE_PATTERN_NAMES = new Set([
-  "private_key",
-  "jwt",
-  "aws_access_key",
-  "anthropic",
-  "anthropic_alt",
-  "openai_proj",
-  "stripe",
-  "sendgrid",
-  "slack",
-  "connection_string",
-]);
+
 const OPAQUE_FIELD_KEYS = new Set([
   "signature",
   "thoughtSignature",
@@ -53,7 +53,6 @@ const OPAQUE_FIELD_KEYS = new Set([
   "reasoning_encrypted_content",
   "encrypted_index",
 ]);
-const BASE64_BLOB = /^[A-Za-z0-9+/_-]{256,}={0,2}$/;
 
 export function redactCredentials(text: string, opaque = false): CredentialRedactionResult {
   if (typeof text !== "string" || !text) return { text, detections: [], modified: false };
@@ -101,7 +100,7 @@ function walkValue(
     // #13462: Skip redaction for base64-encoded image data URLs — applying
     // credential regexes to binary transport data corrupts valid base64.
     if (isImageDataUrl(value)) return { modified: false, value };
-    const r = redactCredentials(value, opaque || BASE64_BLOB.test(value));
+    const r = redactCredentials(value, opaque || isOpaqueBlob(value));
     if (r.detections.length) detections.push(...r.detections);
     return { modified: r.modified, value: r.text };
   }
@@ -203,6 +202,7 @@ export class CredentialMaskerGuardrail extends BaseGuardrail {
     }
     const { modified, payload: next } = redacted;
     if (!modified) return { block: false };
+    noteCredentialProtectionRedaction(detections.map((detection) => detection.type));
     return {
       block: false,
       modifiedPayload: next,
@@ -225,6 +225,7 @@ export class CredentialMaskerGuardrail extends BaseGuardrail {
     }
     const { modified, response: next } = redacted;
     if (!modified) return { block: false };
+    noteCredentialProtectionRedaction(detections.map((detection) => detection.type));
     return {
       block: false,
       modifiedResponse: next,

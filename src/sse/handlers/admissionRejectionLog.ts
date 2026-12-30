@@ -13,6 +13,8 @@ import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 import { cloneLogPayload } from "@/lib/logPayloads";
 import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
+import { resolveCredentialPolicy } from "@/lib/guardrails/credentialProtectionScope";
+import { protectCredentialContent } from "@omniroute/open-sse/utils/credentialStructuredScanner.ts";
 import * as log from "../utils/logger";
 
 export interface AdmissionRejectionLogEntry {
@@ -36,6 +38,18 @@ export async function extractAdmissionRejectionReason(response: Response): Promi
   return FALLBACK_REASON;
 }
 
+/**
+ * Redact credentials in an admission-rejection body when the policy is on. A scan failure throws
+ * into the caller's best-effort catch, which drops the row rather than persisting raw content.
+ */
+export async function protectAdmissionRejectionBody(body: unknown): Promise<unknown> {
+  const policy = await resolveCredentialPolicy();
+  const prepared = redactVideoTranscriptFieldsForLog(body);
+  if (!policy.enabled) return prepared;
+  const result = await protectCredentialContent(prepared, { signal: null, carrier: "text" });
+  return result.value;
+}
+
 export async function logAdmissionRejection(
   rejection: Response,
   entry: AdmissionRejectionLogEntry
@@ -51,12 +65,15 @@ export async function logAdmissionRejection(
       provider: "-",
       duration: 0,
       error: admissionError,
-      requestBody: cloneLogPayload(redactVideoTranscriptFieldsForLog(entry.requestBody)) ?? null,
+      requestBody: cloneLogPayload(await protectAdmissionRejectionBody(entry.requestBody)) ?? null,
       apiKeyId: entry.apiKeyId,
       apiKeyName: entry.apiKeyName,
       correlationId: entry.correlationId,
       sessionTag: null,
     });
+  } catch {}
+  // The usage row carries no request body and is independent of the content-log write.
+  try {
     // A rejection that names an API key also counts against that key in usage_history
     // (success:false), as recordRejectedRequestUsage does; the per-key usage report reads this
     // table, so a key whose traffic is all rejected would otherwise show zero requests.

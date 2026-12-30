@@ -1,0 +1,1 @@
+- **feat(guardrails):** Add an optional credential scan before chat dispatch and protect the request copies used in logs and pending previews. ([#23850](https://github.com/cheaper-inference/OmniRoute/pull/23850)) — thanks @HouMinXi

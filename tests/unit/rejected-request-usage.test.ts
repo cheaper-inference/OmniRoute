@@ -273,3 +273,28 @@ test("#8867: falls back to 'combo' when there is no name, and 'auto' never leaks
   // bare "auto" (no slash) is NOT a family request — it must not be collapsed
   assert.equal(resolveRejectedComboProvider("auto", "named-combo"), "named-combo");
 });
+
+test("admission rejection keeps per-key usage when log body preparation fails", async () => {
+  const { logAdmissionRejection } = await import("../../src/sse/handlers/admissionRejectionLog.ts");
+  const response = Response.json({ error: { message: "ordinary rejection" } }, { status: 503 });
+  await logAdmissionRejection(response, {
+    path: "/v1/chat/completions",
+    model: "example-model",
+    get requestBody() {
+      throw new Error("fixture: log preparation unavailable");
+    },
+    apiKeyId: "key-log-unavailable",
+    apiKeyName: "log-unavailable",
+    correlationId: "fixture",
+  });
+  const rows = (await usageHistory.getUsageDb()).data.history.filter(
+    (row: { apiKeyId?: string | null }) => row.apiKeyId === "key-log-unavailable"
+  );
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].success, false);
+  const logs = await callLogs.getCallLogs({});
+  const list = (logs.logs ?? logs) as Array<{ apiKeyName?: string | null }>;
+  assert.equal(list.filter((row) => row.apiKeyName === "log-unavailable").length, 0);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: { message: "ordinary rejection" } });
+});

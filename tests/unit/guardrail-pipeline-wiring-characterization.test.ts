@@ -222,11 +222,18 @@ test("characterization: the vision-bridge describe call uses undici fetch, bypas
 
 test("handleChat opens one PII vault scope per client request and hands it to the pre-call pass", () => {
   const chat = read("src/sse/handlers/chat.ts");
+  const wrapper = read("src/sse/handlers/chat/credentialProtection.ts");
+  // The nesting moved into the facade module to keep the frozen handler file inside its size
+  // ceiling; the order stays scope > vault > turn ownership > handler.
   assert.match(
     chat,
-    /const handleChatWithAdmission = chatAdmission\.withChatAdmission\(\s*\(\.\.\.args: Parameters<typeof handleChatImplementation>\) =>\s*runWithRequestTokenVault\(\(\) =>\s*runWithTurnExecutionOwnership\(\(\) => handleChatImplementation\(\.\.\.args\)\)\s*\)\s*\);/
+    /const handleChatWithAdmission = chatAdmission\.withChatAdmission\(\s*protectChatDispatch\(handleChatImplementation\)\s*\)/
   );
-  // The public export only adds the version header around that single scope (KEA-10840).
+  assert.match(
+    wrapper,
+    /return await withChatCredentialProtection\(args\[0\], \(\) =>\s*runWithRequestTokenVault\(\(\) => runWithTurnExecutionOwnership\(\(\) => run\(\.\.\.args\)\)\)\s*\);/
+  );
+  // The public export retains the response-version wrapper around the scoped handler.
   assert.match(
     chat,
     /export async function handleChat\(\.\.\.args: Parameters<typeof handleChatWithAdmission>\) \{\s*return withOmniRouteVersionHeader\(await handleChatWithAdmission\(\.\.\.args\)\);\s*\}/
@@ -246,8 +253,8 @@ test("tokens are restored only at the handleChat exit, never inside open-sse", (
   );
   assert.deepEqual(
     detokenizers.filter((file) => !file.startsWith("src/lib/pii/")),
-    ["src/sse/handlers/chat.ts"],
-    "only handleChat imports the exit; chatCore, fusion and combo legs keep tokens"
+    ["src/sse/handlers/chat/credentialProtection.ts"],
+    "only the wrapper that hosts the chat scopes imports the exit; chatCore, fusion and combo legs keep tokens"
   );
   for (const leaf of [
     "open-sse/handlers/chatCore/nonStreamingJsonResponse.ts",
@@ -281,4 +288,52 @@ test("minted tokens skip memory, the idempotency save and both semantic cache wr
 test("the vault has no global singleton and no timers", () => {
   const vault = read("open-sse/utils/piiTokenVault.ts");
   assert.doesNotMatch(vault, /globalThis|setInterval|setTimeout|getInstance/);
+});
+
+test("chatCore keeps the client preview when no snapshot hook is installed", () => {
+  const core = read("open-sse/handlers/chatCore.ts");
+  const scan = read("open-sse/handlers/chatCore/clientSnapshotScan.ts");
+  // One encoding for a dropped copy: a failed hook or a failed envelope redaction.
+  assert.match(
+    core,
+    /snapshotDropped =\s*scannedClientSnapshot === null \|\| envelope\?\.credentialProtectionLogState === "failed"/
+  );
+  assert.match(
+    core,
+    /clientPreviewBody === undefined \? \(clientRawRequest\?\.body \?\? body\) : clientPreviewBody/
+  );
+  assert.match(core, /scanClientSnapshot\(snapshotHook, envelope, log\)/);
+  assert.match(scan, /return \(await hook\(envelope, envelope\.signal \?\? null\)\) \?\? null/);
+  assert.match(scan, /return null;/);
+  // The detailed-log scan reuses the same result; without a hook the baseline raw copy is kept.
+  assert.match(core, /detailedLoggingEnabled && !videoBridgeObserved/);
+  assert.match(core, /: clientRawRequest\s*\n\s*: null;/);
+  assert.match(core, /snapshotDropped\s*\n\s*\? null/);
+});
+
+test("the credential audit finalizer always receives a logger", () => {
+  const wrapper = read("src/sse/handlers/chat/credentialProtection.ts");
+  assert.match(
+    wrapper,
+    /finalizeCredentialProtectionAudit\(\{ \.\.\.audit, log: audit\.log \?\? console \}\)/
+  );
+});
+
+test("chat.ts installs the snapshot hook and redacts a raw client envelope", () => {
+  const chat = read("src/sse/handlers/chat.ts");
+  assert.match(chat, /await installClientSnapshotHook\(clientRawRequest, body, signal\);/);
+  assert.match(chat, /body = await protectInitialCredentialBody\(body, signal\);/);
+  assert.match(chat, /body = await protectRestoredInput\(/);
+  // The guarded input is the merged history, not the raw delta.
+  assert.match(chat, /withStoredHistory\(deltaInput, stored\)/);
+  assert.match(chat, /noteChatRequestId\(reqId\)/);
+  assert.match(chat, /expandAndRescanCredentialBody\(body, signal, expandChatPromptTemplates\)/);
+  // The handoff scan stays at the injection site, with the request signal and request carrier.
+  assert.match(chat, /protectHandoff\(requestBody, handoff, sourceFormat, reqSignal\)/);
+  assert.match(chat, /releaseAttempt\(\);/);
+  // A protection failure in a combo leg must reach the handler's fixed 503, not a 502.
+  const runner = read("open-sse/services/combo/targetTimeoutRunner.ts");
+  assert.equal((runner.match(/isCredentialProtectionFailure\(err\)/g) ?? []).length, 2);
+  const facade = read("src/sse/handlers/chat/credentialProtection.ts");
+  assert.match(facade, /protectDerivedCredentialBody\(injected, signal, "request"\)/);
 });
