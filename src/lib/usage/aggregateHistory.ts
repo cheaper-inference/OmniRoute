@@ -15,7 +15,10 @@ import { ESTIMATED_USAGE_SQL, UNKNOWN_USAGE_SQL } from "../db/usageEvidenceAggre
 
 import { getDbInstance } from "../db/core";
 import { getUserDatabaseSettings } from "../db/databaseSettings";
-import { getEffectiveUsageHistoryRetentionDays } from "./usageHistoryRetention";
+import {
+  getEffectiveUsageHistoryRetentionDays,
+  resolveAnalyticsRawCutoffDate,
+} from "./usageHistoryRetention";
 import { calculateCost } from "./costCalculator";
 import {
   advanceUsageCountedThrough,
@@ -656,7 +659,7 @@ export async function getRawDataCutoffDate(): Promise<string> {
   const cutoffDate = new Date();
   cutoffDate.setDate(cutoffDate.getDate() - rawDataRetentionDays);
 
-  return cutoffDate.toISOString().split("T")[0];
+  return resolveAnalyticsRawCutoffDate(cutoffDate.toISOString().split("T")[0]);
 }
 
 /**
