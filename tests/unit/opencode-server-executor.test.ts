@@ -5,6 +5,12 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import type { AddressInfo } from "node:net";
+import {
+  LEAKY_UPSTREAM_BODY,
+  dig,
+  type Captured,
+  type Json,
+} from "./helpers/opencodeServerShared.ts";
 
 // The executor reads its URL setting through the settings DB; isolate it so the
 // suite never opens the real ~/.omniroute database.
@@ -23,20 +29,6 @@ test.after(() => {
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
-
-type Json = Record<string, unknown>;
-
-// Walks a parsed JSON value without `any`: returns undefined on any missing hop.
-function dig(value: unknown, ...path: Array<string | number>): unknown {
-  let current = value;
-  for (const key of path) {
-    if (current === null || typeof current !== "object") return undefined;
-    current = (current as Record<string | number, unknown>)[key];
-  }
-  return current;
-}
-
-type Captured = { method: string; url: string; body: Json | null };
 
 /**
  * Minimal stand-in for `opencode serve`.
@@ -421,8 +413,6 @@ test("opencode-server: Responses input produces a Responses payload", async () =
     await fake.close();
   }
 });
-const LEAKY_UPSTREAM_BODY =
-  "Error: boom at /home/operator/.local/share/opencode/auth.json sk-live-SECRETSECRETSECRET12345 (stack: at Object.<anonymous> /srv/app.js:1:1)";
 
 test("opencode-server: upstream error text is never echoed to the client (non-stream)", async () => {
   const fake = await startFakeServer();
@@ -733,32 +723,24 @@ test("opencode-server: the health probe tells a v1 server from a v2 one", async 
   }
 });
 
-test("opencode-server: a v2 server is a clear unsupported-version error, never a session call", async () => {
-  const fake = await startStaticServer(V2_API_PROVIDER);
-  process.env.OPENCODE_SERVER_URL = fake.url;
-  executorModule.clearOpencodeServerSettingsCache();
-  try {
-    const executor = new executorModule.OpencodeServerExecutor();
-    const result = await executor.execute({
-      model: "opencode-server/test-model",
-      body: { messages: [{ role: "user", content: "hi" }] },
-      stream: false,
-      credentials: {},
-    });
-    assert.equal(result.response.status, 501);
-    const payload = (await result.response.json()) as Json;
-    const message = String(dig(payload, "error", "message"));
-    assert.match(message, /unsupported opencode server version/);
-    assert.match(message, /v2/);
-    assert.doesNotMatch(JSON.stringify(payload), /\bat \S+:\d+:\d+|node:internal|Error:/);
-    assert.deepEqual(
-      fake.hits.filter((hit) => /\/session|\/config\/providers/.test(hit)),
-      [],
-      "a v2 server must not receive v1 session or catalog calls"
-    );
-  } finally {
-    await fake.close();
-  }
+test("opencode-server: v2 Basic auth password precedence is OPENCODE_PASSWORD then OPENCODE_SERVER_PASSWORD", async () => {
+  const { opencodeServerV2AuthHeaders, opencodeServerV2Password } =
+    await import("../../open-sse/services/opencodeServerEndpoint.ts");
+  assert.equal(
+    opencodeServerV2Password({ OPENCODE_PASSWORD: "primary", OPENCODE_SERVER_PASSWORD: "legacy" }),
+    "primary"
+  );
+  assert.equal(
+    opencodeServerV2Password({ OPENCODE_PASSWORD: "", OPENCODE_SERVER_PASSWORD: "legacy" }),
+    "legacy"
+  );
+  assert.equal(opencodeServerV2Password({ OPENCODE_SERVER_PASSWORD: "legacy" }), "legacy");
+  assert.equal(opencodeServerV2Password({}), "");
+  const expected = `Basic ${Buffer.from("opencode:primary", "utf8").toString("base64")}`;
+  assert.deepEqual(opencodeServerV2AuthHeaders({ OPENCODE_PASSWORD: "primary" }), {
+    Authorization: expected,
+  });
+  assert.deepEqual(opencodeServerV2AuthHeaders({}), {});
 });
 
 test("opencode-server: file URLs on reserved or disguised internal hosts are not forwarded", () => {
