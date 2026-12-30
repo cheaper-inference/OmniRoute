@@ -502,6 +502,13 @@ async function createUnboundCombo(
 /** Without this, a combo told to wait a few seconds waits and sends the request again. */
 const ANSWER_NOW = { comboCooldownWaitEnabled: false };
 
+/** The gateway's own short wait, long enough for a slow machine to answer within it. */
+const SHORT_WAIT = { baseCooldownMs: 30_000 };
+const setShortWait = () =>
+  settingsDb.updateSettings({
+    resilienceSettings: { connectionCooldown: { oauth: SHORT_WAIT, apikey: SHORT_WAIT } },
+  });
+
 async function coolDown(connectionId: string, minutes = 2) {
   await providersDb.updateProviderConnection(connectionId, {
     lastError: "You have hit your usage limit",
@@ -628,6 +635,7 @@ for (const [model, accounts, days] of [
     for (const account of accounts) await seedAccount(account, ALLOWS_EXTRA, provider);
     const calls = stubLongConversation([]);
 
+    await setShortWait();
     const combo = await createUnboundCombo("no-refusal", model, ANSWER_NOW);
     const { status, body, retryAfter } = await ask(combo);
     assert.deepEqual(calls, accounts);
@@ -650,6 +658,7 @@ for (const accounts of [
     for (const account of accounts) await seedAccount(account, ALLOWS_EXTRA);
     const calls = stubLongConversation([]);
 
+    await setShortWait();
     const { status, body, retryAfter } = await ask(
       await createUnboundCombo("passing", undefined, ANSWER_NOW)
     );
