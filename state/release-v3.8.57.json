@@ -3,13 +3,104 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b244",
+    "batchId": "b245",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b244-e671d45aade5",
-    "candidateSha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
-    "baseSha": "c619abb8ae2f370658a8c2f8c46ca7c6ea802e48",
-    "treeSha": "4dba4d265b3ada2e3ca9cd016b6efb9254ad8c42",
+    "candidateRef": "omni-queue/release-v3.8.57/b245-cbd332a2294a",
+    "candidateSha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
+    "baseSha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
+    "treeSha": "573e52bce9c8491cbc225ac49e14586b28ddfb32",
     "prs": [
+      {
+        "n": 24925,
+        "head": "5016ac01103b2ce17525aa10666f23f0e78295fe",
+        "title": "fix(antigravity): do not run a tool call whose arguments were cut off",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-30T19:31:22Z"
+      },
+      {
+        "n": 24939,
+        "head": "0379c729d4e75713d3a8cf1cf51c4c255e947095",
+        "title": "fix(api-keys): the web_fetch skill keeps to the connections of the key",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T19:32:05Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-30T19:37:06.298Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "167813ebcf5ab3c3db1575743e779fc62332f71b",
+    "chainPrs": [
+      {
+        "n": 20425,
+        "head": "cde7cf10acce2d2e2ecf77018e8502fed07d1988",
+        "title": "feat(cli): free encrypted remote config sync via GitHub or rclone",
+        "author": "chirag127",
+        "labeledAt": "2026-12-30T17:52:56Z"
+      },
+      {
+        "n": 25062,
+        "head": "484bcdc992b2d6424f705eb25621aca70991f3cf",
+        "title": "fix(providers): mark both v0 providers as discontinued",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T17:53:29Z"
+      },
+      {
+        "n": 22245,
+        "head": "dbdcdf87186330ed62bdc1af426ecba7ac97f9a2",
+        "title": "feat(rate-limit): enforce per-connection rateLimitOverrides.rpd",
+        "author": "petal-minions",
+        "labeledAt": "2026-12-30T18:03:42Z"
+      },
+      {
+        "n": 25064,
+        "head": "060db7e009fe0c125e5f4984bbef6a9a67ad4b83",
+        "title": "feat(combos): show how many accounts a restricted step accepts",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T18:04:20Z"
+      },
+      {
+        "n": 24840,
+        "head": "9ef67f93784dd4f7c5308f2f59c88e1cde5e4575",
+        "title": "fix(api): the local token count includes tool definitions and images",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T18:08:42Z"
+      },
+      {
+        "n": 24848,
+        "head": "37057ba0ecb827f726d777a96980ea2b5243c2d5",
+        "title": "fix(compression): keep parallel tool calls and results when history is trimmed",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T18:09:13Z"
+      },
+      {
+        "n": 20235,
+        "head": "aa30944029000e6735292cae147899acc5e1707d",
+        "title": "feat(guardrails): opt-in response sanitizer, exact-value denylist, classifier and 1 more",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T18:13:52Z"
+      },
+      {
+        "n": 25066,
+        "head": "9917a488098582bfb4a32cc0dc9ef51dafb38d5d",
+        "title": "fix(cli): export the whole audit log and read both logs in audit tail",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T18:34:03Z"
+      },
+      {
+        "n": 20100,
+        "head": "a2c007012ccff9213ce14fd855ce14759d5b7c8f",
+        "title": "feat(accounts): opt-in account selection, quota and rate-limit controls (8 features)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T18:51:42Z"
+      },
+      {
+        "n": 22247,
+        "head": "cd31ea5736b1a0469e2384868756839a53878fe0",
+        "title": "feat(rate-limit): add configurable rpdWindowHours (1-24h) for RPD limits",
+        "author": "petal-minions",
+        "labeledAt": "2026-12-30T19:01:06Z"
+      },
       {
         "n": 25051,
         "head": "2735eedc4a98c23eac85c68c8f9d8eaa38d16a5a",
@@ -87,87 +178,16 @@
         "author": "Kelpy2004",
         "labeledAt": "2026-12-30T19:26:27Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T19:28:32.751Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-    "chainPrs": [
-      {
-        "n": 20425,
-        "head": "cde7cf10acce2d2e2ecf77018e8502fed07d1988",
-        "title": "feat(cli): free encrypted remote config sync via GitHub or rclone",
-        "author": "chirag127",
-        "labeledAt": "2026-12-30T17:52:56Z"
-      },
-      {
-        "n": 25062,
-        "head": "484bcdc992b2d6424f705eb25621aca70991f3cf",
-        "title": "fix(providers): mark both v0 providers as discontinued",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T17:53:29Z"
-      },
-      {
-        "n": 22245,
-        "head": "dbdcdf87186330ed62bdc1af426ecba7ac97f9a2",
-        "title": "feat(rate-limit): enforce per-connection rateLimitOverrides.rpd",
-        "author": "petal-minions",
-        "labeledAt": "2026-12-30T18:03:42Z"
-      },
-      {
-        "n": 25064,
-        "head": "060db7e009fe0c125e5f4984bbef6a9a67ad4b83",
-        "title": "feat(combos): show how many accounts a restricted step accepts",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T18:04:20Z"
-      },
-      {
-        "n": 24840,
-        "head": "9ef67f93784dd4f7c5308f2f59c88e1cde5e4575",
-        "title": "fix(api): the local token count includes tool definitions and images",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T18:08:42Z"
-      },
-      {
-        "n": 24848,
-        "head": "37057ba0ecb827f726d777a96980ea2b5243c2d5",
-        "title": "fix(compression): keep parallel tool calls and results when history is trimmed",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T18:09:13Z"
-      },
-      {
-        "n": 20235,
-        "head": "aa30944029000e6735292cae147899acc5e1707d",
-        "title": "feat(guardrails): opt-in response sanitizer, exact-value denylist, classifier and 1 more",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T18:13:52Z"
-      },
-      {
-        "n": 25066,
-        "head": "9917a488098582bfb4a32cc0dc9ef51dafb38d5d",
-        "title": "fix(cli): export the whole audit log and read both logs in audit tail",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T18:34:03Z"
-      },
-      {
-        "n": 20100,
-        "head": "a2c007012ccff9213ce14fd855ce14759d5b7c8f",
-        "title": "feat(accounts): opt-in account selection, quota and rate-limit controls (8 features)",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T18:51:42Z"
-      },
-      {
-        "n": 22247,
-        "head": "cd31ea5736b1a0469e2384868756839a53878fe0",
-        "title": "feat(rate-limit): add configurable rpdWindowHours (1-24h) for RPD limits",
-        "author": "petal-minions",
-        "labeledAt": "2026-12-30T19:01:06Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
+      "ref": "omni-queue/release-v3.8.57/b244-e671d45aade5",
+      "status": "green",
+      "startedAt": "2026-12-30T19:28:32.751Z",
+      "signatures": []
+    },
     {
       "baseSha": "c619abb8ae2f370658a8c2f8c46ca7c6ea802e48",
       "ref": "omni-queue/release-v3.8.57/b243-c619abb8ae2f",
@@ -230,103 +250,21 @@
       "status": "green",
       "startedAt": "2026-12-30T16:49:26.009Z",
       "signatures": []
-    },
-    {
-      "baseSha": "fc2b81bd8c997f0e99f437c2e4d956b4d9b67045",
-      "ref": "omni-queue/release-v3.8.57/b234-fc2b81bd8c99",
-      "status": "green",
-      "startedAt": "2026-12-30T16:18:26.668Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 245,
-    "ciRuns": 248,
-    "landedPrs": 1032,
-    "landedBatches": 207,
+    "batchSeq": 246,
+    "ciRuns": 249,
+    "landedPrs": 1043,
+    "landedBatches": 208,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T16:50:30.890Z",
-      "type": "batch-started",
-      "batchId": "b196",
-      "prs": [
-        24068,
-        24622,
-        24626,
-        24613,
-        24143,
-        23982,
-        20082,
-        24669,
-        24599
-      ],
-      "sha": "5576882d8fdebbdf6857bd42f1d299d723749aeb",
-      "detail": "9 PR(s) on f980dd7f61fb; window 12; stacked on b195, compared with c9b3b949743e",
-      "labeledAt": {
-        "20082": "2026-12-29T16:36:58Z",
-        "23982": "2026-12-29T16:35:27Z",
-        "24068": "2026-12-29T16:18:45Z",
-        "24143": "2026-12-29T16:33:04Z",
-        "24599": "2026-12-29T16:43:07Z",
-        "24613": "2026-12-29T16:25:26Z",
-        "24622": "2026-12-29T16:19:28Z",
-        "24626": "2026-12-29T16:19:44Z",
-        "24669": "2026-12-29T16:42:04Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52567277133"
-    },
-    {
-      "at": "2026-12-29T17:21:04.797Z",
-      "type": "checks-green",
-      "batchId": "b195",
-      "prs": [
-        20946,
-        24379,
-        24456,
-        23873,
-        24454,
-        23406,
-        23550,
-        24657,
-        24601,
-        23428,
-        24071,
-        24072
-      ],
-      "sha": "f980dd7f61fb1ff09a69c9dcd84d162377df8c85",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52573570370"
-    },
-    {
-      "at": "2026-12-29T17:22:49.430Z",
-      "type": "land-blessed",
-      "batchId": "b195",
-      "prs": [
-        20946,
-        24379,
-        24456,
-        23873,
-        24454,
-        23406,
-        23550,
-        24657,
-        24601,
-        23428,
-        24071,
-        24072
-      ],
-      "sha": "f980dd7f61fb1ff09a69c9dcd84d162377df8c85",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52573570370"
-    },
     {
       "at": "2026-12-29T17:22:53.210Z",
       "type": "landed",
@@ -3679,33 +3617,137 @@
       ],
       "sha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52828570432"
+    },
+    {
+      "at": "2026-12-30T19:59:06.479Z",
+      "type": "land-blessed",
+      "batchId": "b244",
+      "prs": [
+        25051,
+        24894,
+        25053,
+        24903,
+        24909,
+        24923,
+        24914,
+        24892,
+        24867,
+        24928,
+        24930
+      ],
+      "sha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52828570432"
+    },
+    {
+      "at": "2026-12-30T19:59:10.010Z",
+      "type": "landed",
+      "batchId": "b244",
+      "prs": [
+        25051,
+        24894,
+        25053,
+        24903,
+        24909,
+        24923,
+        24914,
+        24892,
+        24867,
+        24928,
+        24930
+      ],
+      "sha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52828570432"
+    },
+    {
+      "at": "2026-12-30T20:00:42.021Z",
+      "type": "batch-started",
+      "batchId": "b246",
+      "prs": [
+        24754,
+        24918,
+        25071,
+        25070,
+        24926,
+        24938,
+        25073
+      ],
+      "sha": "c9aa6fb96eb2296ad7aa4d9375b2bf21da5ccdc3",
+      "detail": "7 PR(s) on cbd332a2294a; window 12; stacked on b245, compared with 167813ebcf5a",
+      "labeledAt": {
+        "24754": "2026-12-30T19:36:39Z",
+        "24918": "2026-12-30T19:40:43Z",
+        "24926": "2026-12-30T19:47:59Z",
+        "24938": "2026-12-30T19:49:36Z",
+        "25070": "2026-12-30T19:45:07Z",
+        "25071": "2026-12-30T19:41:48Z",
+        "25073": "2026-12-30T19:51:43Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52828570432"
     }
   ],
-  "updatedAt": "2026-12-30T19:59:04.263Z",
+  "updatedAt": "2026-12-30T20:00:43.478Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T19:35:59.765Z",
+  "lastFullReadAt": "2026-12-30T19:59:36.354Z",
   "stack": [
     {
-      "batchId": "b245",
-      "candidateRef": "omni-queue/release-v3.8.57/b245-cbd332a2294a",
-      "candidateSha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
-      "baseSha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
+      "batchId": "b246",
+      "candidateRef": "omni-queue/release-v3.8.57/b246-c9aa6fb96eb2",
+      "candidateSha": "c9aa6fb96eb2296ad7aa4d9375b2bf21da5ccdc3",
+      "baseSha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
       "compareSha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-      "treeSha": "573e52bce9c8491cbc225ac49e14586b28ddfb32",
+      "treeSha": "c5b9951f2653ca5dcefb123c8e2a05d95f4c24e2",
       "prs": [
         {
-          "n": 24925,
-          "head": "5016ac01103b2ce17525aa10666f23f0e78295fe",
-          "title": "fix(antigravity): do not run a tool call whose arguments were cut off",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-30T19:31:22Z"
+          "n": 24754,
+          "head": "4a29745d359633a0194b491ab14a8daea9a36798",
+          "title": "fix(sse): drain inactive channels before channel transitions in PII streaming",
+          "author": "wucm667",
+          "labeledAt": "2026-12-30T19:36:39Z"
         },
         {
-          "n": 24939,
-          "head": "0379c729d4e75713d3a8cf1cf51c4c255e947095",
-          "title": "fix(api-keys): the web_fetch skill keeps to the connections of the key",
+          "n": 24918,
+          "head": "4088f0470178af6b8a65424bda5f1e4f48a43d65",
+          "title": "fix(github): keep the connection settings across a Copilot token refresh",
           "author": "serenity-X",
-          "labeledAt": "2026-12-30T19:32:05Z"
+          "labeledAt": "2026-12-30T19:40:43Z"
+        },
+        {
+          "n": 25071,
+          "head": "2fcfdfe21915d773b5fdc56fb12fe08436894444",
+          "title": "test(sse): prove client aborts by event order instead of a 400 ms limit",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T19:41:48Z"
+        },
+        {
+          "n": 25070,
+          "head": "e32c753afced6a967fa138c23c71f22f11055bb5",
+          "title": "test(pii): compare equal work when checking that PII scans stay linear",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T19:45:07Z"
+        },
+        {
+          "n": 24926,
+          "head": "5d04ccee9fea5e9e9512435aa325167750404857",
+          "title": "fix(oauth): keep disabled state, excluded models and order on a CLIProxyAPI import",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T19:47:59Z"
+        },
+        {
+          "n": 24938,
+          "head": "a6167c2a175c19648616567dc0ccdb8d6613c009",
+          "title": "fix(api-keys): the endpoint limit of a key applies to every path of an endpoint",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T19:49:36Z"
+        },
+        {
+          "n": 25073,
+          "head": "1ce0d693f638220dfece62c3b7f470d75530d2a4",
+          "title": "test(memory): give each seeded memory its own key in the reindex test",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T19:51:43Z"
         }
       ],
       "chainPrs": [
@@ -3855,14 +3897,24 @@
           "title": "fix(batches): count the output tokens of Responses batches",
           "author": "Kelpy2004",
           "labeledAt": "2026-12-30T19:26:27Z"
+        },
+        {
+          "n": 24925,
+          "head": "5016ac01103b2ce17525aa10666f23f0e78295fe",
+          "title": "fix(antigravity): do not run a tool call whose arguments were cut off",
+          "author": "Kelpy2004",
+          "labeledAt": "2026-12-30T19:31:22Z"
+        },
+        {
+          "n": 24939,
+          "head": "0379c729d4e75713d3a8cf1cf51c4c255e947095",
+          "title": "fix(api-keys): the web_fetch skill keeps to the connections of the key",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T19:32:05Z"
         }
       ],
-      "startedAt": "2026-12-30T19:37:06.298Z",
+      "startedAt": "2026-12-30T20:00:36.496Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T19:59:04.263Z"
-  }
+  ]
 }
