@@ -294,3 +294,10 @@ test("OMNIROUTE_REDACT_THINKING=false drops redact beta at dispatch (OAuth only 
     delete process.env.OMNIROUTE_REDACT_THINKING;
   }
 });
+
+test("anthropic API-key dispatch: updates display drops the static redact beta", async () => {
+  delete process.env.OMNIROUTE_REDACT_THINKING;
+  const creds = { apiKey: "***" };
+  const updates = { type: "adaptive", display: "updates" };
+  assert.ok(!(await dispatch("anthropic", creds, body(updates))).includes(REDACT));
+});
