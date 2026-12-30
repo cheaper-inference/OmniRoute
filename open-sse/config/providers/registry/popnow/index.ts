@@ -94,5 +94,5 @@ export const popnowProvider: RegistryEntry = {
       contextLength: 262144,
       maxOutputTokens: 65536,
     },
-  ],
+  ].map((model) => ({ ...model, requiresProviderPrefix: true })),
 };

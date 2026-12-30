@@ -101,5 +101,5 @@ export const sparkrayProvider: RegistryEntry = {
       contextLength: 500000,
       maxOutputTokens: 225000,
     },
-  ],
+  ].map((model) => ({ ...model, requiresProviderPrefix: true })),
 };
