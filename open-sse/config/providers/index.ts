@@ -451,6 +451,7 @@ import { akashmlProvider } from "./registry/akashml/index.ts";
 import { iaskProvider } from "./registry/iask/index.ts";
 import { sidehopProvider } from "./registry/sidehop/index.ts";
 import { ainestraProvider } from "./registry/ainestra/index.ts";
+import { popnowProvider } from "./registry/popnow/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
   aimlapi: aimlapiProvider,
@@ -906,4 +907,5 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   scenepond: scenepondProvider,
   sidehop: sidehopProvider,
   ainestra: ainestraProvider,
+  popnow: popnowProvider,
 };
