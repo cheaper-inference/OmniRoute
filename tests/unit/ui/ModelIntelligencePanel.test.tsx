@@ -9,8 +9,8 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (k: string) => k,
 }));
 
-import ModelIntelligencePanel from "../components/ModelIntelligencePanel";
-import type { ProviderMessageTranslator } from "../providerCredentialText";
+import ModelIntelligencePanel from "@/app/(dashboard)/dashboard/providers/[id]/components/ModelIntelligencePanel";
+import type { ProviderMessageTranslator } from "@/app/(dashboard)/dashboard/providers/[id]/providerCredentialText";
 
 const noop = () => {};
 

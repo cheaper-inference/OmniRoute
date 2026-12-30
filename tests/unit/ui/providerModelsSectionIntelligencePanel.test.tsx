@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const MODEL_ID = "some-model";
 
-vi.mock("../components/ModelRow", () => ({
+vi.mock("@/app/(dashboard)/dashboard/providers/[id]/components/ModelRow", () => ({
   default: () => <div data-testid="model-row" />,
   ModelVisibilityToolbar: (props: { onCompare?: () => void; compareDisabled?: boolean }) => (
     <button
@@ -22,7 +22,7 @@ vi.mock("../components/ModelRow", () => ({
   ),
 }));
 
-vi.mock("../components/ModelIntelligencePanel", () => ({
+vi.mock("@/app/(dashboard)/dashboard/providers/[id]/components/ModelIntelligencePanel", () => ({
   default: (props: { providerId: string; providerName: string; onClose: () => void }) => (
     <div data-testid="intelligence-panel" data-provider={props.providerId}>
       {props.providerName}
@@ -33,7 +33,7 @@ vi.mock("../components/ModelIntelligencePanel", () => ({
 
 import ProviderModelsSection, {
   type ProviderModelsSectionProps,
-} from "../components/ProviderModelsSection";
+} from "@/app/(dashboard)/dashboard/providers/[id]/components/ProviderModelsSection";
 
 const t = ((key: string) => key) as ProviderModelsSectionProps["t"];
 
