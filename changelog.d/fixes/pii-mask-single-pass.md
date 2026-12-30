@@ -1,0 +1,1 @@
+- **fix(pii):** with PII masking on, long texts with many masked values are now assembled in a single pass. The masked text is the same.
