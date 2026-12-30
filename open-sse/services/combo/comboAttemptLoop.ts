@@ -542,14 +542,16 @@ export async function dispatchWithCooldownRetry(opts: {
             deps.signal?.removeEventListener("abort", onClientAbort);
           }
         })().catch((err) => {
-          // A protection failure is not a provider fault. Throwing here is lost:
-          // the task's rejection handler only removes it from the running set.
-          // Record it so the loop stops and the caller sees this error.
+          // task.then(..., ...) above already handles rejections for runningTasks bookkeeping;
+          // Promise.race in the dispatch loop below propagates this error to the caller.
           if (isCredentialProtectionFailure(err)) {
-            state.lastStatus = 503;
-            state.lastError = "Credential protection could not complete";
-            for (const ac of state.abortControllers) ac.abort(err);
-            return;
+            // A protection failure is a local fail-closed outcome, not an upstream fault: cancel
+            // sibling attempts and propagate unchanged so the outer handler returns the single
+            // fixed 503 response without trying fallback targets.
+            for (const ac of state.abortControllers.values()) {
+              if (!ac.signal.aborted) ac.abort(new Error(COMBO_HEDGE_CANCELLED_REASON));
+            }
+            throw err;
           }
           const logError = deps.log.error ?? deps.log.warn;
           logError("COMBO", `Speculative task error for target ${i}`, err);
