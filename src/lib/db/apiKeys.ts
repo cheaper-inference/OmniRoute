@@ -21,6 +21,7 @@ import {
 } from "./apiKeyGroups";
 import { deleteOverridesForKey } from "./budgetRules";
 import { sqliteBudgetCounterStore } from "./budgetCounters";
+import { deleteServedResponsesForKey } from "./responsesServedStores";
 import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
 import { SYNTHETIC_ENV_API_KEY_ID } from "@/shared/constants/apiKeyIdentities";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
@@ -1425,6 +1426,7 @@ export async function deleteApiKey(id: string) {
 
   db.prepare("DELETE FROM domain_budgets WHERE api_key_id = ?").run(id);
   db.prepare("DELETE FROM domain_cost_history WHERE api_key_id = ?").run(id);
+  deleteServedResponsesForKey(id);
   deleteOverridesForKey(id);
   sqliteBudgetCounterStore.deleteSubject("key", id);
   setNoLog(id, false);
