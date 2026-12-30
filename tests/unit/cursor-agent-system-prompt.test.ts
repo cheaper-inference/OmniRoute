@@ -45,9 +45,10 @@ test("encodeAgentRunRequest with systemPrompt populates blobStore", () => {
     .createHash("sha256")
     .update(Buffer.from(expectedJson, "utf8"))
     .digest("hex");
-  assert.ok(blobStore.has(expectedHash));
+  const stored = blobStore.get(expectedHash);
+  assert.ok(stored);
   // The stored bytes should match the JSON
-  assert.equal(blobStore.get(expectedHash)!.toString("utf8"), expectedJson);
+  assert.equal(stored.toString("utf8"), expectedJson);
   // The blob hash (32 bytes) should appear in the encoded request body
   const hashBytes = Buffer.from(expectedHash, "hex");
   assert.ok(buf.includes(hashBytes), "blob id embedded in CSS");
@@ -81,9 +82,11 @@ test("encodeAgentRunRequest with multi-message system prompt joins them", () => 
   });
   assert.equal(blobStore.size, 1);
   const [stored] = [...blobStore.values()];
-  const parsed = JSON.parse(stored.toString("utf8"));
-  assert.equal(parsed.role, "system");
-  assert.equal(parsed.content, "first instruction\n\nsecond instruction");
+  const parsed: unknown = JSON.parse(stored.toString("utf8"));
+  assert.partialDeepStrictEqual(parsed, {
+    role: "system",
+    content: "first instruction\n\nsecond instruction",
+  });
 });
 
 // ─── KV server message decoder ─────────────────────────────────────────────
