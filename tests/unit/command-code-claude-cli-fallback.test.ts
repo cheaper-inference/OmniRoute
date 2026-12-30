@@ -3,12 +3,17 @@ import assert from "node:assert/strict";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("cmd-claude-fallback");
-const { buildRequest, handleChat, resetStorage, seedConnection } = harness;
+const { buildRequest, handleChat, resetStorage, seedConnection, settingsDb } = harness;
 const originalFetch = globalThis.fetch;
 
 test.beforeEach(async () => {
   await resetStorage();
   await seedConnection("command-code", { apiKey: "sk-test-0000" });
+  // The error cases below end at the first error. With the default wait they would sleep 3 s three
+  // times each and take the file past a 60 s limit.
+  await settingsDb.updateSettings({
+    resilienceSettings: { waitForCooldown: { enabled: false, maxRetries: 0, maxRetryWaitSec: 0 } },
+  });
 });
 test.after(async () => {
   globalThis.fetch = originalFetch;
@@ -290,8 +295,16 @@ for (const stream of [false, true]) {
   test(`a cut before any output reaches the client is an error status (stream: ${stream})`, async () => {
     refuseThenAnswer(() => new Response(lines([{ type: "text-delta", text: "Half of an ans" }])));
     const { status, text } = await askAs("messages", stream);
-    assert.ok(status >= 500, `${status} ${text}`);
     assert.match(text, /ended before a finish event/);
+    // A stream may let its first frames out before it sees the cut. It then ends with an error
+    // event and never with a normal stop.
+    const failed =
+      status >= 500 ||
+      (stream &&
+        status === 200 &&
+        /event: error/.test(text) &&
+        !/"stop_reason":"end_turn"/.test(text));
+    assert.ok(failed, `${status} ${text}`);
   });
 }
 
