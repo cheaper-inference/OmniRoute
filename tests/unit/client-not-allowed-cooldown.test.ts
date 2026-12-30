@@ -30,7 +30,10 @@ test.after(() => {
 });
 
 let connSeq = 0;
-async function makeConn(provider = "command-code") {
+async function makeConn(
+  provider = "command-code",
+  providerSpecificData: Record<string, unknown> = {}
+) {
   core.resetDbInstance();
   connSeq += 1;
   const conn = (await providersDb.createProviderConnection({
@@ -40,7 +43,7 @@ async function makeConn(provider = "command-code") {
     email: `${provider}-${connSeq}@example.com`,
     isActive: true,
     testStatus: "active",
-    providerSpecificData: {},
+    providerSpecificData,
   })) as { id: string };
   return conn.id;
 }
@@ -144,4 +147,49 @@ test("plain auth message via leaf does not park", async () => {
   });
   const row = await readRow(id);
   assert.ok(!row.rateLimitedUntil, `rateLimitedUntil=${row.rateLimitedUntil} should stay unset`);
+});
+
+test("plan-gated provider 403 with the opt-in CLI fallback enabled records but does not park (#23672)", async () => {
+  const id = await makeConn("command-code", { cliFallback: true });
+  await handleProjectRouteFailure({
+    provider: "command-code",
+    connectionId: id,
+    statusCode: 403,
+    persistentMessage: GO_PLAN_MSG,
+    message: GO_PLAN_MSG,
+    // Provider leg shape — the refusal the account is guaranteed to receive there.
+    upstreamErrorBody: { error: { message: GO_PLAN_MSG } },
+    targetModel: "deepseek/deepseek-v4.1-flash",
+  });
+  const row = await readRow(id);
+  assert.equal(row.lastErrorType, "project_route_error");
+  assert.equal(Number(row.errorCode), 403);
+  assert.ok(
+    !row.rateLimitedUntil,
+    `rateLimitedUntil=${row.rateLimitedUntil} must stay unset: the opt-in CLI fallback may serve the next request`
+  );
+  assert.notEqual(row.isActive, false);
+});
+
+test("plan-harness refusal from the CLI endpoint parks even with the opt-in enabled", async () => {
+  const id = await makeConn("command-code", { cliFallback: true });
+  const before = Date.now();
+  await handleProjectRouteFailure({
+    provider: "command-code",
+    connectionId: id,
+    statusCode: 403,
+    persistentMessage: GO_PLAN_MSG,
+    message: GO_PLAN_MSG,
+    // The CLI endpoint's own envelope: the endpoint that has to serve the plan refused.
+    upstreamErrorBody: {
+      success: false,
+      error: { code: "FORBIDDEN", status: 403, message: GO_PLAN_MSG },
+    },
+    targetModel: "deepseek/deepseek-v4.1-flash",
+  });
+  const row = await readRow(id);
+  assert.equal(row.lastErrorType, "project_route_error");
+  const until = Number(row.rateLimitedUntil);
+  assert.ok(until > before + 23 * 3600 * 1000, `rateLimitedUntil=${until} should be ~24h out`);
+  assert.notEqual(row.isActive, false);
 });

@@ -1,7 +1,8 @@
-import { updateProviderConnection } from "@/lib/db/providers";
+import { updateProviderConnection, getProviderConnectionById } from "@/lib/db/providers";
 
 import { COOLDOWN_MS } from "../../config/errorConfig.ts";
 import { isOpencodeFreeTierRefusalForProvider } from "../../executors/opencodeGeoBlock.ts";
+import { isCommandCodeCliFallbackEnabled } from "../../executors/commandCode/cliFallback.ts";
 import { isPlanHarnessRefusal, PROVIDER_ERROR_TYPES } from "../../services/errorClassifier.ts";
 import { kimiRefusalScope } from "../../services/kimiRefusal.ts";
 import { noteOpencodeFreeTierSkip } from "../../services/opencodeFreeTierSkip.ts";
@@ -59,16 +60,27 @@ export async function handleProjectRouteFailure(params: {
     statusCode === 403 &&
     isPlanHarnessRefusal(`${params.persistentMessage}\n${message}`)
   ) {
-    await excludeConnectionForCooldown({
-      connectionId,
-      errorType: PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR,
-      message: params.persistentMessage,
-      statusCode,
-      cooldownMs: COOLDOWN_MS.planHarnessRefusal ?? 24 * 60 * 60 * 1000,
-      skipCooldownForProbe: true,
-      label: "plan harness refusal",
-      suffix: "routing to other accounts",
-    });
+    if (await shouldParkPlanHarnessRefusal(connectionId, params.upstreamErrorBody)) {
+      await excludeConnectionForCooldown({
+        connectionId,
+        errorType: PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR,
+        message: params.persistentMessage,
+        statusCode,
+        cooldownMs: COOLDOWN_MS.planHarnessRefusal ?? 24 * 60 * 60 * 1000,
+        skipCooldownForProbe: true,
+        label: "plan harness refusal",
+        suffix: "routing to other accounts",
+      });
+    } else {
+      // #23672: the Provider API answers this refusal on *every* request for a plan
+      // without API access, so parking on that leg takes a connection out of routing
+      // for 24h the first time the working leg fails. The refusal is already recorded
+      // above; the connection stays selectable while the opt-in CLI fallback may serve
+      // the next request.
+      console.warn(
+        `[provider] Node ${connectionId} plan-gated provider refusal (${statusCode}) -- recorded, connection stays in routing`
+      );
+    }
   }
   // The status_403 rule has no cooldown, so without this pause every request would try the
   // refused login first.
@@ -84,4 +96,49 @@ export async function handleProjectRouteFailure(params: {
       suffix: "routing to other accounts",
     });
   }
+}
+
+/**
+ * Whether a plan-harness refusal may park the connection (#22914 vs #23672):
+ *
+ * - The CLI endpoint's own refusal (distinct error envelope) is final — the endpoint
+ *   that has to serve the plan rejected it — so park.
+ * - A provider-shaped refusal with the opt-in CLI fallback disabled keeps the shipped
+ *   behavior: the connection can never serve this plan, so park and stop the retry
+ *   loop (#22914).
+ * - A provider-shaped refusal with the opt-in CLI fallback enabled only happens after
+ *   the CLI leg failed or could not run; parking would then lock the connection for
+ *   24h on an error the next request may recover from — record only (#23672).
+ */
+async function shouldParkPlanHarnessRefusal(
+  connectionId: string,
+  upstreamErrorBody: unknown
+): Promise<boolean> {
+  if (isCommandCodeCliRefusalEnvelope(upstreamErrorBody)) return true;
+  try {
+    const connection = await getProviderConnectionById(connectionId);
+    return !isCommandCodeCliFallbackEnabled(connection?.providerSpecificData);
+  } catch {
+    // Without a readable row, keep the shipped default (park).
+    return true;
+  }
+}
+
+/**
+ * Command Code's CLI endpoint (`/v1/generate`, and the legacy `/alpha/generate`)
+ * reports failures as `{ success: false, error: { code, status, message } }`; the
+ * Provider API (`/provider/v1/chat/completions`) and the Anthropic Messages path use
+ * the OpenAI/Anthropic error shapes instead. Used to tell a plan gate observed on the
+ * wrong endpoint from a real refusal on the endpoint that has to serve the plan (#23672).
+ */
+function isCommandCodeCliRefusalEnvelope(body: unknown): boolean {
+  if (!body || typeof body !== "object") return false;
+  const envelope = body as { success?: unknown; error?: unknown };
+  const error = envelope.error;
+  return (
+    envelope.success === false &&
+    !!error &&
+    typeof error === "object" &&
+    typeof (error as { code?: unknown }).code === "string"
+  );
 }
