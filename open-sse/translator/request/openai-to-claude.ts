@@ -30,6 +30,7 @@ import {
   openAiImagePartToClaudeBlock,
   normalizeToolResultImages,
 } from "./openai-to-claude/imageBlocks.ts";
+import { textFileBlock } from "./openai-to-claude/textFileBlock.ts";
 import { parseBase64DataUrl, stripBase64Whitespace } from "../../utils/dataUrl.ts";
 
 // Prefix for Claude OAuth tool names to avoid conflicts
@@ -855,8 +856,8 @@ function getContentBlocksFromMessage(
         } else if (part.type === "file" && (part.file?.file_data || part.file?.data)) {
           // OpenAI Chat Completions file block:
           // {type:"file", file:{filename, file_data:"data:<mime>;base64,..."}}.
-          // Map PDFs and text files to a Claude document block and image mimes to an image
-          // block so the attachment reaches the model instead of being silently dropped.
+          // Map PDFs to a Claude document block, text files to a document or text block and image
+          // mimes to an image block so the attachment reaches the model, not silently dropped.
           // Claude has no native video input, so other mimes are skipped here.
           const fileData = part.file.file_data || part.file.data;
           const parsedFile = typeof fileData === "string" ? parseBase64DataUrl(fileData) : null;
@@ -882,14 +883,9 @@ function getContentBlocksFromMessage(
                 },
               });
             } else if (mediaType.startsWith("text/")) {
-              // A text source takes decoded text and only the text/plain media type.
               const data = Buffer.from(parsedFile.data, "base64").toString("utf8");
               if (data.trim()) {
-                blocks.push({
-                  type: "document",
-                  source: { type: "text", media_type: "text/plain", data },
-                  ...(part.file.filename ? { title: part.file.filename } : {}),
-                });
+                blocks.push(textFileBlock(data, part.file.filename, thinkingBinding.provider));
               }
             }
           } else if (typeof fileData === "string" && /^https?:\/\//i.test(fileData)) {
