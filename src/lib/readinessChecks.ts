@@ -4,18 +4,22 @@
  *  - hot_reload: the last runtime-config reload failed (a bad setting is not being applied);
  *  - guardrails_fail_open: a guardrail threw and the request went through unchecked, within
  *    the last 5 minutes (names only: the error text can hold request data and stays in the log);
- *  - injection_guard: the guard's mode or block threshold is set to a value nothing recognises,
- *    so the guard runs on a default the operator did not choose (a typo is the usual cause).
+ *  - injection_guard: the guard's mode or block threshold is set to a value nothing recognises
+ *    (a typo is the usual cause). With such a mode the guard neither blocks nor logs; with such a
+ *    threshold it uses the default.
  *
  * They are reported, never gating: `/healthz` and `/readyz` keep their lifecycle answer, because
  * failing a probe for one typo would drop every replica at once. The report is exposed to
  * management callers on GET /api/monitoring/health under `readiness`. In memory, per process.
  */
+import { resolveInjectionMode } from "@/lib/guardrails/injectionMode";
+import injectionGuardFlag from "@/shared/constants/featureFlags/INJECTION_GUARD_MODE";
 import { resolveBlockThreshold } from "@/shared/utils/injectionSeverity";
 
 const FAIL_OPEN_WINDOW_MS = 5 * 60 * 1000;
 const MAX_NAMES = 8;
-const VALID_MODES = new Set(["block", "warn", "log"]);
+// The dashboard choices plus "log", which only the environment can set.
+const VALID_MODES = new Set<string>([...injectionGuardFlag.enumValues, "log"]);
 const VALID_THRESHOLDS = new Set(["low", "medium", "high"]);
 
 let hotReloadFailed = false;
@@ -38,20 +42,20 @@ export function resetReadinessChecksForTests(): void {
   failOpenAt.clear();
 }
 
-function unrecognised(value: string | undefined, valid: Set<string>): string | null {
-  const text = (value ?? "").trim().toLowerCase();
-  return text && !valid.has(text) ? text.slice(0, 40) : null;
-}
-
-function injectionGuardCheck(env: Record<string, string | undefined>): string {
-  const mode = unrecognised(env.INJECTION_GUARD_MODE || env.INPUT_SANITIZER_MODE, VALID_MODES);
-  if (mode) return `unreachable: mode "${mode}" is not block, warn or log; the guard runs in warn`;
-  const threshold = unrecognised(
-    env.INPUT_SANITIZER_BLOCK_THRESHOLD || env.INJECTION_GUARD_BLOCK_THRESHOLD,
-    VALID_THRESHOLDS
-  );
-  if (threshold)
-    return `unreachable: threshold "${threshold}" is not low, medium or high; the guard uses ${resolveBlockThreshold(null)}`;
+function injectionGuardCheck(): string {
+  // The guard compares the mode as it is written, so "Block" is not "block".
+  const mode: string = resolveInjectionMode();
+  if (!VALID_MODES.has(mode))
+    return `unreachable: mode "${mode.slice(0, 40)}" is not ${[...VALID_MODES].join(", ")}; the guard neither blocks nor logs`;
+  const threshold = (
+    process.env.INPUT_SANITIZER_BLOCK_THRESHOLD ||
+    process.env.INJECTION_GUARD_BLOCK_THRESHOLD ||
+    ""
+  )
+    .trim()
+    .toLowerCase();
+  if (threshold && !VALID_THRESHOLDS.has(threshold))
+    return `unreachable: threshold "${threshold.slice(0, 40)}" is not low, medium or high; the guard uses ${resolveBlockThreshold(null)}`;
   return "ok";
 }
 
@@ -60,17 +64,14 @@ export type ReadinessReport = {
   degraded_checks: string[];
 };
 
-export function getReadinessChecks(
-  now = Date.now(),
-  env: Record<string, string | undefined> = process.env
-): ReadinessReport {
+export function getReadinessChecks(now = Date.now()): ReadinessReport {
   const recent = [...failOpenAt.entries()]
     .filter(([, at]) => now - at < FAIL_OPEN_WINDOW_MS)
     .map(([name]) => name);
   const checks = {
     hot_reload: hotReloadFailed ? "degraded: the last runtime-config reload failed" : "ok",
     guardrails_fail_open: recent.length ? `degraded: ${recent.join(", ")}` : "ok",
-    injection_guard: injectionGuardCheck(env),
+    injection_guard: injectionGuardCheck(),
   };
   const degraded_checks = Object.entries(checks)
     .filter(([, value]) => value !== "ok")
