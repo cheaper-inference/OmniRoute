@@ -1,3 +1,4 @@
+import { getDbInstance } from "./core";
 import { saveContinuation } from "./responsesContinuationStoreOwn";
 import { saveServedResponsesOutput } from "./responsesOutputItems";
 
@@ -13,4 +14,11 @@ export function saveServedResponses(
 ): void {
   saveServedResponsesOutput(apiKeyId, clientResponse);
   saveContinuation(apiKeyId, input, clientResponse);
+}
+
+/** Forget everything both stores keep for one API key, whatever the flags say. */
+export function deleteServedResponsesForKey(apiKeyId: string): void {
+  const db = getDbInstance();
+  db.prepare("DELETE FROM responses_output_items WHERE api_key_id = ?").run(apiKeyId);
+  db.prepare("DELETE FROM responses_continuations WHERE api_key_id = ?").run(apiKeyId);
 }

@@ -921,6 +921,16 @@ export async function purgeCallLogs(): Promise<CleanupResult> {
     result.errors++;
   }
 
+  // The opt-in Responses stores keep the same request and reply text, so this purge clears them
+  // too. `deleted` stays the number of call logs, which is what the dashboard reports.
+  try {
+    await deleteAllFromTableInBatches("responses_output_items");
+    await deleteAllFromTableInBatches("responses_continuations");
+  } catch (err: unknown) {
+    console.error("[Cleanup] Error purging the stored Responses turns:", err);
+    result.errors++;
+  }
+
   return result;
 }
 

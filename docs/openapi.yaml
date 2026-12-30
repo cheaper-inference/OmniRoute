@@ -4279,7 +4279,8 @@ paths:
         of letting caller fields override the persisted destination. For relays,
         rejects unusable local tokens early and runs a direct target-free
         challenge check (`x-omniroute-relay-check`) on Cloudflare 401/403
-        responses to surface `authStatus`.
+        responses to surface `authStatus`. A successful connection may have no
+        usable address. `country` is present only when the echo service returns it.
       requestBody:
         required: true
         content:
@@ -4305,7 +4306,23 @@ paths:
                         - type: integer
       responses:
         "200":
-          description: Test result (includes `authStatus` on relay credential/access failures)
+          description: >-
+            Connectivity and optional exit observation (includes `authStatus` on relay
+            credential/access failures)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  latencyMs: { type: number }
+                  publicIp: { type: [string, "null"], description: Observed IPv4 or IPv6 address }
+                  country: { type: string, pattern: "^[A-Z]{2}$" }
+                  observedAt: { type: string, format: date-time }
+                  error: { type: string }
+                  authStatus:
+                    type: string
+                    enum: [missing, undecryptable, rejected, unknown, accepted]
         "404":
           description: Saved proxyId not found
 
@@ -4990,6 +5007,16 @@ paths:
           schema:
             type: string
             enum: [apiKeys, combos]
+        - name: billingType
+          in: query
+          description: >-
+            Filter analytics to all traffic (`all`, default), metered API-rate traffic only (`api`),
+            or subscription / OAuth / coding-plan traffic only (`subscription`).
+            `view=combos` does not apply it.
+          schema:
+            type: string
+            enum: [all, api, subscription]
+            default: all
       responses:
         "200":
           description: >-
@@ -5252,6 +5279,8 @@ paths:
         call counts, the "heavy write" outlier share (10x the window median, floored at
         1024 tokens — Anthropic's cache-creation minimum), and a per-model breakdown.
         Only successful (`status = 200`) calls with a non-null cache column are counted.
+        A call that reported only one of the two counters stays in the totals, but the
+        ratio and the verdict leave it out.
       parameters:
         - name: range
           in: query
@@ -5280,8 +5309,18 @@ paths:
                     type: integer
                   cacheWriteTotal:
                     type: integer
+                  cacheReadUnreportedCalls:
+                    type: integer
+                    description: Calls whose provider did not report cached reads.
+                  cacheWriteUnreportedCalls:
+                    type: integer
+                    description: Calls whose provider did not report cache writes.
+                  unclassifiedCalls:
+                    type: integer
+                    description: Calls missing at least one of the two counters.
                   writeReadRatio:
-                    type: number
+                    type: [number, "null"]
+                    description: Measured over the calls that reported both counters. Null when none did.
                   warmCalls:
                     type: integer
                   coldCalls:
@@ -5322,8 +5361,14 @@ paths:
                           type: integer
                         cacheWriteTotal:
                           type: integer
+                        cacheReadUnreportedCalls:
+                          type: integer
+                        cacheWriteUnreportedCalls:
+                          type: integer
+                        unclassifiedCalls:
+                          type: integer
                         writeReadRatio:
-                          type: number
+                          type: [number, "null"]
                         heavyWriteCalls:
                           type: integer
                   timeRange:
@@ -12460,9 +12505,21 @@ paths:
       tags:
         - Db backups
       summary: "GET db backups › export"
+      parameters:
+        - name: portable
+          in: query
+          required: false
+          description: >-
+            `true` empties `usage_history` and `call_logs` in the exported copy (used by
+            `omniroute sync remote`). Omitted or `false`, the download keeps both tables.
+          schema:
+            type: string
+            enum: ["true", "false"]
       responses:
         "200":
           description: OK
+        "400":
+          description: Invalid `portable` value.
         "403":
           description: >-
             Machine credential refused. Exports carry every stored credential, so they require
@@ -15821,7 +15878,11 @@ paths:
     post:
       tags:
         - Settings
-      summary: "POST settings › proxies › auto test"
+      summary: Test the selected proxies
+      description: >-
+        Each live result can include the observed publicIp, two-letter country and
+        observedAt timestamp from a separate echo through that proxy. Missing
+        location data does not change reachability or trigger removal.
       responses:
         "200":
           description: OK
@@ -17051,6 +17112,16 @@ paths:
       tags:
         - Usage
       summary: "GET usage › requests by provider date"
+      parameters:
+        - name: billingType
+          in: query
+          description: >-
+            Count all traffic (`all`, default), metered API-rate traffic only (`api`),
+            or subscription / OAuth / coding-plan traffic only (`subscription`).
+          schema:
+            type: string
+            enum: [all, api, subscription]
+            default: all
       responses:
         "200":
           description: OK

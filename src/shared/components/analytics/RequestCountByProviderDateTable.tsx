@@ -13,6 +13,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import type { AnalyticsBillingFilter } from "@/lib/usage/subscriptionBilling";
 import Card from "../Card";
 import RequestCountDateFilter from "./RequestCountDateFilter";
 import RequestCountTable, {
@@ -26,10 +27,12 @@ export default function RequestCountByProviderDateTable({
   range,
   displayMode = "compact",
   sharedRows,
+  billingFilter,
 }: {
   range: string;
   displayMode?: "compact" | "exact";
   sharedRows?: ProviderDailyUsageRow[];
+  billingFilter?: AnalyticsBillingFilter;
 }) {
   const t = useTranslations("analytics");
   const tCommon = useTranslations("common");
@@ -37,7 +40,12 @@ export default function RequestCountByProviderDateTable({
   const [sortBy, setSortBy] = useState<RequestCountSortField>("date");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
 
-  const { rows, loading, error } = useProviderDailyUsage(range, dateFilter, sharedRows);
+  const { rows, loading, error } = useProviderDailyUsage(
+    range,
+    dateFilter,
+    sharedRows,
+    billingFilter
+  );
 
   const toggleSort = useCallback(
     (field: RequestCountSortField) => {

@@ -619,6 +619,28 @@ glm-5=1
 glm-4.7=3
 ```
 
+### Per-connection daily request cap (`rpd`)
+
+`rateLimitOverrides.rpd` caps how many chat requests a connection sends per day. Set it
+in the connection modal (**Rate limit overrides → RPD**) or through the API; `0` or a
+blank field means no cap:
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **Reset:** `rolling` (default) counts the last 24 hours; `fixed` starts a new day at
+  `rpdResetTime` (UTC, default `00:00`).
+- **What counts:** every chat attempt handed to the provider, failed ones and dashboard model
+  tests included. A request the local queue refuses gives its slot back.
+- **At the cap:** the connection gets `rate_limited_until` = its next reset, and the request
+  goes to another account or combo target. With none left, the client gets a rate-limit
+  error. It is a local refusal: no breaker failure, no model lockout.
+- **Changing the cap** lifts the pause the old one wrote and keeps the count. A longer
+  cooldown set by the provider is never shortened or lifted.
+- **Restart:** counts are kept in `key_value` (namespace `rpdCounters`), written within 15
+  seconds and on shutdown.
+
 ### Quota-share request serialization
 
 When a quota-share dispatch targets a connection that declares a positive
