@@ -3,7 +3,6 @@
 // Phase 1t.7 extraction — Issue #3501
 import { useState } from "react";
 import { Card, Input, Notice } from "@/shared/components";
-import { isNoAuthProviderKey } from "@/shared/utils/noAuthProviders";
 import { useProviderModels } from "../../hooks/useProviderModels";
 import {
   buildServiceCatalog,
@@ -30,7 +29,7 @@ export default function SearchProviderCard({
 }: SearchProviderCardProps) {
   const [query, setQuery] = useState("");
   const active = connections.filter((c) => c.isActive !== false && c.provider === providerId);
-  const enabled = active.length > 0 || (!connections.length && isNoAuthProviderKey(providerId));
+  const enabled = connections.length === 0 || active.length > 0;
   const { models, error, loading } = useProviderModels(
     onCopy && enabled ? providerId : "",
     "services",

@@ -95,6 +95,71 @@ test("the grouped view alone publishes registered OCR models and honors exclusio
   assert.deepEqual(await scoped("mistral", true, key.key), []);
 });
 
+test("combos-only keeps provider services and speech available only to a dashboard session", async (t) => {
+  for (const name of ["JWT_SECRET", "API_KEY_SECRET"]) {
+    const previous = process.env[name];
+    process.env[name] = crypto.randomUUID();
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+  const { updateSettings } = await import("../../src/lib/db/settings.ts");
+  const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");
+  const { DASHBOARD_SESSION_COOKIE, mintDashboardSessionToken, verifyDashboardSessionToken } =
+    await import("../../src/shared/utils/dashboardSessionToken.ts");
+  const provider = "minimax-cn";
+  await seedConnection(provider, { providerSpecificData: { disabledKinds: ["video"] } });
+  await updateSettings({ exposeCombosOnly: true, requireAuthForModels: false });
+  const key = await createApiKey("Public catalog", "catalog-test");
+  const token = await mintDashboardSessionToken(new TextEncoder().encode(process.env.JWT_SECRET));
+  const cookie = `${DASHBOARD_SESSION_COOKIE}=${token}`;
+  const authorization = `Bearer ${key.key}`;
+  const list = async (query: string, headers: Record<string, string> = {}) => {
+    const url = `http://localhost/api/v1/providers/${provider}/models${query}`;
+    const res = await providerModelsRoute.GET(new Request(url, { headers }), {
+      params: Promise.resolve({ provider }),
+    });
+    assert.equal(res.status, 200);
+    return { rows: ((await res.json()) as ProviderModelsResponse).data, headers: res.headers };
+  };
+
+  for (const query of ["?view=services", "?subtype=speech"]) {
+    assert.deepEqual((await list(query)).rows, []);
+    const result = await list(query, { cookie });
+    assert.ok(
+      result.rows.some((row) => row.qualifiedId === "minimax-cn/speech-2.8-turbo"),
+      query
+    );
+    if (query === "?subtype=speech")
+      assert.ok(result.rows.every((row) => row.subtype === "speech"));
+    else assert.ok(!result.rows.some((row) => row.type === "video"));
+    assert.match(result.headers.get("cache-control") ?? "", /no-store/);
+    assert.match(result.headers.get("vary") ?? "", /Cookie/i);
+
+    // A warm dashboard result must not change the public listing, even with mixed credentials.
+    assert.deepEqual((await list(query)).rows, []);
+    assert.deepEqual(
+      (await list(query, { cookie: `${DASHBOARD_SESSION_COOKIE}=invalid` })).rows,
+      []
+    );
+    assert.deepEqual((await list(query, { authorization })).rows, []);
+    assert.deepEqual((await list(query, { cookie, authorization })).rows, []);
+    assert.deepEqual((await list(query, { cookie, "x-api-key": key.key })).rows, []);
+    assert.deepEqual((await list(query, { cookie, "x-goog-api-key": key.key })).rows, []);
+    assert.deepEqual(
+      (await list(query, { "x-omniroute-auth-kind": "dashboard_session" })).rows,
+      []
+    );
+  }
+  assert.deepEqual((await list("", { cookie })).rows, []);
+  const { revokeDashboardSession } = await import("../../src/lib/db/dashboardSessions.ts");
+  const session = await verifyDashboardSessionToken(token);
+  assert.ok(session);
+  revokeDashboardSession(session, token);
+  assert.deepEqual((await list("?view=services", { cookie })).rows, []);
+});
+
 test("service listings use executable search and fetch IDs including shared credentials", async () => {
   await seedConnection("tavily-search");
   await seedConnection("deepseek");
@@ -168,7 +233,39 @@ test("a Qoder login cannot supply the image switch for a different account's PAT
   assert.ok(!(await scoped("qoder")).some((row) => row.type === "image"));
 });
 
+function seedOpenRouterCatalog(id?: string) {
+  // Keep both registry-only and overlapping discovery cases independent of the live listing.
+  const cache = path.join(TEST_DATA_DIR, "cache");
+  fs.mkdirSync(cache, { recursive: true });
+  const data = id
+    ? [{ id, context_length: 12345, architecture: { output_modalities: ["text", "image"] } }]
+    : [];
+  fs.writeFileSync(
+    path.join(cache, "openrouter-catalog.json"),
+    JSON.stringify({ fetchedAt: new Date().toISOString(), data })
+  );
+}
+
+test("a discovered OpenRouter image keeps its registered chat endpoint in the service view", async () => {
+  const id = "google/gemini-3-pro-image";
+  seedOpenRouterCatalog(id);
+  await seedConnection("openrouter");
+  const original = (await scoped("openrouter", false)).find((row) => row.id === id);
+  assert.equal(original?.context_length, 12345);
+  const matches = (await scoped("openrouter")).filter((row) => row.id === id);
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].type, "image");
+  assert.equal(matches[0].context_length, 12345);
+  assert.deepEqual(matches[0].supported_endpoints, ["chat", "images"]);
+  // Discovery can refresh timestamps and capability hints between requests.
+  const after = (await scoped("openrouter", false)).find((row) => row.id === id);
+  assert.equal(after?.type, "image");
+  assert.equal(after.context_length, original.context_length);
+  assert.deepEqual(after.supported_endpoints, original.supported_endpoints);
+});
+
 test("disabling images keeps only chat on a dual-purpose OpenRouter row", async () => {
+  seedOpenRouterCatalog();
   await seedConnection("openrouter", { providerSpecificData: { disabledKinds: ["image"] } });
   const id = "google/gemini-3-pro-image";
   const rows = await scoped("openrouter");
@@ -191,6 +288,7 @@ test("chat projection honors the key's connection scope and model exclusions", a
     else process.env.API_KEY_SECRET = previous;
   });
   const id = "google/gemini-3-pro-image";
+  seedOpenRouterCatalog(id);
   const chatOnly = await seedConnection("openrouter", {
     apiKey: crypto.randomUUID(),
     providerSpecificData: { disabledKinds: ["image"] },

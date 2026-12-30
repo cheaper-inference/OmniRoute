@@ -3,6 +3,10 @@ import { catalogStringResponse } from "@/app/api/v1/models/catalogPagination";
 import { getProviderNodeById } from "@/lib/db/providers/nodes";
 import { getServiceModels } from "@/lib/db/serviceModels";
 import { isServiceBackendPluginId } from "@/lib/services/serviceBackends";
+import { AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
+import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
+import { DASHBOARD_SESSION_COOKIE } from "@/shared/utils/dashboardSessionToken";
+import { extractApiKeyCandidates } from "@/sse/services/clientApiKeyResolver";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { getSpeechProviderForConnection } from "@omniroute/open-sse/config/audioRegistry";
 import { getProviderById, getProviderByAlias } from "@/shared/constants/providers";
@@ -12,6 +16,25 @@ import { stripStaleEncodingHeaders } from "@omniroute/open-sse/utils/upstreamRes
 // Object field, not a live ESM binding: tests replace `load` so a planted
 // upstream response reaches GET. Production leaves it pointing at the catalog.
 export const unifiedModels = { load: fetchUnifiedModels };
+
+const keyHeaders = ["Authorization", "X-API-Key", "X-Goog-API-Key"];
+
+// Public lists stay combos-only. A provider picker needs the routable models,
+// but a client credential takes precedence over a browser session.
+async function isDashboardPicker(request: Request, provider: string) {
+  const { headers } = request;
+  const kind = headers.get(AUTHZ_HEADER_AUTH_KIND);
+  if (kind && kind !== "dashboard_session") return false;
+  if (keyHeaders.some((name) => headers.has(name)) || extractApiKeyCandidates(request).length)
+    return false;
+  // Other public routes, including Muse Code, reuse this handler.
+  if (new URL(request.url).pathname !== `/api/v1/providers/${encodeURIComponent(provider)}/models`)
+    return false;
+  const cookies = headers.get("cookie")?.split(";");
+  if (!cookies?.some((part) => part.trim().startsWith(`${DASHBOARD_SESSION_COOKIE}=`)))
+    return false;
+  return isDashboardSessionAuthenticated(request);
+}
 
 /**
  * Handle CORS preflight
@@ -92,7 +115,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
     }
   }
 
-  const response = await unifiedModels.load(request, {}, { providerServices: services });
+  const picker = services || speechOnly;
+  const response = await unifiedModels.load(
+    request,
+    {},
+    {
+      providerServices: services,
+      ignoreExposeCombosOnly: picker && (await isDashboardPicker(request, rawProvider)),
+    }
+  );
   const payload = (await response
     .clone()
     .json()
@@ -102,8 +133,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
     return response;
   }
 
-  const speechProvider =
-    speechOnly || services ? getSpeechProviderForConnection(providerId) : undefined;
+  const speechProvider = picker ? getSpeechProviderForConnection(providerId) : undefined;
   const speechPrefix = speechProvider && `${speechProvider.id}/`;
   const toUnprefixedModelId = (model: Record<string, any>) => {
     const root = typeof model.root === "string" && model.root.trim().length > 0 ? model.root : null;
@@ -153,6 +183,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
   // length is computed from these exact bytes instead of left to the runtime
   // (#17196).
   const headers = stripStaleEncodingHeaders(response.headers);
+  if (picker) {
+    headers.set("cache-control", "private, no-store");
+    headers.append("vary", ["Cookie", ...keyHeaders].join(", "));
+  }
 
   return catalogStringResponse(
     JSON.stringify({

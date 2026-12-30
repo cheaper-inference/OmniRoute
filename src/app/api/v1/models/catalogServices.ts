@@ -52,6 +52,24 @@ function chatOnly(row: Record<string, unknown>): Record<string, unknown>[] {
   return [{ ...model, type: "chat", supported_endpoints: endpoints, output_modalities: ["text"] }];
 }
 
+// Discovery can list an image before the registry row that declares its chat
+// endpoint. Dedupe keeps the first row. Fill only missing endpoint metadata
+// from an eligible sibling, leaving the shared catalog and default view intact.
+function preserveImageEndpoints(rows: Array<Record<string, unknown>>) {
+  const key = (row: Record<string, unknown>) => JSON.stringify([row.owned_by, row.id, row.subtype]);
+  const endpoints = new Map<string, unknown[]>();
+  for (const row of rows) {
+    if (row.type === "image" && Array.isArray(row.supported_endpoints)) {
+      endpoints.set(key(row), row.supported_endpoints);
+    }
+  }
+  return rows.map((row) => {
+    if (row.type !== "image" || row.supported_endpoints != null) return row;
+    const supported = endpoints.get(key(row));
+    return supported ? { ...row, supported_endpoints: supported } : row;
+  });
+}
+
 /** A single account must satisfy the key, service switch and model filter.
  * Never combine the permissions of two different connections. */
 export function filterProviderServices(
@@ -59,7 +77,7 @@ export function filterProviderServices(
   { connectionsByProvider, providerNodeIdByPrefix }: ServiceScope,
   allowedIds?: string[] | null
 ) {
-  return rows.flatMap((row) => {
+  const scoped = rows.flatMap((row) => {
     const { type, subtype, owned_by, id, root } = row;
     if (
       typeof owned_by !== "string" ||
@@ -89,6 +107,7 @@ export function filterProviderServices(
     );
     return enabled ? [row] : chatOnly(row);
   });
+  return preserveImageEndpoints(scoped);
 }
 
 /** Extra entries for the grouped provider view. Web endpoints take a provider

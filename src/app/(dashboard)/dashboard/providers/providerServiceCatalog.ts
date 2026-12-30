@@ -10,7 +10,6 @@ import {
 import { hasUnsafeModelIdSyntax } from "@omniroute/open-sse/utils/modelIdSafety.ts";
 import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import { getProviderById } from "@/shared/constants/providers";
-import { isNoAuthProviderKey } from "@/shared/utils/noAuthProviders";
 import { isConnectionMediaKind, isMediaServiceEnabled } from "@/shared/constants/serviceKinds";
 import { matchesModelCatalogQuery } from "@/shared/utils/modelCatalogSearch";
 import { sortModelsFreeFirst } from "@/shared/utils/freeModels";
@@ -191,7 +190,9 @@ function activeConnections(
   owners: Set<string>,
   connections: ServiceConnection[]
 ) {
-  if (!connections.length && isNoAuthProviderKey(provider)) return [{ provider }];
+  // /api/providers omits environment credentials. With no saved accounts, apply
+  // an empty local policy only to rows returned by the scoped service catalog.
+  if (!connections.length) return [{ provider }];
   return connections.filter((c) => c.isActive !== false && c.provider && owners.has(c.provider));
 }
 

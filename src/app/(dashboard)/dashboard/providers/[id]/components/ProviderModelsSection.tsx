@@ -18,7 +18,6 @@ import Icon from "@/shared/components/Icon";
 import { useMemo, useState } from "react";
 import { ActionBar, AutoGrid, Button, Checkbox } from "@/shared/components";
 import { matchesModelCatalogQuery } from "@/shared/utils/modelCatalogSearch";
-import { isNoAuthProviderKey } from "@/shared/utils/noAuthProviders";
 import { sortModelsFreeFirst } from "@/shared/utils/freeModels";
 import { useProviderModels as useProviderCatalog } from "../../hooks/useProviderModels";
 import { buildServiceCatalog, filterServices } from "../../providerServiceCatalog";
@@ -241,7 +240,7 @@ export default function ProviderModelsSection({
   const active = connections.filter(
     (c) => c.isActive !== false && (c.provider === providerId || c.provider === providerAlias)
   );
-  const enabled = active.length > 0 || (!connections.length && isNoAuthProviderKey(providerId));
+  const enabled = connections.length === 0 || active.length > 0;
   const catalog = useProviderCatalog(enabled ? providerId : "", "services", active);
   const services = useMemo(
     () =>

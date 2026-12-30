@@ -224,6 +224,60 @@ describe("Provider service catalog", () => {
     ]);
   });
 
+  it("uses the scoped catalog when Gemini has only environment credentials", async () => {
+    const provider = "gemini";
+    const id = "gemini-embedding-2";
+    const url = `/api/v1/providers/${provider}/models?view=services`;
+    catalog([{ id, owned_by: provider, type: "embedding" }], url);
+    const p = buildProps({
+      providerId: provider,
+      providerAlias: provider,
+      providerDisplayAlias: provider,
+      providerStorageAlias: provider,
+      connections: [],
+      models: [],
+      syncedAvailableModels: [],
+    });
+    const root = createTestRoot();
+    const inactive = [{ provider, isActive: false }];
+    const disabled = <ProviderModelsSection {...p} connections={inactive} />;
+    await act(async () => root.render(disabled));
+    expect(vi.mocked(fetch).mock.calls.map(([path]) => path)).not.toContain(url);
+
+    await act(async () => root.render(<ProviderModelsSection {...p} />));
+    expect(Array.from(document.querySelectorAll("section code"), (n) => n.textContent)).toEqual([
+      `${provider}/${id}`,
+    ]);
+    await act(async () => root.render(disabled));
+    expect(document.querySelector("section code")).toBeNull();
+  });
+
+  it("keeps registered services hidden when an unconfigured provider returns no rows", async () => {
+    catalog([]);
+    await act(async () => {
+      render(props({ connections: [] }));
+    });
+    expect(fetch).toHaveBeenCalledWith(endpoint, { headers: { "x-skip-model-sync": "1" } });
+    expect(document.querySelector("section code")).toBeNull();
+    expect(rowIds()).toEqual(["MiniMax-M3"]);
+  });
+
+  it("shows search services without saved accounts and clears them on disable", async () => {
+    const provider = "tavily-search";
+    const url = `/api/v1/providers/${provider}/models?view=services`;
+    catalog([{ id: provider, owned_by: provider, type: "webSearch" }], url);
+    const root = createTestRoot();
+    const card = { providerId: provider, t, onCopy: vi.fn() };
+    await act(async () => root.render(<SearchProviderCard {...card} connections={[]} />));
+    expect(document.querySelector("section code")?.textContent).toBe(provider);
+
+    const inactive = [{ provider, isActive: false }];
+    await act(async () => root.render(<SearchProviderCard {...card} connections={inactive} />));
+    expect(document.querySelector("section code")).toBeNull();
+    expect(document.body.textContent).toContain("searchProviderDesc");
+    expect(vi.mocked(fetch).mock.calls.map(([path]) => path)).toEqual([url]);
+  });
+
   it("reloads omitted models only when the active account's policy changes", async () => {
     const published = [images[0]];
     catalog(published);

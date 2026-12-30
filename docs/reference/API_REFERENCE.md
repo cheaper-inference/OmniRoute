@@ -1048,6 +1048,11 @@ service can share an `id`. Use `qualifiedId` for the request's `model` field, in
 any nested vendor prefix. For `webSearch` and `webFetch`, use it as the `provider` field
 instead. `?subtype=speech` keeps its speech-only behavior and takes precedence over `view`.
 
+With `exposeCombosOnly` enabled, signed-in dashboard users can still load the service
+and speech pickers on this route. Anonymous requests, requests with API credentials
+(even alongside a dashboard session), and the default list retain the combos-only
+filter. Model exclusions and visibility rules still apply.
+
 ```bash
 POST /v1/providers/{provider}/chat/completions
 POST /v1/providers/{provider}/embeddings
