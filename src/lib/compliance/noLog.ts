@@ -19,13 +19,13 @@ let noLogColumnVerified = false;
 let hasNoLogColumn = false;
 const NO_LOG_CACHE_TTL_MS = 30_000;
 
-/** Listed by the server configuration, on top of the stored setting of each key. */
-const noLogIdsFromEnv: ReadonlySet<string> = new Set(
-  (process.env.NO_LOG_API_KEY_IDS || "")
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean)
-);
+const noLogIdsFromEnv = (process.env.NO_LOG_API_KEY_IDS || "")
+  .split(",")
+  .map((value) => value.trim())
+  .filter(Boolean);
+for (const id of noLogIdsFromEnv) {
+  noLogKeys.add(id);
+}
 
 export function setNoLog(apiKeyId: string, noLog: boolean): void {
   if (noLog) {
@@ -75,7 +75,7 @@ function readNoLogFromDb(apiKeyId: string): boolean {
 
 export function isNoLog(apiKeyId: string): boolean {
   if (!apiKeyId) return false;
-  if (noLogIdsFromEnv.has(apiKeyId) || noLogKeys.has(apiKeyId)) return true;
+  if (noLogKeys.has(apiKeyId)) return true;
 
   const persistedNoLog = readNoLogFromDb(apiKeyId);
   if (persistedNoLog) {

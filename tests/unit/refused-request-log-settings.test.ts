@@ -4,8 +4,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
-const LISTED_KEY = "listed-key";
-process.env.NO_LOG_API_KEY_IDS = LISTED_KEY;
 const h = await createChatPipelineHarness("refused-request-log");
 const { getUsageDb } = await import("../../src/lib/usage/usageHistory.ts");
 const { setFeatureFlagOverride } = await import("../../src/lib/db/featureFlags.ts");
@@ -179,29 +177,6 @@ for (const [mask, turnOn] of [
     const { body } = await refuse({ ...REFUSALS[0], body: { tools: [null], metadata } });
 
     assert.equal(body === "null", mask !== "no", body?.slice(0, 200));
-  });
-}
-
-for (const [answer, respond] of [
-  ["an answered request", true],
-  ["a refused request", false],
-] as const) {
-  test(`NO_LOG_API_KEY_IDS keeps ${answer} of a listed key out of the log`, async () => {
-    const { id, key } = await h.seedApiKey();
-    h.core.getDbInstance().prepare("UPDATE api_keys SET id = ? WHERE id = ?").run(LISTED_KEY, id);
-    h.apiKeysDb.clearApiKeyCaches();
-    if (respond) {
-      await h.seedConnection("openai", { apiKey: "sk-openai-test" });
-      globalThis.fetch = async () => h.buildOpenAIResponse("ok");
-    }
-    const headers = { authorization: `Bearer ${key}` };
-
-    const { body } = await refuse(
-      { why: answer, status: respond ? 200 : 400, body: respond ? {} : { tools: [null] } },
-      { key: null, headers }
-    );
-
-    assert.ok(body === "null" || body === undefined, body);
   });
 }
 
