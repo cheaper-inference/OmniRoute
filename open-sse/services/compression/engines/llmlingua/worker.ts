@@ -32,9 +32,9 @@
 
 import { Worker } from "node:worker_threads";
 import path from "node:path";
-import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 
+import { firstAncestorWith, resolveWorkerPath, runtimeAnchors } from "../../workerPaths.ts";
 import { notifyCompressionFailOpen } from "../../failOpenNotifier.ts";
 import { sanitizeErrorMessage } from "../../../../utils/errorSanitization.ts";
 import { LLMLINGUA_WORKER_TIMEOUT_MS, LLMLINGUA_WORKER_IDLE_MS } from "./constants.ts";
@@ -79,40 +79,7 @@ const WORKER_TS_REL = path.join(
   "onnxWorker.ts"
 );
 
-const MAX_WALK_UP = 8;
-
-/**
- * Walk up from each anchor directory (≤ MAX_WALK_UP levels) and return the first
- * ancestor that actually contains `relPath`, or null. Pure + exported for tests.
- *
- * This deliberately avoids `import.meta.url`/`__dirname` (both dead in the standalone
- * bundle) — see the GATE_DEP_REL comment.
- */
-export function firstAncestorWith(anchors: string[], relPath: string): string | null {
-  for (const anchor of anchors) {
-    if (!anchor) continue;
-    let dir = path.resolve(anchor);
-    for (let i = 0; i <= MAX_WALK_UP; i++) {
-      if (fs.existsSync(path.join(dir, relPath))) return dir;
-      const parent = path.dirname(dir);
-      if (parent === dir) break;
-      dir = parent;
-    }
-  }
-  return null;
-}
-
-/**
- * Runtime install-root anchors that SURVIVE the standalone bundle:
- *  - `process.cwd()` — `dist/server.js` runs `process.chdir(__dirname)` → the dist root.
- *  - `dirname(process.argv[1])` — the entry script (server.js / bin), walked up.
- */
-function runtimeAnchors(): string[] {
-  const anchors = [process.cwd()];
-  const argv1 = process.argv[1];
-  if (typeof argv1 === "string" && argv1) anchors.push(path.dirname(argv1));
-  return anchors;
-}
+export { firstAncestorWith };
 
 // ─── optional-deps gate (memoized) ──────────────────────────────────────────────
 
@@ -184,25 +151,8 @@ let idleTimer: NodeJS.Timeout | null = null;
  * tsx loader. Exported for tests.
  */
 export function resolveWorkerFile(): { workerFile: string; execArgv: string[] } {
-  const anchors = runtimeAnchors();
-
-  // The tracked .js file is only a Turbopack build-time placeholder in the source tree.
-  // A colocated bundle has its own ESM scope, written by colocate-standalone.mjs.
-  const jsRoot = firstAncestorWith(anchors, WORKER_JS_REL);
-  if (
-    jsRoot &&
-    (!fs.existsSync(path.join(jsRoot, WORKER_TS_REL)) ||
-      fs.existsSync(path.join(path.dirname(path.join(jsRoot, WORKER_JS_REL)), "package.json")))
-  )
-    return { workerFile: path.join(jsRoot, WORKER_JS_REL), execArgv: [] };
-
-  // Dev: the .ts source (tsx loader).
-  const tsRoot = firstAncestorWith(anchors, WORKER_TS_REL);
-  if (tsRoot)
-    return { workerFile: path.join(tsRoot, WORKER_TS_REL), execArgv: ["--import", "tsx/esm"] };
-
-  // Nothing found — return a cwd-relative .js path; the spawn will fail-open.
-  return { workerFile: path.join(process.cwd(), WORKER_JS_REL), execArgv: [] };
+  const workerFile = resolveWorkerPath(WORKER_JS_REL, WORKER_TS_REL);
+  return { workerFile, execArgv: workerFile.endsWith(".ts") ? ["--import", "tsx/esm"] : [] };
 }
 
 /**
