@@ -2,17 +2,27 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { IntlMessageFormat } from "intl-messageformat";
+import { z } from "zod";
+
 // Related components/ProviderLimits/ProviderRowSort.tsx drag announcements: real ICU compilation and formatting,
 // no fallback strings or generated fake catalogs.
 const root = new URL("../../src/i18n/messages/", import.meta.url);
-const files = readdirSync(root).filter((file) => file.endsWith(".json"));
+const catalogSchema = z.object({
+  usage: z.object({ healthDragPosition: z.string() }),
+});
+
+function readDragPosition(file: string) {
+  const catalog: unknown = JSON.parse(readFileSync(new URL(file, root), "utf8"));
+  return catalogSchema.parse(catalog).usage.healthDragPosition;
+}
+
+const english = readDragPosition("en.json");
+const files: string[] = readdirSync(root, "utf8");
 for (const file of files) {
+  if (!file.endsWith(".json")) continue;
   const locale = file.slice(0, -5);
   test(`${locale} drag position is translated, has matching ICU parameters and all plural categories`, () => {
-    const source = JSON.parse(readFileSync(new URL(file, root), "utf8")).usage.healthDragPosition;
-    const english = JSON.parse(readFileSync(new URL("en.json", root), "utf8")).usage
-      .healthDragPosition;
-    assert.equal(typeof source, "string");
+    const source = locale === "en" ? english : readDragPosition(file);
     assert.ok(!source.includes("__MISSING__"));
     if (locale !== "en") assert.notEqual(source, english);
     const message = new IntlMessageFormat(source, locale);
