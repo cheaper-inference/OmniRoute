@@ -94,7 +94,9 @@ import { handleMuseImageGeneration } from "./imageGeneration/providers/museImage
 import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image.ts";
 import { handleGeminiAiImageGeneration } from "./imageGeneration/providers/geminiAiStudio.ts";
 import { handleBlackForestLabsImageGeneration } from "./imageGeneration/providers/blackForestLabs.ts";
+import { generatePixelRouter } from "./mediaGeneration/pixelrouter.ts";
 import { handleWavespeedImageGeneration } from "./imageGeneration/providers/wavespeed.ts";
+import { handleImagineArtImageGeneration } from "./imageGeneration/providers/imagineart.ts";
 import { handleQoderImageGeneration } from "./imageGeneration/providers/qoder.ts";
 import {
   fanOutSingleImageCalls,
@@ -721,8 +723,63 @@ export async function handleImageGeneration({
     });
   }
 
+  if (providerConfig.format === "pixelrouter-image") {
+    const startTime = Date.now();
+    const result = await generatePixelRouter({ type: "image", model, body, credentials, signal });
+    const record = { provider, model, startTime };
+    if ("error" in result) {
+      return {
+        ...saveImageErrorResult({
+          ...record,
+          status: result.status,
+          error: result.error,
+          metadataError: result.error,
+          retryable: false,
+        }),
+        ...(result.stopFallback && { stopFallback: true }),
+      };
+    }
+    // Keep the original deadline through base64 delivery. Downloads never get the API key.
+    try {
+      const images = await normalizeProviderImagePayload(
+        { url: result.url },
+        body,
+        log,
+        "url",
+        result.deliverySignal
+      );
+      result.deliverySignal.throwIfAborted();
+      if (images.length) {
+        return {
+          ...saveImageSuccessResult({ ...record, metadataOnly: true, images }),
+          costUsd: result.costUsd,
+        };
+      }
+    } catch {
+      // The receipt already confirms a completed job, even when delivery fails.
+    }
+    const status = signal?.aborted ? 499 : result.deliverySignal.aborted ? 504 : 502;
+    const error = "Pixel Router image unavailable. Check activity before retrying.";
+    return {
+      ...saveImageErrorResult({ ...record, status, error, metadataError: error, retryable: false }),
+      stopFallback: true,
+    };
+  }
+
   if (providerConfig.format === "wavespeed-image") {
     return handleWavespeedImageGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
+  }
+
+  if (providerConfig.format === "imagineart-image") {
+    return handleImagineArtImageGeneration({
       model,
       provider,
       providerConfig,

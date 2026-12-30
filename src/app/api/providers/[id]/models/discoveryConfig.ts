@@ -3,6 +3,7 @@ import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts
 import { INFERBASE_AUTO_MODEL } from "@omniroute/open-sse/config/providers/registry/inferbase/index.ts";
 import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
 import type { DiscoveryReconciliationRecorder } from "@/lib/providerModels/discoveryReconciliation";
+import { parseFlatkeyChatModels } from "./discovery/flatkey";
 import { asRecord, toNonEmptyString } from "./discovery/helpers";
 import {
   parseCheaperInferenceModels,
@@ -49,6 +50,7 @@ export function deriveConfigFromRegistryModelsUrl(
     }
     let parseResponse = parseRegistryModelsResponse;
     if (entry.id === "cheaperinference") parseResponse = parseCheaperInferenceModels;
+    if (entry.id === "flatkey") parseResponse = parseFlatkeyChatModels;
     // Inferbase lists paid and pinned models upstream, while the executor exposes Auto.
     if (entry.id === "inferbase") parseResponse = parseInferbaseModels;
     return {

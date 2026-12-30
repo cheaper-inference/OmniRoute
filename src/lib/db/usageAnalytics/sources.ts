@@ -4,6 +4,8 @@ import {
   archivedCacheUnknownSql,
 } from "../cacheReadSql";
 import { ESTIMATED_USAGE_SQL, UNKNOWN_USAGE_SQL } from "../usageEvidenceAggregates";
+import { buildAggregatedBillingFilterWhere, buildRawBillingFilterWhere } from "./billingFilterSql";
+import type { AnalyticsBillingFilter } from "@/lib/usage/subscriptionBilling";
 /**
  * db/usageAnalytics/sources.ts — Pure SQL source-string builders for usage analytics.
  *
@@ -33,6 +35,8 @@ export interface BuildUnifiedSourceOptions {
   apiKeyWhere: string;
   /** Named-param entries for the apiKey placeholders (apiKey0, apiKey1, …). */
   apiKeyParams: AnalyticsParams;
+  /** Optional billing-type filter ("all" | "api" | "subscription"). Defaults to "all". */
+  billingFilter?: AnalyticsBillingFilter;
 }
 
 export interface UnifiedSourceResult {
@@ -89,6 +93,25 @@ const ARCHIVED_KNOWN_FRESH_INPUT_SQL = knownFreshInputSql(
   `cached_input_unknown_requests IS NOT NULL AND (${ARCHIVED_CACHE_UNKNOWN_SQL}) = 0`
 );
 
+// Input on rows without a cache reading: the row's whole input when the reading is missing,
+// 0 when it is known, and NULL when the row cannot prove either. These read the stored
+// columns, not the validated ones: an invalid reading is not a missing one.
+const RAW_UNCLASSIFIED_INPUT_SQL = `CASE
+            WHEN typeof(tokens_input) <> 'integer' OR tokens_input NOT BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER} THEN NULL
+            WHEN tokens_cache_read IS NULL THEN tokens_input
+            WHEN typeof(tokens_cache_read) = 'integer' AND tokens_cache_read BETWEEN 0 AND tokens_input THEN 0
+            ELSE NULL
+          END`;
+const ARCHIVED_UNCLASSIFIED_INPUT_SQL = `CASE
+            WHEN typeof(total_input_tokens) <> 'integer' OR total_input_tokens NOT BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER} THEN NULL
+            WHEN cached_input_unknown_requests = 0
+              AND typeof(total_cache_read_tokens) = 'integer'
+              AND total_cache_read_tokens BETWEEN 0 AND total_input_tokens THEN 0
+            WHEN cached_input_unknown_requests = total_requests AND total_requests > 0
+              AND total_cache_read_tokens IS NULL THEN total_input_tokens
+            ELSE NULL
+          END`;
+
 /**
  * Columns that let a query give the same answer whether it reads event rows or rows
  * already grouped by `materializeAnalyticsRollup` (./rollup): an exact token total
@@ -120,6 +143,7 @@ const RAW_SELECT_COLUMNS = `
           ${RAW_CACHE_READ_SQL} as tokens_cache_read,
           ${RAW_CACHE_READ_SQL} as cached_input_tokens,
           ${RAW_KNOWN_FRESH_INPUT_SQL} as known_fresh_input,
+          ${RAW_UNCLASSIFIED_INPUT_SQL} as unclassified_input_tokens,
           tokens_cache_creation,
           tokens_reasoning,
           service_tier,
@@ -136,6 +160,16 @@ const RAW_SELECT_COLUMNS = `
           0 as is_aggregated,
           1 as requests,
           ${RAW_ROLLUP_COLUMNS}`;
+
+/** The billing filter on raw rows: one condition, or none for "all". */
+function rawBillingConditions({ billingFilter = "all" }: BuildUnifiedSourceOptions): string[] {
+  return [buildRawBillingFilterWhere(billingFilter)].filter(Boolean);
+}
+
+/** The billing filter on archived days, which only know the provider. */
+function archivedBillingConditions({ billingFilter = "all" }: BuildUnifiedSourceOptions): string[] {
+  return [buildAggregatedBillingFilterWhere(billingFilter)].filter(Boolean);
+}
 
 /**
  * Summaries are included only when the window starts before rawCutoffDate and no
@@ -157,7 +191,7 @@ export function buildRawRowsBeforeCutoff(
 ): UnifiedSourceResult | null {
   if (!includesSummaries(opts)) return null;
   const params: AnalyticsParams = { rawCutoff: opts.rawCutoffDate };
-  const conditions = ["timestamp < @rawCutoff"];
+  const conditions = ["timestamp < @rawCutoff", ...rawBillingConditions(opts)];
   if (opts.sinceIso) {
     conditions.push("timestamp >= @since");
     params.since = opts.sinceIso;
@@ -192,7 +226,7 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
   const unifiedParams: AnalyticsParams = {};
 
   // Floor raw rows at rawCutoffDate when summary rows are included to avoid double-counting.
-  const rawConditions: string[] = [];
+  const rawConditions = rawBillingConditions(opts);
   if (needsAggregated) {
     rawConditions.push("timestamp >= @rawCutoff");
     unifiedParams.rawCutoff = rawCutoffDate;
@@ -211,7 +245,7 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
   const rawWhere = rawConditions.length > 0 ? `WHERE ${rawConditions.join(" AND ")}` : "";
 
   // Aggregated leg: bounded strictly before rawCutoffDate so it never overlaps raw.
-  const aggConditions: string[] = [];
+  const aggConditions = archivedBillingConditions(opts);
   if (needsAggregated) {
     if (sinceIso) {
       aggConditions.push("date >= @sinceDate");
@@ -240,6 +274,7 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           0 as tokens_cache_read,
           ${ARCHIVED_CACHE_READ_SQL} as cached_input_tokens,
           ${ARCHIVED_KNOWN_FRESH_INPUT_SQL} as known_fresh_input,
+          ${ARCHIVED_UNCLASSIFIED_INPUT_SQL} as unclassified_input_tokens,
           0 as tokens_cache_creation,
           0 as tokens_reasoning,
           'standard' as service_tier,
@@ -279,7 +314,7 @@ export function buildPresetUnifiedSource(opts: BuildUnifiedSourceOptions): Unifi
 
   const presetParams: AnalyticsParams = {};
 
-  const rawConditions: string[] = [];
+  const rawConditions = rawBillingConditions(opts);
   if (needsAggregated) {
     rawConditions.push("timestamp >= @presetRawCutoff");
     presetParams.presetRawCutoff = rawCutoffDate;
@@ -293,7 +328,7 @@ export function buildPresetUnifiedSource(opts: BuildUnifiedSourceOptions): Unifi
   }
   const presetRawWhere = rawConditions.length > 0 ? `WHERE ${rawConditions.join(" AND ")}` : "";
 
-  const aggConditions: string[] = [];
+  const aggConditions = archivedBillingConditions(opts);
   if (needsAggregated) {
     if (sinceIso) {
       aggConditions.push("date >= @presetSinceDate");
