@@ -63,7 +63,10 @@ import { lockModel } from "../../services/accountFallback.ts";
 import { getSourcedTokenLimit } from "../../services/contextManager.ts";
 
 import { buildPostCallGuardrailContext } from "../chatCore/postCallGuardrailContext.ts";
-import { buildNonStreamingResponseHeaders } from "../chatCore/nonStreamingResponseHeaders.ts";
+import {
+  buildNonStreamingResponseHeaders,
+  contextWindowForServedModel,
+} from "../chatCore/nonStreamingResponseHeaders.ts";
 import { maybeWrapForcedNonStreamingResponsesJson } from "../chatCore/responsesJsonToSse.ts";
 import { extractToolSchemaMap } from "../../translator/response/openai-responses/toolSchemas.ts";
 import { runProviderExecutionPipeline } from "../chatCore/providerExecutionPipeline.ts";
@@ -230,6 +233,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     compressionResponseMeta,
     effectiveEffortMeta,
     contextEditingEnabled,
+    contextLimit,
     customToolNames,
     toolSearchToolNames,
     fallbackAttempts,
@@ -1330,6 +1334,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       sourceFormat,
       providerHeaders,
       apiKeyInfo,
+      resolvedContextWindow: contextWindowForServedModel(
+        contextLimit,
+        currentModel,
+        effectiveModel
+      ),
     });
     // #6426: align response body `model` with the `X-OmniRoute-Model` header
     // (both must be the resolved backend model). Some upstreams (notably legacy
