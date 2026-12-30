@@ -43,6 +43,14 @@ it("combines providers, deselects individually and resets to all", () => {
   expect(screen.getByRole("status").textContent).toBe("codex,claude,openai");
 });
 
+it("keeps both account types of a provider group visible", () => {
+  for (const provider of ["kimi-coding", "kimi-coding-apikey"]) {
+    expect(matchesProviderFilter({ provider }, ["codex", "kimi-coding"])).toBe(true);
+    expect(matchesProviderFilter({ provider }, ["kimi-coding-apikey"])).toBe(true);
+    expect(matchesProviderFilter({ provider }, ["codex"])).toBe(false);
+  }
+});
+
 it("restores multiple providers and migrates legacy single-provider preferences", () => {
   expect(parseProviderFilter("codex")).toEqual(["codex"]);
   expect(parseProviderFilter("all")).toEqual([]);
