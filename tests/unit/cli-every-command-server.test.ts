@@ -54,6 +54,7 @@ const NO_SERVER: Record<string, string> = {
   repl: `needs a terminal; ${OTHER_TEST}`,
   restart: "restarts the local server",
   restore: "restores the local database",
+  review: "reads a local patch or asks GitHub through gh",
   run: `starts a tool; ${OTHER_TEST}`,
   runtime: "manages the dependencies of this installation",
   serve: "starts the local server",
