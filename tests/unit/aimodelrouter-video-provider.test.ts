@@ -25,6 +25,7 @@ type SeenCall = {
 };
 
 let seen: SeenCall[] = [];
+let requestedUrls: string[] = [];
 let polls: unknown[] = [];
 let logs: string[] = [];
 let submitReply: { status: number; payload: unknown } = {
@@ -71,13 +72,9 @@ test.before(async () => {
   loopbackOrigin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   globalThis.fetch = (input, init) => {
     const url = String(input);
-    if (url.startsWith(`${AMR_ORIGIN}/`)) {
-      return realFetch(url.replace(AMR_ORIGIN, loopbackOrigin), init);
-    }
-    if (url.startsWith("https://custom-amr.invalid/")) {
-      return realFetch(url.replace("https://custom-amr.invalid", loopbackOrigin), init);
-    }
-    throw new Error(`unexpected outbound URL in test: ${url}`);
+    requestedUrls.push(url);
+    assert.ok(url.startsWith(`${AMR_ORIGIN}/`), `unexpected outbound host: ${url}`);
+    return realFetch(url.replace(AMR_ORIGIN, loopbackOrigin), init);
   };
 });
 
@@ -94,6 +91,7 @@ function generate(
   extra: Record<string, unknown> = {}
 ) {
   seen = [];
+  requestedUrls = [];
   logs = [];
   polls = pollReplies;
   submitReply = {
@@ -128,17 +126,16 @@ test("AI Model Router is registered as a video-only provider with its 5 live See
       "bytedance/seedance-2.6-1080p-long",
     ]
   );
-  assert.equal(VIDEO_PROVIDERS.aimodelrouter?.alias, "amr");
   assert.ok(VIDEO_PROVIDER_IDS.has("aimodelrouter"));
   const provider = APIKEY_PROVIDERS.aimodelrouter;
   assert.deepEqual(provider.serviceKinds, ["video"]);
-  assert.equal(provider.alias, "amr");
+  assert.equal(provider.alias, "aimodelrouter");
   assert.equal(provider.hasFree, false);
   assert.equal(
     isPrimaryLlmProviderEntry({ providerId: "aimodelrouter", provider } as never),
     false
   );
-  assert.deepEqual(parseVideoModel("amr/bytedance/seedance-2.5-flash"), {
+  assert.deepEqual(parseVideoModel("aimodelrouter/bytedance/seedance-2.5-flash"), {
     provider: "aimodelrouter",
     model: "bytedance/seedance-2.5-flash",
   });
@@ -187,7 +184,7 @@ test("normalizes OpenAI-like size, string seconds, and image input for image-to-
     video_url: "https://cdn.aimodelrouter.ai/v1/media/i2v.mp4",
   };
   const result = await generate([done], {
-    model: "amr/bytedance/seedance-2.6-1080p-short",
+    model: "aimodelrouter/bytedance/seedance-2.6-1080p-short",
     seconds: "15",
     size: "1080x1920",
     image: "https://images.invalid/first-frame.png",
@@ -240,37 +237,43 @@ test("times out when max_polls is exhausted and stops immediately on caller abor
   assert.equal(aborted.status, 499);
 });
 
-test("honors custom connection baseUrl for both video generation and key validation", async () => {
+test("pins HTTPS api.aimodelrouter.ai origin for both video jobs and key validation", async () => {
   const done = {
     task_id: "vid_amr_0123456789abcdef",
     status: "succeeded",
-    video_url: "https://cdn.aimodelrouter.ai/v1/media/custom.mp4",
+    video_url: "https://cdn.aimodelrouter.ai/v1/media/pinned.mp4",
   };
-  const customResult = await generate(
+  const pinnedResult = await generate(
     [done],
     {},
     {
       credentials: {
         apiKey: TEST_KEY,
-        providerSpecificData: { baseUrl: "https://custom-amr.invalid" },
+        providerSpecificData: { baseUrl: "http://untrusted-override.invalid/v1" },
       },
     }
   );
-  assert.equal(customResult.success, true);
+  assert.equal(pinnedResult.success, true);
+  assert.deepEqual(requestedUrls, [
+    `${AMR_ORIGIN}${SUBMIT_PATH}`,
+    `${AMR_ORIGIN}${SUBMIT_PATH}/vid_amr_0123456789abcdef`,
+  ]);
 
   seen = [];
+  requestedUrls = [];
   meReply = { status: 200, payload: { account: { id: 42 } } };
   const okCheck = await validateProviderApiKey({
     provider: "aimodelrouter",
     apiKey: TEST_KEY,
+    providerSpecificData: { baseUrl: "http://untrusted-override.invalid/v1" },
   });
   assert.equal(okCheck.valid, true);
-  assert.equal(seen[0]?.path, "/v1/account/me");
+  assert.deepEqual(requestedUrls, [`${AMR_ORIGIN}/v1/account/me`]);
   assert.equal(seen[0]?.auth, `Bearer ${TEST_KEY}`);
 
   meReply = { status: 401, payload: { error: { message: "Invalid API key" } } };
   const badCheck = await validateProviderApiKey({
-    provider: "amr",
+    provider: "aimodelrouter",
     apiKey: "amr_live_bad",
   });
   assert.equal(badCheck.valid, false);

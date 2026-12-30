@@ -426,7 +426,7 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
   aimodelrouter: {
     id: "aimodelrouter",
     serviceKinds: ["video"],
-    alias: "amr",
+    alias: "aimodelrouter",
     name: "AI Model Router",
     icon: "videocam",
     color: "#0071E3",

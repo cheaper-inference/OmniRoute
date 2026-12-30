@@ -658,11 +658,9 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
   // AI Model Router (https://aimodelrouter.ai/docs): async ByteDance Seedance 2.6, 2.5,
   // and 2.5 Flash video generation with native stereo audio on POST /v1/videos/generations
   // and GET /v1/videos/generations/{task_id}. Placed after openrouter and varosity so
-  // existing bare model ids keep their prior precedence while aimodelrouter/<id> and
-  // amr/<id> route here.
+  // existing bare model ids keep their prior precedence while aimodelrouter/<id> routes here.
   aimodelrouter: {
     id: "aimodelrouter",
-    alias: "amr",
     baseUrl: "https://api.aimodelrouter.ai",
     statusUrl: "https://api.aimodelrouter.ai/v1/videos/generations",
     authType: "apikey",
