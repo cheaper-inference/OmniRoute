@@ -22,7 +22,7 @@ const { applyResponsesWsCompression } =
   await import("../../../src/app/api/internal/codex-responses-ws/compression.ts");
 const { adaptBodyForCompression } =
   await import("../../../open-sse/services/compression/bodyAdapter.ts");
-const { closeCompressionWorkerPoolForTests } =
+const { closeCompressionWorkerPoolForTests, runCompressionInWorker } =
   await import("../../../open-sse/services/compression/compressionWorkerPool.ts");
 const { applyCompression, applyCompressionAsync } =
   await import("../../../open-sse/services/compression/strategySelector.ts");
@@ -98,6 +98,19 @@ describe("compression worker and Responses items", () => {
       assert.deepEqual(viaHttp.body, applyCompression(responsesBody, "stacked", { config }).body);
     });
   }
+
+  it("lite keeps the output the model just asked for", async () => {
+    const config = {
+      ...DEFAULT_COMPRESSION_CONFIG,
+      enabled: true,
+      stackedPipeline: [{ engine: "lite" }],
+    } as typeof DEFAULT_COMPRESSION_CONFIG;
+    // A Responses tool turn has no assistant message, only the call and its output.
+    const input = [say("user", REQUEST), call("c1", "read"), output("c1", noise("a.test.ts"))];
+    const adapter = adaptBodyForCompression({ model: "gpt-5.5", input });
+    const worker = await runCompressionInWorker(adapter.body, "stacked", { config });
+    assert.deepEqual(adapter.restore(worker.body).input, input);
+  });
 
   it("a Codex WebSocket turn is compressed without repeating the conversation", async () => {
     await updateCompressionSettings({

@@ -428,7 +428,7 @@ export async function runCompressionInWorker(
 }
 
 /** Put the adapter symbols back on the messages a worker returned. */
-function withMessageSymbols<T extends { body?: Record<string, unknown> }>(
+function withMessageSymbols<T extends { body?: Record<string, unknown> | null }>(
   result: T & { messageMeta?: Array<CompressionMessageSymbolMeta | null> | null }
 ): T {
   const { messageMeta, ...clean } = result;
