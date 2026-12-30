@@ -478,7 +478,7 @@ lsof -i :443          # find the process
 sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Alternatively, configure a non-privileged port in AgentBridge settings and set up `iptables` / `pf` redirect rules.
+Or move the other service to a different port. AgentBridge itself cannot move: the DNS redirect sends the agent's hosts to `127.0.0.1` but keeps the destination port, so the proxy has to listen on 443. OmniRoute always starts it there, and `MITM_LOCAL_PORT` does not change that.
 
 ### Certificate not trusted
 
