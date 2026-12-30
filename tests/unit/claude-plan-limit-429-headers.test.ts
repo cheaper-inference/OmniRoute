@@ -15,6 +15,9 @@ const originalFetch = globalThis.fetch;
 const FLAG = "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED";
 const MODEL = "claude-sonnet-4-6";
 
+// Anthropic's own words for a spent plan: the account then rests for long, not for seconds.
+const PLAN_LIMIT = "This request would exceed your account's rate limit. Please try again later.";
+
 const LIMIT_HEADERS = {
   "Content-Type": "application/json",
   "retry-after": "3600",
@@ -56,9 +59,9 @@ function claudeAccount(name = "claude-oauth") {
   });
 }
 
-function limitAnswer() {
+function limitAnswer(message = PLAN_LIMIT) {
   return new Response(
-    JSON.stringify({ type: "error", error: { type: "rate_limit_error", message: "limit" } }),
+    JSON.stringify({ type: "error", error: { type: "rate_limit_error", message } }),
     { status: 429, headers: LIMIT_HEADERS }
   );
 }
@@ -195,7 +198,8 @@ test("after a restart the 429 carries the headers of the last answer", async () 
   let calls = 0;
   globalThis.fetch = (async () => {
     calls++;
-    return limitAnswer();
+    // A burst limit first: its short rest is over within the request. Then the plan limit.
+    return limitAnswer(calls === 1 ? "slow down" : PLAN_LIMIT);
   }) as typeof fetch;
 
   const r = await ask();

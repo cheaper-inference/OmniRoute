@@ -887,7 +887,8 @@ export async function executeChatWithBreaker({
           invokeChatCoreWithContext(persistentMeta, coreParams)
         )
       ).then((result) => {
-        noteUpstreamAnswer({ provider, apiKeyInfo, isCombo }, result);
+        const connectionId = refreshedCredentials?.connectionId || credentials.connectionId;
+        noteUpstreamAnswer({ provider, connectionId, apiKeyInfo, isCombo }, result);
         return markCredentialRefreshRejected(result, credentialRefreshRejected);
       });
 
