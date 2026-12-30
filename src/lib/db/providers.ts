@@ -1602,7 +1602,7 @@ export async function resetConnectionBackoff(id: string): Promise<void> {
       last_error_source = NULL,
       error_code = NULL,
       updated_at = @updatedAt
-    WHERE id = @id AND COALESCE(test_status, '') NOT IN ('banned', 'deactivated')`
+    WHERE id = @id AND backoff_level > 0`
   ).run({
     updatedAt: now,
     id,

@@ -735,7 +735,8 @@ export async function spendExpiringResetCredits(
     }
 
     const connection = await loadCodexConnection(connectionId);
-    if (isSwitchedOffOrBanned(connection)) {
+    const { isActive, testStatus } = connection;
+    if (isSwitchedOffOrBanned({ isActive, testStatus })) {
       return { ...empty, skipped: "connection_inactive" };
     }
 
