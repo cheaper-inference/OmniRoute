@@ -109,6 +109,18 @@ export function resolveEffectiveServiceTier(
 }
 
 /**
+ * The tier of the body that was sent to Claude. It can differ from the client's request: a resend
+ * on standard speed, a blocked field and a translated request carry no `speed`. Null for others.
+ */
+export function resolveSentClaudeTier(
+  provider: string | null | undefined,
+  sentBody: unknown
+): EffectiveServiceTier | null {
+  if (!CLAUDE_API_PROVIDERS.has(provider ?? "")) return null;
+  return resolveEffectiveServiceTier(provider, null, sentBody);
+}
+
+/**
  * Resolve the service tier *reported by the upstream* response. Non-Codex providers and missing
  * payloads return null (caller keeps the prior value). For Codex, reads a top-level `service_tier`
  * and otherwise descends through nested `response` envelopes up to `maxDepth` levels.
