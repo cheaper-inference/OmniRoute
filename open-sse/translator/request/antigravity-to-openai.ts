@@ -5,6 +5,7 @@ import {
   createGeminiToolCallIdPairing,
   createStableGeminiCallIdFactory,
 } from "../helpers/geminiToolCallIds.ts";
+import { geminiFunctionCallToOpenAI } from "../helpers/geminiFunctionCall.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
 import { geminiTurnRole } from "./gemini-to-openai.ts";
 import { SCHEMA_SIZE_LIMIT_FIELDS } from "../helpers/schemaCoercion.ts";
@@ -364,14 +365,7 @@ function convertContent(content, toolCallIds) {
 
     // Function call
     if (part.functionCall) {
-      toolCalls.push({
-        id: toolCallIds.callId(part.functionCall),
-        type: "function",
-        function: {
-          name: part.functionCall.name,
-          arguments: JSON.stringify(part.functionCall.args || {}),
-        },
-      });
+      toolCalls.push(geminiFunctionCallToOpenAI(part.functionCall, toolCallIds));
     }
 
     // Function response → collect all, each becomes a separate tool message
