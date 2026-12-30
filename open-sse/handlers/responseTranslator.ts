@@ -1047,7 +1047,7 @@ const OPENAI_TO_GEMINI_FINISH_REASON: Record<string, string> = {
 function parseFunctionCallArgs(args: unknown): Record<string, unknown> | null {
   if (typeof args !== "string") return toRecord(args);
   try {
-    return toRecord(JSON.parse(args || "{}"));
+    return toRecord(JSON.parse(args.trim() || "{}"));
   } catch {
     return null;
   }
