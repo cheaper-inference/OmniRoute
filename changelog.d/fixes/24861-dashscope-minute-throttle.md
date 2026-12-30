@@ -1,0 +1,1 @@
+- **DashScope:** its per-minute token throttle (429 `You exceeded your current quota` with `insufficient_quota`) is now a short rate limit, not spent credit that rests the model for a long time. ([#24861](https://github.com/cheaper-inference/OmniRoute/pull/24861))
