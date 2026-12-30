@@ -109,6 +109,7 @@ test("repository reads malformed and mixed tag JSON defensively", async () => {
   const row = await repository.create(ruleInput());
   for (const [raw, expected] of [
     ["not json", []],
+    ['[" Z ",["nested"],{"tag":"object"},false,"a","z","  "]', ["z", "a"]],
     ['{"tag":"not an array"}', []],
     ['[" One ",null,3,"one","TWO",""]', ["one", "two"]],
   ] as const) {
@@ -117,6 +118,9 @@ test("repository reads malformed and mixed tag JSON defensively", async () => {
       .prepare("UPDATE reasoning_routing_rules SET request_tags = ? WHERE id = ?")
       .run(raw, row.id);
     assert.deepEqual((await repository.findById(row.id))?.requestTags, expected);
+    assert.deepEqual((await repository.list())[0].requestTags, expected);
+    const updated = await repository.update(row.id, { name: "Renamed" });
+    assert.deepEqual(updated?.requestTags, expected);
   }
 });
 

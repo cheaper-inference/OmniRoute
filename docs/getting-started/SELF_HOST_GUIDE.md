@@ -202,7 +202,7 @@ sit outside it, so size the container a few hundred MB above the heap.
 Prefer a binary over Docker? The npm package is the same code:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -232,7 +232,10 @@ npm run build && npm start
 publishes an open `/v1` proxy on every LAN/WAN interface — anyone on the
 network can burn your provider quotas. The order is fixed:
 
-1. Set `REQUIRE_API_KEY=true` in `.env`.
+1. Set `REQUIRE_API_KEY=true` in `.env`, then restart OmniRoute: it reads that
+   file only when it starts. With Docker Compose, run
+   `docker compose -f docker-compose.selfhost.yml up -d` again, because
+   `docker restart` keeps the old value.
 2. Create the login password in the onboarding wizard (see above) and log in.
 3. _Only then_ set `APP_BIND_HOST=0.0.0.0` (or put an auth-enforcing reverse
    proxy in front and keep loopback).
@@ -259,11 +262,15 @@ sections for copy-paste reverse-proxy configs.
 
   Restore with `./bin/restore-data.sh`.
 
-- **Reset the dashboard password**:
+- **Reset the dashboard password** (v3.8.57 or later):
 
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
+
+  A few seconds later you can sign in with the new password. For older images,
+  npm and the desktop app, see
+  [Forgot the Dashboard Password](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 - **Reset policies** (routing/failover/quota to factory defaults):
 

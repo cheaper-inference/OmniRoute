@@ -453,7 +453,10 @@ export async function GET(
       usesCuratedModelsOnly || isDotHoosh || (refresh && provider === "lmarena");
     let providerSyncedModels: ReturnType<typeof toDiscoveryCatalogModel>[] | null = null;
     try {
-      const allSynced = readsRegistry ? [] : await getSyncedAvailableModels(provider);
+      // Hengpan's model access depends on the key, so another connection's
+      // synced catalog cannot be used as this connection's fallback.
+      const allSynced =
+        readsRegistry || provider === "hengpan" ? [] : await getSyncedAvailableModels(provider);
       const selectableSynced = filterModelsForRoute(provider, allSynced, chatOnly, ownBaseUrl);
       if (selectableSynced.length > 0) {
         providerSyncedModels = selectableSynced.map((model) => toDiscoveryCatalogModel(model));

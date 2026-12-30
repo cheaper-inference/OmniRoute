@@ -99,7 +99,7 @@ omniroute pricing defaults show
 **Flags:**
 
 - `--input <p>`
-- `--output <p>`
+- `--output-price <p>`
 - `--cache-read <p>`
 - `--cache-write <p>`
 
@@ -158,20 +158,19 @@ omniroute usage budget
 omniroute usage budget list
 ```
 
-### `usage budget get [scope]`
+### `usage budget get [key]`
 
 **Example:**
 
 ```bash
-omniroute usage budget get [scope]
+omniroute usage budget get [key]
 ```
 
 ### `usage budget set <amount>`
 
 **Flags:**
 
-- `--scope <s>`
-- `--period <p>`
+- `--scope <key>`
 
 **Example:**
 
@@ -179,12 +178,16 @@ omniroute usage budget get [scope]
 omniroute usage budget set <amount>
 ```
 
-### `usage budget reset [scope]`
+### `usage budget reset <key>`
+
+**Flags:**
+
+- `--yes`
 
 **Example:**
 
 ```bash
-omniroute usage budget reset [scope]
+omniroute usage budget reset <key>
 ```
 
 ### `usage quota`
@@ -229,10 +232,6 @@ omniroute usage logs
 ```
 
 ### `usage utilization`
-
-**Flags:**
-
-- `--api-key <k>`
 
 **Example:**
 

@@ -2340,8 +2340,6 @@ async function handleSingleModelChat(
 
   requestAttemptLoop: while (true) {
     const excludedConnectionIds = new Set<string>(agy.on ? agy.attempted : []);
-    // A failover-only connection is never replayed, not even by the restart below (#23766).
-    for (const id of failoverOnly.connectionIds) excludedConnectionIds.add(id);
     // Empty unless revokedCredentialFailover closed accounts earlier in this request.
     const revokedBlockedIds = await excludeRevokedConnections(
       revokedFailover,
@@ -2366,6 +2364,8 @@ async function handleSingleModelChat(
       emptyStreamSiblingRecovery ||
       (provider === "claude" && isClaudeEmptyStreamPreflightEnabled());
     while (true) {
+      // A failover-only connection is never replayed, by a stream retry or a restart (#23766).
+      for (const id of failoverOnly.connectionIds) excludedConnectionIds.add(id);
       const emptyTurnExcluded = getChatCredentialExclusions(excludedConnectionIds, {
         provider,
         canUseSibling: !hasForcedConnection && !museOwner && !runtimeOptions.managedLease,

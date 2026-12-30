@@ -5,6 +5,7 @@ import { getModelTargetFormat } from "../config/providerModels.ts";
 import { isResponsesEndpointPath } from "../utils/responsesEndpoint.ts";
 import { chatRequestToXaiResponses } from "@/lib/providers/xai/translators/openai-chat.ts";
 import { capXaiRequestHistory } from "../services/xaiMessageCap.ts";
+import { forwardGrokDoomLoopHeaders } from "./grokDoomLoopHeaders.ts";
 import { applyStreamUsageOptions } from "./streamUsageOptions.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { flattenNamespaceToolName } from "../translator/request/openai-responses/namespaceFlatten.ts";
@@ -301,7 +302,7 @@ export class XaiExecutor extends BaseExecutor {
       { leaveToolsOut: true }
     );
     if (convId) headers["x-grok-conv-id"] = convId;
-    return headers;
+    return forwardGrokDoomLoopHeaders(headers, clientHeaders);
   }
 
   async refreshCredentials(
