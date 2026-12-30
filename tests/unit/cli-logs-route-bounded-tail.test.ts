@@ -226,6 +226,8 @@ test("filter matched only higher up widens the window and returns the lines", as
     const body = await readLogs(res);
     assert.equal(body.length, 50);
     assert.ok(body.every((e) => (e.component || "").includes("needle")));
+    assert.equal(body[0].msg, "needle match 10");
+    assert.equal(body[49].msg, "needle match 59");
     const { readCalls, largestWindow } = readStats();
     assert.ok(readCalls > 1, `window must widen past the first window (${readCalls} reads)`);
     assert.ok(
