@@ -101,7 +101,7 @@ import {
   isModelsDevEffortTiersEnabled,
   isSystemOneGeminiBackendEnabled,
 } from "@/shared/utils/featureFlags";
-import { getKeptProviderNodePrefixes, mapNodeIdsByPrefix } from "@/lib/providerNodePrefixes";
+import { getKeptProviderNodePrefixes } from "@/lib/providerNodePrefixes";
 import {
   applyCatalogPostFilters,
   dropEffortTierRows,
@@ -161,11 +161,11 @@ import { getVisionCapabilityFields, getCustomVisionCapabilityFields } from "./ca
 import {
   buildAliasMaps,
   prefixRoutesToProvider,
-  createCanonicalProviderResolver,
   getProviderPrefixes as getProviderPrefixesFromMaps,
   getComboTargetModelId as getComboTargetModelIdFromMaps,
 } from "./catalogProviderMaps";
 import {
+  createNodePrefixLookups,
   customOverlayEndpointFields,
   indexNodeApiTypes,
   nodeModelEndpoints,
@@ -591,13 +591,9 @@ async function prepareCatalogBuild(
       nodeIdToProviderType[node.id] = node.type;
     }
   }
-  const providerNodeIdByPrefix = mapNodeIdsByPrefix(
-    providerNodes,
-    Object.values(providerIdToPrefix),
-    keptPrefixes
-  );
-  const resolveCanonicalProviderId = createCanonicalProviderResolver(
+  const { providerNodeIdByPrefix, resolveCanonicalProviderId } = createNodePrefixLookups(
     aliasMaps,
+    providerNodes,
     providerIdToPrefix,
     keptPrefixes
   );

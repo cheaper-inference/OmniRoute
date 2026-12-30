@@ -2,7 +2,9 @@ import {
   classifyModelSupportedEndpoints,
   defaultEndpointsForProviderNodeApiType,
 } from "@/shared/constants/modelSupportedEndpoints";
+import { mapNodeIdsByPrefix, type CompatibleNodeLike } from "@/lib/providerNodePrefixes";
 import { customEndpointsYieldToDiscovered } from "@/lib/providers/modelMetadataPrecedence";
+import { createCanonicalProviderResolver, type AliasMaps } from "./catalogProviderMaps";
 
 // Provider-node modality helpers for the unified model catalog: a node typed
 // `embeddings`/`rerank` (or an audio/image type) serves exactly that modality, so its
@@ -18,6 +20,27 @@ export function indexNodeApiTypes(
     if (typeof node.apiType === "string" && node.apiType) out[node.id] = node.apiType;
   }
   return out;
+}
+
+/** The node behind each prefix, and the provider that owns a row, when a node kept its prefix. */
+export function createNodePrefixLookups(
+  aliasMaps: AliasMaps,
+  nodes: CompatibleNodeLike[],
+  providerIdToPrefix: Record<string, string>,
+  keptPrefixes: ReadonlySet<string>
+) {
+  return {
+    providerNodeIdByPrefix: mapNodeIdsByPrefix(
+      nodes,
+      Object.values(providerIdToPrefix),
+      keptPrefixes
+    ),
+    resolveCanonicalProviderId: createCanonicalProviderResolver(
+      aliasMaps,
+      providerIdToPrefix,
+      keptPrefixes
+    ),
+  };
 }
 
 /**
