@@ -103,6 +103,7 @@ import {
   mergeNativeToolCalls,
   noteChoiceFinishes,
   summaryTextTailMarker,
+  toolCallsFromClaudeSummary,
   trackClaudeNativeToolCall,
   type StreamToolCall as ToolCall,
 } from "./streamSummaryHelpers.ts";
@@ -310,26 +311,6 @@ type TranslateState = ReturnType<typeof initState> & {
   /** openai-to-claude: finish chunk parked until a usage chunk arrives or the stream ends. */
   pendingClaudeFinishChoice?: unknown;
 };
-
-/** Calls of a Claude client summary, as chat tool calls: the exact calls the client received. */
-function toolCallsFromClaudeSummary(summary: unknown): ToolCall[] {
-  const content = asRecord(summary).content;
-  const calls: ToolCall[] = [];
-  for (const block of Array.isArray(content) ? content : []) {
-    const b = asRecord(block);
-    if (b.type !== "tool_use") continue;
-    calls.push({
-      id: typeof b.id === "string" ? b.id : null,
-      index: calls.length,
-      type: "function",
-      function: {
-        name: typeof b.name === "string" ? b.name : "",
-        arguments: typeof b.input === "string" ? b.input : JSON.stringify(b.input ?? {}),
-      },
-    });
-  }
-  return calls;
-}
 
 function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
