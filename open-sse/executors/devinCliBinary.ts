@@ -39,19 +39,21 @@ function executableNames(bin: string): string[] {
 /** Advisory only: this cannot guarantee a subsequent spawn succeeds. */
 export function isDevinBinAvailable(): boolean {
   const bin = resolveDevinBin();
-  const searchPath = process.env.PATH ?? "";
+  const isWin = process.platform === "win32";
+  // Without PATH, spawn falls back to the system folders outside Windows.
+  const searchPath = process.env.PATH ?? (isWin ? "" : "/usr/bin:/bin");
   const key = JSON.stringify([bin, searchPath, process.cwd(), process.env.PATHEXT]);
   const now = performance.now();
   if (cached?.key === key && now < cached.until) return cached.ready;
-  const hasDirectory = bin.includes("/") || (process.platform === "win32" && bin.includes("\\"));
+  const hasDirectory = bin.includes("/") || (isWin && bin.includes("\\"));
   const names = executableNames(bin);
-  // The executor invokes cmd.exe on Windows; look for an existing file rather than
-  // interpreting shell operators.
+  // The executor invokes cmd.exe on Windows, which searches the current folder first; look for an
+  // existing file rather than interpreting shell operators. PATH entries are not normalized: ".."
+  // after a link belongs to the link's target.
+  const folders = [...(isWin ? ["."] : []), ...searchPath.split(path.delimiter)];
   const candidates = hasDirectory
     ? names
-    : searchPath
-        .split(path.delimiter)
-        .flatMap((dir) => names.map((name) => path.join(dir || ".", name)));
+    : folders.flatMap((dir) => names.map((name) => `${dir || "."}${path.sep}${name}`));
   const ready = candidates.some((candidate) => {
     try {
       return fs.statSync(candidate).isFile() && (fs.accessSync(candidate, fs.constants.X_OK), true);

@@ -1,6 +1,7 @@
 /**
- * On Windows the Devin executor starts the CLI through cmd.exe, which completes a name that has no
- * extension and accepts a quoted path. The auto pool must accept every name that cmd.exe can start.
+ * The auto pool must accept every CLI that the Devin executor can start. On Windows it goes through
+ * cmd.exe, which looks in the current folder first, completes a name that has no extension and
+ * accepts a quoted path. On other systems spawn follows PATH as the filesystem resolves it.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -32,7 +33,10 @@ test.beforeEach(() => {
   process.env.LOCALAPPDATA = path.join(dir, "no-installer");
 });
 
+const startFolder = process.cwd();
+
 test.afterEach(() => {
+  process.chdir(startFolder);
   Object.defineProperty(process, "platform", platform);
   for (const [key, value] of originalEnv) {
     if (value === undefined) delete process.env[key];
@@ -66,6 +70,34 @@ test("a missing CLI stays out", () => {
   process.env.CLI_DEVIN_BIN = "devin";
   process.env.PATH = installed("other", "other.EXE");
   assert.equal(isDevinBinAvailable(), false);
+});
+
+test("the current folder is searched on Windows", () => {
+  process.env.CLI_DEVIN_BIN = "devin";
+  process.env.PATH = path.join(dir, "empty");
+  process.chdir(installed("current", "devin.EXE"));
+  assert.equal(isDevinBinAvailable(), true);
+});
+
+test("other systems use the system folders when PATH is not set", () => {
+  setPlatform("linux");
+  process.env.CLI_DEVIN_BIN = "sh";
+  delete process.env.PATH;
+  assert.equal(isDevinBinAvailable(), true);
+  process.env.PATH = path.join(dir, "empty");
+  assert.equal(isDevinBinAvailable(), false);
+});
+
+test("a PATH entry with .. after a link follows the link", () => {
+  setPlatform("linux");
+  const root = path.join(dir, "linked");
+  fs.mkdirSync(path.join(root, "real", "nested"), { recursive: true });
+  fs.mkdirSync(path.join(root, "real", "bin"));
+  fs.writeFileSync(path.join(root, "real", "bin", "devin"), "synthetic", { mode: 0o755 });
+  fs.symlinkSync(path.join(root, "real", "nested"), path.join(root, "link"));
+  process.env.CLI_DEVIN_BIN = "devin";
+  process.env.PATH = `${root}/link/../bin`;
+  assert.equal(isDevinBinAvailable(), true);
 });
 
 test("other systems still need the exact name", () => {
