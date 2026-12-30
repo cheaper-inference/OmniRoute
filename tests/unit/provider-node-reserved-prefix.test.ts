@@ -354,6 +354,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunaroute"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lr"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("openkodo"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("nodehelix"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mistral-vibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mvibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);

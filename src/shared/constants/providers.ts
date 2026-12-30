@@ -287,6 +287,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "atlara",
   "flatkey",
   "voight",
+  "nodehelix",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
