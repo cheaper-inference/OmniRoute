@@ -16026,6 +16026,10 @@
         "label": "Responses: Resolve item_reference",
         "description": "Keep the output items served on the Responses API for 7 days (1000 per API key, 64 KiB each) and expand a later input item_reference to the stored item, for the key that received it. The AI SDK sends earlier assistant output as item_reference by default. An unknown, expired, other-key or oversized id is dropped as before and counted in a log line. Items are stored as sent to the client, whatever the call-log setting says. Encrypted reasoning, no-log keys and requests without an API key are not stored or expanded. Off by default: nothing is stored and every item_reference is dropped."
       },
+      "RESPONSES_PREVIOUS_ID_PASSTHROUGH_ENABLED": {
+        "label": "Responses: Pass unresolved ids upstream",
+        "description": "When a previous_response_id is in no local store, send the request, with the id kept, to an active connection that stores Responses state upstream (openaiStoreEnabled) and that the API key may use. The provider resolves the id for its own account, so OmniRoute cannot tell which API key created that response. The request still fails with previous_response_not_found when no such connection can be selected. Off by default: every id that OmniRoute cannot resolve fails with previous_response_not_found, as before."
+      },
       "RESPONSES_CONTINUATION_STORE_ENABLED": {
         "label": "Responses: Continuation store",
         "description": "Keep the conversation text of each Responses reply (the request input and the output items, without encrypted reasoning) for 7 days, up to 200 per API key and 1 MiB each, so a later request with previous_response_id can be rebuilt without turning call logging on. It stores conversation text in the database whatever the call-log setting says. No-log keys and requests without an API key are not stored. Off by default: nothing is stored and a previous_response_id is resolved from call logs as before."

@@ -5,6 +5,7 @@ import { resolvePreviousResponseState } from "@/lib/db/responsesContinuationStor
 import { resolveContinuation } from "@/lib/db/responsesContinuationStoreOwn";
 import { resolveItemReferences } from "@/lib/db/responsesOutputItems";
 import { isOpenAIResponsesStoreEnabled } from "@/lib/providers/requestDefaults";
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { FORMATS } from "@omniroute/open-sse/translator/formats.ts";
 import * as log from "../../utils/logger";
 import { previousResponseNotFoundRejection } from "../admissionRejectionLog";
@@ -87,17 +88,19 @@ export async function findStoredResponse(responseId: string, apiKeyId: string | 
 }
 
 /**
- * The id is not in any local store. It may live upstream: keep it for a connection that stores
- * Responses state, and fail only when no such connection can be selected (checked per target at
- * selection). Returns the marked body, or the 400 answer.
+ * The id is not in any local store. Opt-in (RESPONSES_PREVIOUS_ID_PASSTHROUGH_ENABLED): it may live
+ * upstream, so keep it for a connection that stores Responses state, and fail only when no such
+ * connection can be selected (checked per target at selection). Returns the marked body, or the
+ * 400 answer.
  */
 export async function passUnresolvedPreviousResponse<T>(
   body: T,
   ctx: RejectionContext
 ): Promise<{ body: T } | { rejection: Response }> {
-  if (!(await listStoreEnabledConnectionIds(null, ctx.apiKeyInfo?.allowedConnections)).length) {
-    return { rejection: previousResponseGone(ctx) };
-  }
+  const canPass =
+    isFeatureFlagEnabled("RESPONSES_PREVIOUS_ID_PASSTHROUGH_ENABLED") &&
+    (await listStoreEnabledConnectionIds(null, ctx.apiKeyInfo?.allowedConnections)).length > 0;
+  if (!canPass) return { rejection: previousResponseGone(ctx) };
   return { body: { ...body, [PREVIOUS_RESPONSE_PASSTHROUGH_FIELD]: true } };
 }
 

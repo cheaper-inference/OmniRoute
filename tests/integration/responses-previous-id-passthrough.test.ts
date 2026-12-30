@@ -7,6 +7,8 @@ import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
 
 const h = await createChatPipelineHarness("responses-previous-id-passthrough");
 const { buildRequest, handleChat, resetStorage, seedApiKey, seedConnection } = h;
+const flagsDb = await import("../../src/lib/db/featureFlags.ts");
+const FLAG = "RESPONSES_PREVIOUS_ID_PASSTHROUGH_ENABLED";
 
 type Call = { auth: string; body: { previous_response_id?: string; input?: unknown[] } };
 let calls: Call[] = [];
@@ -33,6 +35,7 @@ function responsesSSE(id: string) {
 
 test.beforeEach(async () => {
   await resetStorage();
+  flagsDb.setFeatureFlagOverride(FLAG, "true");
   calls = [];
   globalThis.fetch = (async (_url: unknown, init: RequestInit = {}) => {
     const headers = new Headers(init.headers);
@@ -81,6 +84,19 @@ test("an unresolved id goes to the opted-in connection, and only that one is use
   assert.equal(calls[0].auth, "Bearer stateful-secret");
   assert.equal(JSON.stringify(calls[0].body.input).includes("and Spain?"), true);
   assert.equal(JSON.stringify(calls[0].body.input).includes("capital of France?"), false);
+});
+
+test("off by default: an unresolved id fails as before, even with an opted-in connection", async () => {
+  flagsDb.removeFeatureFlagOverride(FLAG);
+  await seedConnection("codex", {
+    name: "stateful",
+    providerSpecificData: { openaiStoreEnabled: true },
+  });
+  const key = await seedApiKey();
+  const result = await post(key.key, { previous_response_id: "resp_upstream_only" });
+  assert.equal(result.status, 400);
+  assert.match(result.text, /previous_response_not_found/);
+  assert.equal(calls.length, 0);
 });
 
 test("no opted-in connection: 400 previous_response_not_found and nothing goes upstream", async () => {
@@ -137,7 +153,6 @@ test("a client cannot send the pass-through marker without a previous_response_i
 });
 
 test("an id the local store resolved is rebuilt as before and sent without previous_response_id", async () => {
-  const flagsDb = await import("../../src/lib/db/featureFlags.ts");
   flagsDb.setFeatureFlagOverride("RESPONSES_CONTINUATION_STORE_ENABLED", "true");
   await seedConnection("codex", {
     name: "stateful",
