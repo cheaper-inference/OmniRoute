@@ -21,6 +21,7 @@ import { textualToolGateForRequest } from "../../translator/helpers/textualToolG
 import { extractToolSchemaMap } from "../../translator/response/openai-responses/toolSchemas.ts";
 import { unfenceJsonOutput } from "../../utils/jsonFence.ts";
 import { normalizeArrayContentCompletion } from "../../utils/arrayContentDelta.ts";
+import { isMistralProvider } from "../../config/mistralProvider.ts";
 import { normalizeOpenAIToolFinishReasons } from "./passthroughToolNames.ts";
 import {
   cacheReasoningFromAssistantMessage,
@@ -153,7 +154,7 @@ export function translateNonStreamingClientResponse(
   } = input;
   const canonicalReasoningModel = reasoningCacheModel ?? model;
 
-  if (provider === "mistral" && responsePayloadFormat === FORMATS.OPENAI) {
+  if (isMistralProvider(provider) && responsePayloadFormat === FORMATS.OPENAI) {
     normalizeArrayContentCompletion(responseBody);
   }
 

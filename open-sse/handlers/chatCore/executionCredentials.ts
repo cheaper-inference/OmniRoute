@@ -9,6 +9,7 @@
  * and threads the Claude Code session id when present. Side-effect-free.
  */
 
+import { isMistralProvider } from "../../config/mistralProvider.ts";
 import { getKimiCodeStaticThinkingPolicy } from "../../config/providers/registry/kimi/coding/runtime.ts";
 import { FORMATS } from "../../translator/formats.ts";
 
@@ -211,7 +212,7 @@ export function resolveExecutionCredentials(opts: {
   if (
     targetFormat === FORMATS.OPENAI_RESPONSES &&
     (provider === "poe" ||
-      provider === "mistral" ||
+      isMistralProvider(provider) ||
       provider === "openai" ||
       provider === "ainestra")
   ) {

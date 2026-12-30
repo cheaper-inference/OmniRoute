@@ -24,6 +24,8 @@
 // can chain it without extra guards.
 
 import { hasOpenRouterRoutingConstraint } from "../config/openRouterRouting.ts";
+import { isMistralDisabledEffort, isMistralProvider } from "../config/mistralProvider.ts";
+import { stripMessageFields } from "../config/providerFieldStrips.ts";
 import { getParamFilterConfig, ModelParamFilter, ProviderParamFilter } from "@/lib/db/paramFilters";
 import { getProviderModel } from "../config/providerModels.ts";
 
@@ -376,11 +378,36 @@ function renameIfAbsent(body: Record<string, unknown>, from: string, to: string)
 // Spec ChatCompletionRequest: temperature is 0–1.5 (OpenAI allows up to 2).
 const MISTRAL_MAX_TEMPERATURE = 1.5;
 
-function applyMistralChatNormalization(body: Record<string, unknown>): void {
+// Mistral models where sampling is controlled by reasoning_effort (Mistral Vibe CLI v3.2.5/v3.2.8):
+// non-1 temperature and top_p trigger HTTP 400 code 3051.
+const MISTRAL_REASONING_CONTROLLED_SAMPLING_MODEL =
+  /^(?:mistral-5-(?:flash|nano)|mistral-large-4)/i;
+
+function applyMistralChatNormalization(body: Record<string, unknown>, model: string): void {
   if (!Array.isArray(body.messages)) return;
   renameIfAbsent(body, "seed", "random_seed");
   renameIfAbsent(body, "max_completion_tokens", "max_tokens");
+  if (Object.hasOwn(body, "reasoning")) {
+    const r =
+      body.reasoning && typeof body.reasoning === "object" && !Array.isArray(body.reasoning)
+        ? (body.reasoning as Record<string, unknown>)
+        : null;
+    if (
+      body.reasoning_effort === undefined &&
+      r?.enabled !== false &&
+      typeof r?.effort === "string" &&
+      !isMistralDisabledEffort(model, r.effort)
+    ) {
+      body.reasoning_effort = r.effort;
+    }
+    delete body.reasoning;
+  }
+  if (isMistralDisabledEffort(model, body.reasoning_effort)) delete body.reasoning_effort;
   for (const key of MISTRAL_CHAT_DROP_FIELDS) delete body[key];
+  if (MISTRAL_REASONING_CONTROLLED_SAMPLING_MODEL.test(model.slice(model.lastIndexOf("/") + 1))) {
+    if (body.temperature !== undefined && body.temperature !== 1) delete body.temperature;
+    if (body.top_p !== undefined) delete body.top_p;
+  }
   if (typeof body.temperature === "number" && body.temperature > MISTRAL_MAX_TEMPERATURE) {
     body.temperature = MISTRAL_MAX_TEMPERATURE;
   }
@@ -392,6 +419,7 @@ function applyMistralChatNormalization(body: Record<string, unknown>): void {
     if (mapped) body.service_tier = mapped;
     else delete body.service_tier;
   }
+  body.messages = stripMessageFields(body.messages, ["extra_content"]);
 }
 
 /**
@@ -425,7 +453,7 @@ export function stripUnsupportedParams<T>(
     applyMessageFieldRenames(rule, rec);
   }
 
-  if (provider === "mistral") applyMistralChatNormalization(rec);
+  if (isMistralProvider(provider)) applyMistralChatNormalization(rec, model);
 
   // Phase 2: Config-driven rules from DB
   applyConfigFilters(provider, model, rec, snapshot);

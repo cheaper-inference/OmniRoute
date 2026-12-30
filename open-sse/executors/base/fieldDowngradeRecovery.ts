@@ -22,8 +22,10 @@ import {
   isCacheControlRejection,
   isSchemaObjectRefusal,
   isUnsupportedThinkingError,
+  messageHasRejectedField,
   REASONING_REQUEST_FIELDS,
   stripCacheControl,
+  stripMessageFields,
 } from "../../config/providerFieldStrips.ts";
 import {
   applyStrictToolsRecovery,
@@ -142,9 +144,9 @@ async function applyThinkingUnsupportedRecovery(
 }
 
 /**
- * The 400 names a field that lives on individual `messages[*]` entries (Groq
- * "'messages.N' : property 'X' is unsupported", pydantic extra_forbidden). Rebuild
- * `messages` without those fields — the caller's message objects stay untouched,
+ * The 400/422 names a field that lives on individual `messages[*]` or `messages[*].tool_calls[*]`
+ * entries (Groq "'messages.N' : property 'X' is unsupported", pydantic extra_forbidden). Rebuild
+ * `messages` without those fields — the caller's message and tool_call objects stay untouched,
  * since combo fallback reuses them — and retry once; null when nothing applies.
  */
 async function applyMessageFieldRecovery(
@@ -156,34 +158,27 @@ async function applyMessageFieldRecovery(
   const structuredOnly = params.response.status === HTTP_STATUS.UNPROCESSABLE_ENTITY;
   const messages = record.messages;
   if (!Array.isArray(messages)) return null;
-  const hasField = (field: string) =>
-    messages.some((m) => m && typeof m === "object" && Object.hasOwn(m, field));
   const fields = detectRejectedMessageFields(errText, { structuredOnly }).filter(
     (field) =>
       !params.protectedFields?.includes(field) &&
       !strippedFields.has(`messages.*.${field}`) &&
-      hasField(field)
+      messages.some((m) => messageHasRejectedField(m, field))
   );
   if (fields.length === 0) return null;
-  record.messages = messages.map((m) => {
-    if (!m || typeof m !== "object" || !fields.some((f) => Object.hasOwn(m, f))) return m;
-    const copy = { ...(m as Record<string, unknown>) };
-    for (const field of fields) delete copy[field];
-    return copy;
-  });
+  record.messages = stripMessageFields(messages, fields);
   for (const field of fields) strippedFields.add(`messages.*.${field}`);
   const retryBody = await serializeBody(body);
   log?.warn?.(
     "FIELD_400",
-    `Upstream 400 rejected messages[*].${fields.join(", messages[*].")} on ${urlForLog(url)} — retrying without it`
+    `Upstream ${params.response.status} rejected messages[*].${fields.join(", messages[*].")} on ${urlForLog(url)} — retrying without it`
   );
   return fetchFn(url, { ...fetchOptions, body: retryBody });
 }
 
 /**
- * Re-strip every field an earlier 400 in this execute() already rejected from a freshly
- * built body (re-run of the same URL, fallback URL). Idempotent; messages are rebuilt, not
- * mutated, because combo fallback reuses the caller's message objects.
+ * Re-strip every field an earlier 400/422 in this execute() already rejected from a freshly
+ * built body (re-run of the same URL, fallback URL). Idempotent; messages and tool_calls are
+ * rebuilt, not mutated, because combo fallback reuses the caller's message objects.
  */
 export function reapplyStrippedFields(body: unknown, strippedFields: Set<string>): void {
   const strictRemoved = isStrictToolsRemoved(strippedFields);
@@ -191,18 +186,15 @@ export function reapplyStrippedFields(body: unknown, strippedFields: Set<string>
   const record = body as Record<string, unknown>;
   // Before the deletes below: a later refusal can remove response_format itself.
   if (strippedFields.has(MOVED_SCHEMA_FIELD)) moveJsonSchemaToPrompt(record);
-  const msgFields = [...strippedFields].filter((f) => f.startsWith("messages.*."));
+  const msgFieldNames = [...strippedFields]
+    .filter((f) => f.startsWith("messages.*."))
+    .map((f) => f.slice("messages.*.".length));
   for (const f of strippedFields) if (!f.startsWith("messages.*.")) delete record[f];
   if (strippedFields.has("cache_control")) stripCacheControl(record, false);
   else if (strippedFields.has("cache_control.ttl")) stripCacheControl(record, true);
   if (strictRemoved) record.tools = withoutStrictTools(record.tools) ?? record.tools;
-  if (msgFields.length > 0 && Array.isArray(record.messages)) {
-    record.messages = record.messages.map((m) => {
-      if (!m || typeof m !== "object") return m;
-      const copy = { ...(m as Record<string, unknown>) };
-      for (const f of msgFields) delete copy[f.slice("messages.*.".length)];
-      return copy;
-    });
+  if (msgFieldNames.length > 0 && Array.isArray(record.messages)) {
+    record.messages = stripMessageFields(record.messages, msgFieldNames);
   }
 }
 
@@ -273,7 +265,9 @@ async function applyTopLevelFieldRecovery(
   if (schemaRetry) return schemaRetry;
   // Same protection as the offending-field and auto-learn paths: a per-key protected
   // field or an OpenRouter routing constraint is never stripped.
-  const fields = detectRejectedTopLevelFields(errText).filter(
+  const fields = detectRejectedTopLevelFields(errText, {
+    allowFlatEnvelope: params.response.status === HTTP_STATUS.UNPROCESSABLE_ENTITY,
+  }).filter(
     (field) =>
       !isProtectedField(params, field) && !strippedFields.has(field) && record[field] !== undefined
   );

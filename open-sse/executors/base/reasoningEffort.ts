@@ -1,6 +1,7 @@
 // Provider-aware reasoning_effort sanitation (xhigh/max normalization + reject strip).
 // Extracted verbatim from base.ts. Deps are config/services only (no host import → no cycle).
 import { GPT_6_3_ASTRA } from "../../config/gpt62Models.ts";
+import { isMistralDisabledEffort, isMistralProvider } from "../../config/mistralProvider.ts";
 import { PROVIDER_CLAUDE } from "../../services/systemTransforms.ts";
 import { isClaudeCodeCompatible } from "../../services/provider.ts";
 import {
@@ -444,12 +445,23 @@ function mapHetznerQwen4ThinkingOff(
  * judge an uncatalogued reasoning model such as `mistral-small-2603` by an unrelated entry.
  * Uncatalogued ids keep the field, so a new upstream model is not silently downgraded.
  */
-function mistralRejectsReasoningEffort(model: string): boolean {
+function mistralRejectsReasoningEffort(
+  model: string,
+  provider: string,
+  effortStr: string
+): boolean {
   if (MISTRAL_NO_REASONING_EFFORT_PATTERN.test(model)) return true;
-  const modelId = model.startsWith("mistral/") ? model.slice("mistral/".length) : model;
-  const catalogued = getProviderModels("mistral").find(
-    (entry) => entry.id === modelId || entry.aliases?.includes(modelId)
-  );
+  if (isMistralDisabledEffort(model, effortStr)) return true;
+  const modelId = model.replace(/^(?:mistral|mistral-vibe)\//, "");
+  const catalogued =
+    getProviderModels(provider).find(
+      (entry) => entry.id === modelId || entry.aliases?.includes(modelId)
+    ) ??
+    (provider !== "mistral"
+      ? getProviderModels("mistral").find(
+          (entry) => entry.id === modelId || entry.aliases?.includes(modelId)
+        )
+      : undefined);
   return catalogued !== undefined && catalogued.supportsReasoning !== true;
 }
 
@@ -466,8 +478,9 @@ function rejectsGpt6Effort(modelStr: string, effortStr: string): boolean {
 }
 
 /** Providers/models that reject `reasoning_effort` outright, so it is stripped rather than clamped. */
-function rejectsReasoningEffort(provider: string, modelStr: string): boolean {
-  if (provider === "mistral") return mistralRejectsReasoningEffort(modelStr);
+function rejectsReasoningEffort(provider: string, modelStr: string, effortStr: string): boolean {
+  if (isMistralProvider(provider))
+    return mistralRejectsReasoningEffort(modelStr, provider, effortStr);
   if (isXaiProvider(provider)) return XAI_NO_REASONING_EFFORT_PATTERN.test(modelStr);
   return (
     provider === "github" &&
@@ -604,7 +617,7 @@ export function sanitizeReasoningEffortForProvider(
     return stripEffortValue(working, c);
   }
 
-  if (rejectsReasoningEffort(provider, modelStr)) {
+  if (rejectsReasoningEffort(provider, modelStr, effortStr)) {
     log?.info?.(
       "REASONING_SANITIZE",
       `${provider}/${modelStr}: removed unsupported reasoning_effort ${effortStr}`

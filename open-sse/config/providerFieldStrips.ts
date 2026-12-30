@@ -44,9 +44,48 @@ const STREAM_OPTIONS_REFUSAL =
 const refusesStreamOptions = (bodyText: string) =>
   pydanticDetail(bodyText).length === 0 && STREAM_OPTIONS_REFUSAL.test(bodyText);
 
+const asObject = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+
+function parseJsonObject(bodyText: string): Record<string, unknown> | null {
+  try {
+    return asObject(JSON.parse(bodyText));
+  } catch {
+    return null;
+  }
+}
+
+// Mistral 400s when a reasoning-controlled model receives a non-default sampling param:
+//   "temperature is controlled by reasoning_effort for this model; omit it or use 1.0."
+// Checked BEFORE KNOWN_OFFENDING_FIELDS so `reasoning_effort` inside that message is not matched.
+const SAMPLING_PARAM_REFUSAL_RE =
+  /\b(temperature|top_p)\b\s+(?:is\s+controlled\s+by\s+reasoning_effort|sampling\s+is\s+not\s+enabled)\b/i;
+
+function findMistralSamplingRefusal(bodyText: string): string | null {
+  if (pydanticDetail(bodyText).length > 0) return null;
+  const direct = SAMPLING_PARAM_REFUSAL_RE.exec(bodyText)?.[1]?.toLowerCase();
+  if (direct) return direct;
+  const record = parseJsonObject(bodyText);
+  if (!record) return null;
+  const err = asObject(record.error) ?? record;
+  if (String(err.code ?? record.code ?? "") !== "3051") return null;
+  const message =
+    typeof err.message === "string"
+      ? err.message
+      : typeof record.message === "string"
+        ? record.message
+        : "";
+  const candidate = `${typeof err.param === "string" ? err.param : ""} ${message}`;
+  return /\b(temperature|top_p)\b/i.exec(candidate)?.[1]?.toLowerCase() ?? null;
+}
+
 /** Return the first known-offending field literally named in a 400 body, or null. */
 export function findOffendingField(bodyText: string): string | null {
   if (typeof bodyText !== "string" || !bodyText) return null;
+  const samplingRefusal = findMistralSamplingRefusal(bodyText);
+  if (samplingRefusal) return samplingRefusal;
   for (const field of KNOWN_OFFENDING_FIELDS) {
     if (!bodyText.includes(field)) continue;
     if (field === "stream_options" && !refusesStreamOptions(bodyText)) continue;
@@ -108,36 +147,89 @@ const MESSAGE_FIELD_NAME_RE = /^[a-z_][a-z0-9_]{0,63}$/;
 // Removing these changes what a message says, not how it is encoded.
 const NON_STRIPPABLE_MESSAGE_FIELDS = new Set(["content", "role", "tool_calls", "tool_call_id"]);
 
+// Removing these destroys a `messages[*].tool_calls[*]` entry.
+export const NON_STRIPPABLE_TOOL_CALL_FIELDS: ReadonlySet<string> = new Set([
+  "id",
+  "type",
+  "function",
+]);
+
+/** True when `msg` or any of its `tool_calls[*]` entries carries `field`. */
+export function messageHasRejectedField(msg: unknown, field: string): boolean {
+  const record = asObject(msg);
+  if (!record) return false;
+  if (Object.hasOwn(record, field)) return true;
+  if (NON_STRIPPABLE_TOOL_CALL_FIELDS.has(field) || !Array.isArray(record.tool_calls)) return false;
+  return record.tool_calls.some((tc) => {
+    const call = asObject(tc);
+    return call !== null && Object.hasOwn(call, field);
+  });
+}
+
+/**
+ * Immutably remove `fields` from `messages[*]` and (excluding semantic tool-call keys)
+ * `messages[*].tool_calls[*]`. Returns the original array reference when nothing changed.
+ */
+export function stripMessageFields(messages: unknown[], fields: readonly string[]): unknown[] {
+  const toolCallFields = fields.filter((f) => !NON_STRIPPABLE_TOOL_CALL_FIELDS.has(f));
+  let mutated = false;
+  const next = messages.map((m) => {
+    const msg = asObject(m);
+    if (!msg) return m;
+    const hasTop = fields.some((f) => Object.hasOwn(msg, f));
+    let nextCalls: unknown[] | null = null;
+    if (toolCallFields.length > 0 && Array.isArray(msg.tool_calls)) {
+      let tcChanged = false;
+      const mapped = msg.tool_calls.map((tc) => {
+        const call = asObject(tc);
+        if (!call || !toolCallFields.some((f) => Object.hasOwn(call, f))) return tc;
+        tcChanged = true;
+        const copy = { ...call };
+        for (const f of toolCallFields) delete copy[f];
+        return copy;
+      });
+      if (tcChanged) nextCalls = mapped;
+    }
+    if (!hasTop && !nextCalls) return m;
+    mutated = true;
+    const copy = { ...msg };
+    for (const f of fields) delete copy[f];
+    if (nextCalls) copy.tool_calls = nextCalls;
+    return copy;
+  });
+  return mutated ? next : messages;
+}
+
 /**
  * The `detail` array of a pydantic/FastAPI validation error body: top level, under `error`,
  * or under `message` (Mistral wraps it as `{"object":"error","message":{"detail":[...]}}`).
  */
 function pydanticDetail(bodyText: string): Array<{ type?: unknown; loc?: unknown }> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(bodyText);
-  } catch {
-    return [];
-  }
-  if (!parsed || typeof parsed !== "object") return [];
-  const record = parsed as {
-    detail?: unknown;
-    error?: { detail?: unknown } | null;
-    message?: { detail?: unknown } | string | null;
-  };
-  const wrapped = typeof record.message === "object" ? record.message?.detail : undefined;
-  const detail = [record.detail, record.error?.detail, wrapped].find(Array.isArray);
+  const record = parseJsonObject(bodyText);
+  if (!record) return [];
+  const detail = [
+    record.detail,
+    asObject(record.error)?.detail,
+    asObject(record.message)?.detail,
+  ].find(Array.isArray);
   return Array.isArray(detail) ? (detail as Array<{ type?: unknown; loc?: unknown }>) : [];
 }
 
-/** pydantic/FastAPI `extra_forbidden` entries whose `loc` passes through `messages`. */
+/** pydantic/FastAPI `extra_forbidden` entries whose `loc` passes through `messages` (including `tool_calls[*]`). */
 function extraForbiddenMessageFields(bodyText: string): string[] {
   const fields: string[] = [];
   for (const item of pydanticDetail(bodyText)) {
     if (item?.type !== "extra_forbidden" || !Array.isArray(item.loc)) continue;
-    if (!item.loc.includes("messages")) continue;
+    const messagesIdx = item.loc.indexOf("messages");
+    if (messagesIdx < 0) continue;
     const last = item.loc[item.loc.length - 1];
-    if (typeof last === "string") fields.push(last);
+    if (typeof last !== "string") continue;
+    const toolCallsIdx = item.loc.indexOf("tool_calls", messagesIdx + 1);
+    if (toolCallsIdx > messagesIdx) {
+      if (item.loc.slice(toolCallsIdx + 1, -1).includes("function")) continue;
+      if (NON_STRIPPABLE_TOOL_CALL_FIELDS.has(last)) continue;
+    }
+    fields.push(last);
   }
   return fields;
 }
@@ -166,27 +258,70 @@ const isDroppableTopLevelName = (name: unknown): name is string =>
   (MESSAGE_FIELD_NAME_RE.test(name) || name === "maxRetries") &&
   !NON_STRIPPABLE_TOP_LEVEL_FIELDS.has(name);
 
+const FLAT_EXTRA_FIELD_RE =
+  /\b(?:extra inputs are not permitted|extra_forbidden|unrecognized|unsupported parameter|unknown parameter|unexpected (?:field|parameter|keyword))\b/i;
+const FLAT_ENUM_ERROR_RE = /\b(?:input should be|invalid.*value|enum|literal_error)\b/i;
+
+function detectFlatJsonRejectedTopLevelField(
+  bodyText: string,
+  allowFlatEnvelope = false
+): string | null {
+  const record = parseJsonObject(bodyText);
+  if (!record) return null;
+  if (!allowFlatEnvelope && record.raw_status_code !== 422) return null;
+  const err = asObject(record.error) ?? record;
+  const param = err.param ?? record.param;
+  if (
+    typeof param !== "string" ||
+    !MESSAGE_FIELD_NAME_RE.test(param) ||
+    NON_STRIPPABLE_TOP_LEVEL_FIELDS.has(param)
+  ) {
+    return null;
+  }
+  const message =
+    typeof err.message === "string"
+      ? err.message
+      : typeof record.message === "string"
+        ? record.message
+        : "";
+  return FLAT_EXTRA_FIELD_RE.test(message) ||
+    (DROPPABLE_ON_ENUM_ERROR.has(param) && FLAT_ENUM_ERROR_RE.test(message))
+    ? param
+    : null;
+}
+
 /**
  * Top-level request fields a pydantic/FastAPI validation error (HTTP 422, also some 400s)
- * rejects: `extra_forbidden` on `loc: ["body", "<field>"]`, or an enum/literal mismatch on a
- * field in DROPPABLE_ON_ENUM_ERROR. Nested locs and semantic fields are never returned.
+ * rejects: `extra_forbidden` on `loc: ["body", "<field>"]`, an enum/literal mismatch on a
+ * field in DROPPABLE_ON_ENUM_ERROR, or a flat-JSON 422 envelope naming a droppable `param`
+ * when `detail[]` is absent. Nested locs and semantic fields are never returned.
  */
-export function detectRejectedTopLevelFields(bodyText: string): string[] {
+export function detectRejectedTopLevelFields(
+  bodyText: string,
+  options: { allowFlatEnvelope?: boolean } = {}
+): string[] {
   if (typeof bodyText !== "string" || !bodyText) return [];
   const fields = new Set<string>();
-  for (const item of pydanticDetail(bodyText)) {
-    if (!item || !Array.isArray(item.loc) || item.loc.length !== 2 || item.loc[0] !== "body") {
-      continue;
+  const detail = pydanticDetail(bodyText);
+  if (detail.length > 0) {
+    for (const item of detail) {
+      if (!item || !Array.isArray(item.loc) || item.loc.length !== 2 || item.loc[0] !== "body") {
+        continue;
+      }
+      const name = item.loc[1];
+      if (!isDroppableTopLevelName(name)) continue;
+      if (
+        item.type === "extra_forbidden" ||
+        ((item.type === "enum" || item.type === "literal_error") &&
+          DROPPABLE_ON_ENUM_ERROR.has(name))
+      ) {
+        fields.add(name);
+      }
     }
-    const name = item.loc[1];
-    if (!isDroppableTopLevelName(name)) continue;
-    if (
-      item.type === "extra_forbidden" ||
-      ((item.type === "enum" || item.type === "literal_error") && DROPPABLE_ON_ENUM_ERROR.has(name))
-    ) {
-      fields.add(name);
-    }
+    return [...fields];
   }
+  const flatParam = detectFlatJsonRejectedTopLevelField(bodyText, options.allowFlatEnvelope);
+  if (flatParam) fields.add(flatParam);
   return [...fields];
 }
 
