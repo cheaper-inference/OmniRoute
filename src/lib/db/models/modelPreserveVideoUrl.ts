@@ -7,9 +7,12 @@
 
 import { getProviderModels } from "@omniroute/open-sse/config/providerModels.ts";
 
+import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
+
 import { getDbInstance } from "../core";
 import { getCustomModelRow as getCustomModelsRow } from "../models";
 import { type CompatByProtocolMap, readCompatList, isCompatProtocolKey } from "./compat";
+import { getInputModalities } from "./inputModalities";
 
 /** The model-compat override key for the preserveVideoUrl flag. */
 const KEY = "preserveVideoUrl";
@@ -40,7 +43,8 @@ function getCustomModelRow(
  * Lookup order: the model's `customModels` row (where the dashboard/API write it for models the
  * operator added or synced), then the legacy `provider::model` row, then the per-provider compat
  * list. A custom row without an explicit value falls through, so a flag already stored in the
- * compat list keeps applying.
+ * compat list keeps applying. With no stored value, a model that declares video input keeps the
+ * part: static registry models, and models synced on an OpenAI-compatible node.
  */
 export function getModelPreserveVideoUrl(
   providerId: string,
@@ -88,5 +92,13 @@ export function getModelPreserveVideoUrl(
   // text-only one (MiniMax M4 through Command Code / OpenCode Go).
   const registryModel = getProviderModels(providerId).find((entry) => entry.id === modelId);
   if (registryModel?.supportsVideo === true) return true;
+  // Same rule for a model synced on an OpenAI-compatible node: its declared input types are what
+  // makes the combo guard accept the video, so it must not be stripped after that.
+  if (
+    isOpenAICompatibleProvider(providerId) &&
+    getInputModalities(providerId, modelId)?.includes("video")
+  ) {
+    return true;
+  }
   return undefined;
 }
