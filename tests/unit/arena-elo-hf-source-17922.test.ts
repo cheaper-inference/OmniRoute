@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
-const { fetchHuggingFaceLeaderboards, slugifyArenaDisplayName } =
+const { fetchHuggingFaceLeaderboards, slugifyArenaDisplayName, HF_RETRY_CONFIG } =
   await import("../../src/lib/arenaEloHfSource.ts");
 const { fetchArenaLeaderboards } = await import("../../src/lib/arenaEloSync.ts");
+
+// Keep retry backoff instant so full-fallback tests do not burn the real window.
+HF_RETRY_CONFIG.baseDelayMs = 0;
+HF_RETRY_CONFIG.maxDelayMs = 0;
 
 const originalFetch = globalThis.fetch;
 after(() => {
@@ -23,6 +27,11 @@ const row = (name: string, rating: number, i: number) => ({
     leaderboard_publish_date: "2026-10-22",
   },
 });
+
+const categoryRow = (name: string, rating: number, i: number, category: string) => ({
+  row: { ...row(name, rating, i).row, category },
+});
+
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), {
     status: 200,
@@ -72,7 +81,79 @@ test("HF source retries 5xx and fails on 422 without retry", async () => {
     return new Response("", { status: 422 });
   }) as typeof fetch;
   await assert.rejects(fetchHuggingFaceLeaderboards(), /Hugging Face fallback failed/);
-  assert.equal(bad, 2); // one attempt per category, no retries
+  // 422 is non-retryable: one /filter attempt per category, then the shared /rows read.
+  assert.equal(bad, 3);
+});
+
+test("HF source retries 429 with backoff and falls back to /rows when /filter is exhausted", async () => {
+  let filterCalls = 0;
+  let rowsCalls = 0;
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/filter")) {
+      filterCalls++;
+      return new Response("", { status: 429 });
+    }
+    rowsCalls++;
+    return json({
+      rows: [
+        categoryRow("Text Model", 1500, 1, "overall"),
+        categoryRow("Code Model", 1400, 2, "coding"),
+      ],
+      num_rows_total: 2,
+    });
+  }) as typeof fetch;
+  const boards = await fetchHuggingFaceLeaderboards();
+  // /filter exhausted all attempts for both categories, then /rows served the data.
+  assert.equal(filterCalls, 10); // 5 attempts × 2 categories
+  assert.equal(rowsCalls, 1); // one /rows read serves both categories
+  assert.equal(boards.text.models.length, 1);
+  assert.equal(boards.text.models[0].model, "text-model");
+  assert.equal(boards.code.models.length, 1);
+  assert.equal(boards.code.models[0].model, "code-model");
+});
+
+test("the /rows fallback reads each page once and splits it by category", async () => {
+  const table = [
+    categoryRow("Text One", 1500, 1, "overall"),
+    categoryRow("Other", 1450, 1, "french"),
+    categoryRow("Code One", 1400, 1, "coding"),
+    categoryRow("Text Two", 1300, 2, "overall"),
+  ];
+  const offsets: number[] = [];
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/filter")) return new Response("", { status: 429 });
+    const offset = Number(url.searchParams.get("offset"));
+    offsets.push(offset);
+    return json({ rows: table.slice(offset, offset + 2), num_rows_total: table.length });
+  }) as typeof fetch;
+  const boards = await fetchHuggingFaceLeaderboards();
+  assert.deepEqual(offsets, [0, 2]);
+  assert.deepEqual(
+    boards.text.models.map((m: { model: string }) => m.model),
+    ["text-one", "text-two"]
+  );
+  assert.deepEqual(
+    boards.code.models.map((m: { model: string }) => m.model),
+    ["code-one"]
+  );
+});
+
+test("HF source does not call /rows when /filter succeeds", async () => {
+  let rowsCalls = 0;
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/rows")) {
+      rowsCalls++;
+      return json({ rows: [], num_rows_total: 0 });
+    }
+    return json({ rows: [row("M", 1500, 1)], num_rows_total: 1 });
+  }) as typeof fetch;
+  const boards = await fetchHuggingFaceLeaderboards();
+  assert.equal(rowsCalls, 0);
+  assert.equal(boards.text.models.length, 1);
+  assert.equal(boards.code.models.length, 1);
 });
 
 test("healthy primary never touches Hugging Face; both failing throws a combined error", async () => {

@@ -57,7 +57,7 @@ export const GPT_5_3_CODEX_PRICING = {
   input: 5.0,
   output: 20.0,
   cached: 2.5,
-  reasoning: 30.0,
+  reasoning: 20.0,
   cache_creation: 5.0,
 };
 

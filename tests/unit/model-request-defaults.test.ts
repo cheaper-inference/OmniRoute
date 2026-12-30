@@ -11,6 +11,8 @@ const { getModelCompatOverrides } = await import("../../src/lib/db/models.ts");
 const { indexModelRequestDefaults } = await import("../../open-sse/config/modelRequestDefaults.ts");
 const { GET, PUT } = await import("../../src/app/api/provider-models/route.ts");
 const { prepareUpstreamBody } = await import("../../open-sse/handlers/chatCore/upstreamBody.ts");
+const { openaiToClaudeRequest } =
+  await import("../../open-sse/translator/request/openai-to-claude.ts");
 
 test.after(cleanup);
 
@@ -193,6 +195,116 @@ test("OpenAI Responses defaults use native reasoning and preserve client effort 
   });
   assert.equal(sampled.temperature, 0.3);
   assert.deepEqual(sampled.reasoning, { summary: "auto" });
+});
+
+async function claudeUpstream(modelToCall: string, rawBody: Record<string, unknown>) {
+  const provider = "anthropic";
+  const client = { messages: [{ role: "user", content: "hi" }], ...rawBody };
+  const body = await prepareUpstreamBody({
+    provider,
+    modelToCall,
+    targetFormat: "claude",
+    credentials: null,
+    rawBody: client,
+    translatedBody: openaiToClaudeRequest(modelToCall, client, false, { _provider: provider }),
+    modelRequestDefaultsById: indexModelRequestDefaults(getModelCompatOverrides(provider)),
+  });
+  return { max: body.max_tokens, thinking: body.thinking } as {
+    max: number;
+    thinking?: { type: string; budget_tokens: number };
+  };
+}
+
+const MANUAL_BUDGET_MODELS = [
+  "claude-haiku-4-5-20251001",
+  "claude-sonnet-4-6",
+  "claude-opus-4-6",
+] as const;
+
+for (const model of MANUAL_BUDGET_MODELS) {
+  test(`${model}: a saved output limit holds and keeps half of it for the answer`, async () => {
+    for (const limit of [2048, 8192, 12000, 33000, 64000]) {
+      assert.equal((await save("anthropic", model, { maxTokens: limit })).status, 200);
+      for (const effort of ["low", "medium", "high"]) {
+        const { max, thinking } = await claudeUpstream(model, { reasoning_effort: effort });
+        const budget = Number(thinking?.budget_tokens);
+        const label = `limit ${limit}, ${effort}: max_tokens ${max}, thinking ${budget}`;
+        assert.equal(max, limit, label);
+        assert.ok(budget >= 1024, label);
+        assert.ok(max - budget >= limit / 2, label);
+      }
+    }
+  });
+}
+
+test("a saved output limit too small for thinking turns it off for that request", async () => {
+  const model = MANUAL_BUDGET_MODELS[0];
+  assert.equal((await save("anthropic", model, { maxTokens: 2000 })).status, 200);
+  assert.deepEqual(await claudeUpstream(model, { reasoning_effort: "medium" }), {
+    max: 2000,
+    thinking: { type: "disabled" },
+  });
+});
+
+test("a saved output limit does not touch a request that sends its own limit", async () => {
+  const model = MANUAL_BUDGET_MODELS[0];
+  const request = { reasoning_effort: "high", max_tokens: 6000 };
+  assert.equal((await save("anthropic", model, null)).status, 200);
+  const withoutDefault = await claudeUpstream(model, request);
+  assert.equal((await save("anthropic", model, { maxTokens: 8192 })).status, 200);
+  assert.deepEqual(await claudeUpstream(model, request), withoutDefault);
+});
+
+test("a saved output limit leaves the thinking of a request in OpenAI format alone", async () => {
+  const [provider, model] = ["kimi", "kimi-k2.6"];
+  assert.equal((await save(provider, model, { maxTokens: 2000 })).status, 200);
+  for (const [budget, max] of [
+    [1500, 2000],
+    [8192, undefined],
+  ]) {
+    const thinking = { type: "enabled", budget_tokens: budget };
+    const body = await upstream(provider, model, "openai", { thinking });
+    assert.deepEqual([body.max_tokens, body.thinking], [max, thinking]);
+  }
+});
+
+test("a saved output limit too small for thinking stays off for a Claude Code client", async (t) => {
+  const { getExecutor } = await import("../../open-sse/executors/index.ts");
+  const [provider, model] = ["claude", "claude-sonnet-4-6"];
+  assert.equal((await save(provider, model, { maxTokens: 2000 })).status, 200);
+  const client = { messages: [{ role: "user", content: "hi" }], reasoning_effort: "medium" };
+  const body = await prepareUpstreamBody({
+    provider,
+    modelToCall: model,
+    targetFormat: "claude",
+    credentials: null,
+    rawBody: client,
+    translatedBody: openaiToClaudeRequest(model, client, false, { _provider: provider }),
+    modelRequestDefaultsById: indexModelRequestDefaults(getModelCompatOverrides(provider)),
+  });
+  let sent: Record<string, unknown> = {};
+  t.mock.method(globalThis, "fetch", async (_url: string | URL | Request, init?: RequestInit) => {
+    sent = JSON.parse(String(init?.body));
+    return Response.json({ ok: true });
+  });
+  await (
+    await getExecutor(provider)
+  ).execute({
+    model,
+    body,
+    stream: false,
+    credentials: { accessToken: "fixture" },
+    clientHeaders: { "x-app": "cli" },
+  });
+  assert.deepEqual([sent.max_tokens, sent.thinking], [2000, { type: "disabled" }]);
+});
+
+test("a saved output limit too small for thinking sends no thinking field to an unverified provider", async () => {
+  const [provider, model] = ["agentrouter", "claude-haiku-4-5-20251001"];
+  assert.equal((await save(provider, model, { maxTokens: 2000 })).status, 200);
+  const thinking = { type: "enabled", budget_tokens: 1500 };
+  const body = await upstream(provider, model, "claude", { thinking });
+  assert.deepEqual([body.max_tokens, body.thinking], [2000, undefined]);
 });
 
 test("the normal chat path sends the stored profile in the serialized upstream request", async (t) => {

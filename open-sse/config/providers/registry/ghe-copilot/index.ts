@@ -5,6 +5,17 @@ import {
   resolvePublicCred,
 } from "../../shared.ts";
 
+function claudeXHighCapabilities() {
+  return {
+    targetFormat: "claude",
+    contextLength: 1000000,
+    maxOutputTokens: 64000,
+    supportsReasoning: true,
+    supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
+    supportsXHighEffort: true,
+  };
+}
+
 export const gheCopilotProvider: RegistryEntry = {
   id: "ghe-copilot",
   alias: "ghe-copilot",
@@ -35,55 +46,30 @@ export const gheCopilotProvider: RegistryEntry = {
     {
       id: "claude-fable-5",
       name: "Claude Fable 5",
-      targetFormat: "claude",
-      contextLength: 1000000,
-      maxOutputTokens: 64000,
-      supportsReasoning: true,
-      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
-      supportsXHighEffort: true,
+      ...claudeXHighCapabilities(),
     },
     {
       id: "claude-opus-5",
       name: "Claude Opus 5",
-      targetFormat: "claude",
-      contextLength: 1000000,
-      maxOutputTokens: 64000,
-      supportsReasoning: true,
-      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
-      supportsXHighEffort: true,
+      ...claudeXHighCapabilities(),
       unsupportedParams: ["temperature", "top_p", "top_k"],
     },
     {
       id: "claude-opus-4.8-fast",
       name: "Claude Opus 4.8 (fast mode)",
-      targetFormat: "claude",
-      contextLength: 1000000,
-      maxOutputTokens: 64000,
-      supportsReasoning: true,
-      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
-      supportsXHighEffort: true,
+      ...claudeXHighCapabilities(),
       unsupportedParams: ["temperature", "top_p", "top_k"],
     },
     {
       id: "claude-opus-4.8",
       name: "Claude Opus 4.8",
-      targetFormat: "claude",
-      contextLength: 1000000,
-      maxOutputTokens: 64000,
-      supportsReasoning: true,
-      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
-      supportsXHighEffort: true,
+      ...claudeXHighCapabilities(),
       unsupportedParams: ["temperature", "top_p", "top_k"],
     },
     {
       id: "claude-opus-4.7",
       name: "Claude Opus 4.7",
-      targetFormat: "claude",
-      contextLength: 1000000,
-      maxOutputTokens: 64000,
-      supportsReasoning: true,
-      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
-      supportsXHighEffort: true,
+      ...claudeXHighCapabilities(),
     },
     {
       id: "claude-sonnet-4.6",

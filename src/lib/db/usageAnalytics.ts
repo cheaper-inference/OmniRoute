@@ -487,6 +487,7 @@ export function getAccountUsageRows(rawSource: string, params: AnalyticsParams):
 // ---------------------------------------------------------------------------
 
 export interface ApiKeyUsageRow extends CostTokenFields {
+  date: string;
   apiKeyId: string | null;
   apiKeyGroupKey: string;
   provider: string;
@@ -504,18 +505,29 @@ export interface ApiKeyUsageRow extends CostTokenFields {
 }
 
 /**
- * Per-API-key usage aggregates over the raw rows that carry an API key.
+ * Per-day, per-API-key usage aggregates over the raw rows that carry an API key.
  *
  * @param rawSource - Raw usage rows of the window (`AnalyticsRollup.rawSource`, or a
  *                    source with the unified columns and no summary rows).
  * @param params    - Named params referenced inside `rawSource`.
+ * @param timeZone  - Viewer display IANA time zone for day bucketing (defaults to UTC).
  */
-export function getApiKeyUsageRows(rawSource: string, params: AnalyticsParams): ApiKeyUsageRow[] {
+export function getApiKeyUsageRows(
+  rawSource: string,
+  params: AnalyticsParams,
+  timeZone?: string
+): ApiKeyUsageRow[] {
   const db = getDbInstance();
-  return db
-    .prepare(
+  const from = `FROM ${rawSource} AS _r WHERE ${HAS_API_KEY}`;
+  return queryByDisplayDate<ApiKeyUsageRow>(
+    db,
+    from,
+    params,
+    timeZone,
+    (date) =>
       `
       SELECT
+        ${date} as date,
         NULLIF(api_key_id, '') as apiKeyId,
         COALESCE(NULLIF(api_key_id, ''), NULLIF(api_key_name, ''), 'unknown') as apiKeyGroupKey,
         LOWER(provider) as provider,
@@ -529,12 +541,12 @@ export function getApiKeyUsageRows(rawSource: string, params: AnalyticsParams): 
         COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
         COALESCE(SUM(tokens_total), 0) as totalTokens,
         ${RAW_SOURCE_COST_SUMS}
-      FROM ${rawSource} AS _r
-      WHERE ${HAS_API_KEY}
-      GROUP BY DATE(timestamp), COALESCE(NULLIF(api_key_id, ''), NULLIF(api_key_name, ''), 'unknown'), NULLIF(api_key_id, ''), LOWER(provider), LOWER(model), serviceTier
-    `
-    )
-    .all(params) as ApiKeyUsageRow[];
+      ${from}
+      GROUP BY ${date}, COALESCE(NULLIF(api_key_id, ''), NULLIF(api_key_name, ''), 'unknown'), NULLIF(api_key_id, ''), LOWER(provider), LOWER(model), serviceTier
+      ORDER BY date ASC
+    `,
+    false
+  );
 }
 
 export interface ApiKeyTotalsRow extends CostTokenFields {
