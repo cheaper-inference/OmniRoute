@@ -321,8 +321,13 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // retired: their ids and aliases are tombstones in RUNTIME_RETIRED_PROVIDER_IDS. Only
   // "clarifai" and "playht" were not reserved before (609 → 611).
   // EU-Jev, AI SENSE, FastGPT Cloud, iAsk and AkashML register id == alias (611 → 616).
-  // Anubis Router reserves its ID and the distinct alias "anubis" (+2: 616 → 618).
-  assert.equal(RESERVED_PREFIX_COUNT, 618);
+  // Coze China registers id == alias (616 → 617).
+  // Fluence registers id "fluence" and alias "fluence" (one prefix, +1: 617 → 618).
+  // Atlara reserves its id "atlara" and alias "atl" (618 → 620).
+  // Flatkey, Hengpan AI Gateway and Hopscotch register id == alias (620 → 623).
+  // Anubis Router reserves its id "anubis-router" and alias "anubis" (623 → 625).
+  assert.equal(RESERVED_PREFIX_COUNT, 625);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("flatkey"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("renderhour"), true);
   for (const id of [
     "clarifai",
@@ -358,6 +363,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("imk"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunomi"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlara"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atl"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("hopscotch"), true);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -376,6 +384,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("aigrow"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlara"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atl"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }

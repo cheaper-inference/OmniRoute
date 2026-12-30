@@ -124,7 +124,7 @@ export function synthesizeOpenAiSseFromJson(jsonText: string): string {
   let out = "";
   let emittedAny = false;
 
-  choices.forEach((choice, fallbackIndex) => {
+  choices.forEach((choice: unknown, fallbackIndex) => {
     if (!isRecord(choice)) return;
     const index = typeof choice.index === "number" ? choice.index : fallbackIndex;
     const message = isRecord(choice.message) ? choice.message : {};

@@ -23,6 +23,20 @@
 const noReplayResponses = new WeakSet<Response>();
 const noSameConnectionReplayResponses = new WeakSet<Response>();
 const afterUpstreamResponseErrors = new WeakSet<object>();
+const transportReplayPolicies = new WeakMap<object, (response: Response) => void>();
+
+// Only a local transport decision can stop retries. An upstream can send the same error code.
+export function markTransportReplayPolicy<T extends Error>(
+  error: T,
+  mark: (response: Response) => void
+): T {
+  transportReplayPolicies.set(error, mark);
+  return error;
+}
+
+export function applyTransportReplayPolicy(error: unknown, response: Response): void {
+  if (error && typeof error === "object") transportReplayPolicies.get(error)?.(response);
+}
 
 export function markNoReplayResponse<T extends Response | null | undefined>(response: T): T {
   if (response) noReplayResponses.add(response);

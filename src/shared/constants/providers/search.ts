@@ -173,6 +173,21 @@ export const SEARCH_PROVIDERS = {
     authHint: "API key from desearch.ai",
     serviceKinds: ["webSearch"],
   },
+  "contextdev-search": {
+    id: "contextdev-search",
+    alias: "contextdev",
+    name: "Context.dev",
+    icon: "travel_explore",
+    color: "#334155",
+    textIcon: "CD",
+    website: "https://www.context.dev",
+    hasFree: true,
+    authHint:
+      "Optional API key from https://www.context.dev/dashboard/api-keys. Key validation runs a search and can use credits.",
+    freeNote:
+      "Rate-limited web search (up to 10 results) and page reads work without a key. News and screenshots require a key.",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
   "keenable-search": {
     id: "keenable-search",
     alias: "keenable",
@@ -420,5 +435,20 @@ export const SEARCH_PROVIDERS = {
       "There is a starting credit with no published amount, and the account needs a bank card. The terms let results be kept for up to 1 hour, and only for the same user. Searches are billed in pounds, from £2 per 1,000, so the cost shows as $0 here. Checking the key runs one search.",
     authHint: "API key from Mojeek.",
     serviceKinds: ["webSearch"],
+  },
+  "epochal-search": {
+    id: "epochal-search",
+    alias: "epochal-search",
+    name: "Epochal",
+    icon: "travel_explore",
+    color: "#0F172A",
+    textIcon: "EP",
+    website: "https://epochal.com",
+    // https://docs.epochal.com/docs/resources/errors and
+    // https://epochal.com/legal/search-product-terms
+    freeNote:
+      "$10 free credit every month on the Free Trial plan. Live Search $5/1k, Live Fetch $1/1k. For now it only works from the United States, so this server has to connect from there. It is for your own use: the terms do not let you offer it to others. Checking the key runs one search.",
+    authHint: "API key from https://console.epochal.com/keys (sent as x-api-key)",
+    serviceKinds: ["webSearch", "webFetch"],
   },
 };

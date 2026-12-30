@@ -852,7 +852,7 @@ export function translateRequest(
       // Falls back to true for moonshot/kimi when unset (legacy behavior).
       // gemini-web uploads video parts itself (open-sse/executors/gemini-web/attachments.ts).
       preserveVideoUrl:
-        getModelPreserveVideoUrl(normalizedProvider, normalizedModel) ??
+        getModelPreserveVideoUrl(normalizedProvider, normalizedModel, sourceFormat) ??
         (normalizedProvider === "moonshot" ||
           normalizedProvider === "kimi" ||
           normalizedProvider === "cheaperinference" ||

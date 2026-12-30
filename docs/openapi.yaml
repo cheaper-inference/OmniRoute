@@ -705,7 +705,7 @@ paths:
       tags:
         - Memory
       summary: Update a memory entry
-      description: Update `type`, `key`, `content`, and/or `metadata` of an existing memory. If an embedding source is available, the vector in `vec_memories` is also regenerated. Corresponds to `MemoryUpdatePutSchema`.
+      description: Update `type`, `key`, `content`, `metadata`, and/or `apiKeyId` of an existing memory. If an embedding source is available and `key` or `content` changed, the vector in `vec_memories` is regenerated; Qdrant payload fields are re-synced best-effort. Corresponds to `MemoryUpdatePutSchema`.
       security:
         - ManagementSessionAuth: []
       requestBody:
@@ -731,6 +731,10 @@ paths:
                 metadata:
                   type: object
                   additionalProperties: true
+                apiKeyId:
+                  type: string
+                  minLength: 1
+                  description: Target API key ID (existing key or `env-key`) to own this memory.
               additionalProperties: false
       responses:
         "200":
@@ -740,11 +744,29 @@ paths:
               schema:
                 $ref: "#/components/schemas/MemoryEntry"
         "400":
-          description: Validation error
+          description: Validation error or unknown API key
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
           description: Memory not found
+        "409":
+          description: Another memory with the same `key` already exists for the target API key
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - MEMORY_KEY_CONFLICT
+                      message:
+                        type: string
+                      conflictingId:
+                        type: string
     delete:
       tags:
         - Memory
@@ -3606,6 +3628,14 @@ paths:
     post:
       tags: [Combos]
       summary: Create routing combo
+      parameters:
+        - name: force
+          in: query
+          required: false
+          description: >-
+            Save even when OMNIROUTE_COMBO_MODEL_WRITE_CHECK would reject an unknown model.
+          schema:
+            type: boolean
       requestBody:
         required: true
         content:
@@ -3635,6 +3665,13 @@ paths:
         its current value. An array that IS sent replaces the stored one outright.
       parameters:
         - $ref: "#/components/parameters/ResourceId"
+        - name: force
+          in: query
+          required: false
+          description: >-
+            Save even when OMNIROUTE_COMBO_MODEL_WRITE_CHECK would reject an unknown model.
+          schema:
+            type: boolean
       requestBody:
         required: true
         content:
@@ -3658,6 +3695,13 @@ paths:
         its current value. An array that IS sent replaces the stored one outright.
       parameters:
         - $ref: "#/components/parameters/ResourceId"
+        - name: force
+          in: query
+          required: false
+          description: >-
+            Save even when OMNIROUTE_COMBO_MODEL_WRITE_CHECK would reject an unknown model.
+          schema:
+            type: boolean
       requestBody:
         required: true
         content:
@@ -4257,7 +4301,8 @@ paths:
         of letting caller fields override the persisted destination. For relays,
         rejects unusable local tokens early and runs a direct target-free
         challenge check (`x-omniroute-relay-check`) on Cloudflare 401/403
-        responses to surface `authStatus`.
+        responses to surface `authStatus`. A successful connection may have no
+        usable address. `country` is present only when the echo service returns it.
       requestBody:
         required: true
         content:
@@ -4283,7 +4328,23 @@ paths:
                         - type: integer
       responses:
         "200":
-          description: Test result (includes `authStatus` on relay credential/access failures)
+          description: >-
+            Connectivity and optional exit observation (includes `authStatus` on relay
+            credential/access failures)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  latencyMs: { type: number }
+                  publicIp: { type: [string, "null"], description: Observed IPv4 or IPv6 address }
+                  country: { type: string, pattern: "^[A-Z]{2}$" }
+                  observedAt: { type: string, format: date-time }
+                  error: { type: string }
+                  authStatus:
+                    type: string
+                    enum: [missing, undecryptable, rejected, unknown, accepted]
         "404":
           description: Saved proxyId not found
 
@@ -4963,9 +5024,21 @@ paths:
           description: >-
             `apiKeys` returns only `byApiKey`: lifetime requests, cost and last use for each
             configured API key, from one grouped query. The API Manager key list uses it.
+            `combos` returns only `byCombo`: requests, tokens and catalog-priced cost of each
+            combo in the range, read from the call log.
           schema:
             type: string
-            enum: [apiKeys]
+            enum: [apiKeys, combos]
+        - name: billingType
+          in: query
+          description: >-
+            Filter analytics to all traffic (`all`, default), metered API-rate traffic only (`api`),
+            or subscription / OAuth / coding-plan traffic only (`subscription`).
+            `view=combos` does not apply it.
+          schema:
+            type: string
+            enum: [all, api, subscription]
+            default: all
       responses:
         "200":
           description: >-
@@ -4974,6 +5047,8 @@ paths:
             `summary.costEstimated` (catalog-priced, including stored `calculated_cost_usd`
             snapshots) and `summary.costUnknown` (archived daily rollups, which keep no
             provenance); the three parts add up to `totalCost`.
+            `dailyCostByApiKey` and `apiKeySeries` break the cost down by day and API key;
+            archived days have no per-key data and are left out.
 
   /api/usage/call-logs:
     get:
@@ -5226,6 +5301,8 @@ paths:
         call counts, the "heavy write" outlier share (10x the window median, floored at
         1024 tokens — Anthropic's cache-creation minimum), and a per-model breakdown.
         Only successful (`status = 200`) calls with a non-null cache column are counted.
+        A call that reported only one of the two counters stays in the totals, but the
+        ratio and the verdict leave it out.
       parameters:
         - name: range
           in: query
@@ -5254,8 +5331,18 @@ paths:
                     type: integer
                   cacheWriteTotal:
                     type: integer
+                  cacheReadUnreportedCalls:
+                    type: integer
+                    description: Calls whose provider did not report cached reads.
+                  cacheWriteUnreportedCalls:
+                    type: integer
+                    description: Calls whose provider did not report cache writes.
+                  unclassifiedCalls:
+                    type: integer
+                    description: Calls missing at least one of the two counters.
                   writeReadRatio:
-                    type: number
+                    type: [number, "null"]
+                    description: Measured over the calls that reported both counters. Null when none did.
                   warmCalls:
                     type: integer
                   coldCalls:
@@ -5296,8 +5383,14 @@ paths:
                           type: integer
                         cacheWriteTotal:
                           type: integer
+                        cacheReadUnreportedCalls:
+                          type: integer
+                        cacheWriteUnreportedCalls:
+                          type: integer
+                        unclassifiedCalls:
+                          type: integer
                         writeReadRatio:
-                          type: number
+                          type: [number, "null"]
                         heavyWriteCalls:
                           type: integer
                   timeRange:
@@ -5417,6 +5510,29 @@ paths:
     get:
       tags: [Pricing]
       summary: Get model pricing
+      parameters:
+        - name: provider
+          in: query
+          description: Provider id or alias. Returns rows in `items` instead of the whole table.
+          schema:
+            type: string
+        - name: model
+          in: query
+          description: Text the model id contains. Returns rows in `items` or `diff`.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Maximum number of rows in `items`. Without it, every row is returned.
+          schema:
+            type: integer
+            minimum: 1
+        - name: diff
+          in: query
+          description: >-
+            With `true`, returns in `diff` each price the user changed next to the upstream one.
+          schema:
+            type: boolean
       responses:
         "200":
           description: Current pricing configuration
@@ -8799,6 +8915,27 @@ paths:
         "500":
           description: Health report failed (sanitized message)
 
+  /api/metrics:
+    get:
+      tags: [System]
+      summary: Prometheus metrics (opt-in)
+      description: >-
+        Prometheus text format 0.0.4. Needs `OMNIROUTE_PROMETHEUS_METRICS=true`; while it
+        is off the route answers 404. Histograms for request duration, time to first token
+        and upstream retries, labelled by provider, model and status class (at most 500
+        series). Management-only; scrape with an API key that has the manage scope.
+      responses:
+        "200":
+          description: Metrics in the Prometheus text exposition format
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          description: Not a management principal
+        "404":
+          description: The metrics endpoint is switched off
+
   /api/monitoring/compression:
     get:
       tags: [System]
@@ -9164,9 +9301,25 @@ paths:
       tags: [Telemetry]
       summary: Get telemetry summary
       description: Returns aggregated telemetry data including request metrics and performance stats.
+      parameters:
+        - name: period
+          in: query
+          description: Window in hours or days, such as `24h` or `7d`. The default is five minutes.
+          schema:
+            type: string
+        - name: format
+          in: query
+          description: >-
+            `jsonl` returns the recorded requests in `events` instead of the summary. The server
+            keeps the last 1000 since it started.
+          schema:
+            type: string
+            enum: [jsonl]
       responses:
         "200":
           description: Telemetry summary data
+        "400":
+          description: The period is not a number of hours or days
 
   /api/token-health:
     get:
@@ -11835,6 +11988,19 @@ paths:
       tags:
         - Cli tools
       summary: "GET cli tools › hermes agent settings"
+      parameters:
+        - name: profile
+          in: query
+          required: false
+          description: Read one Hermes profile (a directory under the Hermes home profiles folder) instead of the default home. Unknown names answer 400.
+          schema:
+            type: string
+        - name: profiles
+          in: query
+          required: false
+          description: When present, the response also lists the available profile names.
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -11842,6 +12008,7 @@ paths:
       tags:
         - Cli tools
       summary: "POST cli tools › hermes agent settings"
+      description: Optional body fields `profile` (apply to one named Hermes profile) and `applyToAll` (apply to every listed profile; the response then carries one result per profile). Use at most one of them. Without either, the default Hermes home is written as before.
       responses:
         "200":
           description: OK
@@ -12360,9 +12527,21 @@ paths:
       tags:
         - Db backups
       summary: "GET db backups › export"
+      parameters:
+        - name: portable
+          in: query
+          required: false
+          description: >-
+            `true` empties `usage_history` and `call_logs` in the exported copy (used by
+            `omniroute sync remote`). Omitted or `false`, the download keeps both tables.
+          schema:
+            type: string
+            enum: ["true", "false"]
       responses:
         "200":
           description: OK
+        "400":
+          description: Invalid `portable` value.
         "403":
           description: >-
             Machine credential refused. Exports carry every stored credential, so they require
@@ -14345,6 +14524,65 @@ paths:
       responses:
         "200":
           description: OK
+  /api/providers/quarantine:
+    get:
+      tags: [Providers]
+      summary: Read the quarantine status of a provider connection
+      x-always-protected: true
+      parameters:
+        - in: query
+          name: connectionId
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        "200":
+          description: Quarantine status for this connection
+        "400":
+          description: Missing or invalid connection ID
+        "401":
+          description: Management authentication required
+        "404":
+          description: Connection not found
+        "503":
+          description: Quarantine storage unavailable
+    post:
+      tags: [Providers]
+      summary: Hold or release connections at one provider origin
+      x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                action: { type: string, enum: [hold, unlock], default: hold }
+                reason: { type: string, minLength: 1 }
+                connectionId: { type: string, minLength: 1, maxLength: 200 }
+                origin: { type: string, minLength: 1 }
+                incidentId: { type: string, minLength: 1 }
+                reactivate: { type: boolean, default: false }
+              oneOf:
+                - required: [connectionId]
+                  properties:
+                    action: { enum: [hold] }
+                - required: [action, origin, incidentId]
+                  properties:
+                    action: { enum: [unlock] }
+      responses:
+        "200":
+          description: Incident and affected connections
+        "400":
+          description: Invalid action or missing incident fields
+        "401":
+          description: Management authentication required
+        "404":
+          description: Connection or origin not found
+        "409":
+          description: Incident no longer matches
+        "503":
+          description: Quarantine storage unavailable
   /api/providers/quota-windows:
     get:
       tags:
@@ -15662,7 +15900,11 @@ paths:
     post:
       tags:
         - Settings
-      summary: "POST settings › proxies › auto test"
+      summary: Test the selected proxies
+      description: >-
+        Each live result can include the observed publicIp, two-letter country and
+        observedAt timestamp from a separate echo through that proxy. Missing
+        location data does not change reachability or trigger removal.
       responses:
         "200":
           description: OK
@@ -16676,6 +16918,8 @@ paths:
       responses:
         "200":
           description: OK
+        "409":
+          description: Port 443 is in use by another Tailscale entry, or its entries could not be read
   /api/tunnels/tailscale/install:
     post:
       tags:
@@ -16890,6 +17134,16 @@ paths:
       tags:
         - Usage
       summary: "GET usage › requests by provider date"
+      parameters:
+        - name: billingType
+          in: query
+          description: >-
+            Count all traffic (`all`, default), metered API-rate traffic only (`api`),
+            or subscription / OAuth / coding-plan traffic only (`subscription`).
+          schema:
+            type: string
+            enum: [all, api, subscription]
+            default: all
       responses:
         "200":
           description: OK
@@ -18818,11 +19072,13 @@ paths:
                       context7,
                       nimble-search,
                       parallel-search,
+                      contextdev-search,
                       keenable-search,
                       deepseek-search,
                       aimlapi,
                       outcrawl,
                       fastcrw,
+                      epochal-search,
                     ]
                 format:
                   type: string

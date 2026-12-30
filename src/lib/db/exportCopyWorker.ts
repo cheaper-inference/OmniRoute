@@ -1,9 +1,21 @@
 import fs from "node:fs";
 import { openDatabaseAsync } from "./adapters/driverFactory";
+import type { SqliteAdapter } from "./adapters/types";
 import { SYSTEM_API_KEY_SOURCE } from "./apiKeys/systemKey";
+import type { ExportCopyJob } from "./exportCopyRunner";
+
+const HISTORY_TABLES = ["usage_history", "call_logs"];
+
+/** A database without one of the tables has nothing to drop there, so it is not an error. */
+function dropHistoryRows(db: SqliteAdapter): void {
+  const exists = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
+  for (const table of HISTORY_TABLES) {
+    if (exists.get(table)) db.exec(`DELETE FROM ${table}`);
+  }
+}
 
 // Only touches the private staged file, never the live database.
-async function scrubCopy(filePath: string, marker: string): Promise<void> {
+async function scrubCopy({ filePath, marker, dropHistory }: ExportCopyJob): Promise<void> {
   const db = await openDatabaseAsync(filePath, { fileMustExist: true });
   const persistedCopy = db.driver === "sql.js" ? `${filePath}.scrubbed` : null;
   try {
@@ -11,6 +23,8 @@ async function scrubCopy(filePath: string, marker: string): Promise<void> {
     if (journalMode !== "delete" && !(persistedCopy && journalMode === "memory")) {
       throw new Error("Could not disable WAL on the database export copy");
     }
+    // Before secure_delete, which would zero every freed page: VACUUM drops them anyway.
+    if (dropHistory) dropHistoryRows(db);
     db.pragma("secure_delete = ON");
 
     // The row-specific marker satisfies UNIQUE(key). Keeping the original key_hash
@@ -41,9 +55,9 @@ function sqliteErrorCode(error: unknown): string | number | null {
   return typeof errcode === "number" ? errcode : null;
 }
 
-process.once("message", async ({ filePath, marker }: { filePath: string; marker: string }) => {
+process.once("message", async (job: ExportCopyJob) => {
   try {
-    await scrubCopy(filePath, marker);
+    await scrubCopy(job);
     process.send?.("scrubbed", () => process.disconnect?.());
   } catch (error) {
     process.exitCode = 1;

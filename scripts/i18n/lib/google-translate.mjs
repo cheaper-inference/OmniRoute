@@ -951,8 +951,8 @@ export async function translateStringsWithGoogle(texts, localeCode, options = {}
 
 /**
  * Translates plain text segments (no markdown blocks): each one is masked, batched and
- * restored like a table cell. Returns the translations, null where restore failed; segments
- * without prose come back unchanged.
+ * restored like a table cell. Returns the translations, null where restore failed or the
+ * answer was blank; segments without prose come back unchanged.
  */
 export async function translateSegmentsWithGoogle(segments, localeCode, options = {}) {
   const {
@@ -987,7 +987,9 @@ export async function translateSegmentsWithGoogle(segments, localeCode, options 
         answers.forEach((ans, i) => {
           const p = slice[i];
           const restored = p.mask.restore(ans);
-          results[p.idx] = restored == null ? null : p.lead + restored + p.trail;
+          // The endpoint sometimes answers a sentence with nothing. Only text with words is
+          // sent, so a blank answer is a failure like null, never a translation.
+          results[p.idx] = restored ? p.lead + restored + p.trail : null;
         });
       });
     })
