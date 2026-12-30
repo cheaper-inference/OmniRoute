@@ -165,7 +165,13 @@ function collectProviderImageCandidates(payload) {
   return candidates;
 }
 
-export async function normalizeProviderImagePayload(payload, body, log, defaultFormat, signal?) {
+export async function normalizeProviderImagePayload(
+  payload,
+  body,
+  log,
+  defaultFormat,
+  signal?: AbortSignal
+) {
   const candidates = collectProviderImageCandidates(payload);
   const normalized = [];
   for (const candidate of candidates) {
@@ -205,7 +211,12 @@ function readProviderImageCandidate(candidate) {
   return { url, b64 };
 }
 
-async function normalizeProviderImageCandidate(candidate, body, defaultFormat, signal?) {
+async function normalizeProviderImageCandidate(
+  candidate,
+  body,
+  defaultFormat,
+  signal?: AbortSignal
+) {
   const wantsBase64 = body?.response_format === "b64_json" || defaultFormat === "b64_json";
   let { url, b64 } = readProviderImageCandidate(candidate);
 

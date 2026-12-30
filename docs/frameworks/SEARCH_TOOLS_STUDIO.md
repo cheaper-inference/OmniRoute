@@ -102,6 +102,64 @@ Runs the same query/URL across up to **4 providers in parallel** (D22):
 
 ## Provider Catalog
 
+### Context.dev Search and Scrape
+
+Choose `contextdev-search` to find references and read a public page through
+[Context.dev](https://docs.context.dev/keyless). Both routes call Context.dev directly.
+They run only when explicitly selected and do not use the AI/ML API Toolbox connection.
+Only use public queries and URLs. The upstream receives the search terms and filters
+or the page URL and rendering options.
+
+With OmniRoute running locally, try these requests. If your gateway requires authentication,
+add its usual client authorization header to both commands.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+The first response lists sources under `results`. To read one of them, replace the URL in
+the second example with its `url` and inspect `content` and `metadata`.
+
+| Operation                                                            | Without a Context.dev key                           | With a Context.dev key              |
+| -------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------- |
+| [Search](https://docs.context.dev/api-reference/web-scraping/search) | Rate-limited web search, up to 10 results           | Web or news, up to 100 results      |
+| [Scrape](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML or links extracted locally from HTML | Also screenshots and selector waits |
+
+To use a key, add a Context.dev connection under **Search Providers** in
+`/dashboard/providers`. [Get a key](https://www.context.dev/dashboard/api-keys)
+and keep it on the gateway. Validation runs a one-result search. Keyed requests can
+consume credits, including validation. For a keyed search, the gateway records the
+credits Context.dev reports at the pay-as-you-go price of $2 per 1,000, an estimate
+for other plans. Page reads are recorded without a price.
+
+Without a key, searches and page reads share one daily quota, meant for trying the
+service. When it runs out, OmniRoute answers keyless requests with HTTP 429 and does not
+call Context.dev again until 00:00 UTC. Requests with a key are not held back.
+
+Search also accepts the alias `contextdev`. Use queries of up to 500 characters,
+`language`, `time_range`, and `filters.include_domains` or `filters.exclude_domains`.
+News accepts only one of up to 3 included domains, `country` or `language`, and
+answers HTTP 400 to a combination. It filters excluded hosts locally. Numeric offsets are
+unsupported. To read a whole page, use the fetch route with depth 0. It caps text
+at 100,000 characters and upstream responses at 4 MiB. The `links` format returns
+deduplicated URLs in `links`. A screenshot is a data URL in `screenshot_url`.
+
+**Before rolling back to a version without Context.dev**, review saved search and
+fetch combos that use `contextdev-search` or its `contextdev` alias. An older
+version can silently skip that target and send the request to another provider
+in the combo. If no compatible target remains, the request can fail with HTTP 400.
+Before downgrading, switch affected callers to a combo with approved providers
+or pause them. After the rollback, test each combo with a non-sensitive query
+or public URL and verify which provider handled it before resuming traffic.
+Recheck saved combos on upgrade because an unchanged Context.dev target can
+become active again.
+
 ### DeepSeek Search and Fetch
 
 The **DeepSeek Search** card belongs under **Search Providers** at `/dashboard/providers`,

@@ -97,7 +97,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/v1/images/edits/openAIEdit.ts": 1,
     // The built-in OpenRouter edit selects its account through the preflight helper that the
     // LunaRoute and Leonardo edits already use: same key scope, one lookup less (class B).
-    "src/app/api/v1/images/edits/route.ts": 6,
+    // #22529 extracts an existing scoped quota-preflight lookup into the shared helper.
+    // Its class-B inventory is unchanged: one site moves from the route (6->5) to the helper (0->1).
+    "src/app/api/v1/images/edits/editRequestHelpers.ts": 1,
+    "src/app/api/v1/images/edits/route.ts": 5,
     // #18577: Rosebud selection has its own lookup, limited to the accounts whose catalog supports
     // the model and to any pinned retry account. Same quota-preflight lookup (class B).
     "src/app/api/v1/images/generations/route.ts": 4,
@@ -362,7 +365,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // guard. Class B: FREE lease-capable connections remain usable; ACTIVE leases
     // block the fresh lookup and every physical dispatch (behavioral runner/service tests).
     "src/lib/modelValidation/runner.ts": 1,
-    "src/lib/monitoring/providerHealthAutopilot.ts": 1,
+    // The health autopilot re-reads one row by id when a write reports nothing, to tell
+    // a refused write from a deleted connection. State lookup after the caller named
+    // the connection; it neither selects nor dispatches (class C).
+    "src/lib/monitoring/providerHealthAutopilot.ts": 2,
     "src/lib/monitoring/providerHealthMatrix.ts": 1,
     "src/lib/oauth/connectionPersistence.ts": 1,
     "src/lib/oauth/services/persistCursorConnection.ts": 1,
