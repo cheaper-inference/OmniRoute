@@ -1529,7 +1529,7 @@ test("specialty validator accepts DataRobot gateway and deployment credentials",
   globalThis.fetch = async (url, init = {}) => {
     const target = String(url);
 
-    if (target === "https://app.datarobot.com/genai/llmgw/catalog/") {
+    if (target === "https://app.datarobot.com/api/v2/genai/llmgw/catalog/") {
       assert.equal((init.headers as Record<string, string>).Authorization, "Bearer dr-key");
       return new Response(
         JSON.stringify({
@@ -1572,7 +1572,7 @@ test("specialty validator rejects invalid DataRobot credentials", async () => {
   globalThis.fetch = async (url) => {
     const target = String(url);
 
-    if (target === "https://app.datarobot.com/genai/llmgw/catalog/") {
+    if (target === "https://app.datarobot.com/api/v2/genai/llmgw/catalog/") {
       return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 });
     }
 
