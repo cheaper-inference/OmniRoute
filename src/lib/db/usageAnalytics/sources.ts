@@ -4,6 +4,8 @@ import {
   archivedCacheUnknownSql,
 } from "../cacheReadSql";
 import { ESTIMATED_USAGE_SQL, UNKNOWN_USAGE_SQL } from "../usageEvidenceAggregates";
+import { buildAggregatedBillingFilterWhere, buildRawBillingFilterWhere } from "./billingFilterSql";
+import type { AnalyticsBillingFilter } from "@/lib/usage/subscriptionBilling";
 /**
  * db/usageAnalytics/sources.ts — Pure SQL source-string builders for usage analytics.
  *
@@ -33,6 +35,8 @@ export interface BuildUnifiedSourceOptions {
   apiKeyWhere: string;
   /** Named-param entries for the apiKey placeholders (apiKey0, apiKey1, …). */
   apiKeyParams: AnalyticsParams;
+  /** Optional billing-type filter ("all" | "api" | "subscription"). Defaults to "all". */
+  billingFilter?: AnalyticsBillingFilter;
 }
 
 export interface UnifiedSourceResult {
@@ -157,6 +161,16 @@ const RAW_SELECT_COLUMNS = `
           1 as requests,
           ${RAW_ROLLUP_COLUMNS}`;
 
+/** The billing filter on raw rows: one condition, or none for "all". */
+function rawBillingConditions({ billingFilter = "all" }: BuildUnifiedSourceOptions): string[] {
+  return [buildRawBillingFilterWhere(billingFilter)].filter(Boolean);
+}
+
+/** The billing filter on archived days, which only know the provider. */
+function archivedBillingConditions({ billingFilter = "all" }: BuildUnifiedSourceOptions): string[] {
+  return [buildAggregatedBillingFilterWhere(billingFilter)].filter(Boolean);
+}
+
 /**
  * Summaries are included only when the window starts before rawCutoffDate and no
  * api_key filter is active; the raw rows are then floored at rawCutoffDate.
@@ -177,7 +191,7 @@ export function buildRawRowsBeforeCutoff(
 ): UnifiedSourceResult | null {
   if (!includesSummaries(opts)) return null;
   const params: AnalyticsParams = { rawCutoff: opts.rawCutoffDate };
-  const conditions = ["timestamp < @rawCutoff"];
+  const conditions = ["timestamp < @rawCutoff", ...rawBillingConditions(opts)];
   if (opts.sinceIso) {
     conditions.push("timestamp >= @since");
     params.since = opts.sinceIso;
@@ -212,7 +226,7 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
   const unifiedParams: AnalyticsParams = {};
 
   // Floor raw rows at rawCutoffDate when summary rows are included to avoid double-counting.
-  const rawConditions: string[] = [];
+  const rawConditions = rawBillingConditions(opts);
   if (needsAggregated) {
     rawConditions.push("timestamp >= @rawCutoff");
     unifiedParams.rawCutoff = rawCutoffDate;
@@ -231,7 +245,7 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
   const rawWhere = rawConditions.length > 0 ? `WHERE ${rawConditions.join(" AND ")}` : "";
 
   // Aggregated leg: bounded strictly before rawCutoffDate so it never overlaps raw.
-  const aggConditions: string[] = [];
+  const aggConditions = archivedBillingConditions(opts);
   if (needsAggregated) {
     if (sinceIso) {
       aggConditions.push("date >= @sinceDate");
@@ -300,7 +314,7 @@ export function buildPresetUnifiedSource(opts: BuildUnifiedSourceOptions): Unifi
 
   const presetParams: AnalyticsParams = {};
 
-  const rawConditions: string[] = [];
+  const rawConditions = rawBillingConditions(opts);
   if (needsAggregated) {
     rawConditions.push("timestamp >= @presetRawCutoff");
     presetParams.presetRawCutoff = rawCutoffDate;
@@ -314,7 +328,7 @@ export function buildPresetUnifiedSource(opts: BuildUnifiedSourceOptions): Unifi
   }
   const presetRawWhere = rawConditions.length > 0 ? `WHERE ${rawConditions.join(" AND ")}` : "";
 
-  const aggConditions: string[] = [];
+  const aggConditions = archivedBillingConditions(opts);
   if (needsAggregated) {
     if (sinceIso) {
       aggConditions.push("date >= @presetSinceDate");

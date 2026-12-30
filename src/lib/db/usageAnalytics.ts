@@ -16,6 +16,7 @@ import { queryByDisplayDate } from "./usageAnalytics/displayDate";
 import type { AnalyticsParams } from "./usageAnalytics/sources";
 
 export { buildUnifiedSource, buildPresetUnifiedSource } from "./usageAnalytics/sources";
+export { buildRawBillingFilterWhere } from "./usageAnalytics/billingFilterSql";
 export { materializeAnalyticsRollup } from "./usageAnalytics/rollup";
 export type { AnalyticsRollup } from "./usageAnalytics/rollup";
 export type {

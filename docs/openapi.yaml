@@ -5007,6 +5007,16 @@ paths:
           schema:
             type: string
             enum: [apiKeys, combos]
+        - name: billingType
+          in: query
+          description: >-
+            Filter analytics to all traffic (`all`, default), metered API-rate traffic only (`api`),
+            or subscription / OAuth / coding-plan traffic only (`subscription`).
+            `view=combos` does not apply it.
+          schema:
+            type: string
+            enum: [all, api, subscription]
+            default: all
       responses:
         "200":
           description: >-
@@ -17072,6 +17082,16 @@ paths:
       tags:
         - Usage
       summary: "GET usage › requests by provider date"
+      parameters:
+        - name: billingType
+          in: query
+          description: >-
+            Count all traffic (`all`, default), metered API-rate traffic only (`api`),
+            or subscription / OAuth / coding-plan traffic only (`subscription`).
+          schema:
+            type: string
+            enum: [all, api, subscription]
+            default: all
       responses:
         "200":
           description: OK
