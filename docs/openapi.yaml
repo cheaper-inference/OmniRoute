@@ -5279,6 +5279,8 @@ paths:
         call counts, the "heavy write" outlier share (10x the window median, floored at
         1024 tokens — Anthropic's cache-creation minimum), and a per-model breakdown.
         Only successful (`status = 200`) calls with a non-null cache column are counted.
+        A call that reported only one of the two counters stays in the totals, but the
+        ratio and the verdict leave it out.
       parameters:
         - name: range
           in: query
@@ -5307,8 +5309,18 @@ paths:
                     type: integer
                   cacheWriteTotal:
                     type: integer
+                  cacheReadUnreportedCalls:
+                    type: integer
+                    description: Calls whose provider did not report cached reads.
+                  cacheWriteUnreportedCalls:
+                    type: integer
+                    description: Calls whose provider did not report cache writes.
+                  unclassifiedCalls:
+                    type: integer
+                    description: Calls missing at least one of the two counters.
                   writeReadRatio:
-                    type: number
+                    type: [number, "null"]
+                    description: Measured over the calls that reported both counters. Null when none did.
                   warmCalls:
                     type: integer
                   coldCalls:
@@ -5349,8 +5361,14 @@ paths:
                           type: integer
                         cacheWriteTotal:
                           type: integer
+                        cacheReadUnreportedCalls:
+                          type: integer
+                        cacheWriteUnreportedCalls:
+                          type: integer
+                        unclassifiedCalls:
+                          type: integer
                         writeReadRatio:
-                          type: number
+                          type: [number, "null"]
                         heavyWriteCalls:
                           type: integer
                   timeRange:
