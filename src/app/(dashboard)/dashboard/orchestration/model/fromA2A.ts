@@ -1,6 +1,7 @@
 /** A2A tasks → unified orchestration nodes. Pure. */
 import type { A2ATask } from "@/lib/a2a/taskManager";
 import type { OrchEdge, OrchNode, OrchState } from "./orchestrationTypes";
+import { truncateLabel } from "./truncateLabel";
 
 const STATE_MAP: Record<string, OrchState> = {
   submitted: "queued",
@@ -10,10 +11,6 @@ const STATE_MAP: Record<string, OrchState> = {
   cancelled: "cancelled",
 };
 const TERMINAL: ReadonlySet<OrchState> = new Set(["succeeded", "failed", "cancelled"]);
-
-function truncate(s: string, n = 60): string {
-  return s.length > n ? `${s.slice(0, n - 1)}…` : s;
-}
 
 export function fromA2A(tasks: A2ATask[]): { nodes: OrchNode[]; edges: OrchEdge[] } {
   if (tasks.length === 0) return { nodes: [], edges: [] };
@@ -33,7 +30,7 @@ export function fromA2A(tasks: A2ATask[]): { nodes: OrchNode[]; edges: OrchEdge[
       source: "a2a",
       state,
       label: t.skill,
-      sublabel: mapped ? truncate(firstUser) : `unknown state: ${String(t.state)}`,
+      sublabel: mapped ? truncateLabel(firstUser) : `unknown state: ${String(t.state)}`,
       startedAt: t.createdAt,
       updatedAt: t.updatedAt,
       endedAt: TERMINAL.has(state) ? t.updatedAt : undefined,

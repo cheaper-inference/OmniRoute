@@ -3931,7 +3931,7 @@
           }
         },
         "notes": {
-          "0": "Pembekal Crush jenis anthropic (atau mesej) menambahkan /v1/messeges pada base_urlnya, jadi berikannya OmniRoute root URL tanpa /v1. Base_url yang berakhir dengan /v1 membuat permintaan Crush /v1/v1/messages, yang juga dilayani oleh OmniRoute. Pembekal openai-compat yang setup-crush menulis menyimpan /v1."
+          "0": "Pembekal Crush jenis anthropic (atau mesej) menambahkan /v1/messages pada base_urlnya, jadi berikannya OmniRoute root URL tanpa /v1. Base_url yang berakhir dengan /v1 membuat permintaan Crush /v1/v1/messages, yang juga dilayani oleh OmniRoute. Pembekal openai-compat yang setup-crush menulis menyimpan /v1."
         }
       },
       "windsurf": {
@@ -4063,8 +4063,8 @@
     "copilotToolCalling": "Alat Panggilan",
     "copilotPasteInto": "Tampalkan ke dalam:",
     "copilotReloadInstruction": "Kemudian muat semula VS Code dan tetapkan kunci API dalam prompt input.",
-    "wireApiChatCompletions": "Selesai Sembang (/sembang/penyelesaian)",
-    "wireApiResponses": "API Respons (/respons)",
+    "wireApiChatCompletions": "Selesai Sembang (/chat/completions)",
+    "wireApiResponses": "API Respons (/responses)",
     "codexModelCatalog": "Paparkan model OmniRoute dalam pemilih /model Codex",
     "codexModelCatalogHint": "Menulis ~/.codex/omniroute-models.json daripada katalog model Codex yang dipasang sendiri (kira-kira 60 KB bagi setiap model). Guna semula selepas menaik taraf Codex.",
     "codexCatalogWarning": "Pemilih /model Codex tidak dikemas kini: OmniRoute tidak dapat membaca katalog model Codex yang dipasang.",
@@ -5999,7 +5999,7 @@
     "operational": "Beroperasi",
     "providers": "Pembekal",
     "configuredProvidersLabel": "Dikonfigurasikan dalam papan pemuka",
-    "configuredProvidersHint": "Pembekal dengan bukti kelayakan disimpan dalam /papan pemuka/penyedia, tanpa mengira keadaan masa jalan.",
+    "configuredProvidersHint": "Pembekal dengan bukti kelayakan disimpan dalam /dashboard/providers, tanpa mengira keadaan masa jalan.",
     "activeProviders": "{count} aktif",
     "activeProvidersHint": "Penyedia yang dikonfigurasikan pada masa ini didayakan untuk permintaan penghalaan.",
     "monitoredProviders": "{count} dipantau",
@@ -8903,11 +8903,11 @@
     "requireAuthModels": "Memerlukan kunci API untuk /models",
     "requireAuthModelsDesc": "Apabila HIDUP, titik akhir /v1/models mengembalikan 404 untuk permintaan yang tidak disahkan. Menghalang penemuan model oleh pengguna yang tidak dibenarkan.",
     "authModelHeading": "Model kebenaran aktif",
-    "authModelClient": "Titik akhir API pelanggan (/v1/*, /chat/*, /responses/*, /codex/*, /message/*) memerlukan kunci API Pembawa.",
-    "authModelManagement": "Titik akhir pengurusan (/papan pemuka, /api/*) memerlukan sesi papan pemuka atau bukti kelayakan pengurusan.",
+    "authModelClient": "Titik akhir API pelanggan (/v1/*, /chat/*, /responses/*, /codex/*, /messages/*) memerlukan kunci API Pembawa.",
+    "authModelManagement": "Titik akhir pengurusan (/dashboard, /api/*) memerlukan sesi papan pemuka atau bukti kelayakan pengurusan.",
     "authModelPublic": "Hanya laluan log masuk, kesihatan dan bootstrap adalah awam.",
     "bruteForceProtection": "Log masuk perlindungan kekerasan",
-    "bruteForceProtectionDesc": "Pendikit dan kunci /api/auth/log masuk selepas kegagalan berulang dari IP yang sama.",
+    "bruteForceProtectionDesc": "Pendikit dan kunci /api/auth/login selepas kegagalan berulang dari IP yang sama.",
     "corsAllowedOrigins": "CORS dibenarkan asal usul",
     "corsAllowedOriginsDesc": "Senarai asal pelayar yang dipisahkan koma dibenarkan untuk memanggil pelayan ini. Senarai kosong = tiada akses CORS pelayar (pelayan-ke-pelayan masih berfungsi). Gunakan CORS_ALLOW_ALL=true env var sahaja untuk pembangunan.",
     "corsAllowedOriginsInvalid": "Masukkan asal HTTP(S) unik yang dipisahkan dengan koma, sehingga 500 aksara jumlahnya. Gunakan hos dan port pilihan sahaja.",
@@ -12592,7 +12592,7 @@
     "type": "taip",
     "troubleshootingModelRouting": "Jika pelanggan gagal dengan penghalaan model, gunakan pembekal/model eksplisit (contohnya: gh/gpt-5.1-codex).",
     "troubleshootingAmbiguousModels": "Jika anda menerima ralat model yang tidak jelas, pilih awalan pembekal dan bukannya ID model kosong.",
-    "troubleshootingCodexFamily": "Untuk model keluarga Codex GitHub, kekalkan model sebagai gh/codex-model; penghala memilih /membalas secara automatik.",
+    "troubleshootingCodexFamily": "Untuk model keluarga Codex GitHub, kekalkan model sebagai gh/codex-model; penghala memilih /responses secara automatik.",
     "troubleshootingTestConnection": "Gunakan Papan Pemuka > Pembekal > Uji Sambungan sebelum menguji daripada IDE atau pelanggan luaran.",
     "troubleshootingCircuitBreaker": "Jika pembekal menunjukkan pemutus litar terbuka, tunggu masa bertenang atau semak halaman Kesihatan untuk mendapatkan butiran.",
     "troubleshootingOAuth": "Untuk pembekal OAuth, sahkan semula jika token tamat tempoh. Semak penunjuk status kad pembekal.",
@@ -16279,7 +16279,7 @@
       },
       "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
         "label": "Pengepala Akaun Anthropic pada Mesej Bukan Penstriman",
-        "description": "Majukan juga pengepala had kadar-* antropik huluan dan id organisasi-antropik pada respons bukan penstriman /v1/mesej, di bawah dasar setiap kekunci yang sama seperti penstriman (ke hadapan, auto atau jalur). Dimatikan secara lalai: respons bukan penstriman tidak membawa pengepala akaun Anthropic huluan, seperti sebelum ini."
+        "description": "Majukan juga pengepala had kadar-* antropik huluan dan id organisasi-antropik pada respons bukan penstriman /v1/messages, di bawah dasar setiap kekunci yang sama seperti penstriman (ke hadapan, auto atau jalur). Dimatikan secara lalai: respons bukan penstriman tidak membawa pengepala akaun Anthropic huluan, seperti sebelum ini."
       },
       "APIKEY_QUOTA_REFRESH_ENABLED": {
         "label": "Penyegaran Kuota Kunci API dan Warisan Ambang Kimi",
@@ -17843,7 +17843,7 @@
     "dismissAriaLabel": "Tutup"
   },
   "featureFlagOmnirouteDisableThinkingLevelVariantsDescription": "Lumpuhkan penjanaan varian tahap pemikiran (cth. -low, -medium, -high) dalam katalog /v1/models.",
-  "featureFlagAgentSessionMessagesEnabledDescription": "Tangkap giliran perbualan yang dipermudahkan (gesaan pengguna, respons pembantu, alat yang dipanggil) untuk sesi pengekodan-agen dan dedahkannya melalui GET /v1/me/sessions/{id}/message kepada pemilik sesi. Mati secara lalai: belokan tidak ditangkap melainkan bendera ini didayakan. Tidak pernah ditangkap untuk kekunci noLog API.",
+  "featureFlagAgentSessionMessagesEnabledDescription": "Tangkap giliran perbualan yang dipermudahkan (gesaan pengguna, respons pembantu, alat yang dipanggil) untuk sesi pengekodan-agen dan dedahkannya melalui GET /v1/me/sessions/{id}/messages kepada pemilik sesi. Mati secara lalai: belokan tidak ditangkap melainkan bendera ini didayakan. Tidak pernah ditangkap untuk kekunci noLog API.",
   "featureFlagStreamLengthContinuationEnabledDescription": "Apabila strim Selesai Sembang pilihan tunggal yang telah menghantar teks berakhir dengan penamat_sebab panjang huluan, tahan terminal itu dan buat permintaan tambahan ONE kepada sambungan pembekal yang sama, diisi dengan teks yang dihantar, supaya jawapan boleh diteruskan. Permintaan tambahan adalah terhad: paling banyak 2048 token keluaran tambahan, 30 saat dan 64 KiB bingkai yang dipegang. Pelanggan masih menerima satu terminal dan satu [DONE], dan penggunaan yang diterimanya menambah kedua-dua pelaksanaan (yang tambahan memerlukan gesaan penuh sekali lagi). Had yang ditetapkan oleh pelanggan sendiri (max_tokens, max_completion_tokens, max_output_tokens) tidak pernah dilanjutkan: apabila ia digunakan, atau bakinya tidak diketahui, tiada permintaan tambahan. Berpusing dengan panggilan alat, penolakan, beberapa pilihan, audio atau sesi terpaut tidak akan diteruskan. Jika sambungan gagal, terhenti atau tidak menggemakan penghujung teks yang dihantar, terminal panjang asal dihantar tidak berubah. Mati secara lalai: dengan bendera dimatikan, bingkai bait-untuk-bait tidak berubah dan tiada permintaan tambahan dibuat.",
   "featureFlagComboReasoningHoldbackEnabledDescription": "Biarkan kombo berurutan menahan penaakulan sasaran Penyelesaian Sembang penstriman sehingga token jawapan pertamanya tiba, dan bukannya melakukan strim sebaik sahaja penaakulan bermula. Hanya kombo yang mengikut serta dengan `retainReasoningBeforeAnswer: true` dalam konfigurasi mereka sendiri terjejas; lalai kombo global tidak pernah memberikannya. Semasa memegang, paling banyak 64 KiB disimpan dan baki belanjawan keluaran pertama sasaran masih terpakai. Jika sasaran dipotong atau tamat masa semasa penaakulan, kombo bergerak ke sasaran seterusnya. Teks penaakulan yang dipegang dimajukan kepada sasaran itu, dipetik sebagai data tidak dipercayai dalam mesej sistem terkemuka, hanya apabila pembekal sasaran disenaraikan dalam `reasoningCheckpointProviders` kombo ; jika tidak, sasaran seterusnya menerima permintaan asal. Alasan yang ditandatangani, disulitkan atau tersembunyi tidak pernah dimajukan. Permintaan pilihan tunggal tanpa alat, sejarah alat atau sesi terikat sahaja. Mati secara lalai: dengan bendera dimatikan, atau tanpa ikut serta kombo, penaakulan sampai kepada klien sebaik sahaja ia tiba.",
   "featureFlagComboStreamCheckpointEnabledDescription": "Biarkan kombo berurutan menyambung semula jawapan Penyelesaian Sembang penstriman pada sasaran seterusnya apabila strim dipotong selepas output telah sampai kepada pelanggan, bukannya menamatkan strim dengan kegagalan. Hanya kombo yang mengikut serta dengan `resumeStreamFromCheckpoint: true` dalam konfigurasi mereka sendiri terjejas, dan hanya penyedia yang disenaraikan dalam `reasoningCheckpointProviders` kombo boleh mengambil alih; lalai kombo global tidak pernah memberikan sama ada. Teks dan penaakulan biasa yang telah dihantar (paling banyak 64 KiB) dipetik kepada pengganti sebagai data yang tidak dipercayai bersama-sama dengan sauh tepat yang mesti digemakan; pelanggan hanya menerima apa yang mengikuti sauh, dalam identiti aliran yang sama, dan penggantian dibaca keseluruhan (paling banyak 64 KiB, 30 s) dan diperiksa sebelum mana-mana daripadanya dihantar. Jika tiada sasaran yang disenaraikan, gema tidak sepadan, penggantian gagal atau pusat pemeriksaan tidak lengkap, pelanggan menyimpan apa yang telah diterima dan mendapat kegagalan asal. Permintaan pilihan tunggal tanpa alat, sejarah alat atau sesi terikat sahaja. Walaupun ia digunakan pada permintaan, penerusan sasaran yang sama selepas pemotongan menghasilkan permintaan itu. Mati secara lalai: dengan bendera dimatikan, atau tanpa ikut serta kombo, potongan menamatkan strim seperti sebelumnya.",

@@ -196,6 +196,21 @@ test("glm-5.4 dispatches on the OpenAI-compatible coding endpoint, not the Anthr
   assert.equal(getModelTargetFormat("zai", "glm-5.2"), null);
 });
 
+test("glm-5.4 reads images and offers the efforts z.ai documents", async () => {
+  // docs.z.ai/guides/llm/glm-5.4 lists image input; docs.z.ai/api-reference/llm/chat-completion
+  // lists low, high and max as the reasoning_effort values of GLM-5.4.
+  const { getResolvedModelCapabilities } = await import("../../src/lib/modelCapabilities.ts");
+
+  const glm54 = getResolvedModelCapabilities({ provider: "zai", model: "glm-5.4" });
+  assert.equal(glm54.supportsVision, true);
+  assert.equal(glm54.reasoning, true);
+  assert.deepEqual(glm54.supportedThinkingEfforts, ["low", "high", "max"]);
+
+  // The text-only sibling stays out of vision routing.
+  const glm53 = getResolvedModelCapabilities({ provider: "zai", model: "glm-5.3" });
+  assert.notEqual(glm53.supportsVision, true);
+});
+
 test("provider models route falls back to the local z.ai catalog when the live fetch fails", async () => {
   const connection = await providersDb.createProviderConnection({
     provider: "zai",

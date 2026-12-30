@@ -279,7 +279,7 @@ test("a request too long for the connected Sonnet goes to a model that fits it",
 
 test("an image goes to a model known to read it before a Sonnet that may not", async () => {
   await h.seedConnection("vercel-ai-gateway"); // the catalog knows neither this nor its window
-  await updateSettings({ modalityBridgeVisionEnabled: false }); // it would pick the model before auto
+  await updateSettings({ modalityBridgeVisionEnabled: false }); // it would keep that Sonnet out of the route
   await assertServedBySonnet(ask(CLAUDE_CODE), "host:ai-gateway.vercel.sh");
   await lastServedBy("openai");
   assert.equal(await sonnetTriesBeforeOpenAI({ image: true }), 0);

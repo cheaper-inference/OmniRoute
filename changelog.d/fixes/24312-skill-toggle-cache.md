@@ -1,0 +1,1 @@
+- **fix(api):** Turning a skill on or off with `PUT /api/skills/[id]` takes effect at once. The registry kept its cached copy for up to 60 seconds, so a skill that was turned off still ran and was still listed as on. An unknown skill now gives 404 instead of success.

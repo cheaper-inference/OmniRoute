@@ -463,9 +463,14 @@ for (const upstreamStatus of [200, 422]) {
     assert.equal(submissions.length, 1, "one and only one generation submission");
     assert.equal(submissions[0].modelVersion, "nano-banana-2");
     assert.equal(submissions[0].referenceBlobs.length, 2);
-    assert.equal(
-      urls.some((url) => url.includes("agnes-ai.com")),
-      false,
+    assert.deepEqual(
+      urls,
+      [
+        ADOBE_FIREFLY_IMAGE_UPLOAD_URL,
+        ADOBE_FIREFLY_IMAGE_UPLOAD_URL,
+        ADOBE_FIREFLY_IMAGE_SUBMIT_URL,
+        ...(upstreamStatus === 200 ? ["https://poll.example/job/agnes-backed-combo"] : []),
+      ],
       "actual upstream 422 must not replay even with matching diagnostic"
     );
   });

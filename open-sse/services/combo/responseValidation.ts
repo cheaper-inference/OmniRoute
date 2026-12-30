@@ -111,60 +111,47 @@ function checkCondition(value: unknown, condition: JsonPathCondition, expected: 
   }
 }
 
+function appendTextParts(parts: string[], content: unknown): void {
+  if (!Array.isArray(content)) return;
+  for (const part of content) {
+    const text = part?.text;
+    if (typeof text === "string") parts.push(text);
+  }
+}
+
+function chatChoiceText(choices: unknown): string | null {
+  if (!Array.isArray(choices)) return null;
+  const parts: string[] = [];
+  for (const choice of choices) {
+    const content = choice?.message?.content;
+    if (typeof content === "string") parts.push(content);
+    else appendTextParts(parts, content);
+  }
+  return parts.length ? parts.join("") : null;
+}
+
 /** Best-effort extraction of the assistant's text content from a chat/Responses body. */
 export function extractContentText(json: unknown): string {
   if (!json || typeof json !== "object") return "";
-  const obj = json as Record<string, unknown>;
+  const obj = json as JsonRecord;
+  const chatText = chatChoiceText(obj.choices);
+  if (chatText !== null) return chatText;
 
-  // Chat Completions: choices[].message.content (string or array of parts).
-  const choices = obj.choices;
-  if (Array.isArray(choices)) {
-    const parts: string[] = [];
-    for (const choice of choices) {
-      const message = (choice as Record<string, unknown>)?.message as
-        Record<string, unknown> | undefined;
-      const content = message?.content;
-      if (typeof content === "string") parts.push(content);
-      else if (Array.isArray(content)) {
-        for (const part of content) {
-          const text = (part as Record<string, unknown>)?.text;
-          if (typeof text === "string") parts.push(text);
-        }
-      }
-    }
-    if (parts.length) return parts.join("");
-  }
-
-  // Anthropic Messages: accompanying text remains subject to the configured
-  // substring predicates even if this response also contains a tool_use block.
+  const parts: string[] = [];
+  // Anthropic tool_use blocks may accompany text but must not supply it.
   if (obj.type === "message" && obj.role === "assistant" && Array.isArray(obj.content)) {
-    const parts = obj.content.filter(
-      (part) =>
-        part &&
-        typeof part === "object" &&
-        (part as Record<string, unknown>).type === "text" &&
-        typeof (part as Record<string, unknown>).text === "string"
+    const blocks = obj.content.filter(
+      (part) => part && typeof part === "object" && part.type === "text"
     );
-    if (parts.length) return parts.map((part) => (part as Record<string, string>).text).join("");
+    appendTextParts(parts, blocks);
+    if (parts.length) return parts.join("");
   }
 
   // Responses API: output[].content[].text
-  const output = obj.output;
-  if (Array.isArray(output)) {
-    const parts: string[] = [];
-    for (const item of output) {
-      const content = (item as Record<string, unknown>)?.content;
-      if (Array.isArray(content)) {
-        for (const part of content) {
-          const text = (part as Record<string, unknown>)?.text;
-          if (typeof text === "string") parts.push(text);
-        }
-      }
-    }
-    if (parts.length) return parts.join("");
+  if (Array.isArray(obj.output)) {
+    for (const item of obj.output) appendTextParts(parts, item?.content);
   }
-
-  return "";
+  return parts.join("");
 }
 
 type JsonRecord = Record<string, unknown>;

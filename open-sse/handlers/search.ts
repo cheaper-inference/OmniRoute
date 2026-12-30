@@ -50,7 +50,10 @@ import * as serpbaseSearch from "./search/serpbaseSearch.ts";
 import * as fastcrwSearch from "./search/fastcrwSearch.ts";
 import * as apiserpentSearch from "./search/apiserpentSearch.ts";
 import * as dataforseoSearch from "./search/dataforseoSearch.ts";
+import * as mojeekSearch from "./search/mojeekSearch.ts";
 import { DESEARCH_SEARCH_PROVIDER_ID } from "../config/desearch.ts";
+import * as epochalSearch from "./search/epochalSearch.ts";
+import { EPOCHAL_SEARCH_PROVIDER_ID } from "../config/epochal.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
 import {
   buildAimlapiSearchRequest,
@@ -827,6 +830,8 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   fastcrw: fastcrwSearch.buildFastcrwSearchRequest,
   "apiserpent-search": apiserpentSearch.buildApiserpentSearchRequest,
   "dataforseo-search": dataforseoSearch.buildDataforseoSearchRequest,
+  "mojeek-search": mojeekSearch.buildMojeekSearchRequest,
+  [EPOCHAL_SEARCH_PROVIDER_ID]: epochalSearch.buildEpochalSearchRequest,
 };
 
 function buildRequest(
@@ -1490,6 +1495,9 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   fastcrw: withDomainFilter(fastcrwSearch.normalizeFastcrwSearchResponse),
   "apiserpent-search": withDomainFilter(apiserpentSearch.normalizeApiserpentSearchResponse),
   "dataforseo-search": withDomainFilter(dataforseoSearch.normalizeDataforseoSearchResponse),
+  "mojeek-search": withDomainFilter(mojeekSearch.normalizeMojeekSearchResponse),
+  [EPOCHAL_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
+    epochalSearch.normalizeEpochalSearchResponse(data, makeResult, domainFilter),
 };
 
 function normalizeResponse(

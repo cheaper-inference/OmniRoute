@@ -220,8 +220,7 @@ This "Per-Combo Override" assignment is a different control from the **routing-c
 mode** override (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — the field's
 schema also accepts `rtk`, `stacked` and `omniglyph`) — that override does not pick a named
 compression-combo pipeline; it just sets the `compressionMode` field consulted by
-`resolveCompressionPlan`. It can be set either on the combo card (`Dashboard → Combos`) or, since
-#6760, per routing combo in the "Assign to routing" list on
+`resolveCompressionPlan`. It can be set either on the combo card (`Dashboard → Combos`) or, since #6760, per routing combo in the "Assign to routing" list on
 `Dashboard → Context & Cache → Compression Combos`, right next to the pipeline-assignment checkbox
 documented above. Both surfaces persist through the same `PUT /api/combos/{id}` endpoint.
 
@@ -399,7 +398,7 @@ etc.); explicit `cache_control` markers are not required — a caching provider 
 triggers the downgrade, and markers alone never do (marker detection feeds cache
 telemetry, not the strategy decision).
 
-OpenRouter counts as a caching provider only for `anthropic/*` models: Claude Code requests keep their `cache_control` breakpoints (4 at most) and the guard protects the prefix, while every other OpenRouter family (`openai/`, `google/`, `qwen/`, …) stays stripped and unguarded.
+OpenRouter counts as a caching provider only for `anthropic/*` models: requests keep the `cache_control` breakpoints the client sent (4 at most) and the guard protects the prefix, while every other OpenRouter family (`openai/`, `google/`, `qwen/`, …) stays stripped and unguarded.
 
 #### Prefix stability (rolling breakpoints)
 
@@ -667,9 +666,9 @@ compresses tool-result text with **5 strategies**. It tries them in this order, 
 first enabled strategy whose check matches the content decides the result:
 
 1. **`fileContent`**: content of 3 or more lines in which at least one line, ignoring
-   leading indentation, starts with `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` or `return ` (the keyword plus a space), or with `if`,
-   `for` or `while` followed by `(` or ` (`, keeps its first 20 and last 5 lines, with
+   leading indentation, starts with `import`, `export`, `function`, `class`,
+   `const`, `let`, `var` or `return` (the keyword plus a space), or with `if`,
+   `for` or `while` followed by `(` or a space followed by `(`, keeps its first 20 and last 5 lines, with
    the elided middle marked.
 2. **`grepSearch`**: content with at least one line of the form `<path>:<digits>:`,
    where the text before the first colon has no whitespace, keeps only those lines, at
@@ -692,8 +691,8 @@ first enabled strategy whose check matches the content decides the result:
    or fewer with no nested values is only re-indented — a minified one gains characters
    and stays unchanged.
 5. **`errorMessage`**: output that contains, anywhere and in any letter case, `error:`,
-   `error ` (the word followed by a space, as in `no error found`), `[error]`,
-   `exception:`, `exception `, `[exception]` or `traceback` keeps its first line, the
+   `error` (the word followed by a space, as in `no error found`), `[error]`,
+   `exception:`, `exception` followed by a space, `[exception]` or `traceback` keeps its first line, the
    next 10 lines and the last 3, with a `… [N frames elided] …` marker in place of the
    lines between them. The marker appears only when more than 13 lines follow the first
    line, so error output of 14 lines or fewer is not shortened (at 12 or 13 lines the

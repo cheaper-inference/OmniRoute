@@ -3887,7 +3887,7 @@
         "notes": {
           "0": "Oh My Pi maxsus OpenAI-ga mos provayderlarni ~/.omp/agent/models.yml dan o'qiydi. OmniRoute o'zini avtomatik aniqlash imkoniyatiga ega provayder sifatida qo'shadi — modellar omp /model menyusida avtomatik ravishda paydo bo'ladi.",
           "1": "Konfiguratsiya yo'llari: ~/.omp/agent/models.yml (provayderlar) va ~/.omp/agent/config.yml (namunali rollar).",
-          "2": "omp's /model picker OmniRoute ning /v1/modellarini birma-bir aks ettiradi (kombolar va image/free-tier kataloglari kiritilgan). Uni `omp models find PATTERN` yoki `omniroute setup-omp --role ROLE=MODEL_ID` bilan pin rollari bilan toraytiring."
+          "2": "omp's /model picker OmniRoute ning /v1/models’ni birma-bir aks ettiradi (kombolar va image/free-tier kataloglari kiritilgan). Uni `omp models find PATTERN` yoki `omniroute setup-omp --role ROLE=MODEL_ID` bilan pin rollari bilan toraytiring."
         }
       },
       "kiro": {
@@ -7830,7 +7830,7 @@
       "ant-ling": "Ant Ling API konsolida (https://chat.ant-ling.com/open) roʻyxatdan oʻting va API kalitini yarating, soʻng uni shu yerga kiriting. OmniRoute chat trafigini https://api.ant-ling.com/v1/chat/completions manziliga yoʻnaltiradi; provayder OpenAI bilan mos va Anthropic bilan mos interfeysni ham taqdim etadi.",
       "api-airforce": "API kalitingizni https://panel.api.airforce manzilidan oling — OpenAI bilan mos yakuniy nuqta: https://api.airforce/v1",
       "arcee-ai": "API kalitini arcee.ai saytida oling",
-      "ashna": "https://app.ashna.ai (Account → API) da API kalitini yarating, so‘ng uni shu yerga qo‘ying. OmniRoute routes chat trafigini https://api.ashna.ai/v1/api/chat/completions; uchun xost ham antropik xabarlar va OpenAI Responses bilan gapiradi va jonli /modellar katalogi (~ 88 id) yuqori oqimdan topiladi.",
+      "ashna": "https://app.ashna.ai (Account → API) da API kalitini yarating, so‘ng uni shu yerga qo‘ying. OmniRoute routes chat trafigini https://api.ashna.ai/v1/api/chat/completions; uchun xost ham antropik xabarlar va OpenAI Responses bilan gapiradi va jonli /models katalogi (~ 88 id) yuqori oqimdan topiladi.",
       "gapgpt": "API kalitini https://gapgpt.app (fors vitrini; kalitlar bir necha daqiqada) xarid qiling, so‘ng uni shu yerga joylashtiring. OmniRoute routes chat trafigini https://api.gapgpt.app/v1/chat/completions; ga ~ 129-id jonli katalogi yuqori oqimdan topiladi. To'g'ridan-to'g'ri OpenAI/Anthropic kirish bloklangan Erondan foydalanish mumkin bo'lgan — o'rni Eron tomonidan qabul qilinadi.",
       "hooshyar": "Eronda joylashgan OpenAI-ga mos keladigan shlyuz. Kalitlar xizmat operatori tomonidan beriladi (yozish vaqtida davlat oʻziga xizmat koʻrsatish https://wqai.morvism.ir/v1/chat/completions; roʻyxatdan oʻtish yoʻq OmniRoute va berilgan tokenlar muddati tugaydi, shuning uchun qoʻngʻiroqlar 402 raqamiga qaytganida yangilang.",
       "azure-ai": "Foundry OpenAI v1 interfeysidan foydalanadi, bunda joylashtirish nomlari model sifatida ishlatiladi. OmniRoute ildiz resurs URL’larini v1 chat va /models yakuniy nuqtalariga moslashtiradi.",
@@ -10439,10 +10439,10 @@
     "catalogVisibilityHint": "Yashirilgan model identifikatorlarini bir xil kirish ruxsatlari bilan chaqirish mumkin.",
     "exposeCombosOnly": "/v1/models roʻyxatida faqat kombinatsiyalarni koʻrsatish",
     "exposeCombosOnlyDesc": "Modellarni avtomatik aniqlaydigan mijozlar provayderlarning xom modellari oʻrniga sizning kombinatsiyalaringizni (va yashirilmagan boʻlsa auto/*) koʻradi. Aniq provider/model identifikatorlari yoʻnaltirilishda davom etadi.",
-    "leanCatalog": "/v1/modelsdagi oddiy katalog",
+    "leanCatalog": "/v1/models’dagi oddiy katalog",
     "leanCatalogDesc": "Toza ro'yxat uchun bitta kalit: avtomatik / yashiradi* , no-think/* va effort-suffix identifikatorlari (-low/-medium/-high) va har bir modelni kanonik provayder prefiksi ostida bir marta ro'yxatga oladi. O'zingizning kombinatsiyalaringiz qoladi. Yashirin identifikatorlar aniq yuborilganda marshrutlashni davom ettiradi.",
     "catalogProviderInName": "Model nomlarida provayderni ko'rsatish",
-    "catalogProviderInNameDesc": "/v1/modelsdagi har bir model nomi unga xizmat ko'rsatuvchi provayder bilan tugaydi, masalan, \"Klod Xayku 5.5 · OpenRouter\". Faqat ismni ko'rsatadigan mijozlarga yordam beradi. Identifikatorlar va marshrutlash o'zgarmaydi.",
+    "catalogProviderInNameDesc": "/v1/models’dagi har bir model nomi unga xizmat ko'rsatuvchi provayder bilan tugaydi, masalan, \"Klod Xayku 5.5 · OpenRouter\". Faqat ismni ko'rsatadigan mijozlarga yordam beradi. Identifikatorlar va marshrutlash o'zgarmaydi.",
     "catalogScopeTitle": "Models API roʻyxati",
     "catalogScopeDesc": "GET /v1/models ushbu kalit uchun nimalarni koʻrsatishi. Roʻyxatni qisqartirish kalit qaysi modellarni chaqira olishiga taʼsir qilmaydi.",
     "catalogScopeAll": "Ikkalasi ham",
@@ -16625,7 +16625,7 @@
       "sourceOldUnknown": "Oxirgi yangilanish sanasi noma'lum. Oxirgi imzolangan nusxa ko'rsatilmoqda.",
       "sourceReleaseNewer": "Ushbu versiyaning katalogi oxirgi Radar yangilanishidan yangiroq, shuning uchun uning o'rniga ko'rsatiladi.",
       "refreshNow": "Hozir yangilang",
-      "decideNote": "Marshrutlash, /v1/modellar va avtomatik faqat ushbu versiya bilan birga kelgan katalogdan foydalanadi. Radar yangilanishlari OmniRoute marshrutlarini emas, balki bu sahifani ko'rsatadigan narsalarni o'zgartiradi.",
+      "decideNote": "Marshrutlash, /v1/models va avtomatik faqat ushbu versiya bilan birga kelgan katalogdan foydalanadi. Radar yangilanishlari OmniRoute marshrutlarini emas, balki bu sahifani ko'rsatadigan narsalarni o'zgartiradi.",
       "promosTitle": "Faol reklama aktsiyalari (vaqt cheklangan)",
       "promosExtra": "+{tokens} bu oy ular davom etar ekan ({count, plural, one {# reklamasi} other {# aktsiyalari}}). Vaqt cheklangan va rasmiy raqamlarning bir qismi emas.",
       "promosOnBig": "+{promo} faol aksiyalarda · {bigTotal} faol aksiyalar bilan",

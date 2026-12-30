@@ -16625,7 +16625,7 @@
       "sourceOldUnknown": "Datum posljednjeg ažuriranja nije poznat. Prikazuje se posljednji potpisani primjerak.",
       "sourceReleaseNewer": "Katalog ove verzije noviji je od zadnjeg ažuriranja Radara, pa je prikazan umjesto njega.",
       "refreshNow": "Ažurirajte sada",
-      "decideNote": "Usmjeravanje, /v1/modeli i auto koriste samo katalog isporučen s ovom verzijom. Ažuriranja radara mijenjaju ono što ova stranica prikazuje, a ne ono što OmniRoute rute.",
+      "decideNote": "Usmjeravanje, /v1/models i auto koriste samo katalog isporučen s ovom verzijom. Ažuriranja radara mijenjaju ono što ova stranica prikazuje, a ne ono što OmniRoute rute.",
       "promosTitle": "Aktivne promocije (vremenski ograničene)",
       "promosExtra": "+{tokens} ovog mjeseca dok traju ({count, plural, one {# promocija} other {# promocije}}). Vremenski ograničeno i nije dio službenih brojki.",
       "promosOnBig": "+{promo} u aktivnim promocijama · {bigTotal} s aktivnim promocijama",

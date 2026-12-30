@@ -63,6 +63,7 @@ type PricingField = (typeof PRICING_FIELDS)[number];
 // Badge variant that names where a price came from; anything else is the neutral badge.
 const SOURCE_BADGE_VARIANT: Partial<Record<PricingSource, "warning" | "info" | "success">> = {
   user: "warning",
+  catalog: "success",
   modelsDev: "info",
   litellm: "success",
 };
@@ -336,6 +337,8 @@ export default function PricingTab() {
       switch (source) {
         case "user":
           return t("pricingSourceUser");
+        case "catalog":
+          return tGlobal("providers.providerLabel");
         case "modelsDev":
           return t("pricingSourceModelsDev");
         case "litellm":
@@ -344,7 +347,7 @@ export default function PricingTab() {
           return t("pricingSourceDefault");
       }
     },
-    [t]
+    [t, tGlobal]
   );
 
   const toggleProvider = useCallback((alias: string) => {
@@ -897,7 +900,7 @@ function ProviderSection({
       counts[source] = (counts[source] || 0) + 1;
       return counts;
     },
-    { default: 0, litellm: 0, modelsDev: 0, user: 0 } as Record<PricingSource, number>
+    { default: 0, litellm: 0, modelsDev: 0, catalog: 0, user: 0 } as Record<PricingSource, number>
   );
   const authBadge =
     provider.authType === "oauth"

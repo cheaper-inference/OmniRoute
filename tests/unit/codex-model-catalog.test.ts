@@ -297,6 +297,112 @@ describe("buildCodexModelCatalog", () => {
       []
     );
   });
+
+  it("matches supported_reasoning_levels to capabilities.effort_tiers for non-Codex models", () => {
+    const templateWithLevels = entry("gpt-5.5", {
+      priority: 12,
+      default_reasoning_level: "xhigh",
+      supported_reasoning_levels: [
+        { effort: "low", description: "Fast" },
+        { effort: "medium", description: "Balanced" },
+        { effort: "high", description: "Deep" },
+        { effort: "xhigh", description: "Extra deep" },
+      ],
+    });
+    const catalogBundled: CodexModelCatalog = {
+      models: [...bundled.models.filter((m) => m.slug !== "gpt-5.5"), templateWithLevels],
+    };
+    const inputs = readCatalogChatModels({
+      data: [
+        {
+          id: "claude/claude-sonnet-4-6",
+          capabilities: { effort_tiers: ["low", "medium", "high", "max"] },
+        },
+        {
+          id: "claude/claude-no-tiers",
+        },
+        {
+          id: "codex/gpt-5.5",
+          capabilities: { effort_tiers: ["low", "max"] },
+        },
+      ],
+    });
+    const catalog = buildCodexModelCatalog(catalogBundled, inputs);
+
+    const sonnet = bySlug(catalog, "claude/claude-sonnet-4-6");
+    const sonnetLevels = sonnet.supported_reasoning_levels as Array<{
+      effort: string;
+      description: string;
+    }>;
+    assert.deepEqual(
+      sonnetLevels.map((l) => l.effort),
+      ["low", "medium", "high", "max"]
+    );
+    assert.equal(sonnetLevels.find((l) => l.effort === "medium")?.description, "Balanced");
+    assert.ok(sonnetLevels.find((l) => l.effort === "max")?.description);
+    assert.equal(sonnet.default_reasoning_level, "max");
+
+    const noTiers = bySlug(catalog, "claude/claude-no-tiers");
+    assert.deepEqual(
+      (noTiers.supported_reasoning_levels as Array<{ effort: string }>).map((l) => l.effort),
+      ["low", "medium", "high", "xhigh"]
+    );
+
+    const codexModel = bySlug(catalog, "codex/gpt-5.5");
+    assert.deepEqual(
+      (codexModel.supported_reasoning_levels as Array<{ effort: string }>).map((l) => l.effort),
+      ["low", "medium", "high", "xhigh"]
+    );
+  });
+
+  it("picks the next level above template default, avoids none unless sole tier, and guards built-in description keys", () => {
+    const templateMedium = entry("gpt-5.5", {
+      priority: 12,
+      default_reasoning_level: "medium",
+      supported_reasoning_levels: [
+        { effort: "low", description: "Fast" },
+        { effort: "medium", description: "Balanced" },
+        { effort: "high", description: "Deep" },
+      ],
+    });
+    const catalogBundled: CodexModelCatalog = {
+      models: [...bundled.models.filter((m) => m.slug !== "gpt-5.5"), templateMedium],
+    };
+    const inputs = readCatalogChatModels({
+      data: [
+        {
+          id: "deepseek/deepseek-v4-pro",
+          capabilities: { effort_tiers: ["none", "low", "high", "max"] },
+        },
+        {
+          id: "deepseek/no-medium",
+          capabilities: { effort_tiers: ["low", "high", "max"] },
+        },
+        {
+          id: "deepseek/none-only",
+          capabilities: { effort_tiers: ["none"] },
+        },
+        {
+          id: "deepseek/proto-tier",
+          capabilities: { effort_tiers: ["toString", "high"] },
+        },
+      ],
+    });
+    const catalog = buildCodexModelCatalog(catalogBundled, inputs);
+
+    assert.equal(bySlug(catalog, "deepseek/deepseek-v4-pro").default_reasoning_level, "high");
+    assert.equal(bySlug(catalog, "deepseek/no-medium").default_reasoning_level, "high");
+    assert.equal(bySlug(catalog, "deepseek/none-only").default_reasoning_level, "none");
+
+    const protoLevels = bySlug(catalog, "deepseek/proto-tier").supported_reasoning_levels as Array<{
+      effort: string;
+      description: string;
+    }>;
+    assert.equal(
+      protoLevels.find((l) => l.effort === "toString")?.description,
+      "toString reasoning effort"
+    );
+  });
 });
 
 describe("Desktop chat catalog input ordering", () => {
@@ -346,7 +452,7 @@ describe("Desktop chat catalog input ordering", () => {
     ];
     const prioritized = readCatalogChatModels({ data }, true);
     assert.deepEqual(prioritized.slice(0, 4), [
-      { id: "combo/ordinary", context_length: undefined },
+      { id: "combo/ordinary", context_length: undefined, owned_by: "combo" },
       { id: "openai/manual", context_length: undefined },
       { id: "fixture/imported", context_length: 12345 },
       { id: "openai/fixture-0", context_length: undefined },

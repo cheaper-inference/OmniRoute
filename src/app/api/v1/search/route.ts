@@ -26,6 +26,7 @@ import {
   resolveKeyConnectionScope,
   withoutKeyScopeBlocked,
 } from "@/sse/services/keyConnectionScope";
+import { pinConnectionScope } from "@/app/api/v1/_shared/keyScopedRoute";
 import { v1SearchSchema } from "@/shared/validation/schemas";
 import {
   formatValidationMessage,
@@ -203,7 +204,7 @@ async function postHandler(request: Request, context: unknown) {
   // GHSA-3w2r: provider credentials stay inside the key's connection scope.
   const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
   if (scope.rejection) return scope.rejection;
-  const { allowedConnections } = scope;
+  const allowedConnections = pinConnectionScope(request, scope.allowedConnections);
 
   const settings = await getSettings().catch(() => ({}));
   if (body.model) {

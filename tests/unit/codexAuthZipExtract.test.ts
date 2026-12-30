@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { zipSync, strToU8 } from "fflate";
 import { extractCodexAuthZip } from "../../src/lib/oauth/utils/codexAuthZipExtract.ts";
 import { extractClaudeAuthZip } from "../../src/lib/oauth/utils/claudeAuthZipExtract.ts";
-import { extractJsonZip } from "../../src/lib/oauth/utils/jsonZipExtract.ts";
+import {
+  extractJsonZip,
+  type ExtractedZipFile,
+  type ExtractZipOptions,
+} from "../../src/lib/oauth/utils/jsonZipExtract.ts";
 
 // ──── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -38,8 +42,12 @@ test("auth ZIP extractors share the generic JSON ZIP behavior", () => {
     "README.md": "# Readme",
   });
 
-  assert.deepEqual(extractCodexAuthZip(zip), extractJsonZip(zip));
-  assert.deepEqual(extractClaudeAuthZip(zip), extractJsonZip(zip));
+  const expected: ExtractedZipFile[] = extractJsonZip(zip);
+  const options: ExtractZipOptions = { maxFiles: 1 };
+  for (const extract of [extractCodexAuthZip, extractClaudeAuthZip]) {
+    assert.deepEqual(extract(zip), expected);
+    assert.throws(() => extract(zip, options), /max allowed is 1/i);
+  }
 });
 
 test("extractCodexAuthZip: ignores non-.json entries", () => {

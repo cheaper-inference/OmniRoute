@@ -334,7 +334,7 @@ export const SEARCH_PROVIDERS = {
     freeNote:
       "1,000 credits a month, with no credit card: about 200 searches of 10 results. Other Outcrawl tools spend the same credits.",
     authHint: "API key (ock_...) from the Outcrawl console",
-    serviceKinds: ["webSearch"],
+    serviceKinds: ["webSearch", "webFetch"],
   },
   "wikipedia-search": {
     id: "wikipedia-search",
@@ -376,9 +376,9 @@ export const SEARCH_PROVIDERS = {
     hasFree: true,
     // https://docs.fastcrw.com/credit-costs
     freeNote:
-      "Up to 1,000 one-time credits, with no card: 500 at signup and the rest from onboarding tasks. A search costs 2 credits.",
+      "Up to 1,000 one-time credits, with no card: 500 at signup and the rest from onboarding tasks. A search costs 2 credits and reading a page costs 1.",
     authHint: "API key from the fastCRW dashboard",
-    serviceKinds: ["webSearch"],
+    serviceKinds: ["webSearch", "webFetch"],
   },
   "apiserpent-search": {
     id: "apiserpent-search",
@@ -405,5 +405,35 @@ export const SEARCH_PROVIDERS = {
     authHint:
       "API login and password from the DataForSEO dashboard, joined as login:password. The minimum top-up is $50.",
     serviceKinds: ["webSearch"],
+  },
+  "mojeek-search": {
+    id: "mojeek-search",
+    alias: "mojeek-search",
+    name: "Mojeek",
+    icon: "travel_explore",
+    color: "#4D7C0F",
+    textIcon: "MJ",
+    website: "https://www.mojeek.com",
+    hasFree: false,
+    // https://www.mojeek.com/services/search/web-search-api/
+    freeNote:
+      "There is a starting credit with no published amount, and the account needs a bank card. The terms let results be kept for up to 1 hour, and only for the same user. Searches are billed in pounds, from £2 per 1,000, so the cost shows as $0 here. Checking the key runs one search.",
+    authHint: "API key from Mojeek.",
+    serviceKinds: ["webSearch"],
+  },
+  "epochal-search": {
+    id: "epochal-search",
+    alias: "epochal-search",
+    name: "Epochal",
+    icon: "travel_explore",
+    color: "#0F172A",
+    textIcon: "EP",
+    website: "https://epochal.com",
+    // https://docs.epochal.com/docs/resources/errors and
+    // https://epochal.com/legal/search-product-terms
+    freeNote:
+      "$10 free credit every month on the Free Trial plan. Live Search $5/1k, Live Fetch $1/1k. For now it only works from the United States, so this server has to connect from there. It is for your own use: the terms do not let you offer it to others. Checking the key runs one search.",
+    authHint: "API key from https://console.epochal.com/keys (sent as x-api-key)",
+    serviceKinds: ["webSearch", "webFetch"],
   },
 };

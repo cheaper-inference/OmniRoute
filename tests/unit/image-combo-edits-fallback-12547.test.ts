@@ -41,6 +41,14 @@ interface ImageResponseBody {
 
 const originalFetch = globalThis.fetch;
 
+// Syntx takes a credential only in the shape of a JWT: three parts separated by dots.
+const syntxJwt = [{ alg: "none" }, { sub: "1" }]
+  .map((part) => Buffer.from(JSON.stringify(part)).toString("base64url"))
+  .concat("fixture")
+  .join(".");
+
+const isAgnes = (url: string) => new URL(url).hostname === "apihub.agnes-ai.com";
+
 async function resetStorage() {
   assert.equal(await waitForCallLogSaves(15_000), true);
   globalThis.fetch = originalFetch;
@@ -933,8 +941,7 @@ for (const [provider, model, apiKey, message, status = 401] of [
       name: `${provider}-valid-credential-fixture`,
       isActive: true,
       testStatus: "active",
-      apiKey:
-        provider === "syntx" ? "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.fixture" : "valid-test-key",
+      apiKey: provider === "syntx" ? syntxJwt : "valid-test-key",
       projectId: provider === "antigravity" ? "test-project" : null,
       providerSpecificData: provider === "antigravity" ? { projectId: "test-project" } : {},
     });
@@ -978,7 +985,7 @@ for (const [provider, model, apiKey, message, status = 401] of [
     assert.equal(refused.status, 200, await refused.text());
     assert.equal(calls.length, provider === "syntx" ? 4 : 2);
     assert.match(calls.at(-1)!, /openrouter\.ai\//);
-    assert.ok(calls.every((address) => !address.includes("apihub.agnes-ai.com")));
+    assert.ok(calls.every((address) => !isAgnes(address)));
   });
 }
 
@@ -1020,8 +1027,7 @@ for (const [provider, model, stage] of [
         provider,
         authType: "apikey",
         name: "primary-quota-fixture",
-        apiKey:
-          provider === "syntx" ? "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.fixture" : "valid-test-key",
+        apiKey: provider === "syntx" ? syntxJwt : "valid-test-key",
         isActive: true,
         testStatus: "active",
       });
@@ -1037,7 +1043,7 @@ for (const [provider, model, stage] of [
       globalThis.fetch = async (url) => {
         const address = String(url);
         calls.push(address);
-        if (address.includes("apihub.agnes-ai.com")) {
+        if (isAgnes(address)) {
           return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
         }
         if (provider === "syntx") {
@@ -1064,7 +1070,7 @@ for (const [provider, model, stage] of [
         provider === "syntx" ? (stage === "create-chat" ? 2 : 3) : stage === "upload" ? 1 : 2;
       assert.equal(calls.length, primaryAttempts + (expected === 200 ? 1 : 0));
       assert.equal(
-        calls.some((address) => address.includes("apihub.agnes-ai.com")),
+        calls.some((address) => isAgnes(address)),
         expected === 200
       );
     });
@@ -1095,7 +1101,7 @@ test("SYNTX poll quota after accepted image job is not pre-submission quota evid
   await assert.rejects(
     () =>
       runSyntxImageGeneration({
-        token: "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.fixture",
+        token: syntxJwt,
         model: "syntx/sora-images/gpt-image-2",
         prompt: "add a red hat",
         fetchImpl,
@@ -1167,7 +1173,7 @@ for (const mode of [
     globalThis.fetch = async (input, init) => {
       const url = String(input);
       calls.push(url);
-      if (url.includes("apihub.agnes-ai.com")) {
+      if (isAgnes(url)) {
         if (mode === "untyped-error") throw new Error("Required proxy conflicts with NO_PROXY");
         if (mode === "body-error") {
           return new Response(
@@ -1219,18 +1225,17 @@ for (const withCodex of [false, true]) {
     globalThis.fetch = async (input, init) => {
       const url = String(input);
       calls.push(url);
-      if (url.includes("apihub.agnes-ai.com")) {
+      if (isAgnes(url)) {
         return Response.json(
           { error: { code: "quota_exceeded", message: "Quota exhausted" } },
           { status: 429 }
         );
       }
-      if (url.includes("chatgpt.com")) {
-        assert.deepEqual(
-          JSON.parse(String(init?.body)).images,
-          [REF_A, REF_B].map((image_url) => ({ image_url }))
-        );
-      }
+      assert.equal(new URL(url).hostname, "chatgpt.com");
+      assert.deepEqual(
+        JSON.parse(String(init?.body)).images,
+        [REF_A, REF_B].map((image_url) => ({ image_url }))
+      );
       return Response.json({ created: 123, data: [{ b64_json: "mock-image" }] });
     };
     const response = await imageEditRoute.POST(editRequest(model, [REF_A, REF_B]));
@@ -1314,7 +1319,7 @@ for (const mode of ["active", "inactive", "legacy"] as const) {
     globalThis.fetch = async (input) => {
       const url = String(input);
       calls.push(url);
-      if (url.includes("apihub.agnes-ai.com")) {
+      if (isAgnes(url)) {
         return Response.json(
           { error: { code: "quota_exceeded", message: "Quota exhausted" } },
           { status: 429 }
@@ -1364,7 +1369,7 @@ for (const active of [true, false]) {
     globalThis.fetch = async (input) => {
       const url = String(input);
       calls.push(url);
-      if (url.includes("apihub.agnes-ai.com"))
+      if (isAgnes(url))
         return Response.json(
           { error: { code: "quota_exceeded", message: "Quota exhausted" } },
           { status: 429 }

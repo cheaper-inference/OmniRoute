@@ -417,7 +417,7 @@ test("existing generation combo with an Agnes tail keeps distinct non-Agnes acco
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {
     const target = String(url);
-    if (target.includes("api.openai.com")) {
+    if (new URL(target).hostname === "api.openai.com") {
       calls.push("openai");
       return Response.json(
         { error: { code: "invalid_api_key", message: "Invalid API key" } },

@@ -585,21 +585,16 @@ export function invalidateStale(maxAgeMs: number): number {
 }
 
 /**
- * Clear all cache entries.
+ * Clear all cache entries. Throws when the stored entries cannot be deleted, because they would
+ * be served again.
  */
 export function clearCache(): number {
   getMemoryCache().clear();
   discardSemanticCacheMetrics();
-  let removed = 0;
-  try {
-    const db = getDbInstance();
-    const result = db.prepare("DELETE FROM semantic_cache").run();
-    removed = result.changes || 0;
-    db.prepare("UPDATE cache_metrics SET value = 0").run();
-  } catch {
-    // DB not available
-  }
-  return removed;
+  const db = getDbInstance();
+  const result = db.prepare("DELETE FROM semantic_cache").run();
+  db.prepare("UPDATE cache_metrics SET value = 0").run();
+  return result.changes || 0;
 }
 
 export function getCacheStats() {
