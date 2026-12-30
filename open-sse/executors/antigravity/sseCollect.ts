@@ -21,7 +21,7 @@ export type AntigravityCollectedStream = {
   remainingCredits: Array<{ creditType: string; creditAmount: string }> | null;
   pendingThoughtSignature?: string | null;
   signatureNamespace?: string | null;
-  /** A `finishReason` or `[DONE]` arrived: the answer is complete. */
+  /** A `finishReason`, or `[DONE]` with no error event before it, arrived: the answer is complete. */
   ended?: boolean;
   upstreamError?: { code?: unknown; status?: unknown; message?: unknown };
 };
@@ -86,7 +86,7 @@ export function processAntigravitySSEPayload(
   collected: AntigravityCollectedStream,
   log?: { debug?: (scope: string, message: string) => void }
 ) {
-  if (payload === "[DONE]") collected.ended = true;
+  if (payload === "[DONE]" && !collected.upstreamError) collected.ended = true;
   if (!payload || payload === "[DONE]") return;
   try {
     const parsed = JSON.parse(payload);

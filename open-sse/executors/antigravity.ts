@@ -1470,10 +1470,11 @@ export class AntigravityExecutor extends BaseExecutor {
       flushAntigravitySSEText(partialLine, collected, logger);
 
       // A limit is only reported as a cut answer, so it cannot move the request elsewhere.
+      // A tool call arrives whole in one event, so a cut after it keeps the answer.
       const { code, status, message } = collected.upstreamError ?? {};
       const limited = code === 429 || status === "RESOURCE_EXHAUSTED";
       const failure =
-        collected.ended || timedOut || limited
+        collected.ended || timedOut || limited || collected.toolCalls.length > 0
           ? null
           : collected.upstreamError
             ? String(message || "error event")
