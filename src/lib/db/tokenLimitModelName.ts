@@ -44,6 +44,7 @@ export function modelLimitNames(db: SqliteAdapter, provider: string, model: stri
  * SQL that picks the `usage_history` rows of one model limit. For `p/m` that is model `m` of the
  * provider that `p` names, so the same model of another provider does not count. The name is cut
  * at its first slash only: `m` can have its own, as in `openrouter/some-org/some-model`.
+ * A provider whose own model id is written `p/m`, as OpenRouter does, counts too.
  */
 export function modelUsageFilter(
   db: SqliteAdapter,

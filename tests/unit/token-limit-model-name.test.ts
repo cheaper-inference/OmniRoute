@@ -132,6 +132,26 @@ test("earlier calls count for a prefixed limit on a model id with its own slash"
   );
 });
 
+test("a limit name that two providers share counts the calls of both", async () => {
+  const total = limit("key-shared", "openai/gpt-5.5");
+  const input = limit("key-shared-input", "openai/gpt-5.5", "input");
+  const calls = [
+    ["openai", "gpt-5.5"],
+    ["openrouter", "openai/gpt-5.5"],
+  ];
+  for (const [provider, model] of calls) {
+    await record("key-shared", provider, model);
+    history("key-shared-input", provider, model);
+  }
+
+  assert.equal(limits.getWindowUsage(total), 1010);
+  assert.equal(limits.getWindowUsage(input), 1010);
+  for (const [provider, model] of calls) {
+    assert.equal(counter.checkTokenLimits("key-shared", provider, model)?.limitId, total.id);
+    assert.equal(counter.checkTokenLimits("key-shared-input", provider, model)?.limitId, input.id);
+  }
+});
+
 test("the same model of another provider does not count for a prefixed limit", async () => {
   const row = limit("key-other", "openai/gpt-5.5");
   history("key-other", "codex", "gpt-5.5");
