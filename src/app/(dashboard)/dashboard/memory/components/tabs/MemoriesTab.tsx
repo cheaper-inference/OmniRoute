@@ -16,9 +16,11 @@ import { Spinner } from "@/shared/components/Loading";
 import { Card, Badge, Button, Input, Select, Modal } from "@/shared/components";
 import EmptyState from "@/shared/components/EmptyState";
 import { FileTrigger } from "@/shared/components/FileInput";
+import GuardedAction from "@/shared/components/GuardedAction";
 import InfoTooltip from "@/shared/components/InfoTooltip";
 import Pager from "@/shared/components/Pager";
 import EditMemoryModal from "../EditMemoryModal";
+import AssignMemoryKeyModal from "../AssignMemoryKeyModal";
 import {
   isMemoryInjectable,
   parseMemoryApiKeyOptions,
@@ -95,6 +97,7 @@ export default function MemoriesTab() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editTarget, setEditTarget] = useState<Memory | null>(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [assignTarget, setAssignTarget] = useState<Memory | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [summarizeDialogOpen, setSummarizeDialogOpen] = useState(false);
   const [summarizeCandidates, setSummarizeCandidates] = useState<string[]>([]);
@@ -563,6 +566,24 @@ export default function MemoriesTab() {
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-1">
+                          {!isMemoryInjectable(memory.apiKeyId, knownKeyIds) && (
+                            <GuardedAction
+                              variant="outline"
+                              size="sm"
+                              data-testid={`assign-memory-key-${memory.id}`}
+                              disabled={!apiKeys && !apiKeysFailed}
+                              reason={
+                                hasNoApiKeys
+                                  ? t("noApiKeysHint")
+                                  : apiKeysFailed
+                                    ? t("apiKeysLoadError")
+                                    : undefined
+                              }
+                              onClick={() => setAssignTarget(memory)}
+                            >
+                              {t("assignApiKey")}
+                            </GuardedAction>
+                          )}
                           <Button
                             variant="ghost"
                             size="sm"
@@ -696,6 +717,15 @@ export default function MemoriesTab() {
         isOpen={editOpen}
         onClose={() => setEditOpen(false)}
         onSaved={fetchMemories}
+      />
+
+      {/* Assign API key modal */}
+      <AssignMemoryKeyModal
+        memory={assignTarget}
+        apiKeys={apiKeys ?? []}
+        isOpen={Boolean(assignTarget)}
+        onClose={() => setAssignTarget(null)}
+        onAssigned={fetchMemories}
       />
 
       {/* Summarize confirm dialog */}

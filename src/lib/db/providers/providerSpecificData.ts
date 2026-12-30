@@ -80,6 +80,17 @@ const RELOGIN_KEPT_SETTING_KEYS = [
   "httpCallSourceAttribution",
   "acpBinary",
   "vibeHome",
+  // Codex and Qoder: how the connection reaches its upstream. The app-server choice needs its
+  // address, token and policy, so they are kept as a group.
+  "codexTransport",
+  "codexAppServerUrl",
+  "codexAppServerToken",
+  "codexAppServerTokenFile",
+  "codexAppServerCwd",
+  "codexAppServerApprovalPolicy",
+  "codexAppServerSandbox",
+  "codexAppServerAutoApprove",
+  "qoderCliTransport",
 ] as const;
 
 export type ConnectionProviderSpecificDataOptions = {

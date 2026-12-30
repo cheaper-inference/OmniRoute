@@ -2117,6 +2117,11 @@ are forwarded. Limits: uploads above 25 MiB or decoded audio longer than 10 minu
 `413`; a conversion that runs longer than 60 s is killed and answers `504`. The API key is sent
 in the `x-goog-api-key` header only, never in the WebSocket URL.
 
+**Gemini Transcribe (`gemini/gemini-transcribe-1`):** the upload is sent as is in one
+`generateContent` request (requires a Gemini API key, no `ffmpeg`), and the answer is
+`{ "text": "..." }`. The optional `language` form field is forwarded as a language hint; `prompt`,
+timestamps and `verbose_json` are not supported. Uploads above 25 MiB answer `413`.
+
 ---
 
 ## Ollama Compatibility
@@ -2429,6 +2434,7 @@ Persistent conversational/factual memory store, scoped per API key / session.
 | GET    | `/api/memory`        | List memories — `?apiKeyId=`, `?type=`, `?sessionId=`, `?q=`, with `offset/limit` or `page/limit` pagination |
 | POST   | `/api/memory`        | Create memory — body validated by Zod: `{content, key, type?, sessionId?, apiKeyId?, metadata?, expiresAt?}` |
 | GET    | `/api/memory/[id]`   | Retrieve one memory                                                                                          |
+| PUT    | `/api/memory/[id]`   | Update `type`, `key`, `content`, `metadata` or `apiKeyId`; 409 `MEMORY_KEY_CONFLICT` on a duplicate name     |
 | DELETE | `/api/memory/[id]`   | Delete a memory                                                                                              |
 | GET    | `/api/memory/health` | Memory subsystem health (DB connectivity, embeddings backend, vector index status)                           |
 
