@@ -1,1 +1,0 @@
-- Kiro: an answer that arrives as more than 1000 frames in one network read is no longer cut after frame 1000.
