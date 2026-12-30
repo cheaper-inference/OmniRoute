@@ -4998,6 +4998,8 @@ paths:
             `summary.costEstimated` (catalog-priced, including stored `calculated_cost_usd`
             snapshots) and `summary.costUnknown` (archived daily rollups, which keep no
             provenance); the three parts add up to `totalCost`.
+            `dailyCostByApiKey` and `apiKeySeries` break the cost down by day and API key;
+            archived days have no per-key data and are left out.
 
   /api/usage/call-logs:
     get:
@@ -8846,6 +8848,27 @@ paths:
         "500":
           description: Health report failed (sanitized message)
 
+  /api/metrics:
+    get:
+      tags: [System]
+      summary: Prometheus metrics (opt-in)
+      description: >-
+        Prometheus text format 0.0.4. Needs `OMNIROUTE_PROMETHEUS_METRICS=true`; while it
+        is off the route answers 404. Histograms for request duration, time to first token
+        and upstream retries, labelled by provider, model and status class (at most 500
+        series). Management-only; scrape with an API key that has the manage scope.
+      responses:
+        "200":
+          description: Metrics in the Prometheus text exposition format
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          description: Not a management principal
+        "404":
+          description: The metrics endpoint is switched off
+
   /api/monitoring/compression:
     get:
       tags: [System]
@@ -11898,6 +11921,19 @@ paths:
       tags:
         - Cli tools
       summary: "GET cli tools › hermes agent settings"
+      parameters:
+        - name: profile
+          in: query
+          required: false
+          description: Read one Hermes profile (a directory under the Hermes home profiles folder) instead of the default home. Unknown names answer 400.
+          schema:
+            type: string
+        - name: profiles
+          in: query
+          required: false
+          description: When present, the response also lists the available profile names.
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -11905,6 +11941,7 @@ paths:
       tags:
         - Cli tools
       summary: "POST cli tools › hermes agent settings"
+      description: Optional body fields `profile` (apply to one named Hermes profile) and `applyToAll` (apply to every listed profile; the response then carries one result per profile). Use at most one of them. Without either, the default Hermes home is written as before.
       responses:
         "200":
           description: OK
@@ -14408,6 +14445,65 @@ paths:
       responses:
         "200":
           description: OK
+  /api/providers/quarantine:
+    get:
+      tags: [Providers]
+      summary: Read the quarantine status of a provider connection
+      x-always-protected: true
+      parameters:
+        - in: query
+          name: connectionId
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        "200":
+          description: Quarantine status for this connection
+        "400":
+          description: Missing or invalid connection ID
+        "401":
+          description: Management authentication required
+        "404":
+          description: Connection not found
+        "503":
+          description: Quarantine storage unavailable
+    post:
+      tags: [Providers]
+      summary: Hold or release connections at one provider origin
+      x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                action: { type: string, enum: [hold, unlock], default: hold }
+                reason: { type: string, minLength: 1 }
+                connectionId: { type: string, minLength: 1, maxLength: 200 }
+                origin: { type: string, minLength: 1 }
+                incidentId: { type: string, minLength: 1 }
+                reactivate: { type: boolean, default: false }
+              oneOf:
+                - required: [connectionId]
+                  properties:
+                    action: { enum: [hold] }
+                - required: [action, origin, incidentId]
+                  properties:
+                    action: { enum: [unlock] }
+      responses:
+        "200":
+          description: Incident and affected connections
+        "400":
+          description: Invalid action or missing incident fields
+        "401":
+          description: Management authentication required
+        "404":
+          description: Connection or origin not found
+        "409":
+          description: Incident no longer matches
+        "503":
+          description: Quarantine storage unavailable
   /api/providers/quota-windows:
     get:
       tags:

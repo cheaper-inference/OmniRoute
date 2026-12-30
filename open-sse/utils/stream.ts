@@ -103,6 +103,7 @@ import {
   mergeNativeToolCalls,
   noteChoiceFinishes,
   summaryTextTailMarker,
+  toolCallsFromClaudeSummary,
   trackClaudeNativeToolCall,
   type StreamToolCall as ToolCall,
 } from "./streamSummaryHelpers.ts";
@@ -153,6 +154,7 @@ import {
 } from "./streamTerminalHelpers.ts";
 import { restoreResponsesToolNames } from "../translator/helpers/responsesToolNameRestore.ts";
 import { withBuyerCostMicro, type StreamCompletePayload } from "./streamCompletePayload.ts";
+import { createUpstreamTerminalObserver } from "./upstreamTerminalObserver.ts";
 import { readBuyerCostMicro, registerStreamBuyerCost } from "./buyerCostMicro.ts";
 
 function isLateOutputProbeEnabled(): boolean {
@@ -311,26 +313,6 @@ type TranslateState = ReturnType<typeof initState> & {
   /** openai-to-claude: finish chunk parked until a usage chunk arrives or the stream ends. */
   pendingClaudeFinishChoice?: unknown;
 };
-
-/** Calls of a Claude client summary, as chat tool calls: the exact calls the client received. */
-function toolCallsFromClaudeSummary(summary: unknown): ToolCall[] {
-  const content = asRecord(summary).content;
-  const calls: ToolCall[] = [];
-  for (const block of Array.isArray(content) ? content : []) {
-    const b = asRecord(block);
-    if (b.type !== "tool_use") continue;
-    calls.push({
-      id: typeof b.id === "string" ? b.id : null,
-      index: calls.length,
-      type: "function",
-      function: {
-        name: typeof b.name === "string" ? b.name : "",
-        arguments: typeof b.input === "string" ? b.input : JSON.stringify(b.input ?? {}),
-      },
-    });
-  }
-  return calls;
-}
 
 function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
@@ -1255,6 +1237,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   const nativeClaudeUsage = createNativeClaudeUsageTracker(body);
   const nativeContent = createGeneratedContentTracker();
   const observedContentLength = () => nativeContent.getLength();
+  const upstreamTerminal = createUpstreamTerminalObserver();
   // Log metadata only: the payload (and so the client wire) is left as it was.
   const observeBuyerCostMicro = (payload: unknown) => {
     const reportedCost = readBuyerCostMicro(payload);
@@ -1264,6 +1247,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   const observeProviderPayload = (payload: unknown) => {
     reportedChatTotal = updateReportedChatTotal(payload, providerWireFormat, reportedChatTotal);
     timing.observeProviderOutput(payload);
+    upstreamTerminal.observe(payload, providerWireFormat);
     observeBuyerCostMicro(payload);
     nativeClaudeUsage.observe(payload);
     nativeContent.observe(payload);
@@ -3448,6 +3432,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 }
               },
               pushProviderPayload: observeProviderPayload,
+              noteProviderDone: upstreamTerminal.noteDone,
               pushClientPayload: (payload: unknown) => clientPayloadCollector.push(payload),
               sanitizeUsagePayload: tailEof.tap(usageGuard.sanitizePassthrough, noteTailPayload),
               setPassthroughResponsesId: (value: string) => {
@@ -3957,6 +3942,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 outcomeRecorded = true;
                 onComplete({
                   status: 200,
+                  upstreamTerminalObserved: upstreamTerminal.wasObserved(),
                   usage,
                   cacheEvidence: usage?.cache_evidence as StreamCompletePayload["cacheEvidence"],
                   responseBody,
@@ -4042,6 +4028,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               pushProviderPayload: (payload) => {
                 observeProviderPayload(payload);
               },
+              noteProviderDone: upstreamTerminal.noteDone,
               accumulateContent: (parsed) => {
                 // Snapshot-only: the base flush never mirrored reasoning aliases into the
                 // payload, and translating here must keep the client events unchanged.
@@ -4090,9 +4077,9 @@ export function createSSEStream(options: StreamOptions = {}) {
             const parsed = parseSSELine(buffer.trim());
             clovaEventNames?.tag(buffer.trim(), parsed);
             if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
-            if (
+            if (parsed && markUpstreamDone(parsed, state)) upstreamTerminal.noteDone();
+            else if (
               parsed &&
-              !markUpstreamDone(parsed, state) &&
               (targetFormat !== FORMATS.OPENAI_RESPONSES ||
                 !isDuplicateResponsesSequence(parsed.sequence_number)) &&
               !(shouldDropResponsesCommentary && dropCommentary(parsed)) &&
@@ -4420,6 +4407,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               outcomeRecorded = true;
               onComplete({
                 status: 200,
+                upstreamTerminalObserved: upstreamTerminal.wasObserved(),
                 usage: accountingUsage,
                 cacheEvidence: state?.cacheEvidence,
                 responseBody,
