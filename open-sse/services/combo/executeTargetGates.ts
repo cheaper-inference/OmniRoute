@@ -302,7 +302,8 @@ export async function evaluateExecuteTargetGates(opts: {
     i,
     state.orderedTargets,
     state.exhaustedProviders,
-    state.exhaustedConnections
+    state.exhaustedConnections,
+    state.opencodeGoPlanLimitedConnections
   );
   if (exhaustedSkip) {
     deps.log.info("COMBO", exhaustedSkip);
