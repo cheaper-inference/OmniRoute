@@ -1022,8 +1022,8 @@ service, and a high answer adds a detection of its own.
 - **What is sent.** The local rules run first; a prompt they block is never sent. The
   local score is the highest severity they found: `0` for none, `0.33` for `low`, `0.67`
   for `medium`, `1` for `high`. With the default band only `low` and `medium` hits are
-  sent. Set `GRAY_MIN` to `0` to send prompts with no local hit too. A band that is out
-  of order or outside 0 to 1 is replaced by the default one.
+  sent. Set `OMNIROUTE_INJECTION_CLASSIFIER_GRAY_MIN` to `0` to send prompts with no local
+  hit too. A band that is out of order or outside 0 to 1 is replaced by the default one.
 - **The call.** `POST {"text": "<prompt text>"}`, answered with `{"risk": <0 to 1>}`. The
   text is the one the rules scanned, within the scan bound above, with the credential
   patterns masked even when credential redaction is off. Nothing else is masked at this
