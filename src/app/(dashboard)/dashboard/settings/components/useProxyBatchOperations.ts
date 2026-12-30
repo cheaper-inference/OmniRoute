@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { z } from "zod";
+import type { TestResult } from "./proxyRegistryConstants";
 
 export type ProxyBatchAction = "active" | "inactive" | "delete";
 
@@ -10,8 +11,9 @@ const batchResponseSchema = z.object({
 
 interface AutoTestResult {
   proxyId: string;
-  host: string;
-  port: number;
+  publicIp?: string | null;
+  country?: string;
+  observedAt?: string;
   alive: boolean;
   latencyMs: number | null;
   error?: string;
@@ -137,21 +139,10 @@ export function useProxyBatchOperations(load: () => Promise<void>, visibleIds: s
   const handleAutoTestAll = useCallback(
     async (
       setError: (msg: string | null) => void,
-      setTestById: React.Dispatch<
-        React.SetStateAction<
-          Record<
-            string,
-            {
-              success: boolean;
-              publicIp?: string;
-              latencyMs?: number | null;
-              error?: string;
-            } | null
-          >
-        >
-      >
+      setTestById: React.Dispatch<React.SetStateAction<Record<string, TestResult | null>>>
     ) => {
       setAutoTesting(true);
+      setTestById({});
       try {
         const res = await fetch("/api/settings/proxies/auto-test", {
           method: "POST",
@@ -162,24 +153,18 @@ export function useProxyBatchOperations(load: () => Promise<void>, visibleIds: s
           .json()
           .catch(() => ({}));
         if (res.ok && data?.results) {
-          const newTestResults: Record<
-            string,
-            {
-              success: boolean;
-              publicIp?: string;
-              latencyMs?: number | null;
-              error?: string;
-            } | null
-          > = {};
+          const newTestResults: Record<string, TestResult> = {};
           for (const r of data.results) {
             newTestResults[r.proxyId] = {
               success: r.alive,
-              publicIp: r.alive ? r.host : undefined,
+              publicIp: r.publicIp,
+              country: r.country,
+              observedAt: r.observedAt,
               latencyMs: r.latencyMs,
               error: r.error,
             };
           }
-          setTestById((prev) => ({ ...prev, ...newTestResults }));
+          setTestById(newTestResults);
         } else if (data?.error?.message) {
           setError(data.error.message);
         }

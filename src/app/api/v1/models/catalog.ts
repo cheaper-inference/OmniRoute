@@ -10,6 +10,7 @@ import { getSettings } from "@/lib/db/settings";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { extractAliasBackedModels } from "./aliasBackedModels";
 import { codexAstraSyncedFields, shouldHideCodexAstra } from "./catalogCodexAstra";
+import { applyCodexVariantVisibility } from "@/shared/constants/codexVariantVisibility";
 import { loadCatalogConnections } from "./catalogConnections";
 import { upsertDecisionCatalogModel } from "./catalogDecisionModels";
 import {
@@ -20,6 +21,7 @@ import { buildSyncedCapabilities, mergeSyncedCapabilities } from "./syncedCapabi
 import { getAllEmbeddingModels } from "@omniroute/open-sse/config/embeddingRegistry";
 import {
   getAllImageModels,
+  isChatCapableImageModel,
   isRegisteredImageModel,
   parseImageModel,
 } from "@omniroute/open-sse/config/imageRegistry";
@@ -186,7 +188,10 @@ import { decideHidePaid } from "./catalogPaidFilter";
 import { findCatalogRegistryModel } from "./catalogRegistryLookup";
 import { isHiddenUnderAnyKey, specialtyRelativeIdResolver } from "./catalogSpecialtyVisibility";
 import { isModelExposureAllowed } from "@/shared/utils/modelExposureList";
-import { resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
+import {
+  isForeignProviderNodePrefix,
+  resolveProviderNodePrefix,
+} from "@/shared/utils/modelIdPrefix";
 import { stripStoredModelPrefix } from "@/lib/providerModels/modelIdNormalization";
 import { isCodexDiscoveryModelExcluded } from "@/shared/services/codexDiscoveryPolicy";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
@@ -219,6 +224,8 @@ export {
   __forceCatalogInFlightRejectionForTest,
 } from "./catalogCache";
 export type { CachedCatalog, BackgroundRefreshScheduler } from "./catalogCache";
+import { readCatalogBuildSettings, type CatalogSettingsRead } from "./catalogSettingsRead";
+export { __setCatalogSettingsReaderForTest } from "./catalogSettingsRead";
 
 /**
  * Per-call options for {@link getUnifiedModelsResponse}.
@@ -389,13 +396,16 @@ async function buildCatalogPayload(
   request: Request,
   flags: CatalogBuildFlags = {}
 ): Promise<{ body: string; headers: Record<string, string>; status: number; cacheTTL: number }> {
-  const built = await buildUnifiedModelsResponseCore(request, flags);
+  const read = await readCatalogBuildSettings();
+  const built = await buildUnifiedModelsResponseCore(request, flags, read);
   const body = await built.text();
   const headers: Record<string, string> = {};
   built.headers.forEach((value, key) => {
     headers[key] = value;
   });
-  return { body, headers, status: built.status, cacheTTL: getCatalogCacheTtlMs() };
+  // A build from unreadable settings is not shared: cacheTTL 0 keeps it out of the cache.
+  const cacheTTL = read.settingsLoaded ? getCatalogCacheTtlMs() : 0;
+  return { body, headers, status: built.status, cacheTTL };
 }
 
 function getCatalogCacheTtlMs(): number {
@@ -1469,6 +1479,11 @@ async function prepareCatalogBuild(
   // Operator labels may decorate Gemini discovery rows, never create them.
   const advertisedGeminiRows = new Map<string, { name?: string }>();
   try {
+    const ownerModels = new Map<string, Set<string>>();
+    for (const owner of Object.values(providerNodeIdByPrefix)) {
+      const rows = syncedModelsByProvider[owner];
+      if (rows) ownerModels.set(owner, new Set(rows.map(({ id }) => id)));
+    }
     for (const [providerId, syncedModels] of Object.entries(syncedModelsByProvider)) {
       await maybeYieldCatalogBuild();
       if (providerUsesCuratedModelsOnly(providerId)) continue;
@@ -1529,6 +1544,27 @@ async function prepareCatalogBuild(
           providerId,
           canonicalProviderId,
         });
+        // A node can sit in front of another router, whose own names may match a node here.
+        if (
+          !parentProviderType &&
+          (isForeignProviderNodePrefix(
+            sm.id,
+            providerId,
+            providerNodeIdByPrefix,
+            ownerModels,
+            prefix
+          ) ||
+            (bareModelId !== sm.id &&
+              isForeignProviderNodePrefix(
+                bareModelId,
+                providerId,
+                providerNodeIdByPrefix,
+                ownerModels,
+                prefix
+              )))
+        ) {
+          continue;
+        }
         if (
           isModelHiddenBulk(providerId, sm.id, canonicalProviderId) ||
           (bareModelId !== sm.id && isModelHiddenBulk(providerId, bareModelId, canonicalProviderId))
@@ -1888,6 +1924,8 @@ async function prepareCatalogBuild(
     )
       continue;
     if (isModelHiddenBulk(imgModel.provider, rawModelId, null, "images")) continue;
+    // One row per id: the image row also names the chat endpoint when the model answers there.
+    const alsoChat = isChatCapableImageModel(imgModel.provider, rawModelId);
     models.push({
       id: imgModel.id,
       object: "model",
@@ -1896,7 +1934,8 @@ async function prepareCatalogBuild(
       type: "image",
       supported_sizes: imgModel.supportedSizes,
       input_modalities: imgModel.inputModalities || ["text"],
-      output_modalities: ["image"],
+      output_modalities: alsoChat ? ["text", "image"] : ["image"],
+      ...(alsoChat ? { supported_endpoints: ["chat", "images"] } : {}),
       ...(imgModel.description ? { description: imgModel.description } : {}),
       ...(imgModel.mediaCapabilities ? { media_capabilities: imgModel.mediaCapabilities } : {}),
     });
@@ -2649,12 +2688,16 @@ export async function warmUnifiedModelsCatalogBase(
 
 async function resolveCatalogKeyScope(request: Request) {
   const apiKey = extractCatalogApiKey(request);
-  const apiKeyPermissions = apiKey ? await import("@/lib/db/apiKeys") : null;
+  const keysDb = apiKey ? await import("@/lib/db/apiKeys") : null;
+  // One model check serves the whole listing, so the key's groups are read once (#24671).
+  const isModelAllowedForKey = keysDb?.createListingModelAccess();
+  const apiKeyPermissions = keysDb && { ...keysDb, isModelAllowedForKey };
   const earlyKeyMeta =
     apiKey && apiKeyPermissions ? await apiKeyPermissions.getApiKeyMetadata(apiKey) : null;
   const keyPostFilters = {
     allowCcDiscoveryAliases: earlyKeyMeta?.allowCcDiscoveryAliases !== false,
     launchView: launchViewFromKeyMetadata(earlyKeyMeta),
+    isModelAllowedForKey,
   };
   return { apiKey, apiKeyPermissions, earlyKeyMeta, keyPostFilters };
 }
@@ -2806,23 +2849,13 @@ function getCatalogBaseForRequest(
   return buildUnifiedModelsCatalogBase(prefix, settings, revealHidden);
 }
 
-let readCatalogSettings = getSettings;
-
-export function __setCatalogSettingsReaderForTest(reader: typeof getSettings | null): void {
-  readCatalogSettings = reader ?? getSettings;
-}
-
-async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBuildFlags) {
+async function buildUnifiedModelsResponseCore(
+  request: Request,
+  flags: CatalogBuildFlags,
+  { generation, settings, settingsLoaded }: CatalogSettingsRead
+) {
   const diagnosticHeaders = getCatalogDiagnosticsHeaders({ request });
   try {
-    const generation = getModelCatalogCacheVersion();
-    let settings: Record<string, unknown> = {};
-    let settingsLoaded = true;
-    try {
-      settings = await readCatalogSettings();
-    } catch {
-      settingsLoaded = false;
-    }
     const authRejection = await getModelCatalogAuthRejection(request, settings, diagnosticHeaders);
     if (authRejection) return authRejection;
     const launchRejection = launchAnonymousRemoteRejection(request, diagnosticHeaders);
@@ -2830,7 +2863,9 @@ async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBu
 
     const { apiKey, apiKeyPermissions, earlyKeyMeta, keyPostFilters } =
       await resolveCatalogKeyScope(request);
-    const responseOptions = { providerInName: settings.catalogProviderInName === true };
+    const { isModelAllowedForKey } = keyPostFilters;
+    const providerInName = settings.catalogProviderInName === true;
+    const responseOptions = { providerInName, isModelAllowedForKey };
 
     // #8770: quota keys only list their pool's hidden qtSd/* combos. Resolve
     // their combo metadata without starting or waiting on the full catalog.
@@ -2869,6 +2904,7 @@ async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBu
       dropEffortTierRows(finalModels, base.leanCatalog),
       { ...base.postFilterContext, ...keyPostFilters }
     );
+    finalModels = applyCodexVariantVisibility(finalModels, settings);
 
     const getDefaultContextFallback = createDefaultContextFallback(base);
     let enrichmentSnapshot: CatalogEnrichmentSnapshot | undefined;

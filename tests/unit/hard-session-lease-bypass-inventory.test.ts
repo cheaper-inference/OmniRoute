@@ -95,7 +95,12 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // the same class-B site moves with it, 8->7 here and 0->1 in the helper.
     // #21031: the built-in OpenAI edit uses the same scoped quota-preflight selector (class B).
     "src/app/api/v1/images/edits/openAIEdit.ts": 1,
-    "src/app/api/v1/images/edits/route.ts": 7,
+    // The built-in OpenRouter edit selects its account through the preflight helper that the
+    // LunaRoute and Leonardo edits already use: same key scope, one lookup less (class B).
+    // #22529 extracts an existing scoped quota-preflight lookup into the shared helper.
+    // Its class-B inventory is unchanged: one site moves from the route (6->5) to the helper (0->1).
+    "src/app/api/v1/images/edits/editRequestHelpers.ts": 1,
+    "src/app/api/v1/images/edits/route.ts": 5,
     // #18577: Rosebud selection has its own lookup, limited to the accounts whose catalog supports
     // the model and to any pinned retry account. Same quota-preflight lookup (class B).
     "src/app/api/v1/images/generations/route.ts": 4,
@@ -154,6 +159,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "open-sse/handlers/chatCore/streamingResponse.ts": 1,
     "open-sse/handlers/chatCore/cliproxyModelMapping.ts": 1,
     "open-sse/handlers/chatCore/cliproxyapiCredentials.ts": 1,
+    // Per-connection model mapping wrapper: one execute() delegate, same shape as the
+    // CLIProxyAPI mapping wrapper above; the wrapped dispatch is fenced by the caller.
+    "open-sse/services/connectionModelMapping.ts": 1,
     // v3.8.51 #11754: the legacy common ChatGPT Web's synthetic
     // image-edit-continuation ChatGptWebExecutor.execute() call (the sole
     // executor.execute() site in this file) was removed with the provider;
@@ -212,7 +220,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // (open-sse/services/providerConnectionPool.ts), which goes through the shared
     // getCachedProviderConnections() read cache (its getProviderConnections site is the one
     // already inventoried under src/lib/db/readCache.ts). Read-only state lookup, no dispatch, 1->0.
-    "open-sse/services/tokenRefresh.ts": 1,
+    // The second read checks whether the stored login rotated again after a cached rotation.
+    // It reads the connection the caller already holds: no selection and no dispatch.
+    "open-sse/services/tokenRefresh.ts": 2,
     // Read-only adoption for the already-selected connection; it never selects an account.
     "open-sse/services/tokenRefresh/passiveCodex.ts": 1,
     // #15138: per-account test message config/send — reads the row for its stored test model
@@ -360,7 +370,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // guard. Class B: FREE lease-capable connections remain usable; ACTIVE leases
     // block the fresh lookup and every physical dispatch (behavioral runner/service tests).
     "src/lib/modelValidation/runner.ts": 1,
-    "src/lib/monitoring/providerHealthAutopilot.ts": 1,
+    // The health autopilot re-reads one row by id when a write reports nothing, to tell
+    // a refused write from a deleted connection. State lookup after the caller named
+    // the connection; it neither selects nor dispatches (class C).
+    "src/lib/monitoring/providerHealthAutopilot.ts": 2,
     "src/lib/monitoring/providerHealthMatrix.ts": 1,
     "src/lib/oauth/connectionPersistence.ts": 1,
     "src/lib/oauth/services/persistCursorConnection.ts": 1,
@@ -409,7 +422,6 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // Selective provider-account transfer: one read of every connection to build the
     // catalog, the export selection and the import match set. Read-only state, no dispatch.
     "src/lib/transfer/providerTransfer.ts": 1,
-    "src/lib/usage/callLogs.ts": 1,
     // #14728: Claude sibling of codexResetCredits.ts, same shape —
     // isConnectionUnavailableToAuxiliaryActivity() gates the lookup, so an ACTIVE
     // exclusive lease defers list/redeem (409 exclusive_lease_active).
@@ -506,6 +518,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
     "open-sse/handlers/chatCore/streamingResponse.ts": "A",
     "open-sse/handlers/chatCore/cliproxyModelMapping.ts": "A",
     "open-sse/handlers/chatCore/cliproxyapiCredentials.ts": "A",
+    "open-sse/services/connectionModelMapping.ts": "A",
     "open-sse/handlers/videoGeneration.ts": "B",
     "open-sse/services/compression/eval/executorModelClient.ts": "B",
     "src/lib/compression/judgeModelClient.ts": "B",

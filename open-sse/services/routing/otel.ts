@@ -104,6 +104,8 @@ export class OtlpHttpsEventSink {
   private buffer: RoutingEventLike[] = [];
   private dropped = 0;
   private consecutiveFailures = 0;
+  /** Breaker: no collector call before this time (ms epoch). Flush runs one at a time, so one probe per window. */
+  private openUntil = 0;
   private flushedBatches = 0;
   private timer: ReturnType<typeof setInterval> | null = null;
   private flushing = false;
@@ -157,6 +159,7 @@ export class OtlpHttpsEventSink {
   private async flush(): Promise<void> {
     if (this.flushing) return;
     if (this.buffer.length === 0) return;
+    if (Date.now() < this.openUntil) return;
     this.flushing = true;
     const batch = this.buffer.splice(0, this.maxBatchSize);
     try {
@@ -178,6 +181,7 @@ export class OtlpHttpsEventSink {
       this.consecutiveFailures += 1;
       if (this.consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
         this.dropped += batch.length;
+        this.openUntil = Date.now() + BREAKER_OPEN_MS;
       } else {
         this.buffer.unshift(...batch);
       }
@@ -189,6 +193,9 @@ export class OtlpHttpsEventSink {
 
 /** Drop a batch (and count it) after this many consecutive collector failures. */
 const MAX_CONSECUTIVE_FAILURES = 5;
+
+/** After that many failures, stop calling the collector for this long, then send one probe. */
+const BREAKER_OPEN_MS = 30_000;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type RoutingEventLike = any;
@@ -236,7 +243,9 @@ function toSpan(event: RoutingEventLike): OtelSpan {
   const endNs = startNs + BigInt(Math.max(0, event.latencyMs || 0)) * 1_000_000n;
   const attributes = [
     attr("gen_ai.provider.name", event.provider),
-    attr("gen_ai.request.model", event.model),
+    // Same attribute names as the call-log exporter (src/lib/logExport/destinations/otlpHttp.ts).
+    attr("gen_ai.request.model", event.requestedModel || event.model),
+    attr("gen_ai.response.model", event.model),
     attr("gen_ai.operation.name", "chat"),
     attr("gen_ai.system", event.strategy || "direct"),
     attr("gen_ai.usage.input_tokens", event.inputTokens ?? 0),
@@ -254,12 +263,21 @@ function toSpan(event: RoutingEventLike): OtelSpan {
   ];
   if (event.connectionId) attributes.push(attr("omniroute.connection_id", event.connectionId));
 
+  const optional: Array<[string, string | number | null | undefined]> = [
+    ["gen_ai.usage.cache_read.input_tokens", event.cacheReadTokens],
+    ["gen_ai.usage.cache_creation.input_tokens", event.cacheWriteTokens],
+    ["gen_ai.usage.reasoning.output_tokens", event.reasoningTokens],
+    ["omniroute.combo.name", event.comboName],
+  ];
+  for (const [key, value] of optional) if (value != null) attributes.push(attr(key, value));
+
   const costUsd = typeof event.cost === "number" && Number.isFinite(event.cost) ? event.cost : null;
   if (costUsd !== null && costUsd > 0) {
     attributes.push(attr("gen_ai.usage.cost", costUsd));
     attributes.push(attr("gen_ai.usage.cost.currency", "USD"));
   }
   if (event.apiKeyId) attributes.push(attr("omniroute.api_key.id", event.apiKeyId));
+  if (event.client) attributes.push(attr("omniroute.client", event.client));
 
   return {
     traceId,

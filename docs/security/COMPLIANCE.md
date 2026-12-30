@@ -205,7 +205,9 @@ text filters):
 
 - `action`, `actor`, `target`, `resourceType` (or `resource_type`),
   `status`, `requestId` (or `request_id`)
-- `from` / `since`, `to` / `until` — ISO timestamps
+- `from` / `since`, `to` / `until` — ISO timestamps, or a date alone (`YYYY-MM-DD`). A date
+  alone starts at midnight UTC in `from` / `since` and includes that whole day, in UTC, in
+  `to` / `until`
 - `limit` (default `50`, min `1`, max `500`)
 - `offset` (default `0`, max `10_000`)
 

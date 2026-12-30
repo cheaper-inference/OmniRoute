@@ -30,6 +30,14 @@ import {
   normalizeAntigravityClientProfileSetting,
 } from "@/shared/constants/antigravityClientProfile";
 import { parseExtraApiKeys } from "@/shared/utils/parseApiKeys";
+import {
+  normalizeCodexTransport,
+  normalizeQoderCliTransport,
+  TRANSPORT_DEFAULT_VALUE,
+  transportPatchValue,
+  type CodexTransportValue,
+  type QoderCliTransportValue,
+} from "@/shared/constants/connectionTransport";
 import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeployments";
 import { formatApiKeyLast4, looksLikeMaskedApiKey } from "@/shared/utils/apiKeyMask";
 import { freeOnlyImportHintKey, providerSupportsFreeOnlyImport } from "@/shared/utils/freeModels";
@@ -106,7 +114,7 @@ import { buildProviderValidateRequestBody } from "./providerValidateRequestBody"
 import { getVertexCredentialCopy } from "./vertexCredentialCopy";
 import QuotaScrapingFields, {
   assignQuotaScrapingProviderData,
-  EMPTY_QUOTA_SCRAPING_FIELDS,
+  storedQuotaScrapingFields,
 } from "./QuotaScrapingFields";
 import { useGitHubCreditLimitDraft } from "./GitHubCreditLimitField";
 import ConnectionEmailCard from "./ConnectionEmailCard";
@@ -144,6 +152,10 @@ export interface EditConnectionModalProps {
   onClose: () => void;
 }
 const stringField = (value: unknown) => (typeof value === "string" ? value : "");
+/**
+ * Modal for editing an existing provider connection (credentials, base URL, request defaults
+ * and, for OpenAI-compatible chat connections, the native JSON schema toggle).
+ */
 export default function EditConnectionModal({
   isOpen,
   connection,
@@ -169,6 +181,9 @@ export default function EditConnectionModal({
     newSessionMaxConcurrent: "",
     rpm: "",
     rpd: "",
+    rpdResetMode: "rolling" as "rolling" | "fixed",
+    rpdResetTime: "00:00",
+    rpdWindowHours: "",
     tpm: "",
     tpd: "",
     minTime: "",
@@ -202,14 +217,18 @@ export default function EditConnectionModal({
     codexFingerprintMode: "session" as CodexFingerprintModeValue,
     codexPromptCacheKeyScope: "client" as CodexPromptCacheKeyScopeValue,
     codexOpenaiStoreEnabled: false,
+    codexTransport: TRANSPORT_DEFAULT_VALUE as CodexTransportValue | typeof TRANSPORT_DEFAULT_VALUE,
+    qoderCliTransport: TRANSPORT_DEFAULT_VALUE as
+      QoderCliTransportValue | typeof TRANSPORT_DEFAULT_VALUE,
     openaiResponsesStoreEnabled: false,
     preserveEncryptedReasoning: false,
+    nativeJsonSchema: false,
     consoleApiKey: "",
     newApiUserId: "",
     newApiAggregatorBalance: false,
     quotaPerUnit: "",
     ...EMPTY_GLM_TEAM_QUOTA_FIELDS,
-    ...EMPTY_QUOTA_SCRAPING_FIELDS,
+    ...storedQuotaScrapingFields(connectionProviderSpecificData),
     ccCompatibleContext1m: false,
     ccCompatibleRedactThinking: false,
     ccCompatibleSummarizeThinking: false,
@@ -291,6 +310,8 @@ export default function EditConnectionModal({
         connectionProviderSpecificData?.apiType === "responses" ||
         formData.targetFormat === "openai-responses"));
   const isCustomResponsesConnection = isResponsesConnection && !isCodex && provider !== "openai";
+  const isOpenAICompatibleChatConnection =
+    isOpenAICompatibleProvider(provider) && !isResponsesConnection;
   const isClaude = provider === "claude";
   const isAntigravityFamily = provider === "antigravity" || provider === "agy";
   const localProviderMetadata = getLocalProviderMetadata(provider);
@@ -398,6 +419,12 @@ export default function EditConnectionModal({
           connection.rateLimitOverrides?.rpd != null
             ? String(connection.rateLimitOverrides.rpd)
             : "",
+        rpdResetMode: connection.rateLimitOverrides?.rpdResetMode === "fixed" ? "fixed" : "rolling",
+        rpdResetTime: connection.rateLimitOverrides?.rpdResetTime || "00:00",
+        rpdWindowHours:
+          connection.rateLimitOverrides?.rpdWindowHours != null
+            ? String(connection.rateLimitOverrides.rpdWindowHours)
+            : "",
         tpm:
           connection.rateLimitOverrides?.tpm != null
             ? String(connection.rateLimitOverrides.tpm)
@@ -459,9 +486,14 @@ export default function EditConnectionModal({
         codexFingerprintMode: getCodexFingerprintMode(connection.providerSpecificData),
         codexPromptCacheKeyScope: getCodexPromptCacheKeyScope(connection.providerSpecificData),
         codexOpenaiStoreEnabled: connection.providerSpecificData?.openaiStoreEnabled === true,
+        codexTransport: normalizeCodexTransport(connection.providerSpecificData?.codexTransport),
+        qoderCliTransport: normalizeQoderCliTransport(
+          connection.providerSpecificData?.qoderCliTransport
+        ),
         openaiResponsesStoreEnabled: connection.providerSpecificData?.openaiStoreEnabled === true,
         preserveEncryptedReasoning:
           connection.providerSpecificData?.preserveEncryptedReasoning === true,
+        nativeJsonSchema: connection.providerSpecificData?.nativeJsonSchema === true,
         consoleApiKey: existingConsoleApiKey,
         newApiUserId: existingNewApiUserId,
         newApiAggregatorBalance: connection.providerSpecificData?.newApiAggregatorBalance === true,
@@ -469,7 +501,7 @@ export default function EditConnectionModal({
         glmOrganizationId: existingGlmOrganizationId,
         glmProjectId: existingGlmProjectId,
         // Console-session credentials stripped in responses; blank preserves stored values.
-        ...EMPTY_QUOTA_SCRAPING_FIELDS,
+        ...storedQuotaScrapingFields(connection.providerSpecificData),
         ccCompatibleContext1m: ccRequestDefaults.context1m,
         ccCompatibleRedactThinking: ccRequestDefaults.redactThinking,
         ccCompatibleSummarizeThinking: ccRequestDefaults.summarizeThinking,
@@ -861,6 +893,20 @@ export default function EditConnectionModal({
       if (updates.providerSpecificData) {
         delete updates.providerSpecificData.disabledKinds;
         updates.providerSpecificData.disableCooling = formData.disableCooling ? true : undefined;
+        // Per-connection transport: `null` clears the override so the request
+        // falls back to the process default (feature flag / env).
+        if (isCodex) {
+          updates.providerSpecificData.codexTransport = transportPatchValue(
+            formData.codexTransport
+          );
+        }
+        // Only touched when the selector is rendered — an OAuth qoder
+        // connection never shows it, so it must not clear a stored value.
+        if (provider === "qoder" && !isOAuth) {
+          updates.providerSpecificData.qoderCliTransport = transportPatchValue(
+            formData.qoderCliTransport
+          );
+        }
         if (isPlainAnthropicCompatible) {
           updates.providerSpecificData.requireUserLastMessage = formData.requireUserLastMessage
             ? true
@@ -898,6 +944,10 @@ export default function EditConnectionModal({
           updates.providerSpecificData.openaiStoreEnabled =
             formData.openaiResponsesStoreEnabled === true;
         }
+      }
+      if (isOpenAICompatibleChatConnection && updates.providerSpecificData) {
+        // Explicit boolean: the PUT route merges { ...existing, ...incoming }.
+        updates.providerSpecificData.nativeJsonSchema = formData.nativeJsonSchema === true;
       }
       const freeOnlyChanged =
         showFreeModelsToggle &&
@@ -947,6 +997,18 @@ export default function EditConnectionModal({
         t,
         "preserveEncryptedReasoningDescription",
         "Forward encrypted Responses reasoning items supplied by the client."
+      )}
+    />
+  ) : null;
+  const nativeJsonSchemaToggle = isOpenAICompatibleChatConnection ? (
+    <Toggle
+      checked={formData.nativeJsonSchema}
+      onChange={(checked) => setFormData({ ...formData, nativeJsonSchema: checked })}
+      label={providerText(t, "nativeJsonSchemaLabel", "Native JSON schema support")}
+      description={providerText(
+        t,
+        "nativeJsonSchemaDescription",
+        "Forward response_format json_schema unchanged instead of downgrading it to json_object."
       )}
     />
   ) : null;
@@ -1047,6 +1109,7 @@ export default function EditConnectionModal({
             showOpenaiStore={canStoreCodexResponses}
             allowPaidCredits={formData.allowPaidCredits}
             showFingerprintMode={isOAuth}
+            transport={formData.codexTransport}
             onChange={(patch) => setFormData({ ...formData, ...patch })}
           />
         )}
@@ -1088,6 +1151,7 @@ export default function EditConnectionModal({
             />
           )}
           {preserveEncryptedReasoningToggle}
+          {nativeJsonSchemaToggle}
           {openaiResponsesStoreToggle}
           {requireUserLastMessageToggle}
           {keepMidConversationSystemToggle}
@@ -1153,6 +1217,48 @@ export default function EditConnectionModal({
               placeholder={t("antigravityProjectIdPlaceholder")}
               hint={t("antigravityProjectIdHint")}
               inputClassName="text-xs"
+            />
+          </Card.Section>
+        )}
+        {provider === "qoder" && !isOAuth && (
+          <Card.Section className="flex flex-col gap-4">
+            <Select
+              label={providerText(t, "qoderCliTransportLabel", "qodercli transport")}
+              value={formData.qoderCliTransport}
+              options={[
+                {
+                  value: TRANSPORT_DEFAULT_VALUE,
+                  label: providerText(
+                    t,
+                    "qoderCliTransportDefault",
+                    "Default (inherit process setting)"
+                  ),
+                },
+                {
+                  value: "print",
+                  label: providerText(
+                    t,
+                    "qoderCliTransportPrint",
+                    "Print (one process per request)"
+                  ),
+                },
+                {
+                  value: "acp",
+                  label: providerText(t, "qoderCliTransportAcp", "ACP (persistent process)"),
+                },
+              ]}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  qoderCliTransport: e.target.value as
+                    QoderCliTransportValue | typeof TRANSPORT_DEFAULT_VALUE,
+                })
+              }
+              hint={providerText(
+                t,
+                "qoderCliTransportDescription",
+                "ACP reuses one qodercli process across requests and avoids the per-request CLI start-up cost. It needs qodercli on the OmniRoute host."
+              )}
             />
           </Card.Section>
         )}
@@ -1517,6 +1623,47 @@ export default function EditConnectionModal({
                       placeholder={t("inherit")}
                       hint={t("rateLimitOverridesRpdHint")}
                     />
+                    {Number(formData.rpd) > 0 && (
+                      <>
+                        <Select
+                          label={t("rateLimitOverridesRpdResetModeLabel")}
+                          value={formData.rpdResetMode}
+                          options={[
+                            { value: "rolling", label: t("rateLimitOverridesRpdResetModeRolling") },
+                            { value: "fixed", label: t("rateLimitOverridesRpdResetModeFixed") },
+                          ]}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              rpdResetMode: e.target.value as "rolling" | "fixed",
+                            })
+                          }
+                          hint={t("rateLimitOverridesRpdResetModeHint")}
+                        />
+                        {formData.rpdResetMode === "fixed" && (
+                          <Input
+                            label={t("rateLimitOverridesRpdResetTimeLabel")}
+                            type="time"
+                            value={formData.rpdResetTime}
+                            onChange={(e) =>
+                              setFormData({ ...formData, rpdResetTime: e.target.value })
+                            }
+                            hint={t("rateLimitOverridesRpdResetTimeHint")}
+                          />
+                        )}
+                        <NumberInput
+                          label={t("rateLimitOverridesRpdWindowHoursLabel")}
+                          min={1}
+                          max={24}
+                          value={textToNumber(formData.rpdWindowHours)}
+                          onValueChange={(value) =>
+                            setFormData({ ...formData, rpdWindowHours: numberToText(value) })
+                          }
+                          placeholder="24"
+                          hint={t("rateLimitOverridesRpdWindowHoursHint")}
+                        />
+                      </>
+                    )}
                     <NumberInput
                       label={t("rateLimitOverridesTpmLabel")}
                       min={0}

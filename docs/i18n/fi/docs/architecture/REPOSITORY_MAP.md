@@ -265,7 +265,7 @@ Huipputason moduulit, jotka kannattaa tietää:
 | Polku                 | Tarkoitus                                                                                                                      |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                   |
-| `db/migrations/`      | Numeroidut, idempotentit `.sql` -siirrot (236 tiedostoa kirjoitushetkellä; `check-migration-numbering.mjs` vartioi numerointi) |
+| `db/migrations/`      | Numeroidut, idempotentit `.sql` -siirrot (281 tiedostoa kirjoitushetkellä; `check-migration-numbering.mjs` vartioi numerointi) |
 | `db/migrationRunner/` | Muuttoliikkeen juoksija                                                                                                        |
 | `db/adapters/`        | SQLite -ohjainsovittimet (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
 | `db/repositories/`    | SQLite arkiston toteutukset (kombot, leikkikentän esiasetukset, reititysasetukset)                                             |

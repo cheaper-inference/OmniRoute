@@ -23,6 +23,7 @@ import {
 import { computeFinishReason } from "../translator/response/openai-responses/synthesizeCompletedToolCalls.ts";
 import { containsTextualToolCallMarker } from "../utils/textualToolCall.ts";
 import { stripObfuscationZeroWidth } from "../utils/zeroWidth.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { getAnyReasoningValue } from "../utils/reasoningFields.ts";
 import {
   caseInsensitiveToolNameLookup,
@@ -713,7 +714,16 @@ export function translateNonStreamingResponse(
         message.tool_calls = toolCalls;
       }
       if (message.content === undefined) {
-        message.content = "";
+        // Opt-in CLAUDE_REFUSAL_EXPLANATION_ENABLED (default off): a refusal with no text
+        // carries its safeguard explanation as the assistant content.
+        const refusalExplanation = toRecord(root.stop_details).explanation;
+        message.content =
+          root.stop_reason === "refusal" &&
+          typeof refusalExplanation === "string" &&
+          refusalExplanation &&
+          isRegisteredFeatureFlagEnabled("CLAUDE_REFUSAL_EXPLANATION_ENABLED")
+            ? refusalExplanation
+            : "";
       }
 
       // Same mapping as the streaming claude-to-openai path (convertStopReason):
@@ -1041,15 +1051,15 @@ const OPENAI_TO_GEMINI_FINISH_REASON: Record<string, string> = {
 /**
  * Parse an OpenAI tool-call `arguments` payload into a Gemini `functionCall.args`
  * object. Never throws: a provider emitting malformed/truncated JSON must not take
- * down the whole non-streaming response path, so an unparseable payload degrades to
- * `{}` (matching the streaming Gemini translator's behaviour).
+ * down the whole non-streaming response path, so an unparseable payload gives null
+ * and the caller drops the call (matching the streaming Gemini translator's behaviour).
  */
-function parseFunctionCallArgs(args: unknown): Record<string, unknown> {
+function parseFunctionCallArgs(args: unknown): Record<string, unknown> | null {
   if (typeof args !== "string") return toRecord(args);
   try {
-    return toRecord(JSON.parse(args || "{}"));
+    return toRecord(JSON.parse(args.trim() || "{}"));
   } catch {
-    return {};
+    return null;
   }
 }
 
@@ -1079,20 +1089,19 @@ function convertOpenAINonStreamingToGeminiFamily(openaiResponse: JsonRecord): Js
     parts.push({ text: messageObj.content });
   }
   const toolCalls = Array.isArray(messageObj.tool_calls) ? messageObj.tool_calls : [];
+  let malformedCall = false;
   for (const toolCall of toolCalls) {
     const toolObj = toRecord(toolCall);
     const fn = toRecord(toolObj.function);
-    parts.push({
-      functionCall: {
-        name: toString(fn.name),
-        args: parseFunctionCallArgs(fn.arguments),
-      },
-    });
+    const args = parseFunctionCallArgs(fn.arguments);
+    if (args) parts.push({ functionCall: { name: toString(fn.name), args } });
+    else malformedCall = true;
   }
   if (parts.length === 0) parts.push({ text: "" });
 
-  const finishReason =
-    OPENAI_TO_GEMINI_FINISH_REASON[toString(choice.finish_reason, "stop")] ?? "STOP";
+  const finishReason = malformedCall
+    ? "MALFORMED_FUNCTION_CALL"
+    : (OPENAI_TO_GEMINI_FINISH_REASON[toString(choice.finish_reason, "stop")] ?? "STOP");
 
   const usageSrc = toRecord(openaiResponse.usage);
   // Some OpenAI-compatible upstreams report the Responses names (input/output_tokens).

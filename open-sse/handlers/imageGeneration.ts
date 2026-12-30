@@ -94,8 +94,9 @@ import { handleMuseImageGeneration } from "./imageGeneration/providers/museImage
 import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image.ts";
 import { handleGeminiAiImageGeneration } from "./imageGeneration/providers/geminiAiStudio.ts";
 import { handleBlackForestLabsImageGeneration } from "./imageGeneration/providers/blackForestLabs.ts";
-import { handleRenderhourImageGeneration } from "./imageGeneration/providers/renderhour.ts";
+import { generatePixelRouter } from "./mediaGeneration/pixelrouter.ts";
 import { handleWavespeedImageGeneration } from "./imageGeneration/providers/wavespeed.ts";
+import { handleImagineArtImageGeneration } from "./imageGeneration/providers/imagineart.ts";
 import { handleQoderImageGeneration } from "./imageGeneration/providers/qoder.ts";
 import {
   fanOutSingleImageCalls,
@@ -407,6 +408,7 @@ const UNVALIDATED_N_FORMATS: ReadonlySet<string> = new Set(["segmind", "sdwebui"
  *   forwarded from `AUTHZ_HEADER_PEER_LOCALITY` (src/server/authz/headers.ts). Only consumed by
  *   spawn-capable providers (e.g. cursor-agent-image) to enforce Hard Rules #15/#17 without
  *   loopback-gating the whole route for every non-spawning image provider.
+ * @param {string} [options.logPath] - Public route for OpenAI-compatible image call logs; defaults to generations.
  * @param {Function|null} [options.rosebudImageHandler] - Rosebud runner injected by the route that
  *   serves it. The engine must not import the CLI or app state, so other callers get a 400.
  */
@@ -426,6 +428,8 @@ export async function handleImageGeneration({
   // established Fal request shape; a preparer selects the schema-driven native path.
   prepareFalInput = null,
   onCredentialsRefreshed = undefined,
+  logPath = "/v1/images/generations",
+  requestApiKeyId = null as string | null,
 }) {
   body = clampPollBody(body);
   // Retirement guards: the retired-provider sets hold bare provider ids only, so testing
@@ -534,6 +538,7 @@ export async function handleImageGeneration({
       log,
       signal,
       longJobs,
+      logPath,
     });
   }
 
@@ -574,6 +579,7 @@ export async function handleImageGeneration({
           signal,
           clientHeaders,
           peerLocality,
+          requestApiKeyId,
         }),
     });
   }
@@ -717,8 +723,51 @@ export async function handleImageGeneration({
     });
   }
 
-  if (providerConfig.format === "renderhour-image") {
-    return handleRenderhourImageGeneration({
+  if (providerConfig.format === "pixelrouter-image") {
+    const startTime = Date.now();
+    const result = await generatePixelRouter({ type: "image", model, body, credentials, signal });
+    const record = { provider, model, startTime };
+    if ("error" in result) {
+      return {
+        ...saveImageErrorResult({
+          ...record,
+          status: result.status,
+          error: result.error,
+          metadataError: result.error,
+          retryable: false,
+        }),
+        ...(result.stopFallback && { stopFallback: true }),
+      };
+    }
+    // Keep the original deadline through base64 delivery. Downloads never get the API key.
+    try {
+      const images = await normalizeProviderImagePayload(
+        { url: result.url },
+        body,
+        log,
+        "url",
+        result.deliverySignal
+      );
+      result.deliverySignal.throwIfAborted();
+      if (images.length) {
+        return {
+          ...saveImageSuccessResult({ ...record, metadataOnly: true, images }),
+          costUsd: result.costUsd,
+        };
+      }
+    } catch {
+      // The receipt already confirms a completed job, even when delivery fails.
+    }
+    const status = signal?.aborted ? 499 : result.deliverySignal.aborted ? 504 : 502;
+    const error = "Pixel Router image unavailable. Check activity before retrying.";
+    return {
+      ...saveImageErrorResult({ ...record, status, error, metadataError: error, retryable: false }),
+      stopFallback: true,
+    };
+  }
+
+  if (providerConfig.format === "wavespeed-image") {
+    return handleWavespeedImageGeneration({
       model,
       provider,
       providerConfig,
@@ -729,8 +778,8 @@ export async function handleImageGeneration({
     });
   }
 
-  if (providerConfig.format === "wavespeed-image") {
-    return handleWavespeedImageGeneration({
+  if (providerConfig.format === "imagineart-image") {
+    return handleImagineArtImageGeneration({
       model,
       provider,
       providerConfig,
@@ -917,6 +966,7 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
+      requestApiKeyId,
     });
   }
   if (providerConfig.format === "ideogram-image") {
@@ -1010,6 +1060,7 @@ export async function handleImageGeneration({
     log,
     signal,
     longJobs,
+    logPath,
   });
 }
 
@@ -1321,15 +1372,18 @@ async function handleGeminiImageGeneration({
   };
 
   if (!projectId || typeof projectId !== "string") {
-    return saveImageErrorResult({
-      provider,
-      model,
-      status: 400,
-      startTime,
-      error:
-        "Missing Google projectId for Antigravity account. Please reconnect OAuth in Providers so OmniRoute can fetch your Cloud Code project.",
-      requestBody: logRequestBody,
-    });
+    return {
+      ...saveImageErrorResult({
+        provider,
+        model,
+        status: 400,
+        startTime,
+        error:
+          "Missing Google projectId for Antigravity account. Please reconnect OAuth in Providers so OmniRoute can fetch your Cloud Code project.",
+        requestBody: logRequestBody,
+      }),
+      submissionState: "not-submitted" as const,
+    };
   }
 
   const refs = geminiInline.buildGeminiImageUserParts(body, promptText);
@@ -1471,7 +1525,7 @@ function normalizeOpenAIJpegAlias(provider: string, body: Record<string, unknown
   return { ...body, output_format: "jpeg" };
 }
 
-function buildAgnesImageRequestBody(model, body) {
+function buildAgnesImageRequestBody(model, body, logPath: string) {
   const upstreamBody: Record<string, unknown> = {
     model,
     prompt: body.prompt,
@@ -1490,7 +1544,11 @@ function buildAgnesImageRequestBody(model, body) {
       ? body.extra_body
       : {};
   const extraBody: Record<string, unknown> = { ...explicitExtraBody };
-  const { imageUrls } = extractImageInputs(body);
+  // The edit route supplies its validated reference slots; generation still deduplicates aliases.
+  const imageUrls =
+    logPath === "/v1/images/edits" && Array.isArray(body.image_urls)
+      ? body.image_urls
+      : extractImageInputs(body).imageUrls;
   if (imageUrls.length > 0) extraBody.image = imageUrls;
   if (body.response_format !== undefined) extraBody.response_format = body.response_format;
   if (Object.keys(extraBody).length > 0) upstreamBody.extra_body = extraBody;
@@ -1507,6 +1565,7 @@ async function handleOpenAIImageGeneration({
   log,
   signal,
   longJobs,
+  logPath,
 }) {
   const startTime = Date.now();
   body = normalizeOpenAIJpegAlias(provider, body);
@@ -1526,7 +1585,7 @@ async function handleOpenAIImageGeneration({
   // Build upstream request (OpenAI-compatible format)
   const upstreamBody: Record<string, unknown> =
     providerConfig.format === "agnes-image"
-      ? buildAgnesImageRequestBody(model, body)
+      ? buildAgnesImageRequestBody(model, body, logPath)
       : { model, prompt: body.prompt };
 
   if (providerConfig.format === "xai-image") {
@@ -1591,9 +1650,14 @@ async function handleOpenAIImageGeneration({
   const requestBody = JSON.stringify(upstreamBody);
   // #16260 — the deadline always covers the body read (existing budget). The per-connection
   // timeout and caller cancellation (499) only apply with IMAGE_GENERATION_LONG_JOBS on.
-  const fetchOptions = longJobs
-    ? { signal, timeoutMs: longJobs.resolveTimeoutMs(credentials?.providerSpecificData) }
-    : { timeoutMs: getConfiguredTimeout() };
+  const fetchOptions = {
+    ...(longJobs
+      ? { signal, timeoutMs: longJobs.resolveTimeoutMs(credentials?.providerSpecificData) }
+      : { timeoutMs: getConfiguredTimeout() }),
+    ...(providerConfig.format === "agnes-image" && logPath === "/v1/images/edits"
+      ? { noReplay: true }
+      : {}),
+  };
   const outputFetchOptions =
     typeof upstreamBody.output_format === "string" &&
     providerConfig.format !== "xai-image" &&
@@ -1656,7 +1720,7 @@ async function handleOpenAIImageGeneration({
   // Save call log after result is determined
   saveCallLog({
     method: "POST",
-    path: "/v1/images/generations",
+    path: logPath,
     status: result.status || (result.success ? 200 : 502),
     model: `${provider}/${model}`,
     provider,
@@ -2580,14 +2644,17 @@ async function handleCodexImageGeneration({
 
   const token = credentials?.accessToken || credentials?.apiKey;
   if (!token) {
-    return saveImageErrorResult({
-      provider,
-      model,
-      status: 401,
-      startTime,
-      error: "Codex credentials missing accessToken — reconnect the Codex provider",
-      path: logPath,
-    });
+    return {
+      ...saveImageErrorResult({
+        provider,
+        model,
+        status: 401,
+        startTime,
+        error: "Codex credentials missing accessToken — reconnect the Codex provider",
+        path: logPath,
+      }),
+      submissionState: "not-submitted" as const,
+    };
   }
 
   if (isCodexFreePlan(credentials?.providerSpecificData)) {
@@ -2844,7 +2911,7 @@ type CodexImageEditResult =
       success: false;
       status: number;
       error: unknown;
-      submissionState?: "ambiguous" | "definitive-failure";
+      submissionState?: "not-submitted" | "ambiguous" | "definitive-failure";
     };
 
 /**

@@ -40,6 +40,8 @@ export type AttemptLoopState = {
   deadlineFailures: number;
   recordedAttempts: number;
   comboErrors: ComboErrorEntry[];
+  /** Equal request-shape refusals in a row end the combo; false while hedging. */
+  stopsOnEqualRefusals?: boolean;
   lastError: string | null;
   lastStatus: number | null;
   earliestRetryAfter: ComboRetryAfter | null;
@@ -53,6 +55,8 @@ export type AttemptLoopState = {
   durableExhaustedProviders?: Set<string>;
   /** Durable exhaustion carried across set retries, keyed `provider:connectionId`. */
   durableExhaustedConnections?: Set<string>;
+  /** Connections Quota Share refused for this key in this request, as `provider:connectionId`. */
+  quotaShareRefusals?: Set<string>;
   abortControllers: Map<number, AbortController>;
   dispatchedTargets: Set<string>;
   targetFailureTrust: Map<string, { observedFailure: boolean; allObservedFailuresQuota: boolean }>;
@@ -95,6 +99,7 @@ export type AttemptLoopDeps = {
     responseValidation?: ResponseValidationConfig | null;
     failoverBeforeRetryExplicit?: boolean;
     failoverBeforeRetry?: boolean;
+    trackStreamReadinessInCircuitBreaker?: boolean;
     predictiveTtftMs?: number;
     fallbackCompressionMode?: string;
     fallbackCompressionThreshold?: number;

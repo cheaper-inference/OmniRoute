@@ -19,6 +19,7 @@ import { dispatch } from "@/lib/batches/dispatch";
 import { resolveBatchOwnerApiKey } from "@/lib/batches/ownerCredential";
 import type { SupportedBatchEndpoint } from "@/shared/constants/batchEndpoints";
 import { DEFAULT_BATCH_EXPIRATION_SECONDS } from "@/shared/constants/batch";
+import type { OpenAIUsage } from "../translator/response/geminiUsageMetadata.ts";
 
 let isProcessing: boolean = false;
 let pollInterval: NodeJS.Timeout | null = null;
@@ -430,6 +431,20 @@ let prevHeaders: Headers | null = null;
 let prevHeadersTimestamp: number = 0;
 const HEADERS_CACHE_TTL_MS = 60_000;
 
+async function wrapBatchResponse(item: BatchRequestItem, response: Response) {
+  let body: unknown;
+  try {
+    body = await response.clone().json();
+  } catch {
+    body = await response.text();
+  }
+  return {
+    id: `req_${uuidv4().replaceAll("-", "")}`,
+    custom_id: item.customId ?? null,
+    response: { status_code: response.status, body },
+  };
+}
+
 async function processBatchItems(batch: BatchRecord, items: BatchRequestItem[]): Promise<void> {
   const state = createBatchState(batch);
   const checkpoints = new Map<number, BatchItemCheckpoint>(
@@ -451,39 +466,17 @@ async function processBatchItems(batch: BatchRecord, items: BatchRequestItem[]):
 
     const cachedHeaders =
       prevHeaders && Date.now() - prevHeadersTimestamp < HEADERS_CACHE_TTL_MS ? prevHeaders : null;
-    if (cachedHeaders) {
-      const delay = maybeThrottle(cachedHeaders);
-      if (delay) {
-        await sleep(delay);
-      }
-    }
+    const delay = cachedHeaders ? maybeThrottle(cachedHeaders) : 0;
+    if (!(await sleepUnlessCancelled(batch.id, delay ?? 0))) break;
 
     markBatchItemProcessing(batch.id, item);
 
     try {
-      const response = await processSingleItemWithRetry(item, apiKey);
-      let responseBody: unknown;
-      try {
-        responseBody = await response.clone().json();
-      } catch {
-        responseBody = await response.text();
-      }
-
-      // Record the item's result so finalization can emit output/error files.
-      // The output file format expects entries like:
-      // { id, custom_id, response: { status_code, body } }
-      const wrapped = {
-        id: `req_${uuidv4().replaceAll("-", "")}`,
-        custom_id: item.customId ?? null,
-        response: {
-          status_code: response.status,
-          body: responseBody,
-        },
-      };
-
+      const response = await processSingleItemWithRetry(batch.id, item, apiKey);
+      const wrapped = await wrapBatchResponse(item, response);
       markBatchItemResult(batch.id, item, wrapped);
       state.results.push(wrapped);
-      applyItemResult(state, response.status, responseBody);
+      applyItemResult(state, response.status, wrapped.response.body);
       prevHeaders = response.headers;
       prevHeadersTimestamp = Date.now();
     } catch (exception) {
@@ -545,42 +538,28 @@ function isBatchCancelled(batchId: string): boolean {
   return !current || current.status === "cancelling" || current.status === "cancelled";
 }
 
-async function processSingleItemWithRetry(item: BatchRequestItem, apiKey: string) {
+async function processSingleItemWithRetry(batchId: string, item: BatchRequestItem, apiKey: string) {
   // Time-based retry limit: individual batch items can retry for up to 24 hours.
   // This accommodates large batches against heavily rate-limited providers.
   const MAX_RETRY_DURATION_MS = BATCH_RETRY_DURATION_MS;
   const maxRetries = 200; // safety ceiling — time limit should kick in first
   const retryStartedAt = Date.now();
 
-  let response: Response = null;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    // If the previous attempt got a response, check for rate limit headers and throttle if needed before retrying.
-    if (response) {
-      const delay = maybeThrottle(response.headers);
-      if (delay) {
-        await sleep(delay);
-      }
+    const response = await processSingleItem(item, apiKey);
+    if (![429, 502, 504].includes(response.status) || attempt === maxRetries) return response;
+
+    // Bail if we've been retrying for longer than the allowed window
+    if (Date.now() - retryStartedAt >= MAX_RETRY_DURATION_MS) {
+      console.warn(
+        `[BATCH] Item ${item.customId ?? "(no id)"} exceeded 24h retry window after ${attempt} attempts — giving up`
+      );
+      return response;
     }
 
-    response = await processSingleItem(item, apiKey);
-
-    if (
-      (response.status === 429 || response.status === 502 || response.status === 504) &&
-      attempt < maxRetries
-    ) {
-      // Bail if we've been retrying for longer than the allowed window
-      if (Date.now() - retryStartedAt >= MAX_RETRY_DURATION_MS) {
-        console.warn(
-          `[BATCH] Item ${item.customId ?? "(no id)"} exceeded 24h retry window after ${attempt} attempts — giving up`
-        );
-        return response;
-      }
-      const delay = getRetryDelayMs(response.headers) ?? getBackoffDelayMs(attempt);
-      await sleep(delay);
-      continue;
-    }
-
-    return response;
+    const retryDelay = getRetryDelayMs(response.headers) ?? getBackoffDelayMs(attempt);
+    const pressureDelay = maybeThrottle(response.headers) ?? 0;
+    if (!(await sleepUnlessCancelled(batchId, retryDelay + pressureDelay))) return response;
   }
 }
 
@@ -658,6 +637,17 @@ function getBackoffDelayMs(attempt: number) {
 function sleep(ms: number) {
   return new Promise((res) => setTimeout(res, ms));
 }
+
+/** A retry delay can last an hour, so look for a cancel meanwhile. Returns false once cancelled. */
+async function sleepUnlessCancelled(batchId: string, ms: number): Promise<boolean> {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (isBatchCancelled(batchId)) return false;
+    await sleep(Math.min(1_000, end - Date.now()));
+  }
+  return !isBatchCancelled(batchId);
+}
+
 function getRetryDelayMs(headers: Headers): number | null {
   const retryAfter = headers.get("retry-after");
   if (retryAfter) {
@@ -737,18 +727,36 @@ const toNumber = (v: string | null) => {
   return Number.isFinite(n) ? n : null;
 };
 
+type BatchTokens = { input: number; cached: number; output: number; reasoning: number };
+
 function createBatchState(batch: BatchRecord) {
   return {
     results: [],
     errors: [],
     completed: 0,
     failed: 0,
-    tokens: {
-      input: 0,
-      output: 0,
-      reasoning: 0,
-    },
+    tokens: { input: 0, cached: 0, output: 0, reasoning: 0 },
     model: batch.model || null,
+  };
+}
+
+/** Adds one response's usage, in Chat Completions or Responses naming, to the batch totals. */
+function addUsage(tokens: BatchTokens, usage: OpenAIUsage | null | undefined): void {
+  if (!usage) return;
+  tokens.input += usage.prompt_tokens ?? usage.input_tokens ?? usage.total_tokens ?? 0;
+  tokens.output += usage.completion_tokens ?? usage.output_tokens ?? 0;
+  tokens.cached += (usage.prompt_tokens_details ?? usage.input_tokens_details)?.cached_tokens ?? 0;
+  tokens.reasoning +=
+    (usage.completion_tokens_details ?? usage.output_tokens_details)?.reasoning_tokens ?? 0;
+}
+
+function toBatchUsage(tokens: BatchTokens) {
+  return {
+    input_tokens: tokens.input,
+    output_tokens: tokens.output,
+    total_tokens: tokens.input + tokens.output,
+    input_tokens_details: { cached_tokens: tokens.cached },
+    output_tokens_details: { reasoning_tokens: tokens.reasoning },
   };
 }
 
@@ -758,11 +766,7 @@ function applyItemResult(state: any, statusCode: number, body: any): void {
   } else {
     state.completed++;
 
-    if (body?.usage) {
-      state.tokens.input += body.usage.prompt_tokens || body.usage.input_tokens || 0;
-      state.tokens.output += body.usage.completion_tokens || body.usage.output_tokens || 0;
-      state.tokens.reasoning += body.usage.completion_tokens_details?.reasoning_tokens || 0;
-    }
+    addUsage(state.tokens, body?.usage);
 
     if (!state.model && body?.model) {
       state.model = body.model;
@@ -792,13 +796,7 @@ function maybePersistProgress(batchId: string, state: any): void {
       requestCountsCompleted: state.completed,
       requestCountsFailed: state.failed,
       model: state.model,
-      usage: {
-        input_tokens: state.tokens.input,
-        output_tokens: state.tokens.output,
-        total_tokens: state.tokens.input + state.tokens.output,
-        input_tokens_details: { cached_tokens: 0 },
-        output_tokens_details: { reasoning_tokens: state.tokens.reasoning },
-      },
+      usage: toBatchUsage(state.tokens),
     });
   } catch (err) {
     console.error(`[BATCH] Failed to persist extended progress for ${batchId}:`, err);
@@ -836,22 +834,8 @@ async function finalizeBatch(
   const totalCount = current?.requestCountsTotal || completedCount + failedCount;
 
   // Aggregate usage from per-item responses when available
-  let inputTokens = 0;
-  let outputTokens = 0;
-  let reasoningTokens = 0;
-
-  for (const r of results) {
-    try {
-      const body = r.response?.body;
-      if (!body) continue;
-      const usage = body.usage || {};
-      inputTokens += usage.prompt_tokens ?? usage.input_tokens ?? usage.total_tokens ?? 0;
-      outputTokens += usage.completion_tokens ?? 0;
-      reasoningTokens += usage.completion_tokens_details?.reasoning_tokens ?? 0;
-    } catch (err) {
-      console.error("Failed to aggregate usage for batch", batchId, err);
-    }
-  }
+  const tokens: BatchTokens = { input: 0, cached: 0, output: 0, reasoning: 0 };
+  for (const r of results) addUsage(tokens, r.response?.body?.usage);
 
   const model =
     results.find((r) => r.response?.body?.model)?.response?.body?.model || current?.model || null;
@@ -865,13 +849,7 @@ async function finalizeBatch(
       requestCountsCompleted: completedCount,
       requestCountsFailed: failedCount,
       model,
-      usage: {
-        input_tokens: inputTokens,
-        output_tokens: outputTokens,
-        total_tokens: inputTokens + outputTokens,
-        input_tokens_details: { cached_tokens: 0 },
-        output_tokens_details: { reasoning_tokens: reasoningTokens },
-      },
+      usage: toBatchUsage(tokens),
       // also set completedAt so file expiration calculation can use it
       completedAt: completionTime,
     });

@@ -60,12 +60,12 @@ export function normalizeDetailState(value: unknown): CallLogDetailState {
 export function sanitizeErrorForLog(error: unknown): unknown {
   if (error === null || error === undefined) return null;
   if (typeof error === "string") {
-    return sanitizePII(sanitizeErrorMessage(error), false, PII_STORED).text;
+    return sanitizePII(sanitizeErrorMessage(error), PII_STORED).text;
   }
   try {
     if (error instanceof Error) {
-      const message = sanitizePII(sanitizeErrorMessage(error.message), false, PII_STORED).text;
-      const stack = sanitizePII(sanitizeErrorMessage(error.stack || ""), false, PII_STORED).text;
+      const message = sanitizePII(sanitizeErrorMessage(error.message), PII_STORED).text;
+      const stack = sanitizePII(sanitizeErrorMessage(error.stack || ""), PII_STORED).text;
       const name = sanitizeErrorMessage(error.name) || "Error";
       return {
         message,
@@ -169,7 +169,7 @@ export function buildRequestSummary(
 
   const summary: JsonRecord = {};
   if (typeof body.query === "string" && body.query.trim().length > 0) {
-    summary.query = sanitizePII(body.query, false, PII_STORED).text;
+    summary.query = sanitizePII(body.query, PII_STORED).text;
   }
 
   const filters = Object.fromEntries(

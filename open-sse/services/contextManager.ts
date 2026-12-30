@@ -99,7 +99,7 @@ function estimateStringChars(value: string): number {
 // payload as text. In line with the owner's PoC (~1052 total for prompt +
 // 1 image) and litellm's calculate_img_tokens() default-count fast-path —
 // see #8368 research notes.
-const IMAGE_TOKEN_ESTIMATE = 1200;
+export const IMAGE_TOKEN_ESTIMATE = 1200;
 
 // #10840: same budget, deliberately. The Gemini `inlineData` matcher does not
 // inspect media type, so a base64 PDF arriving in that shape is ALREADY measured
@@ -1186,10 +1186,18 @@ export function fixToolAdjacency(messages: Record<string, unknown>[]): Record<st
       continue;
     }
 
-    // Collect tool_result IDs from the NEXT message only
+    // Collect tool_result IDs from the NEXT message only. OpenAI format answers a parallel
+    // batch with one role=tool message per call, so take the run that answers this turn.
     const nextToolResultIds = new Set<string>();
-    if (nextMsg.role === "tool" && nextMsg.tool_call_id) {
-      nextToolResultIds.add(String(nextMsg.tool_call_id));
+    const callIds = new Set(
+      [msg.tool_calls, msg.content]
+        .flatMap((list) => (Array.isArray(list) ? (list as Record<string, unknown>[]) : []))
+        .map((call) => String(call.id))
+    );
+    for (let j = i + 1; messages[j]?.role === "tool"; j++) {
+      const id = String(messages[j].tool_call_id);
+      if (!callIds.has(id)) break;
+      nextToolResultIds.add(id);
     }
     if (nextMsg.role === "user" && Array.isArray(nextMsg.content)) {
       for (const block of nextMsg.content as Record<string, unknown>[]) {

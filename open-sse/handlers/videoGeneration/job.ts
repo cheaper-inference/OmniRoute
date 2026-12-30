@@ -34,6 +34,14 @@ import {
   pickWavespeedModelInput,
   readWavespeedFailure,
 } from "../mediaGeneration/wavespeed.ts";
+import {
+  IMAGINEART_BASE_URL,
+  IMAGINEART_STATUS_PATH,
+  IMAGINEART_VIDEO_SUBMIT_PATH,
+  buildImagineArtVideoInput,
+  isRetryableImagineArtPollStatus,
+  readImagineArtFailure,
+} from "../mediaGeneration/imagineart.ts";
 
 interface LogLike {
   info?: (tag: string, msg: string, meta?: unknown) => void;
@@ -96,6 +104,11 @@ export type VideoJobPreset = {
   authHeaderName: "x-api-key" | "Authorization";
   authScheme: "bearer" | "raw";
   baseUrlFallback: string;
+  /**
+   * Always use `baseUrlFallback`: for providers whose video API lives on a different host
+   * from the chat API, so a connection's custom base URL does not apply to video jobs.
+   */
+  fixedBaseUrl?: boolean;
   submit: {
     method: "POST";
     /** may contain {model} — substituted before POST */
@@ -389,6 +402,36 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
     maxPolls: 600,
     pollIntervalMs: 1000,
   },
+  // ImagineArt generation API (https://api.imagine.art/v1). POST /v1/video/generate
+  // takes { model, input } and answers 202 { status: "success", data: { id, status } };
+  // GET /v1/generations/{id}/status moves data.status to completed | failed, with the
+  // clip URLs in data.videos or the reason in data.message. Errors use an envelope
+  // ({ status: "error", code, message }), hence readFailure.
+  "imagineart-video-job": {
+    id: "imagineart-video-job",
+    displayName: "ImagineArt",
+    authHeaderName: "Authorization",
+    authScheme: "bearer",
+    baseUrlFallback: IMAGINEART_BASE_URL,
+    submit: {
+      method: "POST",
+      path: IMAGINEART_VIDEO_SUBMIT_PATH,
+      buildBody: ({ model, prompt, duration, extras }) => ({
+        model,
+        input: buildImagineArtVideoInput({ prompt, duration, extras }),
+      }),
+    },
+    taskIdPath: "data.id",
+    poll: { pathTemplate: IMAGINEART_STATUS_PATH },
+    statusPath: "data.status",
+    statusDone: ["completed"],
+    statusFailed: ["failed"],
+    resultPath: "data.videos",
+    readFailure: readImagineArtFailure,
+    isRetryablePollStatus: isRetryableImagineArtPollStatus,
+    maxPolls: 120,
+    pollIntervalMs: 5000,
+  },
   // FlexAI (https://docs.flex.ai/inference-api/guides/video): POST /v1/videos/generations
   // answers 202 with { id }; GET /v1/videos/generations/{id} moves through processing →
   // completed | failed, and the completed response carries the clip inline as
@@ -412,6 +455,42 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
     resultPath: "data",
     resultBase64Path: "data.0.b64_json",
     resultFormat: "mp4",
+    maxPolls: 120,
+    pollIntervalMs: 5000,
+  },
+  // GMI Cloud request queue
+  // (https://docs.gmicloud.ai/inference-engine/api-reference/video-api-reference):
+  // POST /requests with { model, payload } answers with request_id; GET /requests/{id}
+  // moves through queued / dispatched / processing → success | failed | cancelled.
+  // The video is in outcome.media_urls (model pages) or outcome.video_url (API reference).
+  "gmi-video-job": {
+    id: "gmi-video-job",
+    displayName: "GMI Cloud Video",
+    authHeaderName: "Authorization",
+    authScheme: "bearer",
+    baseUrlFallback: "https://console.gmicloud.ai/api/v1/ie/requestqueue/apikey",
+    fixedBaseUrl: true,
+    submit: {
+      method: "POST",
+      path: "/requests",
+      buildBody: ({ model, prompt, duration, extras }) => ({
+        model,
+        payload: {
+          prompt,
+          // Kling documents duration as an enum of strings, HappyHorse as an integer.
+          ...(duration === undefined
+            ? {}
+            : { duration: model?.startsWith("kling") ? String(duration) : duration }),
+          ...extras,
+        },
+      }),
+    },
+    taskIdPath: "request_id",
+    poll: { pathTemplate: "/requests/{taskId}" },
+    statusPath: "status",
+    statusDone: ["success"],
+    statusFailed: ["failed", "cancelled"],
+    resultPath: "outcome",
     maxPolls: 120,
     pollIntervalMs: 5000,
   },
@@ -442,7 +521,7 @@ export interface VideoJobCallRecord {
    * widened to `boolean` and therefore cannot act as a discriminant. Declaring the
    * optional members directly avoids relying on narrowing that does not happen here.
    */
-  result: { success: boolean; status?: number; error?: string };
+  result: { success: boolean; status?: number; error?: string; costUsd?: number };
   durationMs: number;
 }
 
@@ -524,6 +603,14 @@ export async function handleVideoJobGeneration({
   return result;
 }
 
+/** `duration` may arrive as text (`"10"`); presets take it as a number. */
+function readDuration(value: unknown): number | undefined {
+  if (typeof value === "number") return value;
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  const seconds = Number(value);
+  return Number.isFinite(seconds) ? seconds : undefined;
+}
+
 async function runVideoJobGeneration({
   model,
   presetName,
@@ -555,14 +642,17 @@ async function runVideoJobGeneration({
     };
   }
 
-  const baseUrl = resolveJobBaseUrl(credentials, preset.baseUrlFallback);
+  const baseUrl = resolveJobBaseUrl(
+    preset.fixedBaseUrl ? null : credentials,
+    preset.baseUrlFallback
+  );
   log?.info?.("VIDEO", `Job preset ${presetName} submitting ${model}`);
   log?.info?.("VIDEO", JSON.stringify({ baseUrl }));
 
   const bodyForPreset = preset.submit.buildBody({
     model: model,
     prompt: typeof body.prompt === "string" ? body.prompt : undefined,
-    duration: typeof body.duration === "number" ? body.duration : undefined,
+    duration: readDuration(body.duration),
     // passthrough of the remainder — the API keeps catchall extras
     extras: Object.fromEntries(
       Object.entries(body ?? {}).filter(
@@ -594,6 +684,7 @@ async function runVideoJobGeneration({
     body: JSON.stringify(bodyForPreset),
     log,
     signal,
+    bodyDeadline: preset.id === "imagineart-video-job",
   });
   if (signal?.aborted) return abortedVideoResult();
   if (submitResult.ok === false) {
@@ -639,6 +730,7 @@ async function runVideoJobGeneration({
     Math.max(1, Math.floor(windowCeilingMs / pollInterval))
   );
 
+  const pollDeadline = Date.now() + windowCeilingMs;
   const isRetryable = preset.isRetryablePollStatus ?? isRetryablePollStatus;
   let consecutiveRetries = 0;
   let nextDelay = pollInterval;
@@ -652,6 +744,7 @@ async function runVideoJobGeneration({
       headers: buildJobHeaders(preset, credentials),
       log,
       signal,
+      bodyDeadline: preset.id === "imagineart-video-job",
     });
     if (signal?.aborted) return abortedVideoResult();
     if (pollResult.ok === false) {
@@ -663,6 +756,15 @@ async function runVideoJobGeneration({
           consecutiveRetries,
           pollResult.retryAfterMs
         );
+        if (preset.id === "imagineart-video-job") {
+          // ImagineArt may ask for a wait past the shared 30s cap; honor it for
+          // this preset only, bounded by the time left in the poll window. The
+          // other presets keep retrying: their wait is already capped at 30s.
+          nextDelay = Math.max(nextDelay, pollResult.retryAfterMs ?? 0);
+          if (Date.now() + nextDelay > pollDeadline) {
+            return { success: false, status: pollResult.status, error: pollResult.error };
+          }
+        }
         attempt -= 1; // transient waits do not consume the poll budget
         continue;
       }
@@ -928,6 +1030,7 @@ async function fetchJson(
     log,
     raw,
     signal,
+    bodyDeadline,
   }: {
     method: string;
     headers: Record<string, string>;
@@ -936,16 +1039,29 @@ async function fetchJson(
     /** Return the response body as a Buffer instead of parsing JSON. */
     raw?: boolean;
     signal?: AbortSignal | null;
+    /**
+     * Keep a deadline signal alive through the body read. Only the
+     * ImagineArt submit/status reads opt in: fetchWithTimeout clears its
+     * own timer once headers arrive, so a stalled body would otherwise
+     * wait forever while the caller stays connected. The other presets
+     * keep their previous behavior, so a large finished-video download
+     * or inline clip is not cut off by the configured timeout.
+     */
+    bodyDeadline?: boolean;
   }
 ): Promise<FetchJsonResult> {
   try {
+    const deadlineSignal = bodyDeadline ? AbortSignal.timeout(getConfiguredTimeout()) : null;
+    const signals = [signal, deadlineSignal].filter((source): source is AbortSignal =>
+      Boolean(source)
+    );
     const response = await fetchWithTimeout(url, {
       method,
       headers,
       ...(body !== undefined ? { body } : {}),
       timeoutMs: getConfiguredTimeout(),
       // A per-call derived signal: fetchWithTimeout never removes its abort listener.
-      ...(signal ? { signal: AbortSignal.any([signal]) } : {}),
+      ...(signals.length > 0 ? { signal: AbortSignal.any(signals) } : {}),
     });
     return await readFetchJsonResponse(response, url, log, raw);
   } catch (err: unknown) {
@@ -1057,7 +1173,7 @@ function extractUrl(value: unknown): string | null {
         if (extracted) return extracted;
       }
     }
-    for (const key of ["metadata", "data", "outputs", "output", "result", "video"]) {
+    for (const key of ["metadata", "data", "outputs", "output", "result", "video", "media_urls"]) {
       if (rec[key] !== undefined && rec[key] !== null) {
         const extracted = extractUrl(rec[key]);
         if (extracted) return extracted;

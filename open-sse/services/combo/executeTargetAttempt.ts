@@ -54,6 +54,7 @@ import { emit } from "../../../src/lib/events/eventBus";
 import { notifyWebhookEvent } from "../../../src/lib/webhookDispatcher";
 import { getSessionConnection } from "../sessionManager.ts";
 import { recordSuccessfulComboStickyBinding, stepKeyOf } from "./sessionStickiness.ts";
+import { resolveTrackStreamReadinessForProvider } from "../comboConfig.ts";
 import { recordStickyWeightedSuccess } from "./rrState.ts";
 import { applyReasoningBufferToBody } from "../reasoningTokenBuffer.ts";
 import { parseModel } from "../model.ts";
@@ -72,6 +73,7 @@ import {
   isHedgeCancelledSentinel,
   isAccountSemaphoreCapacityFailure,
   isLocalQueueCapacityErrorBody,
+  isSelfInflictedComboFailure,
   isLocalProcessPressureResponse,
   toRecordedTarget,
   resolveDelayMs,
@@ -85,9 +87,12 @@ import {
   applyComboTargetExhaustion,
   markChatGPTSubscriptionSharingQuotaExhaustion,
 } from "./targetExhaustion.ts";
+import { recordTargetModelLockout } from "./timeoutModelLockout.ts";
 import { buildBudgetExhaustedResponse } from "./budgetExhaustion.ts";
+import { noteQuotaShareRefusal } from "./quotaShareRefusal.ts";
 import { advanceNativeCodexTurnGeneration, pinNativeCodexTurn } from "./nativeCodexTurnPin.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
+import { recordCrashFailure } from "../crashStormBreaker.ts";
 import { recordProviderCooldown } from "../providerCooldownTracker.ts";
 import {
   validateResponseQuality,
@@ -125,7 +130,10 @@ import type { ExecuteTargetResult, ExecuteTargetAttemptOptions } from "./attempt
 import { readAttemptFailure, resolveAttemptRetryAfter } from "./attemptFailure.ts";
 import type { ResponseValidationConfig } from "./responseValidation.ts";
 import { resolveComboDailyReset } from "./comboDailyResetClock.ts";
-import type { ProtectedPriorityStopCause } from "./protectedPriorityStopStatus.ts";
+import {
+  isCrashStormBreakerEnabled,
+  type ProtectedPriorityStopCause,
+} from "./protectedPriorityStopStatus.ts";
 import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
 import { dispatchHeldReasoning } from "./reasoningHoldbackAttempt.ts";
@@ -139,6 +147,7 @@ import {
 } from "./emptyContentRetry.ts";
 import { isEmptyStreamSiblingRecoveryEnabled } from "../streamRecovery.ts";
 import { waitForCooldownAwareRetry } from "../../../src/sse/services/cooldownAwareRetry.ts";
+import { recordToolRejection, recordToolServed } from "./toolRejectionTracker.ts";
 import { isVertexSharedCapacityResponse } from "../vertexSharedCapacity.ts";
 
 /**
@@ -185,6 +194,9 @@ export async function executeTargetAttempt(
   let emptyTurnConnectionId: string | null = null;
   const preContentTransportRecovery =
     deps.clientRequestedStream && deps.resilienceSettings.streamRecovery.enabled === true;
+  // Crash-storm breaker (opt-in): one sample per target, so same-target retries never
+  // count twice. Set on the target's first qualifying failure, whichever retry it was.
+  let crashSampleRecorded = false;
   // Retry loop for transient errors
   for (let retry = 0; retry <= deps.maxRetries; retry++) {
     // Fix #1681: Bail out immediately if the client has disconnected
@@ -398,6 +410,10 @@ export async function executeTargetAttempt(
       modelStr,
       dispatchTarget
     );
+    // No provider was called when Quota Share refused this key first: not an attempt (#24540).
+    if (noteQuotaShareRefusal(result, target, (state.quotaShareRefusals ??= new Set()))) {
+      state.globalAttempts--;
+    }
 
     if (preContentTransportRecovery && deps.signal?.aborted) {
       releaseRejectedQualityResponse(result, result);
@@ -524,7 +540,7 @@ export async function executeTargetAttempt(
           kind: qualityFailure.kind,
         });
         state.fallbackCount++;
-        state.requestScopedFailureSeen ||= qualityFailure.requestScoped;
+        state.requestScopedFailureSeen ||= quality.upstreamFailure?.requestScoped === true;
         if (qualityFailure.requestScoped)
           state.requestScopedRejectedModelKeys?.add(requestScopedReplayKey(modelStr));
         if (
@@ -865,10 +881,12 @@ export async function executeTargetAttempt(
         });
       }
 
+      recordToolServed(target, deps.body as Record<string, unknown>);
       return { ok: true, response: result };
     }
 
     const failure = await readAttemptFailure(result, { log: deps.log, modelStr });
+    if (result.status === 400) recordToolRejection(target, deps.body as Record<string, unknown>);
     const { errorText, errorBody, structuredError } = failure;
     // Return the original verdict before retry hints, health or affinity mutations.
     // The attempt loop treats this as fatal and cancels already-running hedges.
@@ -876,6 +894,18 @@ export async function executeTargetAttempt(
       return { ok: false, response: result };
     }
     const retryAfter = resolveAttemptRetryAfter(failure);
+
+    // Crash-storm breaker feed (opt-in): recurring same-signature self-inflicted
+    // failures on one provider trip the pre-dispatch crash_storm gate. Provenance is
+    // the Response brand, never the text (see isSelfInflictedComboFailure).
+    if (
+      !crashSampleRecorded &&
+      isCrashStormBreakerEnabled() &&
+      isSelfInflictedComboFailure(result)
+    ) {
+      crashSampleRecorded = true;
+      recordCrashFailure(provider, errorText, result.status);
+    }
 
     // Track earliest retryAfter
     if (
@@ -1278,6 +1308,12 @@ export async function executeTargetAttempt(
       shouldRecordProviderBreakerFailure({
         isStreamReadinessFailure,
         isStreamEarlyEof,
+        trackStreamReadinessInCircuitBreaker: resolveTrackStreamReadinessForProvider(
+          deps.combo,
+          deps.settings,
+          provider,
+          deps.config?.trackStreamReadinessInCircuitBreaker
+        ),
         status: result.status,
         sameProviderNext,
         skipProviderBreaker: fallbackResult.skipProviderBreaker,
@@ -1410,7 +1446,8 @@ export async function executeTargetAttempt(
       ) {
         const mlSettings = resolveModelLockoutSettings(deps.settings);
         if (mlSettings.enabled && mlSettings.errorCodes.includes(result.status)) {
-          const lockout = recordModelLockoutFailure(
+          const lockout = recordTargetModelLockout(
+            result,
             provider,
             targetWithConnection.connectionId || "",
             rawModel,
@@ -1532,7 +1569,8 @@ export async function executeTargetAttempt(
     ) {
       const mlSettings = resolveModelLockoutSettings(deps.settings);
       if (mlSettings.enabled && mlSettings.errorCodes.includes(result.status)) {
-        recordModelLockoutFailure(
+        recordTargetModelLockout(
+          result,
           provider,
           targetWithConnection.connectionId || "",
           rawModel,

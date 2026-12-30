@@ -16,6 +16,7 @@ import { Spinner } from "@/shared/components/Loading";
 import { Alert } from "@omniroute/ui-kit/alert";
 import { useRouter } from "next/navigation";
 import { withBasePath } from "@/shared/utils/basePath";
+import { fetchLoginState } from "./loginState";
 import { oidcLoginErrorKey } from "./oidcLoginError";
 import { readLoginError, signInWithPasskey } from "./passkeyLogin";
 import { PasskeySignIn } from "./PasskeySignIn";
@@ -46,50 +47,52 @@ export default function LoginPage() {
   const [mfaCode, setMfaCode] = useState("");
   const [nodeVersion, setNodeVersion] = useState(null);
   const [nodeCompatible, setNodeCompatible] = useState(true);
+  const [serverStarting, setServerStarting] = useState(false);
+  const [passwordStateUnknown, setPasswordStateUnknown] = useState(false);
+  // Each "Try again" starts a new round of requests.
+  const [checkRound, setCheckRound] = useState(0);
   const router = useRouter();
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setMounted(true));
+    const leaving = new AbortController();
     async function checkAuth() {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      const { state: data, gaveUp } = await fetchLoginState(leaving.signal, () =>
+        setServerStarting(true)
+      );
+      if (leaving.signal.aborted) return;
 
-      try {
-        const res = await fetch("/api/settings/require-login", {
-          signal: controller.signal,
-        });
-        clearTimeout(timeoutId);
-
-        if (res.ok) {
-          const data = await res.json();
-          if (data.nodeVersion) setNodeVersion(data.nodeVersion);
-          if (data.nodeCompatible === false) setNodeCompatible(false);
-          if (data.authenticated === true || data.requireLogin === false) {
-            window.location.href = withBasePath("/dashboard");
-            return;
-          }
-          setHasPassword(!!data.hasPassword);
-          setSetupComplete(!!data.setupComplete);
-          setOidcEnabled(!!data.oidcEnabled);
-          setOidcDisablePasswordLogin(!!data.oidcDisablePasswordLogin);
-          setPasswordLoginAllowed(data.passwordLoginAllowed !== false);
-          setPasskeyAvailable(data.passkeyAvailable === true);
-        } else {
-          setHasPassword(true);
-          setSetupComplete(true);
-          setOidcEnabled(false);
-          setOidcDisablePasswordLogin(false);
+      if (data) {
+        if (data.nodeVersion) setNodeVersion(data.nodeVersion);
+        if (data.nodeCompatible === false) setNodeCompatible(false);
+        if (data.authenticated === true || data.requireLogin === false) {
+          window.location.href = withBasePath("/dashboard");
+          return;
         }
-      } catch (err) {
-        clearTimeout(timeoutId);
+        setHasPassword(!!data.hasPassword);
+        setSetupComplete(!!data.setupComplete);
+        setOidcEnabled(!!data.oidcEnabled);
+        setOidcDisablePasswordLogin(!!data.oidcDisablePasswordLogin);
+        setPasswordLoginAllowed(data.passwordLoginAllowed !== false);
+        setPasskeyAvailable(data.passkeyAvailable === true);
+        setPasswordStateUnknown(data.settingsUnavailable === true);
+      } else {
         setHasPassword(true);
         setSetupComplete(true);
         setOidcEnabled(false);
         setOidcDisablePasswordLogin(false);
+        setPasswordStateUnknown(gaveUp);
       }
     }
     checkAuth();
-  }, [router]);
+    return () => leaving.abort();
+  }, [router, checkRound]);
+
+  const askServerAgain = () => {
+    setPasswordStateUnknown(false);
+    setHasPassword(null);
+    setCheckRound((round) => round + 1);
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -102,6 +105,8 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       });
+      // The server answers now, so the notice above the form is out of date.
+      if (res.status < 500) setPasswordStateUnknown(false);
 
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -216,6 +221,7 @@ export default function LoginPage() {
         description={t(oidcErrorKey)}
       />
     ) : null;
+  const waitingText = serverStarting ? t("serverStarting") : t("loading");
   // One element for every screen below: brand-pages-static.test.ts allows one lockup per file.
   const brandLockup = <OmniRouteLockup />;
 
@@ -229,9 +235,9 @@ export default function LoginPage() {
       <div className="min-h-screen flex flex-col items-center justify-center p-6">
         {nodeWarningBanner}
         <div className="flex flex-col items-center gap-3">
-          <Spinner size="lg" label={t("loading")} />
+          <Spinner size="lg" label={waitingText} />
           <span className="text-sm text-text-muted" aria-hidden="true">
-            {t("loading")}
+            {waitingText}
           </span>
         </div>
       </div>
@@ -338,6 +344,21 @@ export default function LoginPage() {
               </div>
 
               {oidcErrorAlert}
+              {passwordStateUnknown && !mfaStep && (
+                <Alert
+                  role="alert"
+                  variant="warning"
+                  dismissible={false}
+                  className="mb-5"
+                  icon={<Icon name="warning" size={20} />}
+                  description={t("passwordStateUnknown")}
+                  actions={
+                    <Button type="button" variant="secondary" size="sm" onClick={askServerAgain}>
+                      {t("tryAgain")}
+                    </Button>
+                  }
+                />
+              )}
 
               {mfaStep ? (
                 <form onSubmit={handleMfaVerify} className="space-y-5 w-full">

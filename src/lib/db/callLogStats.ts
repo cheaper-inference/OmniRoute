@@ -51,6 +51,10 @@ export interface SearchProviderStatRow {
   provider: string;
   requests: number;
   avg_latency_ms: number | null;
+  /** Recorded per-call cost over billable rows (successful, non-semantic-cache). */
+  recorded_cost_usd: number;
+  /** Billable rows with no recorded cost; price them from the registry per-query cost. */
+  legacy_billable_count: number;
 }
 
 export interface SearchRecentRow {
@@ -187,9 +191,14 @@ function isSearchStatsHideDeletedConnectionsEnabled(): boolean {
   }
 }
 
+/** A billable search row: success, no error, and not served from the semantic cache. */
+const SEARCH_BILLABLE_SQL = `c.status >= 200 AND c.status < 300
+          AND c.error_summary IS NULL AND c.cache_source IS NOT 'semantic'`;
+
 /**
- * Per-provider request count and average latency for search requests.
- * Rows pass the search live-provider guard (see getSearchLiveProviderGuardSql).
+ * Per-provider request count, average latency, recorded cost and legacy-row count
+ * for search requests. Rows pass the search live-provider guard (see
+ * getSearchLiveProviderGuardSql).
  */
 export function getSearchProviderStats(): SearchProviderStatRow[] {
   const db = getDbInstance();
@@ -197,7 +206,9 @@ export function getSearchProviderStats(): SearchProviderStatRow[] {
     .prepare(
       `
         SELECT c.provider, COUNT(*) as requests,
-          CAST(AVG(c.duration) AS INTEGER) as avg_latency_ms
+          CAST(AVG(c.duration) AS INTEGER) as avg_latency_ms,
+          TOTAL(CASE WHEN ${SEARCH_BILLABLE_SQL} THEN c.cost_usd END) as recorded_cost_usd,
+          COUNT(CASE WHEN c.cost_usd IS NULL AND ${SEARCH_BILLABLE_SQL} THEN 1 END) as legacy_billable_count
         FROM call_logs c
         WHERE c.request_type = 'search'
           AND ${getSearchLiveProviderGuardSql()}
@@ -261,13 +272,11 @@ export function getSearchAggregateStats(todayIso: string): SearchAggregateStats 
  */
 export function getSearchProviderCounts(): SearchProviderCountRow[] {
   const db = getDbInstance();
-  const billable = `c.status >= 200 AND c.status < 300
-          AND c.error_summary IS NULL AND c.cache_source IS NOT 'semantic'`;
   return db
     .prepare(
       `SELECT c.provider, COUNT(*) as cnt,
-          TOTAL(CASE WHEN ${billable} THEN c.cost_usd END) as recorded_cost_usd,
-          COUNT(CASE WHEN c.cost_usd IS NULL AND ${billable} THEN 1 END) as legacy_billable_count
+          TOTAL(CASE WHEN ${SEARCH_BILLABLE_SQL} THEN c.cost_usd END) as recorded_cost_usd,
+          COUNT(CASE WHEN c.cost_usd IS NULL AND ${SEARCH_BILLABLE_SQL} THEN 1 END) as legacy_billable_count
          FROM call_logs c WHERE c.request_type = 'search'
           AND ${getSearchLiveProviderGuardSql()}
          GROUP BY c.provider ORDER BY cnt DESC`

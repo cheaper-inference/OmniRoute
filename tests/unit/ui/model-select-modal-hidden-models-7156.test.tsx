@@ -28,14 +28,17 @@ async function render(
 // `models` payload (custom rows per provider), `hiddenModelsByProvider` (the
 // unified map), `providerNodes`, and the live-fetch response used for the
 // `/api/providers/:id/models` route.
-let mockModels: Record<string, any[]>;
+type LiveModel = { id: string; name: string };
+type CustomModel = LiveModel & { source: "manual" | "imported"; isHidden?: boolean };
+
+let mockModels: Record<string, CustomModel[]>;
 let mockHidden: Record<string, string[]>;
-let mockNodes: any[];
-let mockLiveModels: any[];
+let mockNodes: { id: string; name: string; prefix: string }[];
+let mockLiveModels: LiveModel[];
 let liveFetchUrls: string[];
 
 beforeEach(() => {
-  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   mockModels = {};
   mockHidden = {};
   mockNodes = [];

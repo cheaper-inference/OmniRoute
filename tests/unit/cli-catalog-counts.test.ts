@@ -30,7 +30,7 @@ test(`CLI_TOOLS has exactly ${EXPECTED_AGENT_COUNT} agent entries`, () => {
   );
 });
 
-test("CLI_TOOLS total code entries (including none) equals 29 (24 visible + 5 none)", () => {
+test("CLI_TOOLS total code entries (including none) equals 30 (25 visible + 5 none)", () => {
   // code-none entries: antigravity, kiro, cursor (app), hermes, and zcode.
   const codeNone = codeAll.filter((t) => t.baseUrlSupport === "none");
   assert.equal(
@@ -38,11 +38,11 @@ test("CLI_TOOLS total code entries (including none) equals 29 (24 visible + 5 no
     5,
     `Expected 5 code entries with baseUrlSupport='none', got ${codeNone.length}: ${codeNone.map((t) => t.id).join(", ")}`
   );
-  assert.equal(codeAll.length, 29, `Expected 29 total code entries, got ${codeAll.length}`);
+  assert.equal(codeAll.length, 30, `Expected 30 total code entries, got ${codeAll.length}`);
 });
 
-test("CLI_TOOLS total (code + agent) = 40", () => {
-  assert.equal(all.length, 40, `Expected 40 total entries, got ${all.length}`);
+test("CLI_TOOLS total (code + agent) = 41", () => {
+  assert.equal(all.length, 41, `Expected 41 total entries, got ${all.length}`);
 });
 
 test("All code-none entries have configType mitm OR are legacy excluded entries", () => {
@@ -66,7 +66,7 @@ test("All agent entries have baseUrlSupport 'full' or 'partial' (no agent is 'no
   }
 });
 
-test("The 24 visible code entries include Qwen Code's rebuilt integration, Zed, OpenClaude, and Mistral Vibe CLI", () => {
+test("The 25 visible code entries include Qwen Code's rebuilt integration, Zed, OpenClaude, Mistral Vibe CLI, and AtomCode", () => {
   const d15List = new Set([
     "claude",
     "codex",
@@ -92,6 +92,7 @@ test("The 24 visible code entries include Qwen Code's rebuilt integration, Zed, 
     "zed",
     "openclaude",
     "mistral-vibe",
+    "atomcode",
   ]);
   const visibleIds = new Set(codeVisible.map((t) => t.id));
   for (const id of d15List) {

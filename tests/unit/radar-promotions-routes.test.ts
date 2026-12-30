@@ -83,15 +83,17 @@ test("GET returns the local promotions and metadata without fetching", async (t)
   const response = await GET(await request("/promotions", "GET", true));
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
+  const fixture: unknown = JSON.parse(payload);
+  assert.ok(fixture !== null && typeof fixture === "object" && "promotions" in fixture);
   assert.deepEqual(await response.json(), {
-    promotions: JSON.parse(payload).promotions,
+    promotions: fixture.promotions,
     meta: { version, fetchedAt, dropped: 0 },
   });
 });
 
 test("GET sends a sanitized error envelope if the cache cannot be read", async (t) => {
   const db = getDbInstance();
-  const prepare = db.prepare.bind(db);
+  const prepare: typeof db.prepare = db.prepare.bind(db);
   t.mock.method(db, "prepare", (sql: string) => {
     if (sql.includes("FROM radar_promotions_cache")) {
       throw new Error("Cache unavailable\n    at readCache (/private/cache.ts:1:1)");
@@ -100,8 +102,8 @@ test("GET sends a sanitized error envelope if the cache cannot be read", async (
   });
   const response = await GET(await request("/promotions", "GET", true));
   assert.equal(response.status, 500);
-  const body = await response.json();
-  assert.equal(body.error.message, "Error: Cache unavailable");
+  const body: unknown = await response.json();
+  assert.partialDeepStrictEqual(body, { error: { message: "Error: Cache unavailable" } });
   assert.doesNotMatch(JSON.stringify(body), /private\/cache|stack/);
 });
 
@@ -134,7 +136,9 @@ test("POST sync-all includes promotions after offers, even if another feed fails
 
   const response = await syncAll(await request("/sync-all", "POST", true));
   assert.equal(response.status, 200);
-  assert.deepEqual((await response.json()).promotions, { status: "updated", version });
+  const body: unknown = await response.json();
+  assert.ok(body !== null && typeof body === "object" && "promotions" in body);
+  assert.deepEqual(body.promotions, { status: "updated", version });
   // The catalog sync reads /health first to learn the star gate state (plan 10, task 10).
   assert.deepEqual(endpoints, [
     "/health",

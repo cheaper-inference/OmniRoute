@@ -17,14 +17,21 @@
 export const JINA_NATIVE_MEDIA_KEYS = ["text", "image", "audio", "video", "pdf"] as const;
 export type JinaNativeMediaKey = (typeof JINA_NATIVE_MEDIA_KEYS)[number];
 
-const NATIVE_KEY_TO_MODALITY: Record<JinaNativeMediaKey, "text" | "image" | "audio" | "video" | "document"> =
-  {
-    text: "text",
-    image: "image",
-    audio: "audio",
-    video: "video",
-    pdf: "document",
-  };
+const NATIVE_KEY_TO_MODALITY: Record<
+  JinaNativeMediaKey,
+  "text" | "image" | "audio" | "video" | "document"
+> = {
+  text: "text",
+  image: "image",
+  audio: "audio",
+  video: "video",
+  pdf: "document",
+};
+
+// Keep unvalidated batch elements unknown until the provider-specific checks run.
+export function isEmbeddingArray(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -35,18 +42,24 @@ export function isCanonicalEmbeddingItem(value: unknown): boolean {
   return isPlainObject(value) && "type" in value && typeof value.type === "string";
 }
 
-export function isJinaNativeDoc(value: unknown): boolean {
+type JinaNativeDoc = {
+  [K in JinaNativeMediaKey]: Record<K, string>;
+}[JinaNativeMediaKey];
+
+export function isJinaNativeDoc(value: unknown): value is JinaNativeDoc {
   if (!isPlainObject(value) || isCanonicalEmbeddingItem(value)) return false;
-  if ("content" in value && Array.isArray(value.content)) return false;
+  if ("content" in value && isEmbeddingArray(value.content)) return false;
   const present = JINA_NATIVE_MEDIA_KEYS.filter((key) => key in value);
   if (present.length !== 1) return false;
   return typeof value[present[0]] === "string" && String(value[present[0]]).trim().length > 0;
 }
 
-export function isJinaMergedContentGroup(value: unknown): boolean {
+export function isJinaMergedContentGroup(
+  value: unknown
+): value is { content: readonly JinaNativeDoc[] } {
   if (!isPlainObject(value) || isCanonicalEmbeddingItem(value)) return false;
-  if (!Array.isArray(value.content) || value.content.length === 0) return false;
-  return value.content.every((item) => isJinaNativeDoc(item) && !("pdf" in (item as object)));
+  if (!isEmbeddingArray(value.content) || value.content.length === 0) return false;
+  return value.content.every((item) => isJinaNativeDoc(item) && !("pdf" in item));
 }
 
 export function isJinaNativeEmbeddingItem(value: unknown): boolean {
@@ -59,7 +72,7 @@ export function isJinaNativeEmbeddingItem(value: unknown): boolean {
  */
 export function isJinaNativeEmbeddingInput(input: unknown): boolean {
   if (isJinaNativeEmbeddingItem(input)) return true;
-  if (!Array.isArray(input)) return false;
+  if (!isEmbeddingArray(input)) return false;
   return input.some((item) => isJinaNativeEmbeddingItem(item));
 }
 
@@ -70,15 +83,15 @@ export function collectJinaNativeModalities(
 
   const visit = (value: unknown) => {
     if (isJinaMergedContentGroup(value)) {
-      for (const item of (value as { content: unknown[] }).content) visit(item);
+      for (const item of value.content) visit(item);
       return;
     }
     if (!isJinaNativeDoc(value)) return;
-    const key = JINA_NATIVE_MEDIA_KEYS.find((mediaKey) => mediaKey in (value as object));
+    const key = JINA_NATIVE_MEDIA_KEYS.find((mediaKey) => mediaKey in value);
     if (key) found.add(NATIVE_KEY_TO_MODALITY[key]);
   };
 
-  if (Array.isArray(input)) {
+  if (isEmbeddingArray(input)) {
     for (const item of input) visit(item);
   } else {
     visit(input);
