@@ -1,6 +1,7 @@
 // aegis-20: optional semantic classifier for gray-zone prompts (OMNIROUTE_INJECTION_CLASSIFIER_URL).
 // Off by default; a pluggable HTTP endpoint behind a circuit breaker with a result cache. It only ADDS
-// risk inside a configured gray band and never decides alone; an error adds nothing.
+// risk inside a configured gray band; with the default band and block threshold it never blocks alone.
+// An error adds nothing.
 import test from "node:test";
 import assert from "node:assert/strict";
 

@@ -3,12 +3,12 @@
  *
  * The regex rules of the injection guard catch known phrasings. A paraphrased attack can slip past
  * them. When the operator points this at an HTTP classifier, a prompt whose LOCAL risk score falls in
- * a configured gray band is sent there. A high answer ADDS a `semantic_classifier` detection, and the
- * service never decides alone:
+ * a configured gray band is sent there. A high answer ADDS a `semantic_classifier` detection. With the
+ * default band and block threshold the service never blocks a request alone:
  * - with a weak local signal (a low or medium regex hit) the added detection is high severity, so the
  *   two signals together can block;
  * - with no local signal (only when the operator widens the band to include 0) it is medium, which
- *   the default block threshold (high) never blocks;
+ *   the default block threshold (high) never blocks and, in block mode, medium or low does;
  * - a prompt the local rules already block (high) never leaves the process.
  *
  * Local score: the highest local severity as a fraction of high (none 0, low 0.33, medium 0.67, high 1).
