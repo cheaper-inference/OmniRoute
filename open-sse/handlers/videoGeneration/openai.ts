@@ -46,6 +46,10 @@ function resolveVideoEndpoint(credentials: unknown, fallback: string): string {
   return `${n}/videos/generations`;
 }
 
+function isErrorObject(value: unknown): value is { message?: unknown; name?: unknown } {
+  return (typeof value === "object" && value !== null) || typeof value === "function";
+}
+
 /**
  * Fetch the video generation endpoint with timeout and error handling.
  */
@@ -70,9 +74,10 @@ async function fetchVideoEndpoint(
       success: true,
       data: { created: data.created || Math.floor(Date.now() / 1000), data: data.data || [] },
     };
-  } catch (err) {
-    const message = err?.message;
-    const isTimeout = err instanceof FetchTimeoutError || err?.name === "AbortError";
+  } catch (err: unknown) {
+    const failure = isErrorObject(err) ? err : undefined;
+    const message = failure?.message;
+    const isTimeout = err instanceof FetchTimeoutError || failure?.name === "AbortError";
     log?.error?.(
       "VIDEO",
       `${isTimeout ? "Timeout" : "Request error"} for ${url}: ${sanitizeErrorMessage(message || err)}`
@@ -117,7 +122,7 @@ export async function handleOpenAIVideoGeneration({
   const bodyObj = body as Record<string, unknown>;
   const upstreamBody = {
     model,
-    prompt: (bodyObj.prompt ?? "") as string,
+    prompt: bodyObj.prompt ?? "",
     ...(typeof bodyObj.duration === "number" && { duration: bodyObj.duration }),
   };
   const logRequestBody = {
