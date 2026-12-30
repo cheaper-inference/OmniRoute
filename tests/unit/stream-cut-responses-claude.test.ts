@@ -107,6 +107,12 @@ for (const [cut, chunks] of [
     assert.equal(events.at(-1), "error", out);
     assert.equal(events.filter((name) => name === "error").length, 1);
     assert.ok(!events.includes("message_stop"), out);
+    // Claude Code only keeps the part of the turn whose blocks were closed before the error.
+    assert.equal(events.at(-2), "content_block_stop", out);
+    assert.equal(
+      events.filter((name) => name === "content_block_stop").length,
+      events.filter((name) => name === "content_block_start").length
+    );
     assert.match(out, /Upstream stream ended without a terminal marker/);
     assert.deepEqual(failures, ["stream_early_eof"]);
   });

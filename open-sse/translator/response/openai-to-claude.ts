@@ -859,10 +859,10 @@ export function openaiToClaudeResponse(chunk, state) {
   // for Responses→Claude streams (#5828 regression).
   if (choice.finish_reason && !state.claudeFinishEmitted) {
     if (!hasChunkUsage && !flushingPendingFinish) {
-      if (state.upstreamError && state.deferredClaudeThinking) {
+      if (state.upstreamError && (state.deferredClaudeThinking || state.cutInsideToolCall)) {
         // An upstream translator already failed the stream (Responses EOF without a
         // terminal), so no usage follows and stream.ts aborts after this pass. Release the
-        // held thinking now and leave the terminal to that error.
+        // held thinking, close the open blocks and leave the terminal to that error.
         state.claudeFinishEmitted = true;
         closeClaudeBlocksForError(state, results);
         return results;
