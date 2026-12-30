@@ -101,9 +101,11 @@ test("earlier calls of the window count for a prefixed limit, in total and by di
   assert.equal(limits.getWindowUsage(input), 505);
 });
 
-test("a model id with a slash and no provider prefix is not cut", () => {
-  limit("key-slash", "some-model");
+test("a model id with a slash and no provider prefix is not cut", async () => {
+  const row = limit("key-slash", "some-model");
+  await record("key-slash", "openai", "some-model");
 
+  assert.equal(counter.checkTokenLimits("key-slash", undefined, "some-model")?.limitId, row.id);
   assert.equal(counter.checkTokenLimits("key-slash", undefined, "some-org/some-model"), null);
 });
 
@@ -112,6 +114,22 @@ test("a prefixed limit on a model id with its own slash counts new calls", async
   await record("key-nested", "openrouter", "some-org/some-model");
 
   assert.equal(limits.getWindowUsage(row), 505);
+});
+
+test("earlier calls count for a prefixed limit on a model id with its own slash", () => {
+  const total = limit("key-nested-total", "openrouter/some-org/some-model");
+  const input = limit("key-nested-input", "openrouter/some-org/some-model", "input");
+  for (const key of ["key-nested-total", "key-nested-input"]) {
+    history(key, "openrouter", "some-org/some-model");
+    history(key, "cline", "some-org/some-model");
+  }
+
+  assert.equal(counter.seedWindowUsageFromHistory(total), 505);
+  assert.equal(limits.getWindowUsage(input), 505);
+  assert.equal(
+    counter.checkTokenLimits("key-nested-input", "openrouter", "some-org/some-model")?.limitId,
+    input.id
+  );
 });
 
 test("the same model of another provider does not count for a prefixed limit", async () => {

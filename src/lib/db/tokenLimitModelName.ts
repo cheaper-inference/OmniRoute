@@ -42,17 +42,15 @@ export function modelLimitNames(db: SqliteAdapter, provider: string, model: stri
 
 /**
  * SQL that picks the `usage_history` rows of one model limit. For `p/m` that is model `m` of the
- * provider that `p` names, so the same model of another provider does not count. A name with a
- * second slash is matched as it is written, as the Kimi history reader does.
+ * provider that `p` names, so the same model of another provider does not count. The name is cut
+ * at its first slash only: `m` can have its own, as in `openrouter/some-org/some-model`.
  */
 export function modelUsageFilter(
   db: SqliteAdapter,
   scopeValue: string
 ): { sql: string; args: string[] } {
   const slash = scopeValue.indexOf("/");
-  if (slash <= 0 || scopeValue.includes("/", slash + 1)) {
-    return { sql: "model = ?", args: [scopeValue] };
-  }
+  if (slash <= 0) return { sql: "model = ?", args: [scopeValue] };
   const prefix = scopeValue.slice(0, slash);
   const nodes = db.prepare("SELECT id FROM provider_nodes WHERE prefix = ?").all(prefix) as Array<{
     id: string;
