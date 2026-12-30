@@ -62,6 +62,13 @@ export const MemoryUpdatePutSchema = z
     key: z.string().min(1).optional(),
     content: z.string().min(1).optional(),
     metadata: z.record(z.string(), z.unknown()).optional(),
+    apiKeyId: z
+      .string()
+      .min(1)
+      .refine((value) => value.trim().length > 0 && value.trim() === value, {
+        message: "apiKeyId must be a non-empty API key ID without surrounding whitespace",
+      })
+      .optional(),
   })
   .strict();
 

@@ -2434,6 +2434,7 @@ Persistent conversational/factual memory store, scoped per API key / session.
 | GET    | `/api/memory`        | List memories — `?apiKeyId=`, `?type=`, `?sessionId=`, `?q=`, with `offset/limit` or `page/limit` pagination |
 | POST   | `/api/memory`        | Create memory — body validated by Zod: `{content, key, type?, sessionId?, apiKeyId?, metadata?, expiresAt?}` |
 | GET    | `/api/memory/[id]`   | Retrieve one memory                                                                                          |
+| PUT    | `/api/memory/[id]`   | Update `type`, `key`, `content`, `metadata` or `apiKeyId`; 409 `MEMORY_KEY_CONFLICT` on a duplicate name     |
 | DELETE | `/api/memory/[id]`   | Delete a memory                                                                                              |
 | GET    | `/api/memory/health` | Memory subsystem health (DB connectivity, embeddings backend, vector index status)                           |
 

@@ -705,7 +705,7 @@ paths:
       tags:
         - Memory
       summary: Update a memory entry
-      description: Update `type`, `key`, `content`, and/or `metadata` of an existing memory. If an embedding source is available, the vector in `vec_memories` is also regenerated. Corresponds to `MemoryUpdatePutSchema`.
+      description: Update `type`, `key`, `content`, `metadata`, and/or `apiKeyId` of an existing memory. If an embedding source is available and `key` or `content` changed, the vector in `vec_memories` is regenerated; Qdrant payload fields are re-synced best-effort. Corresponds to `MemoryUpdatePutSchema`.
       security:
         - ManagementSessionAuth: []
       requestBody:
@@ -731,6 +731,10 @@ paths:
                 metadata:
                   type: object
                   additionalProperties: true
+                apiKeyId:
+                  type: string
+                  minLength: 1
+                  description: Target API key ID (existing key or `env-key`) to own this memory.
               additionalProperties: false
       responses:
         "200":
@@ -740,11 +744,29 @@ paths:
               schema:
                 $ref: "#/components/schemas/MemoryEntry"
         "400":
-          description: Validation error
+          description: Validation error or unknown API key
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
           description: Memory not found
+        "409":
+          description: Another memory with the same `key` already exists for the target API key
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - MEMORY_KEY_CONFLICT
+                      message:
+                        type: string
+                      conflictingId:
+                        type: string
     delete:
       tags:
         - Memory
