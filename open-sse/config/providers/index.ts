@@ -449,6 +449,7 @@ import { cozeCnProvider } from "./registry/coze-cn/index.ts";
 import { fastgptCloudProvider } from "./registry/fastgpt-cloud/index.ts";
 import { akashmlProvider } from "./registry/akashml/index.ts";
 import { iaskProvider } from "./registry/iask/index.ts";
+import { sidehopProvider } from "./registry/sidehop/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
   aimlapi: aimlapiProvider,
@@ -902,4 +903,5 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   iask: iaskProvider,
   hopscotch: hopscotchProvider,
   scenepond: scenepondProvider,
+  sidehop: sidehopProvider,
 };
