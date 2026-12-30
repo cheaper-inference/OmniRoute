@@ -1404,6 +1404,7 @@ export async function updateApiKeyPermissions(
 
   if (normalized.noLog !== undefined) {
     setNoLog(id, normalized.noLog);
+    if (normalized.noLog) deleteServedResponsesForKey(id);
   }
 
   // Invalidate per-key policy and filtered model-catalog caches after the atomic write.

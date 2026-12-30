@@ -81,3 +81,15 @@ test("deleting an API key removes its stored responses and keeps the ones of oth
 
   for (const table of TABLES) assert.deepEqual(owners(table), ["key-b"], table);
 });
+
+test("turning no-log on for an API key removes what was stored for it before", async () => {
+  const created = await apiKeys.createApiKey("stores-no-log", "machine-1");
+  serve(created.id);
+  serve("key-b");
+
+  await apiKeys.updateApiKeyPermissions(created.id, { name: "renamed" });
+  for (const table of TABLES) assert.equal(owners(table).length, 2, table);
+
+  await apiKeys.updateApiKeyPermissions(created.id, { noLog: true });
+  for (const table of TABLES) assert.deepEqual(owners(table), ["key-b"], table);
+});
