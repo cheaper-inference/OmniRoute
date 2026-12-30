@@ -65,6 +65,8 @@ export type StreamReadinessResult =
       anyByteAt?: number | null;
       /** An actual upstream rejection, not a readiness stall eligible for a probe retry. */
       upstreamFailure?: true;
+      /** `error.code` of an error-only payload, as sent. Google puts the HTTP status there. */
+      upstreamErrorCode?: unknown;
     };
 
 /** Response-header carrier for the anyByteAt telemetry signal (see the type
@@ -1303,6 +1305,7 @@ export async function ensureStreamReadiness(
           ...(upstreamDiagnostic ? { upstreamDiagnostic } : {}),
           code: "STREAM_EARLY_EOF",
           type: "stream_early_eof",
+          upstreamErrorCode: readinessState.upstreamErrorFields?.code,
           response: createErrorResponse(
             HTTP_STATUS.BAD_GATEWAY,
             classificationReason,
