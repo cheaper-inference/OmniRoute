@@ -1,0 +1,1 @@
+- fix(sse): a non-stream reply keeps its leading indent and its final newline ([#24803](https://github.com/cheaper-inference/OmniRoute/pull/24803))
