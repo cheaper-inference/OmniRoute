@@ -9,6 +9,8 @@ const R1_DEPRECATED = [
   "yi", // https://api.lingyiwanwu.com/v1/models — checked 2026-12-07
   "chenzk", // https://chenzk.top/ — checked 2026-12-07
   "llamagate", // https://llamagate.ai/ — checked 2026-12-25
+  "v0-vercel", // https://api.v0.dev/v1/chat/completions answers 404 — checked 2026-12-30
+  "v0-vercel-web", // https://v0.dev/api/chat answers 404 — checked 2026-12-30
 ];
 
 for (const id of E6_OFF) {
@@ -36,6 +38,12 @@ for (const id of R1_DEPRECATED) {
     );
   });
 }
+
+test("the v0 web setup hint says that a new cookie will not work", () => {
+  const { authHint = "" } = getProviderById("v0-vercel-web");
+  assert.doesNotMatch(authHint, /paste/i);
+  assert.match(authHint, /v0\.app/);
+});
 
 test("gitlawb-gmi is absent and gitlawb stays", () => {
   assert.equal(getProviderById("gitlawb-gmi"), undefined);
