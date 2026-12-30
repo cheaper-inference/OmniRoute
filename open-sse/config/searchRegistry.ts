@@ -64,8 +64,8 @@ export interface SearchProviderConfig {
   primaryWhenConfigured?: boolean;
   disabled?: boolean;
   /**
-   * After a 429 or 503, stop calling this provider until its `Retry-After` passes. For keyless
-   * providers, which have no connection to cool down (see handlers/search/keylessBackoff.ts).
+   * After a 429 or 503, stop calling this provider until its `Retry-After` passes. Only for calls
+   * without a key, which have no connection to cool down (see handlers/search/keylessBackoff.ts).
    */
   honorRetryAfter?: boolean;
   /**
@@ -560,6 +560,28 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     extraResultCost: 0.001,
   },
 
+  // Only explicit requests use Context.dev. Its anonymous tier has rate limits, not a monthly allowance.
+  "contextdev-search": {
+    id: "contextdev-search",
+    name: "Context.dev",
+    baseUrl: "https://api.context.dev/v1/search",
+    method: "POST",
+    authType: "none",
+    authHeader: "bearer",
+    // Free without a key. With one, contextdevSearch.ts prices the credits each answer reports.
+    costPerQuery: 0,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-26",
+    searchTypes: ["web", "news"],
+    defaultMaxResults: 5,
+    maxMaxResults: 100,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    explicitOnly: true,
+    fixedBaseUrl: true,
+    honorRetryAfter: true,
+  },
+
   // Keenable (https://keenable.ai): keyless by default through /v1/search/public
   // (per-IP rate limits). A configured key moves the call to /v1/search and only
   // lifts those limits. authType "none" keeps the keyless path reachable, as with
@@ -910,6 +932,7 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   anysearch: "anysearch-search",
   anysearch_search: "anysearch-search",
   parallel: "parallel-search",
+  contextdev: "contextdev-search",
   keenable: "keenable-search",
   desearch: DESEARCH_SEARCH_PROVIDER_ID,
   epochal: EPOCHAL_SEARCH_PROVIDER_ID,

@@ -13,6 +13,7 @@ import {
 } from "@/shared/services/cliRuntime";
 import { createMultiBackup } from "@/shared/services/backupService";
 import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
+import { writeFilesWithRollback } from "@/lib/cli-helper/configTransaction";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { codexSettingsConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -256,6 +257,26 @@ const hasOmniRouteConfig = (config: string | null) => {
   );
 };
 
+// The catalog file's mtime cannot prove that a running Codex picker re-read it, so an Apply that
+// wrote a catalog can say "reload needed" (opt-in, advice only: OmniRoute never restarts Codex).
+const CODEX_RELOAD_HINT = {
+  reloadNeeded: true,
+  reloadHint:
+    "The model catalog was written. A running Codex session may still show the old model list: restart Codex or reload its model picker to see it.",
+} as const;
+const isCodexReloadHintEnabled = () =>
+  /^(1|true|yes|on)$/i.test(process.env.OMNIROUTE_CODEX_RELOAD_HINT?.trim() ?? "");
+
+function catalogResponseDetails(catalog: Awaited<ReturnType<typeof applyCatalogSettings>>) {
+  if (!catalog) return {};
+  if (!catalog.catalogPath) return { catalogWarning: catalog.warning };
+  return {
+    catalogPath: catalog.catalogPath,
+    catalogModelCount: catalog.count,
+    ...(isCodexReloadHintEnabled() ? CODEX_RELOAD_HINT : {}),
+  };
+}
+
 // GET - Check codex CLI and read current settings
 export async function GET(request: Request) {
   const authError = await requireCliToolsAuth(request);
@@ -384,30 +405,25 @@ async function applySettings(request: Request) {
       apiKey,
     });
 
-    // Write merged config
-    const configContent = stringifyCodexConfig(doc);
-    await writeOwnerOnlyFile(configPath, configContent);
-
-    // The status check and `omniroute config disconnect` look for the key in auth.json
+    // Write merged config, then auth.json (the status check and `omniroute config disconnect`
+    // look for the key there). If the second write fails the first is put back: new routing
+    // must not meet old auth. Both files stay owner-only.
     authData.OPENAI_API_KEY = apiKey;
-    await writeOwnerOnlyFile(authPath, JSON.stringify(authData, null, 2));
+    await writeFilesWithRollback([
+      { path: configPath, content: stringifyCodexConfig(doc) },
+      { path: authPath, content: JSON.stringify(authData, null, 2) },
+    ]);
 
     const daemonReload = contextChanged
       ? { daemonRestarted: await restartRunningCodexDaemon(codexDir) }
       : {};
     recordCodexConfigured();
 
-    const catalogDetails =
-      catalog &&
-      (catalog.catalogPath
-        ? { catalogPath: catalog.catalogPath, catalogModelCount: catalog.count }
-        : { catalogWarning: catalog.warning });
-
     return NextResponse.json({
       success: true,
       message: "Codex settings applied successfully!",
       configPath,
-      ...catalogDetails,
+      ...catalogResponseDetails(catalog),
       ...daemonReload,
     });
   } catch (error) {
