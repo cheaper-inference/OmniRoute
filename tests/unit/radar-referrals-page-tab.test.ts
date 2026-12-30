@@ -58,66 +58,51 @@ test("no new dashboard route was created for the free-credits feature (spec: reu
   );
 });
 
+const referralKeys = [
+  "catalogTab",
+  "freeCreditsTab",
+  "freeCreditsSubtitle",
+  "fixedLinksEmpty",
+  "requiredActionLabel",
+  "claimButton",
+  "campaignsTitle",
+  "campaignsEmpty",
+  "campaignsValidUntil",
+] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 test('every t("...") key referenced in the referrals tab section exists (non-empty) in en.json', () => {
-  const enMessages = JSON.parse(
-    fs.readFileSync(path.resolve(process.cwd(), "src/i18n/messages/en.json"), "utf-8")
-  );
-  const radarPage = enMessages.radarPage as Record<string, unknown>;
+  const radarPage = en.radarPage;
   assert.ok(radarPage, "en.json must have a radarPage namespace");
 
-  const referencedKeys = [
-    "catalogTab",
-    "freeCreditsTab",
-    "freeCreditsSubtitle",
-    "fixedLinksEmpty",
-    "requiredActionLabel",
-    "claimButton",
-    "campaignsTitle",
-    "campaignsEmpty",
-    "campaignsValidUntil",
-  ];
-
-  for (const key of referencedKeys) {
+  for (const key of referralKeys) {
     assert.ok(
       PAGE_SRC.includes(`t("${key}")`) || PAGE_SRC.includes(`t("${key}",`),
       `page.tsx must reference t("${key}")`
     );
     assert.equal(typeof radarPage[key], "string", `en.json radarPage.${key} must be a string`);
-    assert.ok((radarPage[key] as string).length > 0, `en.json radarPage.${key} must be non-empty`);
+    assert.ok(radarPage[key].length > 0, `en.json radarPage.${key} must be non-empty`);
   }
 });
 
 test("every locale message file (config/i18n.json) carries every new radarPage key with a non-empty value", () => {
   const messagesDir = path.resolve(process.cwd(), "src/i18n/messages");
-  const files = fs.readdirSync(messagesDir).filter((f) => f.endsWith(".json"));
+  const files = fs.readdirSync(messagesDir).filter((f: string) => f.endsWith(".json"));
   assert.ok(
     files.length >= i18nConfig.locales.length,
     `expected the ${i18nConfig.locales.length} configured locales, found ${files.length}`
   );
 
-  const NEW_KEYS = [
-    "catalogTab",
-    "freeCreditsTab",
-    "freeCreditsSubtitle",
-    "fixedLinksEmpty",
-    "requiredActionLabel",
-    "claimButton",
-    "campaignsTitle",
-    "campaignsEmpty",
-    "campaignsValidUntil",
-  ];
-
   for (const file of files) {
-    const data = JSON.parse(fs.readFileSync(path.join(messagesDir, file), "utf-8"));
-    const radarPage = data.radarPage as Record<string, unknown> | undefined;
-    assert.ok(radarPage, `${file}: missing radarPage namespace`);
-    for (const key of NEW_KEYS.filter((key) => key in en.radarPage)) {
-      assert.equal(
-        typeof radarPage![key],
-        "string",
-        `${file}: radarPage.${key} must be a non-empty string`
-      );
-      assert.ok((radarPage![key] as string).length > 0, `${file}: radarPage.${key} is empty`);
+    const data: unknown = JSON.parse(fs.readFileSync(path.join(messagesDir, file), "utf-8"));
+    assert.ok(isRecord(data) && isRecord(data.radarPage), `${file}: missing radarPage namespace`);
+    for (const key of referralKeys) {
+      const value: unknown = data.radarPage[key];
+      assert.ok(typeof value === "string", `${file}: radarPage.${key} must be a string`);
+      assert.ok(value.length > 0, `${file}: radarPage.${key} is empty`);
     }
   }
 });

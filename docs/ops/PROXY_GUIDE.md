@@ -19,7 +19,7 @@ OmniRoute includes a full-featured proxy management system that lets you route u
 - [4-Level Proxy System](#4-level-proxy-system)
 - [Proxy Registry (CRUD)](#proxy-registry-crud)
 - [1proxy Free Marketplace](#1proxy-free-proxy-marketplace)
-- [Proxy Rotation](#proxy-rotation)
+- [Proxy Rotation](#rotation-strategies)
 - [Anti-Detection & Stealth](#anti-detection--stealth)
 - [Upstream Proxy Modes](#upstream-proxy-modes)
 - [Dashboard UI](#dashboard-ui)
@@ -203,7 +203,17 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Note:** Credentials are preserved unless you explicitly send non-empty replacements. Sending empty strings for `username`/`password` will keep the stored values.
+For HTTP, HTTPS and SOCKS5, omit `username` and `password` to keep stored
+credentials. An explicit empty string clears that field.
+
+### Editing a relay
+
+For Cloudflare, Vercel and Deno, change the host only to a trusted endpoint
+for the same relay. OmniRoute sends that relay's credential to the configured
+host. Ordinary edits preserve it, including its encrypted representation.
+The dashboard edits operator notes separately. Empty or null notes clear only
+that text. The 1,000-character limit includes any private metadata. To switch
+backends, create a separate entry.
 
 ### Deleting a Proxy
 

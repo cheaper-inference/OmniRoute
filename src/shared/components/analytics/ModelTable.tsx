@@ -195,5 +195,3 @@ export function ModelTable({ byModel, summary, displayMode = "compact" }: ModelT
     </Card>
   );
 }
-
-export default ModelTable;

@@ -305,6 +305,39 @@ test("startCloudflaredTunnel reaches running state and stopCloudflaredTunnel cle
   );
 });
 
+test("startCloudflaredTunnel waits for a start that is already on its way", async () => {
+  const dataDir = await createCloudflaredDataDir("omniroute-cloudflared-join-");
+  const binaryPath = path.join(
+    dataDir,
+    "cloudflared",
+    "bin",
+    process.platform === "win32" ? "cloudflared.exe" : "cloudflared"
+  );
+  process.env.DATA_DIR = dataDir;
+  await fs.mkdir(path.dirname(binaryPath), { recursive: true });
+  await fs.writeFile(binaryPath, "#!/bin/sh\necho cloudflared\n", { mode: 0o755 });
+
+  process.kill = () => true;
+  const child = createFakeChild(41004);
+  const spawned = new Promise((resolve) => {
+    childProcess.spawn = () => {
+      setImmediate(resolve);
+      return child;
+    };
+  });
+  syncBuiltinESMExports();
+
+  const tunnel = await importFresh("join-start");
+  const first = tunnel.startCloudflaredTunnel();
+  await spawned;
+  // cloudflared runs, but it has not said its URL yet.
+  const second = tunnel.startCloudflaredTunnel();
+  setTimeout(() => child.stdout.write("INF Visit https://join-me.trycloudflare.com\n"), 200);
+
+  assert.equal((await second).publicUrl, "https://join-me.trycloudflare.com");
+  assert.equal((await first).publicUrl, "https://join-me.trycloudflare.com");
+});
+
 test("startCloudflaredTunnel records an error state when the child exits before a public tunnel URL is available", async () => {
   const dataDir = await createCloudflaredDataDir("omniroute-cloudflared-error-");
   const binaryPath = path.join(dataDir, "bin", "cloudflared");

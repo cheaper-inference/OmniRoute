@@ -57,11 +57,21 @@ Il flusso di lavoro npm-publish non pubblica più direttamente: avvia il tarball
 
 **Playbook dell'artefatto rotto (invariato):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` come riflesso predefinito (minuti, reversibile); `npm unpublish` solo all'interno della finestra 72h/no-dependents e mai come prima mossa. Docker: non riscrivere mai un tag di versione — Il rollback rimanda `latest` all'ultimo digest valido.
 
-**Docker Hub `latest` (richiesto su ogni pubblicazione SemVer stabile):** il flusso di lavoro `docker-publish` deve essere taggato** Entrambi** `X.Y.Z` e, quando `should-promote-latest.sh` è d'accordo, questo è il più alto SemVer stabile, `:latest` con il** stesso digerito** . Dopo il lavoro: Hub `latest` digest equivale al nuovo SemVer digest e `last_updated` spostato. Non lasciare `:latest` su una build precedente mentre le note di rilascio parlano di correzioni che esistono solo su git. Componi le guide di avvio rapido usa `:latest`; GitOps dovrebbe continuare a bloccare `X.Y.Z`. Vedi [canali di rilascio Docker](../guides/DOCKER_GUIDE.md#release-channels) e #10317.
+**Docker Hub `latest` (richiesto su ogni pubblicazione SemVer stabile):** il flusso di lavoro `docker-publish` deve essere taggato** Entrambi** `X.Y.Z` e, quando `should-promote-latest.sh` è d'accordo, questo è il SemVer stabile più alto, `:latest` con il** stesso digerito** . Dopo il lavoro: Hub `latest` digest equivale al nuovo SemVer digest e `last_updated` spostato. Non lasciare `:latest` su una build precedente mentre le note di rilascio parlano di correzioni che esistono solo su git. Componi le guide di avvio rapido usa `:latest`; GitOps dovrebbe continuare a bloccare `X.Y.Z`. Vedi [canali di rilascio Docker](../guides/DOCKER_GUIDE.md#release-channels) e #10317.
 
-**Repository dell'organizzazione Docker Hub (`cheaperinference/omniroute`):** Docker Hub non può spostare un repository tra spazi dei nomi, quindi `diegosouzapw/omniroute` conserva la cronologia dei pull e ogni rilascio e il lavoro `mirror-org-dockerhub` di `docker-publish` copia ogni versione rilasciata (e `:latest` quando promossa) da `ghcr.io/cheaper-inference/omniroute` al repository dell'organizzazione. Ha bisogno dei segreti `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; senza di essi il lavoro rimane verde con un avviso "Docker Hub org mirror skipped" e gli altri registri pubblicano normalmente. Per pubblicare lì una versione rilasciata in un secondo momento, esegui** Azioni → Specchia l'immagine Docker nell'org Docker Hub → Esegui il flusso di lavoro** con `version=X.Y.Z` (e `promote_latest` per la versione stabile più alta): copia le immagini esistenti, senza ricostruirle. La panoramica dell'hub Docker di quel repository è impostata manualmente: lo API che la modifica rifiuta i token di accesso dell'organizzazione.
+**Repository dell'organizzazione Docker Hub (`cheaperinference/omniroute`):** Docker Hub non può spostare un repository tra spazi dei nomi, quindi `diegosouzapw/omniroute` conserva la cronologia dei pull e ogni rilascio e il lavoro `mirror-org-dockerhub` di `docker-publish` copia ogni versione rilasciata (e `:latest` quando promossa) da `ghcr.io/cheaper-inference/omniroute` al repository dell'organizzazione. Ha bisogno dei segreti `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; senza di essi il lavoro rimane verde con un avviso "Docker Hub org mirror skipped" e gli altri registri pubblicano normalmente. Per pubblicare lì una versione rilasciata in un secondo momento, esegui** Azioni → Specchia l'immagine Docker nell'org Docker Hub → Esegui il flusso di lavoro** con `version=X.Y.Z` (e `promote_latest` per la versione stabile più alta): copia le immagini esistenti, senza ricostruirle. La panoramica dell'hub Docker di quel repository è impostata manualmente: lo API che la modifica rifiuta i token di accesso dell'organizzazione. Incolla il contenuto di `deploy/dockerhub/README.md`, lo stesso file che il flusso di lavoro di pubblicazione invia a `diegosouzapw/omniroute`.
 
-Lo stesso flusso di lavoro copia anche ogni versione del pacchetto GHCR `ghcr.io/diegosouzapw/omniroute` legacy fino al 30/06/2027, quindi le installazioni ancora bloccate continuano ad aggiornarsi; il suo indice riporta la descrizione "spostato in `ghcr.io/cheaper-inference/omniroute`". Necessita del segreto `GHCR_LEGACY_TOKEN` (un classico token di accesso personale di `diegosouzapw` con `write:packages`); senza di esso il lavoro salta con un avviso "Legacy GHCR mirror skipped".
+Lo stesso flusso di lavoro copia anche ogni versione del pacchetto GHCR `ghcr.io/diegosouzapw/omniroute` legacy fino al 30/06/2027, quindi le installazioni ancora bloccate continuano ad aggiornarsi; il suo indice riporta la descrizione "spostato in `ghcr.io/cheaper-inference/omniroute`". Necessita del segreto `GHCR_LEGACY_TOKEN` (un classico token di accesso personale di `diegosouzapw` con `write:packages`); senza di esso il lavoro viene saltato con l'avviso "Legacy GHCR mirror skipped".
+
+### Immagine candidata per una versione congelata
+
+`docker-publish` salta i push su un ramo di rilascio una volta che smette di essere il ramo predefinito. Prima di taggare, esegui manualmente** Immagine candidata Docker** con `ref` impostato sul ramo di rilascio congelato o sul commit completo SHA. Il flusso di lavoro crea l'immagine, effettua test di fumo su accesso e passkey e, per impostazione predefinita, mantiene l'immagine come artefatto eseguito per 3 giorni senza pubblicarla.
+
+### DigitalOcean Immagine del mercato
+
+Una volta che il flusso di lavoro raggiunge il ramo predefinito, il [flusso di lavoro delle immagini DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) può seguire con successo** Pubblica su Docker Hub** correre per un tag stabile. La variabile del repository `DO_MARKETPLACE_AUTO` viene impostata per impostazione predefinita sull'invio manuale solo quando non è impostata o `off`. Utilizzare `build` per l'istantanea e il test del fumo HTTPS o `submit` per inviare anche l'istantanea testata per la revisione. Le esecuzioni automatiche ignorano le versioni con uno snapshot esistente.
+
+Invia manualmente con la versione di rilascio da ricostruire. La `submit=false` predefinita costruisce e testa il fumo; Anche `submit=true` invia. Entrambi i trigger richiedono digest corrispondenti per il tag di rilascio e `cheaperinference/omniroute:latest`. Consulta il [kit di immagini](../../deploy/digitalocean/README.md) per le credenziali e la verifica dell'elenco.
 
 ## Corsia rapida per hotfix (etichetta `hotfix`)
 
@@ -93,7 +103,7 @@ E2E, senza alcuna etichetta.
 - [ ] Tutti gli elementi Linear/issue aperti per questa versione vengono chiusi o spostati al traguardo successivo
 - [ ] CI verde sul ramo `release/vX.Y.0`
 - [ ] Nessun indicatore `TODO(release)` nel codice: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Immagine di base Docker aggiornata (attualmente `node:24.15.0-trixie-slim`)
+- [ ] immagine di base Docker `runtime-os` aggiornata (attualmente `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Versione e registro modifiche
 
@@ -152,7 +162,7 @@ Modifiche importanti: aggiungi il piè di pagina `BREAKING CHANGE:` o `!` dopo l
 ### Documentazione
 
 - [ ] Pass `npm run check:docs-sync` (esecuzione automatica tramite pre-commit)
-- [ ] `npm run check:docs-all` passa. Il suo avviso `check:deprecated-versions` segnala le versioni esplicitamente attribuite a OmniRoute (3.6.xe precedenti) e ignora le date.
+- [ ] `npm run check:docs-all` passa. Il suo avviso `check:deprecated-versions` segnala le versioni esplicitamente attribuite a OmniRoute (3.6.x e precedenti) e ignora le date.
 - [ ] `npm run check:env-doc-sync` esce 0 codice — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` il contratto env è intatto
 - [ ] `npm run check:doc-links` esce 0 — nessun riferimento di ribasso interno interrotto dopo la ristrutturazione
 - [ ] `docs/architecture/ARCHITECTURE.md` recensito per storage/runtime drift
@@ -181,7 +191,7 @@ Modifiche importanti: aggiungi il piè di pagina `BREAKING CHANGE:` o `!` dopo l
 - [ ] Test sull'installazione esistente: backup DB, esecuzione della migrazione, verifica dello schema
 - [ ] I file WAL (`-wal`, `-shm`) vengono gestiti correttamente se la migrazione riscrive le tabelle
 
-### Catalogo fornitori (convalidato Zod)
+### Catalogo dei fornitori (convalidato da Zod)
 
 - [ ] schema `src/shared/constants/providers.ts` Zod valido al momento del caricamento
   - [ ] Tutti i fornitori hanno campi obbligatori (`id`, `label`, `kind`, ecc.)
@@ -238,7 +248,7 @@ Esegui NOT `npm run build` seguito da uno `npm run build:cli` separato per distr
 - [ ] Esegui `/generate-release-cc` (abilità codice Claude ):
   - Crea il tag `vX.Y.Z`
   - Spinge tag e ramo
-  - Apre la versione GitHub con il corpo del log delle modifiche
+  - Apre la versione GitHub con il corpo del registro delle modifiche
   - Allega i programmi di installazione Electron (se creati)
 - [ ] Oppure manualmente:
   ```bash

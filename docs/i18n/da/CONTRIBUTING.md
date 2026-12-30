@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Brug en kasse med sit eget afhængighedstræ til installation. For at matche CI npm-version skal du bruge stiften i [config/ci/toolchain.json](config/ci/toolchain.json).
+Brug en kasse med sit eget afhængighedstræ til installation. For at matche CI npm-version skal du bruge stiften i [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` forbereder den låste Bun -eksekverbare, verificerer de installerede native runtimes, synkroniserer `.env` og installerer Husky-hooks. Forbered OpenCode eksekverbare filen, før du kører integrationspakken lokalt.
 
@@ -43,13 +43,13 @@ Kør `npm run env:sync` for at oprette `.env` fra skabelonen eller tilføje mang
 
 Nøglevariabler for udvikling:
 
-| Variabel               | Udviklingsstandard       | Beskrivelse                  |
-| ---------------------- | ------------------------ | ---------------------------- |
-| `PORT`                 | `20128`                  | Server port                  |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL til frontend        |
-| `JWT_SECRET`           | (genereret ved opstart)  | JWT underskriver hemmelighed |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Første login-adgangskode     |
-| `APP_LOG_LEVEL`        | `info`                   | Log verbosity niveau         |
+| Variabel               | Udviklingsstandard       | Beskrivelse                                                                                                                      |
+| ---------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | Server port                                                                                                                      |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL til frontend                                                                                                            |
+| `JWT_SECRET`           | (genereret ved opstart)  | JWT underskriver hemmelighed                                                                                                     |
+| `INITIAL_PASSWORD`     | _(frakoblet)_            | Valgfri adgangskode til første opstart; Lad være deaktiveret for onboarding-guiden (engangs-bootstrap-token i logs off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                   | Log verbosity niveau                                                                                                             |
 
 ### Indstillinger for instrumentbræt
 
@@ -103,7 +103,7 @@ npm run build
 
 `npm run build:release` renser desuden begge mapper først og skriver `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) som en deploy integrity sentinel.
 
-`npm run build:contributor` bruger backend-only build-profilen. Den stopper midlertidigt dashboard- UI -filer, mens den bygger, beholder API rutehandlere og gendanner de originale filer efter bygningen. Brug `npm run build` til ændringer, der påvirker dashboardet UI eller til fuld udgivelsesvalidering; bidragyderprofilen er ikke en erstatning for udgivelsesbuilden.
+`npm run build:contributor` bruger backend-only build-profilen. Den stopper midlertidigt dashboard- UI -filer, mens den bygger, beholder API rutehandlere og gendanner de originale filer efter build. Brug `npm run build` til ændringer, der påvirker dashboardet UI eller til fuld udgivelsesvalidering; bidragyderprofilen er ikke en erstatning for udgivelsesbuilden.
 
 > **VPS deploy note:** den eksterne billedmappe `/usr/lib/node_modules/omniroute/app/` er uændret. Deploy skills rsync indholdet af `dist/` ind i det. Kun in-repo build-outputstien blev flyttet (`app/` → `dist/`).
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Dækningsnoter:
 
 - `npm run test:coverage` rydder `coverage/` før du kører `c8`. Den måler kildedækning for hovedenhedens testsuite, udelukker `tests/**` og inkluderer `open-sse/**`.
-- Pull anmodninger skal holde dækningslågen kl** 60 %+** statements/lines/functions/branches
+- Dens `--check-coverage` flag håndhæver 60% statements/lines/functions/branches. Det er den absolutte bund i Hard Rule 9 i [`AGENTS.md`](../../../AGENTS.md), ikke bjælken, der afgør en pull-anmodning.
+- Blokeringsbjælken er dækningsratchet: `coverage.*` metrikken i [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), bedømt efter CI** Dækning** check. Læs de aktuelle værdier fra den fil, ikke fra et dokument: udgivelsen strammer dem med `npm run quality:ratchet -- --update`. Et løb, der passerer 60%-gulvet, kan stadig svigte skralden.
+- På en typisk udviklingsmaskine bliver den monolitiske `npm run test:coverage` muligvis ikke færdig. Hele suiten skriver titusvis af gigabyte af rå V8-dækning, og `c8` folder det hele i slutningen af kørslen. CI kører det ikke på den måde. Hver enhedsshard folder sin egen dækning, og Dækningsjobbet kombinerer shard-resultaterne i én rapport ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), afsnittene "Enhedsdækning: flettet pr. shard" og "Dækningsskralden kører i `test-coverage`").
+- For at læse resultatet, der afgør en pull-anmodning, skal du åbne dens** Dækning** check. Joboversigten indeholder dækningsrapporten og skralderesultatet, og `coverage-report` artefakten indeholder `coverage-summary.json` og `coverage-report.md`. Jobbet kører kun, når hver enhedsskår løb og passerede. På en udkast til pull-anmodning, på en pull-anmodning, klassificeres CI som at have ingen kodeændringer, eller efter et rødt skår,** Dækning** viser som sprunget over, uden resumé eller artefakter. På en ikke-draft pull-anmodning, der ændrer kode og blev åbnet fra en gren af dette lager, blev**PR Dækningskommentar** jobopslag rapporten som en kommentar. Da dækning ikke kørte, siger den kommentar, at dækningsartefakten ikke var tilgængelig.
 - Hvis en PR ændrer produktionskode i `src/`, `open-sse/`, `electron/` eller `bin/`, skal den tilføje eller opdatere automatiserede test i samme PR
 - `npm run coverage:report` udskriver den detaljerede fil-for-fil-rapport fra den seneste dækningskørsel
 - `npm run test:coverage:legacy` bevarer den ældre metrik til historisk sammenligning
@@ -219,7 +222,7 @@ Dækningsnoter:
 
 ### Træk anmodningskrav
 
-Før du åbner en PR, skal du bruge [Bidrags Gyldne Vej](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) til at køre den fokuserede løkke for det, du har ændret. Den fulde enhedssuite (4 CI -skår), Vitest, den** 60 %+** coverage gate, og produktionsopbygningen er CI ansvar — at køre dem lokalt tilføjer intet signal, som PR -kontrollen ikke allerede vil give dig, og på mindre maskiner kan den mætte værten (#8084):
+Før du åbner en PR, skal du bruge [Bidrags Gyldne Vej](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) til at køre den fokuserede løkke for det, du har ændret. Den fulde enhedssuite (sønderdelt i CI, se [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, dækningsgulvet og skralde (se "Dækningsnoter" ovenfor), og produktionsopbygningen er CI ansvar — at køre dem lokalt tilføjer intet signal, som PR -tjek ikke allerede vil give dig, og på mindre maskiner kan det mætte værten (#8084):
 
 - Kør testfilerne, der dækker din ændring: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Kør `npm run lint`
@@ -420,7 +423,7 @@ Skriv enhedstests i `tests/unit/`, som som minimum dækker:
 - [ ] Fejlsvar rute gennem `buildErrorBody()` / `sanitizeErrorMessage()` — ingen rå stak spor i svar bodies (se [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] Shell-kommandoer (`exec` / `spawn`) videregiver runtime-værdier via `env`, ikke via strenginterpolation
 - [ ] Alle input valideret med Zod skemaer
-- [ ] Ændringslog** fragment** tilføjet under `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` for brugervendte ændringer (se [`changelog.d/README.md`](./changelog.d/README.md) ) — do** ikke** rediger `CHANGELOG.md` direkte; fragmenter aggregeres ved udgivelsestidspunktet og er aldrig i konflikt mellem PRs
+- [ ] Ændringslog** fragment** tilføjet under `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` for brugervendte ændringer (se [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** ikke** rediger `CHANGELOG.md` direkte; fragmenter aggregeres ved udgivelsestidspunktet og er aldrig i konflikt mellem PRs
 - [ ] Dokumentation opdateret (hvis relevant)
 - [ ] Ingen nye CodeQL / hemmelige scanningsadvarsler åbnet, eller hver enkelt afvist med teknisk begrundelse, der henviser til det relevante `docs/security/` dokument
 - [ ] Ruter, der afføder underordnede processer (`/api/mcp/`, `/api/cli-tools/runtime/`) klassificeret som `isLocalOnlyPath()` i `src/server/authz/routeGuard.ts` — se [hård regel #15](docs/security/ROUTE_GUARD_TIERS.md)

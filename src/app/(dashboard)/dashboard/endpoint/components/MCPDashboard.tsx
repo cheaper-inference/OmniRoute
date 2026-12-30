@@ -15,6 +15,7 @@ import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
 import { useTranslations } from "next-intl";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 type McpTransport = "stdio" | "sse" | "streamable-http";
 
@@ -318,7 +319,7 @@ export default function McpDashboardPage() {
 
       if (!response.ok) {
         const json = await response.json().catch(() => ({}));
-        setActionMessage(json?.error || t("switchComboFailed"));
+        setActionMessage(extractApiErrorMessage(json, t("switchComboFailed")));
         return;
       }
 
@@ -356,7 +357,7 @@ export default function McpDashboardPage() {
 
       if (!response.ok) {
         const json = await response.json().catch(() => ({}));
-        setActionMessage(json?.error || t("applyProfileFailed"));
+        setActionMessage(extractApiErrorMessage(json, t("applyProfileFailed")));
         return;
       }
 
@@ -376,7 +377,7 @@ export default function McpDashboardPage() {
       const response = await fetch("/api/monitoring/health", { method: "DELETE" });
       if (!response.ok) {
         const json = await response.json().catch(() => ({}));
-        setActionMessage(json?.error || t("resetBreakersFailed"));
+        setActionMessage(extractApiErrorMessage(json, t("resetBreakersFailed")));
         return;
       }
 

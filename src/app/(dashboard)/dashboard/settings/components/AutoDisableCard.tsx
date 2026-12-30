@@ -18,11 +18,12 @@ type AutoDisableForm = {
   scope: AutoDisableBannedScope;
 };
 
-function normalizeForm(json: Partial<AutoDisableForm> | null | undefined): AutoDisableForm {
+function normalizeForm(value: unknown): AutoDisableForm {
+  const json = typeof value === "object" && value !== null ? value : {};
   return {
-    enabled: Boolean(json?.enabled),
-    threshold: typeof json?.threshold === "number" ? json.threshold : 3,
-    scope: normalizeAutoDisableBannedScope(json?.scope),
+    enabled: "enabled" in json && Boolean(json.enabled),
+    threshold: "threshold" in json && typeof json.threshold === "number" ? json.threshold : 3,
+    scope: normalizeAutoDisableBannedScope("scope" in json ? json.scope : undefined),
   };
 }
 
@@ -47,7 +48,7 @@ export default function AutoDisableCard() {
   useEffect(() => {
     fetch("/api/settings/auto-disable-accounts")
       .then((res) => res.json())
-      .then((json) => {
+      .then((json: unknown) => {
         const next = normalizeForm(json);
         setData(next);
         setDraft(next);
@@ -69,7 +70,7 @@ export default function AutoDisableCard() {
       setData(savedData);
       setEditMode(false);
       notify.success(t("savedSuccessfully"));
-    } catch (err) {
+    } catch (err: unknown) {
       notify.error(err instanceof Error ? err.message : "Error saving");
     } finally {
       setSaving(false);

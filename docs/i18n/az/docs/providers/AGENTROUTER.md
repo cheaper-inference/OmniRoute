@@ -96,24 +96,23 @@ provayderlər kimi combo-ya əlavə edin.
 
 ---
 
-## Wire image təfərrüatları
+## Şəklin təfərrüatları
 
-Məlumat üçün, cc-compatible körpüsü hər yuxarı axın sorğusunda aşağıdakıları
-göndərir (baxın: `open-sse/services/claudeCodeCompatible.ts`):
+İstinad üçün, cc-uyğun körpü hər bir yuxarı sorğuda aşağıdakıları göndərir ( `open-sse/services/claudeCodeCompatible.ts` baxın):
 
-| Başlıq                                            | Dəyər                                                                                                             |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                   | `Bearer <api-key>`                                                                                                |
-| `User-Agent`                                      | `claude-cli/2.1.280 (external, sdk-cli)`                                                                          |
-| `anthropic-version`                               | `2023-06-01`                                                                                                      |
-| `anthropic-beta`                                  | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                          |
-| Hər bağlantı üçün redact-thinking beta keçidi     | Xüsusi olaraq redaktə edilmiş düşünmə axınları tələb edən yuxarı axınlara `redact-thinking-2026-02-12` əlavə edir |
-| Hər bağlantı üçün ümumiləşdirilmiş düşünmə keçidi | Hələ göstərmə rejimi təyin edilməmiş CC Compatible düşünmə sorğularına `display: "summarized"` əlavə edir         |
-| `anthropic-dangerous-direct-browser-access`       | `true`                                                                                                            |
-| `x-app`                                           | `cli`                                                                                                             |
-| `X-Stainless-*`                                   | Müxtəlif Stainless SDK başlıqları (dil, paket versiyası, ƏS, arxitektura və s.)                                   |
+| Başlıq                                             | Dəyər                                                                                                         |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                    | `Bearer <api-key>`                                                                                            |
+| `User-Agent`                                       | `claude-cli/2.1.347 (external, sdk-cli)`                                                                      |
+| `anthropic-version`                                | `2023-06-01`                                                                                                  |
+| `anthropic-beta`                                   | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                      |
+| Hər bağlantı üçün redakt-düşünmə beta keçidi       | Xüsusilə redaktə edilmiş düşüncə axını tələb edən yuxarı axınlar üçün `redact-thinking-2026-02-12` əlavə edir |
+| Hər bir əlaqə üçün ümumiləşdirilmiş düşüncə keçidi | Artıq ekran rejimi təyin etməmiş uyğun CC sorğularına `display: "summarized"` əlavə edir                      |
+| `anthropic-dangerous-direct-browser-access`        | `true`                                                                                                        |
+| `x-app`                                            | `cli`                                                                                                         |
+| `X-Stainless-*`                                    | Müxtəlif Paslanmayan SDK başlıqları (lang, paket versiyası, OS, arch və s.)                                   |
 
-Məhz bu, sorğuların yuxarı axındakı WAF / müştəri icazə siyahısından keçməsinə imkan verir.
+Bu, sorğuların yuxarı axını WAF / müştəri ağ siyahısına keçməsinə imkan verir.
 
 ---
 

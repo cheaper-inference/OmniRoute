@@ -60,7 +60,7 @@ import {
   launchViewFromKeyMetadata,
   type CatalogLaunchView,
 } from "./catalogLaunchView";
-import { extractCatalogApiKey, isCodexModelCatalogClient } from "./catalogRequest";
+import { extractCatalogApiKey, wantsEmptyCodexModels } from "./catalogRequest";
 import {
   attachCatalogPricing,
   normalizeCatalogEntryPricing,
@@ -68,15 +68,19 @@ import {
 } from "./catalogPricing";
 
 type CatalogVariantAuthorizer = (model: Record<string, any>) => boolean | Promise<boolean>;
+/** The model check of the listing being built; the plain per-model check when absent. */
+type ListingModelCheck = (key: string, modelId: string) => Promise<boolean>;
 
 async function resolveCatalogVariantAuthorizer(
-  request: Request
+  request: Request,
+  listingCheck: ListingModelCheck | undefined
 ): Promise<CatalogVariantAuthorizer | null> {
   const apiKey = extractCatalogApiKey(request);
   if (!apiKey) return null;
 
-  const { getApiKeyMetadata, isModelAllowedForKey } = await import("@/lib/db/apiKeys");
-  const keyMeta = await getApiKeyMetadata(apiKey);
+  const keysDb = await import("@/lib/db/apiKeys");
+  const isModelAllowedForKey = listingCheck ?? keysDb.isModelAllowedForKey;
+  const keyMeta = await keysDb.getApiKeyMetadata(apiKey);
   if (!keyMeta || keyMeta.id === "env-key" || keyMeta.allowedQuotas?.length) return null;
 
   const hasModelRestrictions =
@@ -101,6 +105,33 @@ async function filterUnauthorizedAppendedVariants(
     if (await authorize(variant)) retained.push(variant);
   }
   return retained;
+}
+
+type GeneratedEffortRows = WeakSet<Record<string, unknown>> | null;
+
+function requestedGeneratedEffortRows(searchParams: URLSearchParams): GeneratedEffortRows {
+  return searchParams.get("includeGenerated") === "true"
+    ? new WeakSet<Record<string, unknown>>()
+    : null;
+}
+
+function trackAppendedEffortRows(
+  rows: Array<Record<string, unknown>>,
+  firstAppended: number,
+  generated: GeneratedEffortRows
+): void {
+  if (!generated) return;
+  for (let i = firstAppended; i < rows.length; i++) generated.add(rows[i]);
+}
+
+function labelGeneratedEffortRows(
+  rows: Array<Record<string, unknown>>,
+  generated: GeneratedEffortRows
+): Array<Record<string, unknown>> {
+  if (!generated) return rows;
+  return rows.map((row) =>
+    generated.has(row) ? { ...row, omniroute_generated: "effort_variant" } : row
+  );
 }
 
 /**
@@ -241,6 +272,7 @@ export async function applyCatalogPostFilters(
     /** Raw settings.blockedProviders; blocked gateways never carry mirrors. */
     blockedProviders?: unknown;
     authorizeSyntheticModel?: CatalogVariantAuthorizer;
+    isModelAllowedForKey?: ListingModelCheck;
     /**
      * #18726: whether a synthesized effort variant is hidden by the operator's
      * per-model visibility or exposure list. Base rows were already filtered.
@@ -255,16 +287,19 @@ export async function applyCatalogPostFilters(
 ): Promise<Array<Record<string, any>>> {
   const yieldTurn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
   let finalModels = models;
+  const searchParams = new URL(request.url).searchParams;
+  const generatedEffortRows = requestedGeneratedEffortRows(searchParams);
   const effortVariantsDisabled = isEffortVariantsDisabled(ctx.disableEffortVariants);
   const authorizeSyntheticModel =
-    ctx.authorizeSyntheticModel ?? (await resolveCatalogVariantAuthorizer(request));
+    ctx.authorizeSyntheticModel ??
+    (await resolveCatalogVariantAuthorizer(request, ctx.isModelAllowedForKey));
   const authorizeEffortVariant = composeEffortVariantAuthorizer(
     authorizeSyntheticModel,
     ctx.isSyntheticVariantHidden
   );
 
   // variants are only generated for surviving models.
-  if (new URL(request.url).searchParams.get("configuredOnly") === "true") {
+  if (searchParams.get("configuredOnly") === "true") {
     finalModels = finalModels.filter((m) => {
       if (!m.root) return true;
       return hasEligibleConnectionForModel(ctx.connections, m.root);
@@ -296,6 +331,7 @@ export async function applyCatalogPostFilters(
       ),
       authorizeEffortVariant
     );
+    trackAppendedEffortRows(finalModels, beforeClaudeEffortVariants.length, generatedEffortRows);
   }
 
   // Advertise no-thinking gateway variants (Fase 8.1). Derived from the already
@@ -395,6 +431,7 @@ export async function applyCatalogPostFilters(
       appendSyncedEffortVariants(beforeSyncedEffortVariants),
       authorizeEffortVariant
     );
+    trackAppendedEffortRows(finalModels, beforeSyncedEffortVariants.length, generatedEffortRows);
   }
 
   await yieldTurn();
@@ -407,7 +444,12 @@ export async function applyCatalogPostFilters(
 
   // Launch view LAST: intersect(authorized rows, view ids) in view order. Only ever drops;
   // without a view (null/undefined) applyLaunchView returns the rows unchanged.
-  return applyLaunchView(finalModels, ctx.launchView);
+  // Mark by object identity after the mirror passes and dedupe. Provider rows
+  // with the same suffix are not synthesized, and mirrors do not inherit labels.
+  return labelGeneratedEffortRows(
+    applyLaunchView(finalModels, ctx.launchView),
+    generatedEffortRows
+  );
 }
 
 /** The claude/ mirror pass runs when the key allows it and no launch view narrows the list. */
@@ -513,7 +555,7 @@ export async function finalizeCatalogResponse(
   getContextFallback: (model: Record<string, unknown>) => number | undefined,
   headers: Record<string, string>,
   enrichmentSnapshot?: CatalogEnrichmentSnapshot,
-  options: { providerInName?: boolean } = {}
+  options: { providerInName?: boolean; isModelAllowedForKey?: ListingModelCheck } = {}
 ): Promise<Response> {
   const apiKey = extractCatalogApiKey(request);
   let launchView: CatalogLaunchView | null = null;
@@ -525,7 +567,7 @@ export async function finalizeCatalogResponse(
       finalModels = await filterUnauthorizedFunctionalGatewayMirrors(
         finalModels,
         apiKey,
-        isModelAllowedForKey
+        options.isModelAllowedForKey ?? isModelAllowedForKey
       );
     }
   }
@@ -610,7 +652,8 @@ export async function finalizeCatalogResponse(
     responseBody.has_more = paged.hasMore;
     if (paged.lastId) responseBody.last_id = paged.lastId;
   }
-  if (isCodexModelCatalogClient(request) || isCodexShapedLaunchView(launchView)) {
+  // Codex 0.174+ without a ChatGPT login gets no key at all (wantsEmptyCodexModels).
+  if (wantsEmptyCodexModels(request) || isCodexShapedLaunchView(launchView)) {
     responseBody.models = [];
   }
 

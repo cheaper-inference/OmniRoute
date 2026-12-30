@@ -10,6 +10,7 @@ import { getRuntimeProviderProfile, isModelLocked } from "../accountFallback.ts"
 import { isProviderInCooldown } from "../providerCooldownTracker.ts";
 import { checkCredentialGate, logCredentialSkip } from "../credentialGate.ts";
 import { stopProtectedPriorityTarget as stopPriorityTarget } from "./executeTargetClassify.ts";
+import { isRefusedByQuotaShare } from "./quotaShareRefusal.ts";
 import { errorResponse } from "../../utils/error.ts";
 import {
   getCircuitBreaker,
@@ -113,8 +114,14 @@ export async function evaluateExecuteTargetGates(opts: {
   index: number;
   state: AttemptLoopState;
   deps: AttemptLoopDeps;
+  /**
+   * Bounded cached-quota recovery: every gate still runs in order; only the
+   * credential selection may ignore a cached quota-exhaustion snapshot.
+   */
+  ignoreCachedQuotaExhaustion?: boolean;
 }): Promise<GateDecision> {
   const { index: i, state, deps } = opts;
+  const recovery = opts.ignoreCachedQuotaExhaustion === true;
   const target = state.orderedTargets[i];
   const modelStr = target.modelStr;
   const rawModel = parseModel(modelStr).model || modelStr;
@@ -211,6 +218,7 @@ export async function evaluateExecuteTargetGates(opts: {
         fallbackAttempts: i,
       }
     : { ...target, modelAbortSignal: abortSignal, fallbackAttempts: i };
+  if (recovery) targetForAttempt.ignoreCachedQuotaExhaustion = true;
 
   if (target.connectionId) {
     const persistedSkip =
@@ -225,7 +233,8 @@ export async function evaluateExecuteTargetGates(opts: {
         : await resolveAndRecordPersistedCooldown(
             state,
             target,
-            (id) => readConnectionForCooldownGate(id, false),
+            // Recovery re-reads the row so a cooldown recorded since the first pass is seen.
+            (id) => readConnectionForCooldownGate(id, recovery),
             allowRateLimitedConnection
           );
     if (persistedSkip) {
@@ -278,6 +287,19 @@ export async function evaluateExecuteTargetGates(opts: {
       kind: "skip",
       result: stopProtectedPriorityTarget(`Target ${modelStr} is unavailable`),
     };
+  }
+
+  // A protected target is still asked: its own refusal decides whether the combo may go on.
+  if (!protectedPriorityTarget && isRefusedByQuotaShare(target, state.quotaShareRefusals)) {
+    deps.log.info("COMBO", `Skipping ${modelStr}: Quota Share refused its connection`);
+    recordComboDecision(deps.traceInvocationId, {
+      step: target.executionKey,
+      target: modelStr,
+      decision: "skipped_before_dispatch",
+      reason: "request_exhaustion",
+    });
+    bumpFallback();
+    return { kind: "skip", result: null };
   }
 
   if (provider && rawModel && isModelLocked(provider, target.connectionId || "", rawModel)) {
@@ -375,6 +397,9 @@ export async function evaluateExecuteTargetGates(opts: {
       return skipAgentGuardRefusal(deps, target, bumpFallback);
     const skipReason = modelAvailabilitySkipReason(available);
     if (skipReason) {
+      if (!recovery && typeof available === "object" && available.cachedQuotaExhausted === true) {
+        (state.cachedQuotaFallbackCandidates ??= new Set()).add(i);
+      }
       recordSkippedConnectionCooldown(state, available);
       deps.log.debug?.(
         "COMBO",

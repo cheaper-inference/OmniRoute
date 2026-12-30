@@ -4,9 +4,9 @@
 
 ---
 
-> Freastalaí Model Context Protocol ina bhfuil 110 uirlis thar oibríochtaí ródaithe, taisce, comhbhrúite, cuimhne, scileanna, seachfhreastalaí, linn, Radar, agus foinse comhthéacs.
+> Freastalaí Model Context Protocol ina bhfuil 129 uirlis thar oibríochtaí ródaithe, taisce, comhbhrúite, cuimhne, scileanna, seachfhreastalaí, linn, Radar, agus foinse comhthéacs.
 >
-> Foinse na fírinne: ríomhann `open-sse/mcp-server/server.ts` **110 uirlis uathúla** le `countUniqueMcpTools()`: 45 sainmhíniú canónach (lena n-áirítear na sé uirlis saolré CCR, tríréad scileanna gníomhaire, `omniroute_radar_catalog`, agus `omniroute_x_search`), chomh maith le cuimhne (3), scileanna (4), scileanna GitHub (3), linn (6), cluicheú (8), breiseáin (8), Notion (6), Obsidian (22), corpas áitiúil (3), agus dhá uirlis chomhbhrúite RTK amháin.
+> Foinse na fírinne: Áiríonn `open-sse/mcp-server/server.ts` ainmneacha uirlisí ar leith le `countUniqueMcpTools()`. Nascann sé na sainmhínithe canónacha i `schemas/tools.ts` leis na modúil cuimhne, scileanna, scileanna oibreora, scileanna GitHub, linn snámha, gamification, breiseán, Notion, Obsidian, corpas áitiúil, comhbhrú agus Rosebud. Áireamh uair amháin in uirlis a shainítear i níos mó ná modúl amháin. Chun an uimhir reatha a fháil, rith `npm run facts -- --key=code.mcpTools` ón tseiceáil amach foinse.
 
 ## Suiteáil
 
@@ -50,6 +50,8 @@ Nochtann an freastalaí MCP trí iompar, gach ceann acu le tacaíocht ón monarc
 Roghnaíonn an suíomh `mcpTransport` iompar gníomhach HTTP (`sse` nó `streamable-http`). Dúnann malartú iompair na seisiúin atá ann cheana féin ar an iompar eile.
 
 ### Cianrochtain (bainistigh seachbhóthar scóip)
+
+Tá dintiúr bainistíochta agus glaoiteoir áitiúil nó LAN ag teastáil ó [shócmhainn Rosebud agus uirlisí cluiche](../providers/ROSEBUD.md). Tá srianta nasc eochair API i bhfeidhm freisin.
 
 Tá `/api/mcp/*` sa chiseal LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Aithníonn an garda bealaigh lúb ar ais agus piaraí LAN príobháideacha iontaofa. Is féidir le cliaint eile na hiompróirí a bhaint amach nuair a bhíonn an seachbhóthar `/api/mcp/` cumraithe cumasaithe agus cuireann siad `Authorization: Bearer <api-key>` i láthair le `mcp:connect`, `manage` nó `admin`. Féadfaidh seisiún fíordheimhnithe ar an deais an seachbhóthar seo a shásamh freisin.
 
@@ -238,7 +240,7 @@ Féach [AGENT-SKILL.md](./AGENT-SKILLS.md) le haghaidh an chatalóg iomlán agus
 
 ## Creatanna Gaolmhara (v3.8.0)
 
-Tá rith an MPCI uirlisí thuas (110 uirlis uathúil, á ríomh ag `countUniqueMcpTools()`) scópaithe go sonrach d'oibríochtaí rithseanais/ag privathabháil/comhbhrú/wuí/skills/proxy/context-source. Tá dhá chreat in aice teachta le freastalaí MPCI i v3.8.0 agus tá siad docummentáithe ar leith:
+Déantar an fardal uirlisí MCP thuas (arna chomhaireamh ag `countUniqueMcpTools()`) a scóip d'aon ghnó chun oibríochtaí am rite routing/cache/compression/memory/skills/proxy/context-source. Seoltar dhá chreat cóngarach taobh leis an bhfreastalaí MCP i v3.8.0 agus déantar iad a dhoiciméadú ar leithligh:
 
 ### Gníomhairí Scála
 
@@ -421,7 +423,7 @@ Is féidir le formáidí uirlisí, leideanna, acmhainneacha MCP cur síos a chom
 
 Cuireann comhbhrú cur síos ar mhéadrachtaí gach uirlis i bhfeidhm; téann **laghdú uirlis-lion** níos faide fós trí laghdú ar _cé mhéad_ uirlis a fógraítear ar chor ar bith. Laghdaíonn fógraíocht níos lú uirlisí i liosta Manifest `tools/list` an costas comhartha in aghaidh an iarratais a íocann múnla an chliaint don chatalóg uirlisí ("comhbhrú sraith 5"). Is scagaire neamhstáit gan stáit iad an t-impriseamh in `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), a nasctar isteach sa lúb clárnúcháin in `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Roghnach, as amhlaidh de réir réamhshocraithe.** Ní rithann an scagaire ach nuair a shocrútear a laghad de dhá athróg timpeallachta; gan iad á socrú, fógraítear na 110 uirlis go léir gan athrú.
+**Roghnach, as amhlaidh de réir réamhshocraithe.** Ní rithann an scagaire ach nuair a shocrútear a laghad de dhá athróg timpeallachta; gan iad á socrú, fógraítear na 129 uirlis go léir gan athrú.
 
 | Athróg           | Mód                                                                                                      |
 | :--------------- | :------------------------------------------------------------------------------------------------------- |

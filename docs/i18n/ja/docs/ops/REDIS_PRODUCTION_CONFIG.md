@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker作成設定
 
-prod compose (`docker-compose.prod.yml`) は`redis:8.6.2-alpine`を使用します。追加：
+prod compose (`docker-compose.prod.yml`) は`redis:8.8.5-alpine`を使用します。追加：
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -183,13 +183,13 @@ flowchart LR
 
 ## 参考文献
 
-| ファイル                           | 目的                                                                             |
-| ---------------------------------- | -------------------------------------------------------------------------------- |
-| `src/shared/utils/rateLimiter.ts`  | プライマリRedisクライアント、Lua レート制限スクリプト、インメモリ フォールバック |
-| `src/lib/db/apiKeys.ts`            | 認証キャッシュ— Redis→SQLiteフォールバック                                       |
-| `src/lib/quota/redisQuotaStore.ts` | オプションのクォータ ストア用に個別のRedisクライアント                           |
-| `src/lib/quota/storeFactory.ts`    | `sqlite`と`redis`クォータ ドライバー間の切り替え                                 |
-| `docker-compose.prod.yml`          | Prod Redisコンテナー (イメージ`redis:8.6.2-alpine`)                              |
-| `.env.example`                     | Redis env vars ドキュメント                                                      |
-| `src/app/api/local/redis/`         | 開発コンテナ オーケストレーション用のAPIルート                                   |
-| `bin/cli/commands/redis.mjs`       | 開発コンテナ オーケストレーション用のCLIコマンド                                 |
+| ファイル                           | 目的                                                                          |
+| ---------------------------------- | ----------------------------------------------------------------------------- |
+| `src/shared/utils/rateLimiter.ts`  | プライマリRedisクライアント、Lua レート制限スクリプト、メモリ内フォールバック |
+| `src/lib/db/apiKeys.ts`            | 認証キャッシュ— Redis→SQLiteフォールバック                                    |
+| `src/lib/quota/redisQuotaStore.ts` | オプションのクォータ ストア用に個別のRedisクライアント                        |
+| `src/lib/quota/storeFactory.ts`    | `sqlite`と`redis`クォータ ドライバー間の切り替え                              |
+| `docker-compose.prod.yml`          | Prod Redisコンテナー (イメージ`redis:8.8.5-alpine`)                           |
+| `.env.example`                     | Redis env vars ドキュメント                                                   |
+| `src/app/api/local/redis/`         | 開発コンテナ オーケストレーション用のAPIルート                                |
+| `bin/cli/commands/redis.mjs`       | 開発コンテナ オーケストレーション用のCLIコマンド                              |

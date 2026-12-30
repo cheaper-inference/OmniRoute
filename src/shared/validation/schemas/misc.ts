@@ -5,6 +5,7 @@ import {
 } from "@/shared/constants/routingStrategies";
 import { SUPPORTED_BATCH_ENDPOINTS } from "@/shared/constants/batchEndpoints";
 import { MAX_REQUEST_BODY_LIMIT_MB, MIN_REQUEST_BODY_LIMIT_MB } from "@/shared/constants/bodySize";
+import { MAX_MANAGEMENT_PASSWORD_LENGTH } from "@/shared/constants/managementPassword.mjs";
 import { COMBO_CONFIG_MODES } from "@/shared/constants/comboConfigMode";
 import { providerAllowsOptionalApiKey } from "@/shared/constants/providers";
 import { HIDEABLE_SIDEBAR_ITEM_IDS } from "@/shared/constants/sidebarVisibility";
@@ -44,7 +45,7 @@ export const REQUEST_DEFAULT_SERVICE_TIER_VALUES = new Set([
 // ──── Auth Schemas ────
 
 export const loginSchema = z.object({
-  password: z.string().min(1, "Password is required").max(200),
+  password: z.string().min(1, "Password is required").max(MAX_MANAGEMENT_PASSWORD_LENGTH),
 });
 
 export const dbBackupCleanupSchema = z.object({
