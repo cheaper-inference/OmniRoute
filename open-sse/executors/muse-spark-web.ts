@@ -412,113 +412,35 @@ function buildStreamingResponse(
   return new ReadableStream(
     {
       start(controller) {
-        controller.enqueue(
-          encoder.encode(
-            sseChunk({
-              id,
-              object: "chat.completion.chunk",
-              created,
-              model,
-              system_fingerprint: null,
-              choices: [
-                {
-                  index: 0,
-                  delta: { role: "assistant" },
-                  finish_reason: null,
-                  logprobs: null,
-                },
-              ],
-            })
-          )
-        );
+        const enqueue = (
+          delta: Record<string, unknown>,
+          finishReason: "stop" | "tool_calls" | null = null
+        ) => {
+          controller.enqueue(
+            encoder.encode(
+              sseChunk({
+                id,
+                object: "chat.completion.chunk",
+                created,
+                model,
+                system_fingerprint: null,
+                choices: [{ index: 0, delta, finish_reason: finishReason, logprobs: null }],
+              })
+            )
+          );
+        };
 
+        enqueue({ role: "assistant" });
         for (const delta of reasoningDeltas) {
-          if (!delta) continue;
-          controller.enqueue(
-            encoder.encode(
-              sseChunk({
-                id,
-                object: "chat.completion.chunk",
-                created,
-                model,
-                system_fingerprint: null,
-                choices: [
-                  {
-                    index: 0,
-                    delta: { reasoning_content: delta },
-                    finish_reason: null,
-                    logprobs: null,
-                  },
-                ],
-              })
-            )
-          );
+          if (delta) enqueue({ reasoning_content: delta });
         }
-
         for (const delta of deltas) {
-          if (!delta) continue;
-          controller.enqueue(
-            encoder.encode(
-              sseChunk({
-                id,
-                object: "chat.completion.chunk",
-                created,
-                model,
-                system_fingerprint: null,
-                choices: [
-                  {
-                    index: 0,
-                    delta: { content: delta },
-                    finish_reason: null,
-                    logprobs: null,
-                  },
-                ],
-              })
-            )
-          );
+          if (delta) enqueue({ content: delta });
         }
-
         if (toolCalls) {
-          controller.enqueue(
-            encoder.encode(
-              sseChunk({
-                id,
-                object: "chat.completion.chunk",
-                created,
-                model,
-                system_fingerprint: null,
-                choices: [
-                  {
-                    index: 0,
-                    delta: { tool_calls: toolCalls.map((call, index) => ({ index, ...call })) },
-                    finish_reason: null,
-                    logprobs: null,
-                  },
-                ],
-              })
-            )
-          );
+          enqueue({ tool_calls: toolCalls.map((call, index) => ({ index, ...call })) });
         }
-
-        controller.enqueue(
-          encoder.encode(
-            sseChunk({
-              id,
-              object: "chat.completion.chunk",
-              created,
-              model,
-              system_fingerprint: null,
-              choices: [
-                {
-                  index: 0,
-                  delta: {},
-                  finish_reason: toolCalls ? "tool_calls" : "stop",
-                  logprobs: null,
-                },
-              ],
-            })
-          )
-        );
+        enqueue({}, toolCalls ? "tool_calls" : "stop");
         controller.enqueue(encoder.encode("data: [DONE]\n\n"));
         controller.close();
       },
@@ -1023,6 +945,41 @@ function rememberAssistantTurn(
   });
 }
 
+function buildStreamingHttpResponse(
+  parsed: ParsedMetaAiResponse,
+  model: string,
+  id: string,
+  created: number,
+  hasTools?: boolean,
+  requestedTools?: unknown
+): Response {
+  const deltas = parsed.deltas.length > 0 ? parsed.deltas : [parsed.content];
+  // The WebSocket turn is already buffered. Parse the complete tool protocol
+  // before replaying SSE so an envelope split across deltas cannot leak as text.
+  const rawContent = parsed.content || deltas.join("");
+  const toolResult = hasTools ? buildToolAwareResult(rawContent, requestedTools, "muse") : null;
+  const streamDeltas =
+    toolResult && toolResult.content !== rawContent ? [toolResult.content] : deltas;
+  return new Response(
+    buildStreamingResponse(
+      streamDeltas,
+      parsed.reasoningDeltas,
+      model,
+      id,
+      created,
+      toolResult?.toolCalls
+    ),
+    {
+      status: 200,
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        "X-Accel-Buffering": "no",
+      },
+    }
+  );
+}
+
 async function buildSuccessResult(
   parsed: ParsedMetaAiResponse,
   stream: boolean,
@@ -1034,34 +991,8 @@ async function buildSuccessResult(
 ): Promise<MuseSparkExecuteResult> {
   const id = `chatcmpl-meta-${crypto.randomUUID().slice(0, 12)}`;
   const created = Math.floor(Date.now() / 1000);
-  const deltas = parsed.deltas.length > 0 ? parsed.deltas : [parsed.content];
-  const reasoningDeltas = parsed.reasoningDeltas;
-  // The WebSocket turn is already buffered. Parse the complete tool protocol
-  // before replaying SSE so an envelope split across deltas cannot leak as text.
-  const rawContent = parsed.content || deltas.join("");
-  const toolResult =
-    stream && hasTools ? buildToolAwareResult(rawContent, requestedTools, "muse") : null;
-  const streamDeltas =
-    toolResult && toolResult.content !== rawContent ? [toolResult.content] : deltas;
   let response = stream
-    ? new Response(
-        buildStreamingResponse(
-          streamDeltas,
-          reasoningDeltas,
-          model,
-          id,
-          created,
-          toolResult?.toolCalls
-        ),
-        {
-          status: 200,
-          headers: {
-            "Content-Type": "text/event-stream",
-            "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no",
-          },
-        }
-      )
+    ? buildStreamingHttpResponse(parsed, model, id, created, hasTools, requestedTools)
     : buildNonStreamingResponse(parsed.content, parsed.reasoningContent, model, id, created);
 
   if (hasTools && !stream) {
