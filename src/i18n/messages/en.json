@@ -5355,6 +5355,12 @@
     "tailscaleStarted": "Tailscale Funnel enabled",
     "tailscaleDisableFailed": "Failed to disable Tailscale Funnel",
     "tailscaleStopped": "Tailscale Funnel disabled",
+    "tailscaleStopConfirm": "This closes the OmniRoute Funnel. If OmniRoute started Tailscale on this machine, Tailscale stops too, and you may lose remote access through it. A Tailscale that was already running keeps running.",
+    "tailscaleOpenElsewhere": "Another program keeps port 443 of this machine open to the internet.",
+    "tailscaleClosedPort": "Funnel is now off for the whole port 443, including the entries of other programs.",
+    "tailscaleDaemonNeedsPassword": "The Tailscale that OmniRoute started is still running. To stop it, start and stop the Funnel with the sudo password filled in.",
+    "tailscaleDaemonUnverified": "Tailscale may still be running. OmniRoute stops it only when it can confirm that it started it.",
+    "tailscaleDaemonKeptInUse": "Tailscale is still running because something else is served through it.",
     "tailscaleInstallFailed": "Failed to install Tailscale",
     "tailscaleInstallProgress": "Working...",
     "tailscaleInstalled": "Tailscale installed successfully",
@@ -6945,6 +6951,8 @@
     "errorTypeUpstreamError": "Upstream error",
     "errorTypeCreditsExhausted": "No credits",
     "errorTypeBanned": "403 Banned",
+    "errorTypePlanNotAccepted": "Plan not accepted here",
+    "planNotAcceptedExplanation": "The Command Code $1 Go plan can only be used in Command Code's own apps. Use a plan with API access, or another connection.",
     "proxySourceGlobal": "Global",
     "proxySourceProvider": "Provider",
     "proxySourceKey": "Key",
@@ -10017,6 +10025,11 @@
     "codexAutoPingTitle": "Codex Quota Auto-Ping",
     "codexAutoPingDesc": "Opt-in per connection: sends a tiny request right after a Codex session window resets so it isn't cold when you need it.",
     "codexAutoPingWarning": "Consumes a small amount of real Codex quota on every ping. Off by default — enable only for connections you actively rely on.",
+    "codexQuotaAlertsTitle": "Quota alerts",
+    "codexQuotaAlertsDesc": "Opt-in: a toast on the Usage page when a quota window drops below 35% or 15%, and when a Codex reset credit is within 24 hours of expiring.",
+    "codexQuotaAlertsHint": "While this is on, the open Usage page lists the banked credits of each Codex account that has any, at most once an hour, to read their expiry dates. Listing consumes no quota and no credit.",
+    "codexQuotaAlertsLoadError": "Could not read the quota alerts setting. Reload the page to try again.",
+    "codexQuotaAlertsSaveError": "Could not save the quota alerts setting",
     "codexAutoPingSaveError": "Failed to update Codex Auto-Ping setting",
     "codexAutoPingToggleAria": "Toggle Codex quota auto-ping for {connection}",
     "antigravityAutoPingTitle": "Antigravity Quota Auto-Ping",
@@ -11894,6 +11907,9 @@
     "resetCreditExpiresFirst": "Expires first",
     "resetCreditExpiresAt": "Expires {date}",
     "resetCreditNoExpiry": "No expiration date",
+    "quotaAlertTitle": "Quota alert",
+    "quotaAlertWindowLow": "{window} has {remaining}% left.",
+    "quotaAlertCreditExpiring": "A reset credit expires soon. Open View credits to use it.",
     "redeemThisResetCredit": "Redeem",
     "confirmRedeemResetCreditTitle": "Redeem this reset credit?",
     "confirmRedeemResetCredit": "Redeeming immediately resets the eligible usage windows and permanently consumes this credit.",
@@ -15951,6 +15967,9 @@
       "PII_REDACTION_ENABLED": {
         "description": "Redact personally identifiable information from requests."
       },
+      "PII_CARD_LUHN_ENABLED": {
+        "description": "With request PII masking on, mask 16-digit card matches only if they pass the Luhn check. This can leave mistyped card numbers visible."
+      },
       "PII_RESPONSE_SANITIZATION": {
         "description": "Sanitize personally identifiable information in provider responses."
       },
@@ -16435,6 +16454,9 @@
       "VERTEX_ROUTING_HEADER_FORWARD_ENABLED": {
         "label": "Vertex: Forward Routing Headers",
         "description": "Forward the client's X-Vertex-AI-LLM-Request-Type and X-Vertex-AI-LLM-Shared-Request-Type headers to Vertex AI calls (Gemini CLI sends them in Vertex mode). They choose the dedicated or flex request tier, which changes how Vertex bills the call. Only a plain token value (letters, digits, dot, dash, underscore, up to 64 characters) is forwarded. Off by default: the headers are not forwarded and the upstream header set is unchanged."
+      },
+      "CLAUDE_REAUTH_IDENTITY_ENABLED": {
+        "description": "Keep Claude logins separate when the account UUID or organization differs. Off by default: re-auth updates the named connection."
       }
     },
     "envOnlyHint": "Read from the deployment environment. The dashboard cannot change it."

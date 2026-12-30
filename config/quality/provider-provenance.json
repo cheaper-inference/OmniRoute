@@ -2383,7 +2383,10 @@
     "telnyx",
     "wavespeed",
     "mistral-vibe",
-    "deepseek-search"
+    "deepseek-search",
+    "epochal-search",
+    "fluence",
+    "atlara"
   ],
   "factsByProvider": {
     "nutrient": {

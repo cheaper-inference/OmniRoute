@@ -204,6 +204,10 @@ import { resolveApiKeyForbiddenFallback } from "./accountFallback/nonRetryableUp
 import { isBadKey400 } from "./accountFallback/badKey400.ts";
 import * as exactModelLock from "./accountFallback/exactModelLock.ts";
 import {
+  isLockProviderIndexEnabled,
+  ProviderIndexedMap,
+} from "./accountFallback/lockProviderIndex.ts";
+import {
   declaredUpstreamResetAt,
   mergeUpstreamResetAt,
   upstreamResetAtField,
@@ -782,12 +786,12 @@ export async function getRuntimeProviderProfile(provider: string | null | undefi
 const MODEL_LOCKOUTS_KEY = Symbol.for("omniroute.modelLockouts");
 const MODEL_FAILURE_STATE_KEY = Symbol.for("omniroute.modelFailureState");
 const globalLockoutStore = globalThis as unknown as Record<symbol, unknown>;
+// The shared map is a ProviderIndexedMap (opt-in provider index, #20374). Every bundle copy runs
+// the same source, so the instance one copy stores has the index methods for the others.
 const modelLockouts =
-  (globalLockoutStore[MODEL_LOCKOUTS_KEY] as Map<string, ModelLockoutEntry> | undefined) ??
-  ((globalLockoutStore[MODEL_LOCKOUTS_KEY] = new Map<string, ModelLockoutEntry>()) as Map<
-    string,
-    ModelLockoutEntry
-  >);
+  (globalLockoutStore[MODEL_LOCKOUTS_KEY] as ProviderIndexedMap<ModelLockoutEntry> | undefined) ??
+  ((globalLockoutStore[MODEL_LOCKOUTS_KEY] =
+    new ProviderIndexedMap<ModelLockoutEntry>()) as ProviderIndexedMap<ModelLockoutEntry>);
 const modelFailureState =
   (globalLockoutStore[MODEL_FAILURE_STATE_KEY] as Map<string, ModelFailureState> | undefined) ??
   ((globalLockoutStore[MODEL_FAILURE_STATE_KEY] = new Map<string, ModelFailureState>()) as Map<
@@ -1481,7 +1485,14 @@ export function scanTransientModelLock(provider: string, model: string | null | 
   if (templates.length === 0) return null;
 
   let earliest: ModelLockoutEntry | null = null;
-  for (const [key, entry] of modelLockouts) {
+  // Every template key starts with the canonical provider, so the opt-in index may narrow the
+  // scan to that provider's locks. The full scan stays the reference (and the default).
+  const canonical = getCanonicalLockProvider(provider);
+  const candidates =
+    isLockProviderIndexEnabled() && !canonical.includes(":")
+      ? modelLockouts.entriesOfProvider(canonical)
+      : modelLockouts;
+  for (const [key, entry] of candidates) {
     cleanupModelLockKey(key, now);
     if (entry.until <= now) continue;
     if (!isTransientComboCooldownReason(entry.reason)) continue;
@@ -1496,6 +1507,11 @@ export function scanTransientModelLock(provider: string, model: string | null | 
     lockedAt: new Date(earliest.lockedAt).toISOString(),
     failureCount: earliest.failureCount,
   };
+}
+
+/** @internal exported for testing only. */
+export function getLockProviderIndexStateForTests(): "off" | "built" {
+  return modelLockouts.indexBuilt ? "built" : "off";
 }
 
 export type ModelLockoutInfo = {

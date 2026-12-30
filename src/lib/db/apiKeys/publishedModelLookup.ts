@@ -137,13 +137,14 @@ export function isPublishedModelHidden(
 export async function isDeniedUnderCanonicalProvider(
   apiKeyId: string,
   provider: string | undefined,
-  modelTarget: string
+  modelTarget: string,
+  checkGroupAccess: typeof checkKeyModelAccess = checkKeyModelAccess
 ): Promise<boolean> {
   const canonicalProvider = provider ? await canonicalProviderForAlias(provider) : null;
   if (!canonicalProvider) return false;
   return Boolean(
-    checkKeyModelAccess(apiKeyId, modelTarget, canonicalProvider, "wire").deniedBy ||
-    checkKeyModelAccess(
+    checkGroupAccess(apiKeyId, modelTarget, canonicalProvider, "wire").deniedBy ||
+    checkGroupAccess(
       apiKeyId,
       `${canonicalProvider}/${modelTarget}`,
       canonicalProvider,

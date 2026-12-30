@@ -421,4 +421,19 @@ export const SEARCH_PROVIDERS = {
     authHint: "API key from Mojeek.",
     serviceKinds: ["webSearch"],
   },
+  "epochal-search": {
+    id: "epochal-search",
+    alias: "epochal-search",
+    name: "Epochal",
+    icon: "travel_explore",
+    color: "#0F172A",
+    textIcon: "EP",
+    website: "https://epochal.com",
+    // https://docs.epochal.com/docs/resources/errors and
+    // https://epochal.com/legal/search-product-terms
+    freeNote:
+      "$10 free credit every month on the Free Trial plan. Live Search $5/1k, Live Fetch $1/1k. For now it only works from the United States, so this server has to connect from there. It is for your own use: the terms do not let you offer it to others. Checking the key runs one search.",
+    authHint: "API key from https://console.epochal.com/keys (sent as x-api-key)",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
 };

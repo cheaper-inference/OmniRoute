@@ -480,6 +480,13 @@ export const updateSettingsSchema = z.object({
       connections: z.record(z.string().max(100), z.boolean()).optional(),
     })
     .optional(),
+  // Opt-in dashboard toasts for low quota windows and reset credits about to
+  // expire. Consumes nothing (see src/lib/db/settings.ts); default false there.
+  codexQuotaAlerts: z
+    .object({
+      enabled: z.boolean().optional(),
+    })
+    .optional(),
   responsesPreviousResponseIdMode: z.enum(RESPONSES_PREVIOUS_RESPONSE_ID_MODES).optional(),
   // Routing settings (#134)
   fallbackStrategy: accountFallbackStrategySchema.optional(),
@@ -747,6 +754,7 @@ export const updateSettingsSchema = z.object({
   // The floor matches the handler's minimum; the ceiling stops a typo from
   // holding a worker for hours.
   searchTimeoutMs: z.number().int().min(1_000).max(120_000).optional(),
+  searchProviderOrder: z.array(z.string().trim().min(1).max(60)).max(100).optional(),
   // Per-provider timeout overrides in ms, keyed by search provider id.
   searchProviderTimeoutsMs: z
     .record(z.string().max(60), z.number().int().min(1).max(120_000))
