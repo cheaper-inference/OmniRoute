@@ -84,15 +84,22 @@ export interface FuzzyPassOptions {
   minBlockChars: number;
   principalId?: string;
   boundary?: number;
+  protectedIndices?: ReadonlySet<number>;
 }
 export interface FuzzyPassResult {
   messages: MessageLike[];
   fuzzyCount: number;
 }
 
-/** True when `index` lies before the live-turn `boundary` (always true without a boundary). */
-function isBeforeBoundary(index: number, boundary?: number): boolean {
-  return boundary === undefined || index < boundary;
+/** True when `index` is eligible for fuzzy replacement (before live boundary and not protected). */
+function isEligibleForFuzzyDedup(
+  index: number,
+  boundary?: number,
+  protectedIndices?: ReadonlySet<number>
+): boolean {
+  if (boundary !== undefined && index >= boundary) return false;
+  if (protectedIndices?.has(index)) return false;
+  return true;
 }
 
 /**
@@ -112,13 +119,13 @@ export function applyFuzzyPass(messages: MessageLike[], opts: FuzzyPassOptions):
     }
     if (blocks.length < 2) return { messages, fuzzyCount: 0 };
 
-    // Blocks at/after the live-turn boundary are never rewritten.
+    // Blocks at/after the live-turn boundary or in protectedIndices are never rewritten.
     const nearDups = findNearDuplicates(
       blocks,
       opts.minJaccard,
       opts.maxBlocks,
       opts.shingleSize
-    ).filter((nd) => isBeforeBoundary(nd.block.index, opts.boundary));
+    ).filter((nd) => isEligibleForFuzzyDedup(nd.block.index, opts.boundary, opts.protectedIndices));
     if (nearDups.length === 0) return { messages, fuzzyCount: 0 };
 
     const replacements = new Map<number, string>();
@@ -150,7 +157,8 @@ export function runFuzzyPass(
   minBlockChars: number,
   principalId?: string,
   callerCanRetrieve = false,
-  boundary?: number
+  boundary?: number,
+  protectedIndices?: ReadonlySet<number>
 ): FuzzyPassResult {
   const raw = stepConfig["fuzzy"] as
     boolean | { enabled?: boolean; minJaccard?: number; shingleSize?: number } | undefined;
@@ -168,5 +176,6 @@ export function runFuzzyPass(
     minBlockChars,
     principalId,
     boundary,
+    protectedIndices,
   });
 }

@@ -15,6 +15,10 @@ import {
   CODEX_METADATA_CACHE_SESSION_HEADER,
   preserveCodexMetadataSessionIdentity,
 } from "../../executors/codex/promptCacheKey.ts";
+import {
+  MISTRAL_BODY_SESSION_HEADER,
+  preserveMistralSessionIdentity,
+} from "../../executors/default/mistralAffinity.ts";
 
 // Pre-compiled set for O(1) internal control-header checks (hot path). These are
 // OmniRoute-only signals: forwarding them upstream would leak routing internals and,
@@ -25,6 +29,7 @@ const INTERNAL_CONTROL_HEADERS = new Set([
   "x-omniroute-no-log",
   "x-deadline-token",
   CODEX_METADATA_CACHE_SESSION_HEADER,
+  MISTRAL_BODY_SESSION_HEADER,
 ]);
 
 function isInternalControlHeader(key: string): boolean {
@@ -61,5 +66,6 @@ export function buildExecutorClientHeaders(
   preserveOpencodeSessionIdentity(normalized, request);
   preserveGrokSessionIdentity(normalized, request);
   preserveCodexMetadataSessionIdentity(normalized, request);
+  preserveMistralSessionIdentity(normalized, request);
   return Object.keys(normalized).length > 0 ? normalized : null;
 }

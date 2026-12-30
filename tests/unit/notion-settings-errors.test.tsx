@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { DELETE, GET, POST } from "@/app/api/settings/notion/route";
-import { clearNotionToken, getNotionConfig } from "@/lib/db/notion";
+import { clearNotionToken, getNotionConfig, setNotionToken } from "@/lib/db/notion";
 
 const search = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
 vi.mock("@/shared/utils/apiAuth", () => ({ isAuthenticated: async () => true }));
@@ -25,31 +25,36 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-it("clears the pending setting when Notion returns an error object", async () => {
+it("leaves the saved setting in place when Notion returns an error object", async () => {
+  vi.mocked(getNotionConfig).mockReturnValueOnce({ connected: true, token: "saved" });
   search.mockResolvedValueOnce({ object: "error", message: "internal detail" });
   const response = await submit();
   expect(response.status).toBe(400);
   expect(await response.json()).toEqual({
-    connected: false,
+    connected: true,
     error: "Token validation failed: invalid token",
   });
-  expect(clearNotionToken).toHaveBeenCalledOnce();
+  expect(setNotionToken).not.toHaveBeenCalled();
+  expect(clearNotionToken).not.toHaveBeenCalled();
 });
 
-it("keeps the setting when Notion returns a list", async () => {
+it("saves the setting when Notion returns a list", async () => {
   search.mockResolvedValueOnce({ object: "list", results: [] });
   const response = await submit();
   expect(response.status).toBe(200);
   expect(await response.json()).toMatchObject({ connected: true });
+  expect(setNotionToken).toHaveBeenCalledExactlyOnceWith("fixture");
   expect(clearNotionToken).not.toHaveBeenCalled();
 });
 
-it("clears the pending setting on a string rejection", async () => {
+it("leaves the saved setting in place on a string rejection", async () => {
+  vi.mocked(getNotionConfig).mockReturnValueOnce({ connected: true, token: "saved" });
   search.mockRejectedValueOnce("Service unavailable");
   const response = await submit();
   expect(response.status).toBe(400);
-  expect(await response.json()).toEqual({ connected: false, error: "Service unavailable" });
-  expect(clearNotionToken).toHaveBeenCalledOnce();
+  expect(await response.json()).toEqual({ connected: true, error: "Service unavailable" });
+  expect(setNotionToken).not.toHaveBeenCalled();
+  expect(clearNotionToken).not.toHaveBeenCalled();
 });
 
 it("sanitizes failures reading and clearing settings", async () => {
