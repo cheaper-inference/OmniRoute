@@ -522,6 +522,11 @@ function normalizeUnlessNativeGeminiLevel(
   return normalizeThinkingLevel(body);
 }
 
+/** A named model that takes no reasoning parameters; an unnamed one keeps its body. */
+function isKnownWithoutReasoning(model: string): boolean {
+  return model !== "" && !supportsReasoning(model);
+}
+
 /** Gemini Web with the opt-in thinking levels: the executor selects the level in the web UI. */
 function selectsGeminiWebLevel(model: string, provider?: string): boolean {
   return (
@@ -563,7 +568,7 @@ export function applyThinkingBudget(
   const bodyRecord = body as JsonRecord;
   const modelStr = getStringField(bodyRecord, "model");
   const isGeminiWeb = selectsGeminiWebLevel(modelStr, routedProvider);
-  if (modelStr && !isGeminiWeb && !supportsReasoning(modelStr)) {
+  if (!isGeminiWeb && isKnownWithoutReasoning(modelStr)) {
     return stripThinkingConfig(body);
   }
 
