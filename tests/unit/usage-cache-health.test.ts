@@ -137,7 +137,30 @@ test("tolera linhas com null vindas do banco (colunas são nullable)", () => {
   assert.equal(s.cacheReadUnreportedCalls, 1);
   assert.equal(s.cacheWriteUnreportedCalls, 1);
   assert.equal(s.warmCalls + s.coldCalls + s.rewriteCalls + s.uncachedCalls, 0);
+  assert.equal(s.writeReadRatio, null, "no call reported both counters");
   assert.equal(s.verdict, "no-data");
+});
+
+test("a provider that never reports writes does not hide another model's cache thrash", () => {
+  const s = summarizeCacheHealth([
+    ...Array.from({ length: 10 }, () => row("claude-opus-4-8", 0, 9000)),
+    ...Array.from({ length: 30 }, () => row("read-only", 5000, null)),
+  ]);
+
+  assert.equal(s.verdict, "thrash");
+  assert.equal(s.unclassifiedCalls, 30);
+  assert.equal(s.cacheReadTotal, 150_000);
+  assert.equal(s.writeReadRatio, 90_000, "the reads without a write total stay out of the ratio");
+});
+
+test("the ratio uses only the calls that reported both counters", () => {
+  const s = summarizeCacheHealth([row("m", 1000, 100), row("m", 9000, null), row("m", null, 700)]);
+
+  assert.equal(s.writeReadRatio, 0.1);
+  assert.equal(s.byModel[0].writeReadRatio, 0.1);
+  assert.equal(s.cacheReadTotal, 10_000);
+  assert.equal(s.cacheWriteTotal, 800);
+  assert.equal(s.unclassifiedCalls, 2);
 });
 
 test("missing counters are unclassified while explicit zero remains uncached", () => {
@@ -200,7 +223,7 @@ test("sorts measured ratios first and breaks ties without depending on input ord
   ];
   const s = summarizeCacheHealth(rows);
 
-  assert.equal(s.writeReadRatio, null);
+  assert.equal(s.writeReadRatio, 2);
   assert.equal(s.cacheReadTotal, 50);
   assert.equal(s.cacheWriteTotal, 280);
   assert.equal(s.unclassifiedCalls, 3);

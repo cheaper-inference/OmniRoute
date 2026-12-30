@@ -27,7 +27,6 @@ type CacheHealthModel = {
   cacheWriteTotal: number;
   cacheReadUnreportedCalls?: number;
   cacheWriteUnreportedCalls?: number;
-  unclassifiedCalls?: number;
   writeReadRatio: number | null;
   heavyWriteCalls: number;
 };
@@ -78,12 +77,8 @@ const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const cacheTotal = (total: number, calls: number, unreported = 0) =>
   calls > 0 && unreported >= calls ? "—" : compact(total);
 
-function reportedRatio(ratio: number | null, unclassifiedCalls = 0): number | null {
-  return unclassifiedCalls > 0 ? null : (ratio ?? null);
-}
-
 function ModelWriteReadRatio({ model }: { model: CacheHealthModel }) {
-  const ratio = reportedRatio(model.writeReadRatio, model.unclassifiedCalls);
+  const ratio = model.writeReadRatio;
   const tone =
     ratio === null
       ? "text-text-muted"
@@ -256,7 +251,7 @@ export default function CacheHealthTab() {
 
   const hasData = data.totalCalls > 0;
   const unclassified = data.unclassifiedCalls ?? 0;
-  const ratio = reportedRatio(data.writeReadRatio, unclassified);
+  const ratio = data.writeReadRatio;
 
   return (
     <div className="flex flex-col gap-4">
@@ -302,7 +297,7 @@ export default function CacheHealthTab() {
                     ? text(
                         t,
                         "cacheHealthRatioIncomplete",
-                        "Needs complete read and write measurements"
+                        "no call reported both reads and writes"
                       )
                     : text(t, "cacheHealthRatioHint", "below 0.20 is a warm loop")
                 }
@@ -345,7 +340,7 @@ export default function CacheHealthTab() {
                 {text(
                   t,
                   "cacheHealthCoverageHint",
-                  "Totals include reported counters only; unreported counters are not zero. Health classification uses complete measurements only."
+                  "Totals include reported counters only. The ratio and the verdict leave these calls out."
                 )}
               </p>
             )}
