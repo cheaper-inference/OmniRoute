@@ -1,1 +1,0 @@
-- A Claude client at its plan limit now gets the `anthropic-ratelimit-unified-*` headers on the 429 from `/v1/messages`, under the same per-key header policy as on a successful answer. Before, the 429 had only `retry-after`.
