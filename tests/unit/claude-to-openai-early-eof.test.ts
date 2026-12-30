@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
-// A Claude stream that ends with no `message_delta` stop reason and no `message_stop` is a cut turn. The OpenAI to
-// Claude, Gemini to OpenAI and Responses translators flag it as `stream_early_eof`. The Claude to OpenAI translator
-// did not, so the pipeline appended its own usage chunk and `[DONE]` with no finish reason.
+// A Claude stream that ends with no `message_delta` stop reason and no `message_stop` is a cut turn, flagged as
+// `stream_early_eof`. Chat clients already got that error before this file existed (claude-chat-cut-stream.test.ts).
+// New here: the translator flags the cut for the other clients too, and the call log keeps what had arrived.
 
 const harness = await createChatPipelineHarness("claude-to-openai-early-eof");
 const { claudeToOpenAIResponse } =
@@ -29,17 +29,19 @@ type TranslatorState = Record<string, unknown> & {
 const event = (type: string, payload: object) =>
   `event: ${type}\ndata: ${JSON.stringify({ type, ...payload })}\n\n`;
 
+const messageStart = event("message_start", {
+  message: {
+    id: "msg_1",
+    type: "message",
+    role: "assistant",
+    model: "claude-sonnet-4-5",
+    content: [],
+    usage: { input_tokens: 5, output_tokens: 0 },
+  },
+});
+
 const head =
-  event("message_start", {
-    message: {
-      id: "msg_1",
-      type: "message",
-      role: "assistant",
-      model: "claude-sonnet-4-5",
-      content: [],
-      usage: { input_tokens: 5, output_tokens: 0 },
-    },
-  }) +
+  messageStart +
   event("content_block_start", { index: 0, content_block: { type: "text", text: "" } }) +
   event("content_block_delta", {
     index: 0,
@@ -286,6 +288,54 @@ test("a cut Chat upstream does the same for a Claude client", async () => {
   );
   assert.equal(message?.content, "Half of the answer");
   assert.deepEqual(message?.tool_calls, loggedCall);
+});
+
+const redactedThinking =
+  event("content_block_start", {
+    index: 0,
+    content_block: { type: "redacted_thinking", data: "opaque" },
+  }) + event("content_block_stop", { index: 0 });
+
+const toolCallAt = (index: number, id: string) =>
+  event("content_block_start", {
+    index,
+    content_block: { type: "tool_use", id, name: cutCall.name, input: {} },
+  }) +
+  event("content_block_delta", {
+    index,
+    delta: { type: "input_json_delta", partial_json: cutCall.args },
+  });
+
+// The redacted block has no Responses output item, so the two translators of this stream keep the
+// same call under different indexes.
+test("a cut call that the state holds twice is logged once", async () => {
+  const message = await completionOf(
+    "claude",
+    "openai-responses",
+    messageStart + redactedThinking + toolCallAt(1, cutCall.id)
+  );
+  assert.deepEqual(message?.tool_calls, loggedCall);
+});
+
+test("two cut calls with the same name and arguments are both logged", async () => {
+  const message = await completionOf(
+    "claude",
+    "openai-responses",
+    messageStart +
+      redactedThinking +
+      toolCallAt(1, cutCall.id) +
+      event("content_block_stop", { index: 1 }) +
+      toolCallAt(2, "toolu_2")
+  );
+  assert.deepEqual(
+    message?.tool_calls?.map((call) => (call as { id?: string }).id),
+    [cutCall.id, "toolu_2"]
+  );
+});
+
+test("a cut Claude stream is a failed turn for an Antigravity client", async () => {
+  const message = await completionOf("claude", "antigravity", head);
+  assert.equal(message?.content, "Hello, the answer is");
 });
 
 test("a cut Responses upstream keeps its partial text in the completion body", async () => {
