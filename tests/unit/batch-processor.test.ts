@@ -607,6 +607,50 @@ test("processPendingBatches should respect BATCH_MAX_CONCURRENT (default 1)", as
   await waitForAllBatches();
 });
 
+test("a cancelled batch stops waiting for its next retry and frees its slot", async () => {
+  const endpoint = "/v1/chat/completions";
+  const start = async (name: string) => {
+    const line = { custom_id: name, method: "POST", url: endpoint, body: { model: "gpt-4" } };
+    const content = Buffer.from(JSON.stringify(line) + "\n");
+    const file = await localDb.createFile({
+      bytes: content.length,
+      filename: `${name}.jsonl`,
+      purpose: "batch_input",
+      content,
+    });
+    return localDb.createBatch({
+      endpoint,
+      status: "validating",
+      inputFileId: file.id,
+      completionWindow: "24h",
+    });
+  };
+  let calls = 0;
+  mock.method(dispatch, "dispatchBatchApiRequest", async () =>
+    ++calls === 1
+      ? new Response("{}", { status: 429, headers: { "Retry-After": "15" } })
+      : Response.json({ id: "chatcmpl-1", choices: [] })
+  );
+
+  const limited = await start("limited");
+  await batchProcessor.processPendingBatches();
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(calls, 1);
+
+  const started = Date.now();
+  await localDb.updateBatch(limited.id, { status: "cancelling" });
+  await batchProcessor.processPendingBatches();
+  await waitForAllBatches();
+  assert.ok(Date.now() - started < 10_000, "the cancelled batch still waited for its retry");
+  assert.equal(calls, 1, "the provider was called after the cancel");
+  assert.equal((await localDb.getBatch(limited.id))?.status, "cancelled");
+
+  const next = await start("next");
+  await batchProcessor.processPendingBatches();
+  await waitForAllBatches();
+  assert.equal((await localDb.getBatch(next.id))?.status, "completed");
+});
+
 test("processPendingBatches should not reset an actively processing batch", async () => {
   async function createValidBatch(prefix: string) {
     const content =
