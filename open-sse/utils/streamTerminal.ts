@@ -12,6 +12,7 @@ const RESPONSES_TERMINAL_TYPES = new Set([
 type WatcherState = {
   format?: string | null;
   terminal: boolean;
+  endedOnError: boolean;
   observeResponses: boolean;
   context: ResponsesStreamContext;
   boundary: boolean;
@@ -35,6 +36,7 @@ function createState(format?: string | null): WatcherState {
   return {
     format,
     terminal: false,
+    endedOnError: false,
     observeResponses,
     context: {},
     boundary: true,
@@ -125,6 +127,7 @@ function finishEventData(w: WatcherState): void {
   else if (result.valid) {
     const verdict = validEventTerminal(w, type, result);
     if (verdict !== undefined) w.terminal = verdict;
+    w.endedOnError = w.format === FORMATS.OPENAI && result.rootError;
   }
 }
 
@@ -231,6 +234,8 @@ export function createClientTerminalWatcher(format?: string | null) {
     // Already forwarded malformed data cannot be retracted. A synthetic error
     // needs its own boundary so a recovering downstream can dispatch it.
     atBoundary: () => state.boundary,
+    // Chat: the last event was an error, and no [DONE] followed it yet.
+    endedOnError: () => state.endedOnError && !state.terminal && state.boundary,
     responsesContext: (): ResponsesStreamContext => ({ ...state.context }),
   };
 }

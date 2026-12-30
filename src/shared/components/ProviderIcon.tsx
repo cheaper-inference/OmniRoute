@@ -8,8 +8,9 @@
  *    wins over the resolution below. On load error, falls back to
  *    `fallbackText`/`fallbackColor` (a colored text badge) if provided, otherwise falls
  *    through to steps 1-6.
- * 1. Render the internal generic icon for provider IDs whose previous local asset has no
- *    verified source/license provenance. Those IDs must never fall through to an icon CDN.
+ * 1. Render the internal generic icon for retired providers and for provider IDs whose
+ *    previous local asset has no verified source/license provenance. Those IDs must never
+ *    fall through to an icon CDN.
  * 2. Theme-aware static SVGs (`THEMED_SVGS`)
  * 3. Try /providers/{id}.svg (local SVG assets — fastest, cached separately from JS bundle)
  * 4. Try @lobehub/icons direct React components (no @lobehub/ui peer runtime)
@@ -24,6 +25,7 @@
 
 import { createElement, memo, useEffect, useState } from "react";
 
+import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { useTheme } from "@/shared/hooks/useTheme";
 
 /**
@@ -110,7 +112,6 @@ const KNOWN_SVGS = new Set([
   "continue",
   "copilot",
   "coze",
-  "crof",
   "cursor",
   "deepgram",
   "deepinfra",
@@ -128,10 +129,8 @@ const KNOWN_SVGS = new Set([
   "freeaiapikey",
   "freemodel-dev",
   "friendli",
-  "galadriel",
   "gemini",
   "gitlawb",
-  "gitlawb-gmi",
   "google",
   "grok",
   "groq",
@@ -149,7 +148,6 @@ const KNOWN_SVGS = new Set([
   "kimi",
   "kiro",
   "krutrim",
-  "lambda",
   "liquid",
   "llm7",
   "longcat",
@@ -249,7 +247,6 @@ const GENERIC_PROVIDER_IDS = new Set([
   "byteplus",
   "cartesia",
   "cheaperinference",
-  "clarifai",
   "command-code",
   "digitalocean",
   "docker-model-runner",
@@ -273,7 +270,6 @@ const GENERIC_PROVIDER_IDS = new Set([
   "oci",
   "opencode",
   "openference",
-  "playht",
   "qianfan",
   "qiniu",
   "qwencloud",
@@ -389,7 +385,9 @@ const ProviderIcon = memo(function ProviderIcon({
     ? LOCAL_SVG_ALIASES[normalizedId]
     : normalizedId;
   const usesGenericIcon =
-    GENERIC_PROVIDER_IDS.has(normalizedId) || GENERIC_PROVIDER_IDS.has(localSvgId);
+    GENERIC_PROVIDER_IDS.has(normalizedId) ||
+    GENERIC_PROVIDER_IDS.has(localSvgId) ||
+    isRuntimeRetiredProviderId(normalizedId);
   const themedSvg = Object.hasOwn(THEMED_SVGS, normalizedId)
     ? THEMED_SVGS[normalizedId]
     : undefined;

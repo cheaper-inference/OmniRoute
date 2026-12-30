@@ -64,7 +64,6 @@ import { getCodeBuddyIntlUsage } from "./usage/codebuddy-intl.ts";
 import { getPromptQlUsage } from "./usage/promptql.ts";
 import { getHyperAgentUsage } from "./usage/hyperagent.ts";
 import { getGitHubUsage, formatGitHubQuotaSnapshot, inferGitHubPlanName } from "./usage/github.ts";
-import { getCrofUsage } from "./usage/crof.ts";
 import { getMistralUsage, readMistralVibeBilling } from "./usage/mistral.ts";
 import { getClinepassUsage } from "./usage/clinepass.ts";
 import { getNanoGptUsage } from "./usage/nanogpt.ts";
@@ -248,8 +247,6 @@ export async function getUsageForProvider(
     case "minimax":
     case "minimax-cn":
       return await getMiniMaxUsage(apiKey || "", provider);
-    case "crof":
-      return await getCrofUsage(apiKey || "");
     case "mistral":
       return await getMistralUsage(apiKey || accessToken || "");
     // A Vibe plan key reads the same two endpoints. `mistral-vibe` connections

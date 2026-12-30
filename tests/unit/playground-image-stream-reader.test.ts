@@ -128,3 +128,15 @@ test("Playground image reader restores an empty bodyless response", async () => 
   assert.equal(restored.status, 204);
   assert.equal(await restored.text(), "");
 });
+
+test("Playground image reader rejects content for bodyless statuses and releases the reader", async () => {
+  for (const status of [204, 205, 304]) {
+    const payload = JSON.stringify({ status, body: "unexpected" });
+    const response = streamResponse([
+      `event: ${PLAYGROUND_IMAGE_RESULT_EVENT}\ndata: ${payload}\n\n`,
+    ]);
+
+    await assert.rejects(restorePlaygroundImageResponse(response), /invalid result/);
+    assert.equal(response.body?.locked, false);
+  }
+});

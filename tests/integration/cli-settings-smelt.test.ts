@@ -7,6 +7,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
+
+const jsonObject = z.record(z.string(), z.unknown());
+const savedSettings = z.object({
+  _managedBy: z.string(),
+  baseUrl: z.string(),
+  model: z.string(),
+});
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-smelt-settings-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -48,7 +56,7 @@ test("smelt-settings GET: returns 401 when auth required and no token", async ()
 test("smelt-settings GET: returns 200 when auth not required", async () => {
   const res = await GET(new Request("http://localhost/api/cli-tools/smelt-settings"));
   assert.equal(res.status, 200, `Expected 200, got ${res.status}`);
-  const body = await res.json();
+  const body = jsonObject.parse(await res.json());
   assert.ok(
     "installed" in body || "config" in body,
     "Response should contain installed or config field"
@@ -66,7 +74,7 @@ test("smelt-settings POST: 400 when baseUrl is missing", async () => {
     })
   );
   assert.equal(res.status, 400, `Expected 400, got ${res.status}`);
-  const body = await res.json();
+  const body = jsonObject.parse(await res.json());
   assert.ok(body.error !== undefined);
 });
 
@@ -102,11 +110,11 @@ test("smelt-settings POST: writes config.json with valid body", async () => {
     );
     assert.ok([200, 403, 500].includes(res.status), `Unexpected status ${res.status}`);
     if (res.status === 200) {
-      const body = await res.json();
+      const body = jsonObject.parse(await res.json());
       assert.equal(body.success, true);
       const configPath = path.join(tmpHome, ".smelt", "config.json");
       if (fs.existsSync(configPath)) {
-        const written = JSON.parse(fs.readFileSync(configPath, "utf-8"));
+        const written = savedSettings.parse(JSON.parse(fs.readFileSync(configPath, "utf-8")));
         assert.equal(written._managedBy, "omniroute");
         assert.ok(written.baseUrl.includes("localhost:20128"));
         assert.equal(written.model, "gpt-5.4-mini");
@@ -143,7 +151,7 @@ test("smelt-settings DELETE: removes OmniRoute fields from existing config", asy
     );
     assert.ok([200, 403, 500].includes(res.status), `Expected 200/403/500, got ${res.status}`);
     if (res.status === 200) {
-      const body = await res.json();
+      const body = jsonObject.parse(await res.json());
       assert.equal(body.success, true);
     }
   } finally {
