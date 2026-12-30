@@ -710,6 +710,10 @@ export async function PUT(request) {
     if (hasRequestSettings) {
       mergeModelCompatOverride(provider, storedModelId, requestSettings);
     }
+    // The resolver falls back to the compat list, so a reset has to clear both stores.
+    if (preserveVideoUrl === null) {
+      mergeModelCompatOverride(provider, storedModelId, { preserveVideoUrl: null });
+    }
 
     return Response.json({
       model,
