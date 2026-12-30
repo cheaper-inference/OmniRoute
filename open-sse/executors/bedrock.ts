@@ -14,7 +14,11 @@ import { randomUUID } from "node:crypto";
 import { BaseExecutor } from "./base.ts";
 import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 import { PROVIDERS } from "../config/constants.ts";
-import { buildBedrockNativeConverseUrl, resolveBedrockRegion } from "../config/bedrock.ts";
+import {
+  buildBedrockNativeConverseUrl,
+  resolveBedrockGuardrailConfig,
+  resolveBedrockRegion,
+} from "../config/bedrock.ts";
 import * as prl from "../utils/providerRequestLogging.ts";
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
 import { normalizeClaudeAdaptiveThinking } from "../services/claudeAdaptiveThinking.ts";
@@ -688,6 +692,7 @@ export function openAIToBedrockConverse(model, body) {
     inferenceConfig?: InferenceConfiguration;
     toolConfig?: ToolConfiguration;
     additionalModelRequestFields?: ConverseStreamCommandInput["additionalModelRequestFields"];
+    guardrailConfig?: ConverseStreamCommandInput["guardrailConfig"];
   } = {
     modelId: model,
     messages: messagesFromOpenAI(messages, cachePoints),
@@ -1109,6 +1114,8 @@ export class BedrockExecutor extends BaseExecutor {
 
     const cleanedBody = this.transformRequest(model, body, stream, credentials);
     const transformedBody = openAIToBedrockConverse(model, cleanedBody);
+    const guardrailConfig = resolveBedrockGuardrailConfig(credentials?.providerSpecificData);
+    if (guardrailConfig) transformedBody.guardrailConfig = guardrailConfig;
     const hidesToolCalls = transformedBody.toolConfig?.tools?.[0] === PLACEHOLDER_TOOL;
 
     try {
