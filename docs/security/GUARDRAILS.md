@@ -1026,8 +1026,9 @@ service, and a high answer adds a detection of its own.
   hit too. A band that is out of order or outside 0 to 1 is replaced by the default one.
 - **The call.** `POST {"text": "<prompt text>"}`, answered with `{"risk": <0 to 1>}`. The
   text is the one the rules scanned, within the scan bound above, with the credential
-  patterns masked even when credential redaction is off. Nothing else is masked at this
-  step, so the service sees the rest of the prompt.
+  patterns masked even when credential redaction is off. The exact values are masked there
+  only while credential redaction is on. Nothing else is masked at this step, so the service
+  sees the rest of the prompt.
 - **What an answer does.** A risk of `0.5` or more adds a `semantic_classifier` detection.
   It is `high` next to a local hit, so in `block` mode the two together reject the request.
   With no local hit it is `medium`, which the default threshold does not block; a
@@ -1081,9 +1082,10 @@ to the upstream provider or back to the client.
   internal token) can be listed in the `credentialExactValues` setting, one per line, 10 to 200
   characters each, at most 50. Each exact, case-sensitive occurrence becomes
   `[REDACTED:exact_value]`, on requests, responses and streams (a value split across SSE chunks is
-  held back until it can be judged). A value that covers only part of a credential from the catalog,
-  or crosses one end of it, is masked together with it, under one label. The list is stored encrypted
-  with the other encrypted settings, is never returned by `GET`/`PATCH /api/settings`, and its audit
+  held back until it can be judged). A value split between the answer and the reasoning text is not
+  joined. A value that covers only part of a credential from the catalog, or crosses one end of it,
+  is masked together with it, under one label. The list is stored encrypted with the other encrypted
+  settings, is never returned by `GET`/`PATCH /api/settings`, and its audit
   diff entry is redacted. It does nothing while the list is empty or credential redaction is off.
 - The guardrail rewrites (`modifiedPayload` / `modifiedResponse`) and annotates
   (`meta.credentialsRedacted`, `meta.count`). It blocks in one case only: a payload nested
