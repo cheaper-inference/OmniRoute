@@ -8,6 +8,7 @@ import { handleRimeSpeech } from "../executors/rimeTts.ts";
 import { handleSmallestAiSpeech } from "../executors/smallestAiTts.ts";
 import { handleSpeechflowTranscription } from "../executors/speechflowStt.ts";
 import { handleSpeechifySpeech } from "../executors/speechifyTts.ts";
+import { handleTtsAiSpeech } from "../executors/ttsAiTts.ts";
 import { handleTypecastSpeech } from "../executors/typecastTts.ts";
 import { handleUnrealSpeech } from "../executors/unrealSpeechTts.ts";
 import { handleVoicegainTranscription } from "../executors/voicegainStt.ts";
@@ -22,6 +23,7 @@ export const SPEECH_FORMAT_ADAPTERS = new Map<string, SpeechAdapter>([
   ["camb-ai-tts", handleCambAiSpeech],
   ["smallest-ai-tts", handleSmallestAiSpeech],
   ["google-cloud-tts", handleGoogleCloudSpeech],
+  ["tts-ai-tts", handleTtsAiSpeech],
 ]);
 
 export const TRANSCRIPTION_FORMAT_ADAPTERS = new Map<string, TranscriptionAdapter>([

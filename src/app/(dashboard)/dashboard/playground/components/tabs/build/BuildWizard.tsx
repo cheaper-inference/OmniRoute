@@ -8,7 +8,7 @@ import { cn } from "@/shared/utils/cn";
 
 // src/app/(dashboard)/dashboard/playground/components/tabs/build/BuildWizard.tsx
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import ToolsBuilder from "../../ToolsBuilder";
 import StructuredOutputEditor from "../../StructuredOutputEditor";
@@ -119,6 +119,7 @@ export default function BuildWizard({
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [mode, setMode] = useState<BuildMode>("tools");
+  const composingRef = useRef(false);
 
   const includesTools = mode === "tools" || mode === "both";
   const includesJson = mode === "json" || mode === "both";
@@ -128,6 +129,7 @@ export default function BuildWizard({
   }
 
   function goToStep3() {
+    composingRef.current = false;
     setStep(3);
   }
 
@@ -260,8 +262,17 @@ export default function BuildWizard({
               <Textarea
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
+                onCompositionStart={() => {
+                  composingRef.current = true;
+                }}
+                onCompositionEnd={() => {
+                  composingRef.current = false;
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
+                    if (composingRef.current || e.nativeEvent.isComposing || e.keyCode === 229) {
+                      return;
+                    }
                     e.preventDefault();
                     onRun();
                   }

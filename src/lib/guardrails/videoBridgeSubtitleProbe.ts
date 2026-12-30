@@ -98,7 +98,9 @@ function splitIntoBlocks(lines: readonly string[]): string[][] {
   return blocks;
 }
 
-function extractTimingLine(block: readonly string[]): { textLines: string[]; timingLine: string } | null {
+function extractTimingLine(
+  block: readonly string[]
+): { textLines: string[]; timingLine: string } | null {
   if (TIMESTAMP_LINE_PATTERN.test(block[0])) {
     return { textLines: block.slice(1), timingLine: block[0] };
   }
@@ -224,11 +226,9 @@ export async function probeEmbeddedVideoSubtitles(
   let response: VideoSubtitleBrokerResponse;
   try {
     response = await probeBroker(bytes, { signal: options.signal, timeoutMs: subdeadlineMs });
-  } catch (error) {
+  } catch (error: unknown) {
     if (options.signal?.aborted) throw error;
-    return transientFailure(
-      error instanceof Error ? error.message : "Video subtitle probe failed"
-    );
+    return transientFailure(error instanceof Error ? error.message : "Video subtitle probe failed");
   }
   if (!verifyVideoBridgeBrokerFingerprint(response.fingerprint)) {
     return transientFailure("Video subtitle broker response fingerprint mismatch");

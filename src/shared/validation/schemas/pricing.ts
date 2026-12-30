@@ -60,6 +60,13 @@ export const updatePricingSchema = z.record(
   z.record(z.string().trim().min(1), pricingFieldsSchema)
 );
 
+/** Query of GET /api/pricing when the caller wants rows. No usable limit means every row. */
+export const pricingRowsQuerySchema = z.object({
+  provider: z.string().trim().optional(),
+  model: z.string().trim().optional(),
+  limit: z.coerce.number().int().min(1).optional().catch(undefined),
+});
+
 export const pricingSyncSourceSchema = z.enum(["litellm", "freetheai"]);
 
 export const pricingSyncRequestSchema = z

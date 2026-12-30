@@ -77,7 +77,7 @@ export function createReindexDrainController(
       const scheduled = new Promise<void>((resolve, reject) => {
         try {
           (deps.schedule ?? setImmediate)(resolve);
-        } catch (error) {
+        } catch (error: unknown) {
           reject(error);
         }
       });
@@ -96,7 +96,7 @@ export function createReindexDrainController(
             // Reporting must never crash the worker.
           }
         },
-        (error) => {
+        (error: unknown) => {
           try {
             deps.onError?.(error);
           } catch {

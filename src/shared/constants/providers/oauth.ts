@@ -334,6 +334,9 @@ export const OAUTH_PROVIDERS = {
     textIcon: "CL",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
+    deprecated: true,
+    deprecationReason:
+      "Cline credits, ClinePass and Cline sign-in stop working on 2027-01-15. New accounts and subscriptions closed on 2026-12-16.",
     authHint:
       "Sign in with your Cline account (OAuth), or paste a direct API key from app.cline.bot → Settings → API Keys. Multiple API keys are supported and rotated automatically — add each as a separate connection.",
   },
@@ -348,6 +351,9 @@ export const OAUTH_PROVIDERS = {
     website: "https://cline.bot/cline-pass",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
+    deprecated: true,
+    deprecationReason:
+      "Cline credits, ClinePass and Cline sign-in stop working on 2027-01-15. New accounts and subscriptions closed on 2026-12-16.",
     authHint:
       "ClinePass is Cline's $9.99/mo subscription bundling 10 open coding models. Sign in with your Cline account (same login as the Cline CLI/IDE), or paste a direct ClinePass API key (app.cline.bot → Settings → API Keys). A ClinePass subscription unlocks the cline-pass/* models. Reuses the Cline WorkOS OAuth flow.",
   },

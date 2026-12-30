@@ -37,6 +37,12 @@ function toProviderMetric(row: ProviderMetricRow): ProviderMetric {
   };
 }
 
+function currentErrorTimestamp({ lastStatus, lastErrorAt }: ProviderMetric): number {
+  // A later 2xx or 3xx response clears the error hint even if lastErrorAt remains set (#3619).
+  const isCurrentlyInError = lastStatus !== null && (lastStatus < 200 || lastStatus >= 400);
+  return isCurrentlyInError && lastErrorAt ? Date.parse(lastErrorAt) : 0;
+}
+
 /**
  * GET /api/provider-metrics — Aggregate per-provider stats from call_logs
  * Returns per-provider metrics, per-family aggregates (`familyMetrics`) and
@@ -64,7 +70,7 @@ export async function GET() {
           : "unknown";
       const metric = toProviderMetric(row);
       metrics[provider] = metric;
-      const { lastRequestAt, lastErrorAt, lastStatus } = metric;
+      const { lastRequestAt } = metric;
 
       const requestTs = lastRequestAt ? Date.parse(lastRequestAt) : 0;
       if (Number.isFinite(requestTs) && requestTs > lastProviderTs) {
@@ -72,11 +78,7 @@ export async function GET() {
         lastProviderTs = requestTs;
       }
 
-      // Only flag as errorProvider if the provider's MOST RECENT request was itself
-      // a failure. A provider with a historical lastErrorAt but a recent success
-      // (lastStatus 2xx/3xx) must not be shown as currently errored (#3619).
-      const isCurrentlyInError = lastStatus !== null && (lastStatus < 200 || lastStatus >= 400);
-      const errorTs = isCurrentlyInError && lastErrorAt ? Date.parse(lastErrorAt) : 0;
+      const errorTs = currentErrorTimestamp(metric);
       if (Number.isFinite(errorTs) && errorTs > errorProviderTs) {
         errorProvider = provider;
         errorProviderTs = errorTs;

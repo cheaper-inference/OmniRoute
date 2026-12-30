@@ -361,6 +361,7 @@ export const providerModelMutationSchema = z.object({
   isFree: z.boolean().nullable().optional(),
   normalizeToolCallId: z.boolean().optional(),
   preserveOpenAIDeveloperRole: z.boolean().nullable().optional(),
+  preserveVideoUrl: z.boolean().nullable().optional(),
   upstreamHeaders: upstreamHeadersRecordSchema.nullable().optional(),
   /** Zod 4: `z.record(z.enum([...]), …)` requires every enum key; use `partialRecord` for sparse patches. */
   compatByProtocol: z
@@ -775,6 +776,12 @@ export const updateProviderConnectionSchema = z
       .object({
         rpm: rateLimitOverrideNumber(1_000_000).optional(),
         rpd: rateLimitOverrideNumber(10_000_000).optional(),
+        rpdResetMode: z.enum(["rolling", "fixed"]).optional(),
+        rpdResetTime: z
+          .string()
+          .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "rpdResetTime must be HH:MM in 24h UTC format")
+          .optional(),
+        rpdWindowHours: z.coerce.number().int().min(1).max(24).optional(),
         tpm: rateLimitOverrideNumber(100_000_000).optional(),
         tpd: rateLimitOverrideNumber(10_000_000_000).optional(),
         minTime: rateLimitOverrideNumber(60_000).optional(),

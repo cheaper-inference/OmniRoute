@@ -9,7 +9,8 @@
 // catalog the PR changed is judged against itself at the merge base — never against the state of
 // the base as a whole, which the PR did not make:
 //
-//   lost         a key the locale had at the merge base and en.json still has is gone
+//   lost         a key the locale had at the merge base and en.json still has is gone, or its
+//                value became blank
 //   extra        the PR added a key en.json does not have
 //   marker       a real translation became a `__MISSING__:` placeholder
 //   identical    a real translation became the English text (outside untranslatable-keys.json)
@@ -32,6 +33,8 @@ function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+const isBlank = (value) => typeof value === "string" && value.trim() === "";
+
 /** `{ "a.b": leaf }` as a Map; objects recurse, every other value is a leaf. */
 export function flattenCatalog(node, prefix = "", out = new Map()) {
   if (!isPlainObject(node)) return out;
@@ -43,9 +46,12 @@ export function flattenCatalog(node, prefix = "", out = new Map()) {
   return out;
 }
 
-/** absent | marker | identical | translated — "identical" means equal to the English value. */
+/**
+ * absent | marker | identical | translated — "identical" means equal to the English value. A blank
+ * string is "absent" too: the screen shows nothing.
+ */
 function classify(value, english, key, untranslatable) {
-  if (value === undefined) return "absent";
+  if (value === undefined || isBlank(value)) return "absent";
   if (typeof value === "string" && value.startsWith(PLACEHOLDER_PREFIX)) return "marker";
   const literalBaseUrl =
     typeof value === "string" &&
@@ -99,11 +105,11 @@ export function findCatalogRegressions({
         out.lost.push(key);
         continue;
       }
-      const wasTranslated =
-        classify(before, baseEnFlat.get(key), key, untranslatable) === "translated";
+      const was = classify(before, baseEnFlat.get(key), key, untranslatable);
       const now = classify(after, english, key, untranslatable);
-      if (wasTranslated && now === "marker") out.marker.push(key);
-      else if (wasTranslated && now === "identical") out.identical.push(key);
+      if (was !== "absent" && now === "absent") out.lost.push(key);
+      else if (was === "translated" && now === "marker") out.marker.push(key);
+      else if (was === "translated" && now === "identical") out.identical.push(key);
       else if (
         now === "translated" &&
         after !== before &&
@@ -112,7 +118,8 @@ export function findCatalogRegressions({
         baseEnFlat.get(key) === english &&
         !sameIcuNames(english, after) &&
         (typeof before !== "string" ||
-          before.startsWith(PLACEHOLDER_PREFIX) ||
+          was === "absent" ||
+          was === "marker" ||
           sameIcuNames(english, before))
       ) {
         out.placeholder.push(key);

@@ -13,4 +13,4 @@ export {
 export type { CliAgentInfo } from "./registry";
 
 export { AcpManager, acpManager } from "./manager";
-export type { AcpSession } from "./manager";
+export type { AcpPromptResult, AcpSession, NativeAcpSessionOptions } from "./manager";

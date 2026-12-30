@@ -1,0 +1,1 @@
+- **feat(resilience):** the daily request cap of a connection can cover a shorter period: `rateLimitOverrides.rpdWindowHours` (1 to 24 hours, "RPD Window" in the connection modal), for providers that reset every 5 or 12 hours. ([#22247](https://github.com/cheaper-inference/OmniRoute/pull/22247)) — thanks @petal-minions

@@ -341,7 +341,11 @@ export function normalizeDataRobotCatalogResponse(
         toNonEmptyString(item.model) || toNonEmptyString(item.id) || toNonEmptyString(item.name);
       if (!model) return null;
       if (item.isActive === false) return null;
-      const name = toNonEmptyString(item.label) || toNonEmptyString(item.displayName) || model;
+      const name =
+        toNonEmptyString(item.label) ||
+        toNonEmptyString(item.displayName) ||
+        toNonEmptyString(item.name) ||
+        model;
       return { id: model, name };
     })
     .filter((value): value is { id: string; name: string } => Boolean(value));

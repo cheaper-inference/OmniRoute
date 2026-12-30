@@ -369,7 +369,7 @@ export function normalizeWaitForCooldownSettings(
   // Cumulative cap across all waits for one request (#7360 follow-up) — mirrors
   // comboCooldownWait.budgetMs. Floored at maxRetryWaitMs so at least one wait
   // can always fire; the ceiling stays inside the stream slow-path deadline (#23110).
-  const budgetMs = toInteger(record.budgetMs, fallback.budgetMs, {
+  const budgetMs = toInteger(record.budgetMs, Math.max(fallback.budgetMs, maxRetryWaitMs), {
     min: maxRetryWaitMs,
     max: WAIT_FOR_COOLDOWN_MAX_BUDGET_MS,
   });
@@ -402,7 +402,7 @@ export function normalizeComboCooldownWaitSettings(
   const maxAttempts = toInteger(record.maxAttempts, fallback.maxAttempts, { min: 0, max: 10 });
   // Budget can never be smaller than a single wait, otherwise no wait could
   // ever fire; floor it at maxWaitMs.
-  const budgetMs = toInteger(record.budgetMs, fallback.budgetMs, {
+  const budgetMs = toInteger(record.budgetMs, Math.max(fallback.budgetMs, maxWaitMs), {
     min: maxWaitMs,
     max: 5 * 60 * 1000,
   });
