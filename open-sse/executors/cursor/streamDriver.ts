@@ -152,15 +152,27 @@ export function driveCursorH2(
       buf = buf.length === 0 ? Buffer.from(chunk) : Buffer.concat([buf, chunk]);
       void tryScan();
     };
-    const onEnd = () => {
+    // The h2 `end` event can arrive while tryScan still awaits gunzip of a frame it
+    // already received. Settling then would drop that frame, so `end` waits for the scan.
+    let endPending = false;
+    const settleOnEnd = () => {
       if (settled) return;
       settled = true;
       if (!ctx.endReason) ctx.endReason = "server_end";
       detachListeners();
       resolve();
     };
-    const onErr = (err: Error) => {
+    const onEnd = () => {
       if (settled) return;
+      if (scanning) {
+        endPending = true;
+        return;
+      }
+      settleOnEnd();
+    };
+    const onErr = (err: Error) => {
+      // After `end` every byte is here: a late reset must not discard the frame being read.
+      if (settled || endPending) return;
       settled = true;
       teardown();
       reject(err);
@@ -287,6 +299,15 @@ export function driveCursorH2(
       failFrame(`cursor-agent frame decode failed (flag=${flag}, size=${size})`);
     };
 
+    // After a scan: rescan when a full frame arrived meanwhile, else honour a held `end`.
+    const afterScan = () => {
+      if (!settled && hasCompleteFrame()) {
+        void tryScan();
+      } else if (endPending) {
+        settleOnEnd();
+      }
+    };
+
     const tryScan = async () => {
       if (scanning || settled) return;
       scanning = true;
@@ -309,9 +330,7 @@ export function driveCursorH2(
         scanning = false;
       }
 
-      if (!settled && hasCompleteFrame()) {
-        void tryScan();
-      }
+      afterScan();
     };
 
     h2.req.on("data", onData);

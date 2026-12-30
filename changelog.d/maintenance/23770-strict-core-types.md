@@ -1,0 +1,1 @@
+- **fix(types):** add the missing types to the request sanitizer, the response cache, the quota store and the rate-limit header helpers, which the strict core type check reported as errors ([#23770](https://github.com/cheaper-inference/OmniRoute/pull/23770)) — thanks @blovett80

@@ -260,6 +260,7 @@
     "api-manager": [
       "agentSkills",
       "analytics",
+      "apiKeyDetails",
       "apiManager",
       "breadcrumbs",
       "budgetRules",
@@ -1296,6 +1297,7 @@
       "noAuthProvider",
       "oauthModal",
       "playground",
+      "previewFiles",
       "providers",
       "proxyConfigModal",
       "proxyLog",

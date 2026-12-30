@@ -1,0 +1,1 @@
+- **fix(providers):** v0 (Vercel) and v0 Vercel Web are marked as discontinued, with the reason on the provider card. Vercel removed the v0 model API, and v0.dev moved to v0.app without the chat address the web connection used, so both answered 404 ([#25062](https://github.com/cheaper-inference/OmniRoute/pull/25062)) — thanks @pika68267-cloud

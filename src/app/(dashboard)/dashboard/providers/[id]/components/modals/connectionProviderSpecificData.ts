@@ -318,7 +318,11 @@ export function assignEditApiKeyProviderSpecificData(options: {
     excludedModels: parseExcludedModelsForEdit(o.formData.excludedModels),
     customUserAgent: o.formData.customUserAgent.trim(),
     ...o.openRouterPreset.getPatch(),
-    ...(o.formData.passthroughModels ? { passthroughModels: true } : {}),
+    // An explicit `false` overrides the provider's own per-model default, so it is written only
+    // to switch off a stored `true` (an omitted key would keep it).
+    ...(o.formData.passthroughModels || o.target.passthroughModels === true
+      ? { passthroughModels: o.formData.passthroughModels === true }
+      : {}),
   });
   assignProviderAuthEditFields(o.provider, o.formData, o.target, o.isGooglePse);
   assignProviderEndpointEditFields(o);
