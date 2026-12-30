@@ -3,6 +3,13 @@ import assert from "node:assert/strict";
 
 import { calculateCostDetailed } from "../../src/lib/usage/costCalculator.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
+import { DefaultExecutor, getExecutor } from "../../open-sse/executors/index.ts";
+import { getModelInfoCore } from "../../open-sse/services/model.ts";
+import { filterChatSelectableModels } from "../../open-sse/services/modelEndpointPolicy.ts";
+import { getTargetFormat } from "../../open-sse/services/provider.ts";
+import { FORMATS } from "../../open-sse/translator/formats.ts";
+import { initState, translateRequest, translateResponse } from "../../open-sse/translator/index.ts";
+import { normalizeOpenAiLikeModelsResponse } from "../../src/app/api/providers/[id]/models/discovery/normalizers.ts";
 import { popnowProvider } from "../../open-sse/config/providers/registry/popnow/index.ts";
 
 // Source: https://popnow.ai/docs/chat (USD per 1M tokens, checked 2026-12-27).
@@ -77,4 +84,108 @@ test("unknown popnow models stay unpriced", async () => {
     output: 10000,
   });
   assert.equal(result.priced, false);
+});
+
+const CHAT_MODEL = "deepseek/v4.1-flash/chat";
+const API_KEY = "unit-test-only";
+
+test("PopNow translates a Messages request and streams the reply through the default executor", async (t) => {
+  const model = await getModelInfoCore(`popnow/${CHAT_MODEL}`, null);
+  assert.equal(model.provider, "popnow");
+  assert.equal(model.model, CHAT_MODEL);
+  const executor = await getExecutor("popnow");
+  assert.ok(executor instanceof DefaultExecutor);
+  const target = getTargetFormat("popnow");
+  assert.equal(target, FORMATS.OPENAI);
+  const body = translateRequest(
+    FORMATS.CLAUDE,
+    target,
+    CHAT_MODEL,
+    {
+      model: CHAT_MODEL,
+      messages: [{ role: "user", content: [{ type: "text", text: "Hello" }] }],
+      max_tokens: 24,
+    },
+    true,
+    null,
+    "popnow"
+  );
+  const chunk = {
+    id: "chatcmpl-test",
+    object: "chat.completion.chunk",
+    model: CHAT_MODEL,
+    choices: [{ index: 0, delta: { role: "assistant", content: "Hi there" }, finish_reason: null }],
+  };
+  const upstream = t.mock.method(
+    globalThis,
+    "fetch",
+    async (..._args: Parameters<typeof fetch>) =>
+      new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, {
+        headers: { "content-type": "text/event-stream" },
+      })
+  );
+
+  const { response } = await executor.execute({
+    model: CHAT_MODEL,
+    body,
+    stream: true,
+    credentials: { apiKey: API_KEY },
+  });
+
+  assert.equal(response.status, 200);
+  const [url, init] = upstream.mock.calls[0].arguments;
+  assert.equal(String(url), "https://api.popnow.ai/v1/chat/completions");
+  assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${API_KEY}`);
+  const sent = JSON.parse(String(init?.body));
+  assert.equal(sent.model, CHAT_MODEL);
+  assert.equal(sent.messages[0].content, "Hello");
+  const first = JSON.parse((await response.text()).split("\n")[0].slice("data: ".length));
+  const events = translateResponse(target, FORMATS.CLAUDE, first, initState(FORMATS.CLAUDE));
+  const text = events.find((event) => event.type === "content_block_delta");
+  assert.deepEqual(text?.delta, { type: "text_delta", text: "Hi there" });
+});
+
+test("PopNow preserves an upstream authentication error without retrying", async (t) => {
+  const error = { error: { message: "Invalid API key", type: "authentication_error" } };
+  const upstream = t.mock.method(globalThis, "fetch", async () =>
+    Response.json(error, { status: 401 })
+  );
+  const executor = await getExecutor("popnow");
+
+  const { response } = await executor.execute({
+    model: CHAT_MODEL,
+    body: { model: CHAT_MODEL, messages: [{ role: "user", content: "Hello" }] },
+    stream: false,
+    credentials: { apiKey: API_KEY },
+  });
+
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), error);
+  assert.equal(upstream.mock.callCount(), 1);
+});
+
+test("PopNow discovery keeps only the ids that end in /chat as chat models", () => {
+  const rows = normalizeOpenAiLikeModelsResponse(
+    {
+      data: [
+        { id: CHAT_MODEL },
+        { id: "bytedance/seedance-2.6/text-to-video" },
+        { id: "alibaba/qwen-image-1.0-lora/edit" },
+        { id: "alibaba/qwen-3-tts/text-to-speech" },
+        { id: "openai/text-embedding-3-large/embedding" },
+      ],
+    },
+    "popnow"
+  );
+  assert.equal(rows.length, 5);
+  assert.deepEqual(
+    filterChatSelectableModels("popnow", rows).map((row) => row.id),
+    [CHAT_MODEL]
+  );
+  // The task is the last part, however long the id is; an id without one stays selectable.
+  const kept = [{ id: "openai/gpt-6.1-sol/preview/chat" }, { id: "openai/gpt-6.1-sol" }];
+  assert.deepEqual(filterChatSelectableModels("popnow", kept), kept);
+  assert.deepEqual(filterChatSelectableModels("popnow", [{ id: "openai/gpt-image/v2/edit" }]), []);
+  // Other providers keep their own rules.
+  assert.equal(filterChatSelectableModels("openrouter", [{ id: "vendor/model/edit" }]).length, 1);
 });

@@ -2235,9 +2235,9 @@
       "checkedAt": "2026-12-27",
       "checkedExcerpt": "Point any OpenAI SDK at https://api.popnow.ai/v1 with a sk-popnow-... Bearer key for frontier chat models billed in USD.",
       "tos": {
-        "verdict": "ok",
+        "verdict": "caution",
         "url": "https://popnow.ai/terms",
-        "checkedAt": "2026-12-27"
+        "checkedAt": "2026-12-29"
       }
     }
   ],
@@ -13911,7 +13911,7 @@
           },
           "source": "official-doc",
           "sourceUrl": "https://popnow.ai/terms",
-          "checkedAt": "2026-12-27"
+          "checkedAt": "2026-12-29"
         },
         {
           "fact": {
