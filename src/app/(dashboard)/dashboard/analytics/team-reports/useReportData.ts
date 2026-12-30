@@ -72,7 +72,9 @@ export function useReportData(filters: ReportFilterState, refreshToken: number) 
   }, [loaded, emailsVisible]);
   const shownFacets = useMemo(
     () =>
-      !facets || emailsVisible ? facets : { ...facets, accounts: maskLabels(facets.accounts) },
+      !facets || emailsVisible
+        ? facets
+        : { ...facets, accounts: maskLabels(facets.accounts ?? []) },
     [facets, emailsVisible]
   );
 
