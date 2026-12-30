@@ -1,0 +1,1 @@
+- **fix(sse):** Chat replies and stream chunks keep the `citations`, `search_results` and `related_questions` fields of search-grounded providers such as Perplexity. Before, the `[1]` markers in the text pointed nowhere. ([#24819](https://github.com/cheaper-inference/OmniRoute/pull/24819))
