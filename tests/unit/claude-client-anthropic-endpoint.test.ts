@@ -140,6 +140,22 @@ test("an explicit connection targetFormat wins", () => {
   assert.equal(providerSpecificData, psd);
 });
 
+test("a connection with its own base URL is left alone", () => {
+  process.env[FLAG] = "1";
+  // The dashboard saves the default address of xiaomi-mimo in this field.
+  for (const [provider, baseUrl] of [
+    ["xiaomi-mimo", "https://api.xiaomimimo.com/v1"],
+    [PROVIDER, "https://proxy.example.com/v1"],
+  ]) {
+    const psd = { baseUrl };
+    const { providerSpecificData, targetFormat } = pick({ provider, providerSpecificData: psd });
+    assert.equal(providerSpecificData, psd, provider);
+    assert.equal(targetFormat, FORMATS.OPENAI, provider);
+  }
+  const empty = pick({ providerSpecificData: { baseUrl: "" } });
+  assert.equal(empty.targetFormat, FORMATS.CLAUDE, "an empty field is not an address");
+});
+
 test("only Claude-format clients are moved", () => {
   process.env[FLAG] = "1";
   for (const sourceFormat of [FORMATS.OPENAI, FORMATS.OPENAI_RESPONSES]) {
