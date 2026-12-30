@@ -53,6 +53,17 @@ export const EMPTY_QUOTA_SCRAPING_FIELDS: QuotaScrapingFieldValues = {
   allowPaidCredits: false,
 };
 
+/**
+ * Starting values of the edit form. Credentials are stripped from API responses, so they start
+ * blank and blank keeps them. The Muse team id is not a secret: the form shows the stored one.
+ */
+export function storedQuotaScrapingFields(
+  providerSpecificData?: Record<string, unknown>
+): QuotaScrapingFieldValues {
+  const teamId = providerSpecificData?.museTeamId;
+  return { ...EMPTY_QUOTA_SCRAPING_FIELDS, museTeamId: typeof teamId === "string" ? teamId : "" };
+}
+
 export function assignQuotaScrapingProviderData(
   provider: string | undefined,
   values: QuotaScrapingFieldValues,
@@ -79,12 +90,19 @@ function assignMuseConsoleSession(
 ) {
   // Optional access: callers may pass a partial form object without the newer
   // fields. The team id is independent of the session, so editing one alone
-  // still saves; empty/absent leaves the stored value alone on the edit round-trip.
+  // still saves. An empty session leaves the stored one alone, like every
+  // credential the API response strips.
   if (values.museConsoleSession?.trim()) {
     target.museConsoleSession = values.museConsoleSession.trim();
   }
-  if (values.museTeamId?.trim()) {
-    target.museTeamId = values.museTeamId.trim();
+  const teamId = values.museTeamId?.trim();
+  if (teamId) {
+    target.museTeamId = teamId;
+  } else if (teamId === "" && target.museTeamId) {
+    // The form shows the stored id, so emptying it is a request to remove it.
+    // Explicit `null`: the PUT route merges { ...existing, ...incoming }, so
+    // leaving the key out would keep the old id.
+    target.museTeamId = null;
   }
 }
 

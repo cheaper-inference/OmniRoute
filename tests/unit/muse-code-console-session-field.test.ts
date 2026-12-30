@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import {
   assignQuotaScrapingProviderData,
   EMPTY_QUOTA_SCRAPING_FIELDS,
+  storedQuotaScrapingFields,
 } from "../../src/app/(dashboard)/dashboard/providers/[id]/components/modals/quotaScrapingFieldValues.ts";
 const { updateProviderConnectionSchema } = await import("../../src/shared/validation/schemas.ts");
 const { PROVIDER_SPECIFIC_SECRET_FIELDS } =
@@ -28,10 +29,11 @@ const { sanitizeProviderSpecificDataForResponse } =
   await import("../../src/lib/providers/requestDefaults.ts");
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const TSX_PATH = path.resolve(
+const MODALS_DIR = path.resolve(
   HERE,
-  "../../src/app/(dashboard)/dashboard/providers/[id]/components/modals/QuotaScrapingFields.tsx"
+  "../../src/app/(dashboard)/dashboard/providers/[id]/components/modals"
 );
+const TSX_PATH = path.join(MODALS_DIR, "QuotaScrapingFields.tsx");
 
 test("muse-code persists the console session cookie (trimmed)", () => {
   const target: Record<string, unknown> = {};
@@ -78,6 +80,62 @@ test("the optional muse team id is stored when non-blank and left alone when bla
     blank
   );
   assert.equal(Object.hasOwn(blank, "museTeamId"), false);
+});
+
+test("the edit form shows the stored team id and never the stored session", () => {
+  const form = storedQuotaScrapingFields({
+    museConsoleSession: "llama_dev_sess-value",
+    museTeamId: "team-123",
+  });
+
+  assert.equal(form.museTeamId, "team-123");
+  assert.equal(form.museConsoleSession, "");
+  assert.deepEqual(storedQuotaScrapingFields(undefined), EMPTY_QUOTA_SCRAPING_FIELDS);
+  assert.deepEqual(storedQuotaScrapingFields({ museTeamId: null }), EMPTY_QUOTA_SCRAPING_FIELDS);
+
+  const modal = fs.readFileSync(path.join(MODALS_DIR, "EditConnectionModal.tsx"), "utf8");
+  assert.ok(
+    modal.includes("...storedQuotaScrapingFields(connection.providerSpecificData)"),
+    "EditConnectionModal must start from the stored team id, or saving would clear it"
+  );
+});
+
+test("emptying the team id field removes the stored id", () => {
+  const stored = { museTeamId: "team-123" };
+  const save = (form: typeof EMPTY_QUOTA_SCRAPING_FIELDS) => {
+    const update: Record<string, unknown> = { ...stored };
+    assignQuotaScrapingProviderData("muse-code", form, update);
+    // The update crosses the wire as JSON and the PUT route merges it over the stored row.
+    return { ...stored, ...JSON.parse(JSON.stringify(update)) } as Record<string, unknown>;
+  };
+
+  assert.equal(save(storedQuotaScrapingFields(stored)).museTeamId, "team-123");
+  assert.equal(
+    save({ ...storedQuotaScrapingFields(stored), museTeamId: "team-9" }).museTeamId,
+    "team-9"
+  );
+  assert.equal(save({ ...storedQuotaScrapingFields(stored), museTeamId: "  " }).museTeamId, null);
+
+  const accepted = updateProviderConnectionSchema.safeParse({
+    providerSpecificData: { museTeamId: null },
+  });
+  assert.equal(accepted.success, true, JSON.stringify(accepted.error?.issues));
+});
+
+test("the muse and mistral fields never leak into each other", () => {
+  const form = {
+    ...EMPTY_QUOTA_SCRAPING_FIELDS,
+    museConsoleSession: "llama_dev_sess-value",
+    museTeamId: "team-123",
+    allowPaidCredits: true,
+  };
+  const muse: Record<string, unknown> = {};
+  assignQuotaScrapingProviderData("muse-code", form, muse);
+  assert.deepEqual(muse, { museConsoleSession: "llama_dev_sess-value", museTeamId: "team-123" });
+
+  const mistral: Record<string, unknown> = {};
+  assignQuotaScrapingProviderData("mistral", form, mistral);
+  assert.deepEqual(mistral, { allowPaidCredits: true });
 });
 
 test("a form object without the muse fields does not throw", () => {

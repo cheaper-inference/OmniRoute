@@ -11,13 +11,14 @@ import {
   EMPTY_QUOTA_SCRAPING_FIELDS,
   MUSE_CODE_PROVIDERS,
   QWEN_TOKEN_PLAN_PROVIDERS,
+  storedQuotaScrapingFields,
   VOLCENGINE_PLAN_PROVIDERS,
   XIAOMI_MIMO_PROVIDERS,
   type QuotaScrapingFieldValues,
 } from "./quotaScrapingFieldValues";
 
 // Re-exported so existing importers (modals, tests) keep their current paths.
-export { assignQuotaScrapingProviderData, EMPTY_QUOTA_SCRAPING_FIELDS };
+export { assignQuotaScrapingProviderData, EMPTY_QUOTA_SCRAPING_FIELDS, storedQuotaScrapingFields };
 export type { QuotaScrapingFieldValues };
 
 type QuotaScrapingFieldsProps = {
@@ -99,7 +100,7 @@ function MuseConsoleSessionFields({
   editMode = false,
 }: QuotaScrapingFieldsProps) {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-bg-subtle p-4">
+    <Card.Section className="flex flex-col gap-3">
       <Input
         label={providerText(t, "museConsoleSessionLabel", "Muse Code console session")}
         name="museConsoleSession"
@@ -128,14 +129,13 @@ function MuseConsoleSessionFields({
         hint={providerText(
           t,
           "museTeamIdHint",
-          (editMode ? "Leave blank to keep the stored team id. " : "") +
-            "Optional. Set it only if the console quota is team-scoped."
+          "Optional. Set it only if the console quota is team-scoped. Clear the field to remove a saved id."
         )}
         autoComplete="off"
         spellCheck={false}
         autoCapitalize="off"
       />
-    </div>
+    </Card.Section>
   );
 }
 
