@@ -333,6 +333,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   for (const id of [
     "clarifai",
     "lambda-ai",
+    "lambda",
     "galadriel",
     "crof",
     "playht",
