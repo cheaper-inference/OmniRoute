@@ -1,0 +1,1 @@
+- **fix(fallback):** upstream Pydantic-style "List should have at most N items after validation" errors (seen on gateways that cap the request `messages` list at 500 items) are now recognised as a context-overflow signal so combo routing falls over to a model with a larger window instead of treating the upstream 400 as a terminal bad request.
