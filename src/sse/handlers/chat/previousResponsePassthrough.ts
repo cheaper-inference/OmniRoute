@@ -47,6 +47,8 @@ export async function narrowToStoreEnabledConnections(
 ): Promise<string[] | null> {
   const marked = (body as Record<string, unknown> | null)?.[PREVIOUS_RESPONSE_PASSTHROUGH_FIELD];
   if (marked !== true) return allowedConnections;
+  // For a target, an empty allowlist means no connection at all; only null is unrestricted.
+  if (allowedConnections?.length === 0) return [];
   const ids = await listStoreEnabledConnectionIds(provider, allowedConnections);
   const bound = leaseOwnerId ? getActiveExclusiveConnectionLease(leaseOwnerId)?.connectionId : null;
   return bound ? ids.filter((id) => id === bound) : ids;

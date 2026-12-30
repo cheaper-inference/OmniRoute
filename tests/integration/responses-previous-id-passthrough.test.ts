@@ -8,6 +8,8 @@ import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
 const h = await createChatPipelineHarness("responses-previous-id-passthrough");
 const { buildRequest, handleChat, resetStorage, seedApiKey, seedConnection } = h;
 const flagsDb = await import("../../src/lib/db/featureFlags.ts");
+const { narrowTargetConnections } =
+  await import("../../src/sse/handlers/chat/previousResponsePassthrough.ts");
 const FLAG = "RESPONSES_PREVIOUS_ID_PASSTHROUGH_ENABLED";
 
 type Call = { auth: string; body: { previous_response_id?: string; input?: unknown[] } };
@@ -136,6 +138,30 @@ test("a target with no opted-in connection fails with previous_response_not_foun
   assert.equal(result.status, 400);
   assert.match(result.text, /previous_response_not_found/);
   assert.equal(calls.length, 0);
+});
+
+test("a target the key may not use any connection of never gets one back from the store list", async () => {
+  // Key accounts and quota pools that do not intersect leave the target an empty allowlist: there
+  // only null is unrestricted (see resolveScopedConnectionRestrictions).
+  const stateful = await seedConnection("codex", {
+    name: "stateful",
+    providerSpecificData: { openaiStoreEnabled: true },
+  });
+  const ctx = {
+    request: { url: "http://localhost/v1/responses" },
+    model: "codex/gpt-5.5",
+    body: { _omniroutePreviousResponsePassthrough: true },
+    apiKeyInfo: null,
+    correlationId: undefined,
+  };
+
+  const none = await narrowTargetConnections(ctx, "codex", []);
+  assert.ok("rejection" in none, JSON.stringify(none));
+  assert.equal(none.rejection.status, 400);
+  assert.match(await none.rejection.text(), /previous_response_not_found/);
+
+  const unrestricted = await narrowTargetConnections(ctx, "codex", null);
+  assert.deepEqual(unrestricted, { allowed: [String((stateful as { id: string }).id)] });
 });
 
 test("a client cannot send the pass-through marker without a previous_response_id", async () => {
