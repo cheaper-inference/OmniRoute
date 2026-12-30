@@ -673,6 +673,56 @@ test("processPendingBatches should not reset an actively processing batch", asyn
   assert.strictEqual(updated?.status, "completed");
 });
 
+test("a finished batch reports the token usage of both API formats", async () => {
+  const usages = {
+    "/v1/chat/completions": {
+      prompt_tokens: 10,
+      completion_tokens: 5,
+      completion_tokens_details: { reasoning_tokens: 2 },
+      prompt_tokens_details: { cached_tokens: 4 },
+    },
+    "/v1/responses": {
+      input_tokens: 10,
+      output_tokens: 5,
+      output_tokens_details: { reasoning_tokens: 2 },
+      input_tokens_details: { cached_tokens: 4 },
+    },
+  };
+  for (const [endpoint, usage] of Object.entries(usages)) {
+    const content = Buffer.from(
+      ["a", "b"]
+        .map((id) => JSON.stringify({ custom_id: id, url: endpoint, body: { model: "gpt-4" } }))
+        .join("\n")
+    );
+    const file = await localDb.createFile({
+      bytes: content.length,
+      filename: "usage.jsonl",
+      purpose: "batch_input",
+      content,
+    });
+    const batch = await localDb.createBatch({
+      endpoint: endpoint as keyof typeof usages,
+      status: "validating",
+      inputFileId: file.id,
+      completionWindow: "24h",
+    });
+    mock.method(dispatch, "dispatchBatchApiRequest", async () => Response.json({ usage }));
+    await batchProcessor.processPendingBatches();
+    await waitForAllBatches();
+    assert.deepEqual(
+      (await localDb.getBatch(batch.id))?.usage,
+      {
+        input_tokens: 20,
+        output_tokens: 10,
+        total_tokens: 30,
+        input_tokens_details: { cached_tokens: 8 },
+        output_tokens_details: { reasoning_tokens: 4 },
+      },
+      endpoint
+    );
+  }
+});
+
 test("batch output preserves a successful plain text response", async () => {
   const endpoint = "/v1/chat/completions";
   const content = Buffer.from(
