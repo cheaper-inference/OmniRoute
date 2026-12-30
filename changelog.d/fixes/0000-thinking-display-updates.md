@@ -1,1 +1,0 @@
-- **fix(claude):** thinking text is no longer blanked when the client asks for `thinking.display: "updates"` on an Anthropic API key: OmniRoute does not add the `redact-thinking` beta for it.
