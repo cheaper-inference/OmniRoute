@@ -30,6 +30,7 @@ export { isAccountContextLimit400 };
 /** One per round of accounts. */
 export function trackAccountContextLimit(isCombo: boolean) {
   let accounts = 0;
+  let sizeRefusals = 0;
   /** When each rate limited account is back, as upstream told it. Null when it did not. */
   const waits: Array<string | null> = [];
   const allLong = () => waits.length > 0 && !waits.some((wait) => isShortCreditsWait(wait));
@@ -38,6 +39,7 @@ export function trackAccountContextLimit(isCombo: boolean) {
     /** The failure that answers the request if no account is left: this one or the earlier one. */
     after(earlier: AccountFailure, failure: AccountFailure): AccountFailure {
       accounts++;
+      if (isAccountContextLimit400(failure.status ?? undefined, failure.error)) sizeRefusals++;
       if (failure.status !== 429) return failure;
       waits.push(parseRetryAfterHeader(failure.response?.headers));
       const { status, error } = earlier;
@@ -46,11 +48,13 @@ export function trackAccountContextLimit(isCombo: boolean) {
     },
 
     /**
-     * Our own cooldown after a 429 can be seconds when upstream said days. When every account
-     * answered this request, upstream's word says how long the wait is.
+     * Our own cooldown after a 429 can be seconds when upstream said days. Next to a size refusal,
+     * upstream's word says how long the wait is, if every other account answered this request with
+     * a 429. Any other failure can pass sooner, and a round without a size refusal keeps our own.
      */
     cooldown<T extends CooldownState | null | undefined>(credentials: T): T {
-      const known = isCombo && credentials?.connectionsCount === accounts && allLong();
+      const onlyWaits = sizeRefusals > 0 && sizeRefusals + waits.length === accounts;
+      const known = isCombo && onlyWaits && credentials?.connectionsCount === accounts && allLong();
       return known ? { ...credentials, retryAfter: waits.toSorted()[0] } : credentials;
     },
   };

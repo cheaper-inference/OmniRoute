@@ -44,7 +44,7 @@ const BLOCKED = /1M context window is off .* blocks extra usage/;
 const ALLOWS_EXTRA = { blockExtraUsage: false };
 
 const originalFetch = globalThis.fetch;
-/** What the account named "busy" answers with its 429, in seconds. */
+/** What the accounts named "busy..." answer with their 429, in seconds. */
 let busyRetryAfter: string | null = "120";
 /** The upstream refuses `context_management`, once the account passed its credits check. */
 let refusesContextEditing = false;
@@ -92,11 +92,11 @@ function stubLongConversation(with1m: string[], sizeLimit1m = false, tooLong = T
   const calls: string[] = [];
   globalThis.fetch = async (input, init) => {
     const url = input instanceof Request ? input.url : String(input);
-    if (!url.includes("/v1/messages")) return Response.json({});
+    if (!/\/v1\/(?:messages|chat\/completions)/.test(url)) return Response.json({});
     const headers = new Headers(init?.headers);
     const account = headers.get("authorization")?.replace(/^Bearer test-/, "") ?? "";
-    if (account === "busy") {
-      calls.push("busy");
+    if (account.startsWith("busy")) {
+      calls.push(account);
       return Response.json(
         { type: "error", error: { type: "rate_limit_error", message: "Rate limited" } },
         {
@@ -136,13 +136,22 @@ function stubLongConversation(with1m: string[], sizeLimit1m = false, tooLong = T
   return calls;
 }
 
-async function seedAccount(name: string, providerSpecificData: Record<string, unknown> = {}) {
+async function seedAccount(
+  name: string,
+  providerSpecificData: Record<string, unknown> = {},
+  provider = "claude"
+) {
+  const token = `test-${name}`;
   const row = await providersDb.createProviderConnection({
-    provider: "claude",
-    authType: "oauth",
+    provider,
+    ...(provider === "claude"
+      ? {
+          authType: "oauth",
+          accessToken: token,
+          expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+        }
+      : { authType: "apikey", apiKey: token }),
     name,
-    accessToken: `test-${name}`,
-    expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
     isActive: true,
     testStatus: "active",
     providerSpecificData,
@@ -156,23 +165,24 @@ async function createCombo(
   model: string | string[],
   connectionIds: Array<string | undefined>,
   strategy = "priority",
-  maxSetRetries = 0
+  maxSetRetries = 0,
+  config: Record<string, unknown> = {}
 ) {
   await combosDb.createCombo({
     name,
     strategy,
-    models: connectionIds.map((connectionId, step) => ({
-      kind: "model",
-      providerId: "claude",
-      model: `claude/${Array.isArray(model) ? model[step] : model}`,
-      connectionId,
-    })),
+    models: connectionIds.map((connectionId, step) => {
+      const id = Array.isArray(model) ? model[step] : model;
+      const full = id.includes("/") ? id : `claude/${id}`;
+      return { kind: "model", providerId: full.split("/")[0], model: full, connectionId };
+    }),
     config: {
       maxRetries: 0,
       retryDelayMs: 0,
       fallbackDelayMs: 0,
       maxSetRetries,
       setRetryDelayMs: 0,
+      ...config,
     },
   });
   return name;
@@ -480,10 +490,17 @@ for (const status of ["400", "413", "422", "503", "503-unauthorized"]) {
 }
 
 /** Affinity (on by default) binds a free step to one account before it is sent. */
-async function createUnboundCombo(name: string) {
+async function createUnboundCombo(
+  name: string,
+  model = `claude/${SONNET}[1m]`,
+  config: Record<string, unknown> = {}
+) {
   await settingsDb.updateSettings({ promptCacheAffinityEnabled: false });
-  return createCombo(name, `${SONNET}[1m]`, [undefined]);
+  return createCombo(name, model, [undefined], "priority", 0, config);
 }
+
+/** Without this, a combo told to wait a few seconds waits and sends the request again. */
+const ANSWER_NOW = { comboCooldownWaitEnabled: false };
 
 async function coolDown(connectionId: string, minutes = 2) {
   await providersDb.updateProviderConnection(connectionId, {
@@ -588,6 +605,62 @@ for (const [limit, wait, retryAfter, expected] of [
       await assertHealthy(refused);
     });
   }
+}
+
+/** Every wait the answer tells, in the text and in the header, is one of a few seconds. */
+function assertSeconds(body: string, retryAfter: string | null) {
+  assert.ok(Number(retryAfter) > 0 && Number(retryAfter) < 60, String(retryAfter));
+  for (const [told] of body.matchAll(/reset after \w+/g)) assert.match(told, / \d{1,2}s$/, body);
+}
+
+for (const [model, accounts, days] of [
+  [`claude/${SONNET}[1m]`, ["503", "busy"], false],
+  [`claude/${SONNET}[1m]`, ["busy", "503"], false],
+  [`claude/${SONNET}[1m]`, ["busy", "busy-too"], false],
+  ["openai/gpt-4o", ["503", "busy"], false],
+  ["openai/gpt-4o", ["busy", "503"], false],
+  // This one tells the days without the change too.
+  ["openai/gpt-4o", ["busy", "busy-too"], true],
+] as const) {
+  test(`combo step with no fixed account, ${model}, no size refusal, ${accounts.join(" then ")}, days away: the wait stays as it is`, async () => {
+    busyRetryAfter = String(DAYS * 60);
+    const provider = model.split("/")[0];
+    for (const account of accounts) await seedAccount(account, ALLOWS_EXTRA, provider);
+    const calls = stubLongConversation([]);
+
+    const combo = await createUnboundCombo("no-refusal", model, ANSWER_NOW);
+    const { status, body, retryAfter } = await ask(combo);
+    assert.deepEqual(calls, accounts);
+    assert.equal(status, accounts[1] === "503" ? 503 : 429, body);
+    if (days) assert.ok(Number(retryAfter) > 3600, String(retryAfter));
+    else assertSeconds(body, retryAfter);
+  });
+}
+
+for (const accounts of [
+  ["a", "503", "busy"],
+  ["a", "busy", "503"],
+  ["503", "a", "busy"],
+  ["busy", "a", "503"],
+  ["503", "busy", "a"],
+  ["busy", "503", "a"],
+]) {
+  test(`combo step with no fixed account, ${accounts.join(" then ")}, no credits, a passing failure and days away: the short wait`, async () => {
+    busyRetryAfter = String(DAYS * 60);
+    for (const account of accounts) await seedAccount(account, ALLOWS_EXTRA);
+    const calls = stubLongConversation([]);
+
+    const { status, body, retryAfter } = await ask(
+      await createUnboundCombo("passing", undefined, ANSWER_NOW)
+    );
+    assert.deepEqual(
+      calls,
+      accounts.flatMap((account) => (account === "a" ? ["a:1m", "a:200k"] : account))
+    );
+    assertSeconds(body, retryAfter);
+    assert.equal(status, accounts[2] === "503" ? 503 : 429, body);
+    assert.ok(!body.includes("prompt is too long"), "Claude Code compacts on that text");
+  });
 }
 
 test("direct model, no credits and the other account rate limited for days in the same request: 429 as before", async () => {
