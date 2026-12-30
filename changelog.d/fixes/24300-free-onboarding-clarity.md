@@ -1,0 +1,1 @@
+- **fix(providers):** when a NoTrack Web cookie is incomplete, the connection check now warns which cookies are missing, and so does the error when NoTrack refuses a request. Text with no NoTrack cookie at all is no longer sent. The Exa Search page states what its free plan gives ([#24300](https://github.com/cheaper-inference/OmniRoute/issues/24300)) — thanks @chirag127
