@@ -1,1 +1,0 @@
-- **fix(usage):** Codex Fast (priority) requests on GPT-6.2 Sol, GPT-6.2 Astra and GPT-6.3 Astra are now costed at 2x, instead of the Standard price.
