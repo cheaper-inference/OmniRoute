@@ -403,6 +403,109 @@ describe("buildCodexModelCatalog", () => {
       "toString reasoning effort"
     );
   });
+
+  it("strips comp_hash from unmatched models while preserving it on matched, hidden, and input entries", () => {
+    const bundledWithCompHash: CodexModelCatalog = {
+      models: [
+        entry("gpt-6.3-astra", { priority: 1, ...codeMode, comp_hash: 3000 }),
+        entry("gpt-6-astra", { priority: 2, ...codeMode, comp_hash: 3000 }),
+        entry("gpt-5.6-sol", { priority: 6, ...codeMode, comp_hash: 3000 }),
+        entry("gpt-5.6-terra", { priority: 7, ...codeMode, comp_hash: 3000 }),
+        entry("gpt-5.5", { priority: 12, comp_hash: 2911 }),
+      ],
+    };
+
+    const catalog = buildCodexModelCatalog(
+      bundledWithCompHash,
+      [
+        "claude/claude-sonnet-4-6",
+        { id: "cc/claude-opus", context_length: 200000 },
+        { id: "auto/cheap", owned_by: "combo" },
+        "Opus_like",
+        "codex/gpt-6.3-astra",
+        "cx/gpt-6.3-astra-high",
+        "cx/gpt-6-astra",
+        "codex/gpt-5.6-terra",
+        "mirbud/gpt-5.6-terra",
+        "codex/gpt-5.5",
+      ],
+      undefined,
+      (id) => id === "auto/cheap"
+    );
+
+    // Unmatched entries (non-Codex models and combos) drop inherited comp_hash
+    for (const slug of ["claude/claude-sonnet-4-6", "cc/claude-opus", "auto/cheap", "Opus_like"]) {
+      const clone = bySlug(catalog, slug);
+      assert.equal(Object.hasOwn(clone, "comp_hash"), false, `${slug} should not own comp_hash`);
+      assert.equal("comp_hash" in clone, false, `${slug} should not have comp_hash`);
+    }
+
+    // Matched entries (both astra and non-astra) keep their bundled comp_hash
+    assert.equal(bySlug(catalog, "codex/gpt-6.3-astra").comp_hash, 3000);
+    assert.equal(bySlug(catalog, "cx/gpt-6.3-astra-high").comp_hash, 3000);
+    assert.equal(bySlug(catalog, "cx/gpt-6-astra").comp_hash, 3000);
+    assert.equal(bySlug(catalog, "codex/gpt-5.6-terra").comp_hash, 3000);
+    assert.equal(bySlug(catalog, "mirbud/gpt-5.6-terra").comp_hash, 3000);
+    assert.equal(bySlug(catalog, "codex/gpt-5.5").comp_hash, 2911);
+
+    // Hidden bundled originals preserve comp_hash
+    for (const [slug, expectedHash] of [
+      ["gpt-6.3-astra", 3000],
+      ["gpt-6-astra", 3000],
+      ["gpt-5.6-sol", 3000],
+      ["gpt-5.6-terra", 3000],
+      ["gpt-5.5", 2911],
+    ] as const) {
+      const hidden = bySlug(catalog, slug);
+      assert.equal(hidden.visibility, "hide");
+      assert.equal(hidden.comp_hash, expectedHash);
+    }
+
+    // Input bundled catalog is not mutated
+    assert.equal(bundledWithCompHash.models.find((m) => m.slug === "gpt-5.5")?.comp_hash, 2911);
+    assert.equal(
+      bundledWithCompHash.models.find((m) => m.slug === "gpt-6.3-astra")?.comp_hash,
+      3000
+    );
+  });
+
+  it("strips comp_hash from unmatched models when falling back to alternative templates", () => {
+    const plainFallbackCatalog: CodexModelCatalog = {
+      models: [
+        entry("gpt-6-astra", { priority: 1, ...codeMode, comp_hash: 3000 }),
+        entry("gpt-plain-early", { priority: 20, comp_hash: 2911 }),
+      ],
+    };
+    const plainResult = buildCodexModelCatalog(plainFallbackCatalog, [
+      "claude/claude-sonnet-4-6",
+      { id: "auto/cheap", owned_by: "combo" },
+    ]);
+    for (const slug of ["claude/claude-sonnet-4-6", "auto/cheap"]) {
+      const clone = bySlug(plainResult, slug);
+      assert.equal(clone.base_instructions, "instructions for gpt-plain-early");
+      assert.equal("comp_hash" in clone, false, `${slug} should not inherit comp_hash`);
+    }
+    assert.equal(bySlug(plainResult, "gpt-plain-early").comp_hash, 2911);
+    assert.equal(plainFallbackCatalog.models[1].comp_hash, 2911);
+
+    const codeModeOnlyCatalog: CodexModelCatalog = {
+      models: [
+        entry("gpt-6-astra", { priority: 1, ...codeMode, comp_hash: 3000 }),
+        entry("gpt-5.6-terra", { priority: 7, ...codeMode, comp_hash: 3000 }),
+      ],
+    };
+    const codeModeResult = buildCodexModelCatalog(codeModeOnlyCatalog, [
+      "claude/claude-sonnet-4-6",
+      { id: "auto/cheap", owned_by: "combo" },
+    ]);
+    for (const slug of ["claude/claude-sonnet-4-6", "auto/cheap"]) {
+      const clone = bySlug(codeModeResult, slug);
+      assert.equal(clone.base_instructions, "instructions for gpt-6-astra");
+      assert.equal("comp_hash" in clone, false, `${slug} should not inherit comp_hash`);
+    }
+    assert.equal(bySlug(codeModeResult, "gpt-6-astra").comp_hash, 3000);
+    assert.equal(codeModeOnlyCatalog.models[0].comp_hash, 3000);
+  });
 });
 
 describe("Desktop chat catalog input ordering", () => {
