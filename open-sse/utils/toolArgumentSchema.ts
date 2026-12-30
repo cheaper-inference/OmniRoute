@@ -7,8 +7,13 @@
  * preserves Devin's legacy inherited-key behavior and diagnostics.
  */
 type JsonRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
 }
 
 function typeOf(value: unknown): string {
@@ -27,8 +32,10 @@ function validateType(value: unknown, expectedType: unknown, path: string): stri
 }
 
 function validateEnum(value: unknown, choices: unknown, path: string): string[] {
-  if (!Array.isArray(choices) || choices.some((item) => item === value)) return [];
-  return [`${path} must be one of ${choices.map((item) => JSON.stringify(item)).join(", ")}`];
+  if (!Array.isArray(choices) || choices.some((item: unknown) => item === value)) return [];
+  return [
+    `${path} must be one of ${choices.map((item: unknown) => JSON.stringify(item)).join(", ")}`,
+  ];
 }
 
 function hasProperty(record: JsonRecord, key: string, ownProperties: boolean): boolean {
@@ -84,8 +91,7 @@ function validateObject(
   path: string,
   ownProperties: boolean
 ): string[] {
-  if (schema.type !== "object" && !(value && typeof value === "object" && !Array.isArray(value)))
-    return [];
+  if (schema.type !== "object" && !isRecord(value)) return [];
   const record = asRecord(value);
   const errors = validateRequired(record, schema.required, path, ownProperties);
   const properties = asRecord(schema.properties);
@@ -104,7 +110,7 @@ function validateArray(
   if (!Array.isArray(value) || !items) return [];
   const errors: string[] = [];
   const itemSchema = asRecord(items);
-  value.forEach((item, index) =>
+  value.forEach((item: unknown, index) =>
     errors.push(...validateSchema(item, itemSchema, `${path}[${index}]`, ownProperties))
   );
   return errors;
