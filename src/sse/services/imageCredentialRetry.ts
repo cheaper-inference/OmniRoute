@@ -20,6 +20,9 @@ interface ImageGenerationResult {
   // so providers that never set it keep the original 401-only fallback
   // behavior unchanged.
   retryable?: boolean;
+  costUsd?: number;
+  stopFallback?: boolean;
+  submissionState?: "ambiguous" | "definitive-failure";
 }
 
 interface ImageCredentialRetryOptions {
@@ -191,6 +194,10 @@ export async function executeImageWithCredentialFallback({
       "Image credential is outside the API key's allowed connections"
     );
     if (scopedDenial) return scopedDenial;
+    // A Rosebud request binds to one CLI profile even when the result is uncertain.
+    if (provider === "rosebud") {
+      return { credentials: currentCredentials, result: await execute(currentCredentials) };
+    }
     if (connectionId && excludedConnectionIds.has(connectionId)) break;
     if (connectionId) excludedConnectionIds.add(connectionId);
 
@@ -221,10 +228,16 @@ export async function executeImageWithCredentialFallback({
     if (refreshedScopeDenial) return refreshedScopeDenial;
     lastCredentials = currentCredentials;
     lastResult = await execute(currentCredentials);
+    // A receipt read can fail with 401 after the job was already charged.
+    if (lastResult.stopFallback) {
+      return { credentials: lastCredentials, result: lastResult };
+    }
     const shouldTryAnotherAccount =
-      Number(lastResult.status) === 401 ||
-      lastResult.retryable === true ||
-      isAntigravityImageQuotaExhausted(provider, lastResult);
+      lastResult.submissionState !== "ambiguous" &&
+      (Number(lastResult.status) === 401 ||
+        (provider === "pixelrouter" && [400, 402].includes(Number(lastResult.status))) ||
+        lastResult.retryable === true ||
+        isAntigravityImageQuotaExhausted(provider, lastResult));
     if (lastResult.success || !shouldTryAnotherAccount || !connectionId) {
       return { credentials: lastCredentials, result: lastResult };
     }

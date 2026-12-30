@@ -183,6 +183,19 @@ export function resolveBuiltinAutoSpec(modelStr: string, suffix: string): Builti
 }
 
 /**
+ * KEA-10934: a built-in auto route whose pool keeps only vision-capable models
+ * (`auto/vision[:tier]`, `auto/best-vision`, `auto/pro-vision`). Its targets read the
+ * original image natively, so the vision bridge must not replace it with a caption.
+ */
+export function isVisionCategoryAutoRoute(modelStr: string | null | undefined): boolean {
+  if (typeof modelStr !== "string") return false;
+  const id = modelStr.trim().toLowerCase();
+  if (!id.startsWith("auto/")) return false;
+  const spec = resolveBuiltinAutoSpec(id, id.slice("auto/".length));
+  return "category" in spec && spec.category === "vision";
+}
+
+/**
  * Catalog-side check: true iff `modelStr` is exactly `auto/<suffix>` for a
  * non-empty suffix that `createBuiltinAutoCombo(modelStr, suffix)` materializes
  * instead of throwing "Unknown built-in auto combo".
@@ -249,6 +262,21 @@ export function resolveBuiltinAutoMaterialization(
 }
 
 /**
+ * Pure: the route an alias of `auto/<suffix>` stands for, and the arguments it is built with, or
+ * null when the suffix names no built-in. A suffix that is enough by itself keeps the alias as the
+ * name; otherwise the name is the catalog id, `auto/best-<suffix>` before `auto/<suffix>`.
+ */
+export function resolveBuiltinAutoAlias(alias: string, suffix: string) {
+  const direct = resolveBuiltinAutoMaterialization(alias, suffix);
+  if (direct) return { name: alias, route: `auto/${suffix}`, materialization: direct };
+  for (const route of [`auto/best-${suffix}`, `auto/${suffix}`]) {
+    const materialization = resolveBuiltinAutoMaterialization(route, route.slice("auto/".length));
+    if (materialization) return { name: route, route, materialization };
+  }
+  return null;
+}
+
+/**
  * `includeResolvedCapabilities` defaults to true (the /v1/models catalog caller).
  * The request path (chatHelpers.ts) passes false unless the operator opts in:
  * resolved capabilities feed the snapshot weights, so they change scoring.
@@ -268,10 +296,12 @@ export async function prepareBuiltinAutoComboInputs(
 export type BuiltinAutoComboPreparedSource =
   PreparedVirtualAutoComboInputs | (() => Promise<PreparedVirtualAutoComboInputs>);
 
+/** `asked` is the route the request stands for: the accounts its key excluded there stay out. */
 export async function createBuiltinAutoCombo(
   modelStr: string,
   suffix: string,
-  prepared?: BuiltinAutoComboPreparedSource
+  prepared?: BuiltinAutoComboPreparedSource,
+  asked?: { route: string; apiKeyId?: string }
 ) {
   const materialization = resolveBuiltinAutoMaterialization(modelStr, suffix);
   if (!materialization) {
@@ -286,9 +316,10 @@ export async function createBuiltinAutoCombo(
     : typeof prepared === "function"
       ? await prepared()
       : prepared;
+  const forKey = asked ? [asked.apiKeyId, asked.route] : [];
   const virtualCombo = inputs
-    ? await createVirtualAutoComboFromPrepared(inputs, variant, spec)
-    : await createVirtualAutoCombo(variant, spec);
+    ? await createVirtualAutoComboFromPrepared(inputs, variant, spec, ...forKey)
+    : await createVirtualAutoCombo(variant, spec, ...forKey);
   virtualCombo.name = modelStr;
   virtualCombo.id = modelStr;
   return virtualCombo;

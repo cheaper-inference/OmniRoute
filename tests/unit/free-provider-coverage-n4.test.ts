@@ -57,6 +57,7 @@ test("N4 registers OpenAI-compatible endpoints with live model discovery", () =>
   for (const id of WAVE) {
     assert.equal(getProviderById(id)?.passthroughModels, true, id);
     assert.equal(REGISTRY[id].passthroughModels, true, id);
+    assert.ok(isValidModel(id, "upstream/new-model"), id);
     const expectedIds = PROVIDER_EXPECTATIONS[id].live.map(({ modelId }) => modelId);
     assert.deepEqual(
       REGISTRY[id].models.map((model) => model.id).sort(byCodeUnit),

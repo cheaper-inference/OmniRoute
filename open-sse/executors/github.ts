@@ -7,13 +7,14 @@ import {
   type ProviderCredentials,
 } from "./base.ts";
 import { PROVIDERS, OAUTH_ENDPOINTS } from "../config/constants.ts";
-import { getModelTargetFormat } from "../config/providerModels.ts";
+import { COPILOT_RESPONSES_ONLY_MODEL_ID, getModelTargetFormat } from "../config/providerModels.ts";
 import { containsMediaKind } from "../utils/mediaParts.ts";
 import {
   getGitHubCopilotChatHeaders,
   getGitHubCopilotRefreshHeaders,
 } from "../config/providerHeaderProfiles.ts";
 import { sanitizeResponsesInputItems } from "../services/responsesInputSanitizer.ts";
+import { getRegisteredConnectionStore } from "../utils/registeredConnectionStore.ts";
 import {
   isGithubTemperatureUnsupportedModel,
   stripUnsupportedParams,
@@ -28,6 +29,7 @@ import {
   parseAutoDecision,
   type CopilotAutoDecision,
 } from "./github/autoModel.ts";
+import { applyCopilotRequestClamps } from "./github/requestClamps.ts";
 
 /** Correlation-id fallback for runtimes without crypto.randomUUID — still CSPRNG-backed. */
 function randomIdFallback(): string {
@@ -55,6 +57,32 @@ export interface RefreshedCopilotCredentials {
 }
 
 type GithubExecutorConfig = ProviderConfig & Record<string, unknown>;
+
+/** The settings stored now: an edit saved while the token was renewed must stay. */
+async function storedSettings(
+  credentials: ProviderCredentials
+): Promise<Record<string, unknown> | null | undefined> {
+  const id = credentials.connectionId;
+  const store = id ? getRegisteredConnectionStore() : null;
+  const stored = (await store?.getProviderConnectionById(String(id)).catch(() => null)) as
+    { providerSpecificData?: Record<string, unknown> } | null | undefined;
+  return stored ? stored.providerSpecificData : credentials.providerSpecificData;
+}
+
+/** The refresh result replaces the stored object, so it carries the other settings too. */
+function withCopilotToken(
+  settings: Record<string, unknown> | null | undefined,
+  copilot: { token: string; expiresAt: number }
+): Record<string, unknown> {
+  const next: Record<string, unknown> = {
+    ...settings,
+    copilotToken: copilot.token,
+    copilotTokenExpiresAt: copilot.expiresAt,
+  };
+  // Added for one request (chatCore/executionCredentials.ts). Stored, it would pin every route.
+  delete next.targetFormat;
+  return next;
+}
 
 /** Outcome of a Copilot `/auto` model selection (see ./github/autoModel.ts). */
 export type CopilotAutoResolution =
@@ -126,10 +154,12 @@ export class GithubExecutor extends BaseExecutor {
     // 9router#102: Copilot Codex models advertise supported_endpoints: ["/responses"]
     // and 400 on /chat/completions. Route any *-codex id to /responses even when it
     // isn't in the curated registry, so newly-shipped Codex models work out of the box.
+    // #18825: the MAI Code family (mai-code-*) too: /chat/completions answers 400
+    // no_available_model_endpoints even when /models lists that endpoint.
     // 9router#1536: but never route Gemini/Claude variants to /responses (they 400) —
     // gate the whole decision on supportsResponsesEndpoint().
     if (
-      (targetFormat === "openai-responses" || /codex/i.test(model)) &&
+      (targetFormat === "openai-responses" || COPILOT_RESPONSES_ONLY_MODEL_ID.test(model)) &&
       this.supportsResponsesEndpoint(model)
     ) {
       return (
@@ -193,10 +223,25 @@ export class GithubExecutor extends BaseExecutor {
         if (!msg || typeof msg !== "object") return msg;
         const role = typeof msg.role === "string" ? msg.role.toLowerCase() : "";
         if (role !== "assistant") return msg;
-        if (msg.reasoning_text === undefined && msg.reasoning_content === undefined) return msg;
+        if (
+          msg.reasoning_text === undefined &&
+          msg.reasoning_content === undefined &&
+          msg.reasoning_opaque === undefined
+        ) {
+          return msg;
+        }
         const next = { ...msg };
         delete next.reasoning_text;
         delete next.reasoning_content;
+        delete next.reasoning_opaque;
+        // Copilot chat models return reasoning_opaque next to reasoning_text and expect both back
+        // on the next turn (opencode, Kilo). Text without the opaque value is still dropped.
+        const opaque = msg.reasoning_opaque;
+        if (!isClaudeNative && typeof opaque === "string" && opaque !== "") {
+          next.reasoning_opaque = opaque;
+          const text = msg.reasoning_text ?? msg.reasoning_content;
+          if (typeof text === "string" && text !== "") next.reasoning_text = text;
+        }
         return next;
       });
     }
@@ -223,6 +268,8 @@ export class GithubExecutor extends BaseExecutor {
     // decolua/9router#2608 (author: yidecode) — see class doc comment above.
     if (!isClaudeNative) {
       this.applyChatCompletionsOnlyQuirks(model, modifiedBody);
+      // Copilot 400s on image detail "original" and on service_tier (chat and Responses bodies).
+      applyCopilotRequestClamps(modifiedBody);
     }
 
     // Config-driven strip of params unsupported by the target provider/model.
@@ -613,10 +660,10 @@ export class GithubExecutor extends BaseExecutor {
             ...githubTokens,
             copilotToken: copilotResult.token,
             copilotTokenExpiresAt: copilotResult.expiresAt,
-            providerSpecificData: {
-              copilotToken: copilotResult.token,
-              copilotTokenExpiresAt: copilotResult.expiresAt,
-            },
+            providerSpecificData: withCopilotToken(
+              await storedSettings(credentials),
+              copilotResult
+            ),
           };
         }
         return githubTokens;
@@ -629,10 +676,7 @@ export class GithubExecutor extends BaseExecutor {
         refreshToken: credentials.refreshToken,
         copilotToken: copilotResult.token,
         copilotTokenExpiresAt: copilotResult.expiresAt,
-        providerSpecificData: {
-          copilotToken: copilotResult.token,
-          copilotTokenExpiresAt: copilotResult.expiresAt,
-        },
+        providerSpecificData: withCopilotToken(await storedSettings(credentials), copilotResult),
       };
     }
 

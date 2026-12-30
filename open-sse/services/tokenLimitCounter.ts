@@ -14,6 +14,8 @@
 
 import { getDbInstance } from "../../src/lib/db/core.ts";
 import {
+  modelUsageFilter,
+  readKimiBudgetHistory,
   resetWindowIfElapsed,
   getWindowUsage,
   incrementWindowTokens,
@@ -61,6 +63,16 @@ export function seedWindowUsageFromHistory(
   const bounds = upperBound ? [lowerBound, upperBound] : [lowerBound];
   const db = getDbInstance();
 
+  const kimiUsage = readKimiBudgetHistory(
+    db,
+    limit.apiKeyId,
+    limit.scopeType,
+    limit.scopeValue,
+    periodStartAt,
+    recordedBefore
+  );
+  if (kimiUsage !== null) return kimiUsage;
+
   // Canonical billable total = input + output (+ reasoning only when it exceeds output).
   // tokens_cache_read and tokens_cache_creation are a BREAKDOWN already inside tokens_input (see
   // migration 012_fix_token_input_cache_tokens.sql) — summing them again would double-count.
@@ -75,12 +87,13 @@ export function seedWindowUsageFromHistory(
 
   let row: unknown;
   if (limit.scopeType === "model") {
+    const filter = modelUsageFilter(db, limit.scopeValue);
     row = db
       .prepare(
         `SELECT ${tokenSum} FROM usage_history
-         WHERE api_key_id = ? AND model = ? AND timestamp >= ?${upperClause}`
+         WHERE api_key_id = ? AND ${filter.sql} AND timestamp >= ?${upperClause}`
       )
-      .get(limit.apiKeyId, limit.scopeValue, ...bounds);
+      .get(limit.apiKeyId, ...filter.args, ...bounds);
   } else if (limit.scopeType === "provider") {
     row = db
       .prepare(

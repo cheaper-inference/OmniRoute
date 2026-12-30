@@ -9,6 +9,7 @@ import {
   extendDeepSeekEffortValues,
 } from "@/shared/reasoning/effortStandardization";
 import { knownReasoningEffortTiers } from "@/lib/modelsDevSync/transform";
+import { isEffortSuffixedVariantOfListedId } from "@/shared/reasoning/effortSuffixedId";
 import { isAntigravityTierSuffixedModel } from "@/lib/modelMetadataRegistry";
 import { resolveModelDisplayName } from "@/shared/utils/modelDisplayName";
 
@@ -127,6 +128,37 @@ export function withCatalogDisplayName<T extends Record<string, unknown>>(model:
   if (name && name !== id && name !== root && name !== leaf) return model;
   const derived = resolveModelDisplayName(root);
   return derived && derived !== name ? { ...model, name: derived } : model;
+}
+
+/**
+ * Mirror `capabilities.effort_tiers` as the top-level `supported_reasoning_levels` that
+ * omp's `openai-models-list` discovery reads. Additive only: `effort_tiers` is untouched,
+ * and no `default_reasoning_level` is invented because no catalog source carries one.
+ * A row that is an effort-suffixed variant of another listed id (`<base>-low`) gets none: its
+ * effort is fixed by the id.
+ */
+export function withSupportedReasoningLevels<T extends Record<string, unknown>>(
+  model: T,
+  listedIds?: ReadonlySet<unknown>
+): T {
+  if (
+    listedIds &&
+    typeof model.id === "string" &&
+    isEffortSuffixedVariantOfListedId(model.id, listedIds)
+  ) {
+    return model;
+  }
+  const capabilities = model.capabilities;
+  if (!capabilities || typeof capabilities !== "object") return model;
+  const tiers = (capabilities as Record<string, unknown>).effort_tiers;
+  if (!Array.isArray(tiers) || tiers.length === 0) return model;
+  return { ...model, supported_reasoning_levels: [...tiers] };
+}
+
+/** {@link withSupportedReasoningLevels} over the whole catalog, before it is paged. */
+export function withListReasoningLevels<T extends Record<string, unknown>>(models: T[]): T[] {
+  const listedIds = new Set<unknown>(models.map((model) => model.id));
+  return models.map((model) => withSupportedReasoningLevels(model, listedIds));
 }
 
 /**
@@ -326,8 +358,17 @@ export function fallbackCatalogInputModalities(
   canonicalInput: readonly string[],
   knownVision: boolean | undefined
 ): string[] | undefined {
-  if (syncedInput.length > 0) return [...syncedInput];
-  if (canonicalInput.includes("pdf")) return [...canonicalInput];
+  if (syncedInput.length > 0) {
+    // A provider-authored registry/spec video flag wins over a synced list that
+    // predates it; other extra modalities (e.g. PDF) keep the synced list
+    // authoritative so a narrower provider declaration stays restrictive.
+    return !syncedInput.includes("video") && canonicalInput.includes("video")
+      ? [...syncedInput, "video"]
+      : [...syncedInput];
+  }
+  if (canonicalInput.includes("pdf") || canonicalInput.includes("video")) {
+    return [...canonicalInput];
+  }
   if (knownVision === true) return ["text", "image"];
   return undefined;
 }

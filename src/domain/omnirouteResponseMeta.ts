@@ -55,6 +55,27 @@ function toHeaderValue(value: string): string {
   return encodeURIComponent(toWellFormedUnicode(withoutControls));
 }
 
+const OMNIROUTE_VERSION_HEADER_VALUE = toHeaderValue(APP_CONFIG.version);
+
+export function withOmniRouteVersionHeader(response: Response): Response {
+  const name = OMNIROUTE_RESPONSE_HEADERS.version;
+  if (response.headers.has(name)) return response;
+
+  try {
+    response.headers.set(name, OMNIROUTE_VERSION_HEADER_VALUE);
+    return response;
+  } catch {
+    // Fetch responses can have immutable headers. Reuse the body stream as-is.
+    const headers = new Headers(response.headers);
+    headers.set(name, OMNIROUTE_VERSION_HEADER_VALUE);
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  }
+}
+
 export function getOmniRouteTokenCounts(usage: UsageLike): { input: number; output: number } {
   if (!usage || typeof usage !== "object") {
     return { input: 0, output: 0 };
@@ -135,6 +156,7 @@ export function buildOmniRouteResponseMetaHeaders({
   strategy = null,
   usage = null,
   ttftMs = null,
+  resolvedContextWindow = null,
 }: {
   cacheHit?: boolean;
   /** Context window in tokens for the model that served the response, when known. */
@@ -165,6 +187,12 @@ export function buildOmniRouteResponseMetaHeaders({
    * is unknown so plugins do not treat `tokens / total_latency` as speed.
    */
   ttftMs?: number | null;
+  /**
+   * Opt-in (OMNIROUTE_CONTEXT_HEADERS): the window resolved before dispatch. When positive, emits
+   * `X-OmniRoute-Context-Window` (replacing the sourced-limit value above) and
+   * `X-OmniRoute-Context-Remaining` (window minus input tokens, floored at 0).
+   */
+  resolvedContextWindow?: number | null;
 }): Record<string, string> {
   const tokens = getOmniRouteTokenCounts(usage);
   const headers: Record<string, string> = {
@@ -173,7 +201,7 @@ export function buildOmniRouteResponseMetaHeaders({
     [OMNIROUTE_RESPONSE_HEADERS.responseCost]: toHeaderValue(formatOmniRouteCost(costUsd)),
     [OMNIROUTE_RESPONSE_HEADERS.tokensIn]: toHeaderValue(String(tokens.input)),
     [OMNIROUTE_RESPONSE_HEADERS.tokensOut]: toHeaderValue(String(tokens.output)),
-    [OMNIROUTE_RESPONSE_HEADERS.version]: toHeaderValue(APP_CONFIG.version),
+    [OMNIROUTE_RESPONSE_HEADERS.version]: OMNIROUTE_VERSION_HEADER_VALUE,
   };
 
   if (typeof model === "string" && model.trim().length > 0) {
@@ -195,6 +223,14 @@ export function buildOmniRouteResponseMetaHeaders({
   if (costSavedUsd != null) {
     headers[OMNIROUTE_RESPONSE_HEADERS.costSaved] = toHeaderValue(
       formatOmniRouteCost(costSavedUsd)
+    );
+  }
+
+  const windowTokens = toNonNegativeInteger(resolvedContextWindow);
+  if (windowTokens > 0) {
+    headers[OMNIROUTE_RESPONSE_HEADERS.contextWindow] = String(windowTokens);
+    headers[OMNIROUTE_RESPONSE_HEADERS.contextRemaining] = String(
+      Math.max(0, windowTokens - tokens.input)
     );
   }
 

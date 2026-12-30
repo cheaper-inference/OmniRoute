@@ -14,10 +14,7 @@ import assert from "node:assert/strict";
 
 import { isCodexAppServerRequired } from "../../open-sse/executors/codex.ts";
 import { CodexAppServerExecutor } from "../../open-sse/executors/codex-app-server.ts";
-import {
-  CodexAppServerClient,
-  type CodexWreqWebSocket,
-} from "../../open-sse/executors/codex/appServerClient.ts";
+import { CodexAppServerClient } from "../../open-sse/executors/codex/appServerClient.ts";
 import {
   translateNotification,
   translateToolCall,
@@ -28,72 +25,15 @@ import { resolveAppServerConfig } from "../../open-sse/executors/codex/appServer
 import { probeCodexAppServerAuth } from "../../open-sse/executors/codex/appServerAuthProbe.ts";
 import type { AdapterEvent } from "../../open-sse/vendor/codex-chatgpt-web/types.ts";
 import type { ExecuteInput } from "../../open-sse/executors/base.ts";
+import {
+  APP_SERVER_PSD,
+  fakeTransport,
+  makeExecuteInput,
+  makeFakeSocket,
+} from "./_helpers/codexAppServerFakes.ts";
 
-// ── A scriptable fake wreq WebSocket ────────────────────────────────────────
-// Records every frame the client sends, and lets the test drive server frames in.
-interface FakeSocketController {
-  socket: CodexWreqWebSocket;
-  sent: Array<Record<string, unknown>>;
-  emit: (frame: Record<string, unknown>) => void;
-  emitError: (message: string) => void;
-  emitClose: () => void;
-  closed: boolean;
-}
-
-function makeFakeSocket(): FakeSocketController {
-  const sent: Array<Record<string, unknown>> = [];
-  const ctrl: FakeSocketController = {
-    sent,
-    closed: false,
-    socket: null as unknown as CodexWreqWebSocket,
-    emit: () => {},
-    emitError: () => {},
-    emitClose: () => {},
-  };
-  const socket: CodexWreqWebSocket = {
-    send: (data: string) => {
-      sent.push(JSON.parse(data));
-    },
-    close: () => {
-      ctrl.closed = true;
-    },
-    onmessage: null,
-    onerror: null,
-    onclose: null,
-  };
-  ctrl.socket = socket;
-  ctrl.emit = (frame) => socket.onmessage?.({ data: JSON.stringify(frame) });
-  ctrl.emitError = (message) => socket.onerror?.({ message });
-  ctrl.emitClose = () => socket.onclose?.();
-  return ctrl;
-}
-
-/** A websocketFn that hands out a pre-made fake socket and records the connect opts. */
-function fakeTransport(ctrl: FakeSocketController) {
-  const calls: Array<{ url: string; opts?: Record<string, unknown> }> = [];
-  const fn = async (url: string, opts?: Record<string, unknown>) => {
-    calls.push({ url, opts });
-    return ctrl.socket;
-  };
-  return { fn, calls };
-}
-
-const APP_SERVER_PSD = {
-  codexTransport: "app-server",
-  codexAppServerUrl: "ws://ts-egress:1456",
-  codexAppServerToken: "deadbeef",
-  codexAppServerCwd: "/tmp",
-};
-
-function makeExecuteInput(overrides: Partial<ExecuteInput> = {}): ExecuteInput {
-  return {
-    model: "gpt-5.5",
-    body: { input: "hello there" },
-    stream: true,
-    credentials: { providerSpecificData: { ...APP_SERVER_PSD } },
-    ...overrides,
-  } as ExecuteInput;
-}
+// The scriptable fake wreq WebSocket lives in ./_helpers/codexAppServerFakes.ts:
+// this suite and codex-app-server-dynamic-tools.test.ts drive the same seam.
 
 // ── Gating ──────────────────────────────────────────────────────────────────
 
@@ -285,10 +225,16 @@ test("CodexAppServerClient: notifications reach the handler; responses settle re
 
 // ── Executor: lifecycle order + streaming SSE Response ───────────────────────
 
+/** What a Codex app-server answers to a method it does not know. */
+const UNKNOWN_METHOD = {
+  code: -32600,
+  message: "Invalid request: unknown variant `thread/inject_items`, expected one of `initialize`",
+};
+
 /** Drive a full streaming turn against a fake transport and return the SSE text. */
 async function runStreamingTurn(
   body: ExecuteInput["body"] = { input: "hello there" },
-  rejectReplay = false
+  rejectInject: false | { code: number; message: string } = false
 ): Promise<{
   sent: Array<Record<string, unknown>>;
   sseText: string;
@@ -307,12 +253,8 @@ async function runStreamingTurn(
     queueMicrotask(() => {
       if (frame.method === "thread/start") {
         ctrl.emit({ jsonrpc: "2.0", id: frame.id, result: { threadId: "thr_1" } });
-      } else if (frame.method === "thread/inject_items" && rejectReplay) {
-        ctrl.emit({
-          jsonrpc: "2.0",
-          id: frame.id,
-          error: { code: -32601, message: "Unsupported method" },
-        });
+      } else if (frame.method === "thread/inject_items" && rejectInject) {
+        ctrl.emit({ jsonrpc: "2.0", id: frame.id, error: rejectInject });
       } else if (frame.method === "turn/start") {
         ctrl.emit({
           jsonrpc: "2.0",
@@ -363,6 +305,85 @@ test("CodexAppServerExecutor: streaming turn emits initialize → thread/start �
   const turnParams = turnStart!.params as Record<string, unknown>;
   assert.equal(turnParams.threadId, "thr_1");
   assert.deepEqual(turnParams.input, [{ type: "text", text: "hello there", text_elements: [] }]);
+});
+
+const injectedItems = (sent: Array<Record<string, unknown>>) =>
+  sent
+    .filter((f) => f.method === "thread/inject_items")
+    .map((f) => (f.params as { items: unknown[] }).items);
+const FRENCH = {
+  type: "message",
+  role: "developer",
+  content: [{ type: "input_text", text: "Answer in French." }],
+};
+
+test("CodexAppServerExecutor: the system prompt reaches the thread as one developer message", async () => {
+  const { sent } = await runStreamingTurn({
+    instructions: "Answer in French.",
+    input: "hello there",
+  });
+  assert.deepEqual(injectedItems(sent), [[FRENCH]]);
+
+  // developerInstructions would replace the operator's own developer_instructions (config.toml).
+  const threadStart = sent.find((f) => f.method === "thread/start");
+  assert.equal("developerInstructions" in (threadStart!.params as object), false);
+
+  // The user text stays in turn/start, and the instructions are not repeated there.
+  const turnStart = sent.find((f) => f.method === "turn/start");
+  assert.deepEqual((turnStart!.params as Record<string, unknown>).input, [
+    { type: "text", text: "hello there", text_elements: [] },
+  ]);
+});
+
+test("CodexAppServerExecutor: the system prompt goes once, ahead of the replayed tool history", async () => {
+  const call = { type: "function_call", name: "get_weather", call_id: "c1", arguments: "{}" };
+  const output = { type: "function_call_output", call_id: "c1", output: "18C" };
+  const { sent } = await runStreamingTurn({
+    instructions: "Answer in French.",
+    input: [call, output],
+  });
+  assert.deepEqual(injectedItems(sent), [[FRENCH, call, output]]);
+});
+
+test("CodexAppServerExecutor: a request without instructions injects nothing", async () => {
+  for (const instructions of [undefined, "", "  "]) {
+    const { sent } = await runStreamingTurn({ instructions, input: "hello there" });
+    assert.deepEqual(injectedItems(sent), []);
+  }
+});
+
+test("CodexAppServerExecutor: an app-server without thread/inject_items still answers a plain turn", async () => {
+  const body = { instructions: "Answer in French.", input: "hello there" };
+  const old = await runStreamingTurn(body, UNKNOWN_METHOD);
+  assert.match(old.sseText, /event: response\.completed/);
+
+  const broken = await runStreamingTurn(body, { code: -32603, message: "internal error" });
+  assert.match(broken.sseText, /event: response\.failed/);
+});
+
+test("CodexAppServerExecutor: turn/start forwards input_image parts as image inputs (#21963)", async () => {
+  const dataUri = "data:image/png;base64,iVBORw0KGgo=";
+  const { sent } = await runStreamingTurn({
+    input: [
+      {
+        type: "message",
+        role: "user",
+        content: [
+          { type: "input_text", text: "Describe this screenshot" },
+          { type: "input_image", image_url: dataUri, detail: "low" },
+          { type: "input_image", image_url: { url: "https://example.com/a.png" } },
+          { type: "input_image", image_url: "https://example.com/b.png", detail: "bogus" },
+        ],
+      },
+    ],
+  });
+  const turnStart = sent.find((f) => f.method === "turn/start");
+  assert.deepEqual((turnStart!.params as Record<string, unknown>).input, [
+    { type: "text", text: "Describe this screenshot", text_elements: [] },
+    { type: "image", url: dataUri, detail: "low" },
+    { type: "image", url: "https://example.com/a.png" },
+    { type: "image", url: "https://example.com/b.png" },
+  ]);
 });
 
 test("CodexAppServerExecutor: streaming output is a valid Responses SSE stream", async () => {
@@ -785,7 +806,7 @@ test("CodexAppServerExecutor: rejected replay fails without silently losing tool
     {
       input: [{ type: "function_call_output", call_id: "call_history", output: "completed" }],
     },
-    true
+    UNKNOWN_METHOD
   );
   assert.equal(
     sent.some((frame) => frame.method === "turn/start"),

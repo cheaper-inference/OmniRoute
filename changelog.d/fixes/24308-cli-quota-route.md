@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute quota` prints the quota of each account. It asked two routes that do not exist and always answered that there is no quota data. `--provider` now also filters `--json`, and a refused request ends with exit code 1.

@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Alle projectregels leven in [`AGENTS.md`](AGENTS.md)** — de enige bron van waarheid voor iedere AI assistent; de import hierboven laadt het al. Voeg hier geen projectregels opnieuw toe. Alles hieronder is van toepassing ONLY op Claude Code — operationele verfijningen van regels die al zijn gedefinieerd in `AGENTS.md`.
-
-## Werkboomisolatie — Claude Codespecificaties
-
-- Bevestig de basistak bij de operator via `AskUserQuestion` (Hard Rule #19), tenzij ze u dit al hebben verteld.
-- Maak de werkboom met `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (deze komt terecht onder `.claude/worktrees/`, koppelt `node_modules` hard en kopieert `.husky/_`), roep vervolgens `EnterWorktree` aan met zijn `path`. Geef altijd de basis door: zonder deze kiest het script de hoogste `release/*`, wat mogelijk niet degene is die de operator heeft bevestigd. Een werkboom die `EnterWorktree` zelf maakt, heeft noch de harde links, noch de hooks, dus er draait geen pre-commit-poort in.
+De regels die door alle bijdragers worden gedeeld, staan in [AGENTS.md](../../../AGENTS.md). De import hierboven laadt ze.
 
 ## Subagenten en git
 
-Elke subagent die git aanraakt (Agent tool of Workflow script) krijgt de harde regel #22 a's `git stash` ban letterlijk in de prompt — de geregistreerde herhaling van het stash-incident kwam via een subagent.
-
-## Planningsartefacten — superkrachten padoverschrijvingen
-
-Vaardigheden van superkrachten kondigen standaardwaarden aan onder `docs/superpowers/plans/`, `docs/superpowers/specs/` en `docs/research/`. Herschrijf elk naar zijn `_tasks/` equivalent in `AGENTS.md` → "Planning & Research Artefacts" voordat u het schrijft, en commit het met `git -C _tasks …`, nooit in de hoofdrepository.
-
-## Scratch-bestanden — `_artifacts/`, niet `/tmp`
-
-Dit project overschrijft het sessiekladblok van het harnas (`/tmp/claude-*/…`). Schrijf tijdelijke bestanden — -exports, gegenereerde zips, eenmalige tussenuitvoer — naar `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: een gitignored root `_*` pad, zodat de operator alle scratch-bestanden op één plek vindt en verwijdert. Duurzame plannen, specificaties, onderzoek en overdrachten gaan in plaats daarvan naar `_tasks/` (Hard Rule #23).
-
-## Rode basis
-
-Gebruik de `/sweep-reds` vaardigheid om een opgehoopte rode staat (basistip + red PRs) af te voeren.
+Wanneer je Git-werk aan een subagent geeft, neem dan in zijn instructies het verbod op `git stash` op van de harde regel #22a.

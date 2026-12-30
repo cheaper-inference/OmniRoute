@@ -218,6 +218,35 @@ export interface CircuitBreakerStatus {
   transitionHistory: TransitionRecord[];
 }
 
+/** Persisted timing fields that only make sense above zero. */
+const POSITIVE_TIMING_FIELDS = [
+  "failureThreshold",
+  "resetTimeout",
+  "halfOpenRequests",
+  "maxBackoffMultiplier",
+] as const;
+
+const FAILURE_KINDS = ["rate_limit", "quota_exhausted", "transient"] as const;
+
+function positiveOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function nonNegativeOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+/** Keep only the known failure kinds with a usable cooldown from a persisted row. */
+function restoredCooldownByKind(raw: unknown): Partial<Record<FailureKind, number>> {
+  const source = (raw ?? {}) as Record<string, unknown>;
+  const restored: Partial<Record<FailureKind, number>> = {};
+  for (const kind of FAILURE_KINDS) {
+    const value = nonNegativeOrNull(source[kind]);
+    if (value !== null) restored[kind] = value;
+  }
+  return restored;
+}
+
 export class CircuitBreaker {
   name: string;
   failureThreshold: number;
@@ -283,13 +312,42 @@ export class CircuitBreaker {
     this.maxTransitionHistory = 20;
     this._lastPersisted = null;
 
-    this._restoreFromDb();
+    this._restoreFromDb(options);
   }
 
-  _restoreFromDb() {
+  /**
+   * Bring back the configured timing from the persisted row for every option the caller did not
+   * pass. Readers such as isProviderInCooldown call getCircuitBreaker(name) without options, so
+   * after a restart the breaker would otherwise judge a persisted OPEN state by the defaults
+   * (30s reset, 16x backoff, no per-kind cooldown) instead of the profile that opened it.
+   */
+  _restoreTimingFromRow(
+    saved: Record<string, unknown> | null | undefined,
+    options: CircuitBreakerOptions
+  ) {
+    if (!saved) return;
+    for (const field of POSITIVE_TIMING_FIELDS) {
+      if (options[field] === undefined) this[field] = positiveOrNull(saved[field]) ?? this[field];
+    }
+    if (options.backoffEscalationCount === undefined) {
+      this.backoffEscalationCount =
+        nonNegativeOrNull(saved.backoffEscalationCount) ?? this.backoffEscalationCount;
+    }
+    // A derived default follows the threshold the caller passed, not an old row's.
+    if (options.degradationThreshold === undefined && options.failureThreshold === undefined) {
+      this.degradationThreshold =
+        positiveOrNull(saved.degradationThreshold) ?? Math.ceil((this.failureThreshold * 60) / 100);
+    }
+    if (options.cooldownByKind === undefined && saved.cooldownByKind) {
+      this.cooldownByKind = restoredCooldownByKind(saved.cooldownByKind);
+    }
+  }
+
+  _restoreFromDb(options: CircuitBreakerOptions) {
     try {
       const saved = loadCircuitBreakerState(this.name);
       if (saved) {
+        this._restoreTimingFromRow(saved.options, options);
         if (
           saved.state === STATE.CLOSED ||
           saved.state === STATE.DEGRADED ||
@@ -333,6 +391,10 @@ export class CircuitBreaker {
           lastFailureKind: this.lastFailureKind,
           openCycleCount: this.openCycleCount,
           kindFailureCounts: this.kindFailureCounts,
+          maxBackoffMultiplier: this.maxBackoffMultiplier,
+          backoffEscalationCount: this.backoffEscalationCount,
+          degradationThreshold: this.degradationThreshold,
+          cooldownByKind: this.cooldownByKind,
         },
       };
       // Healthy traffic asks for the breaker and records a success on every request without
@@ -857,6 +919,24 @@ export function getAllCircuitBreakerStatuses() {
     // Use registry only
   }
   return Array.from(registry.values()).map((cb) => cb.getStatus());
+}
+
+/**
+ * Drop one breaker from both the live registry and the durable store. Used when the
+ * state behind a name is deliberately removed, so this process cannot keep rejecting
+ * calls or write the state back on its next timeout. Another process keeps its own
+ * registry entry until it reads the row again or restarts.
+ *
+ * The argument is one exact breaker name, never a provider id: this removes whatever
+ * it is given, including a provider-wide breaker.
+ */
+export function forgetCircuitBreaker(name: string): void {
+  registry.delete(name);
+  try {
+    deleteCircuitBreakerState(name);
+  } catch {
+    // The row is already gone when the caller cleared it; nothing else to do here.
+  }
 }
 
 export function resetAllCircuitBreakers() {

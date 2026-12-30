@@ -42,3 +42,20 @@ test("hasMediaBlocks ignores tool schemas and tool_use input", () => {
   };
   assert.equal(hasMediaBlocks(body), false);
 });
+
+test("hasMediaBlocks limits nesting per path and still scans later siblings", () => {
+  const image = { type: "image" };
+  const atLimit = { content: [{ content: [{ content: [{ content: [image] }] }] }] };
+  const beyondLimit = { content: [atLimit] };
+
+  assert.equal(hasMediaBlocks({ messages: [atLimit] }), true);
+  assert.equal(hasMediaBlocks({ messages: [beyondLimit] }), false);
+  assert.equal(hasMediaBlocks({ messages: [beyondLimit, atLimit] }), true);
+});
+
+test("hasMediaBlocks skips malformed parts without hiding valid file data", () => {
+  const malformed = [null, "image", [{ type: "image" }], { fileData: [] }];
+  assert.equal(hasMediaBlocks({ contents: [{ parts: malformed }] }), false);
+  const file = { fileData: { mimeType: "application/pdf", fileUri: "gs://example/report.pdf" } };
+  assert.equal(hasMediaBlocks({ contents: [{ parts: [...malformed, file] }] }), true);
+});

@@ -95,13 +95,13 @@ test("DefaultExecutor.buildUrl handles Gemini and Claude variants", () => {
 
 test("DefaultExecutor.buildUrl uses full chat endpoints for hosted OpenAI-compatible providers", () => {
   const bazaarlink = new DefaultExecutor("bazaarlink");
-  const crof = new DefaultExecutor("crof");
+  const apmix = new DefaultExecutor("apmix");
 
   assert.equal(
     bazaarlink.buildUrl("auto:free", true),
     "https://bazaarlink.ai/api/v1/chat/completions"
   );
-  assert.equal(crof.buildUrl("gpt-4.1", true), "https://crof.ai/v1/chat/completions");
+  assert.equal(apmix.buildUrl("gpt-4.1", true), "https://api.apmix.ai/v1/chat/completions");
 });
 
 test("DefaultExecutor.buildUrl honors a custom providerSpecificData.baseUrl for the built-in openai provider", () => {
@@ -1676,8 +1676,8 @@ test("DefaultExecutor.execute does not produce duplicate anthropic-version heade
   );
   assert.equal(versionKeys.length, 1, "Duplicate anthropic-version header keys found");
   assert.equal(capturedHeaders[versionKeys[0]], "2023-06-01");
-  assert.equal(capturedHeaders["X-Stainless-Runtime-Version"], "v26.3.0");
-  assert.equal(capturedHeaders["X-Stainless-Package-Version"], "0.112.1");
+  assert.equal(capturedHeaders["X-Stainless-Runtime-Version"], "v26.12.1");
+  assert.equal(capturedHeaders["X-Stainless-Package-Version"], "0.128.0");
 
   const sentBody = JSON.parse(capturedBody) as { system?: Array<{ text?: string }> };
   const cc = `x-anthropic-billing-header: cc_version=${CLAUDE_CODE_CLIENT_BILLING_VERSION}; `;

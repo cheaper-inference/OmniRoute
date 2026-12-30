@@ -451,6 +451,25 @@ test("buildMaxaiChatBody skips empty/blank image urls", () => {
   assert.equal((body.message_content as unknown[]).length, 2); // text + 1 valid image
 });
 
+test("MaxAI selects text and images from the same user turn before a trailing assistant", () => {
+  const messages = [
+    { role: "user", content: "earlier" },
+    {
+      role: "user",
+      content: [
+        { type: "text", text: "latest" },
+        { type: "image_url", image_url: { url: "" } },
+        { type: "image_url", image_url: { url: "https://example.com/image.jpg" } },
+      ],
+    },
+    { role: "assistant", content: "later" },
+  ];
+  assert.deepEqual(extractCurrentTurnImages(messages), ["https://example.com/image.jpg"]);
+  const text = assembleMaxaiContext(messages);
+  assert.match(text, /Assistant: later/);
+  assert.ok(text.endsWith("=== Current request (respond to THIS) ===\n\nlatest"));
+});
+
 test("extractCurrentTurnImages pulls images from the LAST user turn only", () => {
   const urls = extractCurrentTurnImages([
     {

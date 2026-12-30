@@ -117,7 +117,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    setObsidianToken(parsed.data.token);
+    try {
+      setObsidianToken(parsed.data.token);
+    } catch (error) {
+      console.error("[API ERROR] /api/settings/obsidian POST:", error);
+      return NextResponse.json(
+        {
+          error: "The Obsidian token is valid but could not be saved",
+          connected: getObsidianConfig().connected,
+        },
+        { status: 500 }
+      );
+    }
     if (parsed.data.baseUrl) {
       setObsidianBaseUrl(parsed.data.baseUrl);
     }

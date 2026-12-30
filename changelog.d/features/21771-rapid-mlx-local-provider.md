@@ -1,0 +1,1 @@
+- **feat(providers):** Add Rapid-MLX as a built-in local provider for Apple Silicon with optional API key authentication and model discovery ([#21771](https://github.com/cheaper-inference/OmniRoute/pull/21771)) — thanks @raullenchai

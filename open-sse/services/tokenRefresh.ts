@@ -41,6 +41,7 @@ import {
   _resetCasGuardStats,
   casGuardShouldSkipPersist,
 } from "./tokenRefresh/casGuard.ts";
+import { runAsLateRefreshWrite } from "./tokenRefresh/lateWrite.ts";
 import {
   isProviderBlocked,
   getCircuitBreakerStatus,
@@ -55,22 +56,26 @@ import { refreshMuseCodeToken } from "./tokenRefresh/providers/museCode.ts";
 import { refreshGitLabDuoToken } from "./tokenRefresh/providers/gitlabDuo.ts";
 import { refreshClaudeOAuthToken } from "./tokenRefresh/providers/claudeOAuth.ts";
 import { refreshGoogleToken } from "./tokenRefresh/providers/google.ts";
+import { refreshGoogleAiUltraToken } from "./googleAiUltraAuth.ts";
 import { selectGoogleRefreshClient } from "./tokenRefresh/googleClientBinding.ts";
 import {
   ensureAntigravityProjectAssigned,
   isUsableAntigravityProjectId,
 } from "./antigravityProjectBootstrap.ts";
+import { getAntigravityClientProfile } from "./antigravityClientProfile.ts";
+import { createAntigravityCliFetch } from "../utils/antigravityGoFetch.ts";
 import { persistDiscoveredAntigravityProjectId } from "./antigravityProjectPersist.ts";
 import { refreshCodexToken } from "./tokenRefresh/providers/codex.ts";
 import { refreshChatGptToken } from "./tokenRefresh/providers/chatgpt.ts";
 import { refreshCursorToken } from "./tokenRefresh/providers/cursor.ts";
 import { refreshOpenferenceToken } from "./tokenRefresh/providers/openference.ts";
-import { refreshRenderhourToken } from "./tokenRefresh/providers/renderhour.ts";
 import { refreshKiroToken } from "./tokenRefresh/providers/kiro.ts";
+import { refreshGrokBuildToken } from "./tokenRefresh/providers/grokCli.ts";
 import { qwenworkOrigin, refreshQwenworkToken } from "./qwenwork.ts";
 import { refreshQoderToken } from "./tokenRefresh/providers/qoder.ts";
 import { refreshGitHubToken } from "./tokenRefresh/providers/github.ts";
 import { refreshCopilotToken } from "./tokenRefresh/providers/copilot.ts";
+import { refreshInfCodeToken } from "./tokenRefresh/providers/infcode.ts";
 import { refreshM365Token } from "./tokenRefresh/providers/m365.ts";
 
 export {
@@ -84,11 +89,11 @@ export {
   refreshCodexToken,
   refreshCursorToken,
   refreshOpenferenceToken,
-  refreshRenderhourToken,
   refreshKiroToken,
   refreshQoderToken,
   refreshGitHubToken,
   refreshCopilotToken,
+  refreshInfCodeToken,
   extractOAuthErrorCode,
   isUnrecoverableRefreshError,
   NO_REFRESH_NEEDED,
@@ -377,6 +382,16 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
       };
     }
 
+    case "google-ai-ultra-hermes": {
+      // Hermes' Google AI Ultra sign-in: Bearer inference, DPoP on the token
+      // endpoint, refresh tokens rotated per call. Google overrides the
+      // client pair from the Portal, so the request comes from the shared
+      // module rather than the generic form post above.
+      return refreshGoogleAiUltraToken(credentials, log, (input, init) =>
+        runCommittedWithProxyContext(proxyConfig, () => fetch(input, init))
+      );
+    }
+
     case "gemini":
     case "antigravity":
     case "agy": {
@@ -389,12 +404,17 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
         credentials.providerSpecificData?.oauthClient,
         PROVIDERS[provider]
       );
+      const antigravityClientProfile =
+        provider === "antigravity" || provider === "agy"
+          ? getAntigravityClientProfile(credentials)
+          : undefined;
       const result = await refreshGoogleToken(
         credentials.refreshToken,
         refreshClient.clientId,
         refreshClient.clientSecret,
         log,
-        proxyConfig
+        proxyConfig,
+        antigravityClientProfile ? { provider, clientProfile: antigravityClientProfile } : undefined
       );
 
       // Google One AI accounts get no projectId at OAuth exchange time.
@@ -409,7 +429,12 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
         )
       ) {
         try {
-          const discovered = await ensureAntigravityProjectAssigned(result.accessToken, fetch);
+          const clientProfile = antigravityClientProfile ?? "ide";
+          const discovered = await ensureAntigravityProjectAssigned(
+            result.accessToken,
+            createAntigravityCliFetch(clientProfile, { provider }),
+            clientProfile
+          );
           if (isUsableAntigravityProjectId(discovered)) {
             // The refresh result type declares only the token fields; the antigravity
             // recovery adds these two alongside them.
@@ -464,8 +489,6 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
 
     case "openference":
       return await refreshOpenferenceToken(credentials.refreshToken, log, proxyConfig);
-    case "renderhour":
-      return await refreshRenderhourToken(credentials.refreshToken, log, proxyConfig);
 
     case "qwenwork":
     case "qwenwork-enterprise":
@@ -473,6 +496,9 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
 
     case "qoder":
       return await refreshQoderToken(credentials.refreshToken, log, proxyConfig);
+
+    case "inf-code":
+      return await refreshInfCodeToken(credentials.refreshToken, log, proxyConfig);
 
     case "github":
       return await refreshGitHubToken(credentials.refreshToken, log, proxyConfig);
@@ -492,6 +518,14 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
 
     case "kimi-coding":
       return await refreshKimiCodingToken(
+        credentials.refreshToken,
+        credentials.providerSpecificData,
+        log,
+        proxyConfig
+      );
+
+    case "grok-cli":
+      return await refreshGrokBuildToken(
         credentials.refreshToken,
         credentials.providerSpecificData,
         log,
@@ -537,12 +571,12 @@ export function supportsTokenRefresh(provider) {
     "chatgpt",
     "copilot-m365-web",
     "gemini",
+    "google-ai-ultra-hermes",
     "antigravity",
     "agy",
     "claude",
     "codex",
     "openference",
-    "renderhour",
     "qoder",
     "qwenwork",
     "qwenwork-enterprise",
@@ -562,6 +596,7 @@ export function supportsTokenRefresh(provider) {
     "codebuddy-intl",
     "workbuddy",
     "cursor",
+    "inf-code",
   ]);
   if (explicitlySupported.has(provider)) return true;
   const config = PROVIDERS[provider];
@@ -613,6 +648,41 @@ export async function getAccessToken(
   if (lacksQwenworkEnterpriseHost(provider, credentials)) return null;
 
   const connectionId = credentials.connectionId;
+  const activeCasGuard = effectiveOnPersist ? getActiveCasGuard() : undefined;
+  const persistLateResult = effectiveOnPersist
+    ? async (result) => {
+        const token = result as { accessToken?: string } | null;
+        if (!token?.accessToken) return;
+        // The token the late refresh sent: a stale in-memory token is swapped for
+        // the stored one before the request, so read it once the result is in.
+        const presentedRefreshToken = credentials.refreshToken;
+        if (typeof presentedRefreshToken !== "string" || !presentedRefreshToken) return;
+        await runWithCasGuard(activeCasGuard, async () => {
+          if (await casGuardShouldSkipPersist(log)) return;
+          try {
+            await runAsLateRefreshWrite(
+              {
+                presentedRefreshToken,
+                ...(typeof connectionId === "string" && connectionId ? { connectionId } : {}),
+              },
+              () => effectiveOnPersist(result)
+            );
+          } catch (persistErr) {
+            const { sanitizeErrorMessage } = await import("../utils/error.ts");
+            const context = connectionId ? provider + "/" + connectionId : provider;
+            const layer = connectionId ? "" : "Layer 2 ";
+            const errorMessage = sanitizeErrorMessage(
+              persistErr instanceof Error ? persistErr : new Error(String(persistErr))
+            );
+            log?.error?.(
+              "TOKEN_REFRESH",
+              layer + "onPersist callback failed for " + context + ": " + errorMessage
+            );
+            throw persistErr;
+          }
+        });
+      }
+    : undefined;
 
   // ── Layer 1: per-connection mutex ──────────────────────────────────────────
   if (connectionId && typeof connectionId === "string") {
@@ -638,7 +708,8 @@ export async function getAccessToken(
         provider,
         credentials,
         log,
-        proxyConfig
+        proxyConfig,
+        persistLateResult
       );
       // The refresh helpers return one of nine shapes; name the token once.
       const token = result as { accessToken?: string } | null;
@@ -700,7 +771,13 @@ export async function getAccessToken(
   // the legacy `connectionId`-less path would silently swallow the callback,
   // leaving DB rows out of sync with rotated tokens (Codex/OpenAI). We still
   // resolve the promise to all waiters with the refreshed credentials.
-  const refreshPromise = _getAccessTokenWithStalenessCheck(provider, credentials, log, proxyConfig)
+  const refreshPromise = _getAccessTokenWithStalenessCheck(
+    provider,
+    credentials,
+    log,
+    proxyConfig,
+    persistLateResult
+  )
     .then(async (result) => {
       // The refresh helpers return one of nine shapes; name the token once.
       const token = result as { accessToken?: string } | null;
@@ -743,11 +820,19 @@ export async function getAccessToken(
  * while Layer 2 consumes it; checking only before the wait still POSTs the
  * consumed token and burns the family (Claude/Anthropic, Auth0 Codex).
  */
-async function _getAccessTokenWithStalenessCheck(provider, credentials, log, proxyConfig) {
+async function _getAccessTokenWithStalenessCheck(
+  provider,
+  credentials,
+  log,
+  proxyConfig,
+  onLateResult
+) {
   return serializeRefresh(
     provider,
     () => _refreshWithFreshCredentials(provider, credentials, log, proxyConfig),
-    log
+    log,
+    onLateResult,
+    typeof credentials?.connectionId === "string" ? credentials.connectionId : undefined
   );
 }
 
@@ -777,8 +862,9 @@ function skipRejectedRefresh(key: string, provider: string, log) {
 function rememberRejectedRefresh(key: string, provider: string, result) {
   const reason = result?.code ?? result?.error;
   if (!isUnrecoverableRefreshError(result) || !REJECTED_TOKEN_CODES.has(reason)) return;
-  // Claude and Kimi Coding keep the token on purpose: their invalid_grant can be a race or a
-  // provider mistake, and the health check retries it within a bounded budget.
+  // Claude, Kimi Coding and Google AI Ultra keep the token on purpose: their error can be a
+  // race, a provider mistake or our own client settings, and the health check retries it
+  // within a bounded budget.
   if (preservesRefreshTokenOnUnrecoverable(provider)) return;
   rejectedRefreshTokens.delete(key);
   if (rejectedRefreshTokens.size >= REJECTED_REFRESH_MAX) {
@@ -810,17 +896,19 @@ function refreshIdentity(
 /**
  * Reuse a newer token persisted for this connection (another instance may have refreshed it).
  * Returns { result } when the caller must return it, or undefined to continue refreshing.
+ * `storedRow` is the connection row when the caller already read it.
  */
 async function resolveFromDbConnection(
   provider,
   credentials,
   identity: string,
-  log
+  log,
+  storedRow = null
 ): Promise<{ result: unknown } | undefined> {
   if (!credentials.connectionId) return undefined;
   try {
     const { getProviderConnectionById } = await import("@/lib/db/providers");
-    const dbConnection = await getProviderConnectionById(credentials.connectionId);
+    const dbConnection = storedRow ?? (await getProviderConnectionById(credentials.connectionId));
     if (
       provider === "qwenwork-enterprise" &&
       dbConnection?.refreshToken &&
@@ -902,7 +990,8 @@ async function observeRefreshOutcome(
 async function _refreshWithFreshCredentials(provider, credentials, log, proxyConfig) {
   const identity = refreshIdentity(provider, credentials);
   const rotated = lookupRotation(identity, credentials.refreshToken);
-  if (rotated) {
+  const newerLogin = rotated && (await readNewerStoredLogin(rotated.result, credentials, identity));
+  if (rotated && !newerLogin) {
     log?.info?.(
       "TOKEN_REFRESH",
       `Rotation map hit for ${provider}. Returning cached rotated tokens (avoids family-revoke).`
@@ -910,7 +999,7 @@ async function _refreshWithFreshCredentials(provider, credentials, log, proxyCon
     return rotated.result;
   }
 
-  const fromDb = await resolveFromDbConnection(provider, credentials, identity, log);
+  const fromDb = await resolveFromDbConnection(provider, credentials, identity, log, newerLogin);
   if (fromDb) return fromDb.result as Awaited<ReturnType<typeof _getAccessTokenInternal>>;
 
   // The server already rejected this exact refresh token as dead; do not present it again.
@@ -946,6 +1035,25 @@ async function _refreshWithFreshCredentials(provider, credentials, log, proxyCon
   }
 
   return result;
+}
+
+/**
+ * The connection row when its login rotated again after this cached rotation, else null. The
+ * cached tokens are used by then, and a caller that saves them would undo the newer login.
+ */
+async function readNewerStoredLogin(cached: { refreshToken: string }, credentials, identity) {
+  if (!credentials.connectionId) return null;
+  try {
+    const { getProviderConnectionById } = await import("@/lib/db/providers");
+    const row = await getProviderConnectionById(credentials.connectionId);
+    const stored = row?.refreshToken;
+    if (!stored || stored === credentials.refreshToken || stored === cached.refreshToken)
+      return null;
+    // The cache already saw this stored token used: the row is behind, not newer.
+    return lookupRotation(identity, stored) ? null : row;
+  } catch {
+    return null; // unreadable row: keep the cached tokens, as without this check
+  }
 }
 
 /**

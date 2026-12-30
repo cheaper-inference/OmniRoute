@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+フックの結果は、スコープが固定されたパッチです。 `stream`リクエストが許可された値を常に保持するため、フックはストリーミングと非ストリーミングの間で通話を切り替えることができません。 `model`を変更するフックは、 APIキーのモデル ルールに対して再度チェックされます。キーが使用できるモデルが適用され、キーが使用できないモデルは、ラベル付き 403 `plugin_block`でリクエストをブロックします (ログ行`plugin_body_patch_denied`に記録されます)。 APIキーのないリクエスト、またはモデル ルールのないキーは制限されません。メッセージとサンプリング フィールドは引き続き変更できます。
+
 ### `addMetadata(metadata): PluginResult`
 
 リクエストコンテキストにメタデータを添付します。
@@ -184,6 +186,10 @@ By default plugins are **not sandboxed**. Each active plugin runs as a separate,
 フィールドオプション: `default`、`min`、`max`、`enum`、`description`
 
 設定値はデータベースに永続化され、ダッシュボードの設定ページからアクセスできます。
+
+A disk-installed plugin receives its own config as `ctx.config` on every hook: the `configSchema` defaults overridden by the saved values, read at call time. `onResponse`は`(ctx, response)` 、 `onError` `(ctx, error)`と呼ばれ、 `error`は`{ name, message }`に短縮されます。両方の値は`ctx.response`および`ctx.error`としても使用できます。
+
+`onRequest` `ctx.metadata`に書き込んだ内容は、返されるかどうかに関係なく、同じクライアント要求の`onResponse`および`onError`に表示されます ( `onRequest`をスキップするフェイルオーバー試行も含まれます)。ストリーム完了イベントにはメタデータが含まれていません`requestId`によって関連付けられます。
 
 ## 組み込みイベント
 

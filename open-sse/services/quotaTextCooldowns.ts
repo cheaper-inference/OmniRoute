@@ -13,6 +13,7 @@
 import { RateLimitReason } from "../config/constants.ts";
 import { parseDayGranularityResetMs, parseIsoDateTimeResetMs } from "./quotaResetParsing.ts";
 import { quotaTextSignalCountsForStatus } from "./accountFallback/creditsExhaustedForStatus.ts";
+import { isChatGPTSubscriptionSharingQuota } from "./accountFallback/chatgptSubscriptionQuota.ts";
 
 type RateLimitReasonValue = (typeof RateLimitReason)[keyof typeof RateLimitReason];
 
@@ -38,12 +39,17 @@ export function isClaudeModelCreditEntitlementText(errorText: string | null | un
   return errorText?.toLowerCase().includes("usage credits are required for this model") ?? false;
 }
 
+/** Claude's monthly spend cap: a billing month, not a window, so it does not renew by itself. */
+export function isClaudeMonthlySpendLimitText(lower: string, provider?: string | null): boolean {
+  return provider === "claude" && lower.includes("monthly spend limit");
+}
+
 /** Claude-only subscription wording, isolated to keep the generic classifier bounded. */
 function isClaudeSubscriptionQuotaText(lower: string, provider?: string | null): boolean {
   return (
     provider === "claude" &&
     (lower.includes("this request would exceed your account's rate limit") ||
-      lower.includes("monthly spend limit") ||
+      isClaudeMonthlySpendLimitText(lower, provider) ||
       isClaudeModelCreditEntitlementText(lower))
   );
 }
@@ -60,8 +66,43 @@ export function isSubscriptionQuotaText(lower: string, provider?: string | null)
     lower.includes("plan's set usage limit") ||
     lower.includes("plan limit exceeded") ||
     lower.includes("usage limit exceeded") ||
+    // Z.ai / Zhipu: an expired package, a plan without the model, and the Chinese wording of the
+    // 5-hour usage cap (code 1308, "已达到 5 小时的使用上限").
+    lower.includes("package has expired") ||
+    lower.includes("plan does not yet include") ||
+    lower.includes("使用上限") ||
     // Model and account subscription limits are Claude-only, not generic RPM.
     isClaudeSubscriptionQuotaText(lower, provider)
+  );
+}
+
+// OpenCode Zen / Go answer an account cap with a typed 429 whatever the message says. A free-tier
+// refusal (FreeUsageLimitError) is a different case and is not listed.
+const TYPED_ACCOUNT_CAP_IDS = new Set([
+  "gousagelimiterror",
+  "budgetlimiterror",
+  "creditlimitexceeded",
+]);
+// Z.ai / Zhipu business codes: 1308 = usage cap that resets in hours, 1310 = weekly/monthly cap.
+const ZAI_USAGE_CAP_CODES = new Set(["1308", "1310"]);
+const ZAI_PROVIDERS = new Set(["glm", "glm-cn", "glmt", "zai", "bigmodel"]);
+
+/**
+ * A 429 that names a spent account cap: by its structured code or type, whatever the message
+ * says, or, for ChatGPT only, by the refusal sentence that opens `errorText` (#23854).
+ */
+export function isTypedAccountCap(
+  error?: { code?: unknown; type?: unknown } | null,
+  provider?: string | null,
+  errorText?: string
+): boolean {
+  if (isChatGPTSubscriptionSharingQuota(provider, 429, errorText, error)) return true;
+  const values = [error?.code, error?.type].map((v) =>
+    typeof v === "string" || typeof v === "number" ? String(v).toLowerCase() : ""
+  );
+  if (values.some((v) => TYPED_ACCOUNT_CAP_IDS.has(v))) return true;
+  return (
+    !!provider && ZAI_PROVIDERS.has(provider) && values.some((v) => ZAI_USAGE_CAP_CODES.has(v))
   );
 }
 
@@ -79,6 +120,9 @@ export function isSubscriptionQuotaForStatus(
   structured?: unknown
 ): boolean {
   const text = String(errorText || "");
+  // #23854: provider-scoped and 429-gated for the ChatGPT sharing-limit prose;
+  // structured code matches any status.
+  if (isChatGPTSubscriptionSharingQuota(provider, status, text, structured)) return true;
   return (
     isSubscriptionQuotaText(text.toLowerCase(), provider) &&
     quotaTextSignalCountsForStatus(status, provider, text, structured)
@@ -147,8 +191,25 @@ export function buildSubscriptionQuotaFallback(
 // ollama-specific), so any other provider using the same wording benefits.
 const WEEKLY_QUOTA_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours
 
+// Opt-in (QUOTA_MONTHLY_TEXT_COOLDOWN=1): named monthly cap wording ("monthly quota limit
+// exceeded", "monthly usage limit reached", "you have reached your monthly usage limit") gets
+// the same long cooldown as the weekly cap. A bare "monthly" is not a marker; it must sit next
+// to quota/usage/limit wording, with the exhaustion word before or after it.
+const MONTHLY_CAP_AFTER =
+  /\bmonthly\b[^.]{0,40}\b(?:quota|usage|limit)\b[^.]{0,40}\b(?:exceeded|reached|exhausted|used up)\b/;
+const MONTHLY_CAP_BEFORE =
+  /\b(?:exceeded|reached|exhausted|used up)\b[^.]{0,40}\bmonthly\b[^.]{0,40}\b(?:quota|usage|limit)\b/;
+
+function isMonthlyCapText(lower: string): boolean {
+  return (
+    process.env.QUOTA_MONTHLY_TEXT_COOLDOWN === "1" &&
+    (MONTHLY_CAP_AFTER.test(lower) || MONTHLY_CAP_BEFORE.test(lower))
+  );
+}
+
 export function isWeeklyUsageLimitText(lower: string): boolean {
   return (
+    isMonthlyCapText(lower) ||
     lower.includes("weekly usage limit") ||
     lower.includes("weekly limit reached") ||
     lower.includes("reached your weekly") ||

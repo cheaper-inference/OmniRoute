@@ -12,23 +12,49 @@ lastUpdated: 2026-08-06
 
 ## Step 1: Install OmniRoute
 
-Choose your preferred method:
+Choose the option that fits your device. For a phone, see [On a phone](#on-a-phone).
 
 ### Option A: npm (Recommended)
 
+Check your Node.js version first:
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute needs Node.js 22.22.2 or later in the 22.x line, or 24.x, 25.x or 26.x. If the command is missing or shows another version, [install Node.js](https://nodejs.org/en/download) and open a new terminal. Then run:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+The first install downloads many packages and can take several minutes. It is done when npm prints `added <N> packages`.
+
+The flags skip package install scripts and keep the prebuilt native files. npm may print `ERESOLVE` and `deprecated` warnings, which [are harmless](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+If the install stops or the command does not run:
+
+- **Windows, "running scripts is disabled on this system":** PowerShell is blocking npm. [Use Command Prompt](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`) instead.
+- **Windows, "omniroute is not recognized":** follow [these steps](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS or Linux, `EACCES`:** your user cannot write to npm's global folder. npm explains [how to fix it](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### Option B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+The `-v` option keeps your data in a Docker volume. Without it, you lose the data when you recreate the container. With `127.0.0.1`, only this computer can open it directly. To use another device, see [On a phone](#on-a-phone).
 
 `:latest` is the highest **published** stable SemVer. It does **not** track git `main`. Pin `cheaperinference/omniroute:X.Y.Z` for GitOps. See [Image Tags / Release Channels](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Option C: From Source
+### Option C: Desktop App
+
+Download the installer from the [latest release](https://github.com/cheaper-inference/OmniRoute/releases/latest): `.exe` for Windows, `.dmg` for macOS, or `.AppImage` or `.deb` for Linux. The app runs its own server, so it does not need Node.js.
+
+The Windows installer is not code-signed, so Windows or your antivirus may warn about it. See [Antivirus False Positives](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### Option D: From Source
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -37,15 +63,36 @@ npm install
 npm run dev
 ```
 
+### On a phone
+
+OmniRoute has no separate phone app. What you can do depends on the phone:
+
+- **Android:** run the server on the phone itself with Termux. Follow the [Termux guide](../guides/TERMUX_GUIDE.md).
+- **iPhone or iPad:** run the server on another machine, such as a computer or a VPS. Open its HTTPS address in Safari and choose **Share** → **Add to Home Screen**. The [PWA guide](../guides/PWA_GUIDE.md) has the steps for iOS and for Android.
+
+If the server is on your computer, a [tunnel](../ops/TUNNELS_GUIDE.md) gives it an HTTPS address that the phone can open. Before you open one, set a dashboard password and [require API keys](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). The address of a Cloudflare Quick Tunnel changes on every restart, so a home screen shortcut to it stops working.
+
 ---
 
 ## Step 2: Start OmniRoute
+
+If you installed with npm, run:
 
 ```bash
 omniroute
 ```
 
 OmniRoute starts at `http://localhost:20128`. The dashboard opens automatically.
+
+The desktop app starts the server when you open it. With Docker or from source, the server is already running, so open `http://localhost:20128` in your browser.
+
+With Docker, the setup wizard asks for a one-time **Bootstrap token** after you choose a password. Show the container log and copy the token from the end of the last `[BOOTSTRAP]` line. The token changes when the container restarts, so older lines no longer work:
+
+```bash
+docker logs omniroute
+```
+
+On macOS and Linux, `docker logs omniroute | grep BOOTSTRAP` shows only those lines.
 
 ---
 
@@ -156,6 +203,10 @@ OmniRoute itself is **free and open-source**. You only pay for the providers you
 ### "Can I use it with Claude Code / Cursor / Copilot?"
 
 **Yes!** OmniRoute works with any tool that supports OpenAI format. Just set the base URL to `http://localhost:20128/v1`. See the [CLI Tools Guide](../reference/CLI-TOOLS.md) for specific setup instructions.
+
+### "I forgot the dashboard password. What now?"
+
+Set a new one from the terminal. The steps for npm, Docker and the desktop app are in [Forgot the Dashboard Password](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ### "What if a provider goes down?"
 

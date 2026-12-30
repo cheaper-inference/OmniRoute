@@ -18,6 +18,7 @@ import {
   Notice,
 } from "@/shared/components";
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { surfacesValidationWarning } from "@/shared/providers/validationWarnings";
 import {
   isOpenAICompatibleProvider,
   isAnthropicCompatibleProvider,
@@ -29,6 +30,14 @@ import {
   normalizeAntigravityClientProfileSetting,
 } from "@/shared/constants/antigravityClientProfile";
 import { parseExtraApiKeys } from "@/shared/utils/parseApiKeys";
+import {
+  normalizeCodexTransport,
+  normalizeQoderCliTransport,
+  TRANSPORT_DEFAULT_VALUE,
+  transportPatchValue,
+  type CodexTransportValue,
+  type QoderCliTransportValue,
+} from "@/shared/constants/connectionTransport";
 import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeployments";
 import { formatApiKeyLast4, looksLikeMaskedApiKey } from "@/shared/utils/apiKeyMask";
 import { freeOnlyImportHintKey, providerSupportsFreeOnlyImport } from "@/shared/utils/freeModels";
@@ -53,7 +62,7 @@ import {
   getProviderBaseUrlPlaceholder,
   isGlmProvider,
   parseRoutingTagsInput,
-  parseExcludedModelsInput,
+  parseExcludedModelsForEdit,
   formatRoutingTagsInput,
   formatExcludedModelsInput,
   getWebSessionCredentialLabel,
@@ -68,7 +77,9 @@ import {
   type CodexPromptCacheKeyScopeValue,
   getClaudeCodeCompatibleRequestDefaults,
   providerText,
+  validationBadgeProps,
   validationErrorMessage,
+  validationResultState,
   ERROR_TYPE_LABELS,
   formatTimeAgo,
 } from "../../providerPageHelpers";
@@ -84,7 +95,12 @@ import {
   claudeConnectionFieldValues,
 } from "./claudeConnectionFieldValues";
 import { CodexConnectionFields } from "./CodexFingerprintFields";
-import { assignEditApiKeyProviderSpecificData } from "./connectionProviderSpecificData";
+import {
+  assignEditApiKeyProviderSpecificData,
+  assignMistralVibeConnectionData,
+} from "./connectionProviderSpecificData";
+import MistralVibeConnectionSection from "./MistralVibeConnectionSection";
+import { isMistralVibeTransportMode } from "@omniroute/open-sse/config/mistralVibe.ts";
 import { isM365TierCapableProvider, normalizeM365TierValue, type M365TierValue } from "./m365Tier";
 import ProviderTierField from "./ProviderTierField";
 import AgentrouterConsoleFields from "./AgentrouterConsoleFields";
@@ -98,7 +114,7 @@ import { buildProviderValidateRequestBody } from "./providerValidateRequestBody"
 import { getVertexCredentialCopy } from "./vertexCredentialCopy";
 import QuotaScrapingFields, {
   assignQuotaScrapingProviderData,
-  EMPTY_QUOTA_SCRAPING_FIELDS,
+  storedQuotaScrapingFields,
 } from "./QuotaScrapingFields";
 import { useGitHubCreditLimitDraft } from "./GitHubCreditLimitField";
 import ConnectionEmailCard from "./ConnectionEmailCard";
@@ -136,6 +152,10 @@ export interface EditConnectionModalProps {
   onClose: () => void;
 }
 const stringField = (value: unknown) => (typeof value === "string" ? value : "");
+/**
+ * Modal for editing an existing provider connection (credentials, base URL, request defaults
+ * and, for OpenAI-compatible chat connections, the native JSON schema toggle).
+ */
 export default function EditConnectionModal({
   isOpen,
   connection,
@@ -161,6 +181,9 @@ export default function EditConnectionModal({
     newSessionMaxConcurrent: "",
     rpm: "",
     rpd: "",
+    rpdResetMode: "rolling" as "rolling" | "fixed",
+    rpdResetTime: "00:00",
+    rpdWindowHours: "",
     tpm: "",
     tpd: "",
     minTime: "",
@@ -194,14 +217,18 @@ export default function EditConnectionModal({
     codexFingerprintMode: "session" as CodexFingerprintModeValue,
     codexPromptCacheKeyScope: "client" as CodexPromptCacheKeyScopeValue,
     codexOpenaiStoreEnabled: false,
+    codexTransport: TRANSPORT_DEFAULT_VALUE as CodexTransportValue | typeof TRANSPORT_DEFAULT_VALUE,
+    qoderCliTransport: TRANSPORT_DEFAULT_VALUE as
+      QoderCliTransportValue | typeof TRANSPORT_DEFAULT_VALUE,
     openaiResponsesStoreEnabled: false,
     preserveEncryptedReasoning: false,
+    nativeJsonSchema: false,
     consoleApiKey: "",
     newApiUserId: "",
     newApiAggregatorBalance: false,
     quotaPerUnit: "",
     ...EMPTY_GLM_TEAM_QUOTA_FIELDS,
-    ...EMPTY_QUOTA_SCRAPING_FIELDS,
+    ...storedQuotaScrapingFields(connectionProviderSpecificData),
     ccCompatibleContext1m: false,
     ccCompatibleRedactThinking: false,
     ccCompatibleSummarizeThinking: false,
@@ -223,12 +250,20 @@ export default function EditConnectionModal({
       stringField(connectionProviderSpecificData?.connectorName) ||
       CHATGPT_WEB_CODEX_CONNECTOR_NAME,
     m365Tier: normalizeM365TierValue(connectionProviderSpecificData?.tier) as M365TierValue,
+    vibeTransportMode: isMistralVibeTransportMode(connectionProviderSpecificData?.transportMode)
+      ? connectionProviderSpecificData.transportMode
+      : ("acp" as const),
+    vibeHttpCallSourceAttribution:
+      connectionProviderSpecificData?.httpCallSourceAttribution === true,
+    vibeAcpBinary: stringField(connectionProviderSpecificData?.acpBinary),
+    vibeHome: stringField(connectionProviderSpecificData?.vibeHome),
     peakHourProtection: { ...EMPTY_PEAK_HOUR_PROTECTION, windows: [] } as PeakHourProtectionConfig,
   });
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
+  const validationBadge = validationResult ? validationBadgeProps(validationResult) : null;
   const [validationWarning, setValidationWarning] = useState<string | null>(null);
   const [validatedProviderSpecificData, setValidatedProviderSpecificData] = useState<
     Record<string, unknown> | undefined
@@ -275,6 +310,8 @@ export default function EditConnectionModal({
         connectionProviderSpecificData?.apiType === "responses" ||
         formData.targetFormat === "openai-responses"));
   const isCustomResponsesConnection = isResponsesConnection && !isCodex && provider !== "openai";
+  const isOpenAICompatibleChatConnection =
+    isOpenAICompatibleProvider(provider) && !isResponsesConnection;
   const isClaude = provider === "claude";
   const isAntigravityFamily = provider === "antigravity" || provider === "agy";
   const localProviderMetadata = getLocalProviderMetadata(provider);
@@ -321,18 +358,15 @@ export default function EditConnectionModal({
     ? getWebSessionCredentialHint(t, webSessionCredential, providerDisplayName, true)
     : (vertexCredentialHint ??
       (isLocalSelfHostedProvider
-        ? t("localProviderApiKeyOptionalHint", {
+        ? t("localServerApiKeyOptionalHint", {
             provider: localProviderMetadata?.name || provider || "",
           })
         : apiKeyOptional
           ? t("apiKeyOptionalHint")
           : t("leaveBlankKeepCurrentApiKey")));
-  // Modal-open form initialization from the loaded connection — applied as a
-  // render-phase adjustment guarded by the previously initialized connection
-  // (react.dev "adjusting state when a prop changes") instead of the former
-  // synchronous-setState effect. Remounting the 30+ field form per connection
-  // id stays out of scope (#11251 follow-up, #9985); closing clears the marker
-  // so the next open re-initializes again.
+  const initialPriority = connection?.priority || 1;
+  // Reset the draft during render when the connection or provider changes. Closing
+  // clears the marker so reopening resets the form without remounting (#11251, #9985).
   const [initializedFor, setInitializedFor] = useState<{
     connection: EditConnectionModalConnection;
     providerId: string;
@@ -372,7 +406,7 @@ export default function EditConnectionModal({
           : "";
       setFormData({
         name: connection.name || "",
-        priority: connection.priority || 1,
+        priority: initialPriority,
         maxConcurrent:
           connection.maxConcurrent !== null && connection.maxConcurrent !== undefined
             ? String(connection.maxConcurrent)
@@ -384,6 +418,12 @@ export default function EditConnectionModal({
         rpd:
           connection.rateLimitOverrides?.rpd != null
             ? String(connection.rateLimitOverrides.rpd)
+            : "",
+        rpdResetMode: connection.rateLimitOverrides?.rpdResetMode === "fixed" ? "fixed" : "rolling",
+        rpdResetTime: connection.rateLimitOverrides?.rpdResetTime || "00:00",
+        rpdWindowHours:
+          connection.rateLimitOverrides?.rpdWindowHours != null
+            ? String(connection.rateLimitOverrides.rpdWindowHours)
             : "",
         tpm:
           connection.rateLimitOverrides?.tpm != null
@@ -446,9 +486,14 @@ export default function EditConnectionModal({
         codexFingerprintMode: getCodexFingerprintMode(connection.providerSpecificData),
         codexPromptCacheKeyScope: getCodexPromptCacheKeyScope(connection.providerSpecificData),
         codexOpenaiStoreEnabled: connection.providerSpecificData?.openaiStoreEnabled === true,
+        codexTransport: normalizeCodexTransport(connection.providerSpecificData?.codexTransport),
+        qoderCliTransport: normalizeQoderCliTransport(
+          connection.providerSpecificData?.qoderCliTransport
+        ),
         openaiResponsesStoreEnabled: connection.providerSpecificData?.openaiStoreEnabled === true,
         preserveEncryptedReasoning:
           connection.providerSpecificData?.preserveEncryptedReasoning === true,
+        nativeJsonSchema: connection.providerSpecificData?.nativeJsonSchema === true,
         consoleApiKey: existingConsoleApiKey,
         newApiUserId: existingNewApiUserId,
         newApiAggregatorBalance: connection.providerSpecificData?.newApiAggregatorBalance === true,
@@ -456,7 +501,7 @@ export default function EditConnectionModal({
         glmOrganizationId: existingGlmOrganizationId,
         glmProjectId: existingGlmProjectId,
         // Console-session credentials stripped in responses; blank preserves stored values.
-        ...EMPTY_QUOTA_SCRAPING_FIELDS,
+        ...storedQuotaScrapingFields(connection.providerSpecificData),
         ccCompatibleContext1m: ccRequestDefaults.context1m,
         ccCompatibleRedactThinking: ccRequestDefaults.redactThinking,
         ccCompatibleSummarizeThinking: ccRequestDefaults.summarizeThinking,
@@ -485,6 +530,15 @@ export default function EditConnectionModal({
           CHATGPT_WEB_CODEX_CONNECTOR_NAME,
         m365Tier: normalizeM365TierValue(connection.providerSpecificData?.tier) as M365TierValue,
         m365RefreshToken: "",
+        vibeTransportMode: isMistralVibeTransportMode(
+          connection.providerSpecificData?.transportMode
+        )
+          ? connection.providerSpecificData.transportMode
+          : ("acp" as const),
+        vibeHttpCallSourceAttribution:
+          connection.providerSpecificData?.httpCallSourceAttribution === true,
+        vibeAcpBinary: stringField(connection.providerSpecificData?.acpBinary),
+        vibeHome: stringField(connection.providerSpecificData?.vibeHome),
         peakHourProtection: {
           ...EMPTY_PEAK_HOUR_PROTECTION,
           ...((connection.providerSpecificData?.peakHourProtection as PeakHourProtectionConfig) ||
@@ -539,7 +593,7 @@ export default function EditConnectionModal({
         valid: !!data.valid,
         diagnosis: data.diagnosis || null,
         message: validationErrorMessage(data.error),
-        warning: provider === "byteplus" ? validationErrorMessage(data.warning) : null,
+        warning: surfacesValidationWarning(provider) ? validationErrorMessage(data.warning) : null,
       });
     } catch {
       setTestResult({
@@ -565,14 +619,16 @@ export default function EditConnectionModal({
     );
   const needsNewCredentialForCheck =
     (!isCompatible && !apiKeyOptional) || (isVertex && Boolean(connection?.apiKey));
-  // Provider-specific feedback from /api/providers/validate: BytePlus reports a plan warning
-  // even on success, Vertex surfaces the failure reason next to the Save button.
+  // Provider-specific feedback from /api/providers/validate: the providers in
+  // `surfacesValidationWarning` report a plan warning even on success, and
+  // Vertex surfaces the failure reason next to the Save button.
   const applyValidationFeedback = (data: {
     valid?: boolean;
     warning?: unknown;
     error?: unknown;
   }) => {
-    if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
+    if (surfacesValidationWarning(provider))
+      setValidationWarning(validationErrorMessage(data.warning));
     if (isVertex && !data.valid) setSaveError(validationErrorMessage(data.error));
   };
   const handleValidate = async () => {
@@ -595,7 +651,7 @@ export default function EditConnectionModal({
         body: validateRequestBody(formData.apiKey),
       });
       const data = await res.json();
-      setValidationResult(data.valid ? "success" : "failed");
+      setValidationResult(validationResultState(data));
       applyValidationFeedback(data);
       if (
         data.valid &&
@@ -624,6 +680,15 @@ export default function EditConnectionModal({
     setSaving(true);
     setSaveError(null);
     try {
+      const savedTunnelId = stringField(connection?.providerSpecificData?.tunnelId).trim();
+      if (
+        isChatGptWebCodex &&
+        formData.tunnelId.trim() !== savedTunnelId &&
+        !formData.runtimeKey.trim()
+      ) {
+        setSaveError("Changing the Tunnel ID requires its matching new runtime key.");
+        return;
+      }
       const trimmedMaxConcurrent = formData.maxConcurrent.trim();
       const trimmedCloudCodeProjectId = formData.cloudCodeProjectId.trim();
       let parsedMaxConcurrent: number | null = null;
@@ -637,7 +702,10 @@ export default function EditConnectionModal({
       }
       const updates: any = {
         name: formData.name,
-        priority: formData.priority,
+        // A new API key can still show its insertion priority after the server renumbered it.
+        ...(connectionAuthType !== "apikey" || formData.priority !== initialPriority
+          ? { priority: formData.priority }
+          : {}),
         maxConcurrent: parsedMaxConcurrent,
         // Empty field = "follow the global default" → send undefined so the
         // stored per-connection override is cleared; 0 = explicit opt-out.
@@ -676,6 +744,8 @@ export default function EditConnectionModal({
       }
       if (!isOAuth && formData.apiKey) {
         let isValid = validationResult === "success";
+        // #23002: an unsupported check (no validator, or an inconclusive probe) saves the credential as-is, as the add dialog does.
+        let isUnsupported = false;
         if (!isValid) {
           try {
             setValidating(true);
@@ -687,8 +757,11 @@ export default function EditConnectionModal({
             });
             const data = await res.json();
             isValid = !!data.valid;
-            warning = provider === "byteplus" ? validationErrorMessage(data.warning) : null;
-            setValidationResult(isValid ? "success" : "failed");
+            isUnsupported = !!data.unsupported;
+            warning = surfacesValidationWarning(provider)
+              ? validationErrorMessage(data.warning)
+              : null;
+            setValidationResult(validationResultState(data));
             if (
               isValid &&
               data.providerSpecificData &&
@@ -703,7 +776,7 @@ export default function EditConnectionModal({
             setValidating(false);
           }
         }
-        if (isValid) {
+        if (isValid || isUnsupported) {
           updates.apiKey = isChatGptWebCodex
             ? JSON.stringify({
                 version: 1,
@@ -727,11 +800,19 @@ export default function EditConnectionModal({
         updates.providerSpecificData = {
           ...(connection.providerSpecificData || {}),
           ...(validationPsd || {}),
+          ...(isChatGptWebCodex
+            ? {
+                tunnelId: formData.tunnelId.trim(),
+                ...(formData.runtimeKey.trim() ? { runtimeKey: formData.runtimeKey.trim() } : {}),
+              }
+            : {}),
           ...(isCodex
             ? {
                 codexFingerprintMode: null,
                 codex_fingerprint_mode: null,
                 codexPromptCacheKeyScope: null,
+                openaiStoreEnabled:
+                  canStoreCodexResponses && formData.codexOpenaiStoreEnabled === true,
               }
             : {}),
         };
@@ -766,7 +847,7 @@ export default function EditConnectionModal({
           ...(connection.providerSpecificData || {}),
           tag: formData.tag.trim() || undefined,
           tags: parseRoutingTagsInput(formData.routingTags),
-          excludedModels: parseExcludedModelsInput(formData.excludedModels),
+          excludedModels: parseExcludedModelsForEdit(formData.excludedModels),
         };
         // zed-hosted is OAuth-only, so its optional billing portal link would
         // otherwise never reach the API-key branch above. The helper guards per
@@ -783,14 +864,16 @@ export default function EditConnectionModal({
               ? { serviceTier: formData.codexServiceTier }
               : {}),
           };
-          updates.providerSpecificData.openaiStoreEnabled =
-            formData.codexOpenaiStoreEnabled === true;
+          // Native Codex OAuth always sends store=false at request time; clear a
+          // stale opt-in so the connection does not keep advertising it.
+          updates.providerSpecificData.openaiStoreEnabled = false;
           updates.providerSpecificData.codexFingerprintMode = formData.codexFingerprintMode;
           updates.providerSpecificData.codexPromptCacheKeyScope = formData.codexPromptCacheKeyScope;
         }
         if (isAntigravityFamily) {
           updates.providerSpecificData.projectId = trimmedCloudCodeProjectId || null;
         }
+        assignMistralVibeConnectionData(provider, formData, updates.providerSpecificData);
       }
       if (isAntigravityFamily) {
         updates.providerSpecificData = {
@@ -809,11 +892,26 @@ export default function EditConnectionModal({
       }
       if (updates.providerSpecificData) {
         delete updates.providerSpecificData.disabledKinds;
-        updates.providerSpecificData.disableCooling = formData.disableCooling ? true : undefined;
+        // Explicit booleans, not `undefined`: the PUT route merges { ...existing, ...incoming }
+        // and JSON drops `undefined`, so a stored `true` could never be switched off.
+        updates.providerSpecificData.disableCooling = formData.disableCooling === true;
+        // Per-connection transport: `null` clears the override so the request
+        // falls back to the process default (feature flag / env).
+        if (isCodex) {
+          updates.providerSpecificData.codexTransport = transportPatchValue(
+            formData.codexTransport
+          );
+        }
+        // Only touched when the selector is rendered — an OAuth qoder
+        // connection never shows it, so it must not clear a stored value.
+        if (provider === "qoder" && !isOAuth) {
+          updates.providerSpecificData.qoderCliTransport = transportPatchValue(
+            formData.qoderCliTransport
+          );
+        }
         if (isPlainAnthropicCompatible) {
-          updates.providerSpecificData.requireUserLastMessage = formData.requireUserLastMessage
-            ? true
-            : undefined;
+          updates.providerSpecificData.requireUserLastMessage =
+            formData.requireUserLastMessage === true;
         }
         if (isPlainAnthropicCompatible) {
           updates.providerSpecificData.keepMidConversationSystem =
@@ -841,8 +939,16 @@ export default function EditConnectionModal({
         } else {
           delete updates.providerSpecificData.preserveEncryptedReasoning;
         }
-        updates.providerSpecificData.openaiStoreEnabled =
-          formData.openaiResponsesStoreEnabled === true;
+        // Codex has a single credential-kind-specific writer in the branches
+        // above; do not let the generic responses field overwrite it.
+        if (!isCodex) {
+          updates.providerSpecificData.openaiStoreEnabled =
+            formData.openaiResponsesStoreEnabled === true;
+        }
+      }
+      if (isOpenAICompatibleChatConnection && updates.providerSpecificData) {
+        // Explicit boolean: the PUT route merges { ...existing, ...incoming }.
+        updates.providerSpecificData.nativeJsonSchema = formData.nativeJsonSchema === true;
       }
       const freeOnlyChanged =
         showFreeModelsToggle &&
@@ -878,6 +984,7 @@ export default function EditConnectionModal({
   };
   if (!connection) return null;
   const isOAuth = connection.authType === "oauth";
+  const canStoreCodexResponses = connection.authType === "apikey";
   const testErrorMeta =
     !testResult?.valid && testResult?.diagnosis?.type
       ? ERROR_TYPE_LABELS[testResult.diagnosis.type] || null
@@ -891,6 +998,18 @@ export default function EditConnectionModal({
         t,
         "preserveEncryptedReasoningDescription",
         "Forward encrypted Responses reasoning items supplied by the client."
+      )}
+    />
+  ) : null;
+  const nativeJsonSchemaToggle = isOpenAICompatibleChatConnection ? (
+    <Toggle
+      checked={formData.nativeJsonSchema}
+      onChange={(checked) => setFormData({ ...formData, nativeJsonSchema: checked })}
+      label={providerText(t, "nativeJsonSchemaLabel", "Native JSON schema support")}
+      description={providerText(
+        t,
+        "nativeJsonSchemaDescription",
+        "Forward response_format json_schema unchanged instead of downgrading it to json_object."
       )}
     />
   ) : null;
@@ -938,14 +1057,15 @@ export default function EditConnectionModal({
       )}
     />
   ) : null;
-  const openaiResponsesStoreToggle = isResponsesConnection ? (
-    <Toggle
-      checked={formData.openaiResponsesStoreEnabled}
-      onChange={(checked) => setFormData({ ...formData, openaiResponsesStoreEnabled: checked })}
-      label={t("openaiResponsesStoreLabel")}
-      description={t("openaiResponsesStoreDescription")}
-    />
-  ) : null;
+  const openaiResponsesStoreToggle =
+    isResponsesConnection && !isCodex ? (
+      <Toggle
+        checked={formData.openaiResponsesStoreEnabled}
+        onChange={(checked) => setFormData({ ...formData, openaiResponsesStoreEnabled: checked })}
+        label={t("openaiResponsesStoreLabel")}
+        description={t("openaiResponsesStoreDescription")}
+      />
+    ) : null;
   return (
     <Modal isOpen={isOpen} title={t("editConnection")} onClose={onClose}>
       <div className="flex flex-col gap-4">
@@ -987,8 +1107,10 @@ export default function EditConnectionModal({
             fingerprintMode={formData.codexFingerprintMode}
             promptCacheKeyScope={formData.codexPromptCacheKeyScope}
             openaiStoreEnabled={formData.codexOpenaiStoreEnabled}
+            showOpenaiStore={canStoreCodexResponses}
             allowPaidCredits={formData.allowPaidCredits}
             showFingerprintMode={isOAuth}
+            transport={formData.codexTransport}
             onChange={(patch) => setFormData({ ...formData, ...patch })}
           />
         )}
@@ -1000,6 +1122,15 @@ export default function EditConnectionModal({
             onChange={(patch) => setFormData({ ...formData, ...patch })}
           />
         )}
+        <MistralVibeConnectionSection
+          provider={provider}
+          providerSpecificData={connection?.providerSpecificData}
+          transportMode={formData.vibeTransportMode}
+          httpCallSourceAttribution={formData.vibeHttpCallSourceAttribution}
+          acpBinary={formData.vibeAcpBinary}
+          vibeHome={formData.vibeHome}
+          onChange={(patch) => setFormData({ ...formData, ...patch })}
+        />
         {(isCcCompatible || openRouterPreset.input) && (
           <Card.Section className="flex flex-col gap-4">
             {isCcCompatible && (
@@ -1021,6 +1152,7 @@ export default function EditConnectionModal({
             />
           )}
           {preserveEncryptedReasoningToggle}
+          {nativeJsonSchemaToggle}
           {openaiResponsesStoreToggle}
           {requireUserLastMessageToggle}
           {keepMidConversationSystemToggle}
@@ -1086,6 +1218,48 @@ export default function EditConnectionModal({
               placeholder={t("antigravityProjectIdPlaceholder")}
               hint={t("antigravityProjectIdHint")}
               inputClassName="text-xs"
+            />
+          </Card.Section>
+        )}
+        {provider === "qoder" && !isOAuth && (
+          <Card.Section className="flex flex-col gap-4">
+            <Select
+              label={providerText(t, "qoderCliTransportLabel", "qodercli transport")}
+              value={formData.qoderCliTransport}
+              options={[
+                {
+                  value: TRANSPORT_DEFAULT_VALUE,
+                  label: providerText(
+                    t,
+                    "qoderCliTransportDefault",
+                    "Default (inherit process setting)"
+                  ),
+                },
+                {
+                  value: "print",
+                  label: providerText(
+                    t,
+                    "qoderCliTransportPrint",
+                    "Print (one process per request)"
+                  ),
+                },
+                {
+                  value: "acp",
+                  label: providerText(t, "qoderCliTransportAcp", "ACP (persistent process)"),
+                },
+              ]}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  qoderCliTransport: e.target.value as
+                    QoderCliTransportValue | typeof TRANSPORT_DEFAULT_VALUE,
+                })
+              }
+              hint={providerText(
+                t,
+                "qoderCliTransportDescription",
+                "ACP reuses one qodercli process across requests and avoids the per-request CLI start-up cost. It needs qodercli on the OmniRoute host."
+              )}
             />
           </Card.Section>
         )}
@@ -1333,9 +1507,9 @@ export default function EditConnectionModal({
                 />
               </>
             )}
-            {validationResult && (
-              <Badge variant={validationResult === "success" ? "success" : "error"}>
-                {validationResult === "success" ? t("valid") : t("invalid")}
+            {validationBadge && (
+              <Badge variant={validationBadge.variant}>
+                {providerText(t, validationBadge.labelKey, validationBadge.fallback)}
               </Badge>
             )}
             <Button
@@ -1450,6 +1624,47 @@ export default function EditConnectionModal({
                       placeholder={t("inherit")}
                       hint={t("rateLimitOverridesRpdHint")}
                     />
+                    {Number(formData.rpd) > 0 && (
+                      <>
+                        <Select
+                          label={t("rateLimitOverridesRpdResetModeLabel")}
+                          value={formData.rpdResetMode}
+                          options={[
+                            { value: "rolling", label: t("rateLimitOverridesRpdResetModeRolling") },
+                            { value: "fixed", label: t("rateLimitOverridesRpdResetModeFixed") },
+                          ]}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              rpdResetMode: e.target.value as "rolling" | "fixed",
+                            })
+                          }
+                          hint={t("rateLimitOverridesRpdResetModeHint")}
+                        />
+                        {formData.rpdResetMode === "fixed" && (
+                          <Input
+                            label={t("rateLimitOverridesRpdResetTimeLabel")}
+                            type="time"
+                            value={formData.rpdResetTime}
+                            onChange={(e) =>
+                              setFormData({ ...formData, rpdResetTime: e.target.value })
+                            }
+                            hint={t("rateLimitOverridesRpdResetTimeHint")}
+                          />
+                        )}
+                        <NumberInput
+                          label={t("rateLimitOverridesRpdWindowHoursLabel")}
+                          min={1}
+                          max={24}
+                          value={textToNumber(formData.rpdWindowHours)}
+                          onValueChange={(value) =>
+                            setFormData({ ...formData, rpdWindowHours: numberToText(value) })
+                          }
+                          placeholder="24"
+                          hint={t("rateLimitOverridesRpdWindowHoursHint")}
+                        />
+                      </>
+                    )}
                     <NumberInput
                       label={t("rateLimitOverridesTpmLabel")}
                       min={0}
@@ -1518,7 +1733,7 @@ export default function EditConnectionModal({
                 placeholder={
                   isAnthropicCompatibleProvider(provider)
                     ? "claude-3-5-sonnet-latest"
-                    : "gpt-4o-mini"
+                    : "gpt-6-luna"
                 }
                 hint={t("compatibleDefaultModelHint")}
                 data-testid="compat-default-model-input"

@@ -26,6 +26,8 @@ import { maybeLogToolCallSpecViolation } from "./toolCallSpecViolationAudit.ts";
 import type { RequestCompletedPayload, RequestFailedPayload } from "@/lib/events/types";
 import { saveCallLog, saveUpstreamHttpAttempt } from "@/lib/usageDb";
 import { captureReasoningSnapshotMeta } from "@/lib/usage/callLogs";
+import { projectOutboundRequestShape } from "@/lib/usage/outboundRequestShape";
+import { saveServedResponses } from "@/lib/db/responsesServedStores";
 import type { VideoBridgeLogRedactionEntry } from "@/lib/guardrails/videoBridge";
 import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
 import { FORMATS } from "../../translator/formats.ts";
@@ -42,10 +44,35 @@ import {
 } from "../../utils/proxyFetch.ts";
 import { discardSessionTurnAttempt } from "./sessionTurnAttempts.ts";
 import { clientSessionIdFromRawRequest } from "./clientSessionId.ts";
+import { originalCacheSession } from "./sessionPromptCacheKey.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
+import {
+  appendUpstreamErrorMetadata,
+  appendUpstreamProviderName,
+} from "./upstreamErrorCallLogDetail.ts";
 import {
   measureContextTokenCounts,
   type ContextTokenProvenance,
 } from "./contextTokenMeasurement.ts";
+
+/** Output-cap fields a client can use for a one-token request, by wire format. */
+const WARM_CAP_FIELDS = ["max_tokens", "max_completion_tokens", "max_output_tokens"] as const;
+
+/**
+ * TAG_WARM_REQUESTS: `cache_warm` for a request that caps its output at 1 token and names a client
+ * session (the shape of a prompt-cache warm replay), else undefined. Log tag only: routing, quota
+ * and usage counters are untouched. Off by default.
+ */
+export function cacheWarmRequestType(
+  clientRawRequest: { headers?: unknown; body?: unknown } | null | undefined
+): "cache_warm" | undefined {
+  if (!isRegisteredFeatureFlagEnabled("TAG_WARM_REQUESTS")) return undefined;
+  const body = clientRawRequest?.body;
+  if (!body || typeof body !== "object" || Array.isArray(body)) return undefined;
+  const fields = body as Record<string, unknown>;
+  if (!WARM_CAP_FIELDS.some((name) => fields[name] === 1)) return undefined;
+  return originalCacheSession(clientRawRequest?.headers, fields) ? "cache_warm" : undefined;
+}
 
 const OMITTED_VIDEO_TRANSCRIPT_REQUEST = { _omniroute_omitted: "video-transcript" };
 
@@ -267,11 +294,14 @@ export type PersistAttemptLogsArgs = {
   buyerCostMicro?: number | null;
   upstreamHttpSelection?: HttpAttemptSelection | null;
   status: number;
+  upstreamTerminalObserved?: boolean;
   tokens?: unknown;
   usageEstimated?: boolean | null;
   responseBody?: unknown;
   error?: string | null;
   providerRequest?: unknown;
+  /** Only true when providerRequest is the captured send, never a translated fallback. */
+  providerRequestCaptured?: boolean;
   providerResponse?: unknown;
   clientResponse?: unknown;
   claudeCacheMeta?: Record<string, unknown>;
@@ -314,6 +344,8 @@ export type PersistAttemptLogsContext = {
   reqLogger: { getPipelinePayloads?: () => Record<string, unknown> | undefined } | null | undefined;
   pendingRequestId: unknown;
   pendingRequestGeneration?: string;
+  /** Internal test tag (e.g. "combo-test") captured at registration; null for user traffic. */
+  internalRequestType?: string | null;
   clientRawRequest: { endpoint?: string; headers?: unknown; body?: unknown } | null | undefined;
   /** This attempt's agent context; identifies the attempt whose session turn a failure drops. */
   agentContext?: object | null;
@@ -435,7 +467,13 @@ export function resolveRequestLifecycleEvent(input: {
 
 type HttpAttemptLogContext = Pick<
   PersistAttemptLogsContext,
-  "httpAttempts" | "correlationId" | "traceId" | "noLogEnabled" | "apiKeyInfo" | "comboName"
+  | "httpAttempts"
+  | "correlationId"
+  | "traceId"
+  | "noLogEnabled"
+  | "apiKeyInfo"
+  | "comboName"
+  | "internalRequestType"
 >;
 
 function toUpstreamHttpAttemptLog(
@@ -463,6 +501,7 @@ function toUpstreamHttpAttemptLog(
     apiKeyId: ctx.apiKeyInfo?.id,
     apiKeyName: ctx.apiKeyInfo?.name,
     comboName: ctx.comboName,
+    internalRequestType: ctx.internalRequestType,
     upstreamHttp: { version: 1, groupId, role: "attempt", send },
   };
 }
@@ -492,6 +531,19 @@ export function drainUpstreamHttpAttempts(
   } catch {
     return undefined;
   }
+}
+
+function detailOutboundRequestShape(
+  args: PersistAttemptLogsArgs,
+  detailedLoggingEnabled: unknown,
+  keepPlainError: boolean
+) {
+  return detailedLoggingEnabled &&
+    !keepPlainError &&
+    args.status === 422 &&
+    args.providerRequestCaptured === true
+    ? projectOutboundRequestShape(args.providerRequest)
+    : null;
 }
 
 export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAttemptLogsContext) {
@@ -568,6 +620,17 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     ? { _omniroute_omitted: "video-transcript" }
     : (responseBody ?? (status >= 400 ? providerResponse : undefined));
   const retainedError = videoContentRemoved && error ? "[omitted: video transcript]" : error;
+  // #20520: only the persisted call log gets the upstream provider detail. The client body,
+  // the lifecycle event and no-log rows keep the plain error. The local detail keeps the
+  // excerpt of the upstream error; the summary column, which every log export carries even
+  // without bodies, gets only the provider name (#23272).
+  const keepPlainError = videoContentRemoved || Boolean(noLogEnabled) || status < 400;
+  const callLogError = keepPlainError
+    ? retainedError
+    : appendUpstreamErrorMetadata(retainedError, providerResponse);
+  const callLogErrorSummary = keepPlainError
+    ? retainedError
+    : appendUpstreamProviderName(retainedError, providerResponse);
   // Keep reasoning observability even though no-log policy discards all
   // request/response payloads. Only source and character-count scalars survive.
   const noLogReasoningSnapshot = noLogEnabled
@@ -637,12 +700,12 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     if (clientResponse !== undefined) {
       pipelinePayloads.clientResponse = clientResponse as Record<string, unknown>;
     }
-    if (retainedError) {
+    if (callLogError) {
       pipelinePayloads.error = {
         ...(typeof pipelinePayloads.error === "object" && pipelinePayloads.error
           ? (pipelinePayloads.error as Record<string, unknown>)
           : {}),
-        message: retainedError,
+        message: callLogError,
       };
     }
     // withEarlyStreamKeepalive writes keepalive/startup/error frames directly
@@ -680,9 +743,11 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     upstreamHttp: upstreamHttp?.total ? upstreamHttp : null,
     pendingRequestId: ctx.pendingRequestId,
     pendingRequestGeneration: ctx.pendingRequestGeneration,
+    internalRequestType: ctx.internalRequestType,
     method: "POST",
     path: clientRawRequest?.endpoint || "/v1/chat/completions",
     status,
+    upstreamTerminalObserved: args.upstreamTerminalObserved,
     model,
     requestedModel,
     provider,
@@ -731,7 +796,9 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
             usageEstimated: isEstimatedUsage(tokens) ? true : null,
           })
         ),
-    error: retainedError || null,
+    error: callLogError || null,
+    outboundRequestShape: detailOutboundRequestShape(args, detailedLoggingEnabled, keepPlainError),
+    errorSummary: callLogErrorSummary || null,
     sourceFormat,
     targetFormat,
     comboName,
@@ -751,6 +818,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
         ? measureContextTokenCounts(providerRequest, ctx.contextTokenProvenance)
         : undefined,
     clientSessionId: clientSessionIdFromRawRequest(clientRawRequest),
+    requestType: cacheWarmRequestType(clientRawRequest),
     responseId: extractResponsesId(sourceFormat, clientResponse),
     videoContentRemoved: videoContentRemoved || false,
     addedWaitMs: addedWait?.ms ?? null,
@@ -761,6 +829,21 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
         : args.buyerCostMicro,
     addedWaitCause: addedWait?.cause ?? null,
   }).catch(() => {});
+
+  // Opt-in (RESPONSES_ITEM_REFERENCE_RESOLVE): keep the served output items for this key so a
+  // later item_reference can be expanded. Never for no-log keys or observed video turns.
+  if (
+    status === 200 &&
+    !noLogEnabled &&
+    !videoContentRemoved &&
+    sourceFormat === FORMATS.OPENAI_RESPONSES
+  ) {
+    // Opt-in (RESPONSES_ITEM_REFERENCE_RESOLVE and RESPONSES_CONTINUATION_STORE_ENABLED): keep what
+    // a later item_reference or previous_response_id needs, whatever the call-log setting says.
+    // `effectiveInput` is the input as dispatched (history rebuilt).
+    const raw = clientRawRequest as { effectiveInput?: unknown; body?: { input?: unknown } } | null;
+    saveServedResponses(apiKeyInfo?.id, raw?.effectiveInput ?? raw?.body?.input, clientResponse);
+  }
 
   // Emit the terminal request-lifecycle event to the live dashboard bus. `request.started`
   // is emitted in chatCore with this same `traceId`; without a matching completed/failed the

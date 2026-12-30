@@ -141,9 +141,9 @@ function usesVisionDependentEngine(mode: CompressionMode, config?: CompressionCo
 
 function boundedSet(key: string, value: CompressionResult): void {
   if (!memoMap.has(key) && memoMap.size >= MEMO_CAP) {
-    const firstKey = memoMap.keys().next().value;
-    if (firstKey !== undefined) {
-      memoMap.delete(firstKey);
+    const first = memoMap.keys().next();
+    if (first.done === false) {
+      memoMap.delete(first.value);
     }
   }
   memoMap.set(key, value);

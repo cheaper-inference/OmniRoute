@@ -10,7 +10,7 @@
  */
 
 import { sanitizeErrorMessage } from "./error.ts";
-import { claudeServerToolUseSchema } from "./claudeServerToolUse.ts";
+import { claudeServerToolUseSchema, claudeWebToolResultSchema } from "./claudeServerToolUse.ts";
 import { classifyFakeSuccessBody } from "../services/errorClassifier.ts";
 import { isDeliberateEmptyResponsesTerminal } from "../translator/helpers/responsesTerminalStatus.ts";
 import {
@@ -295,8 +295,10 @@ export function detectMalformedNonStream(
       if (b.type === "tool_use" && typeof b.id === "string" && (b.id as string).length > 0) {
         return true;
       }
-      // A valid native server tool call can be the turn's only usable output.
-      return b.type === "server_tool_use" && claudeServerToolUseSchema.safeParse(b).success;
+      // A valid native server tool call or a deferred web tool result can stand alone.
+      return b.type === "server_tool_use"
+        ? claudeServerToolUseSchema.safeParse(b).success
+        : claudeWebToolResultSchema.safeParse(b).success;
     });
     if (hasOutput) return null;
 
@@ -450,9 +452,18 @@ function extractChatCompletionText(choices: unknown[]): string {
  */
 export const UPSTREAM_RESPONDED_ERROR_TYPE = "upstream_response_error";
 
+/** MiniMax reports a failure in `base_resp` on an HTTP 200; translation drops that field. */
+function baseRespMessage(upstreamBody: unknown): string | null {
+  const base = (upstreamBody as { base_resp?: { status_code?: unknown; status_msg?: unknown } })
+    ?.base_resp;
+  if (!base?.status_code || typeof base.status_msg !== "string") return null;
+  return base.status_msg.trim() || null;
+}
+
 export function describeMalformedNonStream(
   resp: unknown,
-  reason: MalformedReason
+  reason: MalformedReason,
+  upstreamBody?: unknown
 ): { message: string; code: string; type: string } {
   const body = resp && typeof resp === "object" ? (resp as Record<string, unknown>) : null;
   if (body?.object === "response" && body.status === "failed") {
@@ -473,6 +484,14 @@ export function describeMalformedNonStream(
     return {
       message: "upstream reported a failure disguised as a successful response",
       code: "upstream_fake_success",
+      type: UPSTREAM_RESPONDED_ERROR_TYPE,
+    };
+  }
+  const upstreamMessage = baseRespMessage(upstreamBody);
+  if (upstreamMessage) {
+    return {
+      message: `upstream returned an error: ${upstreamMessage}`,
+      code: "upstream_empty_response",
       type: UPSTREAM_RESPONDED_ERROR_TYPE,
     };
   }

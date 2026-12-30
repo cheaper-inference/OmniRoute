@@ -310,6 +310,21 @@ describe("executePipeline — fallback on stage failure", () => {
     assert.equal(result.fallback, true);
   });
 
+  it("keeps the reflection correction when the fix stage throws", async () => {
+    const config = buildPipelineConfig("test", "code");
+    const responses = ["plan", "original", FAIL_JSON];
+    const result = await executePipeline(config, async () => {
+      const text = responses.shift();
+      if (text === undefined) throw new Error("fix failed");
+      return { text };
+    });
+
+    assert.equal(result.fallback, true);
+    assert.equal(result.reflectVerdict, "fail");
+    assert.equal(result.stages[3].error, "fix failed");
+    assert.equal(result.text, "Fixed output.");
+  });
+
   it("should return best available output on failure", async () => {
     const config = buildPipelineConfig("test", "code");
     // Plan succeeds, execute fails
