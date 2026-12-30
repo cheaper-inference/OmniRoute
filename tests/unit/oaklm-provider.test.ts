@@ -22,17 +22,12 @@ const CHAT_URL = "https://api.oaklm.com/v1/chat/completions";
 const SEED: Record<string, [number, number, number, number, number]> = {
   "deepseek-flash-4.1-cyber": [1000000, 16384, 0.12, 0.0029, 0.3],
   "deepseek-v4.1-flash-1214-cyber": [1000000, 16384, 0.1, 0.005, 0.6],
-  "glm-5.3-flash-cyber": [1000000, 8192, 0.12, 0.024, 0.4],
-  "glm-5.4": [1000000, 8192, 0.57, 0.105, 1.89],
-  "kimi-k3.2-flash": [1000000, 8192, 0.2, 0.004, 0.78],
+  "glm-5.3-flash-cyber": [1000000, 8192, 0.135, 0.027, 0.45],
+  "glm-5.4": [1000000, 8192, 0.66, 0.121, 2.18],
+  "kimi-k3.2-flash": [1000000, 8192, 0.27, 0.0054, 1.06],
   "deepseek-v4.1-flash-1214": [1000000, 16384, 0.018, 0.0015, 0.09],
-  "glm-5.3": [1000000, 8192, 0.075, 0.0215, 0.7],
-  "gpt-6.2-astra": [922000, 6144, 0.4, 0.019, 2],
-  "gpt-6.2-sol": [922000, 6144, 0.12, 0.0055, 0.6],
-  "gpt-6.1-terra": [922000, 6144, 0.1, 0.006, 0.41],
+  "glm-5.3": [1000000, 8192, 0.075, 0.023, 0.72],
 };
-// These take no reasoning effort.
-const NO_EFFORT = ["gpt-6.2-sol", "gpt-6.1-terra"];
 
 test("oaklm is registered as an API-key gateway provider in the UI catalog", () => {
   const entry = APIKEY_PROVIDERS.oaklm;
@@ -75,7 +70,7 @@ test("oaklm seeds text-only chat models with their own windows and accepts other
     assert.equal(model.maxOutputTokens, SEED[model.id][1], model.id);
     assert.equal(model.toolCalling, true, model.id);
     assert.equal(model.supportsVision, false, model.id);
-    assert.equal(model.supportsReasoning, !NO_EFFORT.includes(model.id), model.id);
+    assert.equal(model.supportsReasoning, true, model.id);
   }
   assert.equal(isValidModel("oaklm", "deepseek-flash-4.1-cyber"), true);
   assert.equal(isValidModel("oaklm", "a-model-added-later"), true);
