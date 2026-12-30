@@ -3,37 +3,58 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b249",
+    "batchId": "b250",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b249-710a8b3ad3dd",
-    "candidateSha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
-    "baseSha": "5092d771399e4d782e2260ac70d90335fdea9405",
-    "treeSha": "5cac0a70e6841df5a5293b304eb4b2c07864a809",
+    "candidateRef": "omni-queue/release-v3.8.57/b250-dd99c9306d16",
+    "candidateSha": "dd99c9306d168fba08ac7a0a15d703ee49d06e61",
+    "baseSha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
+    "treeSha": "f8bbbdb7f55373b72e3725b7fe06ca6b70ef7760",
     "prs": [
       {
-        "n": 24760,
-        "head": "f6a6e534e67782ea32f7366a742e6136eb1e1aec",
-        "title": "fix(kiro): parallel requests refresh a login once",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T20:36:38Z"
+        "n": 25055,
+        "head": "10a656d540c1f97c68e6a6626203c85e124e9a16",
+        "title": "feat(providers): Bedrock guardrail per connection and two opt-in OpenRouter cache flags",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T20:42:57Z"
       },
       {
-        "n": 24762,
-        "head": "f5aa36312a6822f112c902053b9f158c4a9b1130",
-        "title": "fix(xai): parallel requests refresh an xAI OAuth login once",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T20:36:56Z"
+        "n": 25081,
+        "head": "6922e25dba8c9d14f84faf971dcf5382bcc37492",
+        "title": "fix(dashboard): let connection settings be switched off",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T20:44:23Z"
       },
       {
-        "n": 24764,
-        "head": "452e86d701e897edf49431bec83663d0eeaa12ff",
-        "title": "fix(grok-cli): parallel refreshes of one Grok Build login send its token once",
+        "n": 22900,
+        "head": "6da969a7aa7f7d9dcaa889eb25781dfaf252f68c",
+        "title": "feat(translator): opt-in usage alias, prompt cache key, Qoder and OpenClaw flags, chunk provider field (7 flags)",
         "author": "serenity-X",
-        "labeledAt": "2026-12-30T20:37:14Z"
+        "labeledAt": "2026-12-30T20:48:48Z"
+      },
+      {
+        "n": 14863,
+        "head": "fabf5f6dcbf180306a01d1ea40fc2be166722b7a",
+        "title": "feat(dashboard): API key details view and self-service quota settings",
+        "author": "fouadSalkini",
+        "labeledAt": "2026-12-30T20:50:25Z"
+      },
+      {
+        "n": 15907,
+        "head": "eef463c6e180e83de4d10e967db3d6a9d457c389",
+        "title": "feat(dashboard): add model intelligence comparison panel",
+        "author": "pizzav-xyz",
+        "labeledAt": "2026-12-30T20:52:41Z"
+      },
+      {
+        "n": 25080,
+        "head": "ffeda332340cc742e0f4712d62428290f4b022b5",
+        "title": "docs: say OmniCopilot 1.5.6 is the current release on both stores",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T20:53:35Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T20:39:05.846Z",
+    "stage": "testing",
+    "startedAt": "2026-12-30T21:07:46.450Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "167813ebcf5ab3c3db1575743e779fc62332f71b",
@@ -289,11 +310,38 @@
         "title": "feat(sse): join routing spans to the caller's trace",
         "author": "lanjak",
         "labeledAt": "2026-12-30T20:21:20Z"
+      },
+      {
+        "n": 24760,
+        "head": "f6a6e534e67782ea32f7366a742e6136eb1e1aec",
+        "title": "fix(kiro): parallel requests refresh a login once",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T20:36:38Z"
+      },
+      {
+        "n": 24762,
+        "head": "f5aa36312a6822f112c902053b9f158c4a9b1130",
+        "title": "fix(xai): parallel requests refresh an xAI OAuth login once",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T20:36:56Z"
+      },
+      {
+        "n": 24764,
+        "head": "452e86d701e897edf49431bec83663d0eeaa12ff",
+        "title": "fix(grok-cli): parallel refreshes of one Grok Build login send its token once",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T20:37:14Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
+      "ref": "omni-queue/release-v3.8.57/b249-710a8b3ad3dd",
+      "status": "green",
+      "startedAt": "2026-12-30T20:39:05.846Z",
+      "signatures": []
+    },
     {
       "baseSha": "5092d771399e4d782e2260ac70d90335fdea9405",
       "ref": "omni-queue/release-v3.8.57/b248-5092d771399e",
@@ -356,13 +404,6 @@
       "status": "green",
       "startedAt": "2026-12-30T18:25:10.751Z",
       "signatures": []
-    },
-    {
-      "baseSha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-      "ref": "omni-queue/release-v3.8.57/b239-167813ebcf5a",
-      "status": "green",
-      "startedAt": "2026-12-30T17:53:10.480Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -371,34 +412,13 @@
   "counters": {
     "batchSeq": 250,
     "ciRuns": 253,
-    "landedPrs": 1058,
-    "landedBatches": 212,
+    "landedPrs": 1061,
+    "landedBatches": 213,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T18:42:27.633Z",
-      "type": "checks-green",
-      "batchId": "b200",
-      "prs": [
-        24662
-      ],
-      "sha": "f32faf7d3fc030eaf336fb498938e0360673189f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52588382787"
-    },
-    {
-      "at": "2026-12-29T18:43:04.164Z",
-      "type": "land-blessed",
-      "batchId": "b200",
-      "prs": [
-        24662
-      ],
-      "sha": "f32faf7d3fc030eaf336fb498938e0360673189f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52588382787"
-    },
     {
       "at": "2026-12-29T18:43:07.701Z",
       "type": "landed",
@@ -3756,344 +3776,34 @@
       ],
       "sha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52840308166"
-    }
-  ],
-  "updatedAt": "2026-12-30T21:09:59.692Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T21:06:37.735Z",
-  "stack": [
+    },
     {
-      "batchId": "b250",
-      "candidateRef": "omni-queue/release-v3.8.57/b250-dd99c9306d16",
-      "candidateSha": "dd99c9306d168fba08ac7a0a15d703ee49d06e61",
-      "baseSha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
-      "compareSha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-      "treeSha": "f8bbbdb7f55373b72e3725b7fe06ca6b70ef7760",
+      "at": "2026-12-30T21:10:01.793Z",
+      "type": "land-blessed",
+      "batchId": "b249",
       "prs": [
-        {
-          "n": 25055,
-          "head": "10a656d540c1f97c68e6a6626203c85e124e9a16",
-          "title": "feat(providers): Bedrock guardrail per connection and two opt-in OpenRouter cache flags",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T20:42:57Z"
-        },
-        {
-          "n": 25081,
-          "head": "6922e25dba8c9d14f84faf971dcf5382bcc37492",
-          "title": "fix(dashboard): let connection settings be switched off",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T20:44:23Z"
-        },
-        {
-          "n": 22900,
-          "head": "6da969a7aa7f7d9dcaa889eb25781dfaf252f68c",
-          "title": "feat(translator): opt-in usage alias, prompt cache key, Qoder and OpenClaw flags, chunk provider field (7 flags)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T20:48:48Z"
-        },
-        {
-          "n": 14863,
-          "head": "fabf5f6dcbf180306a01d1ea40fc2be166722b7a",
-          "title": "feat(dashboard): API key details view and self-service quota settings",
-          "author": "fouadSalkini",
-          "labeledAt": "2026-12-30T20:50:25Z"
-        },
-        {
-          "n": 15907,
-          "head": "eef463c6e180e83de4d10e967db3d6a9d457c389",
-          "title": "feat(dashboard): add model intelligence comparison panel",
-          "author": "pizzav-xyz",
-          "labeledAt": "2026-12-30T20:52:41Z"
-        },
-        {
-          "n": 25080,
-          "head": "ffeda332340cc742e0f4712d62428290f4b022b5",
-          "title": "docs: say OmniCopilot 1.5.6 is the current release on both stores",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T20:53:35Z"
-        }
+        24760,
+        24762,
+        24764
       ],
-      "chainPrs": [
-        {
-          "n": 20425,
-          "head": "cde7cf10acce2d2e2ecf77018e8502fed07d1988",
-          "title": "feat(cli): free encrypted remote config sync via GitHub or rclone",
-          "author": "chirag127",
-          "labeledAt": "2026-12-30T17:52:56Z"
-        },
-        {
-          "n": 25062,
-          "head": "484bcdc992b2d6424f705eb25621aca70991f3cf",
-          "title": "fix(providers): mark both v0 providers as discontinued",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T17:53:29Z"
-        },
-        {
-          "n": 22245,
-          "head": "dbdcdf87186330ed62bdc1af426ecba7ac97f9a2",
-          "title": "feat(rate-limit): enforce per-connection rateLimitOverrides.rpd",
-          "author": "petal-minions",
-          "labeledAt": "2026-12-30T18:03:42Z"
-        },
-        {
-          "n": 25064,
-          "head": "060db7e009fe0c125e5f4984bbef6a9a67ad4b83",
-          "title": "feat(combos): show how many accounts a restricted step accepts",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T18:04:20Z"
-        },
-        {
-          "n": 24840,
-          "head": "9ef67f93784dd4f7c5308f2f59c88e1cde5e4575",
-          "title": "fix(api): the local token count includes tool definitions and images",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T18:08:42Z"
-        },
-        {
-          "n": 24848,
-          "head": "37057ba0ecb827f726d777a96980ea2b5243c2d5",
-          "title": "fix(compression): keep parallel tool calls and results when history is trimmed",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T18:09:13Z"
-        },
-        {
-          "n": 20235,
-          "head": "aa30944029000e6735292cae147899acc5e1707d",
-          "title": "feat(guardrails): opt-in response sanitizer, exact-value denylist, classifier and 1 more",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T18:13:52Z"
-        },
-        {
-          "n": 25066,
-          "head": "9917a488098582bfb4a32cc0dc9ef51dafb38d5d",
-          "title": "fix(cli): export the whole audit log and read both logs in audit tail",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T18:34:03Z"
-        },
-        {
-          "n": 20100,
-          "head": "a2c007012ccff9213ce14fd855ce14759d5b7c8f",
-          "title": "feat(accounts): opt-in account selection, quota and rate-limit controls (8 features)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T18:51:42Z"
-        },
-        {
-          "n": 22247,
-          "head": "cd31ea5736b1a0469e2384868756839a53878fe0",
-          "title": "feat(rate-limit): add configurable rpdWindowHours (1-24h) for RPD limits",
-          "author": "petal-minions",
-          "labeledAt": "2026-12-30T19:01:06Z"
-        },
-        {
-          "n": 25051,
-          "head": "2735eedc4a98c23eac85c68c8f9d8eaa38d16a5a",
-          "title": "fix(dashboard): report a refused relay token change and show the param filter notices",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T19:13:19Z"
-        },
-        {
-          "n": 24894,
-          "head": "be3df4fe1838db45f33ca16873877d87c1595857",
-          "title": "feat(memory): allow assigning an API key to unassigned memories",
-          "author": "starry-cpu",
-          "labeledAt": "2026-12-30T19:13:38Z"
-        },
-        {
-          "n": 25053,
-          "head": "249bcfd5061795c0eea97e9ae935de19b0d71ae8",
-          "title": "fix(oauth): keep the newer stored login when a late refresh hits the cache",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T19:14:29Z"
-        },
-        {
-          "n": 24903,
-          "head": "2965a83bd4af0f74f7fb1aef36e620f01ab8c766",
-          "title": "fix(kiro): deliver every frame of a large network read",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T19:15:40Z"
-        },
-        {
-          "n": 24909,
-          "head": "4a850b92b7d5ec851714d5d1dacc9dc9670f9ecf",
-          "title": "fix(dashboard): the provider wizard says when nothing was saved and keeps the form",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T19:16:00Z"
-        },
-        {
-          "n": 24923,
-          "head": "8d47031bc03bf2c94d8c566ca2a4771f87b62ce9",
-          "title": "fix(ollama): report the finish reason and token counts at the end of a stream",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-30T19:16:42Z"
-        },
-        {
-          "n": 24914,
-          "head": "07c251e7962db711c4f5bab347ba972ca538dbf8",
-          "title": "fix(onboarding): the setup wizard tests the provider that was just added",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T19:17:54Z"
-        },
-        {
-          "n": 24892,
-          "head": "8b4db660f16bcb4a3f708df6898d310d59eefb7b",
-          "title": "fix(resilience): keep the provider breaker closed when a proxy is dead",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T19:22:00Z"
-        },
-        {
-          "n": 24867,
-          "head": "b2010cefecaeedfa9d0f8153bf0f1cb32f9c7b4b",
-          "title": "fix(antigravity): send a refused model once",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T19:22:21Z"
-        },
-        {
-          "n": 24928,
-          "head": "902d0b681bdb030783f4fdd45c1ff11e3b7c41ae",
-          "title": "fix(batches): stop a cancelled batch that is waiting to retry",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-30T19:25:22Z"
-        },
-        {
-          "n": 24930,
-          "head": "5aa19ceb7a9ef1b99f8285369628dd227e225913",
-          "title": "fix(batches): count the output tokens of Responses batches",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-30T19:26:27Z"
-        },
-        {
-          "n": 24925,
-          "head": "5016ac01103b2ce17525aa10666f23f0e78295fe",
-          "title": "fix(antigravity): do not run a tool call whose arguments were cut off",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-30T19:31:22Z"
-        },
-        {
-          "n": 24939,
-          "head": "0379c729d4e75713d3a8cf1cf51c4c255e947095",
-          "title": "fix(api-keys): the web_fetch skill keeps to the connections of the key",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T19:32:05Z"
-        },
-        {
-          "n": 24754,
-          "head": "4a29745d359633a0194b491ab14a8daea9a36798",
-          "title": "fix(sse): drain inactive channels before channel transitions in PII streaming",
-          "author": "wucm667",
-          "labeledAt": "2026-12-30T19:36:39Z"
-        },
-        {
-          "n": 24918,
-          "head": "4088f0470178af6b8a65424bda5f1e4f48a43d65",
-          "title": "fix(github): keep the connection settings across a Copilot token refresh",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T19:40:43Z"
-        },
-        {
-          "n": 25071,
-          "head": "2fcfdfe21915d773b5fdc56fb12fe08436894444",
-          "title": "test(sse): prove client aborts by event order instead of a 400 ms limit",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T19:41:48Z"
-        },
-        {
-          "n": 25070,
-          "head": "e32c753afced6a967fa138c23c71f22f11055bb5",
-          "title": "test(pii): compare equal work when checking that PII scans stay linear",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T19:45:07Z"
-        },
-        {
-          "n": 24926,
-          "head": "5d04ccee9fea5e9e9512435aa325167750404857",
-          "title": "fix(oauth): keep disabled state, excluded models and order on a CLIProxyAPI import",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T19:47:59Z"
-        },
-        {
-          "n": 24938,
-          "head": "a6167c2a175c19648616567dc0ccdb8d6613c009",
-          "title": "fix(api-keys): the endpoint limit of a key applies to every path of an endpoint",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T19:49:36Z"
-        },
-        {
-          "n": 25073,
-          "head": "1ce0d693f638220dfece62c3b7f470d75530d2a4",
-          "title": "test(memory): give each seeded memory its own key in the reindex test",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T19:51:43Z"
-        },
-        {
-          "n": 25077,
-          "head": "c13630a7c522a45ca17302881167a207bf3a17c7",
-          "title": "test(auto-combo): match the upstream host exactly in the Devin recovery test",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T20:06:16Z"
-        },
-        {
-          "n": 24898,
-          "head": "35e4a233e1c6a5a96dcdc144dca103111fde1a90",
-          "title": "fix(cursor): read a compressed frame that arrives just before the stream ends",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T20:07:14Z"
-        },
-        {
-          "n": 24934,
-          "head": "4fbcb4596d2209caa0669434d3ce5fe43647abe7",
-          "title": "fix(accounts): an error page or a quoted phrase no longer marks an account as banned",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T20:09:56Z"
-        },
-        {
-          "n": 24878,
-          "head": "a3cfd296faef9936ae5f2a65ad4de39fb24f3e9d",
-          "title": "fix(combo): accept declared video input on custom provider nodes",
-          "author": "Spartantechcompany",
-          "labeledAt": "2026-12-30T20:14:51Z"
-        },
-        {
-          "n": 25079,
-          "head": "b7b4b686dcd3511a73dbcfbaddb37e37e599b93b",
-          "title": "fix(providers): read the DataRobot model list from the address it serves",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T20:16:50Z"
-        },
-        {
-          "n": 22849,
-          "head": "cc26de6b0e0e9022080815eaf2f5ad8b8db4fecf",
-          "title": "feat(sse): join routing spans to the caller's trace",
-          "author": "lanjak",
-          "labeledAt": "2026-12-30T20:21:20Z"
-        },
-        {
-          "n": 24760,
-          "head": "f6a6e534e67782ea32f7366a742e6136eb1e1aec",
-          "title": "fix(kiro): parallel requests refresh a login once",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T20:36:38Z"
-        },
-        {
-          "n": 24762,
-          "head": "f5aa36312a6822f112c902053b9f158c4a9b1130",
-          "title": "fix(xai): parallel requests refresh an xAI OAuth login once",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T20:36:56Z"
-        },
-        {
-          "n": 24764,
-          "head": "452e86d701e897edf49431bec83663d0eeaa12ff",
-          "title": "fix(grok-cli): parallel refreshes of one Grok Build login send its token once",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T20:37:14Z"
-        }
+      "sha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52840308166"
+    },
+    {
+      "at": "2026-12-30T21:10:05.051Z",
+      "type": "landed",
+      "batchId": "b249",
+      "prs": [
+        24760,
+        24762,
+        24764
       ],
-      "startedAt": "2026-12-30T21:07:46.450Z",
-      "status": "testing"
+      "sha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52840308166"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T21:09:59.692Z"
-  }
+  "updatedAt": "2026-12-30T21:10:23.412Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-30T21:10:15.114Z"
 }
