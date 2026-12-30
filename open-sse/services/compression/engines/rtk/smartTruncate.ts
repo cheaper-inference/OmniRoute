@@ -53,8 +53,29 @@ function truncate(
     return { text, truncated: false, droppedLines: 0 };
   }
 
-  const preserveHead = Math.max(0, Math.floor(options.preserveHead ?? 20));
-  const preserveTail = Math.max(0, Math.floor(options.preserveTail ?? 20));
+  let preserveHead = Math.max(0, Math.floor(options.preserveHead ?? 20));
+  let preserveTail = Math.max(0, Math.floor(options.preserveTail ?? 20));
+  // `maxLines` is the line budget, but the head/tail slices were never fitted to it:
+  // callers hardcode preserveHead/Tail (16 or 24 in rtk/index.ts) whatever budget the
+  // operator configured, so a small `maxLinesPerResult` was silently ignored — a
+  // 10-line budget still returned 32 content lines, and the one-line budget that
+  // `effectiveMaxLines` floors a configured 0 at returned 48. Scale the two slices
+  // down proportionally so together they fit the budget, marker line included —
+  // the same total-line count `fitsRtkLimits` applies on the structural path.
+  // Priority lines still sit outside the slices, as before, so a severity line
+  // is never dropped for budget.
+  const sliceBudget = Math.max(0, maxLines - 1);
+  if (overLineLimit && preserveHead + preserveTail > sliceBudget) {
+    const requestedHead = preserveHead;
+    preserveHead = Math.floor((preserveHead / (preserveHead + preserveTail)) * sliceBudget);
+    preserveTail = sliceBudget - preserveHead;
+    // Proportional scaling can round a small head slice away entirely; keep one
+    // head line when both ends were asked for and the budget has room for both.
+    if (requestedHead > 0 && preserveHead === 0 && maxLines >= 2) {
+      preserveHead = 1;
+      preserveTail -= 1;
+    }
+  }
   // A priority pattern that matches most lines (e.g. shell-grep's summaryPatterns, which match
   // every grep line) would put the whole result in `selected` and report 0 dropped lines while
   // the char pass below actually cut the middle out. Same half-the-lines rule that pass uses.

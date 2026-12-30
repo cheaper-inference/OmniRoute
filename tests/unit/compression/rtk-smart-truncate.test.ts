@@ -88,3 +88,34 @@ it("reserves character space for a rarer diagnostic before repeated warnings", (
   assert.doesNotMatch(result.text, /WARN/);
   assert.ok(result.text.length <= 60);
 });
+
+it("fits the head/tail slices to a small line budget", () => {
+  // rtk/index.ts hardcodes preserveHead/Tail at 16/24 whatever budget the
+  // operator configured, so the slices alone used to blow a small
+  // maxLinesPerResult: a 10-line budget returned 33 lines, and the one-line
+  // budget a configured 0 floors at returned 49.
+  const text = Array.from({ length: 100 }, (_, index) => `line ${index}`).join("\n");
+
+  const small = smartTruncate(text, { maxLines: 10, preserveHead: 16, preserveTail: 16 });
+  assert.equal(small.truncated, true);
+  assert.ok(
+    small.text.split("\n").length <= 10,
+    `expected at most 10 lines, got ${small.text.split("\n").length}`
+  );
+  assert.ok(small.text.includes("line 0"), "head line must survive");
+  assert.ok(small.text.includes("line 99"), "tail line must survive");
+  assert.match(small.text, new RegExp(`\\[rtk:truncated ${small.droppedLines} lines\\]`));
+
+  const oneLine = smartTruncate(text, { maxLines: 1, preserveHead: 24, preserveTail: 24 });
+  assert.equal(oneLine.text.split("\n").length, 1);
+  assert.equal(oneLine.droppedLines, 100);
+});
+
+it("keeps a small head slice when the tail slice dominates the budget", () => {
+  const text = Array.from({ length: 100 }, (_, index) => `line ${index}`).join("\n");
+  const result = smartTruncate(text, { maxLines: 10, preserveHead: 1, preserveTail: 100 });
+
+  assert.ok(result.text.split("\n").length <= 10);
+  assert.ok(result.text.includes("line 0"), "the one head line must survive");
+  assert.ok(result.text.includes("line 99"), "tail line must survive");
+});
