@@ -90,8 +90,7 @@ export function extractThinkingFromContent(text: string): {
     }
   }
 
-  // Without trimEnd a final newline is taken as the end of the opening tag and the text is lost.
-  const unclosedMatch = cleaned.trimEnd().match(UNCLOSED_REASONING_TAG_REGEX);
+  const unclosedMatch = cleaned.match(UNCLOSED_REASONING_TAG_REGEX);
   if (unclosedMatch?.index !== undefined) {
     hasThinkTags = true;
     const reasoning = String(unclosedMatch[2] || "").trim();
