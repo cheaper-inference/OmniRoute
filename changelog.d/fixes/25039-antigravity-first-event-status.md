@@ -1,0 +1,1 @@
+- Antigravity: an error, an early close or a socket reset before the first event now shows its own status and cause. It is no longer reported as a 504 after 80 seconds of silence. ([#25039](https://github.com/cheaper-inference/OmniRoute/pull/25039))
