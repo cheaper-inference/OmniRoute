@@ -7,6 +7,7 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
 
 const harness = await createChatPipelineHarness("claude-fast-mode-sent-tier");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const { computeCostFromPricing } = await import("../../src/lib/usage/costCalculator.ts");
 const originalFetch = globalThis.fetch;
 
 test.after(async () => {
@@ -98,4 +99,33 @@ test("a translated direct request that does not carry speed is stored as standar
     sent: [undefined],
     tiers: ["standard"],
   });
+});
+
+test("every Claude model with a published fast price costs 2x", () => {
+  const cost = (model: string, serviceTier: string) =>
+    computeCostFromPricing(
+      { input: 4, output: 20 },
+      { input: 1000, output: 1000 },
+      { provider: "anthropic", model, serviceTier }
+    );
+  for (const model of [
+    "claude-fable-5-2",
+    "claude-mythos-5-2",
+    "claude-opus-5",
+    "claude-opus-5-5",
+    "claude-opus-5.5",
+    "claude-opus-5-5-high",
+    "claude-opus-5-20260801",
+  ]) {
+    assert.equal(cost(model, "priority"), 0.048, model);
+    assert.equal(cost(model, "standard"), 0.024, model);
+  }
+  for (const model of [
+    "claude-fable-5-1",
+    "claude-fable-5",
+    "claude-opus-4-8",
+    "claude-opus-5-7",
+  ]) {
+    assert.equal(cost(model, "priority"), 0.024, model);
+  }
 });

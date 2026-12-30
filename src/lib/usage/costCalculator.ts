@@ -226,14 +226,16 @@ export function getCodexFastCostMultiplier(
 }
 
 /**
- * Claude fast mode, stored as the priority tier. Only Opus 5.5 has a confirmed price: 8/40 against
- * 4/20. https://platform.claude.com/docs/en/about-claude/pricing
+ * Claude fast mode, stored as the priority tier: twice the standard price on each model that has
+ * it. https://platform.claude.com/docs/en/about-claude/pricing#fast-mode-pricing
  */
 function getClaudeFastCostMultiplier(options: CostCalculationOptions): number {
   const fast =
     ["anthropic", "claude", "cc"].includes(normalizeServiceTier(options.provider)) &&
     normalizeServiceTier(options.serviceTier) === "priority" &&
-    /^claude-opus-5[-.]5($|-)/.test(normalizeModelName(String(options.model ?? "")));
+    /^claude-(?:opus-5(?:[-.]5)?|(?:fable|mythos)-5[-.]2)(?:$|-(?!\d{1,2}\b))/.test(
+      normalizeModelName(String(options.model ?? ""))
+    );
   return fast ? 2 : 1;
 }
 
