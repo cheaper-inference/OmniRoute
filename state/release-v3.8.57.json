@@ -3,23 +3,23 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b242",
+    "batchId": "b243",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b242-f25a2a333d2c",
-    "candidateSha": "f25a2a333d2cb73692a0e8c301a7733574490988",
-    "baseSha": "9d3900ae98fd31b663cc83a427894d57f003c60c",
-    "treeSha": "522a4b549b92414173c304330f2800c3dd8f83b9",
+    "candidateRef": "omni-queue/release-v3.8.57/b243-c619abb8ae2f",
+    "candidateSha": "c619abb8ae2f370658a8c2f8c46ca7c6ea802e48",
+    "baseSha": "f25a2a333d2cb73692a0e8c301a7733574490988",
+    "treeSha": "a7466ef9ac823e4b700298a6280ab16b62d2b314",
     "prs": [
       {
-        "n": 20100,
-        "head": "a2c007012ccff9213ce14fd855ce14759d5b7c8f",
-        "title": "feat(accounts): opt-in account selection, quota and rate-limit controls (8 features)",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T18:51:42Z"
+        "n": 22247,
+        "head": "cd31ea5736b1a0469e2384868756839a53878fe0",
+        "title": "feat(rate-limit): add configurable rpdWindowHours (1-24h) for RPD limits",
+        "author": "petal-minions",
+        "labeledAt": "2026-12-30T19:01:06Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T18:57:51.864Z",
+    "stage": "testing",
+    "startedAt": "2026-12-30T19:06:02.712Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "167813ebcf5ab3c3db1575743e779fc62332f71b",
@@ -79,11 +79,24 @@
         "title": "fix(cli): export the whole audit log and read both logs in audit tail",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-30T18:34:03Z"
+      },
+      {
+        "n": 20100,
+        "head": "a2c007012ccff9213ce14fd855ce14759d5b7c8f",
+        "title": "feat(accounts): opt-in account selection, quota and rate-limit controls (8 features)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T18:51:42Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "f25a2a333d2cb73692a0e8c301a7733574490988",
+      "ref": "omni-queue/release-v3.8.57/b242-f25a2a333d2c",
+      "status": "green",
+      "startedAt": "2026-12-30T18:57:51.864Z",
+      "signatures": []
+    },
     {
       "baseSha": "9d3900ae98fd31b663cc83a427894d57f003c60c",
       "ref": "omni-queue/release-v3.8.57/b241-9d3900ae98fd",
@@ -146,109 +159,21 @@
       "status": "green",
       "startedAt": "2026-12-30T16:16:23.829Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b1f7b59099ffe16fc734d1595bb8a5c364f17904",
-      "ref": "omni-queue/release-v3.8.57/b232-b1f7b59099ff",
-      "status": "green",
-      "startedAt": "2026-12-30T15:47:37.639Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 243,
-    "ciRuns": 246,
-    "landedPrs": 1030,
-    "landedBatches": 205,
+    "batchSeq": 244,
+    "ciRuns": 247,
+    "landedPrs": 1031,
+    "landedBatches": 206,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T16:18:22.467Z",
-      "type": "batch-started",
-      "batchId": "b194",
-      "prs": [
-        24646,
-        24648,
-        24649,
-        23442,
-        23454,
-        23960,
-        23488,
-        20945,
-        23568,
-        24658,
-        23419,
-        24417
-      ],
-      "sha": "c9b3b949743e00c041a5e568489dd73531b4c279",
-      "detail": "12 PR(s) on 2c4b1bb3f10f; window 12; stacked on b193, compared with 1dfd7663af34",
-      "labeledAt": {
-        "20945": "2026-12-29T15:32:25Z",
-        "23419": "2026-12-29T15:39:25Z",
-        "23442": "2026-12-29T15:27:01Z",
-        "23454": "2026-12-29T15:27:05Z",
-        "23488": "2026-12-29T15:31:12Z",
-        "23568": "2026-12-29T15:34:26Z",
-        "23960": "2026-12-29T15:28:10Z",
-        "24417": "2026-12-29T15:43:27Z",
-        "24646": "2026-12-29T15:26:44Z",
-        "24648": "2026-12-29T15:26:52Z",
-        "24649": "2026-12-29T15:26:57Z",
-        "24658": "2026-12-29T15:37:33Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52561397926"
-    },
-    {
-      "at": "2026-12-29T16:24:54.843Z",
-      "type": "checks-green",
-      "batchId": "b193",
-      "prs": [
-        24630,
-        24631,
-        24632,
-        24633,
-        24634,
-        24635,
-        24636,
-        24637,
-        24638,
-        24639,
-        24641,
-        24644
-      ],
-      "sha": "2c4b1bb3f10f4d5b0727f174b067b8104d910dec",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52563121502"
-    },
-    {
-      "at": "2026-12-29T16:25:54.326Z",
-      "type": "land-blessed",
-      "batchId": "b193",
-      "prs": [
-        24630,
-        24631,
-        24632,
-        24633,
-        24634,
-        24635,
-        24636,
-        24637,
-        24638,
-        24639,
-        24641,
-        24644
-      ],
-      "sha": "2c4b1bb3f10f4d5b0727f174b067b8104d910dec",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52563121502"
-    },
     {
       "at": "2026-12-29T16:25:56.794Z",
       "type": "landed",
@@ -3673,26 +3598,153 @@
       ],
       "sha": "f25a2a333d2cb73692a0e8c301a7733574490988",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52823270187"
+    },
+    {
+      "at": "2026-12-30T19:27:21.854Z",
+      "type": "land-blessed",
+      "batchId": "b242",
+      "prs": [
+        20100
+      ],
+      "sha": "f25a2a333d2cb73692a0e8c301a7733574490988",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52823270187"
+    },
+    {
+      "at": "2026-12-30T19:27:25.064Z",
+      "type": "landed",
+      "batchId": "b242",
+      "prs": [
+        20100
+      ],
+      "sha": "f25a2a333d2cb73692a0e8c301a7733574490988",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52823270187"
+    },
+    {
+      "at": "2026-12-30T19:28:38.734Z",
+      "type": "batch-started",
+      "batchId": "b244",
+      "prs": [
+        25051,
+        24894,
+        25053,
+        24903,
+        24909,
+        24923,
+        24914,
+        24892,
+        24867,
+        24928,
+        24930
+      ],
+      "sha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
+      "detail": "11 PR(s) on c619abb8ae2f; window 12; stacked on b243, compared with 167813ebcf5a",
+      "labeledAt": {
+        "24867": "2026-12-30T19:22:21Z",
+        "24892": "2026-12-30T19:22:00Z",
+        "24894": "2026-12-30T19:13:38Z",
+        "24903": "2026-12-30T19:15:40Z",
+        "24909": "2026-12-30T19:16:00Z",
+        "24914": "2026-12-30T19:17:54Z",
+        "24923": "2026-12-30T19:16:42Z",
+        "24928": "2026-12-30T19:25:22Z",
+        "24930": "2026-12-30T19:26:27Z",
+        "25051": "2026-12-30T19:13:19Z",
+        "25053": "2026-12-30T19:14:29Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52823270187"
     }
   ],
-  "updatedAt": "2026-12-30T19:27:19.372Z",
+  "updatedAt": "2026-12-30T19:28:40.013Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T19:05:20.300Z",
+  "lastFullReadAt": "2026-12-30T19:27:29.911Z",
   "stack": [
     {
-      "batchId": "b243",
-      "candidateRef": "omni-queue/release-v3.8.57/b243-c619abb8ae2f",
-      "candidateSha": "c619abb8ae2f370658a8c2f8c46ca7c6ea802e48",
-      "baseSha": "f25a2a333d2cb73692a0e8c301a7733574490988",
+      "batchId": "b244",
+      "candidateRef": "omni-queue/release-v3.8.57/b244-e671d45aade5",
+      "candidateSha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
+      "baseSha": "c619abb8ae2f370658a8c2f8c46ca7c6ea802e48",
       "compareSha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-      "treeSha": "a7466ef9ac823e4b700298a6280ab16b62d2b314",
+      "treeSha": "4dba4d265b3ada2e3ca9cd016b6efb9254ad8c42",
       "prs": [
         {
-          "n": 22247,
-          "head": "cd31ea5736b1a0469e2384868756839a53878fe0",
-          "title": "feat(rate-limit): add configurable rpdWindowHours (1-24h) for RPD limits",
-          "author": "petal-minions",
-          "labeledAt": "2026-12-30T19:01:06Z"
+          "n": 25051,
+          "head": "2735eedc4a98c23eac85c68c8f9d8eaa38d16a5a",
+          "title": "fix(dashboard): report a refused relay token change and show the param filter notices",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T19:13:19Z"
+        },
+        {
+          "n": 24894,
+          "head": "be3df4fe1838db45f33ca16873877d87c1595857",
+          "title": "feat(memory): allow assigning an API key to unassigned memories",
+          "author": "starry-cpu",
+          "labeledAt": "2026-12-30T19:13:38Z"
+        },
+        {
+          "n": 25053,
+          "head": "249bcfd5061795c0eea97e9ae935de19b0d71ae8",
+          "title": "fix(oauth): keep the newer stored login when a late refresh hits the cache",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T19:14:29Z"
+        },
+        {
+          "n": 24903,
+          "head": "2965a83bd4af0f74f7fb1aef36e620f01ab8c766",
+          "title": "fix(kiro): deliver every frame of a large network read",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T19:15:40Z"
+        },
+        {
+          "n": 24909,
+          "head": "4a850b92b7d5ec851714d5d1dacc9dc9670f9ecf",
+          "title": "fix(dashboard): the provider wizard says when nothing was saved and keeps the form",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T19:16:00Z"
+        },
+        {
+          "n": 24923,
+          "head": "8d47031bc03bf2c94d8c566ca2a4771f87b62ce9",
+          "title": "fix(ollama): report the finish reason and token counts at the end of a stream",
+          "author": "Kelpy2004",
+          "labeledAt": "2026-12-30T19:16:42Z"
+        },
+        {
+          "n": 24914,
+          "head": "07c251e7962db711c4f5bab347ba972ca538dbf8",
+          "title": "fix(onboarding): the setup wizard tests the provider that was just added",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T19:17:54Z"
+        },
+        {
+          "n": 24892,
+          "head": "8b4db660f16bcb4a3f708df6898d310d59eefb7b",
+          "title": "fix(resilience): keep the provider breaker closed when a proxy is dead",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T19:22:00Z"
+        },
+        {
+          "n": 24867,
+          "head": "b2010cefecaeedfa9d0f8153bf0f1cb32f9c7b4b",
+          "title": "fix(antigravity): send a refused model once",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T19:22:21Z"
+        },
+        {
+          "n": 24928,
+          "head": "902d0b681bdb030783f4fdd45c1ff11e3b7c41ae",
+          "title": "fix(batches): stop a cancelled batch that is waiting to retry",
+          "author": "Kelpy2004",
+          "labeledAt": "2026-12-30T19:25:22Z"
+        },
+        {
+          "n": 24930,
+          "head": "5aa19ceb7a9ef1b99f8285369628dd227e225913",
+          "title": "fix(batches): count the output tokens of Responses batches",
+          "author": "Kelpy2004",
+          "labeledAt": "2026-12-30T19:26:27Z"
         }
       ],
       "chainPrs": [
@@ -3758,14 +3810,17 @@
           "title": "feat(accounts): opt-in account selection, quota and rate-limit controls (8 features)",
           "author": "serenity-X",
           "labeledAt": "2026-12-30T18:51:42Z"
+        },
+        {
+          "n": 22247,
+          "head": "cd31ea5736b1a0469e2384868756839a53878fe0",
+          "title": "feat(rate-limit): add configurable rpdWindowHours (1-24h) for RPD limits",
+          "author": "petal-minions",
+          "labeledAt": "2026-12-30T19:01:06Z"
         }
       ],
-      "startedAt": "2026-12-30T19:06:02.712Z",
+      "startedAt": "2026-12-30T19:28:32.751Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T19:27:19.372Z"
-  }
+  ]
 }
