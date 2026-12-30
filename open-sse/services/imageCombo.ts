@@ -67,6 +67,8 @@ export interface ImageComboDispatchResult {
   data?: unknown;
   status?: number;
   error?: unknown;
+  /** Stop on a potentially billed job, regardless of HTTP status. */
+  stopFallback?: boolean;
   /** Set not-submitted only for a verified rejection before an image upload or edit submission. */
   submissionState?: "not-submitted" | "ambiguous" | "definitive-failure";
 }
@@ -156,6 +158,7 @@ function classifyImageComboFailure<T extends ImageComboTarget>(
   opts: RunImageComboTargetsOptions<T>,
   agnesBlocked: boolean
 ): { terminal: boolean; agnesBlocked: boolean } {
+  if (result.stopFallback) return { terminal: true, agnesBlocked };
   let remaining = laterTargets.map((candidate) => ({
     target: candidate,
     provider: opts.resolveProvider(candidate).provider,
