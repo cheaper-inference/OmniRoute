@@ -4683,6 +4683,29 @@
       "stream": "https://helyxai.space/v1/chat/completions"
     }
   },
+  "hengpan": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://www.hengpanmedia.com/gateway/v1/chat/completions",
+      "stream": "https://www.hengpanmedia.com/gateway/v1/chat/completions"
+    }
+  },
   "heroku": {
     "format": "openai",
     "headers": {
