@@ -1375,6 +1375,14 @@ async function tryZaiMCPProvider(
   const timeout = Math.min(config.timeoutMs, Math.max(remainingGlobal, 1000));
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
+  const callLogFields = {
+    method: config.method,
+    path: "/v1/search",
+    model: config.id,
+    provider: config.id,
+    connectionId: connectionId || null,
+    requestType: "search",
+  };
 
   try {
     const normalized = await zaiSearchExecute({
@@ -1391,14 +1399,9 @@ async function tryZaiMCPProvider(
     const usage = { queries_used: 1, search_cost_usd: config.costPerQuery };
 
     saveCallLog({
-      method: config.method,
-      path: "/v1/search",
+      ...callLogFields,
       status: 200,
-      model: config.id,
-      provider: config.id,
-      connectionId: connectionId || null,
       duration,
-      requestType: "search",
       costUsd: usage.search_cost_usd,
       tokens: { prompt_tokens: 0, completion_tokens: 0 },
       requestBody: { query: query.slice(0, 200), search_type: searchType, max_results: maxResults },
@@ -1432,14 +1435,9 @@ async function tryZaiMCPProvider(
     }
 
     saveCallLog({
-      method: config.method,
-      path: "/v1/search",
+      ...callLogFields,
       status: isTimeout ? 504 : 502,
-      model: config.id,
-      provider: config.id,
-      connectionId: connectionId || null,
       duration: Date.now() - startTime,
-      requestType: "search",
       error: err.message,
       requestBody: { query: query.slice(0, 200), search_type: searchType, max_results: maxResults },
     }).catch(() => {
