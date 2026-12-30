@@ -172,6 +172,8 @@ Două capcane comune:
 
 Consultați [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) și [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) pentru confuzia originală din acest document.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Cum funcționează (combo-uri automate persistente)
 
 Motorul Auto-Combo punctează dinamic candidații provider/model folosind** 16 factori declarați** (definit în `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Suma ponderilor implicite este `1.0`; Greutățile personalizate sunt renormalizate prin `normalizeScoringWeights()`. Trei factori au pondere zero în mod implicit: `cacheAffinity`, `resetWindowAffinity` și `reliability`. Pachetele de moduri dau `reliability` o pondere de `0.03` sau `0.04` în `reliability-first`; `quality` poartă `0.03` în mod implicit și în `quality-first` și `0.02` în celelalte pachete. `cacheAffinity` permite, de asemenea, deduplicarea prompt-cache în afara scorului ponderat.
@@ -546,6 +548,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Strategii de ruter automat
 

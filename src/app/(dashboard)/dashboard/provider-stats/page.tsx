@@ -28,6 +28,16 @@ import { Button, Card } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
 
+interface ComboStat {
+  requestCount?: number | null;
+  totalRequests?: number;
+  avgTtft?: number | null;
+  ttftMs?: number | null;
+  avgLatency?: number | null;
+  avgTotalMs?: number | null;
+  successRate?: number | null;
+}
+
 interface ProviderStat {
   provider: string;
   totalRequests: number;
@@ -94,7 +104,7 @@ export default function ProviderStatsPage() {
   const [data, setData] = useState<{
     providers: ProviderStat[];
     models: ModelStat[];
-    comboMetrics: Record<string, unknown>;
+    comboMetrics: Record<string, ComboStat | null>;
     telemetry: Record<string, unknown>;
     toolLatency: Record<string, ToolLatencyStat>;
     windowSince?: string;
@@ -472,7 +482,7 @@ export default function ProviderStatsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {Object.entries(data.comboMetrics).map(([name, m]: [string, any]) => (
+              {Object.entries(data.comboMetrics).map(([name, m]) => (
                 <TableRow key={name}>
                   <TableCell className="text-text-main">{name}</TableCell>
                   <TableCell className="text-right tabular-nums">
@@ -505,7 +515,7 @@ export default function ProviderStatsPage() {
           className="p-5"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {Object.entries(data.telemetry).map(([key, val]: [string, any]) => {
+            {Object.entries(data.telemetry).map(([key, val]) => {
               if (val == null || typeof val === "object") return null;
               return (
                 <div key={key} className="rounded-control border border-border bg-bg-subtle p-3">

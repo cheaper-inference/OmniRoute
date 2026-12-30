@@ -265,11 +265,11 @@ Moduly najvyššej úrovne, ktoré stojí za to poznať:
 | Cesta                 | Účel                                                                                                                        |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                |
-| `db/migrations/`      | Očíslované, idempotentné migrácie `.sql` (236 súborov v čase písania; číslovanie strážcov `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | Očíslované, idempotentné migrácie `.sql` (281 súborov v čase písania; číslovanie strážcov `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Migračný bežec                                                                                                              |
 | `db/adapters/`        | adaptéry ovládačov SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                 |
 | `db/repositories/`    | implementácie úložiska SQLite (kombá, prednastavenia ihriska, konfigurácia smerovania)                                      |
-| `db/<domain>.ts`      | Približne 175 doménových modulov (poskytovatelia, kombá, apiKeys, nastavenia, použitie, ...) — ich vždy importuje priamo    |
+| `db/<domain>.ts`      | Približne 213 doménových modulov (poskytovatelia, kombá, apiKeys, nastavenia, použitie, ...) — ich vždy importuje priamo    |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

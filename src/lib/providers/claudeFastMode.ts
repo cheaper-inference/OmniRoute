@@ -22,14 +22,19 @@ export const CLAUDE_FAST_MODE_DEFAULT_MODELS = [
  */
 const NO_INHERITED_FAST_MODE = /^claude-opus-5-6(?!\d)/;
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
 }
 
 function asStringArray(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
+  const items: unknown[] = value;
   const out: string[] = [];
-  for (const item of value) {
+  for (const item of items) {
     if (typeof item === "string" && item.trim().length > 0) out.push(item.trim());
   }
   return out;

@@ -10,6 +10,7 @@ import {
   formatDroppedRequestFields,
   getDroppedRequestFields,
 } from "../../utils/droppedRequestFields.ts";
+import { MOVED_SCHEMA_FIELD } from "../../utils/jsonSchemaPrompt.ts";
 import { isUnpricedMeteredCost, meteredBudgetCost } from "@/lib/usage/meteredBudgetPolicy";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { readCpaAuthIndex, toFailureUsageAggregate } from "./failureUsage.ts";
@@ -44,7 +45,7 @@ import {
 
 import { maybeSyncClaudeExtraUsageState } from "../chatCore/telemetryHelpers.ts";
 import { recordFinalInputCalibration } from "./contextEstimation.ts";
-import { isEmptyUsage, isEstimatedUsage } from "../../utils/usageTracking.ts";
+import { isEmptyUsage, isEstimatedUsage, routingUsageDetails } from "../../utils/usageTracking.ts";
 
 export {
   shouldUseNativeCodexPassthrough,
@@ -140,6 +141,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     effectiveServiceTier: _effectiveServiceTier,
     emitRequestGamificationEvent,
     agentContext,
+    contentNoLog,
     endpointPath,
     executeProviderRequest,
     executeRefreshCredentials,
@@ -196,6 +198,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     recordNonStreamingUsageStats,
     reportMalformed200,
     reqLogger,
+    routingLabels,
     resolveReportedServiceTier,
     runMemoryExtractionGate,
     runPluginOnResponseHook,
@@ -228,6 +231,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     effectiveEffortMeta,
     contextEditingEnabled,
     customToolNames,
+    toolSearchToolNames,
     fallbackAttempts,
     isClaudeCodeCompatible,
     isResponsesEndpoint,
@@ -434,6 +438,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       translatedBody: translatedBody as Record<string, unknown>,
       toolNameMap,
       customToolNames,
+      toolSearchToolNames,
       requestToolIdentityMap,
       reasoningCacheScope,
       reasoningCacheModel: model,
@@ -578,9 +583,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         provider,
         model: billingModel,
         strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+        ...routingLabels,
         latencyMs: Date.now() - startTime,
         inputTokens: billedUsage?.prompt_tokens,
         outputTokens: billedUsage?.completion_tokens,
+        ...routingUsageDetails(billedUsage),
         cost: failureCost?.costUsd,
         status: err.status,
         connectionId: getCurrentConnectionId(),
@@ -719,6 +726,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
               translatedBody: translatedBody as Record<string, unknown>,
               toolNameMap: followUpFinalized.toolNameMap,
               customToolNames,
+              toolSearchToolNames,
               requestToolIdentityMap: followUpFinalized.requestToolIdentityMap,
               reasoningCacheScope,
               reasoningCacheModel: model,
@@ -921,6 +929,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           responses: [okLeg.response],
           agentContext,
           apiKeyInfo,
+          noLog: contentNoLog,
         }),
       });
     };
@@ -1037,9 +1046,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           provider,
           model: billingModel,
           strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+          ...routingLabels,
           latencyMs: Date.now() - startTime,
           inputTokens: costUsage?.prompt_tokens,
           outputTokens: costUsage?.completion_tokens,
+          ...routingUsageDetails(costUsage),
           cost: costResult?.costUsd,
           outcome: "guardrail_blocked",
           status: HTTP_STATUS.BAD_REQUEST,
@@ -1171,10 +1182,12 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           provider: provider || "unknown",
           model: billingModel || "unknown",
           strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+          ...routingLabels,
           latencyMs: Date.now() - startTime,
           ttftMs: null,
           inputTokens: billingModel !== model ? costUsage?.prompt_tokens : null,
           outputTokens: billingModel !== model ? costUsage?.completion_tokens : null,
+          ...routingUsageDetails(billingModel !== model ? costUsage : null),
           cost: billingModel !== model ? costResult?.costUsd : null,
           retries: 0,
           fallbackUsed: false, // combo-level fallback tracked by decisionTrace
@@ -1236,7 +1249,10 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
 
     // ── Phase 9.1: Cache store (non-streaming, temp=0) ──
     storeSemanticCacheResponse({
-      enabled: semanticCacheEnabled,
+      // A schema moved into the prompt: the cache keeps no header to say so.
+      enabled:
+        semanticCacheEnabled &&
+        !getDroppedRequestFields(providerResponse).includes(MOVED_SCHEMA_FIELD),
       body: bodyForCacheWrite,
       headers: clientRawRequest?.headers,
       translatedResponse,
@@ -1346,6 +1362,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         provider: provider || "unknown",
         model: billingModel || "unknown",
         strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+        ...routingLabels,
         latencyMs: Date.now() - startTime,
         ttftMs: null,
         inputTokens:
@@ -1366,6 +1383,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
                   : null;
               })()
             : null,
+        ...routingUsageDetails(usage),
         cost: Number.isFinite(estimatedCost) ? estimatedCost : null,
         retries: 0,
         fallbackUsed: false, // combo-level fallback tracked by decisionTrace
@@ -1465,6 +1483,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           provider: provider || "unknown",
           model: model || "unknown",
           strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+          ...routingLabels,
           latencyMs: Date.now() - startTime,
           ttftMs: null,
           inputTokens: null,

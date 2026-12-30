@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/subtle"
 	"crypto/tls"
@@ -264,12 +265,21 @@ func newBridgeHandler(expectedToken string, pool *transportPool) http.Handler {
 			return
 		}
 
-		var bodyReader io.Reader
+		var bodyReader io.Reader = http.NoBody
 		hasBody := method != http.MethodGet && method != http.MethodHead && r.ContentLength != 0
 		if hasBody {
-			bodyReader = r.Body
-		} else {
-			bodyReader = http.NoBody
+			// Read the whole body before contacting the upstream. net/http discards and closes
+			// r.Body when the bridge starts to answer; if the upstream answered while the
+			// transport was still reading r.Body, that read would fail, the transport would drop
+			// the upstream connection, and the response would be cut.
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				writeBridgeError(w, http.StatusBadGateway, classifyBridgeError(err))
+				return
+			}
+			// The struct hides the bytes.Reader from net/http, which would otherwise set GetBody
+			// and follow a 307 or 308 by sending the body again.
+			bodyReader = struct{ io.Reader }{bytes.NewReader(body)}
 		}
 
 		upReq, err := http.NewRequestWithContext(r.Context(), method, meta.URL, bodyReader)

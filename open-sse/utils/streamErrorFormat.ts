@@ -1,5 +1,6 @@
 import { CONTEXT_LENGTH_EXCEEDED_CODE, ERROR_TYPES } from "../config/errorConfig.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { antigravityStreamError } from "./antigravityStreamError.ts";
 import { isContentPolicyRefusal } from "./contentPolicyError.ts";
 import {
   buildErrorBody,
@@ -445,6 +446,13 @@ export function prepareTranslatedStreamFailure(
   };
 }
 
+/** The error an Antigravity client gets. Google sends the HTTP status as a numeric `code`. */
+function antigravityFailure(payload: unknown, status: number, publicMessage: string) {
+  const record = asRecord(payload);
+  const error = asRecord(asRecord(record.response).error ?? record.error);
+  return antigravityStreamError(toStreamFailureStatus(error.code) ?? status, publicMessage);
+}
+
 /**
  * Project same-format upstream failure events before they cross the client/log boundary.
  *
@@ -452,8 +460,12 @@ export function prepareTranslatedStreamFailure(
  * to classify quota/reset hints before the persistence seam sanitizes the stored message.
  * `publicPayload` is a separate protocol-preserving object whose failure subtrees are rebuilt by
  * the canonical public boundary. Callers must never forward the raw payload for these events.
+ * `clientFormat` matters only when the payload goes to the client: it picks the error envelope.
  */
-export function projectStreamFailureEvent(payload: unknown): ProjectedStreamFailureEvent | null {
+export function projectStreamFailureEvent(
+  payload: unknown,
+  clientFormat?: string | null
+): ProjectedStreamFailureEvent | null {
   const record = asRecord(payload);
   const response = asRecord(record.response);
   const hasRootError =
@@ -486,6 +498,8 @@ export function projectStreamFailureEvent(payload: unknown): ProjectedStreamFail
     };
   } else if (isClaudeFailure) {
     publicPayload = { type: "error", error: publicError };
+  } else if (clientFormat === FORMATS.ANTIGRAVITY) {
+    publicPayload = antigravityFailure(record, internalFailure.status, publicError.message);
   } else {
     // OpenAI-compatible HTTP-200 streams commonly emit a bare `{ error: ... }` frame.
     // Rebuild the complete public envelope so provider-only fields cannot cross the wire.
@@ -568,6 +582,11 @@ export function formatTranslatedStreamError(
     return `event: error\ndata: ${JSON.stringify({ type: "error", error })}\n\n`;
   }
 
+  if (sourceFormat === FORMATS.ANTIGRAVITY) {
+    const frame = antigravityFailure(payload, failure.status, errorBody.error.message);
+    return `data: ${JSON.stringify(frame)}\n\n`;
+  }
+
   // Keep the upstream's retry hint (retry_after seconds or google.rpc.RetryInfo) on this frame.
   const hint = parseDetailedRetryHintFromJsonBody(payload, MAX_SHORT_RETRY_HINT_MS);
   const retry = hint ? resolveRetryAfterInstant(hint.retryAfterMs / 1000) : null;
@@ -620,4 +639,32 @@ export async function formatResponsesContextOverflow(
   headers.set("Cache-Control", "no-cache");
   void response.body?.cancel().catch(() => undefined);
   return new Response(frame, { headers });
+}
+
+/**
+ * End of a translated stream. A cut Responses upstream is only detected by the translator's
+ * flush, which also returns a closing Chat chunk. A Chat client would read that chunk as a
+ * finished turn: drop it and hand back the error frame instead.
+ */
+export function closeTranslatedStream(
+  flushed: Record<string, unknown>[] | null | undefined,
+  state: { upstreamError?: unknown } | null | undefined,
+  targetFormat: string,
+  sourceFormat: string,
+  reqLogger?: { appendConvertedChunk?: (chunk: string) => void } | null
+): { items: Record<string, unknown>[]; errorFrame: string } {
+  const items = flushed ?? [];
+  const cut =
+    !!state?.upstreamError &&
+    targetFormat === FORMATS.OPENAI_RESPONSES &&
+    sourceFormat === FORMATS.OPENAI;
+  if (!cut) return { items, errorFrame: "" };
+  const errorFrame = formatTranslatedStreamError(state.upstreamError, sourceFormat);
+  reqLogger?.appendConvertedChunk?.(errorFrame);
+  return {
+    items: items.filter(
+      (item) => !(item.choices as { finish_reason?: unknown }[] | undefined)?.[0]?.finish_reason
+    ),
+    errorFrame,
+  };
 }

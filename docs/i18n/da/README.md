@@ -72,7 +72,7 @@ OmniRoute stiller gratisniveauerne hos snesevis af AI-udbydere til rådighed via
 <div align="center">
   <b>🌐 På 67 sprog</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engelsk (en)" title="Engelsk (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engelsk (en)" title="Engelsk (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugisisk — Brasilien (pt-BR)" title="Portugisisk — Brasilien (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugisisk (pt)" title="Portugisisk (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spansk (es)" title="Spansk (es)"></a>
@@ -1484,7 +1484,7 @@ Hvad OmniRoute er bygget med, som angivet i [`package.json`](../../../package.js
   <tr><td nowrap><b>Kørselstid</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x fra 22.22.2 og 24.x til 26.x). Bun 1.4.5 er kun fastlåst til at køre nogle få build-scripts og en kompatibilitetssti, der fungerer efter bedste evne; det er ikke en understøttet kørselstid</td></tr>
   <tr><td nowrap><b>Sprog</b></td><td>TypeScript 6 til appen og streamingmotoren (<code>src/</code> og <code>open-sse/</code>); <code>omniroute</code>-CLI'en i <code>bin/</code> er ES-modul-JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 med det leverandørbundtede Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite med WAL-journalføring gennem better-sqlite3, med en driver-fallback-kæde — 178 moduler i <code>src/lib/db/</code>, 281 migreringer</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite med WAL-journalføring gennem better-sqlite3, med en driver-fallback-kæde — 213 moduler i <code>src/lib/db/</code>, 281 migreringer</td></tr>
   <tr><td nowrap><b>Hukommelse</b></td><td>SQLite FTS5-fuldtekstsøgning + int8-kvantificerede vektorembeddings med typet henfald; valgfri Qdrant</td></tr>
   <tr><td nowrap><b>Skemaer</b></td><td>Zod 4 — API-kontrakter og validering af input/output for MCP-værktøjer</td></tr>
   <tr><td nowrap><b>Protokoller</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 værktøjer) + A2A v0.3 (JSON-RPC 2.0 + SSE) med klientkompatibilitet med A2A v1.0</td></tr>
@@ -1501,6 +1501,8 @@ Hvad OmniRoute er bygget med, som angivet i [`package.json`](../../../package.js
 </table>
 
 <br/>
+
+<a id="documentation"></a>
 
 ## Dokumentation
 

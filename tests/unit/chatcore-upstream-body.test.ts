@@ -503,6 +503,24 @@ test("sampling guard precedes the function tools guard", async () => {
   assert.equal(source.temperature, 0.4);
 });
 
+test("#16440 GPT-6 Luna function tools reach Chat Completions with reasoning off", async () => {
+  const model = "gpt-6-luna";
+  const out = await prepareUpstreamBody({
+    translatedBody: {
+      model,
+      messages: [{ role: "user", content: "Read the file." }],
+      tools: [{ type: "function", function: { name: "read_file", parameters: {} } }],
+      reasoning_effort: "high",
+    },
+    modelToCall: model,
+    provider: "openai",
+    targetFormat: FORMATS.OPENAI,
+    credentials: null,
+    originModel: model,
+  });
+  assert.equal(out.reasoning_effort, "none");
+});
+
 for (const provider of ["xiaomi-mimo", "opencode-go"]) {
   test(`${provider} cleanup runs after default selection without restoring explicit choices`, async () => {
     const options = {

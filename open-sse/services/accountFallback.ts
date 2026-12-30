@@ -36,11 +36,7 @@ import { isContentPolicyRefusal } from "../utils/contentPolicyError.ts";
 import { isAntigravityRequestRefusal } from "./antigravity429Guard.ts";
 import { isRequestScopedMisalignmentRefusal } from "../utils/providerSafety.ts";
 import { isRegistryPassthroughProvider } from "./passthroughRegistry.ts";
-import {
-  getProviderCategory,
-  getRegistryEntry,
-  isLocalProvider,
-} from "../config/providerRegistry.ts";
+import { getProviderCategory, getRegistryEntry } from "../config/providerRegistry.ts";
 import {
   DEFAULT_RESILIENCE_SETTINGS,
   resolveResilienceSettings,
@@ -67,18 +63,14 @@ import {
   type FailureKind,
 } from "../../src/shared/utils/classify429";
 import { recordProviderSuccess as resetCooldownFailureCount } from "./providerCooldownTracker.ts";
-import {
-  resolveProviderId,
-  isLocalProvider as isLocalProviderId,
-  isSelfHostedChatProvider,
-} from "../../src/shared/constants/providers";
+import { resolveProviderId } from "../../src/shared/constants/providers";
 import { resolveUseUpstream429BreakerHints } from "../../src/shared/utils/providerHints";
 import { getCodexModelLockScope } from "../config/codexQuotaScopes.ts";
 import {
   getQuotaScopedModelForProvider,
   isAntigravityQuotaProvider,
 } from "./antigravityQuotaFamily.ts";
-import { persistAntigravityFamilyCooldownIfQuota } from "./antigravityFamilyCooldown.ts";
+import { persistAntigravityFamilyCooldownIfQuota } from "./antigravityFamilyPsd.ts";
 import {
   classifyGeminiQuotaMetricFromText,
   isRpdExhausted,
@@ -183,7 +175,15 @@ import {
 import { isTransientComboCooldownReason } from "./combo/comboCooldownRetry.ts";
 import { evictLockoutOverflow } from "./accountFallback/lockoutEviction.ts";
 export { MODEL_LOCKOUT_EVICTION_CAP } from "./accountFallback/lockoutEviction.ts";
-export { hasPerModelFailureScope } from "./accountFallback/perModelFailureScope.ts";
+export {
+  hasPerModelFailureScope,
+  hasPerModelQuota,
+} from "./accountFallback/perModelFailureScope.ts";
+import { hasPerModelQuota, isCompatibleProvider } from "./accountFallback/perModelFailureScope.ts";
+
+// hasPerModelQuota is defined in ./accountFallback/perModelFailureScope.ts
+// (shared with perModelQuota callers without an import cycle). Re-exported
+// here so existing importers of this barrel keep working.
 import {
   hasKimiAuthDenial,
   isKimiCoding,
@@ -203,6 +203,10 @@ import { capScaledCooldownMs } from "./accountFallback/cooldownCap.ts";
 import { resolveApiKeyForbiddenFallback } from "./accountFallback/nonRetryableUpstream.ts";
 import { isBadKey400 } from "./accountFallback/badKey400.ts";
 import * as exactModelLock from "./accountFallback/exactModelLock.ts";
+import {
+  isLockProviderIndexEnabled,
+  ProviderIndexedMap,
+} from "./accountFallback/lockProviderIndex.ts";
 import {
   declaredUpstreamResetAt,
   mergeUpstreamResetAt,
@@ -710,17 +714,6 @@ export function isOAuthInvalidToken(errorText: string): boolean {
 
 // ─── Resilience Profile Helper ──────────────────────────────────────────────
 
-function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
-}
-
-function isCompatibleProvider(provider: string | null | undefined): boolean {
-  return (
-    typeof provider === "string" &&
-    (provider.startsWith("openai-compatible-") || provider.startsWith("anthropic-compatible-"))
-  );
-}
-
 function buildProviderProfile(
   category: "oauth" | "apikey",
   settings?: Record<string, unknown> | null,
@@ -793,12 +786,12 @@ export async function getRuntimeProviderProfile(provider: string | null | undefi
 const MODEL_LOCKOUTS_KEY = Symbol.for("omniroute.modelLockouts");
 const MODEL_FAILURE_STATE_KEY = Symbol.for("omniroute.modelFailureState");
 const globalLockoutStore = globalThis as unknown as Record<symbol, unknown>;
+// The shared map is a ProviderIndexedMap (opt-in provider index, #20374). Every bundle copy runs
+// the same source, so the instance one copy stores has the index methods for the others.
 const modelLockouts =
-  (globalLockoutStore[MODEL_LOCKOUTS_KEY] as Map<string, ModelLockoutEntry> | undefined) ??
-  ((globalLockoutStore[MODEL_LOCKOUTS_KEY] = new Map<string, ModelLockoutEntry>()) as Map<
-    string,
-    ModelLockoutEntry
-  >);
+  (globalLockoutStore[MODEL_LOCKOUTS_KEY] as ProviderIndexedMap<ModelLockoutEntry> | undefined) ??
+  ((globalLockoutStore[MODEL_LOCKOUTS_KEY] =
+    new ProviderIndexedMap<ModelLockoutEntry>()) as ProviderIndexedMap<ModelLockoutEntry>);
 const modelFailureState =
   (globalLockoutStore[MODEL_FAILURE_STATE_KEY] as Map<string, ModelFailureState> | undefined) ??
   ((globalLockoutStore[MODEL_FAILURE_STATE_KEY] = new Map<string, ModelFailureState>()) as Map<
@@ -1199,7 +1192,8 @@ export function recordModelLockoutFailure(
 export function clearModelLock(
   provider: string,
   connectionId: string,
-  model: string | null | undefined
+  model: string | null | undefined,
+  { crossKey = true }: { crossKey?: boolean } = {}
 ): boolean {
   if (!model) return false;
   const clearedKeys = exactModelLock.clearMultiKeyLock(
@@ -1207,7 +1201,7 @@ export function clearModelLock(
     modelFailureState,
     getModelLockKeys(provider, connectionId, model)
   );
-  const clearedCrossKey = clearCrossKeyModelCooldown(provider, model);
+  const clearedCrossKey = crossKey && clearCrossKeyModelCooldown(provider, model);
   return clearedKeys || clearedCrossKey;
 }
 
@@ -1255,48 +1249,6 @@ export function clearObservedQuotaFamilyLock(lock: ModelLockoutInfo): boolean {
 function isPassthroughCreditScope(provider: string | null | undefined): boolean {
   const canonicalId = resolveProviderId(provider ?? "");
   return isCompatibleProvider(canonicalId) || isRegistryPassthroughProvider(canonicalId);
-}
-
-/**
- * Whether a provider should use per-model lockouts instead of connection-wide cooldowns.
- * Compatible and passthrough providers multiplex multiple upstream models behind one
- * connection, so transient 404/429 responses should stay model-scoped instead of
- * poisoning the whole connection.
- *
- * @param provider - Provider ID
- * @param _model - Model ID (reserved for future use)
- * @param connectionPassthroughModels - Optional per-connection override from providerSpecificData.
- *        When provided, takes precedence over registry/provider-level logic.
- */
-export function hasPerModelQuota(
-  provider: string | null | undefined,
-  _model: string | null | undefined = null,
-  connectionPassthroughModels?: boolean
-): boolean {
-  // Connection-level override takes precedence (e.g., user-configured ModelScope)
-  if (typeof connectionPassthroughModels === "boolean") {
-    return connectionPassthroughModels;
-  }
-  if (!provider) return false;
-  const canonicalId = resolveProviderId(provider);
-  if (getCanonicalLockProvider(canonicalId) === "antigravity") return true;
-  if (getCanonicalLockProvider(canonicalId) === "codex") return true;
-  if (canonicalId === "gemini" || canonicalId === "github") return true;
-  if (canonicalId === "antigravity" || canonicalId === "agy") return true;
-  // #18572: Qoder multiplexes every model behind one connection and answers a queued
-  // request with `503 upstream_busy` naming the model that was queued. Treating that as a
-  // connection cooldown parks every sibling model of the account, so it belongs on the
-  // per-model allowlist instead.
-  if (canonicalId === "qoder") return true;
-  // #11071: getPassthroughProviders() reads the open-sse REGISTRY. A provider can declare
-  // passthroughModels:true in the SHARED registry (src/shared/constants/providers/) and be
-  // absent from that set — 40 of them are, and they are neither local nor self-hosted, so the
-  // branch below never reaches them either. Without this lookup a missing-model 404 on one of
-  // those cools the whole connection instead of locking out the single model.
-  if (isRegistryPassthroughProvider(canonicalId)) return true;
-  if (isCompatibleProvider(canonicalId)) return true;
-  if (isLocalProviderId(canonicalId) || isSelfHostedChatProvider(canonicalId)) return true;
-  return false;
 }
 
 /**
@@ -1533,7 +1485,14 @@ export function scanTransientModelLock(provider: string, model: string | null | 
   if (templates.length === 0) return null;
 
   let earliest: ModelLockoutEntry | null = null;
-  for (const [key, entry] of modelLockouts) {
+  // Every template key starts with the canonical provider, so the opt-in index may narrow the
+  // scan to that provider's locks. The full scan stays the reference (and the default).
+  const canonical = getCanonicalLockProvider(provider);
+  const candidates =
+    isLockProviderIndexEnabled() && !canonical.includes(":")
+      ? modelLockouts.entriesOfProvider(canonical)
+      : modelLockouts;
+  for (const [key, entry] of candidates) {
     cleanupModelLockKey(key, now);
     if (entry.until <= now) continue;
     if (!isTransientComboCooldownReason(entry.reason)) continue;
@@ -1548,6 +1507,11 @@ export function scanTransientModelLock(provider: string, model: string | null | 
     lockedAt: new Date(earliest.lockedAt).toISOString(),
     failureCount: earliest.failureCount,
   };
+}
+
+/** @internal exported for testing only. */
+export function getLockProviderIndexStateForTests(): "off" | "built" {
+  return modelLockouts.indexBuilt ? "built" : "off";
 }
 
 export type ModelLockoutInfo = {

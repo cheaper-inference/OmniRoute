@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   buildCodexModelCatalog,
   MAX_LISTED_CATALOG_MODELS,
+  readCatalogChatModels,
   type CodexCatalogEntry,
   type CodexModelCatalog,
 } from "../../src/lib/cliTools/codexModelCatalog.ts";
@@ -295,5 +296,187 @@ describe("buildCodexModelCatalog", () => {
       listed(buildCodexModelCatalog(bundled, [" ", null, 42 as unknown as string, { id: 7 }])),
       []
     );
+  });
+
+  it("matches supported_reasoning_levels to capabilities.effort_tiers for non-Codex models", () => {
+    const templateWithLevels = entry("gpt-5.5", {
+      priority: 12,
+      default_reasoning_level: "xhigh",
+      supported_reasoning_levels: [
+        { effort: "low", description: "Fast" },
+        { effort: "medium", description: "Balanced" },
+        { effort: "high", description: "Deep" },
+        { effort: "xhigh", description: "Extra deep" },
+      ],
+    });
+    const catalogBundled: CodexModelCatalog = {
+      models: [...bundled.models.filter((m) => m.slug !== "gpt-5.5"), templateWithLevels],
+    };
+    const inputs = readCatalogChatModels({
+      data: [
+        {
+          id: "claude/claude-sonnet-4-6",
+          capabilities: { effort_tiers: ["low", "medium", "high", "max"] },
+        },
+        {
+          id: "claude/claude-no-tiers",
+        },
+        {
+          id: "codex/gpt-5.5",
+          capabilities: { effort_tiers: ["low", "max"] },
+        },
+      ],
+    });
+    const catalog = buildCodexModelCatalog(catalogBundled, inputs);
+
+    const sonnet = bySlug(catalog, "claude/claude-sonnet-4-6");
+    const sonnetLevels = sonnet.supported_reasoning_levels as Array<{
+      effort: string;
+      description: string;
+    }>;
+    assert.deepEqual(
+      sonnetLevels.map((l) => l.effort),
+      ["low", "medium", "high", "max"]
+    );
+    assert.equal(sonnetLevels.find((l) => l.effort === "medium")?.description, "Balanced");
+    assert.ok(sonnetLevels.find((l) => l.effort === "max")?.description);
+    assert.equal(sonnet.default_reasoning_level, "max");
+
+    const noTiers = bySlug(catalog, "claude/claude-no-tiers");
+    assert.deepEqual(
+      (noTiers.supported_reasoning_levels as Array<{ effort: string }>).map((l) => l.effort),
+      ["low", "medium", "high", "xhigh"]
+    );
+
+    const codexModel = bySlug(catalog, "codex/gpt-5.5");
+    assert.deepEqual(
+      (codexModel.supported_reasoning_levels as Array<{ effort: string }>).map((l) => l.effort),
+      ["low", "medium", "high", "xhigh"]
+    );
+  });
+
+  it("picks the next level above template default, avoids none unless sole tier, and guards built-in description keys", () => {
+    const templateMedium = entry("gpt-5.5", {
+      priority: 12,
+      default_reasoning_level: "medium",
+      supported_reasoning_levels: [
+        { effort: "low", description: "Fast" },
+        { effort: "medium", description: "Balanced" },
+        { effort: "high", description: "Deep" },
+      ],
+    });
+    const catalogBundled: CodexModelCatalog = {
+      models: [...bundled.models.filter((m) => m.slug !== "gpt-5.5"), templateMedium],
+    };
+    const inputs = readCatalogChatModels({
+      data: [
+        {
+          id: "deepseek/deepseek-v4-pro",
+          capabilities: { effort_tiers: ["none", "low", "high", "max"] },
+        },
+        {
+          id: "deepseek/no-medium",
+          capabilities: { effort_tiers: ["low", "high", "max"] },
+        },
+        {
+          id: "deepseek/none-only",
+          capabilities: { effort_tiers: ["none"] },
+        },
+        {
+          id: "deepseek/proto-tier",
+          capabilities: { effort_tiers: ["toString", "high"] },
+        },
+      ],
+    });
+    const catalog = buildCodexModelCatalog(catalogBundled, inputs);
+
+    assert.equal(bySlug(catalog, "deepseek/deepseek-v4-pro").default_reasoning_level, "high");
+    assert.equal(bySlug(catalog, "deepseek/no-medium").default_reasoning_level, "high");
+    assert.equal(bySlug(catalog, "deepseek/none-only").default_reasoning_level, "none");
+
+    const protoLevels = bySlug(catalog, "deepseek/proto-tier").supported_reasoning_levels as Array<{
+      effort: string;
+      description: string;
+    }>;
+    assert.equal(
+      protoLevels.find((l) => l.effort === "toString")?.description,
+      "toString reasoning effort"
+    );
+  });
+});
+
+describe("Desktop chat catalog input ordering", () => {
+  it("does not promote registered local ids, aliases or reserved prefixes ahead of ordinary rows", () => {
+    const ordinary = Array.from({ length: MAX_LISTED_CATALOG_MODELS }, (_, i) => ({
+      id: `openai/fixture-${i}`,
+      owned_by: "openai",
+    }));
+    const data = [
+      ...ordinary,
+      { id: "vllm/model", owned_by: "vllm" },
+      { id: "lmstudio/model", owned_by: "lmstudio" },
+      { id: "moonshot/model", owned_by: "moonshot" },
+      { id: "microsoft-designer-web/model", owned_by: "microsoft-designer-web" },
+    ];
+    const catalog = buildCodexModelCatalog(bundled, readCatalogChatModels({ data }, true));
+    assert.deepEqual(
+      catalog.models.filter((model) => model.visibility === "list").map((model) => model.slug),
+      ordinary.map((row) => row.id)
+    );
+  });
+
+  it("keeps short catalogs and default callers in listing order", () => {
+    const data = [
+      { id: "openai/first", owned_by: "openai" },
+      { id: "fixture/custom", owned_by: "fixture", context_length: 12345 },
+    ];
+    const expected = [
+      { id: "openai/first", context_length: undefined },
+      { id: "fixture/custom", context_length: 12345 },
+    ];
+    assert.deepEqual(readCatalogChatModels({ data }, true), expected);
+    assert.deepEqual(readCatalogChatModels({ data }), expected);
+  });
+
+  it("promotes manual models and compatible prefixes only when a long chat listing needs the cap", () => {
+    const known = Array.from({ length: MAX_LISTED_CATALOG_MODELS }, (_, i) => ({
+      id: `openai/fixture-${i}`,
+      owned_by: "openai",
+    }));
+    const data = [
+      ...known,
+      { id: "combo/ordinary", owned_by: "combo" },
+      { id: "openai/manual", owned_by: "openai", custom: true },
+      { id: "fixture/imported", owned_by: "fixture", context_length: 12345 },
+      { id: "fixture/image", owned_by: "fixture", type: "image" },
+    ];
+    const prioritized = readCatalogChatModels({ data }, true);
+    assert.deepEqual(prioritized.slice(0, 4), [
+      { id: "combo/ordinary", context_length: undefined, owned_by: "combo" },
+      { id: "openai/manual", context_length: undefined },
+      { id: "fixture/imported", context_length: 12345 },
+      { id: "openai/fixture-0", context_length: undefined },
+    ]);
+    assert.equal(prioritized.length, known.length + 3);
+    assert.deepEqual(readCatalogChatModels({ data }).slice(0, 1), [
+      { id: "openai/fixture-0", context_length: undefined },
+    ]);
+  });
+
+  it("keeps combos listed when custom models alone fill the cap", () => {
+    const data = [
+      { id: "auto/coding", owned_by: "combo" },
+      { id: "my-combo", owned_by: "combo" },
+      { id: "openai/fixture-0", owned_by: "openai" },
+      ...Array.from({ length: MAX_LISTED_CATALOG_MODELS + 20 }, (_, i) => ({
+        id: `fixture/model-${i}`,
+        owned_by: "fixture",
+      })),
+    ];
+    const listed = readCatalogChatModels({ data }, true)
+      .slice(0, MAX_LISTED_CATALOG_MODELS)
+      .map((model) => (typeof model === "string" ? model : model.id));
+    assert.deepEqual(listed.slice(0, 3), ["auto/coding", "my-combo", "fixture/model-0"]);
+    assert.equal(listed.includes("openai/fixture-0"), false);
   });
 });

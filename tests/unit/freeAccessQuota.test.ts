@@ -55,6 +55,25 @@ describe("extractRemainingAllowance unlimited gate", () => {
   });
 });
 
+describe("extractResetAt", () => {
+  const at = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+  const [past, soon, later] = [at(-1), at(2), at(48)];
+  const spent = (resetAt: string | null) => ({ remainingPercentage: 0, resetAt });
+
+  for (const [name, usage, expected] of [
+    ["the provider's own answer comes first", { resetAt: soon, quotas: { a: spent(later) } }, soon],
+    ["one spent window", { quotas: { a: spent(soon), b: { remainingPercentage: 60 } } }, soon],
+    ["all spent windows have to be back", { quotas: { a: spent(soon), b: spent(later) } }, later],
+    ["a spent window without a date", { quotas: { a: spent(soon), b: spent(null) } }, null],
+    ["a date that already passed", { quotas: { a: spent(past) } }, null],
+    ["nothing spent", { quotas: { a: { remainingPercentage: 60, resetAt: soon } } }, null],
+    ["a display-only row", { quotas: { a: { ...spent(soon), displayOnly: true } } }, null],
+    ["no usage", null, null],
+  ] as const) {
+    it(name, () => assert.equal(__testing.extractResetAt(usage), expected));
+  }
+});
+
 describe("extractOverageState fail-closed tri-state (#20061)", () => {
   const grok = (autoTopUp: unknown, extraCreditsMinorUnits: unknown) => ({
     billing: { autoTopUp, extraCreditsMinorUnits },

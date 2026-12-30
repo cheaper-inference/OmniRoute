@@ -15,6 +15,7 @@ import {
   getProviderApiKey,
   upsertApiKeyProviderConnection,
 } from "../../bin/cli/provider-store.mjs";
+import { connectionRefused } from "./_helpers/connectionRefused.ts";
 
 // The confirmation of `providers rotate` comes from the catalog, and a translation may print its
 // own yes letter: `[s/N]` in Brazilian Portuguese, `[o/N]` in French.
@@ -38,7 +39,7 @@ async function rotateAndAnswer(
     process.env.TEST_CONFIRM_KEY = "sk-new-key";
     // The server is offline: rotate writes the database directly.
     globalThis.fetch = (async () => {
-      throw new Error("offline");
+      throw connectionRefused();
     }) as typeof fetch;
     console.log = () => {};
     readline.createInterface = (() => ({

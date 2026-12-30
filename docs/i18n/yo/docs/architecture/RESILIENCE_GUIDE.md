@@ -619,6 +619,8 @@ Lati ge asopọ alabara kan lati OmniRoute, tẹle [atunto alabara pada](../guid
 
 Ipa ọna fo awọn ibi-afẹde timo ati pe o tun le yan asopọ miiran tabi ibi-afẹde konbo. Ti ko ba si ibi-afẹde kan ti o yẹ nitori isansa ti a fọwọsi, iwiregbe taara pada `404 model_not_found`. Ipari naa ko pese `Retry-After` ti nkọju si alabara. Hihan katalogi ati awọn itutu agbaiye lasan ni a ṣakoso ni lọtọ.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Asoju-akoko ipinle — oluranlowo awọn ọna itọkasi
 
 > Ti gbe ọrọ-ọrọ kuro lati `AGENTS.md` → "Ipinlẹ asiko asiko Resilience" (PR #12743) nitorinaa itọsọna aṣoju duro labẹ isuna ọrọ ayika 40k. O ti wa ni awọn ti di, oluranlowo-ti nkọju si wiwo ti awọn apakan loke; awọn apakan ti o ni nọmba jẹ itọkasi ni kikun.
