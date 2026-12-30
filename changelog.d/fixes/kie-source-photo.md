@@ -1,0 +1,1 @@
+- **fix(providers):** KIE image and video models receive the source photo in the field each one documents, `/v1/images/edits` accepts KIE models that take a photo, and a photo sent as a file or data URL is uploaded to KIE first instead of being lost — thanks @ragnar-claude

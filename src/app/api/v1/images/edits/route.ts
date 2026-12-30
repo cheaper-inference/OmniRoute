@@ -16,6 +16,13 @@ import {
 } from "@omniroute/open-sse/handlers/imageGeneration/providers/fal.ts";
 import { handleLeonardoImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration/providers/leonardo.ts";
 import { handleLeonardoEditRequest } from "./leonardoEdit.ts";
+import {
+  dispatchKieEdit,
+  handleKieEditRequest,
+  isKieEditTarget,
+  isKieImageProvider,
+  isKieMaskEditTarget,
+} from "./kieEdit.ts";
 import { GEMINI_IMAGE_MAX_REFERENCES } from "@omniroute/open-sse/handlers/imageGeneration/providers/geminiInline.ts";
 import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
 import { editSuccessResponse } from "@/lib/images/editCost";
@@ -306,6 +313,7 @@ function isSupportedBuiltinEditFormat(
   if (
     DIRECT_EDIT_FORMATS.has(providerConfig.format) ||
     isAgnesEditTarget(parsed, providerConfig) ||
+    isKieEditTarget({ parsed, providerConfig }) ||
     providerConfig.id === "lunaroute"
   ) {
     return true;
@@ -406,6 +414,12 @@ async function dispatchImageEditTarget(
     providerConfig
   );
   if (refRejection) return refRejection;
+  if (isKieImageProvider(providerConfig)) {
+    return dispatchKieEdit(target, credentials, ctx, {
+      apiKeyId: ctx.accounting.apiKeyInfo?.id ?? undefined,
+      proxyResolved: strictAgnesCombo,
+    });
+  }
   // Built-in Codex — native Responses hosted tool for reference-image edits.
   if (providerConfig?.format === "codex-responses") {
     if (parsed.model === "gpt-6.1-sol" && ctx.hasMask) {
@@ -709,15 +723,15 @@ async function resolveEditComboTargets(
 }
 
 /**
- * Only a built-in OpenAI target sends the mask upstream (dispatchBuiltinOpenAIEdit). A masked
- * Combo that has one never falls back to a target that would edit without the mask; a Combo
- * without one keeps ignoring the mask for legacy targets (e.g. OpenRouter, #21031), while
- * excluding Antigravity/Gemini edit targets that explicitly reject masks.
+ * Only a built-in OpenAI target (dispatchBuiltinOpenAIEdit) and KIE's mask model send the mask
+ * upstream. A masked Combo that has one never falls back to a target that would edit without the
+ * mask; a Combo without one keeps ignoring the mask for legacy targets (e.g. OpenRouter,
+ * #21031), while excluding Antigravity/Gemini edit targets that explicitly reject masks.
  */
 function maskHonoringEditTargets(targets: EditComboTarget[], hasMask: boolean): EditComboTarget[] {
   if (!hasMask) return targets;
-  const honoring = targets.filter(({ providerConfig }) =>
-    isBuiltinOpenAIEditProvider(providerConfig)
+  const honoring = targets.filter(
+    (target) => isBuiltinOpenAIEditProvider(target.providerConfig) || isKieMaskEditTarget(target)
   );
   if (honoring.length > 0) return honoring;
   return targets.filter(
@@ -1083,6 +1097,14 @@ async function postHandler(request: Request, _context?: unknown) {
     return runDirectAgnesEdit(
       resolvedModel,
       parsed,
+      { ...input, request },
+      allowedConnections,
+      accounting
+    );
+  }
+  if (isKieImageProvider(providerConfig)) {
+    return handleKieEditRequest(
+      { parsed, providerConfig, resolvedModel },
       { ...input, request },
       allowedConnections,
       accounting

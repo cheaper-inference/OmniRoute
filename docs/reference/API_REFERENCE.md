@@ -926,6 +926,25 @@ working, retry with a file you still have or generate a new image. This skips th
 Leonardo's generation charge. Responses still include `b64_json`; neither a Leonardo job ID
 nor a CDN URL can be substituted for `image_ref`.
 
+**Edit a photo with a KIE model.** Send the photo to `POST /v1/images/edits` as a file or a data
+URL, or as a link in `image_url` / `image_urls` on `POST /v1/images/generations`. OmniRoute puts it
+in the field each model documents. Video models take a photo the same way on
+`POST /v1/videos/generations`, and Kling 3.0 and Wan 2.7 also take `last_frame`:
+
+```json
+{
+  "model": "kie/seedream/4.5-edit",
+  "prompt": "Make the apple green",
+  "image_urls": ["https://example.com/apple.png"],
+  "input": { "quality": "high" }
+}
+```
+
+`input` is optional and accepts only the options documented for that model, when the request has a
+photo. KIE reads photos from links, so a photo sent as a file or data URL (PNG, JPEG or WebP) is
+first uploaded to KIE's file service with your KIE API key. KIE serves it from a temporary public
+link and deletes it after 24 hours. To avoid the upload, send a link on the generation routes.
+
 > **Rerank provider nodes:** `POST /v1/rerank` also routes to OpenAI-compatible provider nodes
 > (oMLX, vLLM, Infinity, TEI behind a gateway, …) addressed as `<node-prefix>/<model>`. Loopback
 > nodes (`localhost`, `127.0.0.1`, `172.16.0.0/12`) are always eligible, and so are hostnames the

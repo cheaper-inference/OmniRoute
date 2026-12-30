@@ -28,6 +28,7 @@ import { HTTP_STATUS } from "../config/constants.ts";
 import { applyAntigravityClientProfileHeaders } from "../services/antigravityClientProfile.ts";
 import { getAntigravityEnvelopeUserAgent } from "../services/antigravityIdentity.ts";
 import { kieExecutor } from "../executors/kie.ts";
+import { resolveKieImageFields } from "./kieMedia/image.ts";
 import { mapImageSize } from "../translator/image/sizeMapper.ts";
 import { getCodexClientVersion, getCodexUserAgent } from "../config/codexClient.ts";
 import { isCodexFreePlan } from "../executors/codex/tools.ts";
@@ -173,6 +174,8 @@ interface KieImageOptions {
     error: (scope: string, message: string) => void;
   } | null;
   signal?: AbortSignal | null;
+  /** Public route written to the call log; image edits share this handler. */
+  logPath?: string;
 }
 
 // KIE Market catalog ids are namespaced for OmniRoute's catalog
@@ -910,6 +913,7 @@ export async function handleImageGeneration({
       credentials,
       log,
       signal,
+      logPath,
     });
   }
 
@@ -1111,8 +1115,10 @@ async function handleKieImageGeneration({
   credentials,
   log,
   signal,
+  logPath = "/v1/images/generations",
 }: KieImageOptions) {
   const startTime = Date.now();
+  const record = { provider, model, startTime, path: logPath };
   const token = credentials?.apiKey || credentials?.accessToken;
   const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 300000);
   const pollIntervalMs = clampPollIntervalMs(body.poll_interval_ms, 2500);
@@ -1121,10 +1127,8 @@ async function handleKieImageGeneration({
 
   if (!token) {
     return saveImageErrorResult({
-      provider,
-      model,
+      ...record,
       status: 401,
-      startTime,
       error: "KIE API key is required",
     });
   }
@@ -1135,7 +1139,10 @@ async function handleKieImageGeneration({
   const isFluxKontext = Boolean(modelEntry?.kieFluxKontextModel);
   const isMarket = !isFluxKontext && (modelEntry?.isMarket || model.includes("/"));
 
-  const { imageUrl } = extractImageInputs(body);
+  const media = await resolveKieImageFields({ model, body, token, signal });
+  if ("error" in media) {
+    return saveImageErrorResult({ ...record, status: media.status, error: media.error });
+  }
   let baseUrl = "";
   let payload: Record<string, unknown> = {};
 
@@ -1146,31 +1153,22 @@ async function handleKieImageGeneration({
       prompt,
       aspectRatio: mapImageSize(size),
       model: modelEntry.kieFluxKontextModel,
-      ...(imageUrl ? { inputImage: imageUrl } : {}),
+      ...media.fields,
     };
   } else if (isMarket) {
     // Unified Market API endpoint
     baseUrl = `${providerConfig.baseUrl.replace(/\/$/, "")}/api/v1/jobs/createTask`;
-    const input: Record<string, unknown> = {
-      prompt,
-      aspect_ratio: mapImageSize(size),
-    };
-    if (imageUrl) {
-      input.image_url = imageUrl;
-    }
     payload = {
       model: resolveKieMarketUpstreamModelId(model),
-      input,
+      input: { ...media.fields, prompt, aspect_ratio: mapImageSize(size) },
     };
   } else {
     // Legacy/Direct endpoint: the model id becomes a path segment, so only a registry model qualifies.
     const legacyUrl = kieLegacyImageEndpoint(modelEntry, providerConfig.baseUrl);
     if (!legacyUrl) {
       return saveImageErrorResult({
-        provider,
-        model,
+        ...record,
         status: 400,
-        startTime,
         error: "Unknown KIE image model",
       });
     }
@@ -1217,10 +1215,8 @@ async function handleKieImageGeneration({
         log.error("IMAGE", `KIE createTask failed: ${JSON.stringify(createData)}`);
       }
       return saveImageErrorResult({
-        provider,
-        model,
+        ...record,
         status: 502,
-        startTime,
         error: errorMessage,
         requestBody: payload,
       });
@@ -1254,21 +1250,19 @@ async function handleKieImageGeneration({
       const images = kieUrls.map((url: string) => ({ url, revised_prompt: prompt }));
 
       return saveImageSuccessResult({
-        provider,
-        model,
-        startTime,
+        ...record,
         requestBody: payload,
         responseBody: { images_count: images.length },
         images,
       });
     }
 
-    const record = isJsonObject(recordData) ? recordData : {};
-    const recordDataBody = isJsonObject(record.data) ? record.data : {};
+    const taskRecord = isJsonObject(recordData) ? recordData : {};
+    const recordDataBody = isJsonObject(taskRecord.data) ? taskRecord.data : {};
     const errorMessage =
       recordDataBody.errorMessage ||
       recordDataBody.failMsg ||
-      record.msg ||
+      taskRecord.msg ||
       "KIE image task failed";
 
     if (log) {
@@ -1276,19 +1270,15 @@ async function handleKieImageGeneration({
     }
 
     return saveImageErrorResult({
-      provider,
-      model,
+      ...record,
       status: 502,
-      startTime,
       error: String(errorMessage),
       requestBody: payload,
     });
   } catch (err: unknown) {
     return saveImageErrorResult({
-      provider,
-      model,
+      ...record,
       status: getKieErrorStatus(err, 502),
-      startTime,
       error: `Image provider error: ${getKieErrorMessage(err, "KIE image generation failed")}`,
     });
   }
