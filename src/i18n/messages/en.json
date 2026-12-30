@@ -5086,6 +5086,7 @@
     "endpointBehaviorTitle": "Endpoint behavior",
     "endpointBehaviorDescription": "Configure targets and routing strategy independently for each API capability. Empty capabilities are not saved. Chat remains the legacy-compatible default.",
     "endpointTabsAria": "Combo capability",
+    "routeTargetCount": "{endpoint} · {count, plural, one {# target} other {# targets}}",
     "endpointChatTargetRequired": "Add at least one Chat target to keep the combo compatible with clients.",
     "endpointWeightedRouteTotalInvalid": "Every weighted capability route must have a total weight of 100%.",
     "endpointTabs": {
@@ -5354,6 +5355,12 @@
     "tailscaleStarted": "Tailscale Funnel enabled",
     "tailscaleDisableFailed": "Failed to disable Tailscale Funnel",
     "tailscaleStopped": "Tailscale Funnel disabled",
+    "tailscaleStopConfirm": "This closes the OmniRoute Funnel. If OmniRoute started Tailscale on this machine, Tailscale stops too, and you may lose remote access through it. A Tailscale that was already running keeps running.",
+    "tailscaleOpenElsewhere": "Another program keeps port 443 of this machine open to the internet.",
+    "tailscaleClosedPort": "Funnel is now off for the whole port 443, including the entries of other programs.",
+    "tailscaleDaemonNeedsPassword": "The Tailscale that OmniRoute started is still running. To stop it, start and stop the Funnel with the sudo password filled in.",
+    "tailscaleDaemonUnverified": "Tailscale may still be running. OmniRoute stops it only when it can confirm that it started it.",
+    "tailscaleDaemonKeptInUse": "Tailscale is still running because something else is served through it.",
     "tailscaleInstallFailed": "Failed to install Tailscale",
     "tailscaleInstallProgress": "Working...",
     "tailscaleInstalled": "Tailscale installed successfully",
@@ -6944,6 +6951,8 @@
     "errorTypeUpstreamError": "Upstream error",
     "errorTypeCreditsExhausted": "No credits",
     "errorTypeBanned": "403 Banned",
+    "errorTypePlanNotAccepted": "Plan not accepted here",
+    "planNotAcceptedExplanation": "The Command Code $1 Go plan can only be used in Command Code's own apps. Use a plan with API access, or another connection.",
     "proxySourceGlobal": "Global",
     "proxySourceProvider": "Provider",
     "proxySourceKey": "Key",
@@ -7903,14 +7912,12 @@
       "cerebras": "A payment method unlocks a one-time $5 trial credit. Access pauses after 30 days or when the credit runs out.",
       "charm-hyper": "Create an API key at https://hyper.charm.land, then paste it here as a Bearer token.",
       "chutes": "Bearer API key for the Chutes OpenAI-compatible gateway.",
-      "clarifai": "Clarifai exposes OpenAI-compatible chat, responses and /models on /v2/ext/openai/v1. Public/community models typically require a PAT; app-scoped keys only work for resources inside that app.",
       "cloudflare-ai": "Requires API Token AND Account ID (found at dash.cloudflare.com)",
       "clova-studio": "CLOVA Studio (HyperCLOVA X) is OpenAI-compatible on /v1/openai. OmniRoute probes /v1/openai/models and routes chat traffic to /v1/openai/chat/completions. Uses the current clovastudio.stream.ntruss.com host — the legacy clovastudio.apigw.ntruss.com endpoint is being deprecated.",
       "codestral": "Connect Codestral with an API key.",
       "cohere": "Free Trial: 1,000 API calls/month for testing, no credit card required",
       "command-code": "Create or copy an API key from Command Code, then paste it here as a Bearer token.",
       "coze": "Coze offers agent and workflow APIs. Its OpenAI-compatible chat route is unavailable.",
-      "crof": "Connect CrofAI with an API key.",
       "databricks": "Connect Databricks with an API key.",
       "datarobot": "The default gateway catalogs active models from /genai/llmgw/catalog/. Deployment URLs are also supported for direct OpenAI-compatible chat requests.",
       "deepinfra": "Add a payment card or prepay in the DeepInfra console before calling the API.",
@@ -7933,7 +7940,6 @@
       "gemini": "Free tier through Google AI Studio; per-model quotas are no longer published (check the quota page in AI Studio) — no credit card.",
       "gigachat": "Connect GigaChat (Sber) with an API key.",
       "gitlab": "GitLab personal access token for the public Code Suggestions API. Configure a self-hosted base URL when not using gitlab.com.",
-      "gitlawb-gmi": "Get your API key from Gitlawb Opengateway dashboard.",
       "gitlawb": "Create an OpenGateway key at https://twigpine.com/opengateway and use https://api.twigpine.com/v1 with xiaomi/mimo-v2.6-pro.",
       "glm": "Connect GLM Coding with an API key.",
       "glm-cn": "Connect GLM Coding (China) with an API key.",
@@ -7959,7 +7965,6 @@
       "kilo-gateway": "Use a Kilo Gateway API key for paid routes. Free routes share a rate limit of 200 requests per hour per IP.",
       "kimi": "Connect Kimi with an API key.",
       "kimi-coding-apikey": "Connect Kimi Coding (API Key) with an API key.",
-      "lambda-ai": "Connect Lambda AI with an API key.",
       "laozhang": "Connect LaoZhang AI with an API key.",
       "leonardo": "Get API key at leonardo.ai/developer",
       "liquid": "Create an API key at console.liquid.ai. New organizations can receive a limited-time $2 API credit.",
@@ -8047,7 +8052,6 @@
       "yi": "Get API key at platform.lingyiwanwu.com",
       "zai": "GLM 4.7 Flash, GLM 4.5 Flash, and GLM 4.6V Flash use the standard API. Create a Standard API Key at https://z.ai/manage-apikey/apikey-list.",
       "zenmux": "ZenMux exposes an OpenAI-compatible chat completions endpoint at /api/v1/chat/completions, plus Anthropic Messages (/api/anthropic/v1/messages) and Google Gemini (/api/vertex-ai) protocol surfaces. OmniRoute uses the OpenAI protocol.",
-      "galadriel": "Connect Galadriel with an API key.",
       "predibase": "Product discontinued; predibase.com now redirects to another product (checked 2026-11-23).",
       "chenzk": "OpenAI-compatible gateway with a live model catalog at chenzk.top.",
       "magnific": "Generate images with Magnific Mystic.",
@@ -10021,6 +10025,11 @@
     "codexAutoPingTitle": "Codex Quota Auto-Ping",
     "codexAutoPingDesc": "Opt-in per connection: sends a tiny request right after a Codex session window resets so it isn't cold when you need it.",
     "codexAutoPingWarning": "Consumes a small amount of real Codex quota on every ping. Off by default — enable only for connections you actively rely on.",
+    "codexQuotaAlertsTitle": "Quota alerts",
+    "codexQuotaAlertsDesc": "Opt-in: a toast on the Usage page when a quota window drops below 35% or 15%, and when a Codex reset credit is within 24 hours of expiring.",
+    "codexQuotaAlertsHint": "While this is on, the open Usage page lists the banked credits of each Codex account that has any, at most once an hour, to read their expiry dates. Listing consumes no quota and no credit.",
+    "codexQuotaAlertsLoadError": "Could not read the quota alerts setting. Reload the page to try again.",
+    "codexQuotaAlertsSaveError": "Could not save the quota alerts setting",
     "codexAutoPingSaveError": "Failed to update Codex Auto-Ping setting",
     "codexAutoPingToggleAria": "Toggle Codex quota auto-ping for {connection}",
     "antigravityAutoPingTitle": "Antigravity Quota Auto-Ping",
@@ -11898,6 +11907,9 @@
     "resetCreditExpiresFirst": "Expires first",
     "resetCreditExpiresAt": "Expires {date}",
     "resetCreditNoExpiry": "No expiration date",
+    "quotaAlertTitle": "Quota alert",
+    "quotaAlertWindowLow": "{window} has {remaining}% left.",
+    "quotaAlertCreditExpiring": "A reset credit expires soon. Open View credits to use it.",
     "redeemThisResetCredit": "Redeem",
     "confirmRedeemResetCreditTitle": "Redeem this reset credit?",
     "confirmRedeemResetCredit": "Redeeming immediately resets the eligible usage windows and permanently consumes this credit.",
@@ -15955,6 +15967,9 @@
       "PII_REDACTION_ENABLED": {
         "description": "Redact personally identifiable information from requests."
       },
+      "PII_CARD_LUHN_ENABLED": {
+        "description": "With request PII masking on, mask 16-digit card matches only if they pass the Luhn check. This can leave mistyped card numbers visible."
+      },
       "PII_RESPONSE_SANITIZATION": {
         "description": "Sanitize personally identifiable information in provider responses."
       },
@@ -16439,6 +16454,9 @@
       "VERTEX_ROUTING_HEADER_FORWARD_ENABLED": {
         "label": "Vertex: Forward Routing Headers",
         "description": "Forward the client's X-Vertex-AI-LLM-Request-Type and X-Vertex-AI-LLM-Shared-Request-Type headers to Vertex AI calls (Gemini CLI sends them in Vertex mode). They choose the dedicated or flex request tier, which changes how Vertex bills the call. Only a plain token value (letters, digits, dot, dash, underscore, up to 64 characters) is forwarded. Off by default: the headers are not forwarded and the upstream header set is unchanged."
+      },
+      "CLAUDE_REAUTH_IDENTITY_ENABLED": {
+        "description": "Keep Claude logins separate when the account UUID or organization differs. Off by default: re-auth updates the named connection."
       }
     },
     "envOnlyHint": "Read from the deployment environment. The dashboard cannot change it."

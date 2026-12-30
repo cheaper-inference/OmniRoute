@@ -250,6 +250,7 @@ type StreamOptions = {
   clientToolChoice?: unknown;
   model?: string | null;
   connectionId?: string | null;
+  sessionKey?: string | null; // owner session of the Claude thinking store's opt-in caps
   apiKeyInfo?: unknown;
   body?: unknown;
   onComplete?: ((payload: StreamCompletePayload) => void) | null;
@@ -269,6 +270,7 @@ type StreamOptions = {
 
 type TranslateState = ReturnType<typeof initState> & {
   provider?: string | null;
+  sessionKey?: string | null;
   toolNameMap?: unknown;
   signatureNamespace?: string | null;
   usage?: unknown;
@@ -1039,6 +1041,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     requestToolIdentityMap = null,
     streamBufferBytes = DEFAULT_STREAM_BUFFER_BYTES,
     pendingRequestId = null,
+    sessionKey = null,
   } = options;
   let buyerCostMicro: number | null = null;
   const clientToolUseNames: string[] = []; // tool_use names the Claude client got, session turns only
@@ -1192,6 +1195,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     mode === STREAM_MODE.TRANSLATE
       ? {
           ...(initTranslateStreamState(sourceFormat, connectionId, model) as TranslateState),
+          sessionKey,
           provider,
           toolNameMap,
           copilotCompatibleReasoning,
@@ -1419,11 +1423,11 @@ export function createSSEStream(options: StreamOptions = {}) {
   const decoder = new TextDecoder();
   // Framing validation applies to every Claude-wire upstream: a forged or
   // malformed frame must never become a success terminal, whichever client
-  // format is being served. A missing message_stop at EOF is not an error here:
-  // the disconnect-aware handler closes open blocks and synthesizes an honest
-  // `max_tokens` terminal (upstream contract), so a cut stream can never look
-  // like a clean `end_turn`. Claude-format clients still get message_stop held
-  // until a clean EOF so a stop-then-error stream never publishes success.
+  // format is being served. A missing message_stop at EOF is judged elsewhere:
+  // for a Claude client the disconnect-aware handler closes open blocks and writes
+  // an honest `max_tokens` terminal; for a Chat or Responses client the translator
+  // reports a turn without a stop reason as an error. Claude-format clients get
+  // message_stop held until a clean EOF so a stop-then-error never publishes success.
   const guardClaude = providerWireFormat === FORMATS.CLAUDE;
   const holdClaudeStop = guardClaude && clientExpectsClaudeStream;
   let lastTextEndedWithCr = false;
@@ -4518,7 +4522,8 @@ export function createSSETransformStreamWithLogger(
   requestToolIdentityMap: Map<string, { namespace: string; name: string }> | null = null,
   clientTools: unknown = null,
   streamBufferBytes: number = DEFAULT_STREAM_BUFFER_BYTES,
-  pendingRequestId: StreamPendingRequestIdentity | null = null
+  pendingRequestId: StreamPendingRequestIdentity | null = null,
+  sessionKey: string | null = null
 ) {
   return createSSEStream({
     mode: STREAM_MODE.TRANSLATE,
@@ -4541,6 +4546,7 @@ export function createSSETransformStreamWithLogger(
     streamBufferBytes,
     clientTools,
     pendingRequestId,
+    sessionKey,
   });
 }
 

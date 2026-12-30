@@ -60,7 +60,7 @@ import {
   launchViewFromKeyMetadata,
   type CatalogLaunchView,
 } from "./catalogLaunchView";
-import { extractCatalogApiKey, isCodexModelCatalogClient } from "./catalogRequest";
+import { extractCatalogApiKey, wantsEmptyCodexModels } from "./catalogRequest";
 import {
   attachCatalogPricing,
   normalizeCatalogEntryPricing,
@@ -68,15 +68,19 @@ import {
 } from "./catalogPricing";
 
 type CatalogVariantAuthorizer = (model: Record<string, any>) => boolean | Promise<boolean>;
+/** The model check of the listing being built; the plain per-model check when absent. */
+type ListingModelCheck = (key: string, modelId: string) => Promise<boolean>;
 
 async function resolveCatalogVariantAuthorizer(
-  request: Request
+  request: Request,
+  listingCheck: ListingModelCheck | undefined
 ): Promise<CatalogVariantAuthorizer | null> {
   const apiKey = extractCatalogApiKey(request);
   if (!apiKey) return null;
 
-  const { getApiKeyMetadata, isModelAllowedForKey } = await import("@/lib/db/apiKeys");
-  const keyMeta = await getApiKeyMetadata(apiKey);
+  const keysDb = await import("@/lib/db/apiKeys");
+  const isModelAllowedForKey = listingCheck ?? keysDb.isModelAllowedForKey;
+  const keyMeta = await keysDb.getApiKeyMetadata(apiKey);
   if (!keyMeta || keyMeta.id === "env-key" || keyMeta.allowedQuotas?.length) return null;
 
   const hasModelRestrictions =
@@ -268,6 +272,7 @@ export async function applyCatalogPostFilters(
     /** Raw settings.blockedProviders; blocked gateways never carry mirrors. */
     blockedProviders?: unknown;
     authorizeSyntheticModel?: CatalogVariantAuthorizer;
+    isModelAllowedForKey?: ListingModelCheck;
     /**
      * #18726: whether a synthesized effort variant is hidden by the operator's
      * per-model visibility or exposure list. Base rows were already filtered.
@@ -286,7 +291,8 @@ export async function applyCatalogPostFilters(
   const generatedEffortRows = requestedGeneratedEffortRows(searchParams);
   const effortVariantsDisabled = isEffortVariantsDisabled(ctx.disableEffortVariants);
   const authorizeSyntheticModel =
-    ctx.authorizeSyntheticModel ?? (await resolveCatalogVariantAuthorizer(request));
+    ctx.authorizeSyntheticModel ??
+    (await resolveCatalogVariantAuthorizer(request, ctx.isModelAllowedForKey));
   const authorizeEffortVariant = composeEffortVariantAuthorizer(
     authorizeSyntheticModel,
     ctx.isSyntheticVariantHidden
@@ -549,7 +555,7 @@ export async function finalizeCatalogResponse(
   getContextFallback: (model: Record<string, unknown>) => number | undefined,
   headers: Record<string, string>,
   enrichmentSnapshot?: CatalogEnrichmentSnapshot,
-  options: { providerInName?: boolean } = {}
+  options: { providerInName?: boolean; isModelAllowedForKey?: ListingModelCheck } = {}
 ): Promise<Response> {
   const apiKey = extractCatalogApiKey(request);
   let launchView: CatalogLaunchView | null = null;
@@ -561,7 +567,7 @@ export async function finalizeCatalogResponse(
       finalModels = await filterUnauthorizedFunctionalGatewayMirrors(
         finalModels,
         apiKey,
-        isModelAllowedForKey
+        options.isModelAllowedForKey ?? isModelAllowedForKey
       );
     }
   }
@@ -646,7 +652,8 @@ export async function finalizeCatalogResponse(
     responseBody.has_more = paged.hasMore;
     if (paged.lastId) responseBody.last_id = paged.lastId;
   }
-  if (isCodexModelCatalogClient(request) || isCodexShapedLaunchView(launchView)) {
+  // Codex 0.174+ without a ChatGPT login gets no key at all (wantsEmptyCodexModels).
+  if (wantsEmptyCodexModels(request) || isCodexShapedLaunchView(launchView)) {
     responseBody.models = [];
   }
 

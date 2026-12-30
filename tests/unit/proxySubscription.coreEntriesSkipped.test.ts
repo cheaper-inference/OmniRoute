@@ -12,23 +12,50 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const syncMod = await import("../../src/lib/proxySubscription/coreConfig/sync.ts");
+import type { NeedsCoreNode, ParsedSubscription } from "../../src/lib/proxySubscription/parse.ts";
 import type { RunCheck } from "../../src/lib/proxySubscription/coreConfig/apply.ts";
 
-const { generateCoreConfigIntention } = syncMod;
+const { generateCoreConfigIntention } =
+  await import("../../src/lib/proxySubscription/coreConfig/sync.ts");
+
+function parseWarning(warning: string | null) {
+  assert.ok(warning);
+  const parsed: unknown = JSON.parse(warning);
+  assert.ok(parsed && typeof parsed === "object" && "code" in parsed && "detail" in parsed);
+  assert.equal(parsed.code, "CORE_CONFIG_ENTRIES_SKIPPED");
+  assert.ok(typeof parsed.detail === "string");
+  return parsed.detail;
+}
+
+function skippedMessage(file: string): unknown {
+  let value: unknown = JSON.parse(
+    fs.readFileSync(new URL(`../../src/i18n/messages/${file}`, import.meta.url), "utf8")
+  );
+  for (const key of ["settings", "proxySubscription", "error", "CORE_CONFIG_ENTRIES_SKIPPED"]) {
+    if (!isRecord(value)) return undefined;
+    value = value[key];
+  }
+  return value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 const ENDPOINTS = "socks5://127.0.0.1:1080 selector=a\nsocks5://127.0.0.1:1081 selector=b";
 
-function feed(names: string[]): { nodes: never[]; needsCore: never[]; format: string } {
+function feed(names: string[]): ParsedSubscription {
   return {
     nodes: [],
-    needsCore: names.map((name, i) => ({
+    needsCore: names.map((name, i): NeedsCoreNode => ({
+      rawProtocol: "vless",
+      detail: `vless://203.0.113.${i + 1}:443`,
       name,
       source: {
-        kind: "object" as const,
+        kind: "object",
         value: { type: "vless", server: `203.0.113.${i + 1}`, server_port: 443, uuid: `u-${i}` },
       },
-    })) as never[],
+    })),
     format: "v2ray-json",
   };
 }
@@ -46,11 +73,16 @@ function setup(): { dir: string; target: string; binary: string } {
 function rejecting(victims: string[]): RunCheck {
   return async (_bin, args) => {
     const candidate = args[args.length - 1];
-    const outbounds = JSON.parse(fs.readFileSync(candidate, "utf8")).outbounds as Array<{
-      tag: string;
-    }>;
+    const config: unknown = JSON.parse(fs.readFileSync(candidate, "utf8"));
+    assert.ok(isRecord(config));
+    const isArray: (value: unknown) => value is unknown[] = Array.isArray;
+    assert.ok(isArray(config.outbounds));
+    const tags = config.outbounds.map((outbound) => {
+      assert.ok(isRecord(outbound) && typeof outbound.tag === "string");
+      return outbound.tag;
+    });
     for (const victim of victims) {
-      const index = outbounds.findIndex((o) => o.tag.startsWith(`omniroute-${victim}`));
+      const index = tags.findIndex((tag) => tag.startsWith(`omniroute-${victim}`));
       if (index >= 0) {
         throw Object.assign(new Error("Command failed"), {
           stderr: `FATAL initialize outbound[${index}]: rejected field value`,
@@ -71,7 +103,7 @@ async function verifiedWarning(
     return (
       await generateCoreConfigIntention(
         { coreConfigPath: target, localCoreEndpoint: ENDPOINTS, id: "s-skipped" },
-        feed(["node-a", "node-b", "node-c"]) as never,
+        feed(["node-a", "node-b", "node-c"]),
         { runCheck: rejecting(victims) }
       )
     ).warning;
@@ -85,9 +117,7 @@ test("one pruned node warns with the dedicated code and count 1", async (t) => {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const warning = await verifiedWarning(target, binary, ["node-b"]);
   assert.ok(warning?.includes("CORE_CONFIG_ENTRIES_SKIPPED"), `got: ${warning}`);
-  const parsed = JSON.parse(warning!);
-  assert.equal(parsed.code, "CORE_CONFIG_ENTRIES_SKIPPED");
-  assert.equal(parsed.detail, "skipped:1:core_rejected=1");
+  assert.equal(parseWarning(warning), "skipped:1:core_rejected=1");
 });
 
 test("beside path merges model and render skips with an exact detail", async (t) => {
@@ -110,15 +140,16 @@ test("beside path merges model and render skips with an exact detail", async (t)
         needsCore: [
           {
             name: "shared",
+            rawProtocol: "vless",
+            detail: "vless://10.9.0.1:443",
             source: { kind: "uri", value: "vless://u@10.9.0.1:443#shared" },
           },
-        ] as never[],
+        ],
         format: "lines",
       }
     );
     assert.ok(warning.warning?.includes("CORE_CONFIG_ENTRIES_SKIPPED"), `got: ${warning.warning}`);
-    const parsed = JSON.parse(warning.warning!);
-    assert.equal(parsed.detail, "skipped:2:empty_group=1,invalid_endpoint=1");
+    assert.equal(parseWarning(warning.warning), "skipped:2:empty_group=1,invalid_endpoint=1");
     assert.equal(cap.length, 1);
     assert.ok(cap[0].includes("empty_group=1"));
     assert.ok(cap[0].includes("invalid_endpoint=1"));
@@ -150,9 +181,11 @@ test("verified path keeps the same detail as the beside path", async (t) => {
         needsCore: [
           {
             name: "shared",
+            rawProtocol: "vless",
+            detail: "vless://10.9.0.1:443",
             source: { kind: "uri", value: "vless://u@10.9.0.1:443#shared" },
           },
-        ] as never[],
+        ],
         format: "lines",
       },
       { runCheck: async () => ({ stdout: "", stderr: "" }) }
@@ -164,7 +197,7 @@ test("verified path keeps the same detail as the beside path", async (t) => {
     // model.skipped is the array already spread into initialSkipped. Counting
     // both reports 6 (empty_group=3, invalid_endpoint=2) instead of 2.
     assert.equal(
-      JSON.parse(intention.warning!).detail,
+      parseWarning(intention.warning),
       "skipped:2:empty_group=1,invalid_endpoint=1",
       "model.skipped is already inside initialSkipped; the warning must not count it twice"
     );
@@ -180,13 +213,15 @@ test("verified path keeps the same detail as the beside path", async (t) => {
         needsCore: [
           {
             name: "shared",
+            rawProtocol: "vless",
+            detail: "vless://10.9.0.1:443",
             source: { kind: "uri", value: "vless://u@10.9.0.1:443#shared" },
           },
-        ] as never[],
+        ],
         format: "lines",
       }
     );
-    assert.equal(JSON.parse(beside.warning!).detail, JSON.parse(intention.warning!).detail);
+    assert.equal(parseWarning(beside.warning), parseWarning(intention.warning));
   } finally {
     delete process.env.OMNIROUTE_PROXY_CORE_BINARY_PATH;
   }
@@ -204,7 +239,7 @@ test("clean generation stays silent", async (t) => {
     const warning = (
       await generateCoreConfigIntention(
         { coreConfigPath: target, localCoreEndpoint: ENDPOINTS },
-        feed(["node-a", "node-b", "node-c"]) as never
+        feed(["node-a", "node-b", "node-c"])
       )
     ).warning;
     assert.equal(warning, null);
@@ -220,10 +255,7 @@ test("rendered message shows the fixed phrase with the raw counts beside it", ()
   assert.ok(files.length >= 60, `expected the full locale set, got ${files.length}`);
   const failures: string[] = [];
   for (const file of files) {
-    const parsed = JSON.parse(
-      fs.readFileSync(new URL(`../../src/i18n/messages/${file}`, import.meta.url), "utf8")
-    );
-    const value = parsed?.settings?.proxySubscription?.error?.CORE_CONFIG_ENTRIES_SKIPPED;
+    const value = skippedMessage(file);
     if (typeof value !== "string" || value.length === 0) {
       failures.push(`${file}: CORE_CONFIG_ENTRIES_SKIPPED missing`);
     } else if (value.includes("{count") || value.includes("{dominant")) {
@@ -231,11 +263,8 @@ test("rendered message shows the fixed phrase with the raw counts beside it", ()
     }
   }
   assert.deepEqual(failures, [], `invalid messages:\n${failures.join("\n")}`);
-  const en = JSON.parse(
-    fs.readFileSync(new URL("../../src/i18n/messages/en.json", import.meta.url), "utf8")
-  );
   assert.equal(
-    en.settings.proxySubscription.error.CORE_CONFIG_ENTRIES_SKIPPED,
+    skippedMessage("en.json"),
     "Some entries were skipped during generation. See the server log."
   );
 });

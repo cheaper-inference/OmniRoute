@@ -157,3 +157,19 @@ test("rolling leases do not reset as a burst at a fixed boundary", () => {
   assert.equal(limiter.tryAcquireMany([window]).allowed, true, "only the t=0 lease returned");
   assert.equal(limiter.tryAcquireMany([window]).allowed, false, "the t=900 lease remains active");
 });
+
+test("at capacity only a new key evicts the earliest inserted history", () => {
+  const clock = fakeClock();
+  const limiter = new SlidingWindowLimiter({ now: clock.now });
+  const win = { requests: 1, windowMs: 1000 };
+
+  limiter.tryAcquire("", win);
+  for (let i = 1; i < 5000; i++) limiter.tryAcquire(String(i), win);
+
+  clock.advance(250);
+  const blocked = { allowed: false, retryAfterMs: 750 };
+  assert.deepEqual(limiter.tryAcquire("", win), blocked);
+  assert.equal(limiter.tryAcquire("overflow", win).allowed, true);
+  assert.deepEqual(limiter.tryAcquire("1", win), blocked);
+  assert.equal(limiter.tryAcquire("", win).allowed, true);
+});

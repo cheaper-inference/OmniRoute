@@ -94,6 +94,7 @@ import {
   type QuotaInfo,
   unmarkQuotaHealthy,
   isQuotaHealthy,
+  isStaleSampleWithoutReset,
   isStaleCodexReading,
 } from "./quotaCacheState";
 import { isCodexPaidCreditsEnabled } from "@/lib/providers/codexPaidCredits";
@@ -411,6 +412,7 @@ function isWindowParkReleased(entry: QuotaCacheEntry, now: number): boolean {
 
 export function __clearForTests() {
   getState().cache.clear();
+  noSnapshotUntil.clear();
   bumpAvailabilityCacheVersion();
 }
 
@@ -927,6 +929,7 @@ function setQuotaCacheInner(
       : new Set<string>();
   const exhausted = isExhausted(quotas);
   if (isTelemetryOnlyRefresh(prior, quotas, modelQuotas)) return;
+  noSnapshotUntil.delete(connectionId);
   const entry: QuotaCacheEntry = {
     connectionId,
     provider,
@@ -1041,6 +1044,20 @@ function parseSnapshotMetadata(rawData: unknown): {
   }
 }
 
+// Connections whose last lookup found no snapshot rows, mapped to the time that verdict expires.
+// Credential selection asks about every candidate on every request; without this a pool with no
+// snapshots repeats the same empty query per candidate. setQuotaCache drops the verdict when it
+// records a reading. shortcut: module state, so a second bundle chunk (#8065) keeps its own copy
+// for at most NO_SNAPSHOT_TTL_MS; the shared cache entry is checked first and covers fresh writes.
+const NO_SNAPSHOT_TTL_MS = 30_000;
+const NO_SNAPSHOT_MAX_ENTRIES = 5_000;
+const noSnapshotUntil = new Map<string, number>();
+
+function rememberNoSnapshot(connectionId: string): void {
+  if (noSnapshotUntil.size >= NO_SNAPSHOT_MAX_ENTRIES) noSnapshotUntil.clear();
+  noSnapshotUntil.set(connectionId, Date.now() + NO_SNAPSHOT_TTL_MS);
+}
+
 function buildQuotaEntryFromSnapshots(
   connectionId: string,
   snapshots: ReturnType<typeof getLatestQuotaSnapshotsForConnection>,
@@ -1111,6 +1128,7 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
   const { cache } = getState();
   const cached = getQuotaCache(connectionId);
   if (cached) return cached;
+  if ((noSnapshotUntil.get(connectionId) ?? 0) > Date.now()) return null;
   if (hasReadViewSnapshotMiss(connectionId)) return null;
   const codexOwner = getReadViewCodexOwner(connectionId, () => readCodexQuotaOwner(connectionId));
 
@@ -1120,6 +1138,8 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
   } catch {
     return null;
   }
+  // Remember only a query that found no rows at all, not a Codex owner filter that emptied the list.
+  if (!snapshots.length) rememberNoSnapshot(connectionId);
   if (codexOwner) {
     snapshots = snapshots.filter((snapshot) => codexSnapshotMatchesOwner(snapshot, codexOwner));
   }
@@ -1216,6 +1236,7 @@ export function getQuotaWindowStatus(
     reachedThreshold:
       windowExpired ||
       window.fractionReported === false ||
+      isStaleSampleWithoutReset(remainingPercentage, observedAt, resetAt, now) ||
       (entry.provider !== "codex" && isWindowParkReleased(entry, now))
         ? false
         : remainingPercentage <= 0
