@@ -1273,6 +1273,7 @@ export class CommandCodeExecutor extends BaseExecutor {
         });
         const response = await toClaudeResponse(fallback.response, {
           url,
+          body,
           stream,
           clientResponseFormat,
           model: wireModel,
