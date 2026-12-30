@@ -313,6 +313,7 @@ import {
   getNextFromDeckSync,
   planNextFromDeckSync,
 } from "@/shared/utils/shuffleDeck";
+import { readBanAutoDisablePolicy } from "@/shared/utils/banAutoDisablePolicy";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import {
   applyExclusiveConnectionLeasePolicy,
@@ -3374,9 +3375,10 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: 0 };
     const backoffLevel = conn?.backoffLevel || 0;
 
-    // #22504: explicit CodeBuddy/Tencent account restriction (11140) disables only
-    // this failing connection (no timed auto-resume) and halts sibling/combo fallback
-    // immediately so unaffected sibling accounts are never touched.
+    // #22504: explicit CodeBuddy/Tencent account restriction (11140) parks only this
+    // failing connection (no timed auto-resume; switched off when the operator's setting
+    // says so) and halts sibling/combo fallback immediately so unaffected sibling
+    // accounts are never touched.
     if (
       shouldAbortFallbackOnCodeBuddyRestriction(
         provider,
@@ -3393,16 +3395,24 @@ export async function markAccountUnavailable(
         ))
     ) {
       if (!(await shouldIsolateProbeFailures()) && (!conn || !isTerminalConnectionStatus(conn))) {
-        await updateProviderConnection(connectionId, {
-          testStatus: "banned",
-          isActive: false,
-          rateLimitedUntil: null,
-          backoffLevel: 0,
-          lastErrorType: "account_restricted",
-          lastError: sanitizeErrorMessage(errorText) || "Provider account restricted (11140)",
-          lastErrorAt: new Date().toISOString(),
-          errorCode: status,
+        const { switchOff } = await readBanAutoDisablePolicy({
+          provider,
+          authType: conn?.authType,
         });
+        await updateProviderConnection(
+          connectionId,
+          {
+            testStatus: "banned",
+            ...(switchOff ? { isActive: false } : {}),
+            rateLimitedUntil: null,
+            backoffLevel: 0,
+            lastErrorType: "account_restricted",
+            lastError: sanitizeErrorMessage(errorText) || "Provider account restricted (11140)",
+            lastErrorAt: new Date().toISOString(),
+            errorCode: status,
+          },
+          { permanentBan: !switchOff }
+        );
       }
       log.warn(
         "AUTH",

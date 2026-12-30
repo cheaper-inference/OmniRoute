@@ -310,6 +310,9 @@ test("markAccountUnavailable disables only the restricted CodeBuddy connection a
   const { markAccountUnavailable } = await import("../../src/sse/services/auth.ts");
   const { createProviderConnection, getProviderConnectionById } =
     await import("../../src/lib/db/providers.ts");
+  const { updateSettings } = await import("../../src/lib/db/settings.ts");
+  // The restricted account is switched off only when the operator asked for it (#21725).
+  await updateSettings({ autoDisableBannedAccounts: true });
 
   const provider = "codebuddy-intl";
   const ids: string[] = [];
@@ -559,6 +562,8 @@ test("parseUpstreamError and markAccountUnavailable detect nested err_code / dat
   const { createProviderConnection, getProviderConnectionById } =
     await import("../../src/lib/db/providers.ts");
 
+  const { updateSettings } = await import("../../src/lib/db/settings.ts");
+  await updateSettings({ autoDisableBannedAccounts: true });
   const conn = await createProviderConnection({
     provider: "codebuddy-intl",
     authType: "oauth",

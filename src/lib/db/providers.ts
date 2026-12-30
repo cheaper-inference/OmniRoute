@@ -1118,7 +1118,7 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   validateProbeState?: (current: JsonRecord | null) => void;
   disabledMediaKinds?: ConnectionMediaKind[];
   mediaServiceChange?: MediaServiceChange;
-  /** #16190: this isActive:false write is the permanent-ban auto-disable (never retested). */
+  /** #16190, #21725: this write records a permanent ban, so the health sweep never retests it. */
   permanentBan?: boolean;
   /** Stage/status of the auth failure behind a write that may park the account as expired. */
   authFailure?: ConnectionAuthFailureContext;
@@ -1217,7 +1217,7 @@ function buildMergedConnectionUpdate(
   // #16190: with CREDENTIAL_HEALTH_RETEST_AUTO_DISABLED on, an automated switch-off is
   // marked so the health sweep can retest it; a permanent-ban switch-off is always marked
   // so that sweep never retests it, whenever the flag is turned on.
-  if (typeof data.isActive === "boolean") {
+  if (typeof data.isActive === "boolean" || opts?.permanentBan) {
     merged.providerSpecificData = applyAutomaticDisableMarker(
       merged.providerSpecificData,
       existingCamel.isActive,
