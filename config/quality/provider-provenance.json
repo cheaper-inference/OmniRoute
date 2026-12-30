@@ -2395,7 +2395,8 @@
     "fluence",
     "atlara",
     "hopscotch",
-    "contextdev-search"
+    "contextdev-search",
+    "rapid-mlx"
   ],
   "factsByProvider": {
     "nutrient": {
