@@ -1,0 +1,1 @@
+- **fix(compression):** session dedup no longer replaces a repeated user message with a marker while the agent is still working on it. An approval sent twice, such as a long "Yes, go ahead", now stays in full through every tool call of that turn ([#24780](https://github.com/cheaper-inference/OmniRoute/pull/24780)) — thanks @wucm667

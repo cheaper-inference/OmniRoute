@@ -9,6 +9,7 @@ import {
   CODEX_CLI_RS_ORIGINATOR,
   getCodexClientVersion,
   getCodexDefaultHeaders,
+  getCodexVersionTriple,
   refreshCodexClientVersion,
   type CodexClientVersionFetch,
 } from "@omniroute/open-sse/config/codexClient.ts";
@@ -479,12 +480,15 @@ export function reconcileCodexDiscoveryCatalog(
 ): CodexDiscoveryCatalogResult {
   const activeRemoteModels: CodexDiscoveryModel[] = [];
   const candidateModels: CodexDiscoveryModel[] = [];
+  // A prerelease counts as its release here, as it does when an account is selected.
+  const comparableVersion =
+    getCodexVersionTriple(implementedClientVersion) ?? implementedClientVersion;
 
   for (const remoteModel of remoteModels) {
     const compatibility = classifyCodexDiscoveryModel(remoteModel, {
       source: remoteModel.discoverySource || "live",
       mode,
-      implementedClientVersion,
+      implementedClientVersion: comparableVersion,
     });
     if (isAstraSlug(remoteModel.id) && remoteModel.discoverySource !== "live") {
       candidateModels.push({

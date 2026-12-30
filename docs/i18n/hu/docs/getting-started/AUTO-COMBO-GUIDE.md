@@ -166,36 +166,36 @@ Ez segít az OmniRoute-nak megtanulni, hogy az Ön használati mintáihoz mely s
 
 ## Gyakori kérdések
 
-### „Mindig a legdrágább modellt fogja választani?”
+### – Mindig a legdrágább modellt választja?
 
-**Nem.** Alapértelmezés szerint a költség a pontszámnak csupán 15%-át teszi ki. Egy olcsó, gyors és megfelelő állapotú szolgáltató megelőzhet egy drágábbat. Használja az `auto/cheap` beállítást, ha még nagyobb hangsúlyt szeretne helyezni a költségekre.
+**Nem.** A költség alapértelmezés szerint csak a pontszám 15%-a. Egy olcsó, gyors, egészséges szolgáltató legyőzheti a drágát. Használja `auto/cheap`, ha még nagyobb prioritást szeretne adni a költségeknek.
 
-### „Mi történik, ha egy szolgáltató leáll?”
+### – Mi van, ha leáll egy szolgáltató?
 
-Az OmniRoute automatikusan kihagyja, és megpróbálkozik a következővel. Ha egy szolgáltató folyamatosan hibázik, ideiglenesen (5–30 percre) kizárásra kerül. Önnek semmit sem kell tennie.
+OmniRoute automatikusan kihagyja, és megpróbálja a következőt. Ha egy szolgáltató folyamatosan meghibásodik, akkor ideiglenesen (5-30 perc) kizárásra kerül. Nem kell semmit sem tenned.
 
-### „Láthatom, hogy melyik szolgáltatót használta?”
+### "Megnézhetem, melyik szolgáltatót használták?"
 
-Ellenőrizze a válasz fejléceit — az OmniRoute minden válaszban feltünteti a használt szolgáltatót és modellt.
+Ellenőrizze a válaszfejléceket. — OmniRoute tartalmazza az egyes válaszokban használt szolgáltatót és modellt.
 
-### „Tanul a használati adataimból?”
+### – Tanul a használatomból?
 
-Igen! A pontozási rendszer korábbi adatokat (késleltetés, hibaarányok, sikerességi arányok) használ, hogy idővel jobb döntéseket hozzon.
+Igen! A pontozási rendszer előzményadatokat (látencia, hibaarány, sikerarány) használ, hogy idővel jobb döntéseket hozzon.
 
-### „Mi a különbség az `auto` és az `auto/smart` között?”
+### "Mi a különbség `auto` és `auto/smart` között?"
 
-- `auto` — Kiegyensúlyozott, 5%-os felderítés
-- `auto/smart` — Minőségközpontú (ugyanazokkal a súlyokkal, mint az `auto/coding`), 10%-os felderítés
+- `auto` — Kiegyensúlyozott, 5%-os feltárás
+- `auto/smart` — Minőség az első (ugyanolyan súlyok, mint `auto/coding`), 10%-os felfedezés
 
-Használja az `auto/smart` beállítást, ha a legjobb minőséget szeretné, és elfogadhatónak tartja az alkalmankénti felderítést.
+Használja `auto/smart` ha a legjobb minőséget szeretné elérni, és alkalmanként érdemes felfedezni.
 
-### „Kikényszeríthetek egy adott szolgáltatót?”
+### "Kényszeríthetek egy konkrét szolgáltatót?"
 
-Igen! Az `auto` helyett használjon `priority` stratégiájú kombinációt, majd a kombináció **pontos nevét** küldje el a `model` mezőben (például `model: "my-combo"` — ne az `auto` értéket). A részletekért tekintse meg a [műszaki referenciát](../routing/AUTO-COMBO.md).
+Igen! Használj `priority` stratégiával rendelkező kombót `auto` helyett, majd küldd el a kombót** pontos név** mint a `model` mező (pl. `model: "my-combo"` — nem `auto`). Az elmentett sorrend a kiindulópont; [A kérés kompatibilitás](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) megváltoztathatja, hogy melyik célt próbálja ki először.
 
-### „Miben különbözik ez a ciklikus elosztástól?”
+### – Miben különbözik ez a körmérkőzéstől?
 
-A ciklikus elosztás sorrendben halad végig a szolgáltatókon. Az automatikus kombináció **pontozza az egyes szolgáltatókat**, és kiválasztja a legjobbat. Intelligensebb — figyelembe veszi az állapotot, a sebességet, a költséget és a minőséget.
+Körbe-körbe körbejárja a szolgáltatókat sorrendben. Automatikus kombináció** pontozza az egyes szolgáltatókat** és kiválasztja a legjobbat. Okosabb — amely az egészséget, a sebességet, a költségeket és a minőséget tartja szem előtt.
 
 ---
 

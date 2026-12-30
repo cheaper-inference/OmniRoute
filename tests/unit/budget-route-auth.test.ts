@@ -30,7 +30,8 @@ test("/api/usage/budget enforces management auth inside GET and POST handlers", 
   assert.match(postBody, /const authError = await requireManagementAuth\(request\);/);
   assert.match(postBody, /if \(authError\) return authError;/);
   assert.ok(
-    postBody.indexOf("requireManagementAuth(request)") < postBody.indexOf("request.json()"),
+    postBody.indexOf("if (authError) return authError;") <
+      postBody.indexOf("validatedJsonBody(request, setBudgetSchema)"),
     "POST must authorize before parsing budget mutations"
   );
 });

@@ -38,9 +38,12 @@ test("providers page mounts the leftover banner", () => {
 // (tests/unit/dead-typography-classes.test.ts) and fit on one line each, shrinking it from
 // 1989 to 1985 lines; re-pinned at the measured size.
 // The connection status filter shares a single filtering call across the provider groups.
-test("providers page stays frozen at 1865 lines", () => {
+// The .env repair reads its refusal in one line, shrinking it from 1865 to 1864 lines.
+// The error tag of a provider card moved to connectionErrorTag.ts, where it can be tested,
+// shrinking the page from 1864 to 1817 lines; re-pinned at the measured size.
+test("providers page stays frozen at 1817 lines", () => {
   const lines = fs.readFileSync(pagePath, "utf8").split("\n").length;
-  assert.equal(lines, 1865);
+  assert.equal(lines, 1817);
 });
 
 test("purge surfaces notify.error when POST is not ok", () => {

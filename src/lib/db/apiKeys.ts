@@ -13,9 +13,15 @@ import { getDbInstance } from "./core";
 import { backupDbFile } from "./backup";
 import { registerDbStateResetter } from "./stateReset";
 import { invalidateReasoningRoutingRuleCache } from "./reasoningRoutingRules";
-import { getKeyGroupsForApiKey, checkKeyModelAccess } from "./apiKeyGroups";
+import {
+  checkKeyModelAccess,
+  createListingGroupAccess,
+  getKeyGroupsForApiKey,
+  keyHasGroupModelRules,
+} from "./apiKeyGroups";
 import { deleteOverridesForKey } from "./budgetRules";
 import { sqliteBudgetCounterStore } from "./budgetCounters";
+import { deleteServedResponsesForKey } from "./responsesServedStores";
 import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
 import { SYNTHETIC_ENV_API_KEY_ID } from "@/shared/constants/apiKeyIdentities";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
@@ -33,7 +39,7 @@ import {
 import { stripNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
 import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
-import { evaluateModelAccess } from "@/domain/modelAccessPolicy";
+import { evaluateModelAccess, type ModelAccessLookups } from "@/domain/modelAccessPolicy";
 import { getProviderNodePrefixSync } from "./providers/nodePrefix";
 import { isSelfLoopBearer, selfLoopKeyOverrides } from "./apiKeys/selfLoopKey";
 import {
@@ -101,7 +107,7 @@ import {
   normalizeApiKeyPermissionsUpdate,
   type ApiKeyPermissionsUpdate,
 } from "./apiKeys/permissionsUpdate";
-import { getModelCatalogCacheVersion, invalidateModelCatalogCache } from "./readCache";
+import { getModelCatalogCacheVersion, invalidateModelCatalogCache } from "./cacheInvalidation";
 import { KeyTemplateError } from "./keyTemplates/errors.ts";
 import type { KeyTemplatePolicy } from "@/shared/types/keyTemplates";
 import type { AccessSchedule, RateLimitRule } from "./apiKeys/types";
@@ -116,6 +122,7 @@ import {
   isSystemApiKeySecret,
 } from "./apiKeys/systemKey";
 import { getRequiredApiKeyId } from "@/shared/utils/requiredApiKeyContext";
+import { registerRequiredApiKeyMetadataFn } from "@/shared/utils/requiredApiKeyBridge";
 
 // ──────────────── Performance Optimizations ────────────────
 
@@ -1397,6 +1404,7 @@ export async function updateApiKeyPermissions(
 
   if (normalized.noLog !== undefined) {
     setNoLog(id, normalized.noLog);
+    if (normalized.noLog) deleteServedResponsesForKey(id);
   }
 
   // Invalidate per-key policy and filtered model-catalog caches after the atomic write.
@@ -1419,6 +1427,7 @@ export async function deleteApiKey(id: string) {
 
   db.prepare("DELETE FROM domain_budgets WHERE api_key_id = ?").run(id);
   db.prepare("DELETE FROM domain_cost_history WHERE api_key_id = ?").run(id);
+  deleteServedResponsesForKey(id);
   deleteOverridesForKey(id);
   sqliteBudgetCounterStore.deleteSubject("key", id);
   setNoLog(id, false);
@@ -1997,12 +2006,63 @@ export async function isModelAllowedForKeyInfo(
 }
 
 /**
+ * Whether the key's groups admit a model, apart from the key's own lists. A key whose groups
+ * carry no model rule passes. Any evaluation failure denies.
+ */
+export async function isModelAllowedByKeyGroups(
+  keyId: string | null | undefined,
+  modelId: string | null | undefined,
+  resolvedModelId?: string | null
+): Promise<boolean> {
+  if (!keyId) return true;
+  const target = modelId ? stripNoThinkingAlias(modelId) : null;
+  if (!target) return false;
+  try {
+    if (!keyHasGroupModelRules(keyId)) return true;
+    const { allowed } = await evaluateModelAccess(
+      { id: keyId, modelAccessMode: "all" },
+      { modelId: target, resolvedModelId },
+      MODEL_ACCESS_LOOKUPS
+    );
+    return allowed;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Check if a model is allowed for a given API key
  * @param {string} key - The API key
  * @param {string} modelId - The model ID to check
  * @returns {boolean} - true if allowed, false if not
  */
 export async function isModelAllowedForKey(
+  key: string | null | undefined,
+  modelId: string | null | undefined,
+  resolvedModelId?: string | null,
+  scopedKeyId?: string
+): Promise<boolean> {
+  return decideModelForKey(MODEL_ACCESS_LOOKUPS, key, modelId, resolvedModelId, scopedKeyId);
+}
+
+/**
+ * An `isModelAllowedForKey` for one model listing (#24671): same decision, with the key's groups
+ * read once instead of two to six times per model. Create one per listing, never keep it.
+ */
+export function createListingModelAccess(): typeof isModelAllowedForKey {
+  const checkGroupAccess = createListingGroupAccess();
+  const lookups: ModelAccessLookups = {
+    ...MODEL_ACCESS_LOOKUPS,
+    checkGroupAccess,
+    isDeniedUnderCanonicalProvider: (keyId, provider, modelId) =>
+      isDeniedUnderCanonicalProvider(keyId, provider, modelId, checkGroupAccess),
+  };
+  return (key, modelId, resolvedModelId, scopedKeyId) =>
+    decideModelForKey(lookups, key, modelId, resolvedModelId, scopedKeyId);
+}
+
+async function decideModelForKey(
+  lookups: ModelAccessLookups,
   key: string | null | undefined,
   modelId: string | null | undefined,
   resolvedModelId?: string | null,
@@ -2038,11 +2098,7 @@ export async function isModelAllowedForKey(
   const metadata = await getModelPolicyMetadata(key, requiredKeyId);
   if (!metadata) return false;
 
-  const decision = await evaluateModelAccess(
-    metadata,
-    { modelId, resolvedModelId },
-    MODEL_ACCESS_LOOKUPS
-  );
+  const decision = await evaluateModelAccess(metadata, { modelId, resolvedModelId }, lookups);
 
   // Preserve the cache boundary: early block/publication denials were never cached.
   if (cacheable && decision.reason === "permissions") {
@@ -2085,3 +2141,5 @@ export function resetApiKeyState() {
 }
 
 registerDbStateResetter(resetApiKeyState);
+
+registerRequiredApiKeyMetadataFn((apiKey, apiKeyId) => getRequiredApiKeyMetadata(apiKey, apiKeyId));

@@ -12,6 +12,19 @@ function outputTypeForCall(callType: "function_call" | "custom_tool_call"): stri
   return callType === "custom_tool_call" ? "custom_tool_call_output" : "function_call_output";
 }
 
+function collectOutputKeys(input: unknown[]): Set<string> {
+  const existingOutputKeys = new Set<string>();
+  for (const item of input) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const record = item as ResponsesInputItem;
+    if (typeof record.type !== "string" || !TOOL_CALL_OUTPUT_TYPES.has(record.type)) continue;
+    if (typeof record.call_id === "string" && record.call_id.trim()) {
+      existingOutputKeys.add(`${record.type}:${record.call_id.trim()}`);
+    }
+  }
+  return existingOutputKeys;
+}
+
 /**
  * Mutates `body.input` in place, inserting an empty output item immediately after
  * any `function_call`/`custom_tool_call` item that has no matching output item.
@@ -20,16 +33,7 @@ function outputTypeForCall(callType: "function_call" | "custom_tool_call"): stri
 export function repairMissingCodexToolCallOutputs(body: Record<string, unknown>): void {
   if (!Array.isArray(body.input) || isStrictResponsesToolHistoryEnabled()) return;
 
-  const existingOutputKeys = new Set<string>();
-  for (const item of body.input) {
-    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
-    const record = item as ResponsesInputItem;
-    if (typeof record.type !== "string" || !TOOL_CALL_OUTPUT_TYPES.has(record.type)) continue;
-    if (typeof record.call_id === "string" && record.call_id.trim()) {
-      existingOutputKeys.add(`${record.type}:${record.call_id.trim()}`);
-    }
-  }
-
+  const existingOutputKeys = collectOutputKeys(body.input);
   const repaired: unknown[] = [];
   let insertedCount = 0;
   for (const item of body.input) {

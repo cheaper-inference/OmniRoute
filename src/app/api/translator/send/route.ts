@@ -3,7 +3,9 @@ import {
   buildProviderUrl,
   buildProviderHeaders,
   detectFormat,
+  followsCustomAddress,
   getTargetFormat,
+  hasProviderAddress,
 } from "@omniroute/open-sse/services/provider.ts";
 import { getProviderConnections } from "@/lib/db/providers";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
@@ -16,6 +18,25 @@ function getProviderBaseUrl(providerSpecificData: unknown): string | undefined {
   if (!providerSpecificData || typeof providerSpecificData !== "object") return undefined;
   const baseUrl = (providerSpecificData as Record<string, unknown>).baseUrl;
   return typeof baseUrl === "string" && baseUrl.trim().length > 0 ? baseUrl : undefined;
+}
+
+/** Why the send cannot go to this connection, or null when it can. */
+function getSendRefusal(
+  provider: string,
+  connection: { providerSpecificData?: unknown } | undefined,
+  available: number
+): string | null {
+  if (!connection) {
+    return `No active connection found for provider: ${provider}. Available connections: ${available}`;
+  }
+  const baseUrl = getProviderBaseUrl(connection.providerSpecificData);
+  if (!hasProviderAddress(provider, baseUrl)) {
+    return `The translator cannot send to this provider: ${provider}`;
+  }
+  if (baseUrl && !followsCustomAddress(provider, baseUrl)) {
+    return `The translator cannot send to the custom address of this connection: ${provider}`;
+  }
+  return null;
 }
 
 export async function POST(request) {
@@ -57,7 +78,8 @@ export async function POST(request) {
       )
     ).find(({ candidate, blocked }) => candidate.isActive !== false && !blocked)?.candidate;
 
-    if (!connection) {
+    const refusal = getSendRefusal(provider, connection, connections.length);
+    if (refusal) {
       logTranslationEvent({
         provider,
         model: body.model || "test-model",
@@ -68,13 +90,7 @@ export async function POST(request) {
         latency: Date.now() - startedAt,
         endpoint: "/api/translator/send",
       });
-      return NextResponse.json(
-        {
-          success: false,
-          error: `No active connection found for provider: ${provider}. Available connections: ${connections.length}`,
-        },
-        { status: 400 }
-      );
+      return NextResponse.json({ success: false, error: refusal }, { status: 400 });
     }
 
     const credentials = {

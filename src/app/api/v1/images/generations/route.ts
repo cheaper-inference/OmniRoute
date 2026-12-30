@@ -52,6 +52,7 @@ import { getComboByName } from "@/lib/db/combos";
 import { getAllCustomModels } from "@/lib/db/models";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { resolveImageRouteModel } from "@/lib/images/imageRouteModel";
+import { retiredProviderResponse } from "@/app/api/v1/_shared/retiredProvider";
 import { preferCodexNativeImageModel } from "@/lib/images/codexNativeImageModel";
 import {
   isMicrosoftDesignerWebProviderRetiredError,
@@ -64,6 +65,11 @@ import {
 } from "@/lib/providerModels/syncedEndpointRouting";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
+import {
+  attachCodexImageQuotaHeaders,
+  canExposeCodexImageQuota,
+  type CodexImageQuotaSnapshot,
+} from "@omniroute/open-sse/services/codexImageQuotaTelemetry.ts";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { getSpecialtyModelsResponse } from "@/app/api/v1/_shared/specialtyCatalog";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
@@ -182,7 +188,7 @@ async function postHandler(request, _context) {
   }
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact-bare" });
+  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact" });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection (direct, account fallback and per combo
   // target) stays inside the key's connection scope, the same scope chat applies.
@@ -202,7 +208,7 @@ async function postHandler(request, _context) {
 
   // #9239: Detect combo name and divert to full image combo execution.
   // Checks before resolveImageRouteModel so we skip single-target flattening.
-  if (body.model && typeof body.model === "string" && !body.model.includes("/")) {
+  if (body.model && typeof body.model === "string") {
     const combo = await getComboByName(body.model as string);
     if (combo) {
       const { executeImageCombo } = await import("@omniroute/open-sse/services/imageCombo");
@@ -233,14 +239,10 @@ async function postHandler(request, _context) {
   try {
     body.model = await resolveImageRouteModel(body.model);
   } catch (error) {
+    const retired = retiredProviderResponse(error);
+    if (retired) return retired;
     if (isMicrosoftDesignerWebProviderRetiredError(error)) {
       return errorResponse(HTTP_STATUS.GONE, error.message);
-    }
-    if (isCommonChatGptWebRetirementError(error)) {
-      return errorResponse(error.status, error.message, {
-        type: "provider_error",
-        code: CHATGPT_WEB_RETIRED_ERROR_CODE,
-      });
     }
     throw error;
   }
@@ -530,9 +532,10 @@ async function postHandler(request, _context) {
             credentials: attemptCredentials,
             startTime,
           },
-          () =>
+          (requestApiKeyId) =>
             handleImageGeneration({
               prepareFalInput: getFalCompatibilityPreparer(),
+              requestApiKeyId,
               body,
               credentials: attemptCredentials,
               log,
@@ -592,6 +595,11 @@ async function postHandler(request, _context) {
       latencyMs: Date.now() - startTime,
       requestId: bill?.requestId || generateRequestId(),
     });
+    attachCodexImageQuotaHeaders(
+      headers,
+      (result as { telemetry?: { codexQuota?: CodexImageQuotaSnapshot } }).telemetry?.codexQuota,
+      canExposeCodexImageQuota(provider, request.headers, policy.apiKeyInfo?.scopes)
+    );
     if (costUsd === null) headers.delete("X-OmniRoute-Response-Cost");
     headers.set("X-OmniRoute-Cost-Status", costUsd === null ? "unknown" : "known");
     return new Response(JSON.stringify((result as { data: unknown }).data), {

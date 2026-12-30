@@ -33,7 +33,7 @@ Manyan abubuwan da yake iya yi:
 - Tsabtace amsa domin dacewa sosai da OpenAI SDK
 - Daidaita role (developer→system, system→user) domin dacewa tsakanin masu samarwa
 - Juyar da fitarwa tsararru (json_schema → Gemini responseSchema)
-- Adanawa a gida ga masu samarwa, keys, aliases, combos, settings, pricing (ƙwayoyin DB 122)
+- Adanawa a gida ga masu samarwa, keys, aliases, combos, settings, pricing (ƙwayoyin DB 213)
 - Bibiyar amfani/kuɗi da rajistar buƙatu
 - Zaɓin daidaita cloud domin daidaita na’urori/jihar aiki da yawa
 - Jerin IP da aka yarda/katange domin sarrafa damar API

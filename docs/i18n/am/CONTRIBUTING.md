@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-ለመጫን የራሱ የጥገኝነት ዛፍ ያለው ቼክ አውት ይጠቀሙ። CI's npm ስሪትን ለማዛመድ በ [config/ci/toolchain.json](config/ci/toolchain.json) ውስጥ ያለውን ፒን ይጠቀሙ።
+ለመጫን የራሱ የጥገኝነት ዛፍ ያለው ቼክ አውት ይጠቀሙ። CI's npm ስሪትን ለማዛመድ በ [config/ci/toolchain.json](../../../config/ci/toolchain.json) ውስጥ ያለውን ፒን ይጠቀሙ።
 
 `setup:dev` የተቆለፈውን Bun executable ያዘጋጃል፣ የተጫኑትን ቤተኛ Runtimes ያረጋግጣል፣ `.env` ያመሳስላል እና Husky hooks ይጭናል። የውህደት ክፍሉን በአገር ውስጥ ከማስኬድዎ በፊት የ OpenCode executable ያዘጋጁ።
 
@@ -48,13 +48,13 @@ npm run test:integration
 
 ለልማት ቁልፍ ተለዋዋጮች
 
-| ተለዋዋጭ                  | የልማት ነባሪ                 | መግለጫ                |
-| ---------------------- | ------------------------ | ------------------- |
-| `PORT`                 | `20128`                  | የአገልጋይ ወደብ          |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ቤዝ URL ለግንባር        |
-| `JWT_SECRET`           | (ጅምር ላይ የተፈጠረ)           | JWT የመፈረሚያ ሚስጥር     |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | መጀመሪያ የመግቢያ የይለፍ ቃል |
-| `APP_LOG_LEVEL`        | `info`                   | የቃል ደረጃን ይመዝግቡ      |
+| ተለዋዋጭ                  | የልማት ነባሪ                 | መግለጫ                                                                                     |
+| ---------------------- | ------------------------ | ---------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | የአገልጋይ ወደብ                                                                               |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ቤዝ URL ለግንባር                                                                             |
+| `JWT_SECRET`           | (ጅምር ላይ የተፈጠረ)           | JWT የመፈረሚያ ሚስጥር                                                                          |
+| `INITIAL_PASSWORD`     | _(ያልተቀናበረ)_              | አማራጭ የመጀመሪያ-ቡት የይለፍ ቃል; ለቦርዲንግ ጠንቋዩ እንዳልተዋቀረ ይተዉት (የአንድ ጊዜ የማስነሻ ማስመሰያ በሎፕ ሎግ ሎግ ሎግ ውስጥ) |
+| `APP_LOG_LEVEL`        | `info`                   | የቃል ደረጃን ይመዝግቡ                                                                           |
 
 ### ዳሽቦርድ ቅንብሮች
 
@@ -108,7 +108,7 @@ npm run build
 
 `npm run build:release` በተጨማሪ ሁለቱንም ማውጫዎች መጀመሪያ ያጸዳል እና `dist/BUILD_SHA` (= `git rev-parse --short HEAD`)ን እንደ ማሰማራት ታማኝነት ይጽፋል።
 
-`npm run build:contributor` የኋለኛ-ብቻ ግንብ መገለጫን ይጠቀማል። በሚገነባበት ጊዜ ዳሽቦርድ UI ፋይሎችን ለጊዜው ያቆማል፣ API ራውተር ተቆጣጣሪዎችን ያቆያል እና ከግንባታው በኋላ ኦሪጅናል ፋይሎችን ወደነበረበት ይመልሳል። በዳሽቦርድ UI ተጽዕኖ ለሚያደርጉ ለውጦች ወይም ለሙሉ የልቀት ማረጋገጫ `npm run build` ይጠቀሙ; የአስተዋጽዖ አድራጊው መገለጫ የመልቀቂያ ግንባታ ምትክ አይደለም።
+`npm run build:contributor` ከኋላ-ብቻ የግንባታ መገለጫ ይጠቀማል። በሚገነባበት ጊዜ ዳሽቦርድ UI ፋይሎችን ለጊዜው ያቆማል፣ API ራውተር ተቆጣጣሪዎችን ያስቀምጣቸዋል እና ከግንባታው በኋላ ኦሪጅናል ፋይሎችን ወደነበረበት ይመልሳል። በዳሽቦርድ UI ተጽዕኖ ለሚያደርጉ ለውጦች ወይም ለሙሉ ልቀት ማረጋገጫ `npm run build` ይጠቀሙ; የአስተዋጽዖ አድራጊው መገለጫ የመልቀቂያ ግንባታ ምትክ አይደለም።
 
 > **VPS አሰማር ማስታወሻ፡-** የርቀት ምስል ማውጫ `/usr/lib/node_modules/omniroute/app/` አልተለወጠም። የማሰማራት ችሎታው የ `dist/` ይዘቶችን ወደ እሱ ያመሳስለዋል። የውስጠ-repo ግንባታ ውፅዓት መንገድ ብቻ ተንቀሳቅሷል (`app/` → `dist/`)።
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 የሽፋን ማስታወሻዎች፡-
 
 - `npm run test:coverage` ከመሮጥዎ በፊት `coverage/` ያጸዳል `c8` ለዋናው ክፍል የሙከራ ስብስብ የምንጭ ሽፋን ይለካል፣ `tests/**` አያካትትም እና `open-sse/**` ያካትታል።
-- የመጎተት ጥያቄዎች የሽፋን በሩን ማቆየት አለባቸው** 60%+** statements/lines/functions/branches
+- የእሱ `--check-coverage` ባንዲራዎች 60% statements/lines/functions/branches. ያስፈጽማሉ ይህ በ [`AGENTS.md`](../../../AGENTS.md) ውስጥ ያለው የሃርድ ደንብ 9 ፍፁም ወለል ነው እንጂ የመጎተት ጥያቄን የሚወስን ባር አይደለም።
+- የማገጃው ባር የሽፋን ማጭበርበሪያ ነው፡ የ `coverage.*` መለኪያዎች በ [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) ፣ በ CI ተፈረደ።** ሽፋን** ማረጋገጥ. የወቅቱን ዋጋዎች ከዶክ ሳይሆን ከፋይል ያንብቡ፡ መውጣቱ በ `npm run quality:ratchet -- --update` ያጠነክራቸዋል። 60% ወለሉን የሚያልፍ ሩጫ አሁንም መሮጥ ሊወድቅ ይችላል።
+- በተለመደው የእድገት ማሽን ላይ ሞኖሊቲክ `npm run test:coverage` ላይጨርስ ይችላል. ሙሉው ስብስብ በአስር ጊጋባይት ጥሬ ቪ8 ሽፋን ይጽፋል፣ እና `c8` ሁሉንም በሩጫው መጨረሻ ላይ ያጠፋል። CI በዚያ መንገድ አያሄድም። እያንዳንዱ ክፍል ሻርድ የራሱን ሽፋን ያጠፋል፣ እና የሽፋን ስራው የሻርዱን ውጤት ወደ አንድ ዘገባ ያዋህዳል ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ፣ ክፍሎች "Unit cover: merged per shard" እና "The cover ratchet runs in `test-coverage`").
+- የመጎተት ጥያቄን የሚወስነውን ውጤት ለማንበብ ይክፈቱት።** ሽፋን** ማረጋገጥ. የሥራው ማጠቃለያ የሽፋን ዘገባውን እና የውጤቱን ውጤት ይይዛል, እና `coverage-report` አርቲፊኬቱ `coverage-summary.json` እና `coverage-report.md` ይይዛል. ስራው የሚሰራው እያንዳንዱ ክፍል ሲሮጥ እና ሲያልፍ ብቻ ነው። በረቂቅ ጎትት ጥያቄ ላይ፣በመጎተት ጥያቄ ላይ CI ምንም ኮድ እንዳልተለወጠ ወይም ከቀይ ሻርድ በኋላ፣** ሽፋን** ምንም ማጠቃለያ ወይም ቅርስ ሳይኖር እንደ ተዘለለ ያሳያል። ኮድን የሚቀይር እና ከዚህ ማከማቻ ቅርንጫፍ በተከፈተ ረቂቅ ባልሆነ የመጎተት ጥያቄ ላይ፣ እ.ኤ.አ**PR ሽፋን አስተያየት** ስራ ሪፖርቱን እንደ አስተያየት ይለጥፋል. ሽፋን በማይሰራበት ጊዜ ያ አስተያየት የሽፋን ቅርስ አልተገኘም ይላል።
 - PR በ `src/`፣ `open-sse/`፣ `electron/` ወይም `bin/` ውስጥ የምርት ኮድ ከቀየረ፣ በተመሳሳይ PR ውስጥ አውቶማቲክ ሙከራዎችን ማከል ወይም ማዘመን አለበት።
 - `npm run coverage:report` ዝርዝር የፋይል-በ-ፋይል ዘገባን ከቅርብ ጊዜ የሽፋን ሂደት ያትማል
 - `npm run test:coverage:legacy` ለታሪካዊ ንጽጽር የቆየውን መለኪያ ይጠብቃል።
@@ -224,7 +227,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ### የመጎተት ጥያቄ መስፈርቶች
 
-PR ከመክፈትዎ በፊት፣ ለቀየሩት ነገር ትኩረት የተደረገበትን ዙር ለማሄድ [አስተዋፅዖ ወርቃማ መንገድን](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ይጠቀሙ። ሙሉው ክፍል ስብስብ (4 CI ሻርዶች)፣ Vitest፣ የ** 60%+** የሽፋን በር፣ እና የምርት ግንባታው የ CI ኃላፊነት ነው — እነሱን በአገር ውስጥ ማስኬድ ምንም ምልክት አይጨምርም የ PR ቼኮች ቀድሞውኑ አይሰጡዎትም እና በትናንሽ ማሽኖች ላይ አስተናጋጁን (#8084):
+PR ከመክፈትዎ በፊት፣ ለቀየሩት ነገር ትኩረት የተደረገበትን ዙር ለማሄድ [አስተዋፅዖ ወርቃማ መንገድን](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ይጠቀሙ። የሙሉ ክፍል ስብስብ (በ CI ውስጥ የተከፋፈለ ፣ [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ይመልከቱ) ፣ Vitest፣ የሽፋኑ ወለል እና ራትቼት (ከላይ ያለውን "የሽፋን ማስታወሻዎችን" ይመልከቱ) እና የምርት ግንባታው CI ሃላፊነት ነው — እነሱን በአካባቢው ማስኬድ ምንም ምልክት አይጨምርም የ PR ቼኮች ቀድሞውኑ አይሰጡዎትም ፣ እና በትንሽ ማሽኖች ላይ አስተናጋጁን (#8084):
 
 - ለውጥዎን የሚሸፍኑትን የሙከራ ፋይሎችን ያሂዱ `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - `npm run lint`
@@ -236,12 +239,12 @@ PR ከመክፈትዎ በፊት፣ ለቀየሩት ነገር ትኩረት የተ
 አሁን ያለው የሙከራ ሁኔታ፡-** 122 ዩኒት የሙከራ ፋይሎች** መሸፈኛ፡
 
 - የአቅራቢ ተርጓሚዎች እና የቅርጸት ልወጣ
-- ተመን መገደብ፣ የወረዳ ሰባሪ እና የመቋቋም ችሎታ
+- የደረጃ መገደብ፣ የወረዳ ተላላፊ እና የመቋቋም ችሎታ
 - የትርጓሜ መሸጎጫ፣ ራስን አቅም፣ የሂደት ክትትል
-- የውሂብ ጎታ ስራዎች እና እቅድ (21 DB ሞጁሎች)
+- የውሂብ ጎታ ክወናዎች እና ንድፍ (21 DB ሞጁሎች)
 - OAuth ፍሰቶች እና ማረጋገጫ
 - API የመጨረሻ ነጥብ ማረጋገጫ (Zod v4)
-- MCP የአገልጋይ መሳሪያዎች እና ወሰን ማስፈጸሚያ
+- MCP አገልጋይ መሳሪያዎች እና ወሰን ማስፈጸም
 - የማህደረ ትውስታ እና የችሎታ ስርዓቶች
 
 ---
@@ -424,7 +427,7 @@ docs/
 - [ ] የስህተት ምላሾች በ`buildErrorBody()` / `sanitizeErrorMessage()` በኩል ያልፋሉ — በምላሽ bodies ውስጥ raw stack traces የሉም ([`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) ይመልከቱ)
 - [ ] Shell commands (`exec` / `spawn`) የruntime valuesን በstring interpolation ሳይሆን በ`env` በኩል ያስተላልፋሉ
 - [ ] ሁሉም inputs በZod schemas ተረጋግጠዋል
-- [ ] በተጠቃሚ ላይ ለሚታዩ ለውጦች የChangelog **fragment** በ`changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` ስር ታክሏል ([`changelog.d/README.md`](./changelog.d/README.md) ይመልከቱ) — `CHANGELOG.md`ን በቀጥታ **አርትዕ አያድርጉ**፤ fragments በrelease ጊዜ ይሰባሰባሉ እና በPRs መካከል በፍጹም አይጋጩም
+- [ ] በተጠቃሚ ላይ ለሚታዩ ለውጦች የChangelog **fragment** በ`changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` ስር ታክሏል ([`changelog.d/README.md`](../../../changelog.d/README.md) ይመልከቱ) — `CHANGELOG.md`ን በቀጥታ **አርትዕ አያድርጉ**፤ fragments በrelease ጊዜ ይሰባሰባሉ እና በPRs መካከል በፍጹም አይጋጩም
 - [ ] Documentation ዘምኗል (አስፈላጊ ከሆነ)
 - [ ] አዲስ CodeQL / Secret-Scanning alerts አልተከፈቱም፣ ወይም እያንዳንዳቸው ተዛማጅ `docs/security/` docን በሚጠቅስ ቴክኒካዊ ምክንያት ውድቅ ተደርገዋል
 - [ ] Child processes የሚጀምሩ routes (`/api/mcp/`, `/api/cli-tools/runtime/`) በ`src/server/authz/routeGuard.ts` ውስጥ እንደ `isLocalOnlyPath()` ተመድበዋል — [ጥብቅ ደንብ #15](docs/security/ROUTE_GUARD_TIERS.md)ን ይመልከቱ

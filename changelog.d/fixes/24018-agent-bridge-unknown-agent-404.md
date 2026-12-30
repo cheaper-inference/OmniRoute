@@ -1,0 +1,1 @@
+- **fix(api):** the Agent Bridge routes `PATCH /api/tools/agent-bridge/agents/{id}` and `PUT /api/tools/agent-bridge/agents/{id}/mappings` answer 404 for an agent that does not exist. They used to answer ok and save data for it.

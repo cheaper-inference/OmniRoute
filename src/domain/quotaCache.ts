@@ -94,9 +94,11 @@ import {
   type QuotaInfo,
   unmarkQuotaHealthy,
   isQuotaHealthy,
+  isStaleSampleWithoutReset,
   isStaleCodexReading,
 } from "./quotaCacheState";
 import { isCodexPaidCreditsEnabled } from "@/lib/providers/codexPaidCredits";
+import { isMistralPayAsYouGoAllowed } from "@/lib/providers/mistralPayAsYouGo";
 import { updateQuotaBurnMetrics } from "./quotaBurnMetrics";
 import { shouldSkipIdleAntigravityPoll } from "./antigravityQuotaPollGate";
 import { getLastServedRequestAt } from "@/lib/db/connectionLocalUsage";
@@ -259,6 +261,87 @@ function earliestResetAt(quotas: Record<string, QuotaInfo>): string | null {
   return earliest;
 }
 
+/** The latest reset of the given windows, or null when one of them has no known reset. */
+function latestResetAt(quotas: QuotaInfo[]): string | null {
+  let latest: string | null = null;
+  let latestMs = -Infinity;
+  for (const q of quotas) {
+    const ms = q.resetAt ? parseDate(q.resetAt) : null;
+    if (ms === null) return null;
+    if (ms > latestMs) {
+      latestMs = ms;
+      latest = q.resetAt;
+    }
+  }
+  return latest;
+}
+
+function pickWindows(quotas: Record<string, QuotaInfo>, names: string[]) {
+  return Object.fromEntries(
+    names.filter((name) => quotas[name]).map((name) => [name, quotas[name]])
+  );
+}
+
+// Antigravity blocks while any selected window is at its threshold: all of them must reset.
+function antigravityRecoveryResetAt(
+  connectionId: string,
+  entry: QuotaCacheEntry,
+  requestedModel: string
+): string | null {
+  const blocking = selectAntigravityQuotaWindowNames(Object.keys(entry.quotas), requestedModel, {
+    modelOnly: isAntigravityFamilyAggregateAdvisoryEnabled(),
+  }).filter(
+    (name) =>
+      getQuotaWindowStatus(connectionId, name, ANTIGRAVITY_EXHAUSTION_THRESHOLD_PERCENT)
+        ?.reachedThreshold
+  );
+  return blocking.length > 0 ? latestResetAt(blocking.map((name) => entry.quotas[name])) : null;
+}
+
+// Codex blocks only while every window in the request's scope is exhausted: one reset is enough.
+function codexRecoveryResetAt(
+  connectionId: string,
+  entry: QuotaCacheEntry,
+  requestedModel: string | null,
+  providerSpecificData?: unknown
+): string | null {
+  const windows = filterCodexQuotaWindows(entry.quotas, providerSpecificData);
+  const inScope = requestedModel ? getCodexQuotaWindowFilterForModel(requestedModel) : null;
+  const exhausted = Object.keys(windows).filter(
+    (name) =>
+      (!inScope || inScope(name)) && getQuotaWindowStatus(connectionId, name, 100)?.reachedThreshold
+  );
+  return earliestResetAt(pickWindows(entry.quotas, exhausted));
+}
+
+/**
+ * #23838 — when the windows that block this request reset. Unlike `nextResetAt`, this is not
+ * capped by the #14359 park window, so it tells when the quota itself comes back. Each provider
+ * family follows its own admission rule; Claude returns null because its preflight reset already
+ * names the blocking window.
+ */
+export function getExhaustedQuotaWindowResetAt(
+  connectionId: string,
+  provider: string,
+  requestedModel: string | null = null,
+  providerSpecificData?: unknown
+): string | null {
+  const entry = getQuotaCache(connectionId);
+  if (!entry || resolveProviderId(provider) === "claude") return null;
+  if (provider === "codex") {
+    return codexRecoveryResetAt(connectionId, entry, requestedModel, providerSpecificData);
+  }
+  if ((provider === "antigravity" || provider === "agy") && requestedModel) {
+    return antigravityRecoveryResetAt(connectionId, entry, requestedModel);
+  }
+  // Standard providers block while every reported window is exhausted: one reset is enough.
+  const exhausted = Object.keys(entry.quotas).filter(
+    (name) =>
+      entry.quotas[name].fractionReported !== false && entry.quotas[name].remainingPercentage <= 0
+  );
+  return earliestResetAt(pickWindows(entry.quotas, exhausted));
+}
+
 function normalizeQuotas(rawQuotas: Record<string, unknown>): Record<string, QuotaInfo> {
   const result: Record<string, QuotaInfo> = {};
   for (const [key, q] of Object.entries(rawQuotas)) {
@@ -329,6 +412,7 @@ function isWindowParkReleased(entry: QuotaCacheEntry, now: number): boolean {
 
 export function __clearForTests() {
   getState().cache.clear();
+  noSnapshotUntil.clear();
   bumpAvailabilityCacheVersion();
 }
 
@@ -675,6 +759,7 @@ function isQuotaFilterBypassed(
   if (isQuotaHealthy(connectionId)) return true;
   if (isCodexQuotaFilteringDisabled(provider, providerSpecificData)) return true;
   if (isClaudeExtraUsageBypassingQuota(connectionId, provider, providerSpecificData)) return true;
+  if (isMistralPayAsYouGoAllowed(provider, providerSpecificData)) return true;
   // Subscription snapshots cannot decide paid-credit eligibility. The mandatory
   // Codex preflight checks the credit balance before dispatch; cooldowns remain separate.
   return isCodexPaidCreditsEnabled(provider, providerSpecificData, requestedModel);
@@ -844,6 +929,7 @@ function setQuotaCacheInner(
       : new Set<string>();
   const exhausted = isExhausted(quotas);
   if (isTelemetryOnlyRefresh(prior, quotas, modelQuotas)) return;
+  noSnapshotUntil.delete(connectionId);
   const entry: QuotaCacheEntry = {
     connectionId,
     provider,
@@ -958,6 +1044,20 @@ function parseSnapshotMetadata(rawData: unknown): {
   }
 }
 
+// Connections whose last lookup found no snapshot rows, mapped to the time that verdict expires.
+// Credential selection asks about every candidate on every request; without this a pool with no
+// snapshots repeats the same empty query per candidate. setQuotaCache drops the verdict when it
+// records a reading. shortcut: module state, so a second bundle chunk (#8065) keeps its own copy
+// for at most NO_SNAPSHOT_TTL_MS; the shared cache entry is checked first and covers fresh writes.
+const NO_SNAPSHOT_TTL_MS = 30_000;
+const NO_SNAPSHOT_MAX_ENTRIES = 5_000;
+const noSnapshotUntil = new Map<string, number>();
+
+function rememberNoSnapshot(connectionId: string): void {
+  if (noSnapshotUntil.size >= NO_SNAPSHOT_MAX_ENTRIES) noSnapshotUntil.clear();
+  noSnapshotUntil.set(connectionId, Date.now() + NO_SNAPSHOT_TTL_MS);
+}
+
 function buildQuotaEntryFromSnapshots(
   connectionId: string,
   snapshots: ReturnType<typeof getLatestQuotaSnapshotsForConnection>,
@@ -1028,6 +1128,7 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
   const { cache } = getState();
   const cached = getQuotaCache(connectionId);
   if (cached) return cached;
+  if ((noSnapshotUntil.get(connectionId) ?? 0) > Date.now()) return null;
   if (hasReadViewSnapshotMiss(connectionId)) return null;
   const codexOwner = getReadViewCodexOwner(connectionId, () => readCodexQuotaOwner(connectionId));
 
@@ -1037,6 +1138,8 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
   } catch {
     return null;
   }
+  // Remember only a query that found no rows at all, not a Codex owner filter that emptied the list.
+  if (!snapshots.length) rememberNoSnapshot(connectionId);
   if (codexOwner) {
     snapshots = snapshots.filter((snapshot) => codexSnapshotMatchesOwner(snapshot, codexOwner));
   }
@@ -1133,6 +1236,7 @@ export function getQuotaWindowStatus(
     reachedThreshold:
       windowExpired ||
       window.fractionReported === false ||
+      isStaleSampleWithoutReset(remainingPercentage, observedAt, resetAt, now) ||
       (entry.provider !== "codex" && isWindowParkReleased(entry, now))
         ? false
         : remainingPercentage <= 0

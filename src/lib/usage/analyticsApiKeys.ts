@@ -66,6 +66,21 @@ export function buildApiKeyTotals(
   }));
 }
 
+function resolveApiKeyDisplayName(
+  apiKeyId: string,
+  apiKeyGroupKey: string,
+  info: KeyMetadata | undefined,
+  currentNames: Map<string, string>
+): string {
+  return (
+    (apiKeyId ? currentNames.get(apiKeyId) : undefined) ||
+    info?.latestName ||
+    apiKeyId ||
+    apiKeyGroupKey ||
+    "Unknown API key"
+  );
+}
+
 export function buildApiKeyUsage(
   rows: UsageRow[],
   metadata: Map<string, KeyMetadata>,
@@ -91,12 +106,7 @@ export function buildApiKeyUsage(
     const apiKeyGroupKey = toStringValue(row.apiKeyGroupKey, "unknown");
     const key = makeApiKeyUsageGroup(apiKeyId, apiKeyGroupKey);
     const info = metadata.get(key);
-    const apiKeyName =
-      (apiKeyId ? currentNames.get(apiKeyId) : undefined) ||
-      info?.latestName ||
-      apiKeyId ||
-      apiKeyGroupKey ||
-      "Unknown API key";
+    const apiKeyName = resolveApiKeyDisplayName(apiKeyId, apiKeyGroupKey, info, currentNames);
     const existing = grouped.get(key) || {
       apiKey: apiKeyId && apiKeyName !== apiKeyId ? `${apiKeyName} (${apiKeyId})` : apiKeyName,
       apiKeyId: apiKeyId || null,
@@ -118,4 +128,90 @@ export function buildApiKeyUsage(
   return Array.from(grouped.values())
     .map((row) => ({ ...row, cost: roundCost(row.cost) }))
     .sort((left, right) => right.cost - left.cost);
+}
+
+export interface DailyApiKeySeriesEntry {
+  key: string;
+  apiKeyId: string | null;
+  apiKeyName: string;
+  totalCost: number;
+}
+
+export type DailyCostByApiKeyRow = { date: string } & Record<string, number | string>;
+
+export interface DailyCostByApiKeyResult {
+  apiKeySeries: DailyApiKeySeriesEntry[];
+  dailyCostByApiKey: DailyCostByApiKeyRow[];
+}
+
+function getOrCreateDayMap(
+  byDate: Map<string, Map<string, number>>,
+  date: string
+): Map<string, number> {
+  const existing = byDate.get(date);
+  if (existing) return existing;
+  const created = new Map<string, number>();
+  byDate.set(date, created);
+  return created;
+}
+
+/**
+ * Group per-day, per-API-key rows into zero-filled daily cost series ordered by descending
+ * total cost so stacked charts render every series consistently across all active days.
+ */
+export function buildDailyCostByApiKey(
+  rows: UsageRow[],
+  metadata: Map<string, KeyMetadata>,
+  currentNames: Map<string, string>,
+  rowCost: (row: UsageRow) => number,
+  dates?: string[]
+): DailyCostByApiKeyResult {
+  const seriesMeta = new Map<string, DailyApiKeySeriesEntry>();
+  const byDate = new Map<string, Map<string, number>>();
+  for (const date of dates || []) {
+    if (date) byDate.set(date, new Map());
+  }
+
+  for (const row of rows) {
+    const date = toStringValue(row.date);
+    if (!date) continue;
+    const apiKeyId = toStringValue(row.apiKeyId);
+    const apiKeyGroupKey = toStringValue(row.apiKeyGroupKey, "unknown");
+    const groupKey = makeApiKeyUsageGroup(apiKeyId, apiKeyGroupKey);
+    const cost = rowCost(row);
+
+    const series = seriesMeta.get(groupKey) || {
+      key: groupKey,
+      apiKeyId: apiKeyId || null,
+      apiKeyName: resolveApiKeyDisplayName(
+        apiKeyId,
+        apiKeyGroupKey,
+        metadata.get(groupKey),
+        currentNames
+      ),
+      totalCost: 0,
+    };
+    series.totalCost += cost;
+    seriesMeta.set(groupKey, series);
+
+    const dayCosts = getOrCreateDayMap(byDate, date);
+    dayCosts.set(groupKey, (dayCosts.get(groupKey) || 0) + cost);
+  }
+
+  const apiKeySeries = Array.from(seriesMeta.values())
+    .map((entry) => ({ ...entry, totalCost: roundCost(entry.totalCost) }))
+    .sort((left, right) => right.totalCost - left.totalCost || left.key.localeCompare(right.key));
+
+  const dailyCostByApiKey: DailyCostByApiKeyRow[] = Array.from(byDate.keys())
+    .sort()
+    .map((date) => {
+      const dayCosts = byDate.get(date)!;
+      const entry: DailyCostByApiKeyRow = { date };
+      for (const series of apiKeySeries) {
+        entry[series.key] = roundCost(dayCosts.get(series.key) || 0);
+      }
+      return entry;
+    });
+
+  return { apiKeySeries, dailyCostByApiKey };
 }

@@ -20,10 +20,10 @@ import { AI_HORDE_IMAGE_PROVIDER } from "./providers/registry/aihorde/imageModel
 import { toRegistryImageModels as toSyntxImageModels } from "../services/syntxMediaCatalog.ts";
 import { ZENMUX_IMAGE_PROVIDER } from "./providers/registry/zenmux/imageModels.ts";
 import { MUSE_CODE_IMAGE_PROVIDER } from "./providers/registry/muse-code/imageModels.ts";
-import { RENDERHOUR_IMAGE_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
 import { COPILOT_M365_IMAGE_PROVIDER } from "./providers/registry/copilot-m365-web/imageModels.ts";
 import { CODEX_IMAGE_PROVIDER } from "./providers/registry/codex/imageModels.ts";
 import { QODER_IMAGE_PROVIDER } from "./providers/registry/qoder/imageModels.ts";
+import { OPENROUTER_IMAGE_MODELS } from "./providers/registry/openrouter/imageModels.ts";
 import { GROK_BUILD_PROXY_BASE_URL } from "./grokBuildEndpoints.ts";
 
 export interface ImageModelEntry {
@@ -34,6 +34,8 @@ export interface ImageModelEntry {
   imageRequired?: boolean;
   /** Only the image edits endpoint can serve this model. */
   editOnly?: boolean;
+  /** Also answers text on the chat endpoint, although the static chat list does not name it. */
+  chatCapable?: boolean;
   description?: string;
   isMarket?: boolean;
   kieFluxKontextModel?: "flux-kontext-pro" | "flux-kontext-max";
@@ -594,42 +596,7 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     authType: "apikey",
     authHeader: "bearer",
     format: "openai",
-    models: [
-      { id: "openai/gpt-5.4-image-2", name: "GPT Image 2 (via OpenRouter)" },
-      { id: "openai/gpt-5-image-mini", name: "GPT Image 1 Mini (via OpenRouter)" },
-      { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2 (via OpenRouter)" },
-      {
-        id: "google/gemini-nano-banana-2.1",
-        name: "Nano Banana 2.1 (via OpenRouter)",
-        inputModalities: ["text", "image"],
-      },
-      {
-        id: "google/gemini-nano-banana-3",
-        name: "Nano Banana 3 (via OpenRouter)",
-        inputModalities: ["text", "image"],
-      },
-      { id: "google/gemini-3-pro-image-preview", name: "Nano Banana Pro (via OpenRouter)" },
-      {
-        id: "krea/k3-edit",
-        name: "Krea K3 Edit (via OpenRouter)",
-        inputModalities: ["text", "image"],
-        imageRequired: true,
-        editOnly: true,
-        description: "Image editing only. Requires a reference image.",
-      },
-      { id: "black-forest-labs/flux.2-max", name: "FLUX.2 Max (via OpenRouter)" },
-      { id: "black-forest-labs/flux.2-pro", name: "FLUX.2 Pro (via OpenRouter)" },
-      { id: "black-forest-labs/flux.2-flex", name: "FLUX.2 Flex (via OpenRouter)" },
-      { id: "openai/gpt-image-2.5-sunburst", name: "GPT Image 2.5 Sunburst (via OpenRouter)" },
-      { id: "openai/gpt-image-2.5-flare", name: "GPT Image 2.5 Flare (via OpenRouter)" },
-      {
-        id: "openai/gpt-image-2.6-sunburst",
-        name: "GPT Image 2.6 Sunburst (via OpenRouter)",
-        inputModalities: ["text", "image"],
-      },
-      { id: "microsoft/mai-image-2.6", name: "MAI Image 2.6 (via OpenRouter)" },
-      { id: "microsoft/mai-image-2.6-flash", name: "MAI Image 2.6 Flash (via OpenRouter)" },
-    ],
+    models: OPENROUTER_IMAGE_MODELS,
     supportedSizes: ["1024x1024", "1024x1792", "1792x1024"],
   },
 
@@ -768,6 +735,21 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     supportedSizes: ["512x512", "768x768", "1024x1024", "1024x1536", "1536x1024"],
   },
 
+  // Distinct Auto ids keep image and video entries separate in the combined catalog.
+  pixelrouter: {
+    id: "pixelrouter",
+    baseUrl: "https://pixelrouter.ai/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "pixelrouter-image",
+    models: [
+      { id: "auto-image", name: "Auto Image (Pixel Router)" },
+      { id: "bytedance/seedream-5-5", name: "Seedream 5.5 (Pixel Router)" },
+      { id: "google/nano-banana-3", name: "Nano Banana 3 (Pixel Router)" },
+    ],
+    supportedSizes: ["1024x1024", "1792x1024", "1024x1792"],
+  },
+
   // WaveSpeedAI async prediction API: the model id is the submit path (POST /api/v3/<model id>),
   // results are polled from /api/v3/predictions/<id>/result. Any model id of the account can be
   // addressed as wavespeed/<model id>; the entries below are the catalog defaults.
@@ -786,6 +768,19 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
       { id: "bytedance/seedream-v5.0-pro", name: "Seedream 5.0 Pro (WaveSpeedAI)" },
       { id: "google/nano-banana-pro/text-to-image", name: "Nano Banana Pro (WaveSpeedAI)" },
     ],
+    supportedSizes: ["1024x1024", "1792x1024", "1024x1792", "1536x1024", "1024x1536"],
+  },
+
+  // ImagineArt async generation API: POST /v1/image/generate { model, input }, results
+  // polled from /v1/generations/<id>/status. Any image model id of the account can be
+  // addressed as imagineart/<model id>; the entry below is the catalog default.
+  imagineart: {
+    id: "imagineart",
+    baseUrl: "https://api.imagine.art/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "imagineart-image",
+    models: [{ id: "imagineart-2.0", name: "ImagineArt 2.0" }],
     supportedSizes: ["1024x1024", "1792x1024", "1024x1792", "1536x1024", "1024x1536"],
   },
   nanogpt: {
@@ -1109,7 +1104,6 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     supportedSizes: ["1024x1024", "768x768", "512x512"],
   },
   // Append new catalogs so bare ids keep resolving to existing providers first.
-  renderhour: RENDERHOUR_IMAGE_PROVIDER,
   martllm: MARTLLM_IMAGE_PROVIDER,
   // Keep LunaRoute after every provider that already served an id it also lists
   // (qwen-image-2.1 is on nan): parseImageModel() resolves a bare id by first match, so
@@ -1135,6 +1129,19 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     // LunaRoute owns size validation and defaults; the dashboard does not
     // publish a closed size allowlist for these live targets.
     supportedSizes: [],
+  },
+
+  lumenfall: {
+    id: "lumenfall",
+    baseUrl: "https://api.lumenfall.ai/openai/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [
+      { id: "flux.1-schnell-fp8", name: "FLUX.1 Schnell FP8 (free)" },
+      { id: "flux.1-schnell", name: "FLUX.1 Schnell" },
+    ],
+    supportedSizes: ["1024x1024"],
   },
 };
 

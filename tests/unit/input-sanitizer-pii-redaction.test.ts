@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { sanitizeRequest } from "../../src/shared/utils/inputSanitizer.ts";
 
-async function withEnv(overrides: Record<string, string | undefined>, fn: () => Promise<void> | void) {
+async function withEnv(
+  overrides: Record<string, string | undefined>,
+  fn: () => Promise<void> | void
+) {
   const originals: Record<string, string | undefined> = {};
   for (const [key, value] of Object.entries(overrides)) {
     originals[key] = process.env[key];
@@ -64,7 +67,10 @@ test("sanitizeRequest redacts Responses API string input items", async () => {
       );
       assert.equal(result.modified, true);
       const body = result.sanitizedBody as ChatBody;
-      assert.match(String(Array.isArray(body.input) ? body.input[0] : undefined), /\[EMAIL_REDACTED\]/);
+      assert.match(
+        String(Array.isArray(body.input) ? body.input[0] : undefined),
+        /\[EMAIL_REDACTED\]/
+      );
     }
   );
 });
@@ -85,4 +91,30 @@ test("sanitizeRequest does not rewrite PII when PII_REDACTION_ENABLED is false",
       assert.equal(result.sanitizedBody, null);
     }
   );
+});
+
+test("sanitizeRequest redacts nested tool text without rewriting other parts or the source", async () => {
+  await withEnv({ INPUT_SANITIZER_ENABLED: "true", PII_REDACTION_ENABLED: "true" }, () => {
+    const part = { type: "text", text: "Contact dev@example.com" };
+    const content = [{ type: "tool_result", content: [null, part, { type: "image" }] }];
+    const result = sanitizeRequest({ messages: [{ role: "user", content }] }, silentLogger);
+    assert.deepEqual(result.sanitizedBody, {
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "tool_result",
+              content: [
+                null,
+                { type: "text", text: "Contact [EMAIL_REDACTED]" },
+                { type: "image" },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    assert.equal(part.text, "Contact dev@example.com");
+  });
 });

@@ -40,6 +40,8 @@ export type AttemptLoopState = {
   deadlineFailures: number;
   recordedAttempts: number;
   comboErrors: ComboErrorEntry[];
+  /** Equal request-shape refusals in a row end the combo; false while hedging. */
+  stopsOnEqualRefusals?: boolean;
   lastError: string | null;
   lastStatus: number | null;
   earliestRetryAfter: ComboRetryAfter | null;
@@ -48,11 +50,16 @@ export type AttemptLoopState = {
   comboExpired: boolean;
   exhaustedProviders: Set<string>;
   exhaustedConnections: Set<string>;
+  opencodeGoPlanLimitedConnections?: Set<string>;
   transientRateLimitedProviders: Set<string>;
   /** Durable exhaustion carried across set retries (quota, credits, auth). */
   durableExhaustedProviders?: Set<string>;
   /** Durable exhaustion carried across set retries, keyed `provider:connectionId`. */
   durableExhaustedConnections?: Set<string>;
+  /** OpenCode Go connections whose paid plan limit was reached (free models stay eligible). */
+  durableOpencodeGoPlanLimitedConnections?: Set<string>;
+  /** Connections Quota Share refused for this key in this request, as `provider:connectionId`. */
+  quotaShareRefusals?: Set<string>;
   abortControllers: Map<number, AbortController>;
   dispatchedTargets: Set<string>;
   targetFailureTrust: Map<string, { observedFailure: boolean; allObservedFailuresQuota: boolean }>;
@@ -69,6 +76,8 @@ export type AttemptLoopState = {
   observedFailure: boolean;
   allObservedFailuresQuota: boolean;
   requestScopedFailureSeen: boolean;
+  /** A custom node gave no usable answer: a second pass would re-dial its connection (#23766). */
+  failoverOnlyFailureSeen?: boolean;
   /** Normalized provider/model keys already refused request-scoped this dispatch. */
   requestScopedRejectedModelKeys?: Set<string>;
   observeFailure(quotaExhausted: boolean, targetExecutionKey?: string): void;
@@ -93,6 +102,7 @@ export type AttemptLoopDeps = {
     responseValidation?: ResponseValidationConfig | null;
     failoverBeforeRetryExplicit?: boolean;
     failoverBeforeRetry?: boolean;
+    trackStreamReadinessInCircuitBreaker?: boolean;
     predictiveTtftMs?: number;
     fallbackCompressionMode?: string;
     fallbackCompressionThreshold?: number;
@@ -129,7 +139,9 @@ export type AttemptLoopDeps = {
   };
   releaseStickyPinOnFailure: (
     messageHash: string | null | undefined,
-    failedConnectionId: string | null | undefined
+    failedConnectionId: string | null | undefined,
+    failedModelStr?: string | null,
+    failedStepKey?: string | null
   ) => void;
   clearStaleLKGP: (
     comboName: string,

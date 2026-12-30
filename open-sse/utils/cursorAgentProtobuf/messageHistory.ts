@@ -62,7 +62,10 @@ function joinSystemText(systemTexts: string[], body: string): string {
  * round-trip coherently. Format follows kaitranntt's reference impl —
  * cursor's model has been observed to handle this layout reliably.
  */
-export function flattenMessages(messages: ChatMessage[]): string {
+export function flattenMessages(
+  messages: ChatMessage[],
+  options: { prefixStable?: boolean } = {}
+): string {
   if (!Array.isArray(messages) || messages.length === 0) return "";
 
   // System instructions go first as a labeled prefix. (The cursor executor
@@ -82,6 +85,12 @@ export function flattenMessages(messages: ChatMessage[]): string {
 
   // Multi-turn / tool-using format. Each message is labeled. Tool calls
   // and tool results get their own labeled lines.
-  const labelled = turn.flatMap(chatMessageLines).join("\n\n");
-  return joinSystemText(systemTexts, labelled);
+  const lines = turn.flatMap(chatMessageLines);
+  // Opt-in (CURSOR_PREFIX_STABLE_FLATTEN): a plain first user turn stays unlabeled, exactly as in the
+  // single-message path above, so call N is a byte prefix of call N+1. Every later message keeps its label.
+  if (options.prefixStable && turn[0]?.role === "user" && !turn[0].tool_calls) {
+    const first = messageContentToText(turn[0].content);
+    if (first) lines[0] = first;
+  }
+  return joinSystemText(systemTexts, lines.join("\n\n"));
 }

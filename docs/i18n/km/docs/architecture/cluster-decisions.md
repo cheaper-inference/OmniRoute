@@ -21,43 +21,43 @@ Profile compose ដែលអាចជ្រើសបើកបានចំនួ�
 
 Profile ទាំងពីរនៅទីនេះគឺជា **ជម្រើសសម្រាប់ពង្រីកប្រព័ន្ធនៅពេលការដាក់ឱ្យដំណើរការឈានដល់ដែនកំណត់របស់ SQLite** — មិនមែនជាការធ្វើ migration ទេ។ ទាំងពីរត្រូវបានបិទតាមលំនាំដើម។
 
-## Profile ទាំងពីរ
+## ទម្រង់ទាំងពីរ
 
-### `memory` — Sidecar សម្រាប់ Vector Memory របស់ Qdrant
+### `memory` — Qdrant Vector Memory Sidecar
 
-**ពេលណាគួរបើក៖**
+**ពេលណាត្រូវបើក៖**
 
-- មាន embedding > 1M ក្នុងការដាក់ឱ្យដំណើរការនីមួយៗ (sqlite-vec ចាប់ផ្ដើមយឺតនៅពេលទំហំកើនឡើង)។
-- ការដាក់ឱ្យដំណើរការដែលមាន replica ច្រើន និងត្រូវការស្ថានភាព vector រួមគ្នារវាង `omniroute-1/2/3`។
-- អ្នកមាន cluster Qdrant ខាងក្រៅរួចហើយ (Qdrant Cloud, on-prem)។
-
-**អ្វីដែលវាបន្ថែម៖**
-
-| សេវាកម្ម | Image                   | Port        | កំណត់សម្គាល់                                           |
-| -------- | ----------------------- | ----------- | ------------------------------------------------------ |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW index; volume អចិន្ត្រៃយ៍ `omniroute_qdrant_data` |
-
-**ការបើកប្រើ:** ប្ដូរ `qdrantEnabled = true` នៅក្នុង UI ការកំណត់ **ឬ** កំណត់ env `QDRANT_HOST=qdrant`។ សូមមើល [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) សម្រាប់ច្បាប់អាទិភាព (តារាងការកំណត់ → env var → លំនាំដើម)។
-
-**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (សូមមើលបន្ទាត់ 1672-1683 ក្នុង `.env.example`)។
-
-### `bifrost` — Sidecar សម្រាប់ Router Tier-1 របស់ Bifrost
-
-**ពេលណាគួរបើក៖**
-
-- អ្នកដំណើរការ replica `omniroute` ≥3 ហើយចង់គ្រប់គ្រងការប្ដូរ provider ពីទីតាំងកណ្ដាលនៅក្នុង Go process តែមួយ។
-- អ្នកចង់បានផ្ទៃ audit/logging តែមួយសម្រាប់សំណើទៅកាន់ upstream-provider នៅទូទាំង replica ទាំងអស់។
-- អ្នកចង់ពង្រីក routing layer Tier-1 តាមផ្ដេក ដោយឯករាជ្យពី replica របស់ OmniRoute។
+- ការបង្កប់> 1M ក្នុងមួយការដាក់ពង្រាយ (sqlite-vec ចាប់ផ្តើមយឺតតាមមាត្រដ្ឋាន)។
+- ការដាក់ពង្រាយពហុចម្លងដែលត្រូវការរដ្ឋវ៉ិចទ័រចែករំលែកនៅទូទាំង `omniroute-1/2/3`។
+- អ្នកមានក្រុម Qdrant ខាងក្រៅរួចហើយ (Qdrant Cloud, on-prem) ។
 
 **អ្វីដែលវាបន្ថែម៖**
 
-| សេវាកម្ម  | Image                             | Port   | កំណត់សម្គាល់                                                              |
-| --------- | --------------------------------- | ------ | ------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Router Tier-1 ផ្អែកលើ Go; volume log អចិន្ត្រៃយ៍ `omniroute_bifrost_logs` |
+| សេវាកម្ម | រូបភាព                  | ច្រក        | កំណត់ចំណាំ                                        |
+| -------- | ----------------------- | ----------- | ------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | សន្ទស្សន៍HNSW ; បរិមាណថេរ `omniroute_qdrant_data` |
 
-**ការបើកប្រើ:** កំណត់ `BIFROST_BASE_URL=http://bifrost:8080` នៅក្នុង `.env.example`។ Route sidecar proxy ដែលមានស្រាប់នៅ [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (បានបន្ថែមក្នុង PR #4381) នឹងចាប់យកការកំណត់នេះដោយស្វ័យប្រវត្តិ។
+**ការធ្វើឱ្យសកម្ម៖** ត្រឡប់ `qdrantEnabled = true` ក្នុងការកំណត់ UI** ឬ** កំណត់ `QDRANT_HOST=qdrant` env ។ សូមមើល [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) សម្រាប់ច្បាប់នាំមុខ (តារាងការកំណត់ → env var → default) ។
 
-**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (សូមមើលបន្ទាត់ 1685-1695 ក្នុង `.env.example`)។
+**Env vars៖** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (មើលបន្ទាត់ `.env.example` 1672-1683) ។
+
+### `bifrost` — Bifrost Tier-1 Router Sidecar
+
+**ពេលណាត្រូវបើក៖**
+
+- អ្នកដំណើរការការចម្លង ≥ 3 `omniroute` ហើយចង់ឱ្យការបង្វិលអ្នកផ្តល់សេវាត្រូវបានកណ្តាលនៅក្នុងដំណើរការ Go តែមួយ។
+- អ្នកចង់បានផ្ទៃ audit/logging តែមួយសម្រាប់សំណើអ្នកផ្គត់ផ្គង់ចរន្តឆ្លងកាត់ការចម្លងទាំងអស់។
+- អ្នកចង់ធ្វើមាត្រដ្ឋានផ្តេកនៃស្រទាប់កំណត់ផ្លូវ Tier-1 ដោយឯករាជ្យនៃការចម្លង OmniRoute ។
+
+**អ្វីដែលវាបន្ថែម៖**
+
+| សេវាកម្ម  | រូបភាព                            | ច្រក   | កំណត់ចំណាំ                                                                      |
+| --------- | --------------------------------- | ------ | ------------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | រ៉ោតទ័រ Tier-1 ដែលមានមូលដ្ឋាន; បរិមាណកំណត់ហេតុជាប់លាប់ `omniroute_bifrost_logs` |
+
+**ការធ្វើឱ្យសកម្ម៖** កំណត់ `BIFROST_BASE_URL=http://bifrost:8080` ក្នុង `.env.example`។ ផ្លូវប្រូកស៊ីរថយន្តចំហៀងដែលមានស្រាប់នៅ [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (បន្ថែមក្នុង PR #4381) នឹងជ្រើសរើសវាដោយស្វ័យប្រវត្តិ។
+
+**Env vars៖** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (មើលបន្ទាត់ `.env.example` 1685-1695) ។
 
 ## អ្វីដែល PR នេះមិនធ្វើជាក់លាក់
 

@@ -81,12 +81,20 @@ for (const ending of endings) {
   test(`Claude translated tail accumulates once, ending=${JSON.stringify(ending)}`, async () => {
     const textFrame = (text: string) =>
       frame({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text } });
-    const { wire, completion } = await translate(
-      "claude",
-      `${textFrame("Hello ")}\n\n${textFrame("world")}${ending}`
-    );
+    const text = `${textFrame("Hello ")}\n\n${textFrame("world")}`;
+    const stop = frame({ type: "message_delta", delta: { stop_reason: "end_turn" } });
+    const { wire, completion } = await translate("claude", `${text}\n\n${stop}${ending}`);
     assert.match(wire, /"content":"world"/);
     assertCallLogText(completion, "Hello world");
+
+    const cut = await translate("claude", text + ending);
+    assert.match(cut.wire, /"content":"world"/);
+    assert.equal(cut.completion.status, 502);
+    assert.equal(cut.completion.errorCode, "stream_early_eof");
+    const provider = cut.completion.providerPayload as {
+      summary: { content: Array<{ text: string }> };
+    };
+    assert.equal(provider.summary.content[0].text, "Hello world");
   });
 
   test(`Gemini terminal text accumulates once, ending=${JSON.stringify(ending)}`, async () => {

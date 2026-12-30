@@ -17,6 +17,14 @@
  * whatever it has open and then splice these events in at the next index.
  */
 
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function isToolRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !isList(value);
+}
+
 /**
  * Anthropic's web-search *server* tool as Claude Code's WebSearch sends it:
  * `{ type: "web_search_20250305", name: "web_search", max_uses: 8 }`. The dated
@@ -29,12 +37,11 @@
  * which hands the raw Claude tool straight to `buildGeminiTools`.
  */
 export function isClaudeServerWebSearchTool(tool: unknown): boolean {
-  if (!tool || typeof tool !== "object" || Array.isArray(tool)) return false;
-  const record = tool as Record<string, unknown>;
+  if (!isToolRecord(tool)) return false;
   return (
-    record.name === "web_search" &&
-    typeof record.type === "string" &&
-    /^web_search_\d{8}$/.test(record.type)
+    tool.name === "web_search" &&
+    typeof tool.type === "string" &&
+    /^web_search_\d{8}$/.test(tool.type)
   );
 }
 
@@ -46,7 +53,7 @@ export function isClaudeServerWebSearchTool(tool: unknown): boolean {
  * server tool alongside its own functions must keep those functions.
  */
 export function isSoleClaudeServerWebSearchTool(tools: unknown): boolean {
-  return Array.isArray(tools) && tools.length === 1 && isClaudeServerWebSearchTool(tools[0]);
+  return isList(tools) && tools.length === 1 && isClaudeServerWebSearchTool(tools[0]);
 }
 
 /** One entry of an Anthropic `web_search_tool_result` content list. */
@@ -80,7 +87,7 @@ export interface ClaudeWebSearchBlockEvent {
 export function toClaudeWebSearchResults(
   items: ReadonlyArray<ClaudeWebSearchResultInput> | null | undefined
 ): ClaudeWebSearchResult[] {
-  if (!Array.isArray(items)) return [];
+  if (!isList(items)) return [];
   const seen = new Set<string>();
   const webResults: ClaudeWebSearchResult[] = [];
   for (const item of items) {

@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker តែងការកំណត់
 
-ការតែងផលិតផល (`docker-compose.prod.yml`) ប្រើ `redis:8.6.2-alpine`។ បន្ថែម៖
+ការតែងផលិតផល (`docker-compose.prod.yml`) ប្រើ `redis:8.8.5-alpine`។ បន្ថែម៖
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -141,7 +141,7 @@ redis:
 
 ### 4. Multi-Instance/Scaling Considerations
 
-**Redis តែមួយសម្រាប់ការចម្លងទាំងអស់។** — ស្គ្រីប Lua កំណត់អត្រាអត្រាអាស្រ័យលើចន្លោះគន្លឹះអនុញ្ញាតតែមួយ។ ករណី Redis ជាច្រើននៅពីក្រោយការចម្លងនឹងបាត់បង់អាតូមិក និងបង្កើនថវិកាទ្វេដង។ ប្រើ Redis តែមួយ (ឬ Redis Sentinel cluster with failover) សម្រាប់ការចម្លងកម្មវិធីទាំងអស់។
+**Redis តែមួយសម្រាប់ការចម្លងទាំងអស់។** — ស្គ្រីប Lua កំណត់អត្រាការប្រាក់អាស្រ័យលើចន្លោះគន្លឹះអនុញ្ញាតតែមួយ។ ករណី Redis ជាច្រើននៅពីក្រោយការចម្លងនឹងបាត់បង់អាតូមិច និងបង្កើនថវិកាទ្វេដង។ ប្រើ Redis តែមួយ (ឬ Redis Sentinel cluster with failover) សម្រាប់ការចម្លងកម្មវិធីទាំងអស់។
 
 **ចំនួននៃការតភ្ជាប់៖** ការចម្លងកម្មវិធីនីមួយៗបើក** 2 ការតភ្ជាប់ TCP** ទៅ Redis (អត្រា limiter client + quota store client)។ នៅការតភ្ជាប់ → 20 ចម្លងចំនួន 10 ល្អនៅក្នុងពិដានការតភ្ជាប់ 10k របស់ Redis លំនាំដើម។
 
@@ -191,13 +191,13 @@ flowchart LR
 
 ## ឯកសារយោង
 
-| ឯកសារ                              | គោលបំណង                                                                |
-| ---------------------------------- | ---------------------------------------------------------------------- |
-| `src/shared/utils/rateLimiter.ts`  | ម៉ាស៊ីនភ្ញៀវ Redis ចម្បង, ស្គ្រីបកំណត់អត្រា Lua, ថយក្រោយក្នុងអង្គចងចាំ |
-| `src/lib/db/apiKeys.ts`            | ឃ្លាំងសម្ងាត់ auth — Redis→SQLite fallback                             |
-| `src/lib/quota/redisQuotaStore.ts` | ញែកអតិថិជន Redis ដាច់ដោយឡែកសម្រាប់ហាងកូតាស្រេចចិត្ត                    |
-| `src/lib/quota/storeFactory.ts`    | ប្តូររវាងកម្មវិធីបញ្ជាកូតា `sqlite` និង `redis`                        |
-| `docker-compose.prod.yml`          | ធុងផលិត Redis (រូបភាព `redis:8.6.2-alpine`)                            |
-| `.env.example`                     | Redis env vars ឯកសារ                                                   |
-| `src/app/api/local/redis/`         | ផ្លូវ API សម្រាប់ការរៀបចំកុងតឺន័រ dev                                  |
-| `bin/cli/commands/redis.mjs`       | ពាក្យបញ្ជាCLI សម្រាប់ការរៀបចំកុងតឺន័រ dev                              |
+| ឯកសារ                              | គោលបំណង                                                              |
+| ---------------------------------- | -------------------------------------------------------------------- |
+| `src/shared/utils/rateLimiter.ts`  | ម៉ាស៊ីនភ្ញៀវ Redis បឋម, ស្គ្រីបកំណត់អត្រា Lua, ថយក្រោយក្នុងអង្គចងចាំ |
+| `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite fallback                                   |
+| `src/lib/quota/redisQuotaStore.ts` | ញែកអតិថិជន Redis ដាច់ដោយឡែកសម្រាប់ហាងកូតាស្រេចចិត្ត                  |
+| `src/lib/quota/storeFactory.ts`    | ប្តូររវាងកម្មវិធីបញ្ជាកូតា `sqlite` និង `redis`                      |
+| `docker-compose.prod.yml`          | ធុងផលិត Redis (រូបភាព `redis:8.8.5-alpine`)                          |
+| `.env.example`                     | Redis env vars ឯកសារ                                                 |
+| `src/app/api/local/redis/`         | ផ្លូវ API សម្រាប់ការរៀបចំកុងតឺន័រ dev                                |
+| `bin/cli/commands/redis.mjs`       | ពាក្យបញ្ជាCLI សម្រាប់ការរៀបចំកុងតឺន័រ dev                            |

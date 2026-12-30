@@ -266,6 +266,70 @@ test("findCatalogRegressions: only what got worse in the locale counts", () => {
   assert.deepEqual(broken.placeholder, ["b"]);
 });
 
+test("a blank translation counts as absent: filling it is clean, emptying a translation is a loss", () => {
+  const en = { a: "Alpha", b: "{n} items", c: "Gamma", e: "OmniRoute" };
+  const judge = (baseLocale: object, headLocale: object) =>
+    findCatalogRegressions({
+      baseEn: en,
+      headEn: en,
+      baseLocale,
+      headLocale,
+      untranslatable: new Set(["e"]),
+    });
+  const translated = { a: "Alfa", b: "{n} itens", c: "Gama", e: "OmniRoute" };
+
+  // The translator may answer with the English word itself; no translation was lost.
+  for (const blank of ["", "  "]) {
+    const filled = judge(
+      { ...translated, a: blank, c: blank },
+      { ...translated, a: "Alpha", c: "Gama" }
+    );
+    assert.ok(isClean(filled), JSON.stringify(filled));
+  }
+
+  // Whatever the screen showed before (translation, English copy or marker), blank shows nothing.
+  for (const blank of ["", "  "]) {
+    const emptied = judge(
+      { ...translated, b: "__MISSING__:{n} items", c: "Gamma" },
+      { ...translated, a: blank, b: blank, c: blank, e: blank }
+    );
+    assert.deepEqual(emptied.lost, ["a", "b", "c", "e"]);
+  }
+
+  // A key that was already blank is not this PR's doing.
+  assert.ok(isClean(judge({ ...translated, a: "" }, { ...translated, a: "" })));
+
+  // Filling a blank gets the same placeholder check as translating an absent key.
+  assert.deepEqual(judge({ ...translated, b: "" }, { ...translated, b: "{m} itens" }).placeholder, [
+    "b",
+  ]);
+});
+
+test("the gate lets the refresh fill a blank with the English word and stops a PR that blanks one", () => {
+  const dir = makeRepo();
+  const ko = { save: "저장", rows: "{count}개 행", title: "제목", brand: "OmniRoute" };
+  try {
+    writeJson(dir, "src/i18n/messages/ko.json", { common: { ...ko, title: "" } });
+    git(dir, "commit", "-q", "-am", "blank title on the base");
+
+    branch(dir, "chore/derived-refresh", () => {
+      writeJson(dir, "src/i18n/messages/ko.json", { common: { ...ko, title: "Title" } });
+    });
+    const refresh = run(dir, "chore/derived-refresh");
+    assert.equal(refresh.code, 0, refresh.out);
+    assert.match(refresh.out, /OK — the 1 changed locale catalog\(s\) kept every key/);
+
+    branch(dir, "chore/i18n-blanks", () => {
+      writeJson(dir, "src/i18n/messages/ko.json", { common: { ...ko, save: "", title: "" } });
+    });
+    const blanked = run(dir, "chore/i18n-blanks");
+    assert.equal(blanked.code, 1, blanked.out);
+    assert.match(blanked.out, /ko: 1 lost key\(s\) the merge base had \(common\.save\)/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("sameIcuNames follows the ICU grammar of the placeholder-parity test", () => {
   assert.equal(sameIcuNames("{count} rows parsed", "{count} linhas"), true);
   assert.equal(sameIcuNames("{count} rows parsed", "{rows} linhas"), false);

@@ -231,6 +231,7 @@ test("public identifier vocabulary preserves current internal machine-readable c
     "semaphore_queue_full",
     "RATE_LIMIT_EXECUTION_TIMEOUT",
     "RATE_LIMIT_QUEUE_FULL",
+    "RATE_LIMIT_RPD_EXCEEDED",
     "RATE_LIMIT_QUEUE_WEDGED",
     "RATE_LIMIT_QUEUE_TIMEOUT",
     "rate_limit_queue_wedged",

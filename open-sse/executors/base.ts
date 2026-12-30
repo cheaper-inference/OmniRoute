@@ -81,6 +81,7 @@ import {
 } from "../services/provider.ts";
 import { usesCcWireImage } from "../services/ccWireImageBuiltins.ts";
 import { getForcedReasoningEffort } from "../utils/reasoningRuleContext.ts";
+import { acceptsReasoningOnlyTurns } from "../utils/reasoningOnlyTurn.ts";
 import {
   runWithOnPersist,
   getRefreshLeadMs,
@@ -285,6 +286,8 @@ export type ExecuteInput = {
   ) => Promise<void> | void;
   /** When true, skip the intra-URL 429 retry in execute() so the caller handles fallback. */
   skipUpstreamRetry?: boolean;
+  /** When true, a 429 is not repeated on the same URL. Every other retry and fallback stays. */
+  skipSameUrl429Retry?: boolean;
   /** Antigravity only: another account can take this request, so a 503 is returned at
    * once (the caller fails over) instead of being retried on this account. */
   accountFailoverAvailable?: boolean;
@@ -294,6 +297,8 @@ export type ExecuteInput = {
   validationDispatch?: StrictValidationDispatch;
   /** Request-scoped id for log attribution; absent off the chat path, never fabricated. */
   correlationId?: string | null;
+  /** The OmniRoute API key that sent the chat, null without one. Its ID never goes upstream as is. */
+  apiKeyId?: string | null;
   /** Delegated Context Editing (Claude only): when enabled, attach the
    * `context_management.clear_tool_uses` strategy so the provider clears stale
    * tool-use blocks server-side. Honored only on the genuine `claude` path. */
@@ -841,6 +846,7 @@ export class BaseExecutor {
       upstreamExtraHeaders,
       clientHeaders,
       skipUpstreamRetry = false,
+      skipSameUrl429Retry = false,
       nonReplayableRequest = false,
       onCredentialsRefreshed,
       contextEditing,
@@ -1579,7 +1585,9 @@ export class BaseExecutor {
             tb.input = stripTrailingAssistantInputForProvider(tb.input, this.provider);
           }
           if (Array.isArray(tb?.messages)) {
-            const fixed = fixToolPairs(tb.messages as Record<string, unknown>[]);
+            const fixed = fixToolPairs(tb.messages as Record<string, unknown>[], {
+              keepReasoningOnlyTurns: acceptsReasoningOnlyTurns(this.provider),
+            });
             // fixToolAdjacency enforces Claude's strict adjacency rule
             // (tool_result must be in immediately next message).
             // Only apply for Claude/Claude-compatible — OpenAI allows results
@@ -1766,9 +1774,9 @@ export class BaseExecutor {
           method: "POST",
           headers: finalHeaders,
           body: bodyString,
-          ...(nonReplayableRequest ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
-          // A followed 307/308 would re-send the chat body, even to an http:// target.
-          ...(this.provider === "infomaniak" ? { redirect: "error" as const } : {}),
+          ...(nonReplayableRequest || getRegistryEntry(this.provider)?.billsPerRequest
+            ? { [PROXY_FETCH_NO_REPLAY]: true }
+            : {}),
         };
 
         // OpenRouter `:free`-variant local window (#6842): record every dispatch
@@ -2078,6 +2086,7 @@ export class BaseExecutor {
         // upstream calls before the caller rotates to the next account.
         if (
           !skipUpstreamRetry &&
+          !skipSameUrl429Retry &&
           response.status === HTTP_STATUS.RATE_LIMITED &&
           (retryAttemptsByUrl[urlIndex] ?? 0) < BaseExecutor.RETRY_CONFIG.maxAttempts &&
           !upstreamDeclinesRetry(response) &&

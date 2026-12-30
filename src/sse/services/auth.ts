@@ -1,5 +1,9 @@
 import { shouldAbortFallbackOnCodeBuddyRestriction } from "@omniroute/open-sse/config/providerErrorRules.ts";
-import { selectedAstraCatalog, refreshAstraCatalog } from "./astraInventory.ts";
+import {
+  astraClientVersionRefusal,
+  selectedAstraCatalog,
+  refreshAstraCatalog,
+} from "./astraInventory.ts";
 import {
   MODEL_UNAVAILABLE_SELECTION,
   type CredentialSelectionOptions,
@@ -28,7 +32,10 @@ import {
   classifyGeminiProjectBlock,
   GEMINI_PROJECT_BLOCK_COOLDOWN_MS,
 } from "./geminiProjectBlock.ts";
-import { isCooldownRetrySkipRefusalsEnabled } from "./cooldownAwareRetry.ts";
+import {
+  areAllProxiesStillDown,
+  isCooldownRetrySkipRefusalsEnabled,
+} from "./cooldownAwareRetry.ts";
 import { isPerAccountCatalogProvider } from "./perAccountCatalogFilter.ts";
 import { describeUpstreamFailure } from "@/shared/utils/upstreamError";
 import {
@@ -37,6 +44,7 @@ import {
   isRequestScopedMisalignmentRefusal,
 } from "@omniroute/open-sse/utils/providerSafety.ts";
 import { isMusePolicyRefusal } from "@omniroute/open-sse/services/musePolicyRefusal.ts";
+import { usesMuseOAuthOwnership } from "./museSessionOwnership.ts";
 import { isAntigravityRequestRefusal } from "@omniroute/open-sse/services/antigravity429Guard.ts";
 import {
   buildAllExpiredCredentials,
@@ -103,6 +111,19 @@ import {
   needsFreshSessionAdmission,
 } from "./freshSessionAdmission";
 import { getConnectionErrorPenalty, getConnectionRecencyPenalty } from "./p2cScoreTerms.ts";
+import {
+  getFailureWindowSteps,
+  isFailureWindowPenaltyEnabled,
+  recordWindowedFailure,
+  sortByFailureWindow,
+} from "./failureWindowPenalty.ts";
+import { isTierSpilloverEnabled, pickTierSpillover } from "./tierSpillover.ts";
+import {
+  hasNonQuotaCooldownSibling,
+  isRestOfPoolOutOfQuota,
+  markPoolWaitingOnQuota,
+  withQuotaExhaustedMark,
+} from "./quotaExhaustedPool.ts";
 import { getP2CLatencyPenalties } from "@omniroute/open-sse/services/connectionLatencyTracker.ts";
 import {
   getCachedClaudeQuotaScopeDecision as readClaudeScope,
@@ -113,14 +134,11 @@ import {
   isQuotaExhaustedForRequest,
   isCodexSubscriptionExhaustedForRequest,
   getClaudeQuotaPreflightResetAt,
+  getExhaustedQuotaWindowResetAt,
   resolveClaudeQuotaCooldownMs as resolveClaudeCooldown,
 } from "@/domain/quotaCache";
-import {
-  resolveQuotaLimitPolicy,
-  evaluateQuotaLimitPolicy,
-  normalizeWindowName,
-  type QuotaLimitPolicy,
-} from "./quotaLimitPolicy";
+import type { ClaudeQuotaScopeDecision } from "@/domain/quotaCacheClaudeScope";
+import { resolveQuotaLimitPolicy, evaluateQuotaLimitPolicy } from "./quotaLimitPolicy";
 import {
   shouldApplyQuotaCutoff,
   resolveMinRemainingPercent,
@@ -175,10 +193,12 @@ import { isSharedWalletCredits402 } from "@omniroute/open-sse/services/accountFa
 import { resolveAvalancheCooldownMs } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
 import { recordCrossKeyModelFailure } from "@omniroute/open-sse/services/accountFallback/crossKeyModelCooldown.ts";
 import { isModelScopedAccessDenial } from "@omniroute/open-sse/services/accountFallback/modelScopedAccessDenial.ts";
+import { kimiRefusalScope } from "@omniroute/open-sse/services/kimiRefusal.ts";
 import {
   isModelUnsupported401,
   isRequestLargerThanRateLimit,
 } from "@omniroute/open-sse/services/accountFallback/perModelFailureScope.ts";
+import { isChatGPTSubscriptionSharingQuota } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
 import { postOutputFailureReachesLockout } from "@omniroute/open-sse/services/accountFallback/postOutputFailureStreak.ts";
 import { isOpencodeFreeTierRefusalForProvider } from "@omniroute/open-sse/executors/opencodeGeoBlock.ts";
 import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencodeFreeTierSkip.ts";
@@ -260,11 +280,17 @@ import {
   loadAdvertisedModelsForConnections,
 } from "./connectionModelInventory";
 import { isCatalogFreeModel } from "@/shared/utils/freeModels";
+import { isOpencodeGoPlanLimitExemptForModel } from "@omniroute/open-sse/config/opencodeGoFreeModels.ts";
+import { handleFreeGoModelFailure } from "./opencodeGoFreeModelFailure";
 import { getSessionAffinityStore } from "@/lib/db/sessionAccountAffinity";
+import { applyStickyOnly } from "./quotaStickyOnly";
+import { applyMaxActiveAccounts } from "./maxActiveAccounts";
+import { applyOAuthSessionCap } from "./oauthSessionCap";
 import {
   applySessionAffinityPin,
   formatSessionKeyForLog,
   isForcedConnectionMissingFromPool,
+  isPauseBlocking,
   resolveForcedConnectionForCredentialPool,
   resolveSessionAffinityTtlMs,
   selectSessionAffinityConnection,
@@ -303,7 +329,7 @@ import {
   getNextFromDeckSync,
   planNextFromDeckSync,
 } from "@/shared/utils/shuffleDeck";
-import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
+import { getProbeConnectionId, shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import {
   applyExclusiveConnectionLeasePolicy,
   invalidateManagedConnectionLease,
@@ -326,6 +352,13 @@ import {
 
 import { pickPreferredConnection } from "./connectionPreference";
 import { orderConnectionsForSelection } from "./connectionSelectionOrder.ts";
+import { getConnectionQuotaHeadroomPercent } from "./connectionQuotaHeadroom.ts";
+import { pickByLastUsed } from "./lastUsedOrder.ts";
+import {
+  SYNTHETIC_NOAUTH_CONNECTION_ID,
+  buildSyntheticNoAuthCredentials,
+  mergeNoAuthProviderSpecificData,
+} from "./noAuthSyntheticCredentials.ts";
 
 type JsonRecord = Record<string, unknown>;
 interface RecoverableConnectionState {
@@ -353,18 +386,6 @@ const NON_RETRYABLE_MODEL_LOCKOUT_REASONS = new Set(["not_found", "not_found_loc
 // this base. Real upstream Retry-After hints still win — they flow through
 // `exactCooldownMs` (usedUpstreamRetryHint), not this base. (#5222)
 const ANTIGRAVITY_FAMILY_INFERRED_BASE_COOLDOWN_MS = 30_000;
-function toStringOrNull(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value : null;
-}
-interface QuotaCacheView {
-  quotas?: Record<
-    string,
-    {
-      remainingPercentage?: number;
-      resetAt?: string | null;
-    }
-  >;
-}
 function normalizeStatus(value: string | null): string {
   return (value || "").trim().toLowerCase();
 }
@@ -436,6 +457,31 @@ function getEarliestFutureDate(candidates: Array<string | null>): string | null 
       .sort((a, b) => (a.ms as number) - (b.ms as number))[0]?.raw || null
   );
 }
+// #23838 — `retryAfter` is the park deadline (capped by #14359), i.e. when the account is
+// rechecked. When every exhausted account's window resets later than that, name both the
+// recheck and the reset instead of calling the recheck time a reset. An account with no known
+// (or an already passed) window reset could come back at the recheck, so it keeps the plain
+// wording rather than advertising a reset date that may be too late.
+function describeCachedQuotaExhaustion(
+  provider: string,
+  retryAfter: string,
+  windowResets: Array<string | null>
+): { lastError: string; retryAfterHuman: string } {
+  const prefix = `All ${provider} accounts have exhausted their quota (cached quota state, no upstream attempt;`;
+  const retryAfterHuman = formatRetryAfter(retryAfter);
+  const recheckMs = new Date(retryAfter).getTime();
+  const resetMs = windowResets.map((reset) => parseFutureDateMs(reset));
+  const allLater = resetMs.length > 0 && resetMs.every((ms) => ms !== null && ms > recheckMs);
+  if (!allLater) {
+    return { lastError: `${prefix} earliest ${retryAfterHuman})`, retryAfterHuman };
+  }
+  const windowResetMs = Math.min(...(resetMs as number[]));
+  const recheckHuman = retryAfterHuman.replace(/^reset /, "recheck ");
+  return {
+    lastError: `${prefix} next ${recheckHuman}; quota window resets at ${new Date(windowResetMs).toISOString()})`,
+    retryAfterHuman: recheckHuman,
+  };
+}
 function getCachedQuotaResetAt(connectionId: string): string | null {
   const entry = getQuotaCache(connectionId);
   if (!entry?.quotas) return null;
@@ -446,75 +492,22 @@ function isRetryableModelLockoutReason(reason: unknown): boolean {
     ? !NON_RETRYABLE_MODEL_LOCKOUT_REASONS.has(reason)
     : false;
 }
-function pushClampedPercentage(percentages: number[], value: number): void {
-  if (Number.isFinite(value)) {
-    percentages.push(Math.max(0, Math.min(100, value)));
-  }
-}
-function isResetAtInPast(resetAt: string | null): boolean {
-  if (!resetAt) return false;
-  const resetMs = new Date(resetAt).getTime();
-  return Number.isFinite(resetMs) && resetMs <= Date.now();
-}
-function collectPolicyQuotaHeadroomPercentages(
-  provider: string,
-  connection: ProviderConnectionView,
-  policy: QuotaLimitPolicy,
-  requestedModel: string | null
-): number[] {
-  const percentages: number[] = [];
-  const seenWindows = new Set<string>();
-
-  for (const windowName of policy.windows) {
-    const scopedWindow =
-      provider === "codex" ? toCodexScopedQuotaWindowName(windowName, requestedModel) : windowName;
-    const normalizedWindow = normalizeWindowName(scopedWindow);
-    if (!normalizedWindow || seenWindows.has(normalizedWindow)) continue;
-    seenWindows.add(normalizedWindow);
-
-    const status = getQuotaWindowStatus(connection.id, normalizedWindow, policy.thresholdPercent);
-    if (status) pushClampedPercentage(percentages, status.remainingPercentage);
-  }
-
-  return percentages;
-}
-function collectCachedQuotaHeadroomPercentages(
-  provider: string,
-  connection: ProviderConnectionView,
-  requestedModel: string | null
-): number[] {
-  const quotaEntry = getQuotaCache(connection.id) as QuotaCacheView | null;
-  const rawQuotas = quotaEntry?.quotas || {};
-  const codexWindowFilter =
-    provider === "codex" ? getCodexQuotaWindowFilterForModel(requestedModel) : undefined;
-  const percentages: number[] = [];
-
-  for (const [quotaName, quota] of Object.entries(rawQuotas)) {
-    if (codexWindowFilter && !codexWindowFilter(quotaName)) continue;
-    if (!quota || isResetAtInPast(toStringOrNull(quota.resetAt))) continue;
-    pushClampedPercentage(percentages, toNumber(quota.remainingPercentage, Number.NaN));
-  }
-
-  return percentages;
-}
-function getConnectionQuotaHeadroomPercent(
-  provider: string,
-  connection: ProviderConnectionView,
-  requestedModel: string | null = null
-): number | null {
-  const policy = resolveQuotaLimitPolicy(provider, connection.providerSpecificData);
-  const policyPercentages = collectPolicyQuotaHeadroomPercentages(
-    provider,
-    connection,
-    policy,
-    requestedModel
+/**
+ * #21889: null reads as "No active credentials", which is wrong when the accounts are fine and
+ * the upstream does not have the model. Once this request tried an account, null stays: the
+ * caller answers with the error that account got.
+ */
+function unavailableModelSelection(
+  options: CredentialSelectionOptions,
+  excludedConnectionIds: ReadonlySet<string>,
+  lockReasons: Array<string | undefined>
+) {
+  const modelIsGone = lockReasons.some(
+    (reason) => reason !== undefined && NON_RETRYABLE_MODEL_LOCKOUT_REASONS.has(reason)
   );
-  const percentages =
-    policyPercentages.length > 0
-      ? policyPercentages
-      : collectCachedQuotaHeadroomPercentages(provider, connection, requestedModel);
-
-  return percentages.length > 0 ? Math.min(...percentages) : null;
+  return options.reportUnavailableModel && excludedConnectionIds.size === 0 && modelIsGone
+    ? MODEL_UNAVAILABLE_SELECTION
+    : null;
 }
 function getP2CConnectionScore(
   provider: string,
@@ -567,35 +560,6 @@ function getP2CConnectionScore(
   return { score, quotaHeadroomPercent };
 }
 /**
- * The connection `[...list].sort(order)[0]` would return, found in one pass with each
- * `lastUsedAt` parsed once. Oldest-first order: lower backoff, never-used, oldest, then priority
- * among never-used. `newestFirst` is the sticky-window order: most recent first, never-used last.
- * Ties keep the earlier list entry, like the stable sort did.
- */
-function pickByLastUsed<
-  T extends { backoffLevel?: number | null; lastUsedAt?: string | null; priority?: number | null },
->(list: T[], newestFirst = false): T {
-  const usedMs = (c: T) => (c.lastUsedAt ? new Date(c.lastUsedAt).getTime() : null);
-  const before = (a: T, aMs: number | null, b: T, bMs: number | null): boolean => {
-    if (!newestFirst && (a.backoffLevel || 0) !== (b.backoffLevel || 0)) {
-      return (a.backoffLevel || 0) < (b.backoffLevel || 0);
-    }
-    if (aMs === null && bMs === null) return (a.priority || 999) < (b.priority || 999);
-    if (aMs === null || bMs === null) return (aMs === null) !== newestFirst;
-    return newestFirst ? aMs > bMs : aMs < bMs;
-  };
-  let best = list[0];
-  let bestMs = usedMs(best);
-  for (let i = 1; i < list.length; i++) {
-    const ms = usedMs(list[i]);
-    if (before(list[i], ms, best, bestMs)) {
-      best = list[i];
-      bestMs = ms;
-    }
-  }
-  return best;
-}
-/**
  * Order two p2c candidates: negative when `a` should be picked, positive for `b`.
  *
  * @param provider - Provider id the candidates belong to.
@@ -642,77 +606,10 @@ function compareP2CConnections(
 
   return a.id.localeCompare(b.id);
 }
-/**
- * Sentinel connection id used for the synthetic credentials of no-auth /
- * keyless providers. It is NOT a real DB row, so it
- * cannot carry cooldown state — the account-fallback loop must be able to
- * exclude it (#3061), otherwise it gets re-selected forever.
- */
-const SYNTHETIC_NOAUTH_CONNECTION_ID = "noauth";
 type AnonymousFallbackProviderDefinition = {
   anonymousFallback?: boolean;
   noAuth?: boolean;
 };
-function buildSyntheticNoAuthCredentials(providerSpecificData: JsonRecord = {}): {
-  authType: "none";
-  apiKey: null;
-  accessToken: null;
-  refreshToken: null;
-  expiresAt: null;
-  projectId: null;
-  defaultModel: null;
-  copilotToken: null;
-  providerSpecificData: JsonRecord;
-  connectionId: typeof SYNTHETIC_NOAUTH_CONNECTION_ID;
-  testStatus: "active";
-  lastError: null;
-  lastErrorType: null;
-  lastErrorSource: null;
-  errorCode: null;
-  rateLimitedUntil: null;
-  maxConcurrent: null;
-  rateLimitMaxConcurrent: null;
-  allRateLimited?: never;
-  allExpired?: never;
-  retryAfter?: never;
-  retryAfterHuman?: never;
-} {
-  return {
-    authType: "none",
-    apiKey: null,
-    accessToken: null,
-    refreshToken: null,
-    expiresAt: null,
-    projectId: null,
-    defaultModel: null,
-    copilotToken: null,
-    providerSpecificData,
-    connectionId: SYNTHETIC_NOAUTH_CONNECTION_ID,
-    testStatus: "active",
-    lastError: null,
-    lastErrorType: null,
-    lastErrorSource: null,
-    errorCode: null,
-    rateLimitedUntil: null,
-    maxConcurrent: null,
-    rateLimitMaxConcurrent: null,
-  };
-}
-/** Merge one connection's fingerprints/accountProxies into `hydrated`, first-wins. */
-function mergeNoAuthProviderSpecificData(
-  hydrated: JsonRecord,
-  conn: { providerSpecificData?: unknown }
-): void {
-  const psd = conn.providerSpecificData;
-  if (!psd || typeof psd !== "object") return;
-  const record = psd as JsonRecord;
-  if (Array.isArray(record.fingerprints) && !Array.isArray(hydrated.fingerprints)) {
-    hydrated.fingerprints = record.fingerprints;
-  }
-  if (Array.isArray(record.accountProxies) && !Array.isArray(hydrated.accountProxies)) {
-    hydrated.accountProxies = record.accountProxies;
-  }
-}
 
 /**
  * #4954 / #5217 (Gap 1) — no-auth providers persist a connection row whose
@@ -878,7 +775,9 @@ function buildQuotaPreflightRateLimitedResult(
     id: string;
     quotaPercent?: number;
     resetAt?: string | null;
-  }>
+    confirmedQuotaExhausted?: boolean;
+  }>,
+  markQuotaExhausted = false
 ) {
   const retryAfter =
     getEarliestFutureDate(blockedByPreflight.map((entry) => entry.resetAt ?? null)) ||
@@ -894,13 +793,14 @@ function buildQuotaPreflightRateLimitedResult(
 
   log.info("AUTH", `${provider} | quota preflight filtered account(s): ${blockedSummary}`);
 
-  return {
+  const result = {
     allRateLimited: true,
     retryAfter,
     retryAfterHuman: formatRetryAfter(retryAfter),
     lastError: `All ${provider} accounts blocked by quota preflight`,
     lastErrorCode: 429,
   };
+  return markQuotaExhausted ? withQuotaExhaustedMark(result) : result;
 }
 
 // Provider-scoped mutexes prevent race conditions during account selection without
@@ -1027,14 +927,15 @@ function quotaRejection<T extends object>(
   result: T,
   provider: string,
   options: CredentialSelectionOptions,
-  meta: QuotaRejectionMeta
+  meta: QuotaRejectionMeta,
+  markQuotaExhausted = true
 ): T {
   if (provider === "codex" && options._deferQuotaLeaseInvalidation) {
     Object.defineProperty(result, QUOTA_REJECTION_META, { value: meta });
   } else {
     invalidateManagedLease(options, "QUOTA_UNAVAILABLE");
   }
-  return result;
+  return markQuotaExhausted ? withQuotaExhaustedMark(result) : result;
 }
 
 type DeferredLeaseSelection = {
@@ -1066,6 +967,8 @@ async function materializeConnection(
     requestedModel?: string | null;
     selectedByApiKeyPreference?: boolean;
     preferredFallbackAvailable?: boolean;
+    /** Chosen by an availability check: a dispatch must choose again to record the use. */
+    useNotRecorded?: boolean;
   } = {}
 ) {
   const providerSpecificData = await hydrateConnectionProviderSpecificData(connection);
@@ -1099,6 +1002,7 @@ async function materializeConnection(
     connectionId: connection.id,
     testStatus: connection.testStatus,
     lastError: connection.lastError,
+    lastErrorAt: connection.lastErrorAt,
     lastErrorType: connection.lastErrorType,
     lastErrorSource: connection.lastErrorSource,
     errorCode: connection.errorCode,
@@ -1281,6 +1185,20 @@ export async function getProviderCredentials(
     return null;
   }
 
+  const probeConnectionId = getProbeConnectionId();
+  if (probeConnectionId) {
+    if (
+      probeConnectionId === SYNTHETIC_NOAUTH_CONNECTION_ID ||
+      (allowedConnections && !allowedConnections.includes(probeConnectionId))
+    ) {
+      return null;
+    }
+    allowedConnections = [probeConnectionId];
+    // Ordinary forced pins can yield to affinity, cooldowns or quota. Keep the
+    // probe inside the selected account's pool and leave conversation pins alone.
+    options = { ...options, forcedConnectionId: probeConnectionId, sessionKey: null };
+  }
+
   const selectionLock = options._leaseRetryWithLockHeld
     ? null
     : createSelectionLock(getSelectionMutexKey(provider, options));
@@ -1331,7 +1249,7 @@ export async function getProviderCredentials(
           ? getModelLockoutInfo(resolvedId, SYNTHETIC_NOAUTH_CONNECTION_ID, requestedModel)
           : null;
         if (modelLockout && modelLockout.remainingMs > 0) {
-          // Not-found style locks stay a plain "no credentials"; any other lock is a
+          // A not-found style lock means the model is gone; any other lock is a
           // temporary cooldown that the chat handler can wait out or answer with a 429.
           return isRetryableModelLockoutReason(modelLockout.reason)
             ? buildSyntheticModelCooldown(
@@ -1340,7 +1258,7 @@ export async function getProviderCredentials(
                 modelLockout,
                 SYNTHETIC_NOAUTH_CONNECTION_ID
               )
-            : null;
+            : unavailableModelSelection(options, excludedForNoAuth, [modelLockout.reason]);
         }
         return await maybeSyntheticNoAuthFallback(
           resolvedId,
@@ -1423,7 +1341,11 @@ export async function getProviderCredentials(
       connections = connections.filter((conn) => conn.id === admissionPin);
     }
     let explicitProbeKind: "probe" | "suppressed" | "skip" = "skip";
-    if (forcedConnectionId && !connections.some((c) => c.id === forcedConnectionId)) {
+    if (
+      !probeConnectionId &&
+      forcedConnectionId &&
+      !connections.some((c) => c.id === forcedConnectionId)
+    ) {
       const pinnedRaw = await getCachedProviderConnectionById(forcedConnectionId);
       const candidate = pinnedRaw ? toProviderConnection(pinnedRaw) : null;
       const pinnedRow =
@@ -1531,6 +1453,7 @@ export async function getProviderCredentials(
         excludedConnectionIds,
         connections,
         allowRateLimitedConnections,
+        allowSuppressedConnections,
         bypassQuotaPolicy,
         isQuotaExhausted: (connectionId) => {
           if (bypassQuotaPolicy || ignoreCachedQuotaExhaustion) return false;
@@ -1693,7 +1616,7 @@ export async function getProviderCredentials(
                 modelLockout,
                 envCredentials.connectionId
               )
-            : null;
+            : unavailableModelSelection(options, excludedConnectionIds, [modelLockout.reason]);
         }
         log.info("AUTH", `${provider} | using ${envCredentials.connectionId} env fallback`);
         return envCredentials;
@@ -1790,7 +1713,10 @@ export async function getProviderCredentials(
           connectionFilterStatus.set(c.id, "verificationRequired");
           return false;
         }
-        if (!allowRateLimitedConnections && isAccountUnavailable(c.rateLimitedUntil)) {
+        if (
+          isPauseBlocking(c, allowRateLimitedConnections) &&
+          !isOpencodeGoPlanLimitExemptForModel(c, provider, requestedModel)
+        ) {
           connectionFilterStatus.set(c.id, "rateLimited");
           return false;
         }
@@ -1914,6 +1840,19 @@ export async function getProviderCredentials(
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([reason, count]) => `${reason}=${count}`)
         .join(", ");
+      // Before the cooldown hint: waiting does not help a client version that every account refuses.
+      if (options.reportUnavailableModel && excludedConnectionIds.size === 0) {
+        const clientVersionRefusal = await astraClientVersionRefusal(
+          connections,
+          inventoryPoolConnections,
+          requestedModel,
+          options.codexClientVersion
+        );
+        if (clientVersionRefusal) {
+          invalidateManagedLease(options, "CONNECTION_INELIGIBLE");
+          return { ...MODEL_UNAVAILABLE_SELECTION, clientVersionRefusal };
+        }
+      }
       // Only plan-eligible accounts may contribute to this model's retry/cooldown hint.
       const planEligible = filterCodexPlanEligible(provider, connections, requestedModel);
       const cooldownStates: CooldownInspectionState[] = planEligible.map((connection) => {
@@ -2025,7 +1964,7 @@ export async function getProviderCredentials(
             getEarliestRateLimitedUntil(providerPool) ?? earliest
           );
         }
-        return {
+        const waiting = {
           allRateLimited: true,
           retryAfter: earliest,
           retryAfterHuman: formatRetryAfter(earliest),
@@ -2038,6 +1977,7 @@ export async function getProviderCredentials(
             : earliestConn?.errorCode || null,
           cooldownScope: allBlockedByModelCooldown ? "model" : "connection",
           cooldownModel: allBlockedByModelCooldown ? requestedModel : null,
+          proxyStillDown: areAllProxiesStillDown(cooldownStates, excludedConnectionIds),
           ...copilotRejectionFlag(provider, requestedModel, connections, connectionFilterStatus),
           ...codexChatgptRejectionFlag(
             provider,
@@ -2048,6 +1988,13 @@ export async function getProviderCredentials(
           connectionsCount: connections.length,
           rejectReasons,
         };
+        return markPoolWaitingOnQuota(
+          waiting,
+          connections,
+          connectionFilterStatus,
+          provider,
+          requestedModel
+        );
       }
       const syntheticFallback = await maybeSyntheticNoAuthFallback(
         resolvedId,
@@ -2073,7 +2020,13 @@ export async function getProviderCredentials(
         "AUTH",
         `${provider} | all ${connections.length} accounts unavailable | rejected: ${rejectSummary}`
       );
-      return null;
+      return unavailableModelSelection(
+        options,
+        excludedConnectionIds,
+        connections
+          .filter((c) => connectionFilterStatus.get(c.id) === "modelLocked")
+          .map((c) => getModelLockoutInfo(provider, c.id, requestedModel)?.reason)
+      );
     }
 
     let peakHourEligibleConnections = availableConnections;
@@ -2196,7 +2149,8 @@ export async function getProviderCredentials(
           blockers: peakHourEligibleConnections.map((connection) =>
             quotaRecoveryBlocker(connection, requestedModel, "policy")
           ),
-        }
+        },
+        !hasNonQuotaCooldownSibling(connections, connectionFilterStatus, provider, requestedModel)
       );
     }
 
@@ -2303,12 +2257,24 @@ export async function getProviderCredentials(
         };
       }
 
+      const exhaustionMessage = describeCachedQuotaExhaustion(
+        provider,
+        retryAfter,
+        exhaustedQuota.map((connection) =>
+          getExhaustedQuotaWindowResetAt(
+            connection.id,
+            provider,
+            requestedModel,
+            connection.providerSpecificData
+          )
+        )
+      );
       return quotaRejection(
         {
           allRateLimited: true,
           retryAfter,
-          retryAfterHuman: formatRetryAfter(retryAfter),
-          lastError: `All ${provider} accounts have exhausted their quota (cached quota state, no upstream attempt; earliest ${formatRetryAfter(retryAfter)})`,
+          retryAfterHuman: exhaustionMessage.retryAfterHuman,
+          lastError: exhaustionMessage.lastError,
           lastErrorCode: 429,
           cachedQuotaExhausted: true,
         },
@@ -2326,11 +2292,28 @@ export async function getProviderCredentials(
               quotaRecoveryBlocker(connection, requestedModel, "exhausted")
             ),
           ],
-        }
+        },
+        !hasNonQuotaCooldownSibling(connections, connectionFilterStatus, provider, requestedModel)
       );
     }
 
-    const subscriptionFirst = holdBackCodexCreditOnlyAccounts(provider, withQuota, requestedModel);
+    // Credit-only Codex accounts are held back before the active-account cap, so the cap never
+    // keeps a paid-credit account while an account with subscription quota is a reserve.
+    const subscriptionFirst = applyMaxActiveAccounts(
+      holdBackCodexCreditOnlyAccounts(
+        provider,
+        applyStickyOnly(
+          withQuota,
+          provider,
+          options.sessionKey,
+          sessionAffinityTtlMs,
+          affinityRecord,
+          requestedModel
+        ),
+        requestedModel
+      ),
+      provider
+    );
     const admissionPool = needsFreshSessionAdmission(subscriptionFirst, options)
       ? await filterFreshSessionAdmission(
           subscriptionFirst,
@@ -2374,11 +2357,15 @@ export async function getProviderCredentials(
         : null;
     }
 
-    const allOrderedConnections = orderConnectionsForSelection(
+    const sessionOrderedConnections = orderConnectionsForSelection(
       leasePolicy.connections,
       providersToSearch,
       options.sessionKey
     );
+    // Opt-in: accounts with recent attributable failures sort behind healthy ones (no cooldown).
+    const allOrderedConnections = isFailureWindowPenaltyEnabled()
+      ? sortByFailureWindow(sessionOrderedConnections, requestedModel)
+      : sessionOrderedConnections;
 
     const providerStrategyOverrides = (settings.providerStrategies || {}) as Record<
       string,
@@ -2400,6 +2387,20 @@ export async function getProviderCredentials(
       : undefined;
     let selectedByApiKeyPreference = false;
     let preferredFallbackAvailable = false;
+    // Set when the opt-in tier spillover moved fill-first off a saturated top tier.
+    let spilledToPriority: number | null = null;
+    // A conversation's own account outranks the API key's preference list: the combo's session
+    // stickiness already served this session on it. Eligibility gates have run above, so an
+    // unavailable pin simply falls through to the preference list and the normal strategy.
+    const stickyPreferredConnectionId = options.stickyPreferredConnectionId;
+    let selectedBySessionPin = false;
+    if (!connection && stickyPreferredConnectionId) {
+      connection = pickPreferredConnection(allOrderedConnections, [stickyPreferredConnectionId]);
+      if (connection) {
+        selectedBySessionPin = true;
+        log.debug("AUTH", `${provider} session pin selected ${connection.id.slice(0, 8)}...`);
+      }
+    }
     if (!connection && options.preferredConnectionIds?.length) {
       const preferred = pickPreferredConnection(
         allOrderedConnections,
@@ -2418,10 +2419,23 @@ export async function getProviderCredentials(
     const providerDefaultConcurrency =
       resolveResilienceSettings(settings).providerQuotaOverrides[resolvedId]
         ?.defaultConnectionConcurrency;
+    // Provider overrides (e.g. `expiryFirstOrder`) win over the global settings.
+    const expiryFirstSettings = { ...settings, ...providerOverride };
+    const pickExpiryFirst = (pool: ProviderConnectionView[]) =>
+      pickExpiryFirstConnection(pool, expiryFirstSettings, {
+        provider: resolvedId,
+        requestedModel,
+        planWeights: providerOverride.planWeights,
+      });
+    // In deadline order the account to spend is chosen on purpose, and OAuth spreading below
+    // leaves it alone, so a new session is pinned to that account too.
+    const keepDeadlinePick =
+      strategy === "expiry-first" && isExpiryFirstDeadlineOrder(expiryFirstSettings);
     // A session without a live pin starts where this strategy routes unpinned requests
     // (fill-first: the first eligible account by priority); spreading strategies keep LRU.
     const pickNewSessionPin = (pool: ProviderConnectionView[]) => {
       const open = skipFullAccounts(provider, pool, providerDefaultConcurrency);
+      if (keepDeadlinePick) return pickExpiryFirst(open);
       if (startsNewSessionsOnLru(strategy)) return [...open].sort(compareLruConnections)[0];
       return strategy === "cost-optimized" ? pickLowestPriority(open) : open[0];
     };
@@ -2477,6 +2491,24 @@ export async function getProviderCredentials(
       providerDefaultConcurrency
     );
 
+    // A use counts when the dispatch chooses the account. A lease records it on commit, and a
+    // combo that only asks whether a target can run records nothing. In two cases the check
+    // records the use too. One is Muse with OAuth accounts, where the session's owner is claimed
+    // from the account the check chose. The other is the trial of a switched-off account, because
+    // the dispatch sends with the credentials the check returned. With pinned-session admission
+    // the dispatch chooses again, so that account still counts twice.
+    const checkOnly =
+      options.affinityReadOnly === true &&
+      !options.lease &&
+      explicitProbeKind !== "probe" &&
+      !(provider === "muse-code" && usesMuseOAuthOwnership(activeInventoryConnections));
+    let useNotRecorded = false;
+    const recordUse = async (commit: () => Promise<void> | void) => {
+      if (options.lease) commitSelectionSideEffects = commit;
+      else if (checkOnly) useNotRecorded = true;
+      else await commit();
+    };
+
     if (connection) {
       // Active lease, API-key preference, or session affinity selected before global routing.
     } else if (strategy === "round-robin") {
@@ -2504,9 +2536,7 @@ export async function getProviderCredentials(
           );
           // Update lastUsedAt and increment count (await to ensure persistence)
           const nextCount = (connection.consecutiveUseCount || 0) + 1;
-          const commit = planLastUsedCommit(connection, connectionsRaw, nextCount);
-          if (options.lease) commitSelectionSideEffects = commit;
-          else await commit();
+          await recordUse(planLastUsedCommit(connection, connectionsRaw, nextCount));
         } else {
           // Pick the least recently used (excluding current if possible)
           // Also penalize accounts with high backoffLevel (previously rate-limited)
@@ -2518,9 +2548,7 @@ export async function getProviderCredentials(
           );
 
           // Update lastUsedAt and reset count to 1 (await to ensure persistence)
-          const commit = planLastUsedCommit(connection, connectionsRaw, 1);
-          if (options.lease) commitSelectionSideEffects = commit;
-          else await commit();
+          await recordUse(planLastUsedCommit(connection, connectionsRaw, 1));
         }
       } else {
         // Fallback scenario: excluded an account due to failure
@@ -2533,9 +2561,7 @@ export async function getProviderCredentials(
         );
 
         // Update lastUsedAt and reset count to 1 (await to ensure persistence)
-        const commit = planLastUsedCommit(connection, connectionsRaw, 1);
-        if (options.lease) commitSelectionSideEffects = commit;
-        else await commit();
+        await recordUse(planLastUsedCommit(connection, connectionsRaw, 1));
       }
     } else if (strategy === "p2c") {
       const candidatePool = orderedConnections;
@@ -2590,26 +2616,14 @@ export async function getProviderCredentials(
       // for one request before the next call settled on a healthy account.
       connection = pickByLastUsed(orderedConnections);
       // expiry-first (#14533) ranks by the quota closest to being lost; see its leaf module.
-      if (strategy === "expiry-first")
-        // Provider overrides (e.g. `expiryFirstOrder`) win over the global settings.
-        connection = pickExpiryFirstConnection(
-          orderedConnections,
-          { ...settings, ...providerOverride },
-          {
-            provider: resolvedId,
-            requestedModel,
-            planWeights: providerOverride.planWeights,
-          }
-        );
+      if (strategy === "expiry-first") connection = pickExpiryFirst(orderedConnections);
       // Record the use (#10945). This strategy sorts on the very field it was
       // not writing, so on a pool where every lastUsedAt is null the tie-break
       // fell through to `priority` and returned the SAME connection on every
       // call, forever — the opposite of the documented behaviour, and silent.
       // round-robin is the only other strategy that reads lastUsedAt and it has
       // always committed here; least-used now does the same.
-      const commit = planLastUsedCommit(connection, connectionsRaw, 1);
-      if (options.lease) commitSelectionSideEffects = commit;
-      else await commit();
+      await recordUse(planLastUsedCommit(connection, connectionsRaw, 1));
     } else if (strategy === "cost-optimized") {
       // Cost Optimized: sort by priority ascending (lower = cheaper/preferred)
       // Future: can be enhanced with actual cost data per provider
@@ -2617,11 +2631,11 @@ export async function getProviderCredentials(
     } else if (strategy === "strict-random") {
       // Strict Random: shuffle deck — uses each account once before reshuffling
       const ids = orderedConnections.map((c) => c.id);
-      if (options.lease) {
+      if (options.lease || checkOnly) {
         const plan = planNextFromDeckSync(`conn:${provider}`, ids);
         connection =
           orderedConnections.find((c) => c.id === plan.selectedId) || orderedConnections[0];
-        commitSelectionSideEffects = plan.commit;
+        await recordUse(plan.commit);
       } else {
         const selectedId = getNextFromDeckSync(`conn:${provider}`, ids);
         connection = orderedConnections.find((c) => c.id === selectedId) || orderedConnections[0];
@@ -2629,18 +2643,30 @@ export async function getProviderCredentials(
     } else {
       // Default: fill-first (already sorted by priority in getProviderConnections)
       connection = orderedConnections[0];
+      if (isTierSpilloverEnabled()) {
+        const spill = pickTierSpillover(
+          orderedConnections,
+          (c) => getConnectionQuotaHeadroomPercent(provider, c, requestedModel),
+          undefined,
+          isFailureWindowPenaltyEnabled()
+            ? (c) => getFailureWindowSteps(c.id, requestedModel)
+            : undefined
+        );
+        if (spill) {
+          connection = spill;
+          spilledToPriority = spill.priority || 999;
+        }
+      }
     }
 
     // Spread concurrent OAuth sessions over peer accounts — except when expiry-first runs in
     // deadline order: there the account to spend is chosen on purpose, and spreading moved
     // every parallel conversation onto the account with the later deadline.
-    const keepDeadlinePick =
-      strategy === "expiry-first" &&
-      isExpiryFirstDeadlineOrder({ ...(settings as object), ...providerOverride });
     if (
       options.reserveOAuthSession === true &&
       connection?.authType === "oauth" &&
       !selectedByApiKeyPreference &&
+      !selectedBySessionPin &&
       !keepDeadlinePick
     ) {
       const selectedPriority = connection.priority || 999;
@@ -2648,10 +2674,14 @@ export async function getProviderCredentials(
       const isPriorityStrategy =
         strategy === "fill-first" || strategy === "priority" || strategy === "cost-optimized";
       const maxAllowedPriority = isPriorityStrategy ? selectedPriority : selectedPriority + 1;
+      // A tier spillover left the saturated tier on purpose: a peer must not pull it back.
+      const minAllowedPriority = spilledToPriority ?? Number.NEGATIVE_INFINITY;
       const moreAvailablePeer = [...orderedConnections]
         .filter(
           (candidate) =>
-            candidate.authType === "oauth" && (candidate.priority || 999) <= maxAllowedPriority
+            candidate.authType === "oauth" &&
+            (candidate.priority || 999) <= maxAllowedPriority &&
+            (candidate.priority || 999) >= minAllowedPriority
         )
         .sort(
           (a, b) =>
@@ -2663,6 +2693,7 @@ export async function getProviderCredentials(
             getOAuthSessionAvailability(candidate.id, options.sessionKey) > selectedAvailability
         );
       if (moreAvailablePeer) connection = moreAvailablePeer;
+      connection = applyOAuthSessionCap(connection, orderedConnections, options.sessionKey);
     }
 
     let exclusiveLease: ExclusiveConnectionLease | undefined;
@@ -2749,6 +2780,7 @@ export async function getProviderCredentials(
       requestedModel,
       selectedByApiKeyPreference,
       preferredFallbackAvailable,
+      ...(useNotRecorded ? { useNotRecorded } : {}),
     });
   } finally {
     selectionLock?.release();
@@ -2784,6 +2816,7 @@ export async function getProviderCredentialsWithQuotaPreflight(
     id: string;
     quotaPercent?: number;
     resetAt?: string | null;
+    confirmedQuotaExhausted?: boolean;
   }> = [];
   const excludedConnectionIds = normalizeExcludedConnectionIds(
     excludeConnectionId,
@@ -2812,7 +2845,14 @@ export async function getProviderCredentialsWithQuotaPreflight(
     if (!credentials) {
       if (blockedByPreflight.length > 0) {
         finalQuotaRejection();
-        return buildQuotaPreflightRateLimitedResult(provider, blockedByPreflight);
+        const allPreflightConfirmed = blockedByPreflight.every(
+          (entry) => entry.confirmedQuotaExhausted !== false
+        );
+        return buildQuotaPreflightRateLimitedResult(
+          provider,
+          blockedByPreflight,
+          allPreflightConfirmed
+        );
       }
       return null;
     }
@@ -2853,7 +2893,14 @@ export async function getProviderCredentialsWithQuotaPreflight(
         credentials.allRateLimited &&
         blockedByPreflight.length > 0
       ) {
-        return buildQuotaPreflightRateLimitedResult(provider, blockedByPreflight);
+        const allPreflightConfirmed =
+          isRestOfPoolOutOfQuota(credentials) &&
+          blockedByPreflight.every((entry) => entry.confirmedQuotaExhausted !== false);
+        return buildQuotaPreflightRateLimitedResult(
+          provider,
+          blockedByPreflight,
+          allPreflightConfirmed
+        );
       }
       return credentials;
     }
@@ -2951,6 +2998,7 @@ export async function getProviderCredentialsWithQuotaPreflight(
       id: connectionId,
       quotaPercent: preflight.quotaPercent,
       resetAt: unavailableUntil,
+      confirmedQuotaExhausted: preflight.reason !== "quota_unavailable",
     });
     excludedConnectionIds.add(connectionId);
     pendingCredentialSelection = await selectedCredentials.selectNextLeaseCandidate?.(connectionId);
@@ -3184,6 +3232,8 @@ export async function markAccountUnavailable(
     upstreamErrorBody?: unknown;
     /** The caller's request headers (clientRawRequest.headers), not the upstream response's. */
     callerHeaders?: Record<string, string> | null;
+    /** A Claude refusal that a spent account window confirms: pauses the login until its reset. */
+    spentClaudeAccount?: ClaudeQuotaScopeDecision | null;
   } = {}
 ) {
   if (provider === "muse-code" && isMusePolicyRefusal(status, errorText)) {
@@ -3378,6 +3428,22 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs };
     }
 
+    const freeGoModelOutcome = await handleFreeGoModelFailure(
+      conn,
+      {
+        connectionId,
+        provider,
+        model,
+        status,
+        errorText,
+        headers: options.headers ?? null,
+        structuredError: options.structuredError ?? null,
+        profile: providerProfile,
+      },
+      recordModelLockoutFailure
+    );
+    if (freeGoModelOutcome) return freeGoModelOutcome;
+
     // ─── Anti-Thundering Herd Guard ─────────────────────────────────
     // If this connection was ALREADY marked unavailable by a prior concurrent
     // request (within the mutex window), skip re-marking to avoid resetting
@@ -3401,7 +3467,8 @@ export async function markAccountUnavailable(
           (conn?.providerSpecificData as Record<string, unknown> | undefined)?.passthroughModels as
             boolean | undefined,
           status,
-          errorText
+          errorText,
+          options.structuredError ?? null
         ) &&
         !(await shouldIsolateProbeFailures())
           ? checkFallbackError(
@@ -3625,6 +3692,17 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: 0 };
     }
 
+    // Opt-in windowed failure penalty: count attributable server failures only. Quota, rate
+    // limit, credential and capacity (503/529) outcomes have their own cooldown paths, and a
+    // failure classified as ours or as request-scoped (shouldFallback: false) is not the account's.
+    if (
+      status >= 500 &&
+      status !== 503 &&
+      status !== 529 &&
+      fallbackResult.shouldFallback !== false
+    ) {
+      recordWindowedFailure(connectionId, model);
+    }
     // Opt-in cross-key model cooldown (off by default): count this connection's
     // qualifying transient server failure per (provider, model). Distinct
     // connection ids within the window cool the model across every key until
@@ -3678,6 +3756,12 @@ export async function markAccountUnavailable(
       }
     }
 
+    // Kimi: the request asked for more context than the plan allows. The account and the model
+    // serve a smaller one, so move to the next account and leave no lock behind.
+    if (kimiRefusalScope(provider, status, errorText) === "context") {
+      return { shouldFallback: true, cooldownMs: 0 };
+    }
+
     // #16824: a verified ModelScope model-access refusal does not invalidate
     // the credential. Probe isolation above takes precedence; real requests
     // lock only the rejected model and leave sibling models routable.
@@ -3724,14 +3808,16 @@ export async function markAccountUnavailable(
     // recordModelLockoutFailure/isModelLocked read isConnectionCoolingDisabled), the
     // Codex child (codex/spark) cooldowns and the rate-limit manager's upstream pauses.
     const disableCooling = connProviderSpecificData.disableCooling === true;
-    const claudeQuotaScope = readClaudeScope({
-      connectionId,
-      provider,
-      status,
-      errorText,
-      model,
-      headers: options.quotaScopeHeaders ?? options.headers,
-    });
+    const claudeQuotaScope =
+      options.spentClaudeAccount ??
+      readClaudeScope({
+        connectionId,
+        provider,
+        status,
+        errorText,
+        model,
+        headers: options.quotaScopeHeaders ?? options.headers,
+      });
     const isModelScopedClaudeQuota = claudeQuotaScope.scope === "model";
     // #18296: headroom-scoped decisions carry no cached reset, so they use the 429's own hint
     // under the operator's maxCooldownMs instead of an uncapped "upstream reset".
@@ -3968,7 +4054,15 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: lockout.cooldownMs };
     }
     if (
-      (hasPerModelFailureScope(provider, model, connectionPassthroughModels, status, errorText) ||
+      !options.spentClaudeAccount &&
+      (hasPerModelFailureScope(
+        provider,
+        model,
+        connectionPassthroughModels,
+        status,
+        errorText,
+        options.structuredError ?? null
+      ) ||
         isModelScopedClaudeQuota) &&
       provider &&
       provider !== "codex" &&
@@ -4415,7 +4509,16 @@ export async function markAccountUnavailable(
       lastErrorAt: new Date().toISOString(),
       backoffLevel: newBackoffLevel ?? backoffLevel,
     };
-    const persistUnavailableState = options.persistUnavailableState !== false;
+    const persistUnavailableState =
+      options.persistUnavailableState !== false ||
+      // #23854: an account-wide ChatGPT Subscription Sharing quota refusal is
+      // not a transient combo failure; persist the connection cooldown even
+      // when the combo caller defers other 429s to its own model lockouts.
+      isChatGPTSubscriptionSharingQuota(provider, status, errorText, {
+        code: options.structuredError?.code,
+        type: options.structuredError?.type,
+        upstreamBody: options.upstreamErrorBody,
+      });
 
     if (!persistUnavailableState && !terminalStatus) {
       // Terminal account failures must persist even when a combo owns transient cooldowns.
@@ -4507,7 +4610,7 @@ export async function clearAccountError(
 
   if (!hasError) return; // Skip if already clean
 
-  await updateProviderConnection(connectionId, {
+  const cleared = {
     testStatus: "active",
     lastError: null,
     lastErrorAt: null,
@@ -4516,7 +4619,8 @@ export async function clearAccountError(
     errorCode: null,
     rateLimitedUntil: null,
     backoffLevel: 0,
-  });
+  };
+  await updateProviderConnection(connectionId, cleared, { keepRefusal: true });
   log.info("AUTH", `Account ${connectionId.slice(0, 8)} error cleared`);
 }
 
@@ -4532,13 +4636,18 @@ export interface RecoveredStateExpectation {
 }
 export async function clearRecoveredProviderState(
   credentials: unknown,
-  expectedState?: RecoveredStateExpectation
+  expectedState?: RecoveredStateExpectation,
+  options?: { preserveCodexScopes?: boolean }
 ): Promise<{ applied: boolean }> {
   const recoverable = credentials as Partial<RecoverableConnectionState> | null;
   if (typeof recoverable?.connectionId !== "string" || !recoverable.connectionId)
     return { applied: false };
   if (expectedState) {
-    const applied = await clearConnectionErrorIfUnchanged(recoverable.connectionId, expectedState);
+    const applied = await clearConnectionErrorIfUnchanged(
+      recoverable.connectionId,
+      expectedState,
+      options
+    );
     if (!applied) {
       log.info(
         "AUTH",

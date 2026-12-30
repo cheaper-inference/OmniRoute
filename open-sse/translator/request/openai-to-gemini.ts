@@ -16,7 +16,11 @@ import {
   capThinkingBudget,
   getDefaultThinkingBudget,
 } from "../../../src/lib/modelCapabilities.ts";
-import { getModelSpec } from "../../../src/shared/constants/modelSpecs.ts";
+import {
+  getModelSpec,
+  modelRejectsForcedToolChoice,
+} from "../../../src/shared/constants/modelSpecs.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import {
   gemini38ThinkingConfig,
   isGeminiThinkingLevelModel,
@@ -34,7 +38,8 @@ import {
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
 import { filterAllowedTools, resolveAllowedToolsChoice } from "../helpers/geminiAllowedTools.ts";
-import { createSchemaBudget } from "../helpers/schemaBudget.ts";
+import { buildClaudeJsonInstruction } from "../helpers/claudeOutputFormat.ts";
+import { assertSchemaNestingDepth, createSchemaBudget } from "../helpers/schemaBudget.ts";
 import {
   isAntigravityEffortTierSelectionEnabled,
   resolveAntigravityModelId,
@@ -203,6 +208,10 @@ type GeminiToolNameOptions = {
   supportsSignatureBypass?: boolean;
 };
 
+const GEMINI_SIGNATURE_SENTINEL_FLAG = "GEMINI_SIGNATURE_SENTINEL_ENABLED";
+// Models that return and check thought signatures: Gemini 2.5 and every major version >= 3.
+const GEMINI_SIGNING_MODEL = /(?:^|\/)gemini-(?:2\.5|[3-9]|[1-9]\d+)(?:$|[-.])/i;
+
 const TIERED_GEMINI_FLASH_MODEL = /(?:^|\/)gemini-3\.[678]-flash(?:-(?:tiered|low|medium|high))?$/i;
 
 function floorGeminiFlashThinkingLevel(model: string, level: string): string {
@@ -282,7 +291,7 @@ function openaiToGeminiBase(
     model: model,
     contents: [],
     generationConfig: {},
-    safetySettings: body.safetySettings || DEFAULT_SAFETY_SETTINGS,
+    safetySettings: body.safetySettings || body._omnirouteSafetySettings || DEFAULT_SAFETY_SETTINGS,
   };
   // Gemini 3.x: an explicit thinkingLevel (from an operator payload override
   // targeting generationConfig.thinkingConfig.thinkingLevel, or supplied
@@ -886,7 +895,16 @@ function openaiToGeminiBase(
           }
         );
       }
-      result.toolConfig = { functionCallingConfig };
+      // Rejecting models (Claude 5.5/5.6, Fable 5.x, Mythos 5.1) answer 400 to a forced
+      // function-calling mode. Omit toolConfig for an unset/auto or forced choice there
+      // (native agy sends none and the upstream auto default still exposes the declared
+      // tools); keep an explicit NONE.
+      const rejectsForcedMode =
+        modelRejectsForcedToolChoice(model) &&
+        (functionCallingConfig.mode === "VALIDATED" || functionCallingConfig.mode === "ANY");
+      if (!rejectsForcedMode) {
+        result.toolConfig = { functionCallingConfig };
+      }
     }
   } else if (hasGoogleSearch) {
     result.tools = [{ googleSearch: {} }];
@@ -956,11 +974,36 @@ export function openaiToGeminiRequest(
     credentials && typeof credentials["_signatureNamespace"] === "string"
       ? credentials["_signatureNamespace"]
       : null;
+  const stripFunctionCallId = isVertexGeminiProvider(credentials?._provider);
   return openaiToGeminiBase(model, body, stream, {
     signatureNamespace,
     signaturelessToolCallMode: options.signaturelessToolCallMode,
-    stripFunctionCallId: isVertexGeminiProvider(credentials?._provider),
+    stripFunctionCallId,
+    // Opt-in: Gemini CLI, opencode and the Vercel AI SDK replay a call that has no signature
+    // with Google's documented sentinel. Vertex keeps the context-text history.
+    ...(!stripFunctionCallId &&
+    GEMINI_SIGNING_MODEL.test(model) &&
+    process.env.ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS !== "0" &&
+    isRegisteredFeatureFlagEnabled(GEMINI_SIGNATURE_SENTINEL_FLAG)
+      ? { supportsSignatureBypass: true }
+      : {}),
   });
+}
+
+type OpenAIResponseFormat = {
+  type?: string;
+  json_schema?: { schema?: unknown; [key: string]: unknown };
+};
+
+/** Ask for the JSON in the system prompt, with the instruction the direct Claude path sends. */
+function appendJsonInstruction(request: GeminiRequest, format: OpenAIResponseFormat) {
+  const schema = format.json_schema?.schema || format.json_schema;
+  // The depth limit the `responseSchema` conversion applies to every other model.
+  assertSchemaNestingDepth(schema, "response_format");
+  const instruction = buildClaudeJsonInstruction(format.type, schema);
+  if (!instruction) return;
+  request.systemInstruction ??= { role: "system", parts: [] };
+  request.systemInstruction.parts.push({ text: instruction });
 }
 
 // OpenAI -> Cloud Code Gemini payload used by Antigravity.
@@ -974,9 +1017,15 @@ export function openaiToCloudCodeGeminiRequest(
     supportsSignatureBypass?: boolean;
   } = {}
 ) {
+  // On Claude 5.5, Cloud Code answers the 400 of #23896 to `responseSchema` alone, with no tool
+  // declared (measured by another Antigravity client). So for the models that reject a forced tool,
+  // the format stays out of generationConfig and goes in the prompt.
+  const promptedFormat = modelRejectsForcedToolChoice(model)
+    ? (body.response_format as OpenAIResponseFormat | undefined)
+    : undefined;
   const request = openaiToGeminiBase(
     model,
-    body,
+    promptedFormat ? { ...body, response_format: undefined } : body,
     stream,
     {
       stripNamespace: true,
@@ -987,10 +1036,11 @@ export function openaiToCloudCodeGeminiRequest(
     },
     { keepMixedGoogleSearchCallable: true }
   );
+  if (promptedFormat) appendJsonInstruction(request, promptedFormat);
 
   // Standard Gemini requests retain the historical all-OFF defaults, but Cloud Code
   // must receive safety policy only when the caller explicitly supplied it.
-  if (!Object.prototype.hasOwnProperty.call(body, "safetySettings")) {
+  if (!("safetySettings" in body || body._omnirouteSafetySettings)) {
     delete request.safetySettings;
   }
 
@@ -1115,9 +1165,13 @@ function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
     // Reuse the toolConfig openaiToGeminiBase already computed from the caller's
     // tool_choice (cloudCodeRequest is that function's return value) instead of
     // re-deriving a hardcoded default here — see convertOpenAIToolChoiceToGemini.
-    envelope.request.toolConfig = cloudCodeRequest.toolConfig ?? {
-      functionCallingConfig: { mode: "VALIDATED" },
-    };
+    // A rejecting model keeps its omitted toolConfig; the historical VALIDATED
+    // fallback applies only to models that accept it.
+    if (cloudCodeRequest.toolConfig) {
+      envelope.request.toolConfig = cloudCodeRequest.toolConfig;
+    } else if (!modelRejectsForcedToolChoice(model)) {
+      envelope.request.toolConfig = { functionCallingConfig: { mode: "VALIDATED" } };
+    }
   }
 
   return envelope;

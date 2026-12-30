@@ -1,1 +1,0 @@
-- **fix(responses):** An assistant image sent as an inline `data:` URI is replayed to Responses upstreams as `[Image]` instead of copying the whole base64 payload into the prompt text, on the Chat → Responses translator and the Responses input sanitizer, as #20559 did for the role normalizer ([#23799](https://github.com/cheaper-inference/OmniRoute/pull/23799))

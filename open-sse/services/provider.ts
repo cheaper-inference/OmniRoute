@@ -303,6 +303,23 @@ export function getProviderConfig(provider, providerSpecificData = null) {
   return PROVIDERS[provider] || PROVIDERS.openai;
 }
 
+/** Whether buildProviderUrl has an address for this provider, or for the node behind it. */
+export function hasProviderAddress(provider: string, nodeBaseUrl?: string): boolean {
+  if (isOpenAICompatible(provider) || isAnthropicCompatible(provider)) return Boolean(nodeBaseUrl);
+  if (!Object.hasOwn(PROVIDERS, provider)) return false;
+  const { baseUrl, baseUrls } = PROVIDERS[provider];
+  return Boolean(baseUrl || baseUrls?.length);
+}
+
+/** Whether buildProviderUrl stays on the custom address that a connection has. */
+export function followsCustomAddress(provider: string, customBaseUrl: string): boolean {
+  if (isOpenAICompatible(provider) || isAnthropicCompatible(provider)) return true;
+  if (isClaudeCodeCompatible(provider)) return true;
+  const { baseUrl, baseUrls } = getProviderConfig(provider);
+  const own = URL.parse(baseUrl || baseUrls?.[0] || "");
+  return own !== null && own.origin === URL.parse(customBaseUrl)?.origin;
+}
+
 // Get number of fallback URLs for provider (for retry logic)
 export function getProviderFallbackCount(provider) {
   const config = getProviderConfig(provider);

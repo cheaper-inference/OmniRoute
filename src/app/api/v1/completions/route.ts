@@ -2,7 +2,7 @@ import { CORS_HEADERS } from "@/shared/utils/cors";
 import { buildClientRawRequest, handleChat } from "@/sse/handlers/chat";
 import { initTranslators } from "@omniroute/open-sse/translator/index.ts";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
-import { asTextCompletionResponse } from "./textCompletionTransform.ts";
+import { asTextCompletionResponse, promptToChatBody } from "./textCompletionTransform.ts";
 import {
   readCompressionRequestHeader,
   withCompressionHeaderEcho,
@@ -34,6 +34,10 @@ export async function OPTIONS() {
       "Access-Control-Allow-Headers": "*",
     },
   });
+}
+
+function modelForEcho(body: { model?: unknown } | null): string | undefined {
+  return body && typeof body.model === "string" ? body.model : undefined;
 }
 
 /**
@@ -81,17 +85,10 @@ async function postHandler(request: Request) {
       // Normalize legacy completions format: { prompt, model } → { messages, model }
       // If the body has `prompt` but no `messages`, convert to chat format.
       if (body.prompt !== undefined && !body.messages) {
-        const prompt = Array.isArray(body.prompt) ? body.prompt.join("\n") : String(body.prompt);
-        const normalized = {
-          ...body,
-          messages: [{ role: "user", content: prompt }],
-        };
-        delete normalized.prompt;
-
         const newRequest = new Request(request.url, {
           method: request.method,
           headers: request.headers,
-          body: JSON.stringify(normalized),
+          body: JSON.stringify(promptToChatBody(body)),
           signal: request.signal,
         });
         // #3571 — translate the chat-pipeline response back to the legacy
@@ -102,7 +99,7 @@ async function postHandler(request: Request) {
         return withCompressionHeaderEcho(
           await asTextCompletionResponse(
             await handleChat(newRequest, () => buildClientRawRequest(request, body)),
-            typeof body.model === "string" ? body.model : undefined
+            modelForEcho(body)
           ),
           compressionRequestHeader
         );
@@ -121,9 +118,7 @@ async function postHandler(request: Request) {
       .clone()
       .json()
       .catch(() => null);
-    if (bodyForModel && typeof bodyForModel.model === "string") {
-      requestedModel = bodyForModel.model;
-    }
+    requestedModel = modelForEcho(bodyForModel);
   } catch {
     // ignore — asTextCompletionResponse falls back to upstream body.model
   }

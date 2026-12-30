@@ -8,7 +8,8 @@
  *   - buildClaudeEnv reuse from launch.mjs
  */
 
-import { test, before, after } from "node:test";
+import { z } from "zod";
+import { test, before, after, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -22,6 +23,12 @@ import { resolveDataDir } from "../../../bin/cli/data-dir.mjs";
 
 // bin/cli/commands/fcc-claude.mjs stores its config/cache under
 // <DATA_DIR>/fcc-claude/ (mirrors resolveDataDir() — see bin/cli/data-dir.mjs).
+const fallbackChain = z.object({ models: z.array(z.string()), strategy: z.string() });
+const versionCache = z.object({
+  omniRoute: z.object({ running: z.string().nullable(), source: z.string() }),
+  fcc: z.object({ latestRelease: z.string().nullable() }),
+});
+
 const fccDataDir = () => path.join(resolveDataDir(), "fcc-claude");
 
 /**
@@ -29,12 +36,12 @@ const fccDataDir = () => path.join(resolveDataDir(), "fcc-claude");
  * streamMessages()'s res.body.getReader() works exactly like it does against
  * the real fetch API.
  */
-function mockSseResponse(sseText, { status = 200 } = {}) {
+function mockSseResponse(sseText: string, { status = 200 } = {}) {
   return {
     ok: status < 300,
     status,
     text: async () => sseText,
-    body: new ReadableStream({
+    body: new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(new TextEncoder().encode(sseText));
         controller.close();
@@ -73,7 +80,7 @@ after(() => {
 test("loadFallbackChain returns defaults when no config exists", async () => {
   // Ensure no cache file exists
   const cachePath = path.join(fccDataDir(), "fallback.json");
-  let backup = null;
+  let backup: string | null = null;
   try {
     backup = await fs.readFile(cachePath, "utf8");
   } catch {
@@ -85,7 +92,7 @@ test("loadFallbackChain returns defaults when no config exists", async () => {
     /* none */
   }
 
-  const chain = loadFallbackChain();
+  const chain = fallbackChain.parse(loadFallbackChain());
   assert.deepEqual(chain.models, ["auto/best-coding", "auto/best-chat", "auto/fast"]);
   assert.equal(chain.strategy, "priority");
 
@@ -94,10 +101,12 @@ test("loadFallbackChain returns defaults when no config exists", async () => {
 });
 
 test("loadFallbackChain honoursopts.models override", () => {
-  const chain = loadFallbackChain({
-    models: ["auto/pro-coding", "auto/offline"],
-    strategy: "random",
-  });
+  const chain = fallbackChain.parse(
+    loadFallbackChain({
+      models: ["auto/pro-coding", "auto/offline"],
+      strategy: "random",
+    })
+  );
   assert.deepEqual(chain.models, ["auto/pro-coding", "auto/offline"]);
   assert.equal(chain.strategy, "random");
 });
@@ -112,7 +121,7 @@ test("loadFallbackChain reads from <DATA_DIR>/fcc-claude/fallback.json", async (
   });
   await fs.writeFile(configPath, custom);
   try {
-    const chain = loadFallbackChain();
+    const chain = fallbackChain.parse(loadFallbackChain());
     assert.deepEqual(chain.models, ["model-a", "model-b"]);
     assert.equal(chain.strategy, "round-robin");
   } finally {
@@ -142,17 +151,17 @@ test("buildClaudeEnv uses sentinel when no authToken provided", () => {
 
 // ─── streamMessages ──────────────────────────────────────────────────────────
 
-test("streamMessages yields SSE lines for a valid model", async (t) => {
+test("streamMessages yields SSE lines for a valid model", async (t: TestContext) => {
   // Mock fetch — these tests must not require a real OmniRoute server on
   // localhost:20128 (see #11908 review).
   t.mock.method(globalThis, "fetch", async () => mockSseResponse(SAMPLE_SSE));
 
-  const lines = [];
+  const lines: string[] = [];
   for await (const line of streamMessages(
     [{ role: "user", content: "hi" }],
     "auto/best-coding-fast",
     "http://localhost:20128",
-    null
+    undefined
   )) {
     lines.push(line);
   }
@@ -163,29 +172,30 @@ test("streamMessages yields SSE lines for a valid model", async (t) => {
   );
 });
 
-test("streamMessages falls back to next model when primary fails", async (t) => {
+test("streamMessages falls back to next model when primary fails", async (t: TestContext) => {
   // Primary model "fails" at the fetch layer; the fallback model succeeds.
-  t.mock.method(globalThis, "fetch", async (_url, init) => {
-    const { model } = JSON.parse(init.body);
+  t.mock.method(globalThis, "fetch", async (_url: RequestInfo | URL, init?: RequestInit) => {
+    assert.ok(typeof init?.body === "string");
+    const { model } = z.object({ model: z.string() }).parse(JSON.parse(init.body));
     if (model.includes("nonexistent")) {
       throw new Error("fetch failed");
     }
     return mockSseResponse(SAMPLE_SSE);
   });
 
-  const stderrLines = [];
+  const stderrLines: string[] = [];
   const restore = console.error;
-  console.error = (...args) => {
+  console.error = (...args: unknown[]) => {
     stderrLines.push(args.join(" "));
   };
 
   try {
-    const lines = [];
+    const lines: string[] = [];
     for await (const line of streamMessages(
       [{ role: "user", content: "ok" }],
       "auto/nonexistent-fcc-claude-poc",
       "http://localhost:20128",
-      null,
+      undefined,
       ["auto/best-chat"]
     )) {
       lines.push(line);
@@ -207,7 +217,7 @@ test("streamMessages throws when all models in chain fail", async () => {
         [{ role: "user", content: "x" }],
         "auto/nonexistent-one",
         "http://localhost:20128",
-        null,
+        undefined,
         ["auto/nonexistent-two"]
       )) {
       }
@@ -216,15 +226,15 @@ test("streamMessages throws when all models in chain fail", async () => {
   );
 });
 
-test("streamMessages includes x-omniroute-* headers in SSE trailers", async (t) => {
+test("streamMessages includes x-omniroute-* headers in SSE trailers", async (t: TestContext) => {
   t.mock.method(globalThis, "fetch", async () => mockSseResponse(SAMPLE_SSE));
 
-  const lines = [];
+  const lines: string[] = [];
   for await (const line of streamMessages(
     [{ role: "user", content: "test" }],
     "auto/best-coding-fast",
     "http://localhost:20128",
-    null
+    undefined
   )) {
     lines.push(line);
   }
@@ -236,17 +246,17 @@ test("streamMessages includes x-omniroute-* headers in SSE trailers", async (t) 
 
 // ─── fetchUpstreamVersions ───────────────────────────────────────────────────
 
-test("fetchUpstreamVersions returns omniRoute.running from health API", async (t) => {
+test("fetchUpstreamVersions returns omniRoute.running from health API", async (t: TestContext) => {
   // Mock fetch — must not require a real OmniRoute server on localhost:20128
   // (see #11908 review). The GitHub upstream call is left to degrade gracefully.
-  t.mock.method(globalThis, "fetch", async (url) => {
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL) => {
     if (String(url).includes("/api/monitoring/health")) {
       return { ok: true, status: 200, json: async () => ({ version: "3.8.51-test" }) };
     }
     return { ok: false, status: 404, json: async () => ({}) };
   });
 
-  const cache = await fetchUpstreamVersions();
+  const cache = versionCache.parse(await fetchUpstreamVersions());
   assert.ok(cache.omniRoute.running !== null, "should detect running OmniRoute version");
   assert.ok(
     ["health-api", "dual-upstream"].includes(cache.omniRoute.source),
@@ -255,14 +265,14 @@ test("fetchUpstreamVersions returns omniRoute.running from health API", async (t
 });
 
 test("fetchUpstreamVersions caches result for 1h", async () => {
-  const cache1 = await fetchUpstreamVersions();
-  const cache2 = await fetchUpstreamVersions();
+  const cache1 = versionCache.parse(await fetchUpstreamVersions());
+  const cache2 = versionCache.parse(await fetchUpstreamVersions());
   assert.equal(cache1.omniRoute.running, cache2.omniRoute.running, "cached result should match");
 });
 
 test("fetchUpstreamVersions degrades gracefully when GitHub API unreachable", async () => {
   // Already called above; just verify fcc field is set (even if null)
-  const cache = await fetchUpstreamVersions();
+  const cache = versionCache.parse(await fetchUpstreamVersions());
   assert.ok("fcc" in cache, "should always have fcc field");
   assert.ok("omniRoute" in cache, "should always have omniRoute field");
 });

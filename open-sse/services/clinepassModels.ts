@@ -22,15 +22,16 @@ export interface ClinepassModel {
   description?: string;
 }
 
-type ClineRecommendedModelsPayload = {
-  clinePass?: unknown;
-  recommended?: unknown;
-  free?: unknown;
-};
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
-function normalizeClinepassModel(value: unknown): ClinepassModel | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const entry = value as Record<string, unknown>;
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function normalizeClinepassModel(entry: unknown): ClinepassModel | null {
+  if (!isRecord(entry)) return null;
   if (typeof entry.id !== "string" || !entry.id.trim()) return null;
 
   const id = entry.id.trim();
@@ -43,7 +44,7 @@ function normalizeClinepassModel(value: unknown): ClinepassModel | null {
 }
 
 function normalizeModelBucket(value: unknown): ClinepassModel[] {
-  if (!Array.isArray(value)) return [];
+  if (!isUnknownArray(value)) return [];
   return value.flatMap((entry) => {
     const normalized = normalizeClinepassModel(entry);
     return normalized ? [normalized] : [];
@@ -51,22 +52,18 @@ function normalizeModelBucket(value: unknown): ClinepassModel[] {
 }
 
 function getModelList(payload: unknown): unknown[] {
-  if (Array.isArray(payload)) return payload;
-  if (!payload || typeof payload !== "object") return [];
-
-  const response = payload as Record<string, unknown>;
-  if (Array.isArray(response.data)) return response.data;
-  return Array.isArray(response.models) ? response.models : [];
+  if (isUnknownArray(payload)) return payload;
+  if (!isRecord(payload)) return [];
+  if (isUnknownArray(payload.data)) return payload.data;
+  return isUnknownArray(payload.models) ? payload.models : [];
 }
 
 function hasTextOnlyOutput(value: unknown): boolean {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const architecture = (value as Record<string, unknown>).architecture;
-  if (!architecture || typeof architecture !== "object" || Array.isArray(architecture)) {
-    return false;
-  }
+  if (!isRecord(value)) return false;
+  const architecture = value.architecture;
+  if (!isRecord(architecture)) return false;
 
-  const modality = (architecture as Record<string, unknown>).modality;
+  const modality = architecture.modality;
   if (typeof modality !== "string") return false;
   const [, output] = modality.toLowerCase().split("->", 2);
   return output?.trim() === "text";
@@ -76,22 +73,20 @@ function hasTextOnlyOutput(value: unknown): boolean {
  * Normalize only the official ClinePass subscription bucket.
  */
 export function parseClinepassRecommendedModels(payload: unknown): ClinepassModel[] {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return [];
-  const response = payload as ClineRecommendedModelsPayload;
-  return normalizeModelBucket(response.clinePass).filter((model) =>
+  if (!isRecord(payload)) return [];
+  return normalizeModelBucket(payload.clinePass).filter((model) =>
     model.id.startsWith("cline-pass/")
   );
 }
 
 /** Normalize the recommendation and free buckets for the sibling Cline provider. */
 export function parseClineRecommendedModels(payload: unknown): ClinepassModel[] {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return [];
-  const response = payload as ClineRecommendedModelsPayload;
+  if (!isRecord(payload)) return [];
   const models: ClinepassModel[] = [];
   const seen = new Set<string>();
   for (const model of [
-    ...normalizeModelBucket(response.recommended),
-    ...normalizeModelBucket(response.free),
+    ...normalizeModelBucket(payload.recommended),
+    ...normalizeModelBucket(payload.free),
   ]) {
     if (seen.has(model.id)) continue;
     seen.add(model.id);
@@ -145,7 +140,7 @@ export async function resolveClineModels(
     const failed = responses.find((response) => !response.ok);
     if (failed) return { models: [], failure: { status: failed.status } };
     const [fullPayload, recommendedPayload] = await Promise.all(
-      responses.map((response) => response.json())
+      responses.map((response): Promise<unknown> => response.json())
     );
     const full = fullCatalogSchema.safeParse(fullPayload);
     const recommended = recommendedCatalogSchema.safeParse(recommendedPayload);

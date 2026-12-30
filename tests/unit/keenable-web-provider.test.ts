@@ -46,8 +46,9 @@ const params = { query: "solid state battery progress", searchType: "web", maxRe
 const SEARCH_URL = "https://api.keenable.ai/v1/search";
 const PUBLIC_SEARCH_URL = "https://api.keenable.ai/v1/search/public";
 const PAGE_URL = "https://example.com/page";
-const PUBLIC_FETCH_URL = `https://api.keenable.ai/v1/fetch/public?url=${encodeURIComponent(PAGE_URL)}`;
-const KEYED_FETCH_URL = `https://api.keenable.ai/v1/fetch?url=${encodeURIComponent(PAGE_URL)}`;
+const FETCH_QUERY = `url=${encodeURIComponent(PAGE_URL)}&max_chars=100000`;
+const PUBLIC_FETCH_URL = `https://api.keenable.ai/v1/fetch/public?${FETCH_QUERY}`;
+const KEYED_FETCH_URL = `https://api.keenable.ai/v1/fetch?${FETCH_QUERY}`;
 
 function jsonResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -641,6 +642,16 @@ test("caps fetched content at 100,000 characters and flags truncation", async ()
   );
   assert.equal(result.success, true);
   assert.equal(result.data!.content.length, KEENABLE_FETCH_MAX_CHARACTERS);
+  assert.equal(result.data!.metadata?.truncated, true);
+});
+
+test("flags a page that Keenable itself cut short", async () => {
+  const result = await withFetch(
+    async () =>
+      jsonResponse({ content: "# Page", title: "T", truncated: true, total_chars: 540_235 }),
+    () => fetchPage()
+  );
+  assert.equal(result.data!.content, "# Page");
   assert.equal(result.data!.metadata?.truncated, true);
 });
 

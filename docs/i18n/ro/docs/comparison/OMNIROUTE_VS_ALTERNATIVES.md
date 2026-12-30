@@ -11,10 +11,10 @@ Comparație obiectivă a caracteristicilor față de routerele AI sursă deschis
 | Caracteristică                                          |                  OmniRoute 3.8                  |     LiteLLM 1.x      | OpenRouter (SaaS) |   Portkey   |
 | ------------------------------------------------------- | :---------------------------------------------: | :------------------: | :---------------: | :---------: |
 | **Furnizorii**                                          |                     **329**                     |         ~100         |        ~50        |     ~30     |
-| **Furnizori cu acces gratuit**                          |             **50 cu acces gratuit**             |         n/a          |      trecere      |     n/a     |
+| **Furnizori cu acces gratuit**                          |             **78 cu acces gratuit**             |         n/a          |      trecere      |     n/a     |
 | **Auto-găzduit**                                        |                       ✅                        |          ✅          |        ❌         |  ⚠ plătit   |
 | **OAuth intrări de catalog**                            |                     **23**                      |       parţial        |        ❌         |     ❌      |
-| **Combo-uri de rezervă automată**                       |               **22 de strategii**               | bazate pe prioritati | bazat pe niveluri |  ponderat   |
+| **Combo-uri de rezervă automată**                       |               **22 de strategii**               | bazate pe prioritate | bazat pe niveluri |  ponderat   |
 | **Fusion (sinteza arbitrului + în paralel)**            |                       ✅                        |          ❌          |        ❌         |     ❌      |
 | **Tier 1/2/3 fallback (abonament → ieftin → gratuit)**  |                     ✅ + UI                     |        manual        |        n/a        |   manual    |
 | **Compresie de jetoane**                                | Stivă cu 12 motoare (RTK + Caveman + LLMLingua) |      nici unul       |     nici unul     |  nici unul  |
@@ -38,7 +38,7 @@ Comparație obiectivă a caracteristicilor față de routerele AI sursă deschis
 
 ## Când să alegeți OmniRoute
 
-- Te auto-găzduiești și vrei** acoperire maximă a furnizorului** (541 furnizori, 50 cu acces gratuit)
+- Te auto-găzduiești și vrei** acoperire maximă a furnizorului** (541 furnizori, 78 cu acces gratuit)
 - Ai nevoie de un** server MCP încorporat** ( instrumente LLM, memorie, abilități expuse ca instrumente)
 - Ai nevoie** protocolul A2A** pentru fluxurile de lucru de la agent la agent
 - Tu vrei** ascuns amprenta** (JA3/JA4) pentru a evita detectarea de către CAPTCHAs în amonte

@@ -10,6 +10,7 @@ import { getRuntimeProviderProfile, isModelLocked } from "../accountFallback.ts"
 import { isProviderInCooldown } from "../providerCooldownTracker.ts";
 import { checkCredentialGate, logCredentialSkip } from "../credentialGate.ts";
 import { stopProtectedPriorityTarget as stopPriorityTarget } from "./executeTargetClassify.ts";
+import { isRefusedByQuotaShare } from "./quotaShareRefusal.ts";
 import { errorResponse } from "../../utils/error.ts";
 import {
   getCircuitBreaker,
@@ -30,13 +31,17 @@ import { hasAccountQueue } from "../accountQueuePolicy.ts";
 import { lookupPositiveCap } from "./concurrencyCaps.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import { recordPersistedSkipBypass } from "../comboMetrics.ts";
+import { isCrashStorming } from "../crashStormBreaker.ts";
 import { getRepeatAwareExhaustedSkipReason } from "./comboPredicates.ts";
 import {
   resolveAndRecordPersistedCooldown,
   resolvePersistedRetryCooldown,
 } from "./persistedConnectionCooldown.ts";
 import { resolveQuotaExhaustionCutoffForTarget } from "./quotaExhaustionCutoff.ts";
-import type { ProtectedPriorityStopCause } from "./protectedPriorityStopStatus.ts";
+import {
+  isCrashStormBreakerEnabled,
+  type ProtectedPriorityStopCause,
+} from "./protectedPriorityStopStatus.ts";
 import type { AttemptLoopDeps, AttemptLoopState, GateDecision } from "./attemptLoopTypes.ts";
 import { modelAvailabilitySkipReason, type ResolvedComboTarget } from "./types.ts";
 import { recordSkippedConnectionCooldown } from "./skippedConnectionCooldown.ts";
@@ -182,6 +187,32 @@ export async function evaluateExecuteTargetGates(opts: {
     };
   }
 
+  // Crash-storm gate (opt-in, CRASH_STORM_BREAKER_ENABLED): the breaker above
+  // deliberately ignores local execution errors and client aborts so a gateway-side
+  // fault never blacklists an innocent upstream — which means a self-inflicted
+  // failure storm has no backpressure anywhere. When the same provider hits the same
+  // normalized failure signature often enough inside the storm window, skip its
+  // targets here (healthy providers unaffected; decay self-heals). Dispatch-skip
+  // only: never writes a provider cooldown or lock, so upstream reputation
+  // stays untouched by design.
+  if (isCrashStormBreakerEnabled() && isCrashStorming(provider)) {
+    deps.log.info(
+      "COMBO",
+      `Skipping ${modelStr} — crash storm on ${provider} (same normalized failure signature repeated within the storm window)`
+    );
+    recordComboDecision(deps.traceInvocationId, {
+      step: target.executionKey,
+      target: modelStr,
+      decision: "skipped_before_dispatch",
+      reason: "crash_storm",
+    });
+    bumpFallback();
+    return {
+      kind: "skip",
+      result: stopProtectedPriorityTarget(`Provider ${provider} is in a crash storm`),
+    };
+  }
+
   if (
     deps.resilienceSettings.providerCooldown.enabled &&
     Boolean(provider && provider !== "unknown") &&
@@ -271,7 +302,8 @@ export async function evaluateExecuteTargetGates(opts: {
     i,
     state.orderedTargets,
     state.exhaustedProviders,
-    state.exhaustedConnections
+    state.exhaustedConnections,
+    state.opencodeGoPlanLimitedConnections
   );
   if (exhaustedSkip) {
     deps.log.info("COMBO", exhaustedSkip);
@@ -286,6 +318,19 @@ export async function evaluateExecuteTargetGates(opts: {
       kind: "skip",
       result: stopProtectedPriorityTarget(`Target ${modelStr} is unavailable`),
     };
+  }
+
+  // A protected target is still asked: its own refusal decides whether the combo may go on.
+  if (!protectedPriorityTarget && isRefusedByQuotaShare(target, state.quotaShareRefusals)) {
+    deps.log.info("COMBO", `Skipping ${modelStr}: Quota Share refused its connection`);
+    recordComboDecision(deps.traceInvocationId, {
+      step: target.executionKey,
+      target: modelStr,
+      decision: "skipped_before_dispatch",
+      reason: "request_exhaustion",
+    });
+    bumpFallback();
+    return { kind: "skip", result: null };
   }
 
   if (provider && rawModel && isModelLocked(provider, target.connectionId || "", rawModel)) {
@@ -387,6 +432,23 @@ export async function evaluateExecuteTargetGates(opts: {
         (state.cachedQuotaFallbackCandidates ??= new Set()).add(i);
       }
       recordSkippedConnectionCooldown(state, available);
+      if (
+        protectedPriorityTarget &&
+        typeof available === "object" &&
+        available.reason === "quota_exhausted"
+      ) {
+        state.observeFailure(true, target.executionKey);
+        if (state.targetFailureTrust.get(target.executionKey)?.allObservedFailuresQuota) {
+          recordComboDecision(deps.traceInvocationId, {
+            step: target.executionKey,
+            target: modelStr,
+            decision: "skipped_before_dispatch",
+            reason: "quota_cutoff",
+          });
+          bumpFallback();
+          return { kind: "skip", result: null };
+        }
+      }
       deps.log.debug?.(
         "COMBO",
         skipReason === "model_not_in_catalog"

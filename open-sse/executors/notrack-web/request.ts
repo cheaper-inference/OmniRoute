@@ -77,13 +77,18 @@ export function buildUpstreamHeaders(
   return baseHeaders;
 }
 
-export function mapUpstreamHttpError(upstreamStatus: number, text: string): NotrackExecuteResult {
+export function mapUpstreamHttpError(
+  upstreamStatus: number,
+  text: string,
+  missingCookies: string[] = []
+): NotrackExecuteResult {
   const status = upstreamStatus >= 500 ? 502 : upstreamStatus;
   let message = `Notrack returned HTTP ${upstreamStatus}`;
   if (upstreamStatus === 401 || upstreamStatus === 403) {
-    message =
-      "Notrack auth failed — your uid/si_usr_id/si_ses_id cookies may be missing or expired. " +
-      "Log in to notrack.ai and re-paste your Cookie header.";
+    const cause = missingCookies.length
+      ? `your cookie has no ${missingCookies.join(", ")}`
+      : "your uid/si_usr_id/si_ses_id cookies may be missing or expired";
+    message = `Notrack auth failed — ${cause}. Log in to notrack.ai and re-paste your Cookie header.`;
   } else if (upstreamStatus === 429) {
     message = "Notrack rate limited. Wait a moment and retry.";
   } else if (upstreamStatus >= 500) {

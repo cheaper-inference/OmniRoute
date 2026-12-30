@@ -15,7 +15,7 @@ Thank you for your interest in contributing! This guide covers everything you ne
 - **Node.js** `>=22.22.2 <23` eller `>=24.0.0 <27` (anbefalt: 24 LTS)
 - **npm** 10 +
 
-> **Windows med node 24:** bruk gjeldende 24 LTS patch-utgivelse (minst 24.20.0). Tidligere utgivelser kan avbryte etter vellykkede tester når `--test-force-exit` lukker prosessen. Nodes [Windows libuv-fix](https://github.com/nodejs/node/pull/61999) adresserer dette kjøretidskrasj; hold testpåstandene og løperutgangskontrollene aktivert.
+> **Windows med node 24:** bruk gjeldende 24 LTS patch-utgivelse (minst 24.20.0). Tidligere utgivelser kan avbryte etter vellykkede tester når `--test-force-exit` lukker prosessen. Nodes [Windows libuv fix](https://github.com/nodejs/node/pull/61999) adresserer dette kjøretidskrasj; hold testpåstandene og løperutgangskontrollene aktivert.
 
 - **Git**
 
@@ -28,9 +28,9 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Bruk en kasse med eget avhengighetstre for installasjon. For å matche CI npm-versjon, bruk pinnen i [config/ci/toolchain.json](config/ci/toolchain.json).
+Bruk en kasse med eget avhengighetstre for installasjon. For å matche CI npm-versjon, bruk pinnen i [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
-`setup:dev` klargjør den låste kjørbare Bun -filen, verifiserer de installerte opprinnelige kjøretidene, synkroniserer `.env` og installerer Husky-hooks. Klargjør OpenCode kjørbar før du kjører integrasjonspakken lokalt.
+`setup:dev` klargjør den låste kjørbare Bun -filen, verifiserer de installerte opprinnelige kjøretidene, synkroniserer `.env` og installerer Husky-hooks. Forbered OpenCode kjørbar før du kjører integrasjonspakken lokalt.
 
 ```bash
 node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
@@ -43,13 +43,13 @@ Kjør `npm run env:sync` for å lage `.env` fra malen eller legg til manglende o
 
 Nøkkelvariabler for utvikling:
 
-| Variabel               | Utviklingsstandard       | Beskrivelse               |
-| ---------------------- | ------------------------ | ------------------------- |
-| `PORT`                 | `20128`                  | Serverport                |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL for frontend     |
-| `JWT_SECRET`           | (generert ved oppstart)  | JWT signeringshemmelighet |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Første påloggingspassord  |
-| `APP_LOG_LEVEL`        | `info`                   | Logg detaljeringsnivå     |
+| Variabel               | Utviklingsstandard       | Beskrivelse                                                                                                                        |
+| ---------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | Serverport                                                                                                                         |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL for frontend                                                                                                              |
+| `JWT_SECRET`           | (generert ved oppstart)  | JWT signeringshemmelighet                                                                                                          |
+| `INITIAL_PASSWORD`     | _(uaktivert)_            | Valgfritt passord for første oppstart; la være uaktivert for onboarding-veiviseren (engangs bootstrap-token i logger off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                   | Logg detaljeringsnivå                                                                                                              |
 
 ### Dashboard-innstillinger
 
@@ -82,7 +82,7 @@ npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Bidragsyterbygget utfører kun kompileringsvalidering: den setter ikke sammen den frittstående distribusjonen eller bygger valgfrie native emballasjeelementer. Bruk den vanlige produksjonsbyggingen når du trenger å validere pakken som kan sendes.
+Bidragsyterbygget utfører kun kompileringsvalidering: den setter ikke sammen den frittstående distribusjonen eller bygger valgfrie native emballasje-elementer. Bruk det vanlige produksjonsbygget når du trenger å validere pakken som kan sendes.
 
 ### Bygg utdataoppsett
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Dekningsnotater:
 
 - `npm run test:coverage` sletter `coverage/` før du kjører `c8`. Den måler kildedekning for hovedenhetens testsuite, ekskluderer `tests/**` og inkluderer `open-sse/**`.
-- Trekkforespørsler må holde dekningsporten kl** 60 %+** statements/lines/functions/branches
+- Dens `--check-coverage` flagg håndhever 60 % statements/lines/functions/branches. Det er den absolutte bunnen av Hard Rule 9 i [`AGENTS.md`](../../../AGENTS.md), ikke linjen som bestemmer en pull-forespørsel.
+- Blokkeringslinjen er dekningsratchet: `coverage.*` -beregningene i [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), bedømt av CI** Dekning** sjekke. Les gjeldende verdier fra den filen, ikke fra et dokument: utgivelsen strammer dem med `npm run quality:ratchet -- --update`. Et løp som passerer 60 %-gulvet kan fortsatt svikte skralle.
+- På en typisk utviklingsmaskin kan det hende at den monolittiske `npm run test:coverage` ikke blir ferdig. Hele suiten skriver titalls gigabyte med rå V8-dekning, og `c8` bretter alt på slutten av løpet. CI kjører det ikke på den måten. Hver enhet shard bretter sin egen dekning, og Dekning-jobben kombinerer shard-resultatene til én rapport ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), seksjoner "Enhet dekning: slått sammen per shard" og "Dekningsskalle kjører i `test-coverage`").
+- For å lese resultatet som avgjør en pull-forespørsel, åpne dens** Dekning** sjekke. Jobbsammendraget inneholder dekningsrapporten og ratchet-resultatet, og `coverage-report` artefakten inneholder `coverage-summary.json` og `coverage-report.md`. Jobben kjører bare når hver enhetsskår løp og passerte. På en draft pull-forespørsel, på en pull-forespørsel, klassifiseres CI som å ha ingen kodeendringer, eller etter en rød shard,** Dekning** viser som hoppet over, uten oppsummering eller artefakter. På en ikke-draft pull-forespørsel som endrer kode og ble åpnet fra en gren av dette depotet, ble**PR Dekningskommentar** jobb legger ut rapporten som en kommentar. Når dekningen ikke kjørte, sier den kommentaren at dekningsartefakten ikke var tilgjengelig.
 - Hvis en PR endrer produksjonskode i `src/`, `open-sse/`, `electron/` eller `bin/`, må den legge til eller oppdatere automatiserte tester i samme PR
 - `npm run coverage:report` skriver ut den detaljerte fil-for-fil-rapporten fra den siste dekningskjøringen
 - `npm run test:coverage:legacy` bevarer den eldre metrikken for historisk sammenligning
@@ -219,7 +222,7 @@ Dekningsnotater:
 
 ### Trekk forespørselskrav
 
-Før du åpner en PR, bruk [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) til å kjøre den fokuserte loopen for det du endret. Den komplette enhetssuiten (4 CI -skår), Vitest, den** 60 %+** dekningsport, og produksjonsbyggingen er CI ansvar — kjører dem lokalt legger ikke til noe signal som PR -sjekkene ikke allerede vil gi deg, og på mindre maskiner kan den mette verten (#8084):
+Før du åpner en PR, bruk [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) til å kjøre den fokuserte loopen for det du endret. Den komplette enhetspakken (delt i CI, se [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, dekningsgulvet og skralle (se "Dekningsnotater" ovenfor), og produksjonsoppbyggingen er CI ansvar — kjører dem lokalt legger ikke til noe signal som PR -sjekkene ikke allerede vil gi deg, og på mindre maskiner kan det mette verten (#8084):
 
 - Kjør testfilene som dekker endringen din: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Kjør `npm run lint`
@@ -420,7 +423,7 @@ Skriv enhetstester i `tests/unit/` som minst dekker:
 - [ ] Feilsvar ruter gjennom `buildErrorBody()` / `sanitizeErrorMessage()` — ingen rå stabelspor i responslegemer (se [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] Shell-kommandoer (`exec` / `spawn`) sender kjøretidsverdier via `env`, ikke via strenginterpolasjon
 - [ ] Alle innganger validert med Zod skjemaer
-- [ ] Endringslogg** fragment** lagt til under `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` for brukervendte endringer (se [`changelog.d/README.md`](./changelog.d/README.md) ) — do** ikke** rediger `CHANGELOG.md` direkte; fragmenter aggregeres ved utgivelsestidspunktet og kommer aldri i konflikt mellom PRs
+- [ ] Endringslogg** fragment** lagt til under `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` for brukervendte endringer (se [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** ikke** rediger `CHANGELOG.md` direkte; fragmenter aggregeres ved utgivelsestidspunktet og kommer aldri i konflikt mellom PRs
 - [ ] Dokumentasjon oppdatert (hvis aktuelt)
 - [ ] Ingen nye CodeQL / Secret-Scanning-varsler åpnet, eller hver enkelt avvist med teknisk begrunnelse med henvisning til det relevante `docs/security/` dokumentet
 - [ ] Ruter som skaper barneprosesser (`/api/mcp/`, `/api/cli-tools/runtime/`) klassifisert som `isLocalOnlyPath()` i `src/server/authz/routeGuard.ts` — se [Hard Rule #15](docs/security/ROUTE_GUARD_TIERS.md)
