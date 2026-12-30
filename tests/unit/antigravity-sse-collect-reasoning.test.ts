@@ -137,6 +137,22 @@ test("AntigravityExecutor stream:false without thought parts has no reasoning_co
   assert.ok(!("reasoning_content" in body.choices[0].message));
 });
 
+test("AntigravityExecutor stream:false keeps a reply with only thoughts empty", async () => {
+  const thought = [{ text: "still thinking", thought: true }];
+  for (const [name, sse] of [
+    ["cut while thinking", event(thought)],
+    ["STOP", event(thought, "STOP", USAGE)],
+    ["MAX_TOKENS", event(thought, "MAX_TOKENS", USAGE)],
+  ]) {
+    const response = await runExecutor(sse, false);
+    const body = (await response.json()) as {
+      choices: Array<{ message: Record<string, unknown> }>;
+    };
+    assert.equal(body.choices[0].message.content, "", name);
+    assert.ok(!("reasoning_content" in body.choices[0].message), name);
+  }
+});
+
 test("parseSSEToGeminiResponse returns reasoning_content for thought parts", () => {
   const parsed = parseSSEToGeminiResponse(SSE, "gemini-3.8-flash") as {
     choices: Array<{ message: Record<string, unknown> }>;
@@ -194,6 +210,23 @@ test("a non-stream chat request through the chat handler carries reasoning_conte
     assert.equal(response.status, 200, JSON.stringify(body));
     assert.equal(body.choices[0].message.content, "Answer");
     assert.equal(body.choices[0].message.reasoning_content, "thinking about it");
+
+    // A stream that ends while the model still thinks is not a finished answer.
+    globalThis.fetch = async () =>
+      new Response(event([{ text: "still thinking", thought: true }]), {
+        status: 200,
+        headers: { "content-type": "text/event-stream" },
+      });
+    const cut = await harness.handleChat(
+      harness.buildRequest({
+        body: {
+          model: "antigravity/gemini-3.8-flash",
+          stream: false,
+          messages: [{ role: "user", content: "hi again" }],
+        },
+      })
+    );
+    assert.equal(cut.status, 502, await cut.clone().text());
   } finally {
     await harness.cleanup();
   }
