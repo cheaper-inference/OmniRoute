@@ -103,11 +103,11 @@ test("web-fetch routing policies pin context7 as explicit-only and anonymous-cap
       "contextdev-search",
       "keenable-search",
       "deepseek-search",
-      "olostep-search",
       "aimlapi",
       "outcrawl",
       "fastcrw",
       "epochal-search",
+      "olostep-search",
     ]
   );
 });

@@ -577,7 +577,7 @@ test("auto-select still falls back to olostep-search for html", async () => {
   await seedConnection("olostep-search");
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url) =>
-    String(url).includes("api.olostep.com")
+    new URL(String(url)).hostname === "api.olostep.com"
       ? Response.json({ result: { html_content: "<p>Body</p>" } })
       : Response.json({ error: "rate limited" }, { status: 429 });
   try {

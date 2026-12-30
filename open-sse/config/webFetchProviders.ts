@@ -11,11 +11,11 @@ export const WEB_FETCH_PROVIDERS = Object.freeze([
   "contextdev-search",
   "keenable-search",
   "deepseek-search",
-  "olostep-search",
   "aimlapi",
   "outcrawl",
   "fastcrw",
   "epochal-search",
+  "olostep-search",
 ] as const);
 
 export type WebFetchProviderId = (typeof WEB_FETCH_PROVIDERS)[number];
