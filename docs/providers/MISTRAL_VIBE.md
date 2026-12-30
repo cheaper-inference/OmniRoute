@@ -80,6 +80,12 @@ to a key whose plan type is `chat`. See [FEATURE_FLAGS.md](../reference/FEATURE_
 When the API budget runs out, Mistral answers `402` with code `2303`. OmniRoute returns it as
 `billing_api_budget_exhausted`, with a hint to switch the transport.
 
+A Vibe plan key is accepted by the ordinary Mistral (Studio) provider as well: it validates, and
+every call from that connection then spends `api_budget`. In the Add and Edit connection dialogs,
+a key check that recognizes a `chat` plan says so and points to this provider, so the small
+budget does not run out unnoticed. If the connection points to a non-Mistral endpoint, the key
+check does not ask Mistral's console about its plan.
+
 ## The ACP binary
 
 ACP needs `vibe-acp` on the machine that runs OmniRoute. It is installed with the

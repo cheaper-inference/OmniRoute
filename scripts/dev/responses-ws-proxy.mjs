@@ -92,6 +92,14 @@ class WebSocketInputTooLargeError extends Error {
   }
 }
 
+/** A client frame the proxy rejects with its own wording. */
+class WebSocketProtocolError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "WebSocketProtocolError";
+  }
+}
+
 function normalizePositiveInteger(value, fallback) {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
@@ -301,7 +309,7 @@ export function decodeClientFrames(
     let headerLength = 2;
 
     if (!masked) {
-      throw new Error("Client WebSocket frames must be masked");
+      throw new WebSocketProtocolError("Client WebSocket frames must be masked");
     }
 
     if (payloadLength === 126) {
@@ -634,9 +642,17 @@ class ResponsesWsSession {
         if (this.closed) return;
         const isTooLarge =
           error instanceof WebSocketInputTooLargeError || error?.closeCode === 1009;
+        const ownWording = isTooLarge || error instanceof WebSocketProtocolError;
+        if (!ownWording) {
+          // Hard Rule #12: an unexpected failure keeps its text in the server log.
+          console.error(
+            "[responses-ws-proxy] frame handling failed:",
+            error instanceof Error ? error.message : String(error)
+          );
+        }
         this.sendFailure(
           isTooLarge ? "message_too_large" : "frame_decode_failed",
-          error instanceof Error ? error.message : String(error)
+          ownWording ? error.message : "WebSocket frame could not be processed"
         );
         this.close(
           isTooLarge ? 1009 : 1011,

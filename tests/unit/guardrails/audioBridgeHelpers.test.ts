@@ -314,3 +314,101 @@ test("timed transcription drops malformed provider segments instead of trusting 
 
   assert.equal(result.segments, undefined);
 });
+
+const REMOTE_PART: AudioPart = {
+  messageIndex: 0,
+  partIndex: 0,
+  ref: "https://media.example.com/clip.mp3",
+  shape: "audio_url",
+};
+const TRANSCRIBERS = [
+  { model: "openai/whisper-1", connectionId: "account-1" },
+  { model: "groq/whisper-large-v3", connectionId: "account-2" },
+];
+
+/** Transcribes a remote audio with two transcribers: `answer` replies to each one. */
+async function transcribeRemote(
+  answer: (attempt: number, signal: AbortSignal) => Promise<Response>,
+  { timeoutMs = 1_000, download = async () => Buffer.from("ID3") } = {}
+) {
+  const accounts: Array<string | null> = [];
+  const used: string[] = [];
+  let downloads = 0;
+  const transcript = callAudioTranscription(
+    REMOTE_PART,
+    {
+      model: TRANSCRIBERS[0].model,
+      onModelUsed: (model) => used.push(model),
+      timeoutMs,
+      transcribers: TRANSCRIBERS,
+    },
+    {
+      fetchImpl: async (_url, init) => {
+        accounts.push(new Headers(init?.headers).get("x-omniroute-connection"));
+        return answer(accounts.length, init?.signal as AbortSignal);
+      },
+      fetchRemote: async (url) => {
+        downloads++;
+        return { buffer: await download(), contentType: "audio/mpeg", url };
+      },
+      getPort: () => 3210,
+      getBearer: () => "internal-test-key",
+    }
+  );
+  const result = await transcript.catch((error: Error) => error);
+  return { result, accounts, used, downloads };
+}
+
+test("the next transcriber gets the audio that was already downloaded", async () => {
+  const outcome = await transcribeRemote(async (attempt) =>
+    attempt === 1 ? new Response(null, { status: 500 }) : Response.json({ text: " hello " })
+  );
+
+  assert.deepEqual(outcome, {
+    result: "hello",
+    accounts: ["account-1", "account-2"],
+    used: ["groq/whisper-large-v3"],
+    downloads: 1,
+  });
+});
+
+test("an audio that cannot be downloaded is not asked for again", async () => {
+  const { result, accounts, downloads } = await transcribeRemote(
+    async () => Response.json({ text: "hello" }),
+    { download: () => Promise.reject(new Error("not found")) }
+  );
+
+  assert.equal((result as Error).message, "not found");
+  assert.deepEqual([accounts, downloads], [[], 1]);
+});
+
+test("the transcribers share the time of one call", async (t) => {
+  // A timer can fire up to 1 ms before the clock shows its time, so the clock stands still here.
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  const { result, accounts } = await transcribeRemote(
+    (_attempt, signal) =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      }),
+    { timeoutMs: 50 }
+  );
+
+  assert.equal((result as Error).message, "Audio transcription timed out");
+  assert.deepEqual(accounts, ["account-1"]);
+});
+
+test("the next transcriber gets only the time the first one left", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+  const { result, accounts } = await transcribeRemote(
+    async (attempt, signal) => {
+      t.mock.timers.tick(attempt === 1 ? 40 : 10);
+      signal.throwIfAborted();
+      return attempt === 1 ? new Response(null, { status: 500 }) : Response.json({ text: "late" });
+    },
+    { timeoutMs: 50 }
+  );
+
+  assert.equal((result as Error).message, "Audio transcription timed out");
+  assert.deepEqual(accounts, ["account-1", "account-2"]);
+});

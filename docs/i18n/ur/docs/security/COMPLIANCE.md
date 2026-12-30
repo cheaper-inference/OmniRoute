@@ -101,22 +101,22 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 `timestamp`، `action`، `actor`، `resource_type`، `status`، اور `request_id` پر انڈیکس بنائے جاتے ہیں۔ پرانے DBs میں موجود نہ ہونے والے کالم ضرورت پڑنے پر `ALTER TABLE` کے ذریعے شامل کیے جاتے ہیں۔
 
-## برقرار رکھنا اور صفائی
+## برقرار رکھنے اور صفائی
 
-برقرار رکھنے کی دو الگ مدتوں کا لحاظ رکھا جاتا ہے:
+دو الگ الگ برقرار رکھنے والی ونڈوز کا اعزاز حاصل ہے:
 
-| ماحول کا متغیر              | طے شدہ قدر | اطلاق                                                             |
-| --------------------------- | ---------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`، `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`، `call_logs`، `proxy_logs`، `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | `call_logs` کے لیے قطاروں کی زیادہ سے زیادہ حد                    |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | `proxy_logs` کے لیے قطاروں کی زیادہ سے زیادہ حد                   |
+| Env var                     | طے شدہ   | پر لاگو ہوتا ہے۔                                                  |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` کے لیے قطار کیپ ٹرم                                   |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` کے لیے قطار کیپ ٹرم                                  |
 
-`cleanupExpiredLogs()` برقرار رکھنے کا عمل چلاتا ہے۔ اسے سرور شروع ہونے پر `src/instrumentation-node.ts` سے طلب کیا جاتا ہے۔ ہر عمل، ہر ٹیبل سے حذف شدہ ریکارڈز کی تعداد کے ساتھ ایک `compliance.cleanup` آڈٹ ایونٹ لاگ کرتا ہے۔ طویل رائٹ لاکس سے بچنے کے لیے پراکسی/کال لاگز کی تراش خراش بیچز میں کی جاتی ہے (`BATCH_SIZE = 5000`)۔
+`cleanupExpiredLogs()` ریٹینشن پاس چلاتا ہے۔ یہ بغیر انتظار کیے `src/instrumentation-node.ts` سے سرور کے آغاز کے بعد طے کیا گیا ہے، اس لیے سٹارٹ اپ ایک بڑی میعاد ختم ہونے والے `usage_history` بیک لاگ کے رول اپ اور حذف ہونے کا انتظار نہیں کرتا ہے۔ پاس بیک گراؤنڈ میں ایک UTC دن فی بیان چلتا ہے اور دنوں کے درمیان حاصل ہوتا ہے (ہر دن کا رول اپ اور ڈیلیٹ اب بھی SQLite پر مطابقت پذیر طور پر عمل میں آتا ہے)، اور طے شدہ برقراری پاس اوور لیپنگ کے بجائے اس کے پیچھے سیریلائز ہوتا ہے۔ ہر رن فی ٹیبل ڈیلیٹ کی گنتی کے ساتھ ایک `compliance.cleanup` آڈٹ ایونٹ کو لاگ کرتا ہے، اور استعمال کی تاریخ پاس ہر حذف شدہ دن ایک پروگریس لائن کو لاگ کرتا ہے۔ طویل تحریری تالے سے بچنے کے لیے پراکسی لاگ ٹرمنگ کو بیچ (`BATCH_SIZE = 5000`) کیا جاتا ہے۔ `call_logs` کیپ کے اوپر ختم ہونے والی `call_logs` قطاروں اور قطاروں کو ایک وقت میں 500 حذف کر دیا جاتا ہے۔ پاس ان بیچوں میں سے ہر ایک کے بعد ایونٹ لوپ کو حاصل کرتا ہے، لہذا درخواستیں درمیان میں پیش کی جاتی ہیں۔
 
-درخواستوں کی تاریخ کی دستی صفائی برقرار رکھنے کے عمل سے الگ ہے۔ Request Logs صفحہ `POST /api/settings/purge-request-history` کو کال کرتا ہے، جو `call_logs`، پرانے `request_detail_logs`، اور `${DATA_DIR}/call_logs/` کے تحت مقامی درخواست آرٹیفیکٹس کو حذف کرتا ہے۔
+دستی درخواست کی تاریخ کی صفائی برقرار رکھنے سے الگ ہے۔ Request Logs صفحہ `POST /api/settings/purge-request-history` کال کرتا ہے، جو `${DATA_DIR}/call_logs/` کے تحت `call_logs`، لیگیسی `request_detail_logs`، اور مقامی درخواست کے نمونے حذف کر دیتا ہے۔
 
-طے شدہ اقدار `src/lib/logEnv.ts` میں متعین ہیں (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`، `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`)۔
+ڈیفالٹس کی وضاحت `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) میں کی گئی ہے۔
 
 ## `noLog` آپٹ آؤٹ (فی API کلید)
 

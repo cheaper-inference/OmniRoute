@@ -49,7 +49,7 @@ async function reset() {
   mock.restoreAll();
 
   // Close DB connection to release file handles and clear singleton
-  core.closeDbInstance();
+  core.resetDbInstance();
 
   // Clean up the temp DB directory
   if (fs.existsSync(TEST_DATA_DIR)) {
@@ -671,4 +671,39 @@ test("processPendingBatches should not reset an actively processing batch", asyn
 
   updated = await localDb.getBatch(batch.id);
   assert.strictEqual(updated?.status, "completed");
+});
+
+test("batch output preserves a successful plain text response", async () => {
+  const endpoint = "/v1/chat/completions";
+  const content = Buffer.from(
+    JSON.stringify({
+      custom_id: "plain",
+      method: "POST",
+      url: endpoint,
+      body: { model: "gpt-4", messages: [{ role: "user", content: "hello" }] },
+    }) + "\n"
+  );
+  const file = await localDb.createFile({
+    bytes: content.length,
+    filename: "plain.jsonl",
+    purpose: "batch_input",
+    content,
+  });
+  const batch = await localDb.createBatch({
+    endpoint,
+    status: "validating",
+    inputFileId: file.id,
+    completionWindow: "24h",
+  });
+  const text = "plain response\nsecond line";
+  mock.method(dispatch, "dispatchBatchApiRequest", async () => new Response(text, { status: 201 }));
+  await batchProcessor.processPendingBatches();
+  await waitForAllBatches();
+  const updated = await localDb.getBatch(batch.id);
+  assert.ok(updated?.outputFileId);
+  const output = localDb.getFileContent(updated.outputFileId);
+  assert.ok(output);
+  const row = JSON.parse(output.toString());
+  assert.equal(row.custom_id, "plain");
+  assert.deepEqual(row.response, { status_code: 201, body: text });
 });

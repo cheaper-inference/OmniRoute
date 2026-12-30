@@ -445,7 +445,7 @@ export function getProviderBaseUrlHint(
 ) {
   const localProvider = getLocalProviderMetadata(providerId);
   if (localProvider && t) {
-    return t("localProviderBaseUrlHint", {
+    return t("localServerBaseUrlHint", {
       provider: localProvider.name || providerId,
       baseUrl: getProviderBaseUrlDefault(providerId),
     });
@@ -1068,6 +1068,7 @@ export const ERROR_TYPE_LABELS: Record<
   upstream_error: { labelKey: "errorTypeUpstreamError", variant: "error" },
   banned: { labelKey: "errorTypeBanned", variant: "error" },
   credits_exhausted: { labelKey: "errorTypeCreditsExhausted", variant: "warning" },
+  plan_not_accepted: { labelKey: "errorTypePlanNotAccepted", variant: "warning" },
 };
 
 // ---------------------------------------------------------------------------

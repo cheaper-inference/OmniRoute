@@ -1,6 +1,6 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { PROVIDER_ID_TO_ALIAS, PROVIDER_MODELS } from "../config/providerModels.ts";
-import { getRegistryEntry } from "../config/providerRegistry.ts";
+import { getProviderCategory, getRegistryEntry } from "../config/providerRegistry.ts";
 import { GPT_6_2_MODEL_IDS, splitCodexGptReasoningSelector } from "../config/gpt62Models.ts";
 import { ALIAS_TO_PROVIDER_ID, resolveProviderAlias } from "./providerAlias.ts";
 import { resolveWildcardAlias } from "./wildcardRouter.ts";
@@ -90,6 +90,14 @@ for (const [aliasOrId, models] of Object.entries(PROVIDER_MODELS)) {
   }
 }
 const KNOWN_MODEL_IDS = new Set(MODEL_TO_PROVIDERS.keys());
+
+/**
+ * The ids among `modelIds` that `providerId` serves only as `<provider>/<id>`
+ * (`requiresProviderPrefix` in its static catalog).
+ */
+export function selectPrefixOnlyModelIds(providerId: string, modelIds: readonly string[]) {
+  return modelIds.filter((id) => PREFIX_ONLY_MODEL_PROVIDERS.get(id)?.has(providerId));
+}
 
 /**
  * True when `modelId` is a model id some static provider catalog exposes verbatim
@@ -799,6 +807,26 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
       model: resolveInferredProviderModel("codex", modelId),
       extendedContext,
     };
+  }
+
+  // Opt-in: when exactly one ACTIVE candidate is a subscription (OAuth) provider and the
+  // rest are API-key providers, flat-fee capacity serves the bare id before a metered key.
+  if (isTruthyEnv(process.env.OMNIROUTE_PREFER_SUBSCRIPTION_FOR_BARE_MODELS) && activeProviders) {
+    const active = providers.filter((p) => activeProviders.has(p));
+    const subscriptions = active.filter((p) => getProviderCategory(p) === "oauth");
+    if (subscriptions.length === 1 && active.length > 1) {
+      // The other active candidates still serve this id: keep them as failover targets,
+      // like the auto-pick path below, so a subscription quota or outage can fall back.
+      const failoverTargets = active
+        .filter((p) => p !== subscriptions[0])
+        .map((p) => `${p}/${resolveInferredProviderModel(p, modelId)}`);
+      return {
+        provider: subscriptions[0],
+        model: resolveInferredProviderModel(subscriptions[0], modelId),
+        extendedContext,
+        ...(failoverTargets.length > 0 ? { failoverTargets } : {}),
+      };
+    }
   }
 
   // Outside the Codex subscription preference above, preserve the historical

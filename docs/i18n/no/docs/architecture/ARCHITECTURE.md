@@ -33,7 +33,7 @@ Kjernefunksjoner:
 - Rensing av svar for streng kompatibilitet med OpenAI SDK
 - Normalisering av roller (developer→system, system→user) for kompatibilitet på tvers av leverandører
 - Konvertering av strukturerte resultater (json_schema → Gemini responseSchema)
-- Lokal persistens for leverandører, nøkler, aliaser, kombinasjoner, innstillinger og priser (122 DB-moduler)
+- Lokal persistens for leverandører, nøkler, aliaser, kombinasjoner, innstillinger og priser (213 DB-moduler)
 - Sporing av bruk og kostnader samt logging av forespørsler
 - Valgfri skysynkronisering for synkronisering av flere enheter/tilstander
 - IP-tillatelsesliste/blokkeringsliste for tilgangskontroll til API-et

@@ -11,6 +11,7 @@ import { Card, Button, Input, Toggle, Modal } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import ProviderIcon from "@/shared/components/ProviderIcon";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { corsOriginsSchema } from "@/shared/validation/corsOrigins";
 import IPFilterSection from "./IPFilterSection";
 import PiiMaskingCard from "./PiiMaskingCard";
@@ -184,7 +185,10 @@ export default function SecurityTab() {
         setPasswords({ current: "", new: "", confirm: "" });
         setSettings((prev: any) => ({ ...prev, hasPassword: true }));
       } else {
-        setPassStatus({ type: "error", message: data.error || t("failedUpdatePassword") });
+        setPassStatus({
+          type: "error",
+          message: extractApiErrorMessage(data, t("failedUpdatePassword")),
+        });
       }
     } catch {
       setPassStatus({ type: "error", message: t("errorOccurred") });

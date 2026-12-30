@@ -401,6 +401,10 @@ open without a star. The release catalog also stays available. Routing,
    sync is enabled. If Radar cannot find the star, star the repository and
    select **Check again** or use `--recheck` to reuse the stored token.
 
+When the last `GET /health` reported `mode` as `off`, no star is needed.
+`omniroute radar star` and `--recheck` say so and exit with code 0, without a GitHub
+login or a request to Radar.
+
 OmniRoute calls `POST https://github.com/login/device/code` to request the code and
 `POST https://github.com/login/oauth/access_token` to poll for the token. Radar
 handles the repository-star check on its feed server. During sync, OmniRoute
@@ -440,6 +444,9 @@ These routes require authentication and an enabled `RADAR_ENABLED` flag.
 | `POST`   | `/api/radar/star/poll`    | Poll for authorization and verify the star.          |
 | `POST`   | `/api/radar/star/recheck` | Verify the star using the saved token.               |
 | `DELETE` | `/api/radar/star`         | Clear the saved authorization.                       |
+
+`start` and `recheck` answer `409` with the code `star_not_required` when the last reported
+`mode` is `off`.
 
 ---
 

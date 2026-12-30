@@ -42,8 +42,8 @@ test("yuanbao-web appears in the web-cookie catalog with a cookie authHint", () 
 test("YuanbaoWebExecutor is wired under id and alias", async () => {
   assert.ok(hasSpecializedExecutor("yuanbao-web"));
   assert.ok(hasSpecializedExecutor("ybw"));
-  assert.ok(await getExecutor("yuanbao-web") instanceof YuanbaoWebExecutor);
-  assert.ok(await getExecutor("ybw") instanceof YuanbaoWebExecutor);
+  assert.ok((await getExecutor("yuanbao-web")) instanceof YuanbaoWebExecutor);
+  assert.ok((await getExecutor("ybw")) instanceof YuanbaoWebExecutor);
 });
 
 // ── Behavioral: SSE → OpenAI translation (mocked upstream) ─────────────────────
@@ -108,7 +108,9 @@ test("streaming request translates think/text events into OpenAI chunks", async 
     return new Response(
       makeSSEBody([
         'data: {"type":"think","content":"reasoning..."}\n',
-        'data: {"type":"text","msg":"Hello"}\n',
+        'data: {"type":"text","msg":"","content":"ignored-empty"}\n',
+        'data: {"type":"status","content":"ignored-status"}\n',
+        'data: {"type":"text","msg":"Hello","content":"ignored-fallback"}\n',
         'data: {"type":"text","msg":" world"}\n',
         'data: {"stopReason":"stop"}\n',
       ]),
@@ -132,6 +134,7 @@ test("streaming request translates think/text events into OpenAI chunks", async 
     const text = await readStreamText(response);
     assert.match(text, /"reasoning_content":"reasoning\.\.\."/);
     assert.match(text, /"content":"Hello"/);
+    assert.doesNotMatch(text, /ignored-/);
     assert.match(text, /"content":" world"/);
     assert.match(text, /"finish_reason":"stop"/);
     assert.match(text, /data: \[DONE\]/);
@@ -152,7 +155,9 @@ test("non-streaming request collects content and reasoning", async () => {
     return new Response(
       makeSSEBody([
         'data: {"type":"think","content":"think-part"}\n',
-        'data: {"type":"text","msg":"Answer"}\n',
+        'data: {"type":"text","msg":"","content":"ignored-empty"}\n',
+        'data: {"type":"status","content":"ignored-status"}\n',
+        'data: {"type":"text","msg":"Answer","content":"ignored-fallback"}\n',
         'data: {"stopReason":"stop"}\n',
       ]),
       { status: 200, headers: { "Content-Type": "text/event-stream" } }

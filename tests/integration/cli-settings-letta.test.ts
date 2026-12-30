@@ -13,6 +13,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
+
+const jsonObject = z.record(z.string(), z.unknown());
+const providerFile = z.object({ providers: jsonObject });
+const lmStudioProvider = z.object({
+  base_url: z.string(),
+  auth: z.object({ key: z.string() }),
+});
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-letta-settings-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -30,6 +38,11 @@ let origHome: string | undefined;
 
 function getAuthPath() {
   return path.join(tmpHome, ".letta", "lc-local-backend", "providers", "auth.json");
+}
+
+function readProviders() {
+  const file: unknown = JSON.parse(fs.readFileSync(getAuthPath(), "utf-8"));
+  return providerFile.parse(file).providers;
 }
 
 function req(init?: RequestInit) {
@@ -73,7 +86,7 @@ test("letta-settings GET: returns 401 when auth required and no token", async ()
 test("letta-settings GET: returns 200 installed:false when Letta CLI is absent", async () => {
   const res = await GET(req());
   assert.equal(res.status, 200, `Expected 200, got ${res.status}`);
-  const body = await res.json();
+  const body = jsonObject.parse(await res.json());
   assert.equal(body.installed, false);
   assert.equal(body.config, null);
 });
@@ -84,7 +97,7 @@ test("letta-settings GET: treats an existing ~/.letta directory as installed", a
   fs.mkdirSync(path.join(tmpHome, ".letta"), { recursive: true });
   const res = await GET(req());
   assert.equal(res.status, 200);
-  const body = await res.json();
+  const body = jsonObject.parse(await res.json());
   assert.equal(body.installed, true);
   assert.equal(body.hasOmniRoute, false);
 });
@@ -100,7 +113,7 @@ test("letta-settings POST: 400 when baseUrl is missing", async () => {
     })
   );
   assert.equal(res.status, 400, `Expected 400, got ${res.status}`);
-  const body = await res.json();
+  const body = jsonObject.parse(await res.json());
   assert.ok(body.error !== undefined);
 });
 
@@ -115,14 +128,14 @@ test("letta-settings POST: writes the lmstudio provider entry for a fresh instal
     })
   );
   assert.equal(res.status, 200, `Expected 200, got ${res.status}`);
-  const body = await res.json();
+  const body = jsonObject.parse(await res.json());
   assert.equal(body.success, true);
 
   const authPath = getAuthPath();
   assert.ok(fs.existsSync(authPath), "auth.json must be written");
-  const authFile = JSON.parse(fs.readFileSync(authPath, "utf-8"));
-  assert.equal(authFile.providers.lmstudio.base_url, "http://localhost:20128/v1");
-  assert.equal(authFile.providers.lmstudio.auth.key, "sk-test-letta");
+  const provider = lmStudioProvider.parse(readProviders().lmstudio);
+  assert.equal(provider.base_url, "http://localhost:20128/v1");
+  assert.equal(provider.auth.key, "sk-test-letta");
 });
 
 // ── Test 6: POST refuses to overwrite an existing non-OmniRoute lmstudio config ──
@@ -146,7 +159,7 @@ test("letta-settings POST: 409 when lmstudio is already configured for real LM S
     })
   );
   assert.equal(res.status, 409, `Expected 409, got ${res.status}`);
-  const body = await res.json();
+  const body = jsonObject.parse(await res.json());
   assert.equal(body.conflict, true);
 });
 
@@ -163,11 +176,10 @@ test("letta-settings DELETE: removes the lmstudio provider written by POST", asy
 
   const res = await DELETE(req({ method: "DELETE" }));
   assert.equal(res.status, 200, `Expected 200, got ${res.status}`);
-  const body = await res.json();
+  const body = jsonObject.parse(await res.json());
   assert.equal(body.success, true);
 
-  const authFile = JSON.parse(fs.readFileSync(getAuthPath(), "utf-8"));
-  assert.ok(!authFile.providers.lmstudio, "lmstudio provider must be removed");
+  assert.equal(readProviders().lmstudio, undefined, "lmstudio provider must be removed");
 });
 
 // ── Test 8: Error sanitization (Hard Rule #12) ───────────────────────────────

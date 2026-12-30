@@ -5,6 +5,7 @@ const path = require("path");
 const dns = require("dns");
 const { promisify } = require("util");
 const os = require("os");
+const zlib = require("zlib");
 
 // Resolve data directory — mirrors src/lib/dataPaths.ts logic.
 // This file runs as a standalone CommonJS process and cannot import the ES module.
@@ -356,6 +357,21 @@ function collectBodyRaw(req) {
   });
 }
 
+// Low on purpose: a few kilobytes of zstd can expand to a JSON body that blocks or kills the proxy.
+const MAX_DECODED_BODY_BYTES = 16 * 1024 * 1024;
+
+// Codex compresses its requests with zstd when it is signed in with ChatGPT. Without this, the
+// proxy finds no model in them and no mapping applies.
+function decodeBody(req, body) {
+  if (req.headers["content-encoding"]?.trim().toLowerCase() !== "zstd") return body;
+  try {
+    return zlib.zstdDecompressSync(body, { maxOutputLength: MAX_DECODED_BODY_BYTES });
+  } catch (err) {
+    vlog(1, `[MITM] zstd body not decoded, no mapping applies: ${err?.code || "error"}`);
+    return body;
+  }
+}
+
 /**
  * Extract the source model name from request body or URL.
  *
@@ -516,16 +532,7 @@ function captureToInspector(o) {
   }
 }
 
-async function intercept(req, res, bodyBuffer, override, sourceModel) {
-  // C2 — Inject AgentBridge correlation headers per master plan §3.5.
-  // The OmniRoute router uses these to distinguish AgentBridge traffic from
-  // other inbound clients and to record the originating IDE agent id.
-  // Resolve agent id from the Host header against the target map; defensive
-  // fallback to "unknown" when the host is somehow not in the map.
-  const reqHost = String(req.headers.host || "")
-    .split(":")[0]
-    .toLowerCase();
-  const agentId = TARGET_HOST_AGENT.get(reqHost) || "unknown";
+async function intercept(req, res, bodyBuffer, override, sourceModel, agentId) {
   const startedAt = Date.now();
   let upstreamStartedAt = startedAt;
   let captureStatus = "error";
@@ -556,6 +563,7 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
       routerMessagesUrl: ROUTER_MESSAGES_URL,
       body,
       agentId,
+      requestUrl: req.url,
       fallbackResolver: forwardShim.resolveForwardTarget,
     });
     vlog(1, `[MITM] → forward ${forward.format} ${forward.url}`);
@@ -581,6 +589,8 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${API_KEY}`,
+          // C2 — correlation headers per master plan §3.5: they tell AgentBridge traffic from
+          // other inbound clients and name the originating IDE agent.
           "x-omniroute-source": "agent-bridge",
           "x-omniroute-agent": agentId,
         },
@@ -599,7 +609,8 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
       }
 
       res.writeHead(200, {
-        "Content-Type": "text/event-stream",
+        // OmniRoute answers a request without streaming with JSON.
+        "Content-Type": response.headers.get("content-type") || "text/event-stream",
         "Cache-Control": "no-cache",
         Connection: "keep-alive",
         "X-Accel-Buffering": "no",
@@ -693,36 +704,44 @@ async function startMitmServer() {
     writeStats();
 
     // A client that aborts mid-body rejects here; the socket is already gone, so just stop.
-    let bodyBuffer;
+    let rawBody;
     try {
-      bodyBuffer = await collectBodyRaw(req);
+      rawBody = await collectBodyRaw(req);
     } catch {
       return;
     }
     const host = String(req.headers.host || "")
       .split(":")[0]
       .toLowerCase();
-    const model = bodyBuffer.length > 0 ? extractModel(bodyBuffer, req.url) : null;
+    let model = rawBody.length > 0 ? extractModel(rawBody, req.url) : null;
 
     vlog(
       1,
-      `[MITM] ${req.method} ${host}${req.url} | body: ${bodyBuffer.length}B | model: ${model || "N/A"}`
+      `[MITM] ${req.method} ${host}${req.url} | body: ${rawBody.length}B | model: ${model || "N/A"}`
     );
 
-    if (bodyBuffer.length > 0) saveRequestLog(req.url, bodyBuffer);
+    if (rawBody.length > 0) saveRequestLog(req.url, rawBody);
 
     if (req.headers["x-omniroute-source"] === "omniroute") {
       vlog(1, `[MITM] → PASSTHROUGH (OmniRoute source loop)`);
-      return passthrough(req, res, bodyBuffer);
+      return passthrough(req, res, rawBody);
     }
 
     if (!TARGET_HOSTS.has(host)) {
       vlog(1, `[MITM] → PASSTHROUGH (host ${host} not in target list)`);
-      return passthrough(req, res, bodyBuffer);
+      return passthrough(req, res, rawBody);
     }
 
-    const agentId = TARGET_HOST_AGENT.get(host) || "antigravity";
+    const agentId = standaloneRoutingShim.agentForRequest(
+      TARGET_HOST_AGENT.get(host) || "antigravity",
+      req.headers["user-agent"]
+    );
     const routeConfig = standaloneRoutingShim.getAgentRouteConfig(agentId);
+    const isChatRequest = standaloneRoutingShim.isChatUrl(routeConfig, req.url);
+
+    // Only the paths with a mapping are decoded. The original provider still gets rawBody.
+    const bodyBuffer = isChatRequest ? decodeBody(req, rawBody) : rawBody;
+    if (bodyBuffer !== rawBody) model = extractModel(bodyBuffer, req.url);
 
     // FIX #8656: Capture ALL agent traffic (even passthrough) so Traffic Inspector
     // and model auto-detection work WITHOUT requiring mappings first.
@@ -752,18 +771,23 @@ async function startMitmServer() {
       upstreamLatencyMs: 0,
     });
 
-    const isChatRequest = standaloneRoutingShim.isChatUrl(routeConfig, req.url);
-
     if (!isChatRequest) {
       vlog(1, `[MITM] → PASSTHROUGH (URL ${req.url} does not match chat patterns)`);
-      return passthrough(req, res, bodyBuffer);
+      return passthrough(req, res, rawBody);
+    }
+
+    // The proxy carries no WebSocket. Codex tries one first, and 426 makes it use HTTP at once;
+    // forwarded, the connection got no answer and Codex waited for its timeout.
+    if (req.headers.upgrade?.toLowerCase() === "websocket") {
+      res.writeHead(426, { Connection: "Upgrade", Upgrade: "HTTP/1.1" });
+      return res.end();
     }
 
     const mappedOverride = getMappedOverride(model, agentId);
 
     if (!mappedOverride) {
       vlog(1, `[MITM] → PASSTHROUGH (model "${model}" has no MITM alias mapping)`);
-      return passthrough(req, res, bodyBuffer);
+      return passthrough(req, res, rawBody);
     }
 
     stats.interceptedRequests++;
@@ -777,7 +801,7 @@ async function startMitmServer() {
           ? ` (reasoningEffort=${mappedOverride.reasoningEffort})`
           : "")
     );
-    return intercept(req, res, bodyBuffer, mappedOverride, model);
+    return intercept(req, res, bodyBuffer, mappedOverride, model, agentId);
   });
 
   // =========================================================================

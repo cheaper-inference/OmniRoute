@@ -415,61 +415,71 @@ node --import tsx/esm --test \
 
 ---
 
-## ইনটেনসিটি লেভেল (v3.8.16+)
+## তীব্রতা স্তর (v3.8.16 +)
 
-RTK **৩টি ইনটেনসিটি লেভেল** সমর্থন করে, যা **কম্প্রেশনের আক্রমণাত্মকতা** এবং **নিরাপত্তা**র মধ্যে ট্রেড-অফ করে। লেভেলটি ইঞ্জিন কনফিগে `config.intensity` এর মাধ্যমে সেট করা হয়।
+RTK সমর্থন করে** 3 তীব্রতা মাত্রা** মধ্যে যে বাণিজ্য বন্ধ** কম্প্রেশন আক্রমনাত্মকতা** এবং** নিরাপত্তা** . লেভেলটি ইঞ্জিন কনফিগারেশনে `config.intensity` এর মাধ্যমে সেট করা হয়েছে।
 
-### ৩টি লেভেল
+### ৩টি স্তর
 
-| লেভেল               | ট্রাঙ্কেশন থ্রেশহোল্ড | টোকেন সঞ্চয় | ঝুঁকি  | যার জন্য উপযুক্ত                   |
-| ------------------- | --------------------- | ------------ | ------ | ---------------------------------- |
-| `minimal`           | প্রতি সেকশনে 24 লাইন  | ~20-40%      | খুব কম | গুরুত্বপূর্ণ কনটেক্সট সহ প্রোডাকশন |
-| `standard` (ডিফল্ট) | প্রতি সেকশনে 24 লাইন  | ~50-70%      | কম     | দৈনন্দিন কোডিং সেশন                |
-| `aggressive`        | প্রতি সেকশনে 16 লাইন  | ~70-90%      | মাঝারি | দীর্ঘ সেশন, সর্বোচ্চ সঞ্চয়        |
+| স্তর                | লাইন বাজেট (`maxLinesPerResult` x) | মাথা / লেজ রাখা | টোকেন সঞ্চয় | ঝুঁকি  | জন্য সেরা                          |
+| ------------------- | ---------------------------------- | --------------- | ------------ | ------ | ---------------------------------- |
+| `minimal`           | x1.5 (ডিফল্ট 120 এ 180 লাইন)       | 24 / 24         | ~20-40%      | খুব কম | সমালোচনামূলক প্রেক্ষাপট সহ উত্পাদন |
+| `standard` (ডিফল্ট) | x1 (120 লাইন)                      | 24 / 24         | ~50-70%      | কম     | দৈনিক কোডিং সেশন                   |
+| `aggressive`        | x0.5 (60 লাইন)                     | 16 / 16         | ~70-90%      | মাঝারি | দীর্ঘ সেশন, সর্বোচ্চ সঞ্চয়        |
 
-### ট্রাঙ্কেশন কোথায় ঘটে
+তীব্রতা শুধুমাত্র স্কেল**line/char বাজেট** . এটি একটি নিরাপত্তা সুইচ নয়: প্রতিটি ফিল্টার পর্যায় প্রতিটি স্তরে চলে, তাই `minimal` এখনও একটি ফিল্টারের `dropPatterns` মিলের লাইনগুলি ড্রপ করে এবং এখনও তার `includePatterns` প্রয়োগ করে।
 
-ট্রাঙ্কেশন থ্রেশহোল্ড `lineFilter.ts`-কে প্রভাবিত করে:
+### যেখানে ট্রাঙ্কেশন ঘটে
+
+বাজেট `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`) তে গণনা করা হয়, কল সাইটে (`index.ts:369-374`) এ `maxLinesPerResult` / `maxCharsPerResult` এ স্কেল করা হয় এবং `smartTruncate()` (`engines/rtk/smartTruncate.ts`) দ্বারা প্রয়োগ করা হয় :
 
 ```ts
-// From open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-প্রতিটি সেকশনের **head** এবং **tail** উভয়ই সংরক্ষিত থাকে; ট্রাঙ্কেশন কার্যকর হলে মাঝখানের কনটেন্ট বাদ পড়ে।
+উভয়** মাথা** এবং** লেজ** প্রতিটি বিভাগের সংরক্ষিত হয়; যখন ছেদন শুরু হয় তখন মধ্যম বিষয়বস্তু বাদ দেওয়া হয়। ফিল্টারের `preserve.*Patterns` এর সাথে মেলে তীব্রতা লাইন এবং লাইনগুলিকে সেই স্লাইসের বাইরে রাখা হয়, এবং `[rtk:truncated N lines]` মার্কারটি চার পাসের পরে পুনরায় গণনা করা হয়, তাই পাঠ্যের সংখ্যাটি সর্বদা অনুপস্থিতটির সাথে মেলে।
 
-### কী থাকে বনাম কী বাদ পড়ে
+### কি থাকে বনাম কি কাট পায়
 
-| কনটেন্ট                | minimal     | standard    | aggressive  |
-| ---------------------- | ----------- | ----------- | ----------- |
-| এরর / স্ট্যাক ট্রেস    | ✅ সংরক্ষিত | ✅ সংরক্ষিত | ✅ সংরক্ষিত |
-| টেস্ট ব্যর্থতা         | ✅ সংরক্ষিত | ✅ সংরক্ষিত | ✅ সংরক্ষিত |
-| বিল্ড এরর              | ✅ সংরক্ষিত | ✅ সংরক্ষিত | ✅ সংরক্ষিত |
-| টেস্ট পাস (ভার্বোজ)    | ✅ সংরক্ষিত | 🟡 সঙ্কুচিত | 🟡 সঙ্কুচিত |
-| রুটিন আউটপুট (ইনফো লগ) | 🟡 সঙ্কুচিত | 🟡 সঙ্কুচিত | ❌ বাদ পড়ে |
-| প্রগ্রেস বার           | 🟡 সঙ্কুচিত | ❌ বাদ পড়ে | ❌ বাদ পড়ে |
-| ব্যানার / ASCII আর্ট   | 🟡 সঙ্কুচিত | ❌ বাদ পড়ে | ❌ বাদ পড়ে |
+| বিষয়বস্তু             | সর্বনিম্ন      | মান            | আক্রমণাত্মক    |
+| ---------------------- | -------------- | -------------- | -------------- |
+| ত্রুটি / স্ট্যাক ট্রেস | ✅ সংরক্ষিত    | ✅ সংরক্ষিত    | ✅ সংরক্ষিত    |
+| পরীক্ষায় ব্যর্থতা     | ✅ সংরক্ষিত    | ✅ সংরক্ষিত    | ✅ সংরক্ষিত    |
+| ত্রুটি তৈরি করুন       | ✅ সংরক্ষিত    | ✅ সংরক্ষিত    | ✅ সংরক্ষিত    |
+| পরীক্ষা পাস (কথাভাষী)  | ✅ সংরক্ষিত    | 🟡 ভেঙে পড়েছে | 🟡 ভেঙে পড়েছে |
+| রুটিন আউটপুট (তথ্য লগ) | 🟡 ভেঙে পড়েছে | 🟡 ভেঙে পড়েছে | ❌ বাদ         |
+| অগ্রগতি বার            | 🟡 ভেঙে পড়েছে | ❌ বাদ         | ❌ বাদ         |
+| ব্যানার / ASCII শিল্প  | 🟡 ভেঙে পড়েছে | ❌ বাদ         | ❌ বাদ         |
 
-### সঠিক ইনটেনসিটি নির্বাচন
+### লাইন পর্যায়ে গ্যারান্টি
+
+- **ফলাফল লাইন টিকে আছে.** একটি এক্সিট-স্ট্যাটাস লাইন (`exit code 0` / `exit code 1`), একটি বড় হাতের স্থিতি টোকেন যেমন একটি পাসিং চেকের স্ক্রিপ্টগুলি প্রিন্ট করে এবং পাইপলাইনের নিজস্ব `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` মার্কারগুলিকে `dropPatterns` থেকে অব্যাহতি দেওয়া হয়, সর্বদা `includePatterns` দ্বারা রাখা`severityVocabulary.ts:isOutcomeLine`, এবং কখনই `lineFilter.ts` থেকে নামানো হয় না। ভারবোস প্রতি-পরীক্ষা লাইনগুলি (একটি প্রতি-পরীক্ষার লাইন `ok` তে শেষ হয়, বা একটি `PASS` লাইন একটি পরীক্ষা ফাইলের নামকরণ করে) এখনও ড্রপযোগ্য: এটিই jest/cargo অন্তর্ভুক্ত তালিকার জন্য।
+- **একটি ফিল্টার শুধুমাত্র লাইন মুছে ফেলতে পারে যখন তার কমান্ড নিশ্চিত করা হয়।** ফিল্টার নির্বাচন ফিল্টারের নিজস্ব `match.patterns` এ ফিরে আসে এবং একটি বিষয়বস্তু হিট হল কনফিডেন্স `0.25`। লাইন-মোছার পর্যায়গুলি (`includePatterns` / `dropPatterns` / `collapsePatterns`) এর জন্য ডিটেক্টর আত্মবিশ্বাস `>= 0.5` বা সনাক্ত করা কমান্ডের সাথে মিলে যাওয়া ফিল্টারের নিজস্ব `commands` প্যাটার্ন প্রয়োজন (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`)। দুর্বল প্রমাণে ফিল্টারটি এখনও তার preserve/priority প্যাটার্নে অবদান রাখে, এটি কেবল কিছু মুছতে পারে না।
+- **মাল্টি-ফাইল ফলাফল ফাইল প্রতি এলিড করা হয়.** একটি টুল ফলাফল যা বেশ কয়েকটি ফাইল (`--- path ---`, `=== path ===`, `<file path=...>`) একত্রিত করে সেগমেন্টে বিভক্ত করা হয় এবং প্রতিটি তার নিজস্ব শিরোনাম এবং তার নিজস্ব বিষয়বস্তুর একটি স্লাইস রাখে, প্রতিটির নিজস্ব ড্রপ কাউন্ট (`smartTruncate.ts:splitFileSegments`)। দুইটির কম শিরোনাম মানে বিভক্ত নয়, তাই একটি একক-ফাইল রিড করা কখনই পুনঃআকৃতি হয় না।
+- **একটি নন-শেল রিড একটি বিষয়বস্তু-ডিটেক্টর হিটে ক্যাপ করা হয় না।** `read`/`glob`/`grep` শৈলী সরঞ্জামগুলির জন্য একটি শ্রেণীবিভাগের জন্য সাধারণ line/char ক্যাপ প্রযোজ্য হওয়ার আগে দুটি সারিবদ্ধ বিষয়বস্তুর নিদর্শন প্রয়োজন (`index.ts:isDocumentLikeRead`)।
+
+### সঠিক তীব্রতা নির্বাচন করা
 
 ```
-                  কনটেক্সট হারানো কি বিপর্যয়কর?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-    হ্যাঁ          না        নিশ্চিত নই
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      থ্রুপুট কতটা     প্রথমে `standard`
-      │      গুরুত্বপূর্ণ?     চেষ্টা করুন
-      │           │          (80% ক্ষেত্রে কাজ করে)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │     কম        বেশি
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -477,9 +487,9 @@ config.intensity === "aggressive" ? 16 : 24,
       └──────┴─────────┘
 ```
 
-### ইনটেনসিটি কনফিগার করা
+### তীব্রতা কনফিগার করা হচ্ছে
 
-**প্রতি-কম্বো** (কম্বো কনফিগে):
+**প্রতি-কম্বো** (কম্বো কনফিগারে):
 
 ```json
 {
@@ -492,11 +502,9 @@ config.intensity === "aggressive" ? 16 : 24,
 }
 ```
 
-**প্রোগ্রাম্যাটিকভাবে**:
+**প্রোগ্রামগতভাবে** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) একটি
-`CompressionEngine` এবং এর কোনো `updateConfig` মেথড নেই। পরিবর্তে রেজিস্ট্রি
-হেল্পারের মাধ্যমে ইঞ্জিনের কনফিগ আপডেট করুন:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) একটি `CompressionEngine` এবং এর কোন `updateConfig` পদ্ধতি নেই। পরিবর্তে রেজিস্ট্রি সাহায্যকারীর মাধ্যমে একটি ইঞ্জিনের কনফিগারেশন আপডেট করুন:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -504,9 +512,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### প্রভাব যাচাই করা
+### প্রভাব যাচাই
 
-আপনার নির্বাচিত ইনটেনসিটিতে ফিল্টারটি নিরাপদ কিনা নিশ্চিত করতে **Verify Gate** (নিচে দেখুন) ব্যবহার করুন:
+ব্যবহার করুন** গেট যাচাই করুন** আপনার ফিল্টারটি আপনার নির্বাচিত তীব্রতায় নিরাপদ তা নিশ্চিত করতে (নীচে দেখুন)
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -519,63 +527,63 @@ if (!result.passed) {
 
 ---
 
-## কাস্টম ফিল্টার ডেভেলপমেন্ট (v3.8.16+)
+## কাস্টম ফিল্টার ডেভেলপমেন্ট (v3.8.16 +)
 
-`engines/rtk/filters/` ডিরেক্টরিতে **49+টি বিল্ট-ইন ফিল্টার JSON ফাইল** রয়েছে। ডিফল্টগুলোর আওতায় না থাকা কাস্টম টুলের আউটপুট সংকুচিত করতে আপনি নিজের ফিল্টার যোগ করতে পারেন।
+`engines/rtk/filters/` ডিরেক্টরিতে রয়েছে** 49 + বিল্ট-ইন ফিল্টার JSON ফাইল** . আপনি ডিফল্ট দ্বারা আচ্ছাদিত না কাস্টম সরঞ্জাম থেকে আউটপুট কম্প্রেস করতে আপনার নিজের যোগ করতে পারেন.
 
 ### ফিল্টার স্কিমা (Zod)
 
 ```ts
 {
-  "id": "string",                      // আবশ্যক। ফিল্টার শনাক্তকারী (kebab-case, যেমন, "python-traceback")
-  "label": "string",                   // আবশ্যক। মানুষের পাঠযোগ্য ফিল্টারের নাম
-  "description": "string",             // ঐচ্ছিক (ডিফল্ট: "")। ফিল্টারটি কী করে তার সংক্ষিপ্ত বিবরণ
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // ঐচ্ছিক (0-100, ডিফল্ট: 50)। কার্যকর করার ক্রম (বেশি = আগে)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // মিল খোঁজার জন্য কমান্ডের নাম (যেমন, "python", "pytest")
-    "patterns": ["string"],            // আউটপুটের সঙ্গে মেলানোর জন্য Regex প্যাটার্ন
-    "outputTypes": ["string"]          // শনাক্ত করা আউটপুট শ্রেণি (যেমন, "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // ঐচ্ছিক (ডিফল্ট: false)। ANSI রঙের কোড অপসারণ করে
-    "replace": [                       // খোঁজা-ও-প্রতিস্থাপন করার নিয়ম (ডিফল্ট: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // প্যাটার্ন মিলে গেলে সংক্ষিপ্ত পথে সমাপ্ত হয় (ডিফল্ট: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // এই প্যাটার্ন মিললে এড়িয়ে যায়
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // যেসব লাইন রাখা হবে (Regex প্যাটার্ন, ডিফল্ট: [])
-    "dropPatterns": ["string"],        // যেসব লাইন বাদ দেওয়া হবে (Regex প্যাটার্ন, ডিফল্ট: [])
-    "collapsePatterns": ["string"],    // যেসব লাইন সংকুচিত করে একটি ঘটনায় নামিয়ে আনা হবে (ডিফল্ট: [])
-    "deduplicate": boolean,            // ঐচ্ছিক (ডিফল্ট: false)। সদৃশ লাইন অপসারণ করে
-    "truncateLineAt": number,          // ঐচ্ছিক (ডিফল্ট: 0)। লাইনগুলোকে সর্বোচ্চ অক্ষরসংখ্যায় ছেঁটে দেয়
-    "maxLines": number,                // ঐচ্ছিক (ডিফল্ট: 0)। মোট লাইনের কঠোর সর্বোচ্চ সীমা
-    "headLines": number,               // ঐচ্ছিক (ডিফল্ট: 20)। মিলে যাওয়া আউটপুটের প্রথম Nটি লাইন রাখে
-    "tailLines": number,               // ঐচ্ছিক (ডিফল্ট: 20)। মিলে যাওয়া আউটপুটের শেষ Nটি লাইন রাখে
-    "onEmpty": "string",               // ঐচ্ছিক (ডিফল্ট: "")। সব লাইন ফিল্টার হয়ে গেলে ফলব্যাক বার্তা
-    "filterStderr": boolean            // ঐচ্ছিক (ডিফল্ট: false)। stderr আউটপুটও ফিল্টার করে
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // যেসব প্যাটার্ন অবশ্যই সবসময় সংরক্ষিত থাকবে (ডিফল্ট: [])
-    "summaryPatterns": ["string"]      // চূড়ান্ত সারাংশ লাইনের প্যাটার্ন (ডিফল্ট: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // যাচাইয়ের জন্য ইনলাইন পরীক্ষা (ডিফল্ট: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // আবশ্যক। পরীক্ষার নাম
-      "input": "sample output",        // আবশ্যক। নমুনা ইনপুট টেক্সট
-      "expected": "expected output",   // আবশ্যক। প্রত্যাশিত সংকুচিত আউটপুট
-      "command": "optional command"    // ঐচ্ছিক। কমান্ডের প্রসঙ্গ
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### উদাহরণ: Python ট্রেসব্যাক ফিল্টার
+### উদাহরণ: পাইথন ট্রেসব্যাক ফিল্টার
 
 ```json
 {
@@ -618,34 +626,34 @@ if (!result.passed) {
 }
 ```
 
-### কাস্টম ফিল্টার লোড করা
+### কাস্টম ফিল্টার লোড হচ্ছে
 
-ফাইলটি একটি স্বীকৃত অবস্থানে রাখুন:
+ফাইলটিকে একটি স্বীকৃত স্থানে রাখুন:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # ব্যবহারকারী-স্তরের
-<project>/.rtk/filters/my-filter.json      # প্রকল্প-স্তরের
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-স্টার্টআপের সময় `open-sse/services/compression/engines/rtk/filterLoader.ts`-এর `loadRtkFilters()`-এর মাধ্যমে ফিল্টারগুলো স্বয়ংক্রিয়ভাবে লোড হয়। লোডারটি নিম্নলিখিত স্থান থেকে ফিল্টার খুঁজে বের করে:
+`open-sse/services/compression/engines/rtk/filterLoader.ts` এ `loadRtkFilters()` এর মাধ্যমে স্টার্টআপে ফিল্টার স্বয়ংক্রিয়ভাবে লোড হয়। লোডার এখান থেকে ফিল্টার আবিষ্কার করে:
 
-- বিল্ট-ইন ক্যাটালগ: `open-sse/services/compression/engines/rtk/filters/`
+- অন্তর্নির্মিত ক্যাটালগ: `open-sse/services/compression/engines/rtk/filters/`
 - ব্যবহারকারী ডিরেক্টরি: `~/.omniroute/rtk/filters/`
 - প্রকল্প ডিরেক্টরি: `<project>/.rtk/filters/`
 
-প্রোগ্রাম্যাটিকভাবে ফিল্টার লোড করতে:
+প্রোগ্রামগতভাবে ফিল্টার লোড করতে:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// অপশন: customFiltersEnabled (ব্যবহারকারী/প্রকল্পের ফিল্টার লোড করে, ডিফল্টভাবে চালু),
-// trustProjectFilters, refresh।
+// Options: customFiltersEnabled (load user/project filters, default on),
+// trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### যাচাইকরণ
+### বৈধতা
 
-লোড করার সময় Zod স্কিমার বিপরীতে ফিল্টারগুলো যাচাই করা হয়। ত্রুটিপূর্ণ কাঠামোর কোনো ফিল্টার লোড হতে ব্যর্থ হবে এবং একটি ত্রুটি লগ করবে:
+ফিল্টার লোডের উপর Zod স্কিমার বিপরীতে যাচাই করা হয়। খারাপ কাঠামো সহ একটি ফিল্টার একটি ত্রুটি লোড করতে এবং লগ করতে ব্যর্থ হবে:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -653,39 +661,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-ইনস্টল করা সব ফিল্টার যাচাই করতে, `runRtkFilterTests()` কল করুন, যা `open-sse/services/compression/engines/rtk/verify.ts` থেকে এক্সপোর্ট করা হয়েছে।
+সমস্ত ইনস্টল করা ফিল্টার যাচাই করতে, `runRtkFilterTests()` কল করুন যা `open-sse/services/compression/engines/rtk/verify.ts` থেকে রপ্তানি করা হয়।
 
 ### সর্বোত্তম অনুশীলন
 
-1. **সবসময় `tests[]` অন্তর্ভুক্ত করুন** — এগুলো প্রমাণ করে যে আপনার ফিল্টার কাজ করে এবং রিগ্রেশন প্রতিরোধ করে
-2. **শর্ট-সার্কিটের জন্য `matchOutput` ব্যবহার করুন** — যদি একটি লাইনেই পুরো বিষয়টি বোঝানো যায়, তাহলে সম্পূর্ণ ব্লকটি প্রতিস্থাপন করুন
-3. **`strip`-এর বদলে `keep`-কে অগ্রাধিকার দিন** — স্পষ্ট “সবসময় সংরক্ষণ করুন” নিয়মগুলো “সবসময় সরিয়ে ফেলুন” নিয়মগুলোর চেয়ে নিরাপদ
-4. **৩টি ইনটেনসিটি লেভেলেই পরীক্ষা করুন** — `minimal`-এ কোনো পরিবর্তন হওয়া উচিত নয়, আর `aggressive`-এও ত্রুটিগুলো সংরক্ষিত থাকা উচিত
-5. **`unless` ফিল্ডটি ব্যবহার করুন** — “X উপস্থিত থাকলে ট্রিগার করবেন না” শর্ত দিয়ে শর্ট-সার্কিটগুলো সুরক্ষিত করুন
+1. **সর্বদা `tests[]` অন্তর্ভুক্ত করুন** — তারা প্রমাণ করে যে আপনার ফিল্টার কাজ করে এবং রিগ্রেশন প্রতিরোধ করে
+2. **শর্ট সার্কিটের জন্য `matchOutput` ব্যবহার করুন** — যদি একটি লাইন গল্প বলে, পুরো ব্লকটি প্রতিস্থাপন করুন
+3. **`strip` চেয়ে `keep` কে প্রাধান্য দিন** — স্পষ্ট "সর্বদা সংরক্ষণ করুন" নিয়মগুলি "সর্বদা সরান" এর চেয়ে নিরাপদ
+4. **সমস্ত 3 তীব্রতা স্তরে পরীক্ষা** — `minimal` শুধুমাত্র লাইন বাজেটকে প্রশস্ত করে, তাই একটি ফিল্টার যা অনেক বেশি মুছে দেয় সেখানে সমানভাবে দৃশ্যমান হয়; `aggressive` এখনও ত্রুটি সংরক্ষণ করা উচিত
+5. **`unless` ক্ষেত্র ব্যবহার করুন** "এক্স উপস্থিত থাকলে ট্রিগার করবেন না" সহ — গার্ড শর্ট-সার্কিট
 
 ---
 
-## মূল আউটপুট পুনরুদ্ধার ও যাচাইকরণ গেট
+## কাঁচা আউটপুট পুনরুদ্ধার এবং যাচাই গেট
 
-RTK যখন আউটপুট আক্রমণাত্মকভাবে সংকুচিত করে, তখন ডিবাগিং, অডিট বা রিপ্লের জন্য আপনি **মূল টেক্সট পুনরুদ্ধার** করতে পারেন।
+যখন RTK আক্রমণাত্মকভাবে আউটপুট সংকুচিত করে, আপনি করতে পারেন** মূল লেখা পুনরুদ্ধার করুন** ডিবাগিং, অডিট বা রিপ্লে করার জন্য।
 
-### মূল আউটপুট পুনরুদ্ধার যেভাবে কাজ করে
+### কিভাবে কাঁচা আউটপুট পুনরুদ্ধার কাজ করে
 
 ```
-মূল আউটপুট (10K টোকেন)
+Original output (10K tokens)
         │
         ▼
-RTK সংকোচন (rawOutput.enabled=true সহ)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ সংকুচিত আউটপুট (2K টোকেন)  ──▶ LLM-এ
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ মূল আউটপুট (10K টোকেন)      ──▶ DB-তে সংরক্ষিত
-                                                  (request_id দ্বারা সংযুক্ত)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### মূল আউটপুট সংরক্ষণ সক্রিয় করা
+### কাঁচা আউটপুট স্টোরেজ সক্ষম করা হচ্ছে
 
-**প্রতি অনুরোধে** (কম্বো কনফিগে):
+**প্রতি অনুরোধ** (কম্বো কনফিগারে):
 
 ```json
 {
@@ -694,43 +702,42 @@ RTK সংকোচন (rawOutput.enabled=true সহ)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // 1MB সীমা
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**ডিফল্ট**: `rawOutput.enabled: false` (স্টোরেজ সাশ্রয় করে)।
+**ডিফল্ট** : `rawOutput.enabled: false` (সঞ্চয়স্থান সংরক্ষণ করে)।
 
 ### স্টোরেজ খরচ
 
-| প্রতি অনুরোধে           | 1MB সীমা     | 10MB সীমা     |
-| ----------------------- | ------------ | ------------- |
-| গড় সংকুচিত আউটপুট      | ~5KB         | ~5KB          |
-| সংরক্ষিত মূল আউটপুট     | ~50-500KB    | ~500KB-5MB    |
-| প্রতিদিন 1000টি অনুরোধে | 50-500MB/দিন | 500MB-5GB/দিন |
+| প্রতি অনুরোধ          | 1MB ক্যাপ    | 10MB ক্যাপ    |
+| --------------------- | ------------ | ------------- |
+| গড় সংকুচিত আউটপুট    | ~ 5KB        | ~ 5KB         |
+| কাঁচা আউটপুট সংরক্ষিত | ~ 50-500KB   | ~ 500KB-5MB   |
+| 1000 requests/day সহ  | 50-500MB/day | 500MB-5GB/day |
 
-> **সুপারিশ**: মূল আউটপুট সবসময় সক্রিয় না রেখে, শুধু **ডিবাগিং সেশন** বা **নমুনাভিত্তিক অডিটিংয়ের** জন্য সক্রিয় করুন।
+> **সুপারিশ** : শুধুমাত্র এর জন্য কাঁচা আউটপুট সক্ষম করুন৷** ডিবাগিং সেশন** বা** নমুনা নিরীক্ষা** , সবসময় চালু নয়।
 
-### মূল আউটপুট পুনরুদ্ধার করা
+### মূল পুনরুদ্ধার
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // compression stats থেকে pointerId
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-সংকোচনের পরে `pointerId`, `CompressionStats.rtkRawOutputPointers[]`-এ ফেরত দেওয়া হয়।
-ফাংশনের সিগনেচারের জন্য `open-sse/services/compression/engines/rtk/rawOutput.ts:102` দেখুন।
+কম্প্রেশনের পর `pointerId` `CompressionStats.rtkRawOutputPointers[]` এ ফেরত দেওয়া হয়। ফাংশন স্বাক্ষরের জন্য `open-sse/services/compression/engines/rtk/rawOutput.ts:102` দেখুন।
 
-### যাচাইকরণ গেট
+### ভেরিফাই গেট
 
-**RTK ফিল্টার যাচাইকরণ** (`open-sse/services/compression/engines/rtk/verify.ts`) সব ফিল্টারকে তাদের `tests[]`-এর বিপরীতে যাচাই করে এবং তীব্রতার তিনটি স্তরেই আচরণ সঠিক আছে কি না নিশ্চিত করে।
+দ**RTK ফিল্টার যাচাইকরণ** (`open-sse/services/compression/engines/rtk/verify.ts`) সমস্ত ফিল্টারকে তাদের `tests[]` বিপরীতে যাচাই করে এবং নিশ্চিত করে যে আচরণটি 3টি তীব্রতার স্তরে সঠিক।
 
-যাচাইকরণ চালাতে **`runRtkFilterTests()` কল করুন**:
+**`runRtkFilterTests()` কল করুন** যাচাইকরণ চালানোর জন্য:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -750,26 +757,26 @@ if (!result.passed) {
 }
 ```
 
-**এটি যা যাচাই করে**:
+**এটা কি বৈধতা** :
 
-1. প্রতিটি ফিল্টার লোড হয় এবং স্কিমা যাচাইকরণে উত্তীর্ণ হয়
+1. প্রতিটি ফিল্টার স্কিমা বৈধতা লোড করে এবং পাস করে
 2. প্রতিটি `tests[]` এন্ট্রি প্রত্যাশিত আউটপুট তৈরি করে
-3. `minimal` তীব্রতা কোনো পরিবর্তন করে না (মূল আউটপুট সংরক্ষণ করে, শুধু কাঠামোগত ফিল্টার প্রয়োগ করে)
-4. `aggressive` তীব্রতা এরর, টেস্ট ব্যর্থতা এবং স্ট্যাক ট্রেস সংরক্ষণ করে
-5. সংকুচিত আউটপুট কখনোই মূল ইনপুটের চেয়ে বড় হয় না
+3. `minimal` তীব্রতা লাইন বাজেট (x1.5) প্রশস্ত করে কিন্তু তবুও প্রতিটি ফিল্টার পর্যায়ে প্রযোজ্য
+4. `aggressive` তীব্রতা ত্রুটি, পরীক্ষা ব্যর্থতা এবং স্ট্যাক ট্রেস সংরক্ষণ করে
+5. সংকুচিত আউটপুট কখনই আসল ইনপুটের চেয়ে বড় হয় না
 
-- সোর্স: `open-sse/services/compression/engines/rtk/` (63টি ফাইল, ~70KB)
+- উত্স: `open-sse/services/compression/engines/rtk/` (ইঞ্জিন মডিউল প্লাস `filters/`)
 
-- **কোনো ফিল্টার পরিবর্তন মার্জ করার আগে** — সবসময় নিশ্চিত করুন যে টেস্টগুলো পাস করছে
-- **RTK ইঞ্জিন আপগ্রেড করার পরে** — স্কিমা পরিবর্তিত হয়ে থাকতে পারে
-- **পর্যায়ক্রমিক মনিটরিংয়ের সময়** — টেস্ট ফিক্সচারের বিচ্যুতি থেকে সুরক্ষা দেয়
-- **নতুন কোনো টুল/কমান্ড পরিবার যোগ করার সময়** — প্রমাণ করে যে নতুন ফিল্টারটি কাজ করে
+- **মার্জ করার আগে ফিল্টার পরিবর্তন করুন** — সর্বদা পরীক্ষায় পাস নিশ্চিত করে
+- **RTK ইঞ্জিন আপগ্রেড করার পর** — স্কিমা পরিবর্তিত হতে পারে
+- **পর্যায়ক্রমে পর্যবেক্ষণে** — পরীক্ষার ফিক্সচারে প্রবাহ থেকে রক্ষা করে
+- **একটি নতুন tool/command পরিবার যোগ করার সময়** — প্রমাণ করে নতুন ফিল্টার কাজ করে
 
 ---
 
-## আরও দেখুন
+## এছাড়াও দেখুন
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — সম্পূর্ণ কম্প্রেশন পাইপলাইনের সারসংক্ষেপ
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — ইঞ্জিন রেজিস্ট্রি এবং বিল্ট-ইন ইঞ্জিনসমূহ
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — কাস্টম ইঞ্জিন, ভাষা প্যাক এবং স্ট্যাকড পাইপলাইন
-- উৎস: `open-sse/services/compression/engines/rtk/` (63টি ফাইল, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — সম্পূর্ণ কম্প্রেশন পাইপলাইন ওভারভিউ
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — ইঞ্জিন রেজিস্ট্রি এবং অন্তর্নির্মিত ইঞ্জিন
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — কাস্টম ইঞ্জিন, ভাষা প্যাক, স্ট্যাকড পাইপলাইন
+- উত্স: `open-sse/services/compression/engines/rtk/` (ইঞ্জিন মডিউল প্লাস `filters/`)

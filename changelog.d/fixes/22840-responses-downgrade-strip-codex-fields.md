@@ -1,1 +1,0 @@
-- **fix(translator):** A Responses request sent to a chat destination no longer carries the Codex-only `access_programs` and `request_country` fields onto the Chat body, so strict chat upstreams stop answering 400 to them. ([#22840](https://github.com/cheaper-inference/OmniRoute/pull/22840))

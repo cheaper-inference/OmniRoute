@@ -143,66 +143,66 @@ A2A স্কিল `list-capabilities` সম্পূর্ণ 45-স্কি
 
 ---
 
-## ক্যাটালগ — 45টি স্কিল ID
+## ক্যাটালগ — 45 দক্ষতা IDs
 
-### API স্কিল (23)
+### API দক্ষতা (23)
 
-| ID                     | ক্ষেত্র         | এন্ট্রি পয়েন্ট                           |
-| :--------------------- | :-------------- | :---------------------------------------- |
-| `omni-auth`            | auth            | অথেন্টিকেশন + সেশন ব্যবস্থাপনা            |
-| `omni-providers`       | providers       | প্রোভাইডার সংযোগ ব্যবস্থাপনা              |
-| `omni-models`          | models          | মডেল ক্যাটালগ ও সক্ষমতা                   |
-| `omni-combos-routing`  | combos-routing  | কম্বো রাউটিং কৌশল                         |
-| `omni-api-keys`        | api-keys        | API কী ব্যবস্থাপনা                        |
-| `omni-usage-logs`      | usage-logs      | ব্যবহার ও ব্যয়ের লগ                      |
-| `omni-budget`          | budget          | বাজেট সুরক্ষা                             |
-| `omni-settings`        | settings        | গ্লোবাল সেটিংস                            |
-| `omni-proxies`         | proxies         | প্রক্সি পুল ব্যবস্থাপনা                   |
-| `omni-cache`           | cache           | সেমান্টিক + প্রম্পট ক্যাশ                 |
-| `omni-compression`     | compression     | কনটেক্সট কম্প্রেশন ইঞ্জিন                 |
-| `omni-context-rtk`     | context-rtk     | RTK কম্প্রেশন                             |
-| `omni-resilience`      | resilience      | সার্কিট ব্রেকার + কুলডাউন                 |
-| `omni-cli-tools`       | cli-tools       | CLI টুলের REST প্রক্সি                    |
-| `omni-tunnels`         | tunnels         | টানেল ব্যবস্থাপনা                         |
-| `omni-sync-cloud`      | sync-cloud      | ক্লাউড সিঙ্ক                              |
-| `omni-db-backups`      | db-backups      | ডেটাবেস ব্যাকআপ                           |
-| `omni-webhooks`        | webhooks        | Webhook ইভেন্ট ডিসপ্যাচার                 |
-| `omni-mcp`             | mcp             | MCP সার্ভার (110টি টুল, 3টি ট্রান্সপোর্ট) |
-| `omni-agents-a2a`      | agents-a2a      | A2A এজেন্ট প্রোটোকল                       |
-| `omni-version-manager` | version-manager | সংস্করণ ও আপডেট ব্যবস্থাপনা               |
-| `omni-inference`       | inference       | সরাসরি ইনফারেন্স / কমপ্লিশন               |
+| ID                     | এলাকা              | এন্ট্রি পয়েন্ট                       |
+| :--------------------- | :----------------- | :------------------------------------ |
+| `omni-auth`            | প্রমাণ             | অনুমোদন + সেশন ব্যবস্থাপনা            |
+| `omni-providers`       | প্রদানকারী         | প্রদানকারী সংযোগ ব্যবস্থাপনা          |
+| `omni-models`          | মডেল               | মডেল ক্যাটালগ এবং ক্ষমতা              |
+| `omni-combos-routing`  | কম্বোস-রাউটিং      | কম্বো রাউটিং কৌশল                     |
+| `omni-api-keys`        | api-কী             | API কী ব্যবস্থাপনা                    |
+| `omni-usage-logs`      | ব্যবহার-লগ         | ব্যবহার এবং খরচ লগ                    |
+| `omni-budget`          | বাজেট              | বাজেট প্রহরীরা                        |
+| `omni-settings`        | সেটিংস             | গ্লোবাল সেটিংস                        |
+| `omni-proxies`         | প্রক্সি            | প্রক্সি পুল ব্যবস্থাপনা               |
+| `omni-cache`           | ক্যাশে             | শব্দার্থিক + প্রম্পট ক্যাশে           |
+| `omni-compression`     | কম্প্রেশন          | প্রসঙ্গ কম্প্রেশন ইঞ্জিন              |
+| `omni-context-rtk`     | context-rtk        | RTK কম্প্রেশন                         |
+| `omni-resilience`      | স্থিতিস্থাপকতা     | সার্কিট ব্রেকার + cooldowns           |
+| `omni-cli-tools`       | cli- টুলস          | CLI টুল REST প্রক্সি                  |
+| `omni-tunnels`         | টানেল              | টানেল ব্যবস্থাপনা                     |
+| `omni-sync-cloud`      | সিঙ্ক-ক্লাউড       | ক্লাউড সিঙ্ক                          |
+| `omni-db-backups`      | db-ব্যাকআপ         | ডাটাবেস ব্যাকআপ                       |
+| `omni-webhooks`        | ওয়েবহুক           | ওয়েবহুক ইভেন্ট প্রেরণকারী            |
+| `omni-mcp`             | এমসিপি             | MCP সার্ভার (110 টুল, 3 ট্রান্সপোর্ট) |
+| `omni-agents-a2a`      | agents-a2a         | A2A এজেন্ট প্রোটোকল                   |
+| `omni-version-manager` | সংস্করণ ব্যবস্থাপক | সংস্করণ এবং আপডেট ব্যবস্থাপনা         |
+| `omni-inference`       | অনুমান             | সরাসরি অনুমান/সম্পূর্ণতা              |
 
-### CLI স্কিল (21)
+### CLI দক্ষতা (21)
 
-| ID                    | ক্ষেত্র            | CLI কমান্ড রুট          |
+| ID                    | এলাকা              | CLI কমান্ড রুট          |
 | :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
+| `cli-serve`           | cli-সার্ভ          | `omniroute serve`       |
+| `cli-health`          | cli-স্বাস্থ্য      | `omniroute health`      |
+| `cli-providers`       | cli-প্রদানকারী     | `omniroute providers`   |
+| `cli-keys`            | cli-কী             | `omniroute keys`        |
+| `cli-models`          | cli-মডেল           | `omniroute models`      |
+| `cli-chat`            | cli-চ্যাট          | `omniroute chat`        |
+| `cli-routing`         | ক্লাই-রাউটিং       | `omniroute combo`       |
+| `cli-resilience`      | cli-স্থিতিস্থাপকতা | `omniroute resilience`  |
+| `cli-compression`     | cli-কম্প্রেশন      | `omniroute compression` |
+| `cli-contexts`        | cli-প্রসঙ্গ        | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-খরচ-ব্যবহার    | `omniroute cost`        |
 | `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-tunnel`          | cli-টানেল          | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-ব্যাকআপ-সিঙ্ক  | `omniroute backup`      |
+| `cli-policy-audit`    | cli-নীতি-অডিট      | `omniroute policy`      |
+| `cli-batches`         | cli-ব্যাচ          | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| `cli-plugins-skills`  | cli-প্লাগইন-দক্ষতা | `omniroute plugin`      |
+| `cli-setup`           | cli-সেটআপ          | `omniroute setup`       |
+| `cli-skill-collector` | cli-সেটআপ          | `omniroute skills`      |
 
 ### কনফিগারেশন ওয়ার্কফ্লো (1)
 
-| ID                 | ক্ষেত্র          | প্রবেশ বিন্দু                   |
-| :----------------- | :--------------- | :------------------------------ |
-| `config-codex-cli` | config-codex-cli | Codex CLI কনফিগারেশন কর্মপ্রবাহ |
+| ID                 | এলাকা            | এন্ট্রি পয়েন্ট                  |
+| :----------------- | :--------------- | :------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI কনফিগারেশন ওয়ার্কফ্লো |
 
 ---
 

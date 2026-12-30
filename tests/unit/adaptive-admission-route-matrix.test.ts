@@ -161,7 +161,13 @@ function reloadNormalResourcePressure() {
         availableBytes: null,
         constrainedBytes: null,
       },
-      cgroup: { currentBytes: null, maxBytes: null, highBytes: null, fileBytes: null, events: null },
+      cgroup: {
+        currentBytes: null,
+        maxBytes: null,
+        highBytes: null,
+        fileBytes: null,
+        events: null,
+      },
       psi: null,
     }),
   });
@@ -218,17 +224,21 @@ function breakerSnapshot(breaker: ReturnType<typeof getCircuitBreaker>) {
   };
 }
 
-async function assertAdmissionOversized(response: Response, fetchCalls: number) {
+async function assertAdmissionOversized(route: string, response: Response, fetchCalls: number) {
   assert.equal(response.status, 503);
   assert.equal(fetchCalls, 0);
   const contentType = String(response.headers.get("content-type") || "");
   assert.match(contentType, /application\/json/i);
-  const payload = (await response.json()) as {
-    error?: { code?: string; type?: string; message?: string };
-  };
-  assert.equal(payload.error?.type, "server_error");
-  assert.equal(payload.error?.code, "admission_oversized");
-  assert.equal(payload.error?.message, ADMISSION_MESSAGE);
+  const payload = await response.json();
+  const error = { message: ADMISSION_MESSAGE, type: "server_error", code: "admission_oversized" };
+  if (route === "ollama.api.chat") {
+    // Ollama clients read error as text.
+    assert.deepEqual(payload, { error: error.message, type: error.type, code: error.code });
+    return;
+  }
+  assert.equal(payload.error?.type, error.type);
+  assert.equal(payload.error?.code, error.code);
+  assert.equal(payload.error?.message, error.message);
 }
 
 // Test-owned table of the exact 10 canonical shared LLM POST handlers.
@@ -383,7 +393,7 @@ test(
     for (const routeCase of cases) {
       const rejectedBefore = getAdaptiveAdmissionRuntime().snapshot().rejectedCount;
       const response = await routeCase.invoke(routeCase.buildRequest());
-      await assertAdmissionOversized(response, fetchCalls);
+      await assertAdmissionOversized(routeCase.name, response, fetchCalls);
 
       const afterCase = getAdaptiveAdmissionRuntime().snapshot();
       assert.equal(

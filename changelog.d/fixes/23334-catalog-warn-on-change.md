@@ -1,1 +1,0 @@
-- **fix(opencode-plugin-v2):** Catalog refresh warnings are now emitted only when their counters change, instead of repeating the same lines on every refresh ([#23334](https://github.com/cheaper-inference/OmniRoute/pull/23334)) — thanks @maxmad64bis

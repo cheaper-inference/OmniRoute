@@ -116,6 +116,13 @@ const MIGRATED_FILES = [
   // The apply plan fingerprint covers the generated config and the current config file, which can
   // hold an API key.
   "src/app/api/cli-tools/apply/route.ts",
+  // Responses WebSocket bridge: the bridge-secret comparison digest, the session id of a
+  // cookie without a jti and the keyed PII principal.
+  "src/app/api/internal/codex-responses-ws/route.ts",
+  // Session stickiness: the first-message key and its combo-scoped form.
+  "open-sse/services/combo/sessionStickiness.ts",
+  // The short suffix of a namespaced tool name that exceeds the Chat length limit.
+  "open-sse/translator/request/openai-responses/namespaceFlatten.ts",
 ];
 
 test("migrated call sites import the helper instead of hashing inline", () => {
@@ -139,6 +146,10 @@ test("fal idempotency keys and Codex auto-spend keys are derived through the hel
   const fal = readFileSync(path.join(root, "src/lib/db/fal.ts"), "utf8");
   assert.ok(fal.includes("opaqueTokenFingerprint(`${owner}:${idempotencyKey}`)"));
   assert.ok(!/createHash\("sha256"\)\.update\(`\$\{owner\}:\$\{idempotencyKey\}`\)/.test(fal));
+  // catalogCache.ts keeps createHmac for the credential digest; the permission digest moves.
+  const catalog = readFileSync(path.join(root, "src/app/api/v1/models/catalogCache.ts"), "utf8");
+  assert.ok(catalog.includes("perm-${opaqueTokenFingerprint("));
+  assert.ok(!/createHash\(/.test(catalog));
   const credits = readFileSync(path.join(root, "src/lib/usage/codexResetCredits.ts"), "utf8");
   assert.ok(!/createHash\(|createHmac\(/.test(credits));
   assert.ok(credits.includes("opaqueTokenFingerprint(`auto-spend:"));

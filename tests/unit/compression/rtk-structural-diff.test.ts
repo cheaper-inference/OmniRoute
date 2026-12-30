@@ -6,6 +6,11 @@ import path from "node:path";
 import { Worker } from "node:worker_threads";
 import { getEncoding } from "js-tiktoken";
 import {
+  renderGitDiff,
+  renderUnifiedDiff,
+} from "../../../open-sse/services/compression/engines/rtk/renderers/gitDiff.ts";
+import { detectCommandType } from "../../../open-sse/services/compression/engines/rtk/commandDetector.ts";
+import {
   applyRtkCompression,
   processRtkText,
 } from "../../../open-sse/services/compression/engines/rtk/index.ts";
@@ -1083,5 +1088,46 @@ describe("structural dispatch through processRtkText (the context test route)", 
     assert.ok(!notMarked.techniquesUsed.includes(STRUCTURAL_TECHNIQUE));
     const noDecision = processRtkText(MULTI_DIFF, { ...base, toolResult: true });
     assert.equal(noDecision.text, processRtkText(MULTI_DIFF, base).text);
+  });
+});
+
+describe("unified diff hunk boundaries", () => {
+  const file = "diff --git a/file b/file";
+  const detection = detectCommandType(file, "git diff");
+
+  it("reports no compression for empty output or an already compact legacy diff", () => {
+    assert.deepEqual(renderUnifiedDiff("", detection), { text: "", changed: false, renderer: "" });
+    const text = [file, "@@ -1 +1 @@", "-old", "+new"].join("\n");
+    assert.deepEqual(renderGitDiff(text, detection), { text, changed: false, renderer: "" });
+  });
+
+  it("preserves the original input when a later section is incomplete", () => {
+    const first = "diff --git a/first b/first\n@@ -1 +1 @@\n-old\n+new\n";
+    for (const body of [
+      "--- a/file",
+      "--- a/file\n@@ -1 +1 @@\n-a\n+b",
+      "@@ malformed @@\n-a\n+b",
+      "@@ -1 +1 @@\n\\ No newline at end of file\n-a\n+b",
+      "@@ -1 +1 @@\n-a\n-b\n+c",
+      "@@ -1 +1 @@\n+a\n+b\n-c",
+      "@@ -1 +1 @@\n-a\n context",
+    ]) {
+      const text = first + file + "\n" + body;
+      assert.deepEqual(
+        renderUnifiedDiff(text, detection),
+        { text, changed: false, renderer: "" },
+        body
+      );
+    }
+  });
+
+  it("counts a stripped blank context line on both sides without reporting it as a change", () => {
+    const header = "@@ -1,2 +1,2 @@";
+    const text = [file, header, "", "-before", "+after"].join("\n");
+    assert.deepEqual(renderUnifiedDiff(text, detection), {
+      text: [file, "# +1 -1", header, "-before", "+after"].join("\n"),
+      changed: true,
+      renderer: "unified-diff",
+    });
   });
 });

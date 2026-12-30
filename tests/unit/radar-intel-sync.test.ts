@@ -13,6 +13,17 @@ process.env.RADAR_FEED_PUBKEY = publicKey
 const intelSync = await import("../../src/lib/radar/intelSync.ts");
 const { RadarIntelFeedSchema } = await import("../../src/lib/radar/intelFeedSchema.ts");
 
+test.after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+});
+
+function fixtureFeed(bytes: Buffer) {
+  const feed: unknown = JSON.parse(bytes.toString("utf8"));
+  assert.deepStrictEqual(feed, RadarIntelFeedSchema.parse(feed));
+  return feed;
+}
+
 async function fixtureBytes(): Promise<Buffer> {
   return readFile(new URL("../fixtures/radar-intel-canonical.json", import.meta.url));
 }
@@ -22,12 +33,10 @@ function sign(bytes: Buffer): string {
 }
 
 function response(body: Buffer, headers: Record<string, string> = {}, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    headers: new Headers(headers),
-    arrayBuffer: async () => body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength),
-  } as Response;
+  // Keep the buffered path distinct from the streaming test.
+  const result = new Response(null, { status, headers });
+  result.arrayBuffer = async () => Uint8Array.from(body).buffer;
+  return result;
 }
 
 const supporterKey = `omr_${"a".repeat(40)}`;
@@ -40,11 +49,11 @@ test("canonical Intel fixture is byte-identical to the private contract", async 
     crypto.createHash("sha256").update(bytes).digest("hex"),
     "c36aaa6ad53942afa0325d6b0fad0aa048ef66f24c805b743b9815446b0e6176"
   );
-  assert.equal(RadarIntelFeedSchema.parse(JSON.parse(bytes.toString("utf8"))).tier, "live");
+  assert.equal(fixtureFeed(bytes).tier, "live");
 });
 
 test("Intel schema rejects telemetry and inconsistent ranking counters", async () => {
-  const feed = JSON.parse((await fixtureBytes()).toString("utf8"));
+  const feed = fixtureFeed(await fixtureBytes());
   assert.equal(RadarIntelFeedSchema.safeParse({ ...feed, uptime: 99.9 }).success, false);
   feed.rankings[0].matches = 2;
   assert.equal(RadarIntelFeedSchema.safeParse(feed).success, false);
@@ -59,10 +68,10 @@ test("Intel sync gates before fetch and only accepts exact signed live bytes", a
         expected === "opt_out"
           ? { optIn: false, supporterKey: null }
           : { optIn: true, supporterKey: null },
-      fetch: (async () => {
+      fetch: async () => {
         fetched = true;
         return response(Buffer.from("{}"));
-      }) as typeof fetch,
+      },
     });
     assert.equal(result.status, expected);
     assert.equal(fetched, false);
@@ -77,14 +86,14 @@ test("Intel sync gates before fetch and only accepts exact signed live bytes", a
     getSettings: () => liveSettings,
     getCache: () => null,
     setCache: (entry) => writes.push(entry),
-    fetch: (async (input, init) => {
+    fetch: async (input: string | URL | Request, init?: RequestInit) => {
       requestUrl = String(input);
       authorization = new Headers(init?.headers).get("authorization");
       return response(bytes, {
         "x-omniroute-feed-signature": sign(bytes),
         "x-omniroute-feed-tier": "community",
       });
-    }) as typeof fetch,
+    },
     now: () => new Date("2026-08-09T12:05:00.000Z"),
   });
 
@@ -104,9 +113,7 @@ test("Intel sync preserves the good cache on signature, schema, replay, and size
     { expected: "invalid_signature", body: bytes, signature: "bad", tier: "live" },
     {
       expected: "invalid_schema",
-      body: Buffer.from(
-        JSON.stringify({ ...JSON.parse(bytes.toString("utf8")), tier: "community" })
-      ),
+      body: Buffer.from(JSON.stringify({ ...fixtureFeed(bytes), tier: "community" })),
       signature: "",
       tier: "live",
     },
@@ -134,11 +141,11 @@ test("Intel sync preserves the good cache on signature, schema, replay, and size
       setCache: () => {
         written = true;
       },
-      fetch: (async () =>
+      fetch: async () =>
         response(item.body, {
           "x-omniroute-feed-signature": signature,
           "x-omniroute-feed-tier": item.tier,
-        })) as typeof fetch,
+        }),
     });
     assert.equal(result.status, item.expected);
     assert.equal(written, false);
@@ -159,11 +166,11 @@ test("Intel sync preserves the good cache on signature, schema, replay, and size
       written = true;
     },
     touchCache: () => assert.fail("an older version must not refresh the fetch time"),
-    fetch: (async () =>
+    fetch: async () =>
       response(bytes, {
         "x-omniroute-feed-signature": validSignature,
         "x-omniroute-feed-tier": "live",
-      })) as typeof fetch,
+      }),
   });
   assert.equal(stale.status, "stale");
 
@@ -174,10 +181,10 @@ test("Intel sync preserves the good cache on signature, schema, replay, and size
     setCache: () => {
       written = true;
     },
-    fetch: (async () =>
+    fetch: async () =>
       response(Buffer.from("ignored"), {
         "content-length": String(10 * 1024 * 1024 + 1),
-      })) as typeof fetch,
+      }),
   });
   assert.equal(oversized.status, "too_large");
   assert.equal(written, false);
@@ -207,11 +214,11 @@ test("Intel sync enforces the byte cap while reading streamed chunks", async () 
     setCache: () => {
       written = true;
     },
-    fetch: (async () =>
+    fetch: async () =>
       new Response(body, {
         status: 200,
         headers: { "x-omniroute-feed-tier": "live" },
-      })) as typeof fetch,
+      }),
   });
 
   assert.equal(result.status, "too_large");

@@ -26,21 +26,19 @@ Monitoring      ← GEREORGANISEERD (Groep B, plan 16)
 
 ---
 
-## Sectie Kosten (nieuw, niveau 1)
+## Kostenparagraaf (nieuw, niveau 1)
 
-Padprefix: `/dashboard/costs/`
+Padvoorvoegsel: `/dashboard/costs/`
 
-| Item             | URL                                  | Beschrijving                                           |
-| ---------------- | ------------------------------------ | ------------------------------------------------------ |
-| Overzicht        | `/dashboard/costs`                   | Geaggregeerd kostenoverzicht (verplaatst uit Analyses) |
-| Prijzen          | `/dashboard/costs/pricing`           | Prijstabel per model                                   |
-| Budget           | `/dashboard/costs/budget`            | Budgetdrempels + meldingen                             |
-| Quotum delen     | `/dashboard/costs/quota-share`       | Quotumdelingspools + gebruik                           |
-| Planconfiguratie | `/dashboard/costs/quota-share/plans` | Planoverschrijvingen per provider                      |
+| Item             | URL                                  | Beschrijving                                            |
+| ---------------- | ------------------------------------ | ------------------------------------------------------- |
+| Overzicht        | `/dashboard/costs`                   | Geaggregeerd kostendashboard (verplaatst uit Analytics) |
+| Prijzen          | `/dashboard/costs/pricing`           | Prijstabel per model                                    |
+| Begroting        | `/dashboard/costs/budget`            | Budgetdrempels + -waarschuwingen                        |
+| Quota delen      | `/dashboard/costs/quota-share`       | Quota Share verzamelt + gebruik                         |
+| Planconfiguratie | `/dashboard/costs/quota-share/plans` | Planoverschrijvingen per provider                       |
 
-**Reden**: Prijzen, Budget en Quotum delen stonden voorheen onder
-`Monitoring > Kostenparameters`. Door ze naar een afzonderlijke sectie op hoofdniveau
-te verplaatsen, zijn ze vindbaar zonder door observability-tools te hoeven navigeren.
+**Grondgedachte** : Prijzen, budget en quotadeling vielen voorheen onder `Monitoring > Costs Parameters`. Door ze naar een speciale sectie op het hoogste niveau te verplaatsen, kunnen ze worden ontdekt zonder door de observatietools te hoeven navigeren.
 
 ---
 
@@ -74,45 +72,38 @@ Monitoring
 
 ---
 
-## Activiteit versus Auditlogboek
+## Activiteit versus auditlogboek
 
-Deze twee zijn nu afzonderlijk:
+Deze twee zijn nu verschillend:
 
-| Dimensie                       | Activiteit (`/dashboard/activity`)                                 | Auditlogboek (`/dashboard/audit`)         |
-| ------------------------------ | ------------------------------------------------------------------ | ----------------------------------------- |
-| **Doel**                       | Gebruikersgerichte gebeurtenisfeed ("wat is er onlangs gebeurd")   | Compliance-/beveiligingslogboek           |
-| **Gegevensbron**               | `GET /api/compliance/audit-log?level=high`                         | `GET /api/compliance/audit-log?level=all` |
-| **Indeling**                   | Tijdlijn, gegroepeerd per dag, leesbare werkwoorden + pictogrammen | Compacte gepagineerde tabel, 50/pagina    |
-| **Filters**                    | Gebeurtenistypecategorie                                           | Actie, ernst, actor, datumbereik          |
-| **Exporteren**                 | Niet beschikbaar                                                   | JSON-export                               |
-| **Actorfilter**                | Niet van toepassing                                                | Filterbaar op actor                       |
-| **Weergegeven gebeurtenissen** | Alleen acties op hoog niveau (toelatingslijst)                     | Alle auditgebeurtenissen                  |
+| Dimensie                 | Activiteit (`/dashboard/activity`)                                            | Auditlogboek (`/dashboard/audit`)         |
+| ------------------------ | ----------------------------------------------------------------------------- | ----------------------------------------- |
+| **Doel**                 | Gebruikersgerichte gebeurtenisfeed ("wat er onlangs is gebeurd")              | Nalevings-/beveiligingslogboek            |
+| **Gegevensbron**         | `GET /api/compliance/audit-log?level=high`                                    | `GET /api/compliance/audit-log?level=all` |
+| **Formaat**              | Tijdlijn, gegroepeerd op dag, voor mensen leesbare werkwoorden + pictogrammen | Dichte gepagineerde tabel, 50/page        |
+| **Filters**              | Categorie evenementtype                                                       | Actie, ernst, acteur, datumbereik         |
+| **Exporteren**           | Niet beschikbaar                                                              | JSON exporteren                           |
+| **Acteursfilter**        | Niet van toepassing                                                           | Filterbaar op acteur                      |
+| **Getoonde evenementen** | Alleen acties op hoog niveau (toelatingslijst)                                | Alle auditgebeurtenissen                  |
 
 ### Toelatingslijst voor acties op hoog niveau
 
-Gedefinieerd in `src/lib/audit/highLevelActions.ts`. Bepaalt welke gebeurtenissen in
-de Activiteitsfeed verschijnen. De toelatingslijst bevat:
+Gedefinieerd in `src/lib/audit/highLevelActions.ts`. Bepaalt welke gebeurtenissen verschijnen in de activiteitenfeed. De toelatingslijst bevat:
 
-- Gebeurtenissen voor het toevoegen, verwijderen en testen van providers
-- Combo's maken, bijwerken en verwijderen
-- Levenscyclus van API-sleutels (maken, intrekken, roteren)
-- Budgetdrempel bereikt
-- Aanmelden/afmelden voor authenticatie
-- Cloudagentsessie maken
-- MCP-toolregistratie
-- Webhooks maken/verwijderen
-- Wijzigingen aan quotumpools/-plannen (`quota.*`-acties, Groep B)
-- Platformgebeurtenissen (bijwerken, implementeren)
-- Skills installeren/verwijderen
+- Providergegevens zijn aangemaakt, toegepast, bijgewerkt, ingetrokken, geïmporteerd of geëxporteerd en SSRF -pogingen geblokkeerd
+- API sleutels gemaakt, opnieuw gegenereerd, verwijderd, verbannen, niet-verbannen, geactiveerd of gedeactiveerd, en wijzigingen in de reikwijdte
+- Combo's die een model hebben verloren of nog steeds gebruiken dat de providercatalogus heeft verlaten, gevonden door de modelsynchronisatie. Bij het maken, bewerken en verwijderen van een combo wordt geen gebeurtenis geregistreerd
+- Wachtwoordaanmeldingen, de meeste mislukte pogingen en uitloggen. De `auth.passkey.*`, `auth.mfa.*` en `cli.connect.*` gebeurtenissen staan alleen in het auditlogboek
+- Updates van instellingen, inclusief degene die zijn mislukt
+- Webhook create/update/delete
+- Quotapool, plan en bewaar wijzigingen (`quota.*` acties, Groep B)
+- Synchronisatietokens die zijn gemaakt of ingetrokken, en onthullingen van een service- API -sleutel
 
-Gebeurtenissen die niet in deze lijst staan, verschijnen alleen in het Auditlogboek.
+Gebeurtenissen die niet in deze lijst voorkomen, verschijnen alleen in het auditlogboek.
 
-### Een nieuwe actie op hoog niveau toevoegen
+### Een nieuwe actie op hoog niveau wordt toegevoegd
 
-Bewerk `src/lib/audit/highLevelActions.ts` en voeg de actietekenreeks toe aan
-`HIGH_LEVEL_ACTIONS`. Hiervoor is een PR vereist (de lijst staat in de code en kan niet
-via de database worden geconfigureerd). Het bijbehorende pictogram kan worden toegevoegd
-aan `src/lib/audit/activityIcons.ts`.
+Bewerk `src/lib/audit/highLevelActions.ts` en voeg de actietekenreeks toe aan `HIGH_LEVEL_ACTIONS`. Hiervoor is een PR vereist (de lijst is code, niet DB-configureerbaar). Het bijbehorende pictogram kan aan `src/lib/audit/activityIcons.ts` worden toegevoegd.
 
 ---
 

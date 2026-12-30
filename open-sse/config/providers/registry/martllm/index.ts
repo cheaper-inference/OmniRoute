@@ -14,7 +14,6 @@ export const martllmProvider: RegistryEntry = {
   passthroughModels: true,
   // Shared upstream IDs keep their existing bare-model routing. Use mll/<model> for this catalog.
   models: [
-    { id: "anthropic/claude-sonnet-5", name: "Claude Sonnet 5" },
     { id: "google/gemini-3.8-flash", name: "Gemini 3.8 Flash" },
     { id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
     { id: "z-ai/glm-5.3", name: "GLM 5.3" },
