@@ -141,6 +141,7 @@ import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
 import { validateByteplusProvider } from "./validation/byteplus";
 import {
+  validateAimodelrouterProvider,
   validateAkashmlProvider,
   validateDatalabProvider,
   validateIaskProvider,
@@ -359,6 +360,8 @@ async function dispatchProviderValidation({
     moondream: validateMoondreamProvider,
     vidu: validateViduProvider,
     varosity: validateVarosityProvider,
+    aimodelrouter: validateAimodelrouterProvider,
+    amr: validateAimodelrouterProvider,
     laya: validateLayaProvider,
     "coze-cn": validateOcrWithoutKeyProbe,
     "fastgpt-cloud": validateOcrWithoutKeyProbe,

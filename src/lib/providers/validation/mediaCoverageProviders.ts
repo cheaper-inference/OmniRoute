@@ -102,3 +102,18 @@ export function validateViduProvider({ apiKey, providerSpecificData }: MediaVali
     providerSpecificData
   );
 }
+
+export function validateAimodelrouterProvider({
+  apiKey,
+  providerSpecificData,
+}: MediaValidationInput) {
+  const rawBase =
+    typeof providerSpecificData?.baseUrl === "string" && providerSpecificData.baseUrl.trim()
+      ? providerSpecificData.baseUrl.trim().replace(/\/+$/, "").replace(/\/v1$/, "")
+      : "https://api.aimodelrouter.ai";
+  return validateMediaRead(
+    `${rawBase}/v1/account/me`,
+    { Authorization: `Bearer ${apiKey}` },
+    providerSpecificData
+  );
+}

@@ -456,7 +456,112 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
     maxPolls: 120,
     pollIntervalMs: 5000,
   },
+  // AI Model Router async video API (https://aimodelrouter.ai/docs):
+  // POST /v1/videos/generations with { model, prompt, seconds, aspect_ratio, image_url? }
+  // answers 202 with { task_id, status: "queued" }; GET /v1/videos/generations/{task_id}
+  // transitions queued → processing → succeeded | failed and returns a signed CDN URL in
+  // video_url (or structured error details in error.message on failure).
+  "aimodelrouter-video-job": {
+    id: "aimodelrouter-video-job",
+    displayName: "AI Model Router Video",
+    authHeaderName: "Authorization",
+    authScheme: "bearer",
+    baseUrlFallback: "https://api.aimodelrouter.ai",
+    submit: {
+      method: "POST",
+      path: "/v1/videos/generations",
+      buildBody: buildAimodelrouterVideoBody,
+    },
+    taskIdPath: "task_id",
+    poll: { pathTemplate: "/v1/videos/generations/{taskId}" },
+    statusPath: "status",
+    statusDone: ["succeeded", "completed"],
+    statusFailed: ["failed", "cancelled"],
+    resultPath: "video_url",
+    readFailure: readAimodelrouterVideoFailure,
+    maxPolls: 180,
+    pollIntervalMs: 5000,
+  },
 };
+
+function mapAimodelrouterSizeToAspectRatio(size: unknown): string | undefined {
+  if (typeof size !== "string") return undefined;
+  const match = size.trim().match(/^(\d+)\s*x\s*(\d+)$/i);
+  if (!match) return undefined;
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return undefined;
+  }
+  if (width === height) return "1:1";
+  return width > height ? "16:9" : "9:16";
+}
+
+function normalizeAimodelrouterSeconds(rawSeconds: unknown, duration?: number): unknown {
+  if (typeof rawSeconds === "number" && Number.isFinite(rawSeconds)) {
+    return Math.round(rawSeconds);
+  }
+  if (typeof rawSeconds === "string" && /^\d+$/.test(rawSeconds.trim())) {
+    return Number(rawSeconds.trim());
+  }
+  if (rawSeconds !== undefined) return rawSeconds;
+  if (typeof duration === "number" && Number.isFinite(duration)) {
+    return Math.round(duration);
+  }
+  return undefined;
+}
+
+function buildAimodelrouterVideoBody({
+  model,
+  prompt,
+  duration,
+  extras,
+}: {
+  model?: string;
+  prompt?: string;
+  duration?: number;
+  extras: Record<string, unknown>;
+}): Record<string, unknown> {
+  const { size, image, seconds: rawSeconds, ...rest } = extras;
+  const seconds = normalizeAimodelrouterSeconds(rawSeconds, duration);
+  const derivedRatio =
+    rest.aspect_ratio === undefined && rest.ratio === undefined
+      ? mapAimodelrouterSizeToAspectRatio(size)
+      : undefined;
+  const imageUrl =
+    rest.image_url === undefined && typeof image === "string" && image.trim()
+      ? image.trim()
+      : undefined;
+  return {
+    model,
+    prompt,
+    ...rest,
+    ...(seconds !== undefined ? { seconds } : {}),
+    ...(derivedRatio ? { aspect_ratio: derivedRatio } : {}),
+    ...(imageUrl ? { image_url: imageUrl } : {}),
+  };
+}
+
+function readAimodelrouterVideoFailure(
+  payload: unknown
+): { status: number; message: string } | null {
+  if (!payload || typeof payload !== "object") return null;
+  const record = payload as Record<string, unknown>;
+  const status = typeof record.status === "string" ? record.status.trim().toLowerCase() : "";
+  if (status !== "failed" && status !== "cancelled" && status !== "canceled") {
+    return null;
+  }
+  const err = record.error;
+  if (typeof err === "string" && err.trim()) {
+    return { status: 502, message: sanitizeErrorMessage(err.trim()) };
+  }
+  if (!err || typeof err !== "object") return null;
+  const errRec = err as Record<string, unknown>;
+  const msg = typeof errRec.message === "string" ? errRec.message.trim() : "";
+  const code = typeof errRec.code === "string" ? errRec.code.trim() : "";
+  const combined = msg && code ? `${code}: ${msg}` : msg || code;
+  return combined ? { status: 502, message: sanitizeErrorMessage(combined) } : null;
+}
 
 /** Resolve a configured job preset; null when the preset is unknown/none. */
 export function getVideoJobPreset(presetName: unknown): VideoJobPreset | null {
