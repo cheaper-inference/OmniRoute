@@ -20,6 +20,7 @@ import {
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { isModelAllowedForKeyInfo } from "@/lib/db/apiKeys";
 import { claimImageSubmission } from "@/lib/db/imageSubmission";
+import { hasBlockingProxyAssignment } from "@/lib/db/proxies";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import {
   imageRequestBill,
@@ -146,6 +147,16 @@ async function submit(input: RouteInput, account: z.infer<typeof selectedAccount
   const proxyInfo = account.connectionId
     ? await resolveProxyForConnection(account.connectionId, scope.policy.apiKeyInfo?.id)
     : null;
+  // A dead pool can resolve to direct. Check before claiming a submission;
+  // the assignment guard respects an explicit connection or global proxy off.
+  if (
+    account.connectionId &&
+    !proxyInfo?.proxy &&
+    hasBlockingProxyAssignment(account.connectionId, provider) &&
+    process.env.PROXY_FAIL_OPEN?.trim().toLowerCase() !== "true"
+  ) {
+    throw new Error("The assigned H3 proxy is unavailable");
+  }
   return runCommittedWithProxyContext(proxyInfo?.proxy ?? null, () =>
     requestMinimaxH3({
       provider,

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { join } from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
 import OpenAI, { toFile } from "openai";
 import sharp from "sharp";
@@ -625,6 +625,13 @@ test("no retry for an upstream refusal, including a second usable account and de
   assert.equal((await requests[0].json()).model, model + "-Highspeed");
 });
 
+function h3Claims() {
+  return h.core
+    .getDbInstance()
+    .prepare("SELECT * FROM key_value WHERE namespace='minimax-h3-submission'")
+    .all();
+}
+
 test("idempotency claims are independent, scoped, durable and acquired after validation", async () => {
   const headers = { "idempotency-key": "private-dedupe-key", "x-request-id": "private-request" };
   const path = "images/generations";
@@ -652,10 +659,7 @@ test("idempotency claims are independent, scoped, durable and acquired after val
   const other = await h.seedApiKey({ allowedConnections: [cnId] });
   assert.equal((await post(body, path, other.key, headers)).status, 200);
   assert.equal(requests.length, 2);
-  const rows = h.core
-    .getDbInstance()
-    .prepare("SELECT * FROM key_value WHERE namespace='minimax-h3-submission'")
-    .all();
+  const rows = h3Claims();
   assert.equal(rows.length, 4);
   assert.doesNotMatch(JSON.stringify(rows), /private-/);
 });
@@ -930,6 +934,84 @@ test("an interrupted H3 batch debits the key's per-image tariff only for success
   assert.equal((await getApiKeyUsageLimitStatus(metadata)).weeklySpentUsd, 0.06);
 });
 
+async function h3ProxyFixture(t: TestContext) {
+  const { resolveProxyForRequest } = await import("../../open-sse/utils/proxyFetch.ts");
+  const names = ["HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"].flatMap((k) => [k, k.toLowerCase()]);
+  names.push("PROXY_FAIL_OPEN", "PROXY_AUTO_SELECT_ENABLED");
+  const saved = names.map((name) => [name, process.env[name]] as const);
+  t.after(() => {
+    for (const [name, value] of saved) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+  for (const name of names) delete process.env[name];
+  process.env.PROXY_AUTO_SELECT_ENABLED = "false";
+
+  const seen: Array<string | null> = [];
+  respond = (request) => {
+    seen.push(resolveProxyForRequest(request.url).proxyUrl);
+    return success();
+  };
+  function send(operation: string, authKey: string, headers?: Record<string, string>) {
+    const body =
+      operation === "edits" ? { model: cn, prompt, image: reference } : { model: cn, prompt };
+    return post(body, `images/${operation}`, authKey, headers);
+  }
+  return { seen, send };
+}
+
+test("H3 blocks a dead proxy pool before claiming or billing unless bypassed", async (t) => {
+  const { createProxy, addProxyToScopePool, deleteProxyById } =
+    await import("../../src/lib/db/proxies.ts");
+  const { getProviderConnectionById, updateProviderConnection } =
+    await import("../../src/lib/db/providers.ts");
+  const { setBudget, checkBudget, deleteBudget } = await import("../../src/domain/costRules.ts");
+  const { seen, send } = await h3ProxyFixture(t);
+  const caller = await h.seedApiKey({ noLog: true, allowedConnections: [cnId] });
+  setBudget(caller.id, { dailyLimitUsd: 1 });
+  t.after(() => deleteBudget(caller.id));
+
+  async function addMember(status: "dead" | "active") {
+    const host = `${status}-relay.test`;
+    const proxy = await createProxy({ name: host, type: "vercel", host, port: 443, status });
+    assert.ok(proxy);
+    t.after(async () => {
+      await deleteProxyById(proxy.id, { force: true });
+    });
+    assert.ok(await addProxyToScopePool("account", cnId, proxy.id));
+  }
+  await addMember("dead");
+  const headers = { "idempotency-key": randomUUID() };
+  const claims = h3Claims();
+  const before = receipts().length;
+  for (const operation of ["generations", "edits"]) {
+    const response = await send(operation, caller.key, headers);
+    assert.equal(response.status, 502);
+    assert.equal(response.headers.get("x-should-retry"), "false");
+  }
+  assert.equal(requests.length, 0);
+  assert.deepEqual(h3Claims(), claims);
+  assert.equal(receipts().length, before);
+  assert.equal(checkBudget(caller.id).periodUsed, 0);
+
+  process.env.PROXY_FAIL_OPEN = "true";
+  assert.equal((await send("generations", caller.key, headers)).status, 200);
+  delete process.env.PROXY_FAIL_OPEN;
+  assert.equal(checkBudget(caller.id).periodUsed, 0.03);
+
+  await addMember("active");
+  assert.equal((await send("edits", caller.key)).status, 200);
+  const connection = await getProviderConnectionById(cnId);
+  assert.ok(connection);
+  t.after(async () => {
+    await updateProviderConnection(cnId, { proxyEnabled: connection.proxyEnabled });
+  });
+  await updateProviderConnection(cnId, { proxyEnabled: false });
+  assert.equal((await send("generations", caller.key)).status, 200);
+  assert.deepEqual(seen, [null, "https://active-relay.test", null]);
+});
+
 test("a failed edit combo lookup cannot fall through to a paid H3 request", async (t) => {
   const { routingConfigRepositories } =
     await import("../../src/lib/db/repositories/routingConfigRepositories.ts");
@@ -985,27 +1067,20 @@ test("a stored edit combo takes precedence over an H3 model for JSON and multipa
 test("H3 generation and editing resolve the caller's proxy on a shared connection", async (t) => {
   const { createProxy } = await import("../../src/lib/db/proxies.ts");
   const { updateProviderConnection } = await import("../../src/lib/db/providers.ts");
-  const { resolveProxyForRequest } = await import("../../open-sse/utils/proxyFetch.ts");
+  const { seen, send } = await h3ProxyFixture(t);
   await h.settingsDb.updateSettings({ perKeyProxyEnabled: true });
   await updateProviderConnection(cnId, { proxyEnabled: true, perKeyProxyEnabled: true });
   t.after(async () => {
     await updateProviderConnection(cnId, { perKeyProxyEnabled: false });
     await h.settingsDb.updateSettings({ perKeyProxyEnabled: false });
   });
-  const seen: Array<string | null> = [];
-  respond = (request) => {
-    seen.push(resolveProxyForRequest(request.url).proxyUrl);
-    return success();
-  };
   for (const operation of ["generations", "edits"]) {
     const host = `${operation}-relay.test`;
     const proxy = await createProxy({ name: host, type: "vercel", host, port: 443 });
     assert.ok(proxy);
     const caller = await h.seedApiKey({ allowedConnections: [cnId] });
     await h.apiKeysDb.updateApiKeyPermissions(caller.id, { proxyId: proxy.id });
-    const body =
-      operation === "edits" ? { model: cn, prompt, image: reference } : { model: cn, prompt };
-    assert.equal((await post(body, `images/${operation}`, caller.key)).status, 200);
+    assert.equal((await send(operation, caller.key)).status, 200);
   }
   assert.deepEqual(seen, ["https://generations-relay.test", "https://edits-relay.test"]);
 });
