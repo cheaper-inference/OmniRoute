@@ -78,6 +78,7 @@ function buildParams(opts) {
     p.set("range", opts.period ?? "30d");
   }
   if (opts.apiKey) p.set("apiKeyIds", opts.apiKey);
+  if (opts.groupBy === "combo") p.set("view", "combos");
   return p.toString();
 }
 

@@ -420,6 +420,7 @@ import { atlascloudProvider } from "./registry/atlascloud/index.ts";
 import { paretoProvider } from "./registry/pareto/index.ts";
 import { demonrouteProvider } from "./registry/demonroute/index.ts";
 import { inf_codeProvider } from "./registry/inf-code/index.ts";
+import { atlaraProvider } from "./registry/atlara/index.ts";
 import { nodecodeProvider } from "./registry/nodecode/index.ts";
 import { fluenceProvider } from "./registry/fluence/index.ts";
 import { paraloncloudProvider } from "./registry/paraloncloud/index.ts";
@@ -882,6 +883,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   nodecode: nodecodeProvider,
   fluence: fluenceProvider,
   bf16: bf16Provider,
+  atlara: atlaraProvider,
   "eu-jev": euJevProvider,
   aisenseapi: aisenseapiProvider,
   "coze-cn": cozeCnProvider,

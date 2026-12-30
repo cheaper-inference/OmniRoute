@@ -6951,6 +6951,8 @@
     "errorTypeUpstreamError": "Upstream error",
     "errorTypeCreditsExhausted": "No credits",
     "errorTypeBanned": "403 Banned",
+    "errorTypePlanNotAccepted": "Plan not accepted here",
+    "planNotAcceptedExplanation": "The Command Code $1 Go plan can only be used in Command Code's own apps. Use a plan with API access, or another connection.",
     "proxySourceGlobal": "Global",
     "proxySourceProvider": "Provider",
     "proxySourceKey": "Key",
@@ -15956,6 +15958,9 @@
       },
       "PII_REDACTION_ENABLED": {
         "description": "Redact personally identifiable information from requests."
+      },
+      "PII_CARD_LUHN_ENABLED": {
+        "description": "With request PII masking on, mask 16-digit card matches only if they pass the Luhn check. This can leave mistyped card numbers visible."
       },
       "PII_RESPONSE_SANITIZATION": {
         "description": "Sanitize personally identifiable information in provider responses."
