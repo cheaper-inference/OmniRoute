@@ -4,6 +4,9 @@ import { HUGGINGCHAT_MAX_BODY_BYTES } from "../../config/constants.ts";
 
 const MAX_BODY_EXCEEDED_MESSAGE =
   "HuggingChat response exceeded the maximum supported size before completing";
+// Every turn without an error closes with `finalAnswer` or `status: finished`, so a body that
+// stops before either one was cut and its text is partial.
+const STREAM_CUT_MESSAGE = "HuggingChat stream ended before the final answer";
 
 export class HuggingChatStreamError extends Error {
   constructor(message: string) {
@@ -221,7 +224,9 @@ export async function* streamJsonlToOpenAi(
       if (parsed.error) {
         throw new HuggingChatStreamError(parsed.error);
       }
-      if (parsed.token && !signal?.aborted) {
+      finished = parsed.done === true;
+      const content = parsed.token || parsed.text?.slice(fullText.length);
+      if (content && !signal?.aborted) {
         if (!emittedRole) {
           emittedRole = true;
           yield sseChunk({
@@ -237,7 +242,7 @@ export async function* streamJsonlToOpenAi(
           object: "chat.completion.chunk",
           created,
           model,
-          choices: [{ index: 0, delta: { content: parsed.token }, finish_reason: null }],
+          choices: [{ index: 0, delta: { content }, finish_reason: null }],
         });
       }
     }
@@ -264,6 +269,7 @@ export async function* streamJsonlToOpenAi(
   }
 
   if (!signal?.aborted && !cancellationSignal?.aborted) {
+    if (!finished) throw new HuggingChatStreamError(STREAM_CUT_MESSAGE);
     yield sseChunk({
       id,
       object: "chat.completion.chunk",
@@ -292,6 +298,7 @@ export async function readJsonlResponse(
   const decoder = new TextDecoder();
   let buffer = "";
   let fullText = "";
+  let finished = false;
   let totalBytes = 0;
 
   try {
@@ -320,6 +327,7 @@ export async function readJsonlResponse(
         if (parsed.reasoning) onReasoning?.(parsed.reasoning);
         if (parsed.token) fullText += parsed.token;
         if (parsed.text) return parsed.text;
+        if (parsed.done) finished = true;
         if (parsed.error) {
           cancelReader(reader);
           throw new HuggingChatStreamError(parsed.error);
@@ -330,6 +338,7 @@ export async function readJsonlResponse(
     if (buffer.trim()) {
       const parsed = parseJsonlLine(buffer.trim());
       if (parsed.text) return parsed.text;
+      if (parsed.done) finished = true;
       if (parsed.token) fullText += parsed.token;
       if (parsed.error) throw new HuggingChatStreamError(parsed.error);
     }
@@ -338,5 +347,6 @@ export async function readJsonlResponse(
     reader.releaseLock();
   }
 
+  if (!finished && !signal?.aborted) throw new HuggingChatStreamError(STREAM_CUT_MESSAGE);
   return fullText;
 }

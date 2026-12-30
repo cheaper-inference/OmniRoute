@@ -42,6 +42,13 @@ import { enabledConnections } from "./rateLimitManager/protectionState";
 export { isRateLimitEnabled } from "./rateLimitManager/protectionState";
 import { buildOverrideUpdates, loadOverrideMap } from "./rateLimitManager/overrideUpdates";
 import {
+  __resetRpdGateForTests,
+  loadRpdCounters,
+  refreshRpdLimit,
+  saveRpdCounters,
+  takeRpdSlot,
+} from "./rateLimitManager/rpdGate";
+import {
   markLocalRateLimitError,
   RATE_LIMIT_EXECUTION_TIMEOUT_CODE,
   RATE_LIMIT_QUEUE_WEDGED_CODE,
@@ -111,8 +118,8 @@ let persistTimer: ReturnType<typeof setTimeout> | null = null;
 const pendingAsyncOperations = new Set<Promise<unknown>>();
 const PERSIST_DEBOUNCE_MS = 60_000; // Debounce persistence to every 60s max
 
-// Track initialization
-let initialized = false;
+// Set by the first caller; concurrent first requests wait for the same load.
+let initialization: Promise<void> | null = null;
 
 let currentRequestQueueSettings: RequestQueueSettings = DEFAULT_RESILIENCE_SETTINGS.requestQueue;
 export const ZAI_WEB_REQUEST_QUEUE_MAX_WAIT_MS = 60_000;
@@ -389,6 +396,7 @@ export function stopRateLimitWatchdog(): void {
  * removing that limiter from the cache so it can never accept new work.
  */
 function shutdownLimiters(): void {
+  saveRpdCounters();
   for (const limiter of limiters.values()) {
     limiter.stop({ dropWaitingJobs: false });
   }
@@ -423,9 +431,12 @@ function trackAsyncOperation<T>(promise: Promise<T>): Promise<T> {
  * Initialize rate limit protection from persisted connection settings.
  * Called once on app startup.
  */
-export async function initializeRateLimits() {
-  if (initialized) return;
-  initialized = true;
+export function initializeRateLimits(): Promise<void> {
+  initialization ??= loadRateLimitState();
+  return initialization;
+}
+
+async function loadRateLimitState(): Promise<void> {
   // Fix Bottleneck v2.19.5 doExpire bug before any limiter is created.
   applyBottleneckDoExpirePatch();
   applyBottleneckHeartbeatPatch();
@@ -455,6 +466,8 @@ export async function initializeRateLimits() {
         `🛡️ [RATE-LIMIT] Loaded ${explicitCount} explicit + ${autoCount} auto-enabled protection(s)`
       );
     }
+
+    loadRpdCounters();
 
     // Load persisted learned limits
     await loadPersistedLimits();
@@ -525,6 +538,7 @@ export function refreshConnectionRateLimits(connectionId, overrides) {
   } else {
     connectionRateLimitOverrides.set(connectionId, overrides);
   }
+  refreshRpdLimit(connectionId, overrides);
   resetConnectionLimiterState(connectionId);
 }
 
@@ -690,6 +704,58 @@ export async function withRateLimit(
   opts:
     | { executor?: { getTimeoutMs?: () => unknown }; providerSpecificData?: unknown }
     | undefined = undefined
+) {
+  // The daily cap (`rateLimitOverrides.rpd`) applies whether or not queue protection is on,
+  // and refuses before the queue. An aborted request never leaves, so it takes no slot.
+  const giveSlotBack =
+    connectionId && !signal?.aborted
+      ? takeRpdSlot(provider, connectionId, connectionRateLimitOverrides.get(connectionId))
+      : null;
+  if (!giveSlotBack) {
+    return runWithinLimiter(
+      provider,
+      connectionId,
+      model,
+      fn,
+      signal,
+      remainingBudgetMs,
+      correlationId,
+      opts
+    );
+  }
+
+  let dispatched = false;
+  const countedFn = (...args: unknown[]) => {
+    dispatched = true;
+    return fn(...args);
+  };
+  try {
+    return await runWithinLimiter(
+      provider,
+      connectionId,
+      model,
+      countedFn,
+      signal,
+      remainingBudgetMs,
+      correlationId,
+      opts
+    );
+  } finally {
+    // Queue full, queue timeout or abort while queued: the provider never saw it.
+    if (!dispatched) giveSlotBack();
+  }
+}
+
+/** The queueing part of `withRateLimit`: runs `fn` once the connection's limiter lets it. */
+async function runWithinLimiter(
+  provider,
+  connectionId,
+  model,
+  fn,
+  signal,
+  remainingBudgetMs,
+  correlationId,
+  opts: { executor?: { getTimeoutMs?: () => unknown }; providerSpecificData?: unknown } | undefined
 ) {
   if (!enabledConnections.has(connectionId)) {
     return fn();
@@ -1195,7 +1261,9 @@ export async function __resetRateLimitManagerForTests() {
   }
   limiters.clear();
   enabledConnections.clear();
-  initialized = false;
+  initialization = null;
+  __resetRpdGateForTests();
+  connectionRateLimitOverrides.clear();
   limiterLastUsed.clear();
   preservedReplacementSettings.clear();
   limiterFactory = defaultLimiterFactory;

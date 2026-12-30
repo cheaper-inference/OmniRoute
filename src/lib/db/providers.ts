@@ -57,10 +57,12 @@ import {
   notifyCoolingOptOutEnabled,
   registerCoolingOptOutResolver,
 } from "@omniroute/open-sse/services/coolingOptOut.ts";
+import { registerRpdStore } from "@omniroute/open-sse/services/rateLimitManager/rpdStore.ts";
 import { applyAutomaticDisableMarker, keepDisableMarkers } from "@/lib/providers/operatorDisable";
 import { isRetestAutoDisabledEnabled } from "@/lib/credentialHealth/retestAutoDisabledFlag";
 import { ensureProviderSpecificDataSecretsEncrypted } from "./providers/migrations";
 import { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
+import { rpdCounterStore } from "./rpdCounters";
 
 import { readNewConnectionProxyDefault } from "./newConnectionProxy.mjs";
 import {
@@ -1501,6 +1503,7 @@ export {
 // one connection by id and patches its providerSpecificData gets both functions
 // from this registration instead (open-sse/utils/registeredConnectionStore.ts).
 registerCoolingOptOutResolver(isConnectionCoolingDisabled);
+registerRpdStore(rpdCounterStore);
 
 registerConnectionStore({
   getProviderConnectionById,

@@ -205,6 +205,7 @@ import {
 import { isRequestShapeError } from "../services/requestShape";
 import {
   classifyProviderBreakerResult,
+  isAccountLocalCapRefusal,
   isAntigravityMissingProjectError,
   isProviderBreakerFailureStatus,
   resolveStreamReadinessClassificationError,
@@ -242,6 +243,7 @@ import {
 } from "./chat/reservedAutoComboRouting.ts";
 import { describeCallLimits, readImageRouting } from "./chat/autoRouteImages.ts";
 import { dispatchWithProviderFailover } from "./chat/providerFailover.ts";
+import { applyPromptTagRoute } from "./chat/promptTagRoute.ts";
 import { resolveTaskAwareRoute } from "./chat/taskAwareRoute.ts";
 import { getComboFailureLogError } from "./comboFailureLogging";
 import {
@@ -755,7 +757,8 @@ async function handleAdmittedChat(
   // enforced model overrides both (see resolveRoutingModel). The resolved model
   // still passes through enforceApiKeyPolicy below, so it cannot bypass per-key
   // allowlists or budgets.
-  let modelStr = resolveRoutingModel(request, body, await resolveApiKeyForcedModel(request, log));
+  const forcedModel = await resolveApiKeyForcedModel(request, log);
+  let modelStr = resolveRoutingModel(request, body, forcedModel);
   if (typeof modelStr === "string") {
     // Preserve literal combo names such as "Claude [1m]". Context tags are
     // stripped only when the exact request does not identify a combo.
@@ -997,6 +1000,7 @@ async function handleAdmittedChat(
 
   // KEA-9162: a verified self-hop already passed the outer admission; skip the pressure fuse.
   const internalSelfHop = isInternalAdmissionBypass(request);
+  const askedModel = forcedModel || internalSelfHop ? null : modelStr;
   const admissionRejection = await admissionContext.acquire(
     apiKeyInfo?.id,
     { signal, internalSelfHop, requestPriority: resolveRequestPriorityClass(request) },
@@ -1221,7 +1225,7 @@ async function handleAdmittedChat(
   // combo/provider resolution. Existing behavior is untouched when no rule matches.
   let reasoningDecision: ReasoningRuleDecision | null = null;
   let requestRoutingTags: { tags: string[] } = { tags: [] };
-  const reasoningRouting = await applyReasoningRouting({
+  const reasoned = await applyReasoningRouting({
     request,
     body,
     modelStr: resolvedModelStr,
@@ -1229,7 +1233,9 @@ async function handleAdmittedChat(
     apiKeyInfo,
     reasoningIntent,
   });
-  if (reasoningRouting.response) return reasoningRouting.response;
+  if (reasoned.response) return reasoned.response;
+  const tagContext = { request, policy, askedModel, loadCombos: getCombosCachedForChat };
+  const reasoningRouting = await applyPromptTagRoute(reasoned, tagContext);
   body = reasoningRouting.body;
   resolvedModelStr = reasoningRouting.modelStr;
   reasoningDecision = reasoningRouting.reasoningDecision;
@@ -1274,7 +1280,7 @@ async function handleAdmittedChat(
     if (judgeRefusal) return judgeRefusal;
     log.info(
       "CHAT",
-      `Combo "${modelStr}" [${combo.strategy || "priority"}] with ${combo.models.length} models`
+      `Combo "${resolvedModelStr}" [${combo.strategy || "priority"}] with ${combo.models.length} models`
     );
 
     // Pre-check function used by combo routing. A live-test marker may skip
@@ -3348,16 +3354,16 @@ async function handleSingleModelChat(
         return withRoutingTelemetry(result.response, credentials?.connectionId);
       }
 
-      if (result.errorType === "account_semaphore_capacity") {
-        // Local concurrency pressure is not an upstream quota failure. Prefer another
-        // account when possible; pinned combo steps fall through to combo orchestration.
+      if (isAccountLocalCapRefusal(result)) {
+        // A local cap (concurrency, requests per day) is not an upstream quota failure. Prefer
+        // another account when possible; pinned combo steps fall through to combo orchestration.
         if (noInRequestFallback) {
           return withRoutingTelemetry(result.response, credentials?.connectionId);
         }
 
         log.warn(
           "AUTH",
-          `Account ${accountId}... at local concurrency cap, trying fallback account`
+          `Account ${accountId}... at a local concurrency or daily cap, trying fallback account`
         );
         noteAccountFallback("capacity", credentials.connectionId);
         excludedConnectionIds.add(credentials.connectionId);
