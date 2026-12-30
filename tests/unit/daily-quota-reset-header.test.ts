@@ -11,6 +11,8 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
 const harness = await createChatPipelineHarness("daily-quota-reset-header");
 const { withDailyQuotaReset } = await import("../../open-sse/services/dailyQuotaResetHeader.ts");
 const { getProviderConnectionById } = await import("../../src/lib/db/providers.ts");
+const { clearAllModelLockouts, getAllModelLockouts } =
+  await import("../../open-sse/services/accountFallback.ts");
 
 const FLAG = "DAILY_QUOTA_SHORT_FALLBACK_ENABLED";
 const HOUR_MS = 60 * 60 * 1000;
@@ -22,6 +24,7 @@ const epochSeconds = (inMs: number) => String(Math.round((Date.now() + inMs) / 1
 
 test.beforeEach(async () => {
   await harness.resetStorage();
+  clearAllModelLockouts();
   harness.BaseExecutor.RETRY_CONFIG.delayMs = 0;
   process.env[FLAG] = "true";
 });
@@ -33,8 +36,13 @@ test.after(async () => {
 });
 
 /** One chat request against a provider that always answers 429; returns the cooldown it set. */
-async function chatWith429(message: string, headers: Record<string, string>, stream: boolean) {
-  const connection = await harness.seedConnection("openai");
+async function chatWith429(
+  message: string,
+  headers: Record<string, string>,
+  stream: boolean,
+  [provider, model] = ["openai", "openai/gpt-4o-mini"]
+) {
+  const connection = await harness.seedConnection(provider);
   globalThis.fetch = (async () =>
     new Response(JSON.stringify({ error: { message } }), {
       status: 429,
@@ -43,7 +51,7 @@ async function chatWith429(message: string, headers: Record<string, string>, str
   const startedAt = Date.now();
   const response = await harness.handleChat(
     harness.buildRequest({
-      body: { model: "openai/gpt-4o-mini", stream, messages: [{ role: "user", content: "hi" }] },
+      body: { model, stream, messages: [{ role: "user", content: "hi" }] },
     })
   );
   await response.text();
@@ -78,9 +86,25 @@ for (const stream of [false, true]) {
       { "x-ratelimit-reset": epochSeconds(2 * HOUR_MS) },
       stream
     );
-    assert.ok(cooldownMs < 10 * 60_000, `cooldown ${cooldownMs} ms, expected the short one`);
+    assert.ok(
+      cooldownMs > 0 && cooldownMs < 10 * 60_000,
+      `cooldown ${cooldownMs} ms, expected the short one`
+    );
   });
 }
+
+test("chat: a provider that locks one model at a time waits for a reset in 5 minutes", async () => {
+  await chatWith429(DAILY_TEXT, { "x-ratelimit-reset": epochSeconds(5 * 60_000) }, false, [
+    "openrouter",
+    "openrouter/openai/gpt-4o-mini",
+  ]);
+  const locks = getAllModelLockouts();
+  assert.equal(locks.length, 1);
+  assert.ok(
+    Math.abs(locks[0].remainingMs - 5 * 60_000) < 60_000,
+    `model locked for ${locks[0].remainingMs} ms, expected the 5 min reset`
+  );
+});
 
 test("chat: a daily-quota 429 without a usable reset keeps the short cooldown", async () => {
   const { cooldownMs } = await chatWith429(
@@ -88,7 +112,10 @@ test("chat: a daily-quota 429 without a usable reset keeps the short cooldown", 
     { "x-ratelimit-reset": epochSeconds(-HOUR_MS) },
     false
   );
-  assert.ok(cooldownMs < 10 * 60_000, `cooldown ${cooldownMs} ms, expected the short one`);
+  assert.ok(
+    cooldownMs > 0 && cooldownMs < 10 * 60_000,
+    `cooldown ${cooldownMs} ms, expected the short one`
+  );
 });
 
 test("withDailyQuotaReset accepts seconds, milliseconds and dates, and caps the wait at 24 h", () => {
@@ -114,7 +141,15 @@ test("withDailyQuotaReset accepts seconds, milliseconds and dates, and caps the 
   for (const value of [String((now + 90 * 24 * HOUR_MS) / 1000), "9".repeat(30)]) {
     assert.equal(read(value), 24 * HOUR_MS, value);
   }
-  for (const value of ["soon", "0", "-5", "NaN", String((now - HOUR_MS) / 1000)]) {
+  for (const value of [
+    "soon",
+    "0",
+    "-5",
+    "NaN",
+    "Infinity",
+    "1e309",
+    String((now - HOUR_MS) / 1000),
+  ]) {
     assert.equal(read(value), null, value);
   }
 });

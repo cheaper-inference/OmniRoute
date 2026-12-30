@@ -129,5 +129,6 @@ export function readDailyResetHeaderAtMs(headers: HeaderBag, nowMs: number): num
   const epoch = Number(value);
   const epochMs = epoch > 10_000_000_000 ? epoch : epoch * 1000;
   const resetAtMs = HTTP_DATE_RE.test(value) ? Date.parse(value) : epochMs;
-  return resetAtMs > nowMs ? Math.min(resetAtMs, nowMs + DAY_MS) : null;
+  if (!Number.isFinite(resetAtMs) || resetAtMs <= nowMs) return null;
+  return Math.min(resetAtMs, nowMs + DAY_MS);
 }
