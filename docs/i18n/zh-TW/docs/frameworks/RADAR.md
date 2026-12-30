@@ -99,6 +99,8 @@ v3 檔案必須與 `news.json` 保持相同的 ID 和啟用狀態（Radar 項目
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## 資料同步是獨立的選擇加入項目 — 隱私承諾
 
 同步選擇加入狀態儲存在 `radar_settings.opt_in`（`src/lib/db/radar.ts`、

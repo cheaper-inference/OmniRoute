@@ -1,18 +1,7 @@
 import { MAX_EMBEDDING_INLINE_TOTAL_BYTES } from "@/shared/validation/schemas/apiV1";
 import type { EmbeddingMultimodalItem } from "@/shared/validation/schemas/apiV1";
+import { classifyNativeEmbeddingInput } from "@/shared/validation/nativeEmbeddingInputKind";
 import type { EmbeddingProvider } from "../config/embeddingRegistry.ts";
-import {
-  isCanonicalEmbeddingItem,
-  isJinaMergedContentGroup,
-  isJinaNativeDoc,
-  isJinaNativeEmbeddingItem,
-  isPlainObject,
-} from "@/shared/validation/jinaNativeEmbeddingInput";
-import {
-  isGeminiNativeContent,
-  isGeminiNativeEmbedRequest,
-  isGeminiNativePart,
-} from "@/shared/validation/geminiNativeEmbeddingInput";
 
 const AGGREGATE_SIZE_ERROR = "decoded inline media must not exceed 16 MiB per request";
 
@@ -123,11 +112,7 @@ export async function prepareJinaMixedEmbeddingInput(
 ): Promise<unknown[]> {
   const out: unknown[] = [];
   for (const item of input) {
-    if (typeof item === "string" || isJinaNativeEmbeddingItem(item)) {
-      out.push(item);
-      continue;
-    }
-    if (isCanonicalEmbeddingItem(item)) {
+    if (classifyNativeEmbeddingInput(item, "jina").kind === "canonical") {
       const [translated] = await prepareJinaInput([item as EmbeddingMultimodalItem], fetchMedia);
       out.push(translated);
       continue;
@@ -226,9 +211,7 @@ function geminiEmbeddingUsage(data: Record<string, unknown>): {
       ? (metadata as Record<string, unknown>).promptTokenCount
       : undefined;
   const promptTokens =
-    typeof reported === "number" && Number.isSafeInteger(reported) && reported >= 0
-      ? reported
-      : 0;
+    typeof reported === "number" && Number.isSafeInteger(reported) && reported >= 0 ? reported : 0;
   return { prompt_tokens: promptTokens, total_tokens: promptTokens };
 }
 
@@ -313,27 +296,21 @@ async function itemToGeminiContent(
   item: unknown,
   fetchMedia: StructuredEmbeddingFetchOptions["fetchMedia"]
 ): Promise<Record<string, unknown>> {
-  if (typeof item === "string") return { parts: [{ text: item }] };
-  if (isGeminiNativeEmbedRequest(item)) {
-    return (item as { content: Record<string, unknown> }).content;
-  }
-  if (isGeminiNativeContent(item)) {
-    return item as Record<string, unknown>;
-  }
-  if (isGeminiNativePart(item)) {
-    return { parts: [item as Record<string, unknown>] };
-  }
-  if (isJinaMergedContentGroup(item)) {
+  const input = classifyNativeEmbeddingInput(item, "gemini");
+  if (input.kind === "text") return { parts: [{ text: input.text }] };
+  if (input.kind === "content") return input.content;
+  if (input.kind === "part") return { parts: [input.part] };
+  if (input.kind === "jina-group") {
     const parts: Record<string, unknown>[] = [];
-    for (const chunk of (item as { content: unknown[] }).content) {
-      if (isPlainObject(chunk)) parts.push(await jinaDocToGeminiPart(chunk, fetchMedia));
+    for (const chunk of input.documents) {
+      parts.push(await jinaDocToGeminiPart(chunk, fetchMedia));
     }
     return { parts };
   }
-  if (isJinaNativeDoc(item) && isPlainObject(item)) {
-    return { parts: [await jinaDocToGeminiPart(item, fetchMedia)] };
+  if (input.kind === "jina-doc") {
+    return { parts: [await jinaDocToGeminiPart(input.document, fetchMedia)] };
   }
-  if (isCanonicalEmbeddingItem(item)) {
+  if (input.kind === "canonical") {
     const [part] = await prepareGeminiParts([item as EmbeddingMultimodalItem], fetchMedia);
     return { parts: [part] };
   }

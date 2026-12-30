@@ -140,3 +140,17 @@ test("Vertex registries contain the documented xAI MaaS models as partial live c
     assert.equal(grok.contextLength, 524288);
   }
 });
+
+test("xAI discovery excludes similarly named models outside the Grok family", () => {
+  const models = parseVertexXaiModels({
+    publisherModels: [
+      { name: "publishers/xai/models/grok-4.6" },
+      { name: "publishers/xai/models/grokish-preview" },
+      { name: "publishers/xai/models/grok-4.20-reasoning" },
+    ],
+  });
+  assert.deepEqual(
+    models.map((model) => model.id),
+    ["xai/grok-4.6", "xai/grok-4.20-reasoning"]
+  );
+});

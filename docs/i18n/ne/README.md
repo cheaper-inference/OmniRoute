@@ -72,7 +72,7 @@ OmniRoute ले दर्जनौँ AI प्रदायकका निः�
 <div align="center">
   <b>🌐 ६७ भाषाहरूमा</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="अङ्ग्रेजी (en)" title="अङ्ग्रेजी (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="अङ्ग्रेजी (en)" title="अङ्ग्रेजी (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="पोर्तुगाली — ब्राजिल (pt-BR)" title="पोर्तुगाली — ब्राजिल (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="पोर्तुगाली (pt)" title="पोर्तुगाली (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="स्पेनी (es)" title="स्पेनी (es)"></a>
@@ -1483,7 +1483,7 @@ Linux/systemd Quadlet सेटअप।
   <tr><td nowrap><b>रनटाइम</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x मा 22.22.2 बाट, र 24.x देखि 26.x सम्म)। Bun 1.4.5 केही बिल्ड स्क्रिप्टहरू चलाउन र उत्तम-प्रयास अनुकूलता मार्गका लागि मात्र पिन गरिएको हो; यो समर्थित रनटाइम होइन</td></tr>
   <tr><td nowrap><b>भाषा</b></td><td>एप र स्ट्रिमिङ इन्जिनका लागि TypeScript 6 (<code>src/</code> र <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code> मा ES-मोड्युल JavaScript हो</td></tr>
   <tr><td nowrap><b>फ्रेमवर्क</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>) सहित</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 मार्फत WAL journaling सहित SQLite, driver fallback chain सहित — <code>src/lib/db/</code> मा 178 modules, 281 migrations</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 मार्फत WAL journaling सहित SQLite, driver fallback chain सहित — <code>src/lib/db/</code> मा 213 modules, 281 migrations</td></tr>
   <tr><td nowrap><b>मेमोरी</b></td><td>SQLite FTS5 पूर्ण-पाठ खोज + typed decay सहित int8-quantized भेक्टर एम्बेडिङहरू; वैकल्पिक Qdrant</td></tr>
   <tr><td nowrap><b>स्किमा</b></td><td>Zod 4 — API सम्झौता तथा MCP उपकरण इनपुट/आउटपुट प्रमाणीकरण</td></tr>
   <tr><td nowrap><b>प्रोटोकलहरू</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 उपकरणहरू) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 क्लाइन्ट अनुकूलतासहित</td></tr>

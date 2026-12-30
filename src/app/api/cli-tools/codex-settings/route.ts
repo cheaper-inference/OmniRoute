@@ -42,6 +42,7 @@ import {
   parseJsonObject,
   readExistingConfig,
 } from "../_lib/readExistingConfig";
+import { maskCliConfigSecrets, maskCliConfigText } from "../_lib/maskCliConfig";
 
 const getCodexConfigPath = () => getCliConfigPaths("codex").config;
 const getCodexAuthPath = () => getCliConfigPaths("codex").auth;
@@ -151,7 +152,12 @@ async function applyCatalogSettings(
   contextChanged: boolean
 ) {
   const owned = usesOmniRouteCodexCatalog(doc, codexDir);
-  if (!modelCatalog && !(contextChanged && (owned || readCodexContextWindow(doc) !== null))) {
+  const contextWindow = readCodexContextWindow(doc);
+  if (modelCatalog === false && contextWindow === null) {
+    if (owned) delete doc.model_catalog_json;
+    return null;
+  }
+  if (!modelCatalog && !(contextChanged && (owned || contextWindow !== null))) {
     return null;
   }
   const result = await syncCodexConfigCatalog(request, codexDir, doc);
@@ -161,7 +167,7 @@ async function applyCatalogSettings(
 
 type CodexCliSettings = Extract<z.infer<typeof codexSettingsConfigSchema>, { mode: "cli" }>;
 
-function mergeModelSettings(doc: TomlDoc, settings: CodexCliSettings) {
+function mergeModelSettings(doc: TomlDoc, settings: CodexCliSettings, apiKey: string) {
   // Codex CLI refuses wire_api = "chat" at config load. Older callers still send wireApi "chat",
   // so the schema accepts it, but the file always gets "responses".
   const { baseUrl, model, reasoningEffort, modelMappings, contextWindow } = settings;
@@ -184,7 +190,9 @@ function mergeModelSettings(doc: TomlDoc, settings: CodexCliSettings) {
       name: "OmniRoute",
       base_url: normalizedBaseUrl,
       wire_api: "responses",
-      env_key: "OPENAI_API_KEY",
+      // Codex reads env_key from the environment only, never from auth.json, and stops when the
+      // variable is missing. Apply cannot set a shell variable, so the key goes in the entry.
+      experimental_bearer_token: apiKey,
     },
   };
 
@@ -228,6 +236,16 @@ const readConfig = async () => {
   }
 };
 
+/**
+ * The config text for the dashboard, with every stored key masked. The parsed document is masked,
+ * because TOML can also hold a key in an inline table, a quoted name or a multi-line string. Text
+ * that does not parse is masked line by line.
+ */
+function maskedConfigText(config: string | null) {
+  const doc = tryParseCodexConfig(config);
+  return doc ? stringifyCodexConfig(maskCliConfigSecrets(doc)) : maskCliConfigText(config);
+}
+
 // Check if config has OmniRoute settings
 const hasOmniRouteConfig = (config: string | null) => {
   if (!config) return false;
@@ -263,6 +281,7 @@ export async function GET(request: Request) {
     }
 
     const config = await readConfig();
+    const doc = tryParseCodexConfig(config);
 
     return NextResponse.json({
       installed: runtime.installed,
@@ -271,9 +290,10 @@ export async function GET(request: Request) {
       commandPath: runtime.commandPath,
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
-      config,
-      contextWindow: readCodexContextWindow(tryParseCodexConfig(config)),
+      config: maskedConfigText(config),
+      contextWindow: readCodexContextWindow(doc),
       hasOmniRoute: hasOmniRouteConfig(config),
+      modelCatalogEnabled: doc !== null && usesOmniRouteCodexCatalog(doc, getCodexDir()),
       configPath: getCodexConfigPath(),
     });
   } catch (error) {
@@ -348,7 +368,7 @@ async function applySettings(request: Request) {
     // Carry the user's intent forward off the deprecated Codex feature flag (#1327).
     migrateFeatureFlags(doc);
 
-    const { contextChanged, normalizedBaseUrl } = mergeModelSettings(doc, validation.data);
+    const { contextChanged, normalizedBaseUrl } = mergeModelSettings(doc, validation.data, apiKey);
     const catalog = await applyCatalogSettings(
       request,
       codexDir,
@@ -368,7 +388,7 @@ async function applySettings(request: Request) {
     const configContent = stringifyCodexConfig(doc);
     await writeOwnerOnlyFile(configPath, configContent);
 
-    // Update auth.json with OPENAI_API_KEY (Codex reads this first)
+    // The status check and `omniroute config disconnect` look for the key in auth.json
     authData.OPENAI_API_KEY = apiKey;
     await writeOwnerOnlyFile(authPath, JSON.stringify(authData, null, 2));
 

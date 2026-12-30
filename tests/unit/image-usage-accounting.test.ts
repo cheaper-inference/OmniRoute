@@ -28,6 +28,9 @@ const { updatePricing } = await import("../../src/lib/db/settings.ts");
 const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
 const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const usageLimits = await import("../../src/lib/usage/apiKeyUsageLimits.ts");
+const { runImageRequestWithAccounting } =
+  await import("../../src/lib/usage/imageRequestAccounting.ts");
+const { getCallLogApiKeyContext } = await import("../../src/lib/usage/callLogApiKeyContext.ts");
 const imageRoute = await import("../../src/app/api/v1/images/generations/route.ts");
 const imageEditRoute = await import("../../src/app/api/v1/images/edits/route.ts");
 const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
@@ -169,6 +172,48 @@ function generationRequest(key: string, model: string) {
   });
 }
 
+test("concurrent image attempts pass only their own accounting identity to dispatch", async () => {
+  let entered = 0;
+  let release = () => {};
+  const allEntered = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  const attempts = [
+    { id: "fixture-key-a", connectionId: "fixture-connection-a" },
+    { id: "fixture-key-b", connectionId: "fixture-connection-b" },
+    { id: null, connectionId: "fixture-connection-c" },
+  ];
+  const results = await Promise.all(
+    attempts.map(({ id, connectionId }) =>
+      runImageRequestWithAccounting(
+        {
+          endpoint: "/v1/images/generations",
+          provider: "leonardo",
+          model: "phoenix",
+          apiKeyInfo: id ? { id } : null,
+          credentials: { connectionId },
+          startTime: Date.now(),
+        },
+        async (requestApiKeyId) => {
+          if (++entered === attempts.length) release();
+          await allEntered;
+          const context = getCallLogApiKeyContext();
+          assert.equal(requestApiKeyId, id);
+          assert.equal(context?.apiKeyId, id);
+          assert.equal(context?.connectionId, connectionId);
+          return { success: false };
+        }
+      )
+    )
+  );
+  assert.deepEqual(
+    results,
+    attempts.map(() => ({ success: false }))
+  );
+  assert.equal(getCallLogApiKeyContext(), null);
+});
+
 test("direct /v1/images/generations moves the key's USD spend and the limit then blocks the key", async () => {
   await updatePricing({ openai: { "gpt-image-2": IMAGE_PRICE } });
   const connection = await seedConnection("openai");
@@ -268,6 +313,77 @@ test("/v1/images/edits records usage and call_logs against the key and the selec
 
   const logs = await callLogRows("/v1/images/edits");
   assert.equal(logs.length, 1);
+  assert.equal(logs[0].api_key_id, key.id);
+  assert.equal(logs[0].connection_id, connection.id);
+});
+
+for (const combo of [false, true]) {
+  test(`keyed Agnes ${combo ? "combo" : "direct"} edit writes one correctly attributed call log`, async () => {
+    const model = "agnes-image-2.5-flash";
+    await updatePricing({ agnes: { [model]: IMAGE_PRICE } });
+    const connection = await seedConnection("agnes");
+    const key = await createLimitedKey(100);
+    const requestedModel = combo ? "agnes-edit-accounting-combo" : `agnes/${model}`;
+    if (combo) {
+      await combosDb.createCombo({
+        name: requestedModel,
+        strategy: "priority",
+        models: [`agnes/${model}`],
+      });
+    }
+    const hits = mockOpenAiCompatibleImageUpstream(
+      "https://apihub.agnes-ai.com/v1/images/generations"
+    );
+    const response = await imageEditRoute.POST(
+      new Request("http://localhost/api/v1/images/edits", {
+        method: "POST",
+        headers: { "content-type": "application/json", Authorization: `Bearer ${key.key}` },
+        body: JSON.stringify({
+          model: requestedModel,
+          prompt: "add a red hat",
+          images: [
+            `data:image/png;base64,${Buffer.from([0x89, 0x50, 0x4e, 0x47, 1]).toString("base64")}`,
+          ],
+        }),
+      })
+    );
+    assert.equal(response.status, 200);
+    assert.equal(hits.length, 1);
+    const rows = usageRows();
+    assert.equal(rows.length, 1, "one usage row per edit");
+    assert.equal(rows[0].api_key_id, key.id);
+    assert.equal(rows[0].connection_id, connection.id);
+    assert.equal(rows[0].endpoint, "/v1/images/edits");
+    assert.equal((await spendOf(key.key)).weeklySpentUsd, EXPECTED_CALL_USD);
+    const logs = await callLogRows("/v1/images/");
+    assert.equal(
+      logs.length,
+      1,
+      "the native handler and accounting wrapper must not duplicate the log"
+    );
+    assert.equal(logs[0].path, "/v1/images/edits");
+    assert.equal(logs[0].api_key_id, key.id);
+    assert.equal(logs[0].connection_id, connection.id);
+  });
+}
+
+test("keyed Agnes generation retains the default generations call-log path", async () => {
+  const model = "agnes-image-2.5-flash";
+  await updatePricing({ agnes: { [model]: IMAGE_PRICE } });
+  const connection = await seedConnection("agnes");
+  const key = await createLimitedKey(100);
+  mockOpenAiCompatibleImageUpstream("https://apihub.agnes-ai.com/v1/images/generations");
+  const response = await imageRoute.POST(
+    new Request("http://localhost/api/v1/images/generations", {
+      method: "POST",
+      headers: { "content-type": "application/json", Authorization: `Bearer ${key.key}` },
+      body: JSON.stringify({ model: `agnes/${model}`, prompt: "draw a hat", size: "1024x1024" }),
+    })
+  );
+  assert.equal(response.status, 200);
+  const logs = await callLogRows("/v1/images/");
+  assert.equal(logs.length, 1);
+  assert.equal(logs[0].path, "/v1/images/generations");
   assert.equal(logs[0].api_key_id, key.id);
   assert.equal(logs[0].connection_id, connection.id);
 });

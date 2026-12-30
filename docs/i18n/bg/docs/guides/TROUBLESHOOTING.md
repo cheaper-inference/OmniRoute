@@ -75,6 +75,8 @@ export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Предупреждения при npm install (ERESOLVE / peer / deprecated)
 
 Когато изпълните `npm install -g omniroute`, може да видите множество предупреждения като `npm warn ERESOLVE`, известия за peer зависимости и съобщения `deprecated`. **Те са очаквани и безвредни.** Инсталацията е успешна, ако в изхода видите `added <N> packages`.
@@ -141,6 +143,8 @@ npm run setup:dev
 Проверката блокира куките на жизнения цикъл по подразбиране. `setup:dev` подготвя прегледаните инструменти за разработка, валидира собствените зависимости, синхронизира `.env` от `.env.example` и инсталира куките Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web и Playwright Chromium
 

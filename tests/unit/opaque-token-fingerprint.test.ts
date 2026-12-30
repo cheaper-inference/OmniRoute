@@ -146,6 +146,10 @@ test("fal idempotency keys and Codex auto-spend keys are derived through the hel
   const fal = readFileSync(path.join(root, "src/lib/db/fal.ts"), "utf8");
   assert.ok(fal.includes("opaqueTokenFingerprint(`${owner}:${idempotencyKey}`)"));
   assert.ok(!/createHash\("sha256"\)\.update\(`\$\{owner\}:\$\{idempotencyKey\}`\)/.test(fal));
+  // catalogCache.ts keeps createHmac for the credential digest; the permission digest moves.
+  const catalog = readFileSync(path.join(root, "src/app/api/v1/models/catalogCache.ts"), "utf8");
+  assert.ok(catalog.includes("perm-${opaqueTokenFingerprint("));
+  assert.ok(!/createHash\(/.test(catalog));
   const credits = readFileSync(path.join(root, "src/lib/usage/codexResetCredits.ts"), "utf8");
   assert.ok(!/createHash\(|createHmac\(/.test(credits));
   assert.ok(credits.includes("opaqueTokenFingerprint(`auto-spend:"));

@@ -24,12 +24,13 @@ import { buttonVariants } from "@omniroute/ui-kit/button";
 import { EmptyState as KitEmptyState } from "@omniroute/ui-kit/empty-state";
 import { SectionHeader } from "@omniroute/ui-kit/page-header";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getErrorCode, getRelativeTime } from "@/shared/utils";
+import { getRelativeTime } from "@/shared/utils";
 import {
   isProviderConnectionConnected,
   isProviderConnectionErrored,
 } from "@/shared/utils/providerConnectionStatus";
 import { pickDisplayValue } from "@/shared/utils/maskEmail";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useTranslations } from "next-intl";
@@ -55,6 +56,7 @@ import type {
   ProviderConnectionStatusFilter,
   ProviderEntry,
 } from "./providerPageUtils";
+import { getConnectionErrorTag } from "./connectionErrorTag";
 import { OpenRouterProviderStatsProvider } from "./context/openRouterProviderStatsContext";
 import {
   shouldSyncProviderDisplayMode,
@@ -167,54 +169,6 @@ type ProviderBatchTestResults = {
   };
   error?: string | { message?: string };
 };
-
-function getConnectionErrorTag(connection, t: ProviderMessageTranslator) {
-  if (!connection) return null;
-  if (connection.prefixShadowed?.code === "prefix_shadowed") return "prefix_shadowed";
-  const explicitType = connection.lastErrorType;
-  if (explicitType === "runtime_error") return providerText(t, "errorTypeRuntime", "Runtime");
-  if (
-    explicitType === "upstream_auth_error" ||
-    explicitType === "auth_missing" ||
-    explicitType === "token_refresh_failed" ||
-    explicitType === "token_expired"
-  ) {
-    return providerText(t, "errorTypeUpstreamAuth", "Auth");
-  }
-  if (explicitType === "upstream_rate_limited") {
-    return providerText(t, "errorTypeRateLimited", "Rate limited");
-  }
-  if (explicitType === "upstream_unavailable") {
-    return providerText(t, "errorTypeUpstreamUnavailable", "Server error");
-  }
-  if (explicitType === "network_error") {
-    return providerText(t, "errorTypeNetworkError", "Network");
-  }
-
-  const numericCode = Number(connection.errorCode);
-  if (Number.isFinite(numericCode) && numericCode >= 400) {
-    return String(numericCode);
-  }
-
-  const fromMessage = getErrorCode(connection.lastError);
-  if (fromMessage === "401" || fromMessage === "403") {
-    return providerText(t, "errorTypeUpstreamAuth", "Auth");
-  }
-  if (fromMessage && fromMessage !== "ERR") return fromMessage;
-
-  const msg = (connection.lastError || "").toLowerCase();
-  if (msg.includes("runtime") || msg.includes("not runnable") || msg.includes("not installed"))
-    return providerText(t, "errorTypeRuntime", "Runtime");
-  if (
-    msg.includes("invalid api key") ||
-    msg.includes("token invalid") ||
-    msg.includes("revoked") ||
-    msg.includes("unauthorized")
-  )
-    return providerText(t, "errorTypeUpstreamAuth", "Auth");
-
-  return "ERR";
-}
 
 // OAuth-env repair status fetch, extracted so the callback below only sets
 // state after the await (errors come back as `null` instead of a setState
@@ -380,9 +334,7 @@ function ProvidersPageContent() {
         headers: { "Content-Type": "application/json" },
       });
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || t("repairEnvFailed"));
-      }
+      if (!res.ok) throw new Error(extractApiErrorMessage(data, t("repairEnvFailed")));
       notify.success(
         data.backupPath ? `${t("repairEnvSuccess")} (${data.backupPath})` : t("repairEnvSuccess")
       );

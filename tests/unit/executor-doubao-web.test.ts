@@ -253,4 +253,161 @@ describe("DoubaoWebExecutor", () => {
       globalThis.fetch = originalFetch;
     }
   });
+
+  describe("Dola error events (#24334)", () => {
+    const credentials = { apiKey: "sessionid=sid; ttwid=tt; s_v_web_id=verify_abc" };
+    const sse = (event: string, data: unknown) =>
+      `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+    const textEvent = (text: string) =>
+      sse("STREAM_MSG_NOTIFY", {
+        content: { content_block: [{ content: { text_block: { text } } }] },
+      });
+
+    async function run(chunks: string[], stream: boolean) {
+      const originalFetch = globalThis.fetch;
+      const encoder = new TextEncoder();
+      globalThis.fetch = (async () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              for (const chunk of chunks) controller.enqueue(encoder.encode(chunk));
+              controller.close();
+            },
+          }),
+          { headers: { "Content-Type": "text/event-stream" } }
+        )) as typeof fetch;
+      try {
+        const executor = new mod.DoubaoWebExecutor();
+        return await executor.execute({
+          model: "dola-speed",
+          body: { messages: [{ role: "user", content: "hi" }] },
+          stream,
+          credentials,
+          signal: null,
+        });
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    }
+
+    for (const stream of [true, false]) {
+      const label = stream ? "streaming" : "non-streaming";
+
+      it(`${label}: an error before any text is returned with Dola's own message`, async () => {
+        const { response } = await run(
+          [sse("SSE_ACK", { ack: true }), sse("STREAM_ERROR", { message: "account needs review" })],
+          stream
+        );
+        assert.equal(response.status, 502);
+        const body = (await response.json()) as { error: { message: string } };
+        assert.match(body.error.message, /account needs review/);
+      });
+
+      it(`${label}: reads the message and code from the top level of the event`, async () => {
+        const { response } = await run(
+          [sse("STREAM_ERROR", { error_code: 1234, error_msg: "request refused" })],
+          stream
+        );
+        assert.equal(response.status, 502);
+        const body = (await response.json()) as { error: { message: string } };
+        assert.match(body.error.message, /request refused/);
+        assert.match(body.error.message, /1234/);
+      });
+
+      it(`${label}: a busy error keeps the rate limit status`, async () => {
+        const { response } = await run(
+          [
+            sse("STREAM_ERROR", {
+              message: "A lot of people are using the app right now. Please try again later.",
+            }),
+          ],
+          stream
+        );
+        assert.equal(response.status, 429);
+      });
+    }
+
+    it("streaming: a normal reply is delivered whole", async () => {
+      const { response } = await run(
+        [textEvent("hello"), textEvent(" world"), sse("SSE_REPLY_END", {})],
+        true
+      );
+      assert.equal(response.status, 200);
+      const text = await response.text();
+      assert.match(text, /"content":"hello"/);
+      assert.match(text, /"content":" world"/);
+      assert.equal(text.match(/\[DONE\]/g)?.length, 1);
+    });
+
+    it("streaming: an error after text still breaks the stream", async () => {
+      const { response } = await run(
+        [textEvent("partial"), sse("STREAM_ERROR", { message: "cut off" })],
+        true
+      );
+      assert.equal(response.status, 200);
+      await assert.rejects(response.text(), /cut off/);
+    });
+
+    it("streaming: text already read from Dola reaches the client before a later error", async () => {
+      const lateError = sse("STREAM_ERROR", { message: "cut off" });
+      for (const chunks of [
+        [textEvent("partial"), lateError],
+        [textEvent("partial") + lateError],
+      ]) {
+        const { response } = await run(chunks, true);
+        assert.equal(response.status, 200);
+        const reader = response.body!.getReader();
+        const first = await reader.read();
+        assert.match(new TextDecoder().decode(first.value), /"content":"partial"/);
+        await assert.rejects(reader.read(), /cut off/);
+      }
+    });
+
+    it("non-streaming: an error after text keeps the text", async () => {
+      const { response } = await run(
+        [textEvent("partial"), sse("STREAM_ERROR", { message: "cut off" })],
+        false
+      );
+      assert.equal(response.status, 200);
+      const body = (await response.json()) as {
+        choices: { message: { content: string }; finish_reason: string }[];
+      };
+      assert.equal(body.choices[0].message.content, "partial");
+      assert.equal(body.choices[0].finish_reason, "stop");
+    });
+
+    it("streaming: a silent upstream does not hold the response back", async (t) => {
+      t.mock.timers.enable({ apis: ["setTimeout"] });
+      const originalFetch = globalThis.fetch;
+      let upstream: ReadableStreamDefaultController<Uint8Array> | undefined;
+      globalThis.fetch = (async () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              upstream = controller;
+            },
+          }),
+          { headers: { "Content-Type": "text/event-stream" } }
+        )) as typeof fetch;
+      try {
+        const executor = new mod.DoubaoWebExecutor();
+        const pending = executor.execute({
+          model: "dola-speed",
+          body: { messages: [{ role: "user", content: "hi" }] },
+          stream: true,
+          credentials,
+          signal: null,
+        });
+        for (let i = 0; i < 20; i += 1) await Promise.resolve();
+        t.mock.timers.tick(mod.DOLA_EARLY_ERROR_WAIT_MS);
+        const { response } = await pending;
+        assert.equal(response.status, 200);
+        upstream?.enqueue(new TextEncoder().encode(textEvent("late")));
+        upstream?.close();
+        assert.match(await response.text(), /"content":"late"/);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+  });
 });

@@ -138,6 +138,8 @@ export interface ChatGptWebExecutorAdapterDeps {
     session: ChatGptWebBrowserSession,
     request: ChatGptWebBrowserTurnRequest
   ) => Promise<ChatGptWebBrowserTurnResult>;
+  /** Releases a pooled browser context; replaced in tests, which supply their own sessions. */
+  releaseBrowserContext?: (key: string) => Promise<void>;
   id?: () => string;
   now?: () => number;
 }
@@ -1007,13 +1009,126 @@ async function acquireSessionPage(
 
 async function acquireTurnSession(
   input: ChatGptWebSessionFactoryInput,
+  digest: string,
   createSession: ChatGptWebExecutorAdapterDeps["createSession"]
 ): Promise<ChatGptWebSessionHandle> {
   if (createSession) return { session: await createSession(input), async close() {} };
-  return acquireSessionPage(input, chatGptWebPoolDigest(input), resolveChatGptWebHeadless());
+  return acquireSessionPage(input, digest, resolveChatGptWebHeadless());
+}
+
+const SESSION_COOKIE = /^__Secure-next-auth\.session-token(?:\.\d+)?$/;
+const MAX_RENEWED_LOGINS = 200;
+/** Digest of a renewed login -> digest its browser context was opened under. */
+const renewedLogins = new Map<string, string>();
+
+function sessionCookieValues(cookies: { name: string; value: string }[]): string {
+  return cookies
+    .filter(({ name }) => SESSION_COOKIE.test(name))
+    .map(({ name, value }) => `${name}=${value}`)
+    .sort()
+    .join(";");
+}
+
+/** The login the connection is expected to hold now: the one this turn opened or last saved. */
+type StoredLogin = { apiKey: string } | { providerSpecificData: Record<string, unknown> };
+
+function openedStoredLogin(credentials: ExecuteInput["credentials"]): StoredLogin {
+  const providerData = credentials.providerSpecificData;
+  return providerData?.storageState
+    ? { providerSpecificData: providerData }
+    : { apiKey: credentials.apiKey ?? "" };
+}
+
+/**
+ * ChatGPT renews the session cookie while its page is used. Save the renewed login: reopening the
+ * original one again and again ends with ChatGPT signing the account out. Never fails the turn.
+ * The save is fenced by the login the connection is expected to hold, so it cannot replace one
+ * saved by someone else meanwhile. Returns the renewed login, or null when nothing was renewed.
+ */
+async function persistRenewedLogin(
+  session: ChatGptWebBrowserSession,
+  opened: ChatGptWebSessionFactoryInput,
+  stored: StoredLogin,
+  poolDigest: string,
+  input: Pick<ExecuteInput, "onCredentialsRefreshed">
+): Promise<ChatGptWebStorageState | null> {
+  if (!input.onCredentialsRefreshed || !session.readCookies) return null;
+  try {
+    const cookies = (await session.readCookies())?.filter(({ domain }) => isFirstPartyHost(domain));
+    if (!cookies) return null;
+    const renewed = sessionCookieValues(cookies);
+    if (!renewed || renewed === sessionCookieValues(opened.storageState.cookies)) return null;
+    const state = normalizeChatGptWebStorageState({
+      cookies: cookies.map(
+        ({ name, value, domain, path, expires, httpOnly, secure, sameSite }) => ({
+          name,
+          value,
+          domain,
+          path,
+          expires,
+          httpOnly,
+          secure,
+          sameSite,
+        })
+      ),
+      origins: opened.storageState.origins,
+    });
+    // The next request carries the renewed login; keep it on the context that is already open.
+    renewedLogins.set(rawPoolDigest({ ...opened, storageState: state }), poolDigest);
+    for (const oldest of renewedLogins.keys()) {
+      if (renewedLogins.size <= MAX_RENEWED_LOGINS) break;
+      renewedLogins.delete(oldest);
+    }
+    await input.onCredentialsRefreshed(
+      "providerSpecificData" in stored
+        ? {
+            providerSpecificData: { ...stored.providerSpecificData, storageState: state },
+            expectedProviderSpecificData: stored.providerSpecificData,
+          }
+        : { apiKey: JSON.stringify(state), expectedApiKey: stored.apiKey }
+    );
+    return state;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "unknown error";
+    console.warn(`[chatgpt-web] renewed login not saved: ${reason}`);
+    return null;
+  }
+}
+
+/** What a turn carries between its attempts so a renewed login opens the next one. */
+interface RenewedLoginState {
+  sessionInput: ChatGptWebSessionFactoryInput;
+  poolDigest: string;
+  stored: StoredLogin;
+  input: Pick<ExecuteInput, "onCredentialsRefreshed">;
+}
+
+/** Save the login the page renewed and make it the one the next attempt opens with. */
+async function keepRenewedLogin(
+  state: RenewedLoginState,
+  session: ChatGptWebBrowserSession
+): Promise<void> {
+  const renewed = await persistRenewedLogin(
+    session,
+    state.sessionInput,
+    state.stored,
+    state.poolDigest,
+    state.input
+  );
+  if (!renewed) return;
+  state.sessionInput.storageState = renewed;
+  state.stored =
+    "providerSpecificData" in state.stored
+      ? { providerSpecificData: { ...state.stored.providerSpecificData, storageState: renewed } }
+      : { apiKey: JSON.stringify(renewed) };
 }
 
 export function chatGptWebPoolDigest(input: ChatGptWebSessionFactoryInput): string {
+  const digest = rawPoolDigest(input);
+  return renewedLogins.get(digest) ?? digest;
+}
+
+function rawPoolDigest(input: ChatGptWebSessionFactoryInput): string {
   return createHash("sha256")
     .update(input.connectionId)
     .update("\0")
@@ -1030,7 +1145,7 @@ export function chatGptWebPoolDigest(input: ChatGptWebSessionFactoryInput): stri
  */
 export function isRetryableChatGptWebHandshake(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error ?? "");
-  return /non-SSE response|assistant document is incomplete|conversation returned an invalid response|conversation request scope is unavailable|request module was not loaded|bridge did not initialize|sentinel headers are unavailable|assistant response stayed empty|assistant response never started/i.test(
+  return /non-SSE response|assistant document is incomplete|conversation returned an invalid response|conversation request scope is unavailable|request module was not loaded|bridge did not initialize|sentinel headers are unavailable|assistant response stayed empty|assistant response never started|ChatGPT Web is signed out/i.test(
     message
   );
 }
@@ -1260,21 +1375,18 @@ function buildSuccessfulTurnResponse(
   return response;
 }
 
-export async function executeChatGptWebCleanRoom(
-  input: Pick<ExecuteInput, "model" | "body" | "stream" | "credentials" | "signal">,
-  deps: ChatGptWebExecutorAdapterDeps = {}
-): Promise<Response> {
-  const prepared = prepareChatGptWebBrowserRequest(input.model, input.body);
-  const originalMessages = isRecord(input.body) ? input.body.messages : undefined;
-  const attachments = await resolveChatGptWebAttachments(prepared.attachments);
-  const storageState = readStorageState(input.credentials);
-  const connectionId = optionalString(input.credentials.connectionId);
+/** What a browser session is opened with for one connection and model selection. */
+function sessionFactoryInput(
+  credentials: ExecuteInput["credentials"],
+  selection: ChatGptWebUiSelection
+): ChatGptWebSessionFactoryInput {
+  const connectionId = optionalString(credentials.connectionId);
   if (!connectionId) throw new Error("ChatGPT Web clean-room adapter requires a connection ID");
-  const providerData = input.credentials.providerSpecificData;
-  const sessionInput: ChatGptWebSessionFactoryInput = {
+  const providerData = credentials.providerSpecificData;
+  return {
     connectionId,
-    storageState,
-    selection: prepared.selection,
+    storageState: readStorageState(credentials),
+    selection,
     userAgent: optionalString(providerData?.customUserAgent),
     locale: optionalString(providerData?.locale),
     timezone: optionalString(providerData?.timezone),
@@ -1282,13 +1394,36 @@ export async function executeChatGptWebCleanRoom(
       optionalString(providerData?.chromeExecutablePath)
     ),
   };
+}
+
+export async function executeChatGptWebCleanRoom(
+  input: Pick<
+    ExecuteInput,
+    "model" | "body" | "stream" | "credentials" | "signal" | "onCredentialsRefreshed"
+  >,
+  deps: ChatGptWebExecutorAdapterDeps = {}
+): Promise<Response> {
+  const prepared = prepareChatGptWebBrowserRequest(input.model, input.body);
+  const originalMessages = isRecord(input.body) ? input.body.messages : undefined;
+  const attachments = await resolveChatGptWebAttachments(prepared.attachments);
+  const sessionInput = sessionFactoryInput(input.credentials, prepared.selection);
   const runTurn = deps.runTurn ?? runChatGptWebBrowserTurn;
+  const releaseContext = deps.releaseBrowserContext ?? releaseBrowserContext;
 
   // One retry on a fresh context: the app-shell redirect is transient and a reused
   // page can otherwise stay wedged in it for the whole request.
   // Two chances: one for a transient handshake failure, and (for tool turns) one corrective
   // retry when the model answered in prose instead of invoking a tool.
-  const poolKey = `chatgpt-web-cleanroom:${chatGptWebPoolDigest(sessionInput)}`;
+  // The pooled context's identity is resolved once: the turn lock, every attempt and the
+  // release must use the same one even if a renewed login changes the map while this turn waits.
+  const poolDigest = chatGptWebPoolDigest(sessionInput);
+  const poolKey = `chatgpt-web-cleanroom:${poolDigest}`;
+  const renewedLogin: RenewedLoginState = {
+    sessionInput,
+    poolDigest,
+    stored: openedStoredLogin(input.credentials),
+    input,
+  };
 
   // One turn at a time per pooled context (see withContextTurnLock).
   return withContextTurnLock(poolKey, async () => {
@@ -1297,7 +1432,12 @@ export async function executeChatGptWebCleanRoom(
     let correctedPrompt: string | null = null;
     let compacted = prepared.compacted;
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-      const { session, close } = await acquireTurnSession(sessionInput, deps.createSession);
+      const { session, close } = await acquireTurnSession(
+        sessionInput,
+        poolDigest,
+        deps.createSession
+      );
+      let kept = false;
       try {
         const result = await runTurn(session, {
           prompt: correctedPrompt ?? prepared.prompt,
@@ -1329,10 +1469,15 @@ export async function executeChatGptWebCleanRoom(
         lastError = error;
         const retryable = isRetryableChatGptWebHandshake(error);
         if (attempt >= maxAttempts || !retryable || input.signal?.aborted) throw error;
+        // The renewed login lives in this browser context: save it before the context is
+        // released, and open the next attempt with it.
+        await keepRenewedLogin(renewedLogin, session);
+        kept = true;
         // Drop the pooled context so the retry gets a brand-new page and handshake. Safe while
         // this request holds the turn lock: no sibling turn is using the context.
-        await releaseBrowserContext(poolKey).catch(() => {});
+        await releaseContext(poolKey).catch(() => {});
       } finally {
+        if (!kept) await keepRenewedLogin(renewedLogin, session);
         await close();
       }
     }

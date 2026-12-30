@@ -107,6 +107,8 @@ Indicatorul de funcționalitate `RADAR_ENABLED` afișează implicit ecranele Rad
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Sincronizarea datelor este o opțiune separată — promisiunea privind confidențialitatea
 
 Opțiunea de sincronizare este stocată în `radar_settings.opt_in` (`src/lib/db/radar.ts`,

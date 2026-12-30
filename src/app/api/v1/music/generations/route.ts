@@ -162,10 +162,10 @@ async function postHandler(request, context) {
   // GHSA-3w2r: credential selection stays inside the key's connection scope,
   // the same scope chat applies.
   const scope = await enforceApiKeyPolicyWithScope(request, body.model, {
-    comboRouting: "exact-bare",
+    comboRouting: "exact",
   });
   if (scope.rejection) return scope.rejection;
-  if (typeof body.model === "string" && !body.model.includes("/")) {
+  if (typeof body.model === "string") {
     const combo = await getComboByName(body.model);
     if (combo) {
       return runModelEndpointCombo({

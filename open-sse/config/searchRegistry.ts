@@ -23,6 +23,11 @@ import {
   DESEARCH_AUTH_HEADER,
   DESEARCH_SEARCH_PROVIDER_ID,
 } from "./desearch.ts";
+import {
+  EPOCHAL_SEARCH_COST_USD,
+  EPOCHAL_SEARCH_PROVIDER_ID,
+  EPOCHAL_SEARCH_URL,
+} from "./epochal.ts";
 
 export interface SearchProviderConfig {
   id: string;
@@ -38,6 +43,10 @@ export interface SearchProviderConfig {
   maxMaxResults: number;
   timeoutMs: number;
   cacheTTLMs: number;
+  /** Results per page when the API has no page-size parameter. */
+  fixedPageSize?: number;
+  /** Day the price and the free allowance were last read on the provider's own pages. */
+  checkedAt?: string;
   /**
    * Last-resort provider: excluded from automatic (cost-based) selection so a
    * cost-0 free provider never overrides a configured paid one. Only used when no
@@ -54,6 +63,11 @@ export interface SearchProviderConfig {
    */
   primaryWhenConfigured?: boolean;
   disabled?: boolean;
+  /**
+   * After a 429 or 503, stop calling this provider until its `Retry-After` passes. For keyless
+   * providers, which have no connection to cool down (see handlers/search/keylessBackoff.ts).
+   */
+  honorRetryAfter?: boolean;
   /**
    * May a CALLER-supplied `provider_options.baseUrl` redirect this provider?
    *
@@ -103,6 +117,7 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     // It borrows the operator's DeepSeek chat key and refuses country, offset and long
     // queries, so automatic search must not move to it just because a chat key exists.
     explicitOnly: true,
+    fixedBaseUrl: true,
     // DeepSeek bills a search only when it returns results:
     // https://api-docs.deepseek.com/guides/search/#billing
     chargeForEmptyResults: false,
@@ -624,6 +639,202 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     cacheTTLMs: 10 * 60 * 1000,
     fallbackOnly: true,
   },
+
+  "serpsearch-search": {
+    id: "serpsearch-search",
+    name: "SerpSearch",
+    baseUrl: "https://api.serpsearch.com/api/v1/search",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "bearer",
+    // https://serpsearch.com/pricing: the Starter plan is $40 for 80,000 requests.
+    costPerQuery: 0.0005,
+    freeMonthlyQuota: 1_000,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 10,
+    fixedPageSize: 10,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  outcrawl: {
+    id: "outcrawl",
+    name: "Outcrawl",
+    baseUrl: "https://api.outcrawl.ai/v1/search",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // https://outcrawl.ai/pricing: ten results cost 5 credits, and 10,000 credits cost $49.
+    // Outcrawl bills pro rata; the estimate rounds up to a started block of ten.
+    costPerQuery: 0.0245,
+    resultBlockSize: 10,
+    chargeForEmptyResults: false,
+    // 1,000 credits a month / 5 per ten-result search. Every Outcrawl tool draws on the same
+    // credits, so they are counted once, here.
+    freeMonthlyQuota: 200,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 100,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  // The host is the edition of the request's language; baseUrl is the English default.
+  "wikipedia-search": {
+    id: "wikipedia-search",
+    name: "Wikipedia",
+    baseUrl: "https://en.wikipedia.org/w/api.php",
+    method: "GET",
+    authType: "none",
+    authHeader: "none",
+    costPerQuery: 0,
+    freeMonthlyQuota: 999_999,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 50,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    // An encyclopedia is not a web search, so it answers only a request that names it.
+    explicitOnly: true,
+    fixedBaseUrl: true,
+    // https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits
+    honorRetryAfter: true,
+  },
+
+  "serpbase-search": {
+    id: "serpbase-search",
+    name: "SerpBase",
+    baseUrl: "https://api.serpbase.dev/google/search",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    // https://serpbase.dev/pricing: one credit per page; the entry plan is $3 for 10,000 credits.
+    costPerQuery: 0.0003,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 10,
+    fixedPageSize: 10,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  fastcrw: {
+    id: "fastcrw",
+    name: "fastCRW",
+    baseUrl: "https://api.fastcrw.com/v1/search",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // https://fastcrw.com/pricing: a search costs 2 credits, at $0.0026 each on the entry plan.
+    costPerQuery: 0.0052,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  "apiserpent-search": {
+    id: "apiserpent-search",
+    name: "API Serpent",
+    baseUrl: "https://apiserpent.com/api/search/quick",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    // https://apiserpent.com/pricing, default tier: one charge per call at any depth.
+    // The page also says prices are "likely to rise 10×" from 2027-01-01; read it again then.
+    costPerQuery: 0.0006,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 100,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  "dataforseo-search": {
+    id: "dataforseo-search",
+    name: "DataForSEO",
+    baseUrl: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "basic",
+    // https://dataforseo.com/pricing/google-serp/google-organic-serp-api: live mode, the first
+    // ten results of a search.
+    costPerQuery: 0.004,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 10,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  "mojeek-search": {
+    id: "mojeek-search",
+    name: "Mojeek",
+    baseUrl: "https://api.mojeek.com/search",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "api_key",
+    // https://www.mojeek.com/services/search/web-search-api/: from £2 per 1,000 searches. The
+    // price is in pounds, so no cost is recorded, and explicitOnly keeps the automatic choice
+    // from taking it for a free provider.
+    costPerQuery: 0,
+    explicitOnly: true,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-25",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 10,
+    timeoutMs: 10_000,
+    // Its terms let results be kept only for the user who asked, and every caller shares the
+    // search cache.
+    cacheTTLMs: 0,
+    fixedBaseUrl: true,
+  },
+
+  [EPOCHAL_SEARCH_PROVIDER_ID]: {
+    id: EPOCHAL_SEARCH_PROVIDER_ID,
+    name: "Epochal",
+    baseUrl: EPOCHAL_SEARCH_URL,
+    method: "POST",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    // $5 per 1k Live Search requests up to 10 results (default 5 keeps typical calls here),
+    // +$1 per 1k for each returned result above 10; `max_results` up to 20 is honored.
+    // Epochal bills every 2xx including zero-result searches. $10/mo trial credit is shared.
+    // https://docs.epochal.com/docs/get-started/pricing
+    costPerQuery: EPOCHAL_SEARCH_COST_USD,
+    includedResults: 10,
+    extraResultCost: 0.001,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-28",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 15_000,
+    // Its terms let results be kept only for the user who asked, and every caller shares the
+    // search cache.
+    cacheTTLMs: 0,
+    fixedBaseUrl: true,
+  },
 };
 
 /** Summarize published recurring search quotas, excluding the unmetered sentinel. */
@@ -701,6 +912,7 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   parallel: "parallel-search",
   keenable: "keenable-search",
   desearch: DESEARCH_SEARCH_PROVIDER_ID,
+  epochal: EPOCHAL_SEARCH_PROVIDER_ID,
   codex_search: "codex-search",
   aimlapi: AIMLAPI_SEARCH_PROVIDER_ID,
   aiml: AIMLAPI_SEARCH_PROVIDER_ID,
@@ -791,26 +1003,64 @@ function isRemoteCleartextUrl(raw: string): boolean {
   return !(host === "localhost" || host === "::1" || /^127(?:\.\d{1,3}){3}$/.test(host));
 }
 
-/**
- * Auto-select candidates for a search type, cheapest first: every non-fallback provider
- * plus fallback-only providers that may become primary once configured. Callers must
- * confirm the latter with {@link isOperatorConfiguredPrimary} after resolving credentials.
- */
-export function autoSearchCandidates(searchType: string): SearchProviderConfig[] {
+/** Normalize operator preferences without changing provider eligibility. */
+export function normalizedSearchProviderOrder(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [
+    ...new Set(
+      value
+        .filter((entry): entry is string => typeof entry === "string")
+        .map((entry) => resolveSearchProviderId(entry))
+        .filter((id) => Object.hasOwn(SEARCH_PROVIDERS, id))
+    ),
+  ];
+}
+
+/** Rank preferred providers first; remaining eligible providers stay in cost order. */
+export function autoSearchCandidates(
+  searchType: string,
+  preferredOrder: readonly string[] = []
+): SearchProviderConfig[] {
+  const ranks = new Map(preferredOrder.map((id, rank) => [id, rank]));
   return Object.values(SEARCH_PROVIDERS)
     .filter(
       (provider) =>
         !provider.explicitOnly &&
-        (!provider.fallbackOnly || provider.primaryWhenConfigured === true) &&
+        (!provider.fallbackOnly ||
+          provider.primaryWhenConfigured === true ||
+          ranks.has(provider.id)) &&
         supportsSearchType(provider, searchType)
     )
-    .sort((a, b) => a.costPerQuery - b.costPerQuery);
+    .sort(
+      (a, b) =>
+        (ranks.get(a.id) ?? ranks.size) - (ranks.get(b.id) ?? ranks.size) ||
+        a.costPerQuery - b.costPerQuery
+    );
 }
 
-/** Credentials admit this candidate for auto-select (see {@link autoSearchCandidates}). */
-export function admitsAutoCandidate(provider: SearchProviderConfig, credentials: unknown): boolean {
+/**
+ * A listed provider with no address to configure (Keenable, DuckDuckGo) leaves
+ * {@link isOperatorConfiguredPrimary} nothing to check, so the operator's order admits it.
+ */
+function isListedWithoutAddress(
+  provider: SearchProviderConfig,
+  preferredOrder: readonly string[]
+): boolean {
+  return !provider.primaryWhenConfigured && preferredOrder.includes(provider.id);
+}
+
+/** Credentials must still be admitted by the caller's policy before ordering. */
+export function admitsAutoCandidate(
+  provider: SearchProviderConfig,
+  credentials: unknown,
+  preferredOrder: readonly string[] = []
+): boolean {
   if (!credentials) return false;
-  return !provider.fallbackOnly || isOperatorConfiguredPrimary(provider, credentials);
+  return (
+    !provider.fallbackOnly ||
+    isOperatorConfiguredPrimary(provider, credentials) ||
+    isListedWithoutAddress(provider, preferredOrder)
+  );
 }
 
 export function getSearchProvider(providerId: string): SearchProviderConfig | null {
