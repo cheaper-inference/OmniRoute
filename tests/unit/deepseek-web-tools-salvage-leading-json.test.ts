@@ -58,6 +58,7 @@ describe("deepseekWebTools — salvage leading JSON on malformed close", () => {
 
     const { toolCalls } = parseDeepSeekToolCalls(text, "call", TOOLS);
     const args = readFileArguments(toolCalls);
+    assert.equal(args.filePath, "a.txt");
     assert.equal(args.content, 'line one\nline "two" {not json}');
   });
 

@@ -40,6 +40,7 @@ test("deepseek-web DSML invoke: single-pipe defensive variant also resolves to a
   assert.equal(toolCalls.length, 1);
   assert.equal(toolCalls[0].function.name, "write");
   const args = writeArguments.parse(JSON.parse(toolCalls[0].function.arguments));
+  assert.equal(toolCalls[0].type, "function");
   assert.equal(args.file_path, "notes.txt");
   assert.equal(args.content, "hello");
   assert.ok(!content.includes("DSML"), `raw DSML markup leaked into content: ${content}`);
