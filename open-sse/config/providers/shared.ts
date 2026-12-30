@@ -79,6 +79,7 @@ export interface RegistryModel {
    */
   effortSuffixesThatFoldDespiteLiveCatalog?: readonly string[];
   supportsVision?: boolean;
+  supportsResponses?: boolean;
   supportsAudio?: boolean;
   supportsVideo?: boolean;
   supportsXHighEffort?: boolean;
@@ -212,6 +213,21 @@ export interface RegistryEntry {
    *  executor's LegacyProvider config. */
   fetchStartTimeoutCapMs?: number;
   passthroughModels?: boolean;
+  /** Requires an explicit provider or combo target instead of automatic routing. */
+  manualRoutingOnly?: boolean;
+  /**
+   * Provider whose quota window thresholds this one inherits while
+   * APIKEY_QUOTA_REFRESH_ENABLED is on. Its own thresholds win per window (#22007).
+   */
+  quotaThresholdParent?: string;
+  /**
+   * Per-account FIFO queue for a provider whose accounts serve a fixed number of
+   * requests at a time. A request that finds every eligible account busy waits up to
+   * maxWaitMs (when the operator left the request-queue wait at 0), behind at most
+   * maxDepth waiters per account (when the operator left the queue depth at 0). An
+   * occupied account of a provider without this declaration is skipped, not queued.
+   */
+  accountQueue?: { maxWaitMs: number; maxDepth: number };
   /**
    * Whether a non-empty synchronized live model list is exhaustive enough
    * to reject static registry IDs that it omits.
@@ -221,6 +237,13 @@ export interface RegistryEntry {
    * that the provider can route.
    */
   liveCatalogAuthoritative?: boolean;
+  /**
+   * Unit of the `pricing` object in the provider's `/v1/models` entries. Set it only when the
+   * provider documents that unit: catalogs use the same keys for USD per token and per million.
+   * Synced models then carry their price, below the operator's own prices and above every other
+   * source. "usd-per-token" is OpenRouter's shape (`prompt`, `completion`, `input_cache_read`).
+   */
+  catalogPricing?: "usd-per-token";
   /** Default context window for all models in this provider (can be overridden per-model) */
   defaultContextLength?: number;
   /**
@@ -465,11 +488,6 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "moonshotai/kimi-k2",
     "vercel/v0-1.5-md",
   ]),
-  "lambda-ai": buildModels([
-    "deepseek-r1-671b",
-    "llama3.3-70b-instruct-fp8",
-    "qwen25-coder-32b-instruct",
-  ]),
   runcrate: buildModels([
     "deepseek-ai/DeepSeek-V4.1-Flash",
     "deepseek-ai/DeepSeek-V4.1-Flash-1017",
@@ -569,7 +587,6 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "nova-pro",
     "nova-2-lite",
   ]),
-  galadriel: buildModels(["galadriel-latest"]),
   databricks: buildModels([
     "databricks-gpt-5",
     "databricks-meta-llama-3-3-70b-instruct",
@@ -577,11 +594,15 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "databricks-gemini-2-5-pro",
   ]),
   snowflake: buildModels(["llama3.1-70b", "llama3.3-70b", "deepseek-r1", "claude-3-5-sonnet"]),
-  wandb: buildModels([
-    "openai/gpt-oss-120b",
-    "Qwen/Qwen3-Coder-480B-A35B-Instruct",
-    "deepseek-ai/DeepSeek-V3.1",
-  ]),
+  wandb: [
+    ...buildModels(["openai/gpt-oss-120b", "deepseek-ai/DeepSeek-V3.1", "Qwen/Qwen4-35B-A3B"]),
+    {
+      id: "deepseek-ai/DeepSeek-V4.1-Flash",
+      name: "deepseek-ai/DeepSeek-V4.1-Flash",
+      requiresProviderPrefix: true,
+    },
+    { id: "Qwen/Qwen3-Coder-480B-A35B-Instruct", name: "Qwen3 Coder 480B (legacy)" },
+  ],
   volcengine: buildModels([
     "deepseek-v3-2-251201",
     "doubao-seed-2-0-pro-260215",
@@ -617,225 +638,11 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     { id: "mimo-v2.5-pro", name: "MiMo-V2.5-Pro", contextLength: 1048576, maxOutputTokens: 131072 },
     { id: "mimo-v2.5", name: "MiMo-V2.5", contextLength: 1048576, maxOutputTokens: 131072 },
   ],
-  "gitlawb-gmi": [
-    {
-      id: "XiaomiMiMo/MiMo-V2.5-Pro",
-      name: "MiMo-V2.5-Pro (GMI)",
-      contextLength: 1050000,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "XiaomiMiMo/MiMo-V2.5",
-      name: "MiMo-V2.5 (GMI)",
-      contextLength: 1050000,
-      maxOutputTokens: 131072,
-    },
-    { id: "openai/gpt-5.5", name: "GPT-5.5", contextLength: 1050000, maxOutputTokens: 131072 },
-    {
-      id: "openai/gpt-5.4-pro",
-      name: "GPT-5.4 Pro",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-    },
-    { id: "openai/gpt-5.4", name: "GPT-5.4", contextLength: 409600, maxOutputTokens: 131072 },
-    {
-      id: "openai/gpt-5.4-mini",
-      name: "GPT-5.4 Mini",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "openai/gpt-5.4-nano",
-      name: "GPT-5.4 Nano",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "openai/gpt-5.3-codex",
-      name: "GPT-5.3 Codex",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "openai/gpt-5.2-codex",
-      name: "GPT-5.2 Codex",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-    },
-    { id: "openai/gpt-5.2", name: "GPT-5.2", contextLength: 409600, maxOutputTokens: 131072 },
-    { id: "openai/gpt-5.1", name: "GPT-5.1", contextLength: 409600, maxOutputTokens: 131072 },
-    { id: "openai/gpt-5", name: "GPT-5", contextLength: 409600, maxOutputTokens: 131072 },
-    { id: "openai/gpt-4o", name: "GPT-4o", contextLength: 131072, maxOutputTokens: 16384 },
-    {
-      id: "openai/gpt-4o-mini",
-      name: "GPT-4o Mini",
-      contextLength: 131072,
-      maxOutputTokens: 16384,
-    },
-    {
-      id: "anthropic/claude-opus-4.7",
-      name: "Claude Opus 4.7",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "anthropic/claude-opus-4.6",
-      name: "Claude Opus 4.6",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "anthropic/claude-opus-4.5",
-      name: "Claude Opus 4.5",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "anthropic/claude-opus-4.1",
-      name: "Claude Opus 4.1",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "anthropic/claude-sonnet-4.6",
-      name: "Claude Sonnet 4.6",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "anthropic/claude-sonnet-4.5",
-      name: "Claude Sonnet 4.5",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "anthropic/claude-sonnet-4",
-      name: "Claude Sonnet 4",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "anthropic/claude-haiku-4.5",
-      name: "Claude Haiku 4.5",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "deepseek-ai/DeepSeek-V4-Pro",
-      name: "DeepSeek V4 Pro",
-      contextLength: 1048576,
-      maxOutputTokens: 131072,
-      supportsReasoning: true,
-    },
-    {
-      id: "deepseek-ai/DeepSeek-V4-Flash",
-      name: "DeepSeek V4 Flash",
-      contextLength: 1048575,
-      maxOutputTokens: 131072,
-      supportsReasoning: true,
-    },
-    {
-      id: "deepseek-ai/DeepSeek-R1-0528",
-      name: "DeepSeek R1",
-      contextLength: 163840,
-      maxOutputTokens: 131072,
-      supportsReasoning: true,
-    },
-    {
-      id: "deepseek-ai/DeepSeek-V3.2",
-      name: "DeepSeek V3.2",
-      contextLength: 163840,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "google/gemini-3.1-pro-preview",
-      name: "Gemini 3.1 Pro",
-      contextLength: 1048576,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "google/gemini-3.1-flash-lite-preview",
-      name: "Gemini 3.1 Flash Lite",
-      contextLength: 1048576,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "google/gemini-3-flash-preview",
-      name: "Gemini 3 Flash",
-      contextLength: 1048576,
-      maxOutputTokens: 131072,
-    },
-    { id: "zai-org/GLM-5.1-FP8", name: "GLM-5.1", contextLength: 202752, maxOutputTokens: 131072 },
-    { id: "zai-org/GLM-5-FP8", name: "GLM-5", contextLength: 202752, maxOutputTokens: 131072 },
-    {
-      id: "moonshotai/Kimi-K2.6",
-      name: "Kimi K2.6",
-      contextLength: 65536,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "moonshotai/Kimi-K2.5",
-      name: "Kimi K2.5",
-      contextLength: 262144,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "MiniMaxAI/MiniMax-M2.7",
-      name: "MiniMax M2.7",
-      contextLength: 196608,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "MiniMaxAI/MiniMax-M2.5",
-      name: "MiniMax M2.5",
-      contextLength: 196608,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "Qwen/Qwen3.6-Max-Preview",
-      name: "Qwen3.6 Max",
-      contextLength: 262144,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "Qwen/Qwen3.6-Plus",
-      name: "Qwen3.6 Plus",
-      contextLength: 262144,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "Qwen/Qwen3.5-397B-A17B",
-      name: "Qwen3.5 397B",
-      contextLength: 262144,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "Qwen/Qwen3-Coder-480B-A35B-Instruct-FP8",
-      name: "Qwen3 Coder 480B",
-      contextLength: 262128,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "nvidia/NVIDIA-Nemotron-3-Nano-Omni",
-      name: "Nemotron 3 Nano",
-      contextLength: 262144,
-      maxOutputTokens: 131072,
-    },
-  ],
   "inference-net": buildModels([
     "meta-llama/Llama-3.3-70B-Instruct",
     "deepseek-ai/DeepSeek-R1",
     "Qwen/Qwen2.5-72B-Instruct",
   ]),
-  hetzner: buildModels(["Qwen/Qwen3.6-35B-A3B-FP8"]),
   cerebrium: buildModels(["meta-llama/Meta-Llama-3.1-8B-Instruct"]),
   grokified: buildModels(["grok-4.6", "grok-4.3", "grok-build-0.1"]),
   nanogpt: buildModels(["chatgpt-4o-latest", "claude-3.5-sonnet", "gpt-4o-mini"]),

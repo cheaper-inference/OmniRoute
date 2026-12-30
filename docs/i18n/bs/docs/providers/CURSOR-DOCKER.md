@@ -55,9 +55,9 @@ ID-ovi sa sufiksom napora (na primjer `claude-4.6-sonnet-high`) se i dalje mogu 
 
 Windows obično uključuju **Total**, **Auto + Composer** i **API**. Ako ograničenja izgledaju prazna, ponovo pokrenite **Login with Cursor** ili ponovo uvezite tokene (IDE uvoz sam po sebi više nije potreban).
 
-## Prazni potezi / van upotrebe
+## Prazna skretanja / van upotrebe
 
-Kada Cursor prihvati Run, ali ne vrati tekst asistenta (uobičajeno kada je premium upotreba iscrpljena), OmniRoute izbacuje djelotvoran **429** (indikatori kvote) ili **502** sa smjernicama — a ne samo “Provider returned empty content”. Greške strimovanja kao što je `not_found: AI Model Not Found` (prozor upotrebe iscrpljen) klasifikuju se kao **Cursor rate limit / usage exceeded** i zadržavaju tu poruku kroz SSE cjevovod (zajednički čuvar praznog strima ne prepisuje već emitovanu grešku). Provjerite ograničenja provajdera, isprobajte model **`auto`** ili povećajte ograničenja Cursor plana.
+Kada Cursor prihvati Run, ali ne vrati nikakav pomoćni tekst (uobičajeno kada je premium korištenje iscrpljeno ili plan ne uključuje model), OmniRoute prikazuje djelotvoran** 429** (oznake kvote) ili a** 404** uz uputu — nije golo “Dobavljač je vratio prazan sadržaj”. 404 je ograničen na tu vezu i model (kratko zaključavanje modela), tako da drugi Cursor modeli nastavljaju usmjeravanje i prekidač provajdera se ne aktivira. Greške pri strujanju kao što je `not_found: AI Model Not Found` (prozor upotrebe je iscrpljen) se klasifikuju kao**Cursor ograničenje brzine / korištenje je premašeno** i čuvajte tu poruku kroz SSE cjevovod (zaštita dijeljenog praznog toka ne prepisuje već emitiranu grešku). Provjerite ograničenja dobavljača, isprobajte model**`auto`** , ili podići ograničenja Cursor plana.
 
 ## Verzija klijenta (headless)
 

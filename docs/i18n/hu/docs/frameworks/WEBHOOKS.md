@@ -23,12 +23,36 @@ A `WebhookEvent` típus (`src/lib/webhooks/eventDescriptions.ts`) határozza meg
 | `proxy.pool.exhausted`    | A proxykészlet hatókörének minden tagja félre van állítva                                                             |
 | `provider.reset_redeemed` | A banki visszaállítások automatikus alkalmazása visszaállítási jóváírást vagy a Claude heti munkamenet-visszaállítást |
 | `provider.exhausted`      | Egy szolgáltató minden fiókja lehűl (szolgáltatónként legfeljebb egyszer 10 percenként)                               |
+| `connection.auth_failed`  | Egy fiók hitelesítése nem sikerült, vagy újra kell hitelesíteni (explicit előfizetés szükséges)                       |
 | `token.refresh_failed`    | A OAuth token frissítése sikertelen a szolgáltatói kapcsolatnál (explicit előfizetés szükséges)                       |
 | `test.ping`               | A teszt végpont által használt szintetikus esemény                                                                    |
 
 Az előfizetések elfogadják `"*"` a normál eseményekre. Adja hozzá `"token.refresh_failed"` kifejezetten OAuth frissítési figyelmeztetések fogadásához, beleértve `"*"` való előfizetést is. A frissítési figyelmeztetések a szolgáltató, a kapcsolat ID és a rögzített `refresh_failed` besorolást hordozzák. A hitelesítő adatok és az upstream hiba részletei nem szerepelnek.
 
 > Megjegyzés: a diszpécser API vezetékes, de egyes nem `test.ping` események termelési hívóhelyei még mindig leszállnak. Ellenőrizze `grep dispatchEvent` hogy megtudja, mely útvonalak hívják meg jelenleg a diszpécsert a kiadásban.
+
+### `connection.auth_failed`
+
+Megnevezi a szolgáltatói csoport azon fiókját (kapcsolatát), amelynél nem sikerült a hitelesítés, így az operátor tudomást szerez a visszavont bejelentkezésről, miközben az útválasztó továbbra is kiszolgálja a többi fiókból származó ügyfeleket. Két forrás küldi:
+
+- `stage: "request"`: egy élő kérelem 401/403 hitelesítési ítéletet kapott erre a fiókra, és az útválasztó továbblépett. Fiókonként legfeljebb 10 percenként egyszer. Az a kérés, amelynek tokenje időben frissült, és amelynek újrapróbálkozása sikeres volt, nem küld semmit.
+- `needsReauth: true`: a fiók állapota `expired` be került (elutasított frissítési token, hiányzó frissítési token, visszavont bejelentkezés). Epizódonként egyszer elküldve, soha nem törölték; `stage` `"request"`, amikor egy élő kérelem parkoltatta a fiókot, és `"refresh"` a háttérfrissítésekhez és az állapotellenőrzésekhez. Nyugdíjas szolgáltatót nem jelentenek be.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` a kapcsolat megjelenített neve vagy maszkolt e-mail címe. `code` egy rövid gépi kód (egy upstream hibakód vagy OmniRoute hibaosztálya); szabad szöveg kimarad. A hasznos teher soha nem hordoz tokeneket, frissítési tokeneket vagy felfelé irányuló választesteket.
+
+`token.refresh_failed` hoz hasonlóan erre az eseményre sem vonatkozik a `*` -előfizetés: a webhook csak akkor kapja meg, ha az eseménylistája `connection.auth_failed` nevet kapja.
 
 ## Építészet
 

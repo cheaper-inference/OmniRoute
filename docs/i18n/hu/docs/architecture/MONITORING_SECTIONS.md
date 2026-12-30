@@ -28,19 +28,17 @@ Monitorozás       ← ÁTSZERVEZVE (B csoport, 16. terv)
 
 ## Költségek szakasz (új, 1. szint)
 
-Útvonal-előtag: `/dashboard/costs/`
+Útvonal előtag: `/dashboard/costs/`
 
-| Elem             | URL                                  | Leírás                                                      |
-| ---------------- | ------------------------------------ | ----------------------------------------------------------- |
-| Áttekintés       | `/dashboard/costs`                   | Összesített költségvezérlőpult (áthelyezve az Analitikából) |
-| Díjszabás        | `/dashboard/costs/pricing`           | Modellenkénti díjszabási táblázat                           |
-| Költségkeret     | `/dashboard/costs/budget`            | Költségkeret-küszöbértékek és riasztások                    |
-| Kvótamegosztás   | `/dashboard/costs/quota-share`       | Kvótamegosztási készletek és használatuk                    |
-| Tervkonfiguráció | `/dashboard/costs/quota-share/plans` | Szolgáltatónkénti tervfelülbírálások                        |
+| Tétel               | URL                                  | Leírás                                                                         |
+| ------------------- | ------------------------------------ | ------------------------------------------------------------------------------ |
+| Áttekintés          | `/dashboard/costs`                   | Összesített költségek irányítópultja (áthelyezve az Analytics szolgáltatásból) |
+| Árképzés            | `/dashboard/costs/pricing`           | Modellenkénti ártáblázat                                                       |
+| Költségvetés        | `/dashboard/costs/budget`            | Költségvetési küszöbök + figyelmeztetések                                      |
+| Kvótamegosztás      | `/dashboard/costs/quota-share`       | Kvóta Share pools + használat                                                  |
+| Terv konfigurációja | `/dashboard/costs/quota-share/plans` | Szolgáltatónkénti terv felülbírálja                                            |
 
-**Indoklás**: A Díjszabás, a Költségkeret és a Kvótamegosztás korábban a
-`Monitorozás > Költségparaméterek` alatt szerepelt. Egy különálló felső szintű szakaszba
-helyezve ezek az elemek a megfigyelhetőségi eszközökben való navigálás nélkül is könnyen megtalálhatók.
+**Indoklás** : Az árképzés, a költségvetés és a kvótamegosztás korábban `Monitoring > Costs Parameters` alatt volt. Ha áthelyezi őket egy dedikált legfelső szintű szakaszba, akkor a megfigyelési eszközökön való navigálás nélkül is felfedezhetők lesznek.
 
 ---
 
@@ -74,44 +72,38 @@ Monitorozás
 
 ---
 
-## Tevékenység és Auditnapló
+## Tevékenység vs auditnapló
 
-A kettő mostantól különbözik:
+Ez a kettő most már különbözik egymástól:
 
-| Szempont                    | Tevékenység (`/dashboard/activity`)                                    | Auditnapló (`/dashboard/audit`)                        |
-| --------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------ |
-| **Cél**                     | Felhasználóknak szánt eseményhírfolyam („mi történt nemrég”)           | Megfelelőségi/biztonsági napló                         |
-| **Adatforrás**              | `GET /api/compliance/audit-log?level=high`                             | `GET /api/compliance/audit-log?level=all`              |
-| **Formátum**                | Napok szerint csoportosított idővonal, közérthető igékkel és ikonokkal | Tömör, lapozható táblázat, oldalanként 50 bejegyzéssel |
-| **Szűrők**                  | Eseménytípus-kategória                                                 | Művelet, súlyosság, végrehajtó, dátumtartomány         |
-| **Exportálás**              | Nem érhető el                                                          | JSON-export                                            |
-| **Végrehajtószűrő**         | Nem alkalmazható                                                       | Végrehajtó szerint szűrhető                            |
-| **Megjelenített események** | Csak felső szintű műveletek (engedélyezési lista)                      | Minden auditesemény                                    |
+| Dimenzió                    | Tevékenység (`/dashboard/activity`)                                        | Ellenőrzési napló (`/dashboard/audit`)        |
+| --------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
+| **Cél**                     | Felhasználói esemény hírcsatorna ("mi történt nemrég")                     | Megfelelőségi / biztonsági napló              |
+| **Adatforrás**              | `GET /api/compliance/audit-log?level=high`                                 | `GET /api/compliance/audit-log?level=all`     |
+| **Formátum**                | Idővonal, napok szerint csoportosítva, ember által olvasható igék + ikonok | Sűrű lapozású táblázat, 50/page               |
+| **Szűrők**                  | Eseménytípus kategória                                                     | Cselekvés, súlyosság, színész, dátumtartomány |
+| **Export**                  | Nem elérhető                                                               | JSON export                                   |
+| **Színészszűrő**            | Nem alkalmazható                                                           | Színész szerint szűrhető                      |
+| **Megjelenített események** | Csak magas szintű műveletek (engedélyezett lista)                          | Minden ellenőrzési esemény                    |
 
-### Felső szintű műveletek engedélyezési listája
+### Magas szintű műveletek engedélyezési listája
 
-A `src/lib/audit/highLevelActions.ts` fájlban van meghatározva. Ez szabályozza, hogy mely események jelenjenek meg
-a Tevékenység hírfolyamban. Az engedélyezési lista a következőket tartalmazza:
+A `src/lib/audit/highLevelActions.ts` definíciója. Azt szabályozza, hogy mely események jelenjenek meg a tevékenység hírcsatornában. Az engedélyezési lista a következőket tartalmazza:
 
-- Szolgáltató hozzáadásával/eltávolításával/tesztelésével kapcsolatos események
-- Kombináció létrehozása/frissítése/törlése
-- API-kulcs életciklusa (létrehozás, visszavonás, rotáció)
-- Költségkeret-küszöbérték elérése
-- Bejelentkezés/kijelentkezés
-- Felhőügynök-munkamenet létrehozása
-- MCP-eszköz regisztrációja
-- Webhook létrehozása/törlése
-- Kvótakészlet-/tervmódosítások (`quota.*` műveletek, B csoport)
-- Platformesemények (frissítés, üzembe helyezés)
-- Képesség telepítése/eltávolítása
+- Létrehozott, alkalmazott, frissített, visszavont, importált vagy exportált szolgáltatói hitelesítő adatok, valamint blokkolt SSRF kísérletek
+- API kulcsok létrehozása, újragenerálása, törlése, kitiltása, tiltásának feloldása, aktiválása vagy deaktiválása, valamint a hatókör módosításai
+- A modellszinkronizálás által megtalált kombók, amelyek elvesztek vagy még mindig használnak egy olyan modellt, amely elhagyta a szolgáltatói katalógust. A kombináció létrehozása, szerkesztése és törlése nem rögzít eseményt
+- Jelszavas bejelentkezés, a legtöbb sikertelen próbálkozás és kijelentkezés. A `auth.passkey.*`, `auth.mfa.*` és `cli.connect.*` események csak az auditnaplóban vannak
+- Beállítások frissítése, beleértve a sikerteleneket is
+- Webhook create/update/delete
+- Kvótakészlet, terv- és tármódosítások (`quota.*` műveletek, B csoport)
+- Létrehozott vagy visszavont tokenek szinkronizálása, valamint a szolgáltatási API kulcs felfedése
 
-A listán nem szereplő események csak az Auditnaplóban jelennek meg.
+A listában nem szereplő események csak az auditnaplóban jelennek meg.
 
-### Új felső szintű művelet hozzáadása
+### Új, magas szintű művelet hozzáadása
 
-Szerkeszd a `src/lib/audit/highLevelActions.ts` fájlt, és add hozzá a művelet karakterláncát a
-`HIGH_LEVEL_ACTIONS` listához. Ehhez PR szükséges (a lista a kódban található, nem konfigurálható adatbázisból).
-A hozzá tartozó ikon a `src/lib/audit/activityIcons.ts` fájlhoz adható hozzá.
+Szerkessze `src/lib/audit/highLevelActions.ts`, és adja hozzá a műveleti karakterláncot `HIGH_LEVEL_ACTIONS`. Ehhez PR szükséges (a lista kód, nem DB-konfigurálható). A megfelelő ikon hozzáadható a `src/lib/audit/activityIcons.ts`.
 
 ---
 

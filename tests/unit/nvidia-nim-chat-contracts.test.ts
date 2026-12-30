@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { getProviderModels } from "../../open-sse/config/providerModels.ts";
 import { DefaultExecutor } from "../../open-sse/executors/default.ts";
+import { applyNvidiaNimChatContract } from "../../open-sse/executors/default/nvidiaNimChatContract.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
 import { translateRequest } from "../../open-sse/translator/index.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
@@ -214,4 +215,47 @@ test("NIM requests for other model IDs retain their existing OpenAI fields and m
     stream_options: { include_usage: true },
     ...fields,
   });
+});
+
+test("Kimi history normalization only flattens structured system and assistant content", () => {
+  const assistant = { role: "assistant", content: textParts };
+  const unchanged = [
+    null,
+    "unstructured",
+    [],
+    { role: "system", content: "already flat" },
+    { role: "assistant", content: null, tool_calls: [] },
+    { role: "user", content: imageParts },
+  ];
+  const body = { messages: [...unchanged, assistant] };
+  const original = structuredClone(body.messages);
+  applyNvidiaNimChatContract("nvidia", KIMI, body);
+  assert.deepEqual(body.messages, [
+    ...original.slice(0, -1),
+    { role: "assistant", content: "A short answer." },
+  ]);
+  assert.deepEqual(assistant, original.at(-1));
+});
+
+test("NIM keeps explicit token limits and zero-valued Step controls", () => {
+  const body = {
+    max_tokens: 128,
+    max_completion_tokens: 512,
+    temperature: 0,
+    seed: 0,
+    stream: false,
+  };
+  applyNvidiaNimChatContract("nvidia", STEP, body);
+  assert.deepEqual(body, { max_tokens: 128, temperature: 0, seed: 0, stream: false });
+});
+
+test("matching model IDs on other providers retain their original request fields", () => {
+  const body = {
+    messages: [{ role: "system", content: textParts }],
+    max_completion_tokens: 512,
+    ...unsupported,
+  };
+  const original = structuredClone(body);
+  applyNvidiaNimChatContract("openai", KIMI, body);
+  assert.deepEqual(body, original);
 });

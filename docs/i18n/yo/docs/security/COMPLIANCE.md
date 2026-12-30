@@ -103,30 +103,22 @@ A dá àwọn atọ́ka sílẹ̀ lórí `timestamp`, `action`, `actor`, `resour
 `status`, àti `request_id`. Àwọn àwọ̀n tí kò sí nínú àwọn DB àtijọ́ ni a máa ń
 fi kún un nípasẹ̀ `ALTER TABLE` nígbà tí a bá nílò wọn.
 
-## Ìpamọ́ & Ìfọ̀mọ́
+## Idaduro & afọmọ
 
-A ń tẹ̀lé sáà ìpamọ́ méjì ọ̀tọ̀ọ̀tọ̀:
+Awọn window idaduro ọtọtọ meji ni ola:
 
-| Àyípadà àyíká               | Àìyípadà | Ibi tí ó ti wúlò                                                  |
+| Env var                     | Aiyipada | Kan si                                                            |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Dín iye ìlà kù sí ààlà fún `call_logs`                            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Dín iye ìlà kù sí ààlà fún `proxy_logs`                           |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Igi-fila gige fun `call_logs`                                     |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Igi-fila gige fun `proxy_logs`                                    |
 
-`cleanupExpiredLogs()` ń ṣe ìgbésẹ̀ ìpamọ́ náà. A máa ń pè é nígbà ìbẹ̀rẹ̀ olupín
-láti `src/instrumentation-node.ts`. Ṣíṣe kọ̀ọ̀kan máa ń kọ ìṣẹ̀lẹ̀ àyẹ̀wò
-`compliance.cleanup` sílẹ̀ pẹ̀lú iye àwọn ohun tí a parẹ́ nínú tábìlì kọ̀ọ̀kan. A ń ṣe
-dídín àwọn àkọsílẹ̀ aṣojú/ìpè kù ní ìpele (`BATCH_SIZE = 5000`) láti yẹra fún
-dídìmọ́ kíkọ fún ìgbà pípẹ́.
+`cleanupExpiredLogs()` nṣiṣẹ idaduro idaduro. O ti ṣe eto lẹhin ibẹrẹ olupin lati `src/instrumentation-node.ts` lai duro de, nitorinaa ibẹrẹ ko duro fun apoeyin `usage_history` ti o tobi lati yiyi ati paarẹ. Iwe-iwọle naa n ṣiṣẹ ni abẹlẹ ni ọjọ UTC kan fun alaye ati awọn eso laarin awọn ọjọ (yipo ọjọ kọọkan ati paarẹ si tun ṣiṣẹ ni iṣiṣẹpọ lori SQLite), ati idaduro idaduro ti a ṣeto ṣe tẹlera lẹhin rẹ dipo agbekọja. Ṣiṣe kọọkan ṣe igbasilẹ iṣẹlẹ iṣayẹwo `compliance.cleanup` kan pẹlu awọn iṣiro piparẹ fun tabili kọọkan, ati iwe-ipamọ itan-akọọlẹ lilo ṣe igbasilẹ laini ilọsiwaju kan fun ọjọ paarẹ. Aṣoju gige iwe aṣoju jẹ ipele (`BATCH_SIZE = 5000`) lati yago fun awọn titiipa kikọ gigun. Awọn ori ila `call_logs` ti o ti pari ati awọn ori ila lori fila `call_logs` ti paarẹ 500 ni akoko kan. Iwe-iwọle naa jẹ eso si iṣẹlẹ iṣẹlẹ lẹhin ọkọọkan awọn ipele wọnyi, nitorinaa awọn ibeere wa laarin.
 
-Ìfọ̀mọ́ ìtàn ìbéèrè pẹ̀lú ọwọ́ yàtọ̀ sí ìpamọ́. Ojú-ìwé Àwọn Àkọsílẹ̀ Ìbéèrè
-ń pe `POST /api/settings/purge-request-history`, èyí tí ó ń pa `call_logs`,
-`request_detail_logs` àtijọ́, àti àwọn ohun èlò ìbéèrè agbègbè lábẹ́
-`${DATA_DIR}/call_logs/`.
+Ibere ifọwọyi-itan mimọ jẹ iyatọ si idaduro. Oju-iwe Awọn iwe ibeere ibeere n pe `POST /api/settings/purge-request-history`, eyiti o npa `call_logs`, ogún `request_detail_logs`, ati awọn ohun-ini ibeere agbegbe labẹ `${DATA_DIR}/call_logs/`.
 
-Àwọn iye àìyípadà ni a ṣàlàyé nínú `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Awọn aiyipada ni asọye ni `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## Jade-jade `noLog` (fun bọtini API )
 

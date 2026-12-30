@@ -4,6 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { NextRequest } from "next/server";
+import { z } from "zod";
+
+import { RERANK_PROVIDERS } from "../../open-sse/config/rerankRegistry.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-rerank-providers-route-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -30,13 +33,26 @@ test("GET /api/memory/rerank-providers includes rerank-capable local provider no
   const response = await rerankProvidersRoute.GET(
     new NextRequest("http://localhost/api/memory/rerank-providers")
   );
-  const body = await response.json();
-
   assert.equal(response.status, 200);
+  const { providers } = z
+    .object({
+      providers: z.array(
+        z.looseObject({
+          provider: z.string(),
+          hasKey: z.boolean(),
+          models: z.array(z.unknown()),
+        })
+      ),
+    })
+    .parse(await response.json());
+
+  const curated = Object.keys(RERANK_PROVIDERS);
   assert.deepEqual(
-    body.providers.find(
-      (provider: { provider?: string }) => provider.provider === "local-reranker"
-    ),
+    providers.slice(0, curated.length).map((entry) => entry.provider),
+    curated
+  );
+  assert.deepEqual(
+    providers.slice(curated.length).find((entry) => entry.provider === "local-reranker"),
     { provider: "local-reranker", hasKey: true, models: [] }
   );
 });

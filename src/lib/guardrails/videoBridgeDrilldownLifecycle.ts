@@ -15,7 +15,6 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
   VIDEO_DRILLDOWN_MAX_ENTRY_BYTES,
   VideoDrilldownCache,
-  type VideoDrilldownCacheOptions,
   type VideoDrilldownFrame,
   type VideoDrilldownPutValue,
   type VideoDrilldownResult,
@@ -466,5 +465,3 @@ export class VideoDrilldownLifecycle {
     this.handleCountByPrincipal.clear();
   }
 }
-
-export type { VideoDrilldownCacheOptions };

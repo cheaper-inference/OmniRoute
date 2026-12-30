@@ -21,43 +21,43 @@ OmniRoute ၏ လက်ရှိ deployment ပုံစံသည် ရို�
 
 ဤ profile နှစ်ခုသည် **SQLite ၏ လုပ်ဆောင်နိုင်စွမ်း အကန့်အသတ်ကို ရောက်ရှိသော deployment များအတွက် scale-out ရွေးချယ်စရာများ** ဖြစ်ပြီး migration မဟုတ်ပါ။ နှစ်ခုစလုံးကို ပုံမှန်အားဖြင့် ပိတ်ထားသည်။
 
-## Profile နှစ်ခု
+## ပရိုဖိုင်နှစ်ခု
 
-### `memory` — Qdrant Vector Memory Sidecar
+### `memory` — Qdrant Vector Memory ဆိုက်ကား
 
-**ဖွင့်သုံးသင့်သည့်အချိန်-**
+**ဘယ်အချိန်မှာလှန်ရမလဲ-**
 
-- Deployment တစ်ခုလျှင် embedding 1M ကျော်ရှိသည့်အခါ (sqlite-vec သည် ပမာဏကြီးမားလာချိန်တွင် စတင်နှေးကွေးလာသည်)။
-- `omniroute-1/2/3` တစ်လျှောက် မျှဝေထားသော vector state လိုအပ်သည့် multi-replica deployment ဖြစ်သည့်အခါ။
-- External Qdrant cluster (Qdrant Cloud၊ on-prem) ရှိပြီးသားဖြစ်သည့်အခါ။
+- ဖြန့်ကျက်မှုတစ်ခုလျှင်> 1M မြှပ်နှံမှုများ (sqlite-vec သည် စကေးတွင် နှေးကွေးလာသည်)။
+- `omniroute-1/2/3` တစ်လျှောက်တွင် မျှဝေထားသော vector state လိုအပ်သော မျိုးစုံပုံတူ အသုံးချမှု။
+- သင့်တွင် ပြင်ပ Qdrant အစုအဝေး (Qdrant Cloud၊ on-prem) ရှိပြီးသားဖြစ်သည်။
 
-**ထည့်သွင်းပေးသည့်အရာ-**
+**ထပ်လောင်းသည်-**
 
-| ဝန်ဆောင်မှု | Image                   | Port များ   | မှတ်ချက်များ                                          |
-| ----------- | ----------------------- | ----------- | ----------------------------------------------------- |
-| `qdrant`    | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW index၊ persistent volume `omniroute_qdrant_data` |
+| ဝန်ဆောင်မှု | ပုံ                     | ဆိပ်ကမ်းများ | မှတ်စုများ                                                       |
+| ----------- | ----------------------- | ------------ | ---------------------------------------------------------------- |
+| `qdrant`    | `qdrant/qdrant:v1.17.1` | `6333` HTTP  | HNSW အညွှန်းကိန်း ဆက်တိုက် အသံအတိုးအကျယ် `omniroute_qdrant_data` |
 
-**ဖွင့်သုံးခြင်း:** Settings UI တွင် `qdrantEnabled = true` သို့ ပြောင်းပါ **သို့မဟုတ်** `QDRANT_HOST=qdrant` env ကို သတ်မှတ်ပါ။ ဦးစားပေးစည်းမျဉ်းများ (settings table → env var → ပုံသေတန်ဖိုး) အတွက် [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) ကို ကြည့်ပါ။
+**အသက်သွင်းခြင်း-** Settings UI တွင် `qdrantEnabled = true` လှန်ပါ။** သို့မဟုတ်** `QDRANT_HOST=qdrant` env ကိုသတ်မှတ်ပါ။ ရှေ့တန်းစည်းမျဉ်းများအတွက် [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) ကြည့်ပါ (ဆက်တင်ဇယား → env var → မူရင်း)။
 
-**Env var များ:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (`.env.example` ၏ လိုင်း 1672-1683 ကို ကြည့်ပါ)။
+**Env vars-** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` ( `.env.example` လိုင်းများ 1672-1683 ကိုကြည့်ပါ)။
 
-### `bifrost` — Bifrost Tier-1 Router Sidecar
+### `bifrost` — Bifrost Tier-1 Router ဆိုက်ကား
 
-**ဖွင့်သုံးသင့်သည့်အချိန်-**
+**ဘယ်အချိန်မှာလှန်ရမလဲ-**
 
-- `omniroute` replica ≥3 ခု အသုံးပြုနေပြီး provider rotation ကို Go process တစ်ခုတည်းတွင် ဗဟိုမှ စီမံလိုသည့်အခါ။
-- Replica အားလုံးမှ upstream-provider request များအတွက် တစ်နေရာတည်းတွင် audit/logging ပြုလုပ်နိုင်လိုသည့်အခါ။
-- OmniRoute replica များနှင့် သီးခြားလွတ်လပ်စွာ Tier-1 routing layer ကို horizontal scaling ပြုလုပ်လိုသည့်အခါ။
+- သင်သည် ≥ 3 `omniroute` ပုံတူများကို လုပ်ဆောင်ပြီး Go လုပ်ငန်းစဉ်တစ်ခုတည်းတွင် ပံ့ပိုးပေးသူ၏လည်ပတ်မှုကို ဗဟိုချုပ်ကိုင်လိုပါသည်။
+- ပုံတူအားလုံးရှိ ရေစီးကြောင်း-ပံ့ပိုးပေးသူ တောင်းဆိုချက်များအတွက် audit/logging မျက်နှာပြင်တစ်ခုတည်းကို သင်လိုချင်သည်။
+- သင်သည် OmniRoute ပုံစံတူများနှင့် ကင်းသော Tier-1 လမ်းကြောင်းအလွှာ၏ အလျားလိုက် အတိုင်းအတာကို လိုချင်သည်။
 
-**ထည့်သွင်းပေးသည့်အရာ-**
+**ထပ်လောင်းသည်-**
 
-| ဝန်ဆောင်မှု | Image                             | Port များ | မှတ်ချက်များ                                                              |
-| ----------- | --------------------------------- | --------- | ------------------------------------------------------------------------- |
-| `bifrost`   | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`    | Go အခြေပြု Tier-1 router၊ persistent logs volume `omniroute_bifrost_logs` |
+| ဝန်ဆောင်မှု | ပုံ                               | ဆိပ်ကမ်းများ | မှတ်စုများ                                                                        |
+| ----------- | --------------------------------- | ------------ | --------------------------------------------------------------------------------- |
+| `bifrost`   | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`       | Go-based Tier-1 router; မြဲမြဲမှတ်တမ်းများ အသံအတိုးအကျယ် `omniroute_bifrost_logs` |
 
-**ဖွင့်သုံးခြင်း:** `.env.example` တွင် `BIFROST_BASE_URL=http://bifrost:8080` ဟု သတ်မှတ်ပါ။ [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ရှိ လက်ရှိ sidecar proxy route (PR #4381 တွင် ထည့်သွင်းထားသည်) သည် ဤသတ်မှတ်ချက်ကို အလိုအလျောက် အသုံးပြုမည်ဖြစ်သည်။
+**အသက်သွင်းခြင်း-** `BIFROST_BASE_URL=http://bifrost:8080` `.env.example` တွင် သတ်မှတ်ပါ။ [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ( PR #4381 တွင် ထည့်ထားသည်) တွင် ရှိပြီးသား sidecar proxy လမ်းကြောင်းသည် ၎င်းကို အလိုအလျောက် ကောက်ယူပါမည်။
 
-**Env var များ:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (`.env.example` ၏ လိုင်း 1685-1695 ကို ကြည့်ပါ)။
+**Env vars-** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` ( `.env.example` လိုင်းများ 1685-1695 ကိုကြည့်ပါ)။
 
 ## ဤ PR က အတိအလင်း မလုပ်ဆောင်သည့်အရာများ
 

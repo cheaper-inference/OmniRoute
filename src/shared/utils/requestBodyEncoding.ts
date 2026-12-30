@@ -14,19 +14,19 @@
 import zlib from "node:zlib";
 import { promisify } from "node:util";
 
-type Decompressor = (input: Uint8Array, options: zlib.ZlibOptions) => Promise<Buffer>;
+type Decompressor = (input: Uint8Array, options: { maxOutputLength: number }) => Promise<Buffer>;
 
 function feature(name: "zstdDecompress"): Decompressor | null {
   // zstd needs Node >= 22.15; the best-effort Bun path may lack it, so feature-detect.
-  const fn = (zlib as unknown as Record<string, unknown>)[name];
-  return typeof fn === "function" ? (promisify(fn) as Decompressor) : null;
+  const fn = zlib[name];
+  return typeof fn === "function" ? promisify(fn) : null;
 }
 
 const DECOMPRESSORS: Readonly<Record<string, Decompressor | null>> = {
-  gzip: promisify(zlib.gunzip) as Decompressor,
-  "x-gzip": promisify(zlib.gunzip) as Decompressor,
-  br: promisify(zlib.brotliDecompress) as Decompressor,
-  deflate: promisify(zlib.inflate) as Decompressor,
+  gzip: promisify(zlib.gunzip),
+  "x-gzip": promisify(zlib.gunzip),
+  br: promisify(zlib.brotliDecompress),
+  deflate: promisify(zlib.inflate),
   zstd: feature("zstdDecompress"),
 };
 
@@ -53,8 +53,9 @@ export async function decodeRequestBodyBytes(
       ok: true,
       body: new Uint8Array(decoded.buffer, decoded.byteOffset, decoded.byteLength),
     };
-  } catch (error) {
-    const code = (error as { code?: unknown } | null)?.code;
+  } catch (error: unknown) {
+    const code =
+      error !== null && typeof error === "object" && "code" in error ? error.code : undefined;
     return { ok: false, reason: code === "ERR_BUFFER_TOO_LARGE" ? "too_large" : "invalid" };
   }
 }

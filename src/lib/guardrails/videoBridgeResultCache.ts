@@ -59,7 +59,7 @@ export function videoBridgeAbortError(): Error {
   return new Error("Video Bridge processing was aborted");
 }
 
-function waitForVideoFlight<T>(flight: VideoFlight, signal: AbortSignal): Promise<T> {
+export function waitForVideoBridgePromise<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   if (signal.aborted) return Promise.reject(videoBridgeAbortError());
   return new Promise<T>((resolve, reject) => {
     let completed = false;
@@ -72,7 +72,7 @@ function waitForVideoFlight<T>(flight: VideoFlight, signal: AbortSignal): Promis
     const onAbort = (): void => finish(() => reject(videoBridgeAbortError()));
     signal.addEventListener("abort", onAbort, { once: true });
     if (signal.aborted) onAbort();
-    (flight.promise as Promise<T>).then(
+    promise.then(
       (value) => finish(() => resolve(value)),
       (error: unknown) => finish(() => reject(error))
     );
@@ -110,7 +110,10 @@ async function runVideoSingleflight<T>(
   }
   flight.waiters += 1;
   try {
-    return { coalesced, value: await waitForVideoFlight<T>(flight, signal) };
+    return {
+      coalesced,
+      value: await waitForVideoBridgePromise(flight.promise as Promise<T>, signal),
+    };
   } finally {
     flight.waiters = Math.max(0, flight.waiters - 1);
     if (flight.waiters === 0 && !flight.settled) {

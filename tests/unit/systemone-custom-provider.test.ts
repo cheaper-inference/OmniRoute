@@ -17,6 +17,8 @@ const providerNodes = await import("../../src/app/api/provider-nodes/route.ts");
 const providerNode = await import("../../src/app/api/provider-nodes/[id]/route.ts");
 const providers = await import("../../src/app/api/providers/route.ts");
 const systemOne = await import("../../src/app/api/v1/systemone/route.ts");
+const { createProviderConnection, createProviderNode } =
+  await import("../../src/lib/db/providers.ts");
 
 test.after(() => resetDbInstance());
 
@@ -126,6 +128,41 @@ test("a registered System One alias forwards a typed decision using its own conn
   assert.doesNotMatch(message, /custom-decision-upstream-key/);
 });
 
+test("a node saved before its prefix became built-in keeps it until that provider is connected", async (t) => {
+  await updateSettings({ requireLogin: false });
+  const node = { ...nodeConfig, id: "systemone-compatible-before-laya", prefix: "laya" };
+  await createProviderNode(node);
+  await registerConnection(node.id, "node-saved-before-laya-key");
+  await waitForConnectionFollowUps();
+  const { key } = await createApiKey("before-laya", "systemone-test");
+  const urls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL) => {
+    urls.push(String(url));
+    return Response.json({ model: "english", answers: {}, usage: {} });
+  });
+  const decide = async () => {
+    const body = { model: "laya/english", ...decision };
+    const response = await systemOne.POST(request("/v1/systemone", body, key));
+    assert.equal(response.status, 200, await response.clone().text());
+  };
+
+  await decide();
+  await createProviderConnection({
+    provider: "laya",
+    authType: "apikey",
+    name: "Laya",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { baseUrl: "http://localhost:8000" },
+  });
+  await decide();
+
+  assert.deepEqual(urls, [
+    "https://decisions.example.test/gateway/v1/systemone",
+    "http://localhost:8000/v1/systemone",
+  ]);
+});
+
 test("System One node writes validate admin access, the alias and the stored URL", async () => {
   await updateSettings({ requireLogin: true, setupComplete: true });
   const admin = createAccessToken({ name: "Node admin", scope: "admin" }).secret;
@@ -137,6 +174,8 @@ test("System One node writes validate admin access, the alias and the stored URL
   assert.equal((await create(configured, writer)).status, 403);
   assert.equal((await create({ ...configured, prefix: "jev" }, admin)).status, 400);
   assert.equal((await create({ ...configured, prefix: "TYPESAFE" }, admin)).status, 400);
+  // "dashscope" is no provider id, so only the System One built-in list keeps a node off it.
+  assert.equal((await create({ ...configured, prefix: "dashscope" }, admin)).status, 400);
   assert.equal(
     (await create({ ...configured, baseUrl: "ftp://runtime.example.test" }, admin)).status,
     400

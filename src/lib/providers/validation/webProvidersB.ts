@@ -25,6 +25,16 @@ import {
   syntxAuthHeaders,
 } from "@omniroute/open-sse/services/syntxAuth.ts";
 import { SYNTX_MODELS_URL } from "@omniroute/open-sse/services/syntxModels.ts";
+import {
+  flattenTwinmindModelsCatalog,
+  TWINMIND_MODELS_URLS,
+} from "@omniroute/open-sse/services/twinmindModels.ts";
+import {
+  isTwinmindAccessTokenFresh,
+  parseTwinmindCredentialInput,
+  resolveTwinmindAccessToken,
+  resolveTwinmindRefreshToken,
+} from "@omniroute/open-sse/services/twinmindAuth.ts";
 import { buildJulesApiUrl } from "@/lib/cloudAgent/julesApi.ts";
 import {
   META_AI_ASBD_ID,
@@ -33,6 +43,89 @@ import {
   META_AI_USER_AGENT,
   buildMetaAiValidationBody,
 } from "./metaAi";
+import { MUSE_SPARK_MISSING_CHROMIUM_ERROR } from "@omniroute/open-sse/executors/muse-spark-web/fresh-access-token.ts";
+import {
+  headlessBrowserAvailability,
+  type HeadlessBrowserAvailability,
+} from "@omniroute/open-sse/services/browserPool.ts";
+
+const LINE_TERMINATORS = ["\n", "\r", "\u2028", "\u2029"];
+
+/** Value of an SSE `data:` line, or undefined when the line carries none. */
+function metaAiDataLineValue(line: string): string | undefined {
+  const text = line.trimStart();
+  if (!text.startsWith("data:")) return undefined;
+  const value = text.slice(5).trimStart();
+  // A value that contains a line terminator is not read as a frame.
+  if (LINE_TERMINATORS.some((terminator) => value.includes(terminator))) return undefined;
+  return value.trim() || undefined;
+}
+
+/**
+ * GraphQL answers errors with HTTP 200. Meta AI returns the session rejection there (the
+ * executor already parses this shape in `graphqlPost`), and the response may be plain JSON or
+ * `text/event-stream` frames. Messages are collected only to distinguish a rejected request
+ * from a healthy one — they are never echoed back to the caller.
+ */
+function metaAiResponseFrames(responseText: string): string[] {
+  const frames = responseText
+    .split(/\r?\n/)
+    .map(metaAiDataLineValue)
+    .filter((frame): frame is string => Boolean(frame));
+  return [...new Set([responseText.trim(), ...frames])].filter(Boolean);
+}
+
+/** Messages from one JSON frame's GraphQL `errors` array (empty when absent). */
+function graphqlErrorMessages(frame: string): string[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(frame);
+  } catch {
+    return [];
+  }
+  const errors = (parsed as { errors?: unknown } | null)?.errors;
+  if (!Array.isArray(errors)) return [];
+  return errors
+    .map((entry) => (entry as { message?: unknown } | null)?.message)
+    .filter(
+      (message): message is string => typeof message === "string" && message.trim().length > 0
+    )
+    .map((message) => message.trim());
+}
+
+function collectMetaAiGraphqlErrors(responseText: string): string[] {
+  return [...new Set(metaAiResponseFrames(responseText).flatMap(graphqlErrorMessages))];
+}
+
+// The executor refreshes the WebSocket access token through a headless browser from the shared
+// pool (#10727). Probe whether that pool can launch one.
+let museSparkBrowserProbe: () => Promise<HeadlessBrowserAvailability> = headlessBrowserAvailability;
+
+export function __setMuseSparkBrowserProbeForTesting(
+  probe?: () => Promise<HeadlessBrowserAvailability>
+): void {
+  museSparkBrowserProbe = probe ?? headlessBrowserAvailability;
+}
+
+const MUSE_SPARK_POOL_DISABLED_ERROR =
+  "Muse Spark Web refreshes its access token through the browser pool, which is turned off. " +
+  "Unset OMNIROUTE_BROWSER_POOL (or set it to on) and restart OmniRoute.";
+
+const MUSE_SPARK_SESSION_ERROR =
+  "Invalid Meta AI session cookie — re-paste ecto_1_sess from meta.ai and include the ecto1: WS auth token from the clippy WebSocket request";
+
+// A working session is not enough: with no headless browser the executor cannot refresh the
+// token and every request reuses the stale static one, so report the host problem here too
+// (#22524). The credential health sweep runs this same validator through testSingleConnection().
+async function museSparkBrowserResult() {
+  const availability = await museSparkBrowserProbe();
+  if (availability === "available") return { valid: true, error: null };
+  const error =
+    availability === "pool_disabled"
+      ? MUSE_SPARK_POOL_DISABLED_ERROR
+      : MUSE_SPARK_MISSING_CHROMIUM_ERROR;
+  return { valid: false, error };
+}
 
 export async function validateMuseSparkWebProvider({ apiKey, providerSpecificData = {} }: any) {
   try {
@@ -64,14 +157,14 @@ export async function validateMuseSparkWebProvider({ apiKey, providerSpecificDat
     if (response.status === 401 || response.status === 403) {
       return {
         valid: false,
-        error: "Invalid Meta AI session cookie — re-paste ecto_1_sess from meta.ai",
+        error: MUSE_SPARK_SESSION_ERROR,
       };
     }
 
     if (/authentication required to send messages|login is required|sign in/i.test(responseText)) {
       return {
         valid: false,
-        error: "Invalid Meta AI session cookie — re-paste ecto_1_sess from meta.ai",
+        error: MUSE_SPARK_SESSION_ERROR,
       };
     }
 
@@ -85,15 +178,144 @@ export async function validateMuseSparkWebProvider({ apiKey, providerSpecificDat
       };
     }
 
-    if (response.ok) {
-      return { valid: true, error: null };
+    // A rejected session often answers 200 with a GraphQL `errors` payload (expired
+    // `ecto_1_sess`, missing conversation, upstream refusal). Treating that as healthy made
+    // the connection test pass while every chat then failed before the WebSocket opened
+    // (#22524). The executor already fails on this same shape.
+    if (response.ok && collectMetaAiGraphqlErrors(responseText).length > 0) {
+      return {
+        valid: false,
+        error: MUSE_SPARK_SESSION_ERROR,
+      };
     }
+
+    if (response.ok) return await museSparkBrowserResult();
 
     if (response.status >= 500) {
       return { valid: false, error: `Meta AI unavailable (${response.status})` };
     }
 
     return { valid: false, error: `Validation failed: ${response.status}` };
+  } catch (error: any) {
+    return toValidationErrorResult(error);
+  }
+}
+
+/**
+ * Twinmind auth is a Firebase ID-token JWT (optionally refreshed through a Firebase
+ * refreshToken from the pasted stsTokenManager JSON). Probe the models endpoint with
+ * `Authorization: Bearer` instead of the generic web-cookie `/models` ping, which sent
+ * the token as a Cookie header and reported every credential as SESSION_EXPIRED.
+ */
+async function interpretTwinmindProbeResponse(response: Response): Promise<{
+  result?: { valid: boolean; error: string | null };
+  error?: string;
+}> {
+  if (response.status === 401 || response.status === 403) {
+    return {
+      result: {
+        valid: false,
+        error:
+          "Twinmind session is invalid or expired — sign in at app.twinmind.com and paste a fresh stsTokenManager JSON.",
+      },
+    };
+  }
+  if (response.ok) {
+    const payload = await response.json().catch(() => null);
+    if (flattenTwinmindModelsCatalog(payload).length > 1) {
+      return { result: { valid: true, error: null } };
+    }
+    return {
+      error:
+        "Twinmind returned an unexpected response instead of its model catalog — verify the session and try again.",
+    };
+  }
+  if (response.status >= 500) {
+    return { error: `Twinmind unavailable (${response.status})` };
+  }
+  return { error: `Twinmind validation failed (${response.status})` };
+}
+
+async function probeTwinmindModels(
+  token: string
+): Promise<{ valid: boolean; error: string | null }> {
+  let lastError = "Twinmind validation failed";
+  let lastFailure: unknown = null;
+  for (const url of TWINMIND_MODELS_URLS) {
+    let response: Response;
+    try {
+      response = await validationRead(url, {
+        method: "GET",
+        headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
+      });
+      lastFailure = null;
+    } catch (error) {
+      if (isSecurityBlockError(error)) throw error;
+      lastFailure = error;
+      continue;
+    }
+    const interpreted = await interpretTwinmindProbeResponse(response);
+    if (interpreted.result) return interpreted.result;
+    if (interpreted.error) lastError = interpreted.error;
+  }
+  if (lastFailure) throw lastFailure;
+  return { valid: false, error: lastError };
+}
+
+export async function validateTwinmindProvider({
+  apiKey,
+  providerSpecificData = {},
+  accessToken,
+  refreshToken,
+  credentials = {},
+}: any) {
+  const columns = credentials && typeof credentials === "object" ? credentials : {};
+  const parsed = parseTwinmindCredentialInput(apiKey);
+  if (parsed.malformedJson) {
+    return {
+      valid: false,
+      error:
+        'Twinmind stsTokenManager JSON is invalid. Paste the full stsTokenManager object with "accessToken" and "refreshToken" from app.twinmind.com IndexedDB.',
+    };
+  }
+
+  const resolvedAccess = resolveTwinmindAccessToken({
+    apiKey,
+    accessToken: accessToken ?? columns.accessToken,
+    providerSpecificData,
+  });
+  const resolvedRefresh = resolveTwinmindRefreshToken({
+    apiKey,
+    refreshToken: refreshToken ?? columns.refreshToken,
+    providerSpecificData,
+  });
+  if (!resolvedAccess && !resolvedRefresh) {
+    return {
+      valid: false,
+      error:
+        "Paste the Firebase stsTokenManager JSON from app.twinmind.com IndexedDB (accessToken + refreshToken) or a current Bearer JWT. A Cookie header is not accepted.",
+    };
+  }
+  if (!resolvedAccess || !isTwinmindAccessTokenFresh(resolvedAccess)) {
+    if (!resolvedRefresh) {
+      return {
+        valid: false,
+        error:
+          "Twinmind accessToken is expired and no refreshToken was provided — sign in at app.twinmind.com and paste a fresh stsTokenManager JSON.",
+      };
+    }
+    // A live refresh would rotate the Firebase refresh token, but validation has no
+    // persistence hook and the credential health sweep calls this routinely. Accept the
+    // shape and let the executor refresh and persist on the next request instead.
+    return {
+      valid: true,
+      error: null,
+      warning:
+        "Twinmind accessToken is expired or missing; OmniRoute refreshes it with the stored refreshToken when the connection is used. Paste a fresh stsTokenManager JSON if the session was signed out.",
+    };
+  }
+  try {
+    return await probeTwinmindModels(resolvedAccess);
   } catch (error: any) {
     return toValidationErrorResult(error);
   }
@@ -220,6 +442,11 @@ export async function validateClaudeWebProvider({ apiKey, providerSpecificData =
 }
 
 // ── Gemini Web cookie validator ──
+// Same source WEB-COOKIE-GUIDE.md asks for: a live request, not the browser's cookie storage.
+// Keep the word "network" out of it: classifyFailure() would report a network_error.
+const GEMINI_COOKIE_SOURCE =
+  "full Cookie header from the request headers of a live gemini.google.com request";
+
 export async function validateGeminiWebProvider({ apiKey, providerSpecificData = {} }: any) {
   try {
     const raw = String(apiKey || "").trim();
@@ -233,8 +460,7 @@ export async function validateGeminiWebProvider({ apiKey, providerSpecificData =
     if (!cookieHeader) {
       return {
         valid: false,
-        error:
-          "No __Secure-1PSID cookie found — paste it from gemini.google.com DevTools → Cookies",
+        error: `No __Secure-1PSID cookie found — paste the ${GEMINI_COOKIE_SOURCE}`,
       };
     }
 
@@ -250,11 +476,18 @@ export async function validateGeminiWebProvider({ apiKey, providerSpecificData =
       ),
     });
 
-    if (response.status === 401 || response.status === 403) {
+    if (response.status === 401) {
       return {
         valid: false,
-        error:
-          "Invalid or expired __Secure-1PSID cookie — re-paste from gemini.google.com DevTools → Cookies",
+        error: `Invalid or expired __Secure-1PSID cookie (401) — re-paste the ${GEMINI_COOKIE_SOURCE}`,
+      };
+    }
+
+    // #22589: a 403 does not say why Google refused, so do not call the cookie expired.
+    if (response.status === 403) {
+      return {
+        valid: false,
+        error: `Access denied by Google (403) — the cookie may not be the cause. Check that Gemini opens in your browser, then re-paste the ${GEMINI_COOKIE_SOURCE}`,
       };
     }
 
@@ -265,8 +498,7 @@ export async function validateGeminiWebProvider({ apiKey, providerSpecificData =
       if (/"SNlM0e"\s*:\s*"[^"]+"/.test(body)) return { valid: true, error: null };
       return {
         valid: false,
-        error:
-          "Not signed in — the cookie was not accepted by gemini.google.com. Re-paste __Secure-1PSID from DevTools → Cookies",
+        error: `Not signed in — the cookie was not accepted by gemini.google.com. Re-paste the ${GEMINI_COOKIE_SOURCE}`,
       };
     }
     if (response.status < 500) {
@@ -299,8 +531,7 @@ export async function validateGeminiWebProvider({ apiKey, providerSpecificData =
       if (/accounts\.google\.com\/.*ServiceLogin/i.test(location)) {
         return {
           valid: false,
-          error:
-            "Session expired — re-paste __Secure-1PSID from gemini.google.com DevTools → Cookies",
+          error: `Session expired — re-paste the ${GEMINI_COOKIE_SOURCE}`,
         };
       }
       if (/accounts\.google\.com/i.test(location)) {
@@ -717,27 +948,20 @@ export async function validateInnerAiProvider({ apiKey }: any) {
     if (!raw) {
       return {
         valid: false,
-        error: "Paste your token cookie and email — format: eyJ... user@example.com",
-      };
-    }
-
-    const { token, credEmail } = parseInnerAiCredential(raw);
-
-    if (!credEmail) {
-      return {
-        valid: false,
         error:
-          "Email is required — paste token followed by a space and your email: eyJ... user@example.com",
+          "Paste your Inner.ai session token (JWT from DevTools Authorization/USER-TOKEN header or Cookies) and optional email: eyJ... user@example.com",
       };
     }
+
+    const { token: parsedToken } = parseInnerAiCredential(raw);
+    const token = parsedToken.trim();
 
     // Validate JWT structure (3 parts separated by dots)
     const parts = token.split(".");
     if (parts.length < 3) {
       return {
         valid: false,
-        error:
-          "Invalid token format — paste only the token cookie value from .innerai.com (starts with eyJ…)",
+        error: "Invalid token format — paste your Inner.ai session token (JWT starting with eyJ…)",
       };
     }
 
@@ -745,7 +969,8 @@ export async function validateInnerAiProvider({ apiKey }: any) {
     const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
     let payload: Record<string, unknown> = {};
     try {
-      payload = JSON.parse(Buffer.from(b64, "base64").toString("utf8"));
+      const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+      payload = JSON.parse(Buffer.from(padded, "base64").toString("utf8"));
     } catch {
       return { valid: false, error: "Could not parse Inner.ai token — re-paste from DevTools" };
     }
@@ -754,7 +979,7 @@ export async function validateInnerAiProvider({ apiKey }: any) {
       return {
         valid: false,
         error:
-          "Inner.ai token has expired — re-login at app.innerai.com and re-paste the token cookie",
+          "Inner.ai token has expired — re-login at app.innerai.com and re-paste your session token",
       };
     }
 
@@ -766,43 +991,13 @@ export async function validateInnerAiProvider({ apiKey }: any) {
       payload.did ??
       payload.user_id ??
       payload.userId ??
-      payload.sub;
+      payload.sub ??
+      payload.email;
     if (!hasIdentity) {
       return {
         valid: false,
         error:
-          "Token does not look like an Inner.ai session token — re-paste from DevTools → Cookies → .innerai.com",
-      };
-    }
-
-    return { valid: true, error: null };
-  } catch (error: any) {
-    return toValidationErrorResult(error);
-  }
-}
-
-export async function validateTinyCmsWebProvider({ apiKey, providerSpecificData = {} }: any) {
-  try {
-    const raw = typeof apiKey === "string" ? apiKey.trim() : "";
-    if (!raw || !raw.startsWith("R")) {
-      return { valid: false, error: "TinyCMS UUID must start with 'R'" };
-    }
-
-    const response = await validationRead("https://gov.freegpt.win/api/challenge", {
-      headers: applyCustomUserAgent(
-        {
-          uuid: raw,
-          "x-origin": "https://gov.freegpt.win",
-          Accept: "application/json",
-        },
-        providerSpecificData
-      ),
-    });
-
-    if (!response.ok) {
-      return {
-        valid: false,
-        error: `TinyCMS UUID validation status: ${response.status} (invalid/expired UUID)`,
+          "Token does not look like an Inner.ai session token — re-paste from DevTools (Authorization/USER-TOKEN header or Cookies)",
       };
     }
 

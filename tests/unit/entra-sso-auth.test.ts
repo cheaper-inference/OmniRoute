@@ -47,7 +47,8 @@ const { resetEntraJwksCache, looksLikeEntraJwt } =
 const { resetEntraGroupCache } = await import("../../src/server/authz/entra/resolveGroups.ts");
 const { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } =
   await import("../../src/server/authz/headers.ts");
-const { enforceApiKeyPolicy } = await import("../../src/shared/utils/apiKeyPolicy.ts");
+const apiKeyPolicyModule = await import("../../src/shared/utils/apiKeyPolicy.ts");
+const { enforceApiKeyPolicy, resolvePolicyApiKey } = apiKeyPolicyModule;
 
 let privateKey: CryptoKey;
 let publicJwk: Record<string, unknown>;
@@ -779,6 +780,33 @@ describe("Entra SSO — auth→policy bridge (GHSA-2phc-xp22-9f56 class)", () =>
     assert.notEqual(result.apiKey, token, "the raw Entra JWT must never be used as the API key");
     assert.equal(result.apiKey, getSsoShadowSecret(oid));
     assert.equal(result.apiKeyInfo?.id, identity.apiKeyId);
+  });
+
+  it("reaches the shadow key through resolvePolicyApiKey; the SSO lookup is not exported", async () => {
+    // The SSO lookup has to run before the header extractors, so it is reachable only
+    // through the policy chain: enforceApiKeyPolicy above, resolvePolicyApiKey here.
+    await configureSso();
+    const oid = "user-oid-bridge-resolve";
+    const token = await mintToken({ oid });
+    await clientApiPolicy.evaluate(policyContext(ssoRequest(token, { via: "both" })));
+    assert.ok(getSsoIdentity(oid));
+
+    const stamped = new Request("http://localhost/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "x-api-key": token,
+        [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
+        [AUTHZ_HEADER_AUTH_ID]: oid,
+      },
+    });
+
+    assert.equal(await resolvePolicyApiKey(stamped), getSsoShadowSecret(oid));
+    assert.equal(
+      "resolveSsoApiKeySecret" in apiKeyPolicyModule,
+      false,
+      "the SSO lookup must stay private to apiKeyPolicy.ts"
+    );
   });
 
   it("ignores an sso_user stamp for an oid that was never provisioned", async () => {

@@ -1,5 +1,5 @@
 import type { CircuitBreakerStore, CircuitBreakerState } from "./circuitBreakerStore";
-import { getWarmupBackoffUntil } from "./backoff";
+import { nextWarmupBackoff } from "./backoff";
 import {
   markForbidden as sqliteMarkForbidden,
   upsertWarmupState as sqliteUpsertWarmupState,
@@ -90,11 +90,7 @@ export class RedisCircuitBreakerStore implements CircuitBreakerStore {
       return;
     }
     const state = await this.get(connectionId);
-    const streak = (state?.streak ?? 0) + 1;
-    const until =
-      result.retryAfterSeconds && Number.isFinite(result.retryAfterSeconds)
-        ? new Date(Date.now() + result.retryAfterSeconds * 1000).toISOString()
-        : getWarmupBackoffUntil(streak);
+    const { streak, until } = nextWarmupBackoff(state?.streak, result.retryAfterSeconds);
     await this.redis.hset(`${KEY_PREFIX}${connectionId}`, {
       streak: String(streak),
       until,

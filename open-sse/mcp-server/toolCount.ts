@@ -13,14 +13,13 @@
  * names regardless of how many internal collections a given tool happens to appear in.
  */
 
-type NamedTool = { name: string };
+type NamedTool = { name: string; scopes?: readonly string[] };
 type ToolCollection = readonly NamedTool[] | Readonly<Record<string, NamedTool>>;
 
-function collectionNames(collection: ToolCollection): string[] {
-  const items: NamedTool[] = Array.isArray(collection)
+function collectionTools(collection: ToolCollection): NamedTool[] {
+  return Array.isArray(collection)
     ? collection
     : Object.values(collection as Record<string, NamedTool>);
-  return items.map((item) => item.name);
 }
 
 export function countUniqueMcpTools(
@@ -28,9 +27,17 @@ export function countUniqueMcpTools(
 ): number {
   const uniqueNames = new Set<string>();
   for (const collection of Object.values(collectionsByLabel)) {
-    for (const name of collectionNames(collection)) {
+    for (const { name } of collectionTools(collection)) {
       uniqueNames.add(name);
     }
   }
   return uniqueNames.size;
+}
+
+/** How many distinct scopes the tools of every collection declare. */
+export function countUniqueMcpScopes(
+  collectionsByLabel: Readonly<Record<string, ToolCollection>>
+): number {
+  const tools = Object.values(collectionsByLabel).flatMap(collectionTools);
+  return new Set(tools.flatMap((tool) => [...(tool.scopes ?? [])])).size;
 }

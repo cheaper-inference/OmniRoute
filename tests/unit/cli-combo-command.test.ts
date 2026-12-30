@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { connectionRefused } from "./_helpers/connectionRefused.ts";
 
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 const ORIGINAL_FETCH = globalThis.fetch;
@@ -16,7 +17,7 @@ async function withComboEnv(fn: (dataDir: string) => Promise<void>) {
   process.env.DATA_DIR = dataDir;
   // Mock fetch → simulates server offline so withRuntime falls back to DB
   globalThis.fetch = (async () => {
-    throw new Error("server offline");
+    throw connectionRefused();
   }) as typeof fetch;
 
   const originalLog = console.log;
