@@ -470,12 +470,9 @@ export const DASHSCOPE_DEAD_ACCOUNT_RE =
 // so consumer import paths stay unchanged.
 import { isContextOverflowText } from "./accountFallback/contextOverflow.ts";
 export {
-  MESSAGE_COUNT_LIMIT_RE,
   CONTEXT_OVERFLOW_PATTERNS,
   isTokenRateLimitWording,
   isContextOverflowText,
-  isMessageCountLimitText,
-  isMessageCountOnlyOverflowText,
   extractEstimatedInputTokensFromOverflowText,
 } from "./accountFallback/contextOverflow.ts";
 

@@ -4,17 +4,12 @@
 // and functions, dependency-free so it cannot create an import cycle.
 // Keep in sync with the public re-exports in accountFallback.ts.
 
-// Context overflow patterns — the prompt exceeds the model's maximum context length,
-// or the request body exceeds an upstream list cap (Pydantic
-// "List should have at most N items after validation").
+// Context overflow patterns — the prompt exceeds the model's maximum context length.
 // Different providers phrase this differently. Used to decide whether a 400 error
 // should trigger combo fallback (a different model may have a larger context window).
 // Exported so combo.ts's isContextOverflow400() guard (open-sse/services/combo.ts)
 // can reuse this single source of truth instead of maintaining its own,
 // independently-drifting pattern list (see issue #6637).
-// Upstream Pydantic validators reject oversized request bodies with
-// "List should have at most N items after validation".
-export const MESSAGE_COUNT_LIMIT_RE = /\blist should have at most\b/i;
 export const CONTEXT_OVERFLOW_PATTERNS = [
   /\binput is too long\b/i,
   /\binput too long\b/i,
@@ -32,13 +27,6 @@ export const CONTEXT_OVERFLOW_PATTERNS = [
   /\bmax.*token/i,
   /\btoken limit/i,
   /\brequest too large\b/i,
-  // Upstream Pydantic validators reject oversized request bodies with
-  // "List should have at most N items after validation". Combo routing has a
-  // much larger default messages budget than upstream gateways (e.g. aethercomputee
-  // caps the `messages` list at 500 items for glm-5.4 / mimo-2.6-flash), so a combo
-  // target reaching that upstream cap must fall over to a target with a higher
-  // limit instead of being treated as a malformed request and abandoned.
-  MESSAGE_COUNT_LIMIT_RE,
 ];
 
 /** Rate-limit TPM/RPM wording must never be treated as context overflow. */
@@ -54,11 +42,8 @@ export function isTokenRateLimitWording(errorText: string | null | undefined): b
 }
 
 // Phrases that only a real context overflow uses; they outrank the validation exclusion below.
-// Pydantic's "List should have at most N items after validation" means the request body is too
-// large for this target, not a malformed parameter, so it must not be suppressed by the
-// invalid_value / parameter-validation exclusion.
 const STRONG_CONTEXT_OVERFLOW_RE =
-  /\b(?:maximum context|context (?:length|window))\b|context_length_exceeded|\b(?:prompt is |input (?:is )?)too long\b|\blist should have at most\b/i;
+  /\b(?:maximum context|context (?:length|window))\b|context_length_exceeded|\b(?:prompt is |input (?:is )?)too long\b/i;
 
 /** Shared context-overflow text match with TPM/RPM and parameter-validation exclusions. */
 export function isContextOverflowText(errorText: string | null | undefined): boolean {
@@ -75,29 +60,6 @@ export function isContextOverflowText(errorText: string | null | undefined): boo
     }
   }
   return CONTEXT_OVERFLOW_PATTERNS.some((p) => p.test(text));
-}
-
-/**
- * Whether the error text reports a Pydantic "List should have at most N
- * items after validation" cap — an upstream cap on the request body
- * (e.g. the `messages` list).
- */
-export function isMessageCountLimitText(errorText: string | null | undefined): boolean {
-  if (!errorText) return false;
-  return MESSAGE_COUNT_LIMIT_RE.test(errorText);
-}
-
-/**
- * Whether the text is a context overflow that is message-count-only:
- * it matches the message-count wording and carries no estimated
- * input token count.
- */
-export function isMessageCountOnlyOverflowText(errorText: string | null | undefined): boolean {
-  return (
-    isContextOverflowText(errorText) &&
-    isMessageCountLimitText(errorText) &&
-    extractEstimatedInputTokensFromOverflowText(errorText) === null
-  );
 }
 
 /**

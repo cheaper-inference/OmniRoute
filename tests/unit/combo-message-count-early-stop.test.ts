@@ -4,8 +4,7 @@
  * A message-count cap ("List should have at most N items after validation")
  * says nothing about the token windows of the remaining combo targets, so a
  * heterogeneous combo must keep falling over to the next target even when
- * the remaining targets' known token windows are equal or smaller. The
- * homogeneous-remainder abort (same model ⇒ same messages cap) and real
+ * the remaining targets' known token windows are equal or smaller. Real
  * token-estimate overflows keep their existing behavior.
  */
 import test from "node:test";
@@ -120,28 +119,6 @@ test("heterogeneous combo with a smaller known window on the remaining target fa
 
   assert.equal(result.status, 200);
   assert.deepEqual(called, ["gemini/gemini-2.5-pro", "openai/gpt-4o"]);
-});
-
-test("homogeneous remainder still aborts on a message-count-only overflow (same model)", async () => {
-  const called: string[] = [];
-  const result = await handleComboChat({
-    body: { model: "lite", messages: [{ role: "user", content: "hi" }] },
-    combo: {
-      name: "msgcount-homogeneous",
-      strategy: "priority",
-      models: [{ model: "openai/gpt-4o" }, { model: "openai/gpt-4o" }],
-    },
-    handleSingleModel: async (_body: unknown, modelStr: string) => {
-      called.push(modelStr);
-      return messageCountLimit400();
-    },
-    log,
-    settings: {},
-    allCombos: [],
-  });
-
-  assert.equal(result.status, 400);
-  assert.deepEqual(called, ["openai/gpt-4o"]);
 });
 
 test("heterogeneous combo with equal known windows still aborts on a real token-estimate overflow", async () => {
