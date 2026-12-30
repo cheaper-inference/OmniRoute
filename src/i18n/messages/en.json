@@ -5787,6 +5787,14 @@
     "apiKeysLoadError": "Could not load the API keys, so memories cannot be added or imported.",
     "notInjected": "Not injected",
     "notInjectedHint": "No existing API key owns this memory, so it is never added to a request.",
+    "assignApiKey": "Assign key",
+    "assignModal": {
+      "title": "Assign API Key",
+      "description": "Choose the API key that should own \"{key}\". Once assigned, it can be injected into requests made with that key.",
+      "confirm": "Assign",
+      "conflictError": "A memory named \"{key}\" already exists for that API key. Rename or delete one of them first.",
+      "saveFailed": "Failed to assign API key"
+    },
     "key": "Key",
     "keyPlaceholder": "e.g. user.preferences.theme",
     "loading": "Loading...",

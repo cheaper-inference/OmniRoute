@@ -475,4 +475,235 @@ describe("MemoriesTab API key ownership (#23114)", () => {
       ["c", "", null],
     ]);
   });
+
+  it("shows an assign action only for memories not owned by an existing key, and PUTs apiKeyId", async () => {
+    const container = await renderTab();
+    expect(container.querySelector("[data-testid='assign-memory-key-mem-owned']")).toBeNull();
+    expect(container.querySelector("[data-testid='assign-memory-key-mem-env']")).toBeNull();
+
+    const assignOrphanBtn = container.querySelector(
+      "[data-testid='assign-memory-key-mem-orphan']"
+    ) as HTMLButtonElement | null;
+    const assignStaleBtn = container.querySelector(
+      "[data-testid='assign-memory-key-mem-stale']"
+    ) as HTMLButtonElement | null;
+    expect(assignOrphanBtn).toBeTruthy();
+    expect(assignStaleBtn).toBeTruthy();
+    expect(assignOrphanBtn?.disabled).toBe(false);
+
+    await act(async () => {
+      assignOrphanBtn?.click();
+    });
+    const modal = container.querySelector("[data-testid='modal']") as HTMLElement;
+    expect(modal).toBeTruthy();
+
+    const submitBtn = modal.querySelector(
+      "[data-testid='memory-assign-submit']"
+    ) as HTMLButtonElement;
+    expect(submitBtn.disabled).toBe(true);
+
+    await choose(
+      modal.querySelector("[data-testid='memory-assign-key']") as HTMLSelectElement,
+      "key-2"
+    );
+    expect(submitBtn.disabled).toBe(false);
+
+    await act(async () => {
+      submitBtn.click();
+    });
+
+    const putCalls = (fetchMock.mock.calls as FetchCall[]).filter(
+      ([url, init]) => url === "/api/memory/mem-orphan" && init?.method === "PUT"
+    );
+    expect(putCalls).toHaveLength(1);
+    expect(JSON.parse(putCalls[0][1]?.body ?? "{}")).toEqual({ apiKeyId: "key-2" });
+    expect(container.querySelector("[data-testid='modal']")).toBeNull();
+  });
+
+  it("surfaces a 409 key-conflict error inside the assign modal without closing it", async () => {
+    const container = await renderTab();
+    const baseFetch = fetchMock;
+    fetchMock = vi.fn((url: string, init?: { method?: string; body?: string }) => {
+      if (url === "/api/memory/mem-orphan" && init?.method === "PUT") {
+        return Promise.resolve({
+          ok: false,
+          status: 409,
+          json: async () => ({
+            error: {
+              code: "MEMORY_KEY_CONFLICT",
+              message: 'A memory with key "user.city" already exists for the selected API key.',
+            },
+          }),
+        });
+      }
+      return baseFetch(url, init);
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await act(async () => {
+      (
+        container.querySelector("[data-testid='assign-memory-key-mem-orphan']") as HTMLButtonElement
+      ).click();
+    });
+    const modal = container.querySelector("[data-testid='modal']") as HTMLElement;
+    await choose(
+      modal.querySelector("[data-testid='memory-assign-key']") as HTMLSelectElement,
+      "key-1"
+    );
+    await act(async () => {
+      (modal.querySelector("[data-testid='memory-assign-submit']") as HTMLButtonElement).click();
+    });
+
+    expect(container.querySelector("[data-testid='modal']")).toBeTruthy();
+    expect(container.querySelector("[data-testid='memory-assign-error']")?.textContent).toContain(
+      "assignModal.conflictError"
+    );
+  });
+
+  it("disables the assign action when there are no API keys or when loading keys fails", async () => {
+    keys = [];
+    const emptyContainer = await renderTab();
+    const disabledEmpty = emptyContainer.querySelector(
+      "[data-testid='assign-memory-key-mem-orphan']"
+    ) as HTMLButtonElement | null;
+    expect(disabledEmpty).toBeTruthy();
+    expect(disabledEmpty?.disabled).toBe(true);
+
+    keys = KEYS;
+    keysRequest = "http-error";
+    const errContainer = await renderTab();
+    const disabledErr = errContainer.querySelector(
+      "[data-testid='assign-memory-key-mem-orphan']"
+    ) as HTMLButtonElement | null;
+    expect(disabledErr).toBeTruthy();
+    expect(disabledErr?.disabled).toBe(true);
+
+    // Once retrying /api/keys succeeds, the assign action becomes enabled again
+    keysRequest = "ok";
+    await act(async () => {
+      button(errContainer, "retry").click();
+    });
+    expect(
+      (
+        errContainer.querySelector(
+          "[data-testid='assign-memory-key-mem-orphan']"
+        ) as HTMLButtonElement
+      ).disabled
+    ).toBe(false);
+  });
+
+  it("can reassign a memory whose previous API key was deleted, and shows non-409 errors", async () => {
+    const container = await renderTab();
+    const baseFetch = fetchMock;
+    let shouldFail = true;
+    fetchMock = vi.fn((url: string, init?: { method?: string; body?: string }) => {
+      if (url === "/api/memory/mem-stale" && init?.method === "PUT") {
+        if (shouldFail) {
+          return Promise.resolve({
+            ok: false,
+            status: 500,
+            json: async () => ({ error: { message: "Database temporarily busy" } }),
+          });
+        }
+        return Promise.resolve({ ok: true, json: async () => ({ success: true }) });
+      }
+      return baseFetch(url, init);
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await act(async () => {
+      (
+        container.querySelector("[data-testid='assign-memory-key-mem-stale']") as HTMLButtonElement
+      ).click();
+    });
+    const modal = container.querySelector("[data-testid='modal']") as HTMLElement;
+    await choose(
+      modal.querySelector("[data-testid='memory-assign-key']") as HTMLSelectElement,
+      "key-1"
+    );
+    await act(async () => {
+      (modal.querySelector("[data-testid='memory-assign-submit']") as HTMLButtonElement).click();
+    });
+    expect(container.querySelector("[data-testid='modal']")).toBeTruthy();
+    expect(container.querySelector("[data-testid='memory-assign-error']")?.textContent).toContain(
+      "Database temporarily busy"
+    );
+
+    shouldFail = false;
+    await act(async () => {
+      (modal.querySelector("[data-testid='memory-assign-submit']") as HTMLButtonElement).click();
+    });
+    expect(container.querySelector("[data-testid='modal']")).toBeNull();
+  });
+
+  it("blocks closing and disables selection while saving, and updates the row after refresh", async () => {
+    let currentMemories = MEMORIES.map((m) => ({ ...m }));
+    let resolvePut: (() => void) | null = null;
+    fetchMock = vi.fn((url: string, init?: { method?: string; body?: string }) => {
+      if (url === "/api/keys") {
+        return Promise.resolve({ ok: true, json: async () => ({ keys, total: keys.length }) });
+      }
+      if (url.startsWith("/api/memory?")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            data: currentMemories,
+            total: currentMemories.length,
+            totalPages: 1,
+            stats: {
+              total: currentMemories.length,
+              tokensUsed: 0,
+              hitRate: 0,
+              cacheStats: { hits: 0, misses: 0 },
+            },
+          }),
+        });
+      }
+      if (url === "/api/memory/mem-orphan" && init?.method === "PUT") {
+        const parsed = JSON.parse(init.body ?? "{}") as { apiKeyId?: string };
+        return new Promise((resolve) => {
+          resolvePut = () => {
+            currentMemories = currentMemories.map((m) =>
+              m.id === "mem-orphan" ? { ...m, apiKeyId: parsed.apiKeyId ?? m.apiKeyId } : m
+            );
+            resolve({ ok: true, json: async () => ({ success: true }) });
+          };
+        });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({}) });
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const container = await renderTab();
+    await act(async () => {
+      (
+        container.querySelector("[data-testid='assign-memory-key-mem-orphan']") as HTMLButtonElement
+      ).click();
+    });
+    const modal = container.querySelector("[data-testid='modal']") as HTMLElement;
+    const select = modal.querySelector("[data-testid='memory-assign-key']") as HTMLSelectElement;
+    await choose(select, "key-2");
+
+    // Start PUT without resolving yet
+    await act(async () => {
+      (modal.querySelector("[data-testid='memory-assign-submit']") as HTMLButtonElement).click();
+    });
+    expect(select.disabled).toBe(true);
+    // Attempting to close mid-flight is ignored
+    await act(async () => {
+      (modal.querySelector("[data-testid='modal-close']") as HTMLButtonElement).click();
+    });
+    expect(container.querySelector("[data-testid='modal']")).toBeTruthy();
+
+    // Resolve PUT -> modal closes and refreshed table shows Team B with no assign button
+    await act(async () => {
+      resolvePut?.();
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(container.querySelector("[data-testid='modal']")).toBeNull();
+    expect(container.querySelector("[data-testid='memory-api-key-mem-orphan']")?.textContent).toBe(
+      "Team B"
+    );
+    expect(container.querySelector("[data-testid='assign-memory-key-mem-orphan']")).toBeNull();
+  });
 });
