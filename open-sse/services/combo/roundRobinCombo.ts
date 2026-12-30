@@ -17,6 +17,7 @@ import {
   unavailableResponse,
   errorResponseWithComboDiagnostics,
   logRetryHintUnreadable,
+  parseRetryAfterHeader,
   readProseRetryAfter,
 } from "../../utils/error.ts";
 import {
@@ -68,6 +69,12 @@ import {
   resolveComboTerminalCode,
   type ComboErrorEntry,
 } from "./comboErrorAggregation.ts";
+import { resolveAndRecordPersistedCooldown } from "./persistedConnectionCooldown.ts";
+import {
+  recordSkippedConnectionCooldown,
+  recordStatedWait,
+  settleCreditsRefusal,
+} from "./skippedConnectionCooldown.ts";
 import { isProviderInCooldown, recordProviderCooldown } from "../providerCooldownTracker.ts";
 import {
   resolveResilienceSettings,
@@ -126,7 +133,6 @@ import {
   toRecordedTarget,
   getExhaustedTargetSkipReason,
   requestScopedReplayKey,
-  resolvePersistedConnectionCooldownSkipReason,
 } from "./comboPredicates.ts";
 import { waitOutPinnedRetryCooldown } from "./authorizedRetryWait.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
@@ -171,7 +177,7 @@ import { releaseStickyPinOnFailure } from "./sessionStickiness.ts";
 import { clearStaleLKGP } from "./staleLkgpClear.ts";
 import { resolveComboDailyReset } from "./comboDailyResetClock.ts";
 import { resolveTargetTokenLimit } from "./targetTokenLimit.ts";
-import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
+import { isProviderProbeResponse } from "../../utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
 import { recordRoundRobinFailureTracking } from "./roundRobinBreaker.ts";
 
@@ -551,6 +557,11 @@ export async function handleRoundRobinCombo({
   // terminal message lists each distinct reason separately (see the quality path
   // and the "Done with this model" path below), mirroring handleComboChat.
   const rrOutcomes: Array<ComboErrorEntry> = [];
+  // When the other accounts are back. It only settles an account's size refusal at the end.
+  const rrWaits: {
+    skippedConnectionCooldownUntil?: number;
+    earliestRetryAfter: ComboRetryAfter | null;
+  } = { earliestRetryAfter: null };
 
   const trace = createRoundRobinTrace(invocationId);
   // The loop's finally is not the end of the function: a compat-rejected target can still
@@ -732,7 +743,8 @@ export async function handleRoundRobinCombo({
       let allowRateLimitedConnection =
         Boolean(provider && provider !== "unknown") && transientRateLimitedProviders.has(provider);
       if (allowRateLimitedConnection && target.connectionId) {
-        const persistedSkip = await resolvePersistedConnectionCooldownSkipReason(
+        const persistedSkip = await resolveAndRecordPersistedCooldown(
+          rrWaits,
           target,
           (id) => getCachedProviderConnectionById(id),
           allowRateLimitedConnection
@@ -762,6 +774,7 @@ export async function handleRoundRobinCombo({
       if (isModelAvailable) {
         const available = await isModelAvailable(modelStr, targetForAttempt);
         if (available !== true) {
+          recordSkippedConnectionCooldown(rrWaits, available);
           trace.skip(target, modelStr, "availability");
           log.debug?.(
             "COMBO-RR",
@@ -1306,6 +1319,7 @@ export async function handleRoundRobinCombo({
           ) {
             earliestRetryAfter = retryAfter;
           }
+          recordStatedWait(rrWaits, retryAfter || parseRetryAfterHeader(result.headers));
 
           if (typeof errorText !== "string") {
             try {
@@ -1684,11 +1698,15 @@ export async function handleRoundRobinCombo({
 
   // #10501: same terminal-status policy as handleComboChat — see
   // comboErrorAggregation.ts::resolveComboTerminalStatus.
-  const status = resolveComboTerminalStatus(rrOutcomes, lastStatus);
+  const settled = { ...rrWaits, comboErrors: rrOutcomes, lastError };
+  settleCreditsRefusal(settled);
+  const outcomes = settled.comboErrors;
+  if (outcomes !== rrOutcomes) earliestRetryAfter = settled.earliestRetryAfter;
+  const status = resolveComboTerminalStatus(outcomes, lastStatus);
   // #10314: same structured per-target aggregation as handleComboChat — list each
   // distinct reason separately (redacted), fall back to lastError when no outcome.
   const msg =
-    formatComboOutcomes(rrOutcomes) || lastError || "All round-robin combo models unavailable";
+    formatComboOutcomes(outcomes) || lastError || "All round-robin combo models unavailable";
 
   if (earliestRetryAfter && isRetryAfterEligibleStatus(status)) {
     const retryHuman = formatRetryAfter(toRetryAfterDisplayValue(earliestRetryAfter));
@@ -1700,6 +1718,6 @@ export async function handleRoundRobinCombo({
   log.warn("COMBO-RR", `All models failed | ${msg}`);
   finalizeTrace();
   return errorResponse(status, msg, {
-    code: resolveComboTerminalCode(rrOutcomes, status),
+    code: resolveComboTerminalCode(outcomes, status),
   });
 }

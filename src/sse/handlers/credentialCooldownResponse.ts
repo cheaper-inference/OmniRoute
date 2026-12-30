@@ -1,5 +1,11 @@
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import {
+  CREDITS_RATE_LIMIT,
+  isAccountContextLimit,
+  isMissingCreditsLimit,
+  isShortCreditsWait,
+} from "@omniroute/open-sse/executors/base/longContextAccountLimit.ts";
+import {
   errorResponse,
   modelCooldownResponse,
   unavailableResponse,
@@ -23,6 +29,10 @@ type CredentialCooldownState = {
  * upstream status (400/402) answers with that status and message, so an earlier
  * attempt's 429 cannot hide it. A 429 lock, which is also the default when the lock kept no
  * status, leaves the attempt's own status in front.
+ *
+ * An attempt refused by size because its account has no credits for the 1M window does not stay in
+ * front: upstream answered it with a 429, so the client still gets one if the wait is short. An
+ * account that blocks extra usage keeps the size refusal: waiting would not change it.
  */
 function cooldownStatusAndMessage(
   credentials: CredentialCooldownState,
@@ -36,6 +46,14 @@ function cooldownStatusAndMessage(
     credentials.cooldownScope === "model" ? echoableModelLockStatus(lockStatus) : null;
   if (echoedStatus !== null) {
     return { status: echoedStatus, errorMsg: credentials.lastError || lastError || "Unavailable" };
+  }
+  if (
+    lastStatus === HTTP_STATUS.BAD_REQUEST &&
+    isMissingCreditsLimit(lastError) &&
+    isShortCreditsWait(credentials.retryAfter)
+  ) {
+    // Its own reason, as today: the other account's text would be read as this one's quota.
+    return { status: HTTP_STATUS.RATE_LIMITED, errorMsg: CREDITS_RATE_LIMIT };
   }
   return {
     status: lastStatus || lockStatus || HTTP_STATUS.SERVICE_UNAVAILABLE,
@@ -58,6 +76,10 @@ export function credentialCooldownResponse(
     });
   }
   const { status, errorMsg } = cooldownStatusAndMessage(credentials, lastError, lastStatus);
+  // The size refusal of the account itself: the wait is too long, or would not change it.
+  if (status === HTTP_STATUS.BAD_REQUEST && isAccountContextLimit(errorMsg)) {
+    return errorResponse(status, `[${provider}/${model}] ${errorMsg}`);
+  }
   const cooldownModel =
     typeof credentials.cooldownModel === "string" && credentials.cooldownModel.trim().length > 0
       ? credentials.cooldownModel.trim()

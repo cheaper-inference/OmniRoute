@@ -183,6 +183,7 @@ import {
   applyBetaRejectionRecovery,
   stripLearnedRejectedBetas,
 } from "./base/betaRejectionRecovery.ts";
+import { createLongContextCreditsRecovery } from "./base/longContextCreditsRecovery.ts";
 import { createAzureTokenLimitRecovery } from "./base/azureTokenLimitRecovery.ts";
 import {
   clampTopLevelMaxTokens,
@@ -987,6 +988,15 @@ export class BaseExecutor {
     let advisorResultsReplaced = false;
     const droppedClaudeFeatures = new Set<string>(); // claudeFeatureRecovery, once each
     const copilotIdentity = createCopilotIdentityFallback(this.provider, log);
+    const longContextCredits = createLongContextCreditsRecovery({
+      provider: this.provider,
+      connectionId: credentials?.connectionId,
+      model,
+      credentials,
+      extendedContext,
+      signal,
+      log,
+    });
     const droppedHistory = new Set<string>(); // historyRecovery: images, web search; once each
 
     for (let urlIndex = 0; urlIndex < fallbackCount; urlIndex++) {
@@ -1039,7 +1049,10 @@ export class BaseExecutor {
         ? getClaudeCodeCompatibleRequestDefaults(requestCredentials?.providerSpecificData)
         : {};
       const shouldForwardExtendedContext =
-        extendedContext && modelSupportsContext1mBeta(model) && !usesClaudeCodeProtocol;
+        extendedContext &&
+        modelSupportsContext1mBeta(model) &&
+        !usesClaudeCodeProtocol &&
+        !longContextCredits.blocked;
       const shouldForwardCcCompatibleContext1m =
         usesClaudeCodeProtocol &&
         ccRequestDefaults.context1m === true &&
@@ -1519,6 +1532,10 @@ export class BaseExecutor {
             };
 
             mergeCcHeaders(headers, ccHeaders);
+            // The merge replaced the beta list, dropping what a `[1m]` suffix asked for.
+            if (shouldForwardExtendedContext) {
+              appendAnthropicBetaHeader(headers, CONTEXT_1M_BETA_HEADER);
+            }
             if (usesCcWireImage(this.provider) && usesClaudeCodeProtocol) {
               delete headers["Authorization"];
               // Keep the rotated key buildHeaders set (selectedKeyId names it); a second
@@ -1768,6 +1785,7 @@ export class BaseExecutor {
         }
         // A beta this connection's upstream already refused is left out from the start.
         stripLearnedRejectedBetas(finalHeaders, this.provider, requestCredentials?.connectionId);
+        longContextCredits.prepare(finalHeaders);
         copilotIdentity.pin(finalHeaders);
         const fetchOptions: FetchWithDispatcherOptions = {
           method: "POST",
@@ -1822,6 +1840,15 @@ export class BaseExecutor {
           fetchOptions,
           fetchFn: fetchWithStartTimeout,
           log,
+        });
+
+        // 429 "Usage credits are required for long context requests": resend once without the beta.
+        response = await longContextCredits.recover({
+          response,
+          url,
+          headers: finalHeaders,
+          fetchOptions,
+          fetchFn: fetchWithStartTimeout,
         });
 
         // Context Editing 400-fallback for Claude-compatible relays.
@@ -2031,7 +2058,7 @@ export class BaseExecutor {
           skipUpstreamRetry,
           log,
         });
-        response = claudeFeatureRetry.response;
+        response = await longContextCredits.explain(claudeFeatureRetry.response);
         transformedBody = claudeFeatureRetry.body as typeof transformedBody;
 
         // Claude OAuth usage wall: accept the slow-lane offer / claim the weekly

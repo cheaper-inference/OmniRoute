@@ -80,6 +80,7 @@ import {
   requestScopedReplayKey,
   clampDeadlineFailureBudget,
   isReadinessDeadlineFailure,
+  isAccountContextLimit400,
 } from "./comboPredicates.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
 import {
@@ -129,7 +130,7 @@ import { readAttemptFailure, resolveAttemptRetryAfter } from "./attemptFailure.t
 import type { ResponseValidationConfig } from "./responseValidation.ts";
 import { resolveComboDailyReset } from "./comboDailyResetClock.ts";
 import type { ProtectedPriorityStopCause } from "./protectedPriorityStopStatus.ts";
-import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
+import { isProviderProbeResponse } from "../../utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
 import { dispatchHeldReasoning } from "./reasoningHoldbackAttempt.ts";
 import { markCheckpointResumeBody } from "./streamCheckpointAttempt.ts";
@@ -1513,6 +1514,10 @@ export async function executeTargetAttempt(
       code: structuredError?.code,
     });
     state.lastStatus = result.status;
+    if (isAccountContextLimit400(result.status, errorText)) {
+      void state.accountLimitRefusal?.body?.cancel().catch(() => {});
+      state.accountLimitRefusal = result;
+    }
     // Opt-in sub-budget for readiness-deadline failures
     // (OMNIROUTE_COMBO_MAX_DEADLINE_FAILURES). A stalled upstream fails the
     // readiness window (tens of seconds to minutes) on EVERY target, and each

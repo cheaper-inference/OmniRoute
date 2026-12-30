@@ -23,7 +23,7 @@
  */
 
 import { classifyGeminiQuotaMetricFromText } from "../geminiRateLimitTracker.ts";
-import { isContextOverflow400 } from "../combo/comboPredicates.ts";
+import { isAccountContextLimit400, isContextOverflow400 } from "../combo/comboPredicates.ts";
 import { isSubscriptionQuotaText } from "../quotaTextCooldowns.ts";
 
 export const DEFAULT_AVALANCHE_BURST_COOLDOWN_MS = 60_000;
@@ -134,6 +134,7 @@ export function evaluateAvalancheRisk(ctx: AvalancheEvaluationContext): Avalanch
   const label = `${ctx.provider || "unknown"}/${ctx.model || "unknown"}`;
 
   // 1. HTTP 400: Context length / overflow
+  if (isAccountContextLimit400(ctx.status, ctx.errorText)) return noAvalancheRisk(promptTokens);
   if (ctx.status === 400 && isContextOverflow400(ctx.errorText)) {
     return {
       isAvalancheRisk: true,

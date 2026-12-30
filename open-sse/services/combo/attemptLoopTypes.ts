@@ -42,9 +42,13 @@ export type AttemptLoopState = {
   comboErrors: ComboErrorEntry[];
   lastError: string | null;
   lastStatus: number | null;
+  /** The last size refusal that was the account's own limit, for when no account can serve it. */
+  accountLimitRefusal?: Response;
   earliestRetryAfter: ComboRetryAfter | null;
   /** Deadline from a target skipped by the credential availability gate. */
   skippedConnectionCooldownUntil?: number;
+  /** Deadline from a target skipped because its model is locked. Settles a size refusal only. */
+  skippedModelLockUntil?: number;
   comboExpired: boolean;
   exhaustedProviders: Set<string>;
   exhaustedConnections: Set<string>;

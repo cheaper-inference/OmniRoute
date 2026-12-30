@@ -12,7 +12,7 @@ const { withSelectedConnectionHeader } =
   await import("../../src/sse/handlers/chat/selectedConnectionHeader.ts");
 const helpers = await import("../../src/sse/handlers/chatHelpers.ts");
 const { markProviderProbeResponse, isProviderProbeResponse } =
-  await import("../../src/shared/utils/providerProbeResult.ts");
+  await import("../../open-sse/utils/providerProbeResult.ts");
 
 function immutableProbeResponse(): Response {
   // Response.redirect() returns a Response whose headers are immutable, which forces

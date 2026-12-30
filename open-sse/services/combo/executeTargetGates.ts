@@ -6,7 +6,11 @@
  *
  * @internal — not part of the public combo.ts barrel.
  */
-import { getRuntimeProviderProfile, isModelLocked } from "../accountFallback.ts";
+import {
+  getModelLockoutInfo,
+  getRuntimeProviderProfile,
+  isModelLocked,
+} from "../accountFallback.ts";
 import { isProviderInCooldown } from "../providerCooldownTracker.ts";
 import { checkCredentialGate, logCredentialSkip } from "../credentialGate.ts";
 import { stopProtectedPriorityTarget as stopPriorityTarget } from "./executeTargetClassify.ts";
@@ -40,7 +44,10 @@ import { resolveQuotaExhaustionCutoffForTarget } from "./quotaExhaustionCutoff.t
 import type { ProtectedPriorityStopCause } from "./protectedPriorityStopStatus.ts";
 import type { AttemptLoopDeps, AttemptLoopState, GateDecision } from "./attemptLoopTypes.ts";
 import { modelAvailabilitySkipReason, type ResolvedComboTarget } from "./types.ts";
-import { recordSkippedConnectionCooldown } from "./skippedConnectionCooldown.ts";
+import {
+  recordSkippedConnectionCooldown,
+  recordSkippedModelLock,
+} from "./skippedConnectionCooldown.ts";
 import type { PreDispatchExclusion } from "./pinRecovery.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
 
@@ -304,6 +311,8 @@ export async function evaluateExecuteTargetGates(opts: {
 
   if (provider && rawModel && isModelLocked(provider, target.connectionId || "", rawModel)) {
     deps.log.info("COMBO", `Skipping ${modelStr} — model locked by resilience (cooldown active)`);
+    const lock = getModelLockoutInfo(provider, target.connectionId || "", rawModel);
+    recordSkippedModelLock(state, lock?.remainingMs);
     recordComboDecision(deps.traceInvocationId, {
       step: target.executionKey,
       target: modelStr,
