@@ -1,0 +1,1 @@
+- **feat(usage):** Allow operators to opt into recording requested and forwarded reasoning effort for calls without encrypted reasoning. ([#21135](https://github.com/cheaper-inference/OmniRoute/pull/21135), closes [#22264](https://github.com/cheaper-inference/OmniRoute/issues/22264) — thanks @KiaroSama)

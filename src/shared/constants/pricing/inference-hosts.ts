@@ -338,13 +338,14 @@ export const DEFAULT_PRICING_INFERENCE = {
     "nodecode-cyber-v1": { input: 0.33, output: 1.32, cached: 0.009 },
   },
   oaklm: {
-    // OakLM's own prepaid USD/1M rates, verified 2026-12-30 at https://oaklm.com/prices.json.
-    "deepseek-flash-4.1-cyber": { input: 0.12, output: 0.3, cached: 0.0029 },
-    "deepseek-v4.1-flash-1214-cyber": { input: 0.1, output: 0.6, cached: 0.005 },
-    "glm-5.3-flash-cyber": { input: 0.135, output: 0.45, cached: 0.027 },
+    // OakLM's own prepaid USD/1M rates, verified 2026-12-31 at https://oaklm.com/prices.json.
+    "deepseek-v4.1-flash-1214": { input: 0.018, output: 0.09, cached: 0.0015 },
     "glm-5.4": { input: 0.66, output: 2.18, cached: 0.121 },
     "kimi-k3.2-flash": { input: 0.27, output: 1.06, cached: 0.0054 },
-    "deepseek-v4.1-flash-1214": { input: 0.018, output: 0.09, cached: 0.0015 },
+    "kimi-k3.1-pro": { input: 0.55, output: 3.6, cached: 0.055 },
+    "qwen4-max": { input: 0.65, output: 2.2, cached: 0.034 },
+    "minimax-m4": { input: 0.53, output: 2, cached: 0.033 },
+    "grok-4.7": { input: 0.52, output: 1.55, cached: 0.13 },
     "glm-5.3": { input: 0.075, output: 0.72, cached: 0.023 },
   },
   fastrun: {
@@ -360,6 +361,18 @@ export const DEFAULT_PRICING_INFERENCE = {
     "z-ai/glm-5.4": { input: 1.75, output: 5.5, cached: 0.325 },
     "moonshotai/kimi-k3.1-pro": { input: 2.5, output: 12.5, cached: 0.25 },
     "qwen/qwen4-35b-a3b": { input: 0.075, output: 0.45, cached: 0.004 },
+  },
+  flatkey: {
+    // Flatkey's USD/1M rates, checked 2026-12-28 at https://flatkey.ai/api/models/price-index.
+    // DeepSeek V4.1 Flash costs double from 01:00 to 04:00 and from 06:00 to 10:00 UTC, Monday to
+    // Friday. This table has no time dimension, so its row is the off-peak price, as in the
+    // `deepseek` rows. Thinking tokens are billed as output, and a cache write costs the input
+    // price, so `reasoning` and `cache_creation` keep the calculator's defaults.
+    "deepseek-v4-1-flash-1214": { input: 0.12, output: 0.48, cached: 0.0024 },
+    "glm-5.4": { input: 1.12, output: 3.52, cached: 0.208 },
+    "kimi-k3.1-pro": { input: 2, output: 10, cached: 0.2 },
+    "qwen4-max": { input: 1.2, output: 3.6, cached: 0.06 },
+    "MiniMax-M4": { input: 0.64, output: 2.48, cached: 0.04 },
   },
 
   synthetic: {

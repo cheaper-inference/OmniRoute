@@ -18,14 +18,15 @@ test.after(() => resetDbInstance());
 const CHAT_URL = "https://api.oaklm.com/v1/chat/completions";
 
 // id -> [context window, longest reply, input, cached input, output], prices in USD per 1M tokens.
-// Source: https://oaklm.com/prices.json, checked 2026-12-30.
+// Source: https://oaklm.com/prices.json, checked 2026-12-31.
 const SEED: Record<string, [number, number, number, number, number]> = {
-  "deepseek-flash-4.1-cyber": [1000000, 16384, 0.12, 0.0029, 0.3],
-  "deepseek-v4.1-flash-1214-cyber": [1000000, 16384, 0.1, 0.005, 0.6],
-  "glm-5.3-flash-cyber": [1000000, 8192, 0.135, 0.027, 0.45],
+  "deepseek-v4.1-flash-1214": [1000000, 16384, 0.018, 0.0015, 0.09],
   "glm-5.4": [1000000, 8192, 0.66, 0.121, 2.18],
   "kimi-k3.2-flash": [1000000, 8192, 0.27, 0.0054, 1.06],
-  "deepseek-v4.1-flash-1214": [1000000, 16384, 0.018, 0.0015, 0.09],
+  "kimi-k3.1-pro": [1000000, 8192, 0.55, 0.055, 3.6],
+  "qwen4-max": [983000, 8192, 0.65, 0.034, 2.2],
+  "minimax-m4": [1000000, 8192, 0.53, 0.033, 2],
+  "grok-4.7": [500000, 8192, 0.52, 0.13, 1.55],
   "glm-5.3": [1000000, 8192, 0.075, 0.023, 0.72],
 };
 
@@ -72,17 +73,17 @@ test("oaklm seeds text-only chat models with their own windows and accepts other
     assert.equal(model.supportsVision, false, model.id);
     assert.equal(model.supportsReasoning, true, model.id);
   }
-  assert.equal(isValidModel("oaklm", "deepseek-flash-4.1-cyber"), true);
+  assert.equal(isValidModel("oaklm", "deepseek-v4.1-flash-1214"), true);
   assert.equal(isValidModel("oaklm", "a-model-added-later"), true);
 });
 
 test("a higher client output limit is lowered to what oaklm accepts", () => {
   const limitFor = (field: string, value: number) => {
-    const body: Record<string, unknown> = { model: "deepseek-flash-4.1-cyber", [field]: value };
+    const body: Record<string, unknown> = { model: "deepseek-v4.1-flash-1214", [field]: value };
     normalizeUpstreamRequestParams({
       translatedBody: body,
       provider: "oaklm",
-      model: "deepseek-flash-4.1-cyber",
+      model: "deepseek-v4.1-flash-1214",
       targetFormat: "openai",
       modelSupportsMaxTokens: true,
       providerSpecificData: null,
@@ -99,7 +100,7 @@ test("oaklm default executor targets the chat completions endpoint", async () =>
   assert.ok((await getExecutor("oaklm")) instanceof DefaultExecutor);
   for (const stream of [false, true]) {
     assert.equal(
-      new DefaultExecutor("oaklm").buildUrl("deepseek-flash-4.1-cyber", stream),
+      new DefaultExecutor("oaklm").buildUrl("deepseek-v4.1-flash-1214", stream),
       CHAT_URL
     );
   }
