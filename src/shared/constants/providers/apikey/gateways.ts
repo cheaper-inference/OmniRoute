@@ -1,6 +1,7 @@
 import { ainetcafeGateway } from "./ainetcafe";
 import { evrenGateway } from "./evren";
 import { cheapaimodelGateway } from "./cheapaimodel";
+import { hengpanGateway } from "./hengpan";
 import { APIKEY_PROVIDERS_OBSCURIFY } from "./obscurify";
 import { onomeoGateway } from "./onomeo";
 import { unificallyGateway } from "./unifically";
@@ -9,6 +10,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
   ...ainetcafeGateway,
   ...evrenGateway,
   ...cheapaimodelGateway,
+  ...hengpanGateway,
   ...APIKEY_PROVIDERS_OBSCURIFY,
   ...onomeoGateway,
   ...unificallyGateway,
@@ -812,6 +814,19 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://inference.fluence.cloud",
     apiHint:
       "Create an API key at https://inference.fluence.cloud/app/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.fluence.cloud/v1.",
+  },
+  hopscotch: {
+    id: "hopscotch",
+    serviceKinds: ["llm"],
+    alias: "hopscotch",
+    name: "Hopscotch",
+    icon: "router",
+    color: "#1F2937",
+    textIcon: "HS",
+    passthroughModels: true,
+    website: "https://hopscotchlabs.ai",
+    apiHint:
+      "Create an API key at https://platform.hopscotchlabs.ai/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.hopscotchlabs.ai/v1. Model ids are provider/model, for example z-ai/glm-5.3.",
   },
   "api-airforce": {
     id: "api-airforce",
@@ -1888,5 +1903,19 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiKeyUrl: "https://modapi.ai/keys",
     apiHint:
       "Create an API key at https://modapi.ai/keys, then paste it here as a Bearer token. OpenAI-compatible base URL: https://modapi.ai/v1. Pay as you go, billed at a discount on each model's official rate.",
+  },
+  atlara: {
+    id: "atlara",
+    alias: "atl",
+    name: "Atlara",
+    icon: "cloud_queue",
+    color: "#2563EB",
+    textIcon: "AT",
+    website: "https://atlara.ai",
+    apiKeyUrl: "https://cloud.atlara.ai",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    apiHint:
+      "Create an API key at cloud.atlara.ai, then paste it here as a Bearer token. Local-first, OpenAI-compatible API; base URL: https://api.atlara.ai/v1. API docs: https://cloud.atlara.ai/docs.",
   },
 };

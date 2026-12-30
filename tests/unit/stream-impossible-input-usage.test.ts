@@ -271,3 +271,72 @@ test("final usage frame without a trailing newline is still sanitized", async ()
     (usage.prompt_tokens as number) + (usage.completion_tokens as number)
   );
 });
+
+test("hosted search tools and url sources keep the input count the provider reported", () => {
+  const ask = [{ role: "user", content: "What is new today?" }];
+  const byUrl = (type: string) => [
+    { role: "user", content: [{ type, source: { type: "url", url: "https://example.com/a" } }] },
+  ];
+  const bodies = [
+    { messages: ask, tools: [{ type: "web_search_20250305", name: "web_search" }] },
+    { messages: ask, tools: [{ type: "web_fetch_20250910", name: "web_fetch" }] },
+    { input: "What is new today?", tools: [{ type: "web_search_preview" }] },
+    { messages: byUrl("document") },
+    { messages: byUrl("image") },
+  ];
+  for (const body of bodies) {
+    const usage = { input_tokens: 60_000, output_tokens: 3 };
+    assert.equal(
+      sanitizeProviderUsageForRequest(usage, body, FORMATS.CLAUDE),
+      usage,
+      JSON.stringify(body)
+    );
+  }
+
+  // A tool of the client's own with the same name brings nothing into the context.
+  const ownTool = { messages: ask, tools: [{ name: "web_search", input_schema: {} }] };
+  const repaired = sanitizeProviderUsageForRequest(
+    { input_tokens: 60_000, output_tokens: 3 },
+    ownTool,
+    FORMATS.CLAUDE
+  )!;
+  assert.ok((repaired.input_tokens as number) < 60_000);
+});
+
+test("a hosted search tool does not keep a reported 0 input count", () => {
+  const ask = [{ role: "user", content: "Search the web and compare the three newest releases." }];
+  const cases: [Record<string, unknown>, string][] = [
+    [
+      { messages: ask, tools: [{ type: "web_search_20250305", name: "web_search" }] },
+      FORMATS.CLAUDE,
+    ],
+    [{ input: ask, tools: [{ type: "web_search" }] }, FORMATS.OPENAI_RESPONSES],
+  ];
+  for (const [body, format] of cases) {
+    const repaired = sanitizeProviderUsageForRequest(
+      { input_tokens: 0, output_tokens: 3 },
+      body,
+      format
+    )!;
+    assert.ok((repaired.input_tokens as number) > 0, JSON.stringify(body));
+  }
+});
+
+test("tool arguments that only look like a url source do not keep an impossible count", () => {
+  const callWith = (input: unknown) => ({
+    messages: [
+      { role: "assistant", content: [{ type: "tool_use", id: "call_1", name: "save", input }] },
+    ],
+  });
+  for (const input of [
+    { source: { type: "url", url: "https://example.com/a" } },
+    { type: { toString: "data" } },
+  ]) {
+    const repaired = sanitizeProviderUsageForRequest(
+      { input_tokens: 60_000, output_tokens: 3 },
+      callWith(input),
+      FORMATS.CLAUDE
+    )!;
+    assert.ok((repaired.input_tokens as number) < 60_000, JSON.stringify(input));
+  }
+});

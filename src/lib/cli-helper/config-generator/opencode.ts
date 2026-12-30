@@ -5,6 +5,7 @@ import {
   isCloudMetadataHost,
   OutboundUrlGuardError,
 } from "../../../shared/network/outboundUrlGuard";
+import { isEffortSuffixedVariantOfListedId } from "../../../shared/reasoning/effortSuffixedId";
 import { resolveOpencodeConfigPath } from "../../../shared/services/opencodeConfigPath";
 import { readPrivateConfigFile } from "../privateConfigFile";
 
@@ -56,6 +57,8 @@ interface CatalogModelEntry {
     temperature?: boolean;
     tool_calling?: boolean;
     vision?: boolean;
+    /** Reasoning effort levels the model accepts, in ascending order. */
+    effort_tiers?: string[];
   };
   /** OpenAI-compatible modality arrays; some upstreams return these. */
   input_modalities?: string[];
@@ -254,6 +257,22 @@ function resolveCatalogName(id: string, catalog: CatalogModelEntry | undefined):
 }
 
 /**
+ * OpenCode 1.x `variants` from the catalog's effort tiers, in tier order. OpenCode has
+ * no "off" variant, so `none` is skipped.
+ */
+function buildReasoningVariants(
+  tiers: unknown
+): Record<string, { reasoningEffort: string }> | undefined {
+  if (!Array.isArray(tiers)) return undefined;
+  const variants: Record<string, { reasoningEffort: string }> = {};
+  for (const tier of tiers) {
+    if (typeof tier !== "string" || !tier || tier === "none") continue;
+    variants[tier] = { reasoningEffort: tier };
+  }
+  return Object.keys(variants).length > 0 ? variants : undefined;
+}
+
+/**
  * Build the entry that ends up under `provider.<name>.models[id]` in the
  * emitted opencode.json. Precedence:
  *
@@ -269,7 +288,8 @@ function resolveCatalogName(id: string, catalog: CatalogModelEntry | undefined):
 function buildModelEntry(
   id: string,
   catalog: CatalogModelEntry | undefined,
-  existing: ExistingModelEntry | undefined
+  existing: ExistingModelEntry | undefined,
+  listedIds: ReadonlySet<unknown>
 ): ExistingModelEntry {
   // Carry over user-set names first, then native catalog display metadata.
   // Technical ids remain map keys; names are presentation only.
@@ -297,6 +317,14 @@ function buildModelEntry(
       if (v === undefined) continue;
       if (!(k in entry)) entry[k] = v;
     }
+  }
+
+  // An effort-suffixed row (`<base>-low`) has its effort fixed by the id; a ladder would let a
+  // client override it, so it gets none. Variants already in the file are never rewritten: a
+  // list the user trimmed by hand looks the same as one the generator wrote.
+  if (!("variants" in entry) && !isEffortSuffixedVariantOfListedId(id, listedIds)) {
+    const variants = buildReasoningVariants(catalog?.capabilities?.effort_tiers);
+    if (variants) entry.variants = variants;
   }
 
   // Resolve the context window. Honor an explicit user override, then fall
@@ -574,7 +602,7 @@ export async function generateOpencodeConfig(options: GenerateOpencodeOptions): 
 
   const mergedModels: Record<string, ExistingModelEntry> = {};
   for (const id of mergedIds) {
-    mergedModels[id] = buildModelEntry(id, catalogById.get(id), existingModels[id]);
+    mergedModels[id] = buildModelEntry(id, catalogById.get(id), existingModels[id], mergedIds);
   }
   ensureUniqueModelNames(mergedModels, catalogById, existingModels);
 

@@ -108,6 +108,12 @@ export type ModelAvailabilityResult =
       reason: "connection_cooldown";
       retryAfterMs: number;
       cachedQuotaExhausted?: true;
+    }
+  | {
+      available: false;
+      reason: "quota_exhausted";
+      retryAfterMs?: number;
+      cachedQuotaExhausted?: true;
     };
 
 export type IsModelAvailable = (
