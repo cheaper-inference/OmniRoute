@@ -130,7 +130,13 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     icon: "code_blocks",
     color: "#111827",
     textIcon: "V0",
-    website: "https://v0.dev",
+    website: "https://v0.app",
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "Vercel removed the v0 model API: api.v0.dev/v1/chat/completions answers 404 (checked 2026-12-30).",
   },
   gitlab: {
     id: "gitlab",

@@ -205,6 +205,7 @@ import {
 import { isRequestShapeError } from "../services/requestShape";
 import {
   classifyProviderBreakerResult,
+  isAccountLocalCapRefusal,
   isAntigravityMissingProjectError,
   isProviderBreakerFailureStatus,
   resolveStreamReadinessClassificationError,
@@ -3353,16 +3354,16 @@ async function handleSingleModelChat(
         return withRoutingTelemetry(result.response, credentials?.connectionId);
       }
 
-      if (result.errorType === "account_semaphore_capacity") {
-        // Local concurrency pressure is not an upstream quota failure. Prefer another
-        // account when possible; pinned combo steps fall through to combo orchestration.
+      if (isAccountLocalCapRefusal(result)) {
+        // A local cap (concurrency, requests per day) is not an upstream quota failure. Prefer
+        // another account when possible; pinned combo steps fall through to combo orchestration.
         if (noInRequestFallback) {
           return withRoutingTelemetry(result.response, credentials?.connectionId);
         }
 
         log.warn(
           "AUTH",
-          `Account ${accountId}... at local concurrency cap, trying fallback account`
+          `Account ${accountId}... at a local concurrency or daily cap, trying fallback account`
         );
         noteAccountFallback("capacity", credentials.connectionId);
         excludedConnectionIds.add(credentials.connectionId);

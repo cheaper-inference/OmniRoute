@@ -8,6 +8,8 @@ import {
 export interface RateLimitOverridesFormFields {
   rpm: string;
   rpd: string;
+  rpdResetMode?: ConnectionRateLimitOverrides["rpdResetMode"];
+  rpdResetTime?: string;
   tpm: string;
   tpd: string;
   minTime: string;
@@ -20,6 +22,16 @@ export interface RateLimitOverridesFormFields {
 const NUMERIC_FIELDS = ["rpm", "rpd", "tpm", "tpd", "minTime", "maxWaitMs"] as const;
 /** Same bound as the API schema (`rateLimitOverrideNumber(10_000)`). */
 const NEW_SESSION_MAX_CONCURRENT_CAP = 10_000;
+
+/** How the daily cap resets. Only sent together with a cap. */
+function rpdResetFromForm(
+  form: RateLimitOverridesFormFields
+): Pick<ConnectionRateLimitOverrides, "rpdResetMode" | "rpdResetTime"> {
+  if (!form.rpdResetMode) return {};
+  if (form.rpdResetMode === "rolling") return { rpdResetMode: "rolling" };
+  // Sent as typed: the API refuses an invalid time instead of midnight being saved for it.
+  return { rpdResetMode: "fixed", rpdResetTime: form.rpdResetTime?.trim() || "00:00" };
+}
 
 /**
  * Builds the `rateLimitOverrides` payload from the edit form. Per-model caps
@@ -41,6 +53,7 @@ export function buildRateLimitOverridesFromForm(
   for (const key of NUMERIC_FIELDS) {
     if (form[key].trim()) overrides[key] = Number(form[key]);
   }
+  if (overrides.rpd) Object.assign(overrides, rpdResetFromForm(form));
   if (form.rateLimitMaxConcurrent.trim())
     overrides.maxConcurrent = Number(form.rateLimitMaxConcurrent);
   const freshThreshold = form.newSessionMaxConcurrent?.trim();
