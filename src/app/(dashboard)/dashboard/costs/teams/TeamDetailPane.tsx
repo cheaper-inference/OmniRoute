@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import type { ReactElement } from "react";
 import Card from "@/shared/components/Card";
 import Button from "@/shared/components/Button";
 import { CardSkeleton } from "@/shared/components/Loading";
@@ -110,7 +111,7 @@ export default function TeamDetailPane({
   content: PaneProps | null;
 }) {
   const t = useTranslations("teamCosts");
-  let body = null;
+  let body: ReactElement | null = null;
   if (loading) body = <Loading label={t("loading")} />;
   else if (content) body = <TeamDetailContent {...content} />;
   else if (!detailError) {

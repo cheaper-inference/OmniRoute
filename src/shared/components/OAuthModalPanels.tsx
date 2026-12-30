@@ -264,17 +264,19 @@ function OAuthGoogleLoopbackNotice({ hint }: { hint: GoogleLoopbackHint }) {
         </div>
       )}
 
-      <div>
-        <p className="text-xs font-medium">{t("googleLoopbackTunnelLabel")}</p>
-        {command(hint.tunnelCommand, "google_tunnel")}
-        <p className="text-xs text-text-muted mt-1">
-          {t("googleLoopbackTunnelNote", {
-            // Angle brackets must arrive as a VALUE — next-intl parses them as tags.
-            userPlaceholder: "<user>",
-            localUrl: hint.localDashboardUrl,
-          })}
-        </p>
-      </div>
+      {hint.tunnelCommand && hint.localDashboardUrl && (
+        <div>
+          <p className="text-xs font-medium">{t("googleLoopbackTunnelLabel")}</p>
+          {command(hint.tunnelCommand, "google_tunnel")}
+          <p className="text-xs text-text-muted mt-1">
+            {t("googleLoopbackTunnelNote", {
+              // Angle brackets must arrive as a VALUE — next-intl parses them as tags.
+              userPlaceholder: "<user>",
+              localUrl: hint.localDashboardUrl,
+            })}
+          </p>
+        </div>
+      )}
 
       <p className="text-xs text-text-muted">
         {t.rich("googleLoopbackHeadlessAlt", {
@@ -307,10 +309,19 @@ function OAuthRemoteAccessNotices({
   if (isTrueLocalhost) return null;
 
   // `remoteAccessInfo` promises an error page whose URL you copy and paste. That is true
-  // for ordinary providers but false for the Google family (no redirect ever happens), so
-  // the structured notice REPLACES it rather than stacking a contradiction on top of it.
+  // for ordinary providers but false for the Google family: a loopback callback never
+  // redirects, and a configured public callback lands on OmniRoute's own callback route.
+  // Each case gets accurate copy instead of the localhost-error wording.
   if (isGoogleOAuth && googleHint) {
-    return <OAuthGoogleLoopbackNotice hint={googleHint} />;
+    if (googleHint.isLoopbackCallback) {
+      return <OAuthGoogleLoopbackNotice hint={googleHint} />;
+    }
+    return (
+      <div className="rounded-lg border border-info/30 bg-info/10 p-3 text-xs text-info">
+        <Icon name="info" size={14} className="align-middle mr-1" />
+        {t("googlePublicCallbackNotice", { redirectUri: googleHint.redirectUri })}
+      </div>
+    );
   }
 
   return (

@@ -13,6 +13,14 @@
  * tests/unit/dashboard-session-verifier-source-guard.test.ts).
  */
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
+import {
+  OIDC_SESSION_CLAIM,
+  OIDC_SESSIONS_VALID_AFTER_SETTING,
+  oidcRevalidationIntervalMs,
+  oidcSessionDeadlineAt,
+} from "./oidcSession";
+
+export { OIDC_SESSIONS_VALID_AFTER_SETTING };
 
 export const DASHBOARD_SESSION_COOKIE = "auth_token";
 export const DASHBOARD_SESSION_CLAIM = "authenticated";
@@ -58,11 +66,14 @@ export type DashboardSessionMintOptions = {
   iat?: number;
   /** A session opened with a passkey names it, so deleting that passkey ends the session. */
   passkeyId?: unknown;
+  /** True for a session opened through OIDC, so provider revalidation can apply to it. */
+  oidc?: unknown;
 };
 
-function sessionClaims(passkeyId: unknown): JWTPayload {
+function sessionClaims({ passkeyId, oidc }: DashboardSessionMintOptions): JWTPayload {
   const claims: JWTPayload = { [DASHBOARD_SESSION_CLAIM]: true };
   if (typeof passkeyId === "string" && passkeyId.length > 0) claims.passkeyId = passkeyId;
+  if (oidc === true) claims[OIDC_SESSION_CLAIM] = true;
   return claims;
 }
 
@@ -78,8 +89,8 @@ export async function mintDashboardSessionToken(
   const jti = options.jti || crypto.randomUUID();
   const exp = now + dashboardSessionMaxAgeSeconds();
   const { reserveDashboardSessionExpiry } = await import("@/lib/db/dashboardSessions");
-  reserveDashboardSessionExpiry(jti, exp);
-  return new SignJWT(sessionClaims(options.passkeyId))
+  reserveDashboardSessionExpiry(jti, exp, { oidc: options.oidc === true });
+  return new SignJWT(sessionClaims(options))
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt(refreshing ? options.iat : now)
     .setJti(jti)
@@ -126,6 +137,30 @@ async function passkeyClaimStillValid(payload: JWTPayload): Promise<boolean> {
   }
 }
 
+/**
+ * With provider revalidation on, an OIDC session is good only while its last successful check is
+ * recent. The authz pipeline makes the checks; this only reads the outcome, so every place that
+ * trusts the cookie sees it. No stored grant means nothing can be checked: sign in again.
+ */
+async function oidcSessionStillValid(payload: JWTPayload): Promise<boolean> {
+  if (payload[OIDC_SESSION_CLAIM] !== true) return true;
+  try {
+    const { getCachedSettings } = await import("@/lib/db/readCache");
+    const intervalMs = oidcRevalidationIntervalMs(
+      (await getCachedSettings()) as Record<string, unknown>
+    );
+    if (intervalMs === 0) return true;
+    const { readOidcSessionFreshness } = await import("@/lib/db/dashboardSessions");
+    const freshness = payload.jti ? readOidcSessionFreshness(payload.jti) : null;
+    return (
+      freshness !== null &&
+      Date.now() < oidcSessionDeadlineAt(freshness.checkedAt, intervalMs, freshness.deadlineAt)
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function isDashboardSessionEnded(payload: JWTPayload, token: string): Promise<boolean> {
   try {
     // The per-session record is read directly so a sign-out is never delayed by a cache TTL.
@@ -138,6 +173,15 @@ async function isDashboardSessionEnded(payload: JWTPayload, token: string): Prom
 
     const validAfter = settings[SESSIONS_VALID_AFTER_SETTING];
     if (typeof validAfter === "number" && (payload.iat ?? 0) < validAfter) return true;
+
+    const oidcValidAfter = settings[OIDC_SESSIONS_VALID_AFTER_SETTING];
+    if (
+      payload[OIDC_SESSION_CLAIM] === true &&
+      typeof oidcValidAfter === "number" &&
+      (payload.iat ?? 0) < oidcValidAfter
+    ) {
+      return true;
+    }
 
     const revoked = settings[REVOKED_SESSIONS_SETTING];
     if (
@@ -191,6 +235,7 @@ export async function verifyDashboardSessionToken(
     if (payload) {
       if (await isDashboardSessionEnded(payload, token)) return null;
       if (!(await passkeyClaimStillValid(payload))) return null;
+      if (!(await oidcSessionStillValid(payload))) return null;
       return payload;
     }
     return null;

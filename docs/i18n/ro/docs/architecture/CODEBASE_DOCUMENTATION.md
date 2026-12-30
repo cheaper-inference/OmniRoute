@@ -345,7 +345,7 @@ Module de domeniu (fiecare deține unul sau mai multe tabele): `apiKeys.ts`, `ba
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/` conține 168 fișiere `.sql` versionate (idempotente, tranzacționale) și este
+`migrations/` conține 281 fișiere `.sql` versionate (idempotente, tranzacționale) și este
 executat de `migrationRunner.ts` la pornire.
 
 Tabele create în cadrul migrărilor (123 în total):

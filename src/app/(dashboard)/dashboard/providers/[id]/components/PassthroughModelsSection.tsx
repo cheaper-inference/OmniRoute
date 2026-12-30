@@ -29,12 +29,17 @@ import {
   type TestAllTally,
   testAllSummaryMessages,
   evaluateTestAllEntry,
+  getProviderModelTestId,
   buildPassthroughTestBody,
   shouldSwitchToVisibleFilter,
   type CompatModelRow,
 } from "../providerPageHelpers";
 import { ModelVisibilityToolbar } from "./ModelRow";
-import { sortModelsFreeFirst, isModelFreeBadge } from "@/shared/utils/freeModels";
+import {
+  sortModelsFreeFirst,
+  isModelFreeBadge,
+  stripProviderQualifier,
+} from "@/shared/utils/freeModels";
 import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import PassthroughModelRow from "./PassthroughModelRow";
 import { useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
@@ -66,7 +71,7 @@ export interface PassthroughModelsSectionProps {
   inputPlaceholder: string;
   copied?: string;
   onCopy: (text: string, key: string) => void;
-  onSetAlias: (modelId: string, alias: string) => Promise<void>;
+  onSetAlias: (modelId: string, alias: string, providerAlias: string) => Promise<void>;
   onDeleteAlias: (alias: string) => void;
   t: (key: string, values?: Record<string, unknown>) => string;
   effectiveModelNormalize: (alias: string) => boolean;
@@ -87,6 +92,8 @@ export interface PassthroughModelsSectionProps {
   testingModelId?: string | null;
   providerId: string;
   connectionId: string;
+  modelTestProviderId?: string;
+  modelTestAccountError?: string;
   /** Controlled from the outer component so both sections share one checkbox (#3610). */
   autoHideFailed?: boolean;
   onAutoHideFailedChange?: (v: boolean) => void;
@@ -135,6 +142,8 @@ export default function PassthroughModelsSection({
   testingModelId,
   providerId,
   connectionId,
+  modelTestProviderId = providerId,
+  modelTestAccountError,
   // Bug #3610 fix 1: use the prop value when provided; fall back to local state only
   // when the outer component does not pass the prop (backward-compat / standalone use).
   autoHideFailed: autoHideFailedProp,
@@ -169,6 +178,12 @@ export default function PassthroughModelsSection({
     let hiddenCount = 0;
 
     for (const model of modelsToTest) {
+      const testModelId = getProviderModelTestId(
+        model.modelId,
+        model.modelId,
+        providerId,
+        modelTestProviderId
+      );
       try {
         const result: {
           results?: Record<
@@ -187,15 +202,15 @@ export default function PassthroughModelsSection({
           // Bug #3610 fix 2: pass autoHideFailed so the server persists the hide
           body: JSON.stringify(
             buildPassthroughTestBody({
-              providerId,
+              providerId: modelTestProviderId,
               connectionId,
-              modelId: model.modelId,
+              modelId: testModelId,
               autoHideFailed,
             })
           ),
         }).then((r) => r.json());
 
-        const entry = result.results?.[model.modelId];
+        const entry = result.results?.[testModelId];
         const outcome = evaluateTestAllEntry(entry, autoHideFailed);
         recordTestAllOutcome(tally, outcome, entry?.error);
         // A skipped probe never ran — neither healthy nor broken, so no status icon.
@@ -228,6 +243,8 @@ export default function PassthroughModelsSection({
     setTestingAll(false);
     setTestProgress(null);
   };
+
+  const testAll = modelTestAccountError ? () => notify.error(modelTestAccountError) : handleTestAll;
 
   const outputOverrides = useModelOutputOverrides(providerId, t);
   const visionOverrides = useModelVisionOverrides(providerId, t, onModelsChanged);
@@ -383,12 +400,17 @@ export default function PassthroughModelsSection({
 
   const handleAdd = async () => {
     if (!newModel.trim() || adding) return;
-    const modelId = newModel.trim();
+    const typedId = newModel.trim();
+    // Accept a pasted `<provider>/<model>`, but keep a listed id that begins with the
+    // provider's own name (`poolside/laguna-…` on Poolside).
+    const modelId = allModels.some((model) => model.modelId === typedId)
+      ? typedId
+      : stripProviderQualifier(providerId, typedId);
 
     // #1850: block re-adding the SAME model, but disambiguate DISTINCT models
     // that would otherwise collapse to the same last-segment alias (e.g.
     // enx/gpt-5.5 vs enx/codebuddy/gpt-5.5 → both "gpt-5.5").
-    if (Object.values(modelAliases).includes(modelId)) {
+    if (Object.values(modelAliases).includes(`${providerAlias}/${modelId}`)) {
       notify.warning(t("aliasExistsAlert", { alias: modelId }));
       return;
     }
@@ -396,7 +418,7 @@ export default function PassthroughModelsSection({
 
     setAdding(true);
     try {
-      await onSetAlias(modelId, defaultAlias);
+      await onSetAlias(modelId, defaultAlias, providerAlias);
       setNewModel("");
     } catch (error) {
       console.error("Error adding model:", error);
@@ -448,7 +470,7 @@ export default function PassthroughModelsSection({
             }
             selectAllDisabled={bulkTogglePending || filteredModels.length === 0}
             deselectAllDisabled={bulkTogglePending || filteredModels.length === 0}
-            onTestAll={handleTestAll}
+            onTestAll={testAll}
             testingAll={testingAll}
             visibilityFilter={visibilityFilter}
             onVisibilityFilterChange={setVisibilityFilter}
@@ -510,7 +532,7 @@ export default function PassthroughModelsSection({
                     onDeleteAlias={
                       source === "alias" && alias ? () => onDeleteAlias(alias) : undefined
                     }
-                    onSetAlias={(a) => onSetAlias(modelId, a)}
+                    onSetAlias={(a) => onSetAlias(modelId, a, providerAlias)}
                     t={t}
                     showDeveloperToggle
                     effectiveModelNormalize={effectiveModelNormalize}

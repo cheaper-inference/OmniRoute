@@ -207,6 +207,8 @@ Kaksi yleistä ongelmakohtaa:
 
 Katso [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) ja [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111), joissa kuvataan tämän dokumentin taustalla oleva alkuperäinen epäselvyys.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Näin se toimii (pysyvät automaattiyhdistelmät)
 
 Auto-Combo Engine pisteyttää palveluntarjoaja-/malliehdokkaat dynaamisesti käyttäen **16 ilmoitettua
@@ -594,6 +596,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Automaattiset reititinstrategiat
 

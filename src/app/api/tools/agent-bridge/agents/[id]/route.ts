@@ -52,6 +52,10 @@ export async function PATCH(request: Request, { params }: Params): Promise<Respo
     });
   }
 
+  if (!ALL_TARGETS.some((t) => t.id === id)) {
+    return createErrorResponse({ status: 404, message: `Agent not found: ${id}` });
+  }
+
   try {
     upsertAgentBridgeState({ agent_id: id, setup_completed: parsed.data.setup_completed });
     const state = getAgentBridgeState(id);

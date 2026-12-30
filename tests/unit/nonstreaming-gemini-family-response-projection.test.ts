@@ -163,3 +163,36 @@ test("translateNonStreamingResponse degrades malformed tool-call arguments to {}
     args: {},
   });
 });
+
+const geminiAnswer = (parts: Record<string, unknown>[]) => ({
+  responseId: "resp_1",
+  modelVersion: "gemini-2.5-flash",
+  candidates: [{ content: { role: "model", parts }, finishReason: "STOP", index: 0 }],
+});
+const twoTextParts = geminiAnswer([{ text: "Hello, " }, { text: "world." }]);
+
+test("a Gemini answer with two text parts gives a Chat client one string", () => {
+  const out = translateNonStreamingResponse(twoTextParts, FORMATS.GEMINI, FORMATS.OPENAI) as {
+    choices: Array<{ message: { content: unknown } }>;
+  };
+  assert.equal(out.choices[0].message.content, "Hello, world.");
+});
+
+test("a Gemini answer with two text parts keeps its text for a Claude client", () => {
+  const out = translateNonStreamingResponse(twoTextParts, FORMATS.GEMINI, FORMATS.CLAUDE) as {
+    content: unknown;
+  };
+  assert.deepEqual(out.content, [{ type: "text", text: "Hello, world." }]);
+});
+
+test("a Gemini answer with text and an image keeps the content parts", () => {
+  const out = translateNonStreamingResponse(
+    geminiAnswer([{ text: "Here:" }, { inlineData: { mimeType: "image/png", data: "aGk=" } }]),
+    FORMATS.GEMINI,
+    FORMATS.OPENAI
+  ) as { choices: Array<{ message: { content: unknown } }> };
+  assert.deepEqual(out.choices[0].message.content, [
+    { type: "text", text: "Here:" },
+    { type: "image_url", image_url: { url: "data:image/png;base64,aGk=" } },
+  ]);
+});

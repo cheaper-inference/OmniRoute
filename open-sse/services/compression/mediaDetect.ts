@@ -40,6 +40,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function nodeHasMedia(node: unknown, depth: number): boolean {
   if (!isRecord(node) || depth > MAX_DEPTH) return false;
   if (typeof node.type === "string" && MEDIA_PART_TYPES.has(node.type)) return true;
@@ -48,7 +52,7 @@ function nodeHasMedia(node: unknown, depth: number): boolean {
   }
   for (const key of NESTED_PART_KEYS) {
     const nested = node[key];
-    if (Array.isArray(nested) && nested.some((child) => nodeHasMedia(child, depth + 1))) {
+    if (isUnknownArray(nested) && nested.some((child) => nodeHasMedia(child, depth + 1))) {
       return true;
     }
   }
@@ -60,7 +64,7 @@ export function hasMediaBlocks(body: unknown): boolean {
   if (!isRecord(body)) return false;
   for (const key of ["messages", "input", "contents"] as const) {
     const items = body[key];
-    if (Array.isArray(items) && items.some((item) => nodeHasMedia(item, 0))) return true;
+    if (isUnknownArray(items) && items.some((item) => nodeHasMedia(item, 0))) return true;
   }
   return false;
 }

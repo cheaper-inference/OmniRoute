@@ -339,7 +339,7 @@ v1/
 `syncTokens.ts`、`tierConfig.ts`、`upstreamProxy.ts`、`versionManager.ts`、
 `webhooks.ts`。
 
-`migrations/` 包含 168 个带版本的 `.sql` 文件（幂等且支持事务），并在启动时
+`migrations/` 包含 281 个带版本的 `.sql` 文件（幂等且支持事务），并在启动时
 由 `migrationRunner.ts` 执行。
 
 各迁移中创建的表（共 123 个）：

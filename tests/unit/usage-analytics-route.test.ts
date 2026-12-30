@@ -351,6 +351,28 @@ test("GET /api/usage/analytics can include flat-rate provider estimates for the 
   );
 });
 
+test("GET /api/usage/analytics totals the current month apart from the last 30 days", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-24T12:00:00Z") });
+  const monthStart = Date.UTC(2026, 11, 1);
+  const insert = core.getDbInstance().prepare(
+    `INSERT INTO usage_history (provider, model, connection_id, tokens_input, tokens_output, success, latency_ms, timestamp)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  );
+  // $2.50 in the last instant of last month, and $2.50 in the first instant of this one.
+  for (const at of [monthStart - 1, monthStart]) {
+    insert.run("openai", "gpt-4o", "conn", 1_000_000, 0, 1, 250, new Date(at).toISOString());
+  }
+
+  const response = await analyticsRoute.GET(
+    makeRequest("http://localhost/api/usage/analytics?range=all&presets=mtd,30d")
+  );
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assertClose(body.presetSummaries.mtd.totalCost, 2.5);
+  assertClose(body.presetSummaries["30d"].totalCost, 5);
+});
+
 test("GET /api/usage/analytics preserves archived flat-rate estimates without changing billed cost", async () => {
   const db = core.getDbInstance();
   db.prepare(
@@ -1155,4 +1177,151 @@ test("GET /api/usage/analytics bills a failed credit-metered request only by its
   assertClose(body.summary.totalCost, 0.01);
   assert.equal(body.byApiKey.length, 1);
   assertClose(body.byApiKey[0].cost, 0.01);
+});
+
+test("GET /api/usage/analytics returns zero-filled dailyCostByApiKey ordered by descending total cost and respecting filters and timezone", async () => {
+  const keyAlpha = await apiKeysDb.createApiKey("Alpha Key", "machine-alpha");
+  const keyBeta = await apiKeysDb.createApiKey("Beta Key", "machine-beta");
+  const db = core.getDbInstance();
+
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const dates = [yesterday, today].map((d) => d.toISOString().slice(0, 10));
+
+  const insert = db.prepare(
+    `INSERT INTO usage_history (provider, model, connection_id, api_key_id, api_key_name, tokens_input, tokens_output, success, latency_ms, timestamp)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1, 150, ?)`
+  );
+  // Day 0: Alpha spends $0.0025 (1,000 input gpt-4o @ $2.5/M)
+  insert.run(
+    "openai",
+    "gpt-4o",
+    "conn-1",
+    keyAlpha.id,
+    keyAlpha.name,
+    1000,
+    0,
+    `${dates[0]}T12:00:00.000Z`
+  );
+  // Day 1: Beta spends $0.0100 (1,000 output gpt-4o @ $10/M) + Alpha spends $0.0025
+  insert.run(
+    "openai",
+    "gpt-4o",
+    "conn-1",
+    keyBeta.id,
+    keyBeta.name,
+    0,
+    1000,
+    `${dates[1]}T12:00:00.000Z`
+  );
+  insert.run(
+    "openai",
+    "gpt-4o",
+    "conn-1",
+    keyAlpha.id,
+    keyAlpha.name,
+    1000,
+    0,
+    `${dates[1]}T13:00:00.000Z`
+  );
+
+  const response = await analyticsRoute.GET(
+    makeRequest("http://localhost/api/usage/analytics?range=7d")
+  );
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  const alphaGroup = `id:${keyAlpha.id}`;
+  const betaGroup = `id:${keyBeta.id}`;
+  // Beta ($0.01) > Alpha ($0.005)
+  assert.deepEqual(
+    body.apiKeySeries.map((entry: { key: string; apiKeyName: string }) => [
+      entry.key,
+      entry.apiKeyName,
+    ]),
+    [
+      [betaGroup, "Beta Key"],
+      [alphaGroup, "Alpha Key"],
+    ]
+  );
+  assertClose(body.apiKeySeries[0].totalCost, 0.01);
+  assertClose(body.apiKeySeries[1].totalCost, 0.005);
+  assert.deepEqual(body.dailyCostByApiKey, [
+    { date: dates[0], [betaGroup]: 0, [alphaGroup]: 0.0025 },
+    { date: dates[1], [betaGroup]: 0.01, [alphaGroup]: 0.0025 },
+  ]);
+
+  // Filtering by a single API key scopes both apiKeySeries and dailyCostByApiKey
+  const filteredRes = await analyticsRoute.GET(
+    makeRequest(
+      `http://localhost/api/usage/analytics?range=7d&apiKeyIds=${encodeURIComponent(keyBeta.id)}`
+    )
+  );
+  const filteredBody = await filteredRes.json();
+  assert.equal(filteredRes.status, 200);
+  assert.deepEqual(
+    filteredBody.apiKeySeries.map((entry: { key: string }) => entry.key),
+    [betaGroup]
+  );
+  assert.deepEqual(filteredBody.dailyCostByApiKey, [{ date: dates[1], [betaGroup]: 0.01 }]);
+});
+
+test("GET /api/usage/analytics leaves archived days out of dailyCostByApiKey instead of reporting zero", async () => {
+  const key = await apiKeysDb.createApiKey("Archive Key", "machine-archive");
+  const db = core.getDbInstance();
+  const { getUserDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
+  const now = new Date();
+  const archived = new Date(now);
+  archived.setDate(archived.getDate() - getUserDatabaseSettings().retention.usageHistory - 1);
+  const [archivedDate, today] = [archived, now].map((date) => date.toISOString().slice(0, 10));
+
+  db.prepare(
+    `INSERT INTO daily_usage_summary (provider, model, date, total_requests, total_input_tokens, total_output_tokens, total_cost)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).run("openai", "gpt-4o", archivedDate, 3, 1000, 100, 2);
+  db.prepare(
+    `INSERT INTO usage_history (provider, model, connection_id, api_key_id, api_key_name, tokens_input, tokens_output, success, latency_ms, timestamp)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1, 150, ?)`
+  ).run("openai", "gpt-4o", "conn-1", key.id, key.name, 1000, 0, now.toISOString());
+
+  const response = await analyticsRoute.GET(
+    makeRequest("http://localhost/api/usage/analytics?range=all")
+  );
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    body.dailyTrend.map((row: { date: string }) => row.date),
+    [archivedDate, today]
+  );
+  assert.deepEqual(body.dailyCostByApiKey, [{ date: today, [`id:${key.id}`]: 0.0025 }]);
+});
+
+test("dailyCostByApiKey uses the viewer's day, as dailyTrend does", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-05T12:00:00Z") });
+  const key = await apiKeysDb.createApiKey("Zone Key", "machine-zone");
+  core
+    .getDbInstance()
+    .prepare(
+      `INSERT INTO usage_history (provider, model, connection_id, api_key_id, api_key_name, tokens_input, tokens_output, success, latency_ms, timestamp)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1, 150, ?)`
+    )
+    .run("openai", "gpt-4o", "conn-1", key.id, key.name, 1000, 0, "2026-11-04T01:00:00.000Z");
+
+  for (const [timeZone, date] of [
+    ["UTC", "2026-11-04"],
+    ["America/Sao_Paulo", "2026-11-03"],
+  ]) {
+    const response = await analyticsRoute.GET(
+      makeRequest(`http://localhost/api/usage/analytics?range=7d&timeZone=${timeZone}`)
+    );
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.deepEqual(
+      body.dailyTrend.map((row: { date: string }) => row.date),
+      [date]
+    );
+    assert.deepEqual(body.dailyCostByApiKey, [{ date, [`id:${key.id}`]: 0.0025 }]);
+  }
 });

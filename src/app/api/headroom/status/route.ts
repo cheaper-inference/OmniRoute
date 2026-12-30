@@ -28,7 +28,7 @@ export async function GET(request: Request): Promise<Response> {
     const managedPid =
       allowLocalProbe && status.localUrl ? await getManagedPid(port, status.running) : null;
     return Response.json({ ...status, url, managedPid });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponse({
       status: 500,
       message: sanitizeErrorMessage(error),

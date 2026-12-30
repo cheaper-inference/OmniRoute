@@ -12,7 +12,7 @@ import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import Input from "@/shared/components/Input";
 import { CardSkeleton } from "@/shared/components/Loading";
-import Modal from "@/shared/components/Modal";
+import Modal, { ConfirmModal } from "@/shared/components/Modal";
 import { StoreEditionNotice } from "@/shared/components/StoreEditionNotice";
 import SegmentedControl, {
   SegmentedPanel,
@@ -94,6 +94,30 @@ type NgrokTunnelStatus = {
 type TunnelNotice = {
   type: "success" | "error" | "info";
   message: string;
+};
+
+/** What is left to say after Stop, by the `funnel` and `daemon` fields of the answer. */
+const TAILSCALE_STOP_NOTES: Record<string, [key: string, fallback: string]> = {
+  open_elsewhere: [
+    "tailscaleOpenElsewhere",
+    "Another program keeps port 443 of this machine open to the internet.",
+  ],
+  closed_port: [
+    "tailscaleClosedPort",
+    "Funnel is now off for the whole port 443, including the entries of other programs.",
+  ],
+  needs_password: [
+    "tailscaleDaemonNeedsPassword",
+    "The Tailscale that OmniRoute started is still running. To stop it, start and stop the Funnel with the sudo password filled in.",
+  ],
+  unverified: [
+    "tailscaleDaemonUnverified",
+    "Tailscale may still be running. OmniRoute stops it only when it can confirm that it started it.",
+  ],
+  kept_in_use: [
+    "tailscaleDaemonKeptInUse",
+    "Tailscale is still running because something else is served through it.",
+  ],
 };
 
 type APIPageClientProps = {
@@ -194,6 +218,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
   const [cloudflaredNotice, setCloudflaredNotice] = useState<TunnelNotice | null>(null);
   const [tailscaleStatus, setTailscaleStatus] = useState<TailscaleTunnelStatus | null>(null);
   const [tailscaleBusy, setTailscaleBusy] = useState(false);
+  const [showTailscaleStopConfirm, setShowTailscaleStopConfirm] = useState(false);
   const [tailscaleNotice, setTailscaleNotice] = useState<TunnelNotice | null>(null);
   const [showTailscaleInstallModal, setShowTailscaleInstallModal] = useState(false);
   const [tailscaleInstallBusy, setTailscaleInstallBusy] = useState(false);
@@ -609,7 +634,8 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
   }, [cloudflaredNotice]);
 
   useEffect(() => {
-    if (tailscaleNotice) {
+    // Anything but a plain success says what to do next, so it stays until it is dismissed.
+    if (tailscaleNotice?.type === "success") {
       const timer = setTimeout(() => setTailscaleNotice(null), 5000);
       return () => clearTimeout(timer);
     }
@@ -693,7 +719,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
         await loadCloudSettings();
       } else {
         // Sync failed — provide a helpful error message
-        let errorMessage = data.error || t("failedEnable");
+        let errorMessage = extractApiErrorMessage(data, t("failedEnable"));
         if (status === 502 || status === 408) {
           errorMessage = t("cloudWorkerUnreachable");
         }
@@ -729,7 +755,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
         dispatchCloudChange();
         await loadCloudSettings();
       } else {
-        setCloudStatus({ type: "error", message: data.error || t("failedDisable") });
+        setCloudStatus({
+          type: "error",
+          message: extractApiErrorMessage(data, t("failedDisable")),
+        });
       }
     } catch (error) {
       console.log("Error disabling cloud:", error);
@@ -800,7 +829,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
 
       if (!res.ok) {
         throw new Error(
-          data?.error || translateOrFallback("ngrokRequestFailed", "Failed to update ngrok tunnel")
+          extractApiErrorMessage(
+            data,
+            translateOrFallback("ngrokRequestFailed", "Failed to update ngrok tunnel")
+          )
         );
       }
 
@@ -867,6 +899,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
   const handleTailscaleEnable = useCallback(async () => {
     setTailscaleBusy(true);
     setTailscaleNotice(null);
+    setExpandedTunnel("ts"); // The answer shows inside the row.
 
     try {
       let { res, data } = await requestTailscaleEnable({
@@ -874,8 +907,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
       });
       if (!res.ok) {
         throw new Error(
-          data?.error ||
+          extractApiErrorMessage(
+            data,
             translateOrFallback("tailscaleEnableFailed", "Failed to enable Tailscale Funnel")
+          )
         );
       }
 
@@ -901,8 +936,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
         }));
         if (!res.ok) {
           throw new Error(
-            data?.error ||
+            extractApiErrorMessage(
+              data,
               translateOrFallback("tailscaleEnableFailed", "Failed to enable Tailscale Funnel")
+            )
           );
         }
       }
@@ -925,8 +962,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
           });
           if (!next.res.ok) {
             throw new Error(
-              next.data?.error ||
+              extractApiErrorMessage(
+                next.data,
                 translateOrFallback("tailscaleEnableFailed", "Failed to enable Tailscale Funnel")
+              )
             );
           }
           if (next.data?.success) {
@@ -986,8 +1025,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
   ]);
 
   const handleTailscaleDisable = useCallback(async () => {
+    setShowTailscaleStopConfirm(false);
     setTailscaleBusy(true);
     setTailscaleNotice(null);
+    setExpandedTunnel("ts"); // The answer shows inside the row.
 
     try {
       const res = await fetch("/api/tunnels/tailscale/disable", {
@@ -999,17 +1040,24 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
 
       if (!res.ok) {
         throw new Error(
-          data?.error ||
+          extractApiErrorMessage(
+            data,
             translateOrFallback("tailscaleDisableFailed", "Failed to disable Tailscale Funnel")
+          )
         );
       }
 
       if (data?.status) {
         setTailscaleStatus(data.status);
       }
+      const notes = [data?.funnel, data?.daemon]
+        .map((result) => TAILSCALE_STOP_NOTES[result])
+        .filter(Boolean)
+        .map(([key, fallback]) => translateOrFallback(key, fallback));
+      const stopped = translateOrFallback("tailscaleStopped", "Tailscale Funnel disabled");
       setTailscaleNotice({
-        type: "success",
-        message: translateOrFallback("tailscaleStopped", "Tailscale Funnel disabled"),
+        type: notes.length > 0 ? "info" : "success",
+        message: notes.length > 0 ? `${stopped}. ${notes.join(" ")}` : stopped,
       });
     } catch (error) {
       setTailscaleNotice({
@@ -1670,7 +1718,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
                         onClick={(e) => {
                           e.stopPropagation();
                           if (tailscaleStatus?.running) {
-                            void handleTailscaleDisable();
+                            setShowTailscaleStopConfirm(true);
                           } else if (tailscaleStatus?.installed) {
                             void handleTailscaleEnable();
                           } else {
@@ -2360,6 +2408,18 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
           </div>
         </div>
       </Modal>
+
+      <ConfirmModal
+        isOpen={showTailscaleStopConfirm}
+        onClose={() => setShowTailscaleStopConfirm(false)}
+        onConfirm={() => void handleTailscaleDisable()}
+        title={translateOrFallback("tailscaleDisable", "Stop Funnel")}
+        message={translateOrFallback(
+          "tailscaleStopConfirm",
+          "This closes the OmniRoute Funnel. If OmniRoute started Tailscale on this machine, Tailscale stops too, and you may lose remote access through it. A Tailscale that was already running keeps running."
+        )}
+        confirmText={translateOrFallback("tailscaleDisable", "Stop Funnel")}
+      />
 
       <Modal
         isOpen={!storeEdition && showTailscaleInstallModal}

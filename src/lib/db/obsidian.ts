@@ -29,9 +29,11 @@ export function setObsidianToken(token: string): void {
   try {
     const db = getDbInstance();
     const encrypted = encrypt(token) ?? token;
-    db.prepare(
-      "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)"
-    ).run(OBSIDIAN_NAMESPACE, OBSIDIAN_TOKEN_KEY, JSON.stringify(encrypted));
+    db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
+      OBSIDIAN_NAMESPACE,
+      OBSIDIAN_TOKEN_KEY,
+      JSON.stringify(encrypted)
+    );
   } catch {
     // Non-fatal — token still works in-memory if persistence fails.
   }
@@ -49,121 +51,83 @@ export function clearObsidianToken(): void {
   }
 }
 
-export function getObsidianBaseUrl(): string {
+type TextSetting = "base_url" | "vault_path" | "webdav_username";
+
+function readTextSetting(key: TextSetting): string | null {
   try {
     const db = getDbInstance();
     const row = db
       .prepare("SELECT value FROM key_value WHERE namespace = ? AND key = ?")
-      .get(OBSIDIAN_NAMESPACE, "base_url") as KeyValueRow | undefined;
+      .get(OBSIDIAN_NAMESPACE, key) as KeyValueRow | undefined;
     if (typeof row?.value === "string") {
       const parsed = JSON.parse(row.value);
-      return typeof parsed === "string" && parsed.length > 0 ? parsed : "http://127.0.0.1:27123";
+      return typeof parsed === "string" && parsed.length > 0 ? parsed : null;
     }
-    return "http://127.0.0.1:27123";
+    return null;
   } catch {
-    return "http://127.0.0.1:27123";
+    return null;
   }
+}
+
+function writeTextSetting(key: TextSetting, value: string): void {
+  try {
+    const db = getDbInstance();
+    db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
+      OBSIDIAN_NAMESPACE,
+      key,
+      JSON.stringify(value)
+    );
+  } catch {
+    // Non-fatal.
+  }
+}
+
+function clearTextSetting(key: TextSetting): void {
+  try {
+    const db = getDbInstance();
+    db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?").run(
+      OBSIDIAN_NAMESPACE,
+      key
+    );
+  } catch {
+    // Non-fatal.
+  }
+}
+
+export function getObsidianBaseUrl(): string {
+  return readTextSetting("base_url") ?? "http://127.0.0.1:27123";
 }
 
 export function setObsidianBaseUrl(url: string): void {
-  try {
-    const db = getDbInstance();
-    db.prepare(
-      "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)"
-    ).run(OBSIDIAN_NAMESPACE, "base_url", JSON.stringify(url));
-  } catch {
-    // Non-fatal.
-  }
+  writeTextSetting("base_url", url);
 }
 
 export function clearObsidianBaseUrl(): void {
-  try {
-    const db = getDbInstance();
-    db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?").run(
-      OBSIDIAN_NAMESPACE,
-      "base_url"
-    );
-  } catch {
-    // Non-fatal.
-  }
+  clearTextSetting("base_url");
 }
 
 export function getObsidianVaultPath(): string | null {
-  try {
-    const db = getDbInstance();
-    const row = db
-      .prepare("SELECT value FROM key_value WHERE namespace = ? AND key = ?")
-      .get(OBSIDIAN_NAMESPACE, "vault_path") as KeyValueRow | undefined;
-    if (typeof row?.value === "string") {
-      const parsed = JSON.parse(row.value);
-      return typeof parsed === "string" && parsed.length > 0 ? parsed : null;
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  return readTextSetting("vault_path");
 }
 
 export function setObsidianVaultPath(vaultPath: string): void {
-  try {
-    const db = getDbInstance();
-    db.prepare(
-      "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)"
-    ).run(OBSIDIAN_NAMESPACE, "vault_path", JSON.stringify(vaultPath));
-  } catch {
-    // Non-fatal.
-  }
+  writeTextSetting("vault_path", vaultPath);
 }
 
 export function clearObsidianVaultPath(): void {
-  try {
-    const db = getDbInstance();
-    db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?").run(
-      OBSIDIAN_NAMESPACE,
-      "vault_path"
-    );
-  } catch {
-    // Non-fatal.
-  }
+  clearTextSetting("vault_path");
 }
 
 export function getWebdavUsername(): string | null {
-  try {
-    const db = getDbInstance();
-    const row = db
-      .prepare("SELECT value FROM key_value WHERE namespace = ? AND key = ?")
-      .get(OBSIDIAN_NAMESPACE, "webdav_username") as KeyValueRow | undefined;
-    if (typeof row?.value === "string") {
-      const parsed = JSON.parse(row.value);
-      return typeof parsed === "string" && parsed.length > 0 ? parsed : null;
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  return readTextSetting("webdav_username");
 }
 
 export function setWebdavUsername(username: string): void {
-  try {
-    const db = getDbInstance();
-    db.prepare(
-      "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)"
-    ).run(OBSIDIAN_NAMESPACE, "webdav_username", JSON.stringify(username));
-  } catch {
-    // Non-fatal.
-  }
+  writeTextSetting("webdav_username", username);
 }
 
 export function clearWebdavUsername(): void {
-  try {
-    const db = getDbInstance();
-    db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?").run(
-      OBSIDIAN_NAMESPACE,
-      "webdav_username"
-    );
-  } catch {
-    // Non-fatal.
-  }
+  clearTextSetting("webdav_username");
 }
 
 export function getWebdavPassword(): string | null {
@@ -188,9 +152,11 @@ export function setWebdavPassword(password: string): void {
   try {
     const db = getDbInstance();
     const encrypted = encrypt(password) ?? password;
-    db.prepare(
-      "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)"
-    ).run(OBSIDIAN_NAMESPACE, "webdav_password", JSON.stringify(encrypted));
+    db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
+      OBSIDIAN_NAMESPACE,
+      "webdav_password",
+      JSON.stringify(encrypted)
+    );
   } catch {
     // Non-fatal.
   }
@@ -226,9 +192,11 @@ export function getWebdavEnabled(): boolean {
 export function setWebdavEnabled(enabled: boolean): void {
   try {
     const db = getDbInstance();
-    db.prepare(
-      "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)"
-    ).run(OBSIDIAN_NAMESPACE, "webdav_enabled", JSON.stringify(enabled));
+    db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
+      OBSIDIAN_NAMESPACE,
+      "webdav_enabled",
+      JSON.stringify(enabled)
+    );
   } catch {
     // Non-fatal.
   }
@@ -246,7 +214,12 @@ export function clearWebdavEnabled(): void {
   }
 }
 
-export function getObsidianConfig(): { token: string | null; connected: boolean; baseUrl: string; vaultPath: string | null } {
+export function getObsidianConfig(): {
+  token: string | null;
+  connected: boolean;
+  baseUrl: string;
+  vaultPath: string | null;
+} {
   const token = getObsidianToken();
   const baseUrl = getObsidianBaseUrl();
   const vaultPath = getObsidianVaultPath();

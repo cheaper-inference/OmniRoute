@@ -99,6 +99,8 @@ Aynı query/URL şu ana kadar çalıştırır:** Paralel olarak 4 sağlayıcı**
 
 ## Sağlayıcı Kataloğu
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Ara ve Getir
 
 **DeepSeek Arama** kart şuna aittir:** Arama Sağlayıcıları** `/dashboard/providers` hem Arama hem de Getirme yetenekleriyle. DeepSeek sohbet modelinden bağımsız olarak APIs bağımsız DeepSeek araçlarını kullanır. `deepseek-search` bir DeepSeek API anahtarı ekleyin veya rotaları arama ve getirme işlemlerinin etkin bir `deepseek` sohbet bağlantısını yeniden kullanmasına izin verin. Bu geri dönüş için API anahtarı bağlantı kısıtlamaları hâlâ geçerlidir.

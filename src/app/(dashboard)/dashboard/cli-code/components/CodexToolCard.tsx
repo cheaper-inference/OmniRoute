@@ -100,6 +100,7 @@ export default function CodexToolCard({
   lastConfiguredAt,
 }) {
   const t = useTranslations("cliTools");
+  const tc = useTranslations("common");
   const [codexStatus, setCodexStatus] = useState(null);
   const [checkingCodex, setCheckingCodex] = useState(false);
   const [applying, setApplying] = useState<"cli" | "desktop" | null>(null);
@@ -174,6 +175,9 @@ export default function CodexToolCard({
   // instead so no setState happens synchronously inside an effect body).
   const syncFormFromStatus = useCallback((status) => {
     setContextWindow(status?.contextWindow ?? null);
+    if (typeof status?.modelCatalogEnabled === "boolean") {
+      setWriteModelCatalog(status.modelCatalogEnabled);
+    }
     if (status?.config) {
       const modelMatch = status.config.match(/^model\s*=\s*"([^"]+)"/im);
       if (modelMatch) setSelectedModel(modelMatch[1]);
@@ -252,7 +256,7 @@ export default function CodexToolCard({
               model: selectedModel || CODEX_DEFAULT_MODELS[0],
               reasoningEffort,
               modelMappings,
-              modelCatalog: writeModelCatalog,
+              modelCatalog: writeModelCatalog || contextWindow !== null,
               contextWindow,
             };
       const res = await fetch("/api/cli-tools/codex-settings", {
@@ -264,7 +268,7 @@ export default function CodexToolCard({
       if (res.ok) {
         const message = t(mode === "desktop" ? "codexDesktopRegistered" : "settingsApplied");
         setMessage(codexConfigNotice(t, data, message));
-        checkCodexStatus();
+        await checkCodexStatus();
       } else {
         setMessage({
           type: "error",
@@ -469,7 +473,7 @@ model_provider = "omniroute"
 name = "OmniRoute"
 base_url = "${getEffectiveBaseUrl()}"
 wire_api = "responses"
-env_key = "OPENAI_API_KEY"
+experimental_bearer_token = "${keyToUse}"
 `;
 
     if (Object.keys(modelMappings).length > 0) {
@@ -587,8 +591,9 @@ env_key = "OPENAI_API_KEY"
                     </p>
                     <div className="pt-2 border-t border-border">
                       <p className="text-text-muted text-xs">
-                        {t("codexAuthNotePrefix")} <InlineCode>~/.codex/auth.json</InlineCode>{" "}
-                        {t("codexAuthNoteMiddle")} <InlineCode>OPENAI_API_KEY</InlineCode>.{" "}
+                        {t("codexAuthNotePrefix")} <InlineCode>~/.codex/config.toml</InlineCode>{" "}
+                        {t("codexAuthNoteMiddle")}{" "}
+                        <InlineCode>experimental_bearer_token</InlineCode>.{" "}
                         {t("codexAuthNoteSuffix")}
                       </p>
                     </div>
@@ -735,13 +740,13 @@ env_key = "OPENAI_API_KEY"
                 {/* Reasoning Effort */}
                 <div className="flex items-center gap-2">
                   <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
-                    {t("reasoningEffort")}
+                    {tc("reasoningEffort")}
                   </span>
                   <Icon name="arrow_forward" size={14} className="text-text-muted" />
                   <Select
                     value={reasoningEffort}
                     onChange={(e) => setReasoningEffort(e.target.value)}
-                    aria-label={t("reasoningEffort")}
+                    aria-label={tc("reasoningEffort")}
                     className="min-w-0 w-auto flex-1"
                     nativeSize="xs"
                   >
@@ -756,9 +761,12 @@ env_key = "OPENAI_API_KEY"
                 </div>
 
                 <Checkbox
-                  checked={writeModelCatalog}
+                  checked={writeModelCatalog || contextWindow !== null}
+                  disabled={contextWindow !== null}
                   onChange={(e) => setWriteModelCatalog(e.target.checked)}
-                  title={t("codexModelCatalogHint")}
+                  title={t(
+                    contextWindow === null ? "codexModelCatalogHint" : "codexContextWindowHint"
+                  )}
                   className="pl-[8.5rem]"
                   label={<span className="text-xs text-text-main">{t("codexModelCatalog")}</span>}
                 />
