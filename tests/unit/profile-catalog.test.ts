@@ -32,6 +32,10 @@ test("preserves data precedence and accepts supported catalog shapes", async () 
     [{ models: ["b"] }, ["b"]],
     [{ data: {}, models: ["b"] }, []],
     [{ data: null, models: ["b"] }, ["b"]],
+    [{ data: false, models: ["fallback"] }, ["fallback"]],
+    [{ data: [], models: ["ignored"] }, []],
+    ["invalid catalog", []],
+    [42, []],
     [{}, []],
   ]) {
     const result = await loadProfileCatalog(
@@ -76,5 +80,16 @@ test("propagates fetch and JSON parsing failures", async () => {
       () => "http://localhost"
     ),
     SyntaxError
+  );
+});
+
+test("rejects a null catalog instead of reporting an empty model list", async () => {
+  await assert.rejects(
+    loadProfileCatalog(
+      request,
+      async () => Response.json(null),
+      () => "http://localhost"
+    ),
+    TypeError
   );
 });

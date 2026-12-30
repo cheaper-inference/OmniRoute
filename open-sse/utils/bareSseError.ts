@@ -325,8 +325,8 @@ function withPromotedStatus(errorValue: JsonRecord | string): JsonRecord | strin
   return errorValue;
 }
 
-/** A mid-stream bare 401/402/403 describes the gateway's own upstream, not the accepted key. */
-const CONNECTION_AUTH_STATUSES = new Set([401, 402, 403]);
+/** A mid-stream 401/402/403 describes the gateway's own upstream, not the accepted key. */
+export const CONNECTION_AUTH_STATUSES = new Set([401, 402, 403]);
 
 function projectBareStreamFailure(
   errorValue: JsonRecord | string

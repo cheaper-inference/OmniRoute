@@ -1,3 +1,4 @@
+import { getEventListeners } from "node:events";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -1039,4 +1040,30 @@ test("an abandoned flight cannot capture a later request", async () => {
     assert.equal(replacement.coalesced, false);
     assert.equal(replacement.value, "fresh result");
   }
+});
+
+test("failed shared work releases both abort listeners and preserves the producer error", async () => {
+  const first = new AbortController();
+  const second = new AbortController();
+  const failure = new Error("producer failed");
+  let calls = 0;
+  const produce = async () => {
+    calls++;
+    throw failure;
+  };
+  const key = "listener-cleanup-on-rejection";
+  await Promise.all(
+    [first, second].map(({ signal }) =>
+      assert.rejects(
+        runVideoResultSingleflight(key, signal, produce),
+        (error: unknown) => error === failure
+      )
+    )
+  );
+  assert.equal(calls, 1);
+  for (const { signal } of [first, second]) {
+    assert.equal(getEventListeners(signal, "abort").length, 0);
+  }
+  const retry = await runVideoResultSingleflight(key, first.signal, async () => "ok");
+  assert.deepEqual(retry, { coalesced: false, value: "ok" });
 });

@@ -126,6 +126,11 @@ for (const format of [FORMATS.OPENAI, FORMATS.OPENAI_RESPONSES]) {
       }));
       assert.deepEqual(marked, bare);
       assert.equal(marked.hasText, true);
+      if (format === FORMATS.OPENAI && label === "after message_delta") {
+        // Only the closing event is missing: the turn already gave its stop reason.
+        assert.deepEqual(marked.ends, ['"finish_reason":"stop"']);
+        return;
+      }
       assert.doesNotMatch(JSON.stringify(marked.ends), /stop|tool_calls/);
     });
   }

@@ -57,6 +57,11 @@
       "status": 400,
       "throws": true
     },
+    "epochal-search": {
+      "message": "Provider \"epochal-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
     "exa-search": {
       "message": "Provider \"exa-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,
@@ -94,6 +99,11 @@
     },
     "linkup-search": {
       "message": "Provider \"linkup-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
+    "mojeek-search": {
+      "message": "Provider \"mojeek-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,
       "throws": true
     },

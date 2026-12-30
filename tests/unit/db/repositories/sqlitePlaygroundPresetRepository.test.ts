@@ -115,3 +115,23 @@ test("both loaded boundaries reopen the recreated same-DATA_DIR database without
   assert.equal((await repository.list()).total, 2);
   assert.equal(legacy.listPlaygroundPresets().total, 2);
 });
+
+test("a malformed preset leaves nested parameters on neighboring rows intact", async () => {
+  await resetStorage();
+  const params = {
+    stop: ["one", "two"],
+    options: { enabled: false, threshold: 0, fallback: null },
+  };
+  const valid = await presets.create({ ...input, params });
+  const broken = await presets.create({ ...input, name: "Broken" });
+  core
+    .getDbInstance()
+    .prepare("UPDATE playground_presets SET params_json = ? WHERE id = ?")
+    .run("[", broken.id);
+  const page = await presets.list({ limit: 2 });
+  assert.equal(page.total, 2);
+  assert.deepEqual(page.items.find((row) => row.id === broken.id)?.params, {});
+  assert.deepEqual(page.items.find((row) => row.id === valid.id)?.params, params);
+  assert.deepEqual(legacy.getPlaygroundPreset(valid.id)?.params, params);
+  assert.deepEqual(legacy.getPlaygroundPreset(broken.id)?.params, {});
+});

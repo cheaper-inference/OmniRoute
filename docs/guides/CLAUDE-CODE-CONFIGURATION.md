@@ -171,12 +171,16 @@ only Kimi's models.
 > 1M context window for any id it doesn't recognize. Older versions assumed 200K. If
 > the model's real window is smaller, the conversation can outgrow it before
 > auto-compaction starts. Set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` to the real window
-> (e.g. `128000`). When OmniRoute knows it, `/v1/models` lists it as
+> (e.g. `128000`) in the `env` block of `settings.json`: `omniroute launch` drops a
+> value exported in the shell. When OmniRoute knows the window, `/v1/models` lists it as
 > `context_length`. For ids that start with `claude-`, this needs v2.1.324 or later.
 > For ids that contain `[1m]`, this variable alone is not enough: see
 > [which ids it applies to](https://code.claude.com/docs/en/model-config#which-ids-claude_code_max_context_tokens-applies-to).
-> The profiles that `omniroute setup-claude` writes already set it for models under
-> 200K, and compact at 190,000 tokens for the others.
+> The profiles that `omniroute setup-claude` writes take the window from the catalog or,
+> if it lists none, from a built-in list of a few models. They set this variable when that
+> window is under 200K. In any other case they compact at 190,000 tokens and leave it unset,
+> so set it yourself if the model's window is smaller than that. Generating the profiles
+> again, with the command or through auto-sync, rewrites the file and drops a value you added.
 
 ---
 
@@ -344,7 +348,9 @@ v2.1.219+ and `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Only `claude*` /
 **`⚠ Model "…" isn't recognized · context assumed to be 1m tokens`** — a notice from
 Claude Code, not an error from OmniRoute. It appears for combos and other ids that Claude
 Code does not know, and the request is still sent with that id. If the model's real window
-is smaller than 1M, set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` to it, and the notice goes away.
+is smaller than 1M, set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` to it in the `env` block of
+`settings.json`, and the notice goes away. Ids that start with `claude-` or contain `[1m]`
+have extra conditions: see the **Window mismatch** warning above.
 
 **`400 Ambiguous model 'claude-…'`** — Claude Code always sends **unprefixed**
 model IDs (e.g. `claude-opus-4-8`), so when both the Claude Code (`cc/…`) and

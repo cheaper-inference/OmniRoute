@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   compressionEventToModel,
+  stepEventsToRunModel,
   compressionRunToFlow,
   buildReplayFrames,
   type CompressionRunModel,
@@ -208,5 +209,48 @@ describe("buildReplayFrames", () => {
     const model = compressionEventToModel(payload);
     const frames = buildReplayFrames(model);
     assert.equal(frames.length, 0);
+  });
+});
+
+describe("compression runs without input tokens", () => {
+  it("uses an empty initial state before the first live event", () => {
+    const run = stepEventsToRunModel([]);
+    assert.deepEqual(run, {
+      requestId: "",
+      comboId: null,
+      mode: "stacked",
+      originalTokens: 0,
+      compressedTokens: 0,
+      savingsPercent: 0,
+      steps: [],
+      timestamp: 0,
+    });
+    assert.deepEqual(buildReplayFrames(run), []);
+  });
+
+  it("reports zero savings in both the live run and replay when input is empty", () => {
+    const run = stepEventsToRunModel([
+      {
+        requestId: "empty-input",
+        comboId: "combo",
+        mode: "stacked",
+        stepIndex: 0,
+        totalSteps: 1,
+        engine: "example",
+        state: "done",
+        originalTokens: 0,
+        compressedTokens: 0,
+        savingsPercent: 0,
+        timestamp: 123,
+      },
+    ]);
+    assert.equal(run.savingsPercent, 0);
+    assert.deepEqual(run.steps[0].techniquesUsed, []);
+    const frames = buildReplayFrames(run);
+    assert.equal(frames.length, 1);
+    assert.equal(frames[0].savingsPercent, 0);
+    assert.equal(frames[0].requestId, "empty-input");
+    assert.equal(frames[0].comboId, "combo");
+    assert.equal(frames[0].timestamp, 123);
   });
 });
