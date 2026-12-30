@@ -1,5 +1,5 @@
 import { FORMATS } from "./formats.ts";
-import { stripRuleEffortFieldsForChat } from "./helpers/reasoningRuleFields.ts";
+import { keepRuleEffort, stripRuleEffortFieldsForChat } from "./helpers/reasoningRuleFields.ts";
 import { mapChatResponseFormatToResponsesText } from "./request/openai-responses/toResponses.ts";
 import {
   ensureToolCallIds,
@@ -697,7 +697,8 @@ export function translateRequest(
                   ...(isGlmFamilyUpstream ? { _ensureUserTurn: true } : {}),
                 }
               : credentials;
-          result = toOpenAI(model, result, stream, step1Credentials);
+          const converted = toOpenAI(model, result, stream, step1Credentials);
+          result = keepRuleEffort(converted, result, sourceFormat, rule);
           // Responses creates messages after the initial role pass; normalize before
           // Gemini targets consume the pivot and discard unsupported developer turns.
           if (
