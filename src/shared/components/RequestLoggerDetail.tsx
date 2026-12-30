@@ -16,6 +16,7 @@ import {
   formatApiKeyLabel,
   maskAccount,
   stableAccountSuffix,
+  formatBytes,
 } from "@/shared/utils/formatting";
 import { formatErrorForDisplay, formatReasoningStat } from "@/shared/utils/formatting";
 import { useTimestampTitles } from "@/shared/hooks/useTimestampTitles";
@@ -872,6 +873,19 @@ export function RequestLoggerDetailPanel({
               </div>
               <div className="text-sm font-medium">{formatDuration(timingLog.duration)}</div>
             </div>
+            {typeof (detail?.artifactSizeBytes ?? log.artifactSizeBytes) === "number" && (
+              <div className="min-w-0">
+                <div
+                  className="text-3xs text-text-muted uppercase tracking-wider mb-1 truncate"
+                  title={t("artifactSize")}
+                >
+                  {t("artifactSize")}
+                </div>
+                <div className="text-sm font-medium font-mono text-primary truncate">
+                  {formatBytes(detail?.artifactSizeBytes ?? log.artifactSizeBytes)}
+                </div>
+              </div>
+            )}
             {typeof log.ttft === "number" && log.ttft > 0 && (
               <div>
                 <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">

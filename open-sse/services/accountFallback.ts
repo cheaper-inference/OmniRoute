@@ -103,6 +103,8 @@ import {
   registerCrossKeyModelCooldownProviderResolver,
   resetCrossKeyModelCooldowns,
 } from "./accountFallback/crossKeyModelCooldown.ts";
+import { bumpModelLockRevision } from "./accountFallback/modelLockRevision.ts";
+import { createRuntimeProfileMemo } from "./accountFallback/runtimeProfileMemo.ts";
 
 registerCrossKeyModelCooldownProviderResolver(resolveProviderId);
 
@@ -768,12 +770,14 @@ export function getProviderProfile(provider: string): ProviderProfile {
   return buildProviderProfile(category, null, provider);
 }
 
+const memoizedProviderProfile = createRuntimeProfileMemo<ProviderProfile>(buildProviderProfile);
+
 export async function getRuntimeProviderProfile(provider: string | null | undefined) {
   try {
     const { getCachedSettings } = await import("@/lib/db/readCache");
     const settings = await getCachedSettings();
     const category = getProviderCategory(provider || "");
-    return buildProviderProfile(category, settings, provider);
+    return memoizedProviderProfile(category, settings, provider);
   } catch {
     return getProviderProfile(provider || "");
   }
@@ -999,6 +1003,7 @@ export function lockModel(
   // model lockout either; terminal account states are handled elsewhere.
   if (isConnectionCoolingDisabled(connectionId)) return;
   ensureCleanupTimer();
+  bumpModelLockRevision();
   // Pass the status through: getModelLockKey narrows a 404 to the bare model, and
   // without it a 404 recorded with reason "unknown" locked the whole quota family.
   const key = getModelLockKey(provider, connectionId, model, reason, options.status);
@@ -1051,6 +1056,7 @@ const lockExactModelTuple = exactModelLock.createLockExactModel(
 );
 export const lockExactModel: typeof lockExactModelTuple = (provider, connectionId, ...rest) => {
   if (isConnectionCoolingDisabled(connectionId)) return;
+  bumpModelLockRevision();
   lockExactModelTuple(provider, connectionId, ...rest);
 };
 
@@ -1196,6 +1202,7 @@ export function clearModelLock(
   { crossKey = true }: { crossKey?: boolean } = {}
 ): boolean {
   if (!model) return false;
+  bumpModelLockRevision();
   const clearedKeys = exactModelLock.clearMultiKeyLock(
     modelLockouts,
     modelFailureState,
@@ -1222,6 +1229,7 @@ export function clearModelLockExemptingUpstreamResets(
   model: string | null | undefined
 ): boolean {
   if (!model) return false;
+  bumpModelLockRevision();
   return exactModelLock.clearMultiKeyLockExemptingUpstreamResets(
     modelLockouts,
     modelFailureState,
@@ -1243,6 +1251,7 @@ export function clearObservedQuotaFamilyLock(lock: ModelLockoutInfo): boolean {
   ) {
     return false;
   }
+  bumpModelLockRevision();
   return exactModelLock.clearMultiKeyLock(modelLockouts, modelFailureState, [key]);
 }
 
@@ -1355,6 +1364,7 @@ export function decayModelFailureCount(
  * Clear all in-memory model lockouts and failure state (for tests / full reset).
  */
 export function clearAllModelLockouts(): void {
+  bumpModelLockRevision();
   modelLockouts.clear();
   modelFailureState.clear();
   resetCrossKeyModelCooldowns();
@@ -1394,6 +1404,7 @@ export function restoreModelLockoutStateForPersistence(
 ): number {
   if (lockouts.length === 0 && failures.length === 0) return 0;
   ensureCleanupTimer();
+  bumpModelLockRevision();
   let restored = 0;
   for (const [key, entry] of lockouts) {
     if (entry.until <= now) continue; // expired — nothing to re-arm
@@ -2330,14 +2341,17 @@ export function checkFallbackError(
     retryAfterMaxMs?: number
   ): number | null {
     if (!headers) return null;
-    const recordHeaders = headers as Record<string, string>;
 
     // Retry-After header (strict and capped when the provider has a B12 ceiling; an invalid
     // or expired value is discarded so the independent X-RateLimit-Reset below still applies).
     const retryAfterAt = resolveRetryAfterResetAtMs(headers, nowMs, retryAfterMaxMs);
     if (retryAfterAt !== null) return retryAfterAt;
+    return parseRateLimitReset(headers);
+  }
 
-    // X-RateLimit-Reset
+  function parseRateLimitReset(headers: Headers | Record<string, string> | null): number | null {
+    if (!headers) return null;
+    const recordHeaders = headers as Record<string, string>;
     const rlReset =
       typeof (headers as Headers).get === "function"
         ? (headers as Headers).get("x-ratelimit-reset")
@@ -2801,20 +2815,42 @@ export function checkFallbackError(
         }
       } else {
         // Operator node clock first; host-midnight estimate when unconfigured.
-        const tzMs = nextConfiguredResetMs(
-          dailyReset?.timezone,
-          dailyReset?.hour,
-          dailyReset?.nowMs ?? Date.now()
-        );
-        const msUntilTomorrow = tzMs ?? getMsUntilTomorrow();
-        // Cap at 24 hours to handle timezone edge cases
-        const cooldownMs = Math.min(msUntilTomorrow, 24 * 60 * 60 * 1000);
-        return {
-          shouldFallback: true,
-          cooldownMs,
-          reason: RateLimitReason.QUOTA_EXHAUSTED,
-          dailyQuotaExhausted: true,
-        };
+        const nowMs = dailyReset?.nowMs ?? Date.now();
+        const tzMs = nextConfiguredResetMs(dailyReset?.timezone, dailyReset?.hour, nowMs);
+        // DAILY_QUOTA_SHORT_FALLBACK_ENABLED (default off): with the flag
+        // on, a 429 with no usable reset time — no node clock and no upstream
+        // Reset header — falls through to the short 429 path below instead of
+        // guessing host midnight, exactly like the TPD branch above. Flag off,
+        // a non-429 status, or any usable reset time keeps the legacy cooldown.
+        const flagOn = isRegisteredFeatureFlagEnabled("DAILY_QUOTA_SHORT_FALLBACK_ENABLED");
+        // "Retry-After: 0" or a past date gives no wait, so X-RateLimit-Reset is read next.
+        const headerMs =
+          flagOn && isRateLimitStatus
+            ? [
+                parseResetFromHeaders(headers, nowMs, profile?.retryAfterHeaderMaxMs),
+                parseRateLimitReset(headers),
+              ]
+                .map((resetAtMs) => (resetAtMs ?? 0) - nowMs)
+                .find((waitMs) => waitMs > 0)
+            : undefined;
+        if (tzMs == null && flagOn && isRateLimitStatus && headerMs === undefined) {
+          // no clock, no header — short 429, do not guess midnight
+          console.warn(
+            "[accountFallback] daily-quota 429 without a provider daily-reset clock or Reset header; using short cooldown (flag on)",
+            { provider }
+          );
+        } else {
+          const msUntilTomorrow = tzMs ?? headerMs ?? getMsUntilTomorrow();
+          // Cap at 24 hours to handle timezone edge cases (also the cap for a
+          // header reset, so the flag-on cooldown never outlasts the legacy one)
+          const cooldownMs = Math.min(msUntilTomorrow, 24 * 60 * 60 * 1000);
+          return {
+            shouldFallback: true,
+            cooldownMs,
+            reason: RateLimitReason.QUOTA_EXHAUSTED,
+            dailyQuotaExhausted: true,
+          };
+        }
       }
     }
 
