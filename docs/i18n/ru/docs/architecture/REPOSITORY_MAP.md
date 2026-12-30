@@ -265,11 +265,11 @@ src/
 | Путь                  | Цель                                                                                                                             |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` синглтон (ведение журнала WAL )                                                                                |
-| `db/migrations/`      | Пронумерованные идемпотентные миграции `.sql` (236 файлов на момент написания; нумерация `check-migration-numbering.mjs` Guards) |
+| `db/migrations/`      | Пронумерованные идемпотентные миграции `.sql` (281 файлов на момент написания; нумерация `check-migration-numbering.mjs` Guards) |
 | `db/migrationRunner/` | Бегун по миграции                                                                                                                |
 | `db/adapters/`        | Адаптеры драйвера SQLite (better-sqlite3, node:sqlite, Bun:sqlite, sql.js)                                                       |
 | `db/repositories/`    | Реализации репозитория SQLite (комбо, пресеты игровой площадки, конфигурация маршрутизации)                                      |
-| `db/<domain>.ts`      | Около 175 модулей домена (провайдеры, комбинации, apiKeys, настройки, использование и т. д.) — всегда импортирует их напрямую.   |
+| `db/<domain>.ts`      | Около 213 модулей домена (провайдеры, комбинации, apiKeys, настройки, использование и т. д.) — всегда импортирует их напрямую.   |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | Замороженные подавления ESLint, применяемые `npm run lint`                                                                                        |
 | `quality/gate-manifest.json`             | Манифест шлюза проверен `scripts/quality/gate-manifest.mjs`                                                                                       |
 | `quality/vitest-exclusions.json`         | Карантинный инвентарь для `vitest.quarantine.config.ts`                                                                                           |
-| `quality/skill-templates/`               | Канонические шаблоны SKILL.md, проверенные `scripts/quality/check-skill-contract.mjs`                                                             |
 | `quality/release-acceptance.schema.json` | Схема свидетельства о выпуске-приемке — см. [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                          |
 | `release/`                               | Согласование журнала изменений и собственный манифест wreq-js, перечень лицензий и уведомления.                                                   |
 

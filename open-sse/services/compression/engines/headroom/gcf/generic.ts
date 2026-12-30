@@ -96,6 +96,14 @@ function tabularFields(arr: unknown[]): string[] | null {
   return fieldOrder.length > 0 ? fieldOrder : null;
 }
 
+function hasFieldValue(obj: Record<string, unknown>, fieldName: string): boolean {
+  return (
+    Object.prototype.hasOwnProperty.call(obj, fieldName) &&
+    obj[fieldName] !== null &&
+    obj[fieldName] !== undefined
+  );
+}
+
 /** Check if a field is eligible for inline schema: all rows have same flat object shape with 3+ keys. */
 function inlineSchemaFields(arr: unknown[], fieldName: string): string[] | null {
   // First row must have the field.
@@ -113,7 +121,7 @@ function inlineSchemaFields(arr: unknown[], fieldName: string): string[] | null 
   let canonicalKeys: string[] | null = null;
   for (const item of arr) {
     const obj = item as Record<string, unknown>;
-    if (!Object.prototype.hasOwnProperty.call(obj, fieldName) || obj[fieldName] === null || obj[fieldName] === undefined) continue;
+    if (!hasFieldValue(obj, fieldName)) continue;
     const v = obj[fieldName];
     if (typeof v !== "object" || Array.isArray(v)) return null;
     const keys = Object.keys(v as Record<string, unknown>);
@@ -145,7 +153,7 @@ function sharedArraySchema(arr: unknown[], fieldName: string): string[] | null {
   let canonicalFields: string[] | null = null;
   for (const item of arr) {
     const obj = item as Record<string, unknown>;
-    if (!Object.prototype.hasOwnProperty.call(obj, fieldName) || obj[fieldName] === null || obj[fieldName] === undefined) continue;
+    if (!hasFieldValue(obj, fieldName)) continue;
     const v = obj[fieldName];
     if (!Array.isArray(v)) return null;
     const fields = tabularFields(v);
@@ -193,7 +201,8 @@ function analyzeFlattenable(
 
   for (const item of arr) {
     const obj = item as Record<string, unknown>;
-    if (!Object.prototype.hasOwnProperty.call(obj, fieldName) || obj[fieldName] === undefined) continue;
+    if (!Object.prototype.hasOwnProperty.call(obj, fieldName) || obj[fieldName] === undefined)
+      continue;
     if (obj[fieldName] === null) {
       // A nested (non-top-level) null cannot be flattened losslessly: its leaves would
       // encode as absent ("~") and unflatten back to a missing key, not null. Bail to
@@ -252,8 +261,7 @@ function analyzeFlattenable(
     } else {
       const subArr = arr.map((item) => {
         const obj = item as Record<string, unknown>;
-        if (!Object.prototype.hasOwnProperty.call(obj, fieldName) || obj[fieldName] === null || obj[fieldName] === undefined)
-          return {};
+        if (!hasFieldValue(obj, fieldName)) return {};
         return obj[fieldName];
       });
       const subLeaves = analyzeFlattenable(subArr as unknown[], k, currentPath);
@@ -266,7 +274,7 @@ function analyzeFlattenable(
   if (leaves.length > 0) {
     for (const item of arr) {
       const obj = item as Record<string, unknown>;
-      if (!Object.prototype.hasOwnProperty.call(obj, fieldName) || obj[fieldName] === null || obj[fieldName] === undefined) continue;
+      if (!hasFieldValue(obj, fieldName)) continue;
       const allNull = leaves.every((leaf) => {
         const val = resolveKeyChain(item, leaf.keys);
         return val.exists && val.value === null;
@@ -282,13 +290,15 @@ function resolveKeyChain(item: unknown, keys: string[]): { value: unknown; exist
   if (keys.length === 0) return { value: undefined, exists: false };
   const obj = item as Record<string, unknown>;
   if (typeof obj !== "object" || obj === null) return { value: undefined, exists: false };
-  if (!Object.prototype.hasOwnProperty.call(obj, keys[0])) return { value: undefined, exists: false };
+  if (!Object.prototype.hasOwnProperty.call(obj, keys[0]))
+    return { value: undefined, exists: false };
   let current: unknown = obj[keys[0]];
   if (current === null || current === undefined) return { value: current, exists: true };
   for (let i = 1; i < keys.length; i++) {
     if (typeof current !== "object" || current === null) return { value: undefined, exists: false };
     const c = current as Record<string, unknown>;
-    if (!Object.prototype.hasOwnProperty.call(c, keys[i])) return { value: undefined, exists: false };
+    if (!Object.prototype.hasOwnProperty.call(c, keys[i]))
+      return { value: undefined, exists: false };
     current = c[keys[i]];
   }
   return { value: current, exists: true };
@@ -464,19 +474,8 @@ function encodeTabular(
         out += `${prefix}${vals.join("|")}\n`;
       } else if (Array.isArray(att.value)) {
         // Shared array schema: omit {fields} on subsequent rows.
-        const sas = sharedArrSchemas.get(att.name);
-        if (sas && i > 0) {
-          out += encodeAttachmentArrayShared(
-            prefix,
-            fk,
-            att.value as unknown[],
-            depth + 2,
-            sas,
-            opts
-          );
-        } else {
-          out += encodeAttachmentArray(prefix, fk, att.value as unknown[], depth + 2, opts);
-        }
+        const sharedFields = i > 0 ? sharedArrSchemas.get(att.name) : undefined;
+        out += encodeAttachmentArray(prefix, fk, att.value, depth + 2, opts, sharedFields);
       } else if (typeof att.value === "object" && att.value !== null) {
         out += `${prefix}.${fk} {}\n`;
         out += encodeObject(att.value as Record<string, unknown>, depth + 2, opts);
@@ -498,25 +497,8 @@ function encodeAttachmentArray(
   fk: string,
   arr: unknown[],
   depth: number,
-  opts?: GenericOptions
-): string {
-  if (arr.length === 0) return `${attPrefix}.${fk} [0]\n`;
-  if (allPrimitives(arr)) {
-    const vals = arr.map((v) => formatScalar(v, 0x2c));
-    return `${attPrefix}.${fk} [${arr.length}]: ${vals.join(",")}\n`;
-  }
-  const fields = tabularFields(arr);
-  if (fields) return encodeTabular(`${attPrefix}.${fk} `, arr, fields, depth, opts);
-  return encodeExpanded(`${attPrefix}.${fk} `, arr, depth, opts);
-}
-
-function encodeAttachmentArrayShared(
-  attPrefix: string,
-  fk: string,
-  arr: unknown[],
-  depth: number,
-  sharedFields: string[],
-  opts?: GenericOptions
+  opts?: GenericOptions,
+  sharedFields?: string[]
 ): string {
   if (arr.length === 0) return `${attPrefix}.${fk} [0]\n`;
   if (allPrimitives(arr)) {
@@ -527,6 +509,7 @@ function encodeAttachmentArrayShared(
   const fields = tabularFields(arr);
   if (
     fields &&
+    sharedFields &&
     fields.length === sharedFields.length &&
     fields.every((f, i) => f === sharedFields[i])
   ) {
@@ -544,8 +527,8 @@ function encodeAttachmentArrayShared(
     }
     return out;
   }
-  // Fields don't match: fall back to full encoding.
-  return encodeAttachmentArray(attPrefix, fk, arr, depth, opts);
+  if (fields) return encodeTabular(`${attPrefix}.${fk} `, arr, fields, depth, opts);
+  return encodeExpanded(`${attPrefix}.${fk} `, arr, depth, opts);
 }
 
 function encodeExpanded(

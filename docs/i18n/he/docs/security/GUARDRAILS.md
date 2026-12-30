@@ -44,7 +44,7 @@ Guardrails אוכפים בטיחות, מדיניות והתמרות תוכן ב�
    מדלג אם לא נמצאו תמונות.
 3. פותר את תצורת זמן הריצה באמצעות `resolveVisionBridgeRuntimeSettings()`
    (`src/shared/constants/modalityBridgeDefaults.ts`): מפתחות ההגדרות החדשים `modalityBridge*` גוברים; מפתחות `visionBridge*` מדור קודם נשארים **חלופה למחזור אחד** (חלון נסיגה). מדלג לפני כל מעבר על מדיה כאשר הגשר מושבת.
-4. בורר המצב (`modalityBridgeVisionMode`, ראו את הטבלה שלהלן) מחליט בין ניתוב מחדש לתיאור. ניתוב מחדש מחזיר `modifiedPayload` שבו מוחלף רק `model`, יחד עם מטא-נתונים `{ rerouted, fromModel, toModel, imagesKept }`.
+4. בורר מצבים (`modalityBridgeVisionMode`, ראה טבלה למטה) מחליט מסלול מחדש לעומת תאר. ניתוב מחדש מחזיר `modifiedPayload` עם החלפה של `model` בלבד, בתוספת meta `{ rerouted, fromModel, toModel, imagesKept }`. כאשר בקשה ל- `auto/vision` נפתרת בחזרה ל- `auto/vision` במצב אוטומטי או ניתוב מחדש, הדגם הנבחר מקבל את התמונה המקורית. הנתב דורש תמיכה בתמונה מקורית בדגם הנבחר ובכל נפילה, כולל דגם שנבחר על ידי ברירת מחדל של חיבור. עבור תמונה מרוחקת URL, הנתב מתייחס לטרנספורטים בפורמט קלוד ולקוד MiniMax של צד שלישי כאל-inline בלבד ויכול לנסות סתירה עם גישה ל-URL. API של Anthropic עצמו יכול לקבל את URL ישירות. מצב תיאור מפורש עדיין משתמש בנתיב הכיתוב.
 5. נתיב התיאור: מגביל את מספר התמונות ל-`maxImages`, מרכיב הנחיה מודעת-המשימה, בודק את מטמון התיאורים, וקורא למודל הראייה **במקביל** (`Promise.allSettled`), תוך הזרקת חלקי טקסט `[Image N]: <description>` במקומם. תיאור שנכשל מחזיר `null`: התמונה הגולמית נשמרת עבור יעדים לא ידועים/בעלי יכולת ראייה (#4012), אך יעד ישיר שאושר כטקסטואלי בלבד או שילוב ללא ראייה מקבל במפורש stub של טקסט `(unavailable — no vision-capable provider connected)` עבור כל תמונה שלא תוארה, כולל כשלים חלקיים ותמונות שמעבר למגבלת קריאות התיאור (#17069). חלופת התיאור הקיימת של שילוב שבו כל התיאורים נכשלו נותרת במקומה (#8430).
 6. מחזיר `modifiedPayload` + מטא-נתונים (`imagesProcessed`, `descriptions`, `processingTimeMs`, `visionModel`).
 
@@ -121,12 +121,7 @@ OmniRoute מעביר את `image_url.detail` של הקורא בבקשה הראש
 
 #### מטמון התיאור (`modalityBridge/bridgeCache.ts`)
 
-מטמון LRU + TTL בזיכרון עבור פלטי תיאור, המשותף לכל התהליך.
-מפתח = `sha256(imageRef + composedPrompt + configuredBridgeModel)` עם
-מסגור באמצעות קידומת אורך (ללא התנגשויות בין גבולות שדות). רכיב המודל הוא
-מודל הגשר **שהוגדר**, ולא המודל שענה בפועל —
-`callVisionModel` עשויה לעבור פנימית למודל חלופי, ויצירת מפתח לכל ניסיון הייתה
-מפצלת את המטמון. תיאורים שנכשלו לעולם אינם נשמרים במטמון. הגדרות:
+מטמון LRU + TTL בזיכרון לתיאור פלטים, משותף לכל אורך התהליך. מפתח החזון מגיב את ההפניה לתמונה בסידרה, בקשת הבסיס ומודל הגשר המוגדר. זה לא כולל את ההנחיה המודעת למשימה או את המודל שענה בפועל, שיכולים להיות שונים לאחר נפילה, כך שתמונה ללא שינוי שלקוח שולח מחדש בסיבוב מאוחר יותר עושה שימוש חוזר בתיאור שלה. שם דגם ללא קידומת ספק שמפנה ליעד קונקרטי משתמש באותו מטמון משותף. תיאורים שנכשלו לעולם אינם נשמרים במטמון. הגדרות:
 
 | מפתח                            | ברירת מחדל | טווח    |
 | ------------------------------- | ---------- | ------- |
@@ -456,8 +451,7 @@ token>`, והרישום שומר רק את גיבובי ה-SHA-256 שלהם. ה�
   `output[].content[].text`). אם מתבצעת השחרה כלשהי, התגובה ששונתה מחליפה את
   המקורית.
 
-אמצעי ההגנה לעולם אינו חוסם; הוא רק מוסיף הערות (`meta.detections`,
-`meta.redacted`) או משכתב.
+מעקה הבטיחות לעולם אינו חוסם בקשה; זה רק מציין (`meta.detections`, `meta.redacted`) או משכתב. זה חוסם תגובה שאינה זורמת, אשר לאחר מכן מקבל `400`, כאשר `PII_RESPONSE_SANITIZATION_MODE=block` מוצא התאמה וכאשר לא ניתן לבדוק את התגובה. במצב זה, תגובה מהמטמון הסמנטי עוברת דרך ה-hooks שלאחר השיחה לפני שהיא מושמעת מחדש. אם אחד מהם חוסם או משנה אותו, הבקשה עוברת לספק.
 
 **כספת הפיכה (`PII_REVERSIBLE_VAULT_ENABLED`, ברירת מחדל `false`).** כאשר גם
 `PII_REDACTION_ENABLED` וגם `PII_REVERSIBLE_VAULT_ENABLED` מופעלים (עקיפת DB >
@@ -574,14 +568,7 @@ IBANים עם רווחים (`GB29 NWBK ...`) אינם מזוהים. בנתיב �
 | מצב      | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                       | `warn`     | מדיניות הזרקה: `block`, `warn` או `log`. (`redact` מתקבל לצורך תאימות לאחור, אך **אינו** מסיר את טקסט ההזרקה; שכתוב PII של הבקשה נשלט על ידי `PII_REDACTION_ENABLED`.) |
 | סף חסימה | אפשרות `blockThreshold` / `INPUT_SANITIZER_BLOCK_THRESHOLD` (כינוי `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`     | רמת החומרה המינימלית הנדרשת לחסימה. ברירת המחדל מתייחסת לרמה בינונית כאל תצפית בלבד.                                                                                   |
 
-**קדימות המצבים** (`getMode`): `options.mode` של הקורא →
-עקיפת **דגל תכונה במסד הנתונים** של `INJECTION_GUARD_MODE` (לוח בקרה → הגדרות →
-דגלי תכונות) → משתנה הסביבה `INJECTION_GUARD_MODE` → משתנה הסביבה
-`INPUT_SANITIZER_MODE` → `warn`. לכן עקיפה מלוח הבקרה גוברת על משתני הסביבה,
-וממשק דגלי התכונות שולט במנגנון ההגנה הפעיל בזמן אמת (ללא הפעלה מחדש).
-קריאת מסד הנתונים בטוחה לכשל: אם היא נכשלת, מנגנון ההגנה חוזר להתנהגות
-המבוססת על משתני הסביבה, וכאשר לא מוגדרת עקיפה, ההתנהגות זהה לפתרון המבוסס
-על משתני סביבה בלבד.
+**עדיפות מצב** (`resolveInjectionMode`): מתקשר `options.mode` → `INJECTION_GUARD_MODE`** ביטול תכונה-דגל של DB** (הגדרות לוח המחוונים → → דגלים תכונה) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. לכן, עקיפה של לוח המחוונים מנצחת את ה-env vars, כך ש- Feature Flags UI שולט ב-Running guard בשידור חי (ללא הפעלה מחדש). הקריאה של DB היא בטוחה לכשל: אם היא שגיאה, השומר נופל בחזרה להתנהגות מבוססת env, וכאשר לא מוגדרת עקיפה ההתנהגות זהה לרזולוציית env בלבד.
 
 מקורות הזיהוי:
 
@@ -597,13 +584,7 @@ suspicious content detected" }`. במצבי `warn`/`log` מנגנון ההגנה
 `evaluatePromptInjection()` מיוצאת גם היא עבור קוראים שזקוקים להערכת הנחיות
 מבלי לעבור דרך הרישום.
 
-**מגבלת סריקה (v3.8.20):** הגלאי בודק רק את **16 KB הראשונים** של
-טקסט הפרומפט המאוחד — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 בתים) בתוך
-`src/shared/utils/inputSanitizer.ts`. גם `detectInjection()` וגם
-`evaluatePromptInjection()` מפעילות `slice(0, MAX_INJECTION_SCAN_BYTES)` לפני הרצת
-לולאת התבניות. הנחיות הזרקה נמצאות בסמוך לראש הקלט, ולכן הדבר מגביל את צריכת ה-CPU וה-GC
-על מטענים בגודל מאות KB, בלי להחליש את הזיהוי (ראו
-#3932, #4041).
+**סריקה קשורה (v3.8.20):** הגלאי בודק לכל היותר** 16 KB** של טקסט הנחיה מצטרף — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 תווים) ב- `src/shared/utils/inputSanitizer.ts`. טקסט ארוך יותר מצטמצם ל-8 KB הראשונים והאחרונים שלו לפני לולאת הדפוס. זה מכסה את ה-Regex CPU/GC על מטענים רבים של מאות קילו-בייטים (השווה #3932, #4041).
 
 ### מסכת פרטי גישה (`credentialMasker.ts`)
 
@@ -635,8 +616,7 @@ suspicious content detected" }`. במצבי `warn`/`log` מנגנון ההגנה
   כגון `DB_`). התווית והמפריד נשארים, והערך הופך ל־`[REDACTED:secret]`. הערך צריך
   להכיל 12 תווים או יותר, כך שטקסט כגון `password: required` נשאר קריא; ערך שמתחיל
   ב־`$` או ב־`%` (הפניה למשתנה) נותר ללא שינוי.
-- שכבת ההגנה לעולם אינה חוסמת; היא רק משכתבת (`modifiedPayload` /
-  `modifiedResponse`) ומוסיפה הערות (`meta.credentialsRedacted`, `meta.count`).
+- מעקה הבטיחות משכתב (`modifiedPayload` / `modifiedResponse`) ומעיר (`meta.credentialsRedacted`, `meta.count`). זה חוסם במקרה אחד בלבד: מטען מקונן עמוק יותר מ-64 רמות לא יכול להיבדק עבור אישורים, ולכן הוא נדחה במקום מועבר ללא מסכה.
 
 מנגנון הגנה לרגרסיה: `tests/unit/credential-masker-guardrail.test.ts`.
 
@@ -862,7 +842,7 @@ interface GuardrailContext {
 ללא כפילויות של שמות guardrails שיש לדלג עליהם עבור הבקשה הנוכחית. ישנם חמישה
 ערוצים, הנקראים בסדר זה וממוזגים לרשימה אחת (הופעה ראשונה נשמרת בעת הסרת כפילויות):
 
-1. `apiKeyInfo.disabledGuardrails`
+1. `apiKeyInfo.disabledGuardrails` (קרא, אבל שום הגדרה לא מאחסנת את זה היום)
 2. `disabledGuardrails` בגוף הבקשה (ברמה העליונה)
 3. `metadata.disabledGuardrails` בגוף הבקשה (רק כאשר `metadata` הוא אובייקט)
 4. הכותרת `x-omniroute-disabled-guardrails`
@@ -878,6 +858,8 @@ interface GuardrailContext {
 חיתוך רווחים ונרמול לאותיות קטנות ול־kebab-case (`pii_masker` → `pii-masker`),
 וערכים ריקים מוסרים. התוצאה מועברת דרך `context.disabledGuardrails`
 ל־registry, שמדלג על guardrails תואמים (`skipped: true` בתוך `results`).
+
+במצב `block` הבחירה של המפעיל מנצחת: `prompt-injection` נשמטת מערוצים 2 עד 5, אלו שבקשה יכולה למלא. מכיוון ששום דבר לא מאחסן את ערוץ 1 היום, אין חריג לכל מפתח API : שרת שצריך אחד משתמש במצב `warn` או `log`. במצבים אלה, ולכל מעקה בטיחות אחר, הערוצים פועלים כמתואר לעיל.
 
 רשימת ההשבתה משפיעה רק על ה־**registry**. מצב `block` של הגנה מפני הזרקת
 prompt הוא גבול מחייב: ה־middleware של הגנת הזרקת prompt
@@ -901,8 +883,7 @@ v4 [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417).
 `open-sse/handlers/chatCore.ts` (הנתיבים ממשפחת הצ'אט המפורטים תחת
 [כיסוי ומגבלות](#coverage-and-limits)):
 
-1. `resolveDisabledGuardrails(...)` בונה את רשימת הדילוגים ממפתח ה־API, מגוף הבקשה
-   ומהכותרות.
+1. `resolveDisabledGuardrails(...)` בונה את רשימת הדילוג ממפתח API, גוף וכותרות (ללא `prompt-injection` מגוף וכותרות במצב `block` ).
 2. `guardrailRegistry.runPreCallHooks(body, ctx)` מריץ את אמצעי ההגנה לפי סדר עדיפויות עולה:
    - אמצעי הגנה שהושבתו מתועדים כ־`skipped`.
    - `preCall` של כל אמצעי הגנה יכול לשכתב את המטען באמצעות `modifiedPayload`.
@@ -928,7 +909,7 @@ v4 [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417).
 | Hook / בקרה                   | מופעל עבור                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `runPreCallHooks`             | בקשות המטופלות על ידי `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (וגם `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*`, ופרוקסי הצ'אט של Telegram. בנוסף, נקודת הקצה של לוח הבקרה לבדיקה `/api/guardrails/test`. חסימה לפני הקריאה מחזירה HTTP 400. |
-| `runPostCallHooks`            | תגובות צ'אט **שאינן זורמות** בלבד (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). תגובות זורמות לעולם אינן מגיעות אליו.                                                                                                                                                                                                                                                                                                    |
+| `runPostCallHooks`            | **ללא סטרימינג** תגובות צ'אט בלבד (`open-sse/handlers/chatCore/nonStreamingResponse.ts`), וערכי מטמון סמנטיים כאשר מסנן PII נמצא במצב `block` (`postCallGuardrailContext.ts`). תגובות זורמות אף פעם לא מגיעות אליו.                                                                                                                                                                                                                |
 | PII בזרימה                    | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), שמוזרם דרך `streamingPipeline.ts` כאשר `PII_RESPONSE_SANITIZATION` מופעל. זהו אינו מנגנון הגנה, ולכן ערוצי ההשבתה אינם משפיעים עליו.                                                                                                                                                                                                                                 |
 | כספת PII הפיכה                | בקשות המטופלות על ידי `handleChat` בלבד, כאשר `PII_REDACTION_ENABLED` ו-`PII_REVERSIBLE_VAULT_ENABLED` מופעלים. האסימונים נוצרים על ידי `pii-masker` בשלב שלפני הקריאה ומשוחזרים ביציאה מ-`handleChat` (`src/lib/pii/requestTokenVaultScope.ts`). השבתת `pii-masker` עבור בקשה פירושה שלא נוצרים אסימונים.                                                                                                                         |
 | תווכת injection-guard (מורשת) | כל נתיב `/v1` המכיל prompt, כולל משפחת נתיבי הצ'אט (ראו [כיסוי הנתיבים](#injection-guard-route-coverage--red-team-phase-8--block-d)). מיועד להזרקות prompt בלבד.                                                                                                                                                                                                                                                                   |
@@ -1072,7 +1053,7 @@ guardrailRegistry.register(new BudgetGuardrail());
 | גנרטיבי     | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn           |
 | נתונים      | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn           |
 
-חילוץ טקסט (`extractMessageContents`) מכסה את `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+חילוץ טקסט (`extractMessageContents`) מכסה את `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`. תוצאות הכלים נקראות בשלושת פורמטי הבקשות: הודעות צ'אט `role: "tool"`, בלוקים Claude `tool_result` ופריטי תגובות (שדה `output` של פריטי `*_output`, `mcp_call`, `file_search_call`, `code_interpreter_call`; ראה `src/shared/utils/responsesToolOutput.ts`).
 
 **Red-team (לילי, `nightly-llm-security.yml`):** promptfoo מאמת שכל נתיב חוסם
 את קורפוס OWASP-LLM במצב `INJECTION_GUARD_MODE=block`; garak מריץ בדיקות (מדלג ללא סוד).

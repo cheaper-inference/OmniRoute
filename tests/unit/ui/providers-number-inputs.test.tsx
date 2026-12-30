@@ -40,12 +40,30 @@ describe("NewApiAggregatorFields — quota per unit", () => {
   const values = { consoleApiKey: "", newApiUserId: "", quotaPerUnit: "" };
   const t = (key: string) => key;
 
+  it("only patches the toggle and keeps the configured quota across visibility changes", () => {
+    const onChange = vi.fn();
+    const settings = { ...values, quotaPerUnit: "250000", newApiAggregatorBalance: false };
+    const view = render(<NewApiAggregatorFields values={settings} onChange={onChange} t={t} />);
+    expect(screen.queryByLabelText("newApiAggregatorQuotaPerUnitLabel")).toBeNull();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(onChange).toHaveBeenCalledWith({ newApiAggregatorBalance: true });
+    view.rerender(
+      <NewApiAggregatorFields
+        values={{ ...settings, newApiAggregatorBalance: true }}
+        onChange={onChange}
+        t={t}
+      />
+    );
+    expect(screen.getByDisplayValue("250000")).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(onChange).toHaveBeenLastCalledWith({ newApiAggregatorBalance: false });
+  });
+
   function show(quotaPerUnit = "") {
     const onChange = vi.fn();
     render(
       <NewApiAggregatorFields
-        enabled
-        values={{ ...values, quotaPerUnit }}
+        values={{ ...values, newApiAggregatorBalance: true, quotaPerUnit }}
         onChange={onChange}
         t={t}
       />

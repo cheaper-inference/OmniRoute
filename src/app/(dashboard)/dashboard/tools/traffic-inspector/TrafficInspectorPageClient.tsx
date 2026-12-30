@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import Button from "@/shared/components/Button";
 import { LocalOnlyNotice } from "@/shared/components/LocalOnlyNotice";
+import { StoreEditionNotice } from "@/shared/components/StoreEditionNotice";
 import { useLocalOnlyBlocked } from "@/shared/hooks/useLocalOnlyAccess";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { detectLocalOnlyRejection } from "@/shared/utils/localOnlyAccess";
 import type { InterceptedRequest } from "@/mitm/inspector/types";
 import { useTrafficStream } from "./hooks/useTrafficStream";
@@ -50,13 +52,12 @@ function TrafficInspectorHeader({ title, subtitle, purpose }: TrafficInspectorHe
  */
 export function TrafficInspectorPageClient(props: TrafficInspectorHeaderProps = {}) {
   const localOnly = useLocalOnlyBlocked(CAPTURE_MODES_API_PATH);
-  if (!localOnly) return <TrafficInspectorWorkspace {...props} />;
+  const storeEdition = useStoreEdition();
+  if (!localOnly && !storeEdition) return <TrafficInspectorWorkspace {...props} />;
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <TrafficInspectorHeader {...props} />
-      <div className="px-4 pt-4">
-        <LocalOnlyNotice />
-      </div>
+      <div className="px-4 pt-4">{storeEdition ? <StoreEditionNotice /> : <LocalOnlyNotice />}</div>
     </div>
   );
 }

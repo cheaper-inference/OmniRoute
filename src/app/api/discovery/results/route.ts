@@ -23,7 +23,7 @@ export async function GET(request: Request): Promise<Response> {
     const providerId = url.searchParams.get("providerId") || undefined;
     const results = getDiscoveryResults(providerId);
     return Response.json({ results });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to list discovery results");
   }
 }

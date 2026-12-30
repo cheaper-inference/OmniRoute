@@ -22,6 +22,7 @@
  */
 
 import { getCachedProviderNodes } from "@/lib/db/readCache";
+import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { isLocalProviderNodeHost } from "@/shared/network/localNodeHosts";
 import {
@@ -57,6 +58,7 @@ export function selectAudioProviderNodes(
   }: { audioPath: string; nodeApiType: string; allowRemote: boolean }
 ): AudioProvider[] {
   const eligible = nodes.filter((node) => {
+    if (isRuntimeRetiredProviderId(node.id)) return false;
     // A node qualifies on its own audio type, or as a general chat/responses
     // gateway that also serves audio on the same base URL.
     if (node.apiType !== nodeApiType && node.apiType !== "chat" && node.apiType !== "responses") {
@@ -69,7 +71,10 @@ export function selectAudioProviderNodes(
   const providers: AudioProvider[] = [];
   for (const node of eligible) {
     const byPrefix = buildDynamicAudioProvider(node, audioPath);
-    providers.push(byPrefix);
+    // A retired provider prefix stays fail-closed even when a legacy node row still carries
+    // it: honoring it would route the caller's retired pin to the node. The row id below
+    // never named the retired provider, so the node keeps answering to it.
+    if (!isRuntimeRetiredProviderId(node.prefix)) providers.push(byPrefix);
     // A node is addressable two ways: by its `prefix` (what a human types) and by
     // its row id (what combos and /v1/models store). Registering only the prefix
     // made the id form — which the catalog itself advertises, and which combo

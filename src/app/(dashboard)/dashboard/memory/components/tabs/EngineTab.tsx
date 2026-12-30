@@ -11,6 +11,12 @@ import { useEngineStatus } from "../../hooks/useEngineStatus";
 import { useMemorySettings } from "../../hooks/useMemorySettings";
 import type { EmbeddingProviderListing } from "@/lib/memory/embedding/types";
 
+async function readProviders(response: Response): Promise<EmbeddingProviderListing[] | null> {
+  if (!response.ok) return null;
+  const data: { providers?: EmbeddingProviderListing[] } | null = await response.json();
+  return data?.providers ?? null;
+}
+
 export default function EngineTab() {
   const t = useTranslations("memory");
   const { status, isLoading: statusLoading } = useEngineStatus();
@@ -28,17 +34,17 @@ export default function EngineTab() {
     if (settingsLoading) return;
     let cancelled = false;
     fetch("/api/memory/embedding-providers")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!cancelled && data?.providers) setProviders(data.providers);
+      .then(readProviders)
+      .then((list) => {
+        if (!cancelled && list) setProviders(list);
       })
       .catch(() => {});
     // Rerank has its own curated registry — the embedding listing does not
     // include rerank-only providers (cohere rerank SKUs, siliconflow, ...).
     fetch("/api/memory/rerank-providers")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!cancelled && data?.providers) setRerankProviders(data.providers);
+      .then(readProviders)
+      .then((list) => {
+        if (!cancelled && list) setRerankProviders(list);
       })
       .catch(() => {});
     return () => {
@@ -69,7 +75,7 @@ export default function EngineTab() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ force: false }),
       });
-      const data = await res.json().catch(() => null);
+      const data: { pending?: number | null } | null = await res.json().catch(() => null);
       if (res.ok) {
         setReindexMsg(t("engine.reindexStarted", { pending: data?.pending ?? 0 }));
       } else {

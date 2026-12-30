@@ -1,0 +1,1 @@
+- **fix(cli):** Preserve the Codex model picker preference when saving Codex CLI settings ([#21263](https://github.com/cheaper-inference/OmniRoute/pull/21263)) (thanks @mgamerszone)

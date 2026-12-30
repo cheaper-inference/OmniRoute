@@ -5,11 +5,10 @@
  * dashboard-or-env credentials as embeddings and rerank.
  */
 
-import { CORS_HEADERS } from "../utils/cors.ts";
-import { errorResponse } from "../utils/error.ts";
-import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
-import { generateRequestId } from "@/shared/utils/requestId";
 import { saveCallLog } from "@/lib/usageDb";
+
+import { errorResponse } from "../utils/error.ts";
+import { zeroCostJsonResponse } from "./zeroCostJsonResponse.ts";
 
 export interface JinaFoundationCredentials {
   apiKey?: string | null;
@@ -85,15 +84,7 @@ export async function handleJinaFoundationProxy(
       return errorResponse(res.status, message);
     }
 
-    const headers = new Headers({ ...CORS_HEADERS, "Content-Type": "application/json" });
-    attachOmniRouteMetaHeaders(headers, {
-      provider,
-      model: options.model || provider,
-      costUsd: 0,
-      latencyMs: Date.now() - startTime,
-      requestId: generateRequestId(),
-    });
-    return new Response(JSON.stringify(parsed), { status: 200, headers });
+    return zeroCostJsonResponse(parsed, { provider, model: options.model || provider, startTime });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     return errorResponse(500, `Jina request failed: ${message}`);

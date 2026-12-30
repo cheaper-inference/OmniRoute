@@ -10,6 +10,7 @@ import {
 import { createErrorResponse, createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
 import { createProxyRegistrySchema, updateProxyRegistrySchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
+import { preparePublicProxyNotes } from "@/lib/db/proxies/relayNotes";
 import { clearDispatcherCache } from "@omniroute/open-sse/utils/proxyDispatcher";
 
 async function readJsonBody(request: Request) {
@@ -66,6 +67,7 @@ export async function handleProxyCreate(request: Request) {
     }
 
     const { assignment, ...proxyFields } = validation.data;
+    proxyFields.notes = preparePublicProxyNotes(proxyFields);
     if (assignment) {
       const result = await createProxyAndAssign(proxyFields, assignment);
       clearDispatcherCache();

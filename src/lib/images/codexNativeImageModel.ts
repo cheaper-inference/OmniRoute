@@ -9,7 +9,7 @@ import { isCodexNativeImagesEnabled } from "@/lib/db/codexNativeImages";
 function nativeImagesEnabled(): boolean {
   try {
     return isCodexNativeImagesEnabled();
-  } catch (error) {
+  } catch (error: unknown) {
     console.error(
       "[images] Failed to read Codex native image setting:",
       error instanceof Error ? error.message : error

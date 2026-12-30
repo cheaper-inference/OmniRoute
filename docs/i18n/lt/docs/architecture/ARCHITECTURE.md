@@ -13,7 +13,7 @@ Jis teikia vieną su „OpenAI“ suderinamą galinį tašką (`/v1/*`) ir nukre
 
 Pagrindinės galimybės:
 
-- Su „OpenAI“ suderinamas API paviršius CLI / įrankiams (423 tiekėjų, 159 vykdytojo modulių)
+- Su „OpenAI“ suderinamas API paviršius CLI / įrankiams (541 tiekėjų, 159 vykdytojo modulių)
 - Užklausų ir atsakymų vertimas tarp tiekėjų formatų
 - Modelių kombinacijos atsarginis perjungimas (kelių modelių seka)
 - Struktūrizuoti kombinacijos žingsniai (`provider + model + connection`) su vykdymo metu atliekamu rikiavimu pagal `compositeTiers`
@@ -33,7 +33,7 @@ Pagrindinės galimybės:
 - Atsakymų sanitarizavimas, užtikrinantis griežtą suderinamumą su „OpenAI“ SDK
 - Vaidmenų normalizavimas (developer→system, system→user), užtikrinantis suderinamumą tarp tiekėjų
 - Struktūrizuotos išvesties konvertavimas (json_schema → „Gemini“ responseSchema)
-- Vietinis tiekėjų, raktų, alternatyvių pavadinimų, kombinacijų, nustatymų ir kainodaros išsaugojimas (122 DB moduliai)
+- Vietinis tiekėjų, raktų, alternatyvių pavadinimų, kombinacijų, nustatymų ir kainodaros išsaugojimas (213 DB moduliai)
 - Naudojimo ir išlaidų stebėjimas bei užklausų registravimas
 - Pasirinktinis debesijos sinchronizavimas keliems įrenginiams ir būsenai sinchronizuoti
 - IP leidžiamųjų ir blokuojamųjų sąrašai API prieigai valdyti

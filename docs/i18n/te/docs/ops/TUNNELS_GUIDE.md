@@ -125,51 +125,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` **`@ngrok/ngrok` SDK**ని ఉపయోగిస్తుంది (ప్రాసెస్లోనే, CLI
-సబ్ప్రాసెస్ లేకుండా). ముందే బిల్డ్ చేసిన బైనరీలు లేని ప్లాట్ఫారమ్లలో యాప్
-బూట్ సమయంలో విఫలం కాకుండా, మొదటిసారి ప్రారంభించినప్పుడు మాత్రమే నేటివ్ మాడ్యూల్ దిగుమతి చేయబడుతుంది.
+`src/lib/ngrokTunnel.ts` ఉపయోగిస్తుంది**`@ngrok/ngrok` SDK** (ప్రాసెస్లో, CLI సబ్ప్రాసెస్ లేదు). స్థానిక మాడ్యూల్ మొదటి ప్రారంభంలో సోమరితనంతో దిగుమతి చేయబడుతుంది కాబట్టి ప్రీబిల్ట్ బైనరీలు లేని ప్లాట్ఫారమ్లు బూట్లో యాప్ను విచ్ఛిన్నం చేయవు.
 
 ### ముందస్తు అవసరాలు
 
-1. <https://ngrok.com>లో సైన్ అప్ చేయండి.
-2. ngrok డ్యాష్బోర్డ్ నుండి మీ authtokenను కాపీ చేయండి.
-3. దాన్ని కింది మార్గాల్లో ఏదో ఒకదాని ద్వారా అందించండి:
+1. <https://ngrok.com> వద్ద సైన్ అప్ చేయండి.
+2. ngrok డాష్బోర్డ్ నుండి మీ ఆథోకెన్ను కాపీ చేయండి.
+3. దీని ద్వారా అందించండి:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, లేదా
-   - డ్యాష్బోర్డ్: **Settings → Tunnels → ngrok**, లేదా
-   - REST బాడీ (ఒక్కసారి మాత్రమే): `{"action":"enable","authToken":"<token>"}`.
+   - డాష్బోర్డ్:** సెట్టింగులు → టన్నెల్స్ → ngrok** , లేదా
+   - REST శరీరం (వన్-షాట్): `{"action":"enable","authToken":"<token>"}`, ఈ మెషీన్ లేదా దాని స్థానిక నెట్వర్క్ (లూప్బ్యాక్ లేదా ప్రైవేట్ LAN, ఎప్పుడూ రివర్స్ ప్రాక్సీ ద్వారా కాదు) నుండి మాత్రమే ఆమోదించబడుతుంది. రిమోట్ డ్యాష్బోర్డ్ సర్వర్ యొక్క `NGROK_AUTHTOKEN` తో టన్నెల్ను ప్రారంభిస్తుంది.
 
-ఏదీ కాన్ఫిగర్ చేయకపోతే, స్థితి `phase: "needs_auth"`ను తిరిగి ఇస్తుంది.
+రెండూ కాన్ఫిగర్ చేయకపోతే, స్థితి `phase: "needs_auth"` ని అందిస్తుంది.
 
-### REST ద్వారా ప్రారంభించడం / నిలిపివేయడం
+### REST ద్వారా ప్రారంభించండి / నిలిపివేయండి
 
 ```bash
-# ప్రారంభించండి (env నుండి NGROK_AUTHTOKENను ఉపయోగిస్తుంది)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# ఇన్లైన్ టోకెన్తో ప్రారంభించండి
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# స్థితి
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# నిలిపివేయండి
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-ప్రతిస్పందనలో కేటాయించిన `publicUrl` ఉంటుంది (ఉదా.
-`https://abcd-1234.ngrok-free.app`). కస్టమ్ డొమైన్లు, ప్రాంతాలు మరియు పాలసీ నియమాలను
-ngrok డ్యాష్బోర్డ్లో కాన్ఫిగర్ చేయాలి — OmniRoute స్వయంగా స్థానిక లక్ష్య URLను
-SDKకి మాత్రమే ఫార్వర్డ్ చేస్తుంది.
+ప్రతిస్పందనలో కేటాయించిన `publicUrl` (ఉదా `https://abcd-1234.ngrok-free.app`) ఉంటుంది. కస్టమ్ డొమైన్లు, ప్రాంతాలు మరియు విధాన నియమాలు తప్పనిసరిగా ngrok డాష్బోర్డ్ — OmniRoute లో కాన్ఫిగర్ చేయబడాలి, స్థానిక లక్ష్యం URL SDK కి మాత్రమే ఫార్వార్డ్ చేస్తుంది.
 
 ## 3. Tailscale Funnel
 
@@ -229,24 +224,25 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ---------------------------------------- |
 | `TAILSCALE_BIN` | `tailscale` బైనరీ పాత్ను ఓవర్రైడ్ చేయండి |
 
-## ఎండ్పాయింట్ సారాంశం
+## ఎండ్ పాయింట్ సారాంశం
 
-| ఎండ్పాయింట్                           | పద్ధతి | బాడీ                                | ప్రామాణీకరణ |
-| ------------------------------------- | ------ | ----------------------------------- | ----------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | నిర్వహణ     |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | నిర్వహణ     |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | నిర్వహణ     |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | నిర్వహణ     |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | నిర్వహణ     |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | నిర్వహణ     |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | నిర్వహణ     |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | నిర్వహణ     |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | నిర్వహణ     |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | నిర్వహణ     |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | నిర్వహణ     |
+| ఎండ్ పాయింట్                          | పద్ధతి | శరీరం                               | ప్రమాణీకరణ |
+| ------------------------------------- | ------ | ----------------------------------- | ---------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | నిర్వహణ    |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | నిర్వహణ    |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | నిర్వహణ    |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | నిర్వహణ    |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | నిర్వహణ    |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | నిర్వహణ    |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | నిర్వహణ    |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | నిర్వహణ    |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | నిర్వహణ    |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | నిర్వహణ    |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | నిర్వహణ    |
 
-కేంద్రీకృత `/api/settings/tunnels` ఎండ్పాయింట్ లేదు — ప్రతి బ్యాకెండ్
-స్వతంత్రంగా ఉంటుంది.
+సెంట్రల్ `/api/settings/tunnels` ఎండ్పాయింట్ — లేదు ప్రతి బ్యాకెండ్ స్వతంత్రంగా ఉంటుంది.
+
+ngrok `POST` శరీరంలోని `authToken` లూప్బ్యాక్ లేదా ప్రైవేట్ LAN నుండి మాత్రమే అంగీకరిస్తుంది; రిమోట్ కాలర్ `403` పొందుతాడు మరియు సర్వర్ యొక్క `NGROK_AUTHTOKEN` తో సొరంగంను ప్రారంభిస్తాడు.
 
 ## OAuth కాల్బ్యాక్ పరిగణనలు
 
@@ -285,37 +281,29 @@ Tunnels కోసం ప్రతి పునఃప్రారంభం తర
 ఎక్కువ బ్యాకెండ్లను అమలు చేయడానికి అనుమతి ఉంది; OmniRoute ప్రతి దానినీ
 స్వతంత్రంగా ట్రాక్ చేస్తుంది.
 
-## సమస్య పరిష్కారం
+## ట్రబుల్షూటింగ్
 
-### "cloudflared బైనరీ కనుగొనబడలేదు"
+### "క్లౌడ్ఫ్లేర్డ్ బైనరీ కనుగొనబడలేదు"
 
-మొదటిసారి ఉపయోగించినప్పుడు OmniRoute స్వయంచాలకంగా ఇన్స్టాల్ చేయడానికి ప్రయత్నిస్తుంది. ఇన్స్టాలేషన్ నిరోధించబడితే
-(పరిమిత నెట్వర్క్, GitHub యాక్సెస్ లేకపోవడం), `cloudflared`ను
-<https://github.com/cloudflare/cloudflared/releases> నుండి మాన్యువల్గా డౌన్లోడ్ చేసి,
-`CLOUDFLARED_BIN=/path/to/cloudflared`ను సెట్ చేయండి.
+OmniRoute మొదటి ఉపయోగంలో ఆటో-ఇన్స్టాల్ చేయడానికి ప్రయత్నిస్తుంది. ఇన్స్టాల్ బ్లాక్ చేయబడితే (పరిమితం చేయబడిన నెట్వర్క్, GitHub యాక్సెస్ లేదు), నుండి `cloudflared` మాన్యువల్గా డౌన్లోడ్ చేయండి
+<https://github.com/cloudflare/cloudflared/releases> మరియు సెట్
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken అవసరం"
+### "ngrok: auttoken అవసరం"
 
-`phase: "needs_auth"` అంటే authtoken కనుగొనబడలేదని అర్థం. `.env`లో
-`NGROK_AUTHTOKEN`ను సెట్ చేయండి, డ్యాష్బోర్డ్ ద్వారా దాన్ని కాన్ఫిగర్ చేయండి, లేదా enable POST
-బాడీలో `authToken`ను పంపండి.
+`phase: "needs_auth"` అంటే ఆథటోకెన్ కనుగొనబడలేదు. `NGROK_AUTHTOKEN` `.env` లో సెట్ చేయండి, దానిని డాష్బోర్డ్ ద్వారా కాన్ఫిగర్ చేయండి లేదా, ఈ మెషీన్ లేదా దాని స్థానిక నెట్వర్క్ నుండి, POST బాడీని ఎనేబుల్ చేయడంలో `authToken` పాస్ చేయండి.
 
-### "tailscale: funnel ప్రారంభించబడలేదు"
+### "టెయిల్స్కేల్: గరాటు ప్రారంభించబడలేదు"
 
-enable రెస్పాన్స్లో `funnelNotEnabled: true` ఉంటే, మీ tailnet కోసం Funnel నిలిపివేయబడింది.
-తిరిగి వచ్చిన `enableUrl`ను (లేదా అడ్మిన్ కన్సోల్ ఫీచర్
-పేజీని) తెరిచి Funnelను ఆన్ చేయండి.
+ఎనేబుల్ ప్రతిస్పందనలో `funnelNotEnabled: true` ఉన్నప్పుడు, మీ టెయిల్నెట్ కోసం ఫన్నెల్ నిలిపివేయబడుతుంది. తిరిగి వచ్చిన `enableUrl` (లేదా అడ్మిన్ కన్సోల్ ఫీచర్ పేజీ) తెరిచి, ఫన్నెల్ని టోగుల్ చేయండి.
 
-### టన్నెల్ URL మార్పులు OAuthను పనిచేయకుండా చేస్తాయి
+### టన్నెల్ URL మార్పులు బ్రేక్ OAuth
 
-రిజర్వ్ చేసిన డొమైన్తో ngrok లేదా Tailscale Funnelను ఉపయోగించండి (రెండూ ప్రతి నోడ్కు స్థిరంగా ఉంటాయి).
-Cloudflare Quick Tunnels రూపకల్పన ప్రకారమే తాత్కాలికమైనవి, దీర్ఘకాలిక
-OAuth కాల్బ్యాక్ల కోసం సిఫార్సు చేయబడవు.
+రిజర్వ్ చేయబడిన డొమైన్ లేదా Tailscale ఫన్నెల్తో ngrok ఉపయోగించండి (రెండూ స్థిరమైన ప్రతి నోడ్). Cloudflare త్వరిత సొరంగాలు డిజైన్ ద్వారా అశాశ్వతమైనవి మరియు దీర్ఘకాల OAuth కాల్బ్యాక్ల కోసం సిఫార్సు చేయబడవు.
 
-### Tailscale కోసం Linux/macOSలో అనుమతి నిరాకరించబడింది
+### Tailscale కోసం Linux/macOS పై అనుమతి నిరాకరించబడింది
 
-`tailscaled`కు root అవసరం. సంబంధిత POST ఎండ్పాయింట్కు `sudoPassword`ను అందించండి,
-లేదా డీమన్ను మీరే అమలు చేయండి (`sudo systemctl start tailscaled`).
+`tailscaled` రూట్ అవసరం. సంబంధిత POST ఎండ్పాయింట్కు `sudoPassword` అందించండి లేదా డెమోన్ను మీరే అమలు చేయండి (`sudo systemctl start tailscaled`).
 
 ## ఇవి కూడా చూడండి
 

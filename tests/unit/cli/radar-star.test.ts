@@ -90,6 +90,25 @@ for (const [state, code, expectedMessage] of outcomes) {
   });
 }
 
+for (const [name, opts, path] of [
+  ["radar star", {}, startPath],
+  ["radar star --recheck", { recheck: true }, "/api/radar/star/recheck"],
+] as const) {
+  test(`${name} says the star is not required without asking for a GitHub login`, async () => {
+    const notRequired = { error: { code: "star_not_required" } };
+    const { calls, output, sleeps, deps } = scripted([
+      [path, 409, notRequired],
+      [path, 409, notRequired],
+    ]);
+    assert.equal(await runRadarStarCommand(opts, deps), 0);
+    assert.deepEqual(output, ["Radar currently does not require a GitHub star."]);
+    assert.equal(await runRadarStarCommand({ ...opts, json: true }, deps), 0);
+    assert.deepEqual(JSON.parse(output[1]), { state: "not_required" });
+    assert.equal(calls.length, 2);
+    assert.deepEqual(sleeps, []);
+  });
+}
+
 test("radar star stops polling at expiry even if the local server keeps returning pending", async () => {
   const { calls, output, sleeps, deps } = scripted([
     [startPath, 200, { ...devicePrompt, expiresInSeconds: 8 }],

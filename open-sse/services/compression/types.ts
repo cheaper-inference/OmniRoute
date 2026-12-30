@@ -80,6 +80,11 @@ export interface CavemanOutputModeConfig {
   enabled: boolean;
   intensity: CavemanIntensity;
   autoClarity: boolean;
+  /**
+   * Off (absent) by default. On a cacheable request, let the first human prompt decide the
+   * Auto-Clarity bypass and the style language for the whole conversation (#21969).
+   */
+  cacheStableDecision?: boolean;
 }
 
 export type OutputStyleLevel = "lite" | "full" | "ultra";
@@ -136,6 +141,7 @@ export interface CodexResponsesConfig {
 
 export interface RelevanceConfig {
   enabled: boolean;
+  compressToolResults: boolean;
   overlapThreshold: number;
   budgetPercent: number;
   boilerplateWeight: number;
@@ -189,7 +195,8 @@ export interface LiteConfig {
 
 export interface CompressionPipelineStep {
   engine: CompressionEngineId;
-  intensity?: CavemanIntensity | RtkIntensity;
+  /** Structural engines use free-form levels; API schemas enforce named-engine enums. */
+  intensity?: string;
   config?: Record<string, unknown>;
 }
 

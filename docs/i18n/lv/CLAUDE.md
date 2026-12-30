@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Visi projekta noteikumi dzīvo [`AGENTS.md`](AGENTS.md)** — ir vienīgais patiesības avots katram AI palīgam; iepriekš minētais imports to jau ielādē. Nepievienojiet šeit atkārtoti projekta noteikumus. Viss tālāk norādītais attiecas ONLY uz Claude Koda — darbības precizējumi noteikumiem, kas jau ir definēti `AGENTS.md`.
-
-## Darba koka izolācija — Claude Koda specifika
-
-- Apstipriniet bāzes atzaru ar operatoru, izmantojot `AskUserQuestion` (cietais noteikums #19), ja vien viņš jums jau nav teicis.
-- Izveidojiet darbkoku ar `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (tas nonāk zem `.claude/worktrees/`, savieno `node_modules` cietās saites un kopē `.husky/_`), pēc tam izsauciet `EnterWorktree` ar tā `path`. Vienmēr nododiet bāzi: bez tā skripts izvēlas augstāko `release/*`, kas var nebūt operatora apstiprinātais. Darbkokam, ko `EnterWorktree` izveido pats, nav ne cieto saišu, ne āķu, tāpēc tajā neiet pirmsapstiprināšanas vārti.
+Noteikumi, ko kopīgi izmanto visi dalībnieki, ir [AGENTS.md](../../../AGENTS.md). Iepriekš minētā importēšana tos ielādē.
 
 ## Subaģenti un gīts
 
-Katrs apakšaģents, kas pieskaras git (aģenta rīks vai darbplūsmas skripts), savā uzvednē — burtiski saņem Hard Rule #22 a's `git stash` aizliegumu. Reģistrētais atlicināšanas incidenta atkārtojums notika, izmantojot apakšaģentu.
-
-## Artefaktu plānošana — lielvaru ceļa ignorēšana
-
-Lielspēju prasmes paziņo par noklusējuma iestatījumiem zem `docs/superpowers/plans/`, `docs/superpowers/specs/` un `docs/research/`. Pirms rakstīšanas pārrakstiet katru uz tā `_tasks/` ekvivalentu sadaļā `AGENTS.md` → "Plānošanas un izpētes artefakti" un veiciet to ar `git -C _tasks …`, nevis galvenajā repo.
-
-## Skrāpējiet failus — `_artifacts/`, nevis `/tmp`
-
-Šis projekts ignorē instalācijas sesijas scratchpad (`/tmp/claude-*/…`). Rakstiet pagaidu failus — eksportus, ģenerētos zips, vienreizējus starpizvadus — līdz `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: gitignorēts saknes `_*` ceļš, lai operators atrastu un dzēstu visus skrāpējumus vienuviet. Ilgstoši plāni, specifikācijas, izpēte un nodošana tiek izmantota `_tasks/` (stingrs noteikums #23).
-
-## Sarkana bāze
-
-Lai iztukšotu uzkrāto sarkano stāvokli (pamata gals + red PRs), izmantojiet `/sweep-reds` prasmi.
+Kad piešķirat Git darbu apakšaģentam, iekļaujiet tā instrukcijās aizliegumu `git stash` no hard rule #22a.

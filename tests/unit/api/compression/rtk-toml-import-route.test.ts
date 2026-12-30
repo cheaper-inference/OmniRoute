@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
 
 import { makeManagementSessionRequest } from "../../../helpers/managementSession.ts";
 
@@ -34,7 +35,11 @@ async function reset() {
   delete process.env.INITIAL_PASSWORD;
 }
 
-async function post(body: unknown): Promise<Response> {
+async function post(body: {
+  action: "validate" | "install";
+  content: string;
+  overwrite?: boolean;
+}): Promise<Response> {
   return importRoute.POST(
     await makeManagementSessionRequest("http://localhost/api/context/rtk/import", {
       method: "POST",
@@ -71,7 +76,13 @@ test("POST requires management authentication when login is configured", async (
 
 test("validate returns tests and does not write filters.toml", async () => {
   const response = await post({ action: "validate", content: SAMPLE });
-  const body = await response.json();
+  const body = z
+    .object({
+      passed: z.boolean(),
+      filters: z.array(z.object({ id: z.string() })),
+      outcomes: z.array(z.object({ passed: z.boolean() })),
+    })
+    .parse(await response.json());
 
   assert.equal(response.status, 200);
   assert.equal(body.passed, true);
@@ -90,7 +101,7 @@ test("install writes the global file, refuses implicit overwrite, and creates a 
 
   const replacement = SAMPLE.replace("Route test", "Replacement");
   const replaced = await post({ action: "install", content: replacement, overwrite: true });
-  const replacedBody = await replaced.json();
+  const replacedBody = z.object({ backupCreated: z.boolean() }).parse(await replaced.json());
   assert.equal(replaced.status, 200);
   assert.equal(replacedBody.backupCreated, true);
   assert.equal(
@@ -116,9 +127,11 @@ expected = "wrong"`,
 
   for (const content of inputs) {
     const response = await post({ action: "install", content });
-    const body = await response.json();
+    const body = z
+      .object({ error: z.object({ message: z.string() }) })
+      .parse(await response.json());
     assert.equal(response.status, 400);
-    assert.equal(typeof body.error?.message, "string");
+    assert.equal(typeof body.error.message, "string");
     assert.ok(!body.error.message.includes(" at "));
     assert.ok(!body.error.message.includes(process.cwd()));
   }

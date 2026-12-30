@@ -62,10 +62,10 @@ test.after(() => {
 });
 
 test("#4843 unreachable upstream without a fallback catalog answers 502 UPSTREAM_UNREACHABLE", async () => {
-  // clarifai has a remote /models endpoint and no registry/static catalog,
+  // thebai has a remote /models endpoint and no registry/static catalog,
   // so a network failure has nothing to degrade to.
   for (const code of ["ECONNREFUSED", "ENOTFOUND", "CERT_HAS_EXPIRED"]) {
-    const connection = await seedConnection("clarifai", "clarifai-key");
+    const connection = await seedConnection("thebai", "thebai-key");
     let calls = 0;
     globalThis.fetch = async () => {
       calls++;
@@ -85,7 +85,7 @@ test("#4843 unreachable upstream without a fallback catalog answers 502 UPSTREAM
 });
 
 test("#4843 upstream timeout without a fallback catalog still answers 504", async () => {
-  const connection = await seedConnection("clarifai", "clarifai-key");
+  const connection = await seedConnection("thebai", "thebai-key");
   globalThis.fetch = async () => {
     throw Object.assign(new Error("The operation was aborted"), { name: "AbortError" });
   };

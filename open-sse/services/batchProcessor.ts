@@ -15,8 +15,8 @@ import {
   updateBatch,
 } from "@/lib/db/batches";
 import { createFile, deleteFile, getFileContent, listFiles } from "@/lib/db/files";
-import { getApiKeyById } from "@/lib/db/apiKeys";
 import { dispatch } from "@/lib/batches/dispatch";
+import { resolveBatchOwnerApiKey } from "@/lib/batches/ownerCredential";
 import type { SupportedBatchEndpoint } from "@/shared/constants/batchEndpoints";
 import { DEFAULT_BATCH_EXPIRATION_SECONDS } from "@/shared/constants/batch";
 
@@ -175,16 +175,6 @@ function getBatchOutputExpiresAt(batch: BatchRecord): number | null {
   if (!completionTime) return null;
   // Default: batch output files expire 30 days after completion
   return completionTime + DEFAULT_BATCH_EXPIRATION_SECONDS;
-}
-
-function resolveBatchApiKeyValue(batch: Pick<BatchRecord, "apiKeyId">, apiKeyRow: any): any {
-  if (typeof apiKeyRow?.key === "string" && apiKeyRow.key.length > 0) {
-    return apiKeyRow.key;
-  }
-  if (batch.apiKeyId === "env-key") {
-    return process.env.OMNIROUTE_API_KEY || process.env.ROUTER_API_KEY || null;
-  }
-  return null;
 }
 
 // Byte length of the whitespace sequence at offset i that String.trim() removes, or 0 when
@@ -440,13 +430,29 @@ let prevHeaders: Headers | null = null;
 let prevHeadersTimestamp: number = 0;
 const HEADERS_CACHE_TTL_MS = 60_000;
 
+async function wrapBatchResponse(item: BatchRequestItem, response: Response) {
+  let body: unknown;
+  try {
+    body = await response.clone().json();
+  } catch {
+    body = await response.text();
+  }
+  return {
+    id: `req_${uuidv4().replaceAll("-", "")}`,
+    custom_id: item.customId ?? null,
+    response: { status_code: response.status, body },
+  };
+}
+
 async function processBatchItems(batch: BatchRecord, items: BatchRequestItem[]): Promise<void> {
   const state = createBatchState(batch);
   const checkpoints = new Map<number, BatchItemCheckpoint>(
     listBatchItemCheckpoints(batch.id).map((checkpoint) => [checkpoint.lineNumber, checkpoint])
   );
 
-  const apiKey = await resolveApiKey(batch);
+  // Resolved once per batch, not per item — mid-batch deprovisioning of an SSO
+  // owner takes effect on the next batch or restart.
+  const apiKey = await resolveBatchOwnerApiKey(batch);
 
   for (const item of items) {
     if (isBatchCancelled(batch.id)) break;
@@ -459,39 +465,17 @@ async function processBatchItems(batch: BatchRecord, items: BatchRequestItem[]):
 
     const cachedHeaders =
       prevHeaders && Date.now() - prevHeadersTimestamp < HEADERS_CACHE_TTL_MS ? prevHeaders : null;
-    if (cachedHeaders) {
-      const delay = maybeThrottle(cachedHeaders);
-      if (delay) {
-        await sleep(delay);
-      }
-    }
+    const delay = cachedHeaders ? maybeThrottle(cachedHeaders) : null;
+    if (delay) await sleep(delay);
 
     markBatchItemProcessing(batch.id, item);
 
     try {
       const response = await processSingleItemWithRetry(item, apiKey);
-      let responseBody: unknown;
-      try {
-        responseBody = await response.clone().json();
-      } catch {
-        responseBody = await response.text();
-      }
-
-      // Record the item's result so finalization can emit output/error files.
-      // The output file format expects entries like:
-      // { id, custom_id, response: { status_code, body } }
-      const wrapped = {
-        id: `req_${uuidv4().replaceAll("-", "")}`,
-        custom_id: item.customId ?? null,
-        response: {
-          status_code: response.status,
-          body: responseBody,
-        },
-      };
-
+      const wrapped = await wrapBatchResponse(item, response);
       markBatchItemResult(batch.id, item, wrapped);
       state.results.push(wrapped);
-      applyItemResult(state, response.status, responseBody);
+      applyItemResult(state, response.status, wrapped.response.body);
       prevHeaders = response.headers;
       prevHeadersTimestamp = Date.now();
     } catch (exception) {
@@ -551,11 +535,6 @@ function isBatchCancelled(batchId: string): boolean {
   const current = getBatch(batchId);
 
   return !current || current.status === "cancelling" || current.status === "cancelled";
-}
-
-async function resolveApiKey(batch: BatchRecord): Promise<any> {
-  const apiKeyRow = batch.apiKeyId ? await getApiKeyById(batch.apiKeyId) : null;
-  return resolveBatchApiKeyValue(batch, apiKeyRow);
 }
 
 async function processSingleItemWithRetry(item: BatchRequestItem, apiKey: string) {

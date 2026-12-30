@@ -152,7 +152,9 @@ async function runResearch(input: {
     warn(`research request answered HTTP ${res.status}`);
     input.progress.settled = true;
   }
-  const parsedFrames = clampResearchResult(parseResearchFrames(res.text ?? ""));
+  const raw = res.body ? await new Response(res.body).text() : (res.text ?? "");
+  if (input.signal.aborted) return failure("research_aborted");
+  const parsedFrames = clampResearchResult(parseResearchFrames(raw));
   if (parsedFrames.outcome === "report_unconfirmed") input.progress.settled = true;
   if (res.status !== 200 || parsedFrames.outcome !== "success") {
     return failure(parsedFrames.outcome);

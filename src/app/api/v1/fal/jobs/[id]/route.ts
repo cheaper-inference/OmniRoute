@@ -13,6 +13,7 @@ import { recordFalDispatch } from "@/lib/fal/accounting";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
+import { enforceClientApiMutationAuth } from "@/shared/utils/clientApiRouteAuth";
 
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ id: string }> };
@@ -23,6 +24,8 @@ export async function OPTIONS() {
 async function track(request: Request, route: Context, cancel: boolean) {
   const disabled = falNativeDisabled();
   if (disabled) return disabled;
+  const authRejection = await enforceClientApiMutationAuth(request);
+  if (authRejection) return authRejection;
   try {
     const { id } = await route.params;
     const job = loadFalJob(id);
@@ -133,6 +136,8 @@ export async function DELETE(request: Request, context: Context) {
 export async function POST(request: Request, route: Context) {
   const disabled = falNativeDisabled();
   if (disabled) return disabled;
+  const authRejection = await enforceClientApiMutationAuth(request);
+  if (authRejection) return authRejection;
   try {
     const { id } = await route.params;
     const job = loadFalJob(id);

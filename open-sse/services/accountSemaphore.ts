@@ -4,6 +4,8 @@
  * `acquire()` preserves the account-semaphore API. `acquireMany()` admits one
  * request only when every applicable global/provider/account gate has room.
  */
+import { onCoolingOptOutEnabled } from "./coolingOptOut.ts";
+
 export interface AccountSemaphoreKeyParts {
   provider: string;
   accountKey: string;
@@ -64,18 +66,33 @@ export interface AccountSemaphoreStatsEntry {
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_MAX_QUEUE_SIZE = 20;
-const gates = new Map<string, AccountGate>();
-const queuedRequests = new Set<AcquireRequest>();
-// Keys of gates that were blocked. A drain re-checks them, so a waiter on a gate whose
-// block has expired is still woken by the next drain anywhere (as the full rescan did).
-const blockedKeys = new Set<string>();
-let nextRequestSeq = 0;
+const admissionKey = Symbol.for("omniroute.accountSemaphore.admission.v1");
+interface AdmissionState {
+  gates: Map<string, AccountGate>;
+  queuedRequests: Set<AcquireRequest>;
+  // Keys of gates that were blocked. A drain re-checks them, so a waiter on a gate whose
+  // block has expired is still woken by the next drain anywhere (as the full rescan did).
+  blockedKeys: Set<string>;
+  nextRequestSeq: number;
+}
+const registry = globalThis as typeof globalThis & {
+  [admissionKey]?: AdmissionState;
+};
+const admissionState = (registry[admissionKey] ??= {
+  gates: new Map<string, AccountGate>(),
+  queuedRequests: new Set<AcquireRequest>(),
+  blockedKeys: new Set<string>(),
+  nextRequestSeq: 0,
+});
+const { gates, queuedRequests, blockedKeys } = admissionState;
 
 export function buildAccountSemaphoreKey({
   provider,
   accountKey,
 }: AccountSemaphoreKeyParts): string {
-  return `${String(provider)}:${String(accountKey)}`;
+  // The OAuth and API-key Kimi routes can select the same stored connection.
+  const accountProvider = provider === "kimi-coding-apikey" ? "kimi-coding" : provider;
+  return `${String(accountProvider)}:${String(accountKey)}`;
 }
 
 export interface ModelSemaphoreKeyParts extends AccountSemaphoreKeyParts {
@@ -310,6 +327,24 @@ export function acquire(
   return acquireMany([{ key, maxConcurrency }], { timeoutMs, signal, maxQueueSize, failFast });
 }
 
+export function canAdoptAccountSlot(key: string, cap: number): boolean {
+  const gate = gates.get(key);
+  return (
+    !!gate &&
+    !isBlocked(gate) &&
+    gate.running > 0 &&
+    gate.running <= Math.min(cap, gate.maxConcurrency)
+  );
+}
+
+/** Waiting for an occupied account must never raise a stricter active admission limit. */
+export function waitForAccountSlot(key: string, cap: number, options: AcquireManyOptions) {
+  return acquire(key, {
+    ...options,
+    maxConcurrency: Math.min(cap, gates.get(key)?.maxConcurrency ?? cap),
+  });
+}
+
 /**
  * Admission policy for a request that cannot take its slots right now.
  * `failFast` (#12911, Codex WS leases): never wait. `maxQueueSize > 0`: bounded
@@ -382,7 +417,7 @@ export function acquireMany(
 
   return new Promise((resolve, reject) => {
     const request: AcquireRequest = {
-      seq: nextRequestSeq++,
+      seq: admissionState.nextRequestSeq++,
       keys,
       resolve,
       reject,
@@ -420,6 +455,14 @@ export function acquireMany(
   });
 }
 
+/**
+ * Block one gate until a deadline. Queued and new requests wait until the block
+ * ends or the gate is reset.
+ *
+ * @param key - Semaphore gate key.
+ * @param until - A `number` is a duration in milliseconds from now. A `Date` or
+ *   date string is an absolute deadline. Never pass an epoch timestamp as a number.
+ */
 export function markBlocked(key: string, until: Date | string | number): void {
   const untilMs =
     until instanceof Date
@@ -433,6 +476,23 @@ export function markBlocked(key: string, until: Date | string | number): void {
   gate.blockedUntil = untilMs;
   blockedKeys.add(key);
 }
+
+/**
+ * How long the provider pipeline's `markAccountSemaphoreBlocked` hook blocks an
+ * account gate. It is a duration for `markBlocked`, not an epoch deadline (#23107).
+ */
+export const PIPELINE_ACCOUNT_BLOCK_MS = 60_000;
+
+/** Drop the account-level block of every provider gate keyed to this connection. */
+export function unblockConnection(connectionId: string): void {
+  const suffix = `:${connectionId}`;
+  for (const key of Array.from(gates.keys())) {
+    if (key.endsWith(suffix)) unblock(key);
+  }
+}
+
+// #2997: a block written before the connection opted out of cooling must not outlive it.
+onCoolingOptOutEnabled(unblockConnection);
 
 export function unblock(key: string): void {
   const gate = gates.get(key);
@@ -466,16 +526,26 @@ export function getStats(): Record<string, AccountSemaphoreStatsEntry> {
   return stats;
 }
 
+export function getAccountSemaphoreFullReason(
+  provider: string,
+  accountKey: string,
+  maxConcurrency?: number | null
+): "blocked" | "occupied" | null {
+  if (isBypassed(maxConcurrency)) return null;
+  const gate = gates.get(buildAccountSemaphoreKey({ provider, accountKey }));
+  if (!gate) return null;
+  const effectiveCap = maxConcurrency ?? gate.maxConcurrency;
+  if (isBypassed(effectiveCap)) return null;
+  if (isBlocked(gate)) return "blocked";
+  return gate.running >= effectiveCap ? "occupied" : null;
+}
+
 export function isAccountSemaphoreFull(
   provider: string,
   accountKey: string,
   maxConcurrency?: number | null
 ): boolean {
-  if (isBypassed(maxConcurrency)) return false;
-  const gate = gates.get(buildAccountSemaphoreKey({ provider, accountKey }));
-  if (!gate) return false;
-  const effectiveCap = maxConcurrency ?? gate.maxConcurrency;
-  return !isBypassed(effectiveCap) && (gate.running >= effectiveCap || isBlocked(gate));
+  return getAccountSemaphoreFullReason(provider, accountKey, maxConcurrency) !== null;
 }
 
 export function reset(key: string): void {
