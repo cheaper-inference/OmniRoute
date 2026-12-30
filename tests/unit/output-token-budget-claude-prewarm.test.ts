@@ -9,6 +9,8 @@ import { POST as postChat } from "../../src/app/api/v1/chat/completions/route.ts
 import { handleChatCore } from "../../open-sse/handlers/chatCore.ts";
 import { enforceFinalOutputTokenBudget } from "../../open-sse/handlers/chatCore/finalOutputBudget.ts";
 import { enforceOutputTokenBudget } from "../../open-sse/handlers/chatCore/outputTokenBudget.ts";
+import { isContextOverflowText } from "../../open-sse/services/accountFallback.ts";
+import { handleComboChat } from "../../open-sse/services/combo.ts";
 
 const finalBase = {
   finalEstimatedInputTokens: 1_000,
@@ -238,4 +240,92 @@ test("max_tokens: 0 is still a 400 when it cannot be a warm-up", async (context)
     assert.equal(sent.length, 0, "nothing may reach the provider");
     context.mock.restoreAll();
   }
+});
+
+/** A cache-warm ping through handleChatCore for one target; returns the status and what was sent. */
+async function warmPing(
+  context: TestContext,
+  modelInfo: { provider: string; model: string },
+  credentials: Record<string, unknown>
+) {
+  const sent: Array<Record<string, unknown>> = [];
+  context.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit = {}) => {
+    sent.push(JSON.parse(String(init.body)));
+    return Response.json({ id: "msg_fixture", type: "message", role: "assistant", content: [] });
+  });
+  const body = {
+    model: modelInfo.model,
+    max_tokens: 0,
+    stream: false,
+    messages: [{ role: "user", content: [{ type: "text", text: "hello" }] }],
+  };
+  const result = await handleChatCore({
+    body: { ...body },
+    credentials,
+    modelInfo: { ...modelInfo, extendedContext: false },
+    clientRawRequest: {
+      endpoint: "/v1/messages",
+      headers: new Headers({ "content-type": "application/json" }),
+      body: structuredClone(body),
+    },
+    log: { debug() {}, info() {}, warn() {}, error() {} },
+  });
+  return { status: result.status, error: String(result.error), sent };
+}
+
+const ALWAYS_STREAMING_TARGETS = [
+  ["an anthropic-compatible-cc- connection", "anthropic-compatible-cc-test", "claude-sonnet-4-6"],
+  ["agentrouter", "agentrouter", "claude-opus-4-8"],
+  ["a Claude model of ghe-copilot", "ghe-copilot", "claude-sonnet-4.6"],
+] as const;
+
+for (const [name, provider, model] of ALWAYS_STREAMING_TARGETS) {
+  test(`max_tokens: 0 is a 400 for ${name}, which always streams upstream`, async (context) => {
+    const { status, sent } = await warmPing(
+      context,
+      { provider, model },
+      { apiKey: "fixture-api-key", providerSpecificData: { baseUrl: "https://relay.example.test" } }
+    );
+    assert.equal(status, 400);
+    assert.equal(sent.length, 0, "nothing may reach the provider");
+  });
+}
+
+test("the 400 for a cache-warm ping does not read as a context overflow", async (context) => {
+  const { status, error } = await warmPing(
+    context,
+    { provider: "openai", model: "gpt-5.5" },
+    { apiKey: "fixture-api-key" }
+  );
+  assert.equal(status, 400);
+  assert.equal(isContextOverflowText(error), false, error);
+});
+
+test("a combo moves on to the Claude target after the 400 for a cache-warm ping", async (context) => {
+  const refused = await warmPing(
+    context,
+    { provider: "openai", model: "gpt-5.5" },
+    { apiKey: "fixture-api-key" }
+  );
+  assert.equal(refused.status, 400);
+  const called: string[] = [];
+  const result = await handleComboChat({
+    body: { model: "warm", max_tokens: 0, messages: [{ role: "user", content: "hello" }] },
+    combo: {
+      name: "warm-combo",
+      strategy: "priority",
+      models: [{ model: "openai/gpt-5.5" }, { model: "anthropic/claude-sonnet-4-6" }],
+    },
+    handleSingleModel: async (_body: unknown, modelStr: string) => {
+      called.push(modelStr);
+      return modelStr.startsWith("openai/")
+        ? Response.json({ error: { message: refused.error } }, { status: 400 })
+        : Response.json({ choices: [{ message: { role: "assistant", content: "done" } }] });
+    },
+    log: { debug() {}, info() {}, warn() {}, error() {} },
+    settings: {},
+    allCombos: [],
+  });
+  assert.deepEqual(called, ["openai/gpt-5.5", "anthropic/claude-sonnet-4-6"]);
+  assert.equal(result.status, 200);
 });

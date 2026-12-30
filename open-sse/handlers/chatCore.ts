@@ -2747,11 +2747,14 @@ async function handleChatCoreInner({
   const modelOutputCap = toPositiveInteger(
     dotHooshModel?.outputTokenLimit ?? getExplicitModelOutputCap({ provider, model: effectiveModel })
   );
-  if (isUnsupportedCacheWarmPing(body, sourceFormat, targetFormat, stream)) {
+  // Targets that always stream upstream (and the Claude Code bridge) count as streaming here.
+  const warmPingStreams =
+    stream || providerRequiresStreaming || usesClaudeBridge(provider, targetFormat, credentials);
+  if (isUnsupportedCacheWarmPing(body, sourceFormat, targetFormat, warmPingStreams)) {
     finalizePendingRow();
     return createErrorResult(
       HTTP_STATUS.BAD_REQUEST,
-      "max_tokens: 0 (cache warm-up) needs a Claude target and a non-streaming request"
+      "max_tokens must be at least 1 for this target; 0 (cache warm-up) needs a Claude target and a non-streaming request"
     );
   }
   // enforceOutputTokenBudget against the concrete target + the reject / adjusted-fields logs:
