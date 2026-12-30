@@ -2,6 +2,7 @@ import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabili
 import type { ModelAvailabilityObserver } from "../../utils/modelAvailabilityTypes.ts";
 import {
   inheritNoSameConnectionReplayResponse,
+  isNoSameConnectionReplayResponse,
   markErrorAfterUpstreamResponse,
 } from "../../utils/noReplayResponse.ts";
 import type {
@@ -138,6 +139,7 @@ export type ChatCoreExecutorResult = {
 
 export type TrustedEffortContext = {
   modelRequestDefaultsOutputLimit?: number;
+  requestedUnavailableGeminiWebEffort?: "xhigh" | "max" | null;
   modelRequestDefaultsById?: Parameters<typeof prepareUpstreamBody>[0]["modelRequestDefaultsById"];
   originModel?: string;
   resolvedThinkingEffort?: string | null;
@@ -206,6 +208,7 @@ export type ExecuteProviderRequestDeps = {
   settings: Record<string, unknown> | null | undefined;
   toolDisclosure?: ToolDisclosureConfig | null;
   skipUpstreamRetry: boolean;
+  skipSameUrl429Retry?: boolean;
   nonReplayableRequest?: boolean;
   requestUpstreamStartTimeoutMs?: number;
   /** Antigravity: another account can take this request (see ExecuteInput). */
@@ -218,11 +221,62 @@ export type ExecuteProviderRequestDeps = {
   traceId: string;
   translatedBody: Record<string, unknown>;
   trustedEffortContext: TrustedEffortContext;
+  preparedAttempt?: {
+    model: string;
+    translatedBody: Record<string, unknown>;
+    body: Record<string, unknown>;
+  };
   upstreamStream: boolean;
   userAgent: string | undefined;
   /** Combo per-target timer hook: called once when a non-streamed answer starts arriving. */
   onUpstreamFirstOutput?: (() => void) | null;
 };
+
+type PrepareAttemptDeps = Pick<
+  ExecuteProviderRequestDeps,
+  | "translatedBody"
+  | "trustedEffortContext"
+  | "provider"
+  | "targetFormat"
+  | "getExecutionCredentials"
+  | "log"
+  | "isOpencodeClient"
+  | "rawBody"
+  | "clientRawRequest"
+  | "cachePrincipalId"
+  | "toolDisclosure"
+>;
+
+function prepareProviderAttemptBody(deps: PrepareAttemptDeps, modelToCall: string) {
+  return prepareUpstreamBody({
+    translatedBody: deps.translatedBody,
+    modelToCall,
+    ...deps.trustedEffortContext,
+    provider: deps.provider,
+    targetFormat: deps.targetFormat,
+    credentials: deps.getExecutionCredentials(),
+    log: deps.log,
+    bypassDefaultToolLimit: deps.isOpencodeClient,
+    isOpencodeClient: deps.isOpencodeClient,
+    rawBody: deps.rawBody,
+    clientRawRequest: deps.clientRawRequest,
+    cachePrincipalId: deps.cachePrincipalId,
+    toolDisclosure: deps.toolDisclosure,
+  });
+}
+
+/** Prepare the first attempt ahead of its dispatch, with credentials that skip the attempt hook. */
+export async function prepareFirstAttempt(
+  deps: PrepareAttemptDeps,
+  modelToCall: string,
+  getExecutionCredentials: PrepareAttemptDeps["getExecutionCredentials"]
+) {
+  return {
+    model: modelToCall,
+    translatedBody: deps.translatedBody,
+    body: await prepareProviderAttemptBody({ ...deps, getExecutionCredentials }, modelToCall),
+  };
+}
 
 // Resolve early (the loop's own signal checks then end the request) when the client leaves.
 function sleepUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
@@ -248,6 +302,18 @@ function getModelAvailabilityRequestId(ingress: object | null | undefined, trace
   if (original) return original;
   modelAvailabilityRequestIds.set(ingress, traceId);
   return traceId;
+}
+
+function resolvePreparedAttemptBody(
+  deps: ExecuteProviderRequestDeps,
+  modelToCall: string,
+  preparedAttempt: ExecuteProviderRequestDeps["preparedAttempt"],
+  translatedBody: Record<string, unknown>
+) {
+  if (preparedAttempt?.model === modelToCall && preparedAttempt.translatedBody === translatedBody) {
+    return preparedAttempt.body;
+  }
+  return prepareProviderAttemptBody(deps, modelToCall);
 }
 
 // Failed retry bodies are discarded, so read them directly without teeing. Keep error
@@ -358,7 +424,6 @@ export async function executeProviderRequest(
     getExecutionCredentials,
     getExecutorClientHeaders,
     isModelScope,
-    isOpencodeClient,
     log,
     model,
     onCredentialsRefreshed,
@@ -372,6 +437,7 @@ export async function executeProviderRequest(
     retryAfterHeaderMaxMs,
     settings,
     skipUpstreamRetry,
+    skipSameUrl429Retry,
     nonReplayableRequest = false,
     requestUpstreamStartTimeoutMs,
     accountFailoverAvailable = false,
@@ -381,8 +447,6 @@ export async function executeProviderRequest(
     trace,
     traceId,
     translatedBody,
-    trustedEffortContext,
-    toolDisclosure,
     upstreamStream,
     userAgent: _userAgent,
     onUpstreamFirstOutput,
@@ -437,27 +501,17 @@ export async function executeProviderRequest(
       response.ok
     );
   };
+  const preparedAttempt = deps.preparedAttempt;
+  deps.preparedAttempt = undefined;
   // `firstOutput` hears this execution's first output: the caller's own hook, or the fan-out of
   // a shared (deduplicated) execution.
   const execute = async (firstOutput: (() => void) | null = onUpstreamFirstOutput ?? null) => {
-    // Upstream body preparation extracted to chatCore/upstreamBody.ts (#3501 — first internal
-    // sub-slice of executeProviderRequest); produces the body sent upstream (payload rules +
-    // tool-limit truncation + prompt_cache_key injection).
-    let bodyToSend = await prepareUpstreamBody({
-      translatedBody,
+    let bodyToSend = await resolvePreparedAttemptBody(
+      deps,
       modelToCall,
-      ...trustedEffortContext,
-      provider,
-      targetFormat,
-      credentials: getExecutionCredentials(),
-      log,
-      bypassDefaultToolLimit: isOpencodeClient,
-      isOpencodeClient,
-      rawBody: body,
-      clientRawRequest,
-      cachePrincipalId: deps.cachePrincipalId,
-      toolDisclosure,
-    });
+      preparedAttempt,
+      translatedBody
+    );
 
     // Global System Prompt — SINGLE injection point (post-translation) for
     // carrier-ful targets. The old unconditional pre-translation pass
@@ -681,10 +735,12 @@ export async function executeProviderRequest(
                         ),
                         onCredentialsRefreshed: fencedCredentialsRefreshed,
                         skipUpstreamRetry,
+                        skipSameUrl429Retry,
                         accountFailoverAvailable,
                         nonReplayableRequest,
                         contextEditing: { enabled: contextEditingEnabled },
                         correlationId,
+                        apiKeyId: deps.cachePrincipalId,
                       });
                     }),
                 });
@@ -909,12 +965,14 @@ export async function executeProviderRequest(
                           clientResponseFormat,
                           onCredentialsRefreshed: fencedCredentialsRefreshed,
                           skipUpstreamRetry,
+                          skipSameUrl429Retry,
                           nonReplayableRequest,
                           // Same-account recovery cannot switch accounts, so a 503 here keeps
                           // the executor's wait-and-retry instead of failing the reopen.
                           accountFailoverAvailable: false,
                           contextEditing: { enabled: contextEditingEnabled },
                           correlationId,
+                          apiKeyId: deps.cachePrincipalId,
                         });
                       }),
                   });
@@ -961,7 +1019,9 @@ export async function executeProviderRequest(
                 });
 
               let clientBody: ReadableStream<Uint8Array>;
-              if (streamRecoveryEnabled || throughputWatchdog.enabled) {
+              // Recovery sends the request again, so a reply marked as not to be repeated has none.
+              const mayRecover = !isNoSameConnectionReplayResponse(res.response);
+              if (mayRecover && (streamRecoveryEnabled || throughputWatchdog.enabled)) {
                 // Mid-stream continuation (Fase 4.4): re-request with the partial text as an
                 // assistant prefill. Gated by its own setting and only for OpenAI-compatible
                 // bodies (makeContinuationBody returns null otherwise).
@@ -1016,13 +1076,16 @@ export async function executeProviderRequest(
                   res.response,
                   inheritCodexResponseFence(
                     res.response,
-                    inheritEmptyTurnPolicy(
+                    inheritNoSameConnectionReplayResponse(
                       res.response,
-                      new Response(clientBody, {
-                        status: res.response.status,
-                        statusText: res.response.statusText,
-                        headers: new Headers(normalizeHeaders(res.response.headers)),
-                      })
+                      inheritEmptyTurnPolicy(
+                        res.response,
+                        new Response(clientBody, {
+                          status: res.response.status,
+                          statusText: res.response.statusText,
+                          headers: new Headers(normalizeHeaders(res.response.headers)),
+                        })
+                      )
                     )
                   )
                 ),

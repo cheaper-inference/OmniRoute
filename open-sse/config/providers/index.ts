@@ -420,7 +420,9 @@ import { atlascloudProvider } from "./registry/atlascloud/index.ts";
 import { paretoProvider } from "./registry/pareto/index.ts";
 import { demonrouteProvider } from "./registry/demonroute/index.ts";
 import { inf_codeProvider } from "./registry/inf-code/index.ts";
+import { atlaraProvider } from "./registry/atlara/index.ts";
 import { nodecodeProvider } from "./registry/nodecode/index.ts";
+import { fluenceProvider } from "./registry/fluence/index.ts";
 import { paraloncloudProvider } from "./registry/paraloncloud/index.ts";
 import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
 import { trustedrouterProvider } from "./registry/trustedrouter/index.ts";
@@ -438,6 +440,7 @@ import { iteracomputeProvider } from "./registry/iteracompute/index.ts";
 import { bf16Provider } from "./registry/bf16/index.ts";
 import { euJevProvider } from "./registry/eu-jev/index.ts";
 import { aisenseapiProvider } from "./registry/aisenseapi/index.ts";
+import { cozeCnProvider } from "./registry/coze-cn/index.ts";
 import { fastgptCloudProvider } from "./registry/fastgpt-cloud/index.ts";
 import { akashmlProvider } from "./registry/akashml/index.ts";
 import { iaskProvider } from "./registry/iask/index.ts";
@@ -879,10 +882,13 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   scaledown: scaledownProvider,
   iteracompute: iteracomputeProvider,
   nodecode: nodecodeProvider,
+  fluence: fluenceProvider,
   bf16: bf16Provider,
   oaklm: oaklmProvider,
+  atlara: atlaraProvider,
   "eu-jev": euJevProvider,
   aisenseapi: aisenseapiProvider,
+  "coze-cn": cozeCnProvider,
   "fastgpt-cloud": fastgptCloudProvider,
   akashml: akashmlProvider,
   iask: iaskProvider,

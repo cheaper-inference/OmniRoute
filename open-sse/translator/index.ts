@@ -832,15 +832,15 @@ export function translateRequest(
     result = stripRuleEffortFieldsForChat(result);
   }
 
+  // #2069 - only pass explicit breakpoints to providers that honor them.
+  const preserveOpenAICacheControl =
+    targetFormat === FORMATS.OPENAI &&
+    options?.preserveCacheControl === true &&
+    providerHonorsOpenAIFormatCacheControl(provider, connectionCacheOverride, model);
+
   // Always normalize to clean OpenAI format when target is OpenAI
   // This handles hybrid requests (e.g., OpenAI messages + Claude tools)
   if (targetFormat === FORMATS.OPENAI) {
-    // #2069 — preserve client cache_control breakpoints only for providers that
-    // honor explicit OpenAI-format markers (DashScope/alibaba, Xiaomi MiMo) when
-    // requested upstream; generic/implicit-cache OpenAI providers stay stripped.
-    const preserveOpenAICacheControl =
-      options?.preserveCacheControl === true &&
-      providerHonorsOpenAIFormatCacheControl(provider, connectionCacheOverride, model);
     result = filterToOpenAIFormat(result, {
       normalizeFileUrls: normalizedProvider === "cheaperinference" || normalizedProvider === "cinf",
       preserveCacheControl: preserveOpenAICacheControl,
@@ -1103,8 +1103,11 @@ export function translateRequest(
     result.messages &&
     Array.isArray(result.messages)
   ) {
+    // Bedrock reads system markers and hoisted tool markers from the message.
+    const keepMessageCacheControl = preserveOpenAICacheControl && normalizedProvider === "bedrock";
     for (const msg of result.messages) {
       for (const field of OPENAI_INCOMPATIBLE_ECHO_FIELDS) {
+        if (field === "cache_control" && keepMessageCacheControl) continue;
         if (msg[field] !== undefined) {
           delete msg[field];
         }

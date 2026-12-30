@@ -17,7 +17,9 @@ const quotaCache = await import("../../src/domain/quotaCache.ts");
 const { maybeClearRecoveredQuotaState } = await import("../../src/lib/usage/providerLimits.ts");
 const { NOAUTH_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 const { clearAllModelLockouts } = await import("../../open-sse/services/accountFallback.ts");
-const { normalizeClaudeUsageQuotas } = await import("../../open-sse/services/usage/claudeQuota.ts");
+const { claudeUsageWindowsComplete, normalizeClaudeUsageQuotas } =
+  await import("../../open-sse/services/usage/claudeQuota.ts");
+const { isCompleteUsageReading } = await import("../../src/lib/usage/usageReading.ts");
 
 const OUT_OF_EXTRA_USAGE =
   "You're out of extra usage. Add more at claude.ai/settings/usage and keep going.";
@@ -63,13 +65,27 @@ function usage(sessionUsed: number, weeklyUsed: number, weeklyResetsInMs = 3 * D
   });
 }
 
+/** A renewed week in the endpoint's field shape, with whatever it says about the session. */
+function renewedWeek(session: Record<string, unknown>) {
+  const payload = {
+    ...session,
+    seven_day: { utilization: 0, resets_at: new Date(Date.now() + 7 * DAY).toISOString() },
+  };
+  return {
+    ...normalizeClaudeUsageQuotas(payload),
+    quotasComplete: claudeUsageWindowsComplete(payload),
+  };
+}
+
 async function readRow(id: string): Promise<Row> {
   return (await providersDb.getProviderConnectionById(id)) as Row;
 }
 
 async function poll(id: string, reading: ReturnType<typeof usage>): Promise<Row> {
   await sleep(5); // the renewal has to be observed after the refusal, not in the same millisecond
-  quotaCache.setQuotaCache(id, "claude", reading.quotas, reading.modelQuotas);
+  quotaCache.setQuotaCache(id, "claude", reading.quotas, reading.modelQuotas, {
+    complete: isCompleteUsageReading(reading),
+  });
   await sleep(5);
   await maybeClearRecoveredQuotaState(await readRow(id), { ...reading });
   return readRow(id);
@@ -162,6 +178,25 @@ for (const [name, reading] of [
     assert.deepEqual(await ask(), ["token-second"]);
   });
 }
+
+test("a renewed week that leaves the session out keeps the login paused", async () => {
+  const id = await pausedLogin(usage(100, 100));
+  const before = (await readRow(id)).rateLimitedUntil;
+
+  const row = await poll(id, renewedWeek({}));
+  assert.equal(row.rateLimitedUntil, before);
+  assert.equal(row.testStatus, "unavailable");
+  assert.deepEqual(await ask(), ["token-second"]);
+});
+
+test("a complete reading with no open session ends the pause", async () => {
+  const id = await pausedLogin(usage(100, 100));
+
+  firstIsSpent = false;
+  const row = await poll(id, renewedWeek({ five_hour: null }));
+  assert.equal(row.rateLimitedUntil ?? null, null);
+  assert.deepEqual(await ask(), ["token-first"]);
+});
 
 test("free quota without a renewal seen after the refusal does not end the pause", async () => {
   const id = await pausedLogin();

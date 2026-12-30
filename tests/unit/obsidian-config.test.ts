@@ -169,3 +169,31 @@ test("getObsidianConfigForApiKey: disabled per-key falls back to global", () => 
   assert.equal(config.source, "global");
   assert.equal(config.token, "global-token-def");
 });
+
+test("Obsidian text settings round-trip independently and retain their distinct defaults", async () => {
+  const settings = await import("../../src/lib/db/obsidian.ts");
+  const read = () => [
+    settings.getObsidianBaseUrl(),
+    settings.getObsidianVaultPath(),
+    settings.getWebdavUsername(),
+  ];
+  const defaults = ["http://127.0.0.1:27123", null, null];
+  assert.deepEqual(read(), defaults);
+  setObsidianBaseUrl("https://example.org");
+  settings.setObsidianVaultPath("Notes/Work");
+  settings.setWebdavUsername("reader");
+  assert.deepEqual(read(), ["https://example.org", "Notes/Work", "reader"]);
+  settings.clearObsidianVaultPath();
+  assert.deepEqual(read(), ["https://example.org", null, "reader"]);
+  settings.clearWebdavUsername();
+  settings.clearObsidianBaseUrl();
+  assert.deepEqual(read(), defaults);
+
+  const insert = coreDb
+    .getDbInstance()
+    .prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)");
+  insert.run("obsidian", "base_url", "invalid JSON");
+  insert.run("obsidian", "vault_path", JSON.stringify(""));
+  insert.run("obsidian", "webdav_username", JSON.stringify(123));
+  assert.deepEqual(read(), defaults);
+});
