@@ -14408,6 +14408,65 @@ paths:
       responses:
         "200":
           description: OK
+  /api/providers/quarantine:
+    get:
+      tags: [Providers]
+      summary: Read the quarantine status of a provider connection
+      x-always-protected: true
+      parameters:
+        - in: query
+          name: connectionId
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        "200":
+          description: Quarantine status for this connection
+        "400":
+          description: Missing or invalid connection ID
+        "401":
+          description: Management authentication required
+        "404":
+          description: Connection not found
+        "503":
+          description: Quarantine storage unavailable
+    post:
+      tags: [Providers]
+      summary: Hold or release connections at one provider origin
+      x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                action: { type: string, enum: [hold, unlock], default: hold }
+                reason: { type: string, minLength: 1 }
+                connectionId: { type: string, minLength: 1, maxLength: 200 }
+                origin: { type: string, minLength: 1 }
+                incidentId: { type: string, minLength: 1 }
+                reactivate: { type: boolean, default: false }
+              oneOf:
+                - required: [connectionId]
+                  properties:
+                    action: { enum: [hold] }
+                - required: [action, origin, incidentId]
+                  properties:
+                    action: { enum: [unlock] }
+      responses:
+        "200":
+          description: Incident and affected connections
+        "400":
+          description: Invalid action or missing incident fields
+        "401":
+          description: Management authentication required
+        "404":
+          description: Connection or origin not found
+        "409":
+          description: Incident no longer matches
+        "503":
+          description: Quarantine storage unavailable
   /api/providers/quota-windows:
     get:
       tags:
