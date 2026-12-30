@@ -1,1 +1,0 @@
-- **fix(translator):** A streamed tool call keeps its name on the Claude Messages API when the upstream sends an empty `arguments` string before the name. Before, the tool block had an empty name.
