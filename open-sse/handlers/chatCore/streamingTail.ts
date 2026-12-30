@@ -35,6 +35,7 @@ import { FORMATS } from "../../translator/formats.ts";
 import { needsTranslation } from "../../translator/index.ts";
 import { runEmptyTurnRetryLoop } from "./emptyTurnRetryLoop.ts";
 import { requestFollowsToolCalls } from "../../utils/emptyTurnRetry.ts";
+import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import { buildErrorBody } from "../../utils/error.ts";
 import {
   createPassthroughStreamWithLogger,
@@ -393,17 +394,21 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // streaming path is untouched unless opted in).
   if (stream && providerResponse.ok && providerResponse.body) {
     let flushEmptyRetryArmed = false;
+    let otherAccountsOnly = false;
     try {
       // #20092: post-tool continuations arm the retry by default — an empty
       // continuation silently breaks an agentic loop, and the probe cost only
       // lands on turns that already carry submitted tool results.
       // A custom JSON business call may already have taken effect: an empty reply is final.
       // So is the reply of a provider that marked the call as not to be repeated.
+      const operatorArmed = isRegisteredFeatureFlagEnabled("FLUSH_EMPTY_RETRY_ENABLED");
       flushEmptyRetryArmed =
-        (isRegisteredFeatureFlagEnabled("FLUSH_EMPTY_RETRY_ENABLED") ||
-          requestFollowsToolCalls(body)) &&
+        (operatorArmed || requestFollowsToolCalls(body)) &&
         !isCustomJsonProviderData(credentials?.providerSpecificData) &&
         !isNoSameConnectionReplayResponse(deps.providerResponse);
+      // A provider that bills per request is asked again on the same account only when the
+      // operator set the flag. Another account may still serve the turn.
+      otherAccountsOnly = !operatorArmed && getRegistryEntry(provider)?.billsPerRequest === true;
     } catch {
       flushEmptyRetryArmed = false;
     }
@@ -432,6 +437,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         getProviderCredentials,
         routing: { leased: Boolean(managedLease), forcedConnectionId, apiKey: apiKeyInfo },
         usedConnectionIds: deps.usedConnectionIds ?? null,
+        otherAccountsOnly,
         executeProviderRequest,
         onAccountSpent: (refused) =>
           runWithCodexResponseFence(refused, () =>
