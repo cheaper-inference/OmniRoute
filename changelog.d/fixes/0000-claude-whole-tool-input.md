@@ -1,1 +1,0 @@
-- Claude streams: a tool input that a relay sends whole in `content_block_start` now reaches the tool call arguments instead of `{}`.
