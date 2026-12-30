@@ -1,0 +1,1 @@
+- **fix(ollama):** the last message of a streamed `/api/chat` answer carries `done_reason`, `prompt_eval_count` and `eval_count`, as the non-streaming answer does. Clients could not see that an answer was cut off by the token limit and counted 0 tokens.
