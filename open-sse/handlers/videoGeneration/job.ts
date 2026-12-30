@@ -756,14 +756,14 @@ async function runVideoJobGeneration({
           consecutiveRetries,
           pollResult.retryAfterMs
         );
-        if (preset.id === "imagineart-video-job" && pollResult.retryAfterMs) {
-          // ImagineArt may ask for a wait past the shared 30s cap; honor it
-          // for this preset only. The deadline check below bounds the wait
-          // by the time left in the poll window.
-          nextDelay = Math.max(nextDelay, pollResult.retryAfterMs);
-        }
-        if (Date.now() + nextDelay > pollDeadline) {
-          return { success: false, status: pollResult.status, error: pollResult.error };
+        if (preset.id === "imagineart-video-job") {
+          // ImagineArt may ask for a wait past the shared 30s cap; honor it for
+          // this preset only, bounded by the time left in the poll window. The
+          // other presets keep retrying: their wait is already capped at 30s.
+          nextDelay = Math.max(nextDelay, pollResult.retryAfterMs ?? 0);
+          if (Date.now() + nextDelay > pollDeadline) {
+            return { success: false, status: pollResult.status, error: pollResult.error };
+          }
         }
         attempt -= 1; // transient waits do not consume the poll budget
         continue;
@@ -1052,19 +1052,16 @@ async function fetchJson(
 ): Promise<FetchJsonResult> {
   try {
     const deadlineSignal = bodyDeadline ? AbortSignal.timeout(getConfiguredTimeout()) : null;
+    const signals = [signal, deadlineSignal].filter((source): source is AbortSignal =>
+      Boolean(source)
+    );
     const response = await fetchWithTimeout(url, {
       method,
       headers,
       ...(body !== undefined ? { body } : {}),
       timeoutMs: getConfiguredTimeout(),
       // A per-call derived signal: fetchWithTimeout never removes its abort listener.
-      ...(signal && deadlineSignal
-        ? { signal: AbortSignal.any([signal, deadlineSignal]) }
-        : signal
-          ? { signal }
-          : deadlineSignal
-            ? { signal: deadlineSignal }
-            : {}),
+      ...(signals.length > 0 ? { signal: AbortSignal.any(signals) } : {}),
     });
     return await readFetchJsonResponse(response, url, log, raw);
   } catch (err: unknown) {
