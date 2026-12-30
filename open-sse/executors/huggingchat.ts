@@ -15,6 +15,8 @@
  *   - { type: "status", status: "started" }   -- generation started
  *   - { type: "status", status: "keepAlive" } -- heartbeat
  *   - { type: "finalAnswer", text: "..." }    -- complete response
+ *   - { type: "status", status: "finished" }  -- end of the turn (a body without it or
+ *                                                finalAnswer was cut)
  *   - { type: "reasoning", subtype: "stream", token: "..." } -- thinking tokens
  *   - { type: "status", status: "error", message: "..." }    -- error
  */

@@ -243,6 +243,14 @@ For `gemini-web` and `gweb`, OmniRoute maps an effective reasoning effort of
 If those settings lower or remove the effort, that choice still takes precedence.
 Other unsupported controls can still produce `400 unsupported_control_for_provider`.
 
+By default, that effort turns on Extended Thinking. To select the Low, Medium or
+High thinking level instead, set `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1`
+and restart OmniRoute. The level can come from the reasoning effort, a thinking
+budget or a `-low`, `-medium` or `-high` suffix on the model id. If the account
+does not offer the level, or OmniRoute cannot confirm it in the Gemini page, the
+request returns `400`. The level menu has not been checked against a live account
+yet, so turn the option off again if your requests start to fail.
+
 If a Gemini Web request returns `503` with a message that Playwright Chromium
 is not installed, the npm package is present but the browser binary is missing.
 Playwright deliberately keeps browser downloads separate from npm package
