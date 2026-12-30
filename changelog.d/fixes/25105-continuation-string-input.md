@@ -1,0 +1,1 @@
+- `previous_response_id` continuation now keeps a plain string `input`. Before, the new text of such a turn was lost, and a conversation that started with a string input could not be continued. ([#25105](https://github.com/cheaper-inference/OmniRoute/pull/25105))
