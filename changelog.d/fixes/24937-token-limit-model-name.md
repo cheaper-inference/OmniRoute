@@ -1,0 +1,1 @@
+- **API keys:** a token limit saved for a model in the `provider/model` form (for example `openai/gpt-5.5`) now counts and blocks. Before, only the bare model name did. Stored limits are not changed. ([#24937](https://github.com/cheaper-inference/OmniRoute/pull/24937))
