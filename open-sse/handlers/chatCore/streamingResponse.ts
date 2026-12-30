@@ -5,6 +5,7 @@ import type {
   HttpAttemptRejectionSlot,
 } from "../../utils/providerHttpAttempts.ts";
 import { projectFailureUsageErrorCode } from "./failureUsage.ts";
+import { applyTransportReplayPolicy } from "../../utils/noReplayResponse.ts";
 import {
   isComboPerModelTimeoutAbort,
   isHedgeCancelledReasonError,
@@ -120,6 +121,7 @@ import {
 
 import { updateFromHeaders, updateFromResponseBody } from "../../services/rateLimitManager.ts";
 import * as localLimiterErrors from "../../services/rateLimitManager/errors.ts";
+import { inheritNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import {
   markBlocked as markAccountSemaphoreBlocked,
   PIPELINE_ACCOUNT_BLOCK_MS,
@@ -180,6 +182,7 @@ export async function runStreamingResponse(deps: StreamingDeps) {
   if (result?.carry?.providerResponse && result.response?.response) {
     inheritCodexResponseFence(result.carry.providerResponse, result.response.response);
     inheritApiKeyFailureFence(result.carry.providerResponse, result.response.response);
+    inheritNoSameConnectionReplayResponse(result.carry.providerResponse, result.response.response);
   }
   return result;
 }
@@ -212,6 +215,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     getManagedLeaseFenceErrorCode,
     handleCredentialsRefreshed,
     isCombo,
+    skipSameUrl429Retry,
     isOpencodeClient,
     log,
     managedLease,
@@ -708,6 +712,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         getRetryAfterMs(error)
       );
       localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
+      applyTransportReplayPolicy(error, result.response);
       return {
         response: {
           ...result,
@@ -738,6 +743,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       upstreamErrorType
     );
     localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
+    applyTransportReplayPolicy(error, result.response);
     return {
       // A response that already arrived makes a later failure mid-response, not a
       // pre-response drop (#23766).
@@ -971,8 +977,10 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
                 ? handleCredentialsRefreshed
                 : onCredentialsRefreshed,
               skipUpstreamRetry: isCombo,
+              skipSameUrl429Retry,
               contextEditing: { enabled: contextEditingEnabled },
               correlationId,
+              apiKeyId: cachePrincipalId,
             })
           )
         );

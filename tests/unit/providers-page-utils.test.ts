@@ -396,7 +396,7 @@ test("static catalog entries resolve local, search, audio, web-cookie and upstre
   const gitlabDuoProvider = providerPageUtils.resolveDashboardProviderInfo("gitlab-duo");
   const chutesProvider = providerPageUtils.resolveDashboardProviderInfo("chutes");
   const datarobotProvider = providerPageUtils.resolveDashboardProviderInfo("datarobot");
-  const clarifaiProvider = providerPageUtils.resolveDashboardProviderInfo("clarifai");
+  const arceeProvider = providerPageUtils.resolveDashboardProviderInfo("arcee-ai");
   const empowerProvider = providerPageUtils.resolveDashboardProviderInfo("empower");
   const nousProvider = providerPageUtils.resolveDashboardProviderInfo("nous-research");
   const poeProvider = providerPageUtils.resolveDashboardProviderInfo("poe");
@@ -445,8 +445,8 @@ test("static catalog entries resolve local, search, audio, web-cookie and upstre
   assert.equal(chutesProvider?.name, providers.APIKEY_PROVIDERS.chutes.name);
   assert.equal(datarobotProvider?.category, "apikey");
   assert.equal(datarobotProvider?.name, providers.APIKEY_PROVIDERS.datarobot.name);
-  assert.equal(clarifaiProvider?.category, "apikey");
-  assert.equal(clarifaiProvider?.name, providers.APIKEY_PROVIDERS.clarifai.name);
+  assert.equal(arceeProvider?.category, "apikey");
+  assert.equal(arceeProvider?.name, providers.APIKEY_PROVIDERS["arcee-ai"].name);
   assert.equal(empowerProvider?.category, "apikey");
   assert.equal(empowerProvider?.name, providers.APIKEY_PROVIDERS.empower.name);
   assert.equal(nousProvider?.category, "apikey");
@@ -505,7 +505,7 @@ test("managed provider connection ids include supported static categories and ex
   assert.equal(providerCatalog.isManagedProviderConnectionId("fenayai"), true);
   assert.equal(providerCatalog.isManagedProviderConnectionId("chutes"), true);
   assert.equal(providerCatalog.isManagedProviderConnectionId("datarobot"), true);
-  assert.equal(providerCatalog.isManagedProviderConnectionId("clarifai"), true);
+  assert.equal(providerCatalog.isManagedProviderConnectionId("arcee-ai"), true);
   assert.equal(providerCatalog.isManagedProviderConnectionId("empower"), true);
   assert.equal(providerCatalog.isManagedProviderConnectionId("nous-research"), true);
   assert.equal(providerCatalog.isManagedProviderConnectionId("poe"), true);
@@ -564,7 +564,7 @@ test("grok-web taxonomy stays web-cookie only and does not leak into api-key ent
   assert.equal("fenayai" in providers.APIKEY_PROVIDERS, true);
   assert.equal("chutes" in providers.APIKEY_PROVIDERS, true);
   assert.equal("datarobot" in providers.APIKEY_PROVIDERS, true);
-  assert.equal("clarifai" in providers.APIKEY_PROVIDERS, true);
+  assert.equal("arcee-ai" in providers.APIKEY_PROVIDERS, true);
   assert.equal("empower" in providers.APIKEY_PROVIDERS, true);
   assert.equal("nous-research" in providers.APIKEY_PROVIDERS, true);
   assert.equal("poe" in providers.APIKEY_PROVIDERS, true);
@@ -639,7 +639,7 @@ test("grok-web taxonomy stays web-cookie only and does not leak into api-key ent
     true
   );
   assert.equal(
-    apiKeyEntries.some((entry) => entry.providerId === "clarifai"),
+    apiKeyEntries.some((entry) => entry.providerId === "arcee-ai"),
     true
   );
   assert.equal(
@@ -1119,14 +1119,37 @@ test("#16943 counts bulk cookie imports only on Web Cookie provider cards", () =
   assert.equal(connectionMatchesProviderCard(imported, "deepseek-web", "apikey"), true);
   assert.equal(connectionMatchesProviderCard(added, "deepseek-web", "apikey"), true);
   assert.equal(connectionMatchesProviderCard(imported, "deepseek-web", "free"), true);
-  assert.equal(connectionMatchesProviderCard({ provider: "deepseek-web", authType: "cookie" }, "deepseek-web", "oauth"), false);
-  assert.equal(connectionMatchesProviderCard({ provider: "deepseek-web", authType: "cookie" }, "deepseek-web", "free"), true);
+  assert.equal(
+    connectionMatchesProviderCard(
+      { provider: "deepseek-web", authType: "cookie" },
+      "deepseek-web",
+      "oauth"
+    ),
+    false
+  );
+  assert.equal(
+    connectionMatchesProviderCard(
+      { provider: "deepseek-web", authType: "cookie" },
+      "deepseek-web",
+      "free"
+    ),
+    true
+  );
   assert.equal(connectionMatchesProviderCard(imported, "claude", "apikey"), false);
-  assert.equal(connectionMatchesProviderCard({ provider: "openai", authType: "cookie" }, "openai", "apikey"), false);
-  assert.equal(connectionMatchesProviderCard({ provider: "claude", authType: "cookie" }, "claude", "oauth"), false);
+  assert.equal(
+    connectionMatchesProviderCard({ provider: "openai", authType: "cookie" }, "openai", "apikey"),
+    false
+  );
+  assert.equal(
+    connectionMatchesProviderCard({ provider: "claude", authType: "cookie" }, "claude", "oauth"),
+    false
+  );
 
   const all = [imported, added];
-  assert.equal(all.filter((conn) => connectionMatchesProviderCard(conn, "deepseek-web", "apikey")).length, 2);
+  assert.equal(
+    all.filter((conn) => connectionMatchesProviderCard(conn, "deepseek-web", "apikey")).length,
+    2
+  );
 });
 
 test("#16943 cookie imports are counted for every currently registered Web Cookie provider", () => {
@@ -1137,17 +1160,25 @@ test("#16943 cookie imports are counted for every currently registered Web Cooki
 
   for (const providerId of webCookieIds) {
     const imported = { provider: providerId, authType: "cookie" };
-    assert.equal(connectionMatchesProviderCard(imported, providerId, "apikey"), true,
-      `imported cookie should count for ${providerId}`);
-    assert.equal(connectionMatchesProviderCard(imported, providerId, "oauth"), false,
-      `cookie must not count as OAuth for ${providerId}`);
+    assert.equal(
+      connectionMatchesProviderCard(imported, providerId, "apikey"),
+      true,
+      `imported cookie should count for ${providerId}`
+    );
+    assert.equal(
+      connectionMatchesProviderCard(imported, providerId, "oauth"),
+      false,
+      `cookie must not count as OAuth for ${providerId}`
+    );
     assert.equal(connectionMatchesProviderCard(imported, providerId, "free"), true);
   }
   // Even with a registered cookie provider, a mismatched provider id must
   // never be counted as a connected account on another provider card.
   const first = webCookieIds[0];
-  assert.equal(connectionMatchesProviderCard(
-    { provider: "openai", authType: "cookie" }, first, "apikey"), false);
+  assert.equal(
+    connectionMatchesProviderCard({ provider: "openai", authType: "cookie" }, first, "apikey"),
+    false
+  );
 });
 
 test("unified xAI OAuth card includes canonical and legacy connection provider IDs", () => {

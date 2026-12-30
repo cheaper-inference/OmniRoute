@@ -25,6 +25,8 @@ import { handleSyntxVideoGeneration } from "./videoGeneration/syntxHandler.ts";
 import { handleVarosityVideoGeneration } from "./videoGeneration/varosityHandler.ts";
 import { handleViduVideoGeneration } from "./videoGeneration/viduHandler.ts";
 import { handleOpenAIVideoGeneration } from "./videoGeneration/openai.ts";
+import { handleGeminiOmniVideoGeneration } from "./videoGeneration/geminiOmniHandler.ts";
+import { handleCheaperInferenceVideoGeneration } from "./videoGeneration/cheaperinferenceVideo.ts";
 import {
   getVideoJobPreset,
   handleVideoJobGeneration,
@@ -346,6 +348,19 @@ async function handleVideoGeneration({
     return handleVertexVeoGeneration({ model, body, credentials, log });
   }
 
+  if (providerConfig.format === "gemini-omni") {
+    return handleGeminiOmniVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+      recordCall: recordVideoJobCall,
+    });
+  }
+
   if (providerConfig.format === "fal-ai-video") {
     return handleFalVideoGeneration({
       prepareFalInput,
@@ -548,6 +563,19 @@ async function handleVideoGeneration({
       log,
       signal,
       recordCall: recordVideoJobCall,
+    });
+  }
+  if (providerConfig.format === "cheaperinference-video") {
+    return handleCheaperInferenceVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+      saveCallLog,
+      saveRequestUsage,
     });
   }
   if (resolvedProvider) {

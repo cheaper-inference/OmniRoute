@@ -1,6 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type {
+  BankedResetHistoryEntry,
+  BankedResetHistoryResult as BankedResetHistoryData,
+} from "@/lib/usage/bankedResetAudit";
 import type { BankedResetAutoApplySettings } from "@/shared/constants/bankedResetAutoApply";
 import { mergeBankedResetAutoApplyClient } from "./bankedResetAutoApplyClient";
 
@@ -13,22 +17,7 @@ export type BankedResetConnection = {
   displayName?: string | null;
 };
 
-export type BankedResetHistoryEntry = {
-  id: number | null;
-  timestamp: string;
-  connectionId: string | null;
-  status: string | null;
-  provider: string | null;
-  creditType: string | null;
-  mode: string | null;
-  trigger: string | null;
-  reason: string | null;
-};
-
-export type BankedResetHistoryData = {
-  entries: BankedResetHistoryEntry[];
-  counts24h: { success: number; failed: number; dryRun: number };
-};
+export type { BankedResetHistoryEntry, BankedResetHistoryData };
 
 export type BankedResetSaveStatus = "" | "saved" | "error";
 

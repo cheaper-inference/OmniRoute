@@ -5,6 +5,22 @@ import path from "node:path";
 import test from "node:test";
 import { parseSubscription } from "../../src/lib/proxySubscription/parse.ts";
 
+function generatedTags(target: string) {
+  const generated: unknown = JSON.parse(fs.readFileSync(`${target}.generated`, "utf8"));
+  assert.ok(generated && typeof generated === "object" && "outbounds" in generated);
+  const isArray: (value: unknown) => value is unknown[] = Array.isArray;
+  assert.ok(isArray(generated.outbounds));
+  return JSON.stringify(generated.outbounds);
+}
+
+function skippedDetail(warning: string | null) {
+  assert.ok(warning);
+  const parsed: unknown = JSON.parse(warning);
+  assert.ok(parsed && typeof parsed === "object" && "detail" in parsed);
+  assert.ok(typeof parsed.detail === "string");
+  return parsed.detail;
+}
+
 function feed(body: string) {
   return parseSubscription(body);
 }
@@ -27,8 +43,7 @@ test("two healthy sources render nodes from both", async () => {
       [first, second]
     );
     assert.equal(res.warning, null);
-    const generated = JSON.parse(fs.readFileSync(`${target}.generated`, "utf8"));
-    const tags = JSON.stringify(generated.outbounds);
+    const tags = generatedTags(target);
     assert.ok(tags.includes("alpha"));
     assert.ok(tags.includes("beta"));
     assert.equal(res.perSource[0].rendered, 1);
@@ -54,14 +69,12 @@ test("one failing source isolates its skips while the other renders", async () =
       [healthy, failing]
     );
     assert.ok(res.perSource[1].skipped > 0);
-    const generated = JSON.parse(fs.readFileSync(`${target}.generated`, "utf8"));
-    const tags = JSON.stringify(generated.outbounds);
+    const tags = generatedTags(target);
     assert.ok(tags.includes("alpha"));
     assert.equal(res.perSource[1].usable, false);
     assert.equal(res.perSource[0].rendered, 1);
     assert.ok(res.warning?.includes("CORE_CONFIG_ENTRIES_SKIPPED"));
-    const partialWarning = JSON.parse(res.warning!);
-    assert.ok(partialWarning.detail.includes("source_unavailable=1"));
+    assert.ok(skippedDetail(res.warning).includes("source_unavailable=1"));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -79,8 +92,7 @@ test("all sources failing leaves empty groups with per-source reasons", async ()
       [failing, failing]
     );
     assert.ok(res.warning?.includes("CORE_CONFIG_ENTRIES_SKIPPED"));
-    const parsed = JSON.parse(res.warning!);
-    assert.ok(parsed.detail.includes("source_unavailable=2"));
+    assert.ok(skippedDetail(res.warning).includes("source_unavailable=2"));
     assert.equal(res.perSource.length, 2);
     assert.ok(res.perSource.every((row: { usable: boolean }) => row.usable === false));
   } finally {

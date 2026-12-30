@@ -141,16 +141,36 @@ function percentile(sorted, p) {
   return sorted[Math.max(0, idx)];
 }
 
+function recordedWithin(windowMs: number) {
+  const cutoff = Date.now() - windowMs;
+  return history.filter((h) => (h.recordedAt || 0) >= cutoff);
+}
+
+/**
+ * The requests recorded in the window, oldest first. Only the last MAX_HISTORY since the
+ * server started are kept. Phase metadata stays out: it can carry a raw error message.
+ */
+export function getTelemetryEvents(windowMs: number) {
+  return recordedWithin(windowMs).map(({ requestId, recordedAt, totalMs, phases }) => ({
+    requestId,
+    recordedAt: new Date(recordedAt).toISOString(),
+    totalMs,
+    phases: phases.map(({ phase, startMs, endMs, durationMs }) => ({
+      phase,
+      startMs,
+      endMs,
+      durationMs,
+    })),
+  }));
+}
+
 /**
  * Get aggregated telemetry summary for monitoring.
  * @param {number} [windowMs=300000] - Time window (default 5 min)
  * @returns {{ count: number, p50: number, p95: number, p99: number, phaseBreakdown: Object }}
  */
 export function getTelemetrySummary(windowMs = 300000) {
-  const cutoff = Date.now() - windowMs;
-  const recent = history.filter((h) => {
-    return (h.recordedAt || 0) >= cutoff;
-  });
+  const recent = recordedWithin(windowMs);
 
   if (recent.length === 0) {
     return { count: 0, avg: 0, p50: 0, p95: 0, p99: 0, phaseBreakdown: {} };

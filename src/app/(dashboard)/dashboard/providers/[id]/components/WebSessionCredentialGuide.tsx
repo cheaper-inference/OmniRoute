@@ -59,10 +59,16 @@ export default function WebSessionCredentialGuide({
     );
   }
 
-  const requiredCredentialKey =
-    requirement.kind === "token" ? "webTokenRequiredCredential" : "webCookieRequiredCredential";
-  const requiredCredentialFallback =
-    requirement.kind === "token" ? "Required token: {credential}" : "Required cookie: {credential}";
+  const requiredCredential = requirement.requiredCredentialLabel
+    ? requirement.requiredCredentialLabel.replaceAll("{credential}", requirement.credentialName)
+    : providerText(
+        t,
+        requirement.kind === "token" ? "webTokenRequiredCredential" : "webCookieRequiredCredential",
+        requirement.kind === "token"
+          ? "Required token: {credential}"
+          : "Required cookie: {credential}",
+        { credential: requirement.credentialName }
+      );
   const guideSteps = requirement.guideSteps;
   const prerequisite = requirement.prerequisiteKey
     ? providerText(t, requirement.prerequisiteKey, requirement.prerequisiteFallback ?? "")
@@ -99,11 +105,7 @@ export default function WebSessionCredentialGuide({
               </div>
             </div>
           )}
-          <p className="font-medium text-text-main">
-            {providerText(t, requiredCredentialKey, requiredCredentialFallback, {
-              credential: requirement.credentialName,
-            })}
-          </p>
+          <p className="font-medium text-text-main">{requiredCredential}</p>
           {guideSteps ? (
             <ol className="list-decimal space-y-1 pl-5">
               {guideSteps.map((step, index) => (

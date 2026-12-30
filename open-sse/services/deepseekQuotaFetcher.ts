@@ -28,6 +28,7 @@ import {
   type QuotaInfo,
 } from "./quotaPreflight.ts";
 import { registerMonitorFetcher } from "./quotaMonitor.ts";
+import { createQuotaCache } from "./quotaFetcherCache.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
 
@@ -36,9 +37,6 @@ const DEEPSEEK_CONFIG = {
   baseUrl: "https://api.deepseek.com",
   balancePath: "/user/balance",
 };
-
-// Cache TTL — short enough to be reactive, long enough to avoid rate limits
-const CACHE_TTL_MS = 60_000; // 60 seconds
 
 // DeepSeek quota interface
 export interface DeepseekQuota extends QuotaInfo {
@@ -56,27 +54,7 @@ export interface BalanceInfo {
   toppedUpBalance: number;
 }
 
-interface CacheEntry {
-  quota: DeepseekQuota;
-  fetchedAt: number;
-}
-
-// In-memory cache: connectionId → { quota, fetchedAt }
-const quotaCache = new Map<string, CacheEntry>();
-
-// Auto-cleanup stale entries every 5 minutes
-const _cacheCleanup = setInterval(() => {
-  const now = Date.now();
-  for (const [key, entry] of quotaCache) {
-    if (now - entry.fetchedAt > CACHE_TTL_MS * 5) {
-      quotaCache.delete(key);
-    }
-  }
-}, 5 * 60_000);
-
-if (typeof _cacheCleanup === "object" && "unref" in _cacheCleanup) {
-  (_cacheCleanup as { unref?: () => void }).unref?.();
-}
+const quotaCache = createQuotaCache<DeepseekQuota>();
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -177,9 +155,7 @@ export async function fetchDeepseekQuota(
 ): Promise<QuotaInfo | null> {
   // Check cache first
   const cached = quotaCache.get(connectionId);
-  if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
-    return cached.quota;
-  }
+  if (cached) return cached;
 
   // Extract API key from connection
   const apiKey =
@@ -227,7 +203,7 @@ export async function fetchDeepseekQuota(
     if (!quota) return null;
 
     // Store in cache
-    quotaCache.set(connectionId, { quota, fetchedAt: Date.now() });
+    quotaCache.set(connectionId, quota);
     return quota;
   } catch {
     // Network error, timeout, etc. — fail open

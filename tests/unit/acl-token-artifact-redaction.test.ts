@@ -12,12 +12,15 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 
 const { protectPayloadForLog } = await import("../../src/lib/logPayloads.ts");
 
 test("protectPayloadForLog redacts acl-token headers like authorization", () => {
-  const jwt =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJnYXRld2F5LWNsaWVudC0xMjM0NSJ9.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJVadQssw5c";
+  const jwt = [{ alg: "HS256", typ: "JWT" }, { sub: "gateway-client-12345" }]
+    .map((part) => Buffer.from(JSON.stringify(part)).toString("base64url"))
+    .concat(randomBytes(32).toString("base64url"))
+    .join(".");
   const protectedPayload = protectPayloadForLog({
     headers: {
       "acl-token": jwt,
