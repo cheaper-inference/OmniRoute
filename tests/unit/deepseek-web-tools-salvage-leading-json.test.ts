@@ -1,5 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod";
+
 import { parseDeepSeekToolCalls } from "../../open-sse/translator/deepseekWebTools.ts";
 
 // DeepSeek's web session occasionally leaks malformed/internal formatting tokens right after
@@ -22,6 +24,16 @@ const TOOLS = [
   },
 ];
 
+const fileArguments = z.object({ filePath: z.string(), content: z.string() });
+
+function readFileArguments(toolCalls: ReturnType<typeof parseDeepSeekToolCalls>["toolCalls"]) {
+  assert.ok(toolCalls, "Expected a create_file call");
+  assert.equal(toolCalls.length, 1);
+  const call = toolCalls[0].function;
+  assert.equal(call.name, "create_file");
+  return fileArguments.parse(JSON.parse(call.arguments));
+}
+
 describe("deepseekWebTools — salvage leading JSON on malformed close", () => {
   test("recovers a valid <tool>{json} block whose closing tag was replaced by garbled tokens", () => {
     // Reproduces production content observed from the deepseek-web provider: valid JSON
@@ -33,9 +45,7 @@ describe("deepseekWebTools — salvage leading JSON on malformed close", () => {
       "This response is AI-generated, for reference only.";
 
     const { toolCalls } = parseDeepSeekToolCalls(text, "call", TOOLS);
-    assert.ok(toolCalls && toolCalls.length === 1, "expected the malformed block to be recovered");
-    assert.equal(toolCalls![0].function.name, "create_file");
-    const args = JSON.parse(toolCalls![0].function.arguments);
+    const args = readFileArguments(toolCalls);
     assert.equal(args.filePath, "C:\\Users\\me\\script.mjs");
     assert.equal(args.content, "console.log(1)");
   });
@@ -47,8 +57,7 @@ describe("deepseekWebTools — salvage leading JSON on malformed close", () => {
       "<｜｜DSML｜｜ calls>trailing junk that is not valid JSON at all {{{";
 
     const { toolCalls } = parseDeepSeekToolCalls(text, "call", TOOLS);
-    assert.ok(toolCalls && toolCalls.length === 1);
-    const args = JSON.parse(toolCalls![0].function.arguments);
+    const args = readFileArguments(toolCalls);
     assert.equal(args.content, 'line one\nline "two" {not json}');
   });
 
@@ -64,8 +73,7 @@ describe("deepseekWebTools — salvage leading JSON on malformed close", () => {
     const text =
       '<tool>{"name": "create_file", "arguments": {"filePath":"a.txt","content":"x"}}</tool>';
     const { toolCalls, content } = parseDeepSeekToolCalls(text, "call", TOOLS);
-    assert.equal(toolCalls?.length, 1);
-    assert.equal(toolCalls![0].function.name, "create_file");
+    assert.deepEqual(readFileArguments(toolCalls), { filePath: "a.txt", content: "x" });
     assert.ok(!content.includes("<tool>"), "well-formed block is still stripped from content");
   });
 });
