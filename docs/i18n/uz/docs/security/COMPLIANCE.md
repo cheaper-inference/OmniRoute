@@ -103,30 +103,22 @@ Indekslar `timestamp`, `action`, `actor`, `resource_type`, `status` va
 `request_id` ustunlarida yaratiladi. Eski maʼlumotlar bazalarida mavjud bo‘lmagan ustunlar zaruratga ko‘ra
 `ALTER TABLE` orqali qo‘shiladi.
 
-## Saqlash muddati va tozalash
+## Saqlash va tozalash
 
-Ikkita alohida saqlash muddati qo‘llanadi:
+Ikkita alohida saqlash oynasi hurmatga sazovor:
 
-| Muhit o‘zgaruvchisi         | Standart qiymat | Qo‘llaniladigan jadvallar                                         |
-| --------------------------- | --------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`             | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`             | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`        | `call_logs` uchun qatorlar sonini cheklash                        |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`        | `proxy_logs` uchun qatorlar sonini cheklash                       |
+| Env var                     | Standart | ga tegishli                                                       |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` uchun qator qalpoqli bezak                            |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` uchun qator qalpoqli bezak                           |
 
-`cleanupExpiredLogs()` saqlash muddati bo‘yicha tozalash jarayonini ishga tushiradi. U server ishga tushganda
-`src/instrumentation-node.ts` orqali chaqiriladi. Har bir ishga tushirishda
-har bir jadval bo‘yicha o‘chirilgan qatorlar soni bilan `compliance.cleanup` audit hodisasi
-qayd etiladi. Uzoq yozish bloklanishlarining oldini olish uchun proksi/chaqiruv
-jurnallarini qisqartirish paketlarga bo‘lib bajariladi (`BATCH_SIZE = 5000`).
+`cleanupExpiredLogs()` saqlash o'tishini boshqaradi. U serverni `src/instrumentation-node.ts` dan ishga tushirgandan so‘ng kutilmasdan rejalashtiriladi, shuning uchun ishga tushirish muddati o‘tgan katta `usage_history` qoldiqlari yig‘ilib o‘chirilishini kutmaydi. O'tish har bir bayonot uchun bir UTC kun fonda ishlaydi va kunlar oralig'ida hosil bo'ladi (har kunlik yig'ish va o'chirish SQLite da sinxron ravishda bajariladi) va rejalashtirilgan saqlash taloni bir-biriga mos kelishi o'rniga uning ortida ketma-ketlashadi. Har bir ishga tushirish `compliance.cleanup` audit hodisasini har bir jadvalni oʻchirish hisobiga yozib qoʻyadi va foydalanish tarixi oʻtkazmasi oʻchirilgan kun uchun bitta progress qatorini qayd qiladi. Uzoq yozish blokirovkalarini oldini olish uchun proksi jurnalini kesish to'plamli (`BATCH_SIZE = 5000`). Muddati o'tgan `call_logs` qatorlari va `call_logs` qopqog'i ustidagi qatorlar bir vaqtning o'zida 500 ta o'chiriladi. O'tish ushbu to'plamlarning har biridan so'ng voqea tsikliga keladi, shuning uchun so'rovlar o'rtasida taqdim etiladi.
 
-So‘rovlar tarixini qo‘lda tozalash saqlash muddati bo‘yicha tozalashdan alohida amalga oshiriladi. Request Logs
-sahifasi `POST /api/settings/purge-request-history` so‘rovini yuboradi; bu `call_logs`,
-eski `request_detail_logs` hamda `${DATA_DIR}/call_logs/` ichidagi mahalliy
-so‘rov artefaktlarini o‘chiradi.
+Qo'lda so'rovlar tarixini tozalash saqlashdan alohida. So'rov jurnallari sahifasi `${DATA_DIR}/call_logs/` ostidagi `call_logs`, eski `request_detail_logs` va mahalliy so'rov artefaktlarini o'chiradigan `POST /api/settings/purge-request-history` chaqiradi.
 
-Standart qiymatlar `src/lib/logEnv.ts` faylida belgilangan
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Standart qiymatlar `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) da aniqlanadi.
 
 ## `noLog` O'chirish (har bir API kaliti uchun)
 

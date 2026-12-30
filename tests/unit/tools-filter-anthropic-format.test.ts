@@ -10,8 +10,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
+interface ToolFixture {
+  type?: string;
+  name?: string | null;
+  function?: { name: string };
+  input_schema?: { type: string };
+}
+
 // Inline the filter logic from chatCore.ts (after #397 fix + built-in tool type preservation)
-function filterEmptyNameTools(tools) {
+function filterEmptyNameTools(tools: readonly ToolFixture[]) {
   return tools.filter((tool) => {
     // Built-in Responses API tool types (web_search, file_search, computer, etc.)
     // are identified solely by their `type` field and carry no name — preserve them.

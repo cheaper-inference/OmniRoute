@@ -9,6 +9,7 @@ import {
   type ResilienceSettings,
   type ResilienceSettingsPatch,
 } from "@/lib/resilience/settings";
+import { cooldownWaitDefaultsForSave } from "@/lib/resilience/settings/cooldownWaitEnv";
 import { updateResilienceSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resetAllCircuitBreakers } from "@/shared/utils/circuitBreaker";
@@ -154,6 +155,7 @@ export async function GET() {
         enabled: resilience.waitForCooldown.enabled,
         maxRetries: resilience.waitForCooldown.maxRetries,
         maxRetryWaitSec: resilience.waitForCooldown.maxRetryWaitSec,
+        budgetMs: resilience.waitForCooldown.budgetMs,
       },
       comboCooldownWait: resilience.comboCooldownWait,
       quotaShareConcurrencyLimit: resilience.quotaShareConcurrencyLimit,
@@ -295,18 +297,28 @@ export async function PATCH(request) {
     });
     const nextSparse = pruneResilienceSettingsToProvided(
       mergedFull,
-      resolveResilienceSettings(null)
+      cooldownWaitDefaultsForSave(
+        resolveResilienceSettings(null),
+        sparseBase,
+        mergedFull,
+        storedResilience
+      )
     );
+    // The wait and attempts of Wait for Cooldown also live in two older top-level keys, and
+    // those answer whenever nextSparse leaves a value out for equalling the built-in default.
+    // Take them from the merged patch: read back through the stored keys, a saved 90 s / 5
+    // attempts would turn into the old values again.
+    const retryKeys = {
+      requestRetry: mergedFull.waitForCooldown.maxRetries,
+      maxRetryIntervalSec: mergedFull.waitForCooldown.maxRetryWaitSec,
+    };
     const nextResilience = resolveResilienceSettings({
       ...currentSettings,
+      ...retryKeys,
       resilienceSettings: nextSparse,
     });
 
-    await updateSettings({
-      resilienceSettings: nextSparse,
-      requestRetry: nextResilience.waitForCooldown.maxRetries,
-      maxRetryIntervalSec: nextResilience.waitForCooldown.maxRetryWaitSec,
-    });
+    await updateSettings({ resilienceSettings: nextSparse, ...retryKeys });
     await syncRuntimeSettings(nextResilience);
 
     // Issue #2100 follow-up: detect transitions in useUpstream429BreakerHints
@@ -335,6 +347,7 @@ export async function PATCH(request) {
         enabled: nextResilience.waitForCooldown.enabled,
         maxRetries: nextResilience.waitForCooldown.maxRetries,
         maxRetryWaitSec: nextResilience.waitForCooldown.maxRetryWaitSec,
+        budgetMs: nextResilience.waitForCooldown.budgetMs,
       },
       comboCooldownWait: nextResilience.comboCooldownWait,
       quotaShareConcurrencyLimit: nextResilience.quotaShareConcurrencyLimit,

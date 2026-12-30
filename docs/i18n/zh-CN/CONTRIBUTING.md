@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-使用带有自己的依赖关系树的 checkout 进行安装。要匹配CI的 npm 版本，请使用[config/ci/toolchain.json](config/ci/toolchain.json)中的 pin。
+使用带有自己的依赖关系树的 checkout 进行安装。要匹配CI的 npm 版本，请使用[config/ci/toolchain.json](../../../config/ci/toolchain.json)中的 pin。
 
 `setup:dev`准备锁定的Bun可执行文件，验证已安装的本机运行时，同步`.env`并安装 Husky 挂钩。在本地运行集成套件之前准备OpenCode可执行文件。
 
@@ -48,13 +48,13 @@ npm run test:integration
 
 发展的关键变量：
 
-| 多变的                 | 发展默认                 | 描述         |
-| ---------------------- | ------------------------ | ------------ |
-| `PORT`                 | `20128`                  | 服务器端口   |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | 前端基础URL  |
-| `JWT_SECRET`           | （启动时生成）           | JWT签名秘籍  |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | 首次登录密码 |
-| `APP_LOG_LEVEL`        | `info`                   | 日志详细级别 |
+| 多变的                 | 发展默认                 | 描述                                                                 |
+| ---------------------- | ------------------------ | -------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | 服务器端口                                                           |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | 前端基础URL                                                          |
+| `JWT_SECRET`           | （启动时生成）           | JWT签名秘籍                                                          |
+| `INITIAL_PASSWORD`     | _（未设置）_             | 可选的首次启动密码；未设置入职向导（日志关闭环回中的一次性引导令牌） |
+| `APP_LOG_LEVEL`        | `info`                   | 日志详细级别                                                         |
 
 ### 仪表板设置
 
@@ -87,7 +87,7 @@ npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-贡献者构建执行仅编译验证：它不会组装独立发行版或构建可选的本机打包资产。当您需要验证可交付的捆绑包时，请使用常规生产构建。
+贡献者构建执行仅编译验证：它不会组装独立发行版或构建可选的本机打包资产。当您需要验证可交付的捆绑包时，请使用常规生产版本。
 
 ### 构建输出布局
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 覆盖范围注释：
 
 - `npm run test:coverage`在运行`c8`之前清除`coverage/` 。它测量主要单元测试套件的源覆盖率，不包括`tests/**`，但包括`open-sse/**`。
-- 拉取请求必须将覆盖范围保持在**60%+** statements/lines/functions/branches
+- 它的`--check-coverage`标志强制执行 60% statements/lines/functions/branches.这是[`AGENTS.md`](../../../AGENTS.md)中硬规则 9 的绝对下限，而不是决定拉取请求的栏。
+- 阻塞条是覆盖棘轮： [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json)中的`coverage.*`指标，由CI判断**覆盖范围**查看。从该文件而不是从文档中读取当前值：该版本使用`npm run quality:ratchet -- --update`收紧它们。通过 60% 下限的运行仍可能导致棘轮失效。
+- 在典型的开发机器上，整体`npm run test:coverage`可能无法完成。整个套件写入了数十 GB 的原始 V8 覆盖范围， `c8`在运行结束时折叠了所有这些内容。 CI不会那样运行。每个单元分片都会折叠自己的覆盖范围，并且覆盖作业将分片结果合并到一份报告中（ [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ，“单元覆盖范围：每个分片合并”和“覆盖范围棘轮在`test-coverage`中运行”部分）。
+- 要读取决定拉取请求的结果，请打开其**覆盖范围**查看。工作摘要包含覆盖率报告和棘轮结果， `coverage-report`工件包含`coverage-summary.json`和`coverage-report.md`。仅当每个单元分片运行并通过时，作业才会运行。在草稿拉取请求中，在拉取请求中， CI分类为没有代码更改，或者在红色分片之后，**覆盖范围**显示为已跳过，没有摘要或工件。在更改代码并从此存储库的分支打开的非草稿拉取请求中，**PR覆盖评论**作业将报告作为评论发布。当 Coverage 未运行时，该评论表示覆盖工件不可用。
 - 如果PR更改`src/`、 `open-sse/`、 `electron/`或`bin/`中的生产代码，则它必须在同一PR中添加或更新自动化测试
 - `npm run coverage:report`从最新的覆盖运行中打印详细的逐个文件报告
 - `npm run test:coverage:legacy`保留旧指标以进行历史比较
@@ -224,7 +227,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ### 拉取请求要求
 
-在打开PR之前，请使用[贡献黄金路径](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)针对您更改的内容运行聚焦循环。完整的单元套件（4 个CI分片）， Vitest，** 60%+**覆盖门和生产构建是CI的责任—在本地运行它们不会添加PR检查不会给你的信号，并且在较小的机器上它可以使主机饱和（#8084）：
+在打开PR之前，请使用[贡献黄金路径](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)针对您更改的内容运行聚焦循环。完整的单元套件（在CI中分片，请参阅[`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ）、 Vitest、覆盖层和棘轮（请参阅上面的“覆盖率注释”）以及生产构建是CI的责任—在本地运行它们不会添加PR检查不会给您的任何信号，并且在较小的机器上它可以使主机饱和（#8084）：
 
 - 运行涵盖您的更改的测试文件： `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - 运行`npm run lint`
@@ -425,7 +428,7 @@ docs/
 - [ ] 错误响应通过 `buildErrorBody()` / `sanitizeErrorMessage()` 处理——响应正文中不得包含原始堆栈跟踪（参见 [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md)）
 - [ ] Shell 命令（`exec` / `spawn`）通过 `env` 传递运行时值，而不是使用字符串插值
 - [ ] 所有输入均使用 Zod schema 进行验证
-- [ ] 对于面向用户的更改，已在 `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` 下添加变更日志**片段**（参见 [`changelog.d/README.md`](./changelog.d/README.md)）——请勿直接编辑 `CHANGELOG.md`；片段会在发布时聚合，并且不同 PR 之间绝不会发生冲突
+- [ ] 对于面向用户的更改，已在 `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` 下添加变更日志**片段**（参见 [`changelog.d/README.md`](../../../changelog.d/README.md)）——请勿直接编辑 `CHANGELOG.md`；片段会在发布时聚合，并且不同 PR 之间绝不会发生冲突
 - [ ] 文档已更新（如适用）
 - [ ] 未引入新的 CodeQL / Secret-Scanning 警报，或者每个警报均已驳回，并提供了引用相关 `docs/security/` 文档的技术理由
 - [ ] 会生成子进程的路由（`/api/mcp/`、`/api/cli-tools/runtime/`）已在 `src/server/authz/routeGuard.ts` 中归类为 `isLocalOnlyPath()`——参见[硬性规则 #15](docs/security/ROUTE_GUARD_TIERS.md)

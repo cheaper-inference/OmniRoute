@@ -184,7 +184,9 @@
     "quota": {
       "description": "Szolgáltatói kvótahasználat megjelenítése",
       "provider": "Szűrés szolgáltatóazonosító alapján",
-      "check": "Annak megjelenítése, hogy rendelkezésre áll-e kvóta egy új kéréshez"
+      "check": "Annak megjelenítése, hogy rendelkezésre áll-e kvóta egy új kéréshez",
+      "subscriptionWindows": "Gyorsítótárazott előfizetés Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} visszaállítása)"
     },
     "agy": {
       "description": "Kvóta megjelenítése a helyileg bejelentkezett Antigravity CLI fiókhoz",
@@ -1394,5 +1396,14 @@
     "verifyOk": "az összes telepített csomag ellenőrzése sikeres",
     "verifyFailed": "{count} csomag ellenőrzése sikertelen",
     "noneInstalled": "nincsenek opcionális csomagok telepítve"
+  },
+  "uninstall": {
+    "description": "OmniRoute eltávolítása: állítsa le a PM2 folyamatot, és távolítsa el a globális npm csomagot",
+    "full": "Törölje az adatkönyvtárat is, miután kimásolta a kliens konfigurációs biztonsági másolatait",
+    "yes": "Kérdezés nélkül törölje az adatkönyvtárat --full val",
+    "needsYes": "--full törli {dataDir}. A megerősítéshez futtassa újra a parancsot --yes vel.",
+    "confirmFull": "Törli a {dataDir} adatkönyvtárat? Először a kliens konfigurációs biztonsági másolatait másolják ki.",
+    "cancelled": "Eltávolítás megszakítva. Semmi sem változott.",
+    "failed": "Nem sikerült futtatni az eltávolító: {reason}"
   }
 }

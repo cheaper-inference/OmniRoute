@@ -12,6 +12,18 @@ const HIGH_RISK_METHOD_RULES = [
   [/^\/api\/keys\/groups\/[^/]+\/keys\/?$/, ["GET", "HEAD", "POST", "DELETE"]],
   [/^\/api\/keys\/groups\/[^/]+\/permissions\/?$/, ["GET", "HEAD", "POST", "DELETE"]],
   [/^\/api\/keys\/import\/?$/, ["POST"]],
+  // dast-smoke 2026-12-19 (run 50522499569): these routes had no rule, so QUERY — or any
+  // undeclared method — reached the auth layer (401) or Next (400) instead of the
+  // method-first 405 Schemathesis ST204 requires. HEAD follows GET because Next answers
+  // HEAD through the GET handler.
+  [/^\/api\/auth\/csrf\/?$/, ["GET", "HEAD"]],
+  [/^\/api\/auth\/status\/?$/, ["GET", "HEAD"]],
+  [/^\/api\/auth\/mfa\/verify\/?$/, ["POST"]],
+  [/^\/api\/auth\/mfa\/status\/?$/, ["GET", "HEAD"]],
+  [/^\/api\/auth\/mfa\/(setup|enable|disable)\/?$/, ["POST"]],
+  [/^\/api\/keys\/[^/]+\/(access|regenerate)\/?$/, ["POST"]],
+  [/^\/api\/keys\/[^/]+\/(reveal|template-policy|usage-limits)\/?$/, ["GET", "HEAD"]],
+  [/^\/api\/keys\/[^/]+\/self-service\/?$/, ["GET", "HEAD", "PUT"]],
   [/^\/api\/keys\/[^/]+\/?$/, ["GET", "PATCH", "DELETE"]],
   [/^\/api\/keys\/[^/]+\/devices\/?$/, ["GET"]],
 ];

@@ -237,6 +237,13 @@ Files: `open-sse/services/routing/otel.ts`
   `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
   `gen_ai.completion.finish_reason`, `gen_ai.system`) plus OmniRoute routing
   attributes (outcome, status, ttft, retries, fallback).
+- `gen_ai.usage.cache_read.input_tokens` and `gen_ai.usage.cache_creation.input_tokens` are part of
+  `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` is part of
+  `gen_ai.usage.output_tokens`. A span has them only when the provider reports them.
+- `gen_ai.request.model` is the model name that the client sent, for example a combo name.
+  `gen_ai.response.model` is the model that OmniRoute called. `omniroute.combo.name` is the combo
+  that routed the request. These names are the same as in the call-log OTLP export
+  (`src/lib/logExport/destinations/otlpHttp.ts`).
 - `record()` only enqueues into a bounded buffer (O(1)); a background timer
   flushes via `POST {endpoint}/v1/traces` asynchronously. Under overload the
   oldest events are dropped (`dropped` counter) — never backpressure the data
@@ -258,6 +265,11 @@ Files: `open-sse/services/routing/otel.ts`
   decisions, newest first) and the per-provider/model quality snapshot.
 - Auth mirrors `/v1/combos` (Bearer API key or dashboard session; anonymous on
   single-user local deployments with `REQUIRE_API_KEY=false`).
+- An event belongs to the API key of its request. An ordinary key reads only its
+  own events. A `manage`-scope key and a dashboard session without a key read all
+  events. An unknown or revoked key gets 401. With `REQUIRE_API_KEY=false`, an
+  anonymous read gets all events, so this scope protects events only when API
+  keys are required.
 - Combo-level per-invocation traces remain available via the existing
   `decisionTrace.ts` (header `X-OmniRoute-Combo-Trace`).
 - Safety: events carry only routing metadata, never prompts/bodies/credentials.
@@ -319,11 +331,13 @@ fully with the evaluator absent.
 
 ## 8. Configuration reference
 
-| Variable                      | Default     | Effect                                                                          |
-| ----------------------------- | ----------- | ------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | unset       | When set, enables the OTLP/HTTP traces exporter (e.g. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset       | Fallback alias for the OTLP endpoint.                                           |
-| `OTEL_SERVICE_NAME`           | `omniroute` | `service.name` resource attribute.                                              |
+| Variable                            | Default     | Effect                                                                                                                                       |
+| ----------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | unset       | When set, enables the OTLP/HTTP traces exporter (e.g. `http://collector:4318`). Redirects are not followed.                                  |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | unset       | Fallback alias for the OTLP endpoint.                                                                                                        |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | unset       | Headers for the traces exporter, as `name=value` pairs with percent-encoded values.                                                          |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | unset       | Fallback for the traces headers. When `OMNIROUTE_OTEL_ENDPOINT` is set, sent only if `OTEL_EXPORTER_OTLP_ENDPOINT` names the same collector. |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | `service.name` resource attribute.                                                                                                           |
 
 ## 9. Tests
 

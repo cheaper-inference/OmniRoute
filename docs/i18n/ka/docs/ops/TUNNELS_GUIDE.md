@@ -128,47 +128,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` იყენებს **`@ngrok/ngrok` SDK-ს** (პროცესის შიგნით, CLI ქვეპროცესის გარეშე). ნატიური მოდულის იმპორტი პირველი გაშვებისას გადავადებულად ხდება, რათა წინასწარ აგებული ბინარული ფაილების არმქონე პლატფორმებზე აპლიკაცია ჩატვირთვისას არ შეფერხდეს.
+`src/lib/ngrokTunnel.ts` იყენებს**`@ngrok/ngrok` SDK** (პროცესში, CLI ქვეპროცესი არ არის). მშობლიური მოდული იმპორტირებულია ზარმაცი პირველი დაწყებისას, ასე რომ პლატფორმები წინასწარ აშენებული ბინარების გარეშე არ არღვევს აპს ჩატვირთვისას.
 
 ### წინაპირობები
 
-1. დარეგისტრირდით <https://ngrok.com>-ზე.
-2. დააკოპირეთ თქვენი authtoken ngrok-ის მართვის პანელიდან.
-3. მიუთითეთ იგი ერთ-ერთი შემდეგი გზით:
+1. დარეგისტრირდით <https://ngrok.com>.
+2. დააკოპირეთ თქვენი ავტორიზაცია ngrok დაფიდან.
+3. მიაწოდეთ იგი ან:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, ან
-   - მართვის პანელი: **Settings → Tunnels → ngrok**, ან
-   - REST-ის სხეული (ერთჯერადად): `{"action":"enable","authToken":"<token>"}`.
+   - დაფა:** პარამეტრები → Tunnels → ngrok** , ან
+   - REST კორპუსი (ერთჯერადი გასროლა): `{"action":"enable","authToken":"<token>"}`, მიიღება მხოლოდ ამ აპარატიდან ან მისი ლოკალური ქსელიდან (loopback ან კერძო LAN, არასდროს უკუ პროქსის მეშვეობით). დისტანციური დაფა ჩართავს გვირაბს სერვერის `NGROK_AUTHTOKEN` ით.
 
-თუ არცერთი არ არის კონფიგურირებული, სტატუსი აბრუნებს `phase: "needs_auth"`-ს.
+თუ არცერთი არ არის კონფიგურირებული, სტატუსი აბრუნებს `phase: "needs_auth"`.
 
-### REST-ის მეშვეობით ჩართვა / გამორთვა
+### ჩართვა/გამორთვა REST საშუალებით
 
 ```bash
-# ჩართვა (იყენებს NGROK_AUTHTOKEN-ს გარემოდან)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# ჩართვა უშუალოდ მითითებული ტოკენით
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# სტატუსი
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# გამორთვა
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-პასუხი შეიცავს მინიჭებულ `publicUrl`-ს (მაგ.
-`https://abcd-1234.ngrok-free.app`). მორგებული დომენები, რეგიონები და პოლიტიკის წესები ngrok-ის მართვის პანელში უნდა დაკონფიგურირდეს — თავად OmniRoute SDK-ს მხოლოდ ლოკალური სამიზნის URL-ს გადასცემს.
+პასუხი მოიცავს მინიჭებულ `publicUrl` (მაგ. `https://abcd-1234.ngrok-free.app`). მორგებული დომენები, რეგიონები და პოლიტიკის წესები უნდა იყოს კონფიგურირებული ngrok საინფორმაციო დაფაზე — OmniRoute მხოლოდ გადასცემს ადგილობრივ სამიზნე URL ს SDK ზე.
 
 ## 3. Tailscale Funnel
 
@@ -218,23 +217,25 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ---------------------------------------------- |
 | `TAILSCALE_BIN` | `tailscale` ბინარული ფაილის ბილიკის ჩანაცვლება |
 
-## Endpoint-ების შეჯამება
+## საბოლოო წერტილის შეჯამება
 
-| Endpoint                              | მეთოდი | Body                                | ავტორიზაცია |
+| ბოლო წერტილი                          | მეთოდი | სხეული                              | ავტორიზაცია |
 | ------------------------------------- | ------ | ----------------------------------- | ----------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | მართვა      |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | მართვა      |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | მართვა      |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | მართვა      |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | მართვა      |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | მართვა      |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | მართვა      |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | მართვა      |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | მართვა      |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | მართვა      |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | მართვა      |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | მენეჯმენტი  |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | მენეჯმენტი  |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | მენეჯმენტი  |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | მენეჯმენტი  |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | მენეჯმენტი  |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | მენეჯმენტი  |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | მენეჯმენტი  |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | მენეჯმენტი  |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | მენეჯმენტი  |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | მენეჯმენტი  |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | მენეჯმენტი  |
 
-ცენტრალური `/api/settings/tunnels` endpoint არ არსებობს — თითოეული backend დამოუკიდებელია.
+არ არსებობს ცენტრალური `/api/settings/tunnels` საბოლოო წერტილი — თითოეული უკანა ნაწილი დამოუკიდებელია.
+
+ngrok `POST` იღებს `authToken` სხეულში მხოლოდ loopback-დან ან კერძო LAN დან; დისტანციური აბონენტი იღებს `403` და ჩართავს გვირაბს სერვერის `NGROK_AUTHTOKEN` ით.
 
 ## OAuth callback-ის თავისებურებები
 
@@ -263,25 +264,27 @@ NEXT_PUBLIC_BASE_URL=https://<თქვენი-გვირაბის-host>
 
 ## პრობლემების მოგვარება
 
-### "cloudflared binary ვერ მოიძებნა"
+### "ღრუბლოვანი ორობითი ვერ მოიძებნა"
 
-OmniRoute პირველი გამოყენებისას ავტომატურ ინსტალაციას ცდილობს. თუ ინსტალაცია დაბლოკილია (შეზღუდული ქსელი, GitHub-ზე წვდომა არ არის), ჩამოტვირთეთ `cloudflared` ხელით მისამართიდან <https://github.com/cloudflare/cloudflared/releases> და დააყენეთ `CLOUDFLARED_BIN=/path/to/cloudflared`.
+OmniRoute ცდილობს ავტომატური ინსტალაციას პირველივე გამოყენებისას. თუ ინსტალაცია დაბლოკილია (შეზღუდული ქსელი, GitHub წვდომა არ არის), ჩამოტვირთეთ `cloudflared` ხელით
+<https://github.com/cloudflare/cloudflared/releases> და კომპლექტი
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: საჭიროა authtoken"
+### "ngrok: საჭიროა ავტორიზაცია"
 
-`phase: "needs_auth"` ნიშნავს, რომ authtoken ვერ მოიძებნა. დააყენეთ `NGROK_AUTHTOKEN` ფაილში `.env`, გამართეთ ის დაფის მეშვეობით, ან enable POST მოთხოვნის body-ში გადასცით `authToken`.
+`phase: "needs_auth"` ნიშნავს, რომ ავტორიზაცია არ იქნა ნაპოვნი. დააყენეთ `NGROK_AUTHTOKEN` `.env` ში, დააკონფიგურირეთ იგი დაფის საშუალებით, ან ამ აპარატიდან ან მისი ლოკალური ქსელიდან, ჩაატარეთ `authToken` ჩართვის POST სხეულში.
 
 ### "tailscale: funnel არ არის ჩართული"
 
-როდესაც enable პასუხი შეიცავს `funnelNotEnabled: true`-ს, Funnel თქვენი tailnet-ისთვის გამორთულია. გახსენით დაბრუნებული `enableUrl` (ან ადმინისტრატორის კონსოლის ფუნქციის გვერდი) და ჩართეთ Funnel.
+როდესაც ჩართვის პასუხი მოიცავს `funnelNotEnabled: true`, Funnel გამორთულია თქვენი tailnet-ისთვის. გახსენით დაბრუნებული `enableUrl` (ან ადმინისტრატორის კონსოლის ფუნქციის გვერდი) და ჩართეთ Funnel.
 
-### გვირაბის URL-ის ცვლილებები OAuth-ს არღვევს
+### გვირაბის URL ცვლილებები არღვევს OAuth
 
-გამოიყენეთ ngrok რეზერვირებული domain-ით ან Tailscale Funnel (ორივე სტაბილურია თითოეული node-ისთვის). Cloudflare Quick Tunnel-ები თავისი ბუნებით ეფემერულია და ხანგრძლივად მოქმედი OAuth callback-ებისთვის რეკომენდებული არ არის.
+გამოიყენეთ ngrok რეზერვირებული დომენით ან Tailscale Funnel-ით (ორივე სტაბილურია თითო კვანძზე). Cloudflare სწრაფი გვირაბები დიზაინით ეფემერულია და არ არის რეკომენდირებული გრძელვადიანი OAuth გამოძახებისთვის.
 
-### Linux/macOS-ზე Tailscale-ისთვის წვდომა აკრძალულია
+### ნებართვა უარყოფილია Linux/macOS ზე Tailscale ისთვის
 
-`tailscaled`-ს root უფლებები სჭირდება. შესაბამის POST endpoint-ს გადასცით `sudoPassword`, ან daemon თავად გაუშვით (`sudo systemctl start tailscaled`).
+`tailscaled` სჭირდება root. მიაწოდეთ `sudoPassword` შესაბამის POST საბოლოო წერტილს, ან თავად გაუშვით დემონი (`sudo systemctl start tailscaled`).
 
 ## აგრეთვე იხილეთ
 

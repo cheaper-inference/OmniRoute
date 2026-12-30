@@ -4,9 +4,9 @@
 
 ---
 
-> Servidor Model Context Protocol com 110 ferramentas abrangendo operações de roteamento, cache, compressão, memória, habilidades, proxy, pool, Radar e fontes de contexto.
+> Servidor Model Context Protocol com 129 ferramentas abrangendo operações de roteamento, cache, compressão, memória, habilidades, proxy, pool, Radar e fontes de contexto.
 >
-> Fonte oficial: `open-sse/mcp-server/server.ts` calcula **110 ferramentas únicas** com `countUniqueMcpTools()`: 45 definições canônicas (incluindo as seis ferramentas de ciclo de vida do CCR, o trio de habilidades de agente, `omniroute_radar_catalog` e `omniroute_x_search`), além de memória (3), habilidades (4), habilidades do GitHub (3), pool (6), gamificação (8), plugins (8), Notion (6), Obsidian (22), corpus local (3) e duas ferramentas de compressão exclusivas do RTK.
+> Fonte da verdade: `open-sse/mcp-server/server.ts` conta nomes de ferramentas distintos com `countUniqueMcpTools()`. Ele une as definições canônicas em `schemas/tools.ts` com os módulos de memória, habilidades, habilidades de agente, habilidades GitHub, pool, gamificação, plugin, Notion, Obsidian, corpus local, compressão e Rosebud. Uma ferramenta definida em mais de um módulo conta uma vez. Para o número atual, execute `npm run facts -- --key=code.mcpTools` a partir de uma verificação de origem.
 
 ## Instalação
 
@@ -50,6 +50,8 @@ O servidor MCP expõe três transportes, todos apoiados pela mesma fábrica `cre
 O transporte HTTP ativo (`sse` ou `streamable-http`) é selecionado pela configuração `mcpTransport`. A troca de transporte fecha as sessões existentes no outro transporte.
 
 ### Acesso remoto (ignorar escopo de gerenciamento)
+
+Os [ativos e ferramentas de jogo do Rosebud](../providers/ROSEBUD.md) exigem uma credencial de gerenciamento e um chamador local ou LAN. restrições de conexão de chave API também se aplicam.
 
 `/api/mcp/*` está na camada LOCAL_ONLY (`src/server/authz/routeGuard.ts`). O protetor de rota reconhece loopback e peers de LAN privada confiáveis. Outros clientes podem acessar os transportes quando o bypass `/api/mcp/` configurado estiver habilitado e apresentarem um `Authorization: Bearer <api-key>` com `mcp:connect`, `manage` ou `admin`. Uma sessão de painel autenticada também pode satisfazer esse desvio.
 
@@ -238,9 +240,7 @@ Consulte [AGENT-SKILLS.md](./AGENT-SKILLS.md) para ver o catálogo completo e co
 
 ## Frameworks Relacionados (v3.8.0)
 
-O inventário de ferramentas MCP acima (110 ferramentas únicas, calculadas por `countUniqueMcpTools()`) é intencionalmente
-limitado a operações de roteamento/cache/compressão/memória/habilidades/proxy/fontes de contexto em tempo de execução. Dois frameworks
-adjacentes são distribuídos junto com o servidor MCP na v3.8.0 e são documentados separadamente:
+O inventário da ferramenta MCP acima (contado por `countUniqueMcpTools()`) tem escopo intencional para operações routing/cache/compression/memory/skills/proxy/context-source em tempo de execução. Duas estruturas adjacentes são fornecidas junto com o servidor MCP na v3.8.0 e são documentadas separadamente:
 
 ### Agentes na Nuvem
 
@@ -434,7 +434,7 @@ Os registros de ferramentas, prompts e recursos MCP podem compactar as descriç�
 
 A compactação de descrições reduz os metadados de cada ferramenta; a **redução da cardinalidade de ferramentas** vai além, reduzindo _quantas_ ferramentas são anunciadas. Anunciar menos ferramentas no manifesto `tools/list` reduz o custo de tokens por solicitação que o modelo do cliente paga pelo catálogo de ferramentas (compactação da "camada 5"). A implementação é um filtro puro e sem estado em `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), integrado ao loop de registro em `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opcional, desativado por padrão.** O filtro é executado somente quando pelo menos uma das duas variáveis de ambiente está definida; quando nenhuma delas está definida, todas as 110 ferramentas são anunciadas sem alterações.
+**Opcional, desativado por padrão.** O filtro é executado somente quando pelo menos uma das duas variáveis de ambiente está definida; quando nenhuma delas está definida, todas as 129 ferramentas são anunciadas sem alterações.
 
 | Variável         | Modo                                                                                                                   |
 | :--------------- | :--------------------------------------------------------------------------------------------------------------------- |

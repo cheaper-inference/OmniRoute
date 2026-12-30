@@ -71,8 +71,12 @@ export interface MultiSelectFilterProps {
   searchable?: boolean;
   searchPlaceholder?: string;
   align?: "start" | "center" | "end";
+  /** Use a modal popover when the filter is inside a scroll-locked dialog or sheet. */
+  modal?: boolean;
   className?: string;
   popoverClassName?: string;
+  /** Decorative icon before the trigger summary. The icon of a single selected option replaces it. */
+  leadingIcon?: ReactNode;
   /** Opt into the host toolbar's control height; compact table filters stay small by default. */
   triggerSize?: ButtonSize;
   /** Localized interface text; missing or `undefined` keys fall back to defaultMultiSelectFilterLabels. */
@@ -156,8 +160,10 @@ export function MultiSelectFilter({
   searchable = false,
   searchPlaceholder = "Search options…",
   align = "start",
+  modal = false,
   className,
   popoverClassName,
+  leadingIcon,
   triggerSize = "sm",
   labels: labelOverrides,
 }: MultiSelectFilterProps) {
@@ -174,6 +180,7 @@ export function MultiSelectFilter({
     value.mode === "some" && selectedValues.length === 1
       ? options.find((option) => option.value === selectedValues[0])
       : undefined;
+  const triggerIcon = singleOption?.icon ?? leadingIcon;
   const displayLabel = multiSelectFilterDisplayLabel({
     allLabel,
     noneLabel,
@@ -185,6 +192,7 @@ export function MultiSelectFilter({
   return (
     <Popover
       open={open}
+      modal={modal}
       onOpenChange={(next) => {
         setOpen(next);
         if (!next) setQuery("");
@@ -202,7 +210,7 @@ export function MultiSelectFilter({
           className={cn("ci-multi-select-filter__trigger", className)}
         >
           <span className="ci-multi-select-filter__value">
-            {singleOption?.icon ? <span className="ci-multi-select-filter__icon">{singleOption.icon}</span> : null}
+            {triggerIcon ? <span className="ci-multi-select-filter__icon" aria-hidden="true">{triggerIcon}</span> : null}
             <span>{displayLabel}</span>
           </span>
           <ChevronDown aria-hidden="true" />

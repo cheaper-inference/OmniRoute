@@ -172,6 +172,7 @@ export async function enforceQuotaShare(input: EnforceInput): Promise<EnforceDec
           kind: "block",
           reason: `Model cap reached for your API key on ${input.provider}/${input.model} [model-cap]`,
           httpStatus: 429,
+          scope: "model",
         };
       }
     }
