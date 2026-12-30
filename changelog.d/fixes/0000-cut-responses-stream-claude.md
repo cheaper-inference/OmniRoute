@@ -1,1 +1,0 @@
-- Claude Messages clients: a Responses upstream stream that is cut before its terminal event now ends with an `error` event. Before, the answer ended with `stop_reason: max_tokens` and looked finished.
