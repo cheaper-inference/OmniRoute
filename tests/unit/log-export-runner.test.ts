@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { generateKeyPairSync } from "node:crypto";
+import { nativeCoverageArgs } from "../_helpers/nativeCoverageArgs.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omni-log-export-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -48,8 +49,10 @@ function installFetchStub(
 ) {
   const output = path.join(TEST_DATA_DIR, "bigquery-batches.jsonl");
   fs.rmSync(output, { force: true });
+  const [, coveragePreload] = nativeCoverageArgs();
   runner.__setLogExportChildOptionsForTest({
     modulePath: path.join(import.meta.dirname, "fixtures/logExportTestDestination.ts"),
+    coveragePreload,
     config: {
       fixtureFailInsert: options.failInsert,
       fixtureInsertDelayMs: options.insertDelayMs,
@@ -181,6 +184,8 @@ test("runDestinationExport_DestinationRejectsBatch_KeepsCursorSoRowsAreRetried",
 
   assert.equal(failed.success, false);
   assert.match(failed.error ?? "", /backend error/);
+  assert.equal(failed.exported, 0);
+  assert.equal(failed.pendingAfterRun, 4);
   const afterFailure = destinationsDb.getLogExportDestination(destination.id);
   assert.equal(afterFailure?.cursorRowId, 0, "cursor must not move past an unaccepted batch");
   assert.equal(afterFailure?.lastStatus, "failure");
@@ -250,7 +255,7 @@ test("runAllLogExports_EnabledDestination_ExportsAndSummarises", async () => {
   assert.equal(summary.failures, 0);
 });
 
-test("createClientForDestination_UnknownType_ThrowsInsteadOfSilentlySkipping", () => {
+test("createClientForDestination_UnknownType_ThrowsInsteadOfSilentlySkipping", async () => {
   const destination = destinationsDb.createLogExportDestination({
     name: "Ghost",
     type: "datadog",
@@ -259,6 +264,12 @@ test("createClientForDestination_UnknownType_ThrowsInsteadOfSilentlySkipping", (
   });
 
   assert.throws(() => runner.createClientForDestination(destination), /Unknown log export/);
+
+  const failed = await runner.runDestinationExport(destination);
+  assert.equal(failed.success, false);
+  assert.equal(failed.exported, 0);
+  assert.match(failed.error ?? "", /Unknown log export destination type "datadog"/);
+  assert.equal(destinationsDb.getLogExportDestination(destination.id)?.lastStatus, "failure");
 });
 
 test("getCallLogsForExport_ProjectedRecord_CarriesTheDashboardFields", () => {
@@ -530,9 +541,9 @@ test("pending detail publication and expiry are conditional terminal transitions
     }),
     false
   );
-  assert.equal(
-    db.prepare("SELECT detail_state FROM call_logs WHERE id = 'expires-first'").get().detail_state,
-    "missing"
+  assert.deepEqual(
+    db.prepare("SELECT detail_state FROM call_logs WHERE id = 'expires-first'").get(),
+    { detail_state: "missing" }
   );
 
   insert.run("deadline-elapsed", new Date().toISOString(), Date.now() - 1);
@@ -545,10 +556,9 @@ test("pending detail publication and expiry are conditional terminal transitions
     false
   );
   callLogDetails.failPendingCallLogDetail(db, "deadline-elapsed");
-  assert.equal(
-    db.prepare("SELECT detail_state FROM call_logs WHERE id = 'deadline-elapsed'").get()
-      .detail_state,
-    "missing"
+  assert.deepEqual(
+    db.prepare("SELECT detail_state FROM call_logs WHERE id = 'deadline-elapsed'").get(),
+    { detail_state: "missing" }
   );
 
   insert.run("publishes-first", new Date().toISOString(), Date.now() + 60_000);

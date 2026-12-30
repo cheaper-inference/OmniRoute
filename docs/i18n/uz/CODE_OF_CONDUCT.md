@@ -38,15 +38,13 @@ Hamjamiyat rahbarlari ushbu Xulq-atvor kodeksiga mos kelmaydigan izohlar, commit
 
 Ushbu Xulq-atvor kodeksi hamjamiyatning barcha makonlarida, shuningdek, shaxs jamoat joylarida hamjamiyatni rasman vakillik qilayotganida qo‘llaniladi. Hamjamiyatimizni vakillik qilishga rasmiy elektron pochta manzilidan foydalanish, rasmiy ijtimoiy tarmoq hisobidan post joylash yoki onlayn yoxud oflayn tadbirda tayinlangan vakil sifatida qatnashish misol bo‘la oladi.
 
-## Qoidalarga rioya etilishini ta’minlash
+## Amalga oshirish
 
-Haqoratli, ta’qib qiluvchi yoki boshqa shaklda nomaqbul xatti-harakat holatlari qoidalarga rioya etilishini ta’minlash uchun mas’ul hamjamiyat rahbarlariga
-<https://github.com/diegosouzapw/OmniRoute/security/advisories/new>
-manzilida maxfiy xavfsizlik tavsiyasini ochish yoki qo‘llab-quvvatlovchiga diegosouza.pw@outlook.com manzili orqali elektron xat yuborish orqali bildirilishi mumkin.
-Xavfsizlikka oid nozik hodisalar uchun [`SECURITY.md`](SECURITY.md) fayliga qarang.
-Barcha shikoyatlar tezkor va adolatli tarzda ko‘rib chiqiladi va tekshiriladi.
+Qo'pollik, ta'qib qilish yoki boshqa yo'l bilan qabul qilib bo'lmaydigan xatti-harakatlar holatlari to'g'risida maxsus xavfsizlik bo'yicha maslahatchi ochish orqali ijro uchun mas'ul bo'lgan jamoa rahbarlariga xabar berilishi mumkin.
+<https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
+yoki xizmat ko'rsatuvchiga diegosouza.pw@outlook.com elektron pochta orqali. Xavfsizlikka sezgir hodisalar uchun [`SECURITY.md`](SECURITY.md) qarang. Barcha shikoyatlar tez va adolatli ko'rib chiqiladi va tekshiriladi.
 
-Barcha hamjamiyat rahbarlari har qanday hodisa haqida xabar bergan shaxsning maxfiyligi va xavfsizligini hurmat qilishlari shart.
+Jamiyatning barcha yetakchilari har qanday voqea haqida muxbirning shaxsiy hayoti va xavfsizligini hurmat qilishlari shart.
 
 ## Qoidalarga rioya etilishini ta’minlash bo‘yicha ko‘rsatmalar
 

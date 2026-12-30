@@ -1,3 +1,4 @@
+import { rememberImageDispatchFallbackClassification } from "../handlers/imageGeneration/fallbackClassification.ts";
 /**
  * SYNTX.ai media generation — design / video / audio / transcribe / upscale.
  *
@@ -172,8 +173,10 @@ export function applySyntxProviderRules(
   settings: JsonRecord,
   ctx: { modelType: string; fileCount?: number }
 ): void {
+  // aiName comes from the caller's model id: only the table's own entries may run, never a
+  // member inherited from Object.prototype ("constructor", "__proto__", ...). CodeQL #1392.
+  if (!Object.hasOwn(PROVIDER_RULES, aiName)) return;
   const handler = PROVIDER_RULES[aiName];
-  if (!handler) return;
   handler(ctx.modelType || "", ctx.fileCount ?? 0, settings);
 }
 
@@ -395,10 +398,14 @@ export async function createSyntxMediaChat(options: {
     { title: chatTitleFromText(options.title), scope: options.scope }
   );
   if (status < 200 || status >= 300) {
-    throw new SyntxMediaError(
+    const failure = new SyntxMediaError(
       `SYNTX create chat HTTP ${status}: ${sanitizeErrorMessage(text)}`,
       status
     );
+    // Only a rejection before image acceptance can establish a safe quota fallback.
+    if (options.scope === "image" && status === 429)
+      rememberImageDispatchFallbackClassification(failure, text);
+    throw failure;
   }
   const uuid = asString(asRecord(json).uuid);
   if (!uuid) throw new SyntxMediaError("SYNTX create chat returned no uuid", 502);
@@ -567,10 +574,13 @@ async function generateDesignWithChat(options: {
     settings,
   });
   if (status < 200 || status >= 300) {
-    throw new SyntxMediaError(
+    const failure = new SyntxMediaError(
       `SYNTX image generate HTTP ${status}: ${sanitizeErrorMessage(text)}`,
       status
     );
+    // Only a rejection before image acceptance can establish a safe quota fallback.
+    if (status === 429) rememberImageDispatchFallbackClassification(failure, text);
+    throw failure;
   }
   const immediate: SyntxMediaItem[] = [];
   extractUrlsDeep(json, immediate, "image");

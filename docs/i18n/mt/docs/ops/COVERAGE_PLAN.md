@@ -4,9 +4,7 @@
 
 ---
 
-Aġġornat l-aħħar: 2026-06-28
-
-> Status imkejjel fit-2026-05-13: linji 82.58%, dikjarazzjonijiet 82.58%, funzjonijiet 84.23%, fergħat 75.22%. Il-Fażijiet 1-5 huma lesti. Il-fokus attwali huwa l-Fażi 6 (>=85%) u l-Fażi 7 (>=90%).
+> Status imkejjel fl-2026-05-13: linji 82.58%, dikjarazzjonijiet 82.58%, funzjonijiet 84.23%, fergħat 75.22%. Il-fażijiet 1-5 huma kompluti. L-enfasi attwali hija Fażi 6 (>= 85%) u Fażi 7 (>= 90%).
 
 ## Linja Bażi
 

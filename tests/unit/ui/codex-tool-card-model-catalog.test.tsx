@@ -72,8 +72,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const renderCard = async (applyResponse: Record<string, unknown>) => {
+const renderCard = async (
+  applyResponse: Record<string, unknown>,
+  fixture: { contextWindow?: number; profiles?: unknown[] } = {}
+) => {
   const posts: Array<Record<string, unknown>> = [];
+  const profileEdits: Array<Record<string, unknown>> = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
@@ -83,10 +87,21 @@ const renderCard = async (applyResponse: Record<string, unknown>) => {
         return jsonResponse(applyResponse);
       }
       if (url === "/api/cli-tools/codex-settings") {
-        return jsonResponse({ installed: true, runnable: true, config: 'model = "gpt-5.6-sol"\n' });
+        return jsonResponse({
+          installed: true,
+          runnable: true,
+          config: 'model = "gpt-5.6-sol"\n',
+          contextWindow: fixture.contextWindow ?? null,
+        });
       }
       if (url === "/api/models/alias") return jsonResponse({ aliases: {} });
-      if (url === "/api/cli-tools/codex-profiles") return jsonResponse({ profiles: [] });
+      if (url === "/api/cli-tools/codex-profiles" && init?.method === "PATCH") {
+        profileEdits.push(JSON.parse(String(init.body)));
+        return jsonResponse({ success: true });
+      }
+      if (url === "/api/cli-tools/codex-profiles") {
+        return jsonResponse({ profiles: fixture.profiles ?? [] });
+      }
       if (url === "/api/cli-tools/backups?tool=codex") return jsonResponse({ backups: [] });
       throw new Error(`Unexpected fetch: ${url}`);
     })
@@ -112,10 +127,22 @@ const renderCard = async (applyResponse: Record<string, unknown>) => {
     );
   });
   await waitFor(() => catalogCheckbox(container) !== null && !!applyButton(container));
-  return { container, posts };
+  return { container, posts, profileEdits };
 };
 
 describe("CodexToolCard model catalog", () => {
+  it("registers a Desktop provider without submitting a default model or replacing credentials", async () => {
+    const { container, posts } = await renderCard({ success: true });
+    const register = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === "codexDesktopRegister"
+    );
+    expect(register).toBeDefined();
+    await act(async () => register!.click());
+    await waitFor(() => posts.length === 1);
+    expect(posts[0]).toEqual({ mode: "desktop", baseUrl: "http://localhost:20128/v1" });
+    await waitFor(() => !!container.textContent?.includes("codexDesktopRegistered"));
+  });
+
   it("does not ask for the Codex model catalog by default and can opt in", async () => {
     const { container, posts } = await renderCard({ success: true });
     expect(catalogCheckbox(container)?.checked).toBe(false);
@@ -147,6 +174,48 @@ describe("CodexToolCard model catalog", () => {
     });
     await waitFor(() => !!container.textContent?.includes("codexCatalogWarning"));
     expect(container.textContent).toContain("settingsApplied codexCatalogWarning");
-    expect(container.querySelector(".text-warning")).not.toBeNull();
+    // The message is the Notice adapter: the kit warning variant, not the critical one.
+    expect(container.querySelector('[data-slot="alert"][data-variant="warning"]')).not.toBeNull();
+    expect(container.querySelector('[data-slot="alert"][data-variant="critical"]')).toBeNull();
+  });
+
+  it("preserves a custom context window and sends the model default when cleared", async () => {
+    const { container, posts } = await renderCard({ success: true }, { contextWindow: 950_000 });
+    const select = container.querySelector<HTMLSelectElement>(
+      'select[aria-label="codexContextWindow"]'
+    );
+    expect(select?.value).toBe("950000");
+    await act(async () => {
+      select!.value = "";
+      select!.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => {
+      applyButton(container)!.click();
+    });
+    expect(posts[0].contextWindow).toBe(null);
+  });
+
+  it("edits the context of a saved profile independently of Apply", async () => {
+    const { container, posts, profileEdits } = await renderCard(
+      { success: true },
+      { profiles: [{ id: "work", name: "Work", model: "cx/gpt-5.5", contextWindow: null }] }
+    );
+    const profilesButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === "profiles"
+    );
+    await act(async () => {
+      profilesButton!.click();
+    });
+    const select = container.querySelector<HTMLSelectElement>(
+      'select[aria-label="codexProfileContextWindow"]'
+    );
+    expect(select?.value).toBe("");
+    await act(async () => {
+      select!.value = "400000";
+      select!.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(profileEdits).toEqual([{ profileId: "work", contextWindow: 400_000 }]);
+    expect(select?.value).toBe("400000");
+    expect(posts).toHaveLength(0);
   });
 });

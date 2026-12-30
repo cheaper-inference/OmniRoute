@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { parse } from "@formatjs/icu-messageformat-parser";
+import {
+  isArgumentElement,
+  isDateElement,
+  isNumberElement,
+  isPluralElement,
+  isSelectElement,
+  isTagElement,
+  isTimeElement,
+  parse,
+  type MessageFormatElement,
+} from "@formatjs/icu-messageformat-parser";
 
 import {
   localeParityIsReleaseOnly,
@@ -31,10 +41,41 @@ function flattenMessages(value: unknown, segments: Array<string | number> = []):
   return [];
 }
 
+// Names come from the parse tree: in `{issue, select, served {served} ...}` the option body
+// `{served}` is literal text, not a placeholder, so a regex over the raw string would invent one.
+function collectPlaceholderNames(elements: MessageFormatElement[], names: string[]): void {
+  for (const element of elements) {
+    if (
+      isArgumentElement(element) ||
+      isNumberElement(element) ||
+      isDateElement(element) ||
+      isTimeElement(element)
+    ) {
+      names.push(element.value);
+    } else if (isSelectElement(element) || isPluralElement(element)) {
+      names.push(element.value);
+      for (const option of Object.values(element.options)) {
+        collectPlaceholderNames(option.value, names);
+      }
+    } else if (isTagElement(element)) {
+      collectPlaceholderNames(element.children, names);
+    }
+  }
+}
+
 function placeholderNames(value: string): string[] {
-  return [...value.matchAll(/\{\s*([A-Za-z][A-Za-z0-9_]*)\s*(?=[,}])/g)]
-    .map((match) => match[1])
-    .sort();
+  let elements: MessageFormatElement[];
+  try {
+    elements = parse(value, { captureLocation: false, shouldParseSkeletons: true });
+  } catch {
+    // Strings the parser rejects keep the old regex check.
+    return [...value.matchAll(/\{\s*([A-Za-z][A-Za-z0-9_]*)\s*(?=[,}])/g)]
+      .map((match) => match[1])
+      .sort();
+  }
+  const names: string[] = [];
+  collectPlaceholderNames(elements, names);
+  return names.sort();
 }
 
 const englishMessages = flattenMessages(en);

@@ -1,10 +1,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { setTimeout as sleep } from "node:timers/promises";
-import { apiFetch, getBaseUrl } from "../api.mjs";
+import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
+import { uploadFile } from "./files.mjs";
 import { t } from "../i18n.mjs";
-import { parsePositiveInt } from "../utils/positiveInteger.mjs";
+import { parsePositiveInt, parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 function fmtTs(v) {
   if (!v) return "-";
@@ -21,12 +22,6 @@ async function confirm(q) {
   });
 }
 
-function authHeaders(opts) {
-  const h = { accept: "application/json" };
-  if (opts.apiKey) h["Authorization"] = `Bearer ${opts.apiKey}`;
-  return h;
-}
-
 const batchSchema = [
   { key: "id", header: "Batch ID", width: 28 },
   { key: "status", header: "Status", width: 14 },
@@ -39,30 +34,8 @@ const batchSchema = [
   { key: "created_at", header: "Created", formatter: fmtTs },
 ];
 
-async function uploadFile(filePath, purpose) {
-  const { fmtBytes } = await import("./files.mjs");
-  const { statSync, readFileSync: readF } = await import("node:fs");
-  const { basename } = await import("node:path");
-  const stat = statSync(filePath);
-  if (stat.size > 100 * 1024 * 1024) {
-    process.stderr.write(`Warning: file is ${fmtBytes(stat.size)} (large)\n`);
-  }
-  const form = new FormData();
-  form.append("purpose", purpose);
-  form.append("file", new Blob([readF(filePath)]), basename(filePath));
-
-  const res = await apiFetch("/v1/files", { method: "POST", body: form });
-  if (!res.ok) {
-    process.stderr.write(`Upload failed: ${res.status}\n`);
-    process.exit(1);
-  }
-  return res.json();
-}
-
-async function fetchFile(fileId, globalOpts = {}) {
-  const res = await fetch(`${getBaseUrl(globalOpts)}/v1/files/${fileId}/content`, {
-    headers: authHeaders(globalOpts),
-  });
+async function fetchFile(fileId) {
+  const res = await apiFetch(`/v1/files/${fileId}/content`, { retry: false, timeout: 0 });
   if (!res.ok) {
     process.stderr.write(`Error fetching file: ${res.status}\n`);
     process.exit(1);
@@ -86,7 +59,7 @@ async function waitBatch(id, opts, timeout = 3600000) {
       emit(b, opts);
       return;
     }
-    await sleep(5000);
+    await sleep(Math.min(5000, Math.max(0, deadline - Date.now())));
   }
   process.stderr.write("Timeout\n");
   process.exit(124);
@@ -193,13 +166,13 @@ export function registerBatches(program) {
 
   batches
     .command("wait <batchId>")
-    .option("--timeout <ms>", t("batches.wait.timeout"), parseInt, 3600000)
+    .option("--timeout <ms>", t("batches.wait.timeout"), parseTimeoutMs, 3600000)
     .action(async (id, opts, cmd) => waitBatch(id, cmd.optsWithGlobals(), opts.timeout));
 
   batches
     .command("output <batchId>")
     .option("--out <path>", t("batches.output.out"), "batch-output.jsonl")
-    .action(async (id, opts, cmd) => {
+    .action(async (id, opts) => {
       const res = await apiFetch(`/v1/batches/${id}`);
       if (!res.ok) {
         process.stderr.write(`Error: ${res.status}\n`);
@@ -210,7 +183,7 @@ export function registerBatches(program) {
         process.stderr.write("Not yet completed\n");
         process.exit(1);
       }
-      const content = await fetchFile(batch.output_file_id, cmd.optsWithGlobals());
+      const content = await fetchFile(batch.output_file_id);
       writeFileSync(opts.out, content);
       process.stdout.write(`Saved to ${opts.out}\n`);
     });
@@ -218,7 +191,7 @@ export function registerBatches(program) {
   batches
     .command("errors <batchId>")
     .option("--out <path>", t("batches.errors.out"), "batch-errors.jsonl")
-    .action(async (id, opts, cmd) => {
+    .action(async (id, opts) => {
       const res = await apiFetch(`/v1/batches/${id}`);
       if (!res.ok) {
         process.stderr.write(`Error: ${res.status}\n`);
@@ -229,7 +202,7 @@ export function registerBatches(program) {
         process.stdout.write("No errors\n");
         return;
       }
-      const content = await fetchFile(batch.error_file_id, cmd.optsWithGlobals());
+      const content = await fetchFile(batch.error_file_id);
       writeFileSync(opts.out, content);
       process.stdout.write(`Saved to ${opts.out}\n`);
     });

@@ -4,21 +4,20 @@
 
 ---
 
-> **Извор истине:** `src/lib/agentSkills/` (каталог, генератор, парсери) + директоријум `skills/` (SKILL.md датотеке)
-> **Последње ажурирање:** 2026-08-02 — v3.8.50
+> **Извор истине:** `src/lib/agentSkills/` (каталог, генератор, парсери) + `skills/` директоријум (SKILL.md датотеке)
 
-Agent Skills су структуриране SKILL.md датотеке које спољне агенте, MCP клијенте и A2A оркестраторе подучавају како да користе OmniRoute REST API и CLI. За разлику од [Omni Skills](./SKILLS.md) (које су дефиниције LLM алата извршаване унутар OmniRoute-а), Agent Skills представљају _каталог документације_ — статички markdown који се може директно проследити у контекст агента.
+Вештине агената су структуриране SKILL.md датотеке које подучавају спољне агенте, MCP клијенте и A2A оркестраторе како да користе OmniRoute-ове REST API и CLI. За разлику од [Омни вештина](./SKILLS.md) (које су дефиниције LLM алата које се извршавају унутар OmniRoute), вештине агента су _документациони каталог_ — статичка ознака која се може унети директно у контекст агента.
 
 ---
 
 ## Преглед
 
-Каталог садржи **45 Agent Skills** (23 за REST API + 21 за CLI + 1 ток рада за конфигурацију). Свака вештина има:
+Каталог садржи** 45 Вештине агента** (23 REST API + 21 CLI + 1 радни ток конфигурације). Свака вештина има:
 
-- **Канонски ID** (`omni-auth`, `cli-serve` итд.)
-- **SKILL.md** датотеку у `skills/{id}/SKILL.md` са YAML уводним метаподацима (`name`, `description`) + богатим markdown садржајем
-- **REST крајње тачке** (API вештине) или **CLI поткоманде** (CLI вештине), изведене из OpenAPI спецификације и CLI регистра
-- **GitHub raw URL** за преузимање уживо: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- А** канонски ID** (`omni-auth`, `cli-serve`, итд.)
+- А**SKILL.md** датотека у `skills/{id}/SKILL.md` са YAML фронтматтер (`name`, `description`) + богата маркдовн боди
+- **REST крајње тачке** (API вештине) или**CLI подкоманде** (CLI вештине) изведено из OpenAPI спец и CLI регистра
+- А**GitHub сирово URL** за преузимање уживо: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,92 +143,90 @@ A2A вештина `list-capabilities` враћа комплетан катал�
 
 ---
 
-## Каталог — 45 ID-ова вештина
+## Каталог — 45 Скилл IDs
 
 ### API вештине (23)
 
-| ID                     | Област          | Улазна тачка                          |
-| :--------------------- | :-------------- | :------------------------------------ |
-| `omni-auth`            | auth            | Управљање аутентификацијом + сесијама |
-| `omni-providers`       | providers       | Управљање везама са добављачима       |
-| `omni-models`          | models          | Каталог и могућности модела           |
-| `omni-combos-routing`  | combos-routing  | Комбиноване стратегије усмеравања     |
-| `omni-api-keys`        | api-keys        | Управљање API кључевима               |
-| `omni-usage-logs`      | usage-logs      | Евиденције коришћења и трошкова       |
-| `omni-budget`          | budget          | Ограничења буџета                     |
-| `omni-settings`        | settings        | Глобална подешавања                   |
-| `omni-proxies`         | proxies         | Управљање скупом проксија             |
-| `omni-cache`           | cache           | Семантички + кеш упита                |
-| `omni-compression`     | compression     | Механизми за компресију контекста     |
-| `omni-context-rtk`     | context-rtk     | RTK компресија                        |
-| `omni-resilience`      | resilience      | Прекидачи кола + периоди мировања     |
-| `omni-cli-tools`       | cli-tools       | REST прокси за CLI алатке             |
-| `omni-tunnels`         | tunnels         | Управљање тунелима                    |
-| `omni-sync-cloud`      | sync-cloud      | Синхронизација са облаком             |
-| `omni-db-backups`      | db-backups      | Резервне копије базе података         |
-| `omni-webhooks`        | webhooks        | Диспечер webhook догађаја             |
-| `omni-mcp`             | mcp             | MCP сервер (110 алатки, 3 транспорта) |
-| `omni-agents-a2a`      | agents-a2a      | Протокол A2A агента                   |
-| `omni-version-manager` | version-manager | Управљање верзијама и ажурирањима     |
-| `omni-inference`       | inference       | Директно закључивање / довршавање     |
+| ID                     | Подручје             | Улазна тачка                         |
+| :--------------------- | :------------------- | :----------------------------------- |
+| `omni-auth`            | аутх                 | Аутх + управљање сесијом             |
+| `omni-providers`       | провајдери           | Управљање везом провајдера           |
+| `omni-models`          | модели               | Каталог модела и могућности          |
+| `omni-combos-routing`  | цомбос-роутинг       | Комбиноване стратегије рутирања      |
+| `omni-api-keys`        | апи-кључеви          | API управљање кључевима              |
+| `omni-usage-logs`      | евиденције коришћења | Дневници коришћења и трошкова        |
+| `omni-budget`          | буџета               | Буџетски чувари                      |
+| `omni-settings`        | подешавања           | Глобална подешавања                  |
+| `omni-proxies`         | пуномоћници          | Управљање проки поолом               |
+| `omni-cache`           | цацхе                | Семантичка + промпт кеш меморија     |
+| `omni-compression`     | компресије           | Мотори за компресију контекста       |
+| `omni-context-rtk`     | цонтект-ртк          | RTK цомпрессион                      |
+| `omni-resilience`      | отпорност            | Прекидачи + цоолдовнс                |
+| `omni-cli-tools`       | кли-алати            | CLI тоолс REST проки                 |
+| `omni-tunnels`         | тунели               | Управљање тунелима                   |
+| `omni-sync-cloud`      | синц-цлоуд           | Цлоуд синц                           |
+| `omni-db-backups`      | дб-бацкупс           | Резервне копије базе података        |
+| `omni-webhooks`        | вебхоокс             | Диспечер догађаја Вебхоок            |
+| `omni-mcp`             | мцп                  | MCP сервер (110 алата, 3 транспорта) |
+| `omni-agents-a2a`      | agents-a2a           | A2A агент протокол                   |
+| `omni-version-manager` | менаџер верзија      | Управљање верзијама и ажурирањима    |
+| `omni-inference`       | закључивање          | Директно закључивање / довршавање    |
 
 ### CLI вештине (21)
 
-| ID                    | Област             | Основна CLI команда     |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Подручје              | CLI командни корен      |
+| :-------------------- | :-------------------- | :---------------------- |
+| `cli-serve`           | цли-серве             | `omniroute serve`       |
+| `cli-health`          | кли-здравље           | `omniroute health`      |
+| `cli-providers`       | кли-провајдери        | `omniroute providers`   |
+| `cli-keys`            | кли-тастери           | `omniroute keys`        |
+| `cli-models`          | кли-модели            | `omniroute models`      |
+| `cli-chat`            | кли-чет               | `omniroute chat`        |
+| `cli-routing`         | цли-роутинг           | `omniroute combo`       |
+| `cli-resilience`      | кли-отпорност         | `omniroute resilience`  |
+| `cli-compression`     | кли-компресија        | `omniroute compression` |
+| `cli-contexts`        | кли-контексти         | `omniroute contexts`    |
+| `cli-cost-usage`      | кли-трошак-употреба   | `omniroute cost`        |
+| `cli-mcp`             | цли-мцп               | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a               | `omniroute a2a`         |
+| `cli-tunnel`          | кли-тунел             | `omniroute tunnel`      |
+| `cli-backup-sync`     | цли-бацкуп-синц       | `omniroute backup`      |
+| `cli-policy-audit`    | кли-политика-ревизија | `omniroute policy`      |
+| `cli-batches`         | кли-серије            | `omniroute batches`     |
+| `cli-eval`            | кли-евал              | `omniroute eval`        |
+| `cli-plugins-skills`  | цли-плугинс-скиллс    | `omniroute plugin`      |
+| `cli-setup`           | цли-сетуп             | `omniroute setup`       |
+| `cli-skill-collector` | цли-сетуп             | `omniroute skills`      |
 
 ### Ток рада конфигурације (1)
 
-| ID                 | Област           | Улазна тачка                       |
-| :----------------- | :--------------- | :--------------------------------- |
-| `config-codex-cli` | config-codex-cli | Ток конфигурисања Codex CLI алатке |
+| ID                 | Подручје         | Улазна тачка                      |
+| :----------------- | :--------------- | :-------------------------------- |
+| `config-codex-cli` | цонфиг-цодек-цли | радни ток конфигурације Codex CLI |
 
 ---
 
-## Како спољни агенти користе вештине
+## Како спољни агенти троше вештине
 
-### 1. Откривање путем REST-а
+### 1. Откриће преко REST
 
 ```bash
-# Преузмите цео каталог
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Преузмите SKILL.md за убризгавање контекста
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Откривање путем MCP-а
+### 2. Откриће преко MCP
 
 ```typescript
-// У Claude Desktop / Cursor MCP клијенту:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → низ објеката AgentSkill, сваки са rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Откривање путем A2A
+### 3. Откриће преко A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table је markdown табела са свих 45 ID-јева вештина и колонама rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Директно преузимање необрађеног садржаја са GitHub-а (сервер није потребан)
+### 4. Директно GitHub сирово преузимање (није потребан сервер)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## API покривености
+## Покривеност API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

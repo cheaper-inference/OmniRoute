@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## செருகுநிரலின் கட்டமைப்பு
+## செருகுநிரல் உடற்கூறியல்
 
-ஒரு செருகுநிரல் என்பது `omniroute-cmd-<name>` (அல்லது `@scope/omniroute-cmd-<name>`) என்ற பெயருடைய npm தொகுப்பாகும்.
+செருகுநிரல் என்பது `omniroute-cmd-<name>` (அல்லது `@scope/omniroute-cmd-<name>`) என்ற பெயரிடப்பட்ட npm தொகுப்பு ஆகும்.
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # "type": "module" மற்றும் "main": "index.mjs" ஆகியவை இருக்க வேண்டும்
-├── index.mjs        # register(program, ctx) மற்றும் விருப்பத்திற்குரிய meta-வை export செய்கிறது
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -55,7 +55,7 @@ export const meta = {
   name: "myplugin",
   version: "0.1.0",
   description: "My plugin for OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,20 +88,19 @@ export function register(program, ctx) {
 | `ctx.baseUrl`                | `string`         | தீர்மானிக்கப்பட்ட அடிப்படை URL                               |
 | `ctx.apiKey`                 | `string \| null` | வழங்கப்பட்டிருந்தால் API விசை                                |
 
-## கண்டறிதல்
+## கண்டுபிடிப்பு
 
-செருகுநிரல்கள் பின்வரும் இடங்களிலிருந்து கண்டறியப்படுகின்றன:
+செருகுநிரல்கள் இதிலிருந்து கண்டுபிடிக்கப்பட்டன:
 
-1. `~/.omniroute/plugins/<name>/` — பயனர்-உள்ளமை நிறுவல்கள்
-2. `OMNIROUTE_PLUGIN_PATH` env var — தனிப்பயன் கோப்பகம்
+1. `~/.omniroute/plugins/node_modules/<name>/` — அங்கு `omniroute plugin install` தொகுப்புகளை வைக்கிறது (ஒரு npm `--prefix`, `npm -g` அல்ல)
+2. `~/.omniroute/plugins/<name>/` — கையால் நகலெடுக்கப்பட்ட செருகுநிரல் கோப்பகங்கள்
+3. `OMNIROUTE_PLUGIN_PATH` env var — தனிப்பயன் அடைவு
 
-இரண்டுமே **CLI-க்கு மட்டுமே** உரியவை. சேவையகப் பக்கச் செருகுநிரல் இயக்கச்சூழல் (proxy-க்குள் இயங்கும் marketplace/`plugin.json`
-செருகுநிரல்கள்) அதன் சொந்த scanner-ஐயும் அதன் சொந்த override-ஐயும் கொண்டுள்ளது,
-`OMNIROUTE_PLUGINS_DIR` — பார்க்கவும்:
-[PLUGIN_MARKETPLACE.md → செருகுநிரல் கோப்பகம்](./PLUGIN_MARKETPLACE.md#plugin-directory).
-ஒன்றை அமைப்பது மற்றொன்றைப் பாதிக்காது.
+சிம்லிங்க் செய்யப்பட்ட கோப்பகங்கள் ( `plugin install ./dir` க்கு npm என்ன உருவாக்குகிறது) பின்பற்றப்படுகிறது.
 
-ஏற்றுதல் பிழைகள் பிடிக்கப்பட்டு எச்சரிக்கைகளாக அச்சிடப்படுகின்றன — பழுதான செருகுநிரல் ஒருபோதும் CLI-ஐ செயலிழக்கச் செய்யாது.
+இரண்டுமே** CLI-மட்டும்** . சர்வர்-சைட் செருகுநிரல் இயக்க நேரம் (ப்ராக்ஸிக்குள் இயங்கும் சந்தை/`plugin.json` செருகுநிரல்கள்) அதன் சொந்த ஸ்கேனரைக் கொண்டுள்ளது, `OMNIROUTE_PLUGINS_DIR` — [PLUGIN_MARKETPLACE.md → செருகுநிரல் கோப்பகத்தைப்](./PLUGIN_MARKETPLACE.md#plugin-directory) பார்க்கவும். ஒன்றை அமைப்பது மற்றொன்றைப் பாதிக்காது.
+
+ஏற்றுதல் பிழைகள் பிடிக்கப்பட்டு எச்சரிக்கைகளாக அச்சிடப்படும் — உடைந்த செருகுநிரல் CLI ஐ ஒருபோதும் செயலிழக்கச் செய்யாது.
 
 ## பாதுகாப்பு
 

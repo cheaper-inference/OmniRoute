@@ -59,6 +59,17 @@ const idOf = (selected: unknown): string | null => {
 const OLD = ["claude-opus-4-6-thinking", "claude-sonnet-4-6"];
 const ULTRA = [...OLD, OPUS55, "claude-opus-5-5-high"];
 
+test("opted-in pins keep the authorized inventory without selecting a sibling", async () => {
+  await resetStorage();
+  const pro = await account("pinned-pro", 1, OLD);
+  const ultra = await account("inventory-ultra", 2, ULTRA);
+  const pin = { forcedConnectionId: pro, comboPinnedSessionAdmission: true } as const;
+  const scoped = await auth.getProviderCredentials(PROVIDER, null, [pro, ultra], OPUS55, pin);
+  assert.equal(idOf(scoped), null, "only the sibling advertises this model");
+  const restricted = await auth.getProviderCredentials(PROVIDER, null, [pro], OPUS55, pin);
+  assert.equal(idOf(restricted), pro, "out-of-scope inventory is not evidence");
+});
+
 test("a 5.5 request skips the accounts whose plan does not list it", async () => {
   await resetStorage();
   const pro1 = await account("pro1", 1, OLD);
@@ -226,4 +237,31 @@ test("a combo pin on an antigravity account still sees the agy inventory for an 
     explicitConnectionPin: true,
   });
   assert.equal(idOf(operatorPinned), proAccount, "an operator pin is still tried as asked");
+});
+
+// Ported from #19878 (@bufftop25): the bare id is an alias of the medium tier, and the synced
+// inventory lists tier ids only, so routing must resolve the alias before judging accounts.
+test("a Gemini 4 Carbon request (bare or tiered) skips accounts whose plan does not list it", async () => {
+  await resetStorage();
+  const CARBON_TIERS = ["gemini-4-carbon-low", "gemini-4-carbon-medium", "gemini-4-carbon-high"];
+  const pro = await account("pro-user", 1, [...OLD, "gemini-4-argon-medium"]);
+  const ultra = await account("ultra-user", 2, [...OLD, ...CARBON_TIERS]);
+
+  const bareSelect = await auth.getProviderCredentials(PROVIDER, null, null, "gemini-4-carbon");
+  assert.equal(
+    idOf(bareSelect),
+    ultra,
+    "bare gemini-4-carbon resolves to the medium tier and routes to Ultra"
+  );
+
+  const highSelect = await auth.getProviderCredentials(
+    PROVIDER,
+    null,
+    null,
+    "gemini-4-carbon-high"
+  );
+  assert.equal(idOf(highSelect), ultra, "gemini-4-carbon-high routes to Ultra");
+
+  const next = await auth.getProviderCredentials(PROVIDER, ultra, null, "gemini-4-carbon");
+  assert.notEqual(idOf(next), pro, "failover must not pick an account without Carbon");
 });

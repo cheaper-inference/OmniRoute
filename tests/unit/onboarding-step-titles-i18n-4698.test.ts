@@ -4,18 +4,12 @@
 // id used as a title resolves to a string in the source (en) catalog.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import en from "../../src/i18n/messages/en.json" with { type: "json" };
 
 // Mirrors STEP_IDS in src/app/(dashboard)/dashboard/onboarding/page.tsx and the
 // title lookup `t(id === "done" ? "ready" : id)`.
-const STEP_IDS = ["welcome", "tiers", "security", "provider", "test", "done"];
-const titleKeyFor = (id: string) => (id === "done" ? "ready" : id);
-
-const enPath = fileURLToPath(
-  new URL("../../src/i18n/messages/en.json", import.meta.url)
-);
-const en = JSON.parse(readFileSync(enPath, "utf8"));
+const STEP_IDS = ["welcome", "tiers", "security", "provider", "test", "done"] as const;
+const titleKeyFor = (id: (typeof STEP_IDS)[number]) => (id === "done" ? "ready" : id);
 
 test("every onboarding step has a string title key in en.json (#4698)", () => {
   const onboarding = en.onboarding ?? {};

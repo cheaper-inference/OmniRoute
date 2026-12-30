@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { resolveDataDir } from "./dataPaths";
+import { DENIED_ROOT_DIRECTORY_ERROR, isDeniedRootDirectory } from "./deniedRootDirectories";
 import {
   getObsidianVaultPath,
   setObsidianVaultPath,
@@ -70,10 +71,20 @@ export function vaultPathOverlapsDataDir(resolvedVaultPath: string): boolean {
 export const VAULT_OVERLAPS_DATA_DIR_ERROR =
   "Vault path must not be the OmniRoute data directory, a directory inside it, or a directory that contains it";
 
+function syncFailure(error: unknown): { success: false; error: string } {
+  return { success: false, error: error instanceof Error ? error.message : String(error) };
+}
+
 export async function enableObsidianVaultSync(
   vaultPath: string
 ): Promise<ObsidianSyncEnableResult> {
   const resolvedPath = path.resolve(vaultPath);
+
+  // The vault root is served read/write by the WebDAV file service: the filesystem root, the
+  // home directory itself and system directories are never a vault (CodeQL #1372/#1373).
+  if (isDeniedRootDirectory(resolvedPath)) {
+    return { success: false, error: DENIED_ROOT_DIRECTORY_ERROR };
+  }
 
   if (!fs.existsSync(resolvedPath)) {
     return { success: false, error: `Vault directory not found: ${resolvedPath}` };
@@ -99,9 +110,8 @@ export async function enableObsidianVaultSync(
     setWebdavEnabled(true);
 
     return { success: true, vaultPath: resolvedPath, username, password };
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return { success: false, error: msg };
+  } catch (error: unknown) {
+    return syncFailure(error);
   }
 }
 
@@ -116,9 +126,8 @@ export async function disableObsidianVaultSync(): Promise<{ success: boolean; er
     clearWebdavPassword();
     clearWebdavEnabled();
     return { success: true };
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return { success: false, error: msg };
+  } catch (error: unknown) {
+    return syncFailure(error);
   }
 }
 

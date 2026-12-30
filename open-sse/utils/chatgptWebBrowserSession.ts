@@ -6,6 +6,7 @@ import {
   type ChatGptWebFirstPartyRequest,
   type ChatGptWebUiSelection,
 } from "./chatgptWebFirstParty.ts";
+import { ChatGptWebAnswerStream } from "./chatgptWebAnswerStream.ts";
 import { ChatGptWebDeltaV1Decoder, parseChatGptWebEncodedItem } from "./chatgptWebDeltaV1.ts";
 import {
   ChatGptWebTopicStream,
@@ -67,8 +68,27 @@ const ASSISTANT_NODE_SELECTORS = [
   'section[data-turn="assistant"]',
 ];
 
+/** ChatGPT sends a session it no longer accepts to its own login page. */
+function isChatGptWebLoginUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.hostname === "auth.openai.com" || url.pathname.startsWith("/auth/");
+  } catch {
+    return false;
+  }
+}
+
+export type ChatGptWebBrowserCookie = Awaited<
+  ReturnType<import("playwright").BrowserContext["cookies"]>
+>[number];
+
+/** Generation is running. The current layout labels the stop button but gives it no test id. */
+const STOP_BUTTON_SELECTOR = '[data-testid="stop-button"],button[aria-label^="Stop"]';
+
 export interface ChatGptWebBrowserSession {
   url(): string;
+  /** The browser's cookies after a turn, or null when the page is signed out. */
+  readCookies?(): Promise<ChatGptWebBrowserCookie[] | null>;
   start(handlers: ChatGptWebBrowserSessionHandlers): Promise<() => Promise<void>>;
   submitPrompt(request: ChatGptWebBrowserSubmission): Promise<string | void>;
   readRenderedAssistantText?(timeoutMs?: number): Promise<string | null>;
@@ -683,13 +703,14 @@ export async function runChatGptWebBrowserTurn(
 /**
  * Playwright binding for a logged-in ChatGPT page.
  *
- * ChatGPT's own loaded module performs auth and Sentinel inside the page. The hot path never
- * touches the composer, model picker, attachment input, cookies, or bearer tokens.
+ * ChatGPT performs auth and Sentinel inside the page. Composer submission uses the page's
+ * controls without reading cookies or bearer tokens.
  */
 export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSession {
   private readonly pageUrl: string;
   private readonly selection: ChatGptWebUiSelection | undefined;
   private readonly closePageOnCleanup: boolean;
+  private answerStream: ChatGptWebAnswerStream | null = null;
   private readonly executePageRequest: NonNullable<
     PlaywrightChatGptWebBrowserSessionOptions["executePageRequest"]
   >;
@@ -719,6 +740,8 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     void handlers;
     requireFirstPartyUrl(this.pageUrl);
     const cleanup = async (): Promise<void> => {
+      await this.answerStream?.detach();
+      this.answerStream = null;
       if (this.closePageOnCleanup) await this.page.close().catch(() => {});
     };
     try {
@@ -729,12 +752,27 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
       if (this.page.url() !== this.pageUrl) {
         await this.page.goto(this.pageUrl, { waitUntil: "domcontentloaded", timeout: 30_000 });
       }
+      // A signed-out account lands on auth.openai.com: report it as such, not as a wrong origin.
+      this.assertSignedIn();
       requireFirstPartyUrl(this.page.url());
       return cleanup;
     } catch (error) {
       await cleanup();
       throw error;
     }
+  }
+
+  async readCookies(): Promise<ChatGptWebBrowserCookie[] | null> {
+    if (isChatGptWebLoginUrl(this.page.url())) return null;
+    return this.page.context().cookies();
+  }
+
+  private assertSignedIn(): void {
+    if (!isChatGptWebLoginUrl(this.page.url())) return;
+    throw new Error(
+      "ChatGPT Web is signed out: ChatGPT no longer accepts the stored credentials. " +
+        "Save a new login for this connection."
+    );
   }
 
   async submitPrompt(request: ChatGptWebBrowserSubmission): Promise<string> {
@@ -836,6 +874,12 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     console.warn(
       `[chatgpt-web] composer accepted the prompt (${Date.now() - __stallStart}ms since submit start)`
     );
+    if (request.attachments.length > 0) {
+      await this.attachComposerFiles(composer, request.attachments);
+      await composer.focus();
+      request.signal?.throwIfAborted();
+    }
+    this.answerStream = await ChatGptWebAnswerStream.attach(this.page);
     // Enter is the reliable submit; the send button can render before it is enabled.
     await this.page.keyboard.press("Enter");
     await this.page.waitForTimeout(COMPOSER_SUBMIT_MS);
@@ -843,6 +887,53 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     if (!submitted) {
       const send = this.page.locator('[data-testid="send-button"]').first();
       if (await send.isEnabled().catch(() => false)) await send.click();
+    }
+  }
+
+  private async attachComposerFiles(
+    composer: import("playwright").Locator,
+    attachments: ChatGptWebResolvedAttachment[]
+  ): Promise<void> {
+    // Match the vendored worker's inputs and composer-scoped acceptance checks.
+    const inputs = {
+      image: 'input[data-testid="upload-photos-input"]',
+      file: 'input[type="file"]#upload-files',
+    } as const;
+    const expectedPerName = new Map<string, number>();
+    for (const { name } of attachments) {
+      expectedPerName.set(name, (expectedPerName.get(name) ?? 0) + 1);
+    }
+    try {
+      for (const kind of ["image", "file"] as const) {
+        const files = attachments
+          .filter((attachment) => attachment.kind === kind)
+          .map(({ name, mimeType, data }) => ({ name, mimeType, buffer: data }));
+        if (files.length === 0) continue;
+        const input = this.page.locator(inputs[kind]);
+        await input.waitFor({ state: "attached", timeout: COMPOSER_WAIT_TIMEOUT_MS });
+        await input.setInputFiles(files, { timeout: COMPOSER_WAIT_TIMEOUT_MS });
+      }
+      const form = composer.locator("xpath=ancestor::form[1]");
+      await Promise.all(
+        [...expectedPerName].map(([name]) => {
+          const chip = form.getByRole("group", { name, exact: true });
+          // nth(0) keeps duplicate names clear of Playwright's strict single-match rule.
+          return chip.nth(0).waitFor({ state: "visible", timeout: 60_000 });
+        })
+      );
+      // Duplicate names can satisfy every per-name wait with a single chip: require the
+      // form to hold one chip per attachment of that name before the prompt is submitted.
+      for (const [name, expected] of expectedPerName) {
+        if (expected === 1) continue;
+        const accepted = await form.getByRole("group", { name, exact: true }).count();
+        if (accepted < expected) {
+          throw new Error(
+            `ChatGPT accepted ${accepted} of ${expected} attachments named "${name}"`
+          );
+        }
+      }
+    } catch (error) {
+      throw new Error("ChatGPT did not accept all prompt attachments", { cause: error });
     }
   }
 
@@ -876,8 +967,15 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     await this.page.waitForTimeout(COMPOSER_SETTLE_MS);
     const afterReload = await visibleNow();
     if (afterReload) return afterReload;
+    this.assertSignedIn();
     const retry = this.page.locator(combinedSelector).first();
-    await retry.waitFor({ state: "visible", timeout: COMPOSER_WAIT_TIMEOUT_MS });
+    try {
+      await retry.waitFor({ state: "visible", timeout: COMPOSER_WAIT_TIMEOUT_MS });
+    } catch (error) {
+      // The redirect to the login page can come after the page has loaded.
+      this.assertSignedIn();
+      throw error;
+    }
     return retry;
   }
 
@@ -903,7 +1001,8 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     streaming: boolean;
     emptyNode: boolean;
   }> {
-    return this.page.evaluate((selectors) => {
+    const args = { selectors: ASSISTANT_NODE_SELECTORS, stopSelector: STOP_BUTTON_SELECTOR };
+    return this.page.evaluate(({ selectors, stopSelector }) => {
       let nodes: HTMLElement[] = [];
       for (const selector of selectors) {
         const matches = Array.from(document.querySelectorAll<HTMLElement>(selector));
@@ -922,10 +1021,20 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
       return {
         count: nodes.length,
         text,
-        streaming: Boolean(document.querySelector('[data-testid="stop-button"]')),
+        streaming: Boolean(document.querySelector(stopSelector)),
         emptyNode: Boolean(lastNode) && !text,
       };
-    }, ASSISTANT_NODE_SELECTORS);
+    }, args);
+  }
+
+  /** The answer from the stream once it has one; throws when the page cannot stand in for it. */
+  private streamedAnswer(): string | null {
+    const answer = this.answerStream?.answer();
+    if (answer) return answer;
+    const lost = this.answerStream?.lostAnswer();
+    // The page still holds text, but nothing shows that it is all of it.
+    if (lost) throw new Error(`ChatGPT Web answer ${lost}`);
+    return null;
   }
 
   async awaitRenderedAssistantText(timeoutMs: number): Promise<string | null> {
@@ -943,11 +1052,18 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     // attributed instead of guessed. Never returned to clients.
     let lastState: Record<string, unknown> = {};
     let emptySince = 0;
-    const startedAt = Date.now();
+    let startedAt = Date.now();
     let nextDiagAt = startedAt + 10_000;
     while (Date.now() < deadline) {
       await this.page.waitForTimeout(RENDERED_POLL_MS);
+      const streamed = this.streamedAnswer();
+      if (streamed) return streamed;
       const state = await this.readAssistantState();
+      // While the answer is still arriving, a pause in the rendered text is not its end.
+      if (this.answerStream?.isOpen()) {
+        startedAt = Date.now();
+        continue;
+      }
       // A newly mounted node may still be empty; keep polling rather than treating the
       // blank as the final answer.
       lastState = {
@@ -979,7 +1095,8 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
         `last=${JSON.stringify(lastState)} returnedLen=${last.trim().length} ` +
         `deep=${JSON.stringify(deep)}`
     );
-    return last.trim() ? last.trim() : null;
+    // Part of an answer must not be returned as if it were all of it.
+    throw new Error("ChatGPT Web answer did not finish in time");
   }
 
   /** Page snapshot logged when a rendered read gives up. Never returned to clients. */

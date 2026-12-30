@@ -17,6 +17,7 @@
  */
 
 import type { ConfiguredErrorReason } from "./errorConfig.ts";
+import { extractJsonErrorFields } from "../utils/tencentEnvelope.ts";
 
 export type ProviderErrorRule = {
   id: string;
@@ -163,6 +164,18 @@ export function setOperatorProviderErrorRules(
   }
 }
 
+// "OpenCode Go usage limit reached (monthly, resets in 9d 7h). ..." (also "5-hour,
+// resets in 3h 34m"): the paid plan's own window, so it belongs to the account.
+const OPENCODE_GO_PLAN_LIMIT_RULE: ProviderErrorRule = {
+  id: "opencode-go-plan-limit",
+  match: ({ status, body }) => {
+    if (status !== 429) return null;
+    const cooldownMs = parseGoPlanLimitResetMs(JSON.stringify(body ?? ""));
+    if (cooldownMs === null) return null;
+    return { reason: "quota_exhausted", scope: "connection", cooldownMs };
+  },
+};
+
 // ─── Opencode ───────────────────────────────────────────────────────────────────
 // Opencode Go uses an account-wide quota. The body usually says "rate limit
 // reached" but the presence of `x-ratelimit-remaining-requests: 0` is the
@@ -218,6 +231,7 @@ function buildOpencodeRules(): ProviderErrorRule[] {
         };
       },
     },
+    OPENCODE_GO_PLAN_LIMIT_RULE,
     {
       id: "opencode-quota-exhausted-headers",
       match: ({ status, headers }) => {
@@ -290,6 +304,38 @@ function buildMinimaxRules(): ProviderErrorRule[] {
   ];
 }
 
+/** Cloudflare error code for a model gated to the Workers Paid plan. */
+const CLOUDFLARE_PAID_PLAN_MODEL_CODE = 5035;
+const CLOUDFLARE_ENVELOPE_MAX_DEPTH = 4;
+
+function parseEnvelopeText(text: string): unknown {
+  const start = text.indexOf("{");
+  if (start < 0) return null;
+  try {
+    return JSON.parse(text.slice(start));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Error codes in a Cloudflare envelope: `errors[].code`, also when the envelope is nested
+ * under `error` or arrives as text (optionally after a prefix such as "[403]: ").
+ */
+function cloudflareErrorCodes(body: unknown, depth = 0): number[] {
+  if (body == null || depth > CLOUDFLARE_ENVELOPE_MAX_DEPTH) return [];
+  if (typeof body === "string") return cloudflareErrorCodes(parseEnvelopeText(body), depth + 1);
+  if (Array.isArray(body)) return body.flatMap((item) => cloudflareErrorCodes(item, depth + 1));
+  if (typeof body !== "object") return [];
+  const record = body as Record<string, unknown>;
+  const code = Number(record.code);
+  return [
+    ...(Number.isFinite(code) ? [code] : []),
+    ...cloudflareErrorCodes(record.errors, depth + 1),
+    ...cloudflareErrorCodes(record.error, depth + 1),
+  ];
+}
+
 // ─── Cloudflare Workers AI ─────────────────────────────────────────────────────
 // Free tier = 10,000 Neurons/day, shared across the WHOLE account
 // (docs/reference/FREE_TIERS.md; official: developers.cloudflare.com/
@@ -310,6 +356,23 @@ function buildCloudflareAiRules(): ProviderErrorRule[] {
         // No cooldownMs: recordModelLockoutFailure already sets
         // quota_exhausted without one to "next UTC midnight".
         return { reason: "quota_exhausted", scope: "connection" };
+      },
+    },
+    {
+      // HTTP 403 + code 5035: "Model X is not available on the Workers Free plan".
+      // The gate is per MODEL — the same token keeps serving every free model — so
+      // only the model is locked. cloudflare-ai is not in
+      // HONORS_RULE_LOCK_SCOPE_PROVIDERS; markAccountUnavailable consumes this
+      // match directly (Cloudflare branch) instead of the generic apikey-403
+      // connection cooldown. The gate lasts until the account upgrades, so the
+      // 6h cooldown is only clamped down by the model-lockout maxCooldownMs.
+      id: "cloudflare-ai-model-requires-paid-plan",
+      match: ({ status, body }) => {
+        if (status !== 403) return null;
+        // Matched by the code, not the English message, so a reworded or wrapped envelope
+        // still locks only the model.
+        if (!cloudflareErrorCodes(body).includes(CLOUDFLARE_PAID_PLAN_MODEL_CODE)) return null;
+        return { reason: "auth_error", scope: "model", cooldownMs: 6 * 60 * 60 * 1000 };
       },
     },
   ];
@@ -407,6 +470,186 @@ function buildAgentrouterRules(): ProviderErrorRule[] {
 // Code 11128 is overloaded: "first message is not system prompt" is request-scoped and
 // keeps the generic zero-cooldown 400, so the rule matches the text, never the code.
 const CODEBUDDY_INTL_RULE_FAMILY = ["codebuddy-intl", "cbai"];
+const CODEBUDDY_CN_RULE_FAMILY = ["codebuddy-cn", "cbcn"];
+const CODEBUDDY_RULE_FAMILY = new Set([...CODEBUDDY_CN_RULE_FAMILY, ...CODEBUDDY_INTL_RULE_FAMILY]);
+
+const CODEBUDDY_RESTRICTIONS = [
+  {
+    codes: ["11158", "model_not_in_plan"],
+    text: /model_not_in_plan|当前账号类型暂不支持该模型|your account type does not support this model|is not allowed for user type/i,
+    result: { reason: "model_capacity", scope: "model", cooldownMs: 120_000 },
+  },
+  {
+    codes: ["11140"],
+    text: /account has been restricted due to unusual activity|账号存在异常行为/i,
+    result: { reason: "rate_limit_exceeded", scope: "connection", cooldownMs: 1_800_000 },
+  },
+  {
+    codes: ["14018"],
+    text: /credits exhausted|额度已用尽/i,
+    result: { reason: "quota_exhausted", scope: "connection", cooldownMs: 120_000 },
+  },
+] satisfies Array<{
+  codes: string[];
+  text: RegExp;
+  result: ProviderErrorRuleMatch;
+}>;
+
+export function normalizeCodeBuddyErrorCode(
+  provider: string | null | undefined,
+  code: unknown,
+  body?: unknown
+): unknown {
+  if (!provider || !CODEBUDDY_RULE_FAMILY.has(provider.toLowerCase())) {
+    return code;
+  }
+  if (typeof code === "number") {
+    const normalized = String(code);
+    return CODEBUDDY_RESTRICTIONS.some((rule) => rule.codes.includes(normalized))
+      ? normalized
+      : code;
+  }
+  if ((code === undefined || code === null || code === "") && body !== undefined) {
+    const extracted = extractCodeBuddyCode(body);
+    if (extracted && CODEBUDDY_RESTRICTIONS.some((rule) => rule.codes.includes(extracted))) {
+      return extracted;
+    }
+  }
+  return code;
+}
+
+function parseCodeBuddyError(body: unknown): unknown {
+  if (typeof body !== "string" || !body.trimStart().startsWith("{")) return body;
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    return body;
+  }
+}
+
+const CODEBUDDY_ACCOUNT_RESTRICTION_RE =
+  /account has been restricted due to unusual activity|账号存在异常行为/i;
+
+/** The code as a trimmed lower-case string, or null when it is missing or blank. */
+function nonBlankCodeBuddyCode(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  const text = String(value).trim();
+  return text === "" ? null : text.toLowerCase();
+}
+
+/** `err_code`, `data.code` or `data.err_code` of a parsed CodeBuddy error object. */
+function nestedCodeBuddyCode(parsed: unknown): unknown {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
+  const rec = parsed as Record<string, unknown>;
+  const data =
+    rec.data && typeof rec.data === "object" ? (rec.data as Record<string, unknown>) : null;
+  return rec.err_code ?? data?.code ?? data?.err_code;
+}
+
+function extractCodeBuddyCode(body: unknown, errorCode?: string | null): string {
+  const explicit = nonBlankCodeBuddyCode(errorCode);
+  if (explicit) return explicit;
+  const parsed = parseCodeBuddyError(body);
+  const { errorCode: extracted, message } = extractJsonErrorFields(parsed);
+  const fromBody =
+    nonBlankCodeBuddyCode(extracted) ?? nonBlankCodeBuddyCode(nestedCodeBuddyCode(parsed));
+  if (fromBody) return fromBody;
+  const text = typeof message === "string" ? message : typeof body === "string" ? body : "";
+  return String(/^\s*(\d+):/.exec(text)?.[1] ?? "").toLowerCase();
+}
+
+/**
+ * Explicit Tencent/CodeBuddy account restriction (error code 11140 or restriction text)
+ * returned on HTTP 400 or HTTP 403.
+ */
+export function isCodeBuddyAccountRestriction(
+  provider: string | null | undefined,
+  status: number,
+  body: unknown,
+  errorCode?: string | null
+): boolean {
+  if ((status !== 400 && status !== 403) || !provider) return false;
+  if (!CODEBUDDY_RULE_FAMILY.has(provider.toLowerCase())) return false;
+  const code = extractCodeBuddyCode(body, errorCode);
+  if (code === "11140") return true;
+  const text = typeof body === "string" ? body : JSON.stringify(body ?? "");
+  return CODEBUDDY_ACCOUNT_RESTRICTION_RE.test(text);
+}
+
+/**
+ * CodeBuddy Intl HTTP 403 "request illegal" WAF/restriction rejection.
+ * Kept distinct from getCodebuddyRequestIllegalMatch (HTTP 400 only) so existing
+ * 400-only rule contracts remain intact while suppressing useless OAuth refresh on 403.
+ */
+export function isCodeBuddyIntlRequestIllegal403(
+  provider: string | null | undefined,
+  status: number,
+  body: unknown
+): boolean {
+  if (status !== 403 || !provider) return false;
+  if (!CODEBUDDY_INTL_RULE_FAMILY.includes(provider.toLowerCase())) return false;
+  const text = (typeof body === "string" ? body : JSON.stringify(body ?? "")).toLowerCase();
+  return text.includes("request illegal") && !text.includes("first message is not system prompt");
+}
+
+/**
+ * Whether an explicit CodeBuddy account restriction must immediately halt sibling
+ * account rotation and combo fallback (all CodeBuddy Intl 400/403 restrictions, plus
+ * HTTP 403 restrictions across the full CodeBuddy family; preserves the existing
+ * HTTP 400 30-minute API-key cooldown contract on codebuddy-cn).
+ */
+export function shouldAbortFallbackOnCodeBuddyRestriction(
+  provider: string | null | undefined,
+  status: number,
+  body: unknown,
+  errorCode?: string | null
+): boolean {
+  if (!isCodeBuddyAccountRestriction(provider, status, body, errorCode)) return false;
+  if (status === 403) return true;
+  return Boolean(provider && CODEBUDDY_INTL_RULE_FAMILY.includes(provider.toLowerCase()));
+}
+
+/** Whether the provider is in the CodeBuddy family (CN and Intl, with their aliases). */
+export function isCodeBuddyProviderFamily(provider: string | null | undefined): boolean {
+  return Boolean(provider && CODEBUDDY_RULE_FAMILY.has(provider.toLowerCase()));
+}
+
+/** Every CodeBuddy family id, so a combo can skip the family for the rest of a request. */
+export function codeBuddyProviderFamilyIds(): string[] {
+  return [...CODEBUDDY_RULE_FAMILY];
+}
+
+/**
+ * A CodeBuddy 11140 restriction (400/403) or an Intl 403 "request illegal": a new token
+ * gets the same answer, so the OAuth refresh is skipped. A null body keeps the refresh.
+ */
+export function isCodeBuddyRefreshUseless(
+  provider: string,
+  status: number,
+  bodyText: string | null
+): boolean {
+  if (bodyText === null) return false;
+  return (
+    isCodeBuddyAccountRestriction(provider, status, bodyText) ||
+    isCodeBuddyIntlRequestIllegal403(provider, status, bodyText)
+  );
+}
+
+const codeBuddyRestrictionRule: ProviderErrorRule = {
+  id: "codebuddy-restriction",
+  match: ({ status, body }) => {
+    if (status !== 400 && status !== 403) return null;
+    const { errorCode, message } = extractJsonErrorFields(parseCodeBuddyError(body));
+    const text = typeof message === "string" ? message : typeof body === "string" ? body : "";
+    const code = extractCodeBuddyCode(body, errorCode != null ? String(errorCode) : null);
+    const matched = CODEBUDDY_RESTRICTIONS.find(
+      (rule) => rule.codes.includes(code) || rule.text.test(text)
+    );
+    if (!matched) return null;
+    if (status === 403 && !matched.codes.includes("11140")) return null;
+    return matched.result;
+  },
+};
 
 function buildCodebuddyIntlRules(): ProviderErrorRule[] {
   return [
@@ -438,9 +681,13 @@ export const providerRuleRegistry = new Map<string, ProviderErrorRule[]>([
   ["cloudflare-ai", buildCloudflareAiRules()],
   ["openrouter", buildOpenrouterRules()],
   ["agentrouter", buildAgentrouterRules()],
+  ...CODEBUDDY_CN_RULE_FAMILY.map((id): [string, ProviderErrorRule[]] => [
+    id,
+    [codeBuddyRestrictionRule],
+  ]),
   ...CODEBUDDY_INTL_RULE_FAMILY.map((id): [string, ProviderErrorRule[]] => [
     id,
-    buildCodebuddyIntlRules(),
+    [codeBuddyRestrictionRule, ...buildCodebuddyIntlRules()],
   ]),
 ]);
 
@@ -706,6 +953,30 @@ export function resolveRuleMatchBody(
 }
 
 /**
+ * First operator-declared rule that matches, ignoring the built-in catalog and the
+ * catch-all default. For a caller that has its own classification and lets only an
+ * explicit operator rule override it.
+ */
+export function getOperatorErrorRuleMatch(
+  provider: string | null | undefined,
+  status: number,
+  body?: unknown,
+  operatorRules?: Record<string, OperatorProviderErrorRule[]>
+): ProviderErrorRuleMatch | null {
+  if (!provider) return null;
+  const opRules = (operatorRules ?? operatorProviderErrorRules)?.[provider.toLowerCase()];
+  if (!opRules || opRules.length === 0) return null;
+  const text = typeof body === "string" ? body : JSON.stringify(body ?? "");
+  const lowered = text.toLowerCase();
+  for (const r of opRules) {
+    if (operatorRuleMatches(r, status, lowered)) {
+      return { reason: r.reason ?? "quota_exhausted", scope: r.scope, cooldownMs: r.cooldownMs };
+    }
+  }
+  return null;
+}
+
+/**
  * Returns the first matching rule for a provider, or null if none match.
  * Callers use this to (a) classify the reason and (b) decide whether to
  * lock just the model or the whole connection.
@@ -725,20 +996,8 @@ export function getProviderErrorRuleMatch(
   // rule for a provider without editing this file. `operatorRules` is the
   // injected source (tests / direct callers); when omitted we fall back to the
   // settings-backed cache populated by `setOperatorProviderErrorRules`.
-  const opRules = (operatorRules ?? operatorProviderErrorRules)?.[key];
-  if (opRules && opRules.length > 0) {
-    const text = typeof body === "string" ? body : JSON.stringify(body ?? "");
-    const lowered = text.toLowerCase();
-    for (const r of opRules) {
-      if (operatorRuleMatches(r, status, lowered)) {
-        return {
-          reason: r.reason ?? "quota_exhausted",
-          scope: r.scope,
-          cooldownMs: r.cooldownMs,
-        };
-      }
-    }
-  }
+  const operatorMatch = getOperatorErrorRuleMatch(provider, status, body, operatorRules);
+  if (operatorMatch) return operatorMatch;
 
   const defaults = operatorDefaults ?? operatorProviderErrorDefaults;
   const rules = providerRuleRegistry.get(key);
@@ -827,6 +1086,46 @@ export function getOpencodeModelUnavailableMatch(
   return match?.scope === "model" && match.reason === "model_capacity" ? match : null;
 }
 
+const GO_PLAN_LIMIT_RE =
+  /opencode go usage limit reached \([^(),]{1,20}, resets in (?:(\d{1,2})d)? ?(?:(\d{1,2})h)? ?(?:(\d{1,2})m)? ?(?:(\d{1,2})s)?\)/i;
+
+// The regex accepts up to "99d"; a monthly window never needs more than 30 days.
+const MAX_GO_PLAN_LIMIT_RESET_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * The reset countdown of an OpenCode Go plan-limit message in ms, capped at 30 days, or null
+ * for other text.
+ */
+function parseGoPlanLimitResetMs(text: string): number | null {
+  const match = GO_PLAN_LIMIT_RE.exec(text);
+  if (!match) return null;
+  const [days, hours, minutes, seconds] = match.slice(1).map((part) => Number(part ?? 0));
+  const ms = (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000;
+  return ms ? Math.min(ms, MAX_GO_PLAN_LIMIT_RESET_MS) : null;
+}
+
+/**
+ * OpenCode Go plan-limit 429: the rule's connection-scope match with the stated reset, or
+ * null for any other provider, status or text. Takes the raw error text so it stays
+ * independent of the full-text flag (same approach as getOpencodeModelUnavailableMatch).
+ */
+export function getOpencodeGoPlanLimitMatch(
+  provider: string | null | undefined,
+  status: number,
+  headers: Headers | Record<string, string> | null | undefined,
+  errorText: string
+): ProviderErrorRuleMatch | null {
+  if (
+    status !== 429 ||
+    !provider ||
+    !OPENCODE_RULE_FAMILY.includes(provider.toLowerCase()) ||
+    parseGoPlanLimitResetMs(errorText) === null
+  ) {
+    return null;
+  }
+  return getProviderErrorRuleMatch(provider, status, headers, errorText);
+}
+
 /**
  * CodeBuddy Intl 400 "request illegal" WAF block: the rule's connection-scope backoff
  * match, or null for any other provider, status or body. Takes the raw error text so
@@ -842,5 +1141,25 @@ export function getCodebuddyRequestIllegalMatch(
   if (status !== 400 || !provider || !CODEBUDDY_INTL_RULE_FAMILY.includes(provider.toLowerCase())) {
     return null;
   }
-  return getProviderErrorRuleMatch(provider, status, headers, errorText);
+  const match = getProviderErrorRuleMatch(provider, status, headers, errorText);
+  return match?.reason === "rate_limit_exceeded" && match.cooldownMs === undefined ? match : null;
+}
+
+/** CodeBuddy uses HTTP 400 for both entitlement failures and account throttling. */
+export function getCodeBuddyBadRequestMatch(
+  provider: string | null | undefined,
+  status: number,
+  headers: Headers | Record<string, string> | null | undefined,
+  errorText: unknown,
+  errorCode?: string | null
+): ProviderErrorRuleMatch | null {
+  if (status !== 400 || !provider || !CODEBUDDY_RULE_FAMILY.has(provider.toLowerCase())) {
+    return null;
+  }
+  return (
+    getProviderErrorRuleMatch(provider, status, headers, errorText) ??
+    (errorCode
+      ? codeBuddyRestrictionRule.match({ status, headers: {}, body: { code: errorCode } })
+      : null)
+  );
 }

@@ -7,7 +7,6 @@ lastUpdated: 2026-06-28
 # Tunnels Guide
 
 > **Source of truth:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Last updated:** 2026-06-28 — v3.8.40
 
 OmniRoute can expose its local server (`http://localhost:20128`) to the public
 internet via three tunnel backends. This is useful for:
@@ -143,7 +142,9 @@ without prebuilt binaries do not break the app at boot.
 3. Provide it either via:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, or
    - Dashboard: **Settings → Tunnels → ngrok**, or
-   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}`.
+   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}`, accepted only from this
+     machine or its local network (loopback or private LAN, never through a reverse proxy).
+     A remote dashboard enables the tunnel with the server's `NGROK_AUTHTOKEN`.
 
 If neither is configured, status returns `phase: "needs_auth"`.
 
@@ -156,7 +157,7 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Enable with inline token
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
@@ -199,6 +200,30 @@ POST endpoints accept an optional `sudoPassword` field which is forwarded to
 OmniRoute's MITM password cache (`getCachedPassword` / `setCachedPassword`) for
 the duration of the call. Windows uses the default service install at
 `C:\Program Files\Tailscale\tailscale.exe`.
+
+### What Enable and Stop change
+
+OmniRoute manages one entry in Tailscale: `/` on port 443, pointing to its own API port.
+
+**Enable** opens that entry. When port 443 is already in use by another Tailscale entry, or
+when the current entries cannot be read, it answers `409` with the reason and changes nothing.
+
+**Stop** closes that entry, then reads the entries again to confirm it. If that cannot be
+confirmed, it answers `500`, the tunnel stays marked as enabled, and you can check the
+state with `tailscale funnel status`. The answer has two more fields:
+
+| Field    | Value            | Meaning                                                                 |
+| -------- | ---------------- | ----------------------------------------------------------------------- |
+| `funnel` | `closed`         | The Funnel is closed                                                    |
+| `funnel` | `closed_port`    | The Funnel is closed, and Funnel is now off for the whole port 443      |
+| `funnel` | `open_elsewhere` | OmniRoute's entry is closed, but another one keeps port 443 open        |
+| `daemon` | `stopped`        | OmniRoute had started `tailscaled`, and it ended                        |
+| `daemon` | `not_ours`       | OmniRoute did not start `tailscaled`, so it keeps running               |
+| `daemon` | `needs_password` | OmniRoute started `tailscaled`, but needs `sudoPassword` to stop it     |
+| `daemon` | `unverified`     | It is not certain that OmniRoute started `tailscaled`, or that it ended |
+| `daemon` | `kept_in_use`    | OmniRoute started `tailscaled`, but something else is served through it |
+
+On Windows, Tailscale is a service of the whole machine and OmniRoute never stops it.
 
 ### REST endpoints
 
@@ -255,6 +280,9 @@ If Funnel is not enabled in the admin console, the response includes
 There is no central `/api/settings/tunnels` endpoint — each backend is
 independent.
 
+The ngrok `POST` accepts an `authToken` in the body only from loopback or the private LAN;
+a remote caller gets `403` and enables the tunnel with the server's `NGROK_AUTHTOKEN`.
+
 ## OAuth callback considerations
 
 When you expose OmniRoute through a tunnel, the dashboard and OAuth flows must
@@ -303,14 +331,19 @@ OmniRoute attempts to auto-install on first use. If the install is blocked
 ### "ngrok: authtoken required"
 
 `phase: "needs_auth"` means no authtoken was found. Set `NGROK_AUTHTOKEN` in
-`.env`, configure it via the dashboard, or pass `authToken` in the enable POST
-body.
+`.env`, configure it via the dashboard, or, from this machine or its local network, pass
+`authToken` in the enable POST body.
 
 ### "tailscale: funnel not enabled"
 
 When the enable response includes `funnelNotEnabled: true`, Funnel is disabled
 for your tailnet. Open the returned `enableUrl` (or the admin console feature
 page) and toggle Funnel on.
+
+### "Port 443 is already in use by another Tailscale entry"
+
+Run `tailscale serve status` to see what uses port 443. Move that entry to another port or turn
+it off, then enable the Funnel again.
 
 ### Tunnel URL changes break OAuth
 

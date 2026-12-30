@@ -60,7 +60,9 @@ async function catalogRow(id: string) {
   return rest;
 }
 
-function syncedRowBody(provider: string, model: string, contextLength = 128000) {
+// #20415: a passthrough provider's synced row no longer advertises the registry placeholder
+// (128000) as context_length, so the default is "omitted"; a real card window still shows.
+function syncedRowBody(provider: string, model: string, contextLength?: number) {
   return {
     id: `${provider}/${model}`,
     object: "model",
@@ -71,7 +73,7 @@ function syncedRowBody(provider: string, model: string, contextLength = 128000) 
     capabilities: { tool_calling: true, reasoning: true },
     // The tip publishes a readable name for a synced row that has none (#18354).
     name: resolveModelDisplayName(model),
-    context_length: contextLength,
+    ...(contextLength === undefined ? {} : { context_length: contextLength }),
   };
 }
 
@@ -96,7 +98,16 @@ test("another provider's synced rows keep the tip's body, whatever they declare"
 test("a synced row cannot turn on tools for a model the registry refuses them", async () => {
   await seedSynced("adapta-web", [{ id: "adapta-one", name: "One", supportsTools: true }]);
   const row = await catalogRow("adapta-web/adapta-one");
-  assert.deepEqual(row.capabilities, { tool_calling: false, reasoning: true });
+  // Adapta is a text-only transport, so its rows also publish every media flag as false.
+  assert.deepEqual(row.capabilities, {
+    tool_calling: false,
+    reasoning: true,
+    vision: false,
+    attachment: false,
+    audio_input: false,
+    video_input: false,
+    file_input: false,
+  });
 });
 
 test("a Mistral card differs from the tip only by its context window", async () => {

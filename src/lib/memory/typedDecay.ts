@@ -173,7 +173,7 @@ export async function sweepDecayedMemories(
     for (const c of decayedList) {
       try {
         if (await deleteMemory(c.id)) deletedIds.push(c.id);
-      } catch (err) {
+      } catch (err: unknown) {
         log.warn("memory.decay.delete.fail", {
           id: c.id,
           error: err instanceof Error ? err.message : String(err),

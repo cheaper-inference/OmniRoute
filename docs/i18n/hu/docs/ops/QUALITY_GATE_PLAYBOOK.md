@@ -19,146 +19,111 @@
 
 ---
 
-## 1. rész — Minősítés és érettségi besorolás
+## 1. rész — ítélet és lejárati besorolás
 
-**Összesített osztályzat: A− / „Haladó”. A projektek felső ~5–10%-a.** A rendszer egymástól függetlenül
-valósít meg több, az iparág által kifejezetten nevesített mintát — ez az összehangoltság legerősebb
-jele (nem egy ellenőrzőlistát másoltunk; egymástól függetlenül ugyanazokra a helyes gyakorlatokra jutottunk).
+**Általános osztályzat: A − / "Advanced". Top ~ a projektek 5–10%-a.** A rendszer önállóan több mintát valósít meg, amelyeket az iparág kifejezetten — nevez, ami a legerősebb igazítási jel (nem másoltunk ellenőrzőlistát, a megfelelő gyakorlatokhoz konvergáltunk).
 
-| Referenciakeretrendszer               | Helyzetünk                                                                                                                                                                                                                                                                                                         | Minősítés                      |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| **OWASP DSOMM** (5 szint, 5 dimenzió) | Stabil 3. szint, a _tesztelési intenzitás_ és a _statikus elemzés mélysége_ terén a 4. szintet közelítjük. A legtöbb szervezet az 1–2. szinten áll.                                                                                                                                                                | **L3→L4**                      |
-| **OpenSSF Scorecard** (18 ellenőrzés) | Megfelelünk a CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (eredetigazolás), Token-Permissions, Vulnerabilities és Dangerous-Workflow ellenőrzéseknek. **Hiányosságok:** a Branch-Protection a `main` ágon KI van kapcsolva; egyes műveletek nincsenek rögzített verzióhoz kötve. | **~7–8/10**                    |
-| **SLSA** (4 szint)                    | `npm publish --provenance` + `id-token: write` + GitHub által üzemeltetett build = **L2**, közelítve az L3-hoz. Az L3+-hoz szükséges megerősített/hermetikus buildkörnyezet hiányzik.                                                                                                                              | **L2→L3**                      |
-| **SonarQube „Clean as You Code”**     | Azonos filozófia: a szigorító kapuk biztosítják a _visszalépés elkerülését_ (az új kód nem rontja a mérőszámot). **Eltérés:** a Sonar **kevés** feltételt javasol; nálunk ~46 kapu van (elfáradási kockázat).                                                                                                      | **Összhangban, fenntartással** |
-| **Quality-Ratchet minta**             | Referenciaértékű megvalósítás: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + szabályozott kihagyás. Kifinomultabb a legtöbb nyilvános példánál.                                                                                                                                               | **Példaértékű**                |
-| **DORA 2024**                         | Nagyon erős a _stabilitási_ tengelyen. Kockázat: a sok kapu növelheti az _átfutási időt_ — ezt a gyors kapuk elkülönítése mérsékli, de lefedettségi hiánnyal jár (lásd a 2. részt).                                                                                                                                | **Erős (stabilitás)**          |
-| **OWASP LLM Top 10 (2025)**           | Az 1. kockázatot (promptinjektálás) futásidejű védelemmel + promptfoo (kiértékelés) + garak (red-team tesztelés) segítségével kezeljük. Szabványos iparági eszközök.                                                                                                                                               | **Lefedve**                    |
-| **Mutációs tesztelés**                | Stryker éjszakánként, 70/50-es küszöbértékekkel, 8 kritikus modulon. Iparági konszenzus (60% meglévő / 80% új kód, éjszakánként) — **ezt felülmúljuk**. **Hiányosság:** a pontszám még nem szigorító mechanizmus része.                                                                                            | **Majdnem kész**               |
+| Referenciakeret                    | Ahol mi állunk                                                                                                                                                                                                                                                                                   | Fokozat                         |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| **OWASP DSOMM** (5 szint, 5 méret) | Szilárd 3. szint, eléri a 4-et _Teszt intenzitása_ és _Statikus mélysége_ esetén. A legtöbb szervezet 1–2.                                                                                                                                                                                       | **L3 → L4**                     |
+| **OpenSSF Scorecard** (18 csekk)   | Sikeresen teljesítjük a CI-teszteket, a kódellenőrzést, a függőség-frissítési eszközt, a fuzzzingot, SAST, az aláírt kiadásokat (eredet), a token-engedélyeket, a sebezhetőségeket, a veszélyes munkafolyamatot.** Hiányosságok:** Elágazás-védelem a `main` OFF; néhány művelet nincs rögzítve. | **~7–8/10**                     |
+| **SLSA** (4 szint)                 | `npm publish --provenance` + `id-token: write` + GitHub által hosztolt build =** L2** , közeledik az L3-hoz. Hiányzik hardened/hermetic builder az L3 +.                                                                                                                                         | **L2 → L3**                     |
+| **SonarQube "Clean as You Code"**  | Azonos filozófia: a racsnis kapu _nem regresszió__ (az új kód nem rontja a mérőszámot).** Eltérés:** Sonar ajánlja** kevés** körülmények; nálunk ~ 46 kapu van (fáradási kockázat).                                                                                                              | **Igazítva, figyelmeztetéssel** |
+| **Minőségi-racsnis minta**         | Referencia megvalósítás: racsnis + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. Kifinomultabb, mint a legtöbb nyilvános példa.                                                                                                                                        | **Példaértékű**                 |
+| **DORA 2024**                      | Nagyon erős a _stabilitás_ tengelyen. Kockázat: a nehéz kapuk _átfutási időbe_ kerülhetnek — amelyet a gyorskapuk felosztása csökkent, de lefedettségi réssel (lásd a 2. részt).                                                                                                                 | **Erős (stabilitás)**           |
+| **OWASP LLM Top 10 (2025)**        | #1 (prompt-injekció) kockázatot a futásidejű őrrel + promptfoo (eval) + garak (vörös csapat) fedezzük. Szabványos ipari szerszámok.                                                                                                                                                              | **Fedett**                      |
+| **Mutációs tesztelés**             | Stryker éjszakai, küszöbértékek 70/50, 8 kritikus modul. Iparági konszenzus (60% meglévő / 80% új, éjszakai) —** megvertük** .** Rés:** pontszám még nem egy racsnis.                                                                                                                            | **Majdnem megvan**              |
 
 ---
 
-## 2. rész — Kritikai értékelés (erősségek + őszinte gyengeségek)
+## 2. rész — kritikus értékelés (erősségek + őszinte gyengeségek)
 
-### Erősségek (ami átlagon felüli)
+### Erősségek (ami az átlag feletti)
 
-1. **Többmetrikás racsnis mechanizmus.** A rendszer szíve. 24 metrika a `quality-baseline.json` fájlban
-   - 4 dedikált alapérték, mindegyikhez irány (`up`/`down`), tolerancia (`eps`), ráhagyás
-     (`tightenSlack`) és `dedicatedGate` jelző tartozik. Ami egyszer ki lett javítva, az **úgy is marad** — ez a
-     kódbázis entrópiájának ellenszere.
-2. **Többrétegű védelem az ellátási lánchoz.** SAST (CodeQL/Sonar) + titkok (gitleaks
-   `useDefault` használatával) + SCA (osv/npm-audit/Trivy/Dependabot) + licencek + zárolási fájl + SBOM + SLSA
-   eredetigazolás + Scorecard + munkafolyamat-megerősítés (zizmor). Kevés kódbázis rendelkezik ilyen teljes eszközkészlettel.
-3. **Goodhart törvényének ellenszerei.** A lefedettség célértékként való használata klasszikus ellenminta
-   („amikor a mérőszám céllá válik, többé nem jó mérőszám”). Megvannak az
-   ellensúlyok: **mutációs tesztelés** (azt méri, hogy a teszt elkapja-e a hibát, nem csak azt,
-   hogy végrehajtja-e a sort), **`check-test-masking`** (megakadályozza az ellenőrzések gyengítését az átmenés érdekében),
-   **modulonkénti minimális lefedettség** (kikényszeríti a MAGAS kockázatú kód tesztelését, nem csak a könnyű részekét) és
-   **`check-pr-evidence`** (18. szigorú szabály).
-4. **Hallucináció elleni / konzisztencia-kapuk.** Ritka és értékes kategória: a `check-known-symbols`,
-   `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` biztosítják, hogy a dokumentációk, specifikációk és
-   sztringalapú diszpécselések létező szimbólumokra mutassanak. Olyan „korhadást” is észlelnek, amelyet a lintelés/tesztelés nem.
-5. **Tanácsadó→blokkoló életciklus.** Az új kapuk tanácsadóként lépnek be (érésük során nem blokkolják az
-   összevonásokat), majd a ciklus végén blokkolóvá válnak. Csökkenti a súrlódást a minőségi plafon elvesztése nélkül.
-6. **Kulturált kihagyás hiányzó infrastruktúra esetén.** A szkennerek (`--ratchet`) `exit 0` kóddal lépnek ki, ha a bináris/hálózat
-   hibázik — a hiányzó infrastruktúra soha nem blokkol legitim PR-t. Érett mérnöki gyakorlat.
-7. **Kodifikált kultúra.** A szigorú szabályok + `trust-but-verify` + elavult engedélyezési lista + bizonyítékkapu
-   automatizált ellenőrzéssé alakítják a fegyelmet.
+1. **Multimetrikus racsnis motor.** A rendszer szíve. 24 mérőszám `quality-baseline.json`
+   - 4 dedikált alapvonal, mindegyik irány (`up`/`down`), tűrés (`eps`), laza (`tightenSlack`) és `dedicatedGate` zászló. Megoldódó dolgok** marad** fix — ez a kódbázis entrópia ellenszere.
+2. **Mélyreható védelem az ellátási lánc számára.** SAST (CodeQL/Sonar) + titkok (gitleaks with `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + licencek + lockfile + SBOM + SLSA származás + Scorecard + munkafolyamat keményítés (zizmor). Kevés kódbázis rendelkezik ezzel a teljes készlettel.
+3. **Goodhart törvényének ellenszerei.** A lefedettség mint cél egy klasszikus antiminta ("amikor az intézkedés célponttá válik, megszűnik jó intézkedés lenni"). Nálunk vannak ellensúlyok:** mutációs tesztelés** (méri, hogy a teszt elkapja-e a hibát, nem csak azt, hogy végrehajtja-e a sort)**`check-test-masking`** (blokkolja a gyengülő állítások átjutását),** modulonkénti lefedettségű padlók** (nem csak a könnyű részeket kényszeríti a MAGAS kockázatú kód tesztelésére) és**`check-pr-evidence`** (Kemény szabály #18).
+4. **Hallucináció elleni / konzisztencia kapuk.** Ritka és értékes kategória: `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` biztosítják, hogy a dokumentumok, specifikációk és karakterlánc-küldések élő szimbólumokra mutassanak. Elkapja a "rothadást", lint/test nem.
+5. **Tanácsadó → blokkoló életciklus.** Az új kapuk figyelmeztető jelzésként lépnek be (ne blokkolják az összevonásokat érés közben), majd blokkolják a ciklus végén. Csökkenti a súrlódást a mennyezet elvesztése nélkül.
+6. **Kecses kihagyás, ha hiányzik az infra.** A szkennerek (`--ratchet`) kilépnek `exit 0` ha a binary/network meghibásodik. A — hiányzó infra soha nem blokkolja a legitim PR. Érett mérnöki munka.
+7. **Kodifikált kultúra.** A kemény szabályok + `trust-but-verify` + elavult engedélyezési lista + bizonyítékkapu a fegyelmet automatizált ellenőrzéssé változtatja.
 
-### Őszinte gyengeségek (valós hiányosságok)
+### Őszinte gyengeségek (valódi hiányosságok)
 
-1. **🔴 A gyors kapuk szétválasztása továbbra is strukturális rést hagy.** A `quality.yml` (PR→`release/**`)
-   most már futtat típusellenőrzést, gyors determinisztikus teszteket és tanácsadó jellegű éles buildet a kódot érintő PR-ekhez,
-   de továbbra sem futtatja a `ci.yml` teljes kiadási PR-felületét (lefedettségi racsnik,
-   csomagartefaktum, integráció, E2E, SonarQube). A motiváció (sebesség) indokolt, de a kapunak
-   ott kell lennie, ahol az összevonás történik (shift-left). **A legnagyobb függőben lévő strukturális javítás.**
-2. **🟠 A kapuk elszaporodásának/kapufáradtságnak a kockázata.** ~46 kapu + 25 feladat RENGETEG. Maga a Sonar is figyelmeztet:
-   a túl sok feltétel „kapufáradtságot” és prioritási vitákat okoz, ami azzal a kockázattal jár, hogy egy kaput
-   figyelmen kívül hagynak. A DORA arra figyelmeztet, hogy a súlyos kapuk növelik az átfutási időt. Ezt tanácsadói szintekkel és
-   nem abszolút racsnikkal mérsékeljük, de hiányzik a **kapunkénti rendszeres megtérülési felülvizsgálat** (egyes,
-   dokumentáció-szinkronizálási mikrokapuk összevonhatók).
-3. **🟠 A mutációs pontszám még nem racsnis.** A lefedettségi mutatók kijátszásának legerősebb ellenszere
-   **tanácsadó jellegű**. Ez a legnagyobb értékű függőben lévő tétel (és már 90%-ban elkészült).
-4. **🟡 Tanácsadó ellenőrzések, amelyeknek blokkolniuk kellene (megfelelő hatókörrel).** Az `osv` (vulnCount) és az `oasdiff`
-   a rögzített alapértékek ellenére tanácsadó jellegű. Az osv tanácsadó jellege érthető (egy régi függőség új CVE-je blokkolna
-   egy nem kapcsolódó PR-t) — de van középút (csak a KRITIKUS+javítható esetek blokkolása, ahogy a
-   Trivy esetében tettük). Az oasdiff tanácsadó jellege azt jelenti, hogy egy szerződést megszegő módosítás átmehet.
-5. **🟡 A futásidejű biztonság csak éjszakai.** A schemathesis/garak/promptfoo/chaos/k6 éjszaka fut.
-   Helyes döntés (lassúak, működő szervert igényelnek), de egy PR bevezethet olyan regressziót az injekció elleni védelemben,
-   amelyet csak a következő éjszaka észlelünk.
-6. **🟡 Az ágvédelem a `main` ágon KI VAN KAPCSOLVA.** A `BRANCH_LOCK_TOKEN` a _kiadási_ ágakat zárolja, de
-   maga a `main` nincs védve. A Scorecard/DSOMM ezért levonást ad. Tulajdonosi beavatkozás szükséges.
-7. **🟡 CodeQL alapértelmezett beállítással; a semgrep nincs kodifikálva.** Az alapértelmezett beállítás működik (0 riasztás), de egy
-   verziókezelésbe beadott `codeql.yml` nagyobb kontrollt biztosít; a semgrep külső felhőplatformon keresztül fut, nincs
-   verziókezelve a repóban.
+1. **🔴 A gyorskapu-hasadás továbbra is szerkezeti lyukat hagy maga után.** `quality.yml` (PR→ `release/**`) most típusellenőrzést, gyors determinisztikus teszteket és egy tanácsadó gyártási buildet futtat a PRs kódhoz, de még mindig nem futtatja a `ci.yml` teljes kiadási-PR felületét (lefedettségi racsni, csomagtermékek, integráció, E2E, SonarQube). A motiváció (sebesség) érvényes, de a kapunak ott kell lennie, ahol az összeolvadás történik (váltás-balra).** A legnagyobb függőben lévő szerkezeti javítás.**
+2. **🟠 Gate sprawl/fatigue kockázat.** ~ 46 gates + 25 jobs A LOT. Maga a Sonar figyelmeztet: túl sok körülmény okozza a "kapu fáradását" és a prioritási vitákat, azzal a kockázattal, hogy egy kaput figyelmen kívül hagynak. DORA figyelmeztet, hogy a nehéz kapuk átfutási időbe kerülnek. Tanácsadó szintekkel és nem abszolút racsnikkal mérsékeljük, de a** időszakos ROI áttekintés kapunként** hiányzik (néhány mikrokapu a doc-synchez konszolidálható).
+3. **🟠 A mutációs pontszám még nem racsnis.** A fedezetjáték elleni legerősebb ellenszer az** tanácsadó** . Ez a legmagasabb értékű függőben lévő elem (és már 90%-a megépült).
+4. **🟡 Tanácsok, amelyeknek blokkolniuk kell (a megfelelő hatókörrel).** `osv` (vulnCount) és `oasdiff` a fagyott alapvonalak ellenére tanácsos. Az osv-advisorynak van értelme (egy régi dep-en lévő új CVE blokkolná a nem kapcsolódó PR) —, de van egy középút (csak CRITICAL+ blokkolása javítható, ahogy a Trivy-nél is tettük). Az oasdiff advisory azt jelenti, hogy a szerződésszegő változás megtörténhet.
+5. **🟡 futásidejű biztonság csak éjszaka használható.** schemathesis/garak/promptfoo/chaos/k6 futni éjjel. Helyes döntés (lassú, éles szerverre van szükség), de a PR beinjektálás-védő regressziót vezethet be, amely csak a következő éjszaka kap el.
+6. **🟡 Az elágazásvédelem a `main` -n OFF.** `BRANCH_LOCK_TOKEN` zárolja az _release_ ágakat, de maga `main` védtelen. Scorecard/DSOMM ding. Tulajdonosi intézkedés szükséges.
+7. **🟡 CodeQL alapértelmezett beállítás; semgrep nincs kodifikálva.** default-setup működik (0 riasztás), de a kész `codeql.yml` nagyobb vezérlést biztosít; A semgrep külső felhőplatformon keresztül fut, a repóban nincs verziószáma.
 
 ---
 
-## 3. rész — Minőség-ellenőrzési pontok teljes katalógusa (hordozható)
+## 3. rész — teljes minőségi ellenőrző pontok katalógusa (hordozható)
 
-Az alábbi 12 kategória újrafelhasználható formában alkotja a „minőségbiztosítási rendszert”. Mindegyik felsorolja a
-**célt** (mit kell védeni), az **általunk használt eszközöket**, valamint az adott megoldás
-**eszközfüggetlen megfelelőjét**, amely bármilyen technológiai környezetben megvalósítható.
+Az alábbi 12 kategória a „minőségi rendszer” újrafelhasználható formában. Mindegyik felsorolja a** célkitűzés** (mit kell védeni), a** eszközöket használunk** és a** eszköz-agnosztikus megfelelője** replikálni bármely veremre.
 
 ### 1. Stílus és formázás (determinisztikus, gyors)
 
-- **OmniRoute:** Prettier + ESLint a lint-staged segítségével (pre-commit), 2 szóköz/dupla idézőjelek/100 oszlop.
-- **Általános:** egy automatikus javításra képes formázó + egy linter, amelyek pre-commit során futnak az előkészített fájlokon.
+- **OmniRoute:** Prettier + ESLint lint-stage-n keresztül (elő-commit), 2-spaces/double-quotes/100col.
+- **Általános:** egy automatikusan javítható formázó + egy linter, amely előre véglegesítésben fut szakaszos fájlokon.
 
 ### 2. Típusok
 
-- **OmniRoute:** `typecheck:core` (blokkoló) + `typecheck:noimplicit:core` (tájékoztató) + `type-coverage` fokozatosan szigorított 92,17%-os küszöbértékkel + fájlonkénti any-keret.
-- **Általános:** szigorú típusellenőrzés a CI-ban + fokozatosan szigorított típuslefedettségi mérőszám + fájlonkénti `any`-/kiskapu-keret.
+- **OmniRoute:** `typecheck:core` (blokkoló) + `typecheck:noimplicit:core` (tanácsadó) + `type-coverage` racsnis 92,17% + fájlonként tetszőleges költségvetésű.
+- **Általános:** szigorú típusellenőrzés CI + racsnis típus-lefedettségi metrika + fájlonkénti `any`/escape-hatch költségvetés.
 
 ### 3. Tesztek (intenzitás)
 
-- **OmniRoute:** 2, egymást nem átfedő futtató (natív Node + vitest), 8 szegmens, globális lefedettség: 60/60/60/60 + fokozatosan szigorított ~76%-os küszöb + **8 modulonkénti minimumérték a kritikus modulokhoz** + éjszakai tulajdonságalapú tesztek + éjszakai **mutációs tesztelés**.
-- **Általános:** tesztfuttató(k) + **abszolút** lefedettségi minimumérték (a nulla ellen) + lefedettségi **szigorítás** (a visszaesés ellen) + **modulonkénti minimumértékek a magas kockázatú kódhoz** (a Goodhart-hatás ellen) + tulajdonságalapú tesztelés a tiszta logikához + éjszakai **mutációs tesztelés** mint a tesztminőség valódi mérőszáma.
+- **OmniRoute:** 2 nem átfedő futó (natív csomópont + vitest), 16 egységnyi szilánk, globális lefedettség 60/60/60/60 + racsnis ~ 76% +** Modulonként 8 szint a kritikus modulokhoz** + éjszakai ingatlantesztek +** mutációs tesztelés** éjszakai.
+- **Általános:** tesztfutó(k) +** abszolút** fedettség padló (anti-nulla) + fedezet** racsnis** (anti-regresszió) +** modulonkénti emeletek magas kockázatú kódokhoz** (anti-Goodhart) + tulajdonság alapú a tiszta logikai + érdekében** mutációs tesztelés** éjszaka, mint a teszt minőségének valódi mércéje.
 
-### 4. Tesztelési szabályzat (kijátszás ellen)
+### 4. Tesztelési szabályzat (játékellenes)
 
-- **OmniRoute:** `pr-test-policy` (az éles kódhoz teszt szükséges), `check-test-masking` (blokkolja a gyengített ellenőrzéseket), `pr-evidence` (a sikerességi állításhoz bizonyítékblokk szükséges), `test-discovery` (minden tesztet begyűjt valamelyik futtató).
-- **Általános:** „új kód ⇒ új teszt” ellenőrzési kapu + eltávolított ellenőrzéseket/tautológiákat észlelő eszköz + bizonyítékkövetelmény (TDD vagy élő teszt) + annak garantálása, hogy egyetlen teszt se maradjon gazdátlanul a globmintákon kívül.
+- **OmniRoute:** `pr-test-policy` (a termékkód tesztet igényel), `check-test-masking` (blokkolja a gyengített állításokat), `pr-evidence` (a sikerkövetelés bizonyítékblokkot igényel), `test-discovery` (minden tesztet, amelyet egy futó gyűjt össze).
+- **Általános:** "új kód ⇒ új teszt" kapu + assert-removed/tautology detektor + bizonyíték követelmény (TDD vagy élő teszt) + garancia arra, hogy egyetlen teszt sem marad el árva a világokon kívül.
 
-### 5. Komplexitás és kódállapot (fokozatos szigorítások)
+### 5. Összetettség és kód állapota (racsnis)
 
-- **OmniRoute:** ESLint-figyelmeztetések (3769↓), jscpd-duplikáció (5,72%↓), ciklomatikus komplexitás + maximális sorszám (1800↓), kognitív komplexitás sonarjs használatával (753↓), holt kód/nem használt exportok knip használatával (339↓), fájlonkénti fájlméret (befagyasztott, csak csökkenthető), körkörös függőségek (egyedi Tarjan-algoritmus, blokkoló).
-- **Általános:** minden kódállapot-mérőszám fokozatos szigorítása (figyelmeztetések, duplikáció, ciklomatikus **és** kognitív komplexitás, holt kód, fájlméret, importálási ciklusok). Az irány mindig: „ne legyen visszaesés”.
+- **OmniRoute:** ESLint-figyelmeztetések (3769 ↓), jscpd duplikáció (5,72%↓), ciklomatikus + max-lines komplexitás (1800 ↓), kognitív komplexitás szonárjai (753 ↓), dead-code/unused-exports knip (339 ↓), shrinkize-frozenon,-), perize-frozen fájl körkörös-deps (egyedi Tarján, blokkolás).
+- **Általános:** Ratchet minden egészségügyi mutatót (figyelmeztetések, duplikáció, ciklomatikus** és** kognitív komplexitás, holt kód, fájlméret, importálási ciklusok). Az irány mindig "ne regresszió".
 
-### 6. Statikus biztonság (SAST + titkos adatok)
+### 6. Statikus biztonság (SAST + secrets)
 
-- **OmniRoute:** CodeQL (a riasztások szigorítási küszöbe = 0), gitleaks (`[extend] useDefault=true` — kritikus fontosságú!), SonarQube, egyedi biztonsági szabályok (public-creds, error-helper, route-guard-membership, route-validation).
-- **Általános:** SAST (CodeQL/Sonar/semgrep) riasztási szigorítással + titokszkenner **örökölt alapértelmezett szabálykészlettel** (az alapértelmezést felülíró egyedi konfiguráció = vakfolt) + projektspecifikus Hard Rule biztonsági kapuk.
+- **OmniRoute:** CodeQL (ratchet alerts = 0), gitleaks (`[extend] useDefault=true` — kritikus!), SonarQube, egyéni biztonsági szabályok (public-creds, error-helper, route-guard-tagság, route-validation).
+- **Általános:** SAST (CodeQL/Sonar/semgrep) figyelmeztető racsnis + titkok szkennerrel** örökölt alapértelmezett szabálykészlet** (egyéni konfiguráció, amely felülírja az alapértelmezett = blind-ot) + projekt-specifikus Hard Rule biztonsági kapuk.
 
 ### 7. Ellátási lánc (függőségek)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX-engedélyezési lista), lockfile-lint (HTTPS+sha512+registry), `check-deps` a slopsquatting ellen (engedélyezési lista + kor ≥72 óra).
-- **Általános:** több forrást használó SCA + licencengedélyezési lista + zárolási fájl integritásának ellenőrzése + függőségi engedélyezési lista kor-/typosquatting-ellenőrzéssel + csoportosított frissítéseket kezelő bot.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), licenc-ellenőrző (SPDX engedélyezési lista), lockfile-lint (HTTPS+ sha512 + registry), `check-deps` anti-slopsquatting (allowlist + ≥ age2hz ql).
+- **Általános:** többforrású SCA + licencengedélyek listája + zárfájl integritásának ellenőrzése + függőségi engedélyezési lista age/typosquatting check + csoportos frissítőbottal.
 
-### 8. Ellátási lánc (build és kiadás)
+### 8. Ellátási lánc (építés és kiadás)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA-eredetigazolás (`--provenance`), OpenSSF Scorecard (hetente), munkafolyamatok megerősítése (zizmor: artipacked→`persist-credentials:false`, gyorsítótár-mérgezés, tokenjogosultságok).
-- **Általános:** SBOM létrehozása közzétételkor + aláírt eredetigazolás (SLSA L2+) + ütemezett Scorecard + minden munkafolyamat megerősítése (minimális jogosultságú tokenek, ne legyenek megőrzött hitelesítő adatok a módosításokat nem feltöltő checkout esetén, az actionök SHA alapján rögzítve).
+- **OmniRoute:** SBOM (CycloneDX + syft ), SLSA származás (`--provenance`), OpenSSF Scorecard (heti), munkafolyamat-megerősítés (zizmor: artipacked → `persist-credentials:false`, gyorsítótár-mérgezés, token-engedélyek).
+- **Általános:** SBOM generálása közzétételkor + aláírt származás (SLSA L2 +) + ütemezett Scorecard + minden munkafolyamat megszilárdítása (minimális jogosultsági jogkivonatok, nem megőrzött hitelesítési adatok a nem pusher fizetésnél, SHA által rögzített műveletek).
 
 ### 9. Szerződések és API
 
-- **OmniRoute:** oasdiff (törő OpenAPI-változások), schemathesis (éjszakai szerződés-fuzzolás), openapi-coverage (dokumentált útvonalak százalékos aránya, fokozatosan szigorított 38,3%), openapi-security-tiers (specifikáció és útvonalvédelem összevetése).
-- **Általános:** törő változásokat észlelő szerződés-összehasonlítás (oasdiff/buf) + specifikáció szerinti tulajdonságalapú fuzzolás (schemathesis) + fokozatosan szigorított dokumentációs lefedettség + a specifikáció és a kód konzisztenciája.
+- **OmniRoute:** oasdiff (breaking-change OpenAPI), séma (contract fuzz nightly), openapi-lefedettség (dokumentált útvonalak %-a, racsnis 38,3%), openapi-security-tiers (spec vs route-guard).
+- **Általános:** szerződésszegés-módosítás különbség (oasdiff/buf) + tulajdonság alapú fuzz a specifikációval szemben (séma) + racsnis dokumentációs lefedettség + spec ↔ kód konzisztencia.
 
-### 10. Dokumentáció és i18n (elavulás ellen)
+### 10. Dokumentumok és i18n (rothadásgátló)
 
-- **OmniRoute:** docs-sync (tükrözött verziók), docs-counts-sync (a dokumentációban és a kódban szereplő számok összevetése), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + fokozatosan szigorított 80,1%).
-- **Általános:** verziók/számok/környezeti változók szinkronizálása a dokumentáció és a kód között (ellenőrzési kapu, nem bizalmi alap) + belső hivatkozások ellenőrzése + fokozatosan szigorított i18n-lefedettség.
+- **OmniRoute:** docs-sync (tükrözéses verziók), docs-counts-sync (számok a dokumentumokban vs. kódban), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80,1%).
+- **Általános:** szinkronizálja versions/counts/env-vars a dokumentumok és a kód között (kapu, nem megbízható) + belső hivatkozások érvényesítése + kiragadott i18n lefedettség.
 
-### 11. Hallucináció elleni védelem / konzisztencia (a ritka kategória)
+### 11. Anti-hallucináció/konzisztencia (ritka kategória)
 
-- **OmniRoute:** known-symbols (sztringalapú diszpécselés ⇒ létező szimbólum), provider-consistency, fetch-targets (kliensoldali fetch ⇒ valós útvonal), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **Általános:** minden „duplikált igazságforráshoz” (regiszter, sztringalapú diszpécselés, rétegek közötti hivatkozások) olyan kapu, amely bizonyítja, hogy mindkét oldal egyezik. Ez észleli azt az elavulást, amelyet a típusellenőrzés és a tesztek nem.
+- **OmniRoute:** ismert szimbólumok (string dispatch ⇒ élő szimbólum), szolgáltató-konzisztencia, fetch-targets (client fetch ⇒ real route), docs-symbols, db-szabályok (Hard Rules #2/#5), migrációs számozás.
+- **Általános:** minden "megkettőzött igazságforráshoz" (nyilvántartás, karakterlánc-küldés, rétegek közötti hivatkozások) egy kapu, amely bizonyítja, hogy mindkét oldal megegyezik. Elkapja azt a rothadást, amit typecheck/test nem.
 
-### 12. Ellenálló képesség és szakterület (termékspecifikus)
+### 12. Rugalmasság és tartomány (termékspecifikus)
 
-- **OmniRoute:** chaos (hibainjektálás), heap-growth (memóriaszivárgás), k6 (tartósterheléses teszt), promptfoo+garak (LLM-red team az OWASP LLM Top 10 alapján), a reziliencia 3 törvénye (circuit-breaker/cooldown/lockout).
-- **Általános:** azonosítsd a **saját** szakterületed meghibásodási módjait, és mindegyikhez legyen ellenőrzési kapu — még ha csak éjszakánként fut is. AI-alkalmazásoknál: injektálás elleni red team tesztelés. Elosztott rendszereknél: káoszteszt + szivárgásteszt + tartósterheléses teszt.
+- **OmniRoute:** káosz (hibabefecskendezés), halomnövekedés (szivárgás), k6 (áztatás), promptfoo + garak (LLM red-team OWASP LLM Top 10), a 3 rugalmassági törvény (circuit-breaker/cooldown/lockout).
+- **Általános:** azonosítsa a meghibásodási módokat** a te** domain és legyen egy kapu (még ha éjszaka is) mindegyikhez. AI alkalmazásokhoz: injekciós red-team. Elosztott rendszerek esetén: káosz + szivárgás + áztatás.
 
 ---
 

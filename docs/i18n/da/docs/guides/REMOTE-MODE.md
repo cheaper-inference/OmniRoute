@@ -44,42 +44,37 @@ din bærbare computer                     ekstern OmniRoute (VPS)
 
 ---
 
-## Tilslutning
+## Forbinder
 
 ### Med administrationsadgangskoden (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Administrationsadgangskode for http://192.168.0.15:20128: ********
-# ✔ Tilsluttet til http://192.168.0.15:20128 — kontekst '192.168.0.15' (omfang: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Adgangskodeflowet udsteder som standard et **admin**-token (du har adgangskoden, så
-du har allerede fuld kontrol). Begræns omfanget med `--scope`:
+Adgangskoden flow præger en** admin** token som standard (du har adgangskoden, så du allerede har fuld kontrol). Downscope med `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Indstillinger: `--port <p>` (når værten ikke har en), `--name <ctx>` (kontekstnavn),
-`--scope read|write|admin`. En fuld URL anvendes som angivet:
-`omniroute connect https://omni.example.com`.
+Valgmuligheder: `--port <p>` (når værten ikke har nogen), `--name <ctx>` (kontekstnavn), `--scope read|write|admin`. En fuld URL honoreres som den er: `omniroute connect https://omni.example.com`.
 
-Når serveren har aktiveret dashboardets tofaktorgodkendelse (Indstillinger →
-Sikkerhed), afvises adgangskoden alene: CLI'en beder derefter om koden fra
-godkendelsesappen (eller en gendannelseskode). Angiv den på forhånd med
-`--totp <code>` til ikke-interaktiv brug.
+Når serveren har dashboard to-faktor autentificering aktiveret (Settings → Security), bliver adgangskoden alene afvist: CLI beder derefter om koden fra autentificeringsappen (eller en gendannelseskode). Send det foran med `--totp <code>` til ikke-interaktiv brug.
+
+Adgangskodeflowet følger dashboardets login-politik. Når OIDC er den eneste login-sti, eller login med adgangsnøgle er aktiveret, afvises `omniroute connect` med `403` på samme måde som et dashboard-adgangskode-login er; i adgangsnøgletilstand fungerer det stadig fra værten selv. Brug i stedet et forudgenereret token (næste afsnit).
 
 ### Med et forudgenereret token
 
-Generér et token med begrænset omfang i kontrolpanelet (eller med
-`omniroute tokens create`), og indsæt det — ingen adgangskode nødvendig:
+Generer et scoped token i dashboardet (eller med `omniroute tokens create`), og indsæt det — uden adgangskode:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI'en validerer det via `GET /api/cli/whoami` og gemmer det som den aktive kontekst.
+CLI validerer det via `GET /api/cli/whoami` og gemmer det som den aktive kontekst.
 
 ---
 
@@ -201,49 +196,34 @@ udbyderspecifik port, der skal tunneleres.
 
 ## Tilslutning af Codex / Grok på en fjerninstallation (udbydere med fast loopback)
 
-Codex, xAI (`xai-oauth`) og Grok CLI (`grok-cli`) registrerer en **fast**
-loopback-`redirect_uri` hos deres upstream-OAuth-app. OmniRoute kan ikke ændre den —
-udbyderen sender altid browseren tilbage til den samme hardkodede adresse:
+Codex, xAI (`xai-oauth`) og Grok CLI (`grok-cli`) registrerer en** fast** loopback `redirect_uri` med deres upstream OAuth app. OmniRoute kan ikke ændre det — udbyderen sender altid browseren tilbage til den samme hardkodede adresse:
 
-| Udbyder     | Fast callback, som udbyderen omdirigerer til |
-| ----------- | -------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`        |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`            |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`            |
+| Udbyder     | Fast tilbagekald udbyderen omdirigerer til |
+| ----------- | ------------------------------------------ |
+| `codex`     | `http://localhost:1455/auth/callback`      |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`          |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`          |
 
-`localhost` betyder her **maskinen, der kører browseren**, mens OmniRoutes
-PKCE-callbackserver lytter på **serverens** loopback. Åbn dashboardet på en
-LAN-adresse som `http://192.168.0.15:20128`, og de to mødes aldrig:
-Godkendelseskoden leveres til din egen laptops `localhost:1455`, hvor intet
-lytter, og udbyderen kan ikke gennemføre login uden at vise en fejl.
+`localhost` der betyder** maskinen, der kører browseren** , mens OmniRoute's PKCE tilbagekaldsserver lytter på** serverens** loopback. Åbn dashboardet på en LAN adresse som `http://192.168.0.15:20128`, og de to mødes aldrig: autorisationskoden leveres til din egen bærbare pc's `localhost:1455`, hvor intet lytter, og udbyderen mislykkes med at logge ind uden at se en fejl.
 
-Dashboardet registrerer dette, før pop op-vinduet åbnes, og viser tunnelkommandoen
-i stedet for at lade login mislykkes uden nogen synlig fejl (#8046).
+Dashboardet registrerer dette, før du åbner pop op-vinduet og viser tunnelkommandoen i stedet for at lade login fejle lydløst (#8046).
 
-### Løsning — videresend **begge** porte
+### Fix — fremad** begge** havne
 
 ```bash
-# På maskinen, der kører BROWSEREN:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# gå derefter til http://localhost:20128, og tilslut Codex derfra
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Der kræves to videresendelser, og hvis kun én videresendes, mislykkes det stadig:
+Der kræves to fremsendelser, og kun én videresendelse mislykkes stadig:
 
-- **`20128`** (dashboardporten) gør origin til ægte localhost, hvilket er det,
-  der får OmniRoute til overhovedet at starte PKCE-callbackserveren — en LAN-origin
-  når aldrig denne gren.
-- **`1455`** (udbyderens faste callbackport) er den port, browseren sendes tilbage
-  til; den skal tunneleres videre til serverens loopback.
+- **`20128`** (dashboard-porten) gør oprindelsen til true-localhost, hvilket er det, der får OmniRoute til overhovedet at starte PKCE tilbagekaldsserveren — en LAN origin når aldrig den gren.
+- **`1455`** (udbyderens faste tilbagekaldsport) er det sted, hvor browseren sendes tilbage til; den skal tunnelere igennem til serverens loopback.
 
-Udskift `1455` med `56121`/`56122`, når du tilslutter xAI eller Grok CLI, og
-`20128` med din faktiske dashboardport. Hold tunnelen åben, indtil forbindelsen
-vises som aktiv.
+Byt `1455` til `56121`/`56122` når du tilslutter xAI eller Grok CLI, og `20128` med din faktiske dashboard-port. Hold tunnelen åben, indtil forbindelsen vises som aktiv.
 
-> **Ingen SSH-adgang?** Codex og Grok CLI accepterer også et indsat token — fanen
-> **Indsæt API-nøgle** / **Importér auth.json** i forbindelsesdialogen. Denne metode
-> har intet loopback-callback, så den fungerer fra enhver origin. Codex accepterer
-> desuden et separat adgangstoken eller en `~/.codex/auth.json`-sessionsblob.
+> **Ingen SSH adgang?** Codex og Grok CLI accepterer også en indsat token — the** Indsæt API nøgle** /** Importer auth.json** fanen i forbindelsesdialogen. Denne sti har ingen tilbagekaldelse, så den fungerer fra enhver oprindelse. Codex accepterer desuden en bar adgangstoken eller en `~/.codex/auth.json` session blob. En uigennemsigtig Codex personlig adgangstoken (`at-...`) går i** Adgangstoken** fanen. Kontoen kontrolleres, før tokenet gemmes. Tokenet har en begrænset levetid og bør roteres, selv når udstederen ikke tilbyder nogen udløb. Sletning af den lokale forbindelse tilbagekalder ikke upstream-tokenet. Tilbagekald det på https://chatgpt.com/admin/access-tokens. Dette er kompatibilitet med en officiel legitimation for en betroet privat implementering, ikke en godkendelse. Den dedikerede side med adgangstoken beskriver i øjeblikket Business- og Enterprise-arbejdsområder; de generiske Codex godkendelsesdokumenter beskriver stadig Enterprise.
 
 ---
 

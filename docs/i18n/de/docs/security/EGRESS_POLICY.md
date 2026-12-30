@@ -53,51 +53,51 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ---
 
-## Warum sie existiert
+## Warum es existiert
 
-Eingeführt in PR [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777). Die zugrunde liegenden Probleme:
+Eingeführt in PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777). Die motivierenden Probleme:
 
-| Problem                                                    | Was die Direktive behebt                                                                                                                                                                                                                                                                                                                                                       |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **IPv6-only-Egress weicht auf IPv4 aus**                   | Wenn ein Proxy-Host sowohl über A- als auch AAAA-Einträge verfügt (oder das Betriebssystem IPv4 bevorzugt), kann Happy Eyeballs ausgehende Verbindungen über IPv4 herstellen, obwohl ein reiner IPv6-Pfad vorgesehen ist. Durch die Festlegung auf `ipv6` wird dieses Leck verhindert.                                                                                         |
-| **Widerruf aufgrund gemeinsam genutzter Egress-Anomalien** | Anbieter mit Rotation (codex/openai) widerrufen Token, wenn viele Konten bei hohem Volumen über **dieselbe** IP-Adresse ausgehenden Datenverkehr senden. Die Steuerung der Egress-Familie trägt dazu bei, Konten auf separaten, vorhersehbaren Egress-Pfaden zu halten (siehe [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) für die zugehörige Egress-IP-Diagnose). |
-| **Deterministischer Egress für Compliance/Tests**          | Wenn garantiert werden muss, dass Datenverkehr über eine bestimmte Familie das System verlässt, reicht `auto` nicht aus.                                                                                                                                                                                                                                                       |
+| Problem                                              | Was die Richtlinie behebt                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IPv6-only Ausgang geht an IPv4 verloren**          | Wenn ein Proxy-Host sowohl A- als auch AAAA -Einträge hat (oder der OS IPv4 bevorzugt), können Happy Eyeballs über IPv4 anrufen, selbst wenn Sie einen IPv6-only Pfad beabsichtigen. Durch das Anheften von `ipv6` wird dieses Leck behoben.                                                                                                                        |
+| **Widerruf der Shared-Egress-Anomalie**              | Rotierende Anbieter (codex/openai) widerrufen Token, wenn viele Konten über das Konto ausgehen** Dasselbe** IP bei hoher Lautstärke. Die Steuerung der Egress-Familie ist Teil der Führung von Konten auf eindeutigen, vorhersehbaren Egress-Pfaden (siehe [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) für die damit verbundenen Egress-IP-Diagnosen). |
+| **Deterministischer Ausgang für compliance/testing** | Wenn Sie den Verkehr über eine bestimmte Familie garantieren müssen, reicht `auto` nicht aus.                                                                                                                                                                                                                                                                       |
 
-Die Direktive gilt bewusst **pro Proxy** und nicht global — verschiedene Proxys in Ihrem Pool können unterschiedliche Richtlinien verwenden.
+Die Richtlinie ist absichtlich** pro Proxy** , nicht global — Verschiedene Proxys in Ihrem Pool können unterschiedliche Richtlinien haben.
 
 ---
 
 ## Die drei Werte
 
-| Wert   | UI-Bezeichnung             | Verhalten                                                                                                                                                                                                        |
-| ------ | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto` | `Automatisch (Dual-Stack)` | Das Betriebssystem wählt die Familie aus. Bei einem Proxy-Host als IP-Literal ist die Familie durch das Literal vorgegeben; bei einem Hostnamen kommen beide Familien infrage. Dies ist die Standardeinstellung. |
-| `ipv4` | `Nur IPv4`                 | Beschränkt die Verbindung auf IPv4. Schlägt geschlossen fehl, wenn der Proxy-Host keinen IPv4-Datensatz (A) besitzt.                                                                                             |
-| `ipv6` | `Nur IPv6`                 | Beschränkt die Verbindung auf IPv6. Schlägt geschlossen fehl, wenn der Proxy-Host keinen IPv6-Datensatz (AAAA) besitzt.                                                                                          |
+| Wert   | UI Label            | Verhalten                                                                                                                                                                          |
+| ------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto` | `Auto (dual-stack)` | OS wählt die Familie aus. Bei einem IP-Literal-Proxy-Host ist die Familie dem Literal eigen; Für einen Hostnamen sind beide Familien berechtigt. Dies ist die Standardeinstellung. |
+| `ipv4` | `IPv4 only`         | Pinnt die Verbindung zu IPv4. Das Schließen schlägt fehl, wenn der Proxy-Host keinen IPv4 (A)-Eintrag hat.                                                                         |
+| `ipv6` | `IPv6 only`         | Pinnt die Verbindung zu IPv6. Das Schließen schlägt fehl, wenn der Proxy-Host keinen IPv6 Datensatz (AAAA) hat.                                                                    |
 
-Die UI-Zeichenfolgen befinden sich in `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
+UI -Strings leben in `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
 
 ---
 
-## Konfiguration
+## So konfigurieren Sie es
 
-### Dashboard
+### Armaturenbrett
 
-Das Auswahlfeld befindet sich im Proxy-Formular der Registerkarte **Proxy-Pool**:
+Der Selektor liegt in der Proxy-Form vor** Proxy-Pool** Tab:
 
-1. Öffnen Sie **Dashboard → Einstellungen → Proxy → Proxy-Pool**
-2. Fügen Sie einen Proxy hinzu oder bearbeiten Sie einen vorhandenen Proxy
-3. Stellen Sie im Dropdown-Menü **IP-Familie** `Automatisch (Dual-Stack)`, `Nur IPv4` oder `Nur IPv6` ein
-4. Speichern Sie
+1. Offen** Dashboard → -Einstellungen → -Proxy → Proxy-Pool**
+2. Fügen Sie einen Proxy hinzu oder bearbeiten Sie ihn
+3. Stellen Sie die ein**IP Familie** Dropdown zu `Auto (dual-stack)`, `IPv4 only` oder `IPv6 only`
+4. Speichern
 
-Das Steuerelement wird von `ProxyRegistryManager.tsx` gerendert (eingebunden in `proxy/ProxyPoolTab.tsx`).
+Die Steuerung wird von `ProxyRegistryManager.tsx` gerendert (gemountet in `proxy/ProxyPoolTab.tsx`).
 
 ### API
 
-Das Feld `family` ist Teil der Payloads zum Erstellen und Aktualisieren der Proxy-Registry. Es wird durch `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) validiert und von `POST` / `PATCH /api/v1/management/proxies` verarbeitet:
+Das `family` Feld ist Teil der Proxy-Registrierungs- create/update Nutzdaten, wird von `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) validiert und von `POST` / `PATCH /api/v1/management/proxies` verarbeitet:
 
 ```bash
-# Einen reinen IPv6-Proxy erstellen
+# Create an IPv6-only proxy
 curl -X POST http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{
@@ -108,15 +108,15 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
     "family": "ipv6"
   }'
 
-# Einen vorhandenen Proxy auf ausschließlich IPv4 umstellen
+# Change an existing proxy to IPv4-only
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{ "id": "proxy-uuid-here", "family": "ipv4" }'
 ```
 
-Dasselbe Feld wird auch vom Inline-Proxy-Konfigurationsobjekt akzeptiert, das für Upstream-Proxy-Einträge verwendet wird (`upstream_proxy_config.family`, siehe [Datenmodell](#data-model)).
+Das gleiche Feld wird auch vom Inline-Proxy-Konfigurationsobjekt akzeptiert, das für Upstream-Proxy-Einträge verwendet wird (`upstream_proxy_config.family`, siehe [Datenmodell](#data-model) ).
 
-Informationen zur übrigen CRUD-/Zuweisungs-API für Proxys finden Sie unter [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
+Den Rest des Proxys CRUD/assignment API finden Sie unter [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
 
 ---
 

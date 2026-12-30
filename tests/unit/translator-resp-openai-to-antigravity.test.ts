@@ -96,7 +96,7 @@ test("OpenAI -> Antigravity: tool call arguments accumulate and emit once on fin
   });
   assert.equal(final.response.candidates[0].finishReason, "STOP");
   assert.equal(final.response.usageMetadata.promptTokenCount, 8);
-  assert.equal(final.response.usageMetadata.candidatesTokenCount, 5);
+  assert.equal(final.response.usageMetadata.candidatesTokenCount, 4);
   assert.equal(final.response.usageMetadata.totalTokenCount, 13);
   assert.equal(final.response.usageMetadata.thoughtsTokenCount, 1);
   assert.equal(final.response.usageMetadata.cachedContentTokenCount, 2);
@@ -158,7 +158,7 @@ test("OpenAI -> Antigravity: a trailing usage-only chunk (choices: []) after the
   assert.ok(trailing, "usage-only chunk after the finish chunk must reach the client");
   assert.deepEqual(trailing.response.usageMetadata, {
     promptTokenCount: 10,
-    candidatesTokenCount: 6,
+    candidatesTokenCount: 4,
     totalTokenCount: 16,
     thoughtsTokenCount: 2,
     cachedContentTokenCount: 4,
@@ -255,4 +255,32 @@ test("translateResponse OPENAI -> ANTIGRAVITY: usageMetadata from a trailing usa
   assert.equal(withUsage[0].response.usageMetadata.cachedContentTokenCount, 4);
   assert.equal(withUsage[0].response.usageMetadata.thoughtsTokenCount, 2);
   assert.equal(out[out.length - 1], withUsage[0]);
+});
+
+test("Antigravity emits text before ordered tool calls and clears them after finish", () => {
+  const state = {};
+  const result = openaiToAntigravityResponse(
+    {
+      choices: [
+        {
+          delta: {
+            content: "ready",
+            tool_calls: [
+              { index: 1, function: { name: "second", arguments: "{" } },
+              { index: 0, function: { name: "first", arguments: '{"id":7}' } },
+            ],
+          },
+          finish_reason: "tool_calls",
+        },
+      ],
+    },
+    state
+  );
+  assert.deepEqual(result.response.candidates[0].content.parts, [
+    { text: "ready" },
+    { functionCall: { name: "first", args: { id: 7 } } },
+    { functionCall: { name: "second", args: {} } },
+  ]);
+  const repeated = openaiToAntigravityResponse({ choices: [{ finish_reason: "stop" }] }, state);
+  assert.deepEqual(repeated.response.candidates[0].content.parts, [{ text: "" }]);
 });

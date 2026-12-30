@@ -1,17 +1,20 @@
 "use client";
 
 import Icon from "@/shared/components/Icon";
+import { Alert } from "@omniroute/ui-kit/alert";
 
 import { useState, useEffect, useMemo } from "react";
-import { useTranslations } from "next-intl";
 import { Progress } from "@omniroute/ui-kit/progress";
 import Collapsible from "@/shared/components/Collapsible";
 import { Card, Button, Select, Badge } from "@/shared/components";
 import Input from "@/shared/components/Input";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { getExampleTemplates, FORMAT_META, FORMAT_OPTIONS } from "../../exampleTemplates";
+import { exampleBodyForModel } from "../../exampleBody";
 import { useProviderOptions } from "../../hooks/useProviderOptions";
 import { useAvailableModels } from "../../hooks/useAvailableModels";
 import type { AdvancedAccordionProps } from "../../types";
+import { useTranslatorLabels } from "../useTranslatorLabels";
 
 /**
  * TestBenchAccordion — Refactor of TestBenchMode wrapped in Collapsible.
@@ -68,16 +71,7 @@ interface TestBenchAccordionProps extends Omit<AdvancedAccordionProps, "slug"> {
 }
 
 function TestBenchContent() {
-  const t = useTranslations("translator");
-
-  const translateOrFallback = (key: string, fallback: string): string => {
-    try {
-      const translated = t(key);
-      return translated === key || translated === `translator.${key}` ? fallback : translated;
-    } catch {
-      return fallback;
-    }
-  };
+  const { t, tr: translateOrFallback } = useTranslatorLabels();
 
   const scenarioLabels: Record<string, string> = {
     "simple-chat": t("scenarioSimpleChat"),
@@ -126,7 +120,7 @@ function TestBenchContent() {
       }
 
       // Override model in template body with user-selected model
-      const bodyWithModel: Record<string, unknown> = { ...body, model };
+      const bodyWithModel = exampleBodyForModel(body, model);
       // For Gemini format that uses 'contents' instead of 'messages'
       if ((body as Record<string, unknown>).contents) bodyWithModel.model = model;
 
@@ -147,7 +141,7 @@ function TestBenchContent() {
           ...prev,
           [scenario.id]: {
             status: "error",
-            error: t("translationFailed", { error: translateData.error ?? "" }),
+            error: t("translationFailed", { error: extractApiErrorMessage(translateData, "") }),
             latency: Date.now() - start,
           },
         }));
@@ -158,7 +152,7 @@ function TestBenchContent() {
       const sendRes = await fetch("/api/translator/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, body: translateData.result }),
+        body: JSON.stringify({ provider, body: translateData.result, sourceFormat }),
       });
 
       const latency = Date.now() - start;
@@ -169,7 +163,10 @@ function TestBenchContent() {
           ...prev,
           [scenario.id]: {
             status: "error",
-            error: errData.error || t("errorMessage", { message: `HTTP ${sendRes.status}` }),
+            error: extractApiErrorMessage(
+              errData,
+              t("errorMessage", { message: `HTTP ${sendRes.status}` })
+            ),
             latency,
             httpStatus: sendRes.status,
           },
@@ -219,13 +216,13 @@ function TestBenchContent() {
   return (
     <div className="space-y-5 min-w-0">
       {/* Info Banner */}
-      <div className="flex items-start gap-3 px-4 py-3 rounded-lg bg-primary/5 border border-primary/10 text-sm text-text-muted">
-        <Icon name="info" size={20} className="text-primary mt-0.5" />
-        <div>
-          <p className="font-medium text-text-main mb-0.5">{t("compatibilityTester")}</p>
-          <p>{t("testBenchDescription")}</p>
-        </div>
-      </div>
+      <Alert
+        variant="info"
+        dismissible={false}
+        icon={<Icon name="info" size={18} />}
+        title={t("compatibilityTester")}
+        description={t("testBenchDescription")}
+      />
 
       {/* Controls */}
       <Card>
@@ -292,7 +289,9 @@ function TestBenchContent() {
           <div className="p-4">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-3">
-                <h3 className="text-sm text-text-main">{t("compatibilityReport")}</h3>
+                <h3 className="ci-heading" data-size="sm">
+                  {t("compatibilityReport")}
+                </h3>
                 <Badge
                   variant={
                     compatibility >= 80 ? "success" : compatibility >= 50 ? "warning" : "error"
@@ -368,7 +367,7 @@ function TestBenchContent() {
                       <p className="text-sm font-medium text-text-main">
                         {scenarioLabels[scenario.id] || scenario.id}
                       </p>
-                      <p className="text-[10px] text-text-muted uppercase">
+                      <p className="ci-eyebrow" data-size="3xs">
                         {srcMeta.label} →{" "}
                         {providerOptions.find((o) => o.value === provider)?.label || provider}
                       </p>
@@ -422,16 +421,7 @@ function TestBenchContent() {
 }
 
 export default function TestBenchAccordion({ forceOpen, onOpenChange }: TestBenchAccordionProps) {
-  const t = useTranslations("translator");
-
-  const translateOrFallback = (key: string, fallback: string): string => {
-    try {
-      const translated = t(key);
-      return translated === key || translated === `translator.${key}` ? fallback : translated;
-    } catch {
-      return fallback;
-    }
-  };
+  const { tr: translateOrFallback } = useTranslatorLabels();
 
   /**
    * Lazy-render guard (D7): Collapsible already gates children behind `open && ...`

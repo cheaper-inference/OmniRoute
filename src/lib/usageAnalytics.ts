@@ -83,6 +83,37 @@ function getApiKeyAnalyticsKey(
   return apiKeyId ? `id:${apiKeyId}` : `name:${apiKeyName || "unknown"}`;
 }
 
+interface UsageEntry {
+  timestamp: string | number | Date;
+  model: string;
+  provider: string;
+  connectionId?: string | null;
+  apiKeyId?: string | null;
+  apiKeyName?: string | null;
+  tokens?: Parameters<typeof computeCostFromPricing>[1];
+}
+
+interface RequestTotals {
+  requests: number;
+  cost: number;
+}
+
+interface TokenBreakdown extends RequestTotals {
+  promptTokens: number;
+  completionTokens: number;
+}
+
+interface UsageTotals extends TokenBreakdown {
+  totalTokens: number;
+}
+
+interface KeyUsage extends UsageTotals {
+  apiKey: string;
+  apiKeyId: string | null;
+  apiKeyName: string;
+  historicalApiKeyNames: string[];
+}
+
 /**
  * Compute all analytics data from usage history
  * @param {Array} history - Array of usage entries
@@ -91,7 +122,7 @@ function getApiKeyAnalyticsKey(
  * @returns {Object} Analytics data
  */
 export async function computeAnalytics(
-  history: any[],
+  history: UsageEntry[],
   range = "30d",
   connectionMap: Record<string, string> = {},
   options: { startDate?: string; endDate?: string } = {}
@@ -117,7 +148,7 @@ export async function computeAnalytics(
   };
 
   // ---- Daily trend ----
-  const dailyMap: Record<string, any> = {}; // "YYYY-MM-DD" → { requests, promptTokens, completionTokens, cost }
+  const dailyMap: Record<string, TokenBreakdown & { date: string }> = {}; // "YYYY-MM-DD" → { requests, promptTokens, completionTokens, cost }
   const dailyByModelMap: Record<string, Record<string, number>> = {}; // "YYYY-MM-DD" → { modelShort → tokens }
 
   // ---- Activity heatmap (always last 365 days, regardless of range filter) ----
@@ -126,10 +157,10 @@ export async function computeAnalytics(
   const activityMap: Record<string, number> = {};
 
   // ---- By model / account / provider ----
-  const byModelMap: Record<string, any> = {};
-  const byAccountMap: Record<string, any> = {};
-  const byProviderMap: Record<string, any> = {};
-  const byApiKeyMap: Record<string, any> = {};
+  const byModelMap: Record<string, UsageTotals & { model: string; provider: string }> = {};
+  const byAccountMap: Record<string, RequestTotals & { account: string; totalTokens: number }> = {};
+  const byProviderMap: Record<string, UsageTotals & { provider: string }> = {};
+  const byApiKeyMap: Record<string, KeyUsage> = {};
 
   // ---- Weekly pattern (0=Sun..6=Sat) ----
   const weeklyTokens = [0, 0, 0, 0, 0, 0, 0];
@@ -222,8 +253,9 @@ export async function computeAnalytics(
     weeklyCounts[dayOfWeek]++;
 
     // By model
-    if (!byModelMap[modelShort]) {
-      byModelMap[modelShort] = {
+    const modelProviderKey = `${entry.provider || "unknown"}:${modelShort}`;
+    if (!byModelMap[modelProviderKey]) {
+      byModelMap[modelProviderKey] = {
         model: modelShort,
         provider: entry.provider,
         requests: 0,
@@ -233,11 +265,11 @@ export async function computeAnalytics(
         cost: 0,
       };
     }
-    byModelMap[modelShort].requests++;
-    byModelMap[modelShort].promptTokens += pt;
-    byModelMap[modelShort].completionTokens += ct;
-    byModelMap[modelShort].totalTokens += totalTkns;
-    byModelMap[modelShort].cost += cost;
+    byModelMap[modelProviderKey].requests++;
+    byModelMap[modelProviderKey].promptTokens += pt;
+    byModelMap[modelProviderKey].completionTokens += ct;
+    byModelMap[modelProviderKey].totalTokens += totalTkns;
+    byModelMap[modelProviderKey].cost += cost;
 
     // By account
     const accountName = entry.connectionId
@@ -306,7 +338,7 @@ export async function computeAnalytics(
     for (const m of Object.keys(day)) allModels.add(m);
   }
   const dailyByModel = dailyTrend.map((d) => {
-    const row = { date: d.date };
+    const row: { date: string; [model: string]: string | number } = { date: d.date };
     for (const m of allModels) {
       row[m] = dailyByModelMap[d.date]?.[m] || 0;
     }

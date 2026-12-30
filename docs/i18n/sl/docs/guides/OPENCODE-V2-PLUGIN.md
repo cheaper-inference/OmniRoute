@@ -123,10 +123,16 @@ sklica razširila shemo tako, da bi »sprejela karkoli«.
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Izbirnik ne prikazuje modela OmniRoute              | Ni razrešenega ključa (preverite opozorilo ob zagonu) ali pa prehod ni dosegljiv                                                   |
 | Neobdelani ID-ji modelov, brez kombinacij, brez cen | Končne točke upravljanja so zavrnile žeton — nastavljen `managementReadToken`                                                      |
-| Kratek ali prazen `freeOnly` katalog                | Ni upravljavskega žetona ali zavrnjen žeton — prebere vrstico s povzetkom osvežitve (`unmatched-free` count) v dnevniku gostitelja |
-| Seja, pripeta na `opencode-<id>/...`                | Vtičnik v1 je objavil `opencode-<id>`; v2 objavlja goli `<id>`, zato znova izberite model pod `<id>/...`                           |
+| Kratek ali prazen `freeOnly` katalog                | Ni žetona za upravljanje ali zavrnjen žeton — prebere vrstico s povzetkom osvežitve (`unmatched-free` count) v dnevniku gostitelja |
+| Seja, pripeta na `opencode-<id>/...`                | Vtičnik v1 je objavil `opencode-<id>`; v2 objavlja goli `<id>`, zato ponovno izberite model pod `<id>/...`                         |
 
-Spremenljivke okolja morajo doseči strežniški proces z odprto kodo: ko gostitelj deluje kot storitev, sta lupina, ki izvaja `opencode models` in strežniško okolje drugačna, zato izvozite ključ, kjer ga strežnik prebere.
+Okoljske spremenljivke morajo doseči strežniški proces odprte kode: ko gostitelj deluje kot storitev, sta lupina, ki izvaja `opencode models` in strežniško okolje drugačna, zato izvozite ključ, kjer ga strežnik prebere.
+
+### priključki PDF na modelih Codex OAuth
+
+OpenCode v2 uporablja načine vnosa, ki jih oglašuje vaš prehod OmniRoute. Neposredna povezava OpenAI ima svoj katalog, tako da lahko isto ime modela prikazuje različne zmogljivosti. Predpona `cx/` izbere ponudnika OmniRouteCodex OAuth, ne neposrednega OpenAI API.
+
+Če vnos `cx/` v `GET /v1/models` vašega prehoda navaja samo `text` in `image` v `input_modalities`, vtičnik ne oglašuje vnosa PDF za ta vnos. Zastavica slikovne priloge ne pomeni podpore PDF. Če prehod že navaja `pdf`, OpenCode pa ne, dovolite vtičniku, da osveži svoj predpomnjeni katalog in nato znova zaženite OpenCode če je izbirnik še vedno zastarel. Že samo sprememba načinov vnosa lahko posodobi predpomnjeni katalog, ne da bi sprožila ponovno nalaganje v delujočem gostitelju. Če prehod ne navede `pdf`, ga ne bosta dodala niti osvežitev niti ponovni zagon. Uporabite pot, ki izrecno oglašuje vnos PDF, ko potrebujete priloge PDF.
 
 ## Glejte tudi
 

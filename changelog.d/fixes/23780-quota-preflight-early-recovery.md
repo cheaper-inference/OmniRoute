@@ -1,0 +1,1 @@
+- **fix(quota):** an account parked by the local quota check returns to rotation at the next live quota reading that shows it above the cutoff, or once the cutoff is lowered or turned off, instead of waiting for the reset time. The error also names the quota window that blocked it. ([#23780](https://github.com/cheaper-inference/OmniRoute/pull/23780) — thanks @insoln)

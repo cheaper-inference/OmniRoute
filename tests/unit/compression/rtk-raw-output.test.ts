@@ -12,6 +12,8 @@ import {
   redactRtkRawOutput,
 } from "../../../open-sse/services/compression/index.ts";
 
+import { listRtkCommandSamples } from "../../../open-sse/services/compression/engines/rtk/rawOutput.ts";
+
 const originalDataDir = process.env.DATA_DIR;
 
 afterEach(() => {
@@ -57,6 +59,23 @@ describe("RTK raw output retention", () => {
     });
 
     assert.equal(result.rawOutputPointers, undefined);
+  });
+
+  it("normalizes separators for filenames and preserves the full command in metadata", (t) => {
+    const tempData = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-rtk-raw-slug-"));
+    t.after(() => fs.rmSync(tempData, { recursive: true, force: true }));
+    process.env.DATA_DIR = tempData;
+    const command = " __ git    status ___ ";
+
+    const pointer = maybePersistRtkRawOutput("modified file", { retention: "always", command });
+
+    assert.ok(pointer);
+    assert.match(path.basename(pointer.path), /^\d+-git_status-[a-f0-9]+\.log$/);
+    const metadata = JSON.parse(
+      fs.readFileSync(pointer.path.replace(/\.log$/, ".meta.json"), "utf8")
+    );
+    assert.equal(metadata.command, command);
+    assert.equal(readRtkRawOutput(pointer.id), "modified file");
   });
 
   it("retains only configured failure output and enforces byte caps", () => {
@@ -164,4 +183,21 @@ describe("RTK raw output retention", () => {
     assert.equal(cred.redacted, true);
     assert.ok(!cred.text.includes("my-credential-value-x"), "credential value redacted");
   });
+});
+
+it("orders flat and bucketed samples together before limiting the result", (t) => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "rtk-log-scan-"));
+  t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+  process.env.DATA_DIR = temp;
+  const dir = path.join(temp, "rtk", "raw-output");
+  fs.mkdirSync(path.join(dir, "ab"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "cd"), "not a directory");
+  fs.writeFileSync(path.join(dir, "100-old.log"), "old");
+  fs.writeFileSync(path.join(dir, "300-flat.log"), "flat");
+  fs.writeFileSync(path.join(dir, "ab", "200-new.log"), "bucket");
+  fs.writeFileSync(path.join(dir, "ab", "400-ignored.txt"), "ignored");
+  assert.deepEqual(listRtkCommandSamples({ limit: 2 }), [
+    { command: "flat", output: "flat" },
+    { command: "new", output: "bucket" },
+  ]);
 });

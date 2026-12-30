@@ -30,16 +30,27 @@ const execFileAsync = promisify(execFile);
 // "busy" would block a legitimate `serve`, the worse failure of the two), so
 // the end-to-end assertion below cannot pass there. Skip rather than fail: an
 // absent discovery tool is an environment gap, not a regression in this PR.
+//
+// The check runs inside the end-to-end test, never at module load: a file that
+// spawns a process from a top-level await and dies there (b155, 2026-11-30: no
+// test reported, no stderr) fails as a whole file, which the CI retry wrapper
+// cannot confirm test by test, so one hiccup cost a whole candidate batch.
 async function hasPosixPortDiscovery() {
   try {
-    await execFileAsync("lsof", ["-v"]);
+    await execFileAsync("lsof", ["-v"], { timeout: SUBPROCESS_TIMEOUT_MS });
     return true;
   } catch (err) {
     return err?.code !== "ENOENT";
   }
 }
 
-const canDiscoverListeningPorts = process.platform === "win32" || (await hasPosixPortDiscovery());
+// Every test gets a ceiling: one that waits on a socket or on lsof forever must
+// fail here in seconds, naming the test, instead of running the CI shard into
+// its 35-minute job limit. The slowest test (the serve.mjs import) takes ~1.4 s
+// locally and ~0.4 s on CI.
+const TEST_TIMEOUT_MS = 20_000;
+const BOUNDED = { timeout: TEST_TIMEOUT_MS };
+const SUBPROCESS_TIMEOUT_MS = 10_000;
 
 const WIN_NETSTAT = [
   "Active Connections",
@@ -50,7 +61,7 @@ const WIN_NETSTAT = [
   "  TCP    0.0.0.0:445            0.0.0.0:0              LISTENING       4",
 ].join("\r\n");
 
-test("findListeningPids reports the PID holding the port (win32 netstat)", async () => {
+test("findListeningPids reports the PID holding the port (win32 netstat)", BOUNDED, async () => {
   const pids = await findListeningPids(20128, {
     platform: "win32",
     execFileAsync: async () => ({ stdout: WIN_NETSTAT }),
@@ -58,7 +69,7 @@ test("findListeningPids reports the PID holding the port (win32 netstat)", async
   assert.deepEqual(pids, [19348], "must return only the LISTENING pid for that exact port");
 });
 
-test("findListeningPids ignores TIME_WAIT and other ports", async () => {
+test("findListeningPids ignores TIME_WAIT and other ports", BOUNDED, async () => {
   const pids = await findListeningPids(445, {
     platform: "win32",
     execFileAsync: async () => ({ stdout: WIN_NETSTAT }),
@@ -66,43 +77,55 @@ test("findListeningPids ignores TIME_WAIT and other ports", async () => {
   assert.deepEqual(pids, [4]);
 });
 
-test("findListeningPids asks lsof for LISTEN sockets with the listen address", async () => {
-  const calls = [];
-  await findListeningPids(20128, {
-    platform: "linux",
-    execFileAsync: async (_cmd, args) => {
-      calls.push(args);
-      return { stdout: "" };
-    },
-  });
-  assert.deepEqual(
-    calls[0],
-    ["-nP", "-iTCP:20128", "-sTCP:LISTEN"],
-    "must keep the listen address so a listener on another address is not a conflict"
-  );
-});
+test(
+  "findListeningPids asks lsof for LISTEN sockets with the listen address",
+  BOUNDED,
+  async () => {
+    const calls = [];
+    await findListeningPids(20128, {
+      platform: "linux",
+      execFileAsync: async (_cmd, args) => {
+        calls.push(args);
+        return { stdout: "" };
+      },
+    });
+    assert.deepEqual(
+      calls[0],
+      ["-nP", "-iTCP:20128", "-sTCP:LISTEN"],
+      "must keep the listen address so a listener on another address is not a conflict"
+    );
+  }
+);
 
-test("findListeningPids ignores a listener on another address when binding loopback (#15424)", async () => {
-  const lsof = "socat  9001 houminxi  6u  IPv4 0x1  0t0  TCP 192.168.1.50:20128 (LISTEN)\n";
-  const pids = await findListeningPids(20128, {
-    platform: "linux",
-    host: "127.0.0.1",
-    execFileAsync: async () => ({ stdout: lsof }),
-  });
-  assert.deepEqual(pids, [], "a LAN-only forwarder does not block a loopback bind");
-});
+test(
+  "findListeningPids ignores a listener on another address when binding loopback (#15424)",
+  BOUNDED,
+  async () => {
+    const lsof = "socat  9001 houminxi  6u  IPv4 0x1  0t0  TCP 192.168.1.50:20128 (LISTEN)\n";
+    const pids = await findListeningPids(20128, {
+      platform: "linux",
+      host: "127.0.0.1",
+      execFileAsync: async () => ({ stdout: lsof }),
+    });
+    assert.deepEqual(pids, [], "a LAN-only forwarder does not block a loopback bind");
+  }
+);
 
-test("findListeningPids still reports a wildcard listener when binding loopback (#15424)", async () => {
-  const lsof = "node  19348 houminxi  23u  IPv4 0x1  0t0  TCP *:20128 (LISTEN)\n";
-  const pids = await findListeningPids(20128, {
-    platform: "linux",
-    host: "127.0.0.1",
-    execFileAsync: async () => ({ stdout: lsof }),
-  });
-  assert.deepEqual(pids, [19348], "0.0.0.0 / * holds every address, including loopback");
-});
+test(
+  "findListeningPids still reports a wildcard listener when binding loopback (#15424)",
+  BOUNDED,
+  async () => {
+    const lsof = "node  19348 houminxi  23u  IPv4 0x1  0t0  TCP *:20128 (LISTEN)\n";
+    const pids = await findListeningPids(20128, {
+      platform: "linux",
+      host: "127.0.0.1",
+      execFileAsync: async () => ({ stdout: lsof }),
+    });
+    assert.deepEqual(pids, [19348], "0.0.0.0 / * holds every address, including loopback");
+  }
+);
 
-test("findListeningPids does not treat a longer port as the target port", async () => {
+test("findListeningPids does not treat a longer port as the target port", BOUNDED, async () => {
   const lsof = "node  1443 houminxi  23u  IPv4 0x1  0t0  TCP 127.0.0.1:1443 (LISTEN)\n";
   const pids = await findListeningPids(443, {
     platform: "linux",
@@ -112,7 +135,7 @@ test("findListeningPids does not treat a longer port as the target port", async 
   assert.deepEqual(pids, [], "1443 must not match a search for 443");
 });
 
-test("findListeningPids reports the PID holding the port (posix lsof)", async () => {
+test("findListeningPids reports the PID holding the port (posix lsof)", BOUNDED, async () => {
   const pids = await findListeningPids(20128, {
     platform: "linux",
     execFileAsync: async () => ({ stdout: "4242\n4243\n" }),
@@ -127,23 +150,27 @@ test("findListeningPids reports the PID holding the port (posix lsof)", async ()
 // "Port 20128 is already in use by PID <hermes>" while `ss -ltn` showed the
 // port free — a gateway that could not restart because something else had once
 // connected to it. Same defect class already fixed in stop.mjs::killByPortPosix.
-test("findListeningPids asks lsof for LISTEN sockets only, not every client on the port", async () => {
-  const calls = [];
-  await findListeningPids(20128, {
-    platform: "linux",
-    execFileAsync: async (_cmd, args) => {
-      calls.push(args);
-      return { stdout: "" };
-    },
-  });
-  assert.deepEqual(
-    calls[0],
-    ["-nP", "-iTCP:20128", "-sTCP:LISTEN"],
-    "must scope discovery to TCP listeners and keep the address"
-  );
-});
+test(
+  "findListeningPids asks lsof for LISTEN sockets only, not every client on the port",
+  BOUNDED,
+  async () => {
+    const calls = [];
+    await findListeningPids(20128, {
+      platform: "linux",
+      execFileAsync: async (_cmd, args) => {
+        calls.push(args);
+        return { stdout: "" };
+      },
+    });
+    assert.deepEqual(
+      calls[0],
+      ["-nP", "-iTCP:20128", "-sTCP:LISTEN"],
+      "must scope discovery to TCP listeners and keep the address"
+    );
+  }
+);
 
-test("findListeningPids treats an empty lsof result as a free port", async () => {
+test("findListeningPids treats an empty lsof result as a free port", BOUNDED, async () => {
   const noMatch = Object.assign(new Error("lsof exited with no matches"), {
     code: 1,
     stdout: "",
@@ -157,7 +184,7 @@ test("findListeningPids treats an empty lsof result as a free port", async () =>
   assert.deepEqual(pids, [], "lsof exit 1 with empty output means nothing is listening");
 });
 
-test("findListeningPids returns null when discovery is unavailable (#14518)", async () => {
+test("findListeningPids returns null when discovery is unavailable (#14518)", BOUNDED, async () => {
   const pids = await findListeningPids(20128, {
     platform: "win32",
     execFileAsync: async () => {
@@ -174,18 +201,22 @@ test("findListeningPids returns null when discovery is unavailable (#14518)", as
 // The fix makes the guard bind-probe the port itself when discovery tools are
 // missing, so "tool absent" can never again be read as "port free".
 
-test("findListeningPids returns null when the discovery binary does not exist", async () => {
-  const enoent = Object.assign(new Error("spawn lsof ENOENT"), { code: "ENOENT" });
-  const pids = await findListeningPids(20128, {
-    platform: "linux",
-    execFileAsync: async () => {
-      throw enoent;
-    },
-  });
-  assert.equal(pids, null, "a missing tool is 'unknown', not 'free'");
-});
+test(
+  "findListeningPids returns null when the discovery binary does not exist",
+  BOUNDED,
+  async () => {
+    const enoent = Object.assign(new Error("spawn lsof ENOENT"), { code: "ENOENT" });
+    const pids = await findListeningPids(20128, {
+      platform: "linux",
+      execFileAsync: async () => {
+        throw enoent;
+      },
+    });
+    assert.equal(pids, null, "a missing tool is 'unknown', not 'free'");
+  }
+);
 
-test("findListeningPids returns null for a missing netstat on win32", async () => {
+test("findListeningPids returns null for a missing netstat on win32", BOUNDED, async () => {
   const enoent = Object.assign(new Error("spawn netstat ENOENT"), { code: "ENOENT" });
   const pids = await findListeningPids(20128, {
     platform: "win32",
@@ -196,21 +227,25 @@ test("findListeningPids returns null for a missing netstat on win32", async () =
   assert.equal(pids, null);
 });
 
-test("probePortFree is false while a socket holds the port and true after release", async () => {
-  const { probePortFree } = await import("../../bin/cli/utils/pid.mjs");
-  const server = net.createServer();
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const { port } = server.address();
-  try {
-    assert.equal(await probePortFree(port), false, "a held port must not read as free");
-  } finally {
-    await new Promise((r) => server.close(r));
+test(
+  "probePortFree is false while a socket holds the port and true after release",
+  BOUNDED,
+  async () => {
+    const { probePortFree } = await import("../../bin/cli/utils/pid.mjs");
+    const server = net.createServer();
+    await new Promise((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    const { port } = server.address();
+    try {
+      assert.equal(await probePortFree(port), false, "a held port must not read as free");
+    } finally {
+      await new Promise((r) => server.close(r));
+    }
+    assert.equal(await probePortFree(port), true, "a released port must bind cleanly");
   }
-  assert.equal(await probePortFree(port), true, "a released port must bind cleanly");
-});
+);
 
 // macOS, unlike Linux, lets the probe's wildcard bind succeed while a server
 // holds the same port on 0.0.0.0 (the default host), 127.0.0.1 or ::1
@@ -241,19 +276,23 @@ function netWithHeldHost(heldHost, code = "EADDRINUSE") {
   };
 }
 
-test("probePortFree sees a held port when the wildcard bind succeeds (macOS)", async () => {
-  const { probePortFree } = await import("../../bin/cli/utils/pid.mjs");
-  for (const host of ["0.0.0.0", "127.0.0.1", "::1"]) {
-    assert.equal(
-      await probePortFree(20128, { net: netWithHeldHost(host) }),
-      false,
-      `a server bound to ${host} must read as busy`
-    );
+test(
+  "probePortFree sees a held port when the wildcard bind succeeds (macOS)",
+  BOUNDED,
+  async () => {
+    const { probePortFree } = await import("../../bin/cli/utils/pid.mjs");
+    for (const host of ["0.0.0.0", "127.0.0.1", "::1"]) {
+      assert.equal(
+        await probePortFree(20128, { net: netWithHeldHost(host) }),
+        false,
+        `a server bound to ${host} must read as busy`
+      );
+    }
+    assert.equal(await probePortFree(20128, { net: netWithHeldHost(null) }), true);
   }
-  assert.equal(await probePortFree(20128, { net: netWithHeldHost(null) }), true);
-});
+);
 
-test("probePortFree treats a missing loopback address as free", async () => {
+test("probePortFree treats a missing loopback address as free", BOUNDED, async () => {
   const { probePortFree } = await import("../../bin/cli/utils/pid.mjs");
   const ipv4Only = netWithHeldHost("::1", "EADDRNOTAVAIL");
   assert.equal(
@@ -263,7 +302,7 @@ test("probePortFree treats a missing loopback address as free", async () => {
   );
 });
 
-test("reportPortInUse degrades gracefully when the owner pid is unknown", async () => {
+test("reportPortInUse degrades gracefully when the owner pid is unknown", BOUNDED, async () => {
   const { reportPortInUse } = await import("../../bin/cli/commands/serve.mjs");
   const lines = [];
   const origErr = console.error.bind(console);
@@ -279,68 +318,77 @@ test("reportPortInUse degrades gracefully when the owner pid is unknown", async 
   assert.match(out, /omniroute stop/, "must keep the resolution path");
 });
 
-test("serve preflight treats a free port as no listeners when pid discovery returns null", async () => {
-  const { resolveServeBusyPids } = await import("../../bin/cli/commands/serve.mjs");
-  const busyPids = await resolveServeBusyPids(20128, {
-    findListeningPids: async () => null,
-    probePortFree: async () => true,
-  });
-  // #14800: null discovery + a free bind probe used to leave busyPids null, and
-  // the next `.length` threw on any host without lsof/netstat. Free means [].
-  assert.equal(busyPids.length, 0);
-  assert.deepEqual(busyPids, []);
-});
-
-test("serve preflight rejects a busy port even without any discovery tool (end-to-end for #14518)", async () => {
-  const { probePortFree, findListeningPids } = await import("../../bin/cli/utils/pid.mjs");
-  const server = net.createServer();
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const { port } = server.address();
-  const enoent = Object.assign(new Error("spawn lsof ENOENT"), { code: "ENOENT" });
-  try {
-    // Simulate the Termux condition: discovery tool absent.
-    const pids = await findListeningPids(port, {
-      platform: "linux",
-      execFileAsync: async () => {
-        throw enoent;
-      },
+test(
+  "serve preflight treats a free port as no listeners when pid discovery returns null",
+  BOUNDED,
+  async () => {
+    const { resolveServeBusyPids } = await import("../../bin/cli/commands/serve.mjs");
+    const busyPids = await resolveServeBusyPids(20128, {
+      findListeningPids: async () => null,
+      probePortFree: async () => true,
     });
-    assert.equal(pids, null, "guard cannot rely on pid discovery here");
-    // The fixed preflight then bind-probes; that must expose the conflict.
-    assert.equal(await probePortFree(port), false, "busy port must be caught by the probe");
-  } finally {
-    await new Promise((r) => server.close(r));
+    // #14800: null discovery + a free bind probe used to leave busyPids null, and
+    // the next `.length` threw on any host without lsof/netstat. Free means [].
+    assert.equal(busyPids.length, 0);
+    assert.deepEqual(busyPids, []);
   }
-});
+);
 
 test(
-  "findListeningPids finds a real listening socket (end-to-end)",
-  {
-    skip: !canDiscoverListeningPorts && "no lsof/netstat available on this runner",
-  },
+  "serve preflight rejects a busy port even without any discovery tool (end-to-end for #14518)",
+  BOUNDED,
   async () => {
+    const { probePortFree, findListeningPids } = await import("../../bin/cli/utils/pid.mjs");
     const server = net.createServer();
     await new Promise((resolve, reject) => {
       server.once("error", reject);
       server.listen(0, "127.0.0.1", resolve);
     });
     const { port } = server.address();
+    const enoent = Object.assign(new Error("spawn lsof ENOENT"), { code: "ENOENT" });
     try {
-      const pids = await findListeningPids(port);
-      assert.ok(
-        pids.includes(process.pid),
-        `expected the preflight to find this process (${process.pid}) holding port ${port}, got ${JSON.stringify(pids)}`
-      );
+      // Simulate the Termux condition: discovery tool absent.
+      const pids = await findListeningPids(port, {
+        platform: "linux",
+        execFileAsync: async () => {
+          throw enoent;
+        },
+      });
+      assert.equal(pids, null, "guard cannot rely on pid discovery here");
+      // The fixed preflight then bind-probes; that must expose the conflict.
+      assert.equal(await probePortFree(port), false, "busy port must be caught by the probe");
     } finally {
       await new Promise((r) => server.close(r));
     }
   }
 );
 
-test("reportPortInUse names the port, the owning pid, and how to resolve it", async () => {
+test("findListeningPids finds a real listening socket (end-to-end)", BOUNDED, async (t) => {
+  if (process.platform !== "win32" && !(await hasPosixPortDiscovery())) {
+    t.skip("no lsof/netstat available on this runner");
+    return;
+  }
+  const server = net.createServer();
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const { port } = server.address();
+  try {
+    // The real discovery tool, with a ceiling: a hung lsof fails this test, not the shard.
+    const pids = await findListeningPids(port, {
+      execFileAsync: (cmd, args) => execFileAsync(cmd, args, { timeout: SUBPROCESS_TIMEOUT_MS }),
+    });
+    assert.ok(
+      pids.includes(process.pid),
+      `expected the preflight to find this process (${process.pid}) holding port ${port}, got ${JSON.stringify(pids)}`
+    );
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});
+
+test("reportPortInUse names the port, the owning pid, and how to resolve it", BOUNDED, async () => {
   const { reportPortInUse } = await import("../../bin/cli/commands/serve.mjs");
   const lines = [];
   const origErr = console.error.bind(console);

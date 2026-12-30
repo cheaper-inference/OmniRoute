@@ -1,4 +1,3 @@
-import { fetch as undiciFetch } from "undici";
 import {
   getGuardedDispatcher,
   isConnectGuardRefusal,
@@ -9,6 +8,7 @@ import {
   createProxyDispatcher,
   getDefaultDispatcher,
   getDedicatedCodexImageDispatcher,
+  getResponseTimeoutDispatcher,
   getRetryDispatcher,
   isLocalEgressHostname,
 } from "./proxyDispatcher.ts";
@@ -22,6 +22,8 @@ import {
 } from "./directResponseStartTimeout.ts";
 import {
   getEffectiveSignal,
+  getResponseTimeoutOverrideMs,
+  getUndiciFetch,
   isDedicatedCodexImageRequest,
   codexImageResponseStartTimeoutMs,
   canResendAfterTransportError,
@@ -34,6 +36,7 @@ import {
   type FetchWithDispatcher,
 } from "./proxyFetchTransportSupport.ts";
 import { isTlsSendEligible, tryTlsSend } from "./proxyFetchTlsTransport.ts";
+import { waitForRetry } from "./sleep.ts";
 import type { ProxyFetchDeps, ProxyTransportRuntime } from "./proxyFetchTransport.ts";
 
 function targetPart(target: string, key: "hostname" | "host"): string {
@@ -138,11 +141,16 @@ async function sendDirectWithRetry(
   const dedicatedCodexImageRequest = isDedicatedCodexImageRequest(input, target, options);
   const imageTimeout = dedicatedCodexImageRequest ? codexImageResponseStartTimeoutMs() : 0;
   const max = nonReplayable || dedicatedCodexImageRequest ? 1 : 2;
-  const raw = deps.undiciFetch ?? (undiciFetch as unknown as FetchWithDispatcher);
-  const timeoutFor = directHeadersTimeoutResolver(directOptions, target);
+  const raw = getUndiciFetch(deps.undiciFetch);
+  const responseTimeoutOverride = getResponseTimeoutOverrideMs(options);
+  const timeoutFor = directTimeoutForWithOverride(
+    directHeadersTimeoutResolver(directOptions, target),
+    responseTimeoutOverride
+  );
   const hostname = targetPart(target, "hostname") || undefined;
   let lastError: unknown;
   for (let attempt = 0; attempt < max; attempt++) {
+    directOptions.signal?.throwIfAborted();
     try {
       return await directFetchWithBoundedResponseStart(
         input,
@@ -153,7 +161,8 @@ async function sendDirectWithRetry(
             dedicatedCodexImageRequest,
             imageTimeout,
             hostname,
-            attempt
+            attempt,
+            responseTimeoutOverride
           ),
         },
         withPayloadTraffic(raw, null, deps.recordTraffic),
@@ -171,7 +180,7 @@ async function sendDirectWithRetry(
         !dedicatedCodexImageRequest && canResendAfterTransportError(input, options, error);
       validateDirectFailure(error, directOptions.signal);
       if (retryDirectFailure(error, attempt, max, replayTimeout, timeoutFor, target, canResend)) {
-        await directRetryBackoff(error);
+        await directRetryBackoff(error, directOptions.signal);
         lastError = error;
         continue;
       }
@@ -182,6 +191,14 @@ async function sendDirectWithRetry(
     }
   }
   throw lastError;
+}
+
+function directTimeoutForWithOverride(
+  baseTimeoutFor: (attempt: number) => number,
+  responseTimeoutOverride: number
+): (attempt: number) => number {
+  if (responseTimeoutOverride <= 0) return baseTimeoutFor;
+  return (attempt) => Math.max(baseTimeoutFor(attempt), responseTimeoutOverride);
 }
 
 function directAttemptTimeout(
@@ -200,16 +217,19 @@ function directAttemptDispatcher(
   dedicatedCodexImageRequest: boolean,
   imageTimeout: number,
   hostname: string | undefined,
-  attempt: number
+  attempt: number,
+  responseTimeoutOverride: number
 ) {
-  if (connectGuard) return getGuardedDispatcher(connectGuard);
+  if (connectGuard) return getGuardedDispatcher(connectGuard, hostname);
   if (dedicatedCodexImageRequest) return getDedicatedCodexImageDispatcher(imageTimeout);
+  if (responseTimeoutOverride > 0) {
+    return getResponseTimeoutDispatcher(responseTimeoutOverride, hostname);
+  }
   return attempt === 0 ? getDefaultDispatcher(hostname) : getRetryDispatcher(hostname);
 }
 
-async function directRetryBackoff(error: unknown): Promise<void> {
-  if (!isDirectResponseStartTimeout(error))
-    await new Promise((resolve) => setTimeout(resolve, RETRY_BACKOFF_MS));
+async function directRetryBackoff(error: unknown, signal?: AbortSignal | null): Promise<void> {
+  if (!isDirectResponseStartTimeout(error)) await waitForRetry(RETRY_BACKOFF_MS, signal);
 }
 
 function retryDirectFailure(

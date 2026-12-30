@@ -14,6 +14,8 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod";
+
 import { buildComboErrorBody, comboErrorResponse } from "@/lib/api/comboErrorResponse";
 import { ERROR_CODES } from "@/shared/constants/errorCodes";
 
@@ -50,20 +52,31 @@ describe("buildComboErrorBody", () => {
 });
 
 describe("comboErrorResponse", () => {
+  const responseSchema = z.object({
+    error: z.object({
+      code: z.string(),
+      message: z.string(),
+      category: z.string(),
+      details: z.unknown().optional(),
+    }),
+  });
+
   it("returns the catalog httpStatus when no override is given", async () => {
     const res = comboErrorResponse("COMBO_001");
     assert.equal(res.status, ERROR_CODES.COMBO_001.httpStatus);
     assert.equal(res.status, 400);
-    const body = await res.json();
-    assert.equal(body.error.code, "COMBO_001");
+    const body: unknown = await res.json();
+    const { error } = responseSchema.parse(body);
+    assert.equal(error.code, "COMBO_001");
   });
 
   it("respects an explicit status override", async () => {
     const res = comboErrorResponse("COMBO_006", 409, { name: "qs:foo" });
     assert.equal(res.status, 409);
-    const body = await res.json();
-    assert.equal(body.error.code, "COMBO_006");
-    assert.deepEqual(body.error.details, { name: "qs:foo" });
+    const body: unknown = await res.json();
+    const { error } = responseSchema.parse(body);
+    assert.equal(error.code, "COMBO_006");
+    assert.deepEqual(error.details, { name: "qs:foo" });
   });
 
   it("attaches x-request-id when a Request is supplied", async () => {
@@ -83,9 +96,10 @@ describe("comboErrorResponse", () => {
       reason,
     });
     assert.equal(res.status, 400);
-    const body = await res.json();
-    assert.equal(body.error.code, "COMBO_005");
-    assert.equal(body.error.details.reason, "cycle-detected");
+    const body: unknown = await res.json();
+    const { error } = responseSchema.parse(body);
+    assert.equal(error.code, "COMBO_005");
+    assert.partialDeepStrictEqual(error.details, { reason: "cycle-detected" });
     // Crucial: the raw "combo-A" string must NOT appear in the response body.
     const text = JSON.stringify(body);
     assert.ok(!text.includes("combo-A"));

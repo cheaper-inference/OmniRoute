@@ -7,9 +7,9 @@
  * dashboard's "Provider Limits" data (which already supports ~16 providers)
  * and the quotaPreflight system (which previously only had Codex).
  *
- * For providers that ship their own custom QuotaFetcher (Codex, CROF,
- * DeepSeek, Bailian Coding Plan, etc.) the registrar skips them — their
- * bespoke fetchers stay in charge.
+ * For providers that ship their own custom QuotaFetcher (Codex, DeepSeek,
+ * Bailian Coding Plan, etc.) the registrar skips them — their bespoke
+ * fetchers stay in charge.
  *
  * Each provider's first successful response also populates the static
  * `registerQuotaWindows` registry so other callers (UI window catalog,
@@ -19,6 +19,8 @@
 import { toNumberOrNull } from "../utils/numeric.ts";
 
 import { hasOllamaPurchasedCredits } from "./ollamaPurchasedCredits.ts";
+import { quotaWindowBase } from "./quotaWindowBase.ts";
+import { isDisplayOnlyQuota } from "./usage/quota.ts";
 import type { getUsageForProvider } from "./usage.ts";
 import { USAGE_FETCHER_PROVIDERS } from "./usage/fetcherProviders.ts";
 import {
@@ -187,6 +189,8 @@ function percentUsedForQuota(entry: unknown): number | null {
   if (!entry || typeof entry !== "object") return null;
   const q = entry as Record<string, unknown>;
   if (q.unlimited === true) return null;
+  // Dashboard-only rows (e.g. per-plan coding-plan windows) never gate routing.
+  if (isDisplayOnlyQuota(q)) return null;
   // Upstream explicitly told us it did not report this window's fraction
   // (e.g. Antigravity per-model quota with no usage data yet). Treat as
   // unknown rather than defaulting remainingPercentage:0 into "100% used" —
@@ -241,7 +245,7 @@ function aggregateGroupedQuotaValues(
 ): { percentUsed: number; resetAt: string | null } {
   const effectiveByBase = new Map<string, { percentUsed: number; resetAt: string | null }>();
   for (const [key, entry] of Object.entries(windows)) {
-    const base = key.endsWith("_freetrial") ? key.slice(0, -10) : key;
+    const base = quotaWindowBase(key);
     const cur = effectiveByBase.get(base);
     if (!cur || entry.percentUsed < cur.percentUsed) {
       effectiveByBase.set(base, { percentUsed: entry.percentUsed, resetAt: entry.resetAt ?? null });
@@ -372,6 +376,8 @@ const TIME_WINDOW_KEYS = new Set([
   "monthly",
   "session (5h)",
   "weekly (7d)",
+  "code_5h",
+  "code_7d",
   "AFPFiveHour",
   "AFPWeekly",
   "AFPDaily",
@@ -539,13 +545,15 @@ export function invalidateQuotaCacheOnStatus(args: {
 
 /**
  * Register the generic fetcher for every provider that has a usage
- * implementation. Providers with bespoke fetchers (Codex, CROF, DeepSeek,
+ * implementation. Providers with bespoke fetchers (Codex, DeepSeek,
  * Bailian Coding Plan) MUST be registered before this runs so the defensive
  * `getQuotaFetcher` check below preserves them — see `src/sse/handlers/chat.ts`
  * for the registration order. Idempotent: re-running this is a no-op.
  */
 export function registerGenericQuotaFetchers(): void {
   for (const provider of USAGE_FETCHER_PROVIDERS) {
+    // Cheaper Inference wallet balances are dashboard-only and have no quota window.
+    if (provider === "cheaperinference") continue;
     if (getQuotaFetcher(provider)) continue; // bespoke fetcher already registered — leave it alone
     registerQuotaFetcher(provider, fetchGenericQuota);
   }

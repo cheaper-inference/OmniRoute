@@ -48,7 +48,7 @@ async function runBunExport(
       "[LogExport] Bun compatibility mode: exporting in-process; child heap/timeout isolation is unavailable. Use Node for isolated exports."
     );
   }
-  const client = getLogExportDestinationType(start.destination.type)!.createClient(start.config);
+  const client = requireDestinationType(start.destination.type).createClient(start.config);
   const throughRowId = getMaxCallLogRowId();
   let cursor = start.cursorRowId;
   let exported = 0;
@@ -95,22 +95,27 @@ export interface LogExportRunSummary {
   failures: number;
 }
 
-function parseDestinationConfig(destination: LogExportDestinationRow): Record<string, unknown> {
-  const type = getLogExportDestinationType(destination.type);
-  if (!type) throw new Error(`Unknown log export destination type "${destination.type}"`);
+function requireDestinationType(id: string) {
+  const type = getLogExportDestinationType(id);
+  if (!type) throw new Error(`Unknown log export destination type "${id}"`);
+  return type;
+}
+
+function resolveDestination(destination: LogExportDestinationRow) {
+  const type = requireDestinationType(destination.type);
   const parsed = type.configSchema.safeParse(
     decryptDestinationConfig(destination.type, destination.config)
   );
   if (!parsed.success) {
     throw new Error(`Stored configuration for "${destination.name}" is invalid or incomplete`);
   }
-  return parsed.data;
+  return { type, config: parsed.data };
 }
 
 /** Probes keep their API; Node exports create clients in the child, Bun uses compatibility mode. */
 export function createClientForDestination(destination: LogExportDestinationRow): LogExportClient {
-  const config = parseDestinationConfig(destination);
-  return getLogExportDestinationType(destination.type)!.createClient(config);
+  const { type, config } = resolveDestination(destination);
+  return type.createClient(config);
 }
 
 /**
@@ -163,11 +168,8 @@ export async function runDestinationExport(
 
   let secretValues: string[] = [];
   try {
-    const config = parseDestinationConfig(destination);
-    secretValues = exportSecretValues(
-      config,
-      getLogExportDestinationType(destination.type)?.secretFields ?? []
-    );
+    const { type, config } = resolveDestination(destination);
+    secretValues = exportSecretValues(config, type.secretFields ?? []);
     const cursor = reconcileCursor(destination);
     result.cursorRowId = cursor;
     const batchSize = Math.max(1, Math.min(destination.batchSize, 10_000));
@@ -197,7 +199,7 @@ export async function runDestinationExport(
     );
     result.pendingAfterRun = countCallLogsAfterRowId(result.cursorRowId);
     recordLogExportRun(destination.id, "success", null);
-  } catch (error) {
+  } catch (error: unknown) {
     result.success = false;
     result.error = safeExportError(error, secretValues);
     result.pendingAfterRun = countCallLogsAfterRowId(result.cursorRowId);

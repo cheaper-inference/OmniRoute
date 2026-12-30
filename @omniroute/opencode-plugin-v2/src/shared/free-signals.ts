@@ -71,7 +71,7 @@ function hasAnyPrice(p: OmniRouteEnrichmentEntry["pricing"]): boolean {
 }
 
 /** `auto` / `auto-*` anywhere after the provider prefix marks a router. */
-function isRouterId(id: string): boolean {
+export function isRouterId(id: string): boolean {
   return id
     .split("/")
     .slice(1)
@@ -125,7 +125,7 @@ export function inferFreeSignal(id: string, ctx: FreeSignalContext): boolean {
   return false;
 }
 
-export const INFERRED_FREE_LABEL = " (free, inferred)";
+export const INFERRED_FREE_LABEL = "🆓? ";
 
 export interface FreeOptions {
   freeOnly?: boolean;

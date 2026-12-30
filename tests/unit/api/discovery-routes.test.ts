@@ -59,6 +59,23 @@ describe("discovery API routes", () => {
     assert.ok(body.results.some((r: { providerId: string }) => r.providerId === "acme"));
   });
 
+  test("invalid result ids return the same validation error for read, delete and verify", async () => {
+    for (const id of ["0", "-1", "1.5", "abc"]) {
+      const params = Promise.resolve({ id });
+      const path = `/api/discovery/results/${id}`;
+      for (const response of [
+        await resultByIdRoute.GET(req("GET", path), { params }),
+        await resultByIdRoute.DELETE(req("DELETE", path), { params }),
+        await verifyRoute.POST(req("POST", `/api/discovery/verify/${id}`), { params }),
+      ]) {
+        assert.equal(response.status, 400);
+        const { error } = await response.json();
+        assert.equal(error.message, "Invalid discovery result id");
+        assert.equal(error.type, "invalid_request");
+      }
+    }
+  });
+
   test("GET /results/:id returns the row, 404 when missing, 400 on bad id", async () => {
     const created = db.upsertDiscoveryResult({
       providerId: "beta",
