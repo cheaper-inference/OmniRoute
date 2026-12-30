@@ -1,1 +1,0 @@
-- **fix(models):** a newer version or a mini/nano variant (for example `glm-5.4` or `gpt-5.4-mini`) no longer takes the context window and limits of an older model by name prefix. GLM 5.4, GLM 5V Turbo, GPT-5.4 mini and nano and `glm-5p1` have their own limits, and Claude Opus 4.5 allows 64K output tokens.
