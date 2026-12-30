@@ -10,10 +10,25 @@ import NumberInput from "@/shared/components/NumberInput";
 import RetrievePreview from "../RetrievePreview";
 import type { RetrievePreviewResult } from "@/shared/schemas/memory";
 
+type Strategy = "exact" | "semantic" | "hybrid";
+
+function requestPreview(query: string, strategy: Strategy, budget: string) {
+  return fetch("/api/memory/retrieve-preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      query,
+      strategy,
+      maxTokens: parseInt(budget) || 2000,
+      limit: 20,
+    }),
+  });
+}
+
 export default function PlaygroundTab() {
   const t = useTranslations("memory");
   const [query, setQuery] = useState("");
-  const [strategy, setStrategy] = useState<"exact" | "semantic" | "hybrid">("hybrid");
+  const [strategy, setStrategy] = useState<Strategy>("hybrid");
   const [budget, setBudget] = useState("2000");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<RetrievePreviewResult | null>(null);
@@ -26,21 +41,14 @@ export default function PlaygroundTab() {
     setError("");
     setResult(null);
     try {
-      const res = await fetch("/api/memory/retrieve-preview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: q,
-          strategy,
-          maxTokens: parseInt(budget) || 2000,
-          limit: 20,
-        }),
-      });
+      const res = await requestPreview(q, strategy, budget);
       if (res.ok) {
         const data: RetrievePreviewResult = await res.json();
         setResult(data);
       } else {
-        const data = await res.json().catch(() => null);
+        const data: { error?: { message?: string | null } } | null = await res
+          .json()
+          .catch(() => null);
         setError(data?.error?.message ?? t("playground.errorFetch"));
       }
     } catch {
@@ -83,7 +91,12 @@ export default function PlaygroundTab() {
               label={t("playground.strategyLabel")}
               data-testid="playground-strategy-select"
               value={strategy}
-              onChange={(e) => setStrategy(e.target.value as "exact" | "semantic" | "hybrid")}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (value === "exact" || value === "semantic" || value === "hybrid") {
+                  setStrategy(value);
+                }
+              }}
               className="w-full"
             >
               <option value="exact">{t("playground.strategyExact")}</option>
