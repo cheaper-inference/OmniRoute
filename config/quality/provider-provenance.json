@@ -2405,6 +2405,19 @@
         "url": "https://sparkray.ai/legal/terms",
         "checkedAt": "2026-12-26"
       }
+    },
+    {
+      "providerId": "openkodo",
+      "addedOn": "2026-12-19",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://openkodo.ai/pricing",
+      "checkedAt": "2026-12-19",
+      "checkedExcerpt": "Go $9.9 covers up to $120 of usage a month",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://openkodo.ai/legal/terms",
+        "checkedAt": "2026-12-19"
+      }
     }
   ],
   "contributorPending": [
@@ -15466,6 +15479,47 @@
           "source": "official-doc",
           "sourceUrl": "https://sparkray.ai/models/grok-4-7",
           "checkedAt": "2026-12-26"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "openkodo": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://openkodo.ai/legal/terms",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://openkodo.ai/docs/api",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.openkodo.ai/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://openkodo.ai/docs/api",
+          "checkedAt": "2026-12-19"
         }
       ],
       "historicalGaps": []
