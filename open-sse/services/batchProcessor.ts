@@ -465,13 +465,13 @@ async function processBatchItems(batch: BatchRecord, items: BatchRequestItem[]):
 
     const cachedHeaders =
       prevHeaders && Date.now() - prevHeadersTimestamp < HEADERS_CACHE_TTL_MS ? prevHeaders : null;
-    const delay = cachedHeaders ? maybeThrottle(cachedHeaders) : null;
-    if (delay) await sleep(delay);
+    const delay = cachedHeaders ? maybeThrottle(cachedHeaders) : 0;
+    if (!(await sleepUnlessCancelled(batch.id, delay ?? 0))) break;
 
     markBatchItemProcessing(batch.id, item);
 
     try {
-      const response = await processSingleItemWithRetry(item, apiKey);
+      const response = await processSingleItemWithRetry(batch.id, item, apiKey);
       const wrapped = await wrapBatchResponse(item, response);
       markBatchItemResult(batch.id, item, wrapped);
       state.results.push(wrapped);
@@ -537,42 +537,28 @@ function isBatchCancelled(batchId: string): boolean {
   return !current || current.status === "cancelling" || current.status === "cancelled";
 }
 
-async function processSingleItemWithRetry(item: BatchRequestItem, apiKey: string) {
+async function processSingleItemWithRetry(batchId: string, item: BatchRequestItem, apiKey: string) {
   // Time-based retry limit: individual batch items can retry for up to 24 hours.
   // This accommodates large batches against heavily rate-limited providers.
   const MAX_RETRY_DURATION_MS = BATCH_RETRY_DURATION_MS;
   const maxRetries = 200; // safety ceiling — time limit should kick in first
   const retryStartedAt = Date.now();
 
-  let response: Response = null;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    // If the previous attempt got a response, check for rate limit headers and throttle if needed before retrying.
-    if (response) {
-      const delay = maybeThrottle(response.headers);
-      if (delay) {
-        await sleep(delay);
-      }
+    const response = await processSingleItem(item, apiKey);
+    if (![429, 502, 504].includes(response.status) || attempt === maxRetries) return response;
+
+    // Bail if we've been retrying for longer than the allowed window
+    if (Date.now() - retryStartedAt >= MAX_RETRY_DURATION_MS) {
+      console.warn(
+        `[BATCH] Item ${item.customId ?? "(no id)"} exceeded 24h retry window after ${attempt} attempts — giving up`
+      );
+      return response;
     }
 
-    response = await processSingleItem(item, apiKey);
-
-    if (
-      (response.status === 429 || response.status === 502 || response.status === 504) &&
-      attempt < maxRetries
-    ) {
-      // Bail if we've been retrying for longer than the allowed window
-      if (Date.now() - retryStartedAt >= MAX_RETRY_DURATION_MS) {
-        console.warn(
-          `[BATCH] Item ${item.customId ?? "(no id)"} exceeded 24h retry window after ${attempt} attempts — giving up`
-        );
-        return response;
-      }
-      const delay = getRetryDelayMs(response.headers) ?? getBackoffDelayMs(attempt);
-      await sleep(delay);
-      continue;
-    }
-
-    return response;
+    const retryDelay = getRetryDelayMs(response.headers) ?? getBackoffDelayMs(attempt);
+    const pressureDelay = maybeThrottle(response.headers) ?? 0;
+    if (!(await sleepUnlessCancelled(batchId, retryDelay + pressureDelay))) return response;
   }
 }
 
@@ -650,6 +636,17 @@ function getBackoffDelayMs(attempt: number) {
 function sleep(ms: number) {
   return new Promise((res) => setTimeout(res, ms));
 }
+
+/** A retry delay can last an hour, so look for a cancel meanwhile. Returns false once cancelled. */
+async function sleepUnlessCancelled(batchId: string, ms: number): Promise<boolean> {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (isBatchCancelled(batchId)) return false;
+    await sleep(Math.min(1_000, end - Date.now()));
+  }
+  return !isBatchCancelled(batchId);
+}
+
 function getRetryDelayMs(headers: Headers): number | null {
   const retryAfter = headers.get("retry-after");
   if (retryAfter) {
