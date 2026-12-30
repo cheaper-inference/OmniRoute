@@ -71,6 +71,7 @@ import {
 import { applyReasoningInputPolicy } from "../services/reasoningInputPolicy.ts";
 import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization";
 import { hoistSystemDirectiveEffort } from "./request/claude-to-openai.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { defaultImageDetail } from "../handlers/chatCore/opencodeImageDetail.ts";
 
 bootstrapTranslatorRegistry();
@@ -546,6 +547,10 @@ export function translateRequest(
     interleavedField: resolvedCapabilities?.interleavedField ?? null,
   };
   const isReasoner = requiresReasoningReplay(replayRequirements);
+  // Opt-in: Qoder's HTTP route takes the client's assistant reasoning_content as history.
+  // Only the field is kept; the replay pass (cache lookups, placeholders) stays off.
+  const keepClientReasoning =
+    normalizedProvider === "qoder" && isRegisteredFeatureFlagEnabled("QODER_REASONING_PASSTHROUGH");
   const requiresExplicitReasoningReplay = requiresReasoningReplay({
     ...replayRequirements,
     allowLegacyFallback: false,
@@ -846,7 +851,7 @@ export function translateRequest(
       preserveCacheControl: preserveOpenAICacheControl,
       preservePromptCacheBreakpoint: providerAcceptsPromptCacheBreakpoint(provider),
       // #4849 regression guard: keep client reasoning_content for replay providers.
-      preserveReasoningContent: isReasoner,
+      preserveReasoningContent: isReasoner || keepClientReasoning,
       keepReasoningOnlyTurns: isReasoner && acceptsReasoningOnlyTurns(normalizedProvider),
       // Per-provider/model preserveVideoUrl flag from compat overrides.
       // Falls back to true for moonshot/kimi when unset (legacy behavior).
@@ -1109,7 +1114,7 @@ export function translateRequest(
       for (const field of OPENAI_INCOMPATIBLE_ECHO_FIELDS) {
         if (field === "cache_control" && keepMessageCacheControl) continue;
         if (msg[field] !== undefined) {
-          delete msg[field];
+          if (!(keepClientReasoning && field === "reasoning_content")) delete msg[field];
         }
       }
     }
