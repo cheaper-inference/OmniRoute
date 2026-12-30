@@ -121,6 +121,8 @@ import {
 
 import { updateFromHeaders, updateFromResponseBody } from "../../services/rateLimitManager.ts";
 import * as localLimiterErrors from "../../services/rateLimitManager/errors.ts";
+import { markLocalExecutionFailureResponse } from "../../utils/localExecutionFailureResponse.ts";
+import { isLocalExecutionFailureError } from "../../services/combo/comboPredicates.ts";
 import { inheritNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import {
   markBlocked as markAccountSemaphoreBlocked,
@@ -189,6 +191,7 @@ export async function runStreamingResponse(deps: StreamingDeps) {
 
 async function runStreamingResponseInner(deps: StreamingDeps) {
   const {
+    agentContext,
     apiKeyInfo,
     persistAttemptLogs: persistAttemptLogsFor,
     buildUpstreamHeadersForExecute,
@@ -312,6 +315,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       status,
       connectionId: getCurrentConnectionId(),
       apiKeyId: apiKeyInfo?.id,
+      client: agentContext?.client,
     });
   };
   // #3229: diagnostic of the response `providerResponse` holds; replacing it must replace this.
@@ -712,6 +716,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         getRetryAfterMs(error)
       );
       localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
+      if (isLocalExecutionFailureError(error)) markLocalExecutionFailureResponse(result.response);
       applyTransportReplayPolicy(error, result.response);
       return {
         response: {
@@ -743,6 +748,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       upstreamErrorType
     );
     localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
+    if (isLocalExecutionFailureError(error)) markLocalExecutionFailureResponse(result.response);
     applyTransportReplayPolicy(error, result.response);
     return {
       // A response that already arrived makes a later failure mid-response, not a

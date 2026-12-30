@@ -1902,6 +1902,14 @@
       "checkedExcerpt": "POST /v1/chat/completions — OpenAI Chat Completions"
     },
     {
+      "providerId": "pixelrouter",
+      "addedOn": "2026-12-18",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://pixelrouter.ai/docs.md",
+      "checkedAt": "2026-12-19",
+      "checkedExcerpt": "Use https://pixelrouter.ai as the API origin. Send `Authorization: Bearer <key>` and `Content-Type: application/json` for JSON bodies."
+    },
+    {
       "providerId": "serpsearch-search",
       "addedOn": "2026-12-24",
       "discoveredVia": "provider-page",
@@ -2337,6 +2345,14 @@
         "url": "https://akashml.com/terms",
         "checkedAt": "2026-12-25"
       }
+    },
+    {
+      "providerId": "flatkey",
+      "addedOn": "2026-12-28",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://docs.flatkey.ai/api-reference/overview",
+      "checkedAt": "2026-12-28",
+      "checkedExcerpt": "The Flatkey API is a REST API that is fully compatible with the OpenAI API specification. API requests go to `https://router.flatkey.ai/v1`"
     }
   ],
   "contributorPending": [
@@ -2377,7 +2393,12 @@
     "deepseek-search",
     "epochal-search",
     "fluence",
-    "atlara"
+    "atlara",
+    "hopscotch",
+    "contextdev-search",
+    "rapid-mlx",
+    "hengpan",
+    "imagineart"
   ],
   "factsByProvider": {
     "nutrient": {
@@ -14246,6 +14267,127 @@
           "checkedAt": "2026-12-25"
         }
       ]
+    },
+    "flatkey": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.flatkey.ai/api-reference/overview",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.flatkey.ai/api-reference/models",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.flatkey.ai/api-reference/authentication",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4-1-flash-1214", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-1-flash-1214",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-1-flash-1214",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/flatkey-ai/hermes-flatkey",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "glm-5.4", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "glm-5.4", "field": "contextWindow" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "glm-5.4", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/flatkey-ai/hermes-flatkey",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "kimi-k3.1-pro", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "kimi-k3.1-pro", "field": "contextWindow" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "kimi-k3.1-pro", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/flatkey-ai/hermes-flatkey",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen4-max", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen4-max", "field": "contextWindow" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen4-max", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/flatkey-ai/hermes-flatkey",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "MiniMax-M4", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "MiniMax-M4", "field": "contextWindow" },
+          "source": "listing-api",
+          "sourceUrl": "https://flatkey.ai/api/models/price-index",
+          "checkedAt": "2026-12-28"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "MiniMax-M4", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/flatkey-ai/hermes-flatkey",
+          "checkedAt": "2026-12-28"
+        }
+      ],
+      "historicalGaps": []
     }
   }
 }

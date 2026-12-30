@@ -64,7 +64,7 @@ describe("Endpoints page totals", () => {
     });
 
     expect(await webSearchCount()).toBe("1 model");
-    expect(await screen.findByText("1 models across 4 endpoints")).toBeTruthy();
+    expect(await screen.findByText("1 models across 6 endpoints")).toBeTruthy();
   });
 
   it.each(["configured", "rate_limited"])("counts a %s search provider in both", async (status) => {
@@ -74,7 +74,7 @@ describe("Endpoints page totals", () => {
     });
 
     expect(await webSearchCount()).toBe("2 models");
-    expect(await screen.findByText("4 models across 8 endpoints")).toBeTruthy();
+    expect(await screen.findByText("4 models across 10 endpoints")).toBeTruthy();
   });
 
   it("leaves a page-fetch provider out even when it has a credential", async () => {
