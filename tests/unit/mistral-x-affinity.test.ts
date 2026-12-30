@@ -1,18 +1,20 @@
 /**
- * Mistral prompt-cache affinity. Mistral routes requests that carry the same `x-affinity` value to
- * the server that holds the conversation's cached prefix; Pi sends `x-affinity: <sessionId>` on
- * every Mistral chat call when prompt caching is on. OmniRoute dropped the client's value and sent
- * none of its own, so every turn landed on a random server and the cache hit rate was lost.
+ * `x-affinity` for Mistral. Mistral's own CLI (mistral-vibe) and Pi send their session id in this
+ * header; the CLI's changelog ties it to KV cache warming, and the API docs do not describe it.
+ * OmniRoute dropped the client's value and sent none of its own.
  *
- * Rules pinned here: a client `x-affinity` reaches Mistral as sent; with none, the client's own
- * session id (the identity OmniRoute already reads from the request headers: x-session-id,
- * x-claude-code-session-id, session_id ...) becomes the value, hashed so the raw id never reaches Mistral (the
- * header only needs equality across turns); with no session at all nothing is sent. Other
- * providers never get the header.
+ * Rules pinned here: a client `x-affinity` reaches Mistral as sent; with none, a hash of the
+ * client's session id becomes the value. The id comes from the request headers (x-session-id,
+ * x-claude-code-session-id, session_id ...) or, when only the body has one, from the request
+ * metadata. With no session at all nothing is sent. Other providers never get the header.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import {
+  applyMistralAffinity,
+  MISTRAL_BODY_SESSION_HEADER,
+} from "../../open-sse/executors/default/mistralAffinity.ts";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("mistral-x-affinity");
@@ -149,4 +151,62 @@ test("two calls of one conversation (second adds a turn) send the same x-affinit
   assert.equal(calls.length, 2);
   assert.match(calls[0].headers.get("x-affinity") ?? "", /^[0-9a-f]{32}$/);
   assert.equal(calls[1].headers.get("x-affinity"), calls[0].headers.get("x-affinity"));
+});
+
+test("a session that only the request metadata carries becomes the value", async (t) => {
+  const calls: Upstream[] = [];
+  const claudeUserId = JSON.stringify({ device_id: "d1", session_id: "body-session-2" });
+  await send(t, calls, {
+    model: MISTRAL_MODEL,
+    body: { metadata: { session_id: "body-session-1" } },
+  });
+  await send(t, calls, {
+    model: MISTRAL_MODEL,
+    body: { metadata: { session_id: "body-session-1" } },
+  });
+  await send(t, calls, { model: MISTRAL_MODEL, body: { metadata: { user_id: claudeUserId } } });
+
+  const [first, again, other] = calls.map((call) => call.headers.get("x-affinity"));
+  assert.match(first ?? "", /^[0-9a-f]{32}$/);
+  assert.equal(again, first, "the same session keeps one value");
+  assert.match(other ?? "", /^[0-9a-f]{32}$/);
+  assert.notEqual(other, first, "another session gets another value");
+  for (const call of calls) {
+    assert.equal(call.headers.has(MISTRAL_BODY_SESSION_HEADER), false, "the carrier stays inside");
+  }
+});
+
+test("a session header wins over the session in the request metadata", async (t) => {
+  const calls: Upstream[] = [];
+  const headers = { "x-session-id": "sess-abc" };
+  await send(t, calls, { model: MISTRAL_MODEL, headers });
+  await send(t, calls, {
+    model: MISTRAL_MODEL,
+    headers,
+    body: { metadata: { session_id: "body-session-1" } },
+  });
+
+  assert.match(calls[0].headers.get("x-affinity") ?? "", /^[0-9a-f]{32}$/);
+  assert.equal(calls[1].headers.get("x-affinity"), calls[0].headers.get("x-affinity"));
+});
+
+test("a client cannot set the internal session carrier", async (t) => {
+  const calls: Upstream[] = [];
+  await send(t, calls, {
+    model: MISTRAL_MODEL,
+    headers: { [MISTRAL_BODY_SESSION_HEADER]: "forged" },
+  });
+
+  assert.equal(calls[0].headers.has("x-affinity"), false);
+  assert.equal(calls[0].headers.has(MISTRAL_BODY_SESSION_HEADER), false);
+});
+
+test("a body session is used when there are no client headers at all", () => {
+  const headers: Record<string, string> = {};
+  applyMistralAffinity(headers, null, { metadata: { session_id: "body-session-1" } }, "conn-1");
+  assert.match(headers["x-affinity"] ?? "", /^[0-9a-f]{32}$/);
+
+  const none: Record<string, string> = {};
+  applyMistralAffinity(none, null, { messages: [] }, "conn-1");
+  assert.deepEqual(none, {});
 });

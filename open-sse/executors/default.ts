@@ -684,13 +684,13 @@ export class DefaultExecutor extends BaseExecutor {
     }
 
     headers["Accept"] = stream ? "text/event-stream" : "application/json";
+    if (this.provider === "mistral") {
+      applyMistralAffinity(headers, clientHeaders, body, credentials?.connectionId);
+    }
 
     // Client attribution first; operator custom headers below still win.
     if (clientHeaders) {
       forwardOpencodeClientHeaders(headers, clientHeaders, { forwardUserAgent: false });
-    }
-    if (this.provider === "mistral") {
-      applyMistralAffinity(headers, clientHeaders, body, credentials?.connectionId);
     }
     const isCompatibleProvider =
       this.provider?.startsWith?.("openai-compatible-") ||

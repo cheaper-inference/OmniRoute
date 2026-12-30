@@ -1,15 +1,30 @@
-// Mistral prompt-cache affinity. Mistral sends requests that carry the same `x-affinity` value to
-// the server that holds the conversation's cached prefix (Pi sets it to its session id on every
-// chat call when prompt caching is on). Forward the client's own value; with none, derive one from
-// the session identity OmniRoute already reads (session headers, then request metadata). That id is
-// hashed with the connection, so the client's raw identifier never leaves OmniRoute and two
-// accounts never share a value. No session identity -> no header.
+// `x-affinity` for Mistral. Mistral's own CLI (mistral-vibe) sends its session id in this header, and
+// its changelog ties the header to KV cache warming; the API docs do not describe it. Forward the
+// client's own value; with none, derive one from the session identity OmniRoute already reads
+// (session headers, then the request body). The derived value is a hash that includes the
+// connection, so two accounts never share one. No session identity -> no header.
 import { createHash } from "node:crypto";
 import { resolveOpencodeSessionIdentity } from "../../utils/opencodeSessionIdentity.ts";
 
 const AFFINITY_HEADER = "x-affinity";
 const MAX_AFFINITY_LENGTH = 128;
 const HEADER_SAFE = /^[\u0021-\u007e]+$/;
+
+/**
+ * Internal per-request carrier for a session id that only the request body has. The translation
+ * deletes `metadata` before the executor builds its headers. Never sent upstream, and a client
+ * cannot set it (buildExecutorClientHeaders drops an incoming copy).
+ */
+export const MISTRAL_BODY_SESSION_HEADER = "x-omniroute-mistral-session";
+
+export function preserveMistralSessionIdentity(
+  headers: Record<string, string>,
+  request?: { provider?: string; body?: unknown }
+): void {
+  if (request?.provider !== "mistral") return;
+  const session = resolveOpencodeSessionIdentity(headers, request.body);
+  if (session) headers[MISTRAL_BODY_SESSION_HEADER] = session;
+}
 
 function clientAffinity(clientHeaders: Record<string, string>): string | null {
   for (const [name, value] of Object.entries(clientHeaders)) {
@@ -26,13 +41,14 @@ export function applyMistralAffinity(
   body: unknown,
   connectionId: string | null | undefined
 ): void {
-  if (!clientHeaders) return;
-  const explicit = clientAffinity(clientHeaders);
+  const client = clientHeaders ?? {};
+  const explicit = clientAffinity(client);
   if (explicit) {
     headers[AFFINITY_HEADER] = explicit;
     return;
   }
-  const session = resolveOpencodeSessionIdentity(clientHeaders, body);
+  const session =
+    client[MISTRAL_BODY_SESSION_HEADER] || resolveOpencodeSessionIdentity(client, body);
   if (!session) return;
   headers[AFFINITY_HEADER] = createHash("sha256")
     .update(`mistral:${connectionId ?? ""}:${session}`)
