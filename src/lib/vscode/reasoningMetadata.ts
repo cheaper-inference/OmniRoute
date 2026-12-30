@@ -18,7 +18,7 @@ export type VscodeCatalogModel = {
 
 const STANDARD_EFFORT_SUFFIX_PATTERN = /-(xhigh|high|medium|low|none)$/i;
 const CODEX_EXTENDED_EFFORT_SUFFIX_PATTERN =
-  /^(.*gpt-(?:5\.6-(?:sol|terra|luna)|6(?:\.1)?-(?:astra|sol|luna)))-(max|ultra)$/i;
+  /^(.*gpt-(?:5\.6-(?:sol|terra|luna)|6(?:\.1)?-(?:astra|sol|terra|luna)))-(max|ultra)$/i;
 const DEFAULT_REASONING_EFFORT = "none";
 const KNOWN_REASONING_EFFORTS = new Set(["none", "low", "medium", "high", "xhigh", "max", "ultra"]);
 
@@ -181,17 +181,23 @@ export function getReasoningVariantBaseModelId(modelId: string) {
   return matchReasoningEffortSuffix(modelId)?.baseModelId || modelId;
 }
 
-function getCodexGpt56DefaultReasoningEffort(model: VscodeCatalogModel) {
+function getGptDefaultReasoningEffort(model: VscodeCatalogModel) {
   const modelId = getCatalogModelName(model);
   const parsed = parseModel(modelId);
   const providerId = (parsed.provider || model.owned_by || "").trim().toLowerCase();
-  if (providerId !== "codex" && providerId !== "cx") return undefined;
-
   const providerModelId = (parsed.model || model.root || modelId.split("/").pop() || modelId)
     .trim()
     .toLowerCase();
+  // These also accept `none`, but turning reasoning off is the user's choice, not the default.
+  if (providerId === "openai") {
+    return /^gpt-(?:5\.6(?:-(?:sol|terra|luna))?|6-(?:sol|luna))$/.test(providerModelId)
+      ? "low"
+      : undefined;
+  }
+  if (providerId !== "codex" && providerId !== "cx") return undefined;
+
   const match = providerModelId.match(
-    /^gpt-(?:5\.6-(sol|terra|luna)|6(?:\.1)?-(?:astra|sol|luna))(?:-(?:none|low|medium|high|xhigh|max|ultra))?$/
+    /^gpt-(?:5\.6-(sol|terra|luna)|6(?:\.1)?-(astra|sol|terra|luna))(?:-(?:none|low|medium|high|xhigh|max|ultra))?$/
   );
   if (!match) return undefined;
   // The live catalog defaults GPT-5.6 Sol to low and every other model here to medium.
@@ -207,7 +213,7 @@ export function getDefaultReasoningEffort(model: VscodeCatalogModel, supportedVa
     (nativeDefault && (!supportedValues?.length || supportedValues.includes(nativeDefault))
       ? nativeDefault
       : undefined) ||
-    getCodexGpt56DefaultReasoningEffort(model) ||
+    getGptDefaultReasoningEffort(model) ||
     (supportedValues?.includes(DEFAULT_REASONING_EFFORT)
       ? DEFAULT_REASONING_EFFORT
       : supportedValues?.[0]) ||

@@ -3,6 +3,20 @@
  * Pure data literal; re-exported by the providers.ts barrel. No behavior change.
  */
 export const NOAUTH_PROVIDERS = {
+  rosebud: {
+    id: "rosebud",
+    alias: "rosebud",
+    name: "Rosebud AI",
+    icon: "image",
+    color: "#EB4899",
+    textIcon: "RB",
+    website: "https://rosebud.ai",
+    noAuth: false,
+    hasFree: false,
+    serviceKinds: ["image", "video", "music", "tts"],
+    authHint:
+      "Authorize the official Rosebud CLI on this server. Each connection has isolated credentials.",
+  },
   "devin-cli-agentic": {
     id: "devin-cli-agentic",
     alias: "dva",
@@ -29,6 +43,8 @@ export const NOAUTH_PROVIDERS = {
     color: "#DE5833",
     textIcon: "DDG",
     website: "https://duckduckgo.com/duckchat",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     noAuth: true,
     hasFree: true,
     serviceKinds: ["llm"],
@@ -77,6 +93,9 @@ export const NOAUTH_PROVIDERS = {
     serviceKinds: ["video"],
     freeNote: "Free video generation — VEO 3.1, Seedance. 6 requests/hour.",
     authHint: "No auth required. Rate limited to 6 requests/hour per IP.",
+    notice: {
+      text: "The default mode needs no credentials, but veoaifree.com may ask you to log in. If generation returns an authentication error, add or refresh your wordpress_logged_in cookie as an optional connection on this provider's page.",
+    },
   },
   auggie: {
     id: "auggie",
@@ -158,26 +177,6 @@ export const NOAUTH_PROVIDERS = {
       text: "OpenAI Codex (App-Server) drives the Codex CLI's local app-server (JSON-RPC over WebSocket). The CLI self-manages its OpenAI OAuth, so OmniRoute never sees or replays your token. Requires the codex CLI reachable at the configured app-server URL; sign in via the CLI or the dashboard \u201cSign in with ChatGPT\u201d action.",
     },
   },
-  uncloseai: {
-    id: "uncloseai",
-    alias: "unc",
-    name: "UncloseAI",
-    icon: "auto_awesome",
-    color: "#8B5CF6",
-    textIcon: "UN",
-    website: "https://uncloseai.com",
-    noAuth: true,
-    hasFree: true,
-    passthroughModels: true,
-    serviceKinds: ["llm"],
-    toolCalling: "emulated",
-    authHint:
-      "No auth required. API accepts any non-empty string as key for identification. If older built-in models return 404, use Available Models → Import from /models or Auto-Sync; verified live model: turboderp/Qwen3.8-27B-exl3.",
-    freeNote: "Free forever — no signup, no credit card. OpenAI-compatible endpoints.",
-    notice: {
-      text: "UncloseAI needs no API key. API accepts any non-empty string as key for identification. If older built-in models return 404, use Available Models → Import from /models or Auto-Sync.",
-    },
-  },
   aihorde: {
     id: "aihorde",
     alias: "horde",
@@ -197,6 +196,22 @@ export const NOAUTH_PROVIDERS = {
     notice: {
       text: "AI Horde routes to volunteer-run workers, so chat and image jobs can take minutes and tool calling is unavailable. Chat models come from the live oai.aihorde.net catalog. Image models are listed only while Horde reports at least one worker. An optional aihorde.net API key raises queue priority (kudos).",
     },
+  },
+  "bilibili-index-translate": {
+    id: "bilibili-index-translate",
+    alias: "bilibili-index-translate",
+    name: "Bilibili Index-Translate",
+    icon: "translate",
+    color: "#0B76A6",
+    textIcon: "BI",
+    website: "https://index-translate.bilibili.com",
+    noAuth: true,
+    hasFree: true,
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    freeNote:
+      "Bilibili documents a free public translation API that needs no API key. No usage cap or API terms are published (checked 2026-12-07).",
+    authHint: "No API key is required for the public translation API.",
   },
 };
 

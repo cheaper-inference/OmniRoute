@@ -251,13 +251,11 @@ Tệp: `open-sse/services/routing/otel.ts`
 
 ## 5. Khả năng giải thích
 
-- `GET /v1/explain/routing` trả về các `RoutingEvent` gần đây (các quyết định thực tế,
-  mới nhất trước) và bản chụp nhanh chất lượng theo từng provider/model.
-- Cơ chế xác thực giống `/v1/combos` (Bearer API key hoặc phiên dashboard; cho phép
-  ẩn danh trên các bản triển khai cục bộ một người dùng với `REQUIRE_API_KEY=false`).
-- Các dấu vết theo từng lần gọi ở cấp combo vẫn khả dụng thông qua
-  `decisionTrace.ts` hiện có (header `X-OmniRoute-Combo-Trace`).
-- An toàn: các sự kiện chỉ chứa metadata định tuyến, tuyệt đối không chứa prompt/body/thông tin xác thực.
+- `GET /v1/explain/routing` trả về `RoutingEvent` s gần đây (các quyết định thực tế, mới nhất trước tiên) và ảnh chụp nhanh chất lượng per-provider/model.
+- Auth phản ánh `/v1/combos` (Phiên bảng điều khiển hoặc khóa API mang tên; ẩn danh khi triển khai cục bộ một người dùng với `REQUIRE_API_KEY=false`).
+- Một sự kiện thuộc về khóa API theo yêu cầu của nó. Một khóa thông thường chỉ đọc các sự kiện của chính nó. Khóa `manage` -scope và phiên bảng điều khiển không có khóa sẽ đọc tất cả các sự kiện. Một khóa không xác định hoặc bị thu hồi nhận được 401. Với `REQUIRE_API_KEY=false`, một lần đọc ẩn danh sẽ nhận được tất cả các sự kiện, vì vậy phạm vi này chỉ bảo vệ các sự kiện khi cần có khóa API.
+- Dấu vết cho mỗi lệnh gọi ở cấp độ kết hợp vẫn có sẵn thông qua `decisionTrace.ts` hiện có (tiêu đề `X-OmniRoute-Combo-Trace`).
+- An toàn: các sự kiện chỉ mang siêu dữ liệu định tuyến, không bao giờ prompts/bodies/credentials.
 
 ## 6. Tích hợp evaluation plane (sẵn sàng cho Future AGI)
 
@@ -314,13 +312,15 @@ hoạt động đầy đủ khi không có evaluator.
     - Một struct `RoutingEvent` bằng Rust — data plane sử dụng TypeScript; kiểu TS
       là phiên bản tương đương đã được điều chỉnh.
 
-## 8. Tham chiếu cấu hình
+## 8. Tham khảo cấu hình
 
-| Biến                          | Mặc định    | Tác dụng                                                                         |
-| ----------------------------- | ----------- | -------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | chưa đặt    | Khi được đặt, bật trình xuất dấu vết OTLP/HTTP (ví dụ: `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | chưa đặt    | Bí danh dự phòng cho điểm cuối OTLP.                                             |
-| `OTEL_SERVICE_NAME`           | `omniroute` | Thuộc tính tài nguyên `service.name`.                                            |
+| Biến                                | Mặc định    | Tác dụng                                                                                                                                              |
+| ----------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | bỏ đặt      | Khi được đặt, sẽ bật trình xuất dấu vết OTLP/HTTP (ví dụ `http://collector:4318`). Chuyển hướng không được theo sau.                                  |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | bỏ đặt      | Bí danh dự phòng cho điểm cuối OTLP.                                                                                                                  |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | bỏ đặt      | Tiêu đề dành cho trình xuất dấu vết, dưới dạng cặp `name=value` với các giá trị được mã hóa phần trăm.                                                |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | bỏ đặt      | Dự phòng cho tiêu đề dấu vết. Khi `OMNIROUTE_OTEL_ENDPOINT` được đặt, chỉ được gửi nếu `OTEL_EXPORTER_OTLP_ENDPOINT` đặt tên cho cùng một bộ sưu tập. |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | thuộc tính tài nguyên `service.name`.                                                                                                                 |
 
 ## 9. Kiểm thử
 

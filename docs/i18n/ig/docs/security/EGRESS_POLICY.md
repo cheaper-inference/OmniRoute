@@ -55,49 +55,49 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ## Ihe Mere O Ji Dị
 
-E webatara ya na PR [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777). Nsogbu ndị kpaliri ya:
+Ewebata ya na PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777). Nsogbu ndị na-akpali akpali:
 
-| Nsogbu                                        | Ihe ntụziaka ahụ na-edozi                                                                                                                                                                                                                                                                                                                             |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Egress nke bụ naanị IPv6 na-asọba na IPv4** | Mgbe host proxy nwere ma ndekọ A ma ndekọ AAAA (ma ọ bụ OS na-ahọrọ IPv4), Happy Eyeballs nwere ike iji IPv4 kpọọ njikọ na-apụ apụ ọbụna mgbe ebumnuche gị bụ okporoụzọ nke bụ naanị IPv6. Ịkụchi `ipv6` na-ewepụ nsọpụta ahụ.                                                                                                                        |
-| **Ịkagbu n'ihi nsogbu egress a na-ekekọrịta** | Ndị na-eweta ọrụ na-agbanwe agbanwe (codex/openai) na-akagbu token mgbe ọtụtụ account na-apụ site na **otu** IP n'ogo dị elu. Ịchịkwa ezinụlọ egress bụ akụkụ nke idebe account n'okporoụzọ egress dị iche iche, nke a pụrụ ibu amụma (lee [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) maka nyocha IP egress ndị na-arụkọ ọrụ na nke a). |
-| **Egress a kara aka maka nrubeisi/nwale**     | Mgbe ị ga-ekwe nkwa na traffic na-apụ site n'otu ezinụlọ akọwapụtara, `auto` ezughị.                                                                                                                                                                                                                                                                  |
+| Nsogbu                                      | Ihe ntuziaka na-edozi                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **IPv6-only egress na-agbapụta na IPv4**    | Mgbe onye nnabata proxy nwere ma ndekọ A na AAAA (ma ọ bụ OS na-ahọrọ IPv4), Anya anya ụtọ nwere ike ịpụ n'elu IPv4 ọbụlagodi mgbe i bu n'obi IPv6-only ụzọ. Pinning `ipv6` na-ewepu ntapu ahụ.                                                                                                                                |
+| **Mwepụ mwepu anomaly nkekọrịtara-egress**  | Ndị na-enye ọrụ na-atụgharị (codex/openai) na-ewepụ akara mgbe ọtụtụ akaụntụ na-esi na** otu** IP na oke olu. Ịchịkwa ezinụlọ egress bụ akụkụ nke idobe akaụntụ n'ụzọ dị iche iche, ụzọ egress a ga-ebu amụma (lee [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) maka nchọpụta egress-IP nke jikọtara ya na nke a). |
+| **mkpebi siri ike maka compliance/testing** | Mgbe ị ga-ekwerịrị nkwa na okporo ụzọ na-ahapụ otu ezinụlọ, `auto` ezughị.                                                                                                                                                                                                                                                     |
 
-E ji ụma mee ka ntụziaka ahụ bụrụ **maka proxy ọ bụla**, ọ bụghị nke zuru ụwa ọnụ — proxy dị iche iche n'ime pool gị nwere ike inwe atumatu dị iche iche.
-
----
-
-## Uru Atọ Ahụ
-
-| Uru    | Aha UI                 | Omume                                                                                                                                                       |
-| ------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto` | `Akpaaka (dual-stack)` | OS na-ahọrọ ụdị IP. Maka proxy host nke bụ IP-literal, ụdị IP ahụ dị n'ime literal ahụ n'onwe ya; maka hostname, a pụrụ iji ụdị abụọ ahụ. Nke a bụ ndabara. |
-| `ipv4` | `Naanị IPv4`           | Na-amanye njikọ ahụ iji IPv4. Ọ na-ajụ njikọ kpamkpam ma ọ bụrụ na proxy host enweghị ndekọ IPv4 (A).                                                       |
-| `ipv6` | `Naanị IPv6`           | Na-amanye njikọ ahụ iji IPv6. Ọ na-ajụ njikọ kpamkpam ma ọ bụrụ na proxy host enweghị ndekọ IPv6 (AAAA).                                                    |
-
-Eriri UI dị na `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
+Ntuziaka a kpachaara anya** onye nnọchiteanya** , ọ bụghị zuru ụwa ọnụ — dị iche iche proxies na gị ọdọ mmiri nwere ike dị iche iche atumatu.
 
 ---
 
-## Otu E Si Hazie Ya
+## Uru Atọ
+
+| Uru    | UI akara            | Omume                                                                                                                                                   |
+| ------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto` | `Auto (dual-stack)` | OS na-ahọta ezinụlọ. Maka onye nnabata proxy nke IP, ezinaụlọ ahụ dị mkpa na nke nkịtị; maka aha nnabata, ezinaụlọ abụọ a tozuru oke. Nke a bụ ndabara. |
+| `ipv4` | `IPv4 only`         | Tinye njikọ na IPv4. Emechiela ma ọ bụrụ na onye nnabata proxy enweghị ndekọ IPv4 (A).                                                                  |
+| `ipv6` | `IPv6 only`         | Tinye njikọ na IPv6. Emechiela ma ọ bụrụ na onye nnabata proxy enweghị ndekọ IPv6 (AAAA).                                                               |
+
+Ụdọ UI na-ebi na `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
+
+---
+
+## Otu esi ahazi ya
 
 ### Dashboard
 
-Ihe nhọpụta ahụ dị n'ụdị proxy nke taabụ **Proxy Pool**:
+Onye nhọpụta ahụ nọ n'ụdị proxy nke** Pool proxy** tab:
 
-1. Mepee **Dashboard → Settings → Proxy → Proxy Pool**
-2. Tinye proxy ọhụrụ ma ọ bụ dezie nke dị adị
-3. Tọọ dropdown **IP family** ka ọ bụrụ `Akpaaka (dual-stack)`, `Naanị IPv4`, ma ọ bụ `Naanị IPv6`
-4. Chekwaa
+1. Mepee** Dashboard → Ntọala → Proxy → Pool Proxy**
+2. Tinye ma ọ bụ dezie proxy
+3. Tọọ nke** ezinụlọ IP** dobe na `Auto (dual-stack)`, `IPv4 only`, ma ọ bụ `IPv6 only`
+4. Chekwa
 
-`ProxyRegistryManager.tsx` na-emepụta njikwa ahụ (etinyere ya na `proxy/ProxyPoolTab.tsx`).
+A na-eme njikwa ahụ site na `ProxyRegistryManager.tsx` (dokwasara na `proxy/ProxyPoolTab.tsx`).
 
 ### API
 
-Field `family` bụ akụkụ nke payload ndị e ji emepụta/emelite proxy registry, nke `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) na-enyocha ma `POST` / `PATCH /api/v1/management/proxies` na-ahazi:
+Ebe `family` bụ akụkụ nke ndebanye aha proxy create/update, nke `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) kwadoro ma `POST` / `PATCH /api/v1/management/proxies` na-ejikwa ya:
 
 ```bash
-# Mepụta proxy nke na-eji naanị IPv6
+# Create an IPv6-only proxy
 curl -X POST http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{
@@ -108,15 +108,15 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
     "family": "ipv6"
   }'
 
-# Gbanwee proxy dị adị ka ọ jiri naanị IPv4
+# Change an existing proxy to IPv4-only
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{ "id": "proxy-uuid-here", "family": "ipv4" }'
 ```
 
-A na-anabatakwa otu field ahụ n'ime inline proxy config object a na-eji maka upstream-proxy entries (`upstream_proxy_config.family`, lee [Ụdị Data](#data-model)).
+A na-anabatakwa otu ogige ahụ site na ihe nhazi proxy inline ejiri maka ntinye proxy elu (`upstream_proxy_config.family`, lee [Data Model](#data-model) ).
 
-Maka akụkụ ndị ọzọ nke API CRUD/assignment nke proxy, lee [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
+Maka ndị ọzọ proxy CRUD/assignment API, lee [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
 
 ---
 

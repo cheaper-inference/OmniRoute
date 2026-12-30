@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { RadioGroup, RadioGroupItem } from "@omniroute/ui-kit/radio-group";
-import { Card, Button, Checkbox, Input } from "@/shared/components";
+import { Card, Button, Checkbox, NumberInput } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
@@ -18,11 +18,12 @@ type AutoDisableForm = {
   scope: AutoDisableBannedScope;
 };
 
-function normalizeForm(json: Partial<AutoDisableForm> | null | undefined): AutoDisableForm {
+function normalizeForm(value: unknown): AutoDisableForm {
+  const json = typeof value === "object" && value !== null ? value : {};
   return {
-    enabled: Boolean(json?.enabled),
-    threshold: typeof json?.threshold === "number" ? json.threshold : 3,
-    scope: normalizeAutoDisableBannedScope(json?.scope),
+    enabled: "enabled" in json && Boolean(json.enabled),
+    threshold: "threshold" in json && typeof json.threshold === "number" ? json.threshold : 3,
+    scope: normalizeAutoDisableBannedScope("scope" in json ? json.scope : undefined),
   };
 }
 
@@ -47,7 +48,7 @@ export default function AutoDisableCard() {
   useEffect(() => {
     fetch("/api/settings/auto-disable-accounts")
       .then((res) => res.json())
-      .then((json) => {
+      .then((json: unknown) => {
         const next = normalizeForm(json);
         setData(next);
         setDraft(next);
@@ -69,7 +70,7 @@ export default function AutoDisableCard() {
       setData(savedData);
       setEditMode(false);
       notify.success(t("savedSuccessfully"));
-    } catch (err) {
+    } catch (err: unknown) {
       notify.error(err instanceof Error ? err.message : "Error saving");
     } finally {
       setSaving(false);
@@ -87,7 +88,9 @@ export default function AutoDisableCard() {
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Icon name="block" size={20} className="text-primary" />
-            <h2 className="text-lg">{t("autoDisableBannedAccounts")}</h2>
+            <h2 className="ci-heading" data-size="lg">
+              {t("autoDisableBannedAccounts")}
+            </h2>
           </div>
           {editMode ? (
             <div className="flex gap-2">
@@ -132,20 +135,17 @@ export default function AutoDisableCard() {
 
           <div className="rounded-lg bg-bg-subtle p-4">
             {editMode ? (
-              <Input
-                type="number"
+              <NumberInput
                 label={t("autoDisableThreshold")}
                 hint={t("autoDisableThresholdDesc")}
-                min="1"
-                max="10"
+                min={1}
+                max={10}
                 value={draft.threshold}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, threshold: parseInt(e.target.value) || 1 }))
-                }
+                onValueChange={(value) => setDraft((prev) => ({ ...prev, threshold: value || 1 }))}
               />
             ) : (
               <>
-                <h3 className="text-xs uppercase mb-2 flex items-center gap-2">
+                <h3 className="ci-eyebrow mb-2 flex items-center gap-2">
                   {t("autoDisableThreshold")}
                 </h3>
                 <span className={`text-sm font-mono ${data.enabled ? "" : "text-text-muted"}`}>

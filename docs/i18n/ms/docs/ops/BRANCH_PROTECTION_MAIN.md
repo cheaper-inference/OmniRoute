@@ -4,10 +4,10 @@
 
 ---
 
-Tindakan pemilik. Gunakan melalui Tetapan → Cabang → Tambah peraturan, atau:
+Tindakan pemilik. Mohon melalui Tetapan → Cawangan → Tambah peraturan, atau:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Meningkatkan skor Scorecard Branch-Protection daripada 0. `enforce_admins:false` memastikan aliran
-cantuman ke hadapan sedia ada kekal berfungsi; ketatkan kepada `true` setelah stabil.
+Lifts Scorecard Branch-Protection daripada 0. `enforce_admins:false` memastikan aliran cantuman hadapan sedia ada boleh dilaksanakan; ketatkan kepada `true` setelah stabil.

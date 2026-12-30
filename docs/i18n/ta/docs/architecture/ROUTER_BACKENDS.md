@@ -4,16 +4,9 @@
 
 ---
 
-> **நிலை:** ஏற்கப்பட்டது · **சூழல்:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **ஒப்பந்தம்:** `domain/routing/routerBackends.ts`
-> (வகையிடப்பட்ட பதிவகம் — குறியீடு [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) உடன் சேர்க்கப்படும்)
+> **நிலை:** ஏற்றுக்கொள்ளப்பட்டது ·** சூழல்:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** ஒப்பந்தம்:** `domain/routing/routerBackends.ts` ( [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) உடன் தட்டச்சு செய்யப்பட்ட பதிவேட்டில் — குறியீடு நிலங்கள்)
 
-`ts` (சொந்தச் செயலாக்கம்), `bifrost`, `cliproxy`, `9router`, மற்றும்
-VibeProxy-இணக்கமான எஞ்சின்கள் ஒன்றுக்கொன்று எவ்வாறு தொடர்புடையவை என்பதை இந்த ADR
-தெளிவாக வரையறுக்கிறது; இதனால் கட்டமைப்பு ரீதியாக வேறுபட்ட இரண்டு விஷயங்களைப்
-பங்களிப்பாளர்கள் ஒன்றாகக் குழப்புவதைத் தவிர்க்கலாம். router-backend-registry பணியால்
-அறிமுகப்படுத்தப்பட்ட வகையிடப்பட்ட பதிவகத்தை, இந்த மாதிரிக்கான ஒரே அதிகாரப்பூர்வ
-தகவல் மூலமாக இது ஆவணப்படுத்துகிறது.
+இந்த ADR `ts` (சொந்தம்), `bifrost`, `cliproxy`, `9router` மற்றும் VibeProxy-இணக்கமான என்ஜின்கள் எவ்வாறு ஒன்றோடொன்று தொடர்பு கொள்கின்றன என்பதைக் குறிப்பிடுகிறது, எனவே பங்களிப்பாளர்கள் கட்டடக்கலை ரீதியாக வேறுபட்ட இரண்டு விஷயங்களை ஒன்றிணைப்பதை நிறுத்துகிறார்கள். அந்த மாதிரிக்கான உண்மையின் ஒற்றை ஆதாரமாக, திசைவி-பின்தளத்தில்-பதிவுப் பணியால் அறிமுகப்படுத்தப்பட்ட தட்டச்சு பதிவேட்டை இது ஆவணப்படுத்துகிறது.
 
 ## முதன்மையான வேறுபாடு — ஒன்றுக்கொன்று சாராத இரண்டு அச்சுகள்
 
@@ -37,33 +30,21 @@ VibeProxy-இணக்கமான எஞ்சின்கள் ஒன்ற�
 இணைப்பு**; அது மாற்று ரிலே அனுப்புகைப் பின்தளம் அல்ல. `bifrost` இதற்கு நேர்மாறானது —
 அது (வரலாற்று ரீதியாக) `external`-மட்டுமேயான ஒரு ரிலே அனுப்புகைப் பின்தளமாக இருந்தது.
 
-## பதிவகம் — ஒரே அதிகாரப்பூர்வ தகவல் மூலம்
+## பதிவேட்டில் — உண்மையின் ஒற்றை ஆதாரம்
 
-`domain/routing/routerBackends.ts` ஒப்பந்தம் (குறியீடு
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) உடன் சேர்க்கப்படும்) ஒவ்வோர் எஞ்சினையும் அதன்
-வாழ்க்கைச் சுழற்சி, திறன்கள், சேவை அடையாளம், இயல்புநிலை முனையம், நிலைச் சரிபார்ப்பு
-உள்ளமைவு மற்றும் தொலைஅளவீட்டு ஆதரவுடன் ஒரே முறை அறிவிக்கிறது. ஒவ்வொரு sidecar-க்கும்
-தனித்தனி சிறப்புக் கையாளுதலைச் செய்வதற்குப் பதிலாக, நுகர்வோர்
-`getRouterBackend(id)`, `listRouterBackends()`, மற்றும்
-`listRouterBackendsByCapability(cap)` வழியாக எஞ்சின்களைத் தேடுகின்றனர்.
+`domain/routing/routerBackends.ts` ஒப்பந்தம் ( [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) உடன் குறியீடு நிலங்கள்) ஒவ்வொரு இயந்திரத்தையும் அதன் வாழ்க்கைச் சுழற்சி, திறன்கள், சேவை அடையாளம், இயல்புநிலை போர்ட், சுகாதார கட்டமைப்பு மற்றும் டெலிமெட்ரி ஆதரவு ஆகியவற்றுடன் ஒருமுறை அறிவிக்கிறது. ஒவ்வொரு பக்கவாட்டிலும் ஸ்பெஷல் கேசிங் செய்வதற்குப் பதிலாக `getRouterBackend(id)`, `listRouterBackends()`, மற்றும் `listRouterBackendsByCapability(cap)` வழியாக என்ஜின்களை நுகர்வோர் பார்க்கிறார்கள்.
 
-| பின்தளம்    | வாழ்க்கைச் சுழற்சி | சேவை (அச்சு A) | ரிலே பின்தளம் (அச்சு B)   | நிலைச் சரிபார்ப்பு | இயல்புநிலை முனையம் |
-| ----------- | ------------------ | -------------- | ------------------------- | ------------------ | ------------------ |
-| `ts`        | `in-process`       | —              | `ts` (சொந்தச் செயலாக்கம்) | —                  | —                  |
-| `bifrost`   | `external`¹        | —¹             | `bifrost` / `auto`        | `/health`          | —                  |
-| `cliproxy`  | `supervised`       | `cliproxy`     | — (வழங்குநர்)             | `/v1/models`       | 8317               |
-| `9router`   | `supervised`       | `9router`      | — (வழங்குநர்)             | `/api/health`      | 20130              |
-| `vibeproxy` | `external`         | —              | — (வழங்குநர் ஏற்பி)       | `/v1/models`       | —                  |
+| பின்தளம்    | வாழ்க்கைச் சுழற்சி | சேவை (அச்சு A) | ரிலே பின்தளம் (அச்சு B) | ஆரோக்கியம்    | இயல்புநிலை போர்ட் |
+| ----------- | ------------------ | -------------- | ----------------------- | ------------- | ----------------- |
+| `ts`        | `in-process`       | —              | `ts` (பூர்வீகம்)        | —             | —                 |
+| `bifrost`   | `external`¹        | —¹             | `bifrost` / `auto`      | `/health`     | —                 |
+| `cliproxy`  | `supervised`       | `cliproxy`     | — (வழங்குபவர்)          | `/v1/models`  | 8317              |
+| `9router`   | `supervised`       | `9router`      | — (வழங்குபவர்)          | `/api/health` | 20130             |
+| `vibeproxy` | `external`         | —              | — (வழங்குபவர் அடாப்டர்) | `/v1/models`  | —                 |
 
-¹ Bifrost-ஐ `/api/services/bifrost/` இலிருந்து நிறுவக்கூடிய/தொடங்கக்கூடிய ஒரு
-`supervised` உட்பொதிக்கப்பட்ட சேவையாக மேம்படுத்துவது
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817)-இல் கண்காணிக்கப்படுகிறது; அது ஒன்றிணைக்கப்படும் வரை,
-Bifrost `external`-மட்டுமேயானது (`BIFROST_BASE_URL` வழியாக மட்டுமே அணுகக்கூடியது).
+¹ `supervised` உட்பொதிக்கப்பட்ட சேவைக்கான Bifrost இன் பதவி உயர்வு ( `/api/services/bifrost/` இலிருந்துinstallable/startable ) [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) இல் கண்காணிக்கப்படுகிறது; அது ஒன்றிணைக்கும் வரை, Bifrost `external` -only ( `BIFROST_BASE_URL` வழியாக மட்டுமே அடையக்கூடியது).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) ஒவ்வொரு id-க்கும்
-தனித்தனி கிளைகளை hard-code செய்வதற்குப் பதிலாக, ஓர் எஞ்சின் உண்மையில் செய்யக்கூடியவற்றின்
-அடிப்படையில் அழைப்பாளர்கள் வடிகட்ட அனுமதிக்கிறது.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) ஒரு ஐடி கிளைகளை கடின குறியிடுவதை விட ஒரு இயந்திரம் உண்மையில் என்ன செய்ய முடியும் என்பதன் மூலம் அழைப்பாளர்களை வடிகட்ட அனுமதிக்கவும்.
 
 ## அச்சு A — உட்பொதிக்கப்பட்ட சேவைகள் (மேற்பார்வையிடப்படும் செயல்முறைப் பக்கம்)
 
@@ -108,26 +89,18 @@ Bifrost `external`-மட்டுமேயானது (`BIFROST_BASE_URL` வ�
 அழைப்பாளரையும் **அங்கீகாரத்திற்கு முன்பே** நிராகரிக்கிறது; ஏனெனில் இந்த routes சேய் செயல்முறைகளை உருவாக்குகின்றன (கடுமையான விதிகள் 15
 மற்றும் 17). பொது tunnel வழியாக அவற்றை அணுகும்போது வடிவமைப்பின்படியே `403` கிடைக்கும்.
 
-## அச்சு B — relay routing backend (dispatch பக்கம்)
+## Axis B — ரிலே ரூட்டிங் பின்தளம் (அனுப்பும் பக்கம்)
 
-relay proxy path ஆன `/api/v1/relay/chat/completions` மட்டுமே dispatch
-backend-ஐத் தேர்ந்தெடுக்கிறது; பிரதான `/api/v1/chat/completions` பரப்பு ஒருபோதும்
-`routingBackend.ts`-ஐ அணுகாது.
+ரிலே ப்ராக்ஸி பாதை `/api/v1/relay/chat/completions` மட்டுமே அனுப்பும் பின்தளத்தைத் தேர்ந்தெடுக்கிறது; முக்கிய `/api/v1/chat/completions` மேற்பரப்பு ஒருபோதும் `routingBackend.ts` ஆலோசிப்பதில்லை.
 
-- **தேர்வு** (`resolveRelayRoutingBackend`): ஒரே global env toggle —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  அமைக்கப்படவில்லை என்றால், Bifrost கட்டமைக்கப்பட்டு+இயக்கப்பட்டிருந்தால் `auto`; இல்லையெனில் `ts`.
+- **தேர்வு** (`resolveRelayRoutingBackend`): ஒரு உலகளாவிய env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`} மாற்றும். அமைக்கப்படவில்லை எனில், Bifrost + செயல்படுத்தப்படும் போது `auto`, இல்லையெனில் `ts`.
 - **நடத்தை:**
-  - `bifrost` (கட்டாயம்): Bifrost தோல்வி → நேரடி `502`, fallback இல்லை.
-  - `auto`: Bifrost-ஐ முயற்சித்து, தோல்வி/cooldown ஏற்பட்டால் அமைதியாக native-க்கு மாறும்.
-  - `ts` / fallback-க்குப் பின்: native `open-sse` translator/executor pipeline.
-- **Cooldown:** `bifrostCooldown.ts`-இல் ஒவ்வொரு `baseUrl`-க்கும் தோல்வி cooldown.
+  - `bifrost` (கட்டாயமாக): Bifrost தோல்வி → கடினமான `502`, வீழ்ச்சி இல்லை.
+  - `auto`: Bifrost ஐ முயற்சிக்கவும், failure/cooldown இல் அமைதியாக நேட்டிவ் மூலம் வரும்.
+  - `ts` / பிந்தைய வீழ்ச்சி: சொந்த `open-sse` translator/executor பைப்லைன்.
+- **கூல்டவுன்:** `bifrostCooldown.ts` இல் per-`baseUrl` தோல்வி கூல்டவுன்.
 
-தற்போது relay நிலையில் தேர்வு **முழுமையாக-அல்லது-எதுவுமில்லை** — `release/v3.8.43`-இல் ஒவ்வொரு provider-க்கும்
-அல்லது ஒவ்வொரு request-க்கும் தனியான engine மாற்றம் இல்லை. ஒவ்வொரு request-க்குமான gate, sidecar-manifest பணியின் மூலம் சேர்க்கப்பட்டு வருகிறது
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`);
-இதன் மூலம் manifest-க்கு தகுதியான provider-களை மட்டும் Bifrost வழியாக route செய்ய `auto`-க்கு முடியும்.
+தேர்வு ஆகும்** இன்று ரிலே அளவில் எல்லாம் அல்லது எதுவும் இல்லை** — `release/v3.8.43` இல் ஒவ்வொரு வழங்குநரும் அல்லது ஒரு கோரிக்கைக்கான இயந்திர பரிமாற்றமும் இல்லை. சைட்கார் மேனிஃபெஸ்ட் வேலை ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) மெனிஃபெஸ்ட் + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) மூலம் ஒரு கோரிக்கை வாயில் சேர்க்கப்படுகிறது, இது `auto` பிஃப்ரோஸ்ட் மூலம் மேனிஃபெஸ்ட்-தகுதியுள்ள வழங்குநர்களை மட்டுமே வழிநடத்த அனுமதிக்கிறது.
 
 ## டாஷ்போர்டு ஒருங்கிணைப்பு
 

@@ -4,7 +4,7 @@
 
 ---
 
-> **Siga:** v3.8.44** An sabunta ta ƙarshe:** 2026-10-28** Masu sauraro:** Injiniyoyi suna ƙara, kiyayewa, ko gyara ayyukan da aka haɗa (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, akwatin waƙa).
+> **Siga:** v3.8.44** Masu sauraro:** Injiniyoyi suna ƙara, kiyayewa, ko gyara ayyukan da aka haɗa (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, akwatin waƙa).
 
 Sabis ɗin da aka haɗa su ne kayan aikin gefen mota da aka shigar a cikin gida waɗanda OmniRoute ke girkawa, kulawa, da fallasa azaman maƙasudin tuƙi na matakin farko. Ba kamar masu samar da waje (waɗanda ake isa kan intanit ta maɓallan API ), ayyukan da aka haɗa suna gudana akan na'ura ɗaya kamar OmniRoute kuma suna sadarwa ta hanyar dawo da baya.
 
@@ -557,6 +557,8 @@ Wannan wakili:
 - Yana sake rubuta martanin HTML don allurar `<base href>` kuma ya daidaita cikakkun hanyoyi (`/foo` → `/dashboard/.../embed/foo`)
 
 Ɗaukaka WebSocket don dashboard ɗin da aka haɗa ana sarrafa su ta hanyar uwar garken aboki akan tashar da aka keɓe (duba `src/lib/services/embedWsProxy.ts`).
+
+Ana ba da izini kowane haɓakawa kafin buɗe rami, tare da ƙa'idodi iri ɗaya da hanyar hanyar HTTP : dole ne abokin gaba ya zama madauki ba tare da wani madaidaicin isar da wakili ba, `Origin` mai bincike dole ne ya zama asalin dashboard (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` ya tsawaita madaidaicin madauki), kuma mai kiran yana buƙatar zaman dashboard ko maɓallin API mai sarrafawa sai dai idan ba za a iya shiga dashboard ba.
 
 **Tsaro:** Hannun hanyoyin wakili an rarraba su ƙarƙashin `LOCAL_ONLY_API_PREFIXES` kuma ana iya samun su daga madauki. Maharin da ya sami JWT ta hanyar ramin Cloudflare/Ngrok ba zai iya zama wakili a cikin ayyukan da aka haɗa ba.
 

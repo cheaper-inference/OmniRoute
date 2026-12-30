@@ -6,8 +6,8 @@
  * dispatching. Not a model — a heuristic:
  *   - chars / 4 approximates tokens for most latin text (OpenAI's classic
  *     heuristic); CJK and code skew higher, so the estimate is a floor.
- *   - max_tokens / max_completion_tokens reserves the output budget when
- *     present; otherwise a small default output allowance is used.
+ *   - max_tokens / max_completion_tokens / max_output_tokens reserves the
+ *     output budget when present; otherwise a small default output allowance is used.
  *
  * The estimate deliberately OVER-provisions input (×1.1) so an exhausted
  * budget is not misjudged as available. Errors never throw — a broken
@@ -33,6 +33,20 @@ export function estimateStringTokens(text: string): number {
   return Math.ceil(text.length / CHARS_PER_TOKEN);
 }
 
+/** Count the tokens of a message `content`: a string, or a list of parts with `text`. */
+function estimateContentTokens(content: unknown): number {
+  if (typeof content === "string") return estimateStringTokens(content);
+  if (!Array.isArray(content)) return 0;
+  let tokens = 0;
+  for (const part of content) {
+    if (part && typeof part === "object") {
+      const text = (part as Record<string, unknown>).text;
+      if (typeof text === "string") tokens += estimateStringTokens(text);
+    }
+  }
+  return tokens;
+}
+
 /**
  * Estimate the token cost of an OpenAI-style chat body.
  * Accepts both `messages` (chat.completions) and `input` (Responses API).
@@ -54,41 +68,41 @@ export function estimateChatTokenCost(
   if (Array.isArray(messages)) {
     for (const msg of messages) {
       if (!msg || typeof msg !== "object") continue;
-      const content = (msg as Record<string, unknown>).content;
-      if (typeof content === "string") {
-        inputTokens += estimateStringTokens(content);
-      } else if (Array.isArray(content)) {
-        for (const part of content) {
-          if (part && typeof part === "object") {
-            const text = (part as Record<string, unknown>).text;
-            if (typeof text === "string") inputTokens += estimateStringTokens(text);
-          }
-        }
-      }
+      inputTokens += estimateContentTokens((msg as Record<string, unknown>).content);
     }
   }
 
+  // Responses API: `input` is a string or a list of items; an item carries
+  // `content` (a string or `input_text` parts), or `text` directly.
   const input = body.input;
-  if (Array.isArray(input)) {
+  if (typeof input === "string") {
+    inputTokens += estimateStringTokens(input);
+  } else if (Array.isArray(input)) {
     for (const item of input) {
       if (!item || typeof item !== "object") continue;
-      const text = (item as Record<string, unknown>).text;
+      const { text, content } = item as Record<string, unknown>;
       if (typeof text === "string") inputTokens += estimateStringTokens(text);
+      inputTokens += estimateContentTokens(content);
     }
   }
 
-  if (typeof body.system === "string") {
-    inputTokens += estimateStringTokens(body.system);
+  // The system prompt: `system` (a string or text blocks) or the Responses
+  // API's `instructions`.
+  inputTokens += estimateContentTokens(body.system);
+  if (typeof body.instructions === "string") {
+    inputTokens += estimateStringTokens(body.instructions);
   }
 
-  // Reserved output budget: max_tokens / max_completion_tokens win; fall back
-  // to the default allowance.
+  // Reserved output budget: max_tokens / max_completion_tokens /
+  // max_output_tokens (Responses API) win; fall back to the default allowance.
   const rawMax =
     typeof body.max_tokens === "number"
       ? body.max_tokens
       : typeof body.max_completion_tokens === "number"
         ? body.max_completion_tokens
-        : undefined;
+        : typeof body.max_output_tokens === "number"
+          ? body.max_output_tokens
+          : undefined;
   const outputTokens =
     typeof rawMax === "number" && rawMax > 0 ? Math.ceil(rawMax) : DEFAULT_OUTPUT_ALLOWANCE;
 

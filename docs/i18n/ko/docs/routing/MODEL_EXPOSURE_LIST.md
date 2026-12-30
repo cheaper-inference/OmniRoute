@@ -26,9 +26,9 @@
 
 ## 하나가 아닌 두 개의 관문
 
-#6512(콤보 후보 풀이 독립적으로 구축되었기 때문에 `hidePaidModels` -only 카탈로그 필터는 여전히 `auto/*` 유료 모델로 라우팅할 수 있음)의 교훈이 여기에 동일하게 적용됩니다. 일치하는 조건자 `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`)는 BOTH 에서 호출됩니다.
+#6512 의 교훈(콤보 후보 풀이 독립적으로 구축되었기 때문에 `hidePaidModels` -only 카탈로그 필터는 여전히 `auto/*` 유료 모델로 라우팅할 수 있음)이 여기에 동일하게 적용됩니다. 일치하는 조건자 `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`)는 BOTH 에서 호출됩니다.
 
-- `src/app/api/v1/models/catalog.ts` — `/v1/models` 목록 자체는 `shouldHidePaid()` 이미 게이트하고 있는 소스별 초크포인트 5개(정적 `PROVIDER_MODELS`, 동기화된 공급자 행, 사용자 정의 행, 별칭 지원 행, 관리형 대체 행)에 있습니다.
+- `src/app/api/v1/models/catalog.ts` — `/v1/models` 목록 자체는 `shouldHidePaid()` 이미 게이트한 소스별 초크포인트 5개(정적 `PROVIDER_MODELS`, 동기화된 공급자 행, 사용자 정의 행, 별칭 지원 행, 관리형 폴백 행)와 Codex 기본 베어 ID 루프(`CODEX_NATIVE_UNPREFIXED_MODELS`) 및 OpenRouter 라이브 카탈로그 채팅 행(#20970)을 포함합니다.
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — 동등한 `filterPaidOnlyCandidates()` 호출 직후에 `virtualFactory.ts::buildPreparedPool` 에서 호출되므로 거부된 모델은 결코 `auto/*` 후보 풀로 선택될 수 없습니다.
 
 ## NOT 필터링이란 무엇입니까?
@@ -48,3 +48,24 @@
 - 명시적인 `provider/model` ID는 여전히 전달되고 `GET /v1/models/{id}` 여전히 이를 해결합니다.
 - 대시보드 카탈로그( 모델 선택기에서 사용되는 `GET /api/models/catalog`)는 좁혀지지 않습니다.
 - `auto/*` 후보 풀에 미러링되지 않으므로 `auto/*` 콤보는 전체 풀을 유지합니다.
+
+## 린 카탈로그(`leanCatalog`)
+
+합성 변형(#9418, #13562)으로 가득 찬 긴 `/v1/models` 목록에 질식하는 클라이언트를 위한 기본적으로 옵트인 부울( `false` )입니다. 하나의 스위치가 공개 목록에만 적용됩니다.
+
+- `hideAutoCombos` — 내장 `auto/*` 콤보는 광고되지 않습니다.
+- `hideNoThinkVariants` — `no-think/*` 미러는 광고되지 않습니다.
+- 노력 접미사 변형이 없습니다(`-low` / `-medium` / `-high`). `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` 와 동일한 효과입니다.
+- 표준 접두사만 — 각 모델은 실제 공급자 ID 아래에 두 번 나열되는 대신 한 번만 나열됩니다(별칭 + 표준). 명시적인 `?prefix=alias|canonical|dual` 쿼리가 여전히 승리합니다.
+
+자신의 콤보가 목록에 유지됩니다. 그것을 전환** 설정 → 라우팅 → 모델 API 목록** , 또는 `PATCH /api/settings {"leanCatalog": true}`.
+
+이 페이지의 다른 목록과 마찬가지로 광고만 변경됩니다. 모든 숨겨진 ID는 명시적으로 전송될 때 여전히 라우팅되며 대시보드 카탈로그(`GET /api/models/catalog`)는 좁혀지지 않습니다.
+
+## 모델 이름의 공급자(`catalogProviderInName`)
+
+모델의 `name` 만 표시하므로 행이 어느 공급자(#20369, #4516)로 라우팅되는지 알 수 없는 클라이언트를 위한 기본적으로 옵트인 부울( `false` 입니다. `true` 인 경우 공개 목록에 있는 모든 공급자 행의 `name` ` · <Provider>` 로 끝납니다(예: `Claude Haiku 5.5 · OpenRouter`. 이 레이블은 기본값인 `MODEL_CATALOG_INCLUDE_NAMES` 플래그를 활성화해야 합니다. 해당 플래그가 비활성화되면 목록은 모든 행에서 `name` 제거하므로 `catalogProviderInName` true인 경우에도 접미사가 표시되지 않습니다.
+
+그것을 전환** 설정 → 라우팅 → 모델 API 목록** , 또는 `PATCH /api/settings {"catalogProviderInName": true}`.
+
+설정은 모델 IDs, 라우팅 및 카탈로그 필터를 유지하면서 표시 이름을 변경합니다. `leanCatalog` 와 독립적으로 활성화할 수 있습니다.

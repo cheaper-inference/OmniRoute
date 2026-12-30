@@ -4,11 +4,9 @@
 
 ---
 
-> **Sumber acuan utama:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Terakhir diperbarui:** 2026-09-02 — v3.8.51
-> **Audiens:** Engineer yang memelihara integrasi tersamar khusus penyedia.
+> **Sumber kebenaran:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Hadirin:** Insinyur yang memelihara integrasi siluman khusus penyedia.
 
-OmniRoute terintegrasi dengan penyedia yang sistem edge-nya secara aktif mengidentifikasi sidik jari klien tidak resmi (TLS JA3/JA4, urutan header, struktur body JSON, token integritas). Halaman ini mendokumentasikan permukaan penyamaran yang disediakan OmniRoute dan lokasi implementasinya.
+OmniRoute terintegrasi dengan penyedia yang ujung-ujungnya secara aktif mengambil sidik jari klien non-resmi (TLS JA3/JA4, pemesanan header, bentuk badan JSON, token integritas). Halaman ini mendokumentasikan permukaan siluman yang diekspos OmniRoute dan di mana penerapannya.
 
 ## Pemberitahuan Hukum dan Etika
 
@@ -75,39 +73,42 @@ sebelum mengklaim paritas dengan browser upstream.
 
 ---
 
-## Paket Tersamar Claude Code
+## Paket Siluman Kode Claude
 
-Saat `cliCompatMode` aktif, OmniRoute membentuk ulang permintaan Claude keluar agar tidak dapat dibedakan dari lalu lintas `claude-cli`. Tiga modul bekerja sama:
+Saat `cliCompatMode` aktif, OmniRoute membentuk ulang permintaan Claude keluar sehingga tidak dapat dibedakan dari lalu lintas `claude-cli`. Tiga modul berkolaborasi:
 
 ### `claudeCodeFingerprint.ts`
 
-Menghitung sidik jari `cc_version` sepanjang 3 karakter yang disematkan dalam header penagihan:
+Menghitung sidik jari `cc_version` 3 karakter yang tertanam di header penagihan:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (ditulis langsung; cocok dengan klien resmi)
-- Input: karakter pada indeks 4, 7, dan 20 dari teks pesan pengguna pertama + string versi
-- Output: prefiks heksadesimal sepanjang 3 karakter
+- `FINGERPRINT_SALT = "59cf53e54c78"` (hardcode; cocok dengan klien resmi)
+- Input: karakter pada indeks 4, 7, 20 dari string versi + teks pesan pengguna pertama
+- Output: awalan hex 3 karakter
 
 ### `claudeCodeCCH.ts` (Hash Konten Klien)
 
-Pemeriksaan integritas sisi server yang dihitung oleh Claude Code CLI resmi melalui Bun/Zig. OmniRoute mengimplementasikannya ulang dengan `xxhash-wasm`:
+Integritas sisi server memeriksa Kode Claude resmi CLI dihitung melalui implementasi ulang Bun/Zig. OmniRoute dengan `xxhash-wasm`:
 
-1. Serialisasikan isi dengan placeholder `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Heksadesimal huruf kecil sepanjang 5 karakter yang diawali nol
-4. Ganti `cch=00000;` dengan token yang dihitung
+1. Buat serial isi dengan placeholder `cch=00000;`
+2. Bangun tampilan hash dengan dua pengganti teks biasa, dalam urutan ini (`hashView()`):
+   - setiap kecocokan `/"model":"[^"]*"/g` menjadi `"model":""` — kecocokan berhenti pada `"` pertama, sehingga nilai dengan kutipan yang lolos (`"model":"a\"b"`) dikosongkan hanya hingga kutipan tersebut, seperti yang dilakukan klien
+   - setiap kecocokan `/"max_tokens":\d+,|,?"max_tokens":\d+/g` dihapus hanya nilai numerik —, pada kedalaman berapa pun
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Hex huruf kecil 5 karakter dengan bantalan nol
+5. Ganti `cch=00000;` dengan token yang dihitung
 
 Konstanta:
 
-- Seed: `0x6e52736ac806831e`
+- Seed: `0x4d659218e32a3268` (cocok dengan tangkapan loopback dari Kode Claude 2.1.252 dan 2.1.322)
 - Pola: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Menyisipkan **zero-width joiner** Unicode (`U+200D`) setelah karakter pertama dari nama klien yang "sensitif" agar filter upstream tidak dapat menemukannya dengan grep. Daftar kata bawaan:
+Menyisipkan Unicode** joiner lebar nol** (`U+200D`) setelah karakter pertama nama klien "sensitif" sehingga filter upstream tidak dapat menangkapnya. Daftar kata bawaan:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
@@ -116,24 +117,24 @@ aider, continue.dev, copilot, avante, codecompanion
 
 Diterapkan pada: blok `system`, semua `messages[].content`, dan `tools[].description` / `tools[].function.description`. Dapat diganti oleh operator melalui `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — penyedia `anthropic-compatible-cc-*`
+### penyedia `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`
 
-Untuk relay Anthropic pihak ketiga yang hanya menerima lalu lintas "Claude Code asli":
+Untuk relai Anthropic pihak ketiga yang hanya menerima lalu lintas "Kode Claude asli":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` secara bawaan
-- Tombol per koneksi "Enable redact-thinking beta" menambahkan `redact-thinking-2026-02-12` saat upstream CC Compatible secara khusus memerlukan aliran proses berpikir yang disunting
-- Tombol per koneksi "Enable summarized thinking display" menyimpan `providerSpecificData.requestDefaults.summarizeThinking` dan menambahkan `display: "summarized"` ke permintaan proses berpikir CC Compatible yang belum menetapkan mode tampilan
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` secara default
+- Tombol "Aktifkan redact-thinking beta" per koneksi menambahkan `redact-thinking-2026-02-12` ketika upstream yang kompatibel dengan CC secara khusus memerlukan aliran pemikiran yang disunting
+- Tombol per koneksi "Aktifkan tampilan pemikiran yang diringkas" menyimpan `providerSpecificData.requestDefaults.summarizeThinking` dan menambahkan `display: "summarized"` ke CC Permintaan pemikiran yang kompatibel yang belum menyetel mode tampilan
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (keluarga Opus/Sonnet 4.x)
-- Jalur bawaan: `/v1/messages?beta=true`
+- Jalur default: `/v1/messages?beta=true`
 
-Modul terkait dalam paket yang sama:
+Modul saudara dalam bundel yang sama:
 
-- `claudeCodeConstraints.ts` — aturan temperature + cache-control
+- `claudeCodeConstraints.ts` — suhu + aturan kontrol cache
 - `claudeCodeToolRemapper.ts` — pemetaan ulang nama alat
-- `claudeCodeExtraRemap.ts` — normalisasi payload tambahan
+- `claudeCodeExtraRemap.ts` — normalisasi muatan ekstra
 
 ---
 
@@ -159,7 +160,7 @@ Penegakan hukum di hulu sudah aktif** sisi Google** , tidak ada yang bisa dicega
 
 **Postur yang disarankan:**
 
-1. Pertahankan `ANTIGRAVITY_CREDITS=off` default kecuali operator secara eksplisit menerima risiko kredit berbayar dan penegakan akun. `retry` mengirimkan permintaan normal terlebih dahulu dan menyuntikkan kredit paling banyak satu kali setelah kuota yang memenuhi syarat 429; `always` menyuntikkan kredit pada permintaan pertama.
+1. Pertahankan `ANTIGRAVITY_CREDITS=off` default kecuali operator secara eksplisit menerima kredit berbayar dan risiko penegakan akun. `retry` mengirimkan permintaan normal terlebih dahulu dan menyuntikkan kredit paling banyak satu kali setelah kuota yang memenuhi syarat 429; `always` menyuntikkan kredit pada permintaan pertama.
 2. **Sebarkan beban ke seluruh penyedia melalui Auto-Combo** (`model: "auto"` atau `kr/glm/etc` -combo) alih-alih memenuhi satu akun Antigravity.
 3. **Tetapkan batas RPM per koneksi** di halaman edit penyedia Antigravity (Dasbor Penyedia → → Antigravity koneksi → batas kecepatan → ). 30–60 RPM adalah batas atas yang dapat dipertahankan untuk penggunaan berkelanjutan.
 4. **Gunakan jaringan upstream yang stabil dan dikendalikan oleh operator** dan hindari berbagi satu akun dengan pengguna atau beban kerja yang tidak terkait.
@@ -193,7 +194,31 @@ Titik sentuh:
 
 - `open-sse/executors/antigravity.ts` — dibaca `process.env.ANTIGRAVITY_CREDITS`
 - pipa kredensial `src/lib/oauth/providers/antigravity.ts` —
-- Laporan kejadian asli: Diskusi [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- Laporan kejadian asli: Diskusi [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Sespan Go TLS opsional untuk profil `cli`
+
+Flag fitur `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (default `false`) mengirimkan permintaan HTTP keluar dari profil klien `cli` dari penyedia `antigravity` dan `agy` melalui helper Go kecil, sehingga jabat tangan TLS dan framing HTTP/1.1 berasal dari pustaka standar Go, seperti yang dilakukan untuk Antigravity CLI itu sendiri. Profil klien lain dan penyedia lain tidak pernah menggunakannya. Ini dikirimkan dalam #21477 sebagai transportasi keikutsertaan (ulasan dukungan: #22565), dan tidak mengubah catatan risiko akun di atas.
+
+**Lingkungan yang didukung**
+
+- Helper adalah biner terpisah yang dibuat dari `open-sse/native/antigravity-go-tls/` dengan Go 1.22 atau lebih baru, untuk platform host build jika itu adalah Linux, macOS atau Windows pada x64 atau arm64. `npm run build` membangunnya ketika `go` ada di PATH dan menyalinnya ke dalam bundel mandiri; tanpa Go, build log `Antigravity Go TLS sidecar skipped` dan melanjutkan. Di checkout sumber, `npm run build:native:antigravity-go-tls` membangunnya di tempatnya.
+- Saat startup, OmniRoute mencari `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` di Windows) di bawah root aplikasi: root proyek diatur di `next.config.mjs`, atau direktori `server.js` di build mandiri.
+- Gambar yang dibangun dari repositori `Dockerfile` tidak berisi pembantu, karena tahap pembangunan tidak memiliki rantai alat Go. Di sana bendera tidak berpengaruh.
+
+**Keterbatasan yang diketahui**
+
+- Helper hanya memulai ketika server melakukan booting, jadi menyalakan flag memerlukan restart.
+- Jika biner hilang, tidak melaporkan siap dalam waktu 5 detik, atau keluar kemudian, permintaan menggunakan jalur `fetch` standar. OmniRoute tidak me-restart helper sampai server restart.
+- Permintaan juga menggunakan jalur `fetch` standar ketika melewati proksi relai atau proksi yang skemanya bukan `http`, `https`, `socks5` atau `socks5h`, ketika badannya berupa aliran atau `FormData`, atau ketika memerlukan operator khusus atau penyematan DNS.
+- Permintaan kembali ke jalur `fetch` standar ketika tidak pernah mencapai helper, atau ketika helper melaporkan kesalahan yang menunjukkan tidak ada yang dikirim ke hulu: koneksi ditolak, host tidak ditemukan, sertifikat TLS ditolak, pengaturan proxy tidak dapat digunakan, atau permintaan metadata tidak dapat dibaca. Permintaan yang dibatalkan oleh penelepon, tujuan diblokir oleh penjaga keluar, dan pengalihan yang tidak diizinkan oleh permintaan tersebut malah gagal. Setelah kesalahan lainnya, termasuk waktu tunggu, hanya permintaan `GET`, `HEAD` dan `OPTIONS` yang dicoba ulang; permintaan lainnya, seperti obrolan `POST`, gagal dan bukannya dikirim dua kali.
+- Helper hanya mendengarkan `127.0.0.1`, pada port yang ditetapkan OS, dan hanya menerima permintaan yang membawa token OmniRoute yang diteruskan ke port tersebut saat startup.
+
+Titik sentuh:
+
+- `open-sse/utils/antigravityGoFetch.ts` — yang meminta menggunakan helper, dan aturan fallback
+- `open-sse/utils/antigravityGoTlsStartup.ts` — pencarian biner dan startup
+- `scripts/build/build-antigravity-go-tls.mjs` — build opsional
 
 ---
 
@@ -264,14 +289,16 @@ Semua endpoint MITM memerlukan autentikasi manajemen (`requireCliToolsAuth`). Ka
 
 | Variabel            | Bawaan                                        |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(tidak disetel; lihat catatan di bawah)_     |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Dikonsumsi oleh `open-sse/executors/base.ts::buildHeaders()` melalui pencarian dinamis.** Buang ini ketika penyedia merilis versi CLI baru** — string UA basi mulai ditolak karena klien sudah ketinggalan zaman.
+
+Kiro membangun identitasnya di `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId adalah hash dari pengidentifikasi akun) dan menerapkan `KIRO_USER_AGENT` di `open-sse/executors/kiro.ts` hanya ketika ia menyebutkan versi Kiro IDE yang lebih baru dari pin. Untuk mengikuti perubahan lantai versi Kiro, setel `KIRO_IDE_VERSION` sebagai gantinya.
 
 ## Sakelar Mode Kompatibilitas CLI (`.env.example` bagian 13)
 

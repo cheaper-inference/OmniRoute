@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, Toggle } from "@/shared/components";
+import { Card, NumberInput, Toggle } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import { useTranslations } from "next-intl";
-import { NumberField } from "./ResilienceFields";
+import IconChip from "@/shared/components/IconChip";
 
 type QuotaPreflightSettings = {
   enabled: boolean;
@@ -33,7 +33,20 @@ export default function QuotaPreflightCard() {
 
   const [value, setValue] = useState<QuotaPreflightSettings | null>(null);
   const [saving, setSaving] = useState(false);
+  // The cutoff being typed: `undefined` follows the saved value, `null` is an empty field.
+  const [cutoffDraft, setCutoffDraft] = useState<number | null | undefined>(undefined);
   const [loadFailed, setLoadFailed] = useState(false);
+
+  function applyPreflight(qp?: Partial<QuotaPreflightSettings>) {
+    if (qp) {
+      setValue({
+        enabled: qp.enabled === true,
+        defaultThresholdPercent: Number(qp.defaultThresholdPercent ?? 2),
+        warnThresholdPercent: Number(qp.warnThresholdPercent ?? 20),
+        providerWindowDefaults: qp.providerWindowDefaults || {},
+      });
+    }
+  }
 
   useEffect(() => {
     let alive = true;
@@ -43,15 +56,7 @@ export default function QuotaPreflightCard() {
         if (!resilienceRes.ok) throw new Error(`HTTP ${resilienceRes.status}`);
         const resilience = await resilienceRes.json();
         if (!alive) return;
-        const qp = resilience.quotaPreflight;
-        if (qp) {
-          setValue({
-            enabled: qp.enabled === true,
-            defaultThresholdPercent: Number(qp.defaultThresholdPercent ?? 2),
-            warnThresholdPercent: Number(qp.warnThresholdPercent ?? 20),
-            providerWindowDefaults: qp.providerWindowDefaults || {},
-          });
-        }
+        applyPreflight(resilience.quotaPreflight);
       } catch {
         if (alive) setLoadFailed(true);
       }
@@ -74,17 +79,21 @@ export default function QuotaPreflightCard() {
       if (!res.ok) {
         throw new Error(json?.error?.message || json?.error || `HTTP ${res.status}`);
       }
-      const qp = json.quotaPreflight;
-      if (qp) {
-        setValue({
-          enabled: qp.enabled === true,
-          defaultThresholdPercent: Number(qp.defaultThresholdPercent ?? 2),
-          warnThresholdPercent: Number(qp.warnThresholdPercent ?? 20),
-          providerWindowDefaults: qp.providerWindowDefaults || {},
-        });
-      }
+      applyPreflight(json.quotaPreflight);
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Saves once when the edit ends (blur or Enter), not on every keystroke; the field then goes
+  // back to the saved value, which also undoes a rejected or failed save.
+  const commitCutoff = async (next: number | null) => {
+    try {
+      if (next !== null && value && next !== value.defaultThresholdPercent) {
+        await save({ defaultThresholdPercent: next });
+      }
+    } finally {
+      setCutoffDraft(undefined);
     }
   };
 
@@ -103,9 +112,9 @@ export default function QuotaPreflightCard() {
   return (
     <Card>
       <div className="flex items-center gap-3 mb-4">
-        <div className="p-2 rounded-lg bg-bg-subtle text-text-muted shrink-0">
+        <IconChip className="shrink-0">
           <Icon name="battery_alert" size={20} />
-        </div>
+        </IconChip>
         <div>
           <h3 className="text-base sm:text-lg">
             {tx("quotaPreflightTitle", "Quota Preflight Cutoff")}
@@ -155,16 +164,14 @@ export default function QuotaPreflightCard() {
                 </p>
               </div>
               <div className="w-24 shrink-0">
-                <NumberField
-                  label=""
-                  value={value.defaultThresholdPercent}
+                <NumberInput
+                  aria-label={tx("quotaPreflightCutoff", "Global cutoff (min remaining %)")}
+                  value={cutoffDraft === undefined ? value.defaultThresholdPercent : cutoffDraft}
                   suffix="%"
                   min={0}
                   max={99}
-                  onChange={(next) => {
-                    if (next === value.defaultThresholdPercent) return;
-                    save({ defaultThresholdPercent: next });
-                  }}
+                  onValueChange={setCutoffDraft}
+                  onValueCommit={(next) => void commitCutoff(next)}
                 />
               </div>
             </div>

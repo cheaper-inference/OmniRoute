@@ -9,19 +9,19 @@
  * inline closure.
  */
 
+import { persistCompressionAnalytics } from "./compressionAnalyticsPersistence.ts";
+
 export function attachCompressionUsageReceiptAfterAnalytics(
   usage: Record<string, unknown>,
   source: "provider" | "estimated" | "stream",
   ctx: { pendingWrite: Promise<void> | null; skillRequestId: string }
 ) {
   const { pendingWrite, skillRequestId } = ctx;
-  void (async () => {
-    try {
-      if (pendingWrite) await pendingWrite;
-      const { attachCompressionUsageReceipt } = await import("@/lib/db/compressionAnalytics.ts");
-      attachCompressionUsageReceipt(skillRequestId, usage, source);
-    } catch {
-      // Compression analytics are best-effort and must never affect responses.
-    }
-  })();
+  void persistCompressionAnalytics({
+    kind: "receipt",
+    pendingWrite,
+    skillRequestId,
+    usage,
+    source,
+  });
 }

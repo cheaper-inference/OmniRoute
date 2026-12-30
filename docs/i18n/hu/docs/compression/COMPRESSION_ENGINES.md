@@ -48,181 +48,120 @@ Az OmniRoute soha nem delegálja a döntést: az adapter a modellkaput a csomag 
 hatóköréhez rögzíti, így a gazdakörnyezet beállításai csak szűkíthetik az engedélyezési
 listát, soha nem szélesíthetik azt az OmniRoute által mért nyugtákon túl.
 
-## Motorregiszter
+## Motornyilvántartás
 
-A regiszter az `open-sse/services/compression/engines/registry.ts` fájlban található. A motorok közös
-szerződést valósítanak meg:
+A rendszerleíró adatbázis `open-sse/services/compression/engines/registry.ts` ban található. A motorok közös szerződést kötnek:
 
 - `id`: stabil motorazonosító, például `caveman` vagy `rtk`
-- `apply(text, config)`: az egymásra épülő folyamatok által használt örökölt végrehajtási útvonal
-- `compress(input, config)`: az elsődleges végrehajtási útvonal, amely szöveget és statisztikákat ad vissza
-- `getConfigSchema()`: visszaadja az érvényes konfiguráció JSON-Schema-szerű szerkezetét
-- `validateConfig(config)`: visszaadja a következőt: `{ valid, errors[] }`
+- `apply(text, config)`: a halmozott folyamatok által használt örökölt végrehajtási útvonal
+- `compress(input, config)`: elsődleges végrehajtási útvonal, amely szöveget ad vissza + stats
+- `getConfigSchema()`: az érvényes konfiguráció JSON-sémaszerű alakját adja vissza
+- `validateConfig(config)`: `{ valid, errors[] }` adja vissza
 
-A regisztráció a `registerCompressionEngine(engine)` függvényt (speciális esetekben pedig a `registerEngine`
-függvényt) használja, amely az elfogadás előtt meghívja az `assertValidEngine()` és a
-`validateConfig(defaultConfig)` függvényt. Egy motor futásidejű eltávolításához használja az
-`unregisterCompressionEngine(id)` függvényt.
+A regisztráció `registerCompressionEngine(engine)` (vagy haladó esetekben `registerEngine` ) használja, amely meghívja `assertValidEngine()` és `validateConfig(defaultConfig)` az elfogadás előtt. `unregisterCompressionEngine(id)` segítségével távolítsa el a motort futás közben.
 
-A `strategySelector.ts` a tömörítés futtatása előtt regisztrálja a beépített motorokat. Így az előnézet,
-a futásidejű tömörítés, az egymásra épülő mód, a tesztek és a jövőbeli motorok ugyanazt a végrehajtási útvonalat használhatják.
+`strategySelector.ts` a sűrítés megkezdése előtt regisztrálja a beépített motorokat. Ez lehetővé teszi, hogy az előnézet, a futásidejű tömörítés, a halmozott mód, a tesztek és a jövőbeli motorok ugyanazt a végrehajtási útvonalat használják.
 
-### MCP-leírások tömörítése (kapcsolódó)
+### MCP leírás tömörítése (kapcsolódó)
 
-Egy különálló regiszter regiszterszinten tömöríti az MCP-eszközök leíró metaadatait — lásd:
-`open-sse/mcp-server/descriptionCompressor.ts` és [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Újra felhasználja
-a Caveman szabályait, de nem a kérések hasznos adatain, hanem az eszközök metaadatain működik.
+Egy külön beállításjegyzék tömöríti MCP eszközleíró metaadatokat — rendszerleíró adatbázis szintjén, lásd `open-sse/mcp-server/descriptionCompressor.ts` és [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Újra felhasználja a Caveman-szabályokat, de az eszközök metaadatai alapján működik, nem pedig a hasznos terheket kéri.
 
 ### További beépített motorok
 
-A Caveman, az RTK és az LLMLingua-2 mellett a regiszter több speciális veszteségmentes /
-strukturális motort is tartalmaz (ezeket az egymásra épülő folyamatok, a játszótér és a tesztek használják):
+A Caveman, RTK és LLMLingua-2 mellett a nyilvántartó több speciális veszteségmentes / szerkezeti motort szállít (halmozott csővezetékekhez, játszótérhez és tesztekhez):
 
-| Motor         | Azonosító       | Funkció                                                                                                                                                                                                             |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): a nagy, összefüggő szövegblokkokat tartalomcímzett hivatkozásokkal helyettesíti, így az ismétlődő/nagy blokkok elküldése egyszer történik meg, később pedig hivatkozás mutat rájuk. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): homogén JSON-tömbök hasznos adatainak veszteségmentes, táblázatos tömörítése oszlopalapú `[N rows]` formába.                                                                                |
-| ionizer       | `ionizer`       | A nagy méretű homogén blokkok elejéről/közepéről/végéről vesz mintát, a kihagyott középső részt pedig CCR-alapú, tartalomcímzett hivatkozásként tárolja.                                                            |
-| session-dedup | `session-dedup` | Tartalomcímzett, fordulókon átívelő deduplikáció (a TokenMizer ihlette): kihagyja az ugyanazon munkamenet korábbi fordulóiban már látott szöveget.                                                                  |
+| Motor               | Id               | Mit csinál                                                                                                                                                                                                                           |
+| ------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CCR                 | `ccr`            | Content-Compress-Retrieve (H4): a nagy összefüggő szövegblokkokat tartalom-címzett hivatkozásokra cseréli, így repeated/large blokkokat egyszer küldi el, majd hivatkozik rájuk.                                                     |
+| fejtér              | `headroom`       | SmartCrusher (H3 + N5): homogén JSON-tömb hasznos terhek veszteségmentes táblázatos tömörítése oszlopos `[N rows]` formába.                                                                                                          |
+| ionizáló            | `ionizer`        | Head/middle/tail sor mintavételezés nagyon nagy homogén blokkokhoz, az elided közepét CCR tartalom-címzett referenciaként tárolva.                                                                                                   |
+| session-dedup       | `session-dedup`  | Tartalomközpontú körök közötti deduplikáció (TokenMizer által inspirált): kiküszöböli a munkamenet korábbi fordulóiban már látott szöveget.                                                                                          |
+| olvasási életciklus | `read-lifecycle` | Feliratkozás, alapértelmezés szerint ki. Összecsukja az olvasási eszköz eredményét egy rövid csonkba, ha egy szigorúan későbbi Read/Write ugyanazt az utat érinti. Veszteséges és szemantikus: átírja a korábban elküldött üzenetet. |
 
-**CCR-lekérési protokollra vonatkozó utasítás (#8033):** amikor a CCR először cserél le ≥1 blokkot egy
-kérésben, a motor egyetlen, idempotens `system` üzenetet szúr be az elejére (amely a
-`[CCR protocol]` őrjelzővel kezdődik), hogy megtanítsa a hívónak a jelölő → eszköz szerződést: mit jelent egy
-`[CCR retrieve hash=<24hex> chars=N]` jelölő, hogy a hash értékét szó szerint kell átmásolni
-(mind a 24 hexadecimális karaktert — a hibásan másolt hash értékek okozzák nagy valószínűséggel a „blokk nem található”
-hibákat), valamint hogy a `[dedup:ref sha=...]` jelölő jelentése „keresd meg az előzményekben”, nem pedig „hívd meg az
-eszközt”. A megjegyzés beszúrása **csak akkor történik meg, ha a hívó által meghirdetett `tools[]` bizonyítja, hogy
-ténylegesen el tudja érni az `omniroute_ccr_retrieve` eszközt** (`callerSupportsCcrRetrieve()` az
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts` fájlban) — egy egyszerű,
-OpenAI-kompatibilis hívó, amely nem rendelkezik ezzel az eszközzel, soha nem kap utasítást egy számára
-elérhetetlen elem meghívására. Az idempotenciát a rendszer úgy biztosítja, hogy a beszúrás előtt megkeresi az
-őrjelzőt az üzenetelőzményekben, így a többfordulós kéréseknél (amelyek újrajátsszák a korábbi üzeneteket) a
-megjegyzés nem halmozódik fel fordulónként.
+**CCR retrieve-protocol utasítás (#8033):** Amikor először CCR lecseréli ≥ 1 blokkot egy kérésben, a motor egyetlen, idempotens `system` üzenetet fűz (a `[CCR protocol]` őrzővel vezet), amely megtanítja a hívónak a jelölőt → tool kontraktus: mit jelent a `[CCR retrieve hash=<24hex> chars=N]` marker, hogy a hash-t szó szerint kell másolni (mind a 24 hexa zárolás oka valószínűleg nem található" hiányzik), és a — `[dedup:ref sha=...]` azt jelenti, hogy "nézz vissza a történelembe", nem pedig "hívd a szerszámot". A jegyzet be van fecskendezve** csak akkor, ha a hívó által hirdetett `tools[]` bizonyítja, hogy valóban elérheti `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — egy egyszerű OpenAI-kompatibilis hívó az eszköz nélkül soha nem kap utasítást arra, hogy olyat hívjon meg, amit nem tud elérni. Az idempotenciát úgy kényszerítik ki, hogy a beadás előtt átvizsgálják az üzenetelőzményeket az őrszem után, így a többfordulós kérések (amelyek a korábbi üzeneteket játsszák le) nem halmozzák fel körönként egyszer a jegyzetet.
 
-## Caveman
+### Relevancia
 
-A Caveman mód a normál próza szemantikai tömörítésére összpontosít:
+A `compressToolResults` lépés beállítása alapértelmezés szerint ki van kapcsolva. Ez a veszteséges feliratkozás a csak szöveges OpenAI csevegés és Anthropic eszköz legalább 1000 karakteres eredményeit a legutóbbi, szöveges felhasználói körhöz képest. A hibaként megjelölt eredményeket és a forráskódnak tűnő kimenetet érintetlenül hagyja. Az üres sorok, a Markdown címsorok, a soron belüli kódok, az elkerített kódblokkok és a számokat, útvonalakat, URLs, hibaelőtagokat, veremkereteket vagy `key=value` párokat tartalmazó sorok a karakter-költségvetésen kívül maradnak.
 
-- megőrzi a kódblokkokat, URL-eket, JSON-adatokat, elérési utakat és strukturált adatokat
-- eltávolítja a töltelékszöveget, a bizonytalankodó megfogalmazásokat, az ismételt kontextust és a terjengős kötőelemeket
-- támogatja a nyelvspecifikus fájlszabálycsomagokat az `open-sse/services/compression/rules/` könyvtárban
-- továbbra is elérhető a korábbi `standard`, `aggressive` és `ultra` módokon keresztül
+## Barlanglakó ősember
 
-A vezérlőpult felülete: `Dashboard -> Context & Cache -> Caveman`.
+A Caveman mód a normál próza szemantikai sűrítésére összpontosít:
 
-A Caveman upstream jelentése szerint a kimeneti tokenek száma `~75%`-kal alacsonyabb, a benchmarkokban az átlagos kimeneti megtakarítás `65%`,
-`22-87%` közötti tartománnyal, a bemenettömörítés pedig `~46%`. Az OmniRoute a Caveman bemeneti
-értékét használja a halmozott prompt-/kontextusmegtakarítások dokumentálásakor; a Caveman kimeneti mód továbbra is különálló,
-a válasz viselkedését befolyásoló funkció.
+- megőrzi az elkerített kódblokkokat, URLs, JSON, útvonalakat és strukturált adatokat; a bekerítetlen többsoros kód csak akkor védett, ha sorainak túlnyomó többsége kódnak (`caveman.ts:241`) hasonlít
+- eltávolítja a kitöltést, a fedezetet, az ismétlődő kontextust és a bőbeszédű összekötő kifejezéseket
+- támogatja a nyelvtudatos fájlszabálycsomagokat a `open-sse/services/compression/rules/`
+- elérhető marad a régi `standard`, `aggressive` és `ultra` módokon keresztül
+
+A műszerfal felülete `Dashboard -> Context & Cache -> Caveman`.
+
+A Caveman upstream `~75%` kevesebb kimeneti tokenről, `65%` átlagos kimeneti megtakarításról számol be a `22-87%` tartománnyal rendelkező benchmarkokban és egy `~46%` bemenet-tömörítő eszközről. OmniRoute a Caveman bemeneti oldali számát használja a halmozott prompt/context megtakarítások dokumentálásakor; A Caveman kimeneti mód külön válasz-viselkedési funkció marad.
 
 ## RTK
 
-Az RTK mód a parancsok és eszközök kimenetére összpontosít:
+RTK mód a parancs- és eszközkimenetre összpontosít:
 
-- felismeri többek között a `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo/Go tesztek, TypeScript/Vite/Webpack buildek, ESLint, npm audit/telepítések, Docker-naplók,
-  shell `find`/`grep`, veremkövetések és általános naplók kimeneti osztályait
-- 49 JSON-szűrőt alkalmaz az `open-sse/services/compression/engines/rtk/filters/` könyvtárból
-- támogatja az RTK-stílusú deklaratív feldolgozási láncot: ANSI-eltávolítás, csere, egyező kimenet esetén rövidzár,
-  sorok eltávolítása/megtartása, soronkénti csonkolás, eleje/vége/maximális sorszám szerinti csonkolás és üres eredmény esetén tartalékérték
-- támogatja a bizalmi ellenőrzéshez kötött projektszűrőket a `.rtk/filters.json`, a globális szűrőket pedig a
-  `DATA_DIR/rtk/filters.json` fájlban
-- eltávolítja az ANSI-szekvenciákat, a folyamatjelző zajt, az ismétlődő sorokat és a haszontalan sablonszöveget
-- megőrzi a beavatkozást igénylő hibákat, figyelmeztetéseket, összegzéseket, módosított fájlokat és a kimenet végének kontextusát
-- opcionálisan megőrizheti a kitakart nyers kimenetet helyreállításhoz/hibakereséshez, hitelesített felügyeleti
-  útvonalakon keresztül
+- olyan kimeneti osztályokat észlel, mint `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go tesztek, TypeScript/Vite/Webpack buildek, ESLint, npm audit/installs, Docker naplók, shell `find`/`grep`, veremnyomok és általános naplók
+- alkalmazza a `open-sse/services/compression/engines/rtk/filters/` beépített JSON szűrőit (futtassa `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` a számláláshoz)
+- támogatja az RTK-stílusú deklaratív folyamatot: ANSI lehúzás, csere, egyeztető kimenet rövidzárlat, strip/keep sorok, soronkénti csonkítás, head/tail/max-line csonkítás és on-empty tartalék
+- Támogatja a bizalmi projektszűrőket `.rtk/filters.json` ban és a globális szűrőket `DATA_DIR/rtk/filters.json` ben
+- ANSI szekvenciák, folyamatzaj, ismétlődő sorok és nem hasznos kazánok kivágása
+- megőrzi a végrehajtható hibákat, a figyelmeztetéseket, az összefoglalókat, a módosított fájlokat és a kontextust
+- megőrzi a futás eredménysorait (`VET_OK`, `exit code 0`, `SUCCESS`, saját `[rtk:...]` jelölői) a sorszakaszokon keresztül: korábban csak `error`/`fail` stílusú diagnosztika volt védve, így az egy `warning:` sornak megfelelő beillesztési lista törölte az egyetlen bizonyítékot, hogy a futás sikeres volt
+- csak akkor futja le a szűrő sortörlési szakaszait (`includePatterns` / `dropPatterns` / `collapsePatterns`), ha a parancsot megerősítették (detektor konfidencia `>= 0.5`, vagy a szűrő saját parancsmintája megegyezik), mert a szűrő kiválasztása szintén visszaesik a tartalom regexeire, és egy tartalomlekérés a bizalmi `0.25`: `cat README.md` visszatért, mint a két `* bullet` `git-branch` megfelelő sor
+- kiiktat egy olyan eszközeredményt, amely fájlonként több fájlt is összefűz (`--- path ---`, `=== path ===`, `<file path=...>`), így a középen lévő fájlok megtartják fejlécüket és tartalmukat ahelyett, hogy eltűnnének egy egész blob head/tail vágás mögé.
+- opcionálisan megőrizheti a redaktált nyers kimenetet recovery/debugging számára hitelesített felügyeleti útvonalakon keresztül
 
-A vezérlőpult felülete: `Dashboard -> Context & Cache -> RTK`.
+A műszerfal felülete `Dashboard -> Context & Cache -> RTK`.
 
-Az egyéni szűrők, a megbízhatóság, az ellenőrzés és a nyers kimenet helyreállításának működési részletei az
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) dokumentumban találhatók.
+Az egyéni szűrők, a bizalom, az ellenőrzés és a nyers kimenet helyreállításának működési részletei [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) ban.
 
-Az RTK upstream jelentése szerint a parancskimenetek tömörítésével `60-90%`-os megtakarítás érhető el. A README példája egy
-30 perces Claude Code-munkamenetet mutat be, amelyben a tokenszám `~118,000`-ről `~23,900`-ra csökkent, ami `79.7%`-os megtakarítás.
+RTK upstream `60-90%` megtakarításokat jelent a parancs-kimeneti tömörítéshez. A README példája egy 30 perces Claude Code munkamenetet mutat be, amely `~118,000` tokentől `~23,900`-ig vagy `79.7%` elmentettig megy.
 
-## LLMLingua-2 (Szemantikai ritkítás)
+## LLMLingua-2 (szemantikus metszés)
 
-Az LLMLingua-2 mód **szemantikai tokenritkítást** végez a prózán egy kis ONNX-tokenosztályozó
-használatával, kiegészítve a szabályalapú Caveman és RTK motorokat:
+LLMLingua-2 mód teljesít** szemantikus token metszés** prózában egy kis ONNX token osztályozóval, amely kiegészíti a szabályalapú Caveman és RTK motorokat:
 
-- csak a nem rendszerüzenetekben található prózát tömöríti; a kerítéssel határolt kódblokkokat és az egyéb megőrzött
-  szerkezeteket soha nem módosítja
-- az `@atjsh/llmlingua-2` háttérrendszert futtatja (ONNX az `@huggingface/transformers` használatával) egy
-  munkaszálon, így a modell következtetése soha nem blokkolja a kérések eseményciklusát
-- **halmozható** (`stackPriority` 35): egy halmozott feldolgozási láncban a
-  strukturális motorok (CCR, session-dedup, headroom, Caveman) után, de az `ultra` előtt fut, mivel
-  a szemantikai ritkítás a már strukturálisan tömörített szövegen a leghatékonyabb — például:
-  `rtk -> caveman -> llmlingua`
-- **bármilyen hiba esetén változatlan bemenettel folytatja a működést** (hiányzó opcionális függőségek, munkaszál-indítás, modellbetöltés, következtetés
-  vagy időtúllépés) → az eredeti szöveget változatlanul adja vissza, soha nem hibát
+- csak a nem rendszerüzenetekben tömöríti a prózát; a bekerített kódblokkok és más megőrzött konstrukciók soha nem változnak meg
+- a `@atjsh/llmlingua-2` háttérprogramot (ONNX via `@huggingface/transformers`) egy worker szálban futtatja, így a modellkövetkeztetés soha nem blokkolja a kérés eseményhurkot
+- van** egymásra rakható** (`stackPriority` 35): halmozott csővezetékben a szerkezeti motorok (CCR, session-dedup, headroom, Caveman) után fut, de `ultra` előtt, mivel a szemantikai metszés a már szerkezetileg tömörített szövegeknél a leghatékonyabb — pl `rtk -> caveman -> llmlingua`
+- **hiba megnyílik bármilyen hiba esetén** (hiányzik az opcionális deps, a worker spawn, a modell betöltése, a következtetés vagy az időtúllépés) → az eredeti szöveg változatlan formában kerül visszaadásra, soha nem hiba
 
-A motor helye: `open-sse/services/compression/engines/llmlingua/`. A vezérlőpult felülete:
-`Dashboard -> Context & Cache -> LLMLingua`.
+Motor helye: `open-sse/services/compression/engines/llmlingua/`. A műszerfal felülete `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modellek
 
-Az alapértelmezett modell a **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-gyors). Egy pontosabb **BERT-base** modell (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) is elérhető a motorkonfiguráció `model` mezőjén keresztül. Az `@huggingface/transformers`
-az első híváskor lusta betöltéssel tölti le a kiválasztott modellt a HuggingFace Hubról a
-`${DATA_DIR}/models/llmlingua` könyvtárba (`modelStore.ts`); a `modelPath` konfigurációs
-felülbírálás ehelyett egy helyi példányra irányítja (offline / elszigetelt telepítéseknél).
+Az alapértelmezett modell a**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, gyors). Nagyobb pontosságú** BERT-bázis** modell (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) a motorkonfiguráció `model` mezőn keresztül érhető el. `@huggingface/transformers` lustán letölti a kiválasztott modellt a HuggingFace Hubból `${DATA_DIR}/models/llmlingua` -ba az első híváskor (`modelStore.ts`); a `modelPath` konfiguráció felülírása inkább egy helyi másolatra irányítja (offline / légrés telepítések).
 
 ### Opcionális függőségek és igény szerinti telepítés
 
-A ritkítható LLMLingua futásidejű peer függőségi készlete **opcionális**. Két csomag szerepel
-`optionalDependencies` függőségként a `package.json` fájlban, és az éles build **külsőként** kezeli őket
-(a `scripts/build/prepublish.ts` nem csomagolja be ezeket):
+A kivágható LLMLingua futásidejű peer verem az** választható** . Két csomagot `optionalDependencies` nek nyilvánítanak `package.json` ben, és megőrzik** külső** a termelési build alapján (`scripts/build/prepublish.ts` nem köti össze őket):
 
-| Csomag               | Verzió (rögzített) | Megjegyzések                                       |
-| -------------------- | ------------------ | -------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`            | Belépési csomag; a többit peer függőségként jelöli |
-| `js-tiktoken`        | `^1.0.20`          | Tokenizáló                                         |
+| Csomag               | Verzió (pin) | Megjegyzések                                        |
+| -------------------- | ------------ | --------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`      | Belépőcsomag; a többieket egyenrangúnak nyilvánítja |
+| `js-tiktoken`        | `^1.0.20`    | Tokenizátor                                         |
 
-Az `@huggingface/transformers` rögzített verziója `^4.2.0` (megosztva a helyi beágyazási útvonallal, és
-az önálló csomagban is követve); az `@atjsh/llmlingua-2@2.0.5` ehhez
-`"^3.5.2 || ^4.0.0"` peer követelményt ad meg, így a Transformers.js v3 és v4 egyaránt támogatott. A 2.0.4 óta
-az `@atjsh/llmlingua-2` már nem igényli az `@tensorflow/tfjs` csomagot, így az SLM-készlet legnagyobb önálló
-összetevője (TensorFlow.js) kikerült. Csak a fenti két csomag ritkítható SLM
-peer függőség. Egy szabványos `npm install` (fejlesztői környezetben) automatikusan telepíti az opcionális készletet, kivéve, ha az opcionális
-függőségeket kihagyják.
+`@huggingface/transformers` rögzítve van `^4.2.0` -ben (megosztva a helyi beágyazási útvonallal, és az önálló kötegbe is be van nyomva); `@atjsh/llmlingua-2@2.0.5` `"^3.5.2 || ^4.0.0"`-vel párosul, így Transformers.js v3 és v4 is támogatott. A 2.0.4 óta `@atjsh/llmlingua-2` már nincs szüksége `@tensorflow/tfjs`, ami eltávolította a legnagyobb egyetlen közreműködőt (TensorFlow.js) a SLM veremből. Csak a fenti két csomag metszhető SLM társ. A szabványos `npm install` (dev) automatikusan telepíti az opcionális veremet, hacsak nem hagyja ki az opcionális függőségeket.
 
-**Miért igény szerinti:** az npm-en közzétett csomag, az önálló bundle és a Docker-rendszerkép
-ezek **nélkül** a függőségek nélkül kerül kiadásra, hogy kis méretű maradjon. Ha ezek hiányoznak, a munkaszál függőségi
-kapuja (egy `@atjsh/llmlingua-2` feloldási próba a `worker.ts` fájlban) sikertelen lesz, a motor pedig
-**csendben, változatlan bemenettel folytatja a működést** — az LLMLingua kiválasztása hatástalan lesz (a szöveget változatlanul adja vissza,
-és nem naplóz hibát). Ritkított környezetben az aktiválásához telepítse az opcionális készletet:
+**Miért igény szerint:** az npm által kiadott csomag, az önálló csomag és a Docker képszállító** nélkül** ezek a depek, hogy karcsúak maradjanak. Ha nincsenek jelen, a dolgozó függőségi kapuja (a `@atjsh/llmlingua-2` feloldó szonda `worker.ts` ben) meghibásodik, és a motor** hangtalanul megnyílik** — LLMLingua kiválasztása no-op lesz (a szöveg változatlan formában jelenik meg, nincs hibanaplózás). A levágott környezetben történő aktiváláshoz telepítse az opcionális köteget:
 
 ```bash
-# rögzítés a package.json optionalDependencies részében megadott verziókhoz
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Az `@tensorflow/tfjs` eltávolítása (2.0.4+) megszünteti a korábban domináns, ~800 MB-os
-összetevőt — a fennmaradó tárigényt a transformers.js + onnxruntime-node futtatókörnyezetek,
-valamint az első használatkor letöltött TinyBERT modell (~57 MB) adják (nem npm-en keresztül).
+A `@tensorflow/tfjs` eltávolítás (2.0.4 +) kiküszöböli a korábban domináns ~ 800 MB közreműködőt — a fennmaradó lábnyom a transformers.js + onnxruntime-node runtimes, plusz a TinyBERT modell (~ 57 MB) az első használatkor letöltött (nem npm-n keresztül).
 
 Környezetenként:
 
-- **Fejlesztés / `npm install`** — automatikusan települ, kivéve, ha megadtad az `--omit=optional`
-  (vagy `--no-optional`) kapcsolót. Nincs szükség további teendőre.
-- **Globális npm (`npm i -g omniroute`) / önálló telepítés** — futtasd a fenti telepítési parancsot
-  a telepített csomag könyvtárában, vagy telepítsd újra az opcionális függőségek kihagyása nélkül.
-- **Docker** — add hozzá a telepítési parancsot egy származtatott képréteghez; a közzétett lemezkép
-  szándékosan minimális.
-- **VPS (PM2)** — telepítsd az alkalmazás `node_modules` könyvtárába, majd indítsd újra a folyamatot,
-  hogy a worker ismét ellenőrizze a kaput.
-- **Nyers Next standalone (`npm run build` → `.build/next/standalone/server.js`)** — az
-  önálló nyomkövetési csomag SEM a workert, SEM az opcionális függőségeket nem tartalmazza, ezért a motor
-  észrevétlenül nyitott állapotba vált hiba esetén. A `scripts/build/colocate-standalone.mjs` mindkettőt újra hozzáadja
-  (a worker esbuild-csomagját + az opcionális függőségek lezárt halmazát az önálló könyvtárfához); minden build után automatikusan
-  lefut a `postbuild` npm-hookon keresztül. Idempotens, és a függőségek hiányában kíméletesen kezeli a hibát.
+- **Fejlesztő / `npm install`** — automatikusan települ, hacsak nem teljesítette `--omit=optional` (vagy `--no-optional`). Nincs szükség intézkedésre.
+- **Globális npm (`npm i -g omniroute`) / önálló** — futtassa a fenti install parancsot a telepített csomagok könyvtárában, vagy telepítse újra az opcionális deps kihagyása nélkül.
+- **Docker** — hozzáadja az install parancsot egy származtatott képréteghez; a közzétett kép kialakítása vékony.
+- **VPS (PM2)** — telepítse az alkalmazás `node_modules` fájljába, majd indítsa újra a folyamatot, hogy a dolgozó újra megvizsgálja a kaput.
+- **Next.js önálló (`npm run build` → `.build/next/standalone/server.js`)** . A parancs ellenőrzi a natív függőségeket, összeállítja Next.js, majd `scripts/build/colocate-standalone.mjs` futtatja, miután a felépítés sikeres volt. A helymegosztási parancsfájl kötegeli a dolgozót az esbuild-del, és az opcionális függőségeit az önálló fába másolja, mert a Next.js nyomkövetés kihagyja azokat. A helymegosztás idempotens, és a motor meghibásodik, ha a függőségei hiányoznak.
 
-**Ellenőrzés, hogy aktív-e:** az LLMLingua kiválasztásakor a valódi prózai szöveg ténylegesen rövidebbé válik
-(a motor többé nem vált észrevétlenül nyitott állapotba), és az első kérés elindítja a modell letöltését a
-`${DATA_DIR}/models/llmlingua` könyvtárba. A kapu szándékosan csak az `@atjsh/llmlingua-2` csomagot ellenőrzi —
-a többi társfüggőség kizárólag ESM-alapú, és a `require.resolve` akkor is hibát dob rájuk, ha jelen vannak —, ezért
-a worker továbbra is nyitott állapotba vált hiba esetén, ha bármely társfüggőség ténylegesen hiányzik az `import()` végrehajtásakor.
+**Ellenőrizze, hogy aktív-e:** LLMLingua kiválasztása esetén a valódi próza valójában összezsugorodik (a motor leállítja a hibanyitást), és az első kérés elindítja a modell letöltését `${DATA_DIR}/models/llmlingua` be. A kapu szándékosan csak `@atjsh/llmlingua-2` — vizsgálja, a többi peer csak ESM-et használ, és `require.resolve` még akkor is dob rájuk, ha — jelen van, így a dolgozó továbbra is megszakad, ha valamelyik társ valóban hiányzik a `import()` időpontban.
 
 ## Egymásra épülő feldolgozási láncok
 

@@ -3,26 +3,14 @@
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
 
-import { useCallback, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { Card } from "@/shared/components";
 import TranslateFlowDiagram from "./TranslateFlowDiagram";
+import { useTranslatorLabels } from "./useTranslatorLabels";
 
 export default function TranslatorConceptCard() {
-  const t = useTranslations("translator");
+  const { tr } = useTranslatorLabels();
   const [open, setOpen] = useState(false);
-
-  const tr = useCallback(
-    (key: string, fallback: string) => {
-      try {
-        const translated = t(key);
-        return translated === key || translated === `translator.${key}` ? fallback : translated;
-      } catch {
-        return fallback;
-      }
-    },
-    [t]
-  );
 
   return (
     <Card className="border-primary/10 bg-primary/5">
@@ -30,7 +18,7 @@ export default function TranslatorConceptCard() {
         <div className="flex items-start gap-3">
           <Icon name="info" size={22} className="text-primary mt-0.5" />
           <div className="flex-1 min-w-0">
-            <h2 className="text-sm text-text-main mb-1">
+            <h2 className="ci-heading mb-1" data-size="sm">
               {tr(
                 "conceptHeadline",
                 'Your app speaks one API "language". Translator converts it to use another provider.'

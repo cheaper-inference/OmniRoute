@@ -29,11 +29,32 @@ export interface SchemaValueShapeOptions {
    * for a later pass to map. Default: false — it degrades to `"string"`.
    */
   keepUnknownTypeNames?: boolean;
+  /** Coerce string counts for `minContains` and `maxContains`. Default: false. */
+  coerceContainsCounts?: boolean;
+  /** Drop the `uniqueItems` keyword that the Codex validator rejects. Default: false. */
+  stripUniqueItems?: boolean;
+  /**
+   * Give a node with `prefixItems` and no `items` the most informative element schema as `items`.
+   * Only for a caller whose target strips `prefixItems` afterwards (the Gemini cleaner); the Codex
+   * path never removes it. Default: false.
+   */
+  derivePrefixItems?: boolean;
 }
 
 type ShapeOptions = Required<SchemaValueShapeOptions>;
 
 const DROP = Symbol("drop");
+
+export const CONTAINS_COUNT_KEYWORDS = new Set(["minContains", "maxContains"]);
+
+export function coerceContainsCount(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) return value;
+
+  const count = Number(trimmed);
+  return Number.isSafeInteger(count) ? count : value;
+}
 
 const JSON_SCHEMA_TYPE_NAMES = new Set([
   "string",
@@ -84,7 +105,9 @@ function schemaFromTypeName(value: string, options: ShapeOptions): JsonRecord {
   return { type: options.keepUnknownTypeNames && hint ? hint : "string" };
 }
 
-// Same scoring as the Gemini anyOf/oneOf flattener: prefer object > array > typed.
+// Same scoring as the Gemini anyOf/oneOf flattener: prefer object > array > typed. On a tie the
+// variant that declares `properties` wins over a bare one, so a tuple of `{type: "object"}` and
+// `{type: "object", properties}` keeps the declared properties instead of an empty object.
 function selectMostInformative(variants: JsonRecord[]): JsonRecord {
   let best = variants[0];
   let bestScore = -1;
@@ -93,6 +116,7 @@ function selectMostInformative(variants: JsonRecord[]): JsonRecord {
     if (variant.type === "object" || variant.properties) score = 3;
     else if (variant.type === "array" || variant.items) score = 2;
     else if (variant.type && variant.type !== "null") score = 1;
+    if (variant.properties) score += 0.5;
     if (score > bestScore) {
       bestScore = score;
       best = variant;
@@ -166,6 +190,9 @@ function coerceSchemaList(list: unknown[], options: ShapeOptions): unknown[] {
 }
 
 function coerceEntry(key: string, value: unknown, options: ShapeOptions): unknown {
+  if (options.coerceContainsCounts && CONTAINS_COUNT_KEYWORDS.has(key)) {
+    return coerceContainsCount(value);
+  }
   if (DATA_KEYWORDS.has(key) || key.startsWith("x-")) return value;
   if (key === "properties") return coerceProperties(value, options);
   if (key === "items") return coerceItems(value, options);
@@ -182,13 +209,31 @@ function coerceEntry(key: string, value: unknown, options: ShapeOptions): unknow
 function coerceSchemaNode(node: JsonRecord, options: ShapeOptions): JsonRecord {
   let next: JsonRecord | null = null;
   for (const [key, value] of Object.entries(node)) {
-    const coerced = coerceEntry(key, value, options);
+    const coerced =
+      options.stripUniqueItems && key === "uniqueItems" ? DROP : coerceEntry(key, value, options);
     if (coerced === value) continue;
     next ??= { ...node };
     if (coerced === DROP) delete next[key];
     else next[key] = coerced;
   }
-  return next ?? node;
+  const result = next ?? node;
+  // `prefixItems` (2020-12 tuples) is positional like a tuple `items`; Gemini cannot express it,
+  // so for that caller a node without `items` swaps `prefixItems` for the most informative
+  // element schema as `items`, which keeps the element type. The returned node drops
+  // `prefixItems` so every child keeps one parent: a cleaner phase that walks the tree without a
+  // visited set would otherwise visit a nested element twice per level (2^depth in total). Pick
+  // from the already-coerced entries (coercing them again through `items` doubled the work per
+  // level).
+  if (
+    options.derivePrefixItems &&
+    result.items === undefined &&
+    Array.isArray(result.prefixItems)
+  ) {
+    const { prefixItems, ...rest } = result;
+    const variants = prefixItems.filter(isPlainObject);
+    if (variants.length > 0) return { ...rest, items: selectMostInformative(variants) };
+  }
+  return result;
 }
 
 /**
@@ -203,5 +248,8 @@ export function coerceSchemaValueShapes(
   return coerceSchemaNode(schema, {
     allowBooleanSchemas: options.allowBooleanSchemas ?? true,
     keepUnknownTypeNames: options.keepUnknownTypeNames ?? false,
+    coerceContainsCounts: options.coerceContainsCounts ?? false,
+    stripUniqueItems: options.stripUniqueItems ?? false,
+    derivePrefixItems: options.derivePrefixItems ?? false,
   });
 }

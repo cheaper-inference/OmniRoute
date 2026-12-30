@@ -124,7 +124,13 @@ Indstil `"geminiSanitization": false` for at slå det fra.
 | Kort eller tomt `freeOnly` katalog                | Intet ledelsestoken eller et afvist token — læste opdateringsoversigtslinjen (`unmatched-free` -antal) i værtsloggen |
 | En session fastgjort til `opencode-<id>/...`      | v1 plugin udgivet `opencode-<id>`; v2 udgiver `<id>` bare, så genvælg modellen under `<id>/...`                      |
 
-Miljøvariabler skal nå opencode-serverprocessen: når værten kører som en tjeneste, er den shell, der kører `opencode models`, og servermiljøet forskellige, så eksporter nøglen, hvor serveren læser den.
+Miljøvariabler skal nå opencode-serverprocessen: når værten kører som en service, er den shell, der kører `opencode models`, og servermiljøet forskellige, så eksporter nøglen, hvor serveren læser den.
+
+### PDF vedhæftede filer på Codex OAuth modeller
+
+OpenCode v2 bruger de inputmodaliteter, der annonceres af din OmniRoute gateway. En direkte OpenAI forbindelse har sit eget katalog, så det samme modelnavn kan vise forskellige muligheder. `cx/` præfikset vælger OmniRoute's Codex OAuth udbyder, ikke den direkte OpenAI API.
+
+Hvis en `cx/` indgang i din gateways `GET /v1/models` kun viser `text` og `image` i `input_modalities`, annoncerer pluginnet ikke PDF input for denne post. Et flag vedhæftet billede indebærer ikke PDF understøttelse. Hvis gatewayen allerede viser `pdf` men OpenCode ikke gør det, skal du tillade plugin'et at opdatere dets cachelagrede katalog og derefter genstarte OpenCode hvis vælgeren stadig er forældet. En ændring af inputmodaliteter alene kan opdatere det cachelagrede katalog uden at udløse en genindlæsning i den kørende vært. Hvis gatewayen ikke viser `pdf`, vil hverken en opdatering eller en genstart tilføje den. Brug en rute, der eksplicit annoncerer PDF input, når du har brug for PDF vedhæftede filer.
 
 ## Se også
 
