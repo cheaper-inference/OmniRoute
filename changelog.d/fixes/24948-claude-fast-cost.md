@@ -1,0 +1,1 @@
+- **fix(usage):** Claude fast mode (`speed: "fast"`) requests are now stored with the priority tier, and Claude Opus 5.5 fast mode is costed at 2x instead of the standard price. ([#24948](https://github.com/cheaper-inference/OmniRoute/pull/24948))
