@@ -1,1 +1,0 @@
-- **feat(api):** `GET /v1/api/tags` lists models in Ollama format for clients that use an API key, including OmniRoute Cloud, from the same catalog as `/v1/models` (KEA-10847) ([#22996](https://github.com/cheaper-inference/OmniRoute/pull/22996))

@@ -4,6 +4,7 @@ import { FORMATS } from "../formats.ts";
 import { initThinkState, applyThinkTag, flushThinkBuffer } from "../../utils/thinkTagParser.ts";
 import { storeClaudeThinkingBlocks } from "../../services/claudeThinkingStore.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 
 // Create OpenAI chunk helper
 function createChunk(state, delta, finishReason = null) {
@@ -50,6 +51,7 @@ function flushThinkingContinuity(state) {
     provider: state.provider,
     model: state.model,
     connectionId: state.connectionId,
+    sessionKey: state.sessionKey,
   });
 }
 
@@ -67,6 +69,7 @@ export function claudeToOpenAIResponse(chunk, state) {
       state.toolCallIndex = 0;
       state.claudeThinkingBlocks = new Map();
       state.claudeThinkingFlushed = false;
+      state.claudeTextSent = false;
       // #13558: MiniMax-M3's Anthropic-compatible endpoint puts its reasoning
       // inline as <think>...</think> inside ordinary text/text_delta blocks
       // instead of a structured thinking/thinking_delta block. Reuse the
@@ -173,6 +176,7 @@ export function claudeToOpenAIResponse(chunk, state) {
           results.push(createChunk(state, { reasoning_content: textDelta.reasoning_content }));
         }
         if (textDelta.content) {
+          state.claudeTextSent = true;
           results.push(createChunk(state, { content: textDelta.content }));
         }
       } else if (delta?.type === "thinking_delta" && delta.thinking) {
@@ -219,6 +223,7 @@ export function claudeToOpenAIResponse(chunk, state) {
           results.push(createChunk(state, { reasoning_content: flushed.reasoningDelta }));
         }
         if (flushed.contentDelta) {
+          state.claudeTextSent = true;
           results.push(createChunk(state, { content: flushed.contentDelta }));
         }
       }
@@ -348,6 +353,19 @@ export function claudeToOpenAIResponse(chunk, state) {
           }
           state.pendingThinkClose = false;
         }
+        // Opt-in CLAUDE_REFUSAL_EXPLANATION_ENABLED (default off): a refusal carries the
+        // safeguard explanation in stop_details; emit it as one content chunk before the finish,
+        // unless the reply already sent text (same rule as the non-streaming path).
+        const refusalExplanation = chunk.delta.stop_details?.explanation;
+        if (
+          chunk.delta.stop_reason === "refusal" &&
+          !state.claudeTextSent &&
+          typeof refusalExplanation === "string" &&
+          refusalExplanation &&
+          isRegisteredFeatureFlagEnabled("CLAUDE_REFUSAL_EXPLANATION_ENABLED")
+        ) {
+          results.push(createChunk(state, { content: refusalExplanation }));
+        }
         state.finishReason = convertStopReason(chunk.delta.stop_reason);
         // Build the terminal chunk at message_stop, after all cumulative usage updates.
       }
@@ -415,6 +433,28 @@ export function claudeToOpenAIResponse(chunk, state) {
   }
 
   return results.length > 0 ? results : null;
+}
+
+/**
+ * End of a Claude stream that never sent `message_stop`, for a Chat client. Nothing after this step
+ * can notice the cut: the `[DONE]` that closes every Chat stream reads as a normal end.
+ */
+export function endClaudeTurnForChat(state) {
+  if (state.finishReasonSent || state.upstreamError) return [];
+  if (!state.finishReason) {
+    state.upstreamError = {
+      status: 502,
+      type: "server_error",
+      code: "stream_early_eof",
+      message: "Upstream stream ended without a terminal marker",
+    };
+    return [];
+  }
+  // A turn that stopped without any output already gets the "empty content" error (#8649).
+  // A finish_reason here would give the client two ends.
+  const hasOutput =
+    state.accumulatedContent || state.accumulatedReasoning || state.toolCalls?.size > 0;
+  return hasOutput ? (claudeToOpenAIResponse({ type: "message_stop" }, state) ?? []) : [];
 }
 
 // Convert Claude stop_reason to OpenAI finish_reason

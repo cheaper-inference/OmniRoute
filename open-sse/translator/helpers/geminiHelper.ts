@@ -785,8 +785,11 @@ function convertEnumValuesToStrings(obj: unknown): void {
 
   const record = obj as JsonRecord;
   if (record.enum && Array.isArray(record.enum)) {
-    // Gemini only supports enum for string types, not integer
-    if (record.type === "integer" || record.type === "number") {
+    // Gemini only supports enum for string types, not integer. A type array is flattened later
+    // to its first non-null type (pickUnionType), so decide on that type here.
+    const typeNames = Array.isArray(record.type) ? record.type : [record.type];
+    const enumType = typeNames.find((t) => t !== "null");
+    if (enumType === "integer" || enumType === "number") {
       // Keep the enum's range as the tightest constraint Gemini accepts on numbers.
       const numbers = record.enum.filter((v): v is number => typeof v === "number");
       if (numbers.length > 0 && record.minimum === undefined && record.maximum === undefined) {
@@ -798,7 +801,11 @@ function convertEnumValuesToStrings(obj: unknown): void {
       // Gemini rejects an empty string inside `enum` ("enum[N]: cannot be empty"). Some MCP servers
       // declare optional choices as ["a", "b", ""]; drop the empty value, and the whole enum when
       // that was its only value, instead of failing every request that carries the tool.
-      const values = record.enum.map((v: unknown) => String(v)).filter((v) => v !== "");
+      // A JSON null in the enum marks a nullable value, not the string "null".
+      const values = record.enum
+        .filter((v: unknown) => v !== null)
+        .map((v: unknown) => String(v))
+        .filter((v) => v !== "");
       if (values.length > 0) {
         record.enum = values;
       } else {
@@ -886,39 +893,48 @@ function selectBest(items: unknown[]): number {
   return bestIdx;
 }
 
+function flattenUnionKey(
+  record: JsonRecord,
+  key: "anyOf" | "oneOf",
+  visited: WeakSet<object>
+): boolean {
+  const branches = record[key];
+  if (!Array.isArray(branches) || branches.length === 0) return false;
+  for (const branch of branches) {
+    flattenAnyOfOneOf(branch, visited);
+  }
+  const nonNullSchemas = branches.filter((s) => s && toRecord(s).type !== "null");
+  if (nonNullSchemas.length === 0) return false;
+  const bestIdx = selectBest(nonNullSchemas);
+  const selected = nonNullSchemas[bestIdx];
+  delete record[key];
+  mergeBranchIntoRecord(record, selected);
+  return true;
+}
+
 // Flatten anyOf/oneOf
-function flattenAnyOfOneOf(obj: unknown): void {
+function flattenAnyOfOneOf(obj: unknown, visited: WeakSet<object> = new WeakSet()): void {
   if (!obj || typeof obj !== "object") return;
+  if (visited.has(obj)) return;
+  visited.add(obj);
 
   if (Array.isArray(obj)) {
     for (const item of obj) {
-      flattenAnyOfOneOf(item);
+      flattenAnyOfOneOf(item, visited);
     }
     return;
   }
 
   const record = obj as JsonRecord;
-  if (record.anyOf && Array.isArray(record.anyOf) && record.anyOf.length > 0) {
-    const nonNullSchemas = record.anyOf.filter((s) => s && toRecord(s).type !== "null");
-    if (nonNullSchemas.length > 0) {
-      const bestIdx = selectBest(nonNullSchemas);
-      const selected = nonNullSchemas[bestIdx];
-      delete record.anyOf;
-      mergeBranchIntoRecord(record, selected);
-    }
+  // Flatten nested unions bottom-up so selectBest sees concrete types and
+  // merging a branch never leaves an unflattened inner anyOf/oneOf behind.
+  for (let pass = 0; pass < 16; pass++) {
+    const flattenedAnyOf = flattenUnionKey(record, "anyOf", visited);
+    const flattenedOneOf = flattenUnionKey(record, "oneOf", visited);
+    if (!flattenedAnyOf && !flattenedOneOf) break;
   }
 
-  if (record.oneOf && Array.isArray(record.oneOf) && record.oneOf.length > 0) {
-    const nonNullSchemas = record.oneOf.filter((s) => s && toRecord(s).type !== "null");
-    if (nonNullSchemas.length > 0) {
-      const bestIdx = selectBest(nonNullSchemas);
-      const selected = nonNullSchemas[bestIdx];
-      delete record.oneOf;
-      mergeBranchIntoRecord(record, selected);
-    }
-  }
-
-  forEachSubschema(record, flattenAnyOfOneOf);
+  forEachSubschema(record, (sub) => flattenAnyOfOneOf(sub, visited));
 }
 
 // A branch may carry its own `properties`/`required` ("at least one of" constraint
@@ -936,6 +952,12 @@ function mergeBranchIntoRecord(record: JsonRecord, selected: unknown): void {
       record.required = Array.from(
         new Set([...parentRequired, ...(Array.isArray(branch.required) ? branch.required : [])])
       );
+    } else if (
+      key === "description" &&
+      typeof record.description === "string" &&
+      record.description.length > 0
+    ) {
+      continue;
     } else {
       record[key] = branch[key];
     }
@@ -1063,6 +1085,29 @@ function preserveNullable(obj: unknown): void {
   }
 }
 
+/** True when `type` is absent or allows null; an explicit type without null rules null out. */
+function typeAllowsNull(type: unknown): boolean {
+  if (type === undefined) return true;
+  return Array.isArray(type) ? type.includes("null") : type === "null";
+}
+
+/**
+ * Response schemas only: a JSON null inside `enum` (`["a", null]`) is the same "nothing is a
+ * legal answer" signal as a null union branch. Record it as `nullable: true` before
+ * convertEnumValuesToStrings drops the null, unless an explicit `type` excludes null: then the
+ * client schema did not allow it.
+ */
+function markNullableEnums(obj: unknown): void {
+  if (!obj || typeof obj !== "object") return;
+  const record = obj as JsonRecord;
+  if (Array.isArray(record.enum) && record.enum.includes(null) && typeAllowsNull(record.type)) {
+    record.nullable = true;
+  }
+  for (const value of Object.values(record)) {
+    if (value && typeof value === "object") markNullableEnums(value);
+  }
+}
+
 /** Property Phase 6 adds to an empty object schema (stripped again by geminiPlaceholderArgs.ts). */
 export const GEMINI_PLACEHOLDER_KEY = "reason";
 export const GEMINI_PLACEHOLDER_SCHEMA = Object.freeze({
@@ -1098,6 +1143,7 @@ export function cleanJSONSchemaForAntigravity(
   cleaned = coerceSchemaValueShapes(cleaned, {
     allowBooleanSchemas: false,
     keepUnknownTypeNames: true,
+    derivePrefixItems: true,
   });
 
   // Phase 0: #12269 malformed skill/tool schemas (boolean required, bare maps).
@@ -1107,6 +1153,7 @@ export function cleanJSONSchemaForAntigravity(
   // first — flattenAnyOfOneOf would otherwise keep only the first literal.
   mergeLiteralUnions(cleaned, { nullable: options.preserveNullable === true, location });
   convertConstToEnum(cleaned);
+  if (options.preserveNullable) markNullableEnums(cleaned);
   convertEnumValuesToStrings(cleaned);
 
   // Phase 1b: response schemas only — record nullability while the union
@@ -1189,7 +1236,34 @@ export function cleanJSONSchemaForAntigravity(
 
   cleanupRequired(cleaned);
 
-  // Phase 6: Add placeholder for empty object schemas. It stays on the request:
+  // Phase 6: Recursive type:"object" / type:"array" injection for untyped nodes (#9268).
+  // Run before placeholder injection so an untyped `{ properties: {} }` receives
+  // `type: "object"` first and then gets a required placeholder property instead of
+  // shipping an invalid empty OBJECT schema to Gemini.
+  function injectObjectType(obj: unknown): void {
+    if (!obj || typeof obj !== "object") return;
+
+    if (Array.isArray(obj)) {
+      for (const item of obj) {
+        injectObjectType(item);
+      }
+      return;
+    }
+
+    const record = obj as JsonRecord;
+    if (!record.type && (record.properties !== undefined || record.required !== undefined)) {
+      record.type = "object";
+    } else if (!record.type && record.items !== undefined) {
+      // Gemini rejects `items` on an untyped node (9router #5000).
+      record.type = "array";
+    }
+
+    forEachSubschema(record, injectObjectType);
+  }
+
+  injectObjectType(cleaned);
+
+  // Phase 7: Add placeholder for empty object schemas. It stays on the request:
   // Gemini rejects an OBJECT with empty `properties` ("should be non-empty for OBJECT
   // type") and Claude on Antigravity (VALIDATED mode) needs one required property.
   // The model fills it, so geminiPlaceholderArgs.ts drops it from the tool-call args.
@@ -1215,34 +1289,6 @@ export function cleanJSONSchemaForAntigravity(
   }
 
   addPlaceholders(cleaned);
-
-  // Phase 7: Recursive type:"object" injection for nested schemas (#9268).
-  // Gemini/Vertex requires every node with properties/required to have an explicit
-  // `type: "object"`. Some clients (e.g. Composio-exported tools) emit nested
-  // schemas with `properties` but no `type`, causing a Gemini 400. Follow the
-  // `removeUnsupportedKeywords()`/`addPlaceholders()` visitor pattern.
-  function injectObjectType(obj: unknown): void {
-    if (!obj || typeof obj !== "object") return;
-
-    if (Array.isArray(obj)) {
-      for (const item of obj) {
-        injectObjectType(item);
-      }
-      return;
-    }
-
-    const record = obj as JsonRecord;
-    if (!record.type && (record.properties !== undefined || record.required !== undefined)) {
-      record.type = "object";
-    } else if (!record.type && record.items !== undefined) {
-      // Gemini rejects `items` on an untyped node (9router #5000).
-      record.type = "array";
-    }
-
-    forEachSubschema(record, injectObjectType);
-  }
-
-  injectObjectType(cleaned);
 
   // Phase 8: Ensure array types have an items schema (#10578).
   // Gemini strictly requires array parameters to define their `items` schema.

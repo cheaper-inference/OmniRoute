@@ -107,6 +107,15 @@ describe("CodexServiceModeSettings", () => {
     expect(container.textContent).toContain("Codex service mode for this API key");
   });
 
+  it.each([{ body: {} }, { body: [] }, { body: "unexpected" }])(
+    "inherits when the response has no mode property (%j)",
+    async ({ body }) => {
+      stubFetch(() => Response.json(body));
+      const select = await renderSettings();
+      expect(select.value).toBe("inherit");
+    }
+  );
+
   it("falls back to inherit for an unknown saved value", async () => {
     stubFetch(() => Response.json({ codexServiceMode: "turbo" }));
     const select = await renderSettings();
@@ -150,50 +159,60 @@ describe("CodexServiceModeSettings", () => {
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
   });
 
-  it("shows the save error inside the dialog and keeps it open", async () => {
-    stubFetch((_url, init) =>
-      init?.method === "PATCH"
-        ? new Response("{}", { status: 500 })
-        : Response.json({ codexServiceMode: "inherit" })
-    );
-    const select = await renderSettings();
-    choose(select, "default");
-    await vi.waitFor(() => expect(dialog()).not.toBeNull());
-    await act(async () => {
-      dialogButton("Save mode")?.click();
-    });
-    await vi.waitFor(() =>
-      expect(dialog()?.textContent).toContain("Could not save the service mode.")
-    );
-    expect(select.value).toBe("inherit");
-  });
+  it.each(["HTTP error", "null body"])(
+    "shows the save error inside the dialog and keeps it open (%s)",
+    async (failure) => {
+      stubFetch((_url, init) =>
+        init?.method === "PATCH"
+          ? failure === "null body"
+            ? Response.json(null)
+            : new Response("{}", { status: 500 })
+          : Response.json({ codexServiceMode: "inherit" })
+      );
+      const select = await renderSettings();
+      choose(select, "default");
+      await vi.waitFor(() => expect(dialog()).not.toBeNull());
+      await act(async () => {
+        dialogButton("Save mode")?.click();
+      });
+      await vi.waitFor(() =>
+        expect(dialog()?.textContent).toContain("Could not save the service mode.")
+      );
+      expect(select.value).toBe("inherit");
+    }
+  );
 
-  it("offers a retry when the saved mode cannot be loaded", async () => {
-    let calls = 0;
-    stubFetch(() => {
-      calls += 1;
-      return calls === 1
-        ? new Response("{}", { status: 500 })
-        : Response.json({ codexServiceMode: "flex" });
-    });
-    await act(async () => {
-      root.render(<CodexServiceModeSettings apiKeyId="k" />);
-    });
-    await vi.waitFor(() =>
-      expect(container.querySelector("[role='alert']")?.textContent).toBe(
-        "Could not load the saved service mode."
-      )
-    );
-    const select = container.querySelector<HTMLSelectElement>("[data-testid='mode']");
-    expect(select?.disabled).toBe(true);
-    const retry = [...container.querySelectorAll<HTMLButtonElement>("button")].find(
-      (b) => b.textContent === "Retry"
-    );
-    await act(async () => {
-      retry?.click();
-    });
-    await vi.waitFor(() => expect(select?.value).toBe("flex"));
-    expect(select?.disabled).toBe(false);
-    expect(container.querySelector("[role='alert']")).toBeNull();
-  });
+  it.each(["HTTP error", "null body"])(
+    "offers a retry when the saved mode cannot be loaded (%s)",
+    async (failure) => {
+      let calls = 0;
+      stubFetch(() => {
+        calls += 1;
+        return calls === 1
+          ? failure === "null body"
+            ? Response.json(null)
+            : new Response("{}", { status: 500 })
+          : Response.json({ codexServiceMode: "flex" });
+      });
+      await act(async () => {
+        root.render(<CodexServiceModeSettings apiKeyId="k" />);
+      });
+      await vi.waitFor(() =>
+        expect(container.querySelector("[role='alert']")?.textContent).toBe(
+          "Could not load the saved service mode."
+        )
+      );
+      const select = container.querySelector<HTMLSelectElement>("[data-testid='mode']");
+      expect(select?.disabled).toBe(true);
+      const retry = [...container.querySelectorAll<HTMLButtonElement>("button")].find(
+        (b) => b.textContent === "Retry"
+      );
+      await act(async () => {
+        retry?.click();
+      });
+      await vi.waitFor(() => expect(select?.value).toBe("flex"));
+      expect(select?.disabled).toBe(false);
+      expect(container.querySelector("[role='alert']")).toBeNull();
+    }
+  );
 });

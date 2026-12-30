@@ -11,7 +11,7 @@ Comparação objetiva de características com routers AI de código aberto popul
 | Característica                                            |                  OmniRoute 3.8                  |     LiteLLM 1. x      | OpenRouter (SaaS) | Chave de portal |
 | --------------------------------------------------------- | :---------------------------------------------: | :-------------------: | :---------------: | :-------------: |
 | **Provedores**                                            |                     **329**                     |         ~100          |        ~50        |       ~30       |
-| **Os fornecedores com acesso gratuito**                   |           **50 com acesso gratuito**            |          n/a          |     passagem      |       n/a       |
+| **Os fornecedores com acesso gratuito**                   |           **78 com acesso gratuito**            |          n/a          |     passagem      |       n/a       |
 | **Auto-hospedável**                                       |                       ✅                        |          ✅           |        ❌         |     ⚠ pago      |
 | **entradas do catálogo OAuth**                            |                     **23**                      |        parcial        |        ❌         |       ❌        |
 | **Combos de fallback automático**                         |               **22 estratégias**                | baseado na prioridade | baseado em níveis |    ponderado    |
@@ -38,8 +38,8 @@ Comparação objetiva de características com routers AI de código aberto popul
 
 ## Quando escolher OmniRoute
 
-- O utilizador auto-hospeda-se e quer** cobertura máxima do prestador** (541 prestadores, 50 com acesso gratuito)
-- Precisa de um** servidor MCP integrado** (ferramentas LLM, memória, competências expostas como ferramentas)
+- O utilizador auto-hospeda-se e quer** cobertura máxima do prestador** (541 prestadores, 78 com acesso gratuito)
+- Precisa de um** servidor MCP integrado** (ferramentas LLM, memória, habilidades expostas como ferramentas)
 - O utilizador precisa** protocolo A2A** para fluxos de trabalho entre agentes
 - O utilizador quer** furtividade de impressão digital** (JA3/JA4) para evitar a detecção pelo CAPTCHAs a montante
 - O utilizador precisa** recursos empresariais** (guarda-corpos, avaliações, audit trail) sem uma conta SaaS

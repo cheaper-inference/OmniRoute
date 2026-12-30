@@ -8,7 +8,7 @@ lastUpdated: 2026-11-16
 
 > Model Context Protocol server with 129 tools across routing, cache, compression, memory, skills, proxy, pool, Radar, and context source operations.
 >
-> Source of truth: `open-sse/mcp-server/server.ts` computes **110 unique tools** with `countUniqueMcpTools()`: 45 canonical definitions (including the six CCR lifecycle tools, the agent-skills trio, `omniroute_radar_catalog`, and `omniroute_x_search`), plus memory (3), skills (4), GitHub skills (3), pool (6), gamification (8), plugins (8), Notion (6), Obsidian (22), local corpus (3), and two RTK-only compression tools.
+> Source of truth: `open-sse/mcp-server/server.ts` counts distinct tool names with `countUniqueMcpTools()`. It joins the canonical definitions in `schemas/tools.ts` with the memory, skills, agent skills, GitHub skills, pool, gamification, plugin, Notion, Obsidian, local corpus, compression and Rosebud modules. A tool defined in more than one module counts once. For the current number, run `npm run facts -- --key=code.mcpTools` from a source checkout.
 
 ## Installation
 
@@ -130,21 +130,24 @@ Cursor, Cline, and compatible MCP client setup.
 | `omniroute_x_search`            | `execute:search`      | Search X through xAI/SuperGrok, or choose `xquik-search` for Xquik API results. Requires credentials for the selected backend. |
 | `omniroute_web_fetch`           | `execute:search`      | Fetch web content through the configured fetch providers                                                                       |
 
-## Advanced Tools (11) — Phase 2
+## Advanced Tools (14) — Phase 2
 
-| Tool                               | Scopes                               | Description                                                                               |
-| :--------------------------------- | :----------------------------------- | :---------------------------------------------------------------------------------------- |
-| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Dry-run routing simulation with fallback tree                                             |
-| `omniroute_set_budget_guard`       | `write:budget`                       | Session budget with degrade/block/alert action                                            |
-| `omniroute_set_routing_strategy`   | `write:combos`                       | Update combo strategy at runtime (priority/weighted/auto/etc.)                            |
-| `omniroute_set_resilience_profile` | `write:resilience`                   | Apply `aggressive` / `balanced` / `conservative` resilience preset                        |
-| `omniroute_test_combo`             | `execute:completions`, `read:combos` | Live test of every provider in a combo using a real upstream call                         |
-| `omniroute_get_provider_metrics`   | `read:health`                        | Per-provider metrics with p50/p95/p99 latency and circuit breaker state                   |
-| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Recommend combo by task type with budget/latency constraints                              |
-| `omniroute_explain_route`          | `read:health`, `read:usage`          | Explain why a request was routed to a provider (scoring factors + fallbacks)              |
-| `omniroute_get_session_snapshot`   | `read:usage`                         | Full session snapshot: cost, tokens, top models/providers, errors, budget guard           |
-| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Diagnose (and optionally auto-repair) database drift like broken combo refs / orphan rows |
-| `omniroute_sync_pricing`           | `pricing:write`                      | Sync pricing data from external sources (LiteLLM); supports `dryRun`                      |
+| Tool                               | Scopes                               | Description                                                                                              |
+| :--------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------- |
+| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Dry-run routing simulation with fallback tree                                                            |
+| `omniroute_set_budget_guard`       | `write:budget`                       | Session budget with degrade/block/alert action                                                           |
+| `omniroute_set_routing_strategy`   | `write:combos`                       | Update combo strategy at runtime (priority/weighted/auto/etc.)                                           |
+| `omniroute_set_resilience_profile` | `write:resilience`                   | Apply `aggressive` / `balanced` / `conservative` resilience preset                                       |
+| `omniroute_test_combo`             | `execute:completions`, `read:combos` | Live test of every provider in a combo using a real upstream call                                        |
+| `omniroute_get_provider_metrics`   | `read:health`                        | Per-provider metrics with p50/p95/p99 latency and circuit breaker state                                  |
+| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Recommend combo by task type with budget/latency constraints                                             |
+| `omniroute_explain_route`          | `read:health`, `read:usage`          | Explain why a request was routed to a provider (scoring factors + fallbacks)                             |
+| `omniroute_get_session_snapshot`   | `read:usage`                         | Full session snapshot: cost, tokens, top models/providers, errors, budget guard                          |
+| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Diagnose (and optionally auto-repair) database drift like broken combo refs / orphan rows                |
+| `omniroute_sync_pricing`           | `pricing:write`                      | Sync pricing data from external sources (LiteLLM); supports `dryRun`                                     |
+| `omniroute_generate_image`         | `generate:images`                    | Generate image(s) through `/v1/images/generations`; returns MCP `image` content blocks (base64)          |
+| `omniroute_edit_image`             | `generate:images`                    | Edit/compose image(s) (data URLs or http(s) URLs) through `/v1/images/edits`; returns MCP `image` blocks |
+| `omniroute_list_image_models`      | `read:models`                        | List image-capable models (`capability=image`) to choose a `model` for the two tools above               |
 
 ## Cache Tools (2)
 
@@ -277,7 +280,7 @@ See [AGENT-SKILLS.md](./AGENT-SKILLS.md) for the full catalog and how external a
 
 ## Related Frameworks (v3.8.0)
 
-The MCP tool inventory above (110 unique tools, computed by `countUniqueMcpTools()`) is intentionally
+The MCP tool inventory above (counted by `countUniqueMcpTools()`) is intentionally
 scoped to runtime routing/cache/compression/memory/skills/proxy/context-source operations. Two adjacent
 frameworks ship alongside the MCP server in v3.8.0 and are documented separately:
 
@@ -446,6 +449,7 @@ Each tool requires specific scopes:
 | `read:models`         | `list_models_catalog`                                                                                                                                                        |
 | `execute:completions` | `route_request`, `test_combo`                                                                                                                                                |
 | `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                        |
+| `generate:images`     | `generate_image`, `edit_image`                                                                                                                                               |
 | `write:budget`        | `set_budget_guard`                                                                                                                                                           |
 | `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                  |
 | `pricing:write`       | `sync_pricing`                                                                                                                                                               |

@@ -231,32 +231,32 @@ docker compose up -d --scale redis=0
 
 ## پروڈکشن کمپوز
 
-ڈیولپمنٹ کے ساتھ چلنے والے ایک الگ تھلگ پروڈکشن اسنیپ شاٹ کے لیے `docker-compose.prod.yml` استعمال کریں۔
+dev کے ساتھ چلنے والے الگ تھلگ پروڈکشن اسنیپ شاٹ کے لیے، `docker-compose.prod.yml` استعمال کریں۔
 
-| تفصیل                | قدر                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------ |
-| فائل                 | `docker-compose.prod.yml`                                                                        |
-| ڈیفالٹ ڈیش بورڈ پورٹ | `PROD_DASHBOARD_PORT=20130` (اندرونی `${DASHBOARD_PORT:-20128}` سے میپ شدہ)                      |
-| ڈیفالٹ API پورٹ      | `PROD_API_PORT=20131`                                                                            |
-| امیج                 | `omniroute:prod` (`runner-cli` ٹارگٹ سے تیار کردہ)                                               |
-| Redis کنٹینر         | `omniroute-redis-prod` (`redis:8.6.2`، مختص `redis-prod-data` والیوم)                            |
-| ڈیٹا والیوم          | `omniroute-prod-data` (نام زدہ، دوبارہ تعمیر کے دوران برقرار رہنے والا)                          |
-| صحت کی جانچیں        | `node healthcheck.mjs` + `redis-cli ping`، جبکہ `depends_on` کو Redis کی صحت سے مشروط کیا گیا ہے |
+| تفصیل                | قدر                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| فائل                 | `docker-compose.prod.yml`                                                          |
+| ڈیفالٹ ڈیش بورڈ پورٹ | `PROD_DASHBOARD_PORT=20130` (اندرونی `${DASHBOARD_PORT:-20128}` پر نقشہ بنایا گیا) |
+| ڈیفالٹ API پورٹ      | `PROD_API_PORT=20131`                                                              |
+| تصویر                | `omniroute:prod` ( `runner-cli` ہدف سے بنایا گیا)                                  |
+| Redis کنٹینر         | `omniroute-redis-prod` (`redis:8.8.5`, وقف شدہ `redis-prod-data` والیوم)           |
+| ڈیٹا کا حجم          | `omniroute-prod-data` (نام دیا گیا، تعمیر نو میں برقرار)                           |
+| ہیلتھ چیکس           | `node healthcheck.mjs` + `redis-cli ping`، `depends_on` کے ساتھ Redis صحت پر گیٹڈ  |
 
-استعمال کا طریقہ:
+استعمال کرنے کا طریقہ:
 
 ```bash
-# پروڈکشن اسٹیک بنائیں اور شروع کریں
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# لاگز کو براہِ راست اسٹریم کریں
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# بند کریں (والیوم برقرار رکھیں)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-پروڈکشن اسٹیک ڈیولپمنٹ کمپوز کے متوازی چلتا ہے (کنٹینر کے نام، پورٹس اور والیوم مختلف ہیں)، اس لیے پروڈکشن کو فعال رکھتے ہوئے آپ مقامی طور پر کام جاری رکھ سکتے ہیں۔
+پروڈ اسٹیک ڈیو کمپوز (مختلف کنٹینر کے نام، پورٹس، اور جلدوں) کے متوازی طور پر چلتا ہے، لہذا آپ مقامی طور پر اعادہ کرتے رہ سکتے ہیں جب تک کہ پیداوار جاری رہتی ہے۔
 
 ## ڈاکر فائل کے مراحل
 
@@ -318,6 +318,8 @@ Docker میں یادداشت کا برتاؤ:
 - نوڈ آخری بار دہرائی جانے والی `--max-old-space-size` قدر کا استعمال کرتا ہے، لہذا `OMNIROUTE_MEMORY_MB` ترتیب مؤثر Docker ہیپ کی حد کو کنٹرول کرتی ہے۔
 - چونکہ تصویر ہمیشہ اسے سیٹ کرتی ہے، لانچر کا اپنا RAM-calibrated فال بیک کبھی Docker کے تحت لاگو نہیں ہوتا ہے۔ کام کے بوجھ کے لیے اسے واضح طور پر بڑھائیں (نیچے دی گئی جدول)۔ کوڈنگ ایجنٹ `/v1/responses` کے لیے `2048` ابھی بھی بہت چھوٹا ہے۔
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### کوڈنگ ایجنٹس کے لیے رن ٹائم RAM
 
 1 GiB Docker ڈیفالٹ ایک dashboard/light-chat فلور ہے، پیداوار کا سائز نہیں۔ لمبی `POST /v1/responses` باڈیز (سیکڑوں پیغامات، دسیوں ٹولز) کمپریشن کے دوران متعدد ان میموری گرافس کو برقرار رکھتی ہیں۔ دو اوور لیپنگ ~ 3 MiB / ~ 750k-ٹوکن درخواستوں نے V8 کو ایک پر ختم کردیا ہے۔** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) اور 16 GiB cgroup OOM بھی مارا۔ [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849) دیکھیں۔
@@ -343,22 +345,22 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
 
 [ENVIRONMENT.md](../reference/ENVIRONMENT.md) میں دستاویزی defaults کے علاوہ، Docker کے تحت چلاتے وقت درج ذیل variables سب سے زیادہ اہم ہیں:
 
-| Variable                      | مقصد                                                                                                                                                                                                                                                                                            | Default                        |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `OMNIROUTE_WS_BRIDGE_SECRET`  | WebSocket bridge کے لیے مشترکہ secret۔ **production میں درکار ہے** — اسے ایک مضبوط random string پر سیٹ کریں۔                                                                                                                                                                                   | سیٹ نہیں (فراہم کرنا ضروری ہے) |
-| `REDIS_URL`                   | rate limiter / cache backend کے لیے connection string                                                                                                                                                                                                                                           | `redis://redis:6379`           |
-| `REDIS_PORT`                  | شامل شدہ Redis container کے لیے host-side port                                                                                                                                                                                                                                                  | `6379`                         |
-| `REDIS_BIND_HOST`             | وہ host interface جس پر شامل شدہ Redis port شائع کیا جاتا ہے (جب تک آپ AUTH شامل نہ کریں، loopback)                                                                                                                                                                                             | `127.0.0.1`                    |
-| `AUTO_UPDATE_HOST_REPO_DIR`   | self-update workflows کے لیے `/workspace/omniroute` پر `cli` profile میں mount کیا جانے والا host path                                                                                                                                                                                          | `.` (موجودہ directory)         |
-| `OMNIROUTE_MEMORY_MB`         | Docker standalone server کے لیے runtime Node heap کی بالائی حد؛ اوپر دی گئی image default کو override کرتی ہے۔ Coding agents: `8192`+ ([runtime RAM](#runtime-ram-for-coding-agents) دیکھیں)۔                                                                                                   | `1024`                         |
-| `DASHBOARD_PORT` / `API_PORT` | dashboard (20128) اور API (20129) کے exposed ports کو override کریں                                                                                                                                                                                                                             | `20128` / `20129`              |
+| Variable                      | مقصد                                                                                                                                                                                                                                                                                           | Default                        |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `OMNIROUTE_WS_BRIDGE_SECRET`  | WebSocket bridge کے لیے مشترکہ secret۔ **production میں درکار ہے** — اسے ایک مضبوط random string پر سیٹ کریں۔                                                                                                                                                                                  | سیٹ نہیں (فراہم کرنا ضروری ہے) |
+| `REDIS_URL`                   | rate limiter / cache backend کے لیے connection string                                                                                                                                                                                                                                          | `redis://redis:6379`           |
+| `REDIS_PORT`                  | شامل شدہ Redis container کے لیے host-side port                                                                                                                                                                                                                                                 | `6379`                         |
+| `REDIS_BIND_HOST`             | وہ host interface جس پر شامل شدہ Redis port شائع کیا جاتا ہے (جب تک آپ AUTH شامل نہ کریں، loopback)                                                                                                                                                                                            | `127.0.0.1`                    |
+| `AUTO_UPDATE_HOST_REPO_DIR`   | self-update workflows کے لیے `/workspace/omniroute` پر `cli` profile میں mount کیا جانے والا host path                                                                                                                                                                                         | `.` (موجودہ directory)         |
+| `OMNIROUTE_MEMORY_MB`         | Docker standalone server کے لیے runtime Node heap کی بالائی حد؛ اوپر دی گئی image default کو override کرتی ہے۔ Coding agents: `8192`+ ([runtime RAM](#runtime-ram-for-coding-agents) دیکھیں)۔                                                                                                  | `1024`                         |
+| `DASHBOARD_PORT` / `API_PORT` | dashboard (20128) اور API (20129) کے exposed ports کو override کریں                                                                                                                                                                                                                            | `20128` / `20129`              |
 | `APP_BIND_HOST`               | وہ host interface جس پر docker-compose، dashboard/API/live-WS ports شائع کرتا ہے۔ `REQUIRE_API_KEY=false` (default) کے ساتھ، `0.0.0.0` گمنام `/v1` proxy کو LAN کے لیے قابلِ رسائی بناتا ہے — رسائی صرف `REQUIRE_API_KEY=true` کے ساتھ یا سامنے reverse proxy موجود ہونے کی صورت میں وسیع کریں۔ | `127.0.0.1`                    |
-| `CLIPROXY_BIND_HOST`          | وہ host interface جس پر docker-compose، `cliproxyapi` sidecar شائع کرتا ہے — اس کے data volume میں provider credentials محفوظ ہوتے ہیں۔                                                                                                                                                         | `127.0.0.1`                    |
-| `OMNIROUTE_PLUGINS_DIR`       | وہ directory جسے runtime plugin scanner پڑھتا ہے اور جس میں plugins install کرتا ہے۔ جب plugins کو bind-mount کیا گیا ہو تو اسے سیٹ کریں: default، `HOME` کی پیروی کرتا ہے، جسے کسی image کے لیے export کرنا ضروری نہیں۔                                                                        | `~/.omniroute/plugins`         |
+| `CLIPROXY_BIND_HOST`          | وہ host interface جس پر docker-compose، `cliproxyapi` sidecar شائع کرتا ہے — اس کے data volume میں provider credentials محفوظ ہوتے ہیں۔                                                                                                                                                        | `127.0.0.1`                    |
+| `OMNIROUTE_PLUGINS_DIR`       | وہ directory جسے runtime plugin scanner پڑھتا ہے اور جس میں plugins install کرتا ہے۔ جب plugins کو bind-mount کیا گیا ہو تو اسے سیٹ کریں: default، `HOME` کی پیروی کرتا ہے، جسے کسی image کے لیے export کرنا ضروری نہیں۔                                                                       | `~/.omniroute/plugins`         |
 | `OMNIROUTE_BASE_PATH`         | جب app کو reverse proxy کے پیچھے publish کیا جائے تو URL subpath (مثلاً `/omniroute`)                                                                                                                                                                                                           | _(خالی = root)_                |
 | `NEXT_PUBLIC_BASE_URL`        | subpath سمیت public browser origin (مثلاً `https://host/omniroute`)                                                                                                                                                                                                                             | سیٹ نہیں                       |
-| `PROD_DASHBOARD_PORT`         | `docker-compose.prod.yml` کے لیے host-side dashboard port                                                                                                                                                                                                                                       | `20130`                        |
-| `CLIPROXYAPI_PORT`            | `cliproxyapi` sidecar کے لیے host-side port                                                                                                                                                                                                                                                     | `8317`                         |
+| `PROD_DASHBOARD_PORT`         | `docker-compose.prod.yml` کے لیے host-side dashboard port                                                                                                                                                                                                                                      | `20130`                        |
+| `CLIPROXYAPI_PORT`            | `cliproxyapi` sidecar کے لیے host-side port                                                                                                                                                                                                                                                    | `8317`                         |
 
 ## سب پاتھ پر ریورس پراکسی (Traefik/nginx)
 
@@ -459,18 +461,20 @@ Docker تعیناتیوں کے لیے ڈیش بورڈ سپورٹ میں `Dashboa
 
 ## تصویری ٹیگز
 
-| تصویر                        | ٹیگ      | سائز    | تفصیل                                                  |
-| ---------------------------- | -------- | ------- | ------------------------------------------------------ |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | سب سے زیادہ** شائع** مستحکم SemVer ( git `main` نہیں ) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | GitOps کے لیے ٹیگ کی اس کلاس کو پن کریں۔               |
+| تصویر                        | ٹیگ      | سائز             | تفصیل                                                  |
+| ---------------------------- | -------- | ---------------- | ------------------------------------------------------ |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB کمپریسڈ | سب سے زیادہ** شائع** مستحکم SemVer ( git `main` نہیں ) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB کمپریسڈ | GitOps کے لیے ٹیگ کی اس کلاس کو پن کریں۔               |
 
 وہی تصاویر تین ذخیروں میں شائع کی جاتی ہیں، ایک ہی فی آرکیٹیکچر ڈائجسٹ کے ساتھ: `cheaperinference/omniroute` (Docker Hub، The Cheaper Inference Organization, from 3.8.53 on)، `ghcr.io/cheaper-inference/omniroute` اور legacy `diegosouzapw/omniroute`، جو اپنی پل ہسٹری کو برقرار رکھتی ہے اور پھر بھی ہر ریلیز کو وصول کرتی ہے۔ موجودہ `diegosouzapw/omniroute` تعیناتیاں اپ ڈیٹ ہوتی رہتی ہیں۔ تصویر کے نام کو تبدیل کرنا اختیاری ہے۔ ذیل میں `:next` / `:next-web` پری ریلیز چینل صرف `diegosouzapw/omniroute` اور GHCR پر شائع کیا گیا ہے۔
 
 ملٹی پلیٹ فارم مینی فیسٹ: `linux/amd64` + `linux/arm64` مقامی (Apple Silicon, AWS Graviton, Raspberry Pi)۔ Docker مماثل فن تعمیر کو خود بخود منتخب کرتا ہے۔ اگر آپ کو ARM میزبانوں پر AMD64 ایمولیشن کو مجبور کرنے کی ضرورت ہو تو `--platform linux/amd64` پاس کریں۔
 
+<a id="release-channels"></a>
+
 ### ریلیز چینلز
 
-OmniRoute مستحکم ریلیزز، ایکٹو ریلیز برانچ ٹیسٹنگ، اور ڈیولپمنٹ بلڈز کے لیے علیحدہ Docker چینلز شائع کرتا ہے۔
+OmniRoute مستحکم ریلیزز، فعال ریلیز برانچ ٹیسٹنگ، اور ڈیولپمنٹ کی تعمیر کے لیے علیحدہ Docker چینلز شائع کرتا ہے۔
 
 | چینل                            | ماخذ                               | تغیر پذیری۔                 | تجویز کردہ استعمال                                                                                                                            |
 | ------------------------------- | ---------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -490,7 +494,7 @@ OmniRoute مستحکم ریلیزز، ایکٹو ریلیز برانچ ٹیسٹ�
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-اگر آپ ان فراہم کنندگان کو استعمال کرتے ہیں، تو اس چینل کے `-web` ٹیگ کو کھینچیں جو آپ پہلے سے ہی — پر ہیں اور کچھ نہیں بدلتا۔ npm/CLI انسٹال پر (کوئی Docker تصویر نہیں)، مساوی گمشدہ ٹکڑا براؤزر بائنری ہے: میزبان پر `npx playwright install chromium` چلائیں۔
+اگر آپ ان فراہم کنندگان کو استعمال کرتے ہیں، تو اس چینل کے `-web` ٹیگ کو کھینچیں جو آپ پہلے سے ہی — پر ہیں اور کچھ نہیں بدلتا۔ npm/CLI انسٹال پر (کوئی Docker امیج نہیں)، مساوی گمشدہ ٹکڑا براؤزر بائنری ہے: میزبان پر `npx playwright install chromium` چلائیں۔
 
 #### پری ریلیز چینل کا استعمال
 
@@ -501,7 +505,7 @@ docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-Docker کمپوز کے لیے، منتخب پروفائل کے ذریعے استعمال کردہ تصویری ٹیگ کو اوور رائیڈ کریں، پھر سروس کو کھینچ کر دوبارہ بنائیں:
+Docker کمپوز کے لیے، منتخب پروفائل کے ذریعے استعمال کیے گئے تصویری ٹیگ کو اوور رائیڈ کریں، پھر سروس کو کھینچ کر دوبارہ بنائیں:
 
 ```yaml
 services:

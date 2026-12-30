@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import { getBaseUrl, resolveCredential } from "../api.mjs";
+import { typedConnection } from "../connection.mjs";
 import { t } from "../i18n.mjs";
 
 function parsePort(value, fallback) {
@@ -14,36 +16,36 @@ export function registerDashboard(program) {
     .option("--port <port>", "Port the server is running on")
     .option("--tui", t("dashboard.tui") || "Open interactive TUI dashboard (terminal UI)")
     .action(async (opts, cmd) => {
+      const globalOpts = cmd.optsWithGlobals();
+      const typed = typedConnection();
+      const onThisMachine = opts.port && !typed.baseUrl && !typed.context;
+      const baseUrl = onThisMachine
+        ? `http://localhost:${parsePort(opts.port, 20128)}`
+        : getBaseUrl(globalOpts);
       if (opts.tui) {
-        const globalOpts = cmd.optsWithGlobals();
-        const port = parsePort(opts.port ?? process.env.PORT ?? "20128", 20128);
-        const baseUrl = globalOpts.baseUrl ?? `http://localhost:${port}`;
-        const apiKey = globalOpts.apiKey ?? null;
+        const apiKey = await resolveCredential({ ...globalOpts, baseUrl });
         const { startInteractiveTui } = await import("../tui/Dashboard.jsx");
-        await startInteractiveTui({ port, baseUrl, apiKey });
+        await startInteractiveTui({ baseUrl, apiKey });
         return;
       }
-      const exitCode = await runDashboardCommand(opts);
+      const exitCode = await runDashboardCommand({ url: opts.url, baseUrl });
       if (exitCode !== 0) process.exit(exitCode);
     });
 }
 
-export async function runDashboardCommand(opts = {}) {
-  const port = parsePort(opts.port ?? process.env.PORT ?? "20128", 20128);
-  const dashboardUrl = `http://localhost:${port}`;
-
-  if (opts.url) {
-    console.log(dashboardUrl);
+async function runDashboardCommand({ url, baseUrl }) {
+  if (url) {
+    console.log(baseUrl);
     return 0;
   }
 
-  console.log(t("dashboard.opening", { url: dashboardUrl }));
+  console.log(t("dashboard.opening", { url: baseUrl }));
 
   try {
     const open = await import("open");
-    await open.default(dashboardUrl);
+    await open.default(baseUrl);
   } catch {
-    await openFallback(dashboardUrl);
+    await openFallback(baseUrl);
   }
 
   return 0;

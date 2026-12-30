@@ -186,7 +186,7 @@ function latestState(
   let state: LedgerState | null = null;
   const obsolete: string[] = [];
   for (const [rev, field] of revisions) {
-    const parsed = state ? null : parseStoredState(hash[field], rev);
+    const parsed: LedgerState | null = state ? null : parseStoredState(hash[field], rev);
     if (parsed) state = parsed;
     else obsolete.push(field);
   }

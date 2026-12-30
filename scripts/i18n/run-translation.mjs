@@ -66,6 +66,13 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { normalizeLocaleText } from "./glossary-normalize.mjs";
 import { buildMirrorBar } from "./lib/language-bar.mjs";
+import {
+  fragmentsToPin,
+  pinSourceAnchors,
+  readInboundFragments,
+  stripPinnedAnchors,
+  unresolvedFragments,
+} from "./lib/mirror-anchors.mjs";
 import { rebaseMirrorPaths, rebasesMirrorOf } from "./lib/mirror-paths.mjs";
 import {
   isFallbackWorthy,
@@ -1118,7 +1125,8 @@ export function looksUntranslated(mirrorFragment, sourceFragment) {
 }
 
 export function mirrorNeedsRebuild(mirrorText, sourceText) {
-  const body = extractMirrorBody(mirrorText);
+  // Pinned heading anchors (#23743) are `<a>` tags the source lacks; compare without them.
+  const body = stripPinnedAnchors(extractMirrorBody(mirrorText), sourceText);
   if (/^---\s*\n[\s\S]{0,600}?\n---\s*\n/.test(body)) return true; // leaked frontmatter
   const sourceBody = stripTopHeading(sourceText.replace(/^---\n[\s\S]*?\n---\n+/, ""));
   const checked = validateTranslatedChunk(sourceBody, body);
@@ -1250,7 +1258,11 @@ async function resolveSectionPlan({ task, state, opts, sections }) {
   }
   if (!previousHashes) return null;
   const mirrorText = await fs.readFile(task.targetAbs, "utf8");
-  const mirrorSections = splitSections(extractMirrorBody(mirrorText));
+  // Reused sections are compared with the source tag for tag; the write path pins the anchors
+  // again after assembly (#23743).
+  const mirrorSections = splitSections(
+    stripPinnedAnchors(extractMirrorBody(mirrorText), sections.join("\n"))
+  );
   // A timestamp fallback is not proof of the previous source. Numeric edits
   // require both the exact source snapshot and the recorded mirror bytes.
   const previousSections =
@@ -1652,6 +1664,9 @@ async function main() {
     sourceHashes.set(rel, { hash: sha256(buf), text: buf.toString("utf8") });
   }
 
+  // The anchors root-level pages link to in other pages, whether or not they are in this run.
+  const inbound = readInboundFragments(ROOT);
+
   // Build a flat queue of (source, locale) work units.
   const tasks = [];
   const touched = [];
@@ -1744,12 +1759,27 @@ async function main() {
 
         // The translation keeps the source's relative links and images, which point where the
         // source lives; rebase them to the mirror's directory (see lib/mirror-paths.mjs).
+        const mirrorRel = path.relative(ROOT, task.targetAbs).split(path.sep).join("/");
         if (rebasesMirrorOf(task.rel)) {
           translatedBody = rebaseMirrorPaths(translatedBody, {
             sourceRel: task.rel,
-            mirrorRel: path.relative(ROOT, task.targetAbs).split(path.sep).join("/"),
+            mirrorRel,
             exists: (rel) => existsSync(path.join(ROOT, ...rel.split("/"))),
           });
+        }
+        // Translated headings get new GitHub anchors; pin the source's where the mirror or a
+        // root-level source links to them (see lib/mirror-anchors.mjs, #23743). A fresh
+        // translation has the source's structure, so position is enough evidence. A reused
+        // section may not have it: say which links lost their anchor.
+        const fragments = fragmentsToPin(translatedBody, task.rel, inbound);
+        translatedBody = pinSourceAnchors(translatedBody, body, {
+          mirrorDir: path.posix.dirname(mirrorRel),
+          sourceDir: path.posix.dirname(task.rel),
+          fragments,
+        });
+        const lost = unresolvedFragments(translatedBody, body, fragments).map((f) => `#${f}`);
+        if (lost.length > 0) {
+          logWarn(`  ${task.rel} [${task.locale}]: no heading matched for ${lost.join(", ")}`);
         }
 
         const heading = topHeading

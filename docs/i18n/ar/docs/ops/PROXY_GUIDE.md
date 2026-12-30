@@ -132,32 +132,32 @@ unsupported_country_region_territory
 
 ---
 
-## سجل الوكلاء (CRUD)
+## سجل الوكيل (CRUD)
 
-سجل الوكلاء هو جدول SQLite باسم (`proxy_registry`) يخزّن جميع وكلائك. يحتوي كل وكيل على:
+سجل الوكيل هو جدول SQLite (`proxy_registry`) الذي يخزن جميع الوكلاء الخاصين بك. كل وكيل لديه:
 
-| الحقل      | النوع   | الوصف                                     |
-| ---------- | ------- | ----------------------------------------- |
-| `id`       | UUID    | معرّف فريد                                |
-| `name`     | String  | تسمية سهلة القراءة                        |
-| `type`     | String  | البروتوكول: `http`، `https`، `socks5`     |
-| `host`     | String  | اسم مضيف الوكيل أو عنوان IP               |
-| `port`     | Integer | رقم المنفذ                                |
-| `username` | String  | اسم مستخدم المصادقة (مشفّر أثناء التخزين) |
-| `password` | String  | كلمة مرور المصادقة (مشفّرة أثناء التخزين) |
-| `region`   | String  | تسمية المنطقة الجغرافية                   |
-| `notes`    | String  | ملاحظات بنص حر                            |
-| `status`   | String  | `active` أو `inactive`                    |
-| `source`   | String  | `manual` أو `oneproxy`                    |
+| مجال       | يكتب     | وصف                                       |
+| ---------- | -------- | ----------------------------------------- |
+| `id`       | UUID     | معرف فريد                                 |
+| `name`     | خيط      | تسمية يمكن قراءتها من قبل الإنسان         |
+| `type`     | خيط      | البروتوكول: `http`، `https`، `socks5`     |
+| `host`     | خيط      | اسم المضيف الوكيل أو IP                   |
+| `port`     | عدد صحيح | رقم المنفذ                                |
+| `username` | خيط      | اسم مستخدم المصادقة (مشفر أثناء الراحة)   |
+| `password` | خيط      | كلمة مرور المصادقة (مشفرة في حالة الراحة) |
+| `region`   | خيط      | تسمية المنطقة الجغرافية                   |
+| `notes`    | خيط      | ملاحظات النص الحر                         |
+| `status`   | خيط      | `active` أو `inactive`                    |
+| `source`   | خيط      | `manual` أو `oneproxy`                    |
 
 ### إنشاء وكيل
 
 **عبر لوحة التحكم:**
 
-1. انتقل إلى **الإعدادات → الوكيل**
-2. انقر على **إضافة وكيل**
-3. أدخل النوع والمضيف والمنفذ وبيانات اعتماد المصادقة الاختيارية
-4. احفظ
+1. اذهب الى** إعدادات → الوكيل**
+2. انقر** إضافة وكيل**
+3. املأ بيانات اعتماد النوع والمضيف والمنفذ والمصادقة الاختيارية
+4. يحفظ
 
 **عبر API:**
 
@@ -175,7 +175,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### تحديث وكيل
+### تحديث الوكيل
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -187,19 +187,23 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **ملاحظة:** يتم الاحتفاظ ببيانات الاعتماد ما لم ترسل بدائل غير فارغة صراحةً. سيؤدي إرسال سلاسل فارغة لـ `username`/`password` إلى الاحتفاظ بالقيم المخزنة.
+بالنسبة إلى HTTP و HTTPS و SOCKS5، احذف `username` و `password` للاحتفاظ ببيانات الاعتماد المخزنة. تقوم سلسلة فارغة صريحة بمسح هذا الحقل.
+
+### تحرير التتابع
+
+بالنسبة إلى Cloudflare و Vercel وDeno، قم بتغيير المضيف فقط إلى نقطة نهاية موثوقة لنفس المرحل. يرسل OmniRoute بيانات اعتماد هذا التتابع إلى المضيف الذي تم تكوينه. التعديلات العادية تحافظ عليه، بما في ذلك تمثيله المشفر. تقوم لوحة المعلومات بتحرير ملاحظات المشغل بشكل منفصل. تؤدي الملاحظات الفارغة أو الفارغة إلى مسح هذا النص فقط. يتضمن الحد الأقصى البالغ 1000 حرف أي بيانات وصفية خاصة. لتبديل الواجهات الخلفية، قم بإنشاء إدخال منفصل.
 
 ### حذف وكيل
 
 ```bash
-# يفشل إذا كان الوكيل مُعيّنًا لأي نطاق
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# الحذف الإجباري (يزيل التعيينات أيضًا)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### سرد الوكلاء
+### وكلاء القائمة
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
@@ -208,35 +212,35 @@ curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ### تعيين الوكلاء للنطاقات
 
 ```bash
-# التعيين للنطاق العام
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# التعيين لمزوّد محدد
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# التعيين لاتصال/مفتاح محدد
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### تحديد الوكيل الفعّال
+### حل الوكيل الفعال
 
-تحقق من الوكيل الذي سيُستخدم لاتصال معيّن:
+تحقق من الوكيل الذي سيتم استخدامه لاتصال معين:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-يعيد الوكيل المحدد مع مستواه (`account` أو `provider` أو `global`) ومصدره.
+إرجاع الوكيل الذي تم حله مع مستواه (`account` أو `provider` أو `global`) ومصدره.
 
-### التعيين الجماعي
+### مهمة بالجملة
 
-عيّن وكيلًا واحدًا لعدة مزوّدين أو اتصالات دفعة واحدة:
+قم بتعيين وكيل واحد لموفرين أو اتصالات متعددة في وقت واحد:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### الاستيراد/التصدير
+### Import/Export
 
-تُضمّن الوكلاء في نظام **النسخ الاحتياطي/الاستعادة**. عند تصدير إعداد OmniRoute الخاص بك:
+يتم تضمين الوكلاء في**Backup/Restore** نظام. عند تصدير تكوين OmniRoute الخاص بك:
 
-1. انتقل إلى **لوحة التحكم → الإعدادات → النسخ الاحتياطي**
-2. انقر على **تصدير** — يتم تضمين سجل الوكلاء والتعيينات
-3. للاستعادة، انقر على **استيراد** وحمّل ملف النسخة الاحتياطية
+1. اذهب الى** لوحة التحكم إعدادات → النسخ الاحتياطي →**
+2. انقر** يصدّر** يتم تضمين تسجيل الوكيل — والتعيينات
+3. للاستعادة، انقر فوق** يستورد** وتحميل ملف النسخ الاحتياطي
 
-يدعم سجل الوكلاء أيضًا **الإدراج أو التحديث حسب المضيف+المنفذ** — إذا استوردت وكيلًا موجودًا بالفعل (المضيف والمنفذ نفسيهما)، فسيتم تحديثه بدلًا من إنشاء نسخة مكررة.
+كما يدعم تسجيل الوكيل** upsert بواسطة ميناء + المضيف** — إذا قمت باستيراد وكيل موجود بالفعل (نفس المضيف والمنفذ)، فسيتم تحديثه بدلاً من إنشاء نسخة مكررة.
 
-### ترحيل الإصدارات القديمة
+### الهجرة التراثية
 
-إذا أعددت الوكلاء في إصدار أقدم (قبل السجل)، فإن OmniRoute يرحّلهم تلقائيًا:
+إذا قمت بتكوين الوكلاء في إصدار أقدم (التسجيل المسبق)، فسيقوم OmniRoute بترحيلهم تلقائيًا:
 
 ```
-مخزن key_value القديم → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-يحدث هذا مرة واحدة عند أول تشغيل بعد الترقية. استخدم `migrateLegacyProxyConfigToRegistry({ force: true })` لإعادة تشغيل عملية الترحيل.
+يحدث هذا مرة واحدة عند بدء التشغيل الأول بعد الترقية. استخدم `migrateLegacyProxyConfigToRegistry({ force: true })` لإعادة التشغيل.
 
 ---
 

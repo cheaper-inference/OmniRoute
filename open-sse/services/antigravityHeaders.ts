@@ -148,7 +148,9 @@ function resolveBuildChangelist(product: "cli" | "hub", version: string): string
   if (override) return override;
   const build = ANTIGRAVITY_KNOWN_BUILDS.find((candidate) => candidate[product] === version);
   if (!build) return null;
-  return (product === "cli" ? build.cliChangelist : build.hubChangelist) ?? build.changelist ?? null;
+  return (
+    (product === "cli" ? build.cliChangelist : build.hubChangelist) ?? build.changelist ?? null
+  );
 }
 
 /**
@@ -184,6 +186,30 @@ export function antigravityIdeUserAgent(
   return `antigravity/hub/${version} (aidev_client; os_type=${ANTIGRAVITY_OS_TYPE}; arch=${ANTIGRAVITY_ARCH}${clToken})`;
 }
 
+// The agy binary writes `auth_method=%s` into its User-Agent next to the tokens consumer, business,
+// aicode and gemini_api_key, and logs in as oauth-personal, oauth-business or gemini-api-key
+// (`strings ~/.local/bin/agy`). A stored `providerSpecificData.authMethod` is the token file's
+// `auth_method` text, so it can be one of the UA tokens or one of the login kinds. Only these
+// values reach the User-Agent; anything else (absent, empty, "oauth", unknown) stays "consumer".
+const ANTIGRAVITY_UA_AUTH_METHODS: Readonly<Record<string, string>> = {
+  consumer: "consumer",
+  "oauth-personal": "consumer",
+  business: "business",
+  "oauth-business": "business",
+  aicode: "aicode",
+  gemini_api_key: "gemini_api_key",
+  "gemini-api-key": "gemini_api_key",
+};
+
+export function resolveAntigravityUaAuthMethod(stored?: unknown): string {
+  if (typeof stored !== "string") return "consumer";
+  const key = stored.trim().toLowerCase();
+  // Own properties only: "constructor" or "__proto__" must not read an inherited value.
+  return Object.hasOwn(ANTIGRAVITY_UA_AUTH_METHODS, key)
+    ? ANTIGRAVITY_UA_AUTH_METHODS[key]
+    : "consumer";
+}
+
 export function antigravityCliUserAgent(
   version = getCachedAntigravityCliVersion(),
   authMethod = "consumer",
@@ -203,19 +229,29 @@ export function antigravityIdeNodeUserAgent(
   return `antigravity/${version} ${ANTIGRAVITY_OS_TYPE}/${ANTIGRAVITY_ARCH} ${ANTIGRAVITY_IDE_NODE_API_CLIENT}`;
 }
 
-export function getAntigravityOAuthUserAgent(profile: AntigravityClientProfile): string {
-  return profile === "cli" ? antigravityCliUserAgent() : antigravityIdeNodeUserAgent();
+/** `storedAuthMethod` is the connection's `providerSpecificData.authMethod`; only the CLI profile sends it. */
+export function getAntigravityOAuthUserAgent(
+  profile: AntigravityClientProfile,
+  storedAuthMethod?: unknown
+): string {
+  return profile === "cli"
+    ? antigravityCliUserAgent(undefined, resolveAntigravityUaAuthMethod(storedAuthMethod))
+    : antigravityIdeNodeUserAgent();
 }
 
 export function getAntigravityContentHeaders(
   profile: AntigravityClientProfile,
-  accessToken?: string | null
+  accessToken?: string | null,
+  storedAuthMethod?: unknown
 ): Record<string, string> {
   return withOptionalBearerAuth(
     {
       "Content-Type": "application/json",
       "Accept-Encoding": "gzip",
-      "User-Agent": profile === "cli" ? antigravityCliUserAgent() : antigravityIdeUserAgent(),
+      "User-Agent":
+        profile === "cli"
+          ? antigravityCliUserAgent(undefined, resolveAntigravityUaAuthMethod(storedAuthMethod))
+          : antigravityIdeUserAgent(),
     },
     accessToken
   );

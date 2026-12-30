@@ -1,6 +1,6 @@
 import {
   getEmptyTurnDiagnostics,
-  hasTrustedEmptyTurn,
+  hasTrustedEmptyTurnWithoutBlocks,
   inheritEmptyTurnPolicy,
 } from "./emptyTurnPolicy.ts";
 import { normalizeStreamFailurePayload, type StreamFailurePayload } from "./streamErrorFormat.ts";
@@ -8,6 +8,12 @@ import { HTTP_STATUS } from "../config/constants.ts";
 import { buildErrorBody, sanitizeErrorMessage } from "./error.ts";
 import { MAX_PENDING_SSE_LINE_BYTES } from "./streamSummaryHelpers.ts";
 import { classifyProviderSafetyError, type ProviderSafetyInput } from "./providerSafety.ts";
+import {
+  MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
+  MalformedToolCallArgumentsError,
+} from "../handlers/chatCore/malformedToolCallArguments.ts";
 import {
   CODEX_REASONING_REPLAY_ERROR_CODE,
   matchesReasoningReplayRejectionMessage,
@@ -114,23 +120,25 @@ function hasThinkingLiveness(value: Record<string, unknown>): boolean {
  */
 type UsefulContentOptions = { contentProbe?: boolean };
 
+function isUsefulToolSearchOrCompaction(
+  value: Record<string, unknown>,
+  contentProbe: boolean
+): boolean {
+  if (value.type === "compaction" && hasNonEmptyString(value.encrypted_content)) return true;
+  if (value.type === "tool_search_call") {
+    return contentProbe || isRecord(value.arguments) || hasNonEmptyString(value.call_id);
+  }
+  return contentProbe && (value.type === "function_call" || value.type === "tool_use");
+}
+
 function hasUsefulValue(value: unknown, contentProbe = false): boolean {
   if (hasNonEmptyString(value)) return true;
   if (Array.isArray(value)) return value.some((item) => hasUsefulValue(item, contentProbe));
   if (!isRecord(value)) return false;
 
-  // A Responses compaction item IS the turn's output: remote compaction
-  // completes with output = [{type:"compaction", encrypted_content}] and no
-  // assistant text. Deliberately NOT a blanket encrypted_content key — an
-  // encrypted reasoning item alone is not user-visible output and must keep
-  // tripping the #8649 empty-content guard.
-  // This shape is specific to Responses streams; chat-completion frames do not produce it.
-  if (value.type === "compaction" && hasNonEmptyString(value.encrypted_content)) return true;
-
-  if (contentProbe) {
-    // Tool starts commit an action even before their name/arguments arrive.
-    if (value.type === "function_call" || value.type === "tool_use") return true;
-  } else if (hasThinkingLiveness(value)) {
+  // A Responses compaction item or native tool_search_call IS the turn's output.
+  if (isUsefulToolSearchOrCompaction(value, contentProbe)) return true;
+  if (!contentProbe && hasThinkingLiveness(value)) {
     return true;
   }
 
@@ -511,7 +519,8 @@ export type StreamContentWatcher = {
   /**
    * True once a terminal frame declared a NORMAL stop (finish_reason "stop",
    * stop_reason "end_turn"/"stop_sequence") — the upstream's own verdict that
-   * the turn is complete, even when no content followed (#16072).
+   * the turn is complete, even when no content followed (#16072). Not updated once
+   * content is seen: the verdict only matters for a stream that carried no content.
    */
   sawNormalStopTerminal: () => boolean;
   /**
@@ -586,13 +595,20 @@ export function createStreamContentWatcher(
 
   return {
     note(text: string): void {
-      if (!text) return;
+      // Once content is proven every reader is satisfied (each tests `!sawContent()` or ORs
+      // it with the other flags), so later frames are not parsed or buffered and the
+      // other flags keep the value they had at that point.
+      if (!text || content) return;
       pending += text;
       for (;;) {
         const boundary = pending.search(/\r?\n\r?\n/);
         if (boundary === -1) break;
         inspect(pending.slice(0, boundary));
         pending = pending.slice(boundary).replace(/^\r?\n\r?\n/, "");
+        if (content) {
+          pending = "";
+          return;
+        }
       }
       if (pending.length > MAX_BUFFERED) {
         inspect(pending);
@@ -600,7 +616,7 @@ export function createStreamContentWatcher(
       }
     },
     finish(): void {
-      inspect(pending);
+      if (!content) inspect(pending);
       pending = "";
     },
     sawContent: () => content,
@@ -612,6 +628,11 @@ export function createStreamContentWatcher(
     sawError: () => error,
   };
 }
+
+// Executors that write a classified failure (mapped status, code, type) as the first frame of a
+// 200 stream. The gate returns that status instead of the STREAM_EARLY_EOF 502, so a throttled
+// account is not retried on the same connection. Kiro maps its AWS exception frames this way.
+const CLASSIFIED_FAILURE_PROVIDERS: ReadonlySet<string> = new Set(["cursor", "kiro", "amazon-q"]);
 
 type StreamReadinessSignalState = {
   currentEvent: string;
@@ -982,7 +1003,9 @@ export async function ensureStreamReadiness(
     dataLines: [],
     pendingLine: "",
     upstreamDiagnostic: null,
-    ...(options.provider === "cursor" ? { cursorFailure: null } : {}),
+    ...(options.provider && CLASSIFIED_FAILURE_PROVIDERS.has(options.provider)
+      ? { cursorFailure: null }
+      : {}),
     upstreamErrorFields: null,
     lifecycleBytes: 0,
   };
@@ -1126,6 +1149,25 @@ export async function ensureStreamReadiness(
             ),
           };
         }
+        // A tool call the executor could not turn into an object ends a finished, unusable
+        // reply, not a stall: the same content-free, request-scoped 502 as the non-streaming
+        // path, with no stall code and no readiness retry (upstreamFailure).
+        if (error instanceof MalformedToolCallArgumentsError) {
+          return {
+            ok: false,
+            reason: MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+            classificationReason: MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+            code: MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+            type: MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
+            upstreamFailure: true,
+            response: createErrorResponse(
+              HTTP_STATUS.BAD_GATEWAY,
+              MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+              MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+              MALFORMED_TOOL_CALL_ARGUMENTS_TYPE
+            ),
+          };
+        }
         // A source stream that errors before its first non-ping event (e.g. an
         // executor watchdog giving up on a stalled upstream) must say so instead of
         // claiming a readiness timeout. The code/type/status stay on the timeout class on
@@ -1170,7 +1212,7 @@ export async function ensureStreamReadiness(
           !contentWatcher.sawContent() &&
           !contentWatcher.sawError() &&
           !contentWatcher.sawLegitEmptyTerminal() &&
-          !hasTrustedEmptyTurn(response)
+          !hasTrustedEmptyTurnWithoutBlocks(response)
         ) {
           const reason = "Provider returned empty content";
           options.log?.warn?.(
@@ -1321,7 +1363,14 @@ export async function ensureStreamReadiness(
       if (appendStreamReadinessSignal(readinessState, decodedChunk)) {
         const failure = readinessState.cursorFailure;
         if (failure) {
-          void reader.cancel(failure.message).catch(() => {});
+          // cancel() throws synchronously on a terminated TransformStream that still queues a
+          // chunk (Kiro queues the error frame and [DONE] before it terminates); the classified
+          // failure below must not depend on it.
+          try {
+            void reader.cancel(failure.message).catch(() => {});
+          } catch {
+            /* the stream is already finished */
+          }
           const code = failure.code || "upstream_error";
           const type = failure.type || "api_error";
           return {

@@ -118,6 +118,19 @@ const UNIFORM_REGIME_CACHE_MAX_ENTRIES = 200;
 
 const uniformRegimeCache = new Map<string, { at: number; value: UniformEgressRegime | null }>();
 
+function setBoundedObservation<T>(
+  entries: Map<string, T>,
+  key: string,
+  entry: T,
+  capacity: number
+): void {
+  if (!entries.has(key) && entries.size >= capacity) {
+    const oldest = entries.keys().next();
+    if (oldest.done === false) entries.delete(oldest.value);
+  }
+  entries.set(key, entry);
+}
+
 function readUniformRegimeCache(
   key: string,
   nowMs: number
@@ -132,11 +145,12 @@ function writeUniformRegimeCache(
   value: UniformEgressRegime | null,
   nowMs: number
 ): void {
-  if (!uniformRegimeCache.has(key) && uniformRegimeCache.size >= UNIFORM_REGIME_CACHE_MAX_ENTRIES) {
-    const oldest = uniformRegimeCache.keys().next().value;
-    if (oldest !== undefined) uniformRegimeCache.delete(oldest);
-  }
-  uniformRegimeCache.set(key, { at: nowMs, value });
+  setBoundedObservation(
+    uniformRegimeCache,
+    key,
+    { at: nowMs, value },
+    UNIFORM_REGIME_CACHE_MAX_ENTRIES
+  );
 }
 
 /**
@@ -177,7 +191,7 @@ export function readUniformEgressRegime(
         exitsTouched: summary.exits.length,
       };
     }
-  } catch (error) {
+  } catch (error: unknown) {
     // Observer only: a failed read hides the line instead of failing the pool
     // screen. The client still gets null, but the failure is traced server-side
     // so a transient outage is never mistaken for a healthy provider.
@@ -208,11 +222,7 @@ function readMemberCache(key: string, nowMs: number): PoolMemberEgressObservatio
 }
 
 function writeMemberCache(key: string, value: PoolMemberEgressObservation, nowMs: number): void {
-  if (!memberCache.has(key) && memberCache.size >= MEMBER_CACHE_MAX_ENTRIES) {
-    const oldest = memberCache.keys().next().value;
-    if (oldest !== undefined) memberCache.delete(oldest);
-  }
-  memberCache.set(key, { at: nowMs, value });
+  setBoundedObservation(memberCache, key, { at: nowMs, value }, MEMBER_CACHE_MAX_ENTRIES);
 }
 
 function nullMember(host: string, port: number): PoolMemberEgress {
@@ -351,11 +361,7 @@ export function readPoolEgressObservation(
     return null;
   }
 
-  if (!cache.has(key) && cache.size >= CACHE_MAX_ENTRIES) {
-    const oldest = cache.keys().next().value;
-    if (oldest !== undefined) cache.delete(oldest);
-  }
-  cache.set(key, { at: nowMs, value });
+  setBoundedObservation(cache, key, { at: nowMs, value }, CACHE_MAX_ENTRIES);
   return value;
 }
 

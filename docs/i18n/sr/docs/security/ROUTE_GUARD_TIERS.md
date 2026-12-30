@@ -6,9 +6,9 @@
 
 ## Преглед
 
-Све руте OmniRoute API-ја за управљање класификоване су у један од три нивоа
-заштите. Класификација је статичка, дефинисана у `src/server/authz/routeGuard.ts`
-и проверава се пре покретања било које друге гране аутентификације.
+Све руте API OmniRoute класификоване у један од три нивоа заштите. Класификација је статична, дефинисана у `src/server/authz/routeGuard.ts` и процењена пре покретања било које друге гране.
+
+У Microsoft Сторе издању, политика управљања прво примењује `LOCAL_ONLY`, а затим враћа `403 STORE_EDITION_DISABLED` за ограничене руте. Блокира сваки метод у уграђеним руковаоцима услуга под `/api/services`, укључујући читање статуса и модела, и при тражењу ажурирања CLIProxyAPI под `/api/version-manager/check-update`. Такође блокира мутације под `/api/local` (покретачи локалних услуга), `/api/vnc-session`, `/api/system/version` (ажурирања контролне табле) и `/api/plugins/marketplace/install`, заједно са ограниченим операцијама MITM, инспекције саобраћаја, бинарног тунела и менаџера верзија. Цјевовод ауторизације директно одговара CORS префлигхтс. Уграђене вештине `eval_code` и `execute_command` примењују ограничење издања пре него што се позове сандбок руннер.
 
 ## Тиерс
 
@@ -22,75 +22,77 @@
 
 **Комплетан LOCAL_ONLY сет.** Ауторитативни извор је `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` у `src/server/authz/routeGuard.ts`; табела испод одражава тренутно стање. `check-route-guard-membership` капија набраја сваки `route.ts` под префиксима који су способни за стварање и не успева CI ако неки није класификован само локално.
 
-| Префикс / образац                                                                                        | Зашто је само локално                                                                               |
-| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | MCP сервер — ствара стдио мостове + SSE руковаоце                                                   |
-| `/api/cli-tools/runtime/`                                                                                | CLI тоол рунтиме — извршава произвољни додатак кода                                                 |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Писци поставки по алату који могу додирнути алат binaries/config на хосту                           |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Исти `getCliRuntimeStatus()` се појављује као шесторо браће и сестара изнад (GHSA-35fw-cv32-2373)   |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI инвентар сонде — спавн `command -v` / `--version` по алату (GHSA-35fw-cv32-2373)                |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM проки контрола (spawns/points систем прокси)                                       |
-| `/api/modality-bridge/video/`                                                                            | Строга провера за време рада видео моста са поузданом петљом и интерни мост за екстракцију          |
-| `/api/services/`                                                                                         | Уграђене услуге (9Роутер / CLIProxy / Бифрост / Мук / Дарио) — `npm install` + спавн                |
-| `/dashboard/providers/services/`                                                                         | Обрнути прокси на уграђену услугу UIs                                                               |
-| `/api/tunnels/cloudflared`                                                                               | Installs/spawns бинарни фајл у облаку                                                               |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls таилсцалед на домаћину                                                            |
-| `/api/copilot/`                                                                                          | Подразумевано, само за зка драјвер LLM — ЦЛИ без аутентификације                                    |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — покреће MITM сервер + DNS измене                                                      |
-| `/api/tools/traffic-inspector/`                                                                          | Траффиц Инспецтор — хттп-проки листенер + систем проки                                              |
-| `/api/settings/mitm`                                                                                     | Омогућава MITM пресретање (прокси стање на нивоу система)                                           |
-| `/api/issue-agent/`                                                                                      | Агент за издавање — покреће локални алат против репо                                                |
-| `/api/plugins/`, `/api/plugins`                                                                          | Додаци — load/execute преко `worker_threads` + `child_process`                                      |
-| `/api/middleware/`                                                                                       | Кориснички међуверски програм — loads/executes операторски код у процесу                            |
-| `/api/system/version`                                                                                    | Аутоматско ажурирање (само POST ; GET/HEAD/OPTIONS изузето) — ствара `git checkout` + `npm install` |
-| `/api/db-backups/exportAll`                                                                              | Појављује `tar` за архиву за извоз                                                                  |
-| `/api/local/`                                                                                            | Локални покретачи једним кликом (Redis данас) — ствара podman/docker                                |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Животни циклус прокси сервера — ствара питхон CLI / сигнале PID                                     |
-| `/api/jobs`, `/api/jobs/`                                                                                | Контрола покретача послова — извршава планирани рад на страни домаћина                              |
-| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` пре увоза кредита                                                   |
-| `/api/oauth/kiro/auto-import`                                                                            | Чита Kiro CLI датотеке акредитива са хоста                                                          |
-| `/api/skills/collect/`                                                                                   | Прикупљање вештина — detects/installs локални алати                                                 |
-| `/api/skills/install`, `/api/skills/executions`                                                          | Регистрација руковаоца вештинама + извршење — доспети у сандбок контејнер (GHSA-jx89)               |
-| `/api/discovery/`                                                                                        | Локалне сонде за откривање network/provider                                                         |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Покреће велику VNC + претраживача за интерактивне пријаве                                           |
-| `/api/acp/agents`                                                                                        | ACP — открива и ствара локалне бинарне CLI агенте                                                   |
-| `/api/resilience/connections`                                                                            | Отпорност JSON по налогу (хлађење, прекид, закључавање). Контролна табла HTML није само локална.    |
-| `/api/providers/cursor/agent-availability`                                                               | Контролна табла инсталл-нудге — ствара `cursor-agent status --format json`                          |
-| `/api/providers/{id}/login` (регекс)                                                                     | Покреће велики Playwright Цхромиум за пријављивање на веб-колачиће                                  |
-| `/api/providers/volcengine-plan/connect` (регекс)                                                        | Аутоматско пријављивање phone/SMS + на сесији зка ручног тока (појављује Playwright)                |
-| `/api/providers/{id}/refresh-cursor` (регекс)                                                            | Ручно обнављање Cursor сесије — гура `cursor-agent`                                                 |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (регекс)                                                  | Дијагностикује локалну инсталацију Codex CLI (покреће бинарни фајл)                                 |
+| Префикс / образац                                                                                        | Зашто је само локално                                                                                 |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | MCP сервер — ствара стдио мостове + SSE руковаоце                                                     |
+| `/api/cli-tools/runtime/`                                                                                | CLI тоол рунтиме — извршава произвољан код додатка                                                    |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Писци поставки по алату који могу додирнути алат binaries/config на хосту                             |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Исти `getCliRuntimeStatus()` се појављује као шесторо браће и сестара изнад (GHSA-35fw-cv32-2373)     |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI инвентар сонде — спавн `command -v` / `--version` по алату (GHSA-35fw-cv32-2373)                  |
+| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM проки контрола (spawns/points систем прокси)                                         |
+| `/api/modality-bridge/video/`                                                                            | Строга провера за време рада видео моста са поузданом петљом и интерни мост за екстракцију            |
+| `/api/services/`                                                                                         | Уграђене услуге (9Роутер / CLIProxy / Бифрост / Мук / Дарио) — `npm install` + спавн                  |
+| `/dashboard/providers/services/`                                                                         | Обрнути прокси на уграђену услугу UIs                                                                 |
+| `/api/tunnels/cloudflared`                                                                               | Installs/spawns бинарни фајл у облаку                                                                 |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls таилсцалед на домаћину                                                              |
+| `/api/copilot/`                                                                                          | Подразумевано, само за зка драјвер LLM — без аутентификације                                          |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — покреће MITM сервер + DNS измене                                                        |
+| `/api/tools/traffic-inspector/`                                                                          | Траффиц Инспецтор — хттп-проки листенер + систем проки                                                |
+| `/api/settings/mitm`                                                                                     | Омогућава MITM пресретање (прокси стање на нивоу система)                                             |
+| `/api/issue-agent/`                                                                                      | Агент за издавање — покреће локални алат против репо                                                  |
+| `/api/plugins/`, `/api/plugins`                                                                          | Додаци — load/execute преко `worker_threads` + `child_process`                                        |
+| `/api/middleware/`                                                                                       | Кориснички међуверски програм — loads/executes операторски код у процесу                              |
+| `/api/system/version`                                                                                    | Аутоматско ажурирање (само POST ; изузетак GET/HEAD/OPTIONS ) — ствара `git checkout` + `npm install` |
+| `/api/db-backups/exportAll`                                                                              | Појављује `tar` за архиву за извоз                                                                    |
+| `/api/local/`                                                                                            | Локални покретачи једним кликом (Redis данас) — ствара podman/docker                                  |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Животни циклус проки сервера — ствара питхон CLI / сигнале PID                                        |
+| `/api/jobs`, `/api/jobs/`                                                                                | Контрола покретача послова — извршава планирани рад на страни домаћина                                |
+| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` пре увоза кредита                                                     |
+| `/api/oauth/kiro/auto-import`                                                                            | Чита Kiro CLI датотеке акредитива са хоста                                                            |
+| `/api/oauth/cliproxy-import`                                                                             | Чита CLIProxyAPI аутх датотеке са хоста и увози их као везе                                           |
+| `/api/skills/collect/`                                                                                   | Прикупљање вештина — detects/installs локални алати                                                   |
+| `/api/skills/install`, `/api/skills/executions`                                                          | Регистрација руковаоца вештинама + извршење — доспети у сандбок контејнер (GHSA-jx89)                 |
+| `/api/discovery/`                                                                                        | Локалне сонде за откривање network/provider                                                           |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Покреће велику VNC + претраживача за интерактивне пријаве                                             |
+| `/api/acp/agents`                                                                                        | ACP — открива и ствара локалне бинарне CLI агенте                                                     |
+| `/api/resilience/connections`                                                                            | Отпорност JSON по налогу (хлађење, прекид, закључавање). Контролна табла HTML није само локална.      |
+| `/api/providers/cursor/agent-availability`                                                               | Контролна табла инсталл-нудге — ствара `cursor-agent status --format json`                            |
+| `/api/providers/{id}/login` (регекс)                                                                     | Покреће велики Playwright Цхромиум за пријављивање на веб-колачиће                                    |
+| `/api/providers/volcengine-plan/connect` (регекс)                                                        | Аутоматско пријављивање phone/SMS + на сесији зка ручног тока (појављује Playwright)                  |
+| `/api/providers/{id}/refresh-cursor` (регекс)                                                            | Ручно обнављање Cursor сесије — гура `cursor-agent`                                                   |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (регекс)                                                  | Дијагностикује локалну инсталацију Codex CLI (покреће бинарни фајл)                                   |
 
 **Одговор на кршење:** `403 LOCAL_ONLY`
 
 #### Издвајање обима управљања
 
-A subset of LOCAL_ONLY paths MAY also be accessed from non-loopback if and only if the request carries an `Authorization: Bearer <api-key>` whose metadata includes the `manage` scope (or `admin`). Издвајање је експлицитно затворено по путањи преко `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` тако да подразумевана вредност за сваку нову LOCAL_ONLY путању остаје строга петља. Захтеви без аутентификације и захтеви са кључевима који нису за управљање и даље се одбијају помоћу `403 LOCAL_ONLY`.
+Подскупу LOCAL_ONLY путања MAY се такође може приступити из без повратне петље ако и само ако захтев носи `Authorization: Bearer <api-key>` чији метаподаци укључују `manage` опсег (или `admin`). Издвајање је експлицитно затворено по путањи преко `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` тако да подразумевана вредност за сваку нову LOCAL_ONLY путању остаје строга петља. Захтеви без аутентификације и захтеви са кључевима који нису за управљање и даље се одбијају помоћу `403 LOCAL_ONLY`.
 
-Подразумевани префикси који се могу заобићи су `/api/mcp/` и `/api/resilience/connections`. Други је JSON само за читање који не ствара ништа; it is on the list so that Resilience > Connections loads on a remote dashboard (managed instance, tunnel, reverse proxy) for an authenticated dashboard session or a `manage` key, while an anonymous remote caller still gets `403 LOCAL_ONLY` — also when `requireLogin=false`. Инсталација која је сачувала своју листу чува ту листу. `/api/cli-tools/runtime/` and `/api/services/` are intentionally excluded because they can spawn arbitrary subprocesses (`npm install`, `node`), which is the exact CVE class the LOCAL_ONLY tier exists to prevent.
+Подразумевани префикси који се могу заобићи су `/api/mcp/` и `/api/resilience/connections`. Други је JSON само за читање који не ствара ништа; налази се на листи тако да се Ресилиенце > Цоннецтионс учитава на удаљену контролну таблу (управљана инстанца, тунел, обрнути прокси) за проверену сесију контролне табле или `manage` кључ, док анонимни удаљени позивалац и даље добија `403 LOCAL_ONLY` — такође када `requireLogin=false`. Инсталација која је сачувала своју листу чува ту листу. `/api/cli-tools/runtime/` и `/api/services/` су намерно искључени јер могу да покрену произвољне подпроцесе (`npm install`, `node`), што је тачна CVE класа коју LOCAL_ONLY ниво постоји да спречи.
 
 #### Изузеци од методе читања
 
-Неколико LOCAL_ONLY путања је изузето само за `GET`/`HEAD`/`OPTIONS`, тачном путањом (`LOCAL_ONLY_API_GET_EXEMPTIONS`): читање не врши појављивање, методе писања раде. `GET /api/skills/executions` is one of them — it lists stored execution rows (two SQLite reads) so Skills > Executions loads on a remote dashboard, while `POST /api/skills/executions`, which runs a skill and reaches the sandbox container spawn, stays loopback-only. Изузето читање спада у MANAGEMENT ниво.
+Неколико LOCAL_ONLY путања је изузето само за `GET`/`HEAD`/`OPTIONS`, тачном путањом (`LOCAL_ONLY_API_GET_EXEMPTIONS`): читање не врши појављивање, методе писања раде. `GET /api/skills/executions` је један од њих — који наводи ускладиштене редове за извршавање (два SQLite читања) тако да се вештине > Екецутионс учитавају на удаљену контролну таблу, док `POST /api/skills/executions`, који покреће вештину и долази до покретања сандбок контејнера, остаје само у повратној петљи. Изузето читање спада у MANAGEMENT ниво.
 
-**#7895 — `mcp:connect` уски опсег:** `/api/mcp/` изрезивање ALSO прихвата кључ носиоца који држи уски `mcp:connect` опсег (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), проверен преко `hasMcpConnectOrManageScope()` у `src/server/authz/policies/management.ts`. This is scoped to `/api/mcp/` ONLY — `mcp:connect` grants nothing on any other management route (including every other LOCAL_ONLY bypass prefix, should one ever be added), and it is deliberately excluded from `MANAGEMENT_API_KEY_SCOPES`. Кључ који држи `manage`/`admin` и даље пролази кроз изрезивање тачно као и раније; `mcp:connect` је алтернатива са нижим привилегијама за удаљене позиваоце само за МЦП којима не би требало да буде потребан широк приступ управљању.
+**#7895 — `mcp:connect` уски опсег:** `/api/mcp/` изрезивање ALSO прихвата кључ носиоца који држи уски `mcp:connect` опсег (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), проверен преко `hasMcpConnectOrManageScope()` у `src/server/authz/policies/management.ts`. Ово се односи на MCP транспортне руте ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` у политици) — свака друга `/api/mcp/*` рута, укључујући `/api/mcp/restart`, треба `manage`/`admin`. `mcp:connect` не даје ништа на било којој другој рути управљања (укључујући сваки други префикс заобилажења LOCAL_ONLY, ако се икада дода), и намерно је искључен из `MANAGEMENT_API_KEY_SCOPES`. Кључ који држи `manage`/`admin` и даље пролази кроз изрезивање тачно као и раније; `mcp:connect` је алтернатива са нижим привилегијама за удаљене МЦП позиваоце којима не би требало да буде потребан широк приступ управљању.
 
-| Захтев                                           | Пут                        | Резултат                       |
-| ------------------------------------------------ | -------------------------- | ------------------------------ |
-| Без повратне петље, без носиоца                  | `/api/mcp/*`               | 403 LOCAL_ONLY                 |
-| Ноон-лоопбацк, носилац са `manage` опсегом       | `/api/mcp/*`               | Дозволи                        |
-| Ноон-лоопбацк, носилац са `mcp:connect` опсегом  | `/api/mcp/*`               | Дозволи                        |
-| Нон-лоопбацк, Носилац без `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY                 |
-| Ноон-лоопбацк, носилац са `mcp:connect` опсегом  | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                 |
-| Ноон-лоопбацк, носилац са `manage` опсегом       | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                 |
-| Лоопбацк, any/no Беарер                          | било LOCAL_ONLY            | Дозволи (пролази преко капије) |
+| Захтев                                           | Пут                                  | Резултат                       |
+| ------------------------------------------------ | ------------------------------------ | ------------------------------ |
+| Без повратне петље, без носиоца                  | `/api/mcp/*`                         | 403 LOCAL_ONLY                 |
+| Ноон-лоопбацк, носилац са `manage` опсегом       | `/api/mcp/*`                         | Дозволи                        |
+| Ноон-лоопбацк, носилац са `mcp:connect` опсегом  | `/api/mcp/{stream,sse,status,tools}` | Дозволи                        |
+| Ноон-лоопбацк, носилац са `mcp:connect` опсегом  | други `/api/mcp/*` (нпр. `restart`)  | 403 LOCAL_ONLY                 |
+| Нон-лоопбацк, Носилац без `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY                 |
+| Ноон-лоопбацк, носилац са `mcp:connect` опсегом  | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY                 |
+| Ноон-лоопбацк, носилац са `manage` опсегом       | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY                 |
+| Лоопбацк, any/no Беарер                          | било LOCAL_ONLY                      | Дозволи (пролази преко капије) |
 
 #### Вођење оператера и ревизија
 
-If you run OmniRoute behind a reverse proxy or tunnel (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), the loopback check still protects the spawn-capable routes above — a request whose client address is non-loopback is rejected with `403 LOCAL_ONLY`** пре покретања аутх** , тако да процурели JWT не може доћи до мријеста. Остају две одговорности оператера:
+Ако покренете OmniRoute иза обрнутог проксија или тунела (нгинк, Цадди, Cloudflare Туннел, Tailscale, Нгрок), провера повратне петље и даље штити руте које су способне за покретање изнад зкд- — захтев чија адреса клијента није повратна петља се одбија са `403 LOCAL_ONLY`** пре покретања аутх** , тако да процурели JWT не може доћи до мријеста. Остају две одговорности оператера:
 
 - **Немојте "поправљати" 403 тако што ћете фалсифицирати IP клијента као лоопбацк.** Подешавање `X-Forwarded-For: 127.0.0.1` или проксија који преписује изворну адресу у повратну петљу, поново отвара тачно RCE класу коју овај ниво затвара. Изложите dashboard/API преко проксија — никада руте које су способне за покретање.
-- **Нека заобилажење опсега управљања буде минимално.** Подразумевано је могуће заобићи само `/api/mcp/` и `/api/resilience/connections` само за читање, и то само са `manage` -scoped API кључем или аутентификованом сесијом контролне табле. `SPAWN_CAPABLE_PREFIXES` се никада не може додати на листу заобилажења — зод шема их одбацује, а `isLocalOnlyBypassableByManageScope` их одбија у току извршавања (дефенце-ин-дептх), што контролна табла подразумева под "не може се учинити заобилазним". Иста листа одбијања такође садржи неколико LOCAL_ONLY рута које се не појављују, али никада не смеју бити удаљене ни — `/api/oauth/kiro/auto-import` (чита локалне Kiro датотеке акредитива), `/api/discovery/` и `/api/issue-agent/`. Учитавач снимака током извршавања такође испушта такве уносе из реда сачуваних поставки, а застарели JSON импорт (`/api/settings/import-json`) никада не уписује заобилазне кључеве. Сваки `LOCAL_ONLY_API_PREFIXES` унос мора бити или на листи одбијања или мора бити прегледан као заобилазни (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Руте које подржавају динамички сегмент и статички пут под `/api/providers/` (нпр. `/login`, `/refresh-cursor`) покривене су `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` пратиоцем заснованим на редовном изразу у `src/shared/constants/spawnCapablePrefixes.ts`, а не равним — низом `SPAWN_CAPABLE_PREFIXES` равни низ би морао да покрије цео `/api/providers/` префикс, преко легитимног префикса зкба дасхбоард да се користи за префикс дасхбоард за провајдера CRUD.
+- **Нека заобилажење опсега управљања буде минимално.** Подразумевано је могуће заобићи само `/api/mcp/` и `/api/resilience/connections` само за читање и то само са `manage` -scoped API кључем или сесијом контролне табле са аутентификацијом. `SPAWN_CAPABLE_PREFIXES` се никада не може додати на листу заобилажења — зод шема их одбацује, а `isLocalOnlyBypassableByManageScope` их одбија у току извршавања (дефенце-ин-дептх), што контролна табла подразумева под "не може се учинити заобилазним". Иста листа забране такође садржи неколико LOCAL_ONLY рута које се не покрећу, али никада не смеју бити удаљене ни — `/api/oauth/kiro/auto-import` (чита локалне Kiro датотеке акредитива на хосту), `/api/oauth/cliproxy-import` (чита CLIProxyAPI аутх директоријум на хосту), `/api/discovery/` и `/api/issue-agent/`. Учитавач снимака током извршавања такође испушта такве уносе из реда сачуваних поставки, а застарели JSON импорт (`/api/settings/import-json`) никада не уписује заобилазне кључеве. Сваки `LOCAL_ONLY_API_PREFIXES` унос мора бити или на листи одбијања или мора бити прегледан као заобилазни (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Руте са могућности покретања динамичког сегмента и статике под `/api/providers/` (нпр. `/login`, `/refresh-cursor`) покривене су `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` пратиоцем заснованим на регуларном изразу у `src/shared/constants/spawnCapablePrefixes.ts`, а не равним зкба низом `SPAWN_CAPABLE_PREFIXES` равни — би морао да покрије цео `/api/providers/` префикс за њих, да префикс да префикс за њихову легитимну руту за цатброс-дабро користите за провајдера CRUD.
 
 **Ревизијски приступ** — да провери да ништа ван хоста не стиже до ових рута:
 
@@ -102,12 +104,14 @@ If you run OmniRoute behind a reverse proxy or tunnel (nginx, Caddy, Cloudflare 
 
 Неке руте морају остати доступне са удаљене контролне табле, али покрећу сонду на страни домаћина (`which <binary>`, `<binary> --version`, `tailscale status --json`) за локалне позиваоце. Они нису LOCAL_ONLY за `GET`; уместо тога руковалац чита поуздану пресуду равноправног корисника са `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) и покреће само испитивање за `loopback` / `lan` позиваоце. `remote` позивалац добија исти облик одговора изграђен од извора који се не пуштају (стално стање, подешавања, фс провере), означен `probed: false`.
 
-| Рута                                                             | Сонда је прескочена за удаљене позиваоце                          |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI рунтиме пробе (`allowLocalRuntimeProbe`) и ЦЛИ-фаллбацк спавн |
-| `GET /api/headroom/status`                                       | `which headroom` и питхон `--version` сонде                       |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew` |
-| `GET /api/tunnels/cloudflared` (ГЕТ-ослобођен од LOCAL_ONLY)     | `which cloudflared` PATH лоокуп                                   |
+| Рута                                                             | Сонда је прескочена за удаљене позиваоце                                   |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI рунтиме пробе (`allowLocalRuntimeProbe`) и ЦЛИ-фаллбацк спавн          |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Откриће каталога Росебуд CLI ; удаљени позивалац добија 403                |
+| `POST /api/v1/images/generations`                                | Росебуд CLI генерација; удаљени позивалац добија 403 пре било каквог посла |
+| `GET /api/headroom/status`                                       | `which headroom` и питхон `--version` сонде                                |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`          |
+| `GET /api/tunnels/cloudflared` (ГЕТ-ослобођен од LOCAL_ONLY)     | `which cloudflared` PATH лоокуп                                            |
 
 Нова рута за читање која испитује хост прати исти образац или је директно класификована LOCAL_ONLY.
 
@@ -207,34 +211,32 @@ LOCAL_ONLY руту; режим отказа позадинског систем
 | `tests/unit/authz/routeGuard.test.ts`        | Јединични тестови помоћних функција нивоа |
 | `tests/unit/authz/management-policy.test.ts` | Јединични тестови за evaluate()           |
 
-## Документовање безбедносних нивоа у OpenAPI-ју
+## Документовање нивоа безбедности у OpenAPI
 
-Када додајете нову руту у `docs/openapi.yaml`, примените одговарајуће
-проширење добављача ако је рута класификована у `routeGuard.ts`:
+Када додајете нову руту у `docs/openapi.yaml`, примените одговарајуће проширење добављача ако је рута класификована према `routeGuard.ts`:
 
-| Класификација у routeGuard.ts               | YAML анотација             | Спровођење                                                |
-| ------------------------------------------- | -------------------------- | --------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                   | `x-loopback-only: true`    | Безусловно блокирано ван повратне петље                   |
-| `ALWAYS_PROTECTED_API_PATHS`                | `x-always-protected: true` | Аутентификација је обавезна чак и уз `requireLogin=false` |
-| Интерна администраторска/дијагностичка рута | `x-internal: true`         | Подразумевано скривено са /dashboard/api-endpoints        |
-| Ништа (јавна / стандардна аутентификација)  | (анотација није потребна)  | Стандардни приступ контролисан путем `requireLogin`       |
+| routeGuard.ts класификација     | YAML аннотатион               | Извршење                                                         |
+| ------------------------------- | ----------------------------- | ---------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`       | `x-loopback-only: true`       | Ниво локалитета се примењује осим ако није изузет                |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS` | ниједан на изузетој операцији | Сигурне методе (GET/HEAD/OPTIONS) остају доступне на тим стазама |
+| `ALWAYS_PROTECTED_API_PATHS`    | `x-always-protected: true`    | Аутх је потребан чак и са `requireLogin=false`                   |
+| Унутрашња рута admin/debug      | `x-internal: true`            | Подразумевано скривено од /дасхбоард/апи-ендпоинтс               |
+| Ништа (јавни / стандардни аутх) | (није потребна напомена)      | Стандардни `requireLogin` -controlled приступ                    |
 
 ### Валидација
 
-Две скрипте обезбеђују усклађеност између YAML анотација и `routeGuard.ts`:
+Две скрипте примењују доследност између YAML напомена и `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — неуспех ако је покривеност < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — неуспех ако се анотације `x-loopback-only` или
-  `x-always-protected` разликују од константи у време компилације
+- `scripts/check/check-openapi-coverage.mjs` — не успе ако покривеност < 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — не успе ако `x-loopback-only` или `x-always-protected` напомене одступе од константи времена компајлирања
 
-Обе скрипте се покрећу у pre-commit кукици и у CI-ју.
+Обе скрипте се покрећу у закачици пре урезивања и у CI.
 
-### Правило за лажно позитивне резултате
+### Лажно позитивно правило
 
-Ако је `x-always-protected` или `x-loopback-only` додат рути која НИЈЕ у
-константи у `routeGuard.ts`, скрипта за покривеност не успева. Решење је увек да ускладите
-YAML са оним што `routeGuard.ts` заиста спроводи — а не да додајете руте у `routeGuard.ts`
-без истовремене имплементације логике спровођења.
+Путања наведена у `LOCAL_ONLY_API_GET_EXEMPTIONS` не сме да носи `x-loopback-only` у својим операцијама безбедног метода: време извођења их намерно држи доступним (контролна табла која служи тунелу их испитује), тако да би анотација била претерана. Чекер такође спроводи овај правац.
+
+Ако су `x-always-protected` или `x-loopback-only` означени на рути која је NOT у константи `routeGuard.ts`, скрипта покривености не успева. Поправка је увек да се YAML усклади са оним што `routeGuard.ts` заправо намеће — да не додаје руте у `routeGuard.ts` без имплементације логике примене.
 
 ---
 

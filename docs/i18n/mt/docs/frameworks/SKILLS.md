@@ -8,7 +8,7 @@
 
 OmniRoute jesponi qafas ta' Ħiliet estensibbli li jippermetti lill-mudelli tal-lingwa (u lill-operaturi) jikkomponu kapaċitajiet li jistgħu jerġgħu jintużaw — minn qari tas-sistema tal-fajls u talbiet HTTP għal eżekuzzjoni ta' kodiċi sandboxed u ħiliet tas-suq ikkurati.
 
-Ħila hija unità ta' xogħol verġjonata u definita mill-iskema. OmniRoute jista 'jinjetta ħiliet bħala definizzjonijiet ta' għodda f'talbiet 'il barra, jinterċetta sejħiet ta' għodda li jkunu ġejjin lura mill-mudell, iħaddem il-handler li jqabbel, u jagħti r-riżultat lura lill-mudell sabiex il-konversazzjoni tkun tista' tkompli. Il-mudell qatt ma jara l-implimentazzjoni — biss l-interface tal-għodda.
+Ħila hija unità ta' xogħol verġjonata u definita mill-iskema. OmniRoute jista' jinjetta ħiliet bħala definizzjonijiet ta' għodda f'talbiet 'il barra, jinterċetta sejħiet ta' għodda li jkunu ġejjin lura mill-mudell, iħaddem il-handler li jqabbel, u, fuq talbiet mhux streaming bil-linja tal-għodda li hija proprjetà tas-server mixgħula, tgħaddi r-riżultat lura lill-mudell sabiex il-konverżazzjoni tkun tista' tkompli (ara [Streaming u l-Loop tal-Għodda ta' Server-Owned](#streaming-and-the-server-owned-tool-loop) ). Il-mudell qatt ma jara l-implimentazzjoni — biss l-interface tal-għodda.
 
 ---
 
@@ -36,41 +36,42 @@ Għall-katalgu tal-Ħiliet tal-Aġenti, ġeneratur, għodod MCP, u ħila A2A, ar
 
 ## Kunċetti
 
-### Sorsi tal-Iskills
+### Sorsi tal-Ħiliet
 
-Tliet sorsi ta’ skills jeżistu flimkien fl-istess reġistru:
+Tliet sorsi ta’ ħiliet jeżistu flimkien fl-istess reġistru:
 
-1. **Skills inkorporati** (`src/lib/skills/builtins.ts`) — inklużi ma’ OmniRoute. Ikopru l-każijiet komuni:
-   - `file_read`, `file_write` — spazju tax-xogħol iżolat għal kull API key taħt `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — HTTP li joħroġ permezz ta’ `safeOutboundFetch` b’`guard: "public-only"`
-   - `web_search` — fornitur ta’ tfittxija sostitwibbli b’caching (`executeWebSearch`)
-   - `eval_code` — eżekuzzjoni ta’ `node` jew `python` iżolata permezz ta’ Docker
-   - `execute_command` — kmand tax-shell iżolat permezz ta’ Docker
-   - `browser` — struttura bażika appoġġjata minn Playwright, diżattivata b’mod predefinit (`builtin/browser.ts`)
-2. **SkillsMP** (is-Suq ta’ OmniRoute) — jinġiebu minn `https://skillsmp.com/api/v1/skills/search`. Jeħtieġ `skillsmpApiKey` fis-Settings.
-3. **SkillsSH** (il-katalgu komunitarju ta’ `skills.sh`) — jinġiebu minn `https://skills.sh/api/search`. Ma jeħtieġ l-ebda awtentikazzjoni; il-kontenut ta’ SKILL.md jinġibed minn GitHub raw.
+1. **Ħiliet inkorporati** (`src/lib/skills/builtins.ts`) — shipped with OmniRoute. Ikopri l-każijiet komuni:
+   - `file_read`, `file_write` — per-API-key sandbox workspace taħt `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — barra HTTP permezz `safeOutboundFetch` ma `guard: "public-only"`
+   - `web_search` — pluggable search provider with caching (`executeWebSearch`)
+   - `eval_code` — Docker-sandboxed `node` jew eżekuzzjoni `python`
+   - `execute_command` — Docker-sandboxed shell command
+2. **SkillsMP** (is-Suq OmniRoute ) — miġbur minn `https://skillsmp.com/api/v1/skills/search`. Jeħtieġ `skillsmpApiKey` -Settings.
+3. **SkillsSH** (`skills.sh` community catalog ) — miġbur minn `https://skills.sh/api/search`. Ebda awtorizzazzjoni meħtieġa; SKILL.md kontenut miġbud minn GitHub mhux maħdum.
 
-“Fornitur attiv” wieħed jikkontrolla minn liema katalgu jinstalla d-dashboard (`src/lib/skills/providerSettings.ts`). Ibiddlu taħt **Settings → Memory & Skills**. Predefinit: `skillsmp`.
+"Fornitur attiv" wieħed jikkontrolla minn liema katalogu jinstalla d-dashboard (`src/lib/skills/providerSettings.ts`). Aqlebha taħt** Settings → Memorja u Ħiliet** . Default: `skillsmp`.
 
-### Identità tal-Iskill
+### Identità tal-Ħiliet
 
-L-iskills jiġu identifikati permezz ta’ `name@version` fir-reġistru fil-memorja (`src/lib/skills/registry.ts`). Il-verżjoni trid tkun semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` jifhem ir-restrizzjonijiet `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, u taqbil eżatt.
+Il-ħiliet huma mmarkati minn `name@version` fir-reġistru fil-memorja (`src/lib/skills/registry.ts`). Il-verżjoni trid tkun semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` jifhem `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, u restrizzjonijiet ta 'taqbila eżatta.
 
-### Modalità tal-Iskill
+### Modalità Ħiliet
 
-Kull skill għandha modalità waqt it-tħaddim li tikkontrolla meta tiġi injettata:
+Kull ħila għandha modalità runtime li tikkontrolla meta tiġi injettata:
 
-| Modalità | Imġiba                                                                                                       |
-| -------- | ------------------------------------------------------------------------------------------------------------ |
-| `on`     | Dejjem injettata bħala definizzjoni ta’ għodda                                                               |
-| `off`    | Qatt ma tiġi injettata u qatt ma tista’ tiġi eżegwita                                                        |
-| `auto`   | Tingħata punteġġ skont it-talba deħla; tiġi injettata biss jekk il-punteġġ ≥ `AUTO_MIN_SCORE` (predefinit 3) |
+| Modalità | Imġieba                                                                               |
+| -------- | ------------------------------------------------------------------------------------- |
+| `on`     | Dejjem injettat bħala definizzjoni ta 'għodda                                         |
+| `off`    | Qatt injettat, qatt eżekutibbli                                                       |
+| `auto`   | Scored kontra t-talba deħlin; injettat biss jekk score ≥ `AUTO_MIN_SCORE` (default 3) |
 
-`auto` hija l-għażla predefinita għall-iskills installati mis-suq. `enabled=true` u `mode="off"` flimkien ifissru “rreġistrata iżda inattiva” — il-bdil ta’ `enabled` permezz tal-kolonna l-antika jaġġorna wkoll `mode` sabiex mogħdijiet antiki tal-kodiċi jibqgħu konsistenti (`src/app/api/skills/[id]/route.ts`).
+`auto` huwa d-default għall-ħiliet installati fis-suq. `enabled=true` u `mode="off"` flimkien ifissru "reġistrat iżda inattiv" — toggling `enabled` permezz tal-kolonna tal-legat tgħolli wkoll `mode` sabiex codepaths anzjani jibqgħu konsistenti (`src/app/api/skills/[id]/route.ts`).
+
+Il-ħiliet huma injettati biss f'talbiet li OmniRoute jaħdem mhux streaming, għalhekk talba `"stream": true` normalment ma tieħu xejn, tkun xi tkun il-mod. Ara [Streaming u l-Loop tal-Għodda ta' Server-Owned](#streaming-and-the-server-owned-tool-loop).
 
 ### Status (eżekuzzjonijiet)
 
-L-eżekuzzjonijiet tal-iskills jiġu ssorveljati fit-tabella `skill_executions` bl-istatuses li ġejjin (`src/lib/skills/types.ts`):
+L-eżekuzzjonijiet tal-ħiliet huma ssorveljati fit-tabella `skill_executions` bl-istatus li ġejjin (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -84,44 +85,55 @@ enum SkillStatus {
 
 ### Cache tar-Reġistru
 
-`SkillRegistry` huwa singleton b’cache TTL ta’ 60 sekonda (`registry.ts:14`). `loadFromDatabase()` huwa idempotenti u jneħħi d-duplikazzjoni ta’ sejħiet konkorrenti permezz ta’ `pendingLoad`. Kull kitba (`register`/`unregister`/`unregisterById`) tinvalida l-cache. Fittex il-verżjonijiet permezz ta’ `getSkillVersions(name)` u `resolveVersion(name, constraint)`.
+`SkillRegistry` huwa singleton b'cache TTL ta' 60 sekonda (`registry.ts:14`). `loadFromDatabase()` huwa idempotent u jiddeduppja sejħiet konkorrenti permezz `pendingLoad`. Kwalunkwe kitba (`register`/`unregister`/`unregisterById`) tinvalida l-cache. Fittex verżjonijiet permezz ta `getSkillVersions(name)` u `resolveVersion(name, constraint)`.
 
-### Injezzjoni Konxja tal-Fornitur
+### Injezzjoni Konxja mill-Fornitur
 
-`injectSkills()` f’`src/lib/skills/injection.ts` huwa l-punt tad-dħul li jittrasforma skills irreġistrati f’definizzjonijiet ta’ għodod speċifiċi għall-fornitur:
+`injectSkills()` `src/lib/skills/injection.ts` huwa l-punt tad-dħul li jibdel il-ħiliet irreġistrati f'definizzjonijiet ta' għodda speċifiċi għall-fornitur:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-L-isem tal-għodda jiġi kkodifikat bħala `name@version` sabiex il-handler ikun jista' jagħżel il-verżjoni t-tajba meta l-mudell isejħilha lura.
+L-isem tal-għodda huwa kodifikat bħala `name@version` sabiex il-handler jista 'jagħżel il-verżjoni t-tajba meta l-mudell isejjaħlu lura.
 
-### Punteġġ AUTO
+### AUTO Scoring
 
-Meta `mode="auto"`, kull skill kandidat jingħata punteġġ skont il-kuntest tat-talba (`scoreAutoSkill()` f'`injection.ts`):
+Meta `mode="auto"`, kull ħila kandidat tiġi skurjata kontra l-kuntest tat-talba (`scoreAutoSkill()` fi `injection.ts`):
 
-| Sinjal                                                       | Punti              |
-| ------------------------------------------------------------ | ------------------ |
-| Isem l-skill jidher verbatim fil-kuntest                     | +6                 |
-| Kull token tal-isem jaqbel ma' token tal-kuntest             | +2                 |
-| Kull substring ta' tag jaqbel mal-kuntest                    | +3                 |
-| Kull token tad-deskrizzjoni jaqbel mal-kuntest               | +1                 |
-| Ir-raġuni fl-isfond taqbel ma' token tal-isem                | +2 għal kull token |
-| Ir-raġuni fl-isfond taqbel ma' tag                           | +2 għal kull token |
-| Il-ħjiel tal-provider fit-tags jaqbel mal-provider tat-talba | +2 / −2            |
+| Sinjal                                                    | Punti          |
+| --------------------------------------------------------- | -------------- |
+| L-isem tal-ħiliet jidher verbatim fil-kuntest             | +6             |
+| Kull token tal-isem jaqbel ma token tal-kuntest           | +2             |
+| Kull substring tag jaqbel mal-kuntest                     | +3             |
+| Kull token ta' deskrizzjoni jaqbel mal-kuntest            | +1             |
+| Ir-raġuni ta' l-isfond taqbel ma' token ta' l-isem        | + 2 kull token |
+| Ir-raġuni tal-isfond taqbel ma' tag                       | + 2 kull token |
+| Ħjiel tal-fornitur fit-tags taqbel mal-fornitur tat-talba | +2 / −2        |
 
-L-aqwa `AUTO_MAX_SKILLS = 5` skills bi `score >= AUTO_MIN_SCORE = 3` jiġu injettati. F'każ ta' parità, din tissolva skont `installCount` (ordni dixxendenti), imbagħad skont l-isem alfabetikament (`injection.ts:225-235`).
+L-aqwa ħiliet `AUTO_MAX_SKILLS = 5` `score >= AUTO_MIN_SCORE = 3` huma injettati. Ir-rabtiet huma miksura minn `installCount` (desc), imbagħad isem alfabetiku (`injection.ts:225-235`).
 
-### Interċettazzjoni tas-Sejħiet tal-Għodod
+### Għodda Sejħa Interċettazzjoni
 
-`handleToolCallExecution()` f'`src/lib/skills/interception.ts` tiġi invokata mill-handler taċ-chat wara li l-upstream jirritorna tweġiba li ssejjaħ għodda:
+`handleToolCallExecution()` `src/lib/skills/interception.ts` jiġi invokat mill-immaniġġjar taċ-chat wara li l-upstream jirritorna rispons ta' sejħa ta' għodda:
 
-1. `extractToolCalls()` taqra l-istrutturi speċifiċi għall-provider (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. L-aliases tal-għodod inkorporati (eż. `omniroute_web_search` → `web_search`) jiġu riżolti l-ewwel. Il-handlers inkorporati jitħaddmu inline.
-3. Kull ħaġa oħra tiġi indirizzata permezz ta' `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Ir-riżultati jiddaħħlu lura fit-tweġiba — oġġetti `tool_results`, `function_call_output`, jew blokki `tool_result` ta' Anthropic, skont kif ikun xieraq.
+1. `extractToolCalls()` jaqra forom speċifiċi għall-fornitur (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Psewdonimi tal-għodda inkorporati (eż. `omniroute_web_search` → `web_search`) jiġu solvuti l-ewwel. Il-handlers inkorporati jimxu inline.
+3. Xi ħaġa oħra rotot through `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Ir-riżultati jiġu mqabbda lura fir-rispons: firxa `tool_results` fuq Tlestimenti ta' Chat, oġġetti `function_call_output` fuq Rispons API, u blokki ta' test sempliċi ta' assistent fuq Messaġġi Anthropic, għaliex Anthropic jaċċetta blokki `tool_result` biss fil-messaġġi tal-utent. L-eċċezzjoni hija `omniroute_web_search`, li ssir par `server_tool_use` + `web_search_tool_result`.
 
-`customSkillExecutionEnabled` fil-kuntest tal-eżekuzzjoni tista' tiġi ssettjata għal `false` biex tippermetti biss interċettazzjoni inkorporata (użata minn mogħdijiet tat-talbiet li jiddiżattivaw b'mod espliċitu l-handlers definiti mill-utent).
+`customSkillExecutionEnabled` fil-kuntest ta' eżekuzzjoni jista' jiġi ssettjat għal `false` biex jippermetti biss interċettazzjoni inkorporata (użati minn mogħdijiet ta' rikjesta li jiskonnettjaw b'mod espliċitu l-handlers definiti mill-utent).
+
+### Streaming u l-Loop tal-Għodda ta' Server-Owned
+
+Il-ħiliet u l-għodod tal-memorja inkorporati huma injettati biss f'talbiet li OmniRoute jaħdem mingħajr streaming (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute jinterċetta għodda sejħiet biss fuq il-mogħdija mhux streaming, u klijent streaming imexxi l-għodod tiegħu nnifsu, għalhekk talba `"stream": true` ma tieħu l-ebda għodda injettata u qatt ma tingħata għodda li ma ddikjaratx. L-eċċezzjoni hija streaming Responses API client, jew Claude client routed to Cursor, li jiddikjara `web_search` tool OmniRoute replaces with its own fallback: OmniRoute runs that request non-streaming and replays the final answer as SSE (`open-sse/handlers/chatCore.ts`), so it follows the non-streaming rules below. Aġent tal-istrimjar li jeħtieġ ħiliet jew memorja jista 'jsejjaħhom fuq MCP minflok, bl-għodod `omniroute_skills_*` (ara [Għodda MCP](#mcp-tools) ) u l-għodod `omniroute_memory_*`.
+
+Fuq talba mhux streaming, dak li jiġri wara li l-mudell isejjaħ ħila injettata jiddependi fuq il-bandiera tal-karatteristika `SERVER_OWNED_TOOL_LOOP_ENABLED` ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), li hija mitfija awtomatikament:
+
+- **Bandiera mitfija (default).** OmniRoute jmexxi l-ħila u jżid ir-riżultat mar-rispons, kif deskritt [f'Tool Call Interception](#tool-call-interception), iżda ma jerġax isejjaħ il-mudell, għalhekk il-mudell qatt ma jara r-riżultat. Fuq Chat Completions ir-rispons xorta jispiċċa bis-sejħa tal-għodda tal-mudell (`finish_reason: "tool_calls"`) u jġorr l-output `tool_results`. Biex ikompli, il-klijent irid jibgħat ir-riżultat lura huwa stess.
+- **Bandiera mixgħula.** Għal Tlestija taċ-Chat (`/v1/chat/completions`) u Messaġġi Anthropic (`/v1/messages`), OmniRoute jibgħat ir-riżultati tal-ħiliet lura lill-mudell u jirritorna t-tweġiba li jmiss tal-mudell (`src/lib/skills/serverOwnedToolLoop.ts`). Jagħmel mhux aktar minn 3 sejħiet ta' segwitu (`MAX_FOLLOW_UPS`) f'baġit ta' 120 sekonda (`LOOP_BUDGET_MS`). Il-linja tieqaf kmieni, u r-rispons iġorr ir-riżultati tal-ħiliet miġbura s'issa, meta l-mudell isejjaħ ukoll għodda li l-klijent iddikjara, meta l-output tal-għodda jilħaq il-limitu tad-daqs tiegħu, jew meta l-għadd ta 'segwitu jew il-baġit tal-ħin jispiċċa.
+
+Il-loop runs biss ghal dawk iz-zewg APIs. Hija qatt ma taħdem għal rikjesti streaming jew għar-Responses API (`/v1/responses`), tkun xi tkun il-bandiera tgħid (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). It-tħaddim tiegħu fuq talbiet ta' streaming huwa ssorveljat [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -183,12 +195,6 @@ L-immaġnijiet permessi b’mod predefinit huma: `alpine:3.20`, `node:22-alpine`
 
 ---
 
-## Eżekutur Ibridu (previżjoni)
-
-`src/lib/skills/hybrid.ts` jiddefinixxi `HybridExecutor` li jiddeċiedi bejn eżekuzzjoni `direct` (fl-istess proċess) u `sandbox` għal kull sejħa, b’percorso ta’ prova mill-ġdid `autoUpgrade` f’każ ta’ żbalji ta’ skadenza tal-ħin jew tal-memorja. L-implimentazzjonijiet integrati `directExecutor` / `sandboxRunner` huma provviżorji (`executeDirect`, `executeInSandbox` jirritornaw oġġetti sostituttivi) — ittratta dan il-modulu bħala kuntratt li għadu qed jinbena. L-eżekuzzjoni reali għadha ssir permezz ta’ `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Ħażna
 
 L-iskema tinsab f’żewġ migrazzjonijiet:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Is-sekwenza `handlerCode` hija a** tfittxija tal-isem tal-handler** — mhux kodiċi eżekutibbli. L-eżekutur jimmappah permezz ta `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). L-installazzjonijiet tas-suq jaħżnu t-test SKILL.md f'dan il-qasam bħala dokumentazzjoni u eżekuzzjoni tar-rotta permezz ta 'sejħiet ta' għodda ġġenerati mill-mudell. Sors arbitrarju fornut mill-utent mhuwiex eval'd.
+Is-sekwenza `handlerCode` hija a** tfittxija tal-isem tal-handler** — mhux kodiċi eżekutibbli. L-eżekutur jimmappah permezz ta `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). L-installazzjonijiet tas-suq jaħżnu t-test `SKILL.md` f'dan il-qasam minflok: meta l-mudell isejjaħ għodda bħal din, OmniRoute jirritorna dak it-test bħala riżultat tal-għodda, sa 32,000 karattru u b'avviż meta ġie maqtugħ. Sors arbitrarju fornut mill-utent mhuwiex eval'd, u l-ebda kodiċi minn suq ma jiġi esegwit.
 
 ---
 
@@ -257,21 +263,15 @@ Ara [MCP-SERVER.md](./MCP-SERVER.md) għall-konfigurazzjoni tat-trasport u l-ass
 
 ---
 
-## Integrazzjoni A2A
+## Żieda ta 'Ħiliet Inkorporati Ġdid
 
-`src/lib/skills/a2a.ts` jesporta d-deskrittur tal-ħila A2A `memory_aware_routing` u helper `registerA2ASkill(registry)`. Il-ħiliet A2A personalizzati jinsabu f'`src/lib/a2a/skills/` u jintbagħtu permezz ta' `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Ara [A2A-SERVER.md](./A2A-SERVER.md) għaċ-ċiklu tal-ħajja sħiħ tal-kompitu.
-
----
-
-## Żieda ta' Ħila Inkorporata Ġdida
-
-1. **Iddefinixxi l-handler** f'`src/lib/skills/builtins.ts` (jew f'fajl ieħor taħt `src/lib/skills/builtin/`). Firma: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Mogħdija ta' kodiċi f'sandbox?** Sejjaħ `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Uża `normalizeImage()` mal-lista ta' dawk permessi.
-3. **Mogħdija tas-sistema tal-fajls?** Dejjem għaddiha minn `resolveWorkspacePath(input, context)` qabel ma taċċessa d-diska.
-4. **Sejħa tan-network?** Uża `safeOutboundFetch` b'`guard: "public-only"`; issanitizza l-headers permezz ta' `sanitizeHeaders()`.
-5. **Irreġistra** billi żżid l-entrata ma' `builtinSkills` (jew billi ssejjaħ stil `registerBrowserSkill(executor)` waqt l-istartjar).
-6. **Qabbad l-aliases tal-għodod inkorporati** (fakultattiv) f'`BUILTIN_TOOL_ALIASES` (`interception.ts:23`) jekk il-mudell upstream joħroġ isem differenti.
-7. **Testijiet** f'`src/lib/skills/__tests__/` (Vitest).
+1. **Iddefinixxi l-handler** `src/lib/skills/builtins.ts`. Firma: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Mogħdija tal-kodiċi Sandboxed?** Ċempel `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Uża `normalizeImage()` kontra l-lista ta' permessi.
+3. **Mogħdija tas-sistema tal-fajls?** Dejjem tghaddi minn `resolveWorkspacePath(input, context)` qabel tmiss id-disk.
+4. **Sejħa tan-netwerk?** Uża `safeOutboundFetch` ma `guard: "public-only"`; sanitize headers permezz `sanitizeHeaders()`.
+5. **Irreġistra** billi żżid l-iskrizzjoni ma `builtinSkills`.
+6. **Wire built-in psewdonimi għodda** (mhux obbligatorju) fi `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) jekk il-mudell upstream jarmi isem differenti.
+7. **Testijiet** in `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +297,89 @@ Ara [MCP-SERVER.md](./MCP-SERVER.md) għall-konfigurazzjoni tat-trasport u l-ass
 
 ---
 
-## Ċiklu tal-Ħajja tal-Eżekuzzjoni (v3.8.16+)
+## Ċiklu tal-Ħajja tal-Eżekuzzjoni (v3.8.16 +)
 
-Il-`SkillExecutor` (`src/lib/skills/executor.ts`) huwa **singleton** li jimmaniġġja kull invokazzjoni ta' ħila. Il-fehim taċ-ċiklu tal-ħajja tiegħu huwa kruċjali għad-debugging ta' timeouts, tentattivi mill-ġdid, u l-istat tal-eżekuzzjoni.
+`SkillExecutor` (`src/lib/skills/executor.ts`) hija a** singleton** li tmexxi kull invokazzjoni tal-ħiliet. Il-fehim taċ-ċiklu tal-ħajja tiegħu huwa kritiku għad-debugging timeouts, tentattivi mill-ġdid, u stat ta 'eżekuzzjoni.
 
-### Iċ-Ċiklu tal-Ħajja f'5 Stadji
+### Iċ-ċiklu tal-Ħajja f'5 Stadji
 
 ```
-   execute() imsejħa
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← fil-kju, għadha ma bdietx (inħolqot ringiela fid-DB)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ ibda l-handler
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← il-handler ġie invokat b'timeout
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (l-ebda perkors ieħor — mitmum mill-proċess ġenitur)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Ir-ringiela fid-DB ġiet aġġornata bl-istatus, output, durationMs
+   DB row updated with status, output, durationMs
 ```
 
-### Konfigurazzjoni Predefinita
+### Konfigurazzjoni Default
 
-| Issettjar    | Valur predefinit | Konfigurabbli permezz ta'            |
-| ------------ | ---------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s)    | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`              | `skillExecutor.setMaxRetries(count)` |
+| L-issettjar | Default       | Konfigurabbli permezz          |
+| ----------- | ------------- | ------------------------------ |
+| `timeout`   | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Importanti**: L-executor huwa singleton — meta ssejjaħ `setTimeout()`, dan jaffettwa globalment l-invokazzjonijiet sussegwenti kollha. Bħalissa, timeouts għal kull ħila individwali mhumiex appoġġjati; jekk teħtieġ timeouts differenti għal kull ħila, niedi proċessi separati jew oħloq fork tal-executor.
+> **Importanti** : L-eżekutur huwa singleton — li jsejjaħ `setTimeout()` jaffettwa l-invokazzjonijiet sussegwenti kollha globalment. Il-timeouts għal kull ħiliet mhumiex appoġġjati bħalissa; jekk għandek bżonn timeouts differenti għal kull ħila, ibgħat proċessi separati jew fork l-eżekutur.
 
-### Valuri tal-Istatus
+### Valuri ta' Status
 
 Minn `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Fil-kju, għadha ma bdietx
-  RUNNING = "running", // Il-handler ġie invokat
-  SUCCESS = "success", // Il-handler irritorna output validu
-  ERROR = "error", // Il-handler tefa' eċċezzjoni
-  TIMEOUT = "timeout", // Qabeż it-timeout tal-executor
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Nota**: L-istatus `TIMEOUT` huwa ddefinit fl-enum iżda **fil-fatt ma jinkitibx fid-DB** mill-implimentazzjoni attwali tal-executor — it-timeouts jidhru bħala `ERROR` bil-messaġġ `"Skill execution timed out"`. L-enum tal-istatus huwa riżervat għal użu fil-futur.
+> **Nota** : L-istatus `TIMEOUT` huwa definit fl-enum iżda huwa** fil-fatt mhux miktuba liz- DB** mill-eżekutur attwali implimentazzjoni — timeouts wiċċ bħala `ERROR` bil-messaġġ `"Skill execution timed out"`. L-enum tal-istatus huwa riżervat għal użu fil-futur.
 
-### Spezzjoni tal-Eżekuzzjonijiet
+### Spezzjoni ta' Eżekuzzjonijiet
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Ikseb eżekuzzjoni speċifika skont l-ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Elenka l-eżekuzzjonijiet reċenti għal API key
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Għodd l-eżekuzzjonijiet totali
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Imġiba tat-Tentattivi mill-Ġdid
+### Erġa' pprova l-Imġieba
 
-L-issettjar `maxRetries` jinħażen iżda **bħalissa ma jintużax** mill-metodu `execute()` tal-executor — dan iwettaq tentattiv wieħed biss. Il-valur `maxRetries` huwa espost għal implimentazzjoni futura u għal hooks li jkunu jridu jaqrawh.
+L-eżekutur ma jerġax jipprova. Il-metodu `execute()` taghha jaghmel tentattiv wiehed. `maxRetries` għadu qasam tal-konfigurazzjoni tal-ħiliet (`SkillConfigSchema` `src/lib/skills/schemas.ts`, default `3`), iżda l-eżekutur ma jaqrahx.
 
-Għalissa, it-tentattivi mill-ġdid iridu jiġu implimentati fil-handler tal-ħila nnifsu. Il-ħiliet
-integrati jiġu rreġistrati mal-executor (eż. `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` f'`src/lib/skills/builtin/`); kwalunkwe handler
-li tirreġistra jista' jinkludi l-loop tiegħu stess għat-tentattivi mill-ġdid:
+Għalissa, tentattivi mill-ġdid iridu jiġu implimentati ġewwa l-handler tal-ħiliet innifsu. Il-ħiliet inkorporati huma reġistrati kontra l-eżekutur (eż. `registerBuiltinSkills(executor)`); liema handler tirreġistra jista' jkebbeb il-linja mill-ġdid tiegħu stess:
 
 ```ts
-// ġewwa handler ta' ħila
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +435,23 @@ id-dokument; ma hemm l-ebda limitu deċimali bħal `0.6` u l-ebda punteġġ f'`r
 
 ---
 
-## Katalgu tal-Ħiliet Inkorporati
+## Katalogu tal-Ħiliet Mibni
 
-OmniRoute jiġi b'sett magħżul ta' ħiliet inkorporati f'`src/lib/skills/builtin/`. L-aktar komuni huma:
+OmniRoute vapuri b'sett ikkurat ta' ħiliet integrati (`src/lib/skills/builtins.ts`). L-aktar komuni:
 
-### Ħila għall-Awtomazzjoni tal-Browser
+### Kategoriji Oħra Inkorporati
 
-Il-ħila tal-browser (`src/lib/skills/builtin/browser.ts`) tipprovdi awtomazzjoni ta' browser mingħajr interfaċċa grafika permezz ta' Playwright/Puppeteer. **Hija implimentata iżda mhijiex inkluża fil-katalgu default tal-ħiliet** — biex tużaha, installa l-plugin tal-estensjoni tal-browser separatament.
+| Kategorija  | Ħiliet                                                   | Modalità |
+| ----------- | -------------------------------------------------------- | -------- |
+| File I/O    | `file_read`, `file_write`                                | AUTO     |
+| HTTP        | `http_request`                                           | AUTO     |
+| Fittex      | `web_search`                                             | AUTO     |
+| Kodiċi Exec | `eval_code` (sandboxed JavaScript/Python)                | HYBRID   |
+| Sistema     | `execute_command` (eżekuzzjoni ta CLI b'kaxxa tar-ramel) | MANUAL   |
 
-```ts
-// Attivaha fil-konfigurazzjoni tiegħek
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Dejjem itlob invokazzjoni espliċita
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60s għat-tagħbija tal-paġni
-  maxRetries: 1,
-};
-```
+### Żieda ta 'Ħiliet Custom
 
-### Kategoriji Inkorporati Oħra
-
-| Kategorija             | Ħiliet                                        | Modalità |
-| ---------------------- | --------------------------------------------- | -------- |
-| I/O tal-Files          | `file_read`, `file_write`                     | AUTO     |
-| HTTP                   | `http_request`                                | AUTO     |
-| Tiftix                 | `web_search`                                  | AUTO     |
-| Eżekuzzjoni ta' Kodiċi | `eval_code` (JavaScript/Python f'sandbox)     | HYBRID   |
-| Sistema                | `execute_command` (eżekuzzjoni CLI f'sandbox) | MANUAL   |
-
-### Kif Iżżid Ħila Personalizzata
-
-Ara [SDK tal-Plugin u Integrazzjoni tal-Ħiliet](./PLUGIN_SDK.md) biex titgħallem kif iżżid ħila personalizzata permezz tas-sistema tal-plugins.
+Ara l- [Plugin SDK & Skills Integration](./PLUGIN_SDK.md) għal kif iżżid ħiliet personalizzati permezz tas-sistema tal-plugin.
 
 ---
 

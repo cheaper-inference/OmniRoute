@@ -80,7 +80,7 @@ x-common: &common
 services:
   # ── Redis (Rate Limiter Backend) ──────────────────────────────────
   redis:
-    image: docker.io/library/redis:8.8.5-alpine
+    image: docker.io/library/redis:8.8.6-alpine
     container_name: omniroute-redis
     restart: unless-stopped
     ports:
@@ -281,9 +281,10 @@ services:
   # src/lib/memory/qdrant.ts:37. See docs/architecture/cluster-decisions.md
   # for the workload analysis behind this profile.
   qdrant:
-    # v1.17.1 is the newest release that opens storage written by v1.12.4, the previous pin.
-    # v1.18 and later refuse that storage at startup; they open it once v1.17.1 has run on it.
-    image: docker.io/qdrant/qdrant:v1.17.1
+    # An existing volume must step through v1.17.1, v1.18.3 and v1.19.2 first: Qdrant does not
+    # support skipping a minor version, and v1.18 and later refuse storage written by v1.12.4.
+    # Steps: docs/guides/DOCKER_GUIDE.md, "Upgrading an existing Qdrant volume".
+    image: docker.io/qdrant/qdrant:v1.20.4
     container_name: omniroute-qdrant
     restart: unless-stopped
     ports:

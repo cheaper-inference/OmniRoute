@@ -1,1 +1,0 @@
-- **fix(billing):** video combos and the Gemini and SYNTX image-edit branches now record usage and spend for the calling API key, so key budgets count them like the plain image and video routes ([#22919](https://github.com/cheaper-inference/OmniRoute/pull/22919))

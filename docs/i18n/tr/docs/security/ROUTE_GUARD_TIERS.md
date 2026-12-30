@@ -8,6 +8,8 @@
 
 Tüm OmniRoute yönetim API rotaları, üç koruma katmanından biri olarak sınıflandırılır. Sınıflandırma statiktir, `src/server/authz/routeGuard.ts` içinde tanımlanır ve diğer tüm kimlik doğrulama dalları çalıştırılmadan önce değerlendirilir.
 
+Microsoft Store sürümünde, yönetim politikası önce `LOCAL_ONLY` uygular, ardından kısıtlı rotalar için `403 STORE_EDITION_DISABLED` döndürür. Durum ve model okumaları da dahil olmak üzere `/api/services` altındaki yerleşik hizmet işleyicilerindeki ve `/api/version-manager/check-update` altındaki CLIProxyAPI güncelleme aramasındaki her yöntemi engeller. Ayrıca `/api/local` (yerel hizmet başlatıcıları), `/api/vnc-session`, `/api/system/version` (kontrol paneli güncellemeleri) ve `/api/plugins/marketplace/install` altındaki mutasyonların yanı sıra kısıtlı MITM, trafik denetimi, tünel ikili programı ve sürüm yöneticisi işlemlerini de engeller. Yetkilendirme hattı CORS ön kontrollerine doğrudan yanıt verir. Yerleşik beceriler `eval_code` ve `execute_command` korumalı alan çalıştırıcısını çağırmadan önce sürüm kısıtlamasını uygular.
+
 ## Katmanlar
 
 ### Katman 1 — LOCAL_ONLY
@@ -48,6 +50,7 @@ Bu rotalar alt süreçler oluşturur veya çalışma zamanı kodu yürütür. Bu
 | `/api/jobs`, `/api/jobs/`                                                                                | İş çalıştırıcı denetimi — ana makine tarafındaki zamanlanmış işleri yürütür                                   |
 | `/api/oauth/cursor/auto-import`                                                                          | Kimlik bilgilerini içe aktarmadan önce `execFile("which", ["cursor"])` çalıştırır                             |
 | `/api/oauth/kiro/auto-import`                                                                            | Kiro CLI kimlik bilgisi dosyalarını ana makineden okur                                                        |
+| `/api/oauth/cliproxy-import`                                                                             | Ana bilgisayardan CLIProxyAPI kimlik doğrulama dosyalarını okur ve bunları bağlantı olarak içe aktarır        |
 | `/api/skills/collect/`                                                                                   | Beceri koleksiyonu — yerel araçları algılar/yükler                                                            |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Skill işleyicisi kaydı + yürütme — korumalı alan container'ının başlatılmasına ulaşır (GHSA-jx89)             |
 | `/api/discovery/`                                                                                        | Yerel ağ/sağlayıcı keşif yoklamaları                                                                          |
@@ -95,28 +98,18 @@ yüklenebilir. Buna karşılık, bir skill'i çalıştıran ve korumalı alan co
 başlatılmasına ulaşan `POST /api/skills/executions` yalnızca loopback'e açık
 kalmaya devam eder. İstisna kapsamındaki bir okuma MANAGEMENT katmanına düşer.
 
-**#7895 — `mcp:connect` dar kapsamı:** `/api/mcp/` istisnası, dar
-`mcp:connect` kapsamını taşıyan bir Bearer anahtarını da kabul eder
-(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`);
-bu kapsam, `src/server/authz/policies/management.ts` içindeki
-`hasMcpConnectOrManageScope()` aracılığıyla denetlenir. Bu kapsam yalnızca
-`/api/mcp/` ile sınırlıdır — `mcp:connect`, başka hiçbir yönetim yolunda
-(ileride başka bir LOCAL_ONLY istisna öneki eklenecek olsa bile, diğer tüm
-LOCAL_ONLY istisna önekleri dahil) yetki vermez ve kasıtlı olarak
-`MANAGEMENT_API_KEY_SCOPES` dışında tutulmuştur. `manage`/`admin` taşıyan bir
-anahtar, istisnadan öncekiyle tamamen aynı şekilde geçmeye devam eder;
-`mcp:connect`, geniş kapsamlı yönetim erişimine ihtiyaç duymaması gereken uzak
-yalnızca-MCP çağıranları için daha düşük ayrıcalıklı bir alternatiftir.
+**#7895 — `mcp:connect` dar kapsam:** `/api/mcp/` oymalı ALSO, `src/server/authz/policies/management.ts` `hasMcpConnectOrManageScope()` aracılığıyla kontrol edilen dar `mcp:connect` kapsamını (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) tutan bir Taşıyıcı anahtarını kabul eder. Bu, MCP taşıma rotalarının kapsamına dahildir ONLY (politikada `/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` ) — `/api/mcp/restart` de dahil olmak üzere diğer tüm `/api/mcp/*` rotalarının `manage`/`admin` ihtiyacı vardır. `mcp:connect` başka hiçbir yönetim yolunda hiçbir şey vermez (eklenmesi durumunda diğer tüm LOCAL_ONLY bypass önekleri dahil) ve kasıtlı olarak `MANAGEMENT_API_KEY_SCOPES` dışında bırakılır. `manage`/`admin` tutan bir anahtar, oyulmadan hâlâ tam olarak daha önce olduğu gibi geçiyor; `mcp:connect` geniş yönetim erişimine ihtiyaç duymaması gereken yalnızca uzak MCP arayanlar için daha düşük ayrıcalıklı bir alternatiftir.
 
-| İstek                                                                   | Yol                        | Sonuç                         |
-| ----------------------------------------------------------------------- | -------------------------- | ----------------------------- |
-| Loopback olmayan, Bearer yok                                            | `/api/mcp/*`               | 403 LOCAL_ONLY                |
-| Loopback olmayan, `manage` kapsamına sahip Bearer                       | `/api/mcp/*`               | İzin verildi                  |
-| Loopback olmayan, `mcp:connect` kapsamına sahip Bearer                  | `/api/mcp/*`               | İzin verildi                  |
-| Loopback olmayan, `manage`/`mcp:connect` kapsamına sahip olmayan Bearer | `/api/mcp/*`               | 403 LOCAL_ONLY                |
-| Loopback olmayan, `mcp:connect` kapsamına sahip Bearer                  | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
-| Loopback olmayan, `manage` kapsamına sahip Bearer                       | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
-| Loopback, herhangi bir/hiç Bearer yok                                   | herhangi bir LOCAL_ONLY    | İzin verildi (geçit başarılı) |
+| Rica etmek                                           | Yol                                    | Sonuç                      |
+| ---------------------------------------------------- | -------------------------------------- | -------------------------- |
+| Geridöngüsüz, Taşıyıcı yok                           | `/api/mcp/*`                           | 403 LOCAL_ONLY             |
+| Geridöngüsüz, `manage` kapsamına sahip Taşıyıcı      | `/api/mcp/*`                           | İzin vermek                |
+| Geridöngüsüz, `mcp:connect` kapsamına sahip Taşıyıcı | `/api/mcp/{stream,sse,status,tools}`   | İzin vermek                |
+| Geridöngüsüz, `mcp:connect` kapsamına sahip Taşıyıcı | diğer `/api/mcp/*` (örneğin `restart`) | 403 LOCAL_ONLY             |
+| Geridöngüsüz, `manage`/`mcp:connect` Taşıyıcı        | `/api/mcp/*`                           | 403 LOCAL_ONLY             |
+| Geridöngüsüz, `mcp:connect` kapsamına sahip Taşıyıcı | `/api/cli-tools/runtime/*`             | 403 LOCAL_ONLY             |
+| Geridöngüsüz, `manage` kapsamına sahip Taşıyıcı      | `/api/cli-tools/runtime/*`             | 403 LOCAL_ONLY             |
+| Geridöngü, any/no Taşıyıcı                           | herhangi bir LOCAL_ONLY                | İzin ver (geçit geçişleri) |
 
 #### Operatör yönergeleri ve denetim
 
@@ -129,7 +122,7 @@ süreç başlatma işlemine ulaşamaz. Operatörlerin kalan iki sorumluluğu şu
 
 - **Bir 403 hatasını istemci IP'sini loopback olarak sahteleyerek “düzeltmeyin”.**  
   `X-Forwarded-For: 127.0.0.1` ayarlamak veya kaynak adresini loopback olarak yeniden yazan bir proxy kullanmak, bu katmanın kapattığı RCE sınıfını tam olarak yeniden açar. Dashboard/API'yi proxy üzerinden sunun — spawn özelliğine sahip rotaları asla sunmayın.
-- **Yönetim kapsamı atlamasını minimumda tutun.** Varsayılan olarak yalnızca `/api/mcp/` ve salt okunur `/api/resilience/connections` atlanabilir; bunun için de yalnızca `manage` kapsamlı bir API anahtarı veya kimliği doğrulanmış bir dashboard oturumu gerekir. `SPAWN_CAPABLE_PREFIXES` hiçbir zaman atlama listesine eklenemez — zod şeması bunları reddeder ve `isLocalOnlyBypassableByManageScope` çalışma zamanında bunları reddeder (çok katmanlı savunma); dashboard'ın “atlanabilir yapılamaz” ifadesiyle kastettiği budur. Aynı reddetme listesinde spawn etmeyen ancak uzaktan erişilebilir olmaması gereken birkaç `LOCAL_ONLY` rota da bulunur — `/api/oauth/kiro/auto-import` (ana makineye özgü Kiro kimlik bilgisi dosyalarını okur), `/api/discovery/` ve `/api/issue-agent/`. Çalışma zamanı anlık görüntü yükleyicisi de bu tür girdileri saklanan bir ayarlar satırından çıkarır ve eski JSON içe aktarma (`/api/settings/import-json`) atlama anahtarlarını hiçbir zaman yazmaz. Her `LOCAL_ONLY_API_PREFIXES` girdisi ya reddetme listesinde olmalı ya da atlanmaya uygun olarak incelenmelidir (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). `/api/providers/` altındaki dinamik segment ve statik yol içeren spawn özelliğine sahip rotalar (ör. `/login`, `/refresh-cursor`), düz `SPAWN_CAPABLE_PREFIXES` dizisiyle değil, `src/shared/constants/spawnCapablePrefixes.ts` içindeki regex tabanlı `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` eşlikçisiyle kapsanır — düz dizinin bunları yakalayabilmesi için `/api/providers/` önekinin tamamını kapsaması gerekirdi; bu da uzak dashboard'ların sağlayıcı CRUD işlemleri için meşru biçimde kullandığı bir rota ağacını gereğinden fazla genişletirdi.
+- **Kapsam yönetimi atlamasını minimum düzeyde tutun.** Varsayılan olarak yalnızca `/api/mcp/` ve salt okunur `/api/resilience/connections` atlanabilir ve yalnızca bir `manage` -scoped API anahtarı veya kimliği doğrulanmış bir kontrol paneli oturumuyla atlanabilir. `SPAWN_CAPABLE_PREFIXES` hiçbir zaman atlama listesine eklenemez — zod şeması bunları reddeder ve `isLocalOnlyBypassableByManageScope` bunları çalışma zamanında reddeder (derinlemesine savunma), bu da kontrol panelinin "atlanabilir hale getirilemez" ile kastettiği şeydir. Aynı reddetme listesi aynı zamanda ortaya çıkmayan ancak — `/api/oauth/kiro/auto-import` (ana bilgisayar-yerel Kiro kimlik bilgileri dosyalarını okur), `/api/oauth/cliproxy-import` (ana bilgisayardaki CLIProxyAPI kimlik doğrulama dizinini okur), `/api/discovery/` ve `/api/issue-agent/` gibi hiçbir zaman uzaktan erişilmemesi gereken birkaç LOCAL_ONLY yolunu da içerir. Çalışma zamanı anlık görüntü yükleyicisi de bu tür girişleri saklanan ayarlar satırından bırakır ve eski JSON içe aktarma (`/api/settings/import-json`) hiçbir zaman atlama anahtarlarını yazmaz. Her `LOCAL_ONLY_API_PREFIXES` girişi ya red listesinde olmalı ya da bypass'a uygun (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`) olarak incelenmelidir. `/api/providers/` altındaki dinamik bölüm ve statik yol oluşturabilme özellikli rotalar (örn. `/login`, `/refresh-cursor`), `src/shared/constants/spawnCapablePrefixes.ts` normal ifade tabanlı `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` tamamlayıcısı tarafından kapsanır, düz `SPAWN_CAPABLE_PREFIXES` dizisi — tarafından değil, düz dizinin bunları yakalamak için tüm `/api/providers/` önekini kapsaması gerekir; bu da uzak kontrol panellerinin CRUD sağlayıcısı için yasal olarak kullandığı bir rota ağacını aşırı genişletir.
 
 **Erişimi denetleme** — ana makine dışından hiçbir şeyin bu rotalara erişmediğini doğrulamak için:
 
@@ -150,6 +143,8 @@ Bazı rotalar uzak bir dashboard'dan erişilebilir kalmalı, ancak yerel çağr�
 | Rota                                                               | Uzak çağrılar için atlanan prob                                           |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`       | CLI çalışma zamanı probu (`allowLocalRuntimeProbe`) ve CLI yedeği spawn'ı |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`           | Rosebud CLI katalog keşfi; uzaktaki arayan 403 alır                       |
+| `POST /api/v1/images/generations`                                  | Gül goncası CLI nesli; uzaktaki arayan herhangi bir işten önce 403 alır   |
 | `GET /api/headroom/status`                                         | `which headroom` ve python `--version` probları                           |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check`   | `which tailscale`, `tailscale status/funnel --json`, `which brew`         |
 | `GET /api/tunnels/cloudflared` (`GET` için `LOCAL_ONLY` istisnası) | `which cloudflared` PATH araması                                          |
@@ -290,12 +285,13 @@ managementPolicy.evaluate(ctx)
 
 `docs/openapi.yaml` dosyasına yeni bir rota eklerken, rota `routeGuard.ts` tarafından sınıflandırılıyorsa ilgili vendor uzantısını uygulayın:
 
-| routeGuard.ts sınıflandırması | YAML açıklaması            | Uygulama                                                |
-| ----------------------------- | -------------------------- | ------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`     | `x-loopback-only: true`    | Non-loopback erişimden koşulsuz olarak engellenir       |
-| `ALWAYS_PROTECTED_API_PATHS`  | `x-always-protected: true` | `requireLogin=false` olsa bile kimlik doğrulama gerekir |
-| Dahili admin/debug rotası     | `x-internal: true`         | Varsayılan olarak /dashboard/api-endpoints'ten gizlenir |
-| Yok (public / standard auth)  | (açıklama gerekmez)        | `requireLogin` kontrollü standart erişim                |
+| routeGuard.ts sınıflandırması         | YAML ek açıklaması                  | Yaptırım                                                            |
+| ------------------------------------- | ----------------------------------- | ------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`             | `x-loopback-only: true`             | Muaf tutulmadığı sürece yerellik katmanı geçerlidir                 |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`       | muaf tutulan operasyonla ilgili yok | Güvenli yöntemler (GET/HEAD/OPTIONS) bu yollarda ulaşılabilir kalır |
+| `ALWAYS_PROTECTED_API_PATHS`          | `x-always-protected: true`          | `requireLogin=false` ile bile kimlik doğrulaması gerekiyor          |
+| Dahili admin/debug rotası             | `x-internal: true`                  | Varsayılan olarak /dashboard/api-endpoints'ten gizlenmiştir         |
+| Yok (genel/standart kimlik doğrulama) | (açıklamaya gerek yok)              | Standart `requireLogin` -controlled erişimi                         |
 
 ### Doğrulama
 
@@ -308,6 +304,8 @@ managementPolicy.evaluate(ctx)
 Her iki betik de pre-commit hook'unda ve CI'da çalışır.
 
 ### Yanlış Pozitif Kuralı
+
+`LOCAL_ONLY_API_GET_EXEMPTIONS` listelenen bir yol, güvenli yöntem operasyonlarında `x-loopback-only` taşımamalıdır: çalışma zamanı onları bilerek erişilebilir tutar (tünel tarafından sunulan bir kontrol paneli bunları yoklar), bu nedenle ek açıklama aşırı talepte bulunur. Denetleyici de bu yönü uygular.
 
 `x-always-protected` veya `x-loopback-only`, `routeGuard.ts` sabitinde BULUNMAYAN bir rotaya eklenirse kapsam betiği başarısız olur. Düzeltme her zaman YAML'yi `routeGuard.ts` dosyasının gerçekte uyguladığı kurallarla hizalamaktır — uygulama mantığını da hayata geçirmeden rotaları `routeGuard.ts` dosyasına eklemek değil.
 

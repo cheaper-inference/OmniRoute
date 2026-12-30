@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OmniRoute API
-  version: 3.8.56
+  version: 3.8.57
   description: |
     OmniRoute is a local-first AI API proxy router. It provides an OpenAI-compatible
     endpoint that routes requests to multiple AI providers with load balancing,
@@ -1446,6 +1446,11 @@ paths:
                   type: integer
                   minimum: 0
                   default: 0
+                  description: >-
+                    Number of results to skip. `serpsearch-search` and `serpbase-search` have
+                    fixed pages of ten results, and each request reads one page. To read them
+                    without gaps, raise `offset` by `max_results` and keep `max_results` at 1, 2,
+                    5 (the default) or 10.
                 country:
                   type: string
                   maxLength: 2
@@ -1627,7 +1632,8 @@ paths:
               description: >-
                 Routing decision trace: `strategy=<name>; provider=<alias>; latency_ms=<n>`.
                 `<name>` is the combo strategy (e.g. `priority`, `weighted`, `fusion`) or
-                `single` for a non-combo request. Emitted on every completion response.
+                `single` for a non-combo request. Sent on completion responses, unless the
+                response opens before the upstream answers.
             X-OmniRoute-Request-Id:
               schema:
                 type: string
@@ -2731,6 +2737,13 @@ paths:
     post:
       tags: [Providers]
       summary: Extract `.json` token files from an uploaded ZIP for agy bulk import
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
       responses:
         "200":
           description: Extracted token-file entries
@@ -2741,11 +2754,98 @@ paths:
       summary: Auto-detect and import the local Antigravity CLI (agy) login from disk
       x-loopback-only: true
       x-always-protected: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: Created or updated provider connection
         "404":
           description: No local agy login found
+
+  /api/providers/agy-acp/images:
+    post:
+      tags: [Providers]
+      summary: Generate images with the local Antigravity CLI
+      description: >-
+        Requires management access from the host running OmniRoute. Uses the
+        account already signed in to the host's agy CLI. Both model aliases
+        select the CLI's built-in image action. The request cannot select an
+        account or provide credentials. Each image uses a separate CLI turn.
+      x-loopback-only: true
+      x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [prompt]
+              properties:
+                prompt:
+                  type: string
+                  minLength: 1
+                  maxLength: 8192
+                model:
+                  type: string
+                  enum: [gemini-3.1-flash-image, gemini-nano-banana-3]
+                  default: gemini-3.1-flash-image
+                size:
+                  type: string
+                  description: Optional dimensions or aspect ratio hint, such as 1024x1024 or 16:9
+                  pattern: "^[1-9][0-9]{0,4}[x:][1-9][0-9]{0,4}$"
+                n:
+                  type: integer
+                  default: 1
+                  minimum: 1
+                  maximum: 4
+                timeout_ms:
+                  type: integer
+                  description: Per-image time limit in milliseconds
+                  minimum: 1
+                  maximum: 300000
+      responses:
+        "200":
+          description: Images encoded as base64
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [created, data]
+                properties:
+                  created:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [b64_json]
+                      properties:
+                        b64_json:
+                          type: string
+                        revised_prompt:
+                          type: string
+        "400":
+          description: Invalid image request
+        "401":
+          description: Management authentication required
+        "403":
+          description: Host access and management privileges required
+        "413":
+          description: Request body exceeds 64 KiB
+        "429":
+          description: The local image queue is full
+        "501":
+          description: The local CLI is unavailable
+        "502":
+          description: The local CLI could not generate the image
+        "504":
+          description: The image generation time limit expired
 
   /api/provider-nodes:
     get:
@@ -3506,6 +3606,14 @@ paths:
     post:
       tags: [Combos]
       summary: Create routing combo
+      parameters:
+        - name: force
+          in: query
+          required: false
+          description: >-
+            Save even when OMNIROUTE_COMBO_MODEL_WRITE_CHECK would reject an unknown model.
+          schema:
+            type: boolean
       requestBody:
         required: true
         content:
@@ -3535,6 +3643,13 @@ paths:
         its current value. An array that IS sent replaces the stored one outright.
       parameters:
         - $ref: "#/components/parameters/ResourceId"
+        - name: force
+          in: query
+          required: false
+          description: >-
+            Save even when OMNIROUTE_COMBO_MODEL_WRITE_CHECK would reject an unknown model.
+          schema:
+            type: boolean
       requestBody:
         required: true
         content:
@@ -3558,6 +3673,13 @@ paths:
         its current value. An array that IS sent replaces the stored one outright.
       parameters:
         - $ref: "#/components/parameters/ResourceId"
+        - name: force
+          in: query
+          required: false
+          description: >-
+            Save even when OMNIROUTE_COMBO_MODEL_WRITE_CHECK would reject an unknown model.
+          schema:
+            type: boolean
       requestBody:
         required: true
         content:
@@ -4157,7 +4279,8 @@ paths:
         of letting caller fields override the persisted destination. For relays,
         rejects unusable local tokens early and runs a direct target-free
         challenge check (`x-omniroute-relay-check`) on Cloudflare 401/403
-        responses to surface `authStatus`.
+        responses to surface `authStatus`. A successful connection may have no
+        usable address. `country` is present only when the echo service returns it.
       requestBody:
         required: true
         content:
@@ -4183,7 +4306,23 @@ paths:
                         - type: integer
       responses:
         "200":
-          description: Test result (includes `authStatus` on relay credential/access failures)
+          description: >-
+            Connectivity and optional exit observation (includes `authStatus` on relay
+            credential/access failures)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  latencyMs: { type: number }
+                  publicIp: { type: [string, "null"], description: Observed IPv4 or IPv6 address }
+                  country: { type: string, pattern: "^[A-Z]{2}$" }
+                  observedAt: { type: string, format: date-time }
+                  error: { type: string }
+                  authStatus:
+                    type: string
+                    enum: [missing, undecryptable, rejected, unknown, accepted]
         "404":
           description: Saved proxyId not found
 
@@ -4362,7 +4501,7 @@ paths:
                   type: string
       responses:
         "200":
-          description: Matches and a redacted preview
+          description: Matches, a redacted preview and `masksInStream`, which says whether a streamed reply would mask the sample too
         "400":
           description: Invalid body, oversized sample or unsafe pattern
 
@@ -4863,9 +5002,21 @@ paths:
           description: >-
             `apiKeys` returns only `byApiKey`: lifetime requests, cost and last use for each
             configured API key, from one grouped query. The API Manager key list uses it.
+            `combos` returns only `byCombo`: requests, tokens and catalog-priced cost of each
+            combo in the range, read from the call log.
           schema:
             type: string
-            enum: [apiKeys]
+            enum: [apiKeys, combos]
+        - name: billingType
+          in: query
+          description: >-
+            Filter analytics to all traffic (`all`, default), metered API-rate traffic only (`api`),
+            or subscription / OAuth / coding-plan traffic only (`subscription`).
+            `view=combos` does not apply it.
+          schema:
+            type: string
+            enum: [all, api, subscription]
+            default: all
       responses:
         "200":
           description: >-
@@ -4874,6 +5025,8 @@ paths:
             `summary.costEstimated` (catalog-priced, including stored `calculated_cost_usd`
             snapshots) and `summary.costUnknown` (archived daily rollups, which keep no
             provenance); the three parts add up to `totalCost`.
+            `dailyCostByApiKey` and `apiKeySeries` break the cost down by day and API key;
+            archived days have no per-key data and are left out.
 
   /api/usage/call-logs:
     get:
@@ -5126,6 +5279,8 @@ paths:
         call counts, the "heavy write" outlier share (10x the window median, floored at
         1024 tokens — Anthropic's cache-creation minimum), and a per-model breakdown.
         Only successful (`status = 200`) calls with a non-null cache column are counted.
+        A call that reported only one of the two counters stays in the totals, but the
+        ratio and the verdict leave it out.
       parameters:
         - name: range
           in: query
@@ -5154,8 +5309,18 @@ paths:
                     type: integer
                   cacheWriteTotal:
                     type: integer
+                  cacheReadUnreportedCalls:
+                    type: integer
+                    description: Calls whose provider did not report cached reads.
+                  cacheWriteUnreportedCalls:
+                    type: integer
+                    description: Calls whose provider did not report cache writes.
+                  unclassifiedCalls:
+                    type: integer
+                    description: Calls missing at least one of the two counters.
                   writeReadRatio:
-                    type: number
+                    type: [number, "null"]
+                    description: Measured over the calls that reported both counters. Null when none did.
                   warmCalls:
                     type: integer
                   coldCalls:
@@ -5196,8 +5361,14 @@ paths:
                           type: integer
                         cacheWriteTotal:
                           type: integer
+                        cacheReadUnreportedCalls:
+                          type: integer
+                        cacheWriteUnreportedCalls:
+                          type: integer
+                        unclassifiedCalls:
+                          type: integer
                         writeReadRatio:
-                          type: number
+                          type: [number, "null"]
                         heavyWriteCalls:
                           type: integer
                   timeRange:
@@ -5317,6 +5488,29 @@ paths:
     get:
       tags: [Pricing]
       summary: Get model pricing
+      parameters:
+        - name: provider
+          in: query
+          description: Provider id or alias. Returns rows in `items` instead of the whole table.
+          schema:
+            type: string
+        - name: model
+          in: query
+          description: Text the model id contains. Returns rows in `items` or `diff`.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Maximum number of rows in `items`. Without it, every row is returned.
+          schema:
+            type: integer
+            minimum: 1
+        - name: diff
+          in: query
+          description: >-
+            With `true`, returns in `diff` each price the user changed next to the upstream one.
+          schema:
+            type: boolean
       responses:
         "200":
           description: Current pricing configuration
@@ -7761,7 +7955,7 @@ paths:
       summary: Authenticate with cloud worker
       description: Authenticates with the OmniRoute cloud worker for remote access.
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -7914,6 +8108,13 @@ paths:
         Login step 2 (public). Trades the MFA-pending cookie set by `/api/auth/login`
         plus a TOTP or recovery code for the dashboard session cookie. Shares the
         login brute-force lockout; a TOTP step and a recovery code are each accepted once.
+      parameters:
+        - name: Cookie
+          in: header
+          required: false
+          description: Session cookies. Forward the pending-login cookie set by /api/auth/login (for example omniroute_mfa_pending=...).
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -8040,6 +8241,9 @@ paths:
 
   /api/auth/oidc/login:
     get:
+      # Browser OIDC flow: sets an oidc_state cookie and redirects to the identity provider.
+      # It cannot complete as a stateless generated CLI request, so skip CLI codegen.
+      x-cli-skip: true
       tags: [System]
       summary: Start OIDC login for the dashboard admin gate
       description: |
@@ -8055,6 +8259,8 @@ paths:
 
   /api/auth/oidc/callback:
     get:
+      # Requires the browser-held oidc_state cookie; skipped for CLI codegen (see oidc/login).
+      x-cli-skip: true
       tags: [System]
       summary: Complete OIDC login for the dashboard admin gate
       description: |
@@ -8066,6 +8272,9 @@ paths:
         both must match. Without either policy the callback returns `not_configured`.
         On success it mints the same 30-day `auth_token` dashboard-session JWT
         used by password login and redirects to `/dashboard`.
+        With `oidcSessionRevalidationMinutes` above 0, the provider must also return a
+        refresh token (`no_refresh_token` otherwise). It is stored encrypted on the server
+        and used to check the session again.
       parameters:
         - name: code
           in: query
@@ -8081,7 +8290,7 @@ paths:
         "302":
           description: >-
             Redirect to `/dashboard` on success, or to
-            `/login?oidc_error={missing_code|invalid_state|not_configured|token_exchange|token_response|no_id_token|subject_not_allowed|role_not_allowed|id_token_invalid|server_misconfigured}`
+            `/login?oidc_error={missing_code|invalid_state|not_configured|token_exchange|token_response|no_id_token|no_refresh_token|subject_not_allowed|role_not_allowed|id_token_invalid|server_misconfigured}`
             on failure.
 
   /api/init:
@@ -8539,6 +8748,13 @@ paths:
         reply dispatch is queued. Mini App requests must include Telegram-signed
         initData, which is verified with TELEGRAM_BOT_TOKEN before chat proxying.
       security: []
+      parameters:
+        - name: x-telegram-bot-api-secret-token
+          in: header
+          required: false
+          description: Telegram webhook secret header. Required when the server has a Telegram webhook secret configured.
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -8566,10 +8782,29 @@ paths:
   /api/resilience/reset:
     post:
       tags: [System]
-      summary: Reset circuit breakers
+      summary: Reset circuit breakers and model lockouts
+      requestBody:
+        description: Limits the reset. Without a body, everything is reset.
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                provider:
+                  type: string
+                  description: Reset only this provider and its connections
+                connectionId:
+                  type: string
+                  description: Reset only this connection of the provider
+                model:
+                  type: string
+                  description: Clear only the lockouts of this model of the provider
       responses:
         "200":
           description: Circuit breakers reset
+        "400":
+          description: The body is not valid JSON, or it names no provider
 
   /api/health:
     get:
@@ -8657,6 +8892,27 @@ paths:
           description: Not a management principal
         "500":
           description: Health report failed (sanitized message)
+
+  /api/metrics:
+    get:
+      tags: [System]
+      summary: Prometheus metrics (opt-in)
+      description: >-
+        Prometheus text format 0.0.4. Needs `OMNIROUTE_PROMETHEUS_METRICS=true`; while it
+        is off the route answers 404. Histograms for request duration, time to first token
+        and upstream retries, labelled by provider, model and status class (at most 500
+        series). Management-only; scrape with an API key that has the manage scope.
+      responses:
+        "200":
+          description: Metrics in the Prometheus text exposition format
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          description: Not a management principal
+        "404":
+          description: The metrics endpoint is switched off
 
   /api/monitoring/compression:
     get:
@@ -9023,9 +9279,25 @@ paths:
       tags: [Telemetry]
       summary: Get telemetry summary
       description: Returns aggregated telemetry data including request metrics and performance stats.
+      parameters:
+        - name: period
+          in: query
+          description: Window in hours or days, such as `24h` or `7d`. The default is five minutes.
+          schema:
+            type: string
+        - name: format
+          in: query
+          description: >-
+            `jsonl` returns the recorded requests in `events` instead of the summary. The server
+            keeps the last 1000 since it started.
+          schema:
+            type: string
+            enum: [jsonl]
       responses:
         "200":
           description: Telemetry summary data
+        "400":
+          description: The period is not a number of hours or days
 
   /api/token-health:
     get:
@@ -9614,9 +9886,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/AgentBridgeBypassRow"
+                type: object
+                required: [patterns]
+                properties:
+                  patterns:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AgentBridgeBypassRow"
     put:
       tags: [AgentBridge]
       summary: Update user bypass patterns
@@ -9630,26 +9906,62 @@ paths:
       responses:
         "200":
           description: Patterns updated
+    delete:
+      tags: [AgentBridge]
+      summary: Remove one user bypass pattern
+      description: Removes a pattern added by the user. Default patterns stay in the list.
+      x-loopback-only: true
+      parameters:
+        - name: pattern
+          in: query
+          required: true
+          description: The exact pattern to remove.
+          schema:
+            type: string
+            example: "*.bank.*"
+      responses:
+        "200":
+          description: The remaining patterns
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, patterns]
+                properties:
+                  ok:
+                    type: boolean
+                  patterns:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AgentBridgeBypassRow"
+        "400":
+          description: The pattern query parameter is missing
 
   /api/tools/agent-bridge/cert:
     post:
       tags: [AgentBridge]
-      summary: Download or regenerate the AgentBridge CA certificate
+      summary: Trust the active AgentBridge CA certificate
       x-loopback-only: true
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               type: object
-              required: [action]
               properties:
+                sudoPassword:
+                  type: string
                 action:
                   type: string
-                  enum: [download, regenerate]
+                  deprecated: true
+                  description: >-
+                    Ignored legacy field kept for contract compatibility. POST trusts the
+                    active AgentBridge CA certificate; no action selection is accepted.
       responses:
         "200":
-          description: CA certificate PEM (download) or regeneration confirmation
+          description: >-
+            Trust result for the active AgentBridge CA certificate (`{ ok, trusted }`
+            on success, or a skippable failure payload with manual-install guidance)
 
   /api/tools/agent-bridge/upstream-ca:
     get:
@@ -10269,7 +10581,8 @@ paths:
         Returns the full 42-entry Agent Skills catalog with optional filtering.
         Skills describe how to use OmniRoute's REST API and CLI — they are structured
         SKILL.md documentation files discoverable by external agents, MCP clients, and
-        A2A orchestrators. No authentication required.
+        A2A orchestrators.
+        Requires management authentication when dashboard login is on.
       parameters:
         - name: category
           in: query
@@ -10312,7 +10625,8 @@ paths:
       summary: Get a single agent skill
       description: |
         Returns metadata for a single agent skill by its canonical ID
-        (e.g. `omni-providers`, `cli-serve`). No authentication required.
+        (e.g. `omni-providers`, `cli-serve`).
+        Requires management authentication when dashboard login is on.
       parameters:
         - name: id
           in: path
@@ -10343,7 +10657,7 @@ paths:
       description: |
         Returns the SKILL.md content for a skill as `text/markdown`.
         Resolution order: local filesystem `skills/{id}/SKILL.md` → GitHub raw URL (1-hour cache).
-        No authentication required.
+        Requires management authentication when dashboard login is on.
       parameters:
         - name: id
           in: path
@@ -10394,7 +10708,8 @@ paths:
       summary: Get SKILL.md coverage stats
       description: |
         Returns how many of the 22 API skills and 20 CLI skills have SKILL.md
-        files on the local filesystem vs the catalog totals. No authentication required.
+        files on the local filesystem vs the catalog totals.
+        Requires management authentication when dashboard login is on.
       responses:
         "200":
           description: Coverage stats
@@ -10592,7 +10907,9 @@ paths:
       description: >-
         Streams the request body to `POST https://api.elevenlabs.io/v1/speech-to-text`
         using the stored `elevenlabs` provider credentials. `content-type` and
-        `accept` are forwarded; the upstream body is relayed unchanged.
+        `accept` are forwarded; the upstream body is relayed unchanged. The audio
+        comes from either the uploaded `file` or a `source_url`; only `model_id`
+        is required.
       security:
         - BearerAuth: []
       requestBody:
@@ -10601,10 +10918,21 @@ paths:
           multipart/form-data:
             schema:
               type: object
+              required:
+                - model_id
               properties:
                 file:
                   type: string
                   format: binary
+                  description: Audio file to transcribe; alternative to `source_url`
+                source_url:
+                  type: string
+                  description: >-
+                    URL of the audio to transcribe; an alternative to uploading
+                    `file`. Provide one of `file` or `source_url`.
+                model_id:
+                  type: string
+                  description: Transcription model ID
       responses:
         "200":
           description: Transcription payload, relayed verbatim from ElevenLabs.
@@ -11395,6 +11723,8 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
   /api/auth/status:
     get:
       tags:
@@ -11500,6 +11830,11 @@ paths:
         dryRun in the JSON body. Returned content is a redacted, non-cacheable
         preview, not an importable configuration. A non-dry-run request writes
         the original generated configuration; the container write guard remains active.
+        A dry run also returns planFingerprint. Send it back as planFingerprint on the
+        non-dry-run request to apply only if the target file and the generated config
+        are unchanged since the preview; otherwise the route answers 409 with the
+        current preview and planFingerprint and writes nothing. Omitting it keeps the
+        old behaviour.
       responses:
         "200":
           description: OK
@@ -11631,6 +11966,19 @@ paths:
       tags:
         - Cli tools
       summary: "GET cli tools › hermes agent settings"
+      parameters:
+        - name: profile
+          in: query
+          required: false
+          description: Read one Hermes profile (a directory under the Hermes home profiles folder) instead of the default home. Unknown names answer 400.
+          schema:
+            type: string
+        - name: profiles
+          in: query
+          required: false
+          description: When present, the response also lists the available profile names.
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -11638,6 +11986,7 @@ paths:
       tags:
         - Cli tools
       summary: "POST cli tools › hermes agent settings"
+      description: Optional body fields `profile` (apply to one named Hermes profile) and `applyToAll` (apply to every listed profile; the response then carries one result per profile). Use at most one of them. Without either, the default Hermes home is written as before.
       responses:
         "200":
           description: OK
@@ -11870,13 +12219,30 @@ paths:
         "200":
           description: OK
   /api/combos/reorder:
+    get:
+      tags:
+        - Combos
+      summary: "GET combos › reorder"
+      description: >-
+        Returns the revision of the stored combo order. Send it back as revision
+        on the POST request that saves a new order.
+      responses:
+        "200":
+          description: OK
     post:
       tags:
         - Combos
       summary: "POST combos › reorder"
+      description: >-
+        Saves a new combo order and returns it with its revision. When the request
+        carries the revision it last read and the stored order has changed since,
+        the route answers 409 with the current revision and saves nothing. Omitting
+        the revision keeps the old behaviour.
       responses:
         "200":
           description: OK
+        "409":
+          description: The combo order changed since the revision the client sent
   /api/compression/compare:
     post:
       tags:
@@ -12139,14 +12505,41 @@ paths:
       tags:
         - Db backups
       summary: "GET db backups › export"
+      parameters:
+        - name: portable
+          in: query
+          required: false
+          description: >-
+            `true` empties `usage_history` and `call_logs` in the exported copy (used by
+            `omniroute sync remote`). Omitted or `false`, the download keeps both tables.
+          schema:
+            type: string
+            enum: ["true", "false"]
       responses:
         "200":
           description: OK
+        "400":
+          description: Invalid `portable` value.
         "403":
           description: >-
             Machine credential refused. Exports carry every stored credential, so they require
             the dashboard session or the local CLI (or login disabled); API keys of any scope
             and `oma_` access tokens get 403.
+        "429":
+          description: >-
+            Another database export is being prepared. The server prepares one copy at a time,
+            shared by `/api/db-backups/export` and `/api/db-backups/exportAll`.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying (always 60)
+              schema: { type: integer, enum: [60] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string }
   /api/db-backups/exportAll:
     get:
       tags:
@@ -12161,6 +12554,21 @@ paths:
             Machine credential refused. Exports carry every stored credential, so they require
             the dashboard session or the local CLI (or login disabled); API keys of any scope
             and `oma_` access tokens get 403.
+        "429":
+          description: >-
+            Another database export is being prepared. The server prepares one copy at a time,
+            shared by `/api/db-backups/export` and `/api/db-backups/exportAll`.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying (always 60)
+              schema: { type: integer, enum: [60] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string }
   /api/db-backups/import:
     post:
       x-agent-skill-excluded: true
@@ -13684,6 +14092,7 @@ paths:
         "200":
           description: OK
     post:
+      x-cli-default-body: "{}"
       tags:
         - Pricing
       summary: "POST pricing › sync"
@@ -13916,6 +14325,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › claude auth › zip extract"
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
       responses:
         "200":
           description: OK
@@ -13940,6 +14356,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › codex auth › zip extract"
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
       responses:
         "200":
           description: OK
@@ -13956,6 +14379,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › command code › auth › callback"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -13972,6 +14402,13 @@ paths:
       tags:
         - Providers
       summary: "GET providers › command code › auth › status"
+      parameters:
+        - name: state
+          in: query
+          required: true
+          description: Auth flow state token
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -13979,6 +14416,24 @@ paths:
       tags:
         - Providers
       summary: "POST providers › command code › auth › status"
+      parameters:
+        - name: state
+          in: query
+          required: false
+          description: Auth flow state token (or supply it in the JSON body)
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                state:
+                  type: string
+                  description: Auth flow state token
       responses:
         "200":
           description: OK
@@ -14047,6 +14502,65 @@ paths:
       responses:
         "200":
           description: OK
+  /api/providers/quarantine:
+    get:
+      tags: [Providers]
+      summary: Read the quarantine status of a provider connection
+      x-always-protected: true
+      parameters:
+        - in: query
+          name: connectionId
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        "200":
+          description: Quarantine status for this connection
+        "400":
+          description: Missing or invalid connection ID
+        "401":
+          description: Management authentication required
+        "404":
+          description: Connection not found
+        "503":
+          description: Quarantine storage unavailable
+    post:
+      tags: [Providers]
+      summary: Hold or release connections at one provider origin
+      x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                action: { type: string, enum: [hold, unlock], default: hold }
+                reason: { type: string, minLength: 1 }
+                connectionId: { type: string, minLength: 1, maxLength: 200 }
+                origin: { type: string, minLength: 1 }
+                incidentId: { type: string, minLength: 1 }
+                reactivate: { type: boolean, default: false }
+              oneOf:
+                - required: [connectionId]
+                  properties:
+                    action: { enum: [hold] }
+                - required: [action, origin, incidentId]
+                  properties:
+                    action: { enum: [unlock] }
+      responses:
+        "200":
+          description: Incident and affected connections
+        "400":
+          description: Invalid action or missing incident fields
+        "401":
+          description: Management authentication required
+        "404":
+          description: Connection or origin not found
+        "409":
+          description: Incident no longer matches
+        "503":
+          description: Quarantine storage unavailable
   /api/providers/quota-windows:
     get:
       tags:
@@ -14160,6 +14674,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › zed › import"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14445,6 +14966,7 @@ paths:
         "400": { description: Invalid request body }
         "401": { description: Management authentication required }
         "404": { description: Radar is disabled }
+        "409": { description: Radar does not require a star (star_not_required) }
         "413": { description: Request body too large }
         "502": { description: GitHub device authorization is temporarily unavailable }
         "503": { description: GitHub device authorization is unconfigured (star_not_configured) }
@@ -14497,7 +15019,10 @@ paths:
         "400": { description: Invalid request body }
         "401": { description: Management authentication required }
         "404": { description: Radar is disabled }
-        "409": { description: GitHub device authorization is required (star_login_required) }
+        "409":
+          description: >-
+            GitHub device authorization is required (star_login_required), or Radar does not
+            require a star (star_not_required).
         "413": { description: Request body too large }
   /api/radar/status:
     get:
@@ -14823,6 +15348,13 @@ paths:
         - Settings
       summary: "PATCH settings › database"
       x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14831,6 +15363,13 @@ paths:
         - Settings
       summary: "PUT settings › database"
       x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14928,12 +15467,31 @@ paths:
       summary: "PUT settings › feature flags"
       responses:
         "200":
-          description: OK
+          description: >-
+            OK. When an update leaves `REQUIRE_API_KEY` disabled (for example via a
+            database override while `REQUIRE_API_KEY=true` is set in the environment,
+            or by clearing an active override back to an unkeyed default), the JSON
+            response includes a `securityWarning` string alongside `key`,
+            `effectiveValue`, `source`, `previousValue`, `previousSource`, and
+            `requiresRestart`.
   /api/settings/free-proxies:
     delete:
       tags:
         - Settings
       summary: "DELETE settings › free proxies"
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: Free proxy id to delete
+          schema:
+            type: string
+        - name: source
+          in: query
+          required: false
+          description: Delete all free proxies from this source
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -14984,6 +15542,13 @@ paths:
         - Settings
       summary: "POST settings › import json"
       x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15168,6 +15733,20 @@ paths:
       tags:
         - Settings
       summary: "DELETE settings › oneproxy"
+      x-cli-target-path: /api/settings/free-proxies
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: Free proxy id to delete
+          schema:
+            type: string
+        - name: source
+          in: query
+          required: false
+          description: Delete all free proxies from this source
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -15175,6 +15754,7 @@ paths:
       tags:
         - Settings
       summary: "GET settings › oneproxy"
+      x-cli-target-path: /api/settings/free-proxies
       responses:
         "200":
           description: OK
@@ -15182,6 +15762,7 @@ paths:
       tags:
         - Settings
       summary: "POST settings › oneproxy"
+      x-cli-target-path: /api/settings/free-proxies/sync
       responses:
         "200":
           description: OK
@@ -15190,6 +15771,7 @@ paths:
       tags:
         - Settings
       summary: "POST settings › oneproxy › rotate"
+      x-cli-target-path: /api/settings/free-proxies/sync
       responses:
         "200":
           description: OK
@@ -15198,6 +15780,19 @@ paths:
       tags:
         - Settings
       summary: "DELETE settings › proxies"
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Proxy id to delete
+          schema:
+            type: string
+        - name: force
+          in: query
+          required: false
+          description: Set to 1 to delete even when the proxy is in use
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -15212,6 +15807,13 @@ paths:
       tags:
         - Settings
       summary: "PATCH settings › proxies"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15219,6 +15821,13 @@ paths:
       tags:
         - Settings
       summary: "POST settings › proxies"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15255,6 +15864,13 @@ paths:
       tags:
         - Settings
       summary: "PUT settings › proxies › assignments"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15262,7 +15878,11 @@ paths:
     post:
       tags:
         - Settings
-      summary: "POST settings › proxies › auto test"
+      summary: Test the selected proxies
+      description: >-
+        Each live result can include the observed publicIp, two-letter country and
+        observedAt timestamp from a separate echo through that proxy. Missing
+        location data does not change reachability or trigger removal.
       responses:
         "200":
           description: OK
@@ -15287,6 +15907,13 @@ paths:
       tags:
         - Settings
       summary: "PUT settings › proxies › bulk assign"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15341,6 +15968,19 @@ paths:
       tags:
         - Settings
       summary: "GET settings › proxies › pool"
+      parameters:
+        - name: scope
+          in: query
+          required: true
+          description: Proxy pool scope (global, provider, account, combo, key)
+          schema:
+            type: string
+        - name: scopeId
+          in: query
+          required: false
+          description: Scope identifier (required for non-global scopes)
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16256,6 +16896,8 @@ paths:
       responses:
         "200":
           description: OK
+        "409":
+          description: Port 443 is in use by another Tailscale entry, or its entries could not be read
   /api/tunnels/tailscale/install:
     post:
       tags:
@@ -16324,6 +16966,13 @@ paths:
       tags:
         - Usage
       summary: "GET usage › codex reset credit"
+      parameters:
+        - name: connectionId
+          in: query
+          required: true
+          description: Codex connection id
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16347,6 +16996,20 @@ paths:
       tags:
         - Usage
       summary: "GET usage › combo health"
+      parameters:
+        - name: range
+          in: query
+          required: true
+          description: Time range for combo health
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d]
+        - name: comboId
+          in: query
+          required: false
+          description: Optional combo id to filter to one combo
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16420,6 +17083,19 @@ paths:
       tags:
         - Usage
       summary: "GET usage › provider window costs"
+      parameters:
+        - name: provider
+          in: query
+          required: true
+          description: Provider id
+          schema:
+            type: string
+        - name: connectionId
+          in: query
+          required: false
+          description: Optional connection id
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16436,6 +17112,16 @@ paths:
       tags:
         - Usage
       summary: "GET usage › requests by provider date"
+      parameters:
+        - name: billingType
+          in: query
+          description: >-
+            Count all traffic (`all`, default), metered API-rate traffic only (`api`),
+            or subscription / OAuth / coding-plan traffic only (`subscription`).
+          schema:
+            type: string
+            enum: [all, api, subscription]
+            default: all
       responses:
         "200":
           description: OK
@@ -16454,6 +17140,13 @@ paths:
       tags:
         - Usage
       summary: "DELETE usage › token limits"
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Token limit id
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16461,6 +17154,13 @@ paths:
       tags:
         - Usage
       summary: "GET usage › token limits"
+      parameters:
+        - name: apiKeyId
+          in: query
+          required: true
+          description: API key id whose token limits are listed
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16484,6 +17184,27 @@ paths:
       tags:
         - Usage
       summary: "GET usage › utilization"
+      parameters:
+        - name: range
+          in: query
+          required: true
+          description: Time range for utilization buckets
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d]
+        - name: provider
+          in: query
+          required: false
+          description: Optional provider id filter
+          schema:
+            type: string
+        - name: aggregateBy
+          in: query
+          required: false
+          description: Bucket aggregation dimension (defaults to provider)
+          schema:
+            type: string
+            enum: [provider, connection]
       responses:
         "200":
           description: OK
@@ -18325,10 +19046,17 @@ paths:
                       jina-reader,
                       tavily-search,
                       tinyfish,
+                      anysearch-search,
                       context7,
                       nimble-search,
-                      anysearch-search,
                       parallel-search,
+                      contextdev-search,
+                      keenable-search,
+                      deepseek-search,
+                      aimlapi,
+                      outcrawl,
+                      fastcrw,
+                      epochal-search,
                     ]
                 format:
                   type: string
@@ -18998,6 +19726,7 @@ paths:
       - { in: path, name: id, required: true, schema: { type: string } }
     get:
       x-agent-skill-excluded: true
+      x-cli-binary-response-query: artifact
       tags: [Providers]
       summary: Poll a saved Fal job or retrieve its result without resubmission
       security:
@@ -19059,6 +19788,9 @@ paths:
       x-agent-skill-excluded: true
       tags: [Providers]
       summary: Search Fal models or load a schema for a managed connection
+      parameters:
+        - { in: query, name: endpoint_id, required: false, schema: { type: string } }
+        - { in: query, name: refresh, required: false, schema: { type: string } }
       responses:
         "200": { description: Catalog page or validated endpoint schema }
     put:

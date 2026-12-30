@@ -169,6 +169,43 @@ const cases: Array<[string, Overrides, string, string]> = [
     "skip",
     "not-walled",
   ],
+  // 4b. minute-precision expiring-credit window (#24165)
+  [
+    "minute window: one second above the threshold is not eligible",
+    {
+      settings: { expiringCreditHours: 0, expiringCreditMinutes: 10 },
+      account: { ...notWalled, creditExpiresAt: iso(NOW + 10 * MIN + 1_000) },
+    },
+    "skip",
+    "not-walled",
+  ],
+  [
+    "minute window: at the threshold it is eligible, never after expiry",
+    {
+      settings: { expiringCreditHours: 0, expiringCreditMinutes: 10 },
+      account: { ...notWalled, creditExpiresAt: iso(NOW + 10 * MIN) },
+    },
+    "redeem",
+    "expiring-credit",
+  ],
+  [
+    "minute window: hours and minutes combine",
+    {
+      settings: { expiringCreditHours: 1, expiringCreditMinutes: 30 },
+      account: { ...notWalled, creditExpiresAt: iso(NOW + HOUR + 29 * MIN) },
+    },
+    "redeem",
+    "expiring-credit",
+  ],
+  [
+    "minute window: minutes 0 keeps the hour-only behavior",
+    {
+      settings: { expiringCreditMinutes: 0 },
+      account: { ...notWalled, creditExpiresAt: iso(NOW + 23 * HOUR + 59 * MIN) },
+    },
+    "redeem",
+    "expiring-credit",
+  ],
   // 5. natural-reset guard
   [
     "session resets naturally soon",
@@ -382,6 +419,22 @@ test("mergeBankedResetAutoApplySettings: an invalid stored value falls back to d
   assert.deepEqual(
     mergeBankedResetAutoApplySettings("garbage"),
     createBankedResetAutoApplyDefaults()
+  );
+});
+
+test("mergeBankedResetAutoApplySettings: minute-precision expiring credit round-trips (#24165)", () => {
+  const merged = mergeBankedResetAutoApplySettings({
+    enabled: true,
+    expiringCreditHours: 0,
+    expiringCreditMinutes: 10,
+  });
+  assert.equal(merged.expiringCreditMinutes, 10);
+  assert.equal(merged.expiringCreditHours, 0);
+  // Out-of-range minutes fail the whole schema → off-by-defaults, never a partial window.
+  assert.equal(
+    mergeBankedResetAutoApplySettings({ enabled: true, expiringCreditMinutes: 1441 })
+      .expiringCreditMinutes,
+    0
   );
 });
 

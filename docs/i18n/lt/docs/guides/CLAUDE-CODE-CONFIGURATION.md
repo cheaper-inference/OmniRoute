@@ -152,35 +152,35 @@ tikslina nustatymus — pvz., globaliai išjungus + Kimi teikėjui įjungus atid
 
 ---
 
-## Parengimo blokas prietaisų skydelyje
+## Įjungimo blokas prietaisų skydelyje
 
-Claude įrankio kortelėje (**Prietaisų skydelis → CLI Code**) pateikiamas tikslus šiam egzemplioriui skirtas `settings.json` fragmentas šalia aptikimo alternatyviojo pavadinimo informacijos mygtuko ir kopijavimo mygtukas:
+Claude įrankių kortelė (** Prietaisų skydelio → CLI kodas** ) pateikia tikslų šio atvejo `settings.json` fragmentą šalia atradimo slapyvardžio informacijos mygtuko su kopijavimo mygtuku:
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<jūsų OmniRoute>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<jūsų OmniRoute API raktas>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-Bazinis URL yra tas, kurį nustatė kortelė (įskaitant jūsų įvestą pasirinktinį pakeitimą), ir jis jau normalizuotas — be `/v1` priesagos ir be pasvirojo brūkšnio pabaigoje. **Raktas niekada nepateikiamas**: bloke naudojamas vietos rezervavimo tekstas, todėl ekrano kopija ar įklijuotas fragmentas negali jo atskleisti. Vietoje jo įklijuokite savo raktą.
+Bazinis URL yra tas, kurį išsprendžia kortelė (įskaitant įvestą tinkintą nepaisymą), jau normalizuotas — be `/v1` galūnės, be pasvirojo brūkšnio.** Raktas niekada nepateikiamas** : blokas pristato rezervuotąją vietą, todėl ekrano kopija arba įklijuotas fragmentas negali nutekėti. Įklijuokite raktą ant jo.
 
-Į tą patį `env` bloką įtraukite `CLAUDE_CODE_AUTO_COMPACT_WINDOW` bet kuriam modeliui, kurio tikrasis konteksto langas nėra 200K — Claude Code numato 200K kiekvienam neatpažįstamam id, todėl kitu atveju automatinis sutraukimas suaktyvinamas netinkamu metu (žr. ankstesnio skyriaus įspėjimą). Fragmento kūrimo priemonė taip pat priima šią reikšmę, todėl iškviečianti programa, žinanti tikslinio modelio lango dydį, gali ją įtraukti tiesiogiai.
+Pridėkite `CLAUDE_CODE_AUTO_COMPACT_WINDOW` po tuo pačiu `env` bloku bet kuriam modeliui, kurio tikrasis konteksto langas nėra 200 000 — Claude Kodas numato 200 000 kiekvieno neatpažįstamo ID, todėl automatinis sutankinimas suaktyvinamas netinkamame taške (žr. įspėjimą ankstesniame skyriuje). Jei norite, kad blokas jį parašytų už jus, užpildykite** Automatiškai sutankintas langas (žetonai, pasirinktinai)** kurių sveikas skaičius didesnis nei 0; tada nukopijuotas fragmentas apima kintamąjį. Laukas pradedamas tuščias ir yra tik skaitmenys; 0 yra pažymėtas ir nepatenka į fragmentą.
 
-Šaltinis: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (grynoji kūrimo funkcija, patikrinta vienetų testais), pateikiamas naudojant `ClaudeGatewayOnboardingBlock`.
+Šaltinis: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (grynas konstruktorius, patikrintas vienetais), pateikė `ClaudeGatewayOnboardingBlock`.
 
-### Vienos paskyros susiejimas (neprivaloma)
+### Prisegti vieną paskyrą (neprivaloma)
 
-Norėdami kiekvieną Claude Code užklausą siųsti per vieną konkrečią teikėjo paskyrą, tame pačiame `env` bloke per `ANTHROPIC_CUSTOM_HEADERS` pridėkite `x-omniroute-connection` antraštę:
+Norėdami išsiųsti kiekvieną Claude kodo užklausą per vieną konkrečią teikėjo paskyrą, pridėkite `x-omniroute-connection` antraštę per `ANTHROPIC_CUSTOM_HEADERS` tame pačiame `env` bloke:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Nukopijuokite id iš teikėjo puslapio ryšio eilutėje esančios `xxxxxxxx…` žymos. Susiejimas taikomas tik vieno modelio id (`provider/model`), o ne deriniams. Tikslus veikimas, kai reikia naudoti atsarginį variantą, aprašytas skyriuje [Paskyros susiejimas kiekvienai užklausai](../reference/API_REFERENCE.md#account-pinning-per-request).
+Nukopijuokite ID iš `xxxxxxxx…` lusto teikėjo puslapio ryšio eilutėje. Smeigtukas taikomas tik vieno modelio ID (`provider/model`), o ne deriniams. Norėdami sužinoti tikslią atsarginę elgseną, žr. [Paskyros prisegimas pagal užklausą](../reference/API_REFERENCE.md#account-pinning-per-request).
 
 ---
 
@@ -272,11 +272,17 @@ papildomų parinkčių nereikia. Konkrečiam paleidimui šį nustatymą galite p
 
 ## Trikčių šalinimas
 
+### Anthropic atmetė atidėtas įrankių apibrėžtis
+
+Pokalbio viduryje turinčiam `tool_addition`, kuriame pateikiamas visas įrankio apibrėžimas, reikalinga Anthropic `inline-tools-2026-09-15` beta versija. Kai OmniRoute siunčia tą bloką į oficialų Anthropic Messages galutinį tašką, jis išlaiko reikiamą beta versiją galutinėje užklausoje net tada, kai operatorius sukonfigūruoja kitus beta versijos prieigos raktus. Tai taip pat taikoma suderinamoms jungtims, nukreiptoms tiesiai į oficialų Anthropic galinį tašką. Užklausoje jau nurodyta nuoroda į įrankį gali išlaikyti kliento suderintą `mid-conversation-tool-changes-2026-07-01` beta versiją, kurią OmniRoute persiunčia tik į oficialų Anthropic pranešimų galutinį tašką.
+
+Trečiųjų šalių su antropiniais tikslais suderinamuose galutiniuose taškuose OmniRoute persiunčia palaikomas kliento suderintas beta versijas, išskyrus `mid-conversation-tool-changes-2026-07-01`, ir iš užklausos nenurodo įterptųjų įrankių palaikymo. Žr. [Anthropic vidurio pokalbio įrankio pakeitimų vadovą,](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) kad sužinotumėte apie pasiekiamumą ir palaikomus formatus.
+
 **Claude kodas nepaiso vartų** — patvirtinti, `ANTHROPIC_BASE_URL` turi** ne `/v1`** ir iš naujo paleiskite `claude` (env skaitomas vieną kartą paleidžiant). `omniroute launch` tai padarys už jus.
 
 **`/model` rinkiklis tuščias / trūksta šliuzų modelių** — reikia Claude kodo v2.1.219 + ir `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Rinkiklyje rodomas tik `claude*` / `anthropic*` modelis IDs ; priversti bet kurį kitą modelį naudoti `ANTHROPIC_MODEL=<id>` (tai daro profiliai).
 
-**`400 Ambiguous model 'claude-…'`** — Claude kodas visada siunčiamas** be prefikso** modelis IDs (pvz., `claude-opus-4-8`), taigi, kai yra prijungti ir Claude Code (`cc/…`), ir Claude (`claude/…`) teikėjai, plikas ID atitinka du maršrutus ir OmniRoute atsisako spėti. Pataisykite bet kuriuo būdu: prisegkite ID su priešdėliu su `ANTHROPIC_MODEL=cc/claude-opus-4-8` arba įgalinkite** Pirmenybę teikite Claude kodui Claude modeliams be priešdėlio** — perjungiklį Claude teikėjo puslapyje arba `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (numatytasis išjungtas; žr. [Aplinka](../reference/ENVIRONMENT.md) ) — kuris nukreipia plikas `claude-*` IDs į Claude kodą. Aiškūs teikėjo priešdėliai visada laimi.
+**`400 Ambiguous model 'claude-…'`** — Claude kodas visada siunčiamas** be prefikso** modelis IDs (pvz., `claude-opus-4-8`), taigi, kai yra prijungti ir Claude Code (`cc/…`), ir Claude (`claude/…`) teikėjai, plikas ID atitinka du maršrutus ir OmniRoute atsisako spėti. Pataisykite bet kuriuo būdu: prisekite ID su priešdėliu `ANTHROPIC_MODEL=cc/claude-opus-4-8` arba įjunkite**Claude kodas numatytasis** — perjungiklį Claude kodo teikėjo puslapyje arba `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (numatytasis išjungtas; žr. [Aplinka](../reference/ENVIRONMENT.md) ) — kuris nukreipia pliką `claude-*` IDs į Claude kodą. Aiškūs teikėjo priešdėliai visada laimi. Jei nė vienas neprisijungęs, brūkšnelių ID, pvz., `claude-sonnet-4-6` taip pat atitinka punktyrinį kitų teikėjų sąrašą (`claude-sonnet-4.6`): vienas aktyvus jį aptarnaujantis teikėjas gauna užklausą. Kai tai daro keli, Anthropic jį gauna, jei jis yra vienas iš jų, o kitu atveju teikėjas, kurį prijungėte, jį gauna pirmasis, o kiti – kaip pertrūkio taikinius ( [kaip pliko modelio ID pasirenka teikėją](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Ryšiai, sukurti per tą pačią milisekundę, išlaiko katalogo tvarką.
 
 **„automatinis režimas... ši sesija netinkama“ (už klasifikatoriaus užklausas mokama sąskaita)** — automatiniu režimu Claude kodas prašo serverio peržiūrėti veiksmus jo paties modelio užklausose ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Tam reikia, kad `anthropic-beta` reikšmė `dangerous-tool-use-2026-09-03` ir `safeguards` kūno laukas pasiektų Anthropic kaip porą, o `safeguard_results` ir prieš srovę įrankio naudojimo IDs grįžtų nepakitę. OmniRoute tai daro, kai užklausa nukreipiama į vietinį `claude` teikėją arba į `anthropic-compatible-*` mazgą, perduodama srautiniu būdu arba ne (regresijos apsauga: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Kiti tikslai negali grąžinti peržiūros, todėl Claude kodas grįžta prie savo klasifikatoriaus užklausų ir rodo pranešimą:
 

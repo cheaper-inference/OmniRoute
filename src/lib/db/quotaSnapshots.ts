@@ -5,6 +5,7 @@ import {
   liftCodexScopeCooldownOnHeadroom,
 } from "./providers/codexAccountState";
 import { isCodexSparkQuotaKey } from "@omniroute/open-sse/config/codexQuotaScopes";
+import { bumpAvailabilityCacheVersion } from "./stateReset";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -50,6 +51,8 @@ export function saveQuotaSnapshot(snapshot: Omit<QuotaSnapshotRow, "id" | "creat
     }
     throw err;
   }
+
+  bumpAvailabilityCacheVersion();
 
   // #12860: When a new snapshot demonstrates headroom on a Codex connection,
   // lift any fallback-sourced scope cooldown parked by quota preflight.
@@ -100,7 +103,11 @@ function maybeLiftCodexCooldownOnHeadroom(
     // Every window in the scope must be healthy: one exhausted window still
     // justifies the cooldown even when a sibling reports full headroom.
     if (scopeWindows.length > 0 && scopeWindows.every(snapshotHasHeadroom)) {
-      liftCodexScopeCooldownOnHeadroom(snapshot.connection_id, scope);
+      const readings = scopeWindows.map((s: SnapshotShape) => ({
+        name: String(s.windowKey ?? s.window_key ?? ""),
+        remainingPercentage: Number(s.remainingPercentage ?? s.remaining_percentage ?? 0),
+      }));
+      liftCodexScopeCooldownOnHeadroom(snapshot.connection_id, scope, readings);
     }
   } catch (err) {
     console.debug("[QuotaSnapshots] Headroom evaluation skipped:", err);
@@ -358,6 +365,7 @@ export async function cleanupOldSnapshots(
   const db = getDbInstance() as unknown as DbLike;
   const cutoffDate = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
 
+  let deleted = 0;
   try {
     const stmt = db.prepare(
       `DELETE FROM quota_snapshots
@@ -367,7 +375,6 @@ export async function cleanupOldSnapshots(
          LIMIT ?
        )`
     );
-    let deleted = 0;
     while (true) {
       const batch = stmt.run(cutoffDate, batchSize).changes;
       deleted += batch;
@@ -381,5 +388,9 @@ export async function cleanupOldSnapshots(
       return 0;
     }
     throw err;
+  } finally {
+    if (deleted > 0) {
+      bumpAvailabilityCacheVersion();
+    }
   }
 }

@@ -1,5 +1,10 @@
 import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
 import type { ModelAvailabilityObserver } from "../../utils/modelAvailabilityTypes.ts";
+import {
+  inheritNoSameConnectionReplayResponse,
+  isNoSameConnectionReplayResponse,
+  markErrorAfterUpstreamResponse,
+} from "../../utils/noReplayResponse.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -33,6 +38,7 @@ import {
   readResponseTextWithinCap,
 } from "./nonStreamingResponseBody.ts";
 import { guardAbandonedBody } from "./abandonedBodyGuard.ts";
+import { isModelCapabilityFailure } from "./keyHealth.ts";
 import {
   normalizeExecutorResult,
   executeWithUpstreamStartTimeout,
@@ -44,6 +50,7 @@ import {
   readCodexTurnStateHeader,
 } from "../../config/codexTurnState.ts";
 import { HTTP_STATUS, STREAM_RECOVERY } from "../../config/constants.ts";
+import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import { parseRetryAfterMs } from "../../services/apiKeyRotator.ts";
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { createRecoverableStream, makeContinuationBody } from "../../services/streamRecovery.ts";
@@ -58,6 +65,7 @@ import {
   isCodexResponseCurrent,
   runWithCodexResponseFence,
   StaleCodexOperationError,
+  type CodexConnectionFence,
 } from "../../services/codexAccount/fences.ts";
 import { invalidateQuotaCacheOnStatus } from "../../services/genericQuotaFetcher.ts";
 import {
@@ -93,13 +101,24 @@ import { resolveProviderId } from "@/shared/constants/providers";
 import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
 import { formatStreamRecoveryRetryWarning } from "./streamErrorResult.ts";
 import { injectSystemPromptPostTranslation } from "../../services/systemPrompt.ts";
+import { moveResponsesInstructionsToDeveloper } from "../../utils/responsesInstructionsAsDeveloper.ts";
+import { sanitizeIdentity } from "../../services/identitySanitizer.ts";
 import type { ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
 import {
   joinSharedFirstOutput,
   observeUpstreamFirstOutput,
 } from "../../services/combo/nonStreamFirstOutput.ts";
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
+import {
+  bindDispatchedApiKeyFailure,
+  captureApiKeyDispatch,
+  markApiKeyDispatch,
+  recordDispatchedKeyHealth,
+  type ApiKeyDispatch,
+} from "./keyHealth.ts";
 import { readComboDispatchFlags } from "../../services/combo/reasoningCheckpoint.ts";
+
+import { inheritApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 
 export type ChatCoreExecutorResult = {
   upstreamHttpSelection?: HttpAttemptSelection | null;
@@ -110,6 +129,7 @@ export type ChatCoreExecutorResult = {
   body?: unknown;
   _accountSemaphoreRelease?: () => void;
   _executionCredentials?: Record<string, unknown>;
+  selectedApiKeySlot?: string;
   _dedupSnapshot?: {
     status: number;
     statusText: string;
@@ -121,6 +141,7 @@ export type ChatCoreExecutorResult = {
 
 export type TrustedEffortContext = {
   modelRequestDefaultsOutputLimit?: number;
+  requestedUnavailableGeminiWebEffort?: "xhigh" | "max" | null;
   modelRequestDefaultsById?: Parameters<typeof prepareUpstreamBody>[0]["modelRequestDefaultsById"];
   originModel?: string;
   resolvedThinkingEffort?: string | null;
@@ -139,12 +160,14 @@ type ChatLog =
   | undefined;
 
 export type ExecuteProviderRequestDeps = {
+  isOpenAIResponsesStoreEnabled: (providerSpecificData: unknown) => boolean;
   trustedComboLiveTest?: boolean;
   cachePrincipalId?: string | null;
   agentGoalPolicy: AgentGoalPolicy;
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
   buildUpstreamHeadersForExecute: (modelToCall: string) => Record<string, string>;
   clientRawRequest: {
+    endpoint?: unknown;
     headers?: Headers | Record<string, unknown> | null;
     signal?: AbortSignal | null;
   };
@@ -187,20 +210,75 @@ export type ExecuteProviderRequestDeps = {
   settings: Record<string, unknown> | null | undefined;
   toolDisclosure?: ToolDisclosureConfig | null;
   skipUpstreamRetry: boolean;
+  skipSameUrl429Retry?: boolean;
   nonReplayableRequest?: boolean;
   requestUpstreamStartTimeoutMs?: number;
+  /** Antigravity: another account can take this request (see ExecuteInput). */
+  accountFailoverAvailable?: boolean;
   stream: boolean;
   streamController: { signal: AbortSignal };
   targetFormat: string;
+  automaticOpenAIResponses?: boolean;
   trace: (label: string, extra?: Record<string, unknown>) => void;
   traceId: string;
   translatedBody: Record<string, unknown>;
   trustedEffortContext: TrustedEffortContext;
+  preparedAttempt?: {
+    model: string;
+    translatedBody: Record<string, unknown>;
+    body: Record<string, unknown>;
+  };
   upstreamStream: boolean;
   userAgent: string | undefined;
   /** Combo per-target timer hook: called once when a non-streamed answer starts arriving. */
   onUpstreamFirstOutput?: (() => void) | null;
 };
+
+type PrepareAttemptDeps = Pick<
+  ExecuteProviderRequestDeps,
+  | "translatedBody"
+  | "trustedEffortContext"
+  | "provider"
+  | "targetFormat"
+  | "getExecutionCredentials"
+  | "log"
+  | "isOpencodeClient"
+  | "rawBody"
+  | "clientRawRequest"
+  | "cachePrincipalId"
+  | "toolDisclosure"
+>;
+
+function prepareProviderAttemptBody(deps: PrepareAttemptDeps, modelToCall: string) {
+  return prepareUpstreamBody({
+    translatedBody: deps.translatedBody,
+    modelToCall,
+    ...deps.trustedEffortContext,
+    provider: deps.provider,
+    targetFormat: deps.targetFormat,
+    credentials: deps.getExecutionCredentials(),
+    log: deps.log,
+    bypassDefaultToolLimit: deps.isOpencodeClient,
+    isOpencodeClient: deps.isOpencodeClient,
+    rawBody: deps.rawBody,
+    clientRawRequest: deps.clientRawRequest,
+    cachePrincipalId: deps.cachePrincipalId,
+    toolDisclosure: deps.toolDisclosure,
+  });
+}
+
+/** Prepare the first attempt ahead of its dispatch, with credentials that skip the attempt hook. */
+export async function prepareFirstAttempt(
+  deps: PrepareAttemptDeps,
+  modelToCall: string,
+  getExecutionCredentials: PrepareAttemptDeps["getExecutionCredentials"]
+) {
+  return {
+    model: modelToCall,
+    translatedBody: deps.translatedBody,
+    body: await prepareProviderAttemptBody({ ...deps, getExecutionCredentials }, modelToCall),
+  };
+}
 
 // Resolve early (the loop's own signal checks then end the request) when the client leaves.
 function sleepUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
@@ -228,6 +306,103 @@ function getModelAvailabilityRequestId(ingress: object | null | undefined, trace
   return traceId;
 }
 
+function resolvePreparedAttemptBody(
+  deps: ExecuteProviderRequestDeps,
+  modelToCall: string,
+  preparedAttempt: ExecuteProviderRequestDeps["preparedAttempt"],
+  translatedBody: Record<string, unknown>
+) {
+  if (preparedAttempt?.model === modelToCall && preparedAttempt.translatedBody === translatedBody) {
+    return preparedAttempt.body;
+  }
+  return prepareProviderAttemptBody(deps, modelToCall);
+}
+
+// Failed retry bodies are discarded, so read them directly without teeing. Keep error
+// classification bounded independently of the normal response-body budget.
+const RETRY_HEALTH_ERROR_MAX_BYTES = 64 * 1024;
+const RETRY_HEALTH_ERROR_TIMEOUT_MS = 1_000;
+
+/**
+ * Read the provider's error detail within the retry classification limits.
+ * @param response - Failed retry response whose body can be consumed.
+ * @param signal - Abort signal for the upstream request.
+ * @returns The whole body for a model refusal, plain-text detail or the message from a
+ * JSON error, or null on read or parse failure or when the JSON has no string detail.
+ */
+async function readStreamRetryFailureDetail(
+  response: Response,
+  signal: AbortSignal
+): Promise<string | null> {
+  try {
+    const raw = await readResponseTextWithinCap(
+      response,
+      RETRY_HEALTH_ERROR_MAX_BYTES,
+      AbortSignal.any([signal, AbortSignal.timeout(RETRY_HEALTH_ERROR_TIMEOUT_MS)])
+    );
+    // Like the first attempt, look for a model refusal in every field (code, type, param).
+    if (isModelCapabilityFailure(response.status, raw)) return raw;
+    // Classify provider wording, not unrelated hints or codes elsewhere in an error envelope.
+    const trimmed = raw.trimStart();
+    if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return raw;
+    const body = JSON.parse(raw);
+    const detail = body?.error?.message ?? body?.message ?? body?.error;
+    return typeof detail === "string" ? detail : null;
+  } catch {
+    // Incomplete/oversized bodies are not enough to rule out a model-scoped error.
+    return null;
+  }
+}
+
+/**
+ * Check whether the retry status and credential type warrant OAuth failure classification.
+ * @param response - The upstream retry response.
+ * @param creds - The credentials used on that retry.
+ * @returns True for a 401 or 403 sent with an OAuth token and no API key.
+ */
+function isUnambiguousOAuthRetryFailure(
+  response: Response,
+  creds: Record<string, unknown>
+): boolean {
+  return Boolean(
+    creds.accessToken &&
+    !creds.apiKey &&
+    (response.status === HTTP_STATUS.UNAUTHORIZED || response.status === HTTP_STATUS.FORBIDDEN)
+  );
+}
+
+/**
+ * Record a classified retry failure only while its owner and lease are current.
+ * @param options - Retry response, owner fence, credentials, abort signal, lease
+ * assertion and health recorder.
+ * @returns A promise that resolves after recording the failure or skipping it.
+ * @throws If the lease assertion or health recorder throws, the promise rejects.
+ */
+async function recordFencedStreamRetryFailure({
+  response,
+  fence,
+  creds,
+  signal,
+  assertLease,
+  record,
+}: {
+  response: Response;
+  fence: CodexConnectionFence | null;
+  creds: Record<string, unknown>;
+  signal: AbortSignal;
+  assertLease: () => void;
+  record: (detail: string) => void;
+}): Promise<void> {
+  // Only the Codex OAuth credential has a durable owner fence in this path.
+  if (!fence || !isUnambiguousOAuthRetryFailure(response, creds)) return;
+  if ((await shouldIsolateProbeFailures()) || !isCodexConnectionFenceCurrent(fence)) return;
+  const detail = await readStreamRetryFailureDetail(response, signal);
+  if (detail === null || signal.aborted || !isCodexConnectionFenceCurrent(fence)) return;
+  assertLease();
+  bindCodexResponseFence(response, fence);
+  record(detail);
+}
+
 export async function executeProviderRequest(
   deps: ExecuteProviderRequestDeps,
   modelToCall: string = deps.effectiveModel,
@@ -251,7 +426,6 @@ export async function executeProviderRequest(
     getExecutionCredentials,
     getExecutorClientHeaders,
     isModelScope,
-    isOpencodeClient,
     log,
     model,
     onCredentialsRefreshed,
@@ -265,16 +439,16 @@ export async function executeProviderRequest(
     retryAfterHeaderMaxMs,
     settings,
     skipUpstreamRetry,
+    skipSameUrl429Retry,
     nonReplayableRequest = false,
     requestUpstreamStartTimeoutMs,
+    accountFailoverAvailable = false,
     stream,
     streamController,
     targetFormat,
     trace,
     traceId,
     translatedBody,
-    trustedEffortContext,
-    toolDisclosure,
     upstreamStream,
     userAgent: _userAgent,
     onUpstreamFirstOutput,
@@ -288,47 +462,58 @@ export async function executeProviderRequest(
     response: Response,
     creds: Record<string, unknown>,
     transport?: string,
-    failureDetail = ""
+    failureDetail = "",
+    dispatch?: ApiKeyDispatch,
+    selectedApiKeySlot?: string
   ) => {
+    if (dispatch)
+      bindDispatchedApiKeyFailure(
+        response,
+        dispatch,
+        creds,
+        transport,
+        selectedApiKeySlot,
+        failureDetail
+      );
     if (!isCodexResponseCurrent(response, response.ok)) return;
     runWithCodexResponseFence(
       response,
-      () =>
-        recordKeyHealthStatus(
-          response.status,
-          creds,
-          transport,
-          failureDetail,
+      () => {
+        const retryAfterMs =
           response.status === HTTP_STATUS.RATE_LIMITED
             ? retryAfterHeaderMaxMs === undefined
               ? parseRetryAfterMs(response.headers.get("retry-after"))
               : readCappedUpstreamRetryAfterMs(response.headers, retryAfterHeaderMaxMs, Date.now())
-            : null
-        ),
+            : null;
+        if (dispatch) {
+          recordDispatchedKeyHealth(
+            dispatch,
+            response.status,
+            creds,
+            log,
+            transport,
+            failureDetail,
+            retryAfterMs,
+            selectedApiKeySlot
+          );
+        } else {
+          recordKeyHealthStatus(response.status, creds, transport, failureDetail, retryAfterMs);
+        }
+      },
       response.ok
     );
   };
+  const preparedAttempt = deps.preparedAttempt;
+  deps.preparedAttempt = undefined;
   // `firstOutput` hears this execution's first output: the caller's own hook, or the fan-out of
   // a shared (deduplicated) execution.
   const execute = async (firstOutput: (() => void) | null = onUpstreamFirstOutput ?? null) => {
-    // Upstream body preparation extracted to chatCore/upstreamBody.ts (#3501 — first internal
-    // sub-slice of executeProviderRequest); produces the body sent upstream (payload rules +
-    // tool-limit truncation + prompt_cache_key injection).
-    let bodyToSend = await prepareUpstreamBody({
-      translatedBody,
+    let bodyToSend = await resolvePreparedAttemptBody(
+      deps,
       modelToCall,
-      ...trustedEffortContext,
-      provider,
-      targetFormat,
-      credentials: getExecutionCredentials(),
-      log,
-      bypassDefaultToolLimit: isOpencodeClient,
-      isOpencodeClient,
-      rawBody: body,
-      clientRawRequest,
-      cachePrincipalId: deps.cachePrincipalId,
-      toolDisclosure,
-    });
+      preparedAttempt,
+      translatedBody
+    );
 
     // Global System Prompt — SINGLE injection point (post-translation) for
     // carrier-ful targets. The old unconditional pre-translation pass
@@ -342,6 +527,16 @@ export async function executeProviderRequest(
     // (kiro user-fold, antigravity Cloud Code envelope) are covered by the
     // gated PRE-translation pass before translateRequest instead.
     bodyToSend = injectSystemPromptPostTranslation(bodyToSend, { targetFormat, provider });
+    // After the wrap above, so a global prefix/suffix travels with the system prompt (GPT-6.2 caches
+    // the leading developer message of `input`, not `instructions`).
+    bodyToSend = moveResponsesInstructionsToDeveloper(bodyToSend, {
+      provider,
+      model: modelToCall,
+      targetFormat,
+      endpoint: clientRawRequest?.endpoint,
+    });
+    // Opt-in (OMNIROUTE_SANITIZE_IDENTITY=1): neutralise harness names in system text + tool descriptions.
+    bodyToSend = sanitizeIdentity(bodyToSend);
 
     updatePendingScope(pendingScope, {
       providerRequest: bodyToSend,
@@ -349,6 +544,7 @@ export async function executeProviderRequest(
     });
 
     let releaseRawResultAccountSemaphore = () => {};
+    let resultKeyHealthDispatch: ApiKeyDispatch | undefined;
     try {
       const rawResult: ChatCoreExecutorResult = await (async () => {
         let attempts = 0;
@@ -361,6 +557,13 @@ export async function executeProviderRequest(
             stage: "sending_to_provider",
           });
           const execCreds = getExecutionCredentials();
+          let keyHealthDispatch: ApiKeyDispatch | undefined;
+          if (
+            deps.automaticOpenAIResponses &&
+            !deps.isOpenAIResponsesStoreEnabled(execCreds.providerSpecificData)
+          ) {
+            bodyToSend.store = false;
+          }
           const executionConnectionId = getExecutionConnectionId(execCreds);
           const attemptConnectionId = executionConnectionId || connectionId;
           const ownerFence =
@@ -431,7 +634,7 @@ export async function executeProviderRequest(
             accountQueuePolicy && configuredWait === 0
               ? accountQueuePolicy.maxWaitMs
               : configuredWait;
-          const accountDispatchQueue = (startedAt: number) => {
+          const accountDispatchQueue = (startedAt: number, onDispatch = noteUpstreamDispatch) => {
             if (!accountQueuePolicy || typeof attemptConnectionId !== "string") {
               return undefined;
             }
@@ -439,7 +642,7 @@ export async function executeProviderRequest(
               deadline: startedAt + (maxWaitMs || accountQueuePolicy.maxWaitMs),
               maxQueueSize:
                 resilienceSettings.requestQueue.maxQueueDepth || accountQueuePolicy.maxDepth,
-              onDispatch: noteUpstreamDispatch,
+              onDispatch,
               canDispatch: () => {
                 assertManagedLeaseFence(attemptConnectionId);
                 return canDispatchQueuedAccount(
@@ -509,8 +712,13 @@ export async function executeProviderRequest(
                   log,
                   execute: (signal) =>
                     runWithCapture(providerRequestCapture, () => {
-                      const accountQueue = accountDispatchQueue(gateStartedAt);
-                      if (!accountQueue) noteUpstreamDispatch();
+                      keyHealthDispatch = captureApiKeyDispatch(execCreds);
+                      const onDispatch = () => {
+                        noteUpstreamDispatch();
+                        markApiKeyDispatch(keyHealthDispatch);
+                      };
+                      const accountQueue = accountDispatchQueue(gateStartedAt, onDispatch);
+                      if (!accountQueue) onDispatch();
                       return executor.execute({
                         ...(accountQueue && { accountQueue }),
                         model: modelToCall,
@@ -531,9 +739,12 @@ export async function executeProviderRequest(
                         ),
                         onCredentialsRefreshed: fencedCredentialsRefreshed,
                         skipUpstreamRetry,
+                        skipSameUrl429Retry,
+                        accountFailoverAvailable,
                         nonReplayableRequest,
                         contextEditing: { enabled: contextEditingEnabled },
                         correlationId,
+                        apiKeyId: deps.cachePrincipalId,
                       });
                     }),
                 });
@@ -637,7 +848,14 @@ export async function executeProviderRequest(
               const failureDetail = res.response.ok
                 ? ""
                 : await readResponseTextWithinCap(res.response.clone()).catch(() => "");
-              recordResponseKeyHealth(res.response, execCreds, res.transport, failureDetail);
+              recordResponseKeyHealth(
+                res.response,
+                execCreds,
+                res.transport,
+                failureDetail,
+                keyHealthDispatch,
+                res.selectedApiKeySlot
+              );
             }
 
             if (isModelScope() && res.response.status === 429 && attempts < maxAttempts - 1) {
@@ -691,9 +909,13 @@ export async function executeProviderRequest(
                   // when the operator has no explicit configuration. If the operator
                   // explicitly configured stream recovery (env var or DB/settings
                   // override), that value always wins — the goal policy must never
-                  // re-enable recovery the operator explicitly turned off.
+                  // re-enable recovery the operator explicitly turned off. It also never
+                  // adds resends to a provider that bills per request.
                   const operatorExplicit = isStreamRecoveryExplicitlyConfigured(settings);
-                  const goalOverride = !operatorExplicit && agentGoalPolicy.streamRecoveryEnabled;
+                  const goalOverride =
+                    !operatorExplicit &&
+                    agentGoalPolicy.streamRecoveryEnabled &&
+                    !getRegistryEntry(provider)?.billsPerRequest;
                   streamRecoveryEnabled = sr.enabled || goalOverride;
                   continueMidStreamEnabled =
                     sr.continueMidStream === true && !comboDispatch.yieldsToCombo;
@@ -751,9 +973,14 @@ export async function executeProviderRequest(
                           clientResponseFormat,
                           onCredentialsRefreshed: fencedCredentialsRefreshed,
                           skipUpstreamRetry,
+                          skipSameUrl429Retry,
                           nonReplayableRequest,
+                          // Same-account recovery cannot switch accounts, so a 503 here keeps
+                          // the executor's wait-and-retry instead of failing the reopen.
+                          accountFailoverAvailable: false,
                           contextEditing: { enabled: contextEditingEnabled },
                           correlationId,
+                          apiKeyId: deps.cachePrincipalId,
                         });
                       }),
                   });
@@ -766,7 +993,20 @@ export async function executeProviderRequest(
                         : (retryRes.upstreamHttpSelection?.current ?? null);
                     return retryRes.response.body as ReadableStream<Uint8Array>;
                   }
-                  await retryRes.response.body?.cancel().catch(() => {});
+                  await recordFencedStreamRetryFailure({
+                    response: retryRes.response,
+                    fence: executionConnectionId ? ownerFence : null,
+                    creds: execCreds,
+                    signal: upstreamSignal,
+                    assertLease: () => assertManagedLeaseFence(attemptConnectionId),
+                    record: (detail) =>
+                      recordResponseKeyHealth(
+                        retryRes.response,
+                        execCreds,
+                        retryRes.transport,
+                        detail
+                      ),
+                  }).finally(() => retryRes.response.body?.cancel().catch(() => {}));
                   return null;
                 } catch {
                   return null;
@@ -787,7 +1027,9 @@ export async function executeProviderRequest(
                 });
 
               let clientBody: ReadableStream<Uint8Array>;
-              if (streamRecoveryEnabled || throughputWatchdog.enabled) {
+              // Recovery sends the request again, so a reply marked as not to be repeated has none.
+              const mayRecover = !isNoSameConnectionReplayResponse(res.response);
+              if (mayRecover && (streamRecoveryEnabled || throughputWatchdog.enabled)) {
                 // Mid-stream continuation (Fase 4.4): re-request with the partial text as an
                 // assistant prefill. Gated by its own setting and only for OpenAI-compatible
                 // bodies (makeContinuationBody returns null otherwise).
@@ -842,19 +1084,23 @@ export async function executeProviderRequest(
                   res.response,
                   inheritCodexResponseFence(
                     res.response,
-                    inheritEmptyTurnPolicy(
+                    inheritNoSameConnectionReplayResponse(
                       res.response,
-                      new Response(clientBody, {
-                        status: res.response.status,
-                        statusText: res.response.statusText,
-                        headers: new Headers(normalizeHeaders(res.response.headers)),
-                      })
+                      inheritEmptyTurnPolicy(
+                        res.response,
+                        new Response(clientBody, {
+                          status: res.response.status,
+                          statusText: res.response.statusText,
+                          headers: new Headers(normalizeHeaders(res.response.headers)),
+                        })
+                      )
                     )
                   )
                 ),
               };
             }
 
+            resultKeyHealthDispatch = keyHealthDispatch;
             return {
               ...res,
               _executionCredentials: execCreds,
@@ -905,6 +1151,9 @@ export async function executeProviderRequest(
         );
       } catch (error) {
         if (rejection) rejection.selection = rawResult.upstreamHttpSelection ?? null;
+        // A response already arrived: after a 2xx, 408 or 504 a body read failure (cut reply,
+        // body timeout, over-cap) is final, not a drop before any response (#23766).
+        markErrorAfterUpstreamResponse(error, status);
         throw error;
       }
       // Use the exact execution credential selected for this request. Model capability
@@ -918,7 +1167,9 @@ export async function executeProviderRequest(
           rawResult.response,
           rawResult._executionCredentials,
           rawResult.transport,
-          status >= 400 ? payload : ""
+          status >= 400 ? payload : "",
+          resultKeyHealthDispatch,
+          rawResult.selectedApiKeySlot
         );
       }
       releaseRawResultAccountSemaphore();
@@ -930,9 +1181,15 @@ export async function executeProviderRequest(
           rawResult.response,
           inheritCodexResponseFence(
             rawResult.response,
-            inheritEmptyTurnPolicy(
+            inheritApiKeyFailureFence(
               rawResult.response,
-              new Response(payload, { status, statusText, headers: responseHeaders })
+              inheritNoSameConnectionReplayResponse(
+                rawResult.response,
+                inheritEmptyTurnPolicy(
+                  rawResult.response,
+                  new Response(payload, { status, statusText, headers: responseHeaders })
+                )
+              )
             )
           )
         ),
@@ -975,6 +1232,8 @@ export async function executeProviderRequest(
       log?.debug?.("DEDUP", `Joined in-flight request hash=${dedupHash}`);
     }
     const result = materializeDeduplicatedExecutionResult(dedupResult.result);
+    inheritApiKeyFailureFence(dedupResult.result.response, result.response);
+    inheritNoSameConnectionReplayResponse(dedupResult.result.response, result.response);
     if (dedupResult.wasDeduplicated) return { ...result, upstreamHttpSelection: null };
     inheritModelAvailabilityEvidence(dedupResult.result.response, result.response);
     return result;

@@ -41,6 +41,12 @@ export function buildComboDiag(
   terminalReason: string,
   retryAfterSeconds?: number
 ): ComboDiagnostics {
+  // #12659, #22694: a target skipped before dispatch never reaches attemptOrder, so the
+  // skip reasons are the only trace of it, whatever the terminal reason is.
+  const skippedTargets = summarizeSkippedTargets(getComboTrace(traceInvocationId)).map((g) => ({
+    reason: g.reason,
+    targets: g.targets,
+  }));
   return {
     poolSize: state.orderedTargets.length,
     attempted: state.recordedAttempts,
@@ -54,16 +60,7 @@ export function buildComboDiag(
     attemptOrder: state.comboAttemptOrder,
     terminalReason,
     recovery: buildRecoveryHint(terminalReason, retryAfterSeconds),
-    // #12659: surface per-target skip reasons (e.g. persisted_cooldown) that
-    // `excluded` never captures — only worth the trace lookup on the
-    // diagnostic-heavy terminal reason.
-    skippedTargets:
-      terminalReason === "all_targets_skipped"
-        ? summarizeSkippedTargets(getComboTrace(traceInvocationId)).map((g) => ({
-            reason: g.reason,
-            targets: g.targets,
-          }))
-        : undefined,
+    skippedTargets: skippedTargets.length > 0 ? skippedTargets : undefined,
   };
 }
 
@@ -171,24 +168,7 @@ export function resolveTargetKnownContextLimit(target: ContextLimitCandidate): n
   return positiveFiniteOrNull(getSourcedTokenLimit(provider || "unknown", parsed.model ?? null));
 }
 
-/**
- * Extract estimated/observed input token count from a context-overflow error
- * message when present (OmniRoute, Claude, OpenAI, and Gemini formats),
- * supporting optional comma separators.
- */
-export function extractEstimatedInputTokensFromOverflowText(
-  errorText: string | null | undefined
-): number | null {
-  if (!errorText) return null;
-  const match =
-    errorText.match(/estimated\s+([\d,]+)\s+input\s+tokens/i) ||
-    errorText.match(/prompt\s+is\s+too\s+long:\s*([\d,]+)\s+tokens/i) ||
-    errorText.match(/your\s+messages\s+resulted\s+in\s+([\d,]+)\s+tokens/i) ||
-    errorText.match(/input\s+token\s+count\s*\(\s*([\d,]+)\s*\)\s+exceeds/i);
-  if (!match) return null;
-  const parsed = Number.parseInt(match[1].replace(/,/g, ""), 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-}
+export { extractEstimatedInputTokensFromOverflowText } from "../accountFallback.ts";
 
 /**
  * Whether a remaining target whose known limit is `candidateLimit` could accept the input that
@@ -270,6 +250,25 @@ export function handlePreContentStreamRetry(
       `(attempt ${retry + 2}/${deps.maxRetries + 1})`
   );
   return true;
+}
+
+/**
+ * #23854: a ChatGPT Subscription Sharing quota refusal is account-scoped;
+ * never re-dispatch the same target even if the quality result is retryable.
+ */
+export function handlePreContentStreamRetryUnlessQuota(
+  quality: ResponseQualityResult,
+  retry: number,
+  deps: {
+    maxRetries: number;
+    signal?: { aborted?: boolean } | null;
+    log: { info: (tag: string, msg: string) => void };
+  },
+  modelStr: string,
+  chatGptSubscriptionSharingQuota: boolean
+): boolean {
+  if (chatGptSubscriptionSharingQuota) return false;
+  return handlePreContentStreamRetry(quality, retry, deps, modelStr);
 }
 
 /**

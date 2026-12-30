@@ -11,11 +11,8 @@ import { sleep } from "../../../utils/sleep.ts";
 import { clampPollIntervalMs, clampPollTimeoutMs } from "../../../utils/pollBounds.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
 import { getConfiguredTimeout } from "../../../utils/fetchTimeout.ts";
-import {
-  normalizeProviderImagePayload,
-  saveImageErrorResult,
-  saveImageSuccessResult,
-} from "../../imageGeneration.ts";
+import { normalizeProviderImagePayload } from "../imagePayload.ts";
+import { saveImageErrorResult, saveImageSuccessResult } from "../../imageResult.ts";
 import {
   MAX_CONSECUTIVE_POLL_RETRIES,
   computePollRetryDelayMs,

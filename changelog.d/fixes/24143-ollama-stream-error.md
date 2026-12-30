@@ -1,0 +1,1 @@
+- **fix(sse):** when the provider fails in the middle of an answer, clients of the Ollama endpoint (`/v1/api/chat`) get the error. The stream used to end with `done: true`, so a cut answer looked complete.

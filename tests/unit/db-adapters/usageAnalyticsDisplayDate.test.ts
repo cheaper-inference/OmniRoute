@@ -29,14 +29,14 @@ test("Bun daily analytics uses indexed date lookups and retains archived UTC dat
   });
   db.exec(`
     CREATE TABLE events (
-      timestamp TEXT, requests INTEGER, tokens_input INTEGER, tokens_output INTEGER,
+      timestamp TEXT, requests INTEGER, tokens_input INTEGER, tokens_output INTEGER, tokens_total INTEGER,
       is_aggregated INTEGER
     );
     INSERT INTO events VALUES
-      ('2020-01-10', 2, 20, 10, 1),
-      ('2025-03-09T04:30:00.000Z', 1, 10, 5, 0),
-      ('2025-03-09T04:30:00.500Z', 1, 10, 5, 0),
-      ('2025-03-09T07:30:00.000Z', 1, 10, 5, 0);
+      ('2020-01-10', 2, 20, 10, 30, 1),
+      ('2025-03-09T04:30:00.000Z', 1, 10, 5, 15, 0),
+      ('2025-03-09T04:30:00.500Z', 1, 10, 5, 15, 0),
+      ('2025-03-09T07:30:00.000Z', 1, 10, 5, 15, 0);
   `);
 
   const plan: string[] = [];

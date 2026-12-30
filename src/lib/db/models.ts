@@ -14,6 +14,8 @@ import {
 } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 
 import { getDbInstance } from "./core";
+import { getModelCatalogCacheVersion } from "./cacheInvalidation";
+import { getQuotaProviderSync } from "@/lib/quota/quotaComboBridge";
 import { withCodexConnectionWrite, StaleCodexOperationError } from "./codexConnectionFences";
 import { isSyncedAtFresh } from "./models/syncedCatalogFreshness";
 import { getProviderConnectionsCount, touchConnectionSyncedModelsAt } from "./providers";
@@ -73,6 +75,13 @@ export {
   markManagedModelAlias,
   unmarkManagedModelAlias,
 } from "./models/aliases";
+export {
+  getRoutingAliasInventory,
+  isAliasTargetOrphaned,
+  collectLiveProviderSegments,
+  type RoutingAliasRow,
+  type RoutingAliasSource,
+} from "./models/aliasInventory";
 export { getMitmAlias, setMitmAliasAll } from "./models/mitmAlias";
 export type { SyncedAvailableModel } from "./models/synced";
 export {
@@ -118,7 +127,11 @@ export {
 function notifyQuotaCombosForProvider(providerId: string): void {
   void (async () => {
     try {
-      const { syncQuotaCombosForProvider } = await import("./quotaPools");
+      let syncQuotaCombosForProvider = getQuotaProviderSync();
+      if (!syncQuotaCombosForProvider) {
+        const loaded = await import("./quotaPools");
+        syncQuotaCombosForProvider = loaded.syncQuotaCombosForProvider;
+      }
       await syncQuotaCombosForProvider(providerId);
     } catch {
       // Non-fatal: quota combo sync errors should not break model operations
@@ -650,6 +663,11 @@ export async function getAllSyncedAvailableModels(): Promise<
  * This keeps request-time inference aligned with the same connection-scoped
  * syncedAvailableModels data used by /v1/models without loading every model list
  * into application memory for each request.
+ *
+ * Providers come back in the order of their oldest active connection, whether or not that
+ * connection lists the model, so the provider the user connected first leads (KEA-6305). The
+ * model only decides which providers are eligible. Providers whose first connections were
+ * created at the same instant are ordered by provider id, which keeps the order stable.
  */
 export async function getActiveProvidersWithSyncedModel(modelId: string): Promise<string[]> {
   if (!modelId) return [];
@@ -657,7 +675,8 @@ export async function getActiveProvidersWithSyncedModel(modelId: string): Promis
   const db = getDbInstance();
   const rows = db
     .prepare(
-      `SELECT DISTINCT pc.provider AS provider
+      `SELECT eligible.provider AS provider FROM (
+       SELECT pc.provider AS provider
        FROM provider_connections pc
        JOIN key_value kv
          ON kv.namespace = 'syncedAvailableModels'
@@ -671,7 +690,7 @@ export async function getActiveProvidersWithSyncedModel(modelId: string): Promis
            json_extract(synced_model.value, '$.model')
          ) = ?
        UNION
-       SELECT DISTINCT pc.provider AS provider
+       SELECT pc.provider AS provider
        FROM provider_connections pc
        JOIN key_value kv
          ON kv.namespace = 'customModels'
@@ -682,7 +701,13 @@ export async function getActiveProvidersWithSyncedModel(modelId: string): Promis
            json_extract(custom_model.value, '$.id'),
            json_extract(custom_model.value, '$.name'),
            json_extract(custom_model.value, '$.model')
-         ) = ?`
+         ) = ?
+       ) eligible
+       ORDER BY (
+         SELECT MIN(oldest.created_at)
+         FROM provider_connections oldest
+         WHERE oldest.provider = eligible.provider AND oldest.is_active = 1
+       ), eligible.provider`
     )
     .all(modelId, modelId) as Array<{ provider?: unknown }>;
 
@@ -768,7 +793,7 @@ export async function removeSyncedAvailableModel(
 
   removeModel();
   if (removedAny) {
-    finishSyncedAvailableModelsWrite();
+    finishSyncedAvailableModelsWrite(providerId);
     notifyQuotaCombosForProvider(providerId);
   }
   return removedAny;
@@ -784,7 +809,7 @@ export async function deleteSyncedAvailableModelsForConnection(
     .prepare("DELETE FROM key_value WHERE namespace = 'syncedAvailableModels' AND key = ?")
     .run(key);
   if (result.changes > 0) {
-    finishSyncedAvailableModelsWrite();
+    finishSyncedAvailableModelsWrite(providerId);
     notifyQuotaCombosForProvider(providerId);
   }
   return getSyncedAvailableModels(providerId);
@@ -838,7 +863,7 @@ export async function pruneStaleSyncedAvailableModelsForProvider(
     .run(`${keyPrefix}%`, ...allowedKeys);
   const changes = Number(result.changes || 0);
   if (changes > 0) {
-    finishSyncedAvailableModelsWrite();
+    finishSyncedAvailableModelsWrite(providerId);
     notifyQuotaCombosForProvider(providerId);
   }
   return changes;
@@ -1018,7 +1043,6 @@ export async function updateCustomModel(
     ...current,
     ...(updates.modelName !== undefined ? { name: updates.modelName || current.name } : {}),
     ...(updates.apiFormat !== undefined ? { apiFormat: updates.apiFormat } : {}),
-    ...(updates.targetFormat !== undefined ? { targetFormat: updates.targetFormat } : {}),
     ...(updates.supportedEndpoints !== undefined
       ? { supportedEndpoints: updates.supportedEndpoints }
       : {}),
@@ -1027,6 +1051,11 @@ export async function updateCustomModel(
       : {}),
     ...(updates.isHidden !== undefined ? { isHidden: Boolean(updates.isHidden) } : {}),
   };
+  // #2905: `null` clears the per-model targetFormat override back to the provider default.
+  if (updates.targetFormat !== undefined) {
+    if (updates.targetFormat) next.targetFormat = updates.targetFormat;
+    else delete next.targetFormat;
+  }
   applyTriStateBooleanOverride(next, updates, "preserveOpenAIDeveloperRole");
   // #1904: manual vision-capability override — `null` clears back to the
   // id-based heuristic in getCustomVisionCapabilityFields().
@@ -1272,6 +1301,31 @@ export function getModelIsHidden(
  * building to skip user-hidden models. Single bulk DB query — not N+1 per model.
  */
 export function getHiddenModelsByProvider(modality: string = "chat"): Map<string, Set<string>> {
+  // Combo routing reads this on every request. Every hide/show write ends in
+  // finishModelCatalogWriteWithBackup(), which bumps the catalog version, so a version
+  // change drops the cache at once; the TTL is only a backstop for a write that skips it.
+  // Callers mutate what they get, so each call returns a fresh copy.
+  const version = getModelCatalogCacheVersion();
+  const now = Date.now();
+  let hit = hiddenModelsCache.get(modality);
+  if (!hit || hit.version !== version || hit.expiresAt <= now) {
+    hit = {
+      version,
+      expiresAt: now + HIDDEN_MODELS_CACHE_TTL_MS,
+      value: readHiddenModelsByProvider(modality),
+    };
+    hiddenModelsCache.set(modality, hit);
+  }
+  return new Map([...hit.value].map(([providerId, ids]) => [providerId, new Set(ids)]));
+}
+
+const HIDDEN_MODELS_CACHE_TTL_MS = 5_000;
+const hiddenModelsCache = new Map<
+  string,
+  { version: number; expiresAt: number; value: Map<string, Set<string>> }
+>();
+
+function readHiddenModelsByProvider(modality: string): Map<string, Set<string>> {
   const db = getDbInstance();
   const visibilityByProvider = new Map<string, Map<string, boolean>>();
   const rows = db

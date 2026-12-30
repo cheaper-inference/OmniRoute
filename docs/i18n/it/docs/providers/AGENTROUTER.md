@@ -120,24 +120,23 @@ provider.
 
 ---
 
-## Dettagli della wire image
+## Dettagli dell'immagine del filo
 
-Come riferimento, il bridge compatibile con cc invia quanto segue in ogni richiesta
-upstream (vedi `open-sse/services/claudeCodeCompatible.ts`):
+Per riferimento, il bridge compatibile con cc invia quanto segue su ciascuna richiesta upstream (vedi `open-sse/services/claudeCodeCompatible.ts`):
 
-| Header                                       | Valore                                                                                                                                    |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                              | `Bearer <api-key>`                                                                                                                        |
-| `User-Agent`                                 | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                                  |
-| `anthropic-version`                          | `2023-06-01`                                                                                                                              |
-| `anthropic-beta`                             | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                                  |
-| Opzione beta redact-thinking per connessione | Aggiunge `redact-thinking-2026-02-12` per gli upstream che richiedono specificamente stream di ragionamento oscurati                      |
-| Opzione summarized thinking per connessione  | Aggiunge `display: "summarized"` alle richieste di ragionamento CC Compatible che non hanno già una modalità di visualizzazione impostata |
-| `anthropic-dangerous-direct-browser-access`  | `true`                                                                                                                                    |
-| `x-app`                                      | `cli`                                                                                                                                     |
-| `X-Stainless-*`                              | Vari header dell'SDK Stainless (linguaggio, versione del pacchetto, sistema operativo, architettura ecc.)                                 |
+| Intestazione                                                        | Valore                                                                                                                              |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                                     | `Bearer <api-key>`                                                                                                                  |
+| `User-Agent`                                                        | `claude-cli/2.1.347 (external, sdk-cli)`                                                                                            |
+| `anthropic-version`                                                 | `2023-06-01`                                                                                                                        |
+| `anthropic-beta`                                                    | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                            |
+| Attiva/disattiva beta per la redazione del pensiero per connessione | Aggiunge `redact-thinking-2026-02-12` per gli upstream che richiedono specificamente flussi di pensiero redatti                     |
+| Attiva/disattiva il pensiero riepilogativo per connessione          | Aggiunge `display: "summarized"` a CC Richieste di pensiero compatibili che non hanno già impostato una modalità di visualizzazione |
+| `anthropic-dangerous-direct-browser-access`                         | `true`                                                                                                                              |
+| `x-app`                                                             | `cli`                                                                                                                               |
+| `X-Stainless-*`                                                     | Varie intestazioni SDK in acciaio inossidabile (lang, versione del pacchetto, OS, arco, ecc.)                                       |
 
-Questo è ciò che consente alle richieste di superare il WAF upstream / la whitelist dei client.
+Questo è ciò che consente alle richieste di superare la whitelist WAF /client upstream.
 
 ---
 

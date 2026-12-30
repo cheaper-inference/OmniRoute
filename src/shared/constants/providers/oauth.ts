@@ -73,17 +73,6 @@ export const OAUTH_PROVIDERS = {
     authHint:
       "Sign in with your InfCode (Token Infinity) account to route requests through the Tokfinity gateway. Supports DeepSeek, Qwen, GLM, Kimi and MiniMax coding models.",
   },
-  renderhour: {
-    id: "renderhour",
-    serviceKinds: ["image", "video", "tts"],
-    name: "RenderHour",
-    icon: "movie",
-    color: "#FF5A1F",
-    textIcon: "RH",
-    website: "https://renderhour.com",
-    authHint:
-      "Sign in with your RenderHour account to spend its subscription credits on images (Nano Banana Pro, GPT Image 2, Seedream), video (Seedance, Kling, Veo) and speech, or paste an rh_… API key from renderhour.com/developers to pay from the API's dollar balance. Address models as renderhour/<model>.",
-  },
   "grok-cli": {
     id: "grok-cli",
     serviceKinds: ["llm", "image", "video", "tts", "stt"],
@@ -147,6 +136,23 @@ export const OAUTH_PROVIDERS = {
       "Import your Antigravity CLI login, use a detected local login, or sign in with Google. Review the Antigravity terms before connecting.",
     freeNote:
       "The official Antigravity client includes a weekly baseline quota. Antigravity restricts where you can use its credentials.",
+  },
+  "google-ai-ultra-hermes": {
+    id: "google-ai-ultra-hermes",
+    serviceKinds: ["llm"],
+    alias: "gau",
+    name: "Google AI Ultra (Hermes)",
+    icon: "auto_awesome",
+    color: "#4285F4",
+    textIcon: "GAU",
+    website: "https://portal.nousresearch.com",
+    subscriptionRisk: true,
+    riskNoticeVariant: "oauth",
+    hasFree: false,
+    authHint:
+      "Sign in with the Google account that holds your AI Ultra plan. The sign-in uses the same Desktop OAuth client, PKCE and DPoP flow as Hermes, and inference goes straight to generativelanguage.googleapis.com under the Gemini API Unpaid Services terms.",
+    freeNote:
+      "Requires a Google AI Ultra plan. The desktop-config client pair is fetched from Nous Research's Portal at sign-in and refresh.",
   },
   kiro: {
     id: "kiro",
@@ -318,18 +324,6 @@ export const OAUTH_PROVIDERS = {
     authHint:
       "Sign in with your Kilo Code account (device-code OAuth), or paste a direct API key from app.kilo.ai → Settings → API Keys. Multiple API keys are supported and rotated automatically — add each as a separate connection. Without any connection, free anonymous models are available via the anonymousFallback.",
   },
-  megabrain: {
-    id: "megabrain",
-    serviceKinds: ["llm"],
-    alias: "mb",
-    name: "MegaBrain",
-    icon: "psychology",
-    color: "#6D5DF6",
-    textIcon: "MB",
-    website: "https://getmegabrain.com",
-    authHint:
-      "Sign in with your MegaBrain account (device code), or paste an mb-v1-… MegaBrain API key (add each key as a separate connection to rotate them). A paid plan covers the included models (Auto, GLM, Kimi, MiniMax, Grok, DeepSeek, Qwen) within its session and weekly limits; Claude, GPT and Gemini are paid from the account's credits, from Pro up or with Extra Usage turned on. Address models as mb/<model> or megabrain/<model>.",
-  },
   cline: {
     id: "cline",
     serviceKinds: ["llm"],
@@ -340,6 +334,9 @@ export const OAUTH_PROVIDERS = {
     textIcon: "CL",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
+    deprecated: true,
+    deprecationReason:
+      "Cline credits, ClinePass and Cline sign-in stop working on 2027-01-15. New accounts and subscriptions closed on 2026-12-16.",
     authHint:
       "Sign in with your Cline account (OAuth), or paste a direct API key from app.cline.bot → Settings → API Keys. Multiple API keys are supported and rotated automatically — add each as a separate connection.",
   },
@@ -354,6 +351,9 @@ export const OAUTH_PROVIDERS = {
     website: "https://cline.bot/cline-pass",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
+    deprecated: true,
+    deprecationReason:
+      "Cline credits, ClinePass and Cline sign-in stop working on 2027-01-15. New accounts and subscriptions closed on 2026-12-16.",
     authHint:
       "ClinePass is Cline's $9.99/mo subscription bundling 10 open coding models. Sign in with your Cline account (same login as the Cline CLI/IDE), or paste a direct ClinePass API key (app.cline.bot → Settings → API Keys). A ClinePass subscription unlocks the cline-pass/* models. Reuses the Cline WorkOS OAuth flow.",
   },

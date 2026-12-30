@@ -5,12 +5,15 @@ import {
   type GuardrailResult,
 } from "./base";
 import { PIIMaskerGuardrail } from "./piiMasker";
+import { resolveInjectionMode } from "./injectionMode";
 import { PromptInjectionGuardrail } from "./promptInjection";
 import { VisionBridgeGuardrail } from "./visionBridge";
 import { AudioBridgeGuardrail } from "./audioBridge";
 import { VideoBridgeGuardrail } from "./videoBridge";
 import { CredentialMaskerGuardrail } from "./credentialMasker";
 import { AgentGuardGuardrail } from "./agentGuard/guardrail";
+import { ResponseSanitizerGuardrail } from "./responseSanitizer";
+import { noteGuardrailFailOpen } from "@/lib/readinessChecks";
 
 /**
  * `preCall`/`postCall` may legitimately return nothing — that is the documented
@@ -107,12 +110,19 @@ export function resolveDisabledGuardrails({
   const headerDisabled = getHeaderValue(headers, "x-omniroute-disabled-guardrails");
   const legacyHeaderDisabled = getHeaderValue(headers, "x-disabled-guardrails");
 
-  return [...coerceDisabledGuardrails(apiKeyDisabled)]
-    .concat(coerceDisabledGuardrails(bodyRecord?.disabledGuardrails))
-    .concat(coerceDisabledGuardrails(metadata?.disabledGuardrails))
-    .concat(coerceDisabledGuardrails(headerDisabled))
-    .concat(coerceDisabledGuardrails(legacyHeaderDisabled))
-    .filter((value, index, list) => list.indexOf(value) === index);
+  const requestDisabled = [
+    bodyRecord?.disabledGuardrails,
+    metadata?.disabledGuardrails,
+    headerDisabled,
+    legacyHeaderDisabled,
+  ].flatMap(coerceDisabledGuardrails);
+  // Block mode is the operator's choice, so the request itself cannot opt out of it (#16413).
+  const allowed =
+    requestDisabled.includes("prompt-injection") && resolveInjectionMode() === "block"
+      ? requestDisabled.filter((name) => name !== "prompt-injection")
+      : requestDisabled;
+
+  return [...new Set([...coerceDisabledGuardrails(apiKeyDisabled), ...allowed])];
 }
 
 export class GuardrailRegistry {
@@ -212,6 +222,7 @@ export class GuardrailRegistry {
           stage: "pre",
         });
         logger.warn?.("GUARDRAIL", `${guardrail.name} pre-call failed open`, { error: message });
+        noteGuardrailFailOpen(guardrail.name);
       }
     }
 
@@ -288,6 +299,7 @@ export class GuardrailRegistry {
           stage: "post",
         });
         logger.warn?.("GUARDRAIL", `${guardrail.name} post-call failed open`, { error: message });
+        noteGuardrailFailOpen(guardrail.name);
       }
     }
 
@@ -313,6 +325,7 @@ export function registerDefaultGuardrails() {
   guardrailRegistry.register(new PIIMaskerGuardrail());
   guardrailRegistry.register(new CredentialMaskerGuardrail());
   guardrailRegistry.register(new PromptInjectionGuardrail());
+  guardrailRegistry.register(new ResponseSanitizerGuardrail());
   defaultGuardrailsRegistered = true;
 
   return guardrailRegistry;

@@ -147,10 +147,31 @@ function normalizeQuotaEntry(name: string, quota: any = {}, extras: any = {}) {
   };
 }
 
-function parseGeneric(data: any) {
-  const quotas = quotaEntries(data).map(([name, quota]) =>
-    normalizeQuotaEntry(name, quota, typeof quota?.unit === "string" ? { unit: quota.unit } : {})
+function parseGenericCurrencyQuota(name: string, quota: any) {
+  const remaining = Number(quota?.remaining ?? 0);
+  const safeRemaining = Number.isFinite(remaining) ? remaining : 0;
+  const remainingPercentage =
+    safePercentage(quota?.remainingPercentage) ?? (safeRemaining > 0 ? 100 : 0);
+  return buildCreditsQuota(name, safeRemaining, remainingPercentage, {
+    currency: quota.currency,
+    ...(quota?.displayName ? { displayName: String(quota.displayName) } : {}),
+    ...(quota?.resetAt ? { resetAt: quota.resetAt } : {}),
+  });
+}
+
+function parseGenericEntry([name, quota]: [string, any]) {
+  if (typeof quota?.currency === "string" && quota.currency && !(Number(quota?.total) > 0)) {
+    return parseGenericCurrencyQuota(name, quota);
+  }
+  return normalizeQuotaEntry(
+    name,
+    quota,
+    typeof quota?.unit === "string" ? { unit: quota.unit } : {}
   );
+}
+
+function parseGeneric(data: any) {
+  const quotas = quotaEntries(data).map(parseGenericEntry);
   const bankedResetCredits = Number(data?.bankedResetCredits);
   if (Number.isFinite(bankedResetCredits) && bankedResetCredits >= 0) {
     quotas.push(buildBankedResetCreditsQuota(bankedResetCredits));
@@ -573,6 +594,22 @@ function looksLikeMoonshotBalance(data: any): boolean {
   return "available" in quotas && "voucher" in quotas && "cash" in quotas;
 }
 
+function parseDefaultProviderQuotas(providerId: string, data: any) {
+  if (providerId === "cheaperinference") {
+    return quotaEntries(data)
+      .filter(([key]) => key === "credits_usd" || key === "credits_reserved")
+      .map(([key, quota]) =>
+        buildCreditsQuota(
+          key,
+          Number(quota?.remaining ?? 0),
+          safePercentage(quota?.remainingPercentage) ?? 0,
+          { currency: "USD", displayName: key === "credits_usd" ? "Available" : "Reserved" }
+        )
+      );
+  }
+  return parseGeneric(data);
+}
+
 function parseProviderQuotas(providerId: string, data: any) {
   if (looksLikeMoonshotBalance(data)) return parseMoonshotBalance(data);
   if (providerId === "github") return parseGithub(data);
@@ -587,7 +624,7 @@ function parseProviderQuotas(providerId: string, data: any) {
   if (providerId === "ollama-cloud") return parseOllamaCloud(data);
   if (providerId === "openrouter") return parseOpenrouter(data);
   if (providerId === "vercel-ai-gateway") return parseVercelAiGateway(data);
-  return parseGeneric(data);
+  return parseDefaultProviderQuotas(providerId, data);
 }
 
 function sortProviderModelOrder(provider: string, quotas: any[]) {

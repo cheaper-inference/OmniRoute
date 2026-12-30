@@ -3,25 +3,65 @@ export function isTabVisible(): boolean {
   return typeof document === "undefined" || document.visibilityState === "visible";
 }
 
+const CACHE_POLL_INTERVAL_MS = 5000;
+const CACHE_READ_TIMEOUT_MS = 15000;
+/** A visible poll may run as many intervals as a cached read: 15s / 5s = three. */
+const POLL_TIMEOUT_INTERVALS = CACHE_READ_TIMEOUT_MS / CACHE_POLL_INTERVAL_MS;
+
+/**
+ * True when a poll's signal was aborted by the polling deadline rather than by stopping the poller.
+ *
+ * @param signal - The signal passed to a `startVisiblePolling` callback.
+ * @returns Whether the read ran out of time.
+ */
+export function isPollingTimeout(signal: AbortSignal): boolean {
+  return (
+    signal.aborted && (signal.reason as { name?: unknown } | undefined)?.name === "TimeoutError"
+  );
+}
+
 /**
  * Poll on an interval, skipping ticks while the tab is hidden, and catch up as soon as the tab
- * returns so a badge is never stale for up to a full interval. Returns the stop function.
+ * returns so a badge is never stale for up to a full interval. Ticks never overlap, and each one
+ * is bounded: its signal is aborted when polling stops or after three intervals (the same ratio
+ * as the cached-read bound), unless the caller passes its own `timeoutMs`. A slow read still
+ * makes the poller skip ticks, but a read that never settles no longer blocks every later one. A deadline abort carries a `TimeoutError`
+ * reason (see `isPollingTimeout`). Pass the signal to `fetch` and skip state updates once it is
+ * aborted.
+ *
+ * @param poll - The refresh to run; receives an AbortSignal for this tick.
+ * @param intervalMs - Interval between ticks while the tab is visible.
+ * @param options - `timeoutMs` overrides the per-tick deadline for reads that can legitimately
+ *   take longer than three intervals.
+ * @returns The stop function, which also aborts the tick in flight.
  */
 export function startVisiblePolling(
-  poll: () => void | Promise<void>,
-  intervalMs: number
+  poll: (signal: AbortSignal) => void | Promise<void>,
+  intervalMs: number,
+  { timeoutMs = intervalMs * POLL_TIMEOUT_INTERVALS }: { timeoutMs?: number } = {}
 ): () => void {
   let stopped = false;
-  let pending = false;
+  let pending: AbortController | null = null;
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  const release = (controller: AbortController) => {
+    if (pending !== controller) return;
+    clearTimeout(deadline);
+    pending = null;
+  };
   const tick = async () => {
     if (stopped || pending || !isTabVisible()) return;
-    pending = true;
+    const controller = new AbortController();
+    pending = controller;
+    deadline = setTimeout(() => {
+      controller.abort(new DOMException("The background read timed out.", "TimeoutError"));
+      release(controller);
+    }, timeoutMs);
     try {
-      await poll();
+      await poll(controller.signal);
     } catch {
       // Polling is best effort; a failed tick must not stop subsequent refreshes.
     } finally {
-      pending = false;
+      release(controller);
     }
   };
 
@@ -31,13 +71,14 @@ export function startVisiblePolling(
 
   return () => {
     stopped = true;
+    if (pending) {
+      pending.abort();
+      release(pending);
+    }
     clearInterval(interval);
     if (typeof document !== "undefined") document.removeEventListener("visibilitychange", tick);
   };
 }
-
-const CACHE_POLL_INTERVAL_MS = 5000;
-const CACHE_READ_TIMEOUT_MS = 15000;
 
 /** Cached dashboard reads only: bounded, non-overlapping and suspended in hidden tabs. */
 export function startVisibleCachePolling(

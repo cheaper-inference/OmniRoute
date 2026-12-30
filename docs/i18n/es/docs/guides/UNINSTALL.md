@@ -10,15 +10,33 @@ Esta guía cubre cómo eliminar limpiamente OmniRoute de su sistema.
 
 ## Revertir la configuración del cliente
 
-El desinstalador detiene el proceso OmniRoute administrado por PM2, si está presente, y deja la configuración del cliente en su lugar. Los clientes que todavía apuntan a OmniRoute pierden su conexión una vez que se detiene. La eliminación completa también elimina el directorio de datos, `~/.omniroute` de forma predeterminada, junto con las copias de seguridad de la configuración del cliente.
+El desinstalador detiene el proceso OmniRoute administrado por PM2, si está presente, y deja la configuración del cliente en su lugar. Los clientes que todavía apuntan a OmniRoute pierden su conexión una vez que se detiene. La eliminación completa elimina el directorio de datos que utiliza OmniRoute (consulte [Directorios de datos](#data-directories) ). Primero copia las copias de seguridad de la configuración del cliente desde `<DATA_DIR>/backups/<tool>/` a una carpeta al lado, como `~/.omniroute-client-backups-<timestamp>`, e imprime esa ruta. No los restaura. La copia puede contener claves y tokens API y solo su usuario puede leerla; elimínelo cuando ya no lo necesite.
 
-### 1. Utilice el panel mientras OmniRoute se está ejecutando
+### 1. Utilice CLI, incluso con OmniRoute detenido
+
+Para Claude Code y Codex, ejecute el comando en la máquina donde se ejecuta el cliente:
+
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
+
+El comando no necesita la puerta de enlace. Edita el archivo de configuración del cliente y mantiene todas las demás configuraciones como están:
+
+- Código Claude : las claves `env` enumeradas en el paso 3 vuelven a los valores que tenían en la copia de seguridad más reciente realizada antes de que se aplicara OmniRoute. Se eliminan las claves que la copia de seguridad no tiene.
+- Codex: `model_provider`, `model` y `model_context_window` regresan de la misma manera y `[model_providers.omniroute]` se elimina. Si OmniRoute escribió `OPENAI_API_KEY` en `~/.codex/auth.json`, la clave se elimina. Los tokens de inicio de sesión ChatGPT permanecen.
+
+Antes de escribir, el comando hace una copia de seguridad del archivo en `<DATA_DIR>/backups/<tool>/`. Luego, el cliente envía sus solicitudes directamente a su proveedor, por su propia cuenta, fuera de los presupuestos, políticas clave y registros de solicitudes de OmniRoute. Para volver atrás, ejecute `omniroute config reconnect claude` o `omniroute config reconnect codex`. Copia la configuración OmniRoute a partir de la copia de seguridad más reciente realizada mientras el cliente estaba conectado. Ejecutar cualquiera de los comandos nuevamente no cambia nada.
+
+El panel mantiene cinco copias de seguridad por archivo. Después de muchas rondas de aplicación y reinicio, es posible que la copia de seguridad anterior OmniRoute desaparezca y `disconnect` elimine la configuración OmniRoute en lugar de restaurar los valores anteriores. Si `auth.json` tenía su propio `OPENAI_API_KEY` antes de conectar Codex, agréguelo nuevamente a mano.
+
+### 2. Utilice el panel mientras OmniRoute se está ejecutando
 
 Abierto** Código CLI** (`/dashboard/cli-code`) en el tablero y busque el** Código Claude** tarjeta.** Aplicar** escribe en el archivo de configuración de código Claude del host OmniRoute, `~/.claude/settings.json` de forma predeterminada. Si tiene una copia de seguridad de antes de aplicar la configuración OmniRoute, abra** Copias de seguridad** y restaurarlo. De lo contrario, seleccione** Reiniciar** para eliminar la configuración de la puerta de enlace de `env`. Aplicar y restablecer primero haga una copia de seguridad del archivo existente. Las copias de seguridad se almacenan en `<DATA_DIR>/backups`.
 
-Si `CLI_ALLOW_CONFIG_WRITES=false` o el panel no están disponibles, revierta el archivo manualmente. Si OmniRoute se ejecuta en Docker y el cliente se ejecuta en el host, revierta la configuración del host. Los archivos en un contenedor principal desmontado no tienen ningún efecto en el cliente host.
+Si `CLI_ALLOW_CONFIG_WRITES=false` o el panel no están disponibles, use CLI del paso 1 o revierta el archivo manualmente. Si OmniRoute se ejecuta en Docker y el cliente se ejecuta en el host, revierta la configuración del host. Los archivos en un contenedor principal desmontado no tienen ningún efecto en el cliente host.
 
-### 2. Revertir los cambios restantes manualmente
+### 3. Revertir los cambios restantes manualmente
 
 Para el código Claude, verifique `~/.claude/settings.json`, `settings.json` en `CLAUDE_CONFIG_DIR` si está configurado y `.claude/settings.json` del proyecto. Restablecer elimina las siguientes claves de `env`. Elimine los valores que agregó para OmniRoute o restaure sus valores anteriores.
 
@@ -30,7 +48,7 @@ El reinicio deja `ANTHROPIC_MODEL` en `env` y las configuraciones de nivel super
 
 Para Codex, restaure el proveedor y modelo anteriores en `~/.codex/config.toml` si contiene `model_provider = "omniroute"`. Elimine `[model_providers.omniroute]` si se agregó para esta puerta de enlace. Restaure o elimine `openai_base_url` si apunta a OmniRoute. Para clientes compatibles con OpenAI, restaure o borre `OPENAI_BASE_URL` dondequiera que lo haya configurado para OmniRoute.
 
-### 3. Verificar que el cliente funcione con OmniRoute detenido
+### 4. Verificar que el cliente funcione con OmniRoute detenido
 
 Verifique la configuración predeterminada del código Claude y el entorno de shell actual.
 
@@ -53,31 +71,37 @@ El código Claude debería responder utilizando la configuración restaurada. Si
 
 > Primero [revierta la configuración del cliente](#revert-client-configuration), mientras OmniRoute todavía se está ejecutando.
 
-OmniRoute proporciona dos scripts integrados para una eliminación limpia:
+Una instalación global de npm tiene el comando `omniroute uninstall` (v3.8.56 +). Elimina el proceso `omniroute` PM2, si lo hay, y elimina el paquete npm global. Desde un pago de origen, el mismo desinstalador se ejecuta como `npm run uninstall` y `npm run uninstall:full`. `npm run uninstall` omite el paquete global, así que elimine uno con `npm uninstall -g omniroute`.
 
 ### Mantenga sus datos
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Esto elimina la aplicación OmniRoute pero** conservas** su base de datos, configuraciones, claves API y configuraciones del proveedor en `~/.omniroute/`. Úselo si planea reinstalar más tarde y desea mantener su configuración.
+Esto elimina la aplicación OmniRoute pero** conservas** su base de datos, configuraciones, claves API y configuraciones del proveedor en el directorio de datos, e imprime dónde está ese directorio. Úselo si planea reinstalar más tarde y desea mantener su configuración.
 
 ### Eliminación completa
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
+
+pregunta `omniroute uninstall --full` antes de borrar el directorio de datos. Agregue `--yes` para omitir la pregunta; sin una terminal, como en un script, el comando se detiene a menos que se proporcione `--yes`. El desinstalador se niega a borrar la raíz del sistema de archivos, el directorio de inicio o un directorio que lo contiene (un `DATA_DIR` configurado en `/` o `$HOME`, por ejemplo) y se detiene antes de cambiar algo.
 
 Esto elimina la aplicación.** y borra permanentemente** todos los datos:
 
 - Base de datos (`storage.sqlite`)
 - Configuraciones de proveedores y claves API
-- Archivos de copia de seguridad
+- Copias de seguridad de la base de datos (las copias de seguridad de la configuración del cliente se copian primero, como se describe en [Revertir la configuración del cliente](#revert-client-configuration) )
 - Archivos de registro
-- Todos los archivos en el directorio `~/.omniroute/`
+- Todos los demás archivos en el directorio de datos. El desinstalador lo encuentra de la misma manera que lo hace la aplicación (consulte [Directorios de datos](#data-directories) ).
 
-> ⚠️** Advertencia:** `npm run uninstall:full` es irreversible. Todas las conexiones de su proveedor, combos, claves API e historial de uso se eliminarán permanentemente.
+> ⚠️** Advertencia:** `omniroute uninstall --full` y `npm run uninstall:full` son irreversibles. Todas las conexiones de su proveedor, combos, claves API e historial de uso se eliminarán permanentemente.
 
 ---
 
@@ -86,6 +110,8 @@ Esto elimina la aplicación.** y borra permanentemente** todos los datos:
 > Primero [revierta la configuración del cliente](#revert-client-configuration), mientras OmniRoute todavía se está ejecutando.
 
 ### Instalación global NPM
+
+`omniroute uninstall --full` realiza los dos pasos siguientes y mantiene las copias de seguridad de la configuración del cliente (consulte [Eliminación completa](#full-removal) ). A mano:
 
 ```bash
 # Remove the global package
@@ -159,26 +185,26 @@ rm -rf ~/.omniroute
 
 ## Directorios de datos
 
-De forma predeterminada, OmniRoute almacena los datos en las siguientes ubicaciones:
+OmniRoute almacena datos en las siguientes ubicaciones de forma predeterminada:
 
-| Plataforma         | Ruta predeterminada            | Anulación                             |
-| ------------------ | ------------------------------ | ------------------------------------- |
-| Linux              | `~/.omniroute/`                | Variable de entorno `DATA_DIR`        |
-| macOS              | `~/.omniroute/`                | Variable de entorno `DATA_DIR`        |
-| Windows            | `%APPDATA%/omniroute/`         | Variable de entorno `DATA_DIR`        |
-| Docker             | `/app/data/` (volumen montado) | Variable de entorno `DATA_DIR`        |
-| Compatible con XDG | `$XDG_CONFIG_HOME/omniroute/`  | Variable de entorno `XDG_CONFIG_HOME` |
+| Plataforma         | Ruta predeterminada            | Anular                    |
+| ------------------ | ------------------------------ | ------------------------- |
+| Linux              | `~/.omniroute/`                | var env `DATA_DIR`        |
+| macOS              | `~/.omniroute/`                | var env `DATA_DIR`        |
+| Windows            | `%APPDATA%/omniroute/`         | var env `DATA_DIR`        |
+| Docker             | `/app/data/` (volumen montado) | var env `DATA_DIR`        |
+| Compatible con XDG | `$XDG_CONFIG_HOME/omniroute/`  | var env `XDG_CONFIG_HOME` |
 
-### Archivos del directorio de datos
+### Archivos en el directorio de datos.
 
-| Archivo/Directorio   | Descripción                                                           |
-| -------------------- | --------------------------------------------------------------------- |
-| `storage.sqlite`     | Base de datos principal (proveedores, combinaciones, ajustes, claves) |
-| `storage.sqlite-wal` | Registro de escritura anticipada de SQLite (temporal)                 |
-| `storage.sqlite-shm` | Memoria compartida de SQLite (temporal)                               |
-| `call_logs/`         | Archivos de cargas útiles de solicitudes                              |
-| `backups/`           | Copias de seguridad automáticas de la base de datos                   |
-| `log.txt`            | Registro de solicitudes heredado (opcional)                           |
+| File/Directory       | Descripción                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| `storage.sqlite`     | Base de datos principal (proveedores, combos, configuraciones, claves)                   |
+| `storage.sqlite-wal` | Registro de escritura anticipada SQLite (temporal)                                       |
+| `storage.sqlite-shm` | memoria compartida SQLite (temporal)                                                     |
+| `call_logs/`         | Solicitar archivos de carga útil                                                         |
+| `backups/`           | Copias de seguridad de bases de datos y copias de seguridad de configuración del cliente |
+| `log.txt`            | Registro de solicitudes heredado (opcional)                                              |
 
 ---
 

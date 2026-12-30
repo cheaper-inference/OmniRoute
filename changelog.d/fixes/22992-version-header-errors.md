@@ -1,1 +1,0 @@
-- **fix(api):** `X-OmniRoute-Version` is sent on every `/v1/chat/completions` answer, including errors OmniRoute builds itself, and on `GET /v1/models` and `GET /v1/models/{id}` (KEA-10840) ([#22992](https://github.com/cheaper-inference/OmniRoute/pull/22992))

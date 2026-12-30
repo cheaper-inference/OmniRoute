@@ -20,6 +20,7 @@ lastUpdated: 2026-10-18
 4. Add OAuth config in `src/lib/oauth/constants/oauth.ts` if OAuth-based — if the upstream CLI ships a public client_id/secret, embed via `resolvePublicCred()` (see `docs/security/PUBLIC_CREDS.md`), **never** as a literal
 5. Register models in `open-sse/config/providerRegistry.ts`
 6. Write tests in `tests/unit/` (include the publicCreds shape assertion if you added a new embedded default)
+7. Record the provider in the `added` list of `config/quality/provider-provenance.json`, with `providerId`, `addedOn`, `discoveredVia`, `sourceUrl`, `checkedAt` and `checkedExcerpt`, and take its id out of `contributorPending` if it is there (`tests/unit/provider-provenance.test.ts` checks both)
 
 ## Enabling Dual Auth (Multiple API Keys) for a Provider
 

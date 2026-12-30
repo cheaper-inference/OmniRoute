@@ -26,6 +26,23 @@ Ponudnika si predstavljajte kot **mobilnega operaterja**. Tako kot za opravljanj
 Za splošna navodila za nastavitev, omejitve, odpravljanje težav in navodila za preverjanje pristnosti za posamezne ponudnike glejte **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**.
 ---
 
+## Kimi API združljivost
+
+Odprta platforma Moonshot API uporablja ponudnika ID in predpono modela `kimi`, na primer `kimi/k3`. Obstoječe zahteve `moonshot/...` še vedno delujejo. Kimi Code, Kimi Code API-key in Kimi Web ostajajo ločene integracije.
+
+Koda Kimi in povezave API-ključa kode Kimi lahko uporabljajo tudi končno točko Responses Kimi. Uredite povezavo in nastavite** protokol API** do** Odzivi-kompatibilni** . Povezave brez te izbire ohranijo svoj trenutni protokol.
+
+Pri nadgradnji migracija `20261115232030_canonical_kimi_provider` ohrani povezavo IDs, poverilnice in bazo URLs po meri, medtem ko združi shranjene nastavitve ponudnika API, cilje usmerjanja, pravila dostopa in proračune ponudnika. Zgodovinska uporaba in dnevniki klicev hranijo svoja zabeležena imena. Eksplicitne nastavitve Kimi zmagajo v navadnih konfliktih; ročne preglasitve modela ohranijo prednost. Proračuni žetonov ponudnika ohranjajo porabljeno uporabo in strožjo omogočeno omejitev. Politike modelnih žetonov hranijo natančne nize obsega, IDs, omejitve, razporede, števce in neodvisno ponastavijo dnevnike. Nezdružljivi omogočeni urniki ponastavitve ponudnika, nasprotujoča si aktivna okna kvote Kimi ali konflikt izbirnika Chaos, ki bi razširil izbiro računa, ustavijo selitev atomsko; razrešite te spore, preden znova poskusite nadgraditi. Neberljiva dediščina JSON ostaja ohranjena. Shranjena preglasitev Chaosa z imenom `kimi` ali `moonshot` tudi ustavi selitev, ko se povezava ID ujema s tem imenom in druga povezava pred nadgradnjo uporablja isto neobdelano ime ponudnika, vključno z onemogočenimi preglasitvami in neaktivnimi povezavami; preimenujte povezavo v trčenju ali odpravite preglasitev pred ponovnim poskusom.
+
+Odkrivanje modela uporablja osnovo URL izbrane povezave, vključno s končnimi točkami CN. Tako pretočni kot nepretočni odjemalci uporabljajo upstream SSE; nepretočni odjemalci prejmejo medpomnilnik JSON.
+
+## Ponudniki, ki jih uporablja predpona
+
+Ti ponudniki uporabljajo povezavo z ključem API in njihovi modeli klepeta potrebujejo predpono ponudnika:
+
+- **LunaRoute** (`lunaroute/` ali `lr/`) zajema klepet, odgovore, sporočila, vdelave, prerazvrščanje, zvočni prepis, ustvarjanje slik in urejanje slik z eno tipko. Na primer, `lunaroute/glm-5.3-flash` deluje na `/v1/chat/completions`. Urejanje slik sprejme do 4 referenčne slike. Njegovi odločitveni modeli so navedeni pod [Tipizirane odločitve](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) ponuja `scaledown/summarize` in `scaledown/extract` na `/v1/chat/completions`.
+
 ## Hitri začetek: povežite svojega prvega ponudnika
 
 ### Izbirna začetna nastavitev brezplačnih ponudnikov

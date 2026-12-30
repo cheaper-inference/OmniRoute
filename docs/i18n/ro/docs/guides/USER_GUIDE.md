@@ -607,28 +607,29 @@ post_install() {
 
 ### Variabile de mediu
 
-| Variabilă                               | Implicit                 | Descriere                                                                                                                                                                          |
-| --------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(generat automat)_      | JWT semnare secret — generat automat la prima rulare și a persistat în `server.env`; setați-l în mod explicit când directorul de date este efemer                                  |
-| `INITIAL_PASSWORD`                      | _(dezactivat)_           | Prima parolă de conectare. Instalările npm/source încep cu `CHANGEME`: înlocuiți-l. Dezactivat: expert de onboarding                                                               |
-| `DATA_DIR`                              | `~/.omniroute`           | Director de date (db, utilizare, jurnale)                                                                                                                                          |
-| `PORT`                                  | cadru implicit           | Port de serviciu (`20128` în exemple)                                                                                                                                              |
-| `HOSTNAME`                              | cadru implicit           | Leagă gazdă (Docker este implicit la `0.0.0.0`)                                                                                                                                    |
-| `NODE_ENV`                              | implicit de rulare       | Setați `production` pentru implementare                                                                                                                                            |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | Baza publică URL a apărut pe tabloul de bord și a fost expusă serverului (înlocuiește vechiul `BASE_URL`)                                                                          |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | URL de bază pentru punctul final de sincronizare în cloud (înlocuiește vechiul `CLOUD_URL`)                                                                                        |
-| `API_KEY_SECRET`                        | _(generat automat)_      | secret HMAC pentru cheile API generate — generat automat la prima rulare și persistat la `server.env`                                                                              |
-| `REQUIRE_API_KEY`                       | `false`                  | Aplicați cheia Bearer API pe `/v1/*`                                                                                                                                               |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                  | Permiteți utilizatorilor de tablou de bord autentificați să dezvăluie valorile cheilor API stocate complete, la cerere                                                             |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | cadență de reîmprospătare la nivelul serverului pentru datele din cache ale Limitelor furnizorului; butoanele de reîmprospătare UI declanșează în continuare sincronizarea manuală |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | Dezactivați instantaneele automate SQLite înainte de writes/import/restore; backup-urile manuale încă funcționează                                                                 |
-| `APP_LOG_TO_FILE`                       | `true`                   | Activează înregistrarea aplicației și a jurnalului de audit pe disc                                                                                                                |
-| `AUTH_COOKIE_SECURE`                    | `false`                  | Forțați cookie-ul de autentificare `Secure` (în spatele proxy-ului invers HTTPS )                                                                                                  |
-| `CLOUDFLARED_BIN`                       | neasezat                 | Utilizați un binar `cloudflared` existent în loc de descărcare gestionată                                                                                                          |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | Transport pentru tuneluri rapide gestionate (`http2`, `quic` sau `auto`)                                                                                                           |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                    | limita heap Node.js în MB                                                                                                                                                          |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | Numărul maxim de intrări în cache prompte                                                                                                                                          |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | Numărul maxim de intrări semantice în cache                                                                                                                                        |
+| Variabilă                                      | Implicit                                            | Descriere                                                                                                                                                                           |
+| ---------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(generat automat)_                                 | JWT semnare secret — generat automat la prima rulare și a persistat în `server.env`; setați-l în mod explicit când directorul de date este efemer                                   |
+| `INITIAL_PASSWORD`                             | _(dezactivat)_                                      | Prima parolă de conectare. Golit în `.env.example`, așa că instalările npm/source încep fără unul și vrăjitorul de onboarding îl solicită                                           |
+| `DATA_DIR`                                     | `~/.omniroute`                                      | Director de date (db, utilizare, jurnale)                                                                                                                                           |
+| `PORT`                                         | cadru implicit                                      | Port de serviciu (`20128` în exemple)                                                                                                                                               |
+| `HOSTNAME`                                     | cadru implicit                                      | Leagă gazdă (Docker este implicit la `0.0.0.0`)                                                                                                                                     |
+| `NODE_ENV`                                     | implicit de rulare                                  | Setați `production` pentru implementare                                                                                                                                             |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                            | Baza publică URL a apărut pe tabloul de bord și a fost expusă serverului (înlocuiește vechiul `BASE_URL`)                                                                           |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                             | URL de bază pentru punctul final de sincronizare în cloud (înlocuiește vechiul `CLOUD_URL`)                                                                                         |
+| `API_KEY_SECRET`                               | _(generat automat)_                                 | secret HMAC pentru cheile API generate — generat automat la prima rulare și persistat la `server.env`                                                                               |
+| `REQUIRE_API_KEY`                              | `false`                                             | Aplicați cheia Bearer API pe `/v1/*`                                                                                                                                                |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                             | Permiteți utilizatorilor de tablou de bord autentificați să dezvăluie valorile cheilor API stocate complete, la cerere                                                              |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                | cadență de reîmprospătare la nivelul serverului pentru datele din cache ale Limitelor furnizorului; butoanele de reîmprospătare UI declanșează în continuare sincronizarea manuală  |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(urmează `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | cadență de reîmprospătare la nivelul serverului pentru datele furnizate în cache ale limitelor furnizorului pe conexiunile cu cheia API (non-OAuth); unset urmează intervalul OAuth |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                             | Dezactivați instantaneele automate SQLite înainte de writes/import/restore; backup-urile manuale încă funcționează                                                                  |
+| `APP_LOG_TO_FILE`                              | `true`                                              | Activează înregistrarea aplicației și a jurnalului de audit pe disc                                                                                                                 |
+| `AUTH_COOKIE_SECURE`                           | `false`                                             | Forțați cookie-ul de autentificare `Secure` (în spatele proxy-ului invers HTTPS )                                                                                                   |
+| `CLOUDFLARED_BIN`                              | dezinstalat                                         | Utilizați un binar `cloudflared` existent în loc de descărcare gestionată                                                                                                           |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                             | Transport pentru tuneluri rapide gestionate (`http2`, `quic` sau `auto`)                                                                                                            |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                               | limita heap Node.js în MB                                                                                                                                                           |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                | Numărul maxim de intrări în cache prompte                                                                                                                                           |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                               | Numărul maxim de intrări semantice în cache                                                                                                                                         |
 
 Pentru referința completă a variabilei de mediu, consultați [README](../README.md).
 
@@ -665,7 +666,7 @@ Pentru referința completă a variabilei de mediu, consultați [README](../READM
 
 **xAI (`xai/`)** — Grok nativ: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — găzduit de UE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retrage Codestral pe 2026-12-31; OmniRoute îl respinge cu 410 de la acea dată)
+**Mistral (`mistral/`)** — găzduit de UE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (se pensionează 2027-04-30; folosește `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retrage Codestral pe 2026-12-31; OmniRoute îl respinge cu 410 de la acea dată)
 
 **Perplexitate (`pplx/`)** — Căutare mărită: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -733,6 +734,12 @@ Note:
 - Furnizorii OpenRouter și OpenAI/Anthropic-compatible sunt gestionați de la** Modele disponibile** numai. Adăugarea manuală, importarea și sincronizarea automată ajung toate în aceeași listă de modele disponibile, deci nu există o secțiune separată de modele personalizate pentru acei furnizori.
 - The** Modele personalizate** secțiunea este destinată furnizorilor care nu expun importurile gestionate de modele disponibile.
 
+### Anthropic încorporat cu un punct final personalizat Messages
+
+Pentru a trimite un încorporat**Anthropic** Conexiune API-key printr-un gateway, editați conexiunea, alegeți** Avansat: suprascrieți baza URL** , și introduceți punctul final complet al gateway-ului Messages, de exemplu `https://gateway.example/v1/messages?deployment=blue`. OmniRoute folosește acel URL pentru solicitări și pentru verificarea conexiunii. Adaugă `beta=true` numai atunci când interogarea nu are niciun parametru `beta` și lasă restul interogării așa cum este scris, astfel încât un URL semnat continuă să funcționeze. Un URL care nu analizează sau care nu este `http` sau `https`, nu reușește cererea în loc să se întoarcă la `api.anthropic.com`.
+
+Punctul final se aplică numai cheilor API. Un simbol OAuth Claude (`sk-ant-oat…`) pe această conexiune păstrează propriul punct final al lui Anthropic. Tokenurile de configurare aparțin furnizorului de cod Claude, consultați [Codul Claude cu un simbol `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
 ### Furnizori personalizați compatibili cu OpenAI
 
 Orice gateway care rostește OpenAI API (un proxy auto-găzduit, vLLM, un agregator terță parte) poate fi adăugat ca propriul nod de furnizor:
@@ -762,10 +769,12 @@ Aceste chei merg în `providerSpecificData` a unei conexiuni (de exemplu, prin `
 
 - `toolNameMaxLength` (întreg, 1–1024) — pentru conexiuni compatibile cu formatul chat OpenAI al căror gateway respinge numele lungi de instrumente. Numele mai lungi sunt trimise ca aliasuri scurte și restaurate în răspuns. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go și Muse Code numesc deja alias de peste 64 de caractere fără nicio setare. O valoare de conexiune înlocuiește valoarea implicită Azure OpenAI / Azure AI Foundry (o conexiune Azure în spatele unui gateway mai strict) și stabilește limita pentru un nod compatibil personalizat; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go și Muse Code își păstrează limita de registry și o ignoră.
 - `quotaEndpoint` — punctul final quota/credits al gateway-ului, citiți pentru banda de cote din tabloul de bord și rutare în funcție de cotă. Funcționează atât pe conexiuni compatibile cu OpenAI, cât și cu Anthropic; forma completă este documentată în `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: setați-l la `"openai-format"` pentru a păstra marcatorii `cache_control` de client în cererile în format OpenAI, pentru upstream-uri care le acceptă, cum ar fi LiteLLM sau proxy-uri compatibile cu Anthropic. Este dezactivat implicit. Conexiunile compatibile cu OpenAI îl au și în tabloul de bord, așa cum** Cache control passthrough** în casetele de dialog Adăugați și Editați conexiunea. Această opțiune nu este suficientă singură. Cu** Client Cache Control** pe automat (implicit), marcatorii sunt păstrați numai pentru solicitările de cod Claude și numai atunci când conexiunea setează și `cache.supportsPromptCaching` la `true`, ca în exemplul de mai jos. Pentru a le păstra pentru fiecare client, alegeți** Păstrează întotdeauna** în schimb. `PUT` înlocuiește întregul obiect `cache`, deci trimiteți ambele chei.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -802,7 +811,7 @@ Doar cererile trimise către un peer URL listat în mod explicit primesc antetul
 
 ### Rute de furnizori dedicate
 
-Direcționați cererile direct către un anumit furnizor cu validarea modelului:
+Dirijați cererile direct către un anumit furnizor cu validarea modelului:
 
 ```bash
 POST http://localhost:20128/v1/providers/openai/chat/completions
@@ -909,7 +918,7 @@ Configurați prin** Tabloul de bord → Setări → Rutare** . Tabloul de bord e
 - `auto` — bazat pe scoruri pentru toți candidații
 - `lkgp` (Ultimul furnizor bun cunoscut) — fixează ultimul furnizor de succes, apoi revine la reguli
 - `context-optimized` — încearcă mai întâi modelul cu cea mai mare fereastră de context cunoscută
-- `context-relay` — ordine de prioritate plus un rezumat de transfer atunci când conversația este mutată într-un alt cont
+- `context-relay` — ordine de prioritate plus un rezumat de transfer atunci când conversația se mută într-un alt cont
 
 #### Antet de sesiune lipicios extern
 
@@ -1025,7 +1034,6 @@ OmniRoute implementează rezistența la nivel de furnizor cu cinci componente:
    - **Răcire de bază** — Fereastra de răcire implicită pentru eșecurile din amonte care pot fi reîncercate
    - **Utilizați sfaturi de reîncercare în amonte** — Onorează `Retry-After` autorizat sau resetează sugestiile atunci când sunt furnizate
    - **Pași de retragere maximă** — Nivel maxim de retragere exponențială pentru defecțiuni repetate
-
 3. **Furnizor Circuit Breaker** — Urmărește eșecurile furnizorului de la capăt la capăt, marchează un furnizor degradat la pragul de avertizare configurat și deschide întrerupătorul atunci când este atins pragul de eșec configurat:
    - **Pragul de degradare** — Eșecuri consecutive ale furnizorului înainte de a introduce `DEGRADED`
    - **Pragul de eșec** — Eșecuri consecutive ale furnizorului înainte de a introduce `OPEN`
@@ -1095,7 +1103,7 @@ Pagina de setări este organizată în** 7 file** pentru navigare usoara:
 | **Reziliență** | Coada de solicitări, răcirea conexiunii, configurarea întrerupătorului furnizorului și comportamentul de așteptare pentru răcire                                               |
 | **Avansat**    | Configurație globală de proxy (HTTP/SOCKS5), înlocuiri de proxy pentru fiecare furnizor                                                                                        |
 
-General nu mai dublează înregistrările doar pentru citire și notele din cache. Setările de reținere și optimizare a bazei de date sunt menținute prin `/api/settings/database`; ștergerea manuală a memoriei cache folosește `DELETE /api/cache`. Limitele rândurilor de jurnal de solicitare și proxy sunt controlate de `CALL_LOGS_TABLE_MAX_ROWS` și `PROXY_LOGS_TABLE_MAX_ROWS`.
+General nu mai dublează înregistrările numai pentru citire și notele din cache. Setările de reținere și optimizare a bazei de date sunt menținute prin `/api/settings/database`; ștergerea manuală a memoriei cache folosește `DELETE /api/cache`. Limitele rândurilor de jurnal de solicitare și de proxy sunt controlate de `CALL_LOGS_TABLE_MAX_ROWS` și `PROXY_LOGS_TABLE_MAX_ROWS`.
 
 ---
 
@@ -1152,7 +1160,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **Text-to-speech (`POST /v1/audio/speech`)** furnizori:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI își închide modelele de vorbire pe 2027-01-06)
 - `hyperbolic/`
 - `deepgram/` (Aura)
 - `nvidia/` (Magpie TTS)
@@ -1184,7 +1192,7 @@ Configurați echilibrarea per-combo în** Tabloul de bord → Combo → Create/E
 | **Cel mai puțin folosit**    | Rute către modelul cu cele mai puține solicitări recente (folosește valori combinate) |
 | **Optimizat pentru costuri** | Rute către cel mai ieftin model disponibil (folosește tabelul de prețuri)             |
 
-Pot fi setate setările implicite globale de combo** Dashboard → Settings → Routing → Combo Defaults** . Timeout-urile țintă combinate moștenesc în mod prestabilit timpul de expirare a solicitării curente. Utilizare** Timeout țintă (secunde)** pentru setările implicite de combo sau pentru o combo individuală numai atunci când o limită mai scurtă pe țintă ar trebui să declanșeze o rezervă mai rapidă.
+Pot fi setate setările implicite globale pentru combo** Dashboard → Settings → Routing → Combo Defaults** . Timeout-urile țintă combinate moștenesc în mod prestabilit timpul de expirare a solicitării curente. Utilizare** Timeout țintă (secunde)** pentru setările implicite de combo sau pentru o combo individuală numai atunci când o limită mai scurtă pe țintă ar trebui să declanșeze o rezervă mai rapidă.
 
 Optimizările combinate cu latență zero sunt opt-in. Pleacă** Optimizări cu latență zero** dezactivat pentru a împiedica aceste funcții de latență să concureze ținte de rezervă, să omite ținte pe baza istoricului TTFT sau să comprima solicitările de rezervă; activarea acestuia permite acoperirea configurată, ochiurile TTFT predictive și compresia proactivă de rezervă pentru a tranzacționa fidelitatea routing/request pentru o latență mai mică.
 
@@ -1209,19 +1217,19 @@ Acces prin** Tabloul de bord → Health** . Prezentare generală a stării siste
 
 ---
 
-## 🤖 Rutare automată (fără configurare)
+## 🤖 Auto-Routing (Zero-config)
 
-OmniRoute include un **router automat bazat pe scoruri**, care alege cel mai bun model pentru fiecare solicitare dintre toți furnizorii conectați — fără combinații de întreținut. Trimiteți pur și simplu solicitarea folosind unul dintre prefixele `auto/*`, iar OmniRoute va asambla dinamic o combinație virtuală, evaluând candidații în funcție de latență, cost, rata de succes, compatibilitatea cu dimensiunea contextului, adecvarea modelului pentru sarcină, eșecurile recente, cotă și starea mecanismului de întrerupere a circuitului.
+OmniRoute este livrat cu a** auto-ruter bazat pe scor** care alege cel mai bun model pentru fiecare solicitare pentru fiecare furnizor conectat — fără combo de întreținut. Doar trimiteți cererea cu unul dintre prefixele `auto/*` și OmniRoute va asambla o combo virtuală din mers, punctând candidații în funcție de latență, cost, rata de succes, adaptare la context, adaptarea modelului pentru sarcină, eșecuri recente, cotă și starea întrerupătorului.
 
-| Prefix         | Optimizează pentru                                                                                             |
-| -------------- | -------------------------------------------------------------------------------------------------------------- |
-| `auto`         | Opțiune implicită echilibrată (latență × cost × rata de succes)                                                |
-| `auto/coding`  | Sarcini de programare: preferă Claude, GPT-5, GLM, Kimi, Qwen Coder, programatoarele DeepSeek                  |
-| `auto/cheap`   | Cel mai mic cost per token, acceptă o latență mai mare                                                         |
-| `auto/fast`    | Cea mai mică latență, ignoră costul                                                                            |
-| `auto/offline` | Numai furnizori locali (Ollama, vLLM, llama.cpp) — util pentru configurații izolate de rețea                   |
-| `auto/smart`   | Calitatea raționamentului pe primul loc (Opus, GPT-5 xhigh, R1, raționament GLM 5.1)                           |
-| `auto/lkgp`    | „Ultimul furnizor cunoscut ca funcțional” — fixează ultimul furnizor utilizat cu succes, apoi revine la reguli |
+| Prefix         | Optimizează pentru                                                                                                                              |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Implicit echilibrat (latență × cost × rata de succes)                                                                                           |
+| `auto/coding`  | Sarcini de codare: preferă Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek                                                                       |
+| `auto/cheap`   | Cel mai mic $/token, acceptă o latență mai mare                                                                                                 |
+| `auto/fast`    | Cea mai mică latență, ignoră costul                                                                                                             |
+| `auto/offline` | Favorizează cota și limita de tarif (pachet `offline-friendly` ). Nu numai local: solicitările ajung în continuare la furnizorii dvs. conectați |
+| `auto/smart`   | Calitatea raționamentului mai întâi (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                                                  |
+| `auto/lkgp`    | „Ultimul furnizor bun cunoscut” — fixează ultimul furnizor de succes, apoi revine la reguli                                                     |
 
 Exemplu:
 
@@ -1231,12 +1239,12 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto/coding",
-    "messages": [{ "role": "user", "content": "Refactorizați această funcție Python" }],
+    "messages": [{ "role": "user", "content": "Refactor this Python function" }],
     "stream": true
   }'
 ```
 
-Routerul automat este descris în detaliu în [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — inclusiv modul de ajustare a ponderilor de evaluare, de adăugare a furnizorilor pe lista neagră și de inspectare a deciziilor de rutare în **Panou de control → Combinație automată**.
+Routerul automat este descris pe deplin în [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — inclusiv cum să reglați ponderile de punctare, furnizorii de lista neagră și să inspectați deciziile de rutare în** Tabloul de bord → Auto Combo** .
 
 ---
 

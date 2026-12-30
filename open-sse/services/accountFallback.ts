@@ -20,6 +20,8 @@ import {
 } from "../config/errorConfig.ts";
 import {
   getCodeBuddyBadRequestMatch,
+  getOpencodeGoPlanLimitMatch,
+  shouldAbortFallbackOnCodeBuddyRestriction,
   getOpencodeModelUnavailableMatch,
   getOperatorErrorRuleMatch,
   getProviderErrorRuleMatch,
@@ -34,11 +36,7 @@ import { isContentPolicyRefusal } from "../utils/contentPolicyError.ts";
 import { isAntigravityRequestRefusal } from "./antigravity429Guard.ts";
 import { isRequestScopedMisalignmentRefusal } from "../utils/providerSafety.ts";
 import { isRegistryPassthroughProvider } from "./passthroughRegistry.ts";
-import {
-  getProviderCategory,
-  getRegistryEntry,
-  isLocalProvider,
-} from "../config/providerRegistry.ts";
+import { getProviderCategory, getRegistryEntry } from "../config/providerRegistry.ts";
 import {
   DEFAULT_RESILIENCE_SETTINGS,
   resolveResilienceSettings,
@@ -48,7 +46,12 @@ import {
   getAllCircuitBreakerStatuses,
   getCircuitBreaker,
 } from "../../src/shared/utils/circuitBreaker";
-import { MODEL_ACCESS_DENIED_PATTERNS, isModelScoped400 } from "./modelAccessDenied.ts";
+import {
+  MODEL_ACCESS_DENIED_PATTERNS,
+  MODEL_UNSUPPORTED_PATTERNS,
+  isModelScoped400,
+} from "./modelAccessDenied.ts";
+import { inOrder } from "../utils/orderedText.ts";
 import { isAssistantPrefillUnsupportedError } from "./assistantPrefillError.ts";
 import {
   connectionCircuitBreakerName,
@@ -60,18 +63,14 @@ import {
   type FailureKind,
 } from "../../src/shared/utils/classify429";
 import { recordProviderSuccess as resetCooldownFailureCount } from "./providerCooldownTracker.ts";
-import {
-  resolveProviderId,
-  isLocalProvider as isLocalProviderId,
-  isSelfHostedChatProvider,
-} from "../../src/shared/constants/providers";
+import { resolveProviderId } from "../../src/shared/constants/providers";
 import { resolveUseUpstream429BreakerHints } from "../../src/shared/utils/providerHints";
 import { getCodexModelLockScope } from "../config/codexQuotaScopes.ts";
 import {
   getQuotaScopedModelForProvider,
   isAntigravityQuotaProvider,
 } from "./antigravityQuotaFamily.ts";
-import { persistAntigravityFamilyCooldownIfQuota } from "./antigravityFamilyCooldown.ts";
+import { persistAntigravityFamilyCooldownIfQuota } from "./antigravityFamilyPsd.ts";
 import {
   classifyGeminiQuotaMetricFromText,
   isRpdExhausted,
@@ -93,6 +92,7 @@ import { isMoonshotAccountBalanceExhausted } from "./usage/moonshotOpenPlatform.
 import {
   isAnthropicAccountCreditExhausted,
   isAnthropicCreditProvider,
+  isAnthropicUsageLimitWithReset,
 } from "./accountFallback/anthropicAccountCredit.ts";
 import { isTpdRateLimit, resolveTpdCooldownMs, nextConfiguredResetMs } from "./dailyQuotaReset.ts";
 import { resolveRetryAfterHeaderMaxMs, resolveRetryAfterResetAtMs } from "./upstreamRetryAfter.ts";
@@ -103,6 +103,8 @@ import {
   registerCrossKeyModelCooldownProviderResolver,
   resetCrossKeyModelCooldowns,
 } from "./accountFallback/crossKeyModelCooldown.ts";
+import { bumpModelLockRevision } from "./accountFallback/modelLockRevision.ts";
+import { createRuntimeProfileMemo } from "./accountFallback/runtimeProfileMemo.ts";
 
 registerCrossKeyModelCooldownProviderResolver(resolveProviderId);
 
@@ -175,7 +177,15 @@ import {
 import { isTransientComboCooldownReason } from "./combo/comboCooldownRetry.ts";
 import { evictLockoutOverflow } from "./accountFallback/lockoutEviction.ts";
 export { MODEL_LOCKOUT_EVICTION_CAP } from "./accountFallback/lockoutEviction.ts";
-export { hasPerModelFailureScope } from "./accountFallback/perModelFailureScope.ts";
+export {
+  hasPerModelFailureScope,
+  hasPerModelQuota,
+} from "./accountFallback/perModelFailureScope.ts";
+import { hasPerModelQuota, isCompatibleProvider } from "./accountFallback/perModelFailureScope.ts";
+
+// hasPerModelQuota is defined in ./accountFallback/perModelFailureScope.ts
+// (shared with perModelQuota callers without an import cycle). Re-exported
+// here so existing importers of this barrel keep working.
 import {
   hasKimiAuthDenial,
   isKimiCoding,
@@ -193,15 +203,24 @@ import {
 export { CONCURRENCY_LIMIT_COOLDOWN_MS } from "./accountFallback/concurrencyLimit429.ts";
 import { capScaledCooldownMs } from "./accountFallback/cooldownCap.ts";
 import { resolveApiKeyForbiddenFallback } from "./accountFallback/nonRetryableUpstream.ts";
+import { isBadKey400 } from "./accountFallback/badKey400.ts";
 import * as exactModelLock from "./accountFallback/exactModelLock.ts";
+import {
+  isLockProviderIndexEnabled,
+  ProviderIndexedMap,
+} from "./accountFallback/lockProviderIndex.ts";
 import {
   declaredUpstreamResetAt,
   mergeUpstreamResetAt,
   upstreamResetAtField,
 } from "./accountFallback/upstreamResetStamp.ts";
 import { isCreditsExhaustedWithSharedWallet } from "./accountFallback/sharedWalletCredits.ts";
-import { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
 import {
+  CREDITS_EXHAUSTED_SIGNALS,
+  isFreeQuotaExhausted403,
+} from "./accountFallback/creditExhaustionSignals.ts";
+import {
+  isCreditQuotaTextForStatus,
   isCreditsExhaustedForStatus,
   quotaTextSignalCountsForStatus,
 } from "./accountFallback/creditsExhaustedForStatus.ts";
@@ -436,7 +455,7 @@ const REQUEST_SIZE_ERROR_RE =
 // real provider error body, so its structure (Google QuotaFailure details, retry hints) parses.
 const ERROR_TEXT_CAP = 2000;
 const ERROR_JSON_CAP = 16_000;
-function capErrorText(text: string): string {
+export function capErrorText(text: string): string {
   const cap = /^\s*[{[]/.test(text) ? ERROR_JSON_CAP : ERROR_TEXT_CAP;
   if (text.length <= cap) return text;
   return `${text.slice(0, cap / 2)}\n${text.slice(-cap / 2)}`;
@@ -448,63 +467,16 @@ function capErrorText(text: string): string {
 export const DASHSCOPE_DEAD_ACCOUNT_RE =
   /\barrearage\b|please make sure your account is in good standing|accessdenied\.unpurchased|please make sure you are eligible for using the model/i;
 
-// Context overflow patterns — the prompt exceeds the model's maximum context length.
-// Different providers phrase this differently. Used to decide whether a 400 error
-// should trigger combo fallback (a different model may have a larger context window).
-// Exported so combo.ts's isContextOverflow400() guard (open-sse/services/combo.ts)
-// can reuse this single source of truth instead of maintaining its own,
-// independently-drifting pattern list (see issue #6637).
-export const CONTEXT_OVERFLOW_PATTERNS = [
-  /\binput is too long\b/i,
-  /\binput too long\b/i,
-  /\bcontext.*(too long|exceeded|overflow|limit)/i,
-  /\btoo many tokens\b/i,
-  /\bprompt is too long\b/i,
-  /\bcontext window/i,
-  /\bmaximum context/i,
-  // "The prompt is longer than the model's context length" (Kimi/Moonshot and gateways in front of
-  // it) and "exceeds the context length". Not a bare `context length`: a validation echo such as
-  // "context length must be an integer" is not an overflow.
-  /\blonger than\b[^.]*\bcontext[ _-]?length\b/i,
-  /\bexceed(?:s|ed|ing)?\b[^.]*\bcontext[ _-]?length\b/i,
-  // Safe: every consumer routes through isContextOverflowText(), which excludes TPM/RPM wording first.
-  /\bmax.*token/i,
-  /\btoken limit/i,
-  /\brequest too large\b/i,
-];
-
-/** Rate-limit TPM/RPM wording must never be treated as context overflow. */
-export function isTokenRateLimitWording(errorText: string | null | undefined): boolean {
-  const text = String(errorText || "");
-  if (!text) return false;
-  return (
-    /maximum input tokens?\s+per\s+(?:minute|second|hour|day)\b/i.test(text) ||
-    /\btokens?\s+per\s+(?:minute|second|hour|day)\b/i.test(text) ||
-    /\btpm\b/i.test(text) ||
-    /\brpm\b/i.test(text)
-  );
-}
-
-// Phrases that only a real context overflow uses; they outrank the validation exclusion below.
-const STRONG_CONTEXT_OVERFLOW_RE =
-  /\b(?:maximum context|context (?:length|window))\b|context_length_exceeded|\b(?:prompt is |input (?:is )?)too long\b/i;
-
-/** Shared context-overflow text match with TPM/RPM and parameter-validation exclusions. */
-export function isContextOverflowText(errorText: string | null | undefined): boolean {
-  const text = String(errorText || "");
-  if (!text) return false;
-  if (isTokenRateLimitWording(text)) return false;
-  if (!STRONG_CONTEXT_OVERFLOW_RE.test(text)) {
-    if (/\b(?:invalid_value|invalid_type)\b/i.test(text)) return false;
-    if (
-      /\b(?:max_tokens|max_completion_tokens|max_output_tokens)\b/i.test(text) &&
-      /\b(?:invalid|illegal|param(?:eter)?|expected|must be|range)\b/i.test(text)
-    ) {
-      return false;
-    }
-  }
-  return CONTEXT_OVERFLOW_PATTERNS.some((p) => p.test(text));
-}
+// Context overflow text helpers moved to ./accountFallback/contextOverflow.ts
+// (leaf module, no import cycle). accountFallback.ts re-exports the public names
+// so consumer import paths stay unchanged.
+import { isContextOverflowText } from "./accountFallback/contextOverflow.ts";
+export {
+  CONTEXT_OVERFLOW_PATTERNS,
+  isTokenRateLimitWording,
+  isContextOverflowText,
+  extractEstimatedInputTokensFromOverflowText,
+} from "./accountFallback/contextOverflow.ts";
 
 // Structured error codes that reliably indicate model access denied
 // (more reliable than regex on human-readable messages).
@@ -548,7 +520,7 @@ export const AUTH_CREDENTIAL_ERROR_PATTERNS = [
   /\bnot\s+authenticated\b/i,
 ];
 
-// #10460: strict subset of MODEL_ACCESS_DENIED_PATTERNS that is unambiguously
+// #10460: MODEL_UNSUPPORTED_PATTERNS is the subset of MODEL_ACCESS_DENIED_PATTERNS that is unambiguously
 // PROVIDER-wide — the model does not exist / is not served by this provider at all, so
 // no account of that provider could serve it (e.g. "The requested model is not
 // supported", "model not found"). Deliberately EXCLUDES the "access"/"permission"
@@ -557,16 +529,6 @@ export const AUTH_CREDENTIAL_ERROR_PATTERNS = [
 // entitlement gap (e.g. PRO vs free tier) where a *different* account of the same
 // provider may still have access, so they must keep rotating through the normal
 // account-cooldown path — not be treated as provider-wide unsupported.
-const PROVIDER_MODEL_UNSUPPORTED_PATTERNS = [
-  /\binvalid model\b/i,
-  /\bmodel.*not.*(?:available|found|supported|accessible)\b/i,
-  /\bmodel.*(?:does not exist|doesn't exist)\b/i,
-  /\bmodel\b[\s\S]{0,80}?\b(?:does\s+not\s+support|doesn't\s+support|unsupported)\b/i,
-  /\b(?:does\s+not\s+support|doesn't\s+support|unsupported)\b[\s\S]{0,80}?\bmodel\b/i,
-  /\bunsupported\s+model\b/i,
-  /\bplease select a different model\b/i,
-  /\bunknown\s+provider\s+for\s+model\b/i,
-];
 
 /**
  * #10460: is this 400 an unambiguous, PROVIDER-wide "model not supported" response —
@@ -593,14 +555,14 @@ export function isProviderModelUnsupported400(
   // Prefill rejection ("model does not support assistant message prefill") is request-shape.
   if (isAssistantPrefillUnsupportedError(errorText)) return false;
   return (
-    PROVIDER_MODEL_UNSUPPORTED_PATTERNS.some((p) => p.test(errorText)) &&
+    MODEL_UNSUPPORTED_PATTERNS.some((p) => p.test(errorText)) &&
     !getCodeBuddyBadRequestMatch(provider, status, null, errorText, errorCode)
   );
 }
 
 export const MALFORMED_REQUEST_PATTERNS = [
   /\bimproperly formed request\b/i,
-  /\binvalid.*message.*format/i,
+  inOrder(/\binvalid/i, /message/i, /format/i),
   /\bmessages must alternate\b/i,
   /\bempty (message|content)\b/i,
   // Assistant prefill / trailing model turn rejected: body must end with a user turn (request shape).
@@ -609,8 +571,8 @@ export const MALFORMED_REQUEST_PATTERNS = [
   /\brequests\s+ending\s+with\s+a\s+model\s+turn\s+are\s+not\s+supported\b/i,
   // Tool call function name errors
   /\bfunction'?s? name (?:can't|can not|is|has) (?:blank|empty|missing)/i,
-  /function.*name.*(?:blank|empty|missing)/i,
-  /tool_call.*name.*(?:blank|empty|missing)/i,
+  inOrder(/function/i, /name/i, /(?:blank|empty|missing)/i),
+  inOrder(/tool_call/i, /name/i, /(?:blank|empty|missing)/i),
 ];
 
 // Rate-limit text on a 400 — some providers (e.g. MiMoCode) signal throttling with a
@@ -707,17 +669,6 @@ export function isOAuthInvalidToken(errorText: string): boolean {
 
 // ─── Resilience Profile Helper ──────────────────────────────────────────────
 
-function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
-}
-
-function isCompatibleProvider(provider: string | null | undefined): boolean {
-  return (
-    typeof provider === "string" &&
-    (provider.startsWith("openai-compatible-") || provider.startsWith("anthropic-compatible-"))
-  );
-}
-
 function buildProviderProfile(
   category: "oauth" | "apikey",
   settings?: Record<string, unknown> | null,
@@ -772,12 +723,14 @@ export function getProviderProfile(provider: string): ProviderProfile {
   return buildProviderProfile(category, null, provider);
 }
 
+const memoizedProviderProfile = createRuntimeProfileMemo<ProviderProfile>(buildProviderProfile);
+
 export async function getRuntimeProviderProfile(provider: string | null | undefined) {
   try {
     const { getCachedSettings } = await import("@/lib/db/readCache");
     const settings = await getCachedSettings();
     const category = getProviderCategory(provider || "");
-    return buildProviderProfile(category, settings, provider);
+    return memoizedProviderProfile(category, settings, provider);
   } catch {
     return getProviderProfile(provider || "");
   }
@@ -790,12 +743,12 @@ export async function getRuntimeProviderProfile(provider: string | null | undefi
 const MODEL_LOCKOUTS_KEY = Symbol.for("omniroute.modelLockouts");
 const MODEL_FAILURE_STATE_KEY = Symbol.for("omniroute.modelFailureState");
 const globalLockoutStore = globalThis as unknown as Record<symbol, unknown>;
+// The shared map is a ProviderIndexedMap (opt-in provider index, #20374). Every bundle copy runs
+// the same source, so the instance one copy stores has the index methods for the others.
 const modelLockouts =
-  (globalLockoutStore[MODEL_LOCKOUTS_KEY] as Map<string, ModelLockoutEntry> | undefined) ??
-  ((globalLockoutStore[MODEL_LOCKOUTS_KEY] = new Map<string, ModelLockoutEntry>()) as Map<
-    string,
-    ModelLockoutEntry
-  >);
+  (globalLockoutStore[MODEL_LOCKOUTS_KEY] as ProviderIndexedMap<ModelLockoutEntry> | undefined) ??
+  ((globalLockoutStore[MODEL_LOCKOUTS_KEY] =
+    new ProviderIndexedMap<ModelLockoutEntry>()) as ProviderIndexedMap<ModelLockoutEntry>);
 const modelFailureState =
   (globalLockoutStore[MODEL_FAILURE_STATE_KEY] as Map<string, ModelFailureState> | undefined) ??
   ((globalLockoutStore[MODEL_FAILURE_STATE_KEY] = new Map<string, ModelFailureState>()) as Map<
@@ -1003,6 +956,7 @@ export function lockModel(
   // model lockout either; terminal account states are handled elsewhere.
   if (isConnectionCoolingDisabled(connectionId)) return;
   ensureCleanupTimer();
+  bumpModelLockRevision();
   // Pass the status through: getModelLockKey narrows a 404 to the bare model, and
   // without it a 404 recorded with reason "unknown" locked the whole quota family.
   const key = getModelLockKey(provider, connectionId, model, reason, options.status);
@@ -1055,6 +1009,7 @@ const lockExactModelTuple = exactModelLock.createLockExactModel(
 );
 export const lockExactModel: typeof lockExactModelTuple = (provider, connectionId, ...rest) => {
   if (isConnectionCoolingDisabled(connectionId)) return;
+  bumpModelLockRevision();
   lockExactModelTuple(provider, connectionId, ...rest);
 };
 
@@ -1196,15 +1151,17 @@ export function recordModelLockoutFailure(
 export function clearModelLock(
   provider: string,
   connectionId: string,
-  model: string | null | undefined
+  model: string | null | undefined,
+  { crossKey = true }: { crossKey?: boolean } = {}
 ): boolean {
   if (!model) return false;
+  bumpModelLockRevision();
   const clearedKeys = exactModelLock.clearMultiKeyLock(
     modelLockouts,
     modelFailureState,
     getModelLockKeys(provider, connectionId, model)
   );
-  const clearedCrossKey = clearCrossKeyModelCooldown(provider, model);
+  const clearedCrossKey = crossKey && clearCrossKeyModelCooldown(provider, model);
   return clearedKeys || clearedCrossKey;
 }
 
@@ -1225,6 +1182,7 @@ export function clearModelLockExemptingUpstreamResets(
   model: string | null | undefined
 ): boolean {
   if (!model) return false;
+  bumpModelLockRevision();
   return exactModelLock.clearMultiKeyLockExemptingUpstreamResets(
     modelLockouts,
     modelFailureState,
@@ -1246,54 +1204,13 @@ export function clearObservedQuotaFamilyLock(lock: ModelLockoutInfo): boolean {
   ) {
     return false;
   }
+  bumpModelLockRevision();
   return exactModelLock.clearMultiKeyLock(modelLockouts, modelFailureState, [key]);
 }
 
 function isPassthroughCreditScope(provider: string | null | undefined): boolean {
   const canonicalId = resolveProviderId(provider ?? "");
   return isCompatibleProvider(canonicalId) || isRegistryPassthroughProvider(canonicalId);
-}
-
-/**
- * Whether a provider should use per-model lockouts instead of connection-wide cooldowns.
- * Compatible and passthrough providers multiplex multiple upstream models behind one
- * connection, so transient 404/429 responses should stay model-scoped instead of
- * poisoning the whole connection.
- *
- * @param provider - Provider ID
- * @param _model - Model ID (reserved for future use)
- * @param connectionPassthroughModels - Optional per-connection override from providerSpecificData.
- *        When provided, takes precedence over registry/provider-level logic.
- */
-export function hasPerModelQuota(
-  provider: string | null | undefined,
-  _model: string | null | undefined = null,
-  connectionPassthroughModels?: boolean
-): boolean {
-  // Connection-level override takes precedence (e.g., user-configured ModelScope)
-  if (typeof connectionPassthroughModels === "boolean") {
-    return connectionPassthroughModels;
-  }
-  if (!provider) return false;
-  const canonicalId = resolveProviderId(provider);
-  if (getCanonicalLockProvider(canonicalId) === "antigravity") return true;
-  if (getCanonicalLockProvider(canonicalId) === "codex") return true;
-  if (canonicalId === "gemini" || canonicalId === "github") return true;
-  if (canonicalId === "antigravity" || canonicalId === "agy") return true;
-  // #18572: Qoder multiplexes every model behind one connection and answers a queued
-  // request with `503 upstream_busy` naming the model that was queued. Treating that as a
-  // connection cooldown parks every sibling model of the account, so it belongs on the
-  // per-model allowlist instead.
-  if (canonicalId === "qoder") return true;
-  // #11071: getPassthroughProviders() reads the open-sse REGISTRY. A provider can declare
-  // passthroughModels:true in the SHARED registry (src/shared/constants/providers/) and be
-  // absent from that set — 40 of them are, and they are neither local nor self-hosted, so the
-  // branch below never reaches them either. Without this lookup a missing-model 404 on one of
-  // those cools the whole connection instead of locking out the single model.
-  if (isRegistryPassthroughProvider(canonicalId)) return true;
-  if (isCompatibleProvider(canonicalId)) return true;
-  if (isLocalProviderId(canonicalId) || isSelfHostedChatProvider(canonicalId)) return true;
-  return false;
 }
 
 /**
@@ -1400,6 +1317,7 @@ export function decayModelFailureCount(
  * Clear all in-memory model lockouts and failure state (for tests / full reset).
  */
 export function clearAllModelLockouts(): void {
+  bumpModelLockRevision();
   modelLockouts.clear();
   modelFailureState.clear();
   resetCrossKeyModelCooldowns();
@@ -1439,6 +1357,7 @@ export function restoreModelLockoutStateForPersistence(
 ): number {
   if (lockouts.length === 0 && failures.length === 0) return 0;
   ensureCleanupTimer();
+  bumpModelLockRevision();
   let restored = 0;
   for (const [key, entry] of lockouts) {
     if (entry.until <= now) continue; // expired — nothing to re-arm
@@ -1530,7 +1449,14 @@ export function scanTransientModelLock(provider: string, model: string | null | 
   if (templates.length === 0) return null;
 
   let earliest: ModelLockoutEntry | null = null;
-  for (const [key, entry] of modelLockouts) {
+  // Every template key starts with the canonical provider, so the opt-in index may narrow the
+  // scan to that provider's locks. The full scan stays the reference (and the default).
+  const canonical = getCanonicalLockProvider(provider);
+  const candidates =
+    isLockProviderIndexEnabled() && !canonical.includes(":")
+      ? modelLockouts.entriesOfProvider(canonical)
+      : modelLockouts;
+  for (const [key, entry] of candidates) {
     cleanupModelLockKey(key, now);
     if (entry.until <= now) continue;
     if (!isTransientComboCooldownReason(entry.reason)) continue;
@@ -1545,6 +1471,11 @@ export function scanTransientModelLock(provider: string, model: string | null | 
     lockedAt: new Date(earliest.lockedAt).toISOString(),
     failureCount: earliest.failureCount,
   };
+}
+
+/** @internal exported for testing only. */
+export function getLockProviderIndexStateForTests(): "off" | "built" {
+  return modelLockouts.indexBuilt ? "built" : "off";
 }
 
 export type ModelLockoutInfo = {
@@ -2292,8 +2223,8 @@ export function checkFallbackError(
       skipProviderBreaker: true,
     };
   }
-  // A policy refusal belongs to this input, even when relayed with a 403/5xx.
-  // Preserve the refusal; rotating accounts or cooling them down cannot repair it.
+  // A policy refusal (OpenRouter's guardrail too, via matchProviderSafetyStop) belongs to
+  // this input, even when relayed with a 403/5xx; rotating or cooling accounts cannot repair it.
   if (
     isContentPolicyRefusal(structuredError) ||
     isRequestScopedMisalignmentRefusal({ status, code: structuredError?.code })
@@ -2363,14 +2294,17 @@ export function checkFallbackError(
     retryAfterMaxMs?: number
   ): number | null {
     if (!headers) return null;
-    const recordHeaders = headers as Record<string, string>;
 
     // Retry-After header (strict and capped when the provider has a B12 ceiling; an invalid
     // or expired value is discarded so the independent X-RateLimit-Reset below still applies).
     const retryAfterAt = resolveRetryAfterResetAtMs(headers, nowMs, retryAfterMaxMs);
     if (retryAfterAt !== null) return retryAfterAt;
+    return parseRateLimitReset(headers);
+  }
 
-    // X-RateLimit-Reset
+  function parseRateLimitReset(headers: Headers | Record<string, string> | null): number | null {
+    if (!headers) return null;
+    const recordHeaders = headers as Record<string, string>;
     const rlReset =
       typeof (headers as Headers).get === "function"
         ? (headers as Headers).get("x-ratelimit-reset")
@@ -2578,9 +2512,11 @@ export function checkFallbackError(
       skipProviderBreaker: true,
     };
   }
+  const goPlanLimit = getOpencodeGoPlanLimitMatch(provider, status, headers, errorStr);
+  if (goPlanLimit) return ruleScopedResult(goPlanLimit);
   // A typed account-cap 429 (OpenCode Zen / Go, Z.ai codes 1308/1310) is a spent cap, not a throttle. Order: an
   // operator rule for the error, the upstream's own retry hint, the weekly reset the body announces, then the
-  // subscription-quota window.
+  // subscription-quota window. The Go plan-limit text is answered above: this branch knows neither its reset nor its scope.
   function typedAccountCapResult() {
     const operatorMatch = getOperatorErrorRuleMatch(
       provider,
@@ -2602,9 +2538,8 @@ export function checkFallbackError(
       reason: RateLimitReason.QUOTA_EXHAUSTED,
     };
   }
-  if (status === HTTP_STATUS.RATE_LIMITED && isTypedAccountCap(structuredError, provider)) {
+  if (status === HTTP_STATUS.RATE_LIMITED && isTypedAccountCap(structuredError, provider, errorStr))
     return typedAccountCapResult();
-  }
   const isRateLimitStatus = status === HTTP_STATUS.RATE_LIMITED;
   const preserveQuota429 = shouldPreserveQuotaSignals(provider, errorText);
   const shouldUseQuotaSignal = !isRateLimitStatus || preserveQuota429;
@@ -2674,6 +2609,19 @@ export function checkFallbackError(
         cooldownMs: COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown
         reason: RateLimitReason.QUOTA_EXHAUSTED,
         creditsExhausted: true,
+      };
+    }
+
+    // #22504: explicit CodeBuddy/Tencent account restriction (11140) must halt
+    // retries, sibling account rotation, and combo fallback immediately.
+    if (
+      shouldAbortFallbackOnCodeBuddyRestriction(provider, status, errorStr, structuredError?.code)
+    ) {
+      return {
+        shouldFallback: false,
+        cooldownMs: 0,
+        reason: RateLimitReason.AUTH_ERROR,
+        permanent: true,
       };
     }
 
@@ -2752,19 +2700,42 @@ export function checkFallbackError(
     // unless the body is an account-level Open Platform empty wallet.
     if (
       shouldUseQuotaSignal &&
-      isCreditsExhaustedForStatus(status, provider, errorStr, structuredError?.code)
+      isCreditQuotaTextForStatus(status, provider, errorStr, structuredError)
     ) {
+      // The reset date in the body only sets the cooldown for Anthropic accounts; every other
+      // provider keeps the fixed credit cooldown below (COOLDOWN_MS.paymentRequired).
+      const resetHintMs = isAnthropicCreditProvider(provider)
+        ? parseIsoDateTimeResetMs(errorStr, MAX_PROVIDER_COOLDOWN_MS, Date.now(), provider)
+        : null;
+      const recoverableUsageLimit =
+        status === 400 &&
+        resetHintMs !== null &&
+        isAnthropicCreditProvider(provider) &&
+        isAnthropicUsageLimitWithReset(errorStr);
+      // A free-quota 403 locks only the model: nothing shows the quota belongs to the account.
+      // Unanchored credit text stays this quota cooldown: parking needs the anchor.
+      const connectionCreditExhausted =
+        !recoverableUsageLimit &&
+        !isFreeQuotaExhausted403(status, provider, errorStr) &&
+        isCreditsExhaustedForStatus(status, provider, errorStr, structuredError) &&
+        (!isPassthroughCreditScope(provider) ||
+          isMoonshotAccountBalanceExhausted(errorStr) ||
+          (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr)));
       return {
         shouldFallback: true,
-        cooldownMs: COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown
+        cooldownMs: resetHintMs ?? COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown unless reset date supplied
         reason: RateLimitReason.QUOTA_EXHAUSTED,
-        // Only passthrough/aggregator + *-compatible-* keys stay model-scoped; per-model-lock
-        // providers (codex, gemini, github, antigravity) keep account-level credits_exhausted.
-        ...(!isPassthroughCreditScope(provider) ||
-        isMoonshotAccountBalanceExhausted(errorStr) ||
-        (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr))
-          ? { creditsExhausted: true }
+        ...(resetHintMs
+          ? {
+              usedUpstreamRetryHint: true,
+              retryHintSource: "body_iso_reset" as const,
+              quotaResetHintMs: resetHintMs,
+            }
           : {}),
+        // Only passthrough/aggregator + *-compatible-* keys stay model-scoped; per-model-lock
+        // providers (codex, gemini, github, antigravity) keep account-level credits_exhausted,
+        // except self-recovering usage limits that advertise a reset date.
+        ...(connectionCreditExhausted ? { creditsExhausted: true } : {}),
       };
     }
 
@@ -2797,20 +2768,42 @@ export function checkFallbackError(
         }
       } else {
         // Operator node clock first; host-midnight estimate when unconfigured.
-        const tzMs = nextConfiguredResetMs(
-          dailyReset?.timezone,
-          dailyReset?.hour,
-          dailyReset?.nowMs ?? Date.now()
-        );
-        const msUntilTomorrow = tzMs ?? getMsUntilTomorrow();
-        // Cap at 24 hours to handle timezone edge cases
-        const cooldownMs = Math.min(msUntilTomorrow, 24 * 60 * 60 * 1000);
-        return {
-          shouldFallback: true,
-          cooldownMs,
-          reason: RateLimitReason.QUOTA_EXHAUSTED,
-          dailyQuotaExhausted: true,
-        };
+        const nowMs = dailyReset?.nowMs ?? Date.now();
+        const tzMs = nextConfiguredResetMs(dailyReset?.timezone, dailyReset?.hour, nowMs);
+        // DAILY_QUOTA_SHORT_FALLBACK_ENABLED (default off): with the flag
+        // on, a 429 with no usable reset time — no node clock and no upstream
+        // Reset header — falls through to the short 429 path below instead of
+        // guessing host midnight, exactly like the TPD branch above. Flag off,
+        // a non-429 status, or any usable reset time keeps the legacy cooldown.
+        const flagOn = isRegisteredFeatureFlagEnabled("DAILY_QUOTA_SHORT_FALLBACK_ENABLED");
+        // "Retry-After: 0" or a past date gives no wait, so X-RateLimit-Reset is read next.
+        const headerMs =
+          flagOn && isRateLimitStatus
+            ? [
+                parseResetFromHeaders(headers, nowMs, profile?.retryAfterHeaderMaxMs),
+                parseRateLimitReset(headers),
+              ]
+                .map((resetAtMs) => (resetAtMs ?? 0) - nowMs)
+                .find((waitMs) => waitMs > 0)
+            : undefined;
+        if (tzMs == null && flagOn && isRateLimitStatus && headerMs === undefined) {
+          // no clock, no header — short 429, do not guess midnight
+          console.warn(
+            "[accountFallback] daily-quota 429 without a provider daily-reset clock or Reset header; using short cooldown (flag on)",
+            { provider }
+          );
+        } else {
+          const msUntilTomorrow = tzMs ?? headerMs ?? getMsUntilTomorrow();
+          // Cap at 24 hours to handle timezone edge cases (also the cap for a
+          // header reset, so the flag-on cooldown never outlasts the legacy one)
+          const cooldownMs = Math.min(msUntilTomorrow, 24 * 60 * 60 * 1000);
+          return {
+            shouldFallback: true,
+            cooldownMs,
+            reason: RateLimitReason.QUOTA_EXHAUSTED,
+            dailyQuotaExhausted: true,
+          };
+        }
       }
     }
 
@@ -2826,7 +2819,7 @@ export function checkFallbackError(
       status,
       provider,
       errorStr,
-      structuredError?.code
+      structuredError
     );
     if (
       quotaTextCounts &&
@@ -3115,6 +3108,11 @@ export function checkFallbackError(
 
   // 400/422 — context overflow / malformed or rejected request shape / model access denied
   if (status === HTTP_STATUS.BAD_REQUEST || status === HTTP_STATUS.UNPROCESSABLE_ENTITY) {
+    // xAI / Gemini bad key: the 400 is an auth failure, handled like a 401 (rotate, no cooldown).
+    // It is read from the upstream error's fields; errorStr counts only when it is that body as JSON.
+    if (isBadKey400(provider, status, structuredError?.upstreamBody, errorStr)) {
+      return { shouldFallback: true, cooldownMs: 0, reason: RateLimitReason.AUTH_ERROR };
+    }
     const modelUnavailable = getOpencodeModelUnavailableMatch(provider, status, headers, errorStr);
     if (modelUnavailable) return ruleScopedResult(modelUnavailable);
     const codebuddyBlocked = getCodeBuddyBadRequestMatch(

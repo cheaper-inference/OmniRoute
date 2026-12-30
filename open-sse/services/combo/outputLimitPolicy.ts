@@ -48,6 +48,15 @@ export type CompatFilterOptions = {
    * override target was rejected near the boundary.
    */
   preserveStrategyOrder?: boolean;
+  /**
+   * Opt-in (#23630): on a reasoning request, try later targets with a larger known output
+   * ceiling before a target whose ceiling is all of `max_tokens`. Only the main combo
+   * pipeline passes it. Round-robin does not: its counter indexes the filtered list, so an
+   * order that changes per request would break the rotation.
+   */
+  demoteZeroOutputHeadroom?: boolean;
+  /** Targets `demoteZeroOutputHeadroom` never moves ahead (weight 0 in a weighted combo). */
+  isReserveTarget?: (target: ResolvedComboTarget) => boolean;
 };
 
 /** Anthropic uses the combo override and keeps absence available for automatic fallback. */

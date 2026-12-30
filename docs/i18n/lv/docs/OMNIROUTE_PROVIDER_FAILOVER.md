@@ -20,6 +20,17 @@ Noklusējuma starpnodrošinātāju politika pieļauj ne vairāk kā trīs pakalp
   - Savienojumam piespraustais pieprasījums (`x-omniroute-connection`) paliek tajā.
   - Prefikss ID (`provider/model`) nekad netiek novirzīts citam pakalpojumu sniedzējam.
 
+## Kā tukša modeļa ID izvēlas savu nodrošinātāju
+
+Modeļa ID bez `provider/` prefiksa tiek nosūtīts paša modeļa pārdevējam, kur OmniRoute var noteikt. Noteikumi darbojas `resolveModelByProviderInference` (`open-sse/services/model.ts`), un tajos ir nosaukti tikai Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic un Gemini. Nevienā noteikumā nav minēts sponsoru nodrošinātājs; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` neizdodas, ja kāds to dara.
+
+- ID OpenAI katalogā, piemēram `gpt-5.5`, pāriet uz OpenAI pat tad, ja jums nav OpenAI savienojuma. Izņēmums ir Codex. Ja Codex savienojums ir aktīvs, Codex CLI noklusējuma modeļi, piemēram, `gpt-5.5`, pāriet uz Codex pat tad, ja ir pievienots arī OpenAI, un citi ID, kas tiek koplietoti abos katalogos, pāriet uz Codex ja OpenAI nav pievienots.
+- Claude kods iegūst tukšus `claude-*` ID tikai tad, kad ieslēdzat**Claude koda noklusējums** pārslēgt Claude koda nodrošinātāja lapā. Pēc noklusējuma tas ir izslēgts.
+- Claude koda ID ar defisēm, piemēram `claude-sonnet-4-6`, atbilst arī citos katalogos izmantotajai punktotajai formai (`claude-sonnet-4.6`). Ja viens aktīvs pakalpojumu sniedzējs apkalpo punktoto veidlapu, tas saņem pieprasījumu. Ja to dara vairāki un Anthropic ir viens no tiem, Anthropic to iegūst. Pretējā gadījumā pakalpojumu sniedzējs, kuru pieslēdzāt pirmais, to iegūst, un pārējie kļūst par kļūmjpārlēces mērķiem. Savienojumi, kas izveidoti tajā pašā milisekundē, saglabā kataloga secību. Ja neviens nav aktīvs, ID ir neskaidrs, un tam ir nepieciešams prefikss.
+- Ja kārtula netiek piemērota, pirmais aktīvais nodrošinātājs kataloga secībā apkalpo ID: OmniRoute iebūvētā modeļu kataloga secību, pēc tam pakalpojumu sniedzējus, kuru sinhronizēto modeļu sarakstā ir ID. Citi aktīvie pakalpojumu sniedzēji, kas to apkalpo, kļūst par kļūmjpārlēces mērķiem (skatiet iepriekš). Ja ir vairāki kandidāti un neviens nav aktīvs, pieprasījums nav viennozīmīgs.
+- Pakalpojumu sniedzēji, kuru ID ir norādīti tikai sinhronizēto vai pielāgoto modeļu sarakstā, tiek sakārtoti pēc jūsu vecākā aktīvā savienojuma ar katru, tāpēc pakalpojumu sniedzējs, kuru pievienojāt pirmais, vada.
+- `provider/model` prefikss vienmēr uzvar.
+
 Ķēdes stāvokļi ir `closed`, `open` un `half_open`. Atdzesēšana ieplāno ierobežotu zondi; veiksmīga zonde aizver ķēdi, un neveiksmīga zonde to atkal atver.
 
 Pakalpojumu sniedzēja kļūmjpārlēce darbojas vārtejā. Skatiet sadaļu [Kad OmniRoute pati par sevi nav sasniedzama](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) klienta uzvedībai vārtejas pārtraukuma laikā.

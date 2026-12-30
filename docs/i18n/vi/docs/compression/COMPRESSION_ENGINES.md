@@ -37,77 +37,75 @@ Hồ sơ là một **ngưỡng trên, không phải ngưỡng dưới**: `mergeC
 
 Gói giải quyết phạm vi mô hình và hồ sơ của riêng nó từ cấu hình môi trường. OmniRoute không bao giờ ủy quyền quyết định: bộ điều hợp ghim cổng mô hình vào phạm vi hạn chế nhất của gói, vì vậy cài đặt môi trường máy chủ chỉ có thể thu hẹp danh sách cho phép, không bao giờ mở rộng nó vượt quá các biên lai được đo lường của OmniRoute.
 
-## Registry Engine
+## Đăng ký động cơ
 
-Registry nằm tại `open-sse/services/compression/engines/registry.ts`. Các engine cung cấp một hợp đồng dùng chung:
+Cơ quan đăng ký tồn tại ở `open-sse/services/compression/engines/registry.ts`. Động cơ đưa ra một hợp đồng chung:
 
-- `id`: id engine ổn định, chẳng hạn như `caveman` hoặc `rtk`
-- `apply(text, config)`: đường dẫn thực thi cũ được các pipeline xếp chồng sử dụng
-- `compress(input, config)`: đường dẫn thực thi chính, trả về văn bản + thống kê
-- `getConfigSchema()`: trả về cấu trúc tương tự JSON Schema của cấu hình hợp lệ
+- `id`: id động cơ ổn định như `caveman` hoặc `rtk`
+- `apply(text, config)`: đường dẫn thực thi kế thừa được sử dụng bởi các đường ống xếp chồng lên nhau
+- `compress(input, config)`: đường dẫn thực thi chính trả về số liệu thống kê + văn bản
+- `getConfigSchema()`: trả về hình dạng giống lược đồ JSON của cấu hình hợp lệ
 - `validateConfig(config)`: trả về `{ valid, errors[] }`
 
-Việc đăng ký sử dụng `registerCompressionEngine(engine)` (hoặc `registerEngine` cho các trường hợp nâng cao), hàm này gọi `assertValidEngine()` và `validateConfig(defaultConfig)` trước khi chấp nhận.
-Sử dụng `unregisterCompressionEngine(id)` để loại bỏ một engine trong thời gian chạy.
+Đăng ký sử dụng `registerCompressionEngine(engine)` (hoặc `registerEngine` cho các trường hợp nâng cao), gọi `assertValidEngine()` và `validateConfig(defaultConfig)` trước khi chấp nhận. Sử dụng `unregisterCompressionEngine(id)` để xóa công cụ khi chạy.
 
-`strategySelector.ts` đăng ký các engine tích hợp sẵn trước khi quá trình nén chạy. Điều này cho phép bản xem trước, quá trình nén khi chạy, chế độ xếp chồng, các bài kiểm thử và các engine trong tương lai sử dụng cùng một đường dẫn thực thi.
+`strategySelector.ts` đăng ký các công cụ tích hợp trước khi chạy nén. Điều này cho phép xem trước, nén thời gian chạy, chế độ xếp chồng, kiểm tra và các công cụ trong tương lai sử dụng cùng một đường dẫn thực thi.
 
-### Nén mô tả MCP (liên quan)
+### nén mô tả MCP (có liên quan)
 
-Một registry riêng biệt nén metadata mô tả công cụ MCP ở cấp registry — xem `open-sse/mcp-server/descriptionCompressor.ts` và [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Registry này tái sử dụng các quy tắc Caveman nhưng hoạt động trên metadata công cụ, không phải payload của yêu cầu.
+Một sổ đăng ký riêng biệt nén siêu dữ liệu mô tả công cụ MCP ở cấp đăng ký — xem `open-sse/mcp-server/descriptionCompressor.ts` và [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Nó sử dụng lại các quy tắc Caveman nhưng hoạt động trên siêu dữ liệu của công cụ chứ không phải tải trọng yêu cầu.
 
-### Các engine tích hợp sẵn bổ sung
+### Động cơ tích hợp bổ sung
 
-Ngoài Caveman, RTK và LLMLingua-2, registry còn cung cấp một số engine không mất dữ liệu / có cấu trúc chuyên biệt (được sử dụng bởi các pipeline xếp chồng, playground và các bài kiểm thử):
+Ngoài Caveman, RTK và LLMLingua-2, cơ quan đăng ký còn cung cấp một số động cơ kết cấu/không tổn hao chuyên dụng (được sử dụng bởi các đường ống xếp chồng lên nhau, sân chơi và các thử nghiệm):
 
-| Engine        | Id              | Chức năng                                                                                                                                                                                              |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): thay thế các khối văn bản liền kề lớn bằng các tham chiếu được định địa chỉ theo nội dung, nhờ đó các khối lặp lại/lớn chỉ được gửi một lần và được tham chiếu về sau. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): nén dạng bảng không mất dữ liệu cho các payload mảng JSON đồng nhất thành dạng cột `[N rows]`.                                                                                 |
-| ionizer       | `ionizer`       | Lấy mẫu các hàng đầu/giữa/cuối cho các khối đồng nhất rất lớn, đồng thời lưu phần giữa bị lược bỏ dưới dạng tham chiếu CCR được định địa chỉ theo nội dung.                                            |
-| session-dedup | `session-dedup` | Khử trùng lặp giữa các lượt dựa trên địa chỉ nội dung (lấy cảm hứng từ TokenMizer): lược bỏ văn bản đã xuất hiện trong các lượt trước của cùng một phiên.                                              |
+| Động cơ               | Nhận dạng        | Nó làm gì                                                                                                                                                                                                                        |
+| --------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                   | `ccr`            | Nội dung-Nén-Truy xuất (H4): thay thế các khối văn bản liền kề lớn bằng các tham chiếu có địa chỉ nội dung, do đó các khối repeated/large được gửi một lần và được tham chiếu sau đó.                                            |
+| khoảng không trên đầu | `headroom`       | SmartCrusher (H3 + N5): nén dạng bảng không mất dữ liệu của các tải trọng mảng JSON đồng nhất thành dạng `[N rows]` cột.                                                                                                         |
+| chất ion hóa          | `ionizer`        | lấy mẫu hàng Head/middle/tail cho các khối đồng nhất rất lớn, lưu trữ phần giữa được tách ra dưới dạng tham chiếu có địa chỉ nội dung CCR.                                                                                       |
+| phiên bản bị loại bỏ  | `session-dedup`  | Sao chép chéo theo địa chỉ nội dung (lấy cảm hứng từ TokenMizer): bỏ qua văn bản đã thấy trong các phiên trước đó của cùng một phiên.                                                                                            |
+| vòng đời đọc          | `read-lifecycle` | Chọn tham gia, tắt mặc định. Thu gọn kết quả của công cụ Đọc thành một sơ khai ngắn sau khi Read/Write hoàn toàn sau đó chạm vào cùng một đường dẫn. Mất mát và ngữ nghĩa: nó viết lại một tin nhắn đã được gửi ở lượt trước đó. |
 
-**Chỉ dẫn giao thức truy xuất CCR (#8033):** lần đầu tiên CCR thay thế ≥1 khối trong một yêu cầu, engine sẽ thêm vào đầu một thông điệp `system` duy nhất, có tính lũy đẳng (bắt đầu bằng sentinel `[CCR protocol]`) để hướng dẫn bên gọi về hợp đồng marker → công cụ: marker `[CCR retrieve hash=<24hex> chars=N]` có ý nghĩa gì, rằng hash phải được sao chép nguyên văn (đủ cả 24 ký tự hex — hash bị sao chép sai có khả năng là nguyên nhân gây ra lỗi "không tìm thấy khối"), và rằng marker `[dedup:ref sha=...]` có nghĩa là "xem lại lịch sử", chứ không phải "gọi công cụ". Ghi chú chỉ được chèn **khi `tools[]` do bên gọi công bố chứng minh rằng bên gọi thực sự có thể truy cập `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` trong `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — một bên gọi tương thích OpenAI thông thường không có công cụ đó sẽ không bao giờ nhận được chỉ dẫn gọi thứ mà nó không thể truy cập. Tính lũy đẳng được đảm bảo bằng cách quét lịch sử thông điệp để tìm sentinel trước khi chèn, do đó các yêu cầu nhiều lượt (phát lại các thông điệp trước đó) sẽ không chồng thêm ghi chú sau mỗi lượt.
+**lệnh truy xuất giao thức CCR (#8033):** Lần đầu tiên CCR thay thế khối ≥ 1 trong một yêu cầu, công cụ sẽ thêm vào trước một thông báo `system` bình thường (dẫn đầu với `[CCR protocol]` trọng điểm) dạy cho người gọi hợp đồng công cụ đánh dấu → : điểm đánh dấu `[CCR retrieve hash=<24hex> chars=N]` nghĩa là gì, hàm băm phải được sao chép nguyên văn (tất cả 24 ký tự hex mà các giá trị băm — sao chép sai có thể là nguyên nhân dẫn đến lỗi "không tìm thấy khối") và điểm đánh dấu `[dedup:ref sha=...]` có nghĩa là "nhìn lại history", chứ không phải "gọi công cụ". Ghi chú được tiêm** chỉ khi `tools[]` được quảng cáo của người gọi chứng minh rằng nó thực sự có thể đạt tới `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` trong `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — một trình gọi đơn giản tương thích với OpenAI mà không có công cụ đó sẽ không bao giờ nhận được hướng dẫn gọi thứ gì đó mà nó không thể tiếp cận được. Tính bình thường được thực thi bằng cách quét lịch sử tin nhắn để tìm trọng điểm trước khi đưa vào, do đó, các yêu cầu nhiều lượt (phát lại các tin nhắn trước đó) không xếp chồng ghi chú một lần mỗi lượt.
 
-## Caveman
+### Mức độ liên quan
 
-Chế độ Caveman tập trung vào việc cô đọng ngữ nghĩa của văn xuôi thông thường:
+Cài đặt bước `compressToolResults` bị tắt theo mặc định. Việc chọn tham gia mất dữ liệu này cho điểm kết quả của công cụ OpenAI và trò chuyện Anthropic chỉ có văn bản có ít nhất 1.000 ký tự so với lượt người dùng mới nhất có văn bản. Nó giữ cho các kết quả được đánh dấu là lỗi và đầu ra trông giống như mã nguồn nguyên vẹn. Các dòng trống, tiêu đề Markdown, mã nội tuyến, khối mã có rào chắn và các dòng có số, đường dẫn, URLs, tiền tố lỗi, khung ngăn xếp hoặc cặp `key=value` được giữ lại bên ngoài ngân sách ký tự.
 
-- giữ nguyên các khối mã, URL, JSON, đường dẫn và dữ liệu có cấu trúc
-- loại bỏ nội dung đệm, cách diễn đạt dè dặt, ngữ cảnh lặp lại và các cụm từ liên kết dài dòng
-- hỗ trợ các bộ quy tắc tệp theo từng ngôn ngữ trong `open-sse/services/compression/rules/`
-- vẫn khả dụng thông qua các chế độ cũ `standard`, `aggressive` và `ultra`
+## người thượng cổ
 
-Giao diện trên bảng điều khiển nằm tại `Dashboard -> Context & Cache -> Caveman`.
+Chế độ thượng cổ tập trung vào việc cô đọng ngữ nghĩa của văn xuôi thông thường:
 
-Dự án Caveman thượng nguồn báo cáo số token đầu ra giảm `~75%`, mức tiết kiệm đầu ra trung bình `65%` trong các bài benchmark
-với phạm vi `22-87%`, cùng một công cụ nén đầu vào `~46%`. OmniRoute sử dụng số liệu phía đầu vào của Caveman
-khi mô tả mức tiết kiệm prompt/ngữ cảnh xếp chồng; chế độ đầu ra của Caveman vẫn là một
-tính năng hành vi phản hồi riêng biệt.
+- bảo tồn các khối mã có rào chắn, URLs, JSON, đường dẫn và dữ liệu có cấu trúc; Mã nhiều dòng không có rào chắn chỉ được bảo vệ khi phần lớn các dòng của nó trông giống mã (`caveman.ts:241`)
+- loại bỏ phần bổ sung, phòng ngừa rủi ro, bối cảnh lặp lại và cụm từ liên kết dài dòng
+- hỗ trợ các gói quy tắc tệp nhận biết ngôn ngữ trong `open-sse/services/compression/rules/`
+- vẫn có sẵn thông qua các chế độ `standard`, `aggressive` và `ultra` cũ
+
+Bề mặt bảng điều khiển là `Dashboard -> Context & Cache -> Caveman`.
+
+Thượng nguồn Caveman báo cáo `~75%` ít mã thông báo đầu ra hơn, mức tiết kiệm đầu ra trung bình `65%` trong các điểm chuẩn với phạm vi `22-87%` và công cụ nén đầu vào `~46%`. OmniRoute sử dụng số phía đầu vào Caveman khi ghi lại các khoản tiết kiệm prompt/context xếp chồng; Chế độ đầu ra Caveman vẫn là một tính năng hành vi phản hồi riêng biệt.
 
 ## RTK
 
-Chế độ RTK tập trung vào đầu ra của lệnh và công cụ:
+chế độ RTK tập trung vào đầu ra lệnh và công cụ:
 
-- phát hiện các lớp đầu ra như `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  kiểm thử Cargo/Go, bản dựng TypeScript/Vite/Webpack, ESLint, kiểm tra/cài đặt npm, nhật ký Docker,
-  `find`/`grep` trong shell, stack trace và nhật ký chung
-- áp dụng 49 bộ lọc JSON từ `open-sse/services/compression/engines/rtk/filters/`
-- hỗ trợ pipeline khai báo kiểu RTK: loại bỏ ANSI, thay thế, dừng sớm khi đầu ra khớp,
-  loại bỏ/giữ lại dòng, cắt ngắn theo từng dòng, cắt ngắn theo phần đầu/phần cuối/số dòng tối đa và phương án dự phòng khi trống
-- hỗ trợ các bộ lọc dự án có kiểm soát độ tin cậy trong `.rtk/filters.json` và các bộ lọc toàn cục trong
-  `DATA_DIR/rtk/filters.json`
-- loại bỏ chuỗi ANSI, nhiễu tiến trình, các dòng lặp lại và nội dung khuôn mẫu không hữu ích
-- giữ lại các lỗi có thể xử lý, cảnh báo, bản tóm tắt, tệp đã thay đổi và ngữ cảnh ở phần cuối
-- có thể tùy chọn giữ lại đầu ra thô đã che dữ liệu nhạy cảm để khôi phục/gỡ lỗi thông qua các tuyến quản lý đã xác thực
+- phát hiện các lớp đầu ra như `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go test, TypeScript/Vite/Webpack build, ESLint, npm audit/installs, Docker logs, shell `find`/`grep`, dấu vết ngăn xếp và nhật ký chung
+- áp dụng các bộ lọc JSON tích hợp từ `open-sse/services/compression/engines/rtk/filters/` (chạy `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` để đếm)
+- hỗ trợ đường dẫn khai báo kiểu RTK: tước ANSI, thay thế, đoản mạch đầu ra khớp, dòng strip/keep, cắt ngắn trên mỗi dòng, cắt ngắn head/tail/max-line và dự phòng khi trống
+- hỗ trợ các bộ lọc dự án được kiểm soát tin cậy trong `.rtk/filters.json` và các bộ lọc toàn cầu trong `DATA_DIR/rtk/filters.json`
+- loại bỏ các chuỗi ANSI, nhiễu tiến trình, các dòng lặp lại và bản soạn sẵn không hữu ích
+- lưu giữ các lỗi có thể xử lý, cảnh báo, tóm tắt, tệp đã thay đổi và bối cảnh đuôi
+- duy trì các dòng kết quả của lần chạy (`VET_OK`, `exit code 0`, `SUCCESS`, các điểm đánh dấu `[rtk:...]` của riêng nó) qua các giai đoạn dòng: chỉ có chẩn đoán kiểu `error`/`fail` mới được bảo vệ trước đó, do đó, một danh sách bao gồm khớp với một dòng `warning:` đã xóa bằng chứng duy nhất cho thấy lần chạy đã vượt qua
+- chỉ chạy các giai đoạn xóa dòng của bộ lọc (`includePatterns` / `dropPatterns` / `collapsePatterns`) khi lệnh được xác nhận (độ tin cậy của trình phát hiện `>= 0.5` hoặc mẫu lệnh riêng của bộ lọc khớp), vì lựa chọn bộ lọc cũng quay trở lại biểu thức chính quy nội dung và một lần truy cập nội dung là độ tin cậy `0.25`: `cat README.md` đã quay trở lại dưới dạng hai dòng `* bullet` khớp với bộ lọc `git-branch`
+- bỏ qua một kết quả công cụ nối nhiều tệp trên mỗi tệp (`--- path ---`, `=== path ===`, `<file path=...>`), vì vậy các tệp ở giữa giữ nguyên tiêu đề và nội dung của chúng thay vì biến mất sau một lần cắt toàn bộ blob head/tail
+- có thể tùy chọn giữ lại đầu ra thô đã được xử lý lại cho recovery/debugging thông qua các tuyến quản lý được xác thực
 
-Giao diện trên bảng điều khiển nằm tại `Dashboard -> Context & Cache -> RTK`.
+Bề mặt bảng điều khiển là `Dashboard -> Context & Cache -> RTK`.
 
-Chi tiết vận hành về bộ lọc tùy chỉnh, độ tin cậy, xác minh và khôi phục đầu ra thô có trong
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Chi tiết hoạt động cho các bộ lọc tùy chỉnh, tin cậy, xác minh và khôi phục đầu ra thô có trong [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-Dự án RTK thượng nguồn báo cáo mức tiết kiệm `60-90%` khi nén đầu ra lệnh. Ví dụ trong README cho thấy một
-phiên Claude Code kéo dài 30 phút giảm từ `~118,000` token xuống còn `~23,900`, tương đương tiết kiệm `79.7%`.
+RTK ngược dòng báo cáo mức tiết kiệm `60-90%` để nén đầu ra lệnh. Ví dụ README của nó hiển thị phiên Mã Claude dài 30 phút chuyển từ mã thông báo `~118,000` sang `~23,900` hoặc `79.7%` được lưu.
 
 ## LLMLingua-2 (Cắt tỉa ngữ nghĩa)
 

@@ -166,36 +166,36 @@ To sistemu OmniRoute pomaga ugotoviti, kateri ponudniki najbolje ustrezajo vaši
 
 ## Pogosta vprašanja
 
-### »Ali bo vedno izbral najdražji model?«
+### "Bo vedno izbral najdražji model?"
 
-**Ne.** Cena privzeto predstavlja le 15 % ocene. Poceni, hiter in zanesljiv ponudnik lahko premaga dražjega. Če želite dati še večjo prednost ceni, uporabite `auto/cheap`.
+**št.** Stroški privzeto znašajo le 15 % ocene. Poceni, hiter in zdrav ponudnik lahko premaga dragega. Uporabite `auto/cheap`, če želite še bolj dati prednost stroškom.
 
-### »Kaj se zgodi, če ponudnik preneha delovati?«
+### "Kaj če ponudnik ne uspe?"
 
-OmniRoute ga samodejno preskoči in poskusi naslednjega. Če ponudnik nenehno odpoveduje, je začasno izključen (za 5–30 minut). Storiti vam ni treba ničesar.
+OmniRoute ga samodejno preskoči in poskusi naslednjega. Če ponudnik še vedno odpove, je začasno izključen (5-30 minut). Ničesar ti ni treba narediti.
 
-### »Ali lahko vidim, kateri ponudnik je bil uporabljen?«
+### "Ali lahko vidim, kateri ponudnik je bil uporabljen?"
 
-Preverite glave odgovora — OmniRoute v vsak odgovor vključi uporabljenega ponudnika in model.
+Preverite glave odgovorov — OmniRoute vključuje ponudnika in model, uporabljen v vsakem odgovoru.
 
-### »Ali se uči iz moje uporabe?«
+### "Ali se uči iz moje uporabe?"
 
-Da! Sistem ocenjevanja uporablja zgodovinske podatke (zakasnitev, stopnje napak in stopnje uspešnosti), da sčasoma sprejema boljše odločitve.
+ja! Sistem točkovanja uporablja zgodovinske podatke (zakasnitve, stopnje napak, stopnje uspešnosti) za sprejemanje boljših odločitev v daljšem časovnem obdobju.
 
-### »Kakšna je razlika med `auto` in `auto/smart`?«
+### "Kakšna je razlika med `auto` in `auto/smart`?"
 
-- `auto` — Uravnoteženo, 5 % raziskovanja
-- `auto/smart` — Kakovost na prvem mestu (enake uteži kot pri `auto/coding`), 10 % raziskovanja
+- `auto` — Uravnotežen, 5 % raziskovanje
+- `auto/smart` — Najprej kakovost (enake uteži kot `auto/coding`), 10 % raziskovanje
 
-Uporabite `auto/smart`, ko želite najboljšo kakovost in vas občasno raziskovanje ne moti.
+Uporabite `auto/smart`, ko želite najboljšo kakovost in vam je dovoljeno občasno raziskovanje.
 
-### »Ali lahko vsilim določenega ponudnika?«
+### "Ali lahko vsilim določenega ponudnika?"
 
-Da! Namesto `auto` uporabite kombinacijo s strategijo `priority`, nato pa kot polje `model` pošljite **točno ime** kombinacije (npr. `model: "my-combo"` — ne `auto`). Za podrobnosti glejte [tehnično dokumentacijo](../routing/AUTO-COMBO.md).
+ja! Uporabite kombinacijo s strategijo `priority` namesto `auto`, nato pošljite kombinacijo** točno ime** kot polje `model` (npr. `model: "my-combo"` — ne `auto`). Shranjeno naročilo je izhodišče; [združljivost zahtev](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) lahko spremeni, kateri cilj se najprej preizkusi.
 
-### »Kako se to razlikuje od krožnega razporejanja?«
+### "Kako se to razlikuje od krožne igre?"
 
-Krožno razporejanje izmenično izbira ponudnike po vrstnem redu. Samodejna kombinacija **oceni vsakega ponudnika** in izbere najboljšega. Je pametnejša — upošteva stanje, hitrost, ceno in kakovost.
+Round-robin kroži med ponudniki po vrstnem redu. Samodejna kombinacija** točkuje vsakega ponudnika** in izbere najboljšega. Je pametnejši — upošteva zdravje, hitrost, stroške in kakovost.
 
 ---
 

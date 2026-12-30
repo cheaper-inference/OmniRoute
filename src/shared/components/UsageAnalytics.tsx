@@ -6,13 +6,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import Button from "./Button";
 import Card from "./Card";
+import SegmentedControl from "./SegmentedControl";
 import TokenBreakdownCards from "./analytics/TokenBreakdownCards";
 import Icon from "./Icon";
 import { CardSkeleton } from "./Loading";
 import AnimatedNumber from "./AnimatedNumber";
 import { fmtCompact as fmt, fmtFull, fmtCost } from "@/shared/utils/formatting";
 import { readFetchErrorMessage } from "@/shared/utils/fetchError";
-import { startVisiblePolling } from "@/shared/utils/visiblePolling";
+import { isPollingTimeout, startVisiblePolling } from "@/shared/utils/visiblePolling";
 import {
   StatCard,
   CompactStatGrid,
@@ -38,10 +39,15 @@ import {
 // ============================================================================
 
 const TOKEN_DISPLAY_MODE_KEY = "omniroute:analytics-token-display-mode";
+const BILLING_FILTER_KEY = "omniroute:analytics-billing-filter";
 const ANALYTICS_REFRESH_INTERVAL_MS = 30_000;
+/** Slow reports still finish; only a read that never settles is cut so polling can recover. */
+const ANALYTICS_READ_TIMEOUT_MS = 10 * 60_000;
 export type TokenDisplayMode = "compact" | "exact";
+export type BillingFilterMode = "all" | "api" | "subscription";
 
 const tokenDisplayListeners = new Set<() => void>();
+const billingFilterListeners = new Set<() => void>();
 
 function subscribeToTokenDisplayMode(listener: () => void): () => void {
   tokenDisplayListeners.add(listener);
@@ -66,6 +72,34 @@ function writeTokenDisplayMode(mode: TokenDisplayMode): void {
   for (const listener of tokenDisplayListeners) listener();
 }
 
+function subscribeToBillingFilter(listener: () => void): () => void {
+  billingFilterListeners.add(listener);
+  return () => {
+    billingFilterListeners.delete(listener);
+  };
+}
+
+function readBillingFilter(): BillingFilterMode {
+  try {
+    if (typeof window === "undefined") return "all";
+    const saved = localStorage.getItem(BILLING_FILTER_KEY);
+    if (saved === "all" || saved === "api" || saved === "subscription") return saved;
+  } catch {}
+  return "all";
+}
+
+function writeBillingFilter(mode: BillingFilterMode): void {
+  try {
+    localStorage.setItem(BILLING_FILTER_KEY, mode);
+  } catch {}
+  for (const listener of billingFilterListeners) listener();
+}
+
+const BILLING_COST_HINT_KEYS = {
+  api: "billingCostHintApi",
+  subscription: "billingCostHintSubscription",
+};
+
 /**
  * Render usage analytics for the selected date range and API keys.
  * Fetch the corresponding usage summary and breakdowns while preserving the user's
@@ -84,6 +118,12 @@ export default function UsageAnalytics() {
     subscribeToTokenDisplayMode,
     readTokenDisplayMode,
     () => "compact" as TokenDisplayMode
+  );
+
+  const billingFilter = useSyncExternalStore(
+    subscribeToBillingFilter,
+    readBillingFilter,
+    () => "all" as BillingFilterMode
   );
 
   const handleToggleDisplayMode = useCallback((mode: TokenDisplayMode) => {
@@ -110,6 +150,9 @@ export default function UsageAnalytics() {
     if (range !== "custom" && selectedApiKeys.length === 0) {
       params.set("includeProviderDailyUsage", "true");
     }
+    if (billingFilter !== "all") {
+      params.set("billingType", billingFilter);
+    }
     if (range === "custom" && customStart && customEnd) {
       params.set("startDate", customStart);
       params.set("endDate", customEnd);
@@ -118,7 +161,7 @@ export default function UsageAnalytics() {
       params.set("apiKeyIds", selectedApiKeys.join(","));
     }
     return params.toString();
-  }, [range, customStart, customEnd, selectedApiKeys, timeZone]);
+  }, [range, customStart, customEnd, selectedApiKeys, timeZone, billingFilter]);
 
   // Keep the last report during refreshes of the same query, never show old
   // numbers under a newly selected range, key filter or time zone.
@@ -152,35 +195,33 @@ export default function UsageAnalytics() {
   );
 
   useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    let pending = false;
     let initial = true;
 
-    const stopPolling = startVisiblePolling(async () => {
-      if (pending) return;
-      pending = true;
-      try {
-        await fetchAnalytics(signal);
-      } catch (err) {
-        // Keep the last report visible if an automatic refresh fails.
-        if (initial && !signal.aborted) {
-          setReportError({
-            query: analyticsQuery,
-            message: err instanceof Error ? err.message : tCommon("error"),
-          });
+    // The poller never overlaps ticks and aborts the one in flight on cleanup. The report can take
+    // minutes on a large install, so its deadline only catches a read that never settles.
+    return startVisiblePolling(
+      async (signal) => {
+        try {
+          await fetchAnalytics(signal);
+        } catch (err) {
+          // Keep the last report visible if an automatic refresh fails. A first read that runs
+          // out of time shows the timeout; the next successful poll replaces it.
+          const timedOut = isPollingTimeout(signal);
+          if (initial && (timedOut || !signal.aborted)) {
+            const message = err instanceof Error ? err.message : tCommon("error");
+            setReportError({
+              query: analyticsQuery,
+              message: timedOut ? t("reportTimedOut") : message,
+            });
+          }
+        } finally {
+          initial = false;
         }
-      } finally {
-        initial = false;
-        pending = false;
-      }
-    }, ANALYTICS_REFRESH_INTERVAL_MS);
-
-    return () => {
-      stopPolling();
-      controller.abort();
-    };
-  }, [analyticsQuery, fetchAnalytics, tCommon]);
+      },
+      ANALYTICS_REFRESH_INTERVAL_MS,
+      { timeoutMs: ANALYTICS_READ_TIMEOUT_MS }
+    );
+  }, [analyticsQuery, fetchAnalytics, t, tCommon]);
 
   const handleRangeSelect = useCallback((value: string) => {
     setRange(value);
@@ -272,6 +313,20 @@ export default function UsageAnalytics() {
   const costPerReq = s.totalRequests > 0 ? s.totalCost / s.totalRequests : 0;
   const ioRatio = s.completionTokens > 0 ? (s.promptTokens / s.completionTokens).toFixed(1) : "—";
 
+  let costSplit: string | undefined;
+  if (Number(s.costUnknown) > 0) {
+    costSplit = t("costSplitUnverified", {
+      reported: fmtCost(Number(s.costReported) || 0, locale),
+      estimated: fmtCost(Number(s.costEstimated) || 0, locale),
+      unknown: fmtCost(Number(s.costUnknown) || 0, locale),
+    });
+  } else if (Number(s.costEstimated) > 0) {
+    costSplit = t("costSplit", {
+      reported: fmtCost(Number(s.costReported) || 0, locale),
+      estimated: fmtCost(Number(s.costEstimated) || 0, locale),
+    });
+  }
+
   const header = (
     <div className="flex items-center justify-between flex-wrap gap-3">
       <h2 className="text-xl flex items-center gap-2">
@@ -308,6 +363,20 @@ export default function UsageAnalytics() {
             {t("tokenDisplayExact")}
           </Button>
         </div>
+
+        {/* Billing Type Filter (All vs API Billing vs Subscription) */}
+        <SegmentedControl
+          semantics="radio"
+          size="sm"
+          aria-label={t("billingFilterLabel")}
+          value={billingFilter}
+          onChange={(next) => writeBillingFilter(next as BillingFilterMode)}
+          options={[
+            { value: "all", label: t("billingFilterAll") },
+            { value: "api", label: t("billingFilterApi") },
+            { value: "subscription", label: t("billingFilterSubscription") },
+          ]}
+        />
 
         {/* API Key Filter */}
         <ApiKeyFilterDropdown
@@ -402,20 +471,12 @@ export default function UsageAnalytics() {
                   integer={false}
                 />
               }
-              subValue={
-                Number(s.costUnknown) > 0
-                  ? t("costSplitUnverified", {
-                      reported: fmtCost(Number(s.costReported) || 0, locale),
-                      estimated: fmtCost(Number(s.costEstimated) || 0, locale),
-                      unknown: fmtCost(Number(s.costUnknown) || 0, locale),
-                    })
-                  : Number(s.costEstimated) > 0
-                    ? t("costSplit", {
-                        reported: fmtCost(Number(s.costReported) || 0, locale),
-                        estimated: fmtCost(Number(s.costEstimated) || 0, locale),
-                      })
-                    : undefined
-              }
+              subValue={[
+                billingFilter !== "all" && t(BILLING_COST_HINT_KEYS[billingFilter]),
+                costSplit,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
               tooltip={
                 s.totalCost !== undefined && s.totalCost !== null
                   ? `cost : ${fmtCost(s.totalCost, locale, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
@@ -454,7 +515,9 @@ export default function UsageAnalytics() {
                     icon: "speed",
                     label: t("perfAvgTokens"),
                     value:
-                      tokenDisplayMode === "exact" ? fmtFull(avgTokensPerReq) : fmt(avgTokensPerReq),
+                      tokenDisplayMode === "exact"
+                        ? fmtFull(avgTokensPerReq)
+                        : fmt(avgTokensPerReq),
                     tooltip:
                       tokenDisplayMode === "exact"
                         ? `tokens : ~${fmt(avgTokensPerReq)} tokens`
@@ -541,7 +604,11 @@ export default function UsageAnalytics() {
 
           {/* Token & Cost Trend + Provider Cost Donut */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <DailyTrendChart dailyTrend={analytics?.dailyTrend} />
+            <DailyTrendChart
+              dailyTrend={analytics?.dailyTrend}
+              dailyCostByApiKey={analytics?.dailyCostByApiKey}
+              apiKeySeries={analytics?.apiKeySeries}
+            />
             <ProviderCostDonut byProvider={analytics?.byProvider} />
           </div>
 
@@ -580,6 +647,7 @@ export default function UsageAnalytics() {
             range={range}
             displayMode={tokenDisplayMode}
             sharedRows={providerDailyRows ?? (waitingForSharedRows ? [] : undefined)}
+            billingFilter={billingFilter}
           />
         </div>
       )}
