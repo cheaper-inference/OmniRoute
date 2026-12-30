@@ -17,6 +17,7 @@ import { raiseResponsesOutputFloor } from "../utils/responsesOutputFloor.ts";
 import { foldResponsesOutputLimit } from "./helpers/outputLimitFields.ts";
 import { flattenRequestToolsInPlace } from "./helpers/responsesToolFlatten.ts";
 import { normalizeToolSchemaTypes } from "./helpers/toolSchemaTypeNormalizer.ts";
+import { addExplicitCacheMarkers } from "./helpers/explicitCacheMarkers.ts";
 import {
   providerHonorsOpenAIFormatCacheControl,
   providerAcceptsPromptCacheBreakpoint,
@@ -873,6 +874,7 @@ export function translateRequest(
     if (preserveOpenAICacheControl && normalizedProvider === "openrouter") {
       enforceCacheControlBlockLimit(result);
     }
+    result = addExplicitCacheMarkers(result, body, provider, model, connectionCacheOverride);
   }
 
   // Final step: prepare request for Claude format endpoints

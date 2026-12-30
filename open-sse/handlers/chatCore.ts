@@ -732,6 +732,7 @@ async function handleChatCoreInner({
 }) {
   await yieldToEventLoop();
   delete (body as Record<string, unknown>)._omniroutePreviousResponseResumed;
+  delete (body as Record<string, unknown>)._omniroutePreviousResponsePassthrough;
   // A combo-forwarded reasoning draft reaches the upstream only: handled like a no-log request.
   const upstreamOnlyBody = takeUpstreamOnlyMarker(body);
   const {

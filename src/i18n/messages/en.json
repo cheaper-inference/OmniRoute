@@ -16280,6 +16280,18 @@
       "RESPONSES_PASSTHROUGH_DROP_COMMENTARY": {
         "description": "Remove internal commentary-phase output items from Responses API passthrough streams before forwarding them to clients. Disable this flag to receive raw upstream commentary."
       },
+      "RESPONSES_ITEM_REFERENCE_RESOLVE": {
+        "label": "Responses: Resolve item_reference",
+        "description": "Keep the output items served on the Responses API for 7 days (1000 per API key, 64 KiB each) and expand a later input item_reference to the stored item, for the key that received it. The AI SDK sends earlier output this way by default. An unknown, expired, other-key or oversized id is dropped and logged. Items are stored whatever the call-log setting says, without its redaction. With auto-cleanup off they stay until Purge Call Logs or key deletion. Encrypted reasoning, no-log keys and requests without an API key are not stored or expanded. Off by default: nothing is stored and every item_reference is dropped."
+      },
+      "RESPONSES_PREVIOUS_ID_PASSTHROUGH_ENABLED": {
+        "label": "Responses: Pass unresolved ids upstream",
+        "description": "When a previous_response_id is in no local store, send the request, with the id kept, to an active connection that stores Responses state upstream (openaiStoreEnabled) and that the API key may use. The provider resolves the id for its own account, so OmniRoute cannot tell which API key created that response. The request still fails with previous_response_not_found when no such connection can be selected. Off by default: every id that OmniRoute cannot resolve fails with previous_response_not_found, as before."
+      },
+      "RESPONSES_CONTINUATION_STORE_ENABLED": {
+        "label": "Responses: Continuation store",
+        "description": "Keep the conversation text of each Responses reply (the request input and the output items, without encrypted reasoning) for 7 days, up to 200 per API key and 1 MiB each, so a later request with previous_response_id can be rebuilt without turning call logging on. It stores conversation text in the database whatever the call-log setting says, without the redaction of call logs. With auto-cleanup off the text stays until Purge Call Logs or key deletion. No-log keys and requests without an API key are not stored. Off by default: nothing is stored and a previous_response_id is resolved from call logs as before."
+      },
       "OMNIROUTE_MCP_ENFORCE_SCOPES": {
         "description": "Enforce scope restrictions for MCP tool access."
       },
@@ -16424,6 +16436,10 @@
       "OPENCODE_TRANSIENT_FAILOVER_BACKOFF": {
         "label": "OpenCode Transient Failover Backoff",
         "description": "For the OpenCode multi-account rotation, pause before dispatching to the next account once two consecutive attempts failed with a transient upstream error (5xx or an empty 400 rejection). The pause starts at 1.5s, doubles per further consecutive failure, is capped at 6s per pause and 10s per request, is skipped when the client disconnects, and the failed response body is released before waiting. Off by default: failover stays immediate."
+      },
+      "GEMINI_SIGNATURE_SENTINEL_ENABLED": {
+        "label": "Gemini: Replay Tool Calls With The Signature Sentinel",
+        "description": "On the direct Gemini API path (not Vertex, not Antigravity), send a historical tool call that has no stored thought signature as a native functionCall carrying Google's documented `skip_thought_signature_validator` sentinel on the first call of each model turn, with its result as a native functionResponse. Gemini CLI, opencode and the Vercel AI SDK do the same when they have no signature. Off by default: such a call is dropped and its result is sent as context text. A real stored signature always wins, and `ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS=0` also switches the sentinel off here."
       },
       "FLUSH_EMPTY_RETRY_ENABLED": {
         "label": "Flush Empty Turn Retry",
@@ -16685,6 +16701,10 @@
         "label": "GLM Anthropic Transport: Prompt-Cache Markers",
         "description": "Add prompt-cache markers (cache_control ephemeral, 5m, no ttl field) to requests sent to the glm provider's Z.ai Anthropic endpoint: the last system block, the last tool, the second-to-last user turn and the last assistant turn, at most four. ZCode sends the same kind of markers to that endpoint. Off by default: every marker is removed from glm Anthropic requests, as before. The cache hit rate at Z.ai is not confirmed yet."
       },
+      "KIMI_CODING_PROMPT_CACHE_MARKERS": {
+        "label": "Kimi Coding: Prompt-Cache Markers",
+        "description": "Add prompt-cache markers (cache_control ephemeral, 5m, no ttl field) to Claude Messages requests sent to the kimi-coding and kimi-coding-apikey providers: the last system block, the last tool and the last message block, as Kimi Code's own Anthropic client does. Off by default: every marker is removed from these requests, as before. The cache hit rate at Kimi is not confirmed yet."
+      },
       "CACHE_WRITE_USAGE_ALIAS": {
         "label": "Usage: Cache-Write Alias",
         "description": "Also report prompt-cache writes under the OpenRouter-style name cache_write_tokens: usage.prompt_tokens_details.cache_write_tokens on Chat Completions and usage.input_tokens_details.cache_write_tokens on Responses, with the same value as cache_creation_tokens, so clients that read only that name (omp, PI, Codex, OpenCode) show cache writes. prompt_tokens does not change; Claude cache writes stay outside it. The zcode provider also reports its written tokens, counted inside prompt_tokens. Off by default: usage objects keep their current keys."
@@ -16748,6 +16768,22 @@
       "VERTEX_ROUTING_HEADER_FORWARD_ENABLED": {
         "label": "Vertex: Forward Routing Headers",
         "description": "Forward the client's X-Vertex-AI-LLM-Request-Type and X-Vertex-AI-LLM-Shared-Request-Type headers to Vertex AI calls (Gemini CLI sends them in Vertex mode). They choose the dedicated or flex request tier, which changes how Vertex bills the call. Only a plain token value (letters, digits, dot, dash, underscore, up to 64 characters) is forwarded. Off by default: the headers are not forwarded and the upstream header set is unchanged."
+      },
+      "OPENAI_FORMAT_EXPLICIT_CACHE_MARKERS_ENABLED": {
+        "label": "Explicit Cache Markers For OpenAI-Format Targets",
+        "description": "For Bedrock, OpenRouter anthropic/* models and Xiaomi MiMo, which cache only up to explicit cache_control markers, add ephemeral markers to a request that carries none: the last system message, the second-to-last user turn and the last assistant turn with text. Bedrock turns them into Converse cache points. Off by default: no marker is added and requests are unchanged. A body that already has a marker, and a connection with cache.supportsPromptCaching false or cacheControlPassthrough strip, are never changed. DashScope (alibaba, alibaba-cn, qwen-cloud) is not covered; it has its own flag."
+      },
+      "OLLAMA_NATIVE_CHAT_ENABLED": {
+        "label": "Ollama: Native Chat API",
+        "description": "Send ollama-local chat requests to Ollama's native /api/chat instead of its OpenAI-compatible /v1/chat/completions, so options.num_ctx is honoured. The value comes from the client's options.num_ctx, else from the model's known context limit (CONTEXT_LENGTH_OLLAMA_LOCAL, a per-model override or the discovered window); with neither, Ollama keeps its own default. Text, tools, tool history and base64 images are mapped; a request that uses anything else (a remote image URL, tool_choice other than auto, response_format, reasoning effort) stays on /v1/chat/completions. Off by default: Ollama's /v1 endpoint ignores num_ctx and truncates a long prompt without an error."
+      },
+      "CURSOR_PREFIX_STABLE_FLATTEN": {
+        "label": "Cursor: Prefix-Stable History Layout",
+        "description": "Make the Cursor prompt of call N a byte prefix of call N+1, so a growing conversation only appends. The first user message stays plain text, exactly as in a single-message request today, and every later message keeps its User, Assistant and Tool label. Today the first message gets a User label once a second message exists, which changes the start of the prompt. The trailing output-constraints block (response_format, max_tokens, stop) is still appended last, so a request that sets one is not a prefix of the next. Off by default: that first message is labeled once the conversation has more than one."
+      },
+      "KIRO_REPLAY_SENT_TURNS": {
+        "label": "Kiro: Replay Sent Turns",
+        "description": "Keep earlier turns of a Kiro conversation byte-identical between calls. OmniRoute adds a clock line and, for adaptive-thinking models, a thinking directive to the newest user turn, and the client never resends them, so the next call rebuilds that turn without them. With the flag on, OmniRoute remembers those lines in memory only (200 conversations, one hour, least recently used first; lost on restart) and puts them back when the turn returns as history. It keeps the lines and a digest of the turn, not its text. Off by default: history is rebuilt without them."
       },
       "CLAUDE_REAUTH_IDENTITY_ENABLED": {
         "description": "Keep Claude logins separate when the account UUID or organization differs. Off by default: re-auth updates the named connection."
