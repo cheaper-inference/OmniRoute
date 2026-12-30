@@ -1,25 +1,29 @@
 /**
  * GET /api/provider-intelligence?provider=<id>
  *
- * Returns per-model intelligence scores for all models belonging to the
- * specified provider. Reuses the same fuzzy-matching and model-list assembly
- * that powers the free-provider-rankings page.
+ * Returns per-model intelligence scores for the models that the provider page
+ * lists: built-in, synced and custom rows, merged by the same function. The
+ * fuzzy matching is the one of the free-provider-rankings page.
  *
  * Auth: requireManagementAuth (same guard used by all other management API routes)
  * Errors: any failure after auth is returned through sanitizeErrorMessage() (Hard Rule #12).
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { listModelIntelligence, type ModelIntelligenceEntry } from "@/lib/db/modelIntelligence";
-import {
-  mergeProviderModels,
-  findMatchingIntelligence,
-  type RankableModel,
-} from "@/lib/freeProviderRankings";
-import { isFreeModel } from "@/shared/utils/freeModels";
+import { findMatchingIntelligence } from "@/lib/freeProviderRankings";
 import { getCustomModels } from "@/lib/db/models";
-import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry";
+import { enrichCursorCatalog, getActiveSyncedCatalog } from "@/lib/db/models/activeSyncedCatalog";
+import {
+  mergeProviderModelListing,
+  type ProviderListingModel,
+} from "@/lib/providers/mergeProviderModelListing";
+import { getModelsByProviderId } from "@/shared/constants/models";
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { FREE_BADGE_STRICT_FLAG, isModelFreeBadge } from "@/shared/utils/freeModels";
+import { normalizeModelCatalogSource } from "@/shared/utils/modelCatalogSearch";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
 export interface ProviderModelIntelligence {
@@ -73,12 +77,33 @@ function buildIntelligenceMap(entries: ModelIntelligenceEntry[]): Map<string, In
   return intelMap;
 }
 
+const querySchema = z.object({ provider: z.string().trim().min(1) });
+
+/** The rows of the provider page, from the inputs that ProviderDetailPageClient merges. */
+async function listProviderModels(providerId: string): Promise<ProviderListingModel[]> {
+  const [catalog, storedModels] = await Promise.all([
+    getActiveSyncedCatalog(providerId, false),
+    getCustomModels(providerId),
+  ]);
+  const customModels = (Array.isArray(storedModels) ? storedModels : []) as ProviderListingModel[];
+  return mergeProviderModelListing({
+    providerId,
+    registryModels: getModelsByProviderId(providerId),
+    syncedModels: enrichCursorCatalog(providerId, catalog.models).map((model) => ({ ...model })),
+    syncedCatalogAuthoritative: catalog.authoritative,
+    customModels: customModels.map((model) => ({
+      ...model,
+      source: normalizeModelCatalogSource(model.source) === "imported" ? "imported" : "custom",
+    })),
+  });
+}
+
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const authError = await requireManagementAuth(request);
   if (authError) return authError as NextResponse;
 
-  const provider = request.nextUrl.searchParams.get("provider");
-  if (!provider || provider.trim() === "") {
+  const query = querySchema.safeParse({ provider: request.nextUrl.searchParams.get("provider") });
+  if (!query.success) {
     return NextResponse.json(
       { error: "Missing required query parameter: provider" },
       { status: 400 }
@@ -86,16 +111,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const providerId = provider.trim();
-
-    // Assemble models: static registry + user-added custom models (same as rankings page)
-    const entry = REGISTRY[providerId];
-    const registryModels: RankableModel[] = entry?.models ?? [];
-    const customModels = (await getCustomModels(providerId)) as RankableModel[];
-    const models = mergeProviderModels(
-      registryModels,
-      Array.isArray(customModels) ? customModels : []
-    );
+    const providerId = query.data.provider;
+    const models = await listProviderModels(providerId);
+    // The rule of the page's Free badge and Free filter.
+    const strict = isFeatureFlagEnabled(FREE_BADGE_STRICT_FLAG);
 
     // Load all intelligence entries, keeping each model's best source
     const intelMap = buildIntelligenceMap(listModelIntelligence());
@@ -105,12 +124,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       const match = findMatchingIntelligence(model.id, intelMap);
       return {
         modelId: model.id,
-        modelName: model.name,
+        modelName: model.name || model.id,
         score: match?.score ?? 0,
         eloRaw: match?.eloRaw ?? null,
         confidence: match?.confidence ?? null,
         category: match?.category ?? "",
-        isFree: isFreeModel(providerId, { id: model.id }),
+        isFree: isModelFreeBadge(
+          providerId,
+          { id: model.id, name: model.name, isFree: model.isFree },
+          { strict }
+        ),
       };
     });
 

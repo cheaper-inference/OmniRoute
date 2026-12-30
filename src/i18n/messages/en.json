@@ -6869,6 +6869,7 @@
     "intelligenceNoData": "No data",
     "intelligenceEmpty": "No intelligence scores available for this provider.",
     "intelligenceNoMatch": "No models match the active filters.",
+    "intelligenceNotCompared": "Not in the comparison",
     "modelsActive": "Active",
     "showModel": "Show model",
     "hideModel": "Hide model",

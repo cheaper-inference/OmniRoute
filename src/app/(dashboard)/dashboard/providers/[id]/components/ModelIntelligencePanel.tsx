@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button, Checkbox, Input, Spinner } from "@/shared/components";
+import { cn } from "@/shared/utils/cn";
 import { matchesSearch } from "@/shared/utils/turkishText";
 import type { ProviderModelIntelligence } from "@/app/api/provider-intelligence/route";
 import { providerText, type ProviderMessageTranslator } from "../providerCredentialText";
@@ -124,43 +125,52 @@ function IntelligenceRow({
           { id: model.modelId, score: model.score.toFixed(3), elo: model.eloRaw ?? "—" }
         )}
       >
-        <span className="min-w-0 flex-1 truncate text-xs text-text-main">{model.modelId}</span>
-        <div
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(model.score * 100)}
-          aria-label={providerText(t, "intelligenceScoreBar", "Intelligence score of {id}", {
-            id: model.modelId,
-          })}
-          className="h-5 w-40 shrink-0 overflow-hidden rounded bg-bg-subtle"
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate text-xs",
+            checked ? "text-text-main" : "text-text-muted"
+          )}
         >
-          <div
-            className="h-full rounded bg-primary transition-all"
-            style={{
-              width: `${Math.round(model.score * 100)}%`,
-              opacity: model.score > 0 ? 1 : 0,
-            }}
-          />
-        </div>
-        <span className="w-12 shrink-0 text-right text-xs tabular-nums text-text-muted">
-          {model.score > 0
-            ? model.score.toFixed(3)
-            : providerText(t, "intelligenceNoData", "No data")}
+          {model.modelId}
         </span>
+        {checked && (
+          <>
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(model.score * 100)}
+              aria-label={providerText(t, "intelligenceScoreBar", "Intelligence score of {id}", {
+                id: model.modelId,
+              })}
+              className="h-5 w-40 shrink-0 overflow-hidden rounded bg-bg-subtle"
+            >
+              <div
+                className="h-full rounded bg-primary transition-all"
+                style={{
+                  width: `${Math.round(model.score * 100)}%`,
+                  opacity: model.score > 0 ? 1 : 0,
+                }}
+              />
+            </div>
+            <span className="w-12 shrink-0 text-right text-xs tabular-nums text-text-muted">
+              {model.score > 0
+                ? model.score.toFixed(3)
+                : providerText(t, "intelligenceNoData", "No data")}
+            </span>
+          </>
+        )}
       </div>
     </div>
   );
 }
 
-function filterVisibleModels(
+function filterModels(
   data: ProviderModelIntelligence[],
-  selected: Set<string>,
   freeOnly: boolean,
   search: string
 ): ProviderModelIntelligence[] {
   return data.filter((m) => {
-    if (!selected.has(m.modelId)) return false;
     if (freeOnly && !m.isFree) return false;
     if (!search) return true;
     return matchesSearch(m.modelId, search) || matchesSearch(m.modelName, search);
@@ -225,20 +235,21 @@ function useProviderIntelligence(providerId: string) {
   };
 }
 
+/** Compared models first; the unchecked ones stay listed below, so each can be checked again. */
 function IntelligenceChart({
   t,
   data,
-  visibleModels,
+  matchingModels,
   selected,
   onToggle,
 }: {
   t: ProviderMessageTranslator;
   data: ProviderModelIntelligence[];
-  visibleModels: ProviderModelIntelligence[];
+  matchingModels: ProviderModelIntelligence[];
   selected: Set<string>;
   onToggle: (modelId: string) => void;
 }) {
-  if (visibleModels.length === 0) {
+  if (matchingModels.length === 0) {
     return (
       <p className="py-8 text-center text-sm text-text-muted">
         {data.length === 0
@@ -251,17 +262,25 @@ function IntelligenceChart({
       </p>
     );
   }
+  const row = (model: ProviderModelIntelligence) => (
+    <IntelligenceRow
+      key={model.modelId}
+      t={t}
+      model={model}
+      checked={selected.has(model.modelId)}
+      onToggle={onToggle}
+    />
+  );
+  const unchecked = matchingModels.filter((m) => !selected.has(m.modelId));
   return (
     <div className="flex flex-col gap-1.5">
-      {visibleModels.map((model) => (
-        <IntelligenceRow
-          key={model.modelId}
-          t={t}
-          model={model}
-          checked={selected.has(model.modelId)}
-          onToggle={onToggle}
-        />
-      ))}
+      {matchingModels.filter((m) => selected.has(m.modelId)).map(row)}
+      {unchecked.length > 0 && (
+        <h4 className="mt-3 text-xs text-text-muted">
+          {providerText(t, "intelligenceNotCompared", "Not in the comparison")}
+        </h4>
+      )}
+      {unchecked.map(row)}
     </div>
   );
 }
@@ -277,9 +296,9 @@ export default function ModelIntelligencePanel({
   const [freeOnly, setFreeOnly] = useState(false);
   const [search, setSearch] = useState("");
 
-  const visibleModels = useMemo(
-    () => filterVisibleModels(data, selected, freeOnly, search),
-    [data, selected, freeOnly, search]
+  const matchingModels = useMemo(
+    () => filterModels(data, freeOnly, search),
+    [data, freeOnly, search]
   );
 
   const title = providerText(t, "intelligenceTitle", "Model Intelligence — {name}", {
@@ -335,7 +354,7 @@ export default function ModelIntelligencePanel({
         <IntelligenceChart
           t={t}
           data={data}
-          visibleModels={visibleModels}
+          matchingModels={matchingModels}
           selected={selected}
           onToggle={toggleModel}
         />

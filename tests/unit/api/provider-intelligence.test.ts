@@ -13,6 +13,8 @@ process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 
 const core = await import("../../../src/lib/db/core.ts");
 const modelIntelligenceDb = await import("../../../src/lib/db/modelIntelligence.ts");
+const modelsDb = await import("../../../src/lib/db/models.ts");
+const featureFlagsDb = await import("../../../src/lib/db/featureFlags.ts");
 const settingsDb = await import("../../../src/lib/db/settings.ts");
 const listRoute = await import("../../../src/app/api/provider-intelligence/route.ts");
 
@@ -192,6 +194,56 @@ test("GET includes isFree flag for each model", async () => {
   for (const model of body) {
     assert.equal(typeof model.isFree, "boolean", `expected isFree boolean for ${model}`);
   }
+});
+
+type Row = { modelId: string; modelName: string; score: number; isFree: boolean };
+
+async function rowsById(provider: string): Promise<Map<string, Row>> {
+  const res = await listRoute.GET(
+    asNextRequest(
+      await makeManagementSessionRequest(
+        `http://localhost/api/provider-intelligence?provider=${provider}`
+      )
+    )
+  );
+  assert.equal(res.status, 200);
+  const body = (await res.json()) as Row[];
+  return new Map(body.map((row) => [row.modelId, row]));
+}
+
+test("GET lists the models of the provider page: the synced catalog plus the operator's rows", async () => {
+  const connectionId = "kimi-provider-intelligence";
+  const now = new Date().toISOString();
+  core
+    .getDbInstance()
+    .prepare(
+      `INSERT INTO provider_connections (id, provider, is_active, created_at, updated_at)
+       VALUES (?, 'kimi', 1, ?, ?)`
+    )
+    .run(connectionId, now, now);
+  await modelsDb.replaceSyncedAvailableModelsForConnection("kimi", connectionId, [
+    { id: "kimi-k2.6", name: "Kimi K2.6", source: "imported" },
+    { id: "kimi-live-only", name: "Kimi Live Only", source: "imported" },
+  ]);
+  await modelsDb.addCustomModel("kimi", "my-kimi", "My Kimi");
+  seed("kimi-live-only", 0.8);
+
+  const rows = await rowsById("kimi");
+  assert.equal(rows.get("kimi-live-only")?.score, 0.8);
+  assert.equal(rows.get("kimi-live-only")?.modelName, "Kimi Live Only");
+  assert.ok(rows.has("kimi-k2.6"), "built-in model that the live catalog confirms");
+  assert.ok(rows.has("my-kimi"), "model that the operator added");
+  // A built-in model that the live catalog no longer has is not on the page either.
+  assert.equal(rows.has("kimi-k2.7-code"), false);
+});
+
+test("GET marks as free what the page's Free badge marks, also with the strict flag", async () => {
+  // openai has no documented free tier: only the display rule gives this row a badge.
+  await modelsDb.addCustomModel("openai", "vendor/model:free", "Vendor Model");
+  assert.equal((await rowsById("openai")).get("vendor/model:free")?.isFree, true);
+
+  featureFlagsDb.setFeatureFlagOverride("FREE_BADGE_REQUIRES_PROVIDER_FREE_TIER", "true");
+  assert.equal((await rowsById("openai")).get("vendor/model:free")?.isFree, false);
 });
 
 test("GET returns a sanitized 500 (no stack trace) when the intelligence read fails", async () => {

@@ -209,6 +209,56 @@ describe("ModelIntelligencePanel", () => {
     expect(container.textContent).not.toContain("glm-4.7");
   });
 
+  it("keeps an unchecked model listed, so it can go back to the comparison", async () => {
+    const entry = (modelId: string, score: number) => ({
+      modelId,
+      modelName: modelId,
+      score,
+      eloRaw: null,
+      confidence: "high",
+      category: "chat",
+      isFree: false,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve([entry("kimi-k2.6", 0.92), entry("glm-4.7", 0.54)]),
+        })
+      ) as unknown as typeof fetch
+    );
+    const { container } = render(
+      <ModelIntelligencePanel t={t} providerId="openai" providerName="OpenAI" onClose={noop} />
+    );
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    const toggle = (modelId: string) =>
+      container.querySelector(`input[aria-label="Toggle ${modelId}"]`) as HTMLInputElement;
+    const bars = () =>
+      Array.from(container.querySelectorAll('[role="progressbar"]'), (bar) =>
+        bar.getAttribute("aria-label")
+      );
+    const both = ["Intelligence score of kimi-k2.6", "Intelligence score of glm-4.7"];
+    expect(bars()).toEqual(both);
+    expect(container.textContent).not.toContain("Not in the comparison");
+
+    act(() => {
+      fireEvent.click(toggle("kimi-k2.6"));
+    });
+    expect(bars()).toEqual(["Intelligence score of glm-4.7"]);
+    expect(container.textContent).toContain("Not in the comparison");
+    expect(toggle("kimi-k2.6").checked).toBe(false);
+
+    act(() => {
+      fireEvent.click(toggle("kimi-k2.6"));
+    });
+    expect(bars()).toEqual(both);
+    expect(container.textContent).not.toContain("Not in the comparison");
+  });
+
   it("routes the user-visible strings through the translator when the keys exist", async () => {
     vi.stubGlobal(
       "fetch",
