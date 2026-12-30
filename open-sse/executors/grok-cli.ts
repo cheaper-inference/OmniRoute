@@ -25,6 +25,7 @@ import {
 } from "./base.ts";
 import type { KeyHealth } from "../services/apiKeyRotator.ts";
 import { hoistGrokBuildAdditionalTools } from "./grokCliAdditionalTools.ts";
+import { forwardGrokDoomLoopHeaders } from "./grokDoomLoopHeaders.ts";
 import {
   convertGrokBuildCustomTools,
   restoreGrokBuildCustomToolCalls,
@@ -379,7 +380,10 @@ export class GrokCliExecutor extends BaseExecutor {
     }
 
     const convId = grokConversationKey(credentials, body, clientHeaders);
-    return { ...headers, ...sessionHeaders, ...(convId ? { "x-grok-conv-id": convId } : {}) };
+    return forwardGrokDoomLoopHeaders(
+      { ...headers, ...sessionHeaders, ...(convId ? { "x-grok-conv-id": convId } : {}) },
+      clientHeaders
+    );
   }
 
   transformRequest(

@@ -17,8 +17,9 @@ import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
 import { purgeExpiredResponsesOutputItems } from "./responsesOutputItems";
 import { purgeExpiredContinuations } from "./responsesContinuationStoreOwn";
 import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
-import { getUserDatabaseSettings } from "./databaseSettings";
+import { getUserDatabaseSettings, isAutoCleanupEnabled } from "./databaseSettings";
 import { maintainSqlitePlannerStats } from "./sqlitePlannerStats";
+import { getSettings } from "./settings";
 import {
   describeReclaim,
   reclaimFreedPages,
@@ -391,14 +392,19 @@ export async function cleanupMemoryEntries(): Promise<CleanupResult> {
   const db = getDbInstance();
   const retention = getRetentionSettings();
 
-  const retentionDays = retention.memoryEntries;
-  const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
-  const cutoffISO = cutoffDate.toISOString();
-
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
   try {
+    // The memory page has its own retention value. Never delete inside the longer of the two.
+    // A backup import can bring any number. Cap it at the 365 days that the API accepts; a
+    // value below 1 never wins over memoryEntries.
+    const { memoryRetentionDays } = await getSettings();
+    const pageDays = Math.min(Number(memoryRetentionDays) || 0, 365);
+    const retentionDays = Math.max(retention.memoryEntries, pageDays);
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
+    const cutoffISO = cutoffDate.toISOString();
+
     await deleteFromTableBeforeInBatches(
       { table: "memories", column: "created_at", cutoff: "iso" },
       cutoffISO,
@@ -818,9 +824,8 @@ async function runAutoCleanupUnlocked(): Promise<{
   results: Record<string, CleanupResult>;
 }> {
   const retention = getRetentionSettings();
-  const autoCleanupEnabled = retention.autoCleanupEnabled;
 
-  if (!autoCleanupEnabled) {
+  if (!isAutoCleanupEnabled(retention)) {
     console.log("[Cleanup] Auto-cleanup is disabled");
     return { totalDeleted: 0, totalErrors: 0, results: {} };
   }
@@ -913,6 +918,16 @@ export async function purgeCallLogs(): Promise<CleanupResult> {
     result.errors += artifactResult.errors;
   } catch (err: unknown) {
     console.error("[Cleanup] Error purging call log artifacts:", err);
+    result.errors++;
+  }
+
+  // The opt-in Responses stores keep the same request and reply text, so this purge clears them
+  // too. `deleted` stays the number of call logs, which is what the dashboard reports.
+  try {
+    await deleteAllFromTableInBatches("responses_output_items");
+    await deleteAllFromTableInBatches("responses_continuations");
+  } catch (err: unknown) {
+    console.error("[Cleanup] Error purging the stored Responses turns:", err);
     result.errors++;
   }
 

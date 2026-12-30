@@ -80,3 +80,20 @@ test("isClaudeFastModeEnabled handles boolean and object shape", () => {
   assert.equal(isClaudeFastModeEnabled({ claudeFastMode: { enabled: false } }), false);
   assert.equal(isClaudeFastModeEnabled({}), false);
 });
+
+test("mixed model settings preserve trimmed names and duplicates in order", () => {
+  const supportedModels = [null, " first ", ["nested"], 42, " ", "second", "first"];
+  assert.deepEqual(getClaudeFastModeSupportedModels({ claudeFastMode: { supportedModels } }), [
+    "first",
+    "second",
+    "first",
+  ]);
+});
+
+test("invalid or empty model settings return a fresh copy of the defaults", () => {
+  for (const supportedModels of [[null, false, " "], { 0: "first", length: 1 }]) {
+    const models = getClaudeFastModeSupportedModels({ claudeFastMode: { supportedModels } });
+    assert.deepEqual(models, CLAUDE_FAST_MODE_DEFAULT_MODELS);
+    assert.notEqual(models, CLAUDE_FAST_MODE_DEFAULT_MODELS);
+  }
+});

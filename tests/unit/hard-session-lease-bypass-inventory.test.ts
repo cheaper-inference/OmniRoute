@@ -97,7 +97,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/v1/images/edits/openAIEdit.ts": 1,
     // The built-in OpenRouter edit selects its account through the preflight helper that the
     // LunaRoute and Leonardo edits already use: same key scope, one lookup less (class B).
-    "src/app/api/v1/images/edits/route.ts": 6,
+    // #22529 extracts an existing scoped quota-preflight lookup into the shared helper.
+    // Its class-B inventory is unchanged: one site moves from the route (6->5) to the helper (0->1).
+    "src/app/api/v1/images/edits/editRequestHelpers.ts": 1,
+    "src/app/api/v1/images/edits/route.ts": 5,
     // #18577: Rosebud selection has its own lookup, limited to the accounts whose catalog supports
     // the model and to any pinned retry account. Same quota-preflight lookup (class B).
     "src/app/api/v1/images/generations/route.ts": 4,

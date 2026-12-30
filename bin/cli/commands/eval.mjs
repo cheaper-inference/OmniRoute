@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 
 function truncate(v, len = 30) {
   if (v == null) return "-";
@@ -247,7 +248,7 @@ export function registerEval(program) {
     .option("--suite <id>", t("eval.list.suite"))
     .option("--status <s>", t("eval.list.status"))
     .option("--since <ts>", t("eval.list.since"))
-    .option("--limit <n>", t("eval.list.limit"), parseInt, 50)
+    .option("--limit <n>", t("eval.list.limit"), parsePositiveInt, 50)
     .action(runEvalList);
 
   evalCmd.command("get <runId>").description(t("eval.get.description")).action(runEvalGet);

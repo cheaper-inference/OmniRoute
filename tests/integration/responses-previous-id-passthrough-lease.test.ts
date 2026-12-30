@@ -8,6 +8,7 @@ import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
 const h = await createChatPipelineHarness("responses-previous-id-passthrough-lease");
 const { apiKeysDb, buildRequest, handleChat, resetStorage, seedConnection } = h;
 const leaseDb = await import("../../src/lib/db/exclusiveConnectionLeases.ts");
+const flagsDb = await import("../../src/lib/db/featureFlags.ts");
 
 const OWNER = "vlo_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
@@ -27,6 +28,7 @@ function responsesSSE(id: string) {
 
 test.beforeEach(async () => {
   await resetStorage();
+  flagsDb.setFeatureFlagOverride("RESPONSES_PREVIOUS_ID_PASSTHROUGH_ENABLED", "true");
   calls = [];
   globalThis.fetch = (async (_url: unknown, init: RequestInit = {}) => {
     const headers = new Headers(init.headers);

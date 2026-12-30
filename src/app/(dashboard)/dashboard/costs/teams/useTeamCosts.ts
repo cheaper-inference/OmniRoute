@@ -11,9 +11,11 @@ import {
   type Period,
 } from "./helpers";
 
+type TeamErrorKey = ReturnType<typeof errorKey>;
+
 export function useTeamList() {
   const [list, setList] = useState<{ teams: Team[]; keyOptions: TeamKeyOption[] } | null>(null);
-  const [listError, setListError] = useState("");
+  const [listError, setListError] = useState<TeamErrorKey | "">("");
   const listGeneration = useRef(0);
   const invalidateList = useCallback(() => {
     listGeneration.current++;
@@ -29,7 +31,7 @@ export function useTeamList() {
         setList(data);
         setListError("");
       }
-    } catch (error) {
+    } catch (error: unknown) {
       if (current === listGeneration.current && !signal?.aborted) setListError(errorKey(error));
       throw error;
     }
@@ -52,7 +54,9 @@ export function useTeamCosts(id: string, period: Period) {
     detail: Detail;
     report: Report;
   } | null>(null);
-  const [failure, setFailure] = useState<{ id: string; period: Period; key: string } | null>(null);
+  const [failure, setFailure] = useState<{ id: string; period: Period; key: TeamErrorKey } | null>(
+    null
+  );
   const generation = useRef(0);
   const activeIdentity = useRef({ id, period });
   const invalidate = useCallback(() => {

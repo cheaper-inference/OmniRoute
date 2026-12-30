@@ -7,6 +7,10 @@ import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
 
 const h = await createChatPipelineHarness("responses-previous-id-passthrough");
 const { buildRequest, handleChat, resetStorage, seedApiKey, seedConnection } = h;
+const flagsDb = await import("../../src/lib/db/featureFlags.ts");
+const { narrowTargetConnections } =
+  await import("../../src/sse/handlers/chat/previousResponsePassthrough.ts");
+const FLAG = "RESPONSES_PREVIOUS_ID_PASSTHROUGH_ENABLED";
 
 type Call = { auth: string; body: { previous_response_id?: string; input?: unknown[] } };
 let calls: Call[] = [];
@@ -33,6 +37,7 @@ function responsesSSE(id: string) {
 
 test.beforeEach(async () => {
   await resetStorage();
+  flagsDb.setFeatureFlagOverride(FLAG, "true");
   calls = [];
   globalThis.fetch = (async (_url: unknown, init: RequestInit = {}) => {
     const headers = new Headers(init.headers);
@@ -83,6 +88,19 @@ test("an unresolved id goes to the opted-in connection, and only that one is use
   assert.equal(JSON.stringify(calls[0].body.input).includes("capital of France?"), false);
 });
 
+test("off by default: an unresolved id fails as before, even with an opted-in connection", async () => {
+  flagsDb.removeFeatureFlagOverride(FLAG);
+  await seedConnection("codex", {
+    name: "stateful",
+    providerSpecificData: { openaiStoreEnabled: true },
+  });
+  const key = await seedApiKey();
+  const result = await post(key.key, { previous_response_id: "resp_upstream_only" });
+  assert.equal(result.status, 400);
+  assert.match(result.text, /previous_response_not_found/);
+  assert.equal(calls.length, 0);
+});
+
 test("no opted-in connection: 400 previous_response_not_found and nothing goes upstream", async () => {
   await seedConnection("codex", { name: "stateless" });
   const key = await seedApiKey();
@@ -122,6 +140,30 @@ test("a target with no opted-in connection fails with previous_response_not_foun
   assert.equal(calls.length, 0);
 });
 
+test("a target the key may not use any connection of never gets one back from the store list", async () => {
+  // Key accounts and quota pools that do not intersect leave the target an empty allowlist: there
+  // only null is unrestricted (see resolveScopedConnectionRestrictions).
+  const stateful = await seedConnection("codex", {
+    name: "stateful",
+    providerSpecificData: { openaiStoreEnabled: true },
+  });
+  const ctx = {
+    request: { url: "http://localhost/v1/responses" },
+    model: "codex/gpt-5.5",
+    body: { _omniroutePreviousResponsePassthrough: true },
+    apiKeyInfo: null,
+    correlationId: undefined,
+  };
+
+  const none = await narrowTargetConnections(ctx, "codex", []);
+  assert.ok("rejection" in none, JSON.stringify(none));
+  assert.equal(none.rejection.status, 400);
+  assert.match(await none.rejection.text(), /previous_response_not_found/);
+
+  const unrestricted = await narrowTargetConnections(ctx, "codex", null);
+  assert.deepEqual(unrestricted, { allowed: [String((stateful as { id: string }).id)] });
+});
+
 test("a client cannot send the pass-through marker without a previous_response_id", async () => {
   await seedConnection("codex", { name: "stateless" });
   await seedConnection("codex", {
@@ -137,7 +179,6 @@ test("a client cannot send the pass-through marker without a previous_response_i
 });
 
 test("an id the local store resolved is rebuilt as before and sent without previous_response_id", async () => {
-  const flagsDb = await import("../../src/lib/db/featureFlags.ts");
   flagsDb.setFeatureFlagOverride("RESPONSES_CONTINUATION_STORE_ENABLED", "true");
   await seedConnection("codex", {
     name: "stateful",

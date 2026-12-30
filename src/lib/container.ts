@@ -27,11 +27,11 @@ import { getSettings } from "@/lib/db/settings";
 import { getCircuitBreaker } from "../shared/utils/circuitBreaker.ts";
 import { recordTelemetry, RequestTelemetry } from "../shared/utils/requestTelemetry.ts";
 
-type Factory<T = any> = () => T;
+type Factory<T = unknown> = () => T;
 
 class Container {
   private _factories = new Map<string, Factory>();
-  private _instances = new Map<string, any>();
+  private _instances = new Map<string, unknown>();
 
   /**
    * Register a factory for a service. Does NOT instantiate until resolve().
