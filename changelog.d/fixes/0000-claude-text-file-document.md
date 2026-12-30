@@ -1,1 +1,0 @@
-- **fix(translator):** A text file part, such as a CSV or a Markdown file, now reaches Claude models as a document. Before, it was removed without an error.

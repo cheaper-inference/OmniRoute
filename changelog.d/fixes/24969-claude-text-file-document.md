@@ -1,0 +1,1 @@
+- **fix(translator):** A text file part, such as a CSV or a Markdown file, now reaches Claude models as a document. Before, it was removed without an error. ([#24969](https://github.com/cheaper-inference/OmniRoute/pull/24969))
