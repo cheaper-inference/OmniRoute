@@ -78,6 +78,7 @@ import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { applyDashScopeRequestShape } from "./default/dashscopeRequest.ts";
+import { addJsonSchemaPrompt } from "../utils/jsonSchemaPrompt.ts";
 import {
   AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH,
   OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH,
@@ -769,25 +770,7 @@ export class DefaultExecutor extends BaseExecutor {
     const schema = rf.type === "json_schema" ? rf.json_schema?.schema : undefined;
     if (rf.type === "json_schema" && !schema && !isDeepSeek) return body;
 
-    const schemaJson = schema ? JSON.stringify(schema, null, 2) : null;
-    const prompt =
-      schemaJson !== null
-        ? `You must respond with valid JSON that strictly follows this JSON schema:\n\`\`\`json\n${schemaJson}\n\`\`\`\nRespond ONLY with the JSON object, no other text and no markdown code fences.`
-        : "You must respond with valid JSON only (a single JSON object), no other text and no markdown code fences.";
-
-    const messages: Array<Record<string, unknown>> = Array.isArray(record.messages)
-      ? (record.messages as Array<Record<string, unknown>>).map((m) => ({ ...m }))
-      : [];
-    const sys = messages.find((m) => m.role === "system");
-    if (sys) {
-      if (typeof sys.content === "string") {
-        sys.content = `${sys.content}\n\n${prompt}`;
-      } else if (Array.isArray(sys.content)) {
-        sys.content = [...sys.content, { type: "text", text: `\n\n${prompt}` }];
-      }
-    } else {
-      messages.unshift({ role: "system", content: prompt });
-    }
+    const messages = addJsonSchemaPrompt(record.messages, schema);
 
     // kilocode's DeepSeek rejects ANY response_format (verified live 2026-08-15:
     // both json_schema AND json_object 400 with `param: response_format`) — strip

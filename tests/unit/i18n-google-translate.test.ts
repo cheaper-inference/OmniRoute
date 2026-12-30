@@ -219,3 +219,36 @@ test("a backtick or pipe the translator writes into prose cannot open a code spa
   assert.ok(out.includes("10 վրկ \\| 10 s"));
   assert.equal(out.split(/(?<!\\)\|/).length, src.split(/(?<!\\)\|/).length);
 });
+
+/** Answers each segment with `answer(html)`, and keeps the segments it was asked for. */
+function scriptedGoogle(answer: (html: string) => string) {
+  const asked: string[] = [];
+  const fetchImpl = async (_url: string, init: { body: string }) => {
+    const q = new URLSearchParams(init.body).getAll("q");
+    asked.push(...q);
+    return { ok: true, status: 200, json: async () => q.map(answer) };
+  };
+  return { fetchImpl, asked };
+}
+
+test("google engine reports a blank answer as a failed string and keeps the others", async () => {
+  const blanks: Record<string, string> = { "Cache health": "", Thrashing: " \u200b " };
+  const { fetchImpl } = scriptedGoogle((html) => blanks[html] ?? `T:${html}`);
+  const out = await google.translateStringsWithGoogle(["Cache health", "Save", "Thrashing"], "hu", {
+    fetchImpl,
+    backoffMs: 1,
+  });
+  assert.deepEqual(out, [null, "T:Save", null]);
+});
+
+test("google engine returns text without words as it is", async () => {
+  const { fetchImpl, asked } = scriptedGoogle((html) => `T:${html}`);
+  const wordless = ["...", "  ", "", "{count} / {total}"];
+  const emptyBranch = "{n, plural, =0 {} other {# files}}";
+  const out = await google.translateStringsWithGoogle([...wordless, emptyBranch], "hu", {
+    fetchImpl,
+    backoffMs: 1,
+  });
+  assert.deepEqual(out, [...wordless, "{n, plural, =0 {} other {T:# files}}"]);
+  assert.equal(asked.length, 1, "only the plural branch with a word is sent");
+});

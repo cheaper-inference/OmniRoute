@@ -6,6 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { Readable } from "node:stream";
 import { Command } from "commander";
 import {
   registerTunnel,
@@ -113,6 +114,56 @@ test("tunnel stop does not say stopped while the tunnel is still open", async ()
   assert.equal(code, 1);
   assert.match(output, /still open/);
 });
+
+for (const [action, command, status] of [
+  ["enable", () => runTunnelCreateCommand("tailscale"), 409],
+  ["disable", () => runTunnelStopCommand("tailscale", { yes: true }), 500],
+] as const) {
+  test(`tunnel shows the server's own reason when Tailscale refuses to ${action}`, async () => {
+    const error = `The reason not to ${action}.`;
+    const { code, output } = await run(
+      { [`POST /api/tunnels/tailscale/${action}`]: { body: { error }, status } },
+      command
+    );
+    assert.equal(code, 1);
+    assert.match(output, new RegExp(error));
+    assert.doesNotMatch(output, /stopped|created/i);
+  });
+}
+
+for (const [field, value, note] of [
+  ["funnel", "open_elsewhere", /Another program keeps port 443/],
+  ["funnel", "closed_port", /off for the whole port 443/],
+  ["daemon", "needs_password", /sudo password/],
+  ["daemon", "unverified", /may still be running/],
+  ["daemon", "kept_in_use", /something else is served/],
+] as const) {
+  test(`tunnel stop tailscale says more than stopped when ${field} is ${value}`, async () => {
+    const body = { success: true, status: TAILSCALE_CLOSED, [field]: value };
+    const { code, output } = await run({ "POST /api/tunnels/tailscale/disable": { body } }, () =>
+      runTunnelStopCommand("tailscale", { yes: true })
+    );
+    assert.equal(code, 0, output);
+    assert.match(output, note);
+  });
+}
+
+for (const [type, warns] of [
+  ["tailscale", true],
+  ["cloudflare", false],
+] as const) {
+  test(`tunnel stop ${type} ${warns ? "warns" : "does not warn"} about remote access first`, async () => {
+    const stdin = Object.getOwnPropertyDescriptor(process, "stdin") as PropertyDescriptor;
+    Object.defineProperty(process, "stdin", { value: Readable.from(["n\n"]), configurable: true });
+    try {
+      const { calls, output } = await run({}, () => runTunnelStopCommand(type));
+      assert.equal(/you may lose remote access/.test(output), warns);
+      assert.deepEqual(calls, []);
+    } finally {
+      Object.defineProperty(process, "stdin", stdin);
+    }
+  });
+}
 
 test("tunnel create reports why ngrok did not open, which the server sends with a 200", async () => {
   const status = { ...CLOSED, phase: "needs_auth", lastError: "An ngrok authtoken is required." };
