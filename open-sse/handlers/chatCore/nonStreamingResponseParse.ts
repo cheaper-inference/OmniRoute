@@ -13,7 +13,8 @@
 
 import { normalizePayloadForLog } from "@/lib/logPayloads";
 import { extractSSEErrorFrame } from "../sseParser.ts";
-import { FORMATS } from "../../translator/formats.ts";
+import { isEmptyContentResponse } from "../../services/errorClassifier.ts";
+import { CONNECTION_AUTH_STATUSES } from "../../utils/bareSseError.ts";
 import { readNonStreamingResponseBody } from "./nonStreamingResponseBody.ts";
 import { parseJsonDocumentBehindEventStream } from "./nonStreamingJsonDocument.ts";
 import { isTruncatedStreamBody } from "../sseParser/truncation.ts";
@@ -91,6 +92,12 @@ function logBufferedEventStream(
   }
 }
 
+/** A 401/402/403 after some output is not about the key (the upstream had accepted it): 502. */
+function midStreamStatus(status: number | undefined, body: unknown): number | undefined {
+  const keyAccepted = !isEmptyContentResponse(body);
+  return keyAccepted && CONNECTION_AUTH_STATUSES.has(Number(status)) ? 502 : status;
+}
+
 /**
  * Upstream returned an event stream for a non-streaming client; convert best-effort to JSON.
  * Falls back to a complete JSON document behind the event-stream content type, then to the
@@ -109,15 +116,15 @@ function parseBufferedEventStream(
   const parsedFromSSE = parseNonStreamingSSEPayload(streamPayload, targetFormat, model);
 
   // A choice-less error frame after streamed text fails the call too: the text that came before
-  // it must not turn the failure into a partial success. Only an OpenAI Chat body is checked: the
-  // Claude, Responses and Gemini parsers carry their own failure frames into their bodies.
+  // it must not turn the failure into a partial success. Only a Chat body is checked, whatever
+  // the format name (Kiro, Gemini): the Claude and Responses parsers carry their own failures.
   const midStreamError =
-    parsedFromSSE?.format === FORMATS.OPENAI ? extractSSEErrorFrame(streamPayload) : null;
+    parsedFromSSE?.body.object === "chat.completion" ? extractSSEErrorFrame(streamPayload) : null;
   if (midStreamError) {
     return {
       kind: "invalid_sse",
       message: midStreamError.message,
-      status: midStreamError.status,
+      status: midStreamStatus(midStreamError.status, parsedFromSSE?.body),
       looksLikeSSE: true,
       normalizedProviderPayload,
     };

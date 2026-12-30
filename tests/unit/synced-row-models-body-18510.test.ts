@@ -98,7 +98,16 @@ test("another provider's synced rows keep the tip's body, whatever they declare"
 test("a synced row cannot turn on tools for a model the registry refuses them", async () => {
   await seedSynced("adapta-web", [{ id: "adapta-one", name: "One", supportsTools: true }]);
   const row = await catalogRow("adapta-web/adapta-one");
-  assert.deepEqual(row.capabilities, { tool_calling: false, reasoning: true });
+  // Adapta is a text-only transport, so its rows also publish every media flag as false.
+  assert.deepEqual(row.capabilities, {
+    tool_calling: false,
+    reasoning: true,
+    vision: false,
+    attachment: false,
+    audio_input: false,
+    video_input: false,
+    file_input: false,
+  });
 });
 
 test("a Mistral card differs from the tip only by its context window", async () => {

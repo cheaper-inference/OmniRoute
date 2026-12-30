@@ -114,6 +114,8 @@ export interface ProviderCandidate {
   circuitBreakerState: "CLOSED" | "HALF_OPEN" | "OPEN";
   costPer1MTokens: number;
   p95LatencyMs: number;
+  /** True when `p95LatencyMs` is a guess: this model has no measured latency yet. */
+  latencyAssumed?: boolean;
   /** Average time-to-first-token in ms, when stream telemetry is available. */
   avgTtftMs?: number;
   /** Average end-to-end request latency in ms, when usage telemetry is available. */
@@ -151,6 +153,7 @@ export interface ScoredProvider {
   score: number;
   factors: ScoringFactors;
   connectionId?: string;
+  latencyAssumed?: boolean;
 }
 
 /**
@@ -377,6 +380,7 @@ export function scorePool(
         score: calculateScore(factors, weights),
         factors,
         connectionId: candidate.connectionId,
+        latencyAssumed: candidate.latencyAssumed,
       };
     })
     .sort((a, b) => b.score - a.score);
@@ -402,9 +406,32 @@ export function findHeldScore(
   );
 }
 
-/** Pick for a conversation in progress: its held candidate, unless the best one clearly wins. */
-export function keepHeldOrBest(ranked: ScoredProvider[], held: ScoredProvider): ScoredProvider {
-  return ranked[0].score - held.score < CLEAR_WINNER_THRESHOLD ? held : ranked[0];
+/**
+ * Pick for a conversation in progress: `held`, unless another candidate clearly wins. A move costs
+ * the upstream prompt cache, so a rival's lead does not count what it gains from a lower price, or
+ * from a faster latency when either of the two was guessed. Being dearer or slower still counts
+ * against it. Among the clear winners a lower price and a measured latency count again.
+ */
+export function keepHeldOrBest(
+  ranked: ScoredProvider[],
+  held: ScoredProvider,
+  weights: ScoringWeights = DEFAULT_WEIGHTS
+): ScoredProvider {
+  const gain = (entry: ScoredProvider, factor: "costInv" | "latencyInv" | "stability") =>
+    weights[factor] * Math.max(0, entry.factors[factor] - held.factors[factor]);
+  let best = held;
+  let bestScore = -Infinity;
+  for (const entry of ranked) {
+    const speed = gain(entry, "latencyInv") + gain(entry, "stability");
+    const guessed = entry.latencyAssumed || held.latencyAssumed;
+    const lead = entry.score - held.score - gain(entry, "costInv") - (guessed ? speed : 0);
+    const score = entry.score - (entry.latencyAssumed ? speed : 0);
+    if (lead >= CLEAR_WINNER_THRESHOLD && score > bestScore) {
+      best = entry;
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
 /**

@@ -22,6 +22,10 @@ function payload(body: string): catalogCache.CatalogPayload {
 
 const neverResolves = () => new Promise(() => {});
 
+// The cache key awaits the caller's permission lookup before the build and its timeout timer
+// start. Let that settle (setImmediate is not mocked) before a test advances a mocked clock.
+const identityLookupSettled = () => new Promise<void>((resolve) => setImmediate(resolve));
+
 test.beforeEach(() => {
   catalogCache.__resetCatalogBuilderRunsForTest();
   process.env.CATALOG_BUILD_TIMEOUT_MS = "40";
@@ -60,8 +64,10 @@ test("a cold build with no list to fall back on outlasts the short bound for eve
     );
 
   const first = read();
+  await identityLookupSettled();
   t.mock.timers.tick(24_500);
   const second = read();
+  await identityLookupSettled();
   finishBuild(payload("built-after-24-seconds"));
 
   for (const response of await Promise.all([first, second])) {
@@ -79,6 +85,7 @@ test("a hung cold build still ends in a retryable 503", async (t) => {
     { corsHeaders: {}, diagnosticHeaders: {} },
     neverResolves as (req: Request) => Promise<catalogCache.CatalogPayload>
   );
+  await identityLookupSettled();
   t.mock.timers.tick(25_000);
 
   const response = await pending;
@@ -101,6 +108,7 @@ test("a request with a last-good list waits only the short bound", async (t) => 
     { corsHeaders: {}, diagnosticHeaders: {} },
     neverResolves as (req: Request) => Promise<catalogCache.CatalogPayload>
   );
+  await identityLookupSettled();
   t.mock.timers.tick(catalogCache.CATALOG_BUILD_TIMEOUT_MS_DEFAULT);
 
   const response = await pending;
@@ -238,6 +246,7 @@ test("eternally hung build is replaced, never pinned", async (t) => {
       { corsHeaders: {}, diagnosticHeaders: {} },
       neverResolves as (req: Request) => Promise<catalogCache.CatalogPayload>
     );
+    await identityLookupSettled();
     t.mock.timers.tick(timeoutMs);
     assert.equal((await pending).status, 503);
     assert.equal(catalogCache.__getCatalogBuilderRunsForTest(), 1);
@@ -248,6 +257,7 @@ test("eternally hung build is replaced, never pinned", async (t) => {
     { corsHeaders: {}, diagnosticHeaders: {} },
     async () => payload("fresh")
   );
+  await identityLookupSettled();
   assert.equal(catalogCache.__getCatalogBuilderRunsForTest(), 2);
   const response = await fresh;
   assert.equal(response.status, 200);

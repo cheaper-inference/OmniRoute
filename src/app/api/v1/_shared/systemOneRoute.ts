@@ -50,9 +50,11 @@ import {
 import { getCachedProviderNodes, getCachedRawProviderConnections } from "@/lib/db/readCache";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import {
+  SYSTEM_ONE_NODE_ALIAS,
   SYSTEM_ONE_NODE_ID_PREFIX,
   SYSTEM_ONE_NODE_TYPE,
 } from "@/shared/constants/systemOneProvider";
+import { resolveLocalProviderBaseUrl } from "@/shared/utils/localProviderBaseUrl";
 import { systemOneNodePrefixSchema } from "@/shared/validation/schemas/provider";
 
 function optionsResponse() {
@@ -80,7 +82,20 @@ export function systemOneModelsGet(pathname: string) {
 /** Model id travels only in the JSON body. Reject path-like or oversized ids anyway. */
 const CUSTOM_SYSTEM_ONE_MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/;
 
-function readCustomUpstreamModel(model: string): { prefix: string; upstreamModel: string } | null {
+/**
+ * New nodes cannot take a built-in prefix. A node saved before its prefix became built-in keeps
+ * it while that provider has no active connection, as chat nodes do (#17278).
+ */
+async function isPrefixTakenByBuiltin(model: string, prefix: string): Promise<boolean> {
+  if (systemOneNodePrefixSchema.safeParse(prefix).success) return false;
+  const provider = resolveSystemOneTarget(model)?.provider ?? prefix;
+  const connections = await getCachedRawProviderConnections({ provider, isActive: true });
+  return connections.length > 0;
+}
+
+async function readCustomUpstreamModel(
+  model: string
+): Promise<{ prefix: string; upstreamModel: string } | null> {
   const separator = model.indexOf("/");
   if (separator < 0) return null;
   const prefix = model.slice(0, separator);
@@ -89,17 +104,17 @@ function readCustomUpstreamModel(model: string): { prefix: string; upstreamModel
     !upstreamModel ||
     upstreamModel.includes("..") ||
     !CUSTOM_SYSTEM_ONE_MODEL.test(upstreamModel) ||
-    !systemOneNodePrefixSchema.safeParse(prefix).success
+    !SYSTEM_ONE_NODE_ALIAS.test(prefix)
   ) {
     return null;
   }
-  return { prefix, upstreamModel };
+  return (await isPrefixTakenByBuiltin(model, prefix)) ? null : { prefix, upstreamModel };
 }
 
 export async function resolveConfiguredSystemOneTarget(
   model: string
 ): Promise<SystemOneTarget | null> {
-  const parsed = readCustomUpstreamModel(model);
+  const parsed = await readCustomUpstreamModel(model);
   if (!parsed) return null;
 
   const nodes = await getCachedProviderNodes();
@@ -165,7 +180,7 @@ async function resolveEnabledTarget(
   model: string | undefined
 ): Promise<{ target: SystemOneTarget } | { rejection: Response }> {
   const target =
-    resolveSystemOneTarget(model) ?? (await resolveConfiguredSystemOneTarget(model ?? ""));
+    (await resolveConfiguredSystemOneTarget(model ?? "")) ?? resolveSystemOneTarget(model);
   if (!target) {
     return {
       rejection: errorResponse(
@@ -181,6 +196,8 @@ async function resolveEnabledTarget(
           `"cloudflare-ai/<jev|clef|clef-flash>" for Cloudflare Workers AI ` +
           `(needs the SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED feature flag), ` +
           `"alibaba/decision-model" for Alibaba DashScope decision models, ` +
+          `"eu-jev/eu-jeff-latest" for EU-Jev, "aisenseapi/<clef|nimble|tev1>" for AI SENSE, ` +
+          `"laya/<model>" for a local Laya server, ` +
           `or "ollama-local/<model>" for a local Ollama ` +
           `(needs the SYSTEMONE_OLLAMA_LOCAL_BACKEND_ENABLED feature flag), ` +
           `or "<prefix>/<model>" for a configured System One node.`
@@ -201,8 +218,8 @@ async function resolveEnabledTarget(
 }
 
 /**
- * Backends whose URL depends on the selected connection: `ollama-local` (#14667) posts
- * to that connection's base URL, never to a request field; `alibaba` posts to the
+ * Backends whose URL depends on the selected connection: `ollama-local` (#14667) and `laya`
+ * post to that connection's base URL, never to a request field; `alibaba` posts to the
  * connection's DashScope host (general or a dedicated business space) rewritten to
  * `…/compatible-mode/v1/systemone`. For EU OpenRouter, verify the connection's base
  * URL without changing the fixed regional endpoint.
@@ -235,6 +252,11 @@ function bindConnectionUrl(
         ),
       };
     }
+  }
+  if (target.backend === "laya") {
+    const baseUrl = credentials.providerSpecificData?.baseUrl;
+    const upstreamUrl = resolveLocalProviderBaseUrl(target.provider, baseUrl) ?? "";
+    return { target: { ...target, upstreamUrl } };
   }
   if (target.backend !== "ollama-local") return { target };
   try {

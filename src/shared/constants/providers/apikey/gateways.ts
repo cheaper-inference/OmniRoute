@@ -800,6 +800,19 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an API key at https://nodecode.ai/account/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.nodecode.ai/v1 (model nodecode-cyber-v1).",
   },
+  fluence: {
+    id: "fluence",
+    serviceKinds: ["llm"],
+    alias: "fluence",
+    name: "Fluence",
+    icon: "router",
+    color: "#2F5BFF",
+    textIcon: "FL",
+    passthroughModels: true,
+    website: "https://inference.fluence.cloud",
+    apiHint:
+      "Create an API key at https://inference.fluence.cloud/app/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.fluence.cloud/v1.",
+  },
   "api-airforce": {
     id: "api-airforce",
     serviceKinds: ["llm"],
@@ -814,22 +827,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "The Free plan is still advertised. Both advertised free models returned HTTP 402 paid_model_required with a Free key (tested 2026-12-03).",
     apiHint:
       "Get your API key from https://panel.api.airforce — OpenAI-compatible endpoint at https://api.airforce/v1",
-  },
-  crof: {
-    id: "crof",
-    serviceKinds: ["llm"],
-    alias: "crof",
-    name: "CrofAI",
-    icon: "auto_awesome",
-    color: "#0EA5E9",
-    textIcon: "CR",
-    website: "https://crof.ai",
-    hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "The operator (Nahcrof) announced it is shutting down and refunding customers; crof.ai redirects to the notice (checked 2026-12-07).",
   },
   bazaarlink: {
     id: "bazaarlink",
@@ -1087,6 +1084,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#16A34A",
     textIcon: "LG",
     website: "https://llamagate.ai",
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "llamagate.ai no longer exists and llamagate.dev did not answer (checked 2026-12-25).",
   },
   gitlawb: {
     id: "gitlawb",
@@ -1102,25 +1105,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "At zero balance, MiMo V2.6 Pro allows 30 requests per 5-hour window, subject to a shared daily budget.",
     apiHint:
       "Create an OpenGateway key at https://twigpine.com/opengateway and use https://api.twigpine.com/v1 with xiaomi/mimo-v2.6-pro.",
-  },
-  "gitlawb-gmi": {
-    id: "gitlawb-gmi",
-    serviceKinds: ["llm"],
-    alias: "glb-gmi",
-    name: "Gitlawb Opengateway (GMI Cloud)",
-    icon: "hub",
-    color: "#10B981",
-    textIcon: "GMI",
-    website: "https://opengateway.gitlawb.com",
-    hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "Duplicate of the gitlawb provider, which already points to the current OpenGateway; the legacy GMI Cloud route is kept only for saved connections (checked 2026-12-07).",
-    freeNote:
-      "Free Nemotron promo ended 2026-06 — the GMI Cloud route is now pay-as-you-go credit only.",
-    apiHint: "Get your API key from Gitlawb Opengateway dashboard.",
   },
   nanogpt: {
     id: "nanogpt",
@@ -1904,5 +1888,19 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiKeyUrl: "https://modapi.ai/keys",
     apiHint:
       "Create an API key at https://modapi.ai/keys, then paste it here as a Bearer token. OpenAI-compatible base URL: https://modapi.ai/v1. Pay as you go, billed at a discount on each model's official rate.",
+  },
+  atlara: {
+    id: "atlara",
+    alias: "atl",
+    name: "Atlara",
+    icon: "cloud_queue",
+    color: "#2563EB",
+    textIcon: "AT",
+    website: "https://atlara.ai",
+    apiKeyUrl: "https://cloud.atlara.ai",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    apiHint:
+      "Create an API key at cloud.atlara.ai, then paste it here as a Bearer token. Local-first, OpenAI-compatible API; base URL: https://api.atlara.ai/v1. API docs: https://cloud.atlara.ai/docs.",
   },
 };

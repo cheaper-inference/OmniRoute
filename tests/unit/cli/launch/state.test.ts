@@ -4,14 +4,12 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { z } from "zod";
 
-import { CORE, makeTempDir, removeDir, sleep } from "./_fixtures/gateway/harness.mjs";
-import { readJsonFile } from "../../../../bin/cli/launch/core/gateway/state.mjs";
-
-const state = await import(pathToFileURL(join(CORE, "gateway", "state.mjs")).href);
-const lease = await import(pathToFileURL(join(CORE, "lease.mjs")).href);
-const coreState = await import(pathToFileURL(join(CORE, "state.mjs")).href);
+import { makeTempDir, removeDir, sleep } from "./_fixtures/gateway/harness.mjs";
+import * as state from "../../../../bin/cli/launch/core/gateway/state.mjs";
+import * as lease from "../../../../bin/cli/launch/core/lease.mjs";
+import * as coreState from "../../../../bin/cli/launch/core/state.mjs";
 
 const dirs: string[] = [];
 function tmp(): string {
@@ -26,7 +24,25 @@ after(() => {
 function deadPid(): number {
   const res = spawnSync(process.execPath, ["-e", ""]);
   assert.ok(res.pid > 0);
-  return res.pid as number;
+  return res.pid;
+}
+
+function readLock(dir: string) {
+  const record: unknown = JSON.parse(readFileSync(state.statePaths(dir).lock, "utf8"));
+  return z.object({ pid: z.number(), token: z.string() }).parse(record);
+}
+
+function readLease(file: string) {
+  const record: unknown = JSON.parse(readFileSync(file, "utf8"));
+  return z
+    .object({
+      leaseId: z.string(),
+      pid: z.number(),
+      toolId: z.string(),
+      owned: z.boolean(),
+      heartbeatAt: z.number(),
+    })
+    .parse(record);
 }
 
 function writeLock(dir: string, body: unknown) {
@@ -60,7 +76,7 @@ test("a stale lock with a dead pid is stolen", async () => {
   const dir = tmp();
   writeLock(dir, { pid: deadPid(), at: Date.now(), token: "dead" });
   const release = await state.takeLock(dir, { timeoutMs: 2000 });
-  const holder = JSON.parse(readFileSync(state.statePaths(dir).lock, "utf8"));
+  const holder = readLock(dir);
   assert.equal(holder.pid, process.pid);
   assert.notEqual(holder.token, "dead");
   release();
@@ -76,7 +92,7 @@ test("a lock held by a live pid yields StateLocked after the timeout", async () 
   );
   assert.ok(Date.now() - started >= 250);
   // The foreign lock is untouched.
-  assert.equal(JSON.parse(readFileSync(state.statePaths(dir).lock, "utf8")).token, "x");
+  assert.equal(readLock(dir).token, "x");
 });
 
 test("release only removes the lock it owns (matching token)", async () => {
@@ -86,7 +102,7 @@ test("release only removes the lock it owns (matching token)", async () => {
   writeLock(dir, { pid: process.pid, at: Date.now(), token: "other" });
   release();
   assert.equal(existsSync(state.statePaths(dir).lock), true);
-  assert.equal(JSON.parse(readFileSync(state.statePaths(dir).lock, "utf8")).token, "other");
+  assert.equal(readLock(dir).token, "other");
   // Idempotent.
   release();
   assert.equal(existsSync(state.statePaths(dir).lock), true);
@@ -123,7 +139,7 @@ test(
     assert.equal(lf, 0o600);
     // No temp leftovers next to the atomic write.
     assert.deepEqual(
-      readdirSync(dir).filter((n) => n !== "leases" && n !== "gateway.json"),
+      readdirSync(dir).filter((n: string) => n !== "leases" && n !== "gateway.json"),
       []
     );
   }
@@ -135,12 +151,12 @@ test("gateway state reuses core/state.mjs for paths and atomic JSON", () => {
   const dir = tmp();
   const file = join(dir, "nested", "x.json");
   state.writeJsonFile(file, { a: 1 });
-  assert.deepEqual(readJsonFile(file), { a: 1 });
+  assert.deepEqual(state.readJsonFile(file), { a: 1 });
   assert.deepEqual(coreState.readJson(file), { a: 1 });
   if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777, 0o600);
   writeFileSync(file, "{not json");
-  assert.equal(readJsonFile(file), null);
-  assert.equal(readJsonFile(join(dir, "missing.json")), null);
+  assert.equal(state.readJsonFile(file), null);
+  assert.equal(state.readJsonFile(join(dir, "missing.json")), null);
 });
 
 test("gateway record: read, write, and the generation guard on remove", () => {
@@ -182,6 +198,8 @@ test("isLeaseLive: dead pid false, stale heartbeat false, fresh live pid true", 
   );
   assert.equal(lease.isLeaseLive({ pid: process.pid, heartbeatAt: "x" }, { now }), false);
   assert.equal(lease.isLeaseLive({ pid: -1, heartbeatAt: now }, { now }), false);
+  assert.equal(lease.isLeaseLive({ pid: String(process.pid), heartbeatAt: now }, { now }), false);
+  assert.equal(lease.isLeaseLive({ pid: process.pid }, { now }), false);
   assert.equal(lease.isLeaseLive(null), false);
 });
 
@@ -203,12 +221,12 @@ test("createLease heartbeat rewrites heartbeatAt and recreates a deleted file", 
   const dir = tmp();
   const handle = lease.createLease(dir, { toolId: "t", heartbeatMs: 100, owned: true });
   const file = state.leasePath(dir, handle.leaseId);
-  const first = JSON.parse(readFileSync(file, "utf8"));
+  const first = readLease(file);
   assert.equal(first.pid, process.pid);
   assert.equal(first.toolId, "t");
   assert.equal(first.owned, true);
   await sleep(350);
-  const later = JSON.parse(readFileSync(file, "utf8"));
+  const later = readLease(file);
   assert.ok(later.heartbeatAt > first.heartbeatAt, "heartbeat advanced");
 
   // A peer pruned the file while we slept: the next beat recreates it.
@@ -216,7 +234,7 @@ test("createLease heartbeat rewrites heartbeatAt and recreates a deleted file", 
   assert.equal(existsSync(file), false);
   await sleep(350);
   assert.equal(existsSync(file), true);
-  assert.equal(JSON.parse(readFileSync(file, "utf8")).leaseId, handle.leaseId);
+  assert.equal(readLease(file).leaseId, handle.leaseId);
   handle.release();
 });
 

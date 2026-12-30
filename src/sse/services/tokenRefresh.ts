@@ -5,7 +5,11 @@ import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
 import { registerCredentialRefresher } from "@omniroute/open-sse/utils/registeredCredentialRefresher.ts";
 import { registerCodexRefreshPersistence } from "@omniroute/open-sse/services/codexAccount/refreshPersistence.ts";
-import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
+import {
+  getProviderConnectionById,
+  updateProviderConnection,
+  type ProviderConnectionUpdateOpts,
+} from "@/lib/db/providers";
 import { codexCredentialBindingMismatch } from "@omniroute/open-sse/services/usage/codexCredentialBinding.ts";
 import {
   decodeChatGptWebCodexSecrets,
@@ -296,12 +300,34 @@ function apiKeyMergeOpts(
     : {};
 }
 
+/** Compare-and-write fence for credential updates (see updateProviderConnection). */
+export type CredentialUpdateFence = Pick<
+  ProviderConnectionUpdateOpts,
+  "expectedApiKey" | "expectedProviderSpecificData"
+>;
+
+/** The update options a credential fence turns into; empty without one. */
+function credentialFenceOptions(
+  credentialFence: CredentialUpdateFence | undefined
+): ProviderConnectionUpdateOpts {
+  const options: ProviderConnectionUpdateOpts = {};
+  if (credentialFence?.expectedApiKey !== undefined) {
+    options.expectedApiKey = credentialFence.expectedApiKey;
+  }
+  if (credentialFence?.expectedProviderSpecificData !== undefined) {
+    options.expectedProviderSpecificData = credentialFence.expectedProviderSpecificData;
+  }
+  return options;
+}
+
 // Local-specific: Update credentials in localDb
 export async function updateProviderCredentials(
   connectionId: string,
   newCredentials: any,
   onCodexFenceCommitted?: (fence: CodexConnectionFence) => void,
-  provider?: string
+  provider?: string,
+  /** Apply the write only while the stored credential still equals what the caller read. */
+  credentialFence?: CredentialUpdateFence
 ) {
   try {
     // An OAuth refresh must never silently switch a connection to another
@@ -383,6 +409,7 @@ export async function updateProviderCredentials(
       ...(catalogRelevant ? {} : { skipModelCatalog: true }),
       ...apiKeyMergeOpts(newCredentials, provider),
       ...(fence ? { expectedCodexFence: fence, onCodexFenceCommitted } : {}),
+      ...credentialFenceOptions(credentialFence),
     });
     log.info("TOKEN_REFRESH", "Credentials updated in localDb", {
       connectionId,

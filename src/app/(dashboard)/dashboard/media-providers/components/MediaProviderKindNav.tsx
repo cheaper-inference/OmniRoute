@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { MEDIA_KINDS, type MediaKind } from "./mediaKinds";
 
-export { MEDIA_KINDS, type MediaKind };
+export { MEDIA_KINDS };
 
 interface MediaProviderKindNavProps {
   activeKind: MediaKind;
