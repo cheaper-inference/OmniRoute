@@ -1,0 +1,1 @@
+- Chat clients that declare `type: "custom"` tools no longer lose the tool on Gemini targets, and no longer lose custom tool calls and results in the history on Gemini and Claude targets. ([#25107](https://github.com/cheaper-inference/OmniRoute/pull/25107))
