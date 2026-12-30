@@ -200,6 +200,16 @@ export const MAX_GLOBAL_ATTEMPTS_HARD_CAP = 200;
 // `comboRequestMalformed` handling.
 export const IDENTICAL_MODEL_ERROR_STREAK = 3;
 
+// How many messages a request may hold is a cap of that upstream: another target may accept them.
+const MESSAGE_COUNT_CAP_RE =
+  /\b(messages|input)\W{1,8}(?:msg\W{1,8})?(list should have at most \d{1,9} items?(?: after validation, not \d{1,9})?)/i;
+
+/** The message-count cap the upstream reported, as one sentence; null for any other error. */
+export function messageCountCapReason(errorText: string | null | undefined): string | null {
+  const match = MESSAGE_COUNT_CAP_RE.exec(String(errorText || ""));
+  return match ? `${match[1]}: ${match[2]}` : null;
+}
+
 export function hasIdenticalModelErrorStreak(
   comboErrors: ReadonlyArray<ComboErrorEntry>,
   streak: number = IDENTICAL_MODEL_ERROR_STREAK
@@ -213,6 +223,7 @@ export function hasIdenticalModelErrorStreak(
   // #23767: identical text from one gateway or model family can still be about the target, and
   // the rest of the combo may serve the request.
   if (isModelAvailability400(first.error) || isContextLimit400(first.error)) return false;
+  if (messageCountCapReason(first.error)) return false;
   return rest.every(
     (e) => e.kind === first.kind && e.status === first.status && e.error === first.error
   );
