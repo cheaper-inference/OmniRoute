@@ -159,6 +159,67 @@ pengelompokan. Ini merupakan padanan struktural bagi `deduplicateThreshold`: ded
 sedangkan pengelompokan menangani "bentuk yang sama dengan sedikit perbedaan". Kedua opsi tersebut merupakan bagian dari JSON `rtkConfig`
 yang disimpan dalam tabel `key_value` (lihat Konfigurasi di atas), sehingga pengaturannya tetap dipertahankan setelah proses dimulai ulang.
 
+## Perender Struktural (ikut serta)
+
+Hasil alat dapat diringkas berdasarkan formatnya, bukan dipotong oleh filter. Ini tidak aktif secara default dan memerlukan semua: tanda fitur `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (lihat [Tanda Fitur](../reference/FEATURE_FLAGS.md) ), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` dan permintaan yang kebijakan kompresinya mengizinkan RTK (permintaan `safe` tidak pernah berjalan RTK, sehingga tidak pernah mencapai jalur ini). Jika salah satunya dinonaktifkan, outputnya akan identik dengan byte ke pipeline lama. Bendera dibaca satu kali per permintaan pada titik masuk kompresi dan dikirimkan bersama permintaan ke kunci memoisasi dan ke pekerja kompresi; itu tidak dapat diatur dari `stepConfig`.
+
+Format pertama adalah `git diff` terpadu (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`). Itu menyimpan setiap header file, metadata signifikan (file yang dibuat, dihapus, diganti namanya, disalin, dan diubah mode), setiap header bongkahan dan setiap baris yang diubah, menambahkan jumlah `# +N -M` per file yang dihitung dari seluruh input, dan menghilangkan id blob dan konteks yang tidak berubah. Pengiriman tinggal di `engines/rtk/renderers/structural.ts`:
+
+- Ini berjalan pada keluaran asli, sebelum filter, penghapusan, atau pemotongan apa pun. Ringkasan yang diterima langsung menuju akuntansi token dan retensi output mentah.
+- Formatnya berasal dari perintah shell yang berkorelasi (`git diff` / `git show`) jika ada, jika tidak, dari tanda tangan berbeda pada baris pertama. Alat non-shell, teks asisten, dan blok kode tidak pernah dirutekan ke sini, dengan satu pengecualian: alat `Grep` asli (lihat "Pencarian kecocokan" di bawah), dipilih berdasarkan nama alat; di badan Respons hanya `local_shell_call_output` yang memenuhi syarat. Anthropic `tool_result` blok bertanda `is_error: true` atau membawa `cache_control` dikembalikan tanpa disentuh, seperti sebelumnya.
+- Perbedaan yang diketahui dan tidak dapat diringkas dengan tepat akan dikembalikan** tidak berubah** : gabungan (gabungan) perbedaan, penanda konflik, bagian biner (`Binary files … differ`, `GIT binary patch`), bongkahan yang jumlah barisnya dinyatakan tidak cocok, keluaran perbedaan kata (`--word-diff`, `--color-words`, atau bongkahan tanpa baris yang diubah), bagian terpotong atau teks tambahan. Hal yang sama berlaku ketika ringkasan melebihi `maxLinesPerResult` / `maxCharsPerResult` (setelah penskalaan intensitas `effectiveMaxLines`, yang tidak pernah berada di bawah satu baris, jadi `maxLinesPerResult` dari `0` adalah anggaran satu baris di sini persis seperti pada jalur lama) atau tidak lebih kecil dalam token.
+- Plafon analisis: masukan lebih dari 512 KiB, 8.192 baris atau 16 KiB (UTF-8 bytes) pada satu baris melewati parser dan menggunakan warisan RTK; aturan `rtk:structural:over-budget` dicatat sehingga kejadiannya dapat diukur.
+- Filter proyek atau global yang cocok dengan perintah, filter apa pun yang diaktifkan secara eksplisit, atau filter yang cocok yang dinonaktifkan secara eksplisit akan mempertahankan jalur lama. Daftar `rtkConfig.renderers` yang diizinkan dicocokkan dengan nama format (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, nama runner untuk keluaran pengujian, dan format daftar di bawah).
+
+### Daftar file
+
+`engines/rtk/renderers/fileListing.ts` merangkum daftar direktori dan file. Setiap nama dan jalan disimpan; hanya kolom yang tidak membawa informasi jalur yang dibuang. Daftar nama yang diizinkan dalam tanda kurung.
+
+| Sumber (nama `rtkConfig.renderers` )                | Diakui oleh                                                                                                                                                  | Ringkasan                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                                | perintah berkorelasi dengan cluster opsi pendek yang berisi `l`                                                                                              | baris `total`, lalu `mode size name` per entri (symlink tetap `name -> target`). Jumlah dan tanggal tautan dihilangkan; owner/group yang identik pada setiap baris menjadi satu baris `owner:group`, jika tidak maka akan tetap per entri.                                              |
+| `find` (`shell-find`)                               | perintah yang berkorelasi                                                                                                                                    | Jalur dikelompokkan berdasarkan direktori sebagai `dir/ (N)` ditambah N nama yang menjorok ke dalam, sesuai urutan kemunculan pertama. Direktori dengan kurang dari 3 entri mempertahankan jalur lengkapnya.                                                                            |
+| `tree` (`shell-tree`)                               | perintah berkorelasi, atau (tanpa perintah) baris root, konektor pada baris 2 dan footer yang jumlahnya cocok                                                | Dua spasi per level alih-alih menggambar karakter (Unicode, ASCII, dan tata letak tanpa spasi), `/` setelah direktori yang memiliki anak, footer disimpan kata demi kata.                                                                                                               |
+| `Glob` asli dan daftar direktori (`native-listing`) | nama alat `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` atau `dir` (apapun) | Satu jalur per baris, opsional di belakang header `Found N files` yang jumlahnya harus cocok. Dikelompokkan seperti untuk `find`, tetapi rangkaian jalur berakhir ketika direktori berubah, karena urutan hasil Glob bermakna. Amplop pesan `tool_result` / alat tidak pernah disentuh. |
+
+Daftar dikembalikan** tidak berubah** ketika ada baris yang tidak diklasifikasikan: diagnostik (`find: …: Permission denied`, `ls: cannot open …`), catatan pemotongan, pencarian yang cocok (`path:12:text`), jumlah `Found N` atau footer pohon yang salah, akhiran CRLF/LF yang tercampur (satu-satunya CR mungkin merupakan bagian dari sebuah nama), atau opsi yang mengubah tata letak (`ls -i`/`-R`/`--full-time`, `find -exec` /`-printf`/`-print0`/`-ls`, `tree -f`/`-F`/`-s`/`-J`). daftar CRLF dibaca dan diringkas dengan LF. `ls` tanpa `-l`, pipa menjadi apa pun kecuali `head`/`tail`/`sort`/`uniq`/`cat` dan hasil `find` atau `ls` tanpa perintah yang berkorelasi tetap berada di jalur lama. Tanpa menyimpan token, atau di atas batas baris dan karakter RTK, dokumen asli juga akan disimpan.
+
+### Pencarian yang cocok (`rg`, `grep`, `ag`, `Grep` asli )
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, format `shell-grep`) merangkum keluaran pencarian mode konten, dengan setiap baris adalah `path:line:text` (`rg -n`, `grep -rn`). Per file, dalam urutan pertama kali dilihat, ia menyimpan jalur, jumlah total kecocokan, lima kecocokan pertama kata demi kata (termasuk nomor baris) dan jumlah `(+N omitted)` ; header `N matches in M files` satu baris membuka ringkasan. Perintah ini dikenali dari panggilan shell yang berkorelasi (`rg`, `grep`, `ag`) dan outputnya juga harus terbuka seperti daftar kecocokan, jika tidak, jalur lama akan berjalan. Untuk `rg` dan `grep` perintahnya juga harus menanyakan nomor baris (`-n`, `--line-number`, `--vimgrep`; yang terakhir dari `-n` / `-N` / `--no-line-number` menang): tanpanya, awalan numerik adalah konten file, bukan lokasi, sehingga output tidak berubah.
+
+Alat `Grep` asli dirutekan berdasarkan nama alatnya (tidak peka huruf besar-kecil) melalui `NATIVE_TOOL_ROUTES` di `structural.ts`, karena RTK tidak pernah menjalankan filter shell pada alat non-shell. Output mode konten diringkas dengan cara yang sama; header `Found N matches` opsional dan footer `[Showing results with pagination = …]` disimpan kata demi kata, sehingga amplop tetap ada. `files_with_matches`, keluaran count dan "tidak ada kecocokan" tidak terbuka seperti daftar kecocokan dan tetap berada di jalur lama.
+
+Penyaji memvalidasi seluruh daftar dan menolak baris pertama yang tidak sesuai: baris konteks (`path-12-text`) atau pemisah `--`, pemberitahuan `Binary file … matches`, kesalahan I/O seperti `rg: … No such file or directory`, baris kosong, bidang baris non-numerik, atau jalur dengan titik dua yang ambigu (jalur drive Windows ). Oleh karena itu, daftar yang dimulai dengan valid dan diakhiri dengan baris yang tidak diketahui akan dikembalikan secara penuh, tidak pernah dengan penghitungan sebagian.
+
+### Status Git (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, format `git-status`) hanya menerima bentuk tekstual v1: baris `## branch` opsional, lalu entri `XY path`. Itu menjaga garis cabang kata demi kata dan membagi entri menjadi `staged`, `unstaged`, `unmerged`, `untracked` dan `ignored`, masing-masing dengan totalnya. File yang diubah pada kedua sumbu (`MM`) muncul di bawah keduanya, dengan huruf pada setiap sumbu; mengganti nama dan menyalin pertahankan kedua sisi (`R old.ts -> new.ts`). Entri yang dipentaskan, tidak dipentaskan, dan tidak digabungkan dicantumkan secara lengkap; file yang tidak terlacak dan diabaikan dikelompokkan berdasarkan direktori dengan total dan tiga nama pertamanya. Jalur yang dikutip (nama dengan spasi atau byte khusus) dicantumkan sebagai tertulis, tidak pernah dikelompokkan kembali.
+
+Perintah harus meminta format ini (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); `git status` yang dapat dibaca manusia tetap berada di jalur lama. keluaran `-z` (NUL dipisahkan), porselen v2, kode warna, huruf status tidak diketahui, penggantian nama tanpa kedua sisi, baris `##` setelah baris pertama atau baris nyasar dikembalikan secara penuh: `-z` dan v2 dikenali dari perintah saja sehingga tidak pernah mencapai filter pemotongan.
+
+### Keluaran pelari uji (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) merangkum uji coba yang terbukti lulus. Format ini diberi nama dengan perintah yang berkorelasi (`vitest`, `jest`, `pytest`, juga di belakang `npx`, `pnpm exec`, `yarn`, `python -m` dan `uv run`); skrip paket seperti `npm test` hanya merutekan ketika keluarannya sendiri mengidentifikasi pelari. Tanpa perintah, tidak ada yang bisa ditebak. Nama daftar `rtkConfig.renderers` yang diizinkan adalah `test-vitest`, `test-jest` dan `test-pytest`, dan ringkasan yang diterima diberi tag `rtk-render:test-summary`.
+
+- **Disimpan:** total milik pelari (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` dan baris `N passed, M skipped in Xs` terakhir), di belakang catatan satu baris dengan jumlah garis kemajuan yang dihilangkan. Melewati baris per file, per tes, dan titik kemajuan dihilangkan.
+- **Klasifikasi sangat ketat.** Outputnya dibaca dengan kode ANSI dihapus (ringkasannya tidak memuat apa pun), dan setiap baris yang tidak kosong harus menjadi baris yang dicetak oleh pelari untuk lari yang lewat. Penghitungan pelari harus sesuai satu sama lain (total dinyatakan sama dengan hasil) dan dengan garis kemajuan (titik pytest dan garis `PASSED` terhadap penghitungan akhir, baris Vitest dan Jest per file terhadap jumlah file dan suite), dan ringkasan akhir harus ada. `failed: 0` / `0 failed` diterima; jumlah kegagalan atau kesalahan apa pun di atas nol tidak. Penjaga kegagalan `renderTestGreen` (`hasFailureSignal`) melewati garis yang dipertahankan.
+- **Sisanya dikembalikan utuh** , tidak diserahkan ke filter lama: kegagalan, perbedaan snapshot atau pelacakan tumpukan, blok konsol atau `stdout |`, peringatan pytest, tabel cakupan, ringkasan yang hilang atau terpotong, judul Jest yang panjang lebar, keluaran mode xdist atau jam tangan, kode gambar ulang terminal (gerakan kursor, garis hapus), format pelari campuran, atau jumlah yang tidak bertambah.
+- Input pada plafon analisis di atas masih menggunakan warisan RTK (perintah pengujian pada catatan plafon `rtk:structural:over-budget`).
+
+**Log berulang** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, nama format `docker-logs`). Formatnya hanya berasal dari perintah yang berkorelasi. Penyaji menciutkan rangkaian baris `>= 3` yang identik dengan byte, berturut-turut, dan rutin (tingkat `TRACE`, `DEBUG`, `INFO`, `NOTICE`, dengan awalan penulisan opsional dan stempel waktu) ke dalam baris pertama ditambah `[N repetições omitidas]`, dengan `N` adalah jumlah baris yang dihilangkan. Ini dihitung berjalan dengan helper yang sama dengan yang digunakan oleh deduplicator lama (`identicalRunLength`), yang outputnya tidak berubah. Segala sesuatu yang lain disalin kata demi kata dan berurutan: tingkat diagnostik (`WARN`, `ERROR`, `FATAL`, ...) bahkan ketika diulang, baris rutin yang menyebutkan kata kegagalan dari kosakata tingkat keparahan bersama atau membawa hasil (`started`, `finished`, `listening`, ...), baris lanjutan (bingkai tumpukan, muatan, baris kosong) dan catatan rutin yang memiliki baris lanjutan. Dua semburan yang dipisahkan oleh garis lain dihitung secara terpisah. Input yang sudah berisi garis berbentuk seperti penanda kelalaian bersifat ambigu dan dikembalikan tanpa perubahan, seperti halnya teks apa pun yang tidak dijalankan untuk diciutkan.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) memadatkan satu dokumen JSON yang menjorok ke dalam. Ini memvalidasi seluruh teks dengan `JSON.parse` dan kemudian menghapus hanya spasi di antara token (spasi, tab, CR, LF) dengan pemindaian string-aware linier, sehingga outputnya bukan serialisasi ulang: urutan kunci, kunci duplikat, leksem angka (`9007199254740993`, `1.50`, `1E+400`) dan pelolosan string keluar byte demi byte saat masuk, dan spasi di dalam string disimpan.
+
+- Perutean: perintah yang berkorelasi harus `jq`, `cat <file>.json`, atau `aws` tanpa tanda `--output` atau `--output json` ( `--output` lainnya tetap berada di jalur lama). Teks harus dimulai dengan `{` atau `[`. Panggilan tanpa perintah tidak pernah dialihkan ke JSON. Daftar `rtkConfig.renderers` yang diizinkan cocok dengan `json-output` untuk `jq`/`cat` dan `aws` untuk `aws`, nama yang sama yang digunakan oleh detektor lama.
+- JSON yang sudah ringkas, atau dokumen tanpa spasi untuk dihapus, dikembalikan** tidak berubah** . Tidak ada mode pengambilan sampel atau penghilangan.
+- Teks yang bukan merupakan satu dokumen yang valid (terpotong, di belakang koma, beberapa dokumen yang digabungkan, kata di belakang) dikembalikan tanpa perubahan.
+- Dokumen yang dipadatkan dan tidak sesuai `maxCharsPerResult` dikembalikan tanpa perubahan, sama seperti format lainnya.
+- Input di atas batas analisis (512 KiB, 8.192 baris, 16 KiB dalam satu baris) masuk ke RTK lama tanpa parser dipanggil (`rtk:structural:over-budget`).
+- Dengan jalur struktural aktif, panggilan yang dialihkan ke JSON tidak lagi mencapai penyaji `structured-table` lama: array objek JSON dipadatkan dengan setiap baris dan kolom, atau tetap utuh, alih-alih dipotong menjadi tabel. Penyaji tabel tidak berubah dan masih melayani setiap kasus lainnya (tandai, masukan melebihi anggaran, perintah berbeda).
+
 ## Penghapusan Komentar Kode (`stripCodeComments` / `preserveDocstrings`)
 
 Ketika `rtkConfig.applyToCodeBlocks` diaktifkan, RTK juga dapat menghapus komentar dari blok kode berpagar:
@@ -353,61 +414,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Tingkat Intensitas (v3.8.16+)
+## Tingkat Intensitas (v3.8.16 +)
 
-RTK mendukung **3 tingkat intensitas** yang menyeimbangkan antara **agresivitas kompresi** dan **keamanan**. Tingkat diatur melalui `config.intensity` dalam konfigurasi engine.
+RTK mendukung** 3 tingkat intensitas** pertukaran itu di antara keduanya** agresivitas kompresi** Dan** keamanan** . Level diatur melalui `config.intensity` di konfigurasi mesin.
 
 ### 3 Tingkat
 
-| Tingkat              | Ambang pemangkasan  | Penghematan token | Risiko        | Terbaik untuk                      |
-| -------------------- | ------------------- | ----------------- | ------------- | ---------------------------------- |
-| `minimal`            | 24 baris per bagian | ~20-40%           | Sangat rendah | Produksi dengan konteks kritis     |
-| `standard` (default) | 24 baris per bagian | ~50-70%           | Rendah        | Sesi coding harian                 |
-| `aggressive`         | 16 baris per bagian | ~70-90%           | Sedang        | Sesi panjang, penghematan maksimal |
+| Tingkat             | Anggaran lini (`maxLinesPerResult` x) | Kepala/ekor dipelihara | Penghematan token | Mempertaruhkan | Terbaik untuk                      |
+| ------------------- | ------------------------------------- | ---------------------- | ----------------- | -------------- | ---------------------------------- |
+| `minimal`           | x1.5 (180 baris pada default 120)     | 24 / 24                | ~20-40%           | Sangat rendah  | Produksi dengan konteks kritis     |
+| `standard` (bawaan) | x1 (120 baris)                        | 24 / 24                | ~50-70%           | Rendah         | Sesi pengkodean harian             |
+| `aggressive`        | x0.5 (60 baris)                       | 16 / 16                | ~70-90%           | Sedang         | Sesi panjang, penghematan maksimal |
 
-### Di Mana Pemangkasan Terjadi
+Intensitas hanya menskalakan** anggaran line/char** . Ini bukan saklar pengaman: setiap tahap filter berjalan di setiap level, jadi `minimal` masih menghilangkan garis yang cocok dengan `dropPatterns` filter dan masih menerapkan `includePatterns` nya.
 
-Ambang pemangkasan memengaruhi `lineFilter.ts`:
+### Dimana Pemotongan Terjadi
+
+Anggaran dihitung dalam `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), diskalakan ke `maxLinesPerResult` / `maxCharsPerResult` di situs panggilan (`index.ts:369-374`), dan diberlakukan oleh `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Dari open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Baik **head** maupun **tail** dari setiap bagian dipertahankan; konten di tengah dibuang saat pemangkasan aktif.
+Keduanya** kepala** Dan** ekor** dari setiap bagian dipertahankan; konten tengah dihilangkan ketika pemotongan dimulai. Garis keparahan dan garis yang cocok dengan `preserve.*Patterns` filter disimpan di luar irisan tersebut, dan penanda `[rtk:truncated N lines]` dihitung ulang setelah char dilewati, sehingga nomor dalam teks selalu cocok dengan apa yang hilang.
 
-### Apa yang Dipertahankan vs. Apa yang Dipotong
+### Apa yang Tetap vs. Apa yang Dipotong
 
-| Konten                    | minimal          | standard         | aggressive       |
-| ------------------------- | ---------------- | ---------------- | ---------------- |
-| Error / stack trace       | ✅ dipertahankan | ✅ dipertahankan | ✅ dipertahankan |
-| Kegagalan test            | ✅ dipertahankan | ✅ dipertahankan | ✅ dipertahankan |
-| Error build               | ✅ dipertahankan | ✅ dipertahankan | ✅ dipertahankan |
-| Test yang lolos (verbose) | ✅ dipertahankan | 🟡 diciutkan     | 🟡 diciutkan     |
-| Output rutin (log info)   | 🟡 diciutkan     | 🟡 diciutkan     | ❌ dibuang       |
-| Progress bar              | 🟡 diciutkan     | ❌ dibuang       | ❌ dibuang       |
-| Banner / ASCII art        | 🟡 diciutkan     | ❌ dibuang       | ❌ dibuang       |
+| Isi                        | minimal      | standar      | agresif      |
+| -------------------------- | ------------ | ------------ | ------------ |
+| Kesalahan / jejak tumpukan | ✅ diawetkan | ✅ diawetkan | ✅ diawetkan |
+| Kegagalan pengujian        | ✅ diawetkan | ✅ diawetkan | ✅ diawetkan |
+| Membangun kesalahan        | ✅ diawetkan | ✅ diawetkan | ✅ diawetkan |
+| Lulus ujian (verbose)      | ✅ diawetkan | 🟡 runtuh    | 🟡 runtuh    |
+| Keluaran rutin (log info)  | 🟡 runtuh    | 🟡 runtuh    | ❌ terjatuh  |
+| Bilah kemajuan             | 🟡 runtuh    | ❌ terjatuh  | ❌ terjatuh  |
+| Spanduk / seni ASCII       | 🟡 runtuh    | ❌ terjatuh  | ❌ terjatuh  |
+
+### Jaminan tahapan garis
+
+- **Garis hasil bertahan.** Baris status keluar (`exit code 0` / `exit code 1`), token status huruf besar seperti skrip yang dicetak pada pemeriksaan yang lewat, dan penanda pipa `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` dikecualikan dari `dropPatterns`, selalu disimpan oleh `includePatterns`, dan tidak pernah diciutkan (`severityVocabulary.ts:isOutcomeLine`, dipanggil dari `lineFilter.ts`). Baris per-tes yang bertele-tele (baris per-tes yang diakhiri dengan `ok`, atau baris `PASS` yang memberi nama file tes) masih dapat dihapus: itulah gunanya daftar penyertaan jest/cargo.
+- **Filter hanya dapat menghapus baris ketika perintahnya dikonfirmasi.** Pemilihan filter juga kembali ke `match.patterns` filter itu sendiri, dan salah satu konten yang berhasil adalah keyakinan `0.25`. Oleh karena itu, tahapan penghapusan garis (`includePatterns` / `dropPatterns` / `collapsePatterns`) memerlukan keyakinan detektor `>= 0.5` atau pola `commands` milik filter yang cocok dengan perintah yang terdeteksi (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Pada bukti yang lebih lemah, filter masih menyumbangkan pola preserve/priority, namun tidak dapat menghapus apa pun.
+- **Hasil multi-file dihilangkan per file.** Hasil alat yang menggabungkan beberapa file (`--- path ---`, `=== path ===`, `<file path=...>`) dibagi menjadi beberapa segmen dan masing-masing menyimpan headernya sendiri ditambah sepotong kontennya sendiri, masing-masing dengan jumlah dropnya sendiri (`smartTruncate.ts:splitFileSegments`). Kurang dari dua header berarti tidak ada pemisahan, jadi pembacaan satu file tidak pernah diubah bentuknya.
+- **Pembacaan non-shell tidak dibatasi pada satu hit detektor konten.** Untuk alat gaya `read`/`glob`/`grep`, klasifikasi memerlukan dua pola konten yang selaras sebelum batas line/char umum diterapkan (`index.ts:isDocumentLikeRead`).
 
 ### Memilih Intensitas yang Tepat
 
 ```
-                  Apakah kehilangan konteks berakibat fatal?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     YA         TIDAK     TIDAK YAKIN
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Seberapa kritis   Coba `standard` dulu
-      │      throughput?       (berhasil untuk 80%
-      │           │            kasus)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │    RENDAH    TINGGI
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -417,7 +488,7 @@ Baik **head** maupun **tail** dari setiap bagian dipertahankan; konten di tengah
 
 ### Mengonfigurasi Intensitas
 
-**Per-kombo** (dalam konfigurasi kombo):
+**Per-kombinasi** (dalam konfigurasi kombo):
 
 ```json
 {
@@ -430,11 +501,9 @@ Baik **head** maupun **tail** dari setiap bagian dipertahankan; konten di tengah
 }
 ```
 
-**Secara programatis**:
+**Secara terprogram** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) adalah sebuah
-`CompressionEngine` dan tidak memiliki metode `updateConfig`. Perbarui konfigurasi engine
-melalui helper registry sebagai gantinya:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) adalah `CompressionEngine` dan tidak memiliki metode `updateConfig`. Perbarui konfigurasi mesin melalui pembantu registri:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -444,7 +513,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### Memverifikasi Efeknya
 
-Gunakan **Verify Gate** (lihat di bawah) untuk memastikan filter Anda aman pada intensitas yang dipilih:
+Gunakan** Verifikasi Gerbang** (lihat di bawah) untuk memastikan filter Anda aman pada intensitas yang Anda pilih:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -457,63 +526,63 @@ if (!result.passed) {
 
 ---
 
-## Pengembangan Filter Kustom (v3.8.16+)
+## Pengembangan Filter Kustom (v3.8.16 +)
 
-Direktori `engines/rtk/filters/` berisi **49+ file JSON filter bawaan**. Anda dapat menambahkan filter sendiri untuk mengompresi keluaran dari alat kustom yang tidak tercakup oleh filter bawaan.
+Direktori `engines/rtk/filters/` berisi** 49 file JSON filter bawaan +** . Anda dapat menambahkan keluaran Anda sendiri untuk mengompres dari alat khusus yang tidak tercakup dalam default.
 
 ### Skema Filter (Zod)
 
 ```ts
 {
-  "id": "string",                      // Wajib. Pengidentifikasi filter (kebab-case, misalnya, "python-traceback")
-  "label": "string",                   // Wajib. Nama filter yang mudah dibaca manusia
-  "description": "string",             // Opsional (default: ""). Deskripsi singkat mengenai fungsi filter
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Opsional (0-100, default: 50). Urutan eksekusi (lebih tinggi = lebih dahulu)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Nama perintah yang akan dicocokkan (misalnya, "python", "pytest")
-    "patterns": ["string"],            // Pola regex untuk mencocokkan keluaran
-    "outputTypes": ["string"]          // Kelas keluaran yang terdeteksi (misalnya, "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Opsional (default: false). Hapus kode warna ANSI
-    "replace": [                       // Aturan cari-dan-ganti (default: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Hentikan lebih awal saat pola cocok (default: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Lewati jika pola ini cocok
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Baris yang akan dipertahankan (pola regex, default: [])
-    "dropPatterns": ["string"],        // Baris yang akan dihapus (pola regex, default: [])
-    "collapsePatterns": ["string"],    // Baris yang akan diringkas menjadi satu kemunculan (default: [])
-    "deduplicate": boolean,            // Opsional (default: false). Hapus baris duplikat
-    "truncateLineAt": number,          // Opsional (default: 0). Pangkas baris hingga jumlah karakter maksimum
-    "maxLines": number,                // Opsional (default: 0). Batas mutlak jumlah baris
-    "headLines": number,               // Opsional (default: 20). Pertahankan N baris pertama dari keluaran yang cocok
-    "tailLines": number,               // Opsional (default: 20). Pertahankan N baris terakhir dari keluaran yang cocok
-    "onEmpty": "string",               // Opsional (default: ""). Pesan pengganti jika semua baris difilter
-    "filterStderr": boolean            // Opsional (default: false). Filter juga keluaran stderr
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Pola yang harus selalu dipertahankan (default: [])
-    "summaryPatterns": ["string"]      // Pola untuk baris ringkasan akhir (default: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Pengujian sebaris untuk verifikasi (default: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Wajib. Nama pengujian
-      "input": "sample output",        // Wajib. Contoh teks masukan
-      "expected": "expected output",   // Wajib. Keluaran terkompresi yang diharapkan
-      "command": "optional command"    // Opsional. Konteks perintah
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Contoh: Filter Traceback Python
+### Contoh: Filter Pelacakan Balik Python
 
 ```json
 {
@@ -556,16 +625,16 @@ Direktori `engines/rtk/filters/` berisi **49+ file JSON filter bawaan**. Anda da
 }
 ```
 
-### Memuat Filter Kustom
+### Memuat Filter Khusus
 
 Tempatkan file di lokasi yang dikenali:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Tingkat pengguna
-<project>/.rtk/filters/my-filter.json      # Tingkat proyek
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Filter dimuat secara otomatis saat proses dimulai melalui `loadRtkFilters()` di `open-sse/services/compression/engines/rtk/filterLoader.ts`. Pemuat menemukan filter dari:
+Filter dimuat secara otomatis saat startup melalui `loadRtkFilters()` di `open-sse/services/compression/engines/rtk/filterLoader.ts`. Loader menemukan filter dari:
 
 - Katalog bawaan: `open-sse/services/compression/engines/rtk/filters/`
 - Direktori pengguna: `~/.omniroute/rtk/filters/`
@@ -576,14 +645,14 @@ Untuk memuat filter secara terprogram:
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Opsi: customFiltersEnabled (memuat filter pengguna/proyek, aktif secara default),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### Validasi
 
-Filter divalidasi terhadap skema Zod saat dimuat. Filter dengan struktur yang tidak valid akan gagal dimuat dan mencatat kesalahan:
+Filter divalidasi terhadap skema Zod saat dimuat. Filter dengan struktur yang buruk akan gagal memuat dan mencatat kesalahan:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -595,35 +664,35 @@ Untuk memvalidasi semua filter yang terpasang, panggil `runRtkFilterTests()` yan
 
 ### Praktik Terbaik
 
-1. **Selalu sertakan `tests[]`** — pengujian tersebut membuktikan bahwa filter Anda berfungsi dan mencegah regresi
-2. **Gunakan `matchOutput` untuk penghentian dini** — jika satu baris sudah cukup menjelaskan, gantikan seluruh blok
-3. **Utamakan `keep` daripada `strip`** — aturan eksplisit "selalu pertahankan" lebih aman daripada "selalu hapus"
-4. **Uji pada ketiga tingkat intensitas** — `minimal` seharusnya tidak melakukan apa pun, sedangkan `aggressive` harus tetap mempertahankan pesan kesalahan
-5. **Gunakan bidang `unless`** — lindungi penghentian dini dengan kondisi "jangan picu jika X ada"
+1. **Selalu sertakan `tests[]`** — mereka membuktikan filter Anda berfungsi dan mencegah regresi
+2. **Gunakan `matchOutput` untuk hubungan arus pendek** — jika satu baris menceritakan kisahnya, ganti seluruh blok
+3. **Lebih suka `keep` daripada `strip`** — aturan eksplisit "selalu pertahankan" lebih aman daripada "selalu hapus"
+4. **Uji di ketiga tingkat intensitas** — `minimal` hanya memperlebar anggaran lini, sehingga filter yang menghapus terlalu banyak juga terlihat di sana; `aggressive` masih harus menyimpan kesalahan
+5. **Gunakan bidang `unless`** — menjaga arus pendek dengan "jangan picu jika ada X"
 
 ---
 
 ## Pemulihan Output Mentah & Gerbang Verifikasi
 
-Ketika RTK mengompresi output secara agresif, Anda dapat **memulihkan teks asli** untuk debugging, audit, atau pemutaran ulang.
+Ketika RTK mengompresi keluaran secara agresif, Anda bisa** memulihkan teks aslinya** untuk debugging, audit, atau memutar ulang.
 
 ### Cara Kerja Pemulihan Output Mentah
 
 ```
-Output asli (10K token)
+Original output (10K tokens)
         │
         ▼
-Kompresi RTK (dengan rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Output terkompresi (2K token)  ──▶ ke LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Output asli (10K token)         ──▶ disimpan di DB
-                                                  (ditautkan berdasarkan request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
 ### Mengaktifkan Penyimpanan Output Mentah
 
-**Per permintaan** (dalam konfigurasi combo):
+**Per permintaan** (dalam konfigurasi kombo):
 
 ```json
 {
@@ -632,43 +701,42 @@ Kompresi RTK (dengan rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // Batas 1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Default**: `rawOutput.enabled: false` (menghemat penyimpanan).
+**Bawaan** : `rawOutput.enabled: false` (menghemat penyimpanan).
 
 ### Biaya Penyimpanan
 
-| Per permintaan               | Batas 1MB     | Batas 10MB     |
-| ---------------------------- | ------------- | -------------- |
-| Rata-rata output terkompresi | ~5KB          | ~5KB           |
-| Output mentah yang disimpan  | ~50-500KB     | ~500KB-5MB     |
-| Dengan 1000 permintaan/hari  | 50-500MB/hari | 500MB-5GB/hari |
+| Per permintaan               | batas 1MB    | Batas 10MB    |
+| ---------------------------- | ------------ | ------------- |
+| Output terkompresi rata-rata | ~ 5KB        | ~ 5KB         |
+| Keluaran mentah disimpan     | ~ 50-500KB   | ~ 500KB-5MB   |
+| Dengan 1000 requests/day     | 50-500MB/day | 500MB-5GB/day |
 
-> **Rekomendasi**: Aktifkan output mentah hanya untuk **sesi debugging** atau **audit berbasis sampel**, bukan secara terus-menerus.
+> **Rekomendasi** : Hanya mengaktifkan keluaran mentah untuk** sesi debugging** atau** sampel audit** , tidak selalu aktif.
 
-### Memulihkan Output Asli
+### Memulihkan yang Asli
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId dari statistik kompresi
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` dikembalikan dalam `CompressionStats.rtkRawOutputPointers[]` setelah kompresi.
-Lihat `open-sse/services/compression/engines/rtk/rawOutput.ts:102` untuk signature fungsi tersebut.
+`pointerId` dikembalikan dalam `CompressionStats.rtkRawOutputPointers[]` setelah kompresi. Lihat `open-sse/services/compression/engines/rtk/rawOutput.ts:102` untuk tanda tangan fungsi.
 
 ### Gerbang Verifikasi
 
-**Verifikasi Filter RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) memvalidasi semua filter terhadap `tests[]` masing-masing dan memastikan perilakunya benar pada ketiga tingkat intensitas.
+Itu** Verifikasi Filter RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) memvalidasi semua filter terhadap `tests[]` dan memastikan perilaku benar di ketiga tingkat intensitas.
 
-**Panggil `runRtkFilterTests()`** untuk menjalankan verifikasi:
+**Hubungi `runRtkFilterTests()`** untuk menjalankan verifikasi:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -688,26 +756,26 @@ if (!result.passed) {
 }
 ```
 
-**Yang divalidasi**:
+**Apa yang divalidasinya** :
 
-1. Setiap filter dimuat dan lolos validasi skema
+1. Setiap filter memuat dan melewati validasi skema
 2. Setiap entri `tests[]` menghasilkan output yang diharapkan
-3. Intensitas `minimal` tidak melakukan perubahan (mempertahankan output asli dan hanya menerapkan filter struktural)
-4. Intensitas `aggressive` mempertahankan error, kegagalan pengujian, dan stack trace
-5. Output terkompresi tidak pernah lebih besar daripada input asli
+3. intensitas `minimal` memperlebar anggaran lini (x1.5) namun tetap menerapkan setiap tahap filter
+4. intensitas `aggressive` menjaga kesalahan, kegagalan pengujian, dan jejak tumpukan
+5. Output terkompresi tidak pernah lebih besar dari input asli
 
-- Sumber: `open-sse/services/compression/engines/rtk/` (63 file, ~70KB)
+- Sumber: `open-sse/services/compression/engines/rtk/` (modul mesin plus `filters/`)
 
-- **Sebelum menggabungkan perubahan filter** — selalu pastikan pengujian berhasil
-- **Setelah meningkatkan versi engine RTK** — skema mungkin telah berubah
-- **Secara berkala dalam pemantauan** — melindungi dari pergeseran pada fixture pengujian
-- **Saat menambahkan keluarga tool/perintah baru** — membuktikan bahwa filter baru berfungsi
+- **Sebelum menggabungkan perubahan filter** — selalu memastikan tes lulus
+- **Setelah mengupgrade mesin RTK** skema — mungkin telah berubah
+- **Secara berkala dalam pemantauan** — melindungi terhadap penyimpangan pada perlengkapan pengujian
+- **Saat menambahkan keluarga tool/command baru** — membuktikan filter baru berfungsi
 
 ---
 
 ## Lihat Juga
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Ikhtisar lengkap pipeline kompresi
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Registri engine dan engine bawaan
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Engine khusus, paket bahasa, pipeline bertumpuk
-- Sumber: `open-sse/services/compression/engines/rtk/` (63 file, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Ikhtisar pipa kompresi lengkap
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Registri mesin dan mesin bawaan
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Mesin khusus, paket bahasa, saluran pipa bertumpuk
+- Sumber: `open-sse/services/compression/engines/rtk/` (modul mesin plus `filters/`)

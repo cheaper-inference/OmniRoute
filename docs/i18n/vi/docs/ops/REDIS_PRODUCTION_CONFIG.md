@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Cài đặt soạn thảo Docker
 
-Sản phẩm soạn thảo (`docker-compose.prod.yml`) sử dụng `redis:8.6.2-alpine`. Thêm vào:
+Sản phẩm soạn thảo (`docker-compose.prod.yml`) sử dụng `redis:8.8.5-alpine`. Thêm vào:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Bộ đệm xác thực — Redis→SQLite dự phòng                                    |
 | `src/lib/quota/redisQuotaStore.ts` | Ứng dụng khách Redis riêng biệt cho cửa hàng hạn ngạch tùy chọn            |
 | `src/lib/quota/storeFactory.ts`    | Chuyển đổi giữa trình điều khiển hạn ngạch `sqlite` và `redis`             |
-| `docker-compose.prod.yml`          | Thùng chứa sản phẩm Redis (hình ảnh `redis:8.6.2-alpine`)                  |
+| `docker-compose.prod.yml`          | Thùng chứa sản phẩm Redis (hình ảnh `redis:8.8.5-alpine`)                  |
 | `.env.example`                     | tài liệu Redis env vars                                                    |
 | `src/app/api/local/redis/`         | các tuyến API để điều phối container dev                                   |
 | `bin/cli/commands/redis.mjs`       | lệnh CLI để điều phối vùng chứa nhà phát triển                             |

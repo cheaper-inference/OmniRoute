@@ -13,6 +13,29 @@ export interface PoolsUsageAggregate {
 
 const POLL_MS = 15_000;
 
+function summarizeUsage(valid: { usage: PoolUsageSnapshot }[]): PoolsUsageAggregate {
+  let totalUtil = 0;
+  let utilCount = 0;
+  let borrowing = 0;
+  for (const { usage } of valid) {
+    for (const dim of usage.dimensions ?? []) {
+      if (dim.limit > 0) {
+        totalUtil += (dim.consumedTotal / dim.limit) * 100;
+        utilCount += 1;
+      }
+      for (const key of dim.perKey ?? []) {
+        if (key.borrowing) borrowing += 1;
+      }
+    }
+  }
+  return {
+    avgUtilizationPercent: utilCount > 0 ? totalUtil / utilCount : 0,
+    borrowingKeyCount: borrowing,
+    loading: false,
+    error: null,
+  };
+}
+
 export function usePoolsUsageAggregate(pools: QuotaPool[]): PoolsUsageAggregate {
   const [state, setState] = useState<PoolsUsageAggregate>({
     avgUtilizationPercent: 0,
@@ -40,26 +63,7 @@ export function usePoolsUsageAggregate(pools: QuotaPool[]): PoolsUsageAggregate 
         const valid = snapshots.filter(
           (s): s is { usage: PoolUsageSnapshot } => s !== null && !!s.usage
         );
-        let totalUtil = 0;
-        let utilCount = 0;
-        let borrowing = 0;
-        for (const { usage } of valid) {
-          for (const dim of usage.dimensions ?? []) {
-            if (dim.limit > 0) {
-              totalUtil += (dim.consumedTotal / dim.limit) * 100;
-              utilCount += 1;
-            }
-            for (const key of dim.perKey ?? []) {
-              if (key.borrowing) borrowing += 1;
-            }
-          }
-        }
-        setState({
-          avgUtilizationPercent: utilCount > 0 ? totalUtil / utilCount : 0,
-          borrowingKeyCount: borrowing,
-          loading: false,
-          error: null,
-        });
+        setState(summarizeUsage(valid));
       } catch (err) {
         if (mounted) {
           setState((s) => ({

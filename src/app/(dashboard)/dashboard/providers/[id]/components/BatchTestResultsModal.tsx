@@ -4,9 +4,11 @@ import { Badge, Modal } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import { pickDisplayValue } from "@/shared/utils/maskEmail";
 
+import type { ProviderMessageTranslator } from "../providerPageHelpers";
+
 type BatchTestResultsModalProps = {
   batchTestResults: {
-    error?: any;
+    error?: string | null;
     results?: Array<{
       connectionId?: string;
       connectionName?: string;
@@ -18,13 +20,13 @@ type BatchTestResultsModalProps = {
       passed: number;
       failed: number;
       total: number;
-    };
+    } | null;
   } | null;
-  providerInfo: any;
+  providerInfo: { name?: string } | null | undefined;
   providerId: string;
   emailsVisible: boolean;
   onClose: () => void;
-  t: any;
+  t: ProviderMessageTranslator;
 };
 
 export default function BatchTestResultsModal({
@@ -63,7 +65,7 @@ export default function BatchTestResultsModal({
               </span>
             </div>
           )}
-          {(batchTestResults.results || []).map((r: any, i: number) => (
+          {(batchTestResults.results || []).map((r, i) => (
             <div
               key={r.connectionId || i}
               className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg bg-bg-subtle"

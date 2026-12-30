@@ -84,6 +84,16 @@ test("checkBudget reports warning and blocks when projected spend exceeds the da
     budgetResetAt: warning.budgetResetAt,
     lastBudgetResetAt: warning.lastBudgetResetAt,
     periodStartAt: warning.periodStartAt,
+    limits: [
+      {
+        period: "daily",
+        limitUsd: 10,
+        usedUsd: 5,
+        exceeded: false,
+        periodStartAt: warning.periodStartAt,
+        resetAt: warning.budgetResetAt,
+      },
+    ],
   });
   assert.equal(denied.allowed, false);
   assert.equal(denied.warningReached, true);

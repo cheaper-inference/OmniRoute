@@ -4,7 +4,7 @@
 
 ---
 
-> **Isi mmalite nke eziokwu:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Emelitere ikpeazụ:** 2026-06-28 — v3.8.40
+> **Isi mmalite nke eziokwu:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute na-ejide `reasoning_content` inyeaka emepụtara site n'ụdị ụdị echiche wee na-emegharị ya n'ụzọ doro anya na arịrịọ ọtụtụ ntụgharị mgbe onye na-eweta elu chọrọ ya. Nke a na-ewepụ njehie HTTP 400 nke ndị na-eweta ọrụ siri ike na-ebuli mgbe mkparịta ụka onye ahịa na-efunahụ echiche ntụgharị mbụ.
 
@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Njide na-eme na `open-sse/handlers/chatCore.ts` (saịtị abụọ, na saịtị oku `cacheReasoningFromAssistantMessage` abụọ). Mkpọgharị na-eme na `open-sse/translator/index.ts` ka mmanye schema gachara mana tupu izipu ya.
 
-A na-echekwa ndenye ọkpụkpọ oku n'okpuru `buildToolCallCacheKey()`, mgbari nke oke arịrịọ yana id oku ngwaọrụ, yabụ otu id ejiri igodo API ọzọ ma ọ bụ nnọkọ anaghị ahọrọ ntinye. Oke ahụ sitere na `buildReasoningCacheScope()`: id igodo API, gbakwunyere igodo nnọkọ mgbe arịrịọ ahụ nwere otu. Kọlụm `tool_call_id` na dashboard gosipụtara mgbari a maka ndenye ndị ahụ.
+A na-echekwa ndenye ọkpụkpọ oku n'okpuru `buildToolCallCacheKey()`, mgbari nke oke arịrịọ, onye na-eweta na ihe nlereanya, yana id oku ngwaọrụ, yabụ otu id nke igodo API ọzọ, nnọkọ ma ọ bụ ebumnuche anaghị ahọrọ ma ọ bụ degharịa ntinye. Oke ahụ sitere na `buildReasoningCacheScope()`: id igodo API, gbakwunyere igodo nnọkọ mgbe arịrịọ ahụ nwere otu. Kọlụm `tool_call_id` na dashboard gosipụtara mgbari a maka ndenye ndị ahụ. Were ma megharịa ha abụọ jiri njirimara provider/model a rịọrọ, tupu utu aha okirikiri ndụ ma ọ bụ ngbanwe mgbanwe mgbanwe mgbanwe ụdị elu, yabụ igodo akụkụ abụọ wee kwado otu ntinye ahụ.
 
-A na-atụgharị ntụgharị enyemaka dị larịị (na-abụghị ọkpụkpọ oku) n'ụzọ dị iche: `buildAssistantMessageCacheKey()` na-agbari oge nnọkọ yana gbakwunyere transcript nke OpenAI-format emeziri ruo n'akụkụ ahụ, n'ihi na DeepSeek chọrọ echiche nke _ọ bụla_ tupu oge `tools` dị. Maka azịza-API lekwasịrị anya (dịka ọmụmaatụ `opencode-go/deepseek-v4-flash`, gafere `/responses`) ahụ dị n'elu na-ebu `input`, ọ bụghị `messages`, yabụ `translateRequest()` (`open-sse/translator/index.ts`) na-akọ transcript pivot ọ gbarie site na nhọrọ ịkpọghachi ma saịtị weghara na-agbari otu transcript ahụ. Nkwụghachi nzaghachi nzaghachi na-agba na pivot OpenAI maka usoro isi mmalite ọ bụla, yabụ a na-emegharịkwa ndị ahịa Anthropic Message (Claude → OpenAI → Responses) kwa.
+A na-edobe ntụgharị enyemaka dị larịị (anaghị akpọ oku) n'ụzọ dị iche: `buildAssistantMessageCacheKey()` na-agbari oghere nnọkọ ahụ, onye na-eweta ya na ihe nlere, gbakwunyere transcript nke OpenAI-format emeziri ruo n'oge ahụ, n'ihi na DeepSeek chọrọ echiche nke _every_ tupu ntụgharị ozugbo `tools` dị. Maka azịza-API lekwasịrị anya (dịka ọmụmaatụ `opencode-go/deepseek-v4-flash`, gafere `/responses`) ahụ dị n'elu na-ebu `input`, ọ bụghị `messages`, yabụ `translateRequest()` (`open-sse/translator/index.ts`) na-akọ transcript pivot ọ gbarie site na nhọrọ ịkpọghachi ma saịtị weghara na-agbari otu transcript ahụ. Nkwụghachi nzaghachi nzaghachi na-agba na pivot OpenAI maka usoro isi mmalite ọ bụla, yabụ a na-emegharịkwa ndị ahịa Anthropic Message (Claude → OpenAI → Responses) kwa.
 
 ## Nchekwa — ngwakọ ebe nchekwa + SQLite
 
@@ -158,6 +158,7 @@ Ihe nchekwa ahụ na-ekpughe njedebe abụọ n'okpuru `src/app/api/cache/reason
 
 - **Hichapụ:** `cleanupReasoningCache()` na-ehichapụ ndenye ebe nchekwa kubie ume ma na-agba `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Ndị ọrụ na-elele ahụike na-akpọ nke a kwa oge.
 - **mgbake okuku:** Ka ịmalitegharịa, ebe nchekwa adịghị efu mana DB ka nwere ndenye agwụbeghị. Nchọ mbụ maka `tool_call_id` e nyere bụ ihe ọkụkụ DB ; Nleba anya na-esote bụ ebe nchekwa akụ.
+- **ndetu nkwalite:** ndenye nọgidere n'ihu provider/model mgbanwe aha oghere na-eji mgbari gara aga na agaghịkwa dakọtara; ha na-anọ na SQLite ruo mgbe 2 h TTL ha ga-agwụ wee sachaa ha.
 - **Enweghị echiche, enweghị cache:** `cacheReasoningFromAssistantMessage` na-alaghachi `0` mgbe ozi inyeaka enweghị mpaghara `reasoning_content` / `reasoning`, yabụ nzaghachi ndị na-abụghị echiche anaghị efu ihe ọ bụla.
 - **Edemedekwara nke ọma:** ma saịtị oku na `chatCore.ts` (na-abụghị nkwanye na nkwanye) na-akpọ `cacheReasoningFromAssistantMessage()` naanị mgbe `requiresReasoningReplay(provider, model)` bụ `true` — otu predicate na-agụ n'akụkụ checks. Ihe nrụnye na-emetụghị onye na-eweta replay kwụsị ịkwụ ụgwọ maka ide, mmelite ndeksi na try/catch na nzaghachi ọ bụla na-enye echiche.
 - **Ndị na-eweta ihe adịghị mkpa:** Mgbe `requiresReasoningReplay` bụ `false` na usoro ebumnuche bụ OpenAI, onye ntụgharị** ibe** ubi `reasoning_content` ọ bụla sitere na ozi na-apụ apụ — OpenAI Chat Mmecha anaghị anabata ya.
@@ -177,6 +178,22 @@ Muse (`muse-code`) na-eweghachite echiche opaque nke onye na-akpọ oku (`encryp
 - Arịrịọ `muse-code` niile na-agafe semantic-cache na-agụ ma na-ede, gụnyere gụgharia na-ede, ya mere mpụta opaque nke echekwara enweghị ike nweta onye nwe nnọkọ dị iche.
 
 Ndị nche mgbagha: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts`, na `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Ịmalitegharịa iyi ịkpụ na esote Target (nbanye)
+
+Ngwakọta na-eme ebumnuche nkwanye ugwu ozugbo ọ rụpụtara mmepụta, yabụ mbelata nke na-abịa emecha na-eji rute onye ahịa dị ka ọdịda. Maka combos na-abanye, ngwakọta n'onwe ya nwere ike ịmaliteghachi azịza na ebumnuche ya ọzọ. Nke a dị iche na cache echiche dị n'elu (ọ dịghị mgbe ọ na-edegara ya akwụkwọ) na site na otu mgbake ahụ na `open-sse/services/streamRecovery.ts`.
+
+- **Kwado:** ọkọlọtọ njirimara `COMBO_STREAM_CHECKPOINT_ENABLED` (default** gbanyụọ** ) na, na ngwakọta** nke onwe** config, `resumeStreamFromCheckpoint: true` gbakwunyere `reasoningCheckpointProviders` na-adịghị efu. Ntọala → Combo adịghị enye otu ọ bụla.
+- **Oke:** arịrịọ gụgharia, otu nhọrọ mmecha mkparịta ụka nwere akụkọ ederede doro anya (enweghị ngwaọrụ, nsonaazụ ngwa ma ọ bụ mgbasa ozi), enweghị nnọkọ ma ọ bụ ihe atụ atụnyere, izipu usoro (enweghị mgbochi, enweghị ebumnuche nchekwa echedoro), yana ebumnuche emechara nke edepụtara onye na-eweta ya. Ihe ọ bụla ọzọ na-edobe omume nke taa. Azịzaghachi, ozi na iyi nke Gemini agaghị amaliteghachi.
+- **Ebe nlele:** ka iyi ahụ na-asọpụta, a na-ebuga ihe omume ọ bụla zuru oke na-agbanweghị ma na-edobe ederede ya na echiche doro anya na ebe nchekwa (karịa** 64 KiB** , abanyebeghị). Ntinye aka, ezoro ezo ma ọ bụ ezoro ezo na-egosi na ebe nlele ezughị oke na ebe nlele ezughị ezu agaghị ebufe ya.
+- **Mkpebi ahụ:** etiti `stream_error` nke ọnụ ụzọ ámá, njehie njem, ma ọ bụ ahụ nke na-agwụ na-enweghị ọnụ. Akwụsịghị ọdịda ahụ ruo mgbe ngwakọta mara ma mmalite ahụ ọ rụpụtara ọrụ. Oku ngwá ọrụ, ọjụjụ, ọtụtụ nhọrọ, ọnụ ahịa ziri ezi, nkwụsị nke ndị ahịa ma ọ bụ etiti ọ bụla nke ngwakọta anaghị achọpụta na-akwụsị nkwupụta ahụ: iyi na-aga n'ihu emetụghị ya aka.
+- **Onye nnọchi:** otu izipu, na-esote depụtara lekwasịrị na combo si nkịtị ọnụ ụzọ ámá na-ekweta, na-eji otu oghere nke òkè mgbalị mmefu ego na ọ dịghị combo, ezinụlọ ma ọ bụ iga-agbalị ọzọ. Ọ na-anata ederede ewepụtara yana ebumnuche dị ka ekwuru na data atụkwasịghị obi na ozi sistemụ na-eduga (ederede eriri akara nzere) yana kpọmkwem.** arịlịka** : akara koodu 64 ikpeazụ nke ederede ewepụtara. Ọ bụrụ na ọnweghị ederede ọ bụla, onye nnọchi anya na-aza naanị site n'echiche ahụ.
+- **Seam ahụ:** A na-agụpụta ihe nnọchi anya niile (na kacha** 64 KiB** na** 30 s** site na ịkpụ) ma ga-enwerịrị njedebe ama ama (`stop` ma ọ bụ `length`), enweghị oku ngwaọrụ na otu nhọrọ. Mgbe ezigara ederede, mkpụrụedemede mbụ ya ga-adarịrị arịlịka nke ọma (enweghị Unicode ma ọ bụ nhazi oghere ọcha); ewepụrụ nkwughachi otu ugboro. Onye ahịa ahụ na-enweta naanị okwu ndị ahụ ka arịlịka gachara, na njirimara (`id`, `model`, `created`) nke iyi ọ na-agụ ugbua, otu chunk ọnụ, ihe eji eji dochie anya ụgbọala ma ọ bụrụ na o zipụrụ otu, na otu `[DONE]`. A naghị ebufe echiche nke onye nọchiri anya ya.
+- **Mgbe ọ naghị arụ ọrụ:** enweghị ebumnuche edepụtara, arịlịka na-efu, nnọchi dara ada ma ọ bụ nke karịrị nke ukwuu, ma ọ bụ ebe nlele ezughị ezu. Onye ahịa ahụ na-edobe prefix ọ nweburu wee nata ọdịda mbụ, nke emechaala nke ọma.
+- **ụzọ:** ma ọ bụrụ na otu-lekwasịrị mgbake ama dozie ịkpụ, combo ahụ adịghị ebipụ na-eme ihe ọ bụla. Maka mbelata ngwakọta ahụ nwere ike ịmaliteghachi, mmalite nke combo na-ebute ụzọ karịa otu ihe mgbaru ọsọ n'etiti iyi (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): ngwakọta ahụ na-eji akara anụ ahụ dị n'ime nke a na-ewepụ tupu arịrịọ elu, na onye na-ahụ maka elu na-amali na ịga n'ihu (nnwagharị tupu mmepụta ọ bụla emetụtaghị ya).
+- **Akaụntụ:** A na-eziga ezigbo mbọ ọ bụla, gụnyere ngbanwe nke na-enyeghị onye ahịa ya ihe ọ bụla, site na ụzọ otu ihe atụ nkịtị ma dekọọ dị ka arịrịọ ngwakọta.
+
+Onye nche mgbagha: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Hụkwa
 

@@ -15,14 +15,26 @@ export const CLAUDE_FAST_MODE_DEFAULT_MODELS = [
   "claude-opus-4-6",
 ] as const;
 
+/**
+ * Models that need their own entry in the supported list. The Claude API has no fast mode for
+ * Opus 5.6 (https://platform.claude.com/docs/en/build-with-claude/fast-mode) and answers
+ * `speed:"fast"` with an error, but its id also starts with `claude-opus-5-`.
+ */
+const NO_INHERITED_FAST_MODE = /^claude-opus-5-6(?!\d)/;
+
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
 }
 
 function asStringArray(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
+  const items: unknown[] = value;
   const out: string[] = [];
-  for (const item of value) {
+  for (const item of items) {
     if (typeof item === "string" && item.trim().length > 0) out.push(item.trim());
   }
   return out;
@@ -57,7 +69,8 @@ export function getClaudeFastModeSupportedModels(settings: unknown): string[] {
 
 /**
  * True when the toggle is on AND the model id prefix-matches a supported model.
- * Prefix matching tolerates dated suffixes (e.g. claude-opus-4-8-20260528).
+ * Prefix matching tolerates dated suffixes (e.g. claude-opus-4-8-20260528). A model in
+ * NO_INHERITED_FAST_MODE only matches an entry that names it.
  */
 export function shouldRequestClaudeFastMode(
   settings: unknown,
@@ -66,7 +79,11 @@ export function shouldRequestClaudeFastMode(
   if (!isClaudeFastModeEnabled(settings)) return false;
   if (typeof modelId !== "string" || modelId.length === 0) return false;
   const supported = getClaudeFastModeSupportedModels(settings);
-  return supported.some((m) => modelId === m || modelId.startsWith(`${m}-`));
+  const ownVersion = modelId.match(NO_INHERITED_FAST_MODE)?.[0];
+  return supported.some(
+    (m) =>
+      modelId === m || (modelId.startsWith(`${m}-`) && (!ownVersion || m.startsWith(ownVersion)))
+  );
 }
 
 /**

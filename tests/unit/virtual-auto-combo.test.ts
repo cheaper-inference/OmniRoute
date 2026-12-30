@@ -12,26 +12,22 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
+const modelsDb = await import("../../src/lib/db/models.ts");
 const virtualFactory = await import("../../open-sse/services/autoCombo/virtualFactory.ts");
 const noAuthReadiness = await import("../../open-sse/services/autoCombo/noAuthReadiness.ts");
 
-// devin-cli-agentic is admitted to auto/* only once its app-layer readiness probe
-// (`devin auth status`, registered at boot) confirms the login — #15446, covered in
-// noauth-autocombo-allowlist.test.ts. Stub that probe as "logged in" here so this file
-// keeps asserting the full emulated-tool-calling membership, Devin included.
-noAuthReadiness.registerNoAuthReadiness("devin-cli-agentic", () => true);
+// Stub available local runtimes so this suite can assert the full emulated-tool-calling
+// membership. The boot probes are covered in noauth-autocombo-allowlist.test.ts.
+for (const provider of ["devin-cli-agentic", "cloudflare-playground", "duckduckgo-web"]) {
+  noAuthReadiness.registerNoAuthReadiness(provider, () => true);
+}
 
 type VirtualComboResult = Awaited<ReturnType<typeof virtualFactory.createVirtualAutoCombo>>;
 
 // No-auth pool membership, mirrored from tests/unit/noauth-autocombo-allowlist.test.ts
 // (the dedicated guard). Kept explicit here on purpose: adding `toolCalling: "emulated"`
 // to a NOAUTH_PROVIDERS entry must show up as a deliberate, reviewed diff in both files.
-const ALLOWED_NOAUTH_PROVIDERS = [
-  "cloudflare-playground",
-  "devin-cli-agentic",
-  "duckduckgo-web",
-  "uncloseai",
-];
+const ALLOWED_NOAUTH_PROVIDERS = ["cloudflare-playground", "devin-cli-agentic", "duckduckgo-web"];
 const EXCLUDED_NOAUTH_PROVIDERS = [
   "aihorde",
   "auggie",
@@ -291,9 +287,8 @@ test("createVirtualAutoCombo restricts the no-auth pool to the emulated-tool-cal
   // entries that opted into prompt-emulated tool calling (`toolCalling: "emulated"`),
   // discovered at startup by
   // open-sse/services/autoCombo/emulatedNoAuthAllowlist.ts::getEmulatedToolCallingNoAuthProviders().
-  // The admitted set is cloudflare-playground, devin-cli-agentic, duckduckgo-web,
-  // opencode, and uncloseai — duckduckgo-web is included, not excluded. The others
-  // stay usable via direct `<alias>/<model>` calls but must NOT be auto-routed to.
+  // The admitted set is cloudflare-playground, devin-cli-agentic, and duckduckgo-web.
+  // The other keyless providers stay available for direct `<alias>/<model>` calls.
   // Dedicated guard: tests/unit/noauth-autocombo-allowlist.test.ts.
   // contract changed by #15979 (on top of #15839): `excludeTosAvoid` is ON by default and
   // uncataloged models now inherit the provider's curated `tos: "avoid"` verdict, so every
@@ -373,5 +368,122 @@ test("createVirtualAutoCombo excludes trigger-bypassed Microsoft Designer connec
     combo.models.some((model) => model.providerId === "microsoft-designer-web-preview"),
     true,
     "a merely similar provider ID must remain eligible"
+  );
+});
+
+test("auto combo reuses unchanged catalog decoding and observes writes on the next build", async (t) => {
+  const connection = await providersDb.createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "OpenAI",
+    apiKey: "sk-test-openai",
+  });
+
+  const db = core.getDbInstance();
+  const write = db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)"
+  );
+  const syncedKey = `openai:${connection.id}`;
+  const synced = JSON.stringify([{ id: "source-catalog", name: "Synced fixture" }]);
+  const custom = JSON.stringify([{ id: "custom-catalog", name: "Custom fixture" }]);
+  write.run("syncedAvailableModels", syncedKey, synced);
+  write.run("customModels", "openai", custom);
+  const parse = t.mock.method(JSON, "parse");
+  const calls = (value: string) =>
+    parse.mock.calls.filter(({ arguments: args }) => args[0] === value).length;
+  const pool = async () =>
+    (await virtualFactory.createVirtualAutoCombo("fast")).models
+      .filter((model) => model.providerId === "openai")
+      .map((model) => model.model)
+      .sort();
+
+  // The hidden-model cache expires after 5 s; a stalled runner must not split the three builds.
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  for (let i = 0; i < 3; i++) {
+    assert.deepEqual(await pool(), ["openai/custom-catalog", "openai/source-catalog"]);
+  }
+  // Capability collection has its own vision and input-modality reads. The
+  // candidate inventory decodes once; those two readers still decode per build.
+  assert.equal(calls(synced), 7, "three builds should decode the synced candidate inventory once");
+  // Three readers decode the custom blob: the candidate inventory (once, above), the capability
+  // snapshot (once per build) and the hidden-model reader. The hidden-model reader is cached by
+  // catalog version (getHiddenModelsByProvider), so three builds decode it once. Writes stay
+  // visible: every hide or show write bumps that version (hidden-models-by-provider-cache.test.ts),
+  // and the writes below change the synced and custom rows the next build reads.
+  assert.equal(calls(custom), 5, "three builds decode the custom blob 1 + 3 + 1 times");
+
+  const updatedSynced = JSON.stringify([{ id: "source-updated" }]);
+  write.run("syncedAvailableModels", syncedKey, updatedSynced);
+  assert.deepEqual(await pool(), ["openai/custom-catalog", "openai/source-updated"]);
+  assert.equal(calls(updatedSynced), 3);
+  db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?").run("customModels", "openai");
+  assert.deepEqual(await pool(), ["openai/source-updated"]);
+});
+
+test("a hide or show write reaches the next auto combo build while the hidden-model cache is warm", async () => {
+  const connection = await providersDb.createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "OpenAI",
+    apiKey: "sk-hidden-cache",
+  });
+  const db = core.getDbInstance();
+  const write = db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)"
+  );
+  write.run("customModels", "openai", JSON.stringify([{ id: "custom-catalog" }]));
+  write.run(
+    "syncedAvailableModels",
+    `openai:${connection.id}`,
+    JSON.stringify([{ id: "source-catalog" }])
+  );
+  const pool = async () =>
+    (await virtualFactory.createVirtualAutoCombo("fast")).models
+      .filter((model) => model.providerId === "openai")
+      .map((model) => model.model)
+      .sort();
+  const both = ["openai/custom-catalog", "openai/source-catalog"];
+  for (let i = 0; i < 3; i++) assert.deepEqual(await pool(), both);
+
+  for (const [id, remaining] of [
+    ["custom-catalog", ["openai/source-catalog"]],
+    ["source-catalog", ["openai/custom-catalog"]],
+  ] as const) {
+    modelsDb.setModelIsHidden("openai", id, true);
+    assert.deepEqual(await pool(), remaining, `hiding ${id} must show on the next build`);
+    modelsDb.setModelIsHidden("openai", id, false);
+    assert.deepEqual(await pool(), both, `showing ${id} must show on the next build`);
+  }
+});
+
+test("cached auto inventory rows cannot be mutated through another reader", async () => {
+  const db = core.getDbInstance();
+  const write = db.prepare("INSERT INTO key_value (namespace, key, value) VALUES (?, ?, ?)");
+  write.run(
+    "customModels",
+    "openai",
+    JSON.stringify([{ id: "custom", supportedEndpoints: ["chat"] }])
+  );
+  write.run(
+    "syncedAvailableModels",
+    "openai:fixture",
+    JSON.stringify([{ id: "synced", supportedEndpoints: ["chat"] }])
+  );
+
+  const inventory = modelsDb.readAutoComboModelCatalog("openai");
+  assert.ok(Array.isArray(inventory.rawCustomModels));
+  const custom = inventory.rawCustomModels[0] as { supportedEndpoints: string[] };
+  const synced = inventory.storedByConnection.fixture[0];
+  assert.equal(Object.isFrozen(custom.supportedEndpoints), true);
+  assert.equal(Object.isFrozen(synced.supportedEndpoints), true);
+  assert.equal(Reflect.set(synced, "name", "mutated"), false);
+
+  const mutable = await modelsDb.getSyncedAvailableModelsByConnection("openai");
+  assert.equal(Object.isFrozen(mutable.fixture[0]), false);
+  mutable.fixture[0].name = "independent";
+  assert.equal(
+    modelsDb.readAutoComboModelCatalog("openai").storedByConnection.fixture[0].name,
+    "synced"
   );
 });

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * Antigravity `403 VALIDATION_REQUIRED` persists Google's "verify your account"
- * link in providerSpecificData.verificationUrl. The connection row must offer it
- * as an external link — and only when it points at https://accounts.google.com.
+ * link in providerSpecificData.verificationUrl. The connection row offers the
+ * link only for approved Google verification and appeal destinations.
  */
 import React from "react";
 import { act } from "react";
@@ -19,6 +19,7 @@ import ConnectionRow, {
 } from "@/app/(dashboard)/dashboard/providers/[id]/components/ConnectionRow";
 
 const VERIFY_URL = "https://accounts.google.com/signin/continue?sarp=1&id=ag-1";
+const AGE_URL = "https://myaccount.google.com/age-verification";
 
 const rowProps = {
   isOAuth: true,
@@ -71,12 +72,37 @@ describe("ConnectionRow Verify account link", () => {
   }
 
   it("renders an external, noopener link for a stored Google verification URL", async () => {
-    const link = await render(connectionWith({ verificationUrl: VERIFY_URL }));
+    const link = await render({
+      ...connectionWith({ verificationUrl: VERIFY_URL }),
+      email: "age-check@example.test",
+    });
     expect(link).toBeTruthy();
     expect(link!.getAttribute("href")).toBe(VERIFY_URL);
     expect(link!.getAttribute("target")).toBe("_blank");
     expect(link!.getAttribute("rel")).toBe("noopener noreferrer");
     expect(link!.getAttribute("aria-label")).toBe("verifyAccount");
+  });
+
+  it("opens Google's age verification page for the connection's email", async () => {
+    const email = "age-check+accounts@example.test";
+    const link = await render({
+      ...connectionWith({ verificationUrl: `${AGE_URL}?authuser=0` }),
+      name: "other@example.test",
+      email,
+    });
+
+    expect(link?.getAttribute("aria-label")).toBe("verifyGoogleAge");
+    const chooser = new URL(link!.href);
+    expect(chooser.origin + chooser.pathname).toBe("https://accounts.google.com/AccountChooser");
+    expect(chooser.searchParams.get("Email")).toBe(email);
+    const destination = new URL(chooser.searchParams.get("continue")!);
+    expect(destination.origin + destination.pathname).toBe(AGE_URL);
+    expect(destination.searchParams.get("authuser")).toBe(email);
+  });
+
+  it("opens the age verification page directly without a connection email", async () => {
+    const link = await render(connectionWith({ verificationUrl: AGE_URL }));
+    expect(link?.href).toBe(AGE_URL);
   });
 
   it("renders nothing without a stored URL", async () => {

@@ -47,180 +47,120 @@ OmniRoute tidak pernah mewakilkan keputusan: `adapter pins` `model gate` kepada 
 `most restrictive scope`, jadi `host environment settings` hanya boleh mengecilkan `allowlist`,
 tidak pernah meluaskannya melebihi `OmniRoute's measured receipts`.
 
-## Pendaftar Enjin
+## Pendaftaran Enjin
 
-Pendaftar terletak di `open-sse/services/compression/engines/registry.ts`. Enjin mendedahkan kontrak
-bersama:
+Pendaftaran tinggal di `open-sse/services/compression/engines/registry.ts`. Enjin mendedahkan kontrak bersama:
 
-- `id`: id enjin stabil seperti `caveman` atau `rtk`
-- `apply(text, config)`: laluan pelaksanaan legasi yang digunakan oleh saluran bertindan
-- `compress(input, config)`: laluan pelaksanaan utama yang mengembalikan teks + statistik
-- `getConfigSchema()`: mengembalikan bentuk seakan-JSON-Schema bagi konfigurasi yang sah
+- `id`: id enjin yang stabil seperti `caveman` atau `rtk`
+- `apply(text, config)`: laluan pelaksanaan warisan yang digunakan oleh saluran paip bertindan
+- `compress(input, config)`: laluan pelaksanaan utama mengembalikan statistik + teks
+- `getConfigSchema()`: mengembalikan bentuk JSON-Schema seperti konfigurasi yang sah
 - `validateConfig(config)`: mengembalikan `{ valid, errors[] }`
 
-Pendaftaran menggunakan `registerCompressionEngine(engine)` (atau `registerEngine` untuk kes lanjutan),
-yang memanggil `assertValidEngine()` dan `validateConfig(defaultConfig)` sebelum menerima.
-Gunakan `unregisterCompressionEngine(id)` untuk mengalih keluar enjin semasa masa jalan.
+Pendaftaran menggunakan `registerCompressionEngine(engine)` (atau `registerEngine` untuk kes lanjutan), yang memanggil `assertValidEngine()` dan `validateConfig(defaultConfig)` sebelum menerima. Gunakan `unregisterCompressionEngine(id)` untuk mengeluarkan enjin pada masa jalan.
 
-`strategySelector.ts` mendaftarkan enjin terbina dalam sebelum pemampatan dijalankan. Ini membolehkan pratonton,
-pemampatan masa jalan, mod bertindan, ujian dan enjin akan datang menggunakan laluan pelaksanaan yang sama.
+`strategySelector.ts` mendaftarkan enjin terbina dalam sebelum pemampatan dijalankan. Ini membolehkan pratonton, pemampatan masa jalan, mod bertindan, ujian dan enjin masa hadapan menggunakan laluan pelaksanaan yang sama.
 
-### Pemampatan perihalan MCP (berkaitan)
+### pemampatan perihalan MCP (berkaitan)
 
-Pendaftar berasingan memampatkan metadata perihalan alat MCP pada peringkat pendaftar — lihat
-`open-sse/mcp-server/descriptionCompressor.ts` dan [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Ia menggunakan semula
-peraturan Caveman tetapi beroperasi pada metadata alat, bukan muatan permintaan.
+Pendaftaran berasingan memampatkan metadata perihalan alat MCP pada peringkat pendaftaran — lihat `open-sse/mcp-server/descriptionCompressor.ts` dan [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Ia menggunakan semula peraturan Caveman tetapi beroperasi pada metadata alat, bukan meminta muatan.
 
 ### Enjin terbina dalam tambahan
 
-Selain Caveman, RTK dan LLMLingua-2, pendaftar menyediakan beberapa enjin tanpa kehilangan /
-berstruktur yang khusus (digunakan oleh saluran bertindan, ruang uji dan ujian):
+Di luar Caveman, RTK, dan LLMLingua-2, pendaftaran menghantar beberapa enjin lossless / struktur khusus (digunakan oleh saluran paip bertindan, taman permainan dan ujian):
 
-| Enjin         | Id              | Fungsinya                                                                                                                                                                            |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): menggantikan blok teks berterusan yang besar dengan rujukan beralamat kandungan, supaya blok berulang/besar dihantar sekali dan dirujuk selepas itu. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): pemadatan berjadual tanpa kehilangan bagi muatan tatasusunan JSON homogen kepada bentuk berkolum `[N rows]`.                                                 |
-| ionizer       | `ionizer`       | Pensampelan baris kepala/tengah/ekor untuk blok homogen yang sangat besar, dengan menyimpan bahagian tengah yang ditiadakan sebagai rujukan beralamat kandungan CCR.                 |
-| session-dedup | `session-dedup` | Penyahduplikasian merentas giliran beralamat kandungan (diilhamkan oleh TokenMizer): meniadakan teks yang telah dilihat dalam giliran terdahulu bagi sesi yang sama.                 |
+| Enjin              | Id               | Apa yang dilakukannya                                                                                                                                                                                            |
+| ------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                | `ccr`            | Content-Compress-Retrieve (H4): menggantikan blok teks bersebelahan yang besar dengan rujukan beralamat kandungan, jadi blok repeated/large dihantar sekali dan dirujuk selepas itu.                             |
+| ruang kepala       | `headroom`       | SmartCrusher (H3 + N5): pemadatan jadual tanpa kerugian bagi muatan susunan JSON homogen ke dalam bentuk `[N rows]` kolumnar.                                                                                    |
+| pengion            | `ionizer`        | pensampelan baris Head/middle/tail untuk blok homogen yang sangat besar, menyimpan bahagian tengah yang dihilangkan sebagai rujukan beralamat kandungan CCR.                                                     |
+| pengurangan sesi   | `session-dedup`  | Penyahduplikasian silang beralamat kandungan (diilhamkan oleh TokenMizer): menghilangkan teks yang telah dilihat pada giliran awal sesi yang sama.                                                               |
+| kitaran hayat baca | `read-lifecycle` | Ikut serta, lalai dimatikan. Runtuhkan hasil alat Baca kepada stub pendek apabila Read/Write kemudiannya menyentuh laluan yang sama. Lossy dan semantik: ia menulis semula mesej yang telah dihantar lebih awal. |
 
-**Arahan protokol pemerolehan CCR (#8033):** kali pertama CCR menggantikan ≥1 blok dalam sesuatu
-permintaan, enjin menambahkan satu mesej `system` yang idempoten di hadapan (bermula dengan
-sentinel `[CCR protocol]`) untuk menerangkan kepada pemanggil kontrak penanda → alat: maksud
-penanda `[CCR retrieve hash=<24hex> chars=N]`, bahawa hash mesti disalin kata demi kata
-(semua 24 aksara perenambelasan — hash yang tersilap salin berkemungkinan menjadi punca ralat
-"block not found"), dan bahawa penanda `[dedup:ref sha=...]` bermaksud "rujuk kembali sejarah", bukan "panggil
-alat". Nota tersebut disuntik **hanya apabila `tools[]` yang diiklankan oleh pemanggil membuktikan bahawa ia
-benar-benar boleh mencapai `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` dalam
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — pemanggil biasa yang
-serasi dengan OpenAI tanpa alat tersebut tidak akan menerima arahan untuk memanggil sesuatu
-yang tidak boleh dicapainya. Keidempotentan dikuatkuasakan dengan mengimbas sejarah mesej untuk mencari sentinel
-sebelum suntikan, supaya permintaan berbilang giliran (yang memainkan semula mesej terdahulu) tidak menimbunkan
-nota sekali bagi setiap giliran.
+**CCR mendapatkan-protokol arahan (#8033):** kali pertama CCR menggantikan ≥ 1 blok dalam permintaan, enjin menambah satu mesej `system` idempoten tunggal (yang memimpin dengan `[CCR protocol]` sentinel) mengajar pemanggil kontrak alat → penanda: maksud penanda `[CCR retrieve hash=<24hex> chars=N]`, cincang mesti disalin secara verbatim (semua 24 aksara hex — didapati salah salin ha), dan kemungkinan besar `[dedup:ref sha=...]` tidak disalin sebagai "blok" penanda bermaksud "lihat ke belakang dalam sejarah", bukan "panggil alat". Nota itu disuntik** hanya apabila `tools[]` yang diiklankan pemanggil membuktikan ia sebenarnya boleh mencapai `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` dalam `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — pemanggil biasa yang serasi dengan OpenAI tanpa alat itu tidak pernah menerima arahan untuk memanggil sesuatu yang tidak dapat dicapainya. Idepotency dikuatkuasakan dengan mengimbas sejarah mesej untuk sentinel sebelum menyuntik, jadi permintaan berbilang pusingan (yang memainkan semula mesej terdahulu) tidak menyusun nota sekali setiap giliran.
 
-## Caveman
+### Perkaitan
 
-Mod Caveman memfokuskan pemadatan semantik bagi prosa biasa:
+Tetapan langkah `compressToolResults` dimatikan secara lalai. Ikut serta lossy ini menjaringkan hasil sembang OpenAI dan alat Anthropic teks sahaja sekurang-kurangnya 1,000 aksara berbanding giliran pengguna terkini dengan teks. Ia memastikan hasil ditandakan sebagai ralat dan output yang kelihatan seperti kod sumber utuh. Baris kosong, tajuk Markdown, kod sebaris, blok kod berpagar dan baris dengan nombor, laluan, URLs, awalan ralat, bingkai tindanan atau pasangan `key=value` dikekalkan di luar belanjawan aksara.
 
-- mengekalkan blok kod, URL, JSON, laluan dan data berstruktur
-- membuang pengisi, ungkapan keraguan, konteks berulang dan frasa penghubung yang berjela-jela
-- menyokong pek peraturan fail yang peka bahasa dalam `open-sse/services/compression/rules/`
-- kekal tersedia melalui mod legasi `standard`, `aggressive` dan `ultra`
+## manusia gua
+
+Mod Caveman memfokuskan pada pemeluwapan semantik prosa biasa:
+
+- mengekalkan blok kod berpagar, URLs, JSON, laluan dan data berstruktur; kod berbilang baris tanpa pagar dilindungi hanya apabila majoriti kuat barisnya kelihatan seperti kod (`caveman.ts:241`)
+- mengalih keluar pengisi, lindung nilai, konteks berulang dan frasa penghubung verbose
+- menyokong pek peraturan fail yang memahami bahasa dalam `open-sse/services/compression/rules/`
+- kekal tersedia melalui mod `standard`, `aggressive` dan `ultra` warisan
 
 Permukaan papan pemuka ialah `Dashboard -> Context & Cache -> Caveman`.
 
-Caveman huluan melaporkan `~75%` kurang token output, purata penjimatan output sebanyak `65%` dalam penanda aras
-dengan julat `22-87%`, serta alat pemampatan input sebanyak `~46%`. OmniRoute menggunakan angka sisi input Caveman
-semasa mendokumentasikan penjimatan prom/konteks bertindan; mod output Caveman kekal sebagai ciri
-tingkah laku respons yang berasingan.
+Caveman huluan melaporkan `~75%` token output yang lebih sedikit, penjimatan output purata `65%` dalam penanda aras dengan julat `22-87%` dan alat pemampatan input `~46%`. OmniRoute menggunakan nombor sisi input Caveman apabila mendokumentasikan simpanan prompt/context bertindan; Mod keluaran Caveman kekal sebagai ciri tindak balas-tingkah laku yang berasingan.
 
 ## RTK
 
-Mod RTK memfokuskan output perintah dan alat:
+mod RTK memfokuskan pada arahan dan output alat:
 
-- mengesan kelas output seperti `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  ujian Cargo/Go, binaan TypeScript/Vite/Webpack, ESLint, audit/pemasangan npm, log Docker,
-  `find`/`grep` shell, surih tindanan dan log generik
-- menggunakan 49 penapis JSON daripada `open-sse/services/compression/engines/rtk/filters/`
-- menyokong saluran paip deklaratif gaya RTK: penyingkiran ANSI, penggantian, pintasan match-output,
-  pembuangan/pengekalan baris, pemangkasan setiap baris, pemangkasan kepala/ekor/baris maksimum dan sandaran apabila kosong
-- menyokong penapis projek berpagar kepercayaan dalam `.rtk/filters.json` dan penapis global dalam
-  `DATA_DIR/rtk/filters.json`
-- menyingkirkan jujukan ANSI, hingar kemajuan, baris berulang dan teks templat yang tidak membantu
+- mengesan kelas output seperti `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, ujian Cargo/Go, TypeScript/Vite/Webpack build, ESLint, npm audit/installs, log Docker, shell `find`/`grep`, surih tindanan dan log generik
+- menggunakan penapis JSON terbina dalam dari `open-sse/services/compression/engines/rtk/filters/` (jalankan `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` untuk kiraan)
+- menyokong saluran paip deklaratif gaya RTK: pelucutan ANSI, ganti, litar pintas keluaran padanan, garisan strip/keep, pemotongan setiap baris, pemotongan head/tail/max-line dan sandaran kosong
+- menyokong penapis projek berpagar amanah dalam `.rtk/filters.json` dan penapis global dalam `DATA_DIR/rtk/filters.json`
+- menanggalkan jujukan ANSI, bunyi kemajuan, garisan berulang dan plat dandang yang tidak membantu
 - mengekalkan kegagalan yang boleh diambil tindakan, amaran, ringkasan, fail yang diubah dan konteks ekor
-- secara pilihan boleh mengekalkan output mentah yang disunting untuk pemulihan/penyahpepijatan melalui laluan pengurusan
-  yang disahkan
+- mengekalkan garisan hasil larian (`VET_OK`, `exit code 0`, `SUCCESS`, penanda `[rtk:...]` sendiri) melalui peringkat baris: hanya diagnostik gaya `error`/`fail` telah dilindungi sebelum ini, jadi senarai sertakan yang sepadan dengan satu baris `warning:` memadamkan satu-satunya bukti bahawa larian itu lulus
+- menjalankan peringkat pemadaman baris penapis (`includePatterns` / `dropPatterns` / `collapsePatterns`) hanya apabila arahan itu disahkan (keyakinan pengesan `>= 0.5`, atau corak arahan penapis sendiri dipadankan), kerana pemilihan penapis juga kembali kepada regex kandungan dan satu hit kandungan ialah keyakinan `0.25`: `cat README.md` akan kembali sebagai dua baris `* bullet` yang sepadan dengan penapis `git-branch`
+- menghilangkan hasil alat yang menggabungkan beberapa fail bagi setiap fail (`--- path ---`, `=== path ===`, `<file path=...>`), jadi fail di tengah mengekalkan pengepala dan kandungannya dan bukannya hilang di belakang satu potongan head/tail keseluruhan gumpalan
+- boleh secara pilihan mengekalkan output mentah yang disunting untuk recovery/debugging melalui laluan pengurusan yang disahkan
 
 Permukaan papan pemuka ialah `Dashboard -> Context & Cache -> RTK`.
 
-Butiran operasi untuk penapis tersuai, kepercayaan, pengesahan dan pemulihan output mentah tersedia dalam
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Butiran operasi untuk penapis tersuai, mempercayai, mengesahkan dan pemulihan output mentah secara langsung dalam [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-RTK huluan melaporkan penjimatan `60-90%` bagi pemampatan output perintah. Contoh READMEnya menunjukkan sesi
-Claude Code selama 30 minit berubah daripada `~118,000` token kepada `~23,900`, atau penjimatan sebanyak `79.7%`.
+RTK huluan melaporkan penjimatan `60-90%` untuk pemampatan arahan-output. Contoh README menunjukkan sesi Kod Claude selama 30 minit daripada token `~118,000` kepada `~23,900`, atau `79.7%` disimpan.
 
 ## LLMLingua-2 (Pemangkasan Semantik)
 
-Mod LLMLingua-2 melakukan **pemangkasan token semantik** pada prosa menggunakan pengelas token ONNX
-yang kecil, melengkapi enjin Caveman dan RTK berasaskan peraturan:
+mod LLMLingua-2 berfungsi** pemangkasan token semantik** pada prosa menggunakan pengelas token ONNX kecil, melengkapkan enjin Caveman dan RTK berasaskan peraturan:
 
-- memampatkan prosa dalam mesej bukan sistem sahaja; blok kod berpagar dan binaan lain yang dikekalkan
-  tidak pernah diubah
-- menjalankan bahagian belakang `@atjsh/llmlingua-2` (ONNX melalui `@huggingface/transformers`) dalam
-  bebenang pekerja, supaya inferens model tidak pernah menyekat gelung peristiwa permintaan
-- **boleh ditindan** (`stackPriority` 35): dalam saluran paip bertindan, ia berjalan selepas
-  enjin struktur (CCR, session-dedup, headroom, Caveman) tetapi sebelum `ultra`, kerana
-  pemangkasan semantik paling berkesan pada teks yang telah dimampatkan secara struktur — contohnya
-  `rtk -> caveman -> llmlingua`
-- **membuka laluan jika berlaku sebarang ralat** (kebergantungan pilihan tiada, penghasilan pekerja, pemuatan model, inferens
-  atau tamat masa) → teks asal dikembalikan tanpa perubahan, bukan ralat
+- memampatkan prosa dalam mesej bukan sistem sahaja; blok kod berpagar dan binaan lain yang dipelihara tidak pernah diubah
+- menjalankan bahagian belakang `@atjsh/llmlingua-2` (ONNX melalui `@huggingface/transformers`) dalam urutan pekerja, jadi inferens model tidak pernah menyekat gelung peristiwa permintaan
+- ialah** boleh bertindan** (`stackPriority` 35): dalam saluran paip bertindan ia berjalan selepas enjin struktur (CCR, session-dedup, headroom, Caveman) tetapi sebelum `ultra`, memandangkan pemangkasan semantik paling berkesan pada teks yang sudah dimampatkan secara struktur — cth `rtk -> caveman -> llmlingua`
+- **fail-dibuka pada sebarang ralat** (deps pilihan tiada, spawn pekerja, beban model, inferens atau tamat masa) → teks asal dikembalikan tidak berubah, tidak pernah berlaku ralat
 
-Lokasi enjin: `open-sse/services/compression/engines/llmlingua/`. Permukaan papan pemuka
-ialah `Dashboard -> Context & Cache -> LLMLingua`.
+Lokasi enjin: `open-sse/services/compression/engines/llmlingua/`. Permukaan papan pemuka ialah `Dashboard -> Context & Cache -> LLMLingua`.
 
-### Model
+### model
 
-Model lalai ialah **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-pantas). Model **BERT-base** dengan ketepatan lebih tinggi (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) tersedia melalui medan `model` dalam konfigurasi enjin. `@huggingface/transformers`
-memuat turun model yang dipilih secara malas daripada HuggingFace Hub ke dalam
-`${DATA_DIR}/models/llmlingua` pada panggilan pertama (`modelStore.ts`); penggantian konfigurasi `modelPath`
-mengarahkan ia kepada salinan setempat (pemasangan luar talian / terasing daripada rangkaian).
+Model lalai ialah**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, cepat). Ketepatan yang lebih tinggi** pangkalan BERT** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) tersedia melalui medan `model` konfigurasi enjin. `@huggingface/transformers` memuat turun model yang dipilih dengan malas dari Hab HuggingFace ke `${DATA_DIR}/models/llmlingua` pada panggilan pertama (`modelStore.ts`); penggantian konfigurasi `modelPath` menghalakannya pada salinan tempatan sebaliknya (pemasangan luar talian / ruang udara).
 
 ### Kebergantungan pilihan & pemasangan atas permintaan
 
-Tindanan rakan setara masa jalan LLMLingua yang boleh dipangkas adalah **pilihan**. Dua pakej diisytiharkan sebagai
-`optionalDependencies` dalam `package.json` dan dikekalkan sebagai **luaran** oleh binaan pengeluaran
-(`scripts/build/prepublish.ts` tidak menggabungkannya):
+Timbunan rakan masa jalanan LLMLingua yang boleh dipangkas ialah** pilihan** . Dua pakej diisytiharkan sebagai `optionalDependencies` dalam `package.json` dan disimpan** luaran** oleh binaan pengeluaran (`scripts/build/prepublish.ts` tidak menggabungkannya):
 
-| Pakej                | Versi (ditetapkan) | Catatan                                                         |
-| -------------------- | ------------------ | --------------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`            | Pakej kemasukan; mengisytiharkan yang lain sebagai rakan setara |
-| `js-tiktoken`        | `^1.0.20`          | Pentoken                                                        |
+| Pakej                | Versi (pin) | Nota                                                            |
+| -------------------- | ----------- | --------------------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`     | Pakej kemasukan; mengisytiharkan yang lain sebagai rakan sebaya |
+| `js-tiktoken`        | `^1.0.20`   | Tokenizer                                                       |
 
-`@huggingface/transformers` ditetapkan pada `^4.2.0` (dikongsi dengan laluan pembenaman setempat dan
-turut dijejaki ke dalam berkas kendiri); `@atjsh/llmlingua-2@2.0.5` bergantung secara rakan setara padanya dengan
-`"^3.5.2 || ^4.0.0"`, maka kedua-dua Transformers.js v3 dan v4 disokong. Sejak 2.0.4,
-`@atjsh/llmlingua-2` tidak lagi memerlukan `@tensorflow/tfjs`, yang menyingkirkan penyumbang tunggal
-terbesar (TensorFlow.js) daripada tindanan SLM. Hanya dua pakej di atas merupakan rakan setara SLM
-yang boleh dipangkas. `npm install` standard (pembangunan) memasang tindanan pilihan secara automatik melainkan kebergantungan
-pilihan dikecualikan.
+`@huggingface/transformers` disematkan pada `^4.2.0` (dikongsi dengan laluan embeddings tempatan dan turut dikesan ke dalam himpunan kendiri); `@atjsh/llmlingua-2@2.0.5` menyamainya dengan `"^3.5.2 || ^4.0.0"`, jadi kedua-dua Transformers.js v3 dan v4 disokong. Sejak 2.0.4, `@atjsh/llmlingua-2` tidak lagi memerlukan `@tensorflow/tfjs`, yang mengalih keluar penyumbang tunggal terbesar (TensorFlow.js) daripada tindanan SLM. Hanya dua pakej di atas adalah peer SLM yang boleh dipangkas. `npm install` standard (dev) memasang timbunan pilihan secara automatik melainkan kebergantungan pilihan ditinggalkan.
 
-**Mengapa atas permintaan:** pakej yang diterbitkan di npm, berkas kendiri dan imej Docker
-dihantar **tanpa** kebergantungan ini untuk kekal ringan. Apabila kebergantungan tersebut tiada, pagar kebergantungan
-pekerja (prob penyelesaian `@atjsh/llmlingua-2` dalam `worker.ts`) gagal dan enjin
-**membuka laluan secara senyap** — pemilihan LLMLingua tidak melakukan apa-apa (teks dikembalikan tanpa perubahan, tiada
-ralat dicatat). Untuk mengaktifkannya dalam persekitaran yang dipangkas, pasang tindanan pilihan:
+**Mengapa atas permintaan:** pakej terbitan npm, himpunan kendiri dan kapal imej Docker** tanpa** deps ini untuk kekal langsing. Apabila mereka tidak hadir, pintu pergantungan pekerja (probe penyelesaian `@atjsh/llmlingua-2` dalam `worker.ts`) gagal dan enjin** gagal-membuka senyap** — memilih LLMLingua menjadi no-op (teks dikembalikan tidak berubah, tiada ralat dilog). Untuk mengaktifkannya dalam persekitaran yang dipangkas, pasangkan timbunan pilihan:
 
 ```bash
-# tetapkan kepada versi yang diisytiharkan dalam optionalDependencies package.json
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Penyingkiran `@tensorflow/tfjs` (2.0.4+) menghapuskan penyumbang ~800 MB yang sebelum ini dominan
-— jejak yang tinggal terdiri daripada masa jalan transformers.js + onnxruntime-node,
-serta model TinyBERT (~57 MB) yang dimuat turun pada penggunaan pertama (bukan melalui npm).
+Penyingkiran `@tensorflow/tfjs` (2.0.4 +) menghapuskan penyumbang ~ 800 MB yang dominan sebelum ini — jejak yang tinggal ialah masa jalan nod onnxruntime transformers.js +, ditambah model TinyBERT (~ 57 MB) yang dimuat turun pada penggunaan pertama (bukan melalui npm).
 
-Mengikut persekitaran:
+Setiap persekitaran:
 
-- **Pembangunan / `npm install`** — dipasang secara automatik melainkan anda memberikan `--omit=optional`
-  (atau `--no-optional`). Tiada tindakan diperlukan.
-- **npm global (`npm i -g omniroute`) / kendiri** — jalankan perintah pemasangan di atas dalam
-  direktori pakej yang dipasang, atau pasang semula tanpa mengecualikan dependensi pilihan.
-- **Docker** — tambahkan perintah pemasangan dalam lapisan imej terbitan; imej yang diterbitkan
-  direka agar ringkas.
-- **VPS (PM2)** — pasang ke dalam `node_modules` aplikasi, kemudian mulakan semula proses supaya
-  worker menguji semula get tersebut.
-- **Next kendiri mentah (`npm run build` → `.build/next/standalone/server.js`)** — surihan
-  kendiri tidak menyertakan SAMA ADA worker ATAU dependensi pilihan, maka enjin beralih secara
-  senyap kepada mod benarkan apabila gagal. `scripts/build/colocate-standalone.mjs` menerapkan semula kedua-duanya (esbuild worker +
-  penutupan dependensi pilihan ke dalam pepohon kendiri); ia berjalan secara automatik melalui
-  cangkuk npm `postbuild` selepas setiap binaan. Idempoten dan gagal secara lembut apabila dependensi tiada.
+- **Dev / `npm install`** — dipasang secara automatik melainkan anda melepasi `--omit=optional` (atau `--no-optional`). Tiada tindakan diperlukan.
+- **npm global (`npm i -g omniroute`) / kendiri** — jalankan arahan pemasangan di atas di dalam direktori pakej yang dipasang, atau pasang semula tanpa meninggalkan deps pilihan.
+- **Docker** — tambah arahan pemasangan dalam lapisan imej terbitan; imej yang diterbitkan dihantar tipis dengan reka bentuk.
+- **VPS (PM2)** — pasang ke dalam `node_modules` apl , kemudian mulakan semula proses supaya pekerja menyiasat semula pintu masuk.
+- **Next.js berdiri sendiri (`npm run build` → `.build/next/standalone/server.js`)** . Perintah itu menyemak kebergantungan asli, membina Next.js, kemudian menjalankan `scripts/build/colocate-standalone.mjs` selepas binaan berjaya. Skrip colocation menghimpunkan pekerja dengan esbuild dan menyalin kebergantungan pilihannya ke dalam pepohon kendiri kerana surih Next.js meninggalkannya. Colocation adalah idempoten, dan enjin gagal dibuka apabila kebergantungannya tiada.
 
-**Sahkan ia aktif:** apabila LLMLingua dipilih, prosa sebenar benar-benar mengecil (enjin
-berhenti beralih kepada mod benarkan apabila gagal), dan permintaan pertama mencetuskan muat turun model ke dalam
-`${DATA_DIR}/models/llmlingua`. Get tersebut sengaja menguji hanya `@atjsh/llmlingua-2` —
-peer yang lain hanya menyokong ESM dan `require.resolve` menghasilkan ralat untuknya walaupun tersedia — maka
-worker masih beralih kepada mod benarkan apabila gagal jika mana-mana peer benar-benar tiada semasa `import()`.
+**Sahkan ia aktif:** dengan LLMLingua dipilih, prosa sebenar sebenarnya mengecut (enjin berhenti gagal dibuka), dan permintaan pertama mencetuskan muat turun model ke `${DATA_DIR}/models/llmlingua`. Gerbang sengaja menyiasat hanya `@atjsh/llmlingua-2` — rakan sebaya yang lain adalah ESM sahaja dan `require.resolve` melemparkannya walaupun ketika — hadir supaya pekerja masih gagal-membuka jika mana-mana rakan sebaya benar-benar hilang pada waktu `import()`.
 
 ## Talian Paip Bertindan
 

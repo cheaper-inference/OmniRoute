@@ -11,7 +11,7 @@ Access detailed call logs and usage analytics. Filter by provider, model, time r
 
 ## Authentication
 
-All requests require a valid Bearer token or session cookie. Obtain a token via `POST /api/auth/login` or configure `REQUIRE_API_KEY=false` for local development.
+`POST /api/auth/login` returns an `auth_token` session cookie. Management routes (`/api/*`) accept that cookie or `Authorization: Bearer <key>` with an API key that has the `manage` scope. The client API (`/v1/*`) needs a Bearer API key only when `REQUIRE_API_KEY=true`.
 
 ## Endpoints
 
@@ -98,6 +98,40 @@ curl http://localhost:20128/api/usage/request-logs \
   -H "Authorization: Bearer $OMNIROUTE_TOKEN"
 ```
 
+### GET /api/usage/reprice
+
+Get the repricing job cursor
+
+Returns the stored cursor `(lastTimestamp, lastId)` and the running totals of the
+resumable cost-ledger repricing job. Opt-in: answers 404 unless
+`OMNIROUTE_USAGE_REPRICE_JOB_ENABLED` is on.
+
+
+```bash
+curl http://localhost:20128/api/usage/reprice \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### POST /api/usage/reprice
+
+Run the repricing job
+
+Prices never-priced `request_cost_ledger` rows (stored with no cost and no unit prices)
+from the stored cursor, in batches. Each row's timestamp is passed to the price lookup,
+but the default lookup keeps no dated price history and uses today's pricing row, so
+after a price change older rows are estimated at the current rate. Rows whose stored
+usage evidence is missing or has unknown input, output or cached-token counts are
+refused. The body is optional; every option has a default. Call again while `done` is
+false. Opt-in: answers 404 unless `OMNIROUTE_USAGE_REPRICE_JOB_ENABLED` is on.
+
+
+```bash
+curl -X POST http://localhost:20128/api/usage/reprice \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
 ### GET /api/usage/budget
 
 Get usage budget status
@@ -146,6 +180,111 @@ Aggregates `usage_history` rows into per-(provider, model) latency stats (avg/p5
 
 ```bash
 curl http://localhost:20128/api/usage/model-latency-stats \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### GET /api/log-export/types
+
+List log-export destination types
+
+Returns every registered destination type with the config field descriptors the dashboard renders its form from. Adding a destination type needs no UI change.
+
+```bash
+curl http://localhost:20128/api/log-export/types \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### GET /api/log-export/destinations
+
+List log-export destinations
+
+Secrets are redacted; a stored secret is returned as the literal `__stored__`.
+
+```bash
+curl http://localhost:20128/api/log-export/destinations \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### POST /api/log-export/destinations
+
+Create a log-export destination
+
+The config object is validated against the destination type's own schema. Secret keys declared by the type are encrypted at rest and never echoed back.
+
+```bash
+curl -X POST http://localhost:20128/api/log-export/destinations \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+### GET /api/log-export/destinations/{id}
+
+Read one log-export destination
+
+```bash
+curl http://localhost:20128/api/log-export/destinations/{id} \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### PUT /api/log-export/destinations/{id}
+
+Update a log-export destination
+
+Sending `__stored__` for a secret keeps the stored credential. The destination type is immutable after creation.
+
+```bash
+curl -X PUT http://localhost:20128/api/log-export/destinations/{id} \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+### DELETE /api/log-export/destinations/{id}
+
+Delete a log-export destination
+
+Removes the destination and its export cursor.
+
+```bash
+curl -X DELETE http://localhost:20128/api/log-export/destinations/{id} \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### POST /api/log-export/destinations/{id}/test
+
+Test a log-export destination
+
+Probes credentials and reachability without writing rows. A failed probe is reported as 200 with `ok: false` and an operator-facing reason.
+
+```bash
+curl -X POST http://localhost:20128/api/log-export/destinations/{id}/test \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+### POST /api/log-export/destinations/{id}/run
+
+Run a log-export destination now
+
+Drains pending call logs into this destination using the same cursor semantics as the hourly job.
+
+```bash
+curl -X POST http://localhost:20128/api/log-export/destinations/{id}/run \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+### GET /api/log-export/status
+
+Log-export scheduler status
+
+Cron expression, recent job runs, and the per-destination backlog.
+
+```bash
+curl http://localhost:20128/api/log-export/status \
   -H "Authorization: Bearer $OMNIROUTE_TOKEN"
 ```
 

@@ -94,19 +94,27 @@ export function createDbHealthCoordinator(
   };
 }
 
+function safeModuleDir(moduleUrl: string): string | null {
+  try {
+    return path.dirname(fileURLToPath(moduleUrl));
+  } catch {
+    return null;
+  }
+}
+
 export function resolveDbHealthWorker(): { workerFile: string; execArgv: string[] } {
-  const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+  const moduleDir = safeModuleDir(import.meta.url);
   const entryDir = process.argv[1] ? path.dirname(path.resolve(process.argv[1])) : process.cwd();
   const candidates = [
-    path.join(moduleDir, "healthCheckWorker.js"),
+    moduleDir ? path.join(moduleDir, "healthCheckWorker.js") : null,
     path.join(entryDir, "src/lib/db/healthCheckWorker.js"),
     path.resolve("src/lib/db/healthCheckWorker.js"),
-    path.join(moduleDir, "healthCheckWorker.ts"),
+    moduleDir ? path.join(moduleDir, "healthCheckWorker.ts") : null,
     path.resolve("src/lib/db/healthCheckWorker.ts"),
   ];
   for (const workerFile of candidates) {
     // Explicit packaging owns these files; keep the dynamic probe opaque to Next tracing.
-    if (Reflect.apply(fs.existsSync, fs, [workerFile])) {
+    if (workerFile && Reflect.apply(fs.existsSync, fs, [workerFile])) {
       return { workerFile, execArgv: workerFile.endsWith(".ts") ? ["--import", "tsx/esm"] : [] };
     }
   }

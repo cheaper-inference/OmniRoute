@@ -3,7 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNotificationStore } from "@/store/notificationStore";
 import { formatProviderModelsErrorResponse, providerText } from "../providerPageHelpers";
 
-function parseVisionOverrides(body: unknown): Record<string, boolean> {
+/**
+ * Manual vision overrides by model id from a GET /api/provider-models body.
+ *
+ * @param body - Response body (`models` and `modelCompatOverrides` rows).
+ * @returns `supportsVision` per model id; custom-model rows win over compat rows.
+ */
+export function parseVisionOverrides(body: unknown): Record<string, boolean> {
   const values: Record<string, boolean> = Object.create(null);
   if (!body || typeof body !== "object") return values;
   const data = body as Record<string, unknown>;
@@ -43,11 +49,40 @@ function applyVisionOverride(
   return { provider, values: next };
 }
 
+/**
+ * Toast text for a failed save: the server's message when there is one.
+ *
+ * @param error - What the save threw.
+ * @param t - Provider page translator.
+ * @returns The message to show.
+ */
+function saveErrorMessage(
+  error: unknown,
+  t: (key: string, values?: Record<string, unknown>) => string
+): string {
+  return error instanceof Error && error.message
+    ? error.message
+    : providerText(t, "failedSaveModelEndpointSettings", "Failed to save model endpoint settings");
+}
+
+/**
+ * Manual "Vision capable" overrides of one provider: read from
+ * GET /api/provider-models and saved through the PUT `supportsVision` field.
+ *
+ * @param provider - Provider key the overrides are stored under.
+ * @param t - Provider page translator.
+ * @param onModelsChanged - Called after a confirmed save so model metadata refreshes.
+ * @param options - `enabled: false` skips the mount read, for a caller that
+ *   already has the provider's model metadata and only needs `save` (#23363).
+ * @returns The overrides by model id, the model id being saved, and `save`.
+ */
 export function useModelVisionOverrides(
   provider: string,
   t: (key: string, values?: Record<string, unknown>) => string,
-  onModelsChanged?: () => void
+  onModelsChanged?: () => void,
+  options: { enabled?: boolean } = {}
 ) {
+  const enabled = options.enabled !== false;
   const [state, setState] = useState<OverrideState>({ provider, values: {} });
   const [saving, setSaving] = useState<{ scope: { provider: string }; modelId: string } | null>(
     null
@@ -61,15 +96,17 @@ export function useModelVisionOverrides(
     scopeRef.current = providerScope;
     const revision = readRevisionRef.current;
     let active = true;
-    void readVisionOverrides(provider).then((next) => {
-      if (active && revision === readRevisionRef.current)
-        setState({ provider, values: next || {} });
-    });
+    if (enabled) {
+      void readVisionOverrides(provider).then((next) => {
+        if (active && revision === readRevisionRef.current)
+          setState({ provider, values: next || {} });
+      });
+    }
     return () => {
       active = false;
       scopeRef.current = { provider: "" };
     };
-  }, [provider, providerScope]);
+  }, [provider, providerScope, enabled]);
   const save = useCallback(
     async (modelId: string, value: boolean | null): Promise<boolean> => {
       const scope = scopeRef.current;
@@ -101,15 +138,7 @@ export function useModelVisionOverrides(
         return true;
       } catch (error) {
         if (!isCurrent()) return false;
-        notify.error(
-          error instanceof Error && error.message
-            ? error.message
-            : providerText(
-                t,
-                "failedSaveModelEndpointSettings",
-                "Failed to save model endpoint settings"
-              )
-        );
+        notify.error(saveErrorMessage(error, t));
         return false;
       } finally {
         if (isCurrent()) {

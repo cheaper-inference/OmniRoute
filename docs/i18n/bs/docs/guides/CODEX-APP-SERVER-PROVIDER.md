@@ -4,37 +4,35 @@
 
 ---
 
-# OpenAI Codex — App-Server provajder (`codex-app-server`)
+OmniRoute izlaže** dva** načini korištenja OpenAI Codex:
 
-OmniRoute izlaže **dva** načina za korištenje OpenAI Codex-a:
+| Provajder              | Kako razgovara sa OpenAI                                                                                                                                                          | Upozorenje o upotrebi                                                |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **`codex`**            | Reproducira vaš ChatGPT/OpenAI OAuth token direktno u Responses API                                                                                                               | **Da** — službena sjednica nije ovlaštena za proxy/router korištenje |
+| **`codex-app-server`** | Drives the**Codex CLI vlastiti `codex app-server`** preko JSON-RPC/WebSocket; CLI posjeduje i samoosvježava svoj OAuth (`~/.codex/auth.json`) baš kao interaktivna `codex` sesija | **br** — OmniRoute nikada ne reproducira token u API                 |
 
-| Provajder              | Kako komunicira sa OpenAI                                                                                                                                                                         | Ograničenje upotrebe                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| **`codex`**            | Direktno ponavlja vaš ChatGPT/OpenAI OAuth token ka Responses API-ju                                                                                                                              | **Da** — zvanična sesija nije autorizovana za upotrebu proxy-ja/rutera |
-| **`codex-app-server`** | Pokreće **sopstveni `codex app-server` od Codex CLI-ja** putem JSON-RPC/WebSocket-a; CLI posjeduje i samostalno osvježava svoj OAuth (`~/.codex/auth.json`) baš kao i interaktivna `codex` sesija | **Ne** — OmniRoute nikada ne ponavlja token ka API-ju                  |
-
-Budući da `codex-app-server` nikada ne ponavlja token, on ne nosi ograničenje upotrebe vezano za ponavljanje sesije (session-replay). Zahtijeva **Codex CLI dostupan na konfigurisanom URL-u aplikacijskog servera**, i taj CLI mora biti **prijavljen**.
+Budući da `codex-app-server` nikada ne reproducira token, on ne nosi upozorenje o korištenju ponavljanja sesije. Zahtijeva a**Codex CLI dostupan na konfiguriranom app-serveru URL** , i to CLI mora biti** prijavljen** .
 
 ---
 
 ## 1. Arhitektura
 
 ```
-┌─ OmniRoute aplikacija ──────────┐        ┌─ codex-app-server sidecar ─────────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ token sposobnosti)           │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  samostalno upravlja OpenAI OAuth-om│
-└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-osvježavanje) │
-        │ dijeli (compose volumene)          └─────────────────────────────────────┘
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → WS token sposobnosti (oboje ga montiraju)
-  codex-appserver-home    → ~/.codex (auth.json upisuje dashboard,
-                             čita ga sidecar-ov codex app-server)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Sidecar osluškuje **samo** na internoj compose mreži (`ws://codex-app-server:1456`) iza tokena sposobnosti. **Nikada** se ne objavljuje na hostu ili internetu.
-- Codex CLI je ugrađen u `omniroute:base`, tako da nije potrebna instalacija codex-a na hostu ili korisničkoj mašini kada pokrećete sidecar.
+- Prikolica sluša** samo** na internoj mreži sastavljanja (`ws://codex-app-server:1456`) iza tokena sposobnosti. Jeste** nikad** objavljeno na hostu ili internetu.
+- Prikolica koristi `omniroute:cli-no-docker`, izgrađenu od `runner-cli-no-docker` cilja, koji uključuje Codex CLI.
 
 ## 2. Pokretanje
 
@@ -46,19 +44,47 @@ docker compose --profile base --profile codex-app-server up -d
 
 Sidecar kreira svoj WS token sposobnosti pri prvom pokretanju (u dijeljeni `codex-appserver-token` volumen), a aplikacija čita isti token putem `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Nije potrebno ručno povezivanje tokena.
 
-## 3. Povezivanje + prijava
+## 3. Povežite + prijavu
 
-1. Na dashboard-u dodajte konekciju za **OpenAI Codex (App-Server)**. Nije potreban API ključ ili token (to je provajder bez autentifikacije — sidecar posjeduje autentifikaciju).
-2. Ako Codex CLI sidecar-a **još nije prijavljen**, provjera zdravlja konekcije prijavljuje _"running but not signed in"_ (nije crvena greška autentifikacije). Koristite **Sign in with ChatGPT**: ovo pokreće standardni Codex device-OAuth u vašem pretraživaču, a zatim upisuje `~/.codex/auth.json` u dijeljeni volumen putem **Apply auth** (ista prijava služi i za `codex` i za `codex-app-server` provajdere).
-3. Jednom kada se prijavite, provjera zdravlja postaje zelena (verifikuje i `/readyz` **i** `account/read` — tj. pokrenut _i_ autentifikovan) i počinje sa radom.
+1. Na kontrolnoj tabli dodajte vezu za**OpenAI Codex (App-Server)** . Nije potreban API ključ ili token (to je provajder bez autentifikacije — auth posjeduje sidecar).
+2. Ako je Codex CLI prikolice** još niste prijavljeni** , provjera zdravlja veze izvještava _"pokreće se, ali niste prijavljeni"_ (nije crvena greška autentifikacije). Koristi** Prijavite se sa ChatGPT** : ovo pokreće standardni Codex uređaj-OAuth u vašem pretraživaču, a zatim upisuje `~/.codex/auth.json` u zajednički volumen putem** Primijeniti auth** (ista jedna prijava služi i `codex` i `codex-app-server` provajderima).
+3. Pokrenite test veze nakon prijave. Zahtijeva da `/readyz` vrati HTTP 200 i OmniRouteWebSocket transport bude dostupan. Ispituje `account/read` i prijavljuje zahtjev za prijavom ako se zna da je CLI odjavljen. Neuvjerljiva provjera računa još uvijek može ostaviti test zelenom.
 
-Dashboard nikada ne prepisuje zdrav postojeći `~/.codex/auth.json` — upisuje samo kada datoteka nedostaje ili je njen token zastario (uvijek se pravi sigurnosna kopija).
+Kontrolna tabla nikada ne kvari zdrav postojeći `~/.codex/auth.json` — on piše samo kada datoteka nema ili je njen token zastareo (uvek se pravi rezervna kopija).
+
+### Korištenje računa i krediti
+
+Otvori** Ograničenja za korištenje → dobavljača** da vidite prozore korišćenja naloga na Codex App Serveru prijavljenog, plaćeni saldo kredita i kredite za resetovanje banke kada ih obezbedi Codex. Ovo također radi za Codex veze koje su eksplicitno konfigurirane da koriste transport poslužitelja aplikacija. Prijavite se na kontrolnu tablu, zatim odaberite i potvrdite bankovni kredit u biraču kredita da poništite ograničenja korištenja računa App Servera. API klijentima je potreban menadžerski akreditiv za popis ili otkup bankovnih kredita. Verzije poslužitelja aplikacija ili računi koji izostavljaju detalje o resetovanju kredita mogu prikazati broj bez ponude resetiranja.
+
+Potvrđeno resetiranje ne briše OmniRoute-inu lokalnu kvotu za hlađenje veze prema zadanim postavkama: hlađenje traje do kraja. Uključite oznaku `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` funkcije da je obrišete i zaključavanje modela Codex kvote za vezu, čim novo očitanje istog demona i naloga prijavi da je uobičajena upotreba ponovo dozvoljena.
+
+### Persistent mode
+
+Pošaljite `persistent_mode: true` (ili `reasoning.effort: "persistent"`) na `POST /v1/responses` da pustite krug da radi do 24 sata. App-server mora pokrenuti Codex CLI 0.178.0 ili noviji, biti prijavljen i navesti `persistent` među podržanim naporima modela. U suprotnom zahtjev ne uspijeva sa `persistent_*` kodom greške prije početka skretanja.
+
+Na zahtjev koji se ne emituje, dodajte `background: true` da vratite ID odgovora dok se red nastavlja. Koristite taj ID da pročitate status, otkažete skretanje ili upravljate njime. Pogledajte [Pozadina i trajni odgovori](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Scenariji implementacije
 
-- **Operator sa već autentifikovanim Codex CLI-jem** — montirajte vaš host `~/.codex` u sidecar (`codex-appserver-home`) i preskočite korak prijave.
-- **Javni korisnik, codex nije instaliran lokalno** — irelevantno: sidecar ima CLI. Korisnik se autentifikuje samo putem dashboard-a.
-- **Bare-metal OmniRoute (bez sidecar-a, host codex)** — usmjerite `OMNIROUTE_CODEX_APPSERVER_WS` na vaš sopstveni `codex app-server` i osigurajte da je host codex prijavljen; napomena "codex not installed" se pojavljuje ako binarni fajl nedostaje.
+- **Operator s već autentificiranim Codex CLI** — montirajte vaš host `~/.codex` u prikolicu (`codex-appserver-home`) i preskočite korak prijave.
+- **Javni korisnik, nema lokalno instaliranog kodeksa** — nebitno: bočna prikolica ima CLI. Korisnik se autentifikuje samo preko kontrolne table.
+- **goli metal OmniRoute (bez prikolice, kodeks domaćina)** — usmjerite `OMNIROUTE_CODEX_APPSERVER_WS` na vaš vlastiti `codex app-server` i osigurajte da je kodeks hosta prijavljen; nagoveštaj "codex nije instaliran" pojavljuje se ako nedostaje binarni fajl.
+
+### Oporavak kada noviji model pokvari
+
+Prvo identificirajte transport na zahvaćenoj vezi. Lokalni Codex CLI konfiguriran za slanje zahtjeva na OmniRoute je a** klijent** ; provjerite njegovu verziju na mašini na kojoj ste je pokrenuli. `codex-app-server` provajder (ili `codex` veza koja koristi prijenos poslužitelja aplikacije) umjesto toga koristi CLI iza konfiguriranog poslužitelja aplikacija URL. Provjerite to vrijeme izvođenja, a ne drugi `codex` na vašoj radnoj stanici ili u OmniRoute kontejneru aplikacije. Obična `codex` veza koja koristi HTTP ili odgovore WebSocket ne koristi host CLI za upstream zahtjeve.
+
+- **Isporučena prikolica Compose:** iz direktorija projekta Compose, provjerite CLI instaliranu u prikolici:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Vaš vlastiti app-server:** pokrenite `codex --version` na svom hostu pod istim korisnikom i okruženjem koje pokreće uslugu. Ako njegova naredba za pokretanje koristi eksplicitnu putanju izvršne datoteke, umjesto toga pokrenite tu izvršnu datoteku sa `--version`.
+
+Ako potvrdite da je vrijeme izvođenja zastarjelo, ažurirajte ga putem postojeće metode instalacije. Isporučena prikolica nasljeđuje tačan `@openai/codex` pin iz [Dockerfile-a](../../Dockerfile), tako da ponovna izgradnja istog izvora zadržava istu CLI verziju. Ponovo kreirajte prikolicu iz kompatibilne slike koja već sadrži noviji CLI, ili ponovo izgradite iz izvora s novijim pinom prije ponovnog kreiranja. Za instalaciju hosta, ponovo pokrenite uslugu poslužitelja aplikacija nakon ažuriranja izvršne datoteke. Ponovo provjerite verziju, testirajte istu OmniRoute vezu i pokušajte ponovo sa istim modelom.
+
+Zeleni test veze potvrđuje spremnost, a ne nužno prijavu ili pristup modelu. Ako isti model i dalje ne uspije, provjerite da je CLI prijavljen i da je model dostupan za tu vezu i račun prije nego pretpostavite da je CLI zastario.
 
 ## 5. Rezidencijalni / UDP izlaz (operator dodatak, nije isporučen)
 

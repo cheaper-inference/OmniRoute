@@ -11,6 +11,12 @@ import { useEngineStatus } from "../../hooks/useEngineStatus";
 import { useMemorySettings } from "../../hooks/useMemorySettings";
 import type { EmbeddingProviderListing } from "@/lib/memory/embedding/types";
 
+async function readProviders(response: Response): Promise<EmbeddingProviderListing[] | null> {
+  if (!response.ok) return null;
+  const data: { providers?: EmbeddingProviderListing[] } | null = await response.json();
+  return data?.providers ?? null;
+}
+
 export default function EngineTab() {
   const t = useTranslations("memory");
   const { status, isLoading: statusLoading } = useEngineStatus();
@@ -28,17 +34,17 @@ export default function EngineTab() {
     if (settingsLoading) return;
     let cancelled = false;
     fetch("/api/memory/embedding-providers")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!cancelled && data?.providers) setProviders(data.providers);
+      .then(readProviders)
+      .then((list) => {
+        if (!cancelled && list) setProviders(list);
       })
       .catch(() => {});
     // Rerank has its own curated registry — the embedding listing does not
     // include rerank-only providers (cohere rerank SKUs, siliconflow, ...).
     fetch("/api/memory/rerank-providers")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!cancelled && data?.providers) setRerankProviders(data.providers);
+      .then(readProviders)
+      .then((list) => {
+        if (!cancelled && list) setRerankProviders(list);
       })
       .catch(() => {});
     return () => {
@@ -69,7 +75,7 @@ export default function EngineTab() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ force: false }),
       });
-      const data = await res.json().catch(() => null);
+      const data: { pending?: number | null } | null = await res.json().catch(() => null);
       if (res.ok) {
         setReindexMsg(t("engine.reindexStarted", { pending: data?.pending ?? 0 }));
       } else {
@@ -90,7 +96,9 @@ export default function EngineTab() {
       <Card>
         <div className="p-4">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm text-text-main">{t("engine.statusTitle")}</h3>
+            <h3 className="ci-heading" data-size="sm">
+              {t("engine.statusTitle")}
+            </h3>
             <Button
               data-testid="reindex-now-button"
               size="sm"
@@ -114,7 +122,9 @@ export default function EngineTab() {
       {settings && (
         <Card>
           <div id="engine-config-embedding" className="p-4 scroll-mt-4">
-            <h3 className="text-sm text-text-main mb-4">{t("engine.embeddingTitle")}</h3>
+            <h3 className="ci-heading mb-4" data-size="sm">
+              {t("engine.embeddingTitle")}
+            </h3>
             <EmbeddingSourceSelector
               settings={settings}
               providers={providers}
@@ -134,7 +144,9 @@ export default function EngineTab() {
       {settings && (
         <Card>
           <div id="engine-config-rerank" className="p-4 scroll-mt-4">
-            <h3 className="text-sm text-text-main mb-4">{t("engine.rerankTitle")}</h3>
+            <h3 className="ci-heading mb-4" data-size="sm">
+              {t("engine.rerankTitle")}
+            </h3>
             <RerankConfigCard
               settings={settings}
               providers={rerankProviders}

@@ -4,9 +4,9 @@
 
 ---
 
-> **Haqiqat manbai:** `electron/` ish maydoni** Oxirgi yangilangan:** 2026-06-28 — v3.8.40
+> **Haqiqat manbai:** `electron/` ish maydoni
 
-OmniRoute oʻzaro platformali ish stoli ilovasini (Windows / macOS / Linux) joʻnatadi.**Electron 41** +** elektron quruvchi 26.10** . Ish stoli ilovasi Next.js mustaqil serverini bola jarayon sifatida yaratadi, unga `BrowserWindow` ko'rsatadi va tizim tepsisi, avtomatik yangilash, IPC ko'prigi va nol konfiguratsiyali maxfiy yuklash blokini qo'shadi.
+OmniRoute oʻzaro platformali ish stoli ilovasini (Windows / macOS / Linux) joʻnatadi.**Electron 45** +** elektron quruvchi 26.18** . Ish stoli ilovasi Next.js mustaqil serverini bola jarayon sifatida yaratadi, unga `BrowserWindow` ko'rsatadi va tizim tepsisi, avtomatik yangilash, IPC ko'prigi va nol konfiguratsiyali maxfiy yuklash blokini qo'shadi.
 
 ## Arxitektura
 
@@ -35,11 +35,11 @@ OmniRoute oʻzaro platformali ish stoli ilovasini (Windows / macOS / Linux) joʻ
 
 | Paket                | Versiya                                                                 |
 | -------------------- | ----------------------------------------------------------------------- |
-| `electron`           | `^43.4.1`                                                               |
-| `electron-builder`   | `^26.15.3`                                                              |
-| `electron-updater`   | `^6.8.9`                                                                |
-| `better-sqlite3`     | root `^13.0.2` (tugun-API — oldindan quradi, Electron qayta qurilmaydi) |
-| Ilova versiyasi      | `3.8.0`                                                                 |
+| `electron`           | `^45.8.2`                                                               |
+| `electron-builder`   | `^26.18.0`                                                              |
+| `electron-updater`   | `^6.8.11`                                                               |
+| `better-sqlite3`     | root `^13.0.3` (tugun-API — oldindan quradi, Electron qayta qurilmaydi) |
+| Ilova versiyasi      | `3.8.56`                                                                |
 | Ilova identifikatori | `online.omniroute.desktop`                                              |
 | Mahsulot nomi        | `OmniRoute`                                                             |
 
@@ -149,6 +149,16 @@ Diqqatga sazovor joylar:
 - `before-quit` oqlangan SIGTERM (WAL nazorat punkti) uchun 5 soniyagacha kutadi, keyin SIGKILL yuboradi.
 - Tovoqdagi port almashtirgich (`20128`, `3000`, `8080`) serverni to'xtatadi va qayta ishga tushiradi, so'ngra BrowserWindow ni qayta yuklaydi.
 
+### Keyingi bepul port (ro'yxatdan o'tish)
+
+Odatiy bo'lib, o'rnatilgan server `20128` portini so'raydi va u erda to'xtaydi. `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (qayta ishga tushirish talab qilinadigan xususiyat bayrog'i, sukut bo'yicha o'chirilgan) bilan band `20128` ilovani `20129` to `20133` ni birma-bir sinab ko'rishga majbur qiladi va u bog'lashi mumkin bo'lgan birinchisini ishlatadi.
+
+- **Bayroq o'qilgan joyda.** Electron asosiy jarayoni CommonJS bo'lib, serverni har qanday ma'lumotlar bazasi yoki asboblar paneli mavjud bo'lgunga qadar ishga tushiradi, shuning uchun u bayroqni o'z muhitidan o'qiydi: jarayon muhiti, `<DATA_DIR>/.env` yoki `<DATA_DIR>/server.env`. Bayroqning boshqaruv panelini bekor qilish asosiy jarayon tomonidan o'qilmaydi; muhit o'zgaruvchisini o'rnating va ilovani qayta ishga tushiring. Paketlangan ilovada zodga bog'liqlik yo'q, shuning uchun bayroq qiymati va IPC hodisalari `electron/lib/localServerStartup.js` (qat'iy turdagi, port diapazoni, chegaralangan kod, mos keladigan token) qo'lda tekshiriladi.
+- **Faqat tasdiqlangan bog'lanish hisobga olinadi.** Server o'rami (`server-ws.mjs`) `listening` yoki qobiqni tinglash xatosi haqida shaxsiy IPC kanali orqali xabar beradi, bu qobiq atrof-muhitdan o'tishi (`OMNIROUTE_EMBEDDED_BIND_TOKEN`) uchun har bir urinish belgisi bilan belgilanadi. Qobiq keyingi portga faqat faol bola tomonidan bildirilgan `EADDRINUSE` va u bolaning chiqishidan keyin o'tadi. `20128` da `200` javob beradigan boshqa dastur hech qachon hech narsaga ruxsat bermaydi: oyna URL, tray, `port-changed`, `server-status`, `get-app-info` va serverning `PORT`/`OMNIROUTE_PORT` hammasi faol bola tasdiqlagan (va sog‘lig‘ini tekshirishdan o‘tgan) portga amal qiladi.
+- **Qo'llash doirasi.** Faqat standart port bilan mahalliy grafik rejimi. Aniq `PORT` yoki `OMNIROUTE_PORT`, split `API_PORT`/`DASHBOARD_PORT`, masofaviy server, dev rejimi va boshsiz rejim bitta portli ishga tushirishni saqlaydi. Qayta ishga tushadi va laganda portini almashtirgich tasdiqlangan portdan foydalanishda davom etadi va boshqa hech qachon qidirmaydi. Tasodifiy portni qaytarish yo'q.
+- **Har bir port band bo'lganda** (yoki bog'lanish `EACCES` kabi boshqa sababga ko'ra bajarilmaydi) ilova xato oynasini ko'rsatadi va oynani ochish o'rniga o'chadi.
+- **Eski to'plamlar.** `server-ws.mjs` o'zining bog'langanligi haqida xabar bermaydigan to'plam (eski tuzilmalar yoki yalang'och `server.js`) portni tasdiqlay olmaydi, shuning uchun qidiruv o'chiriladi va ishga tushirish eski hisoblanadi.
+
 ## Nolinchi konfiguratsiyali maxfiy yuklash
 
 Birinchi ishga tushirilganda, asosiy jarayon etishmayotgan sirlarni avtomatik ravishda yaratadi va davom ettiradi:
@@ -198,7 +208,7 @@ Jarayon muhiti ilova ishga tushganda yozib olinadi, shuning uchun ilova ishlayot
 
 ## Avtomatik yangilash
 
-GitHub provayderi (`diegosouzapw/OmniRoute`) bilan `electron-updater` foydalanadi.
+GitHub provayderi (`cheaper-inference/OmniRoute`) bilan `electron-updater` foydalanadi.
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Voqealar `update-status` IPC orqali rendererga yoʻnaltirildi: `checking`, `available`, `not-available`, `downloading` ( `percent` bilan), `downloaded`, `error`
@@ -211,6 +221,12 @@ GitHub provayderi (`diegosouzapw/OmniRoute`) bilan `electron-updater` foydalanad
 2. `prepare-electron-standalone.mjs` → `.next/electron-standalone` ga qayta bosqichga o‘tadi va `server.js` + `required-server-files.json` ichidagi mutlaq yo‘llarni qayta yozadi, shuning uchun to‘plam o‘zgartirilishi mumkin.
 3. `electron-builder` paketlari `main.js`, `preload.js`, `node_modules` va `extraResources: { ../.next/electron-standalone → app }`.
 
+### Hayotiy tsikl skriptlari o'chirilgan holda o'rnating
+
+`npm ci --ignore-scripts` `electron/` da ishga tushiring. Ish stoli blokirovka faylida tasdiqlangan oʻrnatish ilgaklari yoʻq. Chiqarish ish jarayoni umumiy mustaqil va har bir yuguruvchi uchun bir xil skriptsiz ildiz o'rnatishdan foydalanadi, so'ngra qadoqlashdan oldin platforma ixtiyoriylarini namlaydi.
+
+`prepare:bundle` uchun bosqichli `better-sqlite3` paketi va xost uchun oldindan tuzilgan Node-API talab qilinadi. Oʻzaro oʻrash uchun `ELECTRON_TARGET_PLATFORM` va `ELECTRON_TARGET_ARCHS` oʻrnatuvchi maqsadlariga mos keladigan qilib oʻrnating. Linux versiyasi ikkala glibc prebuildlarini tekshirish uchun `linux` va `x64,arm64` foydalanadi.
+
 ### Maqsadlarni yaratish
 
 | OS      | Maqsadlar                               |
@@ -220,6 +236,44 @@ GitHub provayderi (`diegosouzapw/OmniRoute`) bilan `electron-updater` foydalanad
 | Linux   | AppImage + DEB (x64 + arm64)            |
 
 NSIS sozlamalari: `oneClick: false`, foydalanuvchiga o'rnatish katalogini tanlash imkonini beradi, Ish stoli va Boshlash menyusi yorliqlarini yaratadi.
+
+### Microsoft Store nashri
+
+Windows da x64 MSIX ni yarating. Ilovani Hamkorlar markazida zahiraga qoʻygandan soʻng, ilova identifikatori maʼlumotlaridan paket identifikatori nomini, noshirning taniqli nomini va nashriyotning koʻrsatiladigan nomini nusxalang. Ildiz va Electron bog'liqliklari o'rnatilgan bo'lsa, ushbu buyruqlarni PowerShell da repo rootdan ishga tushiring.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Do'kon qurilishi mustaqil to'plamni bosqichma-bosqich amalga oshiradi va `.msix` ni `.build/electron-store/` ga yozadi. Imzo sertifikati berilmagan bo'lsa, do'kon yuborilgan paketni imzolaydi. Ilova belgisini `node scripts/build/generate-appx-tiles.mjs` bilan o'zgartirgandan so'ng, plitka tasvirlarini qayta tiklang.
+
+Do'kon paketlari ushbu nashrni avtomatik ravishda yoqadi. Oddiy ish stoli qurilmasida saqlash cheklovlarini qo'llash uchun ishga tushirishdan oldin Electron asosiy jarayon muhitida `OMNIROUTE_STORE_EDITION=1` yoki `true` ni o'rnating. Asosiy jarayon o'rnatilgan server uchun nashrni o'rnatadi. Bu bayroq uchun `.env` yoki `server.env` faqat serverni o'zi ishga tushirganda foydalaning.
+
+Do'kon nashri ish stolida avtomatik ishga tushirish, MITM va trafikni ushlab turish boshqaruvlarini, boshqariladigan bulutli tunnelni (ikkilik yuklash va ishga tushirish) va Tailscale o'rnatuvchisini o'chirib qo'yadi. ngrok va allaqachon o'rnatilgan Tailscale mijozi mavjud bo'lib qoladi. U `/api/services` ostida o'rnatilgan xizmat ko'rsatuvchilarga barcha so'rovlarni bloklaydi, o'rnatilgan xizmatni avtomatik ishga tushirishni o'tkazib yuboradi va ularning saqlangan modellarini mavjud emas deb belgilaydi. Shuningdek, u `/api/local` (mahalliy xizmatni ishga tushiruvchilar), `/api/vnc-session` va `/api/system/version` ostidagi mutatsiyalarni bloklaydi.
+
+Do'kon nashri plaginlar bozorini `POST /api/plugins/marketplace/install` orqali o'rnatishni bloklaydi va boshqaruv siyosati tomonidan boshqariladigan har bir HTTP usuli, shu jumladan `GET` uchun `/api/version-manager/check-update` da CLIProxyAPI yangilanishini qidirishni bloklaydi. Mahalliy papkalardan o'rnatilgan plaginlar va plaginlar mavjud bo'lib qoladi. Cloudflared uchun mahalliy holat o'qiladi va AgentBridge mavjud bo'lib qoladi. O'rnatilgan `eval_code` va `execute_command` ko'nikmalari qum qutisi konteynerini ishga tushirishdan oldin so'rovlarni rad etadi.
+
+Boshqaruv o'chirilgan bo'lsa, asboblar panelida " Microsoft Store nashrida mavjud emas" ko'rsatiladi. harakatning muvaffaqiyatsiz bo'lishiga yo'l qo'ymaslik o'rniga. Bildirishnoma Antigravity MITM kartasida, Cloudflare tunnel va Tailscale o‘rnatish amallarida, Agent Bridge, Traffic Inspector va o‘rnatilgan xizmatlar sahifalarida va ko‘nikmalar sinov maydonida paydo bo‘ladi.
+
+Microsoft Store ilova yangilanishlarini yetkazib beradi. Boshqaruv paneli nashrlarni qidirishni o'tkazib yuboradi va yangilanish bannerini va yuklab olish havolasini yashiradi. [Microsoft do'kon qoidalari](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Boshqaruv paneli, shuningdek, bosh sahifadagi hamkor kartalarini (Kimi, Cheaper Inference va OmniCopilot) va Combos sahifasidagi Kimi Kodlash sozlamalarini yashiradi.
+
+Do'kon nashrida Claude Code, GitHub Copilot CLI va Codex CLI uchun avtomatik versiyalarni qidirish tegishli provayder uchun faol ulanishni talab qiladi. OpenRouter provayderi statistikasi soʻralganda yangilanadi va ishga tushirish modeli-katalogini isitish jonli AI Horde yangilanishini oʻtkazib yuboradi. Boshqaruv paneli va hujjat tilini tanlash vositalari paketlangan bayroqlardan foydalanadi va npm global-prefiksni aniqlash npm yangilash bildirishnomasini o'chirib qo'yadi.
+
+#### .msix yaratish
+
+Ish jarayoni omborning standart bo'limida bo'lgandan so'ng, oching** Harakatlar → Build Microsoft Store MSIX → Ish jarayonini ishga tushirish** . Ilovangizdagi qiymatlarni nusxalash** Mahsulotni boshqarish → Mahsulot identifikatori** Hamkorlar markazidagi sahifa.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Yugurish muvaffaqiyatli bo'lgandan so'ng, `omniroute-store-msix` yuklab oling** Artefaktlar** . Unda imzosiz x64 `.msix` mavjud va uch kun davomida saqlanadi.
 
 ## Tutun sinovi uchun qadoqlangan qurilish
 
@@ -273,7 +327,7 @@ Artefaktlar `electron/dist-electron/` tushadi:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Relizlar GitHub Releases (`diegosouzapw/OmniRoute`) da chop etiladi, bu yerda `electron-updater` yangi versiyalarni tekshiradi.
+Relizlar GitHub Releases (`cheaper-inference/OmniRoute`) da chop etiladi, bu yerda `electron-updater` yangi versiyalarni tekshiradi.
 
 ## Muammolarni bartaraf qilish; nosozliklarni TUZATISH
 

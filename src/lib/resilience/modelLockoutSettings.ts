@@ -20,8 +20,12 @@ export const DEFAULT_MODEL_LOCKOUT_SETTINGS: ModelLockoutSettings = {
 
 type JsonRecord = Record<string, unknown>;
 
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
 }
 
 function toInteger(
@@ -43,8 +47,12 @@ function toBoolean(value: unknown, fallback: boolean): boolean {
   return fallback;
 }
 
+function isList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function toNumberArray(value: unknown, fallback: number[]): number[] {
-  if (Array.isArray(value)) {
+  if (isList(value)) {
     const nums = value
       .map((v) => (typeof v === "number" ? v : Number(v)))
       .filter((n) => Number.isFinite(n) && n >= 100 && n <= 599);

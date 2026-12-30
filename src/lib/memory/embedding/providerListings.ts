@@ -3,9 +3,7 @@ import {
   deriveEmbeddingProviderForChatProvider,
   getEmbeddingProvider,
 } from "@omniroute/open-sse/config/embeddingRegistry.ts";
-import type {
-  EmbeddingProviderListing,
-} from "./types";
+import type { EmbeddingProviderListing } from "./types";
 
 type ChatRegistryEntry = { id?: string; baseUrl?: string | string[] } | undefined;
 
@@ -42,21 +40,4 @@ export function buildDerivedProviderListings(
   return result;
 }
 
-/**
- * Merge curated listings (first) with derived/local listings (appended in
- * order). Curated entries win on id collisions.
- */
-export function mergeProviderListings(
-  curated: EmbeddingProviderListing[],
-  extra: EmbeddingProviderListing[]
-): EmbeddingProviderListing[] {
-  const seen = new Set(curated.map((p) => p.provider));
-  const merged = [...curated];
-  for (const p of extra) {
-    if (!seen.has(p.provider)) {
-      seen.add(p.provider);
-      merged.push(p);
-    }
-  }
-  return merged;
-}
+export { mergeProviderListings } from "./mergeProviderListings";

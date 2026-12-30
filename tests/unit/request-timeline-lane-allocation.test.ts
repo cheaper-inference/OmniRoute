@@ -74,3 +74,20 @@ test("allocateLanes: different conversation ids never share a lane just for over
   const lanes = allocateLanes(items, BASE + 10_000);
   assert.notEqual(lanes.get("a"), lanes.get("b"));
 });
+
+test("allocateLanes prefers a matching lane at the exact reuse boundary over an earlier free lane", () => {
+  const items = [
+    log("later", BASE + 3000, 100, "session"),
+    log("first", BASE, 1000),
+    log("second", BASE + 1000, 1000, "session"),
+  ];
+  const lanes = allocateLanes(items, BASE + 4000, 1000);
+  assert.deepEqual(
+    [...lanes],
+    [
+      ["first", 0],
+      ["second", 1],
+      ["later", 1],
+    ]
+  );
+});

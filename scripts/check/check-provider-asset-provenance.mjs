@@ -199,6 +199,27 @@ function inspectGitCommit(objectId) {
   return null;
 }
 
+/**
+ * The release reaches main as one squash commit, so main's history does not contain the commit
+ * audited during the cycle. The release branch of the same version still does.
+ */
+async function verifyAuditedCommitAncestry(commit) {
+  const checkAncestorOf = (ref) =>
+    spawnSync("git", ["-C", repoRoot, "merge-base", "--is-ancestor", commit, ref], {
+      encoding: "utf8",
+    });
+  const head = checkAncestorOf("HEAD");
+  if (head.error || ![0, 1].includes(head.status)) {
+    return `unable to verify auditedCommit ancestry with Git: ${head.error?.message || head.stderr.trim() || "git merge-base failed"}`;
+  }
+  if (head.status === 0) return null;
+
+  const { version } = JSON.parse(await readFile(join(repoRoot, "package.json"), "utf8"));
+  const releaseBranch = `origin/release/v${version}`;
+  if (checkAncestorOf(`refs/remotes/${releaseBranch}`).status === 0) return null;
+  return `auditedCommit must be an ancestor of HEAD or of ${releaseBranch}: ${commit}`;
+}
+
 function verifyAuditedProviderSnapshot(commit, physicalFiles) {
   const failures = [];
   const treeResult = spawnSync(
@@ -330,6 +351,8 @@ async function main() {
         failures.push(gitCommitFailure);
       } else if (providersDir === defaultProvidersDir) {
         failures.push(...verifyAuditedProviderSnapshot(header.auditedCommit, physicalFiles));
+        const ancestryFailure = await verifyAuditedCommitAncestry(header.auditedCommit);
+        if (ancestryFailure) failures.push(ancestryFailure);
       }
     }
     if (typeof header.auditedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(header.auditedAt)) {

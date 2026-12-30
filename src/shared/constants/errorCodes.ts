@@ -24,6 +24,12 @@ interface ErrorDetails {
   retryAfter?: number;
 }
 
+interface ErrorResponse {
+  error: Omit<ErrorCodeDef, "httpStatus"> & Pick<ErrorDetails, "detail" | "requestId">;
+  status: number;
+  retryAfter?: number;
+}
+
 export const ERROR_CODES: Record<string, ErrorCodeDef> = {
   // ── Auth ──
   AUTH_001: {
@@ -193,6 +199,12 @@ export const ERROR_CODES: Record<string, ErrorCodeDef> = {
     httpStatus: 400,
     category: "COMBO",
   },
+  COMBO_009: {
+    code: "COMBO_009",
+    message: "This combo is still referenced by another combo",
+    httpStatus: 409,
+    category: "COMBO",
+  },
 
   // ── Internal ──
   INTERNAL_001: {
@@ -215,7 +227,7 @@ export const ERROR_CODES: Record<string, ErrorCodeDef> = {
   },
 };
 
-export function createErrorResponse(code: string, details: ErrorDetails = {}) {
+export function createErrorResponse(code: string, details: ErrorDetails = {}): ErrorResponse {
   const def = ERROR_CODES[code];
   if (!def) {
     return {
@@ -228,7 +240,7 @@ export function createErrorResponse(code: string, details: ErrorDetails = {}) {
     };
   }
 
-  const response: any = {
+  const response: ErrorResponse = {
     error: {
       code: def.code,
       message: def.message,

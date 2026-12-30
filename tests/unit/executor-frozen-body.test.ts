@@ -194,7 +194,6 @@ const FIXTURES: Record<string, { model?: string; apiKey?: string; providerSpecif
   "yuanbao-web": { apiKey: "hy_user=u1; hy_token=t1" },
   "doubao-web": { apiKey: "sessionid=s1; ttwid=t1; s_v_web_id=verify_fp1" },
   "zenmux-free": { apiKey: "ctoken=c1" },
-  "tinycms-web": { apiKey: "R0000000-0000-0000-0000-000000000000" },
   "zai-web": { apiKey: STUB_JWT },
   antigravity: { providerSpecificData: { projectId: "project-1" } },
   syntx: { apiKey: STUB_JWT },

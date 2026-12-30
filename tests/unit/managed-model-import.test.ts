@@ -87,23 +87,26 @@ test("sync mode builds aliases from provider-level synced available models", asy
   assert.equal(aliases["model-a"], "openrouter/shared/model-a");
   assert.equal(aliases["model-b"], "openrouter/shared/model-b");
 });
-test("Crof managed import persists boolean reasoning effort metadata", async () => {
+test("Command Code managed import persists the provider-wide effort metadata", async () => {
   const result = await importManagedModels({
-    providerId: "crof",
-    connectionId: "conn-crof",
+    providerId: "command-code",
+    connectionId: "conn-command-code",
     mode: "sync",
-    fetchedModels: [{ id: "crof-managed-model", reasoning_effort: true }],
+    fetchedModels: [{ id: "command-code-managed-model" }],
   });
 
-  const synced = await modelsDb.getSyncedAvailableModelsForConnection("crof", "conn-crof");
-  assert.deepEqual(synced[0]?.supportedThinkingEfforts, ["none", "low", "medium", "high", "max"]);
+  const synced = await modelsDb.getSyncedAvailableModelsForConnection(
+    "command-code",
+    "conn-command-code"
+  );
+  assert.deepEqual(synced[0]?.supportedThinkingEfforts, ["low", "medium", "high", "xhigh", "max"]);
   assert.equal(synced[0]?.supportsThinking, true);
 
   assert.deepEqual(result.importedModels[0]?.supportedThinkingEfforts, [
-    "none",
     "low",
     "medium",
     "high",
+    "xhigh",
     "max",
   ]);
   assert.equal(result.importedModels[0]?.supportsThinking, true);
@@ -404,4 +407,32 @@ test("#11824: syncing account A's model catalog must not route account B's gemin
       "per-account 404 reported in #11824/#11651."
   );
   assert.equal(mitmMappings["gemini-3.7-flash-high"], "antigravity/gemini-3.7-flash-tiered");
+});
+
+test("ultra import prunes manual rows the Hermes catalog no longer lists", async () => {
+  const connection = await providersDb.createProviderConnection({
+    provider: "google-ai-ultra-hermes",
+    name: "ultra-prune",
+    authType: "oauth",
+    isActive: true,
+  });
+  await modelsDb.replaceCustomModels("google-ai-ultra-hermes", [
+    { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", source: "manual", supportsVision: true },
+    { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", source: "manual", supportsVision: true },
+  ]);
+
+  await importManagedModels({
+    providerId: "google-ai-ultra-hermes",
+    connectionId: connection.id,
+    mode: "merge",
+    fetchedModels: [
+      { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen" },
+      { id: "gemini-4-carbon", name: "Gemini 4 Carbon" },
+    ],
+  });
+
+  const stored = (await modelsDb.getCustomModels("google-ai-ultra-hermes")) as { id: string }[];
+  const ids = stored.map((model) => model.id);
+  assert.ok(ids.includes("gemini-4-hydrogen"), "a catalog row survives");
+  assert.ok(!ids.includes("gemini-2.5-pro"), "a row the provider cannot serve is pruned");
 });

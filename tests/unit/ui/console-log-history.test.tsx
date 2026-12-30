@@ -72,9 +72,10 @@ describe("retained console history and pause", () => {
     expect(vi.mocked(fetch).mock.calls[0][0]).toContain("range=all");
     await click('button[aria-label="logs.consoleViewer.pauseLogs"]');
     expect(container.querySelector('[role="log"]')?.getAttribute("aria-live")).toBe("off");
+    // Refresh carries a title, so it is aria-disabled while paused (it stays hoverable).
     expect(
-      container.querySelector('button[aria-label="common.refresh"]')?.hasAttribute("disabled")
-    ).toBe(true);
+      container.querySelector('button[aria-label="common.refresh"]')?.getAttribute("aria-disabled")
+    ).toBe("true");
     await act(async () => vi.advanceTimersByTimeAsync(15000));
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(container.textContent).toContain("first");
@@ -116,6 +117,18 @@ describe("retained console history and pause", () => {
     expect(container.textContent).not.toContain("older entry");
     await act(async () => vi.advanceTimersByTimeAsync(5000));
     expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([
+    ['{"error":{"message":"History unavailable"}}', "History unavailable"],
+    ['{"error":{"message":7}}', "HTTP 503"],
+    ['{"error":null}', "HTTP 503"],
+    ["null", "HTTP 503"],
+    ["not json", "HTTP 503"],
+  ])("shows the console error or status for %s", async (body, expected) => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(body, { status: 503 }));
+    await renderViewer();
+    expect(container.textContent).toContain(expected);
   });
 
   for (const failure of ["expired", "network"]) {

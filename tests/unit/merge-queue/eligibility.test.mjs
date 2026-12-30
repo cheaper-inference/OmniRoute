@@ -11,6 +11,7 @@ import {
 } from "../../../scripts/merge-queue/contracts.mjs";
 import {
   approvalFor,
+  conflictReason,
   evaluateEligibility,
   currentBatchWindow,
   currentSuitePredicate,
@@ -24,8 +25,10 @@ import {
   selectLane,
 } from "../../../scripts/merge-queue/eligibility.mjs";
 
-const config = loadConfig();
-const shadowConfig = config; // the committed config runs in shadow mode
+// protectedSurfaceFromBase pinned to today's rule (the PR's file list): these fixtures build PR
+// snapshots without landingFiles; protected-surface-three-dot.test.mjs covers the shipped true.
+const config = { ...loadConfig(), protectedSurfaceFromBase: false };
+const shadowConfig = { ...config, mode: "shadow" }; // pinned here, whatever the committed mode
 const liveConfig = { ...config, mode: "live" };
 const BASE = "release/v3.8.54";
 const HEAD = "1".repeat(40);
@@ -676,6 +679,29 @@ test("conflicting PR: comment keyed by head + removeLabel; mergeable null is not
   assert.equal(unknown.eligible, true);
 });
 
+test("conflict checked locally (pr.localMerge): clean keeps the PR, error waits, conflict dequeues", () => {
+  for (const reported of [{ mergeable: false }, { mergeable: null, mergeableState: "dirty" }]) {
+    const clean = evaluateEligibility(makePr({ ...reported, localMerge: "clean" }), makeCtx());
+    assert.equal(clean.eligible, true, "git merges it: GitHub's dirty is not a conflict");
+    assert.deepEqual(clean.actions, []);
+
+    const error = evaluateEligibility(makePr({ ...reported, localMerge: "error" }), makeCtx());
+    assert.deepEqual(codes(error), ["conflict-unconfirmed"]);
+    assert.ok(INELIGIBLE_REASONS.includes("conflict-unconfirmed"));
+    assert.deepEqual(error.actions, [], "a check that did not run never removes the label");
+
+    const confirmed = evaluateEligibility(
+      makePr({ ...reported, localMerge: "conflict" }),
+      makeCtx()
+    );
+    const unchecked = evaluateEligibility(makePr(reported), makeCtx());
+    assert.deepEqual(confirmed, unchecked, "a confirmed conflict leaves the queue as before");
+  }
+  // GitHub reports no conflict: the local verdict is never consulted.
+  assert.equal(conflictReason(makePr({ localMerge: "error" })), null);
+  assert.equal(conflictReason(makePr({ mergeable: null, mergeableState: "unknown" })), null);
+});
+
 test("shadow mode skips a head already processed, but not a new head or live mode", () => {
   const state = initialState(BASE, NOW);
   state.shadow.processed["101"] = HEAD;
@@ -793,7 +819,7 @@ test("selectBatch: at most batch.maxSize, the oldest first", () => {
 });
 
 test("selectBatch: waits for maxWaitMinutes while the batch is not full", () => {
-  const young = [candidate(1, 3), candidate(2, 1)];
+  const young = [candidate(1, config.batch.maxWaitMinutes - 1), candidate(2, 1)];
   const waiting = selectBatch(young, makeCtx());
   assert.equal(waiting.waiting, true);
   assert.deepEqual(waiting.batch, []);
@@ -1209,6 +1235,58 @@ test("currentSuitePredicate: a run supersedes only a run of the same workflow an
   );
 });
 
+test("currentSuitePredicate: a run that skipped every job (a PR title/body edit) supersedes nothing", () => {
+  // ci.yml / quality.yml / api-route-typecheck.yml on a `pull_request` `edited` event without a
+  // base change: a concurrency group of its own, every job skipped, the workflow run concludes
+  // `skipped`, and its skipped gate job is named by its unevaluated expression (never the gate's
+  // name). Being the newest run of the workflow on the head, it used to make every real suite
+  // non-current: a gate the real runs disagree on read missing until the next push.
+  const wf = (id, checkSuiteId, extra = {}) => ({
+    id,
+    workflowId: 7,
+    checkSuiteId,
+    event: "pull_request",
+    status: "completed",
+    conclusion: "success",
+    ...extra,
+  });
+  const runs = [
+    checkRun(10, "Gate / CI", { conclusion: "failure", suite: 1 }), // cancelled by the retarget
+    checkRun(20, "Gate / CI", { suite: 2 }), // the run on the new base
+    checkRun(30, "(github.event_name == 'pull_request' && …) && 'Gate / CI (PR metadata edit)'", {
+      conclusion: "skipped",
+      suite: 3,
+    }),
+  ];
+  const edit = wf(300, 3, { conclusion: "skipped" });
+  const isCurrent = currentSuitePredicate([
+    wf(100, 1, { conclusion: "cancelled" }),
+    wf(200, 2),
+    edit,
+  ]);
+  assert.deepEqual([1, 2, 3].map(isCurrent), [false, true, true]);
+  assert.equal(prCheckState(runs, "Gate / CI", isCurrent), "success");
+  // the same edit run on top of a red run on the new base: still red, never green
+  const red = runs.map((run) => (run.id === 20 ? { ...run, conclusion: "failure" } : run));
+  assert.equal(prCheckState(red, "Gate / CI", isCurrent), "failure");
+  // an edit run that has not concluded yet supersedes as any run does (the stricter reading)
+  const running = currentSuitePredicate([
+    wf(100, 1),
+    wf(200, 2),
+    { ...edit, status: "in_progress", conclusion: null },
+  ]);
+  assert.deepEqual([1, 2, 3].map(running), [false, false, true]);
+  assert.equal(prCheckState(runs, "Gate / CI", running), null);
+  // only `completed` + `skipped` counts: other conclusions still supersede
+  for (const conclusion of ["success", "failure", "cancelled", "neutral", "action_required"]) {
+    const other = currentSuitePredicate([wf(100, 1), wf(200, 2), wf(300, 3, { conclusion })]);
+    assert.deepEqual([1, 2, 3].map(other), [false, false, true], conclusion);
+  }
+  // two skipped runs: neither supersedes the real one, nor each other
+  const twoEdits = currentSuitePredicate([wf(200, 2), edit, wf(400, 4, { conclusion: "skipped" })]);
+  assert.deepEqual([2, 3, 4].map(twoEdits), [true, true, true]);
+});
+
 test("prChecksNeedWorkflowRuns: only when two suites carry a gate and disagree", () => {
   const gates = ["Gate / CI", "Gate / Quality"];
   // one suite per gate (the usual head): nothing to list
@@ -1359,7 +1437,8 @@ test("currentBatchWindow: maxSize without adaptive; stored window clamped; start
 const LANES = { hotfixLabel: "omni-queue-hotfix", baseRepairLabel: "omni-queue-base-repair" };
 
 test("the shipped config names both lane labels", () => {
-  assert.deepEqual(config.lanes, LANES);
+  const { hotfixLabel, baseRepairLabel } = config.lanes;
+  assert.deepEqual({ hotfixLabel, baseRepairLabel }, LANES);
 });
 
 /** A candidate (see `candidate`) that also carries the lane `labels`, applied by `actor`. */
@@ -1407,10 +1486,10 @@ test("a lane label applied by a non-approver is ignored", () => {
 test("selectLane: hotfix first, batch of one, no wait", () => {
   // plenty of time left before batch.maxWaitMinutes: selectBatch would wait, a lane never does
   const young = 1;
-  const plain = candidate(1, young + 3);
-  const repairOld = laneCandidate(2, young + 2, [LANES.baseRepairLabel]);
+  const plain = candidate(1, young + 0.3);
+  const repairOld = laneCandidate(2, young + 0.2, [LANES.baseRepairLabel]);
   const hotfixNew = laneCandidate(3, young, [LANES.hotfixLabel]);
-  const hotfixOld = laneCandidate(4, young + 1, [LANES.hotfixLabel]);
+  const hotfixOld = laneCandidate(4, young + 0.1, [LANES.hotfixLabel]);
   const list = [plain, repairOld, hotfixNew, hotfixOld];
   assert.equal(selectBatch(list, makeCtx()).waiting, true, "the FIFO would wait");
   const picked = selectLane(list, makeCtx());
@@ -1421,7 +1500,7 @@ test("selectLane: hotfix first, batch of one, no wait", () => {
       head: hotfixOld.pr.headSha,
       title: "PR 4",
       author: "user4",
-      labeledAt: iso(young + 1),
+      labeledAt: iso(young + 0.1),
     },
   ]);
   // without a hotfix, the oldest base-repair PR goes before the FIFO

@@ -4,9 +4,9 @@
 
 ---
 
-> **真実の情報源:** `electron/`ワークスペース**最終更新日:** 2026-06-28 — v3.8.40
+> **真実の情報源:** `electron/`ワークスペース
 
-OmniRoute 、上に構築されたクロスプラットフォーム デスクトップ アプリ (Windows / macOS / Linux) を出荷します。**Electron 41** +**電子ビルダー 26.10** 。デスクトップ アプリは、 Next.jsスタンドアロン サーバーを子プロセスとして生成し、それに`BrowserWindow`を指定し、システム トレイ、自動アップデータ、 IPCブリッジ、およびゼロ構成のシークレット ブートストラップを追加します。
+OmniRoute 、上に構築されたクロスプラットフォーム デスクトップ アプリ (Windows / macOS / Linux) を出荷します。**Electron 45** +**電子ビルダー 26.18** 。デスクトップ アプリは、 Next.jsスタンドアロン サーバーを子プロセスとして生成し、それに`BrowserWindow`を指定し、システム トレイ、自動アップデータ、 IPCブリッジ、およびゼロ構成のシークレット ブートストラップを追加します。
 
 ## 建築
 
@@ -35,11 +35,11 @@ OmniRoute 、上に構築されたクロスプラットフォーム デスクト
 
 | パッケージ         | バージョン                                                                   |
 | ------------------ | ---------------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                                    |
-| `electron-builder` | `^26.15.3`                                                                   |
-| `electron-updater` | `^6.8.9`                                                                     |
-| `better-sqlite3`   | root `^13.0.2` (ノード API は—事前ビルドしますが、 Electron再構築されません) |
-| アプリのバージョン | `3.8.0`                                                                      |
+| `electron`         | `^45.8.2`                                                                    |
+| `electron-builder` | `^26.18.0`                                                                   |
+| `electron-updater` | `^6.8.11`                                                                    |
+| `better-sqlite3`   | root `^13.0.3` (ノード API は—事前ビルドしますが、 Electron再構築されません) |
+| アプリのバージョン | `3.8.56`                                                                     |
 | アプリID           | `online.omniroute.desktop`                                                   |
 | 製品名             | `OmniRoute`                                                                  |
 
@@ -149,6 +149,16 @@ spawn(process.execPath, [serverScript], {
 - `before-quit`正常なSIGTERM (WALチェックポイント) を最大 5 秒待機してから、 SIGKILLを送信します。
 - トレイのポート スイッチャー (`20128`、 `3000`、 `8080`) はサーバーを停止して再起動し、その後BrowserWindowをリロードします。
 
+### 次の空きポート (オプトイン)
+
+デフォルトでは、組み込みサーバーはポート`20128`を要求し、そこで停止します。 `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (再起動が必要な機能フラグ、デフォルトはオフ) を使用すると、ビジー状態の`20128`により、アプリは`20129`から`20133`を一度に 1 つずつ試行し、最初にバインドできるものを使用します。
+
+- **フラグが読み取られる場所。** Electronメイン プロセスはCommonJSで、データベースまたはダッシュボードが存在する前にサーバーを起動するため、その環境 (プロセス環境`<DATA_DIR>/.env`または`<DATA_DIR>/server.env`からフラグを読み取ります。ダッシュボードのフラグのオーバーライドは、メイン プロセスによって読み取られません。環境変数を設定し、アプリを再起動します。パッケージ化されたアプリには zod 依存関係がないため、フラグ値とIPCイベントは`electron/lib/localServerStartup.js`で手動で検証されます (厳密な型、ポート範囲、制限されたコード、一致するトークン)。
+- **確認されたバインドのみがカウントされます。**サーバー ラッパー (`server-ws.mjs`) は、プライベートIPCチャネル経由で`listening`または listen エラーをシェルに報告し、シェルが環境 (`OMNIROUTE_EMBEDDED_BIND_TOKEN`) を通過する試行ごとのトークンでタグ付けされます。シェルは、アクティブな子によって`EADDRINUSE`が報告され、その子の終了後にのみ次のポートに移動します。 `20128`で`200`に応答する別のプログラムは何も許可しません。ウィンドウURL、トレイ、 `port-changed`、 `server-status`、 `get-app-info` 、およびサーバーの`PORT`/`OMNIROUTE_PORT`はすべて、アクティブな子が確認した (ヘルス チェックに合格した) ポートに従います。
+- **範囲。**デフォルトのポートのみを使用するローカル グラフィカル モード。明示的な`PORT`または`OMNIROUTE_PORT`、分割`API_PORT`/`DASHBOARD_PORT`、リモート サーバー、dev モード、およびヘッドレス モードでは、単一ポートの起動が維持されます。再起動すると、トレイ ポート スイッチャーは確認されたポートを使用し続け、再度検索することはありません。ランダムポートのフォールバックはありません。
+- **すべてのポートがビジー状態の場合**(または`EACCES`などの別の理由でバインドが失敗した場合)、アプリはエラー ボックスを表示し、ウィンドウを開く代わりに終了します。
+- **レガシーバンドル。** `server-ws.mjs`がそのバインドを報告しないバンドル (古いビルド、または裸の`server.js`) はポートを確認できないため、検索はオフのままで、起動はレガシーなものになります。
+
 ## ゼロ構成のシークレットブートストラップ
 
 最初の起動時に、メイン プロセスが不足しているシークレットを自動生成して保持します。
@@ -198,7 +208,7 @@ spawn(process.execPath, [serverScript], {
 
 ## 自動更新
 
-`electron-updater` GitHubプロバイダー (`diegosouzapw/OmniRoute`) とともに使用します。
+`electron-updater` GitHubプロバイダー (`cheaper-inference/OmniRoute`) とともに使用します。
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - `update-status` IPC経由でレンダラーに転送されるイベント: `checking`、 `available`、 `not-available`、 `downloading` ( `percent`を使用)、 `downloaded`、 `error`
@@ -211,6 +221,12 @@ spawn(process.execPath, [serverScript], {
 2. `prepare-electron-standalone.mjs` → `.next/electron-standalone`に再ステージングされ、バンドルが再配置可能になるように`server.js` + `required-server-files.json`内の絶対パスを書き換えます。
 3. `electron-builder`パッケージ`main.js`、 `preload.js`、 `node_modules`、および`extraResources: { ../.next/electron-standalone → app }`。
 
+### ライフサイクル スクリプトを無効にしてインストールする
+
+`electron/`で`npm ci --ignore-scripts`実行します。デスクトップ ロックファイルには承認されたインストール フックがありません。リリース ワークフローでは、共有スタンドアロンとランナーごとのフォールバックに同じスクリプト不要のルート インストールを使用し、パッケージ化する前にプラットフォーム オプションをハイドレートします。
+
+`prepare:bundle`ステージングされた`better-sqlite3`パッケージとホスト用の Node-API プリビルドが必要です。クロスパッケージの場合は、インストーラーのターゲットと一致するように`ELECTRON_TARGET_PLATFORM`と`ELECTRON_TARGET_ARCHS`を設定します。 Linuxリリースでは、 `linux`と`x64,arm64`を使用して両方の glibc プリビルドをチェックします。
+
 ### ビルドターゲット
 
 | OS      | ターゲット                                          |
@@ -220,6 +236,44 @@ spawn(process.execPath, [serverScript], {
 | Linux   | AppImage + DEB (x64 + arm64)                        |
 
 NSIS設定: `oneClick: false`、ユーザーがインストール ディレクトリを選択し、デスクトップとスタート メニューのショートカットを作成できるようにします。
+
+### Microsoftストア版
+
+Windows上に x64 MSIXをビルドします。パートナー センターでアプリを予約した後、アプリの ID の詳細からパッケージ ID 名、発行者の識別名、および発行者の表示名をコピーします。 root とElectron依存関係がインストールされている状態で、 PowerShellのリポジトリ ルートからこれらのコマンドを実行します。
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store ビルドはスタンドアロン バンドルをステージングし、 `.msix`を`.build/electron-store/`に書き込みます。署名証明書が提供されなかった場合、ストアは送信されたパッケージに署名します。 `node scripts/build/generate-appx-tiles.mjs`でアプリアイコンを変更した後、タイル画像を再生成します。
+
+ストア パッケージにより、このエディションは自動的に有効になります。通常のデスクトップ ビルドでストア制限を適用するには、起動前にElectronメイン プロセス環境で`OMNIROUTE_STORE_EDITION=1`または`true`を設定します。メインプロセスは、組み込みサーバーのエディションを設定します。サーバーを単独で実行する場合にのみ、このフラグに`.env`または`server.env`使用してください。
+
+Store エディションでは、デスクトップの自動起動、 MITMおよびトラフィック傍受制御、管理された Cloudflared トンネル (バイナリのダウンロードと起動)、およびTailscaleインストーラーが無効になります。 ngrokおよびすでにインストールされているTailscaleクライアントは引き続き使用できます。これは、 `/api/services`の下にある組み込みサービス ハンドラーへのすべてのリクエストをブロックし、組み込みサービスの自動起動をスキップし、格納されているモデルを使用不可としてマークします。また、 `/api/local` (ローカル サービス ランチャー)、 `/api/vnc-session`、および`/api/system/version`での突然変異もブロックします。
+
+Store エディションは、 `POST /api/plugins/marketplace/install`を介したプラグイン マーケットプレイスのインストールをブロックし、 `GET`を含む管理ポリシーによって処理されるすべてのHTTPメソッドの`/api/version-manager/check-update`でのCLIProxyAPI更新ルックアップをブロックします。インストールされたプラグインとローカル フォルダーからのプラグインは引き続き使用できます。 Cloudflared およびAgentBridgeのローカル ステータス読み取りは引き続き利用可能です。組み込みスキル`eval_code`および`execute_command`サンドボックス コンテナーを開始する前にリクエストを拒否します。
+
+コントロールが無効になっている場合、ダッシュボードには「 Microsoft Store エディションでは使用できません」と表示されます。アクションを失敗させる代わりに。この通知は、 Antigravity MITMカード、 CloudflareトンネルおよびTailscaleインストール アクション、Agent Bridge、Traffic Inspector および組み込みサービスのページ、およびスキル サンドボックスに表示されます。
+
+Microsoftストアはアプリのアップデートを配信します。ダッシュボードはリリースの検索をスキップし、更新バナーとダウンロード リンクを非表示にします。 [Microsoftストアポリシー](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+ダッシュボードでは、ホームページのパートナー カード (Kimi、安価な推論、およびOmniCopilot) とコンボ ページのKimiコーディング プリセットも非表示になります。
+
+Store エディションでは、 Claudeコード、 GitHub Copilot CLI、およびCodex CLIの自動バージョン検索には、対応するプロバイダーへのアクティブな接続が必要です。 OpenRouterプロバイダー統計はオンデマンドで更新され、スタートアップ モデル カタログ ウォームアップはライブAI Horde 更新をスキップします。ダッシュボードとドキュメントの言語セレクターはパッケージ化されたフラグを使用し、npm グローバル プレフィックス検出により npm の更新通知機能が無効になります。
+
+#### .msix のビルド
+
+ワークフローがリポジトリのデフォルト ブランチに配置されたら、**アクション→ビルドMicrosoftストアMSIX →ワークフローの実行**。アプリの値をコピーします。**製品管理→プロダクトアイデンティティ**パートナー センターのページ。
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+実行が成功したら、次から`omniroute-store-msix`をダウンロードします。**アーティファクト**。これには署名されていない x64 `.msix`が含まれており、3 日間保持されます。
 
 ## 煙テストのパッケージ化されたビルド
 
@@ -273,7 +327,7 @@ AppImage署名はオプションです。署名する場合は—設定し、 `L
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-リリースはGitHubリリース (`diegosouzapw/OmniRoute`) に公開され、 `electron-updater`新しいバージョンをチェックする場所でもあります。
+リリースはGitHubリリース (`cheaper-inference/OmniRoute`) に公開され、 `electron-updater`新しいバージョンをチェックする場所でもあります。
 
 ## トラブルシューティング
 

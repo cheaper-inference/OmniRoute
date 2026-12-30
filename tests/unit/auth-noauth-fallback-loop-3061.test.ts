@@ -7,7 +7,7 @@
  * credentials with connectionId "noauth" BEFORE honoring the exclusion set
  * (src/sse/services/auth.ts: the NOAUTH_PROVIDERS block and the anonymousFallback
  * keyless path). Exercised here through duckduckgo-web (true no-auth) and
- * pollinations (anonymousFallback API-key provider). So when the chat fallback loop marks the failed "noauth"
+ * kilocode (anonymousFallback API-key provider). So when the chat fallback loop marks the failed "noauth"
  * connection and excludes it, the selector hands "noauth" right back → it loops
  * forever, writing key-health + request logs every iteration until the disk
  * fills (see @paraflu's "failure #320" trace in discussion #3038).
@@ -47,9 +47,9 @@ test("#3061 duckduckgo-web no-auth: first selection returns synthetic noauth (ha
   assert.equal((creds as { apiKey?: unknown }).apiKey, null);
 });
 
-test("#3061 pollinations anonymous-fallback: first selection returns synthetic noauth (happy path preserved)", async () => {
-  const creds = await getProviderCredentials("pollinations");
-  assert.ok(creds, "pollinations must resolve to synthetic no-auth credentials on first selection");
+test("#3061 kilocode anonymous-fallback: first selection returns synthetic noauth (happy path preserved)", async () => {
+  const creds = await getProviderCredentials("kilocode");
+  assert.ok(creds, "kilocode must resolve to synthetic no-auth credentials on first selection");
   assert.equal((creds as { connectionId?: string }).connectionId, "noauth");
 });
 
@@ -67,13 +67,13 @@ test("#3061 duckduckgo-web no-auth: excluding 'noauth' returns null (breaks the 
   );
 });
 
-test("#3061 pollinations anonymous-fallback: excluding 'noauth' returns null (breaks the fallback loop)", async () => {
-  const creds = await getProviderCredentials("pollinations", null, null, null, {
+test("#3061 kilocode anonymous-fallback: excluding 'noauth' returns null (breaks the fallback loop)", async () => {
+  const creds = await getProviderCredentials("kilocode", null, null, null, {
     excludeConnectionIds: ["noauth"],
   });
   assert.equal(
     creds,
     null,
-    "excluded synthetic noauth must not be re-selected for the pollinations keyless path"
+    "excluded synthetic noauth must not be re-selected for the kilocode keyless path"
   );
 });

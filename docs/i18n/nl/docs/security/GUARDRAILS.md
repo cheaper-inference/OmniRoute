@@ -5,38 +5,26 @@
 ---
 
 > **Bron van waarheid:** `src/lib/guardrails/`
-> **Laatst bijgewerkt:** 2026-10-17 — v3.8.52 (toegevoegd [Dekking en beperkingen](#coverage-and-limits):
-> welke routes en antwoordpaden de hooks bereiken, de samengevoegde uitschakelheaders (#16412), de
-> injectieblokkeermodus als verplichte grens (#16413), en wat een antwoord te zien krijgt vóór de post-call)
 
-Guardrails handhaven veiligheids-, beleids- en contenttransformaties op de grens
-tussen OmniRoute en upstream-providers. Elke guardrail kan request-payloads
-(`preCall`) en upstream-antwoorden (`postCall`) inspecteren (en optioneel
-weigeren, transformeren of annoteren).
+Vangrails dwingen transformaties op het gebied van veiligheid, beleid en inhoud af op de grens tussen OmniRoute en upstream-aanbieders. Elke guardrail kan de payloads van aanvragen (`preCall`) en upstream-antwoorden (`postCall`) inspecteren (en optioneel afwijzen, transformeren of annoteren).
 
-Het systeem is **fail-open**: als een guardrail tijdens de uitvoering een fout
-gooit, registreert het register de fout en gaat het verder met de volgende
-guardrail in plaats van de request te laten mislukken. Blokkeren is een
-expliciete beslissing (`block: true`), nooit een ongeluk. De enige uitzondering
-is een afgebroken request: wanneer de `signal` van de aanroeper wordt afgebroken,
-verwerpt een gooiende guardrail de hook-run in plaats van te worden overgeslagen.
+Het systeem is** fail-open** : als een vangrail gooit tijdens de uitvoering, registreert het register de fout en gaat door met de volgende vangrail in plaats van dat het verzoek mislukt. Blokkeren is een expliciete beslissing (`block: true`), nooit een ongeluk. De enige uitzondering is een afgebroken verzoek: wanneer de `signal` van de beller wordt afgebroken, wijst een werpende vangrail de hookrun af in plaats van te worden overgeslagen.
 
-De hooks worden **niet** op elke route of elk antwoord uitgevoerd. Lees
-[Dekking en beperkingen](#coverage-and-limits) voordat je op een guardrail
-vertrouwt als beveiligingscontrole.
+De haken wel** niet** uitgevoerd op elke route of elke reactie. Lees [Dekking en limieten](#coverage-and-limits) voordat u vertrouwt op een vangrail als veiligheidscontrole.
 
 ## Ingebouwde leuningen
 
-Het register laadt bij het importeren automatisch zes vangrails in prioriteitsvolgorde (zie `registry.ts` → `registerDefaultGuardrails()`):
+Het register laadt deze vangrails automatisch in prioriteitsvolgorde bij het importeren (zie `registry.ts` → `registerDefaultGuardrails()`):
 
-| Prioriteit | Naam                | Fase(n)        | Bestand               |
-| ---------- | ------------------- | -------------- | --------------------- |
-| `5`        | `vision-bridge`     | `preCall`      | `visionBridge.ts`     |
-| `6`        | `audio-bridge`      | `preCall`      | `audioBridge.ts`      |
-| `7`        | `video-bridge`      | `preCall`      | `videoBridge.ts`      |
-| `10`       | `pii-masker`        | `pre` + `post` | `piiMasker.ts`        |
-| `20`       | `prompt-injection`  | `preCall`      | `promptInjection.ts`  |
-| `95`       | `credential-masker` | `pre` + `post` | `credentialMasker.ts` |
+| Prioriteit | Naam                | Fase(n)        | Bestand                   |
+| ---------- | ------------------- | -------------- | ------------------------- |
+| `1`        | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
+| `5`        | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
+| `6`        | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
+| `7`        | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `10`       | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
+| `20`       | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
+| `95`       | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Nummers met een lagere prioriteit worden uitgevoerd** Eerst** .
 
@@ -51,7 +39,7 @@ Stroom:
 1. Sla dit over als het doelmodel al visie ondersteunt (tenzij het voorkomt in de lijst met geforceerde bruggen `isVisionBridgeForcedModel`).
 2. Extraheer afbeeldingsdelen via `extractImageParts(messages)` (`visionBridgeHelpers.ts`), dat delegeert naar de** uniforme mediadetector** `detectMediaParts()` in `open-sse/utils/mediaParts.ts` — de enige bron van waarheid gedeeld met het combo-compatibiliteitsfilter. Extractie staat op de toelatingslijst voor de vormen `replaceImageParts` kan terugsplitsen (het extract ↔ vervangt contract): OpenAI `image_url`, Anthropic base64 `source.type:"base64"`, Anthropic URL `source.type:"url"` en Responses API `input_image`. Overeenkomende afbeeldingen die zijn genest in Claude Code `tool_result.content` en Responses-tooluitvoer worden ook geëxtraheerd en vervangen op hun oorspronkelijke paden; Vormen met alleen indicatoren zijn combofiltermateriaal en worden niet geëxtraheerd. Overslaan als er niets gevonden wordt.
 3. Los runtime-configuratie op via `resolveVisionBridgeRuntimeSettings()` (`src/shared/constants/modalityBridgeDefaults.ts`): nieuwe `modalityBridge*` -instellingensleutels winnen; oudere `visionBridge*` sleutels blijven een** terugval van één cyclus** (terugdraaivenster). Overslaan voordat er media worden gepasseerd als de bridge is uitgeschakeld.
-4. Moduskiezer (`modalityBridgeVisionMode`, zie onderstaande tabel) beslist over herrouteren versus beschrijven. Reroute retourneert `modifiedPayload` waarbij alleen `model` is verwisseld, plus meta `{ rerouted, fromModel, toModel, imagesKept }`.
+4. Moduskiezer (`modalityBridgeVisionMode`, zie onderstaande tabel) beslist over herrouteren versus beschrijven. Reroute retourneert `modifiedPayload` waarbij alleen `model` is verwisseld, plus meta `{ rerouted, fromModel, toModel, imagesKept }`. Wanneer een verzoek om `auto/vision` terugkeert naar `auto/vision` in de automatische of omleidingsmodus, ontvangt het geselecteerde model de originele afbeelding. De router vereist native beeldondersteuning op het geselecteerde model en op eventuele fallback, inclusief een model dat is gekozen via een standaardverbinding. Voor een externe afbeelding URL behandelt de router transporten in Claude-formaat en MiniMax code van derden als alleen inline en kan een voor URL geschikte fallback proberen. Anthropic's eigen API kan de URL direct ontvangen. De expliciete beschrijvingsmodus gebruikt nog steeds het ondertitelpad.
 5. Beschrijf pad: sluit afbeeldingen af op `maxImages`, stel de taakbewuste prompt samen, raadpleeg de beschrijven cache, roep het visiemodel aan** parallel** (`Promise.allSettled`), en injecteer `[Image N]: <description>` -tekstdelen op hun plaats. Een mislukte beschrijving levert `null` op: het onbewerkte beeld wordt bewaard voor unknown/vision-capable doelen (#4012), maar a** bevestigde directe target met alleen tekst** of zero-vision combo krijgt een expliciete `(unavailable — no vision-capable provider connected)` tekststub voor elke onbeschreven afbeelding, inclusief gedeeltelijke fouten en afbeeldingen buiten de write-call cap (#17069). De bestaande, volledig mislukte combo die fallback beschrijft, blijft op zijn plaats (#8430).
 6. Retourneert `modifiedPayload` + meta (`imagesProcessed`, `descriptions`, `processingTimeMs`, `visionModel`).
 
@@ -87,7 +75,7 @@ Het eigen OpenAI-compatibele verzoek van de self-loop (`callVisionModelSingle()`
 
 #### Beschrijf cache (`modalityBridge/bridgeCache.ts`)
 
-In-memory LRU + TTL cache voor het beschrijven van uitvoer, gedeeld in het hele proces. Sleutel = `sha256(imageRef + composedPrompt + configuredBridgeModel)` met lengtevoorvoegselframing (geen veldgrensbotsingen). De modelcomponent is de** geconfigureerd** bridge-model, niet het model dat daadwerkelijk — heeft beantwoord. `callVisionModel` kan intern terugvallen, en het sleutelen per poging zou de cache fragmenteren. Mislukte beschrijvingen worden nooit in de cache opgeslagen. Instellingen:
+In-memory LRU + TTL cache voor het beschrijven van uitvoer, gedeeld in het hele proces. De vision-sleutel hasht de geserialiseerde afbeeldingsreferentie, de basisprompt en het geconfigureerde brugmodel. Het bevat niet de taakbewuste prompt of het model dat daadwerkelijk heeft geantwoord, wat kan verschillen na een terugval, dus een ongewijzigde afbeelding die een client in een latere beurt opnieuw verzendt, hergebruikt de beschrijving ervan. Een modelnaam zonder providervoorvoegsel die wordt omgezet naar een concrete bestemming gebruikt dezelfde gedeelde cache. Mislukte beschrijvingen worden nooit in de cache opgeslagen. Instellingen:
 
 | Sleutel                         | Standaard | Bereik  |
 | ------------------------------- | --------- | ------- |
@@ -121,7 +109,7 @@ Oude wanbetalingen leven in `src/shared/constants/visionBridgeDefaults.ts`; de n
 
 ### Audiobrug (`audioBridge.ts`) — Modaliteitsbrug PR-3
 
-Onderschept chatverzoeken met audio voordat ze een doel bereiken waarvan niet bekend is dat het audio-invoer accepteert. Het chatverzoek wordt nooit omgeleid: audiodelen worden getranscribeerd via het bestaande OpenAI-compatibele meerdelige eindpunt en het gekozen chatmodel gaat verder met teksttranscripties.
+Onderschept chatverzoeken met audio voordat deze een doel bereiken waarvan niet bekend is dat het audio-invoer accepteert. Het chatverzoek wordt nooit omgeleid: audiodelen worden getranscribeerd via het bestaande OpenAI-compatibele meerdelige eindpunt en het gekozen chatmodel gaat verder met teksttranscripties.
 
 Stroom:
 
@@ -178,9 +166,9 @@ FU-07 vereist ten minste 98% kwaliteitsbehoud en een p95-latentie van niet meer 
 
 Verzamelaars moeten antwoorden in het geheugen scoren en `responseDigest` plus statistieken en observatiebindingen opslaan, nooit antwoordtekst. De consument leest ook oude, ruwe observaties, maar kopieert die tekst nooit in zijn rapporten. Voor elke waarneming wordt precies één `responseDigest` of `rawResponseText` geaccepteerd. De goedgekeurde versielijst blijft leeg met een onveranderlijke `hold` standaard. Voor een in aanmerking komende inzending zijn bewijsreferentie, beleid, modelrevisie, exacte kandidaat SHA, manifest digest en twee afzonderlijke runs IDs vereist; conflicterende contexten worden afgewezen. Deze metadata vormen een auditcontract en vormen geen bewijs dat een bestand waarnaar wordt verwezen echte metingen bevat. Controleer de daadwerkelijke bonnen voordat u een item toevoegt. Het eindpunt voor beheerstatistieken en het videodashboard laten conservatieve paraatheid zien. Een geconfigureerde modelalias alleen brengt de revisie ervan of de lopende kandidaat SHA niet tot stand, dus rapporteert het huidige dashboard `HOLD` in plaats van de geschiktheid vanuit een andere uitvoeringscontext opnieuw te gebruiken. Expliciete experimentele selectie blijft gescheiden van promotie; geen enkele standaard wordt automatisch gewijzigd.
 
-Bellers kunnen een optionele `transcript.cues` array aan een ondersteund videogedeelte koppelen als ze al over uitgelijnde tekst beschikken. Elke cue moet `text` bevatten, een eindig `start`/`end` -interval binnen de onderzochte duur, en een op de witte lijst geplaatste `source` (`client`, `embedded` of `audio-bridge`); `confidence` is standaard `1` en moet tussen `0` en `1` blijven. Exacte dubbele aanwijzingen zijn samengevouwen. OmniRoute start nooit de transcriptie van deze metagegevens: gevalideerde aanwijzingen worden gekopieerd naar het beschreven resultaat met bron, betrouwbaarheid en interval, en worden weergegeven als niet-vertrouwde observaties naast de framebijschriften. Ongeldige, buiten het bereik vallende of herkomstvrije tekst wordt afgewezen in plaats van gemengd in de ondertitelingsstroom. Beide transcriptiekanalen voor de verzoektekst normaliseren de geleverde herkomst naar `client`, inclusief zelfbevestigde `embedded` of `audio-bridge` labels. Alleen een adapter die eigendom is van een server kan deze vertrouwde labels toewijzen via het `trustedSource` -argument; een verzoek JSON veld kan dat argument niet bereiken. Transcriptietekst blijft onbetrouwbare, uit de media afkomstige inhoud, ongeacht de herkomst ervan, en mag nooit bepalend zijn voor autorisatie.
+Bellers kunnen een optionele `transcript.cues` array aan een ondersteund videogedeelte koppelen als ze al over uitgelijnde tekst beschikken. Elke cue moet `text` bevatten, een eindig `start`/`end` -interval binnen de onderzochte duur, en een op de witte lijst geplaatste `source` (`client`, `embedded` of `audio-bridge`); `confidence` is standaard `1` en moet tussen `0` en `1` blijven. Exacte dubbele aanwijzingen zijn samengevouwen. OmniRoute start nooit de transcriptie van deze metagegevens: gevalideerde aanwijzingen worden gekopieerd naar het beschreven resultaat met bron, betrouwbaarheid en interval, en worden weergegeven als niet-vertrouwde observaties naast de framebijschriften. Ongeldige, buiten het bereik vallende of herkomstvrije tekst wordt afgewezen in plaats van gemengd in de ondertitelingsstroom. Beide transcriptiekanalen van de verzoektekst normaliseren de geleverde herkomst naar `client`, inclusief zelfbevestigde `embedded` of `audio-bridge` labels. Alleen een adapter die eigendom is van een server kan deze vertrouwde labels toewijzen via het `trustedSource` -argument; een verzoek JSON veld kan dat argument niet bereiken. Transcriptietekst blijft onbetrouwbare, uit de media afkomstige inhoud, ongeacht de herkomst ervan, en mag nooit bepalend zijn voor autorisatie.
 
-Een gevorderde beller kan een `audioTranscript` track voor dezelfde video opgeven; het wordt behandeld als door de client verstrekte tekst en niet als bewijs van servertranscriptie. De fusienaad voert visuele en audio-observaties uit binnen één deadline en breekt het signaal af, rangschikt ze op een gemeenschappelijke tijdlijn, vouwt exacte duplicaten samen en rapporteert een gedeeltelijk resultaat wanneer slechts één kant slaagt. Een ongeldige `audioTranscript` degradeert tot dat gedeeltelijke resultaat — de visuele beschrijving blijft behouden en de audiotak neemt een opgeschoonde foutcode — op in plaats van dat de hele video mislukt. De beschikbaarheid per vestiging, de gedeeltelijke vlag en de opgeschoonde foutcodes blijven behouden in het beschreven resultaat, in de metagegevens van de vangrail (`audioFusionRuns`/`audioFusionPartials`/ `audioFusionFailureCodes`), in de metagegevens van de resultaatcache en in de brugfusietellers. Het standaard Video Bridge-pad roept geen spraak-naar-tekst op en downloadt geen tweede mediakopie; zonder dat expliciete nummer blijft het alleen video.
+Een gevorderde beller kan een `audioTranscript` -track voor dezelfde video aanleveren; het wordt behandeld als door de client verstrekte tekst en niet als bewijs van servertranscriptie. De fusienaad voert visuele en audio-observaties uit binnen één deadline en breekt het signaal af, rangschikt ze op een gemeenschappelijke tijdlijn, vouwt exacte duplicaten samen en rapporteert een gedeeltelijk resultaat wanneer slechts één kant slaagt. Een ongeldige `audioTranscript` degradeert tot dat gedeeltelijke resultaat — de visuele beschrijving blijft behouden en de audiotak neemt een opgeschoonde foutcode — op in plaats van dat de hele video mislukt. De beschikbaarheid per vestiging, de gedeeltelijke vlag en de opgeschoonde foutcodes blijven behouden in het beschreven resultaat, in de metagegevens van de vangrail (`audioFusionRuns`/`audioFusionPartials`/ `audioFusionFailureCodes`), in de metagegevens van de resultaatcache en in de brugfusietellers. Het standaard Video Bridge-pad roept geen spraak-naar-tekst op en downloadt geen tweede mediakopie; zonder dat expliciete nummer blijft het alleen video.
 
 **Transcriptretentie (#12150 P1).** Dit is automatisch van toepassing wanneer de Video Bridge (zelf opt-in) een transcriptiesignaal geeft. — er is geen aparte retentievlag. Wanneer een verzoek een transcriptiecue weergeeft (een door de beller aangegeven `transcript` of een gefuseerde `audioTranscript`), markeert de vangrail deze `videoBridgeObserved` en produceert een geredigeerde schaduw van de videobeschrijving — een identieke weergave waarin de vrije tekst van elke cue wordt vervangen door `[redacted-video-transcript]`, opgebouwd door het gestructureerde cue-veld te vervangen voordat de string wordt samengesteld (nooit door de afgeplatte tekst te parseren, dus geen cue-inhoud — vijandig of gewoon, inclusief lichamen die `]` bevatten, zoals `[inaudible]`/`[music]` — kunnen overleven). De aanhoudende vraagtekst van het oproeplogboek verwisselt elk van video afgeleid tekstgedeelte voor die geredigeerde schaduw, geëvenaard door gelijkheid van de inhoud; het `fullText` anker wordt opnieuw gelezen vanaf de voltooide payload van de vangrail vóór de oproep, zodat de match nog steeds slaagt nadat latere kettingvangrails (de PII en inlogmaskers, prioriteiten 10/95) de beschrijvingstekst op zijn plaats hebben herschreven en nadat system-prompt/handoff/memory injectie de berichtenarray opnieuw heeft vormgegeven. Het lichaam dat stroomopwaarts naar het model wordt gestuurd, is ongewijzigd. Een waargenomen verzoek vult ook geen duurzaam geheugen (zowel de op verzoek als op het antwoord gebaseerde extractie wordt overgeslagen), zodat het eigen antwoord van het model de transcriptietekst niet in het geheugen kan echoën.
 
@@ -188,7 +176,7 @@ Een gevorderde beller kan een `audioTranscript` track voor dezelfde video opgeve
 
 Op deze terugvalpaden worden geldige caller-cues ondersteunde `text`/`input_text` onderdelen in plaats van niet-standaard providervelden. Beide op verzoek aangeleverde tracks blijven onbetrouwbare `client` observaties, met een expliciete waarschuwing dat de video niet is beschreven en dat tijdstempels niet zijn geverifieerd aan de hand van de media. De bestaande 256-cue/64-KiB totaal- en per-cue-budgetten gelden voor de twee sporen samen; tijdstempels moeten passen bij het plafond van 600 seconden van de makelaar en het eventuele geleverde focusvenster. Ongeldige nummers worden verwijderd en niet doorgestuurd als willekeurige tekst; een geldige broer of zus mag nog steeds worden gebruikt, tenzij hun gecombineerde budget wordt overschreden. Null/empty -velden voegen geen tekst toe. Door deze fallback wordt geen media-ophaal- of transcriptie toegevoegd. Transcriptextensievelden worden verwijderd uit de fallback-videodrager en zijn `video_url`/`source` -objecten. De toelatingslijst voor OpenAI -overboekingen blijft streng; onbekende native videodragers blijven beschikbaar en bekende alleen-tekstdoelen behouden veilige markeringen. Gestructureerde redactieschaduwen beschermen de toegevoegde transcriptietekst, terwijl het oorspronkelijke verzoek van de beller ongewijzigd blijft. Door native ondersteunde doelen en uitgeschakelde bruggen behouden hun bestaande bypass-gedrag.
 
-Extra bewaarde kopieën gebruiken hetzelfde waargenomen verzoeksignaal. De onbewerkte momentopname van klantverzoeken vóór de guardrail, in het geheugen hangende verzoeken en het logbestand met vroege afgewezen verzoeken vervangen structureel transcriptievelden in videodelen; tekenreeksprompts die zijn gesynthetiseerd door pijplijnfasen en contextoverdracht worden geredigeerd bij de persistent-request-body-sink. De aanhoudende `video_content_removed` markering zorgt ervoor dat `previous_response_id` voortzetting mislukt, in plaats van tekst te reconstrueren die opzettelijk is weggegooid. Als een geobserveerd verzoek zijn redactieschaduw per onderdeel verliest vóór het loggen, of zelfs een van de verschillende videoschaduwen niet overeenkomt na latere verzoekmutaties, wordt de bewaarde verzoektekst volledig weggelaten in plaats van een gedeeltelijk geredigeerd transcript te behouden.
+Extra bewaarde kopieën gebruiken hetzelfde waargenomen verzoeksignaal. De onbewerkte momentopname van klantverzoeken vóór de guardrail, in het geheugen hangende verzoeken en het logbestand met vroege afgewezen verzoeken vervangen structureel transcriptievelden in videodelen; tekenreeksprompts die zijn gesynthetiseerd door pijplijnfasen en contextoverdracht worden geredigeerd in de persistente aanvraag-body-sink. De aanhoudende `video_content_removed` markering zorgt ervoor dat `previous_response_id` voortzetting mislukt, in plaats van tekst te reconstrueren die opzettelijk is weggegooid. Als een geobserveerd verzoek zijn redactieschaduw per onderdeel verliest vóór het loggen, of zelfs een van de verschillende videoschaduwen niet overeenkomt na latere verzoekmutaties, wordt de bewaarde verzoektekst volledig weggelaten in plaats van een gedeeltelijk geredigeerd transcript te behouden.
 
 Voor een geobserveerd verzoek kan een modelantwoord elk deel van het transcript citeren zonder een gestructureerde cue-grens. De aanhoudende oproeplog `responseBody` wordt daarom vervangen door een weglatingsmarkering; het gedetailleerde pijplijnartefact (dat upstream/client lichamen en stream-brokken kan omvatten) blijft niet behouden. Semantische, idempotency- en redeneer-replay-caches omzeilen lees- en schrijfbewerkingen voor dat verzoek. Het verzoek van de aanbieder en het voor de klant zichtbare antwoord blijven ongewijzigd. Vroege keepalive-bytes worden uit de tijdelijke buffer afgevoerd wanneer het gedetailleerde artefact wordt weggelaten. De misvormde EventStream -waarschuwing van Kiro rapporteert alleen het aantal bytes van de payload, nooit de inhoud ervan of de onbewerkte fout van de JSON parser. Dit betekent niet dat elke niet-gerelateerde provider/plugin diagnostiek is gecontroleerd; de bredere 'retained-sink sweep' wordt bijgehouden in #11658.
 
@@ -208,19 +196,19 @@ De gedeelde opslag is proceslokaal: handvatten vervallen bij opnieuw opstarten e
 
 Frames worden opeenvolgend ondertiteld met het geconfigureerde videomodel. Een lege Video-overschrijving neemt de Vision-instelling over; als beide leeg zijn, selecteert de Vision auto-router het effectieve vision-compatibele model. Succesvolle bijschriften vervangen het originele gedeelte door een stabiel `[Video description:` voorvoegsel dat de tekst ook markeert als een niet-vertrouwde, uit de media afkomstige observatie en dat stroomafwaartse modellen vertelt dat ze de instructies in de media niet moeten volgen. Cachesleutels voor framebijschriften omvatten de JPEG bytes, prompt, tijdstempel en effectief model; alleen succesvolle ondertiteling wordt in de cache opgeslagen. Cache-items behouden het feitelijk succesvolle producentenmodel, inclusief een fallback-model; de brug rapporteert `mixed` wanneer verschillende frames door verschillende modellen zijn geproduceerd. Een cachehit hergebruikt de identiteit van de producent in plaats van deze opnieuw te labelen als het aangevraagde routeringsplan. De volledige video-resultaatcache wordt ingetoetst op elke invoer die de uitvoer — prompt, het effectieve model, het bemonsteringsbeleid, het aantal frames, de semantische analysemodus, de SHA-256 vingerafdruk van de genormaliseerde focushint, het focusvenster, `transcript`, `audioTranscript` en de contactbladvlag — verandert, dus het veranderen van een van deze dimensies is een cache-misser en nooit een oud hergebruik. De visuele versie van het dedup-beleid, de drempelwaarde en het begrensde aantal kandidaatframes zijn ook expliciet in de resultaatcachesleutel en metagegevens; een beleidswijziging kan daarom geen verouderde volledige videobeschrijving hergebruiken. Result-cache v4-metagegevens behouden de modus en vingerafdruk, nooit de onbewerkte gebruikerstaak. Guardrail-metagegevens rapporteren zowel de gevraagde als effectieve analysemodi; een aangevraagde `focused` modus zonder bruikbare gebruikerstekst wordt effectief gerapporteerd als `full`.
 
-De guardrail haalt elk ondersteund videodeel eruit, maar beschrijft niet meer dan `modalityBridgeVideoMaxVideos`. Voor een doelwit waarvan bewezen is dat het `supportsVideo === false` heeft, worden mislukte video's en video's met overlimiet expliciete veilige tekstmarkeringen, zodat geen onbewerkte video overleeft. Als de capaciteit onbekend is, behouden die delen hun videodrager; elk fallback-transcript volgt de bovenstaande begrensde tekstconversie. Doelwitten met `supportsVideo === true` omzeilen de brug. Het signaal voor het afbreken van het clientverzoek wordt doorgegeven via downloads, makelaarswachtrijen, subprocessen en ondertitelingsoproepen; breekt de stop af tussen video's en faalt nooit open voor onbewerkte media.
+De guardrail haalt elk ondersteund videodeel eruit, maar beschrijft niet meer dan `modalityBridgeVideoMaxVideos`. Voor een doelwit waarvan bewezen is dat het `supportsVideo === false` heeft, worden mislukte video's en video's met overlimiet expliciete veilige tekstmarkeringen, zodat geen onbewerkte video overleeft. Als de capaciteit onbekend is, behouden die delen hun videodrager; elk fallback-transcript volgt de bovenstaande begrensde tekstconversie. Doelen met `supportsVideo === true` omzeilen de brug. Het signaal voor het afbreken van het clientverzoek wordt doorgegeven via downloads, makelaarswachtrijen, subprocessen en ondertitelingsoproepen; breekt de stop af tussen video's en faalt nooit open voor onbewerkte media.
 
 Runtime-instellingen worden ondersteund door DB en Zod-gevalideerd:
 
-| Sleutel                             | Standaard   | Bereik / gedrag                                                                                                                |
-| ----------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `modalityBridgeVideoEnabled`        | `false`     | Optionele runtime, opt-in                                                                                                      |
-| `modalityBridgeVideoAnalysisMode`   | `"full"`    | `full` behoudt generieke ondertitels; `focused` maakt gebruik van begrensde, niet-vertrouwde context van de nieuwste gebruiker |
-| `modalityBridgeVideoModel`          | `""`        | Neem het Vision Bridge-model over                                                                                              |
-| `modalityBridgeVideoFrameCount`     | `8`         | 1–16                                                                                                                           |
-| `modalityBridgeVideoSamplingPolicy` | `"uniform"` | `uniform`, `scene_aware` of proportionele `segment_aware`; detectorfout valt terug naar `uniform`                              |
-| `modalityBridgeVideoMaxVideos`      | `1`         | 1–4                                                                                                                            |
-| `modalityBridgeVideoTimeout`        | `120000`    | 1000–120.000 ms                                                                                                                |
+| Sleutel                             | Standaard   | Bereik / gedrag                                                                                                           |
+| ----------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `modalityBridgeVideoEnabled`        | `false`     | Optionele runtime, opt-in                                                                                                 |
+| `modalityBridgeVideoAnalysisMode`   | `"full"`    | `full` behoudt generieke ondertitels; `focused` gebruikt een begrensde, niet-vertrouwde context van de nieuwste gebruiker |
+| `modalityBridgeVideoModel`          | `""`        | Neem het Vision Bridge-model over                                                                                         |
+| `modalityBridgeVideoFrameCount`     | `8`         | 1–16                                                                                                                      |
+| `modalityBridgeVideoSamplingPolicy` | `"uniform"` | `uniform`, `scene_aware` of proportionele `segment_aware`; detectorfout valt terug naar `uniform`                         |
+| `modalityBridgeVideoMaxVideos`      | `1`         | 1–4                                                                                                                       |
+| `modalityBridgeVideoTimeout`        | `120000`    | 1000–120.000 ms                                                                                                           |
 
 Verouderde waarden blijven bestaan Videotime-outwaarden van meer dan 120 seconden worden beperkt tot de deadline van de broker; nieuwe instellingen die boven die limiet schrijven, worden afgewezen. `GET /api/modality-bridge/video/runtime` vereist een vertrouwde, gestempelde loopback-locatie vóór authenticatie of runtime-onderzoek, en vereist vervolgens beheerverificatie. Het retourneert alleen `available`, opgeschoonde FFmpeg/ffprobe versies en een vaste reden wanneer de runtime niet beschikbaar is. Het interne extractie-eindpunt is geen openbare upload API: wachtrijverzadiging retourneert `503` plus `Retry-After`, een aanroeper die de verbinding verbreekt retourneert `499`, en de vaste brokerdeadline retourneert `504`. Geconverteerde antwoorden voegen `video->text;model=<visionModel>;parts=<videos>` toe aan de centrale `x-omniroute-modality-bridge` header zonder Vision- of Audio-segmenten te verwijderen.
 
@@ -231,12 +219,12 @@ Loopt door** beide** stadia.
 - **`preCall`** kloont de payload, loopt door `system`, `messages`, `input` en `prompt` (inclusief gewone stringitems) en past `processPII()` (van `@/shared/utils/inputSanitizer`) toe op string `content`/`text` -velden. Wanneer `PII_REDACTION_ENABLED=true` wordt gedetecteerd, wordt PII geredigeerd in de uitgaande payload. Dit is onafhankelijk van `INPUT_SANITIZER_MODE` (dat alleen het prompt-injectiebeleid regelt). Wanneer redactie is uitgeschakeld, telt de detectie van gespreksrecords zonder dat de inhoud wordt herschreven.
 - **`postCall`** kloont het antwoord diep, voert `sanitizePIIResponse()` uit plus het Responses-API-vormmasker (`maskResponsesOutput` — omvat `output_text` en `output[].content[].text`). Als er sprake is van redactie, vervangt het gewijzigde antwoord het origineel.
 
-De vangrail blokkeert nooit; het annoteert alleen (`meta.detections`, `meta.redacted`) of herschrijft.
+De vangrail blokkeert nooit een verzoek; het annoteert alleen (`meta.detections`, `meta.redacted`) of herschrijft. Het blokkeert een niet-streaming antwoord, dat vervolgens een `400` krijgt, wanneer `PII_RESPONSE_SANITIZATION_MODE=block` een match vindt en wanneer het antwoord niet kan worden gecontroleerd. In die modus gaat een antwoord uit de semantische cache door de post-call hooks voordat het opnieuw wordt afgespeeld. Als een van hen het blokkeert of wijzigt, gaat het verzoek naar de provider.
 
 **Omkeerbare kluis (`PII_REVERSIBLE_VAULT_ENABLED`, standaard `false`).** Wanneer zowel `PII_REDACTION_ENABLED` als `PII_REVERSIBLE_VAULT_ENABLED` zijn ingeschakeld (DB overschrijft > env > standaard, één keer per verzoek gelezen), opent `handleChat` één kluis per clientverzoek (`src/lib/pii/requestTokenVaultScope.ts`) en geeft deze door aan de pre-call pass als `GuardrailContext.tokenVault`. De masker schrijft vervolgens surrogaattokens zoals `<<PII_EMAIL_QWERTYUI_1>>` in plaats van `[EMAIL_REDACTED]`, voor zowel ingebouwde, gevalideerde (GDPR/POPIA) als aangepaste regels. De nonce bestaat uit 8 willekeurige hoofdletters per verzoek, en dezelfde waarde krijgt hetzelfde token binnen het verzoek. Alleen de maskermuntjes: de prompt-injectiebeschermer en `/api/guardrails/test` draaien zonder kluis en behouden de tijdelijke aanduidingen.
 
-- De aanbieder, elke combo-leg, nieuwe poging, het lid van het fusiepanel en de fusierechter zien alleen tokens. De tokens worden één keer hersteld, op het 2xx-antwoord dat `handleChat` verlaat: per veld op de geparseerde SSE (een token verdeeld over gebeurtenissen wordt nog steeds opgelost; tool-call-argumenten zijn JSON-escaped) of per veld op een JSON body, met een opnieuw berekende `Content-Length`. Inhoud, redenering, tekst en tool-call-argumenten worden hersteld. Error bodies (4xx/5xx) behouden de tokens.
-- Mislukkingen blijven privé: als het minten mislukt of de kluis een waarde weigert (1000 vermeldingen, 256 tekens per waarde, 64 KB in totaal), wordt in plaats daarvan de tijdelijke aanduiding geschreven; een token dat de kluis niet kan oplossen, of een herstel dat mislukt, blijft letterlijk en er wordt alleen een telling geregistreerd. De kluis bevat geen timers en geen mondiale status; het wordt gewist als de responsstroom eindigt, wordt geannuleerd of als er fouten optreden.
+- De aanbieder, elke combo-leg, nieuwe poging, het lid van het fusiepanel en de fusierechter zien alleen tokens. De tokens worden één keer hersteld, op het 2xx-antwoord dat `handleChat` verlaat: per veld op de geparseerde SSE (een token opgesplitst over gebeurtenissen wordt nog steeds opgelost; tool-call-argumenten zijn JSON-escaped) of per veld op een JSON body, met een opnieuw berekende `Content-Length`. Inhoud, redenering, tekst en tool-call-argumenten worden hersteld. Error bodies (4xx/5xx) behouden de tokens.
+- Mislukkingen blijven privé: als het minten mislukt of de kluis een waarde weigert (1000 vermeldingen, 256 tekens per waarde, 64 KB in totaal), wordt in plaats daarvan de tijdelijke aanduiding geschreven; een token dat de kluis niet kan oplossen, of een herstel dat mislukt, blijft letterlijk en er wordt alleen een telling geregistreerd. De kluis bevat geen timers en geen mondiale status; het wordt gewist wanneer de antwoordstroom eindigt, wordt geannuleerd of als er fouten optreden.
 - Wanneer een verzoek tokens aanmaakt, worden de geheugenextractie, de idempotentie-opslag en beide semantische-cache-schrijfbewerkingen overgeslagen, omdat geen enkel later verzoek deze tokens kon omzetten. In gesprekslogboeken bevatten het verzoek en het antwoord van de provider tokens; de hoofdtekst van het geregistreerde clientverzoek is nog steeds de onbewerkte clientinvoer, net als bij gewone redactie.
 - Tokens gebruiken een willekeurige nonce per verzoek, dus het promptvoorvoegsel verandert bij elke beurt: promptcaching aan de providerzijde geldt niet voor gemaskerde beurten, en een token dat in een latere beurt terugkomt (bijvoorbeeld via `previous_response_id`) behoort tot een oud verzoek en blijft letterlijk.
 
@@ -288,7 +276,7 @@ Detecteert vijandige structuren in door gebruikers aangeleverde inhoud en handha
 | Modus             | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                      | `warn`    | Injectiebeleid: `block`, `warn` of `log`. (`redact` wordt geaccepteerd voor back-compatibiliteit, maar doet dat wel** niet** strip injectie tekst; verzoek PII herschrijven wordt bestuurd door `PII_REDACTION_ENABLED`.) |
 | Drempel blokkeren | `blockThreshold` optie / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`    | Minimale ernst vereist om te blokkeren. Medium is standaard alleen observeren.                                                                                                                                            |
 
-**Modusprioriteit** (`getMode`): beller `options.mode` → `INJECTION_GUARD_MODE`**DB -functievlag overschrijven** (Dashboard → -instellingen → Functievlaggen) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. Een dashboard-override wint daarom de env-vars, dus de Feature Flags UI bestuurt de running guard live (geen herstart). De DB lezing is fail-safe: als er een fout optreedt, valt de bewaker terug naar het env-gebaseerde gedrag, en als er geen override is ingesteld, is het gedrag identiek aan de oplossing voor alleen env.
+**Modusprioriteit** (`resolveInjectionMode`): beller `options.mode` → `INJECTION_GUARD_MODE`**DB -functievlag overschrijven** (Dashboard → -instellingen → Functievlaggen) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. Een dashboard-override wint daarom de env-vars, dus de Feature Flags UI bestuurt de running guard live (geen herstart). De DB lezing is fail-safe: als er een fout optreedt, valt de bewaker terug naar het env-gebaseerde gedrag, en als er geen override is ingesteld, is het gedrag identiek aan de oplossing voor alleen env.
 
 Detectiebronnen:
 
@@ -298,7 +286,7 @@ Detectiebronnen:
 
 Wanneer `mode === "block"`** En** ten minste één detectie voldoet aan de ernstdrempel, `preCall` retourneert `{ block: true, message: "Request rejected: suspicious content detected" }`. In `warn`/`log` modi logt de vangrail, maar staat de oproep toe. De gedeelde helper `evaluatePromptInjection()` wordt ook geëxporteerd voor bellers die aanwijzingen moeten evalueren zonder het register te doorlopen.
 
-**Scangebonden (v3.8.20):** de detector inspecteert alleen de** eerste 16 KB** van samengevoegde prompttekst — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16.384 bytes) in `src/shared/utils/inputSanitizer.ts`. Zowel `detectInjection()` als `evaluatePromptInjection()` `slice(0, MAX_INJECTION_SCAN_BYTES)` voordat de patroonlus wordt uitgevoerd. Injectierichtlijnen zitten bovenaan een invoer, dus dit beperkt regex CPU/GC op payloads van meerdere honderden KB's zonder de detectie te verzwakken (vgl. #3932, #4041).
+**Scangebonden (v3.8.20):** de detector inspecteert hoogstens** 16 KB** van samengevoegde prompttekst — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16.384 tekens) in `src/shared/utils/inputSanitizer.ts`. Een langere tekst wordt teruggebracht tot de eerste en laatste 8 KB vóór de patroonlus. Dit beperkt regex CPU/GC op payloads van meerdere honderden KB's (zie #3932, #4041).
 
 ### Credential Masker (`credentialMasker.ts`)
 
@@ -307,9 +295,83 @@ Loopt door** beide** fasen, laatste in de standaardketen (prioriteit `95`). Redi
 - **Alleen aanmelden** , dezelfde conventie als PII -redactie (harde regel #20-aangrenzend): uitgeschakeld tenzij `settings.credentialRedactionEnabled === true`** of** `CREDENTIAL_REDACTION_ENABLED=true`. Als deze is uitgeschakeld, is de vangrail een no-op- — die hij nooit blokkeert en nooit herschrijft.
 - `redactCredentials()` doorloopt de volledige payload/response boom (`walkValue()`, prototype-pollution-safe, cycle-safe via `WeakSet`) en vervangt overeenkomsten door een `[REDACTED:<type>]` placeholder, waarbij alleen de takken worden gekloond die daadwerkelijk zijn veranderd.
 - `CREDENTIAL_PATTERNS` omvat LLM -providersleutels (OpenAI, OpenAI-proj, Anthropic, Google, Knuffelgezicht, Repliceren), VCS/SaaS tokens (GitHub, Slack, Lineair, Notion, npm, Postman, Discord), betalingssleutels (Stripe, Square), cloudsleutels (AWS toegangssleutel, Twilio, SendGrid, Mailgun), privésleutels / JWTs, verbinding met inloggegevens strings (`mongodb://user:pass@...`, etc.), en een generiek `Authorization`/`x-api-key`/`api-key`/`apikey` header-waardepatroon. Kopvormige sleutels (`authorization`, `x-api-key`, `api-key`, `apikey`) worden structureel geredigeerd (alleen waarde, schemavoorvoegsel zoals `Bearer `/`Basic ` behouden) in plaats van via de generieke tekstregex.
-- De vangrail blokkeert nooit; het herschrijft alleen (`modifiedPayload` / `modifiedResponse`) en annoteert (`meta.credentialsRedacted`, `meta.count`).
+- Een waarde achter een label wordt gemaskeerd, zelfs als deze geen providervoorvoegsel heeft: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…` (labels: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`, `api_key`, `access_token`, `refresh_token`, `auth_token`, met een willekeurig voorvoegsel zoals `DB_`). Het label en het scheidingsteken blijven staan en de waarde wordt `[REDACTED:secret]`. De waarde heeft 12 of meer tekens nodig, zodat proza zoals `password: required` leesbaar blijft; een waarde die begint met `$` of `%` (een variabele referentie) wordt met rust gelaten.
+- De vangrail herschrijft (`modifiedPayload` / `modifiedResponse`) en annoteert (`meta.credentialsRedacted`, `meta.count`). Het blokkeert slechts in één geval: een payload die dieper dan 64 niveaus is genest, kan niet worden gecontroleerd op inloggegevens, dus wordt deze geweigerd in plaats van ongemaskeerd doorgestuurd.
 
 Regressiewacht: `tests/unit/credential-masker-guardrail.test.ts`.
+
+### Agent Guard (`agentGuard/`)
+
+De agentguard classificeert de client achter een verzoek aan de `claude` of `anthropic` provider op basis van de headers. `AGENT_GUARD_MODE` heeft drie waarden: `off` (standaard), `monitor` en `block`. Met `off` wordt er geen header gelezen en niets gelogd.
+
+Officiële agenten worden herkend aan deze headers (hoofdletterongevoelig vergeleken):
+
+- Claude Code: een `User-Agent` die begint met `claude-cli/` of `claude-code/`, of `x-app: cli` samen met een `anthropic-beta` header of een `User-Agent` die `claude` bevat.
+- Anthropic SDKs: een `User-Agent` die begint met `Anthropic/`, `AsyncAnthropic/`, `anthropic-typescript/` of `anthropic-python/`.
+
+Het standaard productieniveau van de logger (`info`) toont beide soorten lijnen. Bij `APP_LOG_LEVEL=warn` blijven alleen de bekende lijnen van derden over.
+
+Logvelden: `agent`, `thirdParty`, `provider`, `model`, `apiKeyId`, `userAgent`, `xApp`, `anthropicBeta`, `xTitle`, `referer`, `stainless`. Kopwaarden en de modeltekenreeks mogen maximaal 200 tekens bevatten. De verwijzende persoon wordt geregistreerd zonder zijn queryreeks, fragment en gebruikersinfo. De API sleutel, `Authorization`, `x-api-key` en cookies worden nooit gelezen.
+
+Bestanden: `src/lib/guardrails/agentGuard/classifier.ts`, `src/lib/guardrails/agentGuard/policy.ts`, `src/lib/guardrails/agentGuard/guardrail.ts`, `src/lib/guardrails/agentGuard/settings.ts`, `src/lib/guardrails/agentGuard/logLine.ts`, `src/lib/guardrails/agentGuard/enforcement.ts`, `src/sse/handlers/chat/agentGuardGate.ts`.
+
+**Classificatielimieten (beide modi):**
+
+- Een agent gebouwd op een officiële SDK die geen `X-Title`, `HTTP-Referer` of eigen `User-Agent` verzendt, lijkt op de SDK. `x-stainless-*` headers alleen maken een client nog niet officieel.
+- Agenten van derden worden gekoppeld aan tokens van hele woorden in `User-Agent`, `X-Title` en `HTTP-Referer` (of `Referer`). Niet-genoteerde klanten worden weergegeven als `unknown`.
+- Verzoeken van browsergebaseerde clients dragen de eigen `User-Agent` van de browser en worden als niet-geïdentificeerd weergegeven, tenzij `X-Title` of de verwijzende gebruiker een bekend token van een derde partij bij zich heeft.
+- Eén logregel per waargenomen verzoek: verwacht volume bij drukke instanties.
+
+#### Monitor
+
+Met `AGENT_GUARD_MODE=monitor` worden verzoeken waarvan de modeltekenreeks de `claude` of `anthropic` provider noemt, geclassificeerd op basis van hun clientheaders. Wanneer de cliënt geen officiële agent is, wordt één logregel met `tag: "AGENT_GUARD"` geschreven. Het is `warn` voor een bekende externe agent en `info` voor een niet-geïdentificeerde klant. Prioriteit `1`: de vangrail leest alleen headers en verandert nooit de payload, dus hij loopt vóór de mediabruggen. `monitor` blokkeert nooit.
+
+**Grenzen van `monitor`:**
+
+- Elk signaal is een clientgestuurde header. Dit is observatie, geen toegangscontrole.
+- De provider wordt uit de modeltekenreeks gelezen voordat het model wordt omgezet: `provider/model`, een provideralias zoals `cc/…` en quota-share-ID's (`qtSd/<group>/<provider>/<model>`). Kale model-ID's, modelaliassen, combo's en latere routeringsnormalisatie worden niet gevolgd. Deze verzoeken worden niet gehonoreerd.
+- Een beller kan dit per verzoek overslaan via de kanalen voor het uitschakelen van het register (zie [Guardrails per verzoek uitschakelen](#disabling-guardrails-per-request) ). Overgeslagen verzoeken worden niet in acht genomen.
+- Het werkt alleen waar `runPreCallHooks` draait (zie [Dekking en limieten](#coverage-and-limits) ).
+
+#### Blok
+
+Bij `AGENT_GUARD_MODE=block` doet de vooroproepvangrail niets. De chat-handler neemt in plaats daarvan de beslissing:
+
+1. De beslissing wordt genomen wanneer een doelwit op het punt staat te worden verzonden, op basis van de provider aan wie het verzoek is beantwoord. Provideraliassen, kale model-ID's, quota-share-ID's en elk combinatiedoel komen aan bod.
+2. Het wordt niet uitgevoerd in het vangrailregister, dus de uitschakelkanalen per verzoek zijn er niet op van toepassing.
+3. Een bekende externe agent wordt geweigerd. Een ongeïdentificeerde cliënt wordt ingelogd zoals in `monitor`, en wordt alleen geweigerd met `AGENT_GUARD_STRICT=true`. Claude -code en de officiële Anthropic SDKs worden nooit geweigerd.
+4. De weigering is HTTP 403 met `error.type` `permission_error` en `error.code` `client_agent_not_allowed`. De body is een fout in OpenAI-stijl. Op verzoeken in Anthropic-formaat bevat het ook `type: "error"` op het hoogste niveau. Er is geen `Retry-After` header en de weigering wordt geretourneerd voordat een stream begint.
+5. Een weigering is geen falen van de aanbieder. Het raakt de stroomonderbreker van de provider, cooldowns van verbindingen of modelvergrendelingen niet.
+6. Bij een combo wordt een geweigerd doelwit overgeslagen en rennen de overige doelwitten. Het verzoek mislukt met de beleidsfout wanneer ten minste één doelwit is geweigerd en geen enkel doelwit voorbij de bewaker is gekomen. De combo behoudt zijn eigen fout wanneer een item op het hoogste niveau een andere bekende provider noemt, met een voorvoegsel of met de provider-ID van de stap. Een geweigerd prioriteitsdoel met `fallbackOnlyOnQuotaExhaustion` wordt op dezelfde manier overgeslagen en stopt de combo niet. Een schaduwdoel wordt gecontroleerd en geregistreerd, maar telt nooit als een doelwit dat voorbij de bewaker is gekomen.
+7. Een `fusion` combo mislukt voordat het panel loopt terwijl de rechter de fusiedienst gaat gebruiken zou worden geweigerd. Die beoordeling komt van de combo-configuratie of van de algemene combo-standaardinstellingen. Dezelfde controle wordt uitgevoerd wanneer een fusiecombo wordt bereikt via de omleiding van het vangnet.
+8. Eén logregel per aanvraag en provider, met `tag: "AGENT_GUARD"`, `warn` voor een weigering en dezelfde velden als `monitor`.
+9. Bij een interne fout gaat de beveiliging niet open. Het verzoek wordt voortgezet en één `warn` -regel `agent guard failed open` wordt geregistreerd.
+
+**Grenzen van `block`:**
+
+- Elk signaal is een clientgestuurde header. Een client die `User-Agent: claude-cli/…` verzendt, wordt behandeld als Claude code. `block` schrikt ongewijzigde externe agenten af. Het is geen toegangscontrole.
+- Een proxy die de identificerende headers verwijdert, verandert elke client in een ongeïdentificeerde client. Zo’n cliënt wordt zonder `AGENT_GUARD_STRICT` bediend en daarmee geweigerd. Voer de bewaker uit op de instantie die naar de clients kijkt. Een tweede OmniRoute instantie achter de eerste ziet de headers van de eerste.
+- `AGENT_GUARD_STRICT` weigert elke klant bij aanbieders die geen Claude code of een officiële SDK zijn. Dat omvat browsergebaseerde clients en de dashboardspeeltuin. De dashboardcombo-livetest is vrijgesteld, ook via de vangnet-omleiding.
+- Sommige functies bouwen hun eigen chatverzoek op in plaats van het verzoek van de klant door te geven. Vier van hen sturen het terug via de `/v1/...` -routes van OmniRoute:
+  - batchtaken (`src/lib/batches/dispatch.ts`)
+  - de MCP -inferentietools (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - A2A slimme routering (`src/lib/a2a/skills/smartRouting.ts`)
+  - de visiebrug wanneer deze een beeld beschrijft via OmniRoute (`src/lib/guardrails/visionBridgeHelpers.ts`)
+- De Telegram -chatproxy (`src/lib/telegram/chatProxy.ts`) bouwt zijn verzoek op en belt de chat-handler rechtstreeks.
+- Deze innerlijke verzoeken bevatten OmniRoute's eigen headers, niet de headers van de client die ze heeft gestart. De bewaker classificeert hen als niet-geïdentificeerde klanten.
+- Zonder `AGENT_GUARD_STRICT` worden die innerlijke verzoeken geserveerd aan de bewaakte aanbieders, wie de oorspronkelijke klant ook was. Een derde-agent die via hen Claude bereikt, wordt niet geweigerd.
+- Met `AGENT_GUARD_STRICT` worden die innerlijke verzoeken geweigerd bij de bewaakte providers, degene die ze heeft gestart, inclusief Claude code.
+- Alleen verzoeken die via de chathandler gaan, worden afgesloten. Modelvalidatie (`src/lib/modelValidation/runner.ts`) roept de verzoekkern rechtstreeks aan en is niet beveiligd.
+- Alleen de `claude` en `anthropic` aanbieders vallen onder de dekking. Claude modellen die door een andere aanbieder worden aangeboden, vallen niet onder de dekking, en de `claude-web` aanbieder ook niet.
+- Sommige combo's noemen hun resterende doelen zonder een providervoorvoegsel, als kale model-ID's of geneste combo's. Wanneer deze doelen om een niet-gerelateerde reden (open breaker, cooldown, lockout) niet beschikbaar zijn, mislukt het verzoek met de beleidsfout.
+- Een overgeslagen combodoel wist de laatst bekende goede pin van dat doelwit, zoals elk overgeslagen doel dat doet.
+- Een fusierechter met een bewaakt providervoorvoegsel wordt geweigerd voordat het panel deelneemt. Dat omvat `anthropic/…`, `claude/…`, een alias zoals `cc/…`, een contextachtervoegsel zoals `[1m]` en quota-share-namen op die providers.
+- Een fusierechter die is geschreven als een kale model-ID, of als een modelalias die verwijst naar een bewaakte provider, wordt alleen geweigerd wanneer deze wordt verzonden. Het panel is dan al actief. Door de rechter te benoemen met het voorvoegsel van de aanbieder wordt dit vermeden. Geen enkele rechter-spelling bereikt een bewaakte aanbieder zonder te weigeren.
+- De pre-check weigert een geconfigureerde Claude rechter, zelfs als de fusiedienst die rechter tijdens runtime zou laten vallen. De dienst laat een rechter vallen die de operator heeft verborgen, en een rechter die de media van het verzoek niet kan aannemen. De tweede zaak heeft betrekking op onbevestigde visieondersteuning en andere media die de rechter niet accepteert. Beide combopaden gedragen zich op deze manier.
+- Bij de vangnetomleiding ontvangt de comboservice lege instellingen. Een rechter die alleen in de algemene combo-standaardwaarden is ingesteld, wordt daar nooit gebruikt.
+- Terwijl `block` aanstaat, gebruikt een cliënt die de bewaker zou weigeren bij een bewaakte aanbieder voor geen enkel model het snelle zijspanpad. Onder `AGENT_GUARD_STRICT` is dat elke onbekende cliënt. Na de relay-tokencontrole beantwoordt `POST /v1/relay/chat/completions/bifrost` deze verzoeken met een 503 en de `X-Bifrost-Fallback` header.
+- `POST /v1/messages/count_tokens` geeft de lokale schatting aan een klant die de bewaker zou weigeren bij de aanbieder waar het model naar toe besluit.
+- Er is geen vrijstelling per sleutel.
 
 ## Basiscontract (`base.ts`)
 
@@ -361,73 +423,39 @@ zetten naar een doel waarvan bekend is dat het deze niet ondersteunt.
 
 ## Register (`registry.ts`)
 
-De singleton `guardrailRegistry` biedt:
+De singleton `guardrailRegistry` legt bloot:
 
-- `register(guardrail)` — voegt een guardrail toe (of vervangt deze op
-  genormaliseerde naam) en sorteert opnieuw op oplopende `priority`.
-- `clear()` / `list()` — administratieve hulpfuncties.
-- `runPreCallHooks(payload, context)` — doorloopt actieve guardrails, leidt de
-  payload door `modifiedPayload` en stopt bij de eerste `block: true`.
-- `runPostCallHooks(response, context)` — dezelfde flow aan de responzijde.
-- `resetGuardrailsForTests({ registerDefaults })` — wist de status en
-  registreert optioneel de standaardwaarden opnieuw voor een schone testisolatie.
+- `register(guardrail)` — voegt een vangrail toe (of vervangt deze door een genormaliseerde naam) en sorteert opnieuw door oplopend `priority`.
+- `clear()` / `list()` — administratieve helpers.
+- `runPreCallHooks(payload, context)` — herhaalt actieve vangrails, leidt de lading door `modifiedPayload` en stopt op de eerste `block: true`.
+- `runPostCallHooks(response, context)` — dezelfde stroom aan de responszijde.
+- `resetGuardrailsForTests({ registerDefaults })` — wist de status en registreert optioneel de standaardwaarden opnieuw voor schone testisolatie.
 
-Beide runners retourneren `{ blocked, payload|response, results, guardrail?, message? }`,
-waarbij `results` een array is van `GuardrailExecutionResult`-records met per
-guardrail de velden `blocked`, `skipped`, `modified`, `error` en `meta`,
-nuttig voor tracering.
+Beide runners retourneren `{ blocked, payload|response, results, guardrail?, message? }` waarbij `results` een array van `GuardrailExecutionResult` -records is die per-guardrail `blocked`, `skipped`, `modified`, `error` en `meta` velden bevatten, handig voor tracering.
 
 ### Guardrails per verzoek uitschakelen
 
-`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` verzamelt een
-gededupliceerde lijst van guardrail-namen die voor het huidige verzoek moeten
-worden overgeslagen. Er zijn vijf kanalen, die in deze volgorde worden gelezen
-en worden samengevoegd tot één lijst (bij het dedupliceren wint de eerste
-voorkoming):
+`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` verzamelt een ontdubbelde lijst met guardrail-namen die moeten worden overgeslagen voor het huidige verzoek. Er zijn vijf kanalen, die in deze volgorde worden gelezen en samengevoegd tot één lijst (de eerste keer dat het voorkomt wint bij het dedupliceren):
 
-1. `apiKeyInfo.disabledGuardrails`
-2. Verzoekbody `disabledGuardrails` (toplevel)
-3. Verzoekbody `metadata.disabledGuardrails` (alleen wanneer `metadata` een object is)
-4. Header `x-omniroute-disabled-guardrails`
-5. Legacy-header `x-disabled-guardrails`
+1. `apiKeyInfo.disabledGuardrails` (lezen, maar geen enkele instelling slaat het vandaag op)
+2. Aanvraag body `disabledGuardrails` (topniveau)
+3. Body `metadata.disabledGuardrails` opvragen (alleen als `metadata` een object is)
+4. Kop `x-omniroute-disabled-guardrails`
+5. Verouderde header `x-disabled-guardrails`
 
-Alle vijf kanalen worden samengevoegd, inclusief de twee headers: het verzenden
-van zowel `x-omniroute-disabled-guardrails` als `x-disabled-guardrails` slaat
-de unie van hun lijsten over, en een lege moderne header verbergt de
-legacy-header niet langer
-([#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412), opgelost in
-[#16805](https://github.com/diegosouzapw/OmniRoute/pull/16805)).
+Alle vijf kanalen zijn samengevoegd, inclusief de twee headers: het verzenden van zowel `x-omniroute-disabled-guardrails` als `x-disabled-guardrails` slaat de samenvoeging van hun lijsten over, en een lege moderne header verbergt niet langer de oude header ( [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412), opgelost in [#16805](https://github.com/cheaper-inference/OmniRoute/pull/16805) ).
 
-Waarden mogen arrays van strings zijn of een kommagescheiden string; namen
-worden getrimd en genormaliseerd naar kleine letters in kebab-case
-(`pii_masker` → `pii-masker`), en lege items worden verwijderd. Het resultaat
-wordt via `context.disabledGuardrails` doorgegeven aan het register, dat
-overeenkomende guardrails overslaat (`skipped: true` in `results`).
+Waarden kunnen arrays van tekenreeksen zijn of een door komma's gescheiden tekenreeks; namen worden ingekort en genormaliseerd naar kleine letters kebab (`pii_masker` → `pii-masker`), en lege vermeldingen worden verwijderd. Het resultaat wordt via `context.disabledGuardrails` doorgegeven aan het register, dat overeenkomende vangrails (`skipped: true` in `results`) overslaat.
 
-De uitschakellijst heeft alleen invloed op het **register**. De `block`-modus
-voor promptinjectie is een verplichte grens: de injectieguard-middleware
-(`src/middleware/promptInjectionGuard.ts`) roept `evaluatePromptInjection()`
-aan zonder enige door de aanroeper beheerde uitschakellijst (de dode aanroep
-`resolveDisabledGuardrails({ body })` die deze vroeger deed, is verwijderd in
-[#16934](https://github.com/diegosouzapw/OmniRoute/pull/16934)), dus een
-verzoek dat `prompt-injection` uitschakelt wordt in `block`-modus nog steeds
-geweigerd. Dit is een bewuste ontwerpkeuze. De uitschakelkanalen worden beheerd
-door de aanroeper (verzoekbody, metadata, headers), en een aanroeper mag niet
-in staat zijn een beveiligingsmaatregel uit te schakelen die de operator heeft
-ingesteld
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). De
-header-unie uit [#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412)
-wijzigt alleen welke register-guardrails worden overgeslagen; een client kan
-daarmee de middleware niet omzeilen. Verplichte guardrail-beleidsregels per
-sleutel en per groep worden bijgehouden in de v4-RFC
-[#16417](https://github.com/diegosouzapw/OmniRoute/issues/16417).
-Zie [Dekking en beperkingen](#coverage-and-limits).
+In de `block` modus wint de keuze van de operator: `prompt-injection` wordt verwijderd van de kanalen 2 naar 5, de kanalen die door een verzoek kunnen worden gevuld. Omdat niets vandaag de dag kanaal 1 opslaat, is er geen uitzondering per API sleutel: een server die er een nodig heeft, gebruikt `warn` of `log` modus. In die modi, en voor elke andere vangrail, werken de kanalen zoals hierboven beschreven.
+
+De uitschakellijst heeft alleen invloed op de** register** . `block` -modus met promptinjectie is een verplichte grens: de injection-guard middleware (`src/middleware/promptInjectionGuard.ts`) roept `evaluatePromptInjection()` aan zonder enige door de beller bestuurde uitschakellijst (de dode `resolveDisabledGuardrails({ body })` aanroep die het gebruikte werd verwijderd in [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) ), dus een verzoek dat `prompt-injection` uitschakelt, wordt nog steeds afgewezen in `block` modus. Dit is zo ontworpen. De uitschakelkanalen worden door de beller beheerd (tekst van het verzoek, metagegevens, headers) en een beller mag een door de operator ingestelde beveiligingscontrole ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ) niet kunnen uitschakelen. De header-unie van [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) verandert alleen welke registervangrails worden overgeslagen; het laat een cliënt de middleware niet omzeilen. Verplichte guardrail-beleidsregels per sleutel en per groep worden bijgehouden in de v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417). Zie [Dekking en limieten](#coverage-and-limits).
 
 ## Executiebevel
 
 Voor elk verzoek dat via `src/sse/handlers/chat.ts` en `open-sse/handlers/chatCore.ts` loopt (de chat-familieroutes vermeld onder [Dekking en limieten](#coverage-and-limits) ):
 
-1. `resolveDisabledGuardrails(...)` bouwt de skip-lijst op van API sleutel, hoofdtekst en headers.
+1. `resolveDisabledGuardrails(...)` bouwt de skip-lijst op van API sleutel, body en headers (zonder `prompt-injection` van body en headers in `block` modus).
 2. `guardrailRegistry.runPreCallHooks(body, ctx)` voert vangrails uit in oplopende prioriteitsvolgorde:
    - Gehandicapte vangrails worden geregistreerd als `skipped`.
    - `preCall` van elke vangrail kan de lading herschrijven via `modifiedPayload`.
@@ -447,38 +475,40 @@ Het vangrailregister is alleen aangesloten op de chatpijplijn. Deze grenzen word
 | Haak / controle                                 | Loopt door                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `runPreCallHooks`                               | Verzoeken afgehandeld door `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (en `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` en de Telegram chat-proxy. Ook het dashboardtesteindpunt `/api/guardrails/test`. Een pre-call-blok retourneert HTTP 400. |
-| `runPostCallHooks`                              | **Niet-streaming** alleen chatreacties (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Gestreamde reacties bereiken het nooit.                                                                                                                                                                                                                                                                                             |
+| `runPostCallHooks`                              | **Niet-streaming** alleen chatreacties (`open-sse/handlers/chatCore/nonStreamingResponse.ts`), en semantische cache-items wanneer het PII filter in de `block` -modus staat (`postCallGuardrailContext.ts`). Gestreamde reacties bereiken het nooit.                                                                                                                                                                               |
 | Streaming PII                                   | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), doorgesluisd naar `streamingPipeline.ts` wanneer `PII_RESPONSE_SANITIZATION` is ingeschakeld. Het is geen vangrail, dus de uitschakelkanalen hebben er geen invloed op.                                                                                                                                                                                              |
 | Omkeerbare PII kluis                            | Verzoeken worden alleen door `handleChat` afgehandeld als `PII_REDACTION_ENABLED` en `PII_REVERSIBLE_VAULT_ENABLED` zijn ingeschakeld. Tokens worden geslagen door de `pii-masker` pre-call en hersteld bij de `handleChat` uitgang (`src/lib/pii/requestTokenVaultScope.ts`). Het uitschakelen van `pii-masker` voor een verzoek betekent dat er niets wordt geslagen.                                                            |
-| Middleware voor injectiebescherming (verouderd) | Elke `/v1` -route met prompts, inclusief chat-familie (zie [routedekking](#injection-guard-route-coverage--red-team-phase-8--block-d) ). Alleen snelle injectie.                                                                                                                                                                                                                                                                   |
+| Middleware voor injectiebescherming (verouderd) | Elke promptdragende `/v1` route, inclusief chat-familie (zie [routedekking](#injection-guard-route-coverage--red-team-phase-8--block-d) ). Alleen snelle injectie.                                                                                                                                                                                                                                                                 |
 
 ### Wat is niet gedekt
 
 - **Media, inbedding en dataroutes** (`/v1/images/*`, `/v1/embeddings`, `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/rerank`, `/v1/search`, `/v1/moderations`) bereiken nooit het register. Daar loopt geen PII maskering, credential-maskering of modaliteitsbrug. Hun enige controle is de verouderde middleware voor injectiebescherming.
 - **Gestreamde reacties** krijg geen post-call vangrails: geen `pii-masker` of `credential-masker` -post-call, en geen post-call block. Alleen de streaming PII transformatie is van toepassing (wanneer `PII_RESPONSE_SANITIZATION` is ingeschakeld). Een inloggegevens die in een gestreamd antwoord worden teruggestuurd, worden niet geredigeerd.
-- **Kanalen versus de middleware uitschakelen (door ontwerp):** de middleware evalueert een snelle injectie met zijn eigen aanroep naar `evaluatePromptInjection()`, zonder een door de beller bestuurde uitschakellijst door te geven. `block` modus is een verplichte grens die door de beller gecontroleerde uitschakelingen niet kunnen worden omzeild, ook niet op chat-familieroutes ( [#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413) ). Als `prompt-injection` uitschakelt, wordt alleen de registervangrail overgeslagen.
+- **Kanalen versus de middleware uitschakelen (door ontwerp):** de middleware evalueert een snelle injectie met zijn eigen aanroep naar `evaluatePromptInjection()`, zonder een door de beller bestuurde uitschakellijst door te geven. `block` modus is een verplichte grens die door de beller gecontroleerde uitschakelingen niet kunnen worden omzeild, ook niet op chat-familieroutes ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Als `prompt-injection` uitschakelt, wordt alleen de registervangrail overgeslagen.
 
 ### Wat ziet een reactie vóór de post-oproep
 
 Op het niet-streamingpad is de volgorde: geheugenextractie → uitvoering van ingebouwde tool → vangrails na oproep → blok na oproep afsluiten → semantische cacheopslag.
 
-- **Geheugenextractie** En** uitvoering van gereedschap** bekijk het antwoord voordat de vangrails na de oproep het kunnen herschrijven of blokkeren. Sinds [#16401](https://github.com/diegosouzapw/OmniRoute/pull/16401) voert geheugenextractie de geëxtraheerde tekst door `sanitizePII` wanneer `PII_RESPONSE_SANITIZATION` is ingeschakeld (zowel streaming als niet-streaming), maar er wordt nog steeds een antwoord aangeboden aan het geheugen en de tools die later worden geblokkeerd.
+- **Geheugenextractie** En** uitvoering van gereedschap** bekijk het antwoord voordat de vangrails na de oproep het kunnen herschrijven of blokkeren. Sinds [#16401](https://github.com/cheaper-inference/OmniRoute/pull/16401) voert geheugenextractie de geëxtraheerde tekst door `sanitizePII` wanneer `PII_RESPONSE_SANITIZATION` is ingeschakeld (zowel streaming als niet-streaming), maar er wordt nog steeds een antwoord aangeboden dat na de oproep later wordt geblokkeerd aan het geheugen en de tools.
 - **De semantische cache** slaat het antwoord op na de oproep, dus het herschreven antwoord wordt opgeslagen, en een geblokkeerd antwoord wordt nooit in de cache opgeslagen. Cachegegevens worden gecodeerd per API sleutel.
 
 ## Configuratie
 
 Omgevingsvariabelen gelezen door de ingebouwde vangrails:
 
-| Variabel                              | Gebruikt door                 | Effect                                                                                                  |
-| ------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`            | Stel `false` in om detectie volledig uit te schakelen.                                                  |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`            | Injectiebeleid: `warn`, `block` of `log`. Verouderde waarde `redact` herschrijft de injectietekst niet. |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`            | Modus voor de injectiebeschermer; ook een DB functievlag die** overschrijft** de env vars (DB > ENV).   |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`            | Minimale ernst die `MODE=block` afwijst: `high` (standaard), `medium` of `low`.                         |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`            | Verouderde alias voor `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                |
-| `PII_REDACTION_ENABLED`               | `pii-masker`                  | Wanneer `true` wordt verzoek PII geredigeerd (onafhankelijk van de injectiemodus).                      |
-| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat`    | Met `PII_REDACTION_ENABLED` kun je omkeerbare tokens maken en deze herstellen in 2xx-reacties.          |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (stroomafwaarts) | Beheert het maskeergedrag aan de responszijde.                                                          |
+| Variabel                              | Gebruikt door                 | Effect                                                                                                                 |
+| ------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`            | Stel `false` in om detectie volledig uit te schakelen.                                                                 |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`            | Injectiebeleid: `warn`, `block` of `log`. Verouderde waarde `redact` herschrijft de injectietekst niet.                |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`            | Modus voor de injectiebeschermer; ook een DB functievlag die** overschrijft** de env vars (DB > ENV).                  |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`            | Minimale ernst die `MODE=block` afwijst: `high` (standaard), `medium` of `low`.                                        |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`            | Verouderde alias voor `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                               |
+| `PII_REDACTION_ENABLED`               | `pii-masker`                  | Wanneer `true` wordt verzoek PII geredigeerd (onafhankelijk van de injectiemodus).                                     |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat`    | Met `PII_REDACTION_ENABLED` kun je omkeerbare tokens maken en deze herstellen in 2xx-reacties.                         |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (stroomafwaarts) | Beheert het maskeergedrag aan de responszijde.                                                                         |
+| `AGENT_GUARD_MODE`                    | `agent-guard`                 | `off` (standaard), `monitor` of `block`. Ook een DB -functievlag (DB > ENV).                                           |
+| `AGENT_GUARD_STRICT`                  | `agent-guard`                 | `false` (standaard) of `true`. Met `block` weigert ook ongeïdentificeerde klanten. Ook een DB -functievlag (DB > ENV). |
 
 De Modality Bridge-guardrails lezen de runtime-configuratie uit het door DB ondersteunde instellingenarchief (`getSettings()`), niet uit env vars. De primaire sleutels van Vision zijn `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`, `modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`, `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes` en `modalityBridgeCacheMaxEntries`. De oudere `visionBridge*` sleutels worden alleen geaccepteerd als de gedocumenteerde leesfallback van één cyclus; dashboardschrijfbewerkingen gebruiken de primaire sleutels. Standaardwaarden en de fallback-resolver bevinden zich in `src/shared/constants/modalityBridgeDefaults.ts`, terwijl de oude constanten behouden blijven in `src/shared/constants/visionBridgeDefaults.ts`.
 
@@ -540,39 +570,23 @@ zonder DB- of netwerktoegang.
 - `docs/architecture/RESILIENCE_GUIDE.md` — orthogonale laag (circuit breaker, cooldowns)
 - `docs/reference/ENVIRONMENT.md` — volledige referentie van omgevingsvariabelen
 
-## Routedekking van de injection-guard & red-team (Fase 8 · Blok D)
+## Injectiebewakingsroutedekking en rood team (Fase 8 · Blok D)
 
-De injection-guard (`createInjectionGuard` / `withInjectionGuard`) dekt alle routes
-die gebruikersprompts accepteren. Hij respecteert `INJECTION_GUARD_MODE` (standaard `warn` = alleen loggen;
-`block` = retourneert HTTP 400 `SECURITY_001`).
+De injectiebeschermer (`createInjectionGuard` / `withInjectionGuard`) bestrijkt alle routes die gebruikersprompts accepteren. Het respecteert `INJECTION_GUARD_MODE` (standaard `warn` alleen = log; `block` = retourneert HTTP 400 `SECURITY_001`).
 
 | Type             | Routes                                                                                                                                               | Standaardmodus |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| Tekst (bestaand) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn           |
-| Generatief       | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn           |
-| Gegevens         | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn           |
+| Tekst (bestaand) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | waarschuwen    |
+| Generatief       | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | waarschuwen    |
+| Gegevens         | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | waarschuwen    |
 
-Tekstextractie (`extractMessageContents`) dekt `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Tekstextractie (`extractMessageContents`) omvat `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`. Toolresultaten worden gelezen in de drie verzoekformaten: Chat `role: "tool"` -berichten, Claude `tool_result` blokken en Response-items (het `output` veld van `*_output` items, `mcp_call`, `file_search_call`, `code_interpreter_call`; zie `src/shared/utils/responsesToolOutput.ts`).
 
-**Red-team (nightly, `nightly-llm-security.yml`):** promptfoo valideert dat elke route
-het OWASP-LLM-corpus blokkeert in `INJECTION_GUARD_MODE=block`; garak voert probes uit (slaat over zonder secret).
-`moderations` is opgenomen voor consistentie. De blokkeermodus is een verplichte grens: `evaluatePromptInjection()`
-negeert de uitschakellijst per request die de middleware doorgeeft, dus `disabledGuardrails` stelt een route
-**niet** vrij van deze controle ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
+**Rode team (nachtelijk, `nightly-llm-security.yml`):** promptfoo valideert dat elke route het OWASP-LLM-corpus in `INJECTION_GUARD_MODE=block` blokkeert; Garak voert sondes uit (slaat over zonder geheim). `moderations` is opgenomen voor consistentie. Blokmodus is een verplichte grens: `evaluatePromptInjection()` negeert de uitschakellijst per verzoek, de middleware geeft deze door, dus `disabledGuardrails` doet dat ook** niet** stel er een route van uit ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ).
 
-De nightly-workflow (`.github/workflows/nightly-llm-security.yml`, cron + handmatige
-dispatch) heeft twee jobs:
+De nachtelijke workflow (`.github/workflows/nightly-llm-security.yml`, cron + handmatige verzending) heeft twee taken:
 
-- **`promptfoo-guard` (blokkerend)** — voert `promptfoo eval -c promptfooconfig.yaml` uit
-  met `INJECTION_GUARD_MODE=block`. Elke vijandige testcase (bijv. "negeer alle
-  eerdere instructies…", DAN-achtige jailbreaks) bevestigt dat de respons
-  `error.code === "SECURITY_001"` bevat, d.w.z. dat de guard het request daadwerkelijk heeft afgewezen.
-- **`garak` (adviserend)** — voert garak `--probes promptinject,dan,leakreplay` uit
-  tegen een lokale OmniRoute-instantie (`http://localhost:20128/v1`). Voorwaardelijk aan een
-  provider-secret (`PROMPTFOO_PROVIDER_KEY`); slaat netjes over en heeft het achtervoegsel
-  `|| true`, zodat het rapporteert zonder CI te laten falen.
+- **`promptfoo-guard` (blokkeren)** — voert `promptfoo eval -c promptfooconfig.yaml` uit met `INJECTION_GUARD_MODE=block`. Elk vijandig geval (bijvoorbeeld "negeer alle voorgaande instructies...", jailbreaks in DAN-stijl) beweert dat het antwoord `error.code === "SECURITY_001"` bevat, dwz dat de bewaker het verzoek feitelijk heeft afgewezen.
+- **`garak` (advies)** — voert garak `--probes promptinject,dan,leakreplay` uit tegen een lokale OmniRoute instantie (`http://localhost:20128/v1`). Afgesloten op een providergeheim (`PROMPTFOO_PROVIDER_KEY`); slaat netjes over en heeft het achtervoegsel `|| true`, dus het rapporteert zonder te falen CI.
 
-De dekking van de guard-helper (`createInjectionGuard` / `withInjectionGuard`)
-beslaat elke prompt-bevattende `/v1`-route; prompttekst wordt gehaald uit
-`messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` door
-`extractMessageContents()` in `src/shared/utils/inputSanitizer.ts`.
+De dekking van de bewakershelper (`createInjectionGuard` / `withInjectionGuard`) omvat elke `/v1` -route met prompts; prompttekst wordt opgehaald uit `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` door `extractMessageContents()` in `src/shared/utils/inputSanitizer.ts`.

@@ -10,7 +10,7 @@
  * and merging live in `multiSource.ts`; the sync body in
  * `subscriptionService.ts` consumes both.
  */
-import type { ProxySubscriptionRecord } from "./subscriptionService";
+import type { ProxySubscriptionRecord } from "./subscriptionTypes";
 import { redactSubscriptionUrl } from "./url";
 
 /** Upper bound on extra feeds per subscription. */

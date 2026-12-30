@@ -10,15 +10,23 @@
  *   - SLAStrategy: prefers candidates that satisfy latency/error/cost SLOs
  *   - LKGPStrategy: tries last known good provider first
  *   - NadirStrategy: asks Nadir's decision API which model the prompt needs (nadirStrategy.ts)
+ *   - DecisionStrategy: asks the combo's configured decider which model fits (decisionStrategy.ts)
  */
 
-import type { ProviderCandidate, ScoredProvider, ScoringWeights } from "./scoring.ts";
-import { scorePool } from "./scoring.ts";
+import type {
+  HeldCandidate,
+  ProviderCandidate,
+  ScoredProvider,
+  ScoringWeights,
+} from "./scoring.ts";
+import { findHeldScore, keepHeldOrBest, scorePool } from "./scoring.ts";
 import { getTaskFitness } from "./taskFitness.ts";
 import { clamp01 } from "../../utils/number.ts";
 import { rankBySpeed } from "./speedRanking.ts";
 import type { SpeedCandidate } from "./speedRanking.ts";
 import { NadirStrategyImpl, type NadirRoutingConfig } from "./nadirStrategy.ts";
+import { DecisionStrategyImpl } from "./decisionStrategy.ts";
+import type { DecisionRoutingContext } from "../decision/factory.ts";
 import type { RoutingHint } from "../manifestAdapter.ts";
 
 export interface SlaRoutingPolicy {
@@ -38,11 +46,15 @@ export interface RoutingContext {
   sla?: SlaRoutingPolicy;
   weights?: ScoringWeights;
   explorationRate?: number;
+  /** The candidate already serving this conversation (`score`); see `keepHeldOrBest`. */
+  heldCandidate?: HeldCandidate | null;
   manifestHint?: RoutingHint | null;
   /** Raw request `messages`, for request-aware strategies (`nadir`). Untouched by the others. */
   messages?: unknown;
   /** The combo's `config.nadir` block; see nadirStrategy.ts. */
   nadir?: NadirRoutingConfig;
+  /** The combo's decision block plus request seams; see decisionStrategy.ts. */
+  decision?: DecisionRoutingContext;
 }
 
 export interface RoutingDecision {
@@ -53,6 +65,11 @@ export interface RoutingDecision {
   candidatesConsidered: number;
   finalScore: number;
   connectionId?: string;
+  /**
+   * Full ranking, best first, when the strategy computes one (latency). The auto combo
+   * orders its fallback tail by it instead of by the weighted score (#20624).
+   */
+  ranking?: Array<{ provider: string; model: string }>;
 }
 
 export interface RouterStrategy {
@@ -144,8 +161,10 @@ class ScoreStrategyImpl implements RouterStrategy {
     if (ranked.length === 0) throw new Error("[ScoreStrategy] No candidates to score");
 
     const explorationRate = Math.min(1, Math.max(0, context.explorationRate ?? 0));
-    const isExploration = Math.random() < explorationRate && ranked.length > 1;
-    const selected = isExploration ? ranked[Math.floor(Math.random() * ranked.length)] : ranked[0];
+    const held = findHeldScore(ranked, context.heldCandidate);
+    const isExploration = !held && Math.random() < explorationRate && ranked.length > 1;
+    const best = held ? keepHeldOrBest(ranked, held, context.weights) : ranked[0];
+    const selected = isExploration ? ranked[Math.floor(Math.random() * ranked.length)] : best;
 
     return {
       provider: selected.provider,
@@ -205,6 +224,7 @@ class LatencyStrategyImpl implements RouterStrategy {
       candidatesConsidered: ranked.length,
       finalScore: winner.score,
       connectionId: winner.connectionId,
+      ranking: ranked.map(({ provider, model }) => ({ provider, model })),
     };
   }
 }
@@ -404,6 +424,7 @@ strategyRegistry.set("sla-aware", slaStrategy);
 strategyRegistry.set("sla", slaStrategy); // alias
 strategyRegistry.set("lkgp", lkgpStrategy);
 strategyRegistry.set("nadir", new NadirStrategyImpl({ fallback: rulesStrategy }));
+strategyRegistry.set("decision", new DecisionStrategyImpl({ fallback: rulesStrategy }));
 
 export function getStrategy(name: string): RouterStrategy {
   const strategy = strategyRegistry.get(name);

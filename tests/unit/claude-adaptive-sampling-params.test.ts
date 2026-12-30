@@ -27,7 +27,8 @@ test("claude registry strips temperature/top_p/top_k for Opus 4.7+/Fable 5", () 
 });
 
 test("anthropic registry strips sampling params for current adaptive Opus models", () => {
-  for (const model of ["claude-opus-5", "claude-opus-4.8", "claude-opus-4.7"]) {
+  // contract changed: the anthropic registry uses the API's dashed model ids.
+  for (const model of ["claude-opus-5", "claude-opus-4-8", "claude-opus-4-7"]) {
     const unsupported = getUnsupportedParams("anthropic", model);
     for (const param of SAMPLING) {
       assert.ok(unsupported.includes(param), `${model} must list ${param} as unsupported`);
@@ -41,7 +42,7 @@ test("pre-4.7 Claude models still accept sampling params (regression guard)", ()
     ["claude", "claude-opus-4-5-20251101"],
     ["claude", "claude-sonnet-4-5-20250929"],
     ["claude", "claude-haiku-4-5-20251001"],
-    ["anthropic", "claude-opus-4.6"],
+    ["anthropic", "claude-opus-4-6"],
   ] as const) {
     const unsupported = getUnsupportedParams(provider, model);
     for (const param of SAMPLING) {

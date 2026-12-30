@@ -36,24 +36,14 @@ import {
   resolveKimiWebModelConfig,
   resolveKimiWebReasoningEffort,
 } from "../config/providers/registry/kimi/web/runtime.ts";
+import { getKimiWebBaseUrl } from "./kimiWebBaseUrl.ts";
 
 export { extractKimiAccessToken };
 
-export function getKimiWebBaseUrl(): string {
-  const envUrl = process.env.KIMI_WEB_BASE_URL?.trim();
-  if (envUrl) {
-    return envUrl.replace(/\/+$/, "");
-  }
-  return "https://www.kimi.ai";
-}
-
-export function getKimiWebChatUrl(): string {
-  const envChat = process.env.KIMI_WEB_CHAT_URL?.trim();
-  if (envChat) {
-    return envChat;
-  }
-  return `${getKimiWebBaseUrl()}/apiv2/kimi.gateway.chat.v1.ChatService/Chat`;
-}
+// Base/chat URL helpers live in ./kimiWebBaseUrl.ts (shared with
+// src/lib/kimi/tokenRefresh.ts, which must not import this executor).
+// Re-exported so existing importers keep working.
+export { getKimiWebBaseUrl, getKimiWebChatUrl } from "./kimiWebBaseUrl.ts";
 
 const BASE_URL = "https://www.kimi.ai";
 const CHAT_URL = `${BASE_URL}/apiv2/kimi.gateway.chat.v1.ChatService/Chat`;
@@ -168,31 +158,16 @@ export function extractDelta(
   const mask = String(msg.mask ?? "");
   const block = (msg.block ?? {}) as Record<string, unknown>;
 
-  // `op: append` carries a delta string under `block.<text|think>.content`.
-  if (op === "append") {
-    if (mask === "block.text.content") {
-      const text = String(((block.text ?? {}) as Record<string, unknown>).content ?? "");
-      return text ? { kind: "text", text } : null;
-    }
-    if (mask === "block.think.content") {
-      const text = String(((block.think ?? {}) as Record<string, unknown>).content ?? "");
-      return text ? { kind: "think", text } : null;
-    }
-    return null;
-  }
+  if (op !== "set" && op !== "append") return null;
+  const suffix = op === "append" ? ".content" : "";
+  let kind: DeltaKind;
+  if (mask === `block.text${suffix}`) kind = "text";
+  else if (mask === `block.think${suffix}`) kind = "think";
+  else return null;
 
-  // `op: set` on `block.text` / `block.think` carries the initial content.
-  if (op === "set") {
-    if (mask === "block.text") {
-      const text = String(((block.text ?? {}) as Record<string, unknown>).content ?? "");
-      return text ? { kind: "text", text } : null;
-    }
-    if (mask === "block.think") {
-      const text = String(((block.think ?? {}) as Record<string, unknown>).content ?? "");
-      return text ? { kind: "think", text } : null;
-    }
-  }
-  return null;
+  const channel = block[kind] as Record<string, unknown> | undefined;
+  const text = String(channel?.content ?? "");
+  return text ? { kind, text } : null;
 }
 
 type KimiWebInputMessage = {
