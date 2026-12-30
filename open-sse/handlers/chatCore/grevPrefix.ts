@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { getMemorySettings } from "@/lib/memory/settings";
+import { memoriesCurrent, type MemoryRef } from "@/lib/memory/snapshot";
 import { skillRegistry } from "@/lib/skills/registry";
 import { allowsAutomaticPrefixCaching } from "../../utils/cacheControlPolicy.ts";
 import type { injectMemoryAndSkills } from "./memorySkillsInjection.ts";
@@ -11,7 +12,7 @@ type Scope = {
   principal?: string | null;
   enabled: boolean;
 };
-type Snapshot = { stamp: string; expires: number; data: string };
+type Snapshot = { stamp: string; expires: number; data: string; refs: MemoryRef[] };
 const prefixes = new Map<string, Snapshot>();
 const idle = 60 * 60 * 1000;
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -64,13 +65,14 @@ function snapshot(
     else return null;
   }
   if (cursor !== messages.length) return null;
-  return JSON.stringify({
+  const data = JSON.stringify({
     extra,
     added: merged.slice(tools.length),
     memoryText: result.memoryText,
     builtinToolNames: result.builtinToolNames,
     injectedCustomSkillNames: result.injectedCustomSkillNames,
   });
+  return { data, refs: result.memoryRefs ?? [] };
 }
 function firstTurn(messages: Record<string, unknown>[]) {
   const first = messages.findIndex((m) => m?.role === "user");
@@ -112,22 +114,21 @@ export async function grevPrefix(
   }
   const tools = Array.isArray(body.tools) ? body.tools : [];
   const stamp = hash([current.revision, messages.slice(0, first + 1), tools]);
-  const cached = prefixes.get(key);
-  let data: string;
-  if (cached?.stamp === stamp) {
-    data = cached.data;
-  } else {
+  let cached = prefixes.get(key);
+  if (cached?.stamp !== stamp || !memoriesCurrent(owner, cached.refs)) {
     prefixes.delete(key);
-    const result = await inject(input);
+    const result = await inject({ ...input, grevCachingEnabled: true });
     const saved = snapshot(result, current, tools, messages);
     if (!saved) return result;
-    data = saved;
-    if (Buffer.byteLength(data) > 128 * 1024) return result;
+    if (Buffer.byteLength(saved.data) + Buffer.byteLength(JSON.stringify(saved.refs)) > 128 * 1024)
+      return result;
+    cached = { ...saved, stamp, expires: now + idle };
   }
   prefixes.delete(key);
   if (prefixes.size >= 128) prefixes.delete(prefixes.keys().next().value!);
-  prefixes.set(key, { stamp, data, expires: now + idle });
-  const { extra, added, ...metadata } = JSON.parse(data);
+  cached.expires = now + idle;
+  prefixes.set(key, cached);
+  const { extra, added, ...metadata } = JSON.parse(cached.data);
   return {
     ...metadata,
     memorySettings: current.settings,

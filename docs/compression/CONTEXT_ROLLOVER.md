@@ -1,3 +1,7 @@
+---
+title: "Context rollover"
+---
+
 # Context rollover
 
 Context rollover replaces older exchanges with ordered references when a chat approaches its input limit. Recent turns stay in the prompt. OmniRoute retrieves original passages on demand, without a client-side retrieval tool.
@@ -30,7 +34,11 @@ Use `excludedModelKeys` to skip specific `provider/model` targets. The optional 
 
 ## Prefix reuse with `llama-cpp`
 
-For eligible OpenAI chat requests with a stable session ID, OmniRoute reuses the memory and skill instructions and tools it injected at the start of the session. This keeps the prompt prefix stable for KV cache reuse. Changes to the opening messages, client tools, memory settings or skill list can rebuild the prefix. Editing or deleting a saved memory alone does not refresh that snapshot. Start a new session to pick up those changes immediately. The snapshot expires after one hour of inactivity.
+For eligible OpenAI chat requests with a stable session ID, OmniRoute reuses the memory and skill instructions and tools it injected at the start of the session. The snapshot expires after one hour of inactivity.
+
+Before reusing the prefix, OmniRoute checks the IDs and update times of the memories it injected. If one was edited, deleted or expired, the next request rebuilds the prefix. Adding an unrelated memory leaves the prefix unchanged. Changes to the opening messages, client tools, memory settings or skill list can also rebuild it.
+
+Deleting a saved memory removes it from automatic injection. It does not erase text the client includes in the conversation history.
 
 ## Retrieval and limits
 

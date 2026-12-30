@@ -1,4 +1,5 @@
 import { retrieveMemories } from "@/lib/memory/retrieval";
+import { injectedMemoryRefs, type MemoryRef } from "@/lib/memory/snapshot";
 import {
   getMemorySettings,
   DEFAULT_MEMORY_SETTINGS,
@@ -33,6 +34,7 @@ export interface MemorySkillsInjectionResult {
   builtinToolNames: string[];
   injectedCustomSkillNames: string[];
   memoryText?: string;
+  memoryRefs?: MemoryRef[];
 }
 
 function getToolName(tool: unknown): string {
@@ -179,6 +181,7 @@ export async function injectMemoryAndSkills({
   const builtinOwnerSet: string[] = [];
   const injectedCustomSkillNames: string[] = [];
   let memoryText: string | undefined;
+  let memoryRefs: MemoryRef[] | undefined;
 
   if (
     memoryOwnerId &&
@@ -271,7 +274,10 @@ export async function injectMemoryAndSkills({
             grevCachingEnabled
           )
         );
-        if (injected !== body) memoryText = formatMemoryContext(memories);
+        if (injected !== body) {
+          memoryText = formatMemoryContext(memories);
+          if (grevCachingEnabled) memoryRefs = injectedMemoryRefs(memories);
+        }
         body = injected as typeof body;
         log?.debug?.("MEMORY", `Injected ${memories.length} memories for key=${memoryOwnerId}`);
       }
@@ -397,6 +403,7 @@ export async function injectMemoryAndSkills({
     builtinToolNames: builtinOwnerSet,
     injectedCustomSkillNames,
     memoryText,
+    ...(memoryRefs ? { memoryRefs } : {}),
   };
 }
 
