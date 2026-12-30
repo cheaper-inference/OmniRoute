@@ -302,6 +302,9 @@ omniroute cost --api-key <name-or-id> --limit 50
 Columns: group, requests, tokens in/out, cost (USD), and % of total. A grand total line
 is printed at the end (suppressed with `--quiet` or `--output json`).
 
+`--group-by combo` reads the call log, so it covers only requests that went through a combo and
+are still inside the call log retention.
+
 ### `omniroute usage`
 
 ```bash
@@ -340,6 +343,9 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
+> `pricing list` matches `--provider` by id or alias and `--model` by part of the model id.
+> `pricing diff` prints only the prices you changed, next to the upstream price.
+>
 > `pricing defaults show` reads `GET /api/pricing/defaults`. To edit individual model
 > prices instead, use the **Pricing** dashboard page or `PATCH /api/pricing`.
 

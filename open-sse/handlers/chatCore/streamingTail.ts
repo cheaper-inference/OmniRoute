@@ -7,6 +7,7 @@ import {
   formatDroppedRequestFields,
   getDroppedRequestFields,
 } from "../../utils/droppedRequestFields.ts";
+import { MOVED_SCHEMA_FIELD } from "../../utils/jsonSchemaPrompt.ts";
 import { readStreamBuyerCost } from "../../utils/buyerCostMicro.ts";
 import { inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { getCodexClientSessionId } from "../../config/codexIdentity.ts";
@@ -26,6 +27,7 @@ import {
 import { CHATGPT_SUBSCRIPTION_SHARING_STREAM_FAILURE } from "../../services/accountFallback/chatgptSubscriptionQuota.ts";
 import { incrementTokenUsage } from "../../services/geminiRateLimitTracker.ts";
 import { forgetClaudeThinkingForClientResponse } from "../../services/claudeThinkingStore.ts";
+import { sessionScopeOf } from "../../services/reasoningCache.ts";
 import { requestTtftMs, streamEmittedOutput } from "../../utils/streamTiming.ts";
 import { readStreamPartialUsage } from "../../utils/streamPartialUsage.ts";
 import { clearPostOutputFailureStreak } from "../../services/accountFallback/postOutputFailureStreak.ts";
@@ -762,7 +764,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
 
     // Semantic cache: store assembled streaming response for future cache hits
     storeStreamingSemanticCacheResponse({
-      enabled: semanticCacheEnabled,
+      // A schema moved into the prompt: the cache keeps no header to say so.
+      enabled:
+        semanticCacheEnabled &&
+        !getDroppedRequestFields(providerResponse).includes(MOVED_SCHEMA_FIELD),
       streamStatus,
       streamResponseBody,
       body: bodyForCacheWrite,
@@ -925,6 +930,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       // Responses client, where the choice may be translated or dropped (#23658).
       clientToolChoice: body ? ((body as Record<string, unknown>).tool_choice ?? null) : undefined,
       pendingRequestId: pendingRequestOwner ?? pendingRequestId,
+      sessionKey: sessionScopeOf(reasoningCacheScope),
     });
   } else {
     log?.debug?.("STREAM", `Standard passthrough mode`);

@@ -6951,6 +6951,8 @@
     "errorTypeUpstreamError": "Upstream error",
     "errorTypeCreditsExhausted": "No credits",
     "errorTypeBanned": "403 Banned",
+    "errorTypePlanNotAccepted": "Plan not accepted here",
+    "planNotAcceptedExplanation": "The Command Code $1 Go plan can only be used in Command Code's own apps. Use a plan with API access, or another connection.",
     "proxySourceGlobal": "Global",
     "proxySourceProvider": "Provider",
     "proxySourceKey": "Key",
@@ -15957,6 +15959,9 @@
       "PII_REDACTION_ENABLED": {
         "description": "Redact personally identifiable information from requests."
       },
+      "PII_CARD_LUHN_ENABLED": {
+        "description": "With request PII masking on, mask 16-digit card matches only if they pass the Luhn check. This can leave mistyped card numbers visible."
+      },
       "PII_RESPONSE_SANITIZATION": {
         "description": "Sanitize personally identifiable information in provider responses."
       },
@@ -16441,6 +16446,9 @@
       "VERTEX_ROUTING_HEADER_FORWARD_ENABLED": {
         "label": "Vertex: Forward Routing Headers",
         "description": "Forward the client's X-Vertex-AI-LLM-Request-Type and X-Vertex-AI-LLM-Shared-Request-Type headers to Vertex AI calls (Gemini CLI sends them in Vertex mode). They choose the dedicated or flex request tier, which changes how Vertex bills the call. Only a plain token value (letters, digits, dot, dash, underscore, up to 64 characters) is forwarded. Off by default: the headers are not forwarded and the upstream header set is unchanged."
+      },
+      "CLAUDE_REAUTH_IDENTITY_ENABLED": {
+        "description": "Keep Claude logins separate when the account UUID or organization differs. Off by default: re-auth updates the named connection."
       }
     },
     "envOnlyHint": "Read from the deployment environment. The dashboard cannot change it."

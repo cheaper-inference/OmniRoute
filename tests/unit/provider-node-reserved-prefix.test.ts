@@ -323,8 +323,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // EU-Jev, AI SENSE, FastGPT Cloud, iAsk and AkashML register id == alias (611 → 616).
   // Coze China registers id == alias (616 → 617).
   // Fluence registers id "fluence" and alias "fluence" (one prefix, +1: 617 → 618).
-  // Ainestra Cloud uses the same provider ID and alias (618 → 619).
-  assert.equal(RESERVED_PREFIX_COUNT, 619);
+  // Atlara reserves its id "atlara" and alias "atl" (618 → 620).
+  // Ainestra Cloud uses the same provider ID and alias (620 → 621).
+  assert.equal(RESERVED_PREFIX_COUNT, 621);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("renderhour"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ainestra"), true);
   for (const id of [
@@ -358,6 +359,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("imk"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunomi"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlara"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atl"), true);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -376,6 +379,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("aigrow"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlara"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atl"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }

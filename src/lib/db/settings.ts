@@ -1225,6 +1225,7 @@ export {
   type PricingSourceMap,
   getPricing,
   getPricingWithSources,
+  getUpstreamPricing,
   getPricingForModel,
   updatePricing,
   resetPricing,
