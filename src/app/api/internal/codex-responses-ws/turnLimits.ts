@@ -4,9 +4,13 @@ import {
 } from "@omniroute/open-sse/handlers/chatCore/streamingCost.ts";
 import { recordStreamingBillableTokens } from "@omniroute/open-sse/handlers/chatCore/streamingUsageStats.ts";
 import { computeBillableTokens } from "@omniroute/open-sse/handlers/chatCore/upstreamTimeouts.ts";
+import { checkTokenLimits } from "@omniroute/open-sse/services/tokenLimitCounter.ts";
+import { logger } from "@omniroute/open-sse/utils/logger.ts";
 import { recordCost, recordUnpricedBudgetUsage } from "@/domain/costRules";
 import { calculateCostDetailed } from "@/lib/usage/costCalculator";
 import { isUnpricedMeteredCost, meteredBudgetCost } from "@/lib/usage/meteredBudgetPolicy";
+
+const log = logger("RESPONSES_WS_LIMITS");
 
 type Turn = {
   apiKeyId: string | null;
@@ -17,6 +21,29 @@ type Turn = {
   timestamp: string;
   serviceTier: string | null;
 };
+
+/**
+ * The refusal text when a token limit of the key is spent for the provider and model that will
+ * serve the turn. The policy check before it only knows the name the client asked for. A failed
+ * read lets the turn go, like the HTTP path.
+ */
+export function turnTokenLimitRefusal(
+  apiKeyId: string | null | undefined,
+  provider: string,
+  model: string
+): string | null {
+  if (!apiKeyId) return null;
+  try {
+    const breach = checkTokenLimits(apiKeyId, provider, model);
+    if (!breach) return null;
+    const { scopeType, scopeValue, tokensUsed, limitValue } = breach;
+    const scope = scopeType === "global" ? "account" : `${scopeType} "${scopeValue}"`;
+    return `Token limit exceeded for ${scope}: ${tokensUsed}/${limitValue} tokens used in the current window. Please try again later.`;
+  } catch (err) {
+    log.warn("Token-limit check failed; allowing the turn", { err });
+    return null;
+  }
+}
 
 /**
  * Count one WebSocket turn on the key's budget, token limits and quota, with the recorders of the
