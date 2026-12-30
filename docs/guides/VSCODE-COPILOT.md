@@ -40,7 +40,7 @@ using that registry. Check the editor's chat and language-model API support.
 
 ## Setup
 
-1. **Run OmniRoute** — `npm install -g omniroute && omniroute` (dashboard on `http://localhost:20128`).
+1. **Run OmniRoute**: install it with `npm install -g --ignore-scripts --include=optional omniroute`, then run `omniroute` (dashboard on `http://localhost:20128`).
 2. **Install the extension** — search "OmniRoute" in the Extensions view.
 3. **Connect** — keep the default `http://localhost:20128` or set your server URL and API key through **OmniRoute: Manage Connection**.
 4. **Pick a model** — Copilot Chat → model picker → **Manage Models…** → **OmniRoute**, then tick
@@ -133,11 +133,11 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| How you installed          | Can you enable embedding?                                                                                                            |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| From source                | Set the variable on the build command, as above                                                                                      |
-| `npm install -g omniroute` | The published package ships a prebuilt bundle — build from source instead                                                            |
-| Docker image               | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — the prebuilt image on Docker Hub is not embed-enabled |
+| How you installed  | Can you enable embedding?                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| From source        | Set the variable on the build command, as above                                                                                      |
+| npm global install | The published package ships a prebuilt bundle — build from source instead                                                            |
+| Docker image       | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — the prebuilt image on Docker Hub is not embed-enabled |
 
 Without an embed-enabled build the page refuses to frame, the extension detects that from the
 response headers and falls back to the external browser — nothing breaks, and it says so once.

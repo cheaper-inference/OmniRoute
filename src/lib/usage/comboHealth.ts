@@ -53,12 +53,6 @@ type ProviderHealth = {
   dropReason: "no-snapshot" | null;
 };
 
-export type HealthDropReason =
-  | import("../../../open-sse/services/autoCombo/strictZeroCostFilter").StrictZeroCostExclusionReason
-  | "hidePaidModels"
-  | "modelLockout"
-  | "no-snapshot";
-
 type ResolvedComboTargetView = {
   stepId: string;
   executionKey: string;

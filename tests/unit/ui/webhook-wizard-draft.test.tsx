@@ -36,6 +36,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function isTranslationValues(
+  values: Record<string, unknown>
+): values is Record<string, string | number | Date> {
+  return Object.values(values).every(
+    (value) => typeof value === "string" || typeof value === "number" || value instanceof Date
+  );
+}
+
 function openWizard(editingWebhook?: WebhookItem) {
   const onClose = vi.fn();
   const onCreated = vi.fn();
@@ -52,7 +60,11 @@ function openWizard(editingWebhook?: WebhookItem) {
         }}
         onCreated={onCreated}
         editingWebhook={editingWebhook}
-        t={t}
+        t={(key, values) => {
+          if (values == null) return t(key);
+          if (!isTranslationValues(values)) throw new TypeError("Invalid translation values");
+          return t(key, values);
+        }}
       />
     );
   }
@@ -240,4 +252,36 @@ it("keeps the existing webhook when closing the edit wizard", async () => {
   expect(onClose).toHaveBeenCalledTimes(1);
   unmount();
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+});
+
+it("shows the save fallback when creation rejects with a non-Error value", async () => {
+  fetchMock.mockImplementation((url, init) =>
+    url === "/api/webhooks" && init?.method === "POST"
+      ? Promise.reject({ message: "offline" })
+      : defaultFetch(url, init)
+  );
+  const { onCreated } = openWizard();
+  await startDraft();
+  await screen.findByText("Failed to save webhook.", {}, waitOptions);
+  expect(onCreated).not.toHaveBeenCalled();
+  expect(deletes()).toHaveLength(0);
+});
+
+it.each([
+  ["non-Error rejection", () => Promise.reject(null), "Failed to save webhook."],
+  [
+    "structured response",
+    async () => Response.json({ error: { message: "Try again" } }, { status: 503 }),
+    "Try again",
+  ],
+] as const)("keeps the draft for retry after a Finish %s", async (_, fail, message) => {
+  const { onCreated, onClose } = await openDraft();
+  fetchMock.mockImplementationOnce(fail);
+  fireEvent.click(button("Finish"));
+  await screen.findByText(message, {}, waitOptions);
+  expect(onClose).not.toHaveBeenCalled();
+  expect(deletes()).toHaveLength(0);
+  fireEvent.click(button("Finish"));
+  await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1), waitOptions);
+  expect(requests(draftPath, "PUT")).toHaveLength(2);
 });

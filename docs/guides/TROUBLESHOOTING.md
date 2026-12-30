@@ -28,7 +28,8 @@ Common problems and solutions for OmniRoute.
 | "Wrong provider used"         | `auto` picked a different provider          | That's normal! `auto` picks the best one. Force a specific provider with `model: "openai/gpt-4o"` |
 | "502 Bad Gateway"             | Provider is down                            | Wait and retry, or use `model: "auto"` to switch providers                                        |
 | "401 Unauthorized"            | Your credentials are wrong                  | Check your API key or re-authenticate with OAuth                                                  |
-| "omniroute is not recognized" | Windows PATH is missing global node modules | Add your npm global prefix to Windows PATH. Find it with `npm config get prefix`.                 |
+| "omniroute is not recognized" | Windows PATH is missing npm's global folder | Add that folder to PATH. See [the steps](#windows-omniroute-is-not-recognized).                   |
+| Forgot the dashboard password | The password cannot be read back            | Set a new one from the terminal. See [the steps](#forgot-the-dashboard-password).                 |
 | "429 Too Many Requests"       | Rate limited                                | Wait 1 minute, or connect more providers                                                          |
 
 **Still stuck?** See the [detailed troubleshooting](#detailed-troubleshooting) below, or ask on [Discord](https://discord.gg/U47eFqAXCn).
@@ -79,12 +80,12 @@ To raise the limit, save a higher value at `/dashboard/settings/advanced`, or se
 
 ## npm install Warnings (ERESOLVE / peer / deprecated)
 
-When you run `npm install -g omniroute`, you may see a wall of warnings like `npm warn ERESOLVE`, peer-dependency notices, and `deprecated` messages. **These are expected and harmless.** Your install succeeded if you see `added <N> packages` in the output.
+When you install OmniRoute with npm, you may see a wall of warnings like `npm warn ERESOLVE`, peer-dependency notices, and `deprecated` messages. **These are expected and harmless.** Your install succeeded if you see `added <N> packages` in the output.
 
-To suppress the peer-dependency resolution warnings, use OmniRoute's supported install form:
+To suppress the peer-dependency resolution warnings, add `--legacy-peer-deps` to the install command:
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
 `--legacy-peer-deps` suppresses `ERESOLVE` and peer-dependency notices only. Deprecation notices remain visible because they come from transitive third-party packages; they do not indicate that the install failed.
@@ -162,7 +163,85 @@ reviewed dev tools, validates native dependencies, syncs `.env` from
 
 ---
 
+## Windows: `omniroute` is not recognized
+
+The install finished, but Windows does not look in the folder where npm puts global commands.
+
+1. Show that folder:
+
+   ```bash
+   npm config get prefix
+   ```
+
+   It is usually `C:\Users\<you>\AppData\Roaming\npm`.
+
+2. Open the Start menu and search for **Edit environment variables for your account**. Select `Path` → **Edit** → **New**, paste the folder and confirm.
+3. Open a new terminal. Terminals that were already open keep the old `PATH`. If you use the VS Code terminal, close VS Code completely and open it again.
+4. Check it:
+
+   ```bash
+   omniroute --version
+   ```
+
+If it is still not found, run `npm list -g omniroute`. An empty list means the install did not finish, so run the [install command](#npm-install-scripts-blocked-warning-global-install) again.
+
+### PowerShell says "running scripts is disabled on this system"
+
+npm and `omniroute` start through script files in PowerShell, and Windows PowerShell blocks script files by default. Run the same commands in Command Prompt instead: open the Start menu, type `cmd` and press Enter. You do not need to change the security policy.
+
+---
+
+## Forgot the Dashboard Password
+
+OmniRoute stores only a hash of the password in its database, so you cannot read the old one. You can set a new one with at least 8 characters. Your providers, API keys and passkeys stay as they are. After the reset, the dashboard asks for sign-in and accepts the new password, even if sign-in was turned off or allowed only passkeys.
+
+If you still know the password and only want to change it, use **Settings** → **Security** in the dashboard.
+
+Run the command for your install and type the new password twice. A few seconds later you can sign in with it. You usually do not need to restart OmniRoute, although the command suggests it. If the sign-in page says "Too many failed attempts", wait 15 minutes or restart OmniRoute, then sign in. If it refuses the new password, see [The new password does not work](#the-new-password-does-not-work).
+
+### npm or source
+
+Run this on the computer where OmniRoute is installed:
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+With the container running, run this on the computer that hosts it. Replace `omniroute` if your container has another name:
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+The image includes this command from v3.8.57 on. If you see `Cannot find module`, your image is older: update it, then run the command again.
+
+### Desktop app
+
+The app does not install the `omniroute` command, so npx downloads it. You need a [supported Node.js version](#nodejs-compatibility) on the same computer, and the first download can take several minutes. Run this in a terminal and answer `y` if npx asks to install the package:
+
+```bash
+npx omniroute reset-password
+```
+
+### "Database not found"
+
+The command looks in the same data folder as the server and the desktop app, and the message shows which one. If you start OmniRoute with a custom `DATA_DIR`, set the same `DATA_DIR` in the terminal before you run the command. In the desktop app, the **Forgot password?** page shows the folder it uses.
+
+### The new password does not work
+
+- If your dashboard accepts only OIDC sign-in, a new password does not change that. Sign in with OIDC.
+- If the OmniRoute startup log shows `Driver: sql.js`, stop OmniRoute, run the command again, then start OmniRoute. With this driver the running server keeps the database in memory and can write the old password back.
+
+---
+
 ## Gemini Web and Playwright Chromium
+
+For `gemini-web` and `gweb`, OmniRoute maps an effective reasoning effort of
+`xhigh` or `max` to `high` after applying the thinking budget and payload rules.
+If those settings lower or remove the effort, that choice still takes precedence.
+Other unsupported controls can still produce `400 unsupported_control_for_provider`.
 
 If a Gemini Web request returns `503` with a message that Playwright Chromium
 is not installed, the npm package is present but the browser binary is missing.
@@ -309,7 +388,7 @@ until it lands, new releases can repeat this.
    ```
 
 2. Verify your version: `node --version` should show `v24.0.0` or newer on the 24.x LTS line
-3. Reinstall OmniRoute: `npm install -g omniroute`
+3. Reinstall OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute`
 4. Restart: `omniroute`
 
 > **Supported secure versions:** `>=22.22.2 <23` or `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) and Node.js 26 are fully supported.

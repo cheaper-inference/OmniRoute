@@ -1,3 +1,4 @@
+import { z } from "zod";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -114,7 +115,22 @@ test("collectChunkTasks strips the missing marker from the shared English text",
   assert.equal(tasks[0].en, "Save");
 });
 
-function chunkCtx(mergedByLocale, { multi, singleBatch, singleString } = {}) {
+type Entry = { id: string; text: string };
+type Locale = { code: string; english: string; native: string };
+type Translations = Map<string, string>;
+interface Clients {
+  multi?: (
+    entries: Entry[],
+    locales: Locale[]
+  ) => Promise<{ perLocale: Map<string, Translations>; failedLocales: string[] }>;
+  singleBatch?: (entries: Entry[]) => Promise<Translations>;
+  singleString?: (text: string, locale: Locale) => Promise<string>;
+}
+
+function chunkCtx(
+  mergedByLocale: Map<string, { title: string }>,
+  { multi, singleBatch, singleString }: Clients = {}
+) {
   return {
     mergedByLocale,
     config: {
@@ -125,7 +141,7 @@ function chunkCtx(mergedByLocale, { multi, singleBatch, singleString } = {}) {
     },
     opts: { batchSize: 40 },
     backend: {},
-    limit: (fn) => fn(),
+    limit: <T>(fn: () => T) => fn(),
     counters: { multiRequests: 0, singleRequests: 0, failedLocales: 0 },
     ...(multi ? { multi } : {}),
     ...(singleBatch ? { singleBatch } : {}),
@@ -133,8 +149,11 @@ function chunkCtx(mergedByLocale, { multi, singleBatch, singleString } = {}) {
   };
 }
 
-async function runChunk(chunk, ctx) {
-  const stats = await runLocaleGroup(planLocaleChunk(chunk, ctx), ctx);
+const counts = z.map(z.string(), z.number().int().nonnegative());
+const groupStats = z.object({ perLocale: counts, failedBy: counts });
+
+async function runChunk(chunk: string[], ctx: ReturnType<typeof chunkCtx>) {
+  const stats = groupStats.parse(await runLocaleGroup(planLocaleChunk(chunk, ctx), ctx));
   return {
     translated: [...stats.perLocale.values()].reduce((a, b) => a + b, 0),
     failed: [...stats.failedBy.values()].reduce((a, b) => a + b, 0),
@@ -160,8 +179,8 @@ test("planned groups send one request for a chunk of locales", async () => {
   const out = await runChunk(["fr", "de"], ctx);
   assert.equal(calls, 1);
   assert.equal(out.translated, 2);
-  assert.equal(mergedByLocale.get("fr").title, "Save-fr");
-  assert.equal(mergedByLocale.get("de").title, "Save-de");
+  assert.equal(mergedByLocale.get("fr")?.title, "Save-fr");
+  assert.equal(mergedByLocale.get("de")?.title, "Save-de");
   assert.equal(ctx.counters.multiRequests, 1);
   assert.equal(ctx.counters.singleRequests, 0);
 });
@@ -184,8 +203,8 @@ test("planned groups retry only the broken locale through the single path", asyn
   });
   const out = await runChunk(["fr", "de"], ctx);
   assert.equal(singleCalls, 1);
-  assert.equal(mergedByLocale.get("fr").title, "Sauver");
-  assert.equal(mergedByLocale.get("de").title, "Retranslated");
+  assert.equal(mergedByLocale.get("fr")?.title, "Sauver");
+  assert.equal(mergedByLocale.get("de")?.title, "Retranslated");
   assert.equal(ctx.counters.failedLocales, 1);
   assert.equal(out.failed, 0);
 });
@@ -206,7 +225,7 @@ test("planned groups report per-locale counts instead of one shared total", asyn
       failedLocales: [],
     }),
   });
-  const stats = await runLocaleGroup(planLocaleChunk(["fr", "de"], ctx), ctx);
+  const stats = groupStats.parse(await runLocaleGroup(planLocaleChunk(["fr", "de"], ctx), ctx));
   assert.equal(stats.perLocale.get("fr"), 1);
   assert.equal(stats.perLocale.get("de"), 1);
   assert.equal(stats.failedBy.size, 0);
@@ -228,7 +247,7 @@ test("main-level fan-out resolves when chunks outnumber limiter slots", async ()
     backend: {},
     limit,
     counters: { multiRequests: 0, singleRequests: 0, failedLocales: 0 },
-    multi: async (entries, locales) => {
+    multi: async (entries: Entry[], locales: Locale[]) => {
       multiCalls++;
       return {
         perLocale: new Map(locales.map((l) => [l.code, new Map(entries.map((e) => [e.id, "T"]))])),
@@ -239,9 +258,9 @@ test("main-level fan-out resolves when chunks outnumber limiter slots", async ()
   const plans = [["l1"], ["l2"], ["l3"], ["l4"], ["l5"], ["l6"]].map((chunk) =>
     planLocaleChunk(chunk, ctx)
   );
-  const results = await runLocaleChunks(plans, ctx);
+  const results = z.array(groupStats).parse(await runLocaleChunks(plans, ctx));
   assert.equal(multiCalls, 6);
-  for (const code of codes) assert.equal(mergedByLocale.get(code).title, "T");
+  for (const code of codes) assert.equal(mergedByLocale.get(code)?.title, "T");
   assert.equal(
     results.reduce(
       (sum, stats) => sum + [...stats.perLocale.values()].reduce((a, b) => a + b, 0),
@@ -266,7 +285,9 @@ test("two identical chunk runs emit the same calls and values", async () => {
       },
     });
     const out = await runChunk(["fr"], ctx);
-    return { calls, value: mergedByLocale.get("fr").title, translated: out.translated };
+    const french = mergedByLocale.get("fr");
+    assert.ok(french);
+    return { calls, value: french.title, translated: out.translated };
   };
   const first = await runOnce();
   const second = await runOnce();
@@ -285,9 +306,10 @@ test("default path sends one single-locale request per locale and never calls th
   // Default path: two locales without the flag = 2 single requests with identical bodies
   // bodies to the base revision, 0 multi-locale calls.
   const { translatePlaceholdersExport } = await import("../../scripts/i18n/sync-ui-keys.mjs");
-  const bodies = [];
+  const bodies: string[] = [];
   const original = globalThis.fetch;
-  globalThis.fetch = async (_url, init) => {
+  globalThis.fetch = async (_url: RequestInfo | URL, init?: RequestInit) => {
+    assert.ok(init);
     bodies.push(String(init.body));
     return new Response(
       JSON.stringify({ choices: [{ message: { role: "assistant", content: '{"s0":"T"}' } }] }),
@@ -314,7 +336,9 @@ test("default path sends one single-locale request per locale and never calls th
   assert.equal(bodies.length, 2);
   // Both locales share the same batch shape; only the system prompt names differ.
   for (const [i, code] of ["fr", "de"].entries()) {
-    const parsed = JSON.parse(bodies[i]);
+    const parsed = z
+      .object({ messages: z.array(z.object({ content: z.string() })) })
+      .parse(JSON.parse(bodies[i]));
     assert.equal(parsed.messages[1].content, JSON.stringify({ s0: "Save" }));
     assert.ok(parsed.messages[0].content.includes(`into ${code} (native: ${code})`));
   }

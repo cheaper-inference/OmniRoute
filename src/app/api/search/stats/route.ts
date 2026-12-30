@@ -11,7 +11,8 @@ export async function GET(request: Request) {
   try {
     const cache = getCacheStats();
 
-    // Provider aggregate stats — cost is per-query from registry
+    // Provider aggregate stats — recorded per-call cost, with the registry per-query
+    // estimate only for legacy rows that predate recorded costs
     const providerStats = getSearchProviderStats();
 
     const providers: Record<
@@ -23,7 +24,9 @@ export async function GET(request: Request) {
       providers[row.provider] = {
         requests: row.requests,
         avg_latency_ms: row.avg_latency_ms,
-        total_cost: parseFloat((row.requests * costPerQuery).toFixed(4)),
+        total_cost: parseFloat(
+          (row.recorded_cost_usd + costPerQuery * row.legacy_billable_count).toFixed(4)
+        ),
       };
     }
 

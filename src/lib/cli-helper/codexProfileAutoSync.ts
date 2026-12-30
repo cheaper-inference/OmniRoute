@@ -1,41 +1,14 @@
 import path from "node:path";
-import { ensureCliConfigWriteAllowed, getCliConfigPaths } from "../../shared/services/cliRuntime";
+import { getCliConfigPaths } from "../../shared/services/cliRuntime";
 import { loadProfileCatalog } from "./profileCatalog";
-import { isFeatureFlagEnabled } from "../../shared/utils/featureFlags";
-
-type SyncResult =
-  | {
-      ok: true;
-      written: number;
-      skipped: number;
-      reason: string;
-    }
-  | {
-      ok: false;
-      skipped: true;
-      reason: string;
-    };
-
-function isAutoSyncEnabled() {
-  // Opt-in, default OFF. Backed by the OMNIROUTE_AUTO_SYNC_CODEX_PROFILES feature flag
-  // (resolver precedence: DB/dashboard-toggle override > env > default "false"), so a
-  // provider model sync never silently writes ~/.codex/*.config.toml unless the operator
-  // turned it on — via the providers-dashboard toggle or the env var.
-  return isFeatureFlagEnabled("OMNIROUTE_AUTO_SYNC_CODEX_PROFILES");
-}
+import { profileSyncBlockReason, type SyncResult } from "./profileAutoSync";
 
 export async function autoSyncCodexProfilesFromLiveCatalog(
   request: Request,
   reason: string
 ): Promise<SyncResult> {
-  if (!isAutoSyncEnabled()) {
-    return { ok: false, skipped: true, reason: "disabled" };
-  }
-
-  const writeGuard = ensureCliConfigWriteAllowed();
-  if (writeGuard) {
-    return { ok: false, skipped: true, reason: writeGuard };
-  }
+  const blocked = profileSyncBlockReason("OMNIROUTE_AUTO_SYNC_CODEX_PROFILES");
+  if (blocked) return { ok: false, skipped: true, reason: blocked };
 
   const catalog = await loadProfileCatalog(request);
   if (catalog.ok === false) {
