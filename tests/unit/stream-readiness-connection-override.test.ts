@@ -11,6 +11,12 @@ import {
 } from "../../src/shared/validation/providerSpecificData.ts";
 import { updateProviderConnectionSchema } from "../../src/shared/validation/schemas.ts";
 
+// Loaded before the first test: one registered after a top-level await can silently never run.
+const { runEmptyTurnRetryLoop } =
+  await import("../../open-sse/handlers/chatCore/emptyTurnRetryLoop.ts");
+const { runReadinessFallback } =
+  await import("../../open-sse/handlers/chatCore/streamReadinessFallback.ts");
+
 const ROOT = path.resolve(import.meta.dirname, "../..");
 
 function collectIssues(): {
@@ -188,11 +194,6 @@ test("the streaming tail feeds the connection override into the readiness policy
 });
 
 // Retries adopt another connection, so the window must follow the live credentials.
-const { runEmptyTurnRetryLoop } =
-  await import("../../open-sse/handlers/chatCore/emptyTurnRetryLoop.ts");
-const { runReadinessFallback } =
-  await import("../../open-sse/handlers/chatCore/streamReadinessFallback.ts");
-
 const frame = (delta: Record<string, unknown>) =>
   `data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", model: "m", choices: [{ delta, finish_reason: "stop" }] })}\n\n`;
 const sseHeaders = { status: 200, headers: { "content-type": "text/event-stream" } };
