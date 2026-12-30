@@ -1152,6 +1152,8 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   relogin?: boolean;
   /** Token renewals, even failed ones, and late successes: keep a stored Kimi Coding refusal. */
   keepRefusal?: boolean;
+  /** An operator's edit or a new sign-in: may bring back a refused account that stayed on. */
+  liftRefusal?: boolean;
   /**
    * Apply the write only while providerSpecificData still holds this exact
    * (decrypted) value. The comparison runs inside the same transaction as the
@@ -1600,7 +1602,7 @@ export async function resetConnectionBackoff(id: string): Promise<void> {
       last_error_source = NULL,
       error_code = NULL,
       updated_at = @updatedAt
-    WHERE id = @id`
+    WHERE id = @id AND COALESCE(test_status, '') NOT IN ('banned', 'deactivated')`
   ).run({
     updatedAt: now,
     id,

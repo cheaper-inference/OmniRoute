@@ -132,7 +132,9 @@ refused account keeps `isActive=true`. It still gets no traffic, because the
 credential-health test skips it: a passing credential test does not prove that
 the upstream lifted the refusal. The background jobs that call the upstream on
 their own (model sync, model health check, quota pings and wakeups, reset
-credits, daily check-in) skip a `banned` account as well.
+credits, daily check-in) skip a `banned` account as well. A token refresh, a failed
+connection test or a new cooldown does not replace the `banned` status of an
+account that was left on.
 
 ## Custom banned keywords
 
@@ -162,8 +164,10 @@ own). An operator must clear them explicitly:
 1. **Re-test the connection** — the dashboard **Test** action
    (`POST /api/providers/{id}/test`); a successful probe resets `testStatus` to
    `active` and clears the error fields.
-2. **Re-authenticate / edit credentials** — for OAuth providers, re-run the login
-   / refresh flow; provider create/import routes set `isActive = true`.
+2. **Re-authenticate / edit credentials** — for OAuth providers, sign in again; for
+   API-key providers, save a new key. Provider create/import routes set
+   `isActive = true`. A token refresh alone does not clear an account that was
+   left on.
 3. **Re-enable the connection** — if auto-disable set `isActive = false`
    (scope `all`, or `subscription` for an OAuth/cookie/session connection),
    toggle it back on after fixing the account. If the account was left on, toggle
