@@ -340,7 +340,9 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
         }
 
         // 4. Standard OpenAI Data URIs
-        const imageUrl = toRecord(rec.image_url);
+        // `image_url` is also sent as a plain string, not only as `{ url }`.
+        const imageUrl =
+          typeof rec.image_url === "string" ? { url: rec.image_url } : toRecord(rec.image_url);
         const imageObj = toRecord(rec.image);
         const fileUrl = toRecord(rec.file_url);
         const fileObj = toRecord(rec.file);
