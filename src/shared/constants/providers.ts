@@ -285,6 +285,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "trustedrouter",
   "atlara",
   "flatkey",
+  "voight",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([

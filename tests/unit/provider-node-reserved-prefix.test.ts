@@ -419,6 +419,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("martllm"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mll"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("voight"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("vgt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ocs"), true);
   for (const id of ["replicate", "cerebrium", "hetzner", "grokified", "obscurify"]) {

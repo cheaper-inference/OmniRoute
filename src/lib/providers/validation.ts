@@ -138,6 +138,7 @@ import { validateParetoProvider } from "./validation/pareto";
 import { validateClineProvider } from "./validation/cline";
 import { validateKilocodeProvider } from "./validation/kilocode";
 import { validateCloudgpuProvider } from "./validation/cloudgpu";
+import { validateVoightProvider } from "./validation/voight";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
 import { validateByteplusProvider } from "./validation/byteplus";
 import {
@@ -429,6 +430,7 @@ async function dispatchProviderValidation({
     kilocode: validateKilocodeProvider,
     cloudgpu: validateCloudgpuProvider,
     martllm: validateMartllmProvider,
+    voight: validateVoightProvider,
     deepgram: validateDeepgramProvider,
     assemblyai: validateAssemblyAIProvider,
     "rev-ai": validateRevAiProvider,
