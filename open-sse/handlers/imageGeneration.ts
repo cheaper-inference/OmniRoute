@@ -1795,12 +1795,16 @@ export async function handleOpenAIImageEdit({
 }) {
   if ("error" in controls) return controls;
   const startTime = Date.now();
-  const defaultUrl = resolveImageBaseUrl(
-    { baseUrl },
-    "https://generativelanguage.googleapis.com/v1beta/openai/images/edits",
-    "edits"
-  );
+  const defaultUrl = resolveImageBaseUrl({ baseUrl }, "", "edits");
   const url = resolveImageBaseUrl(credentials, defaultUrl, "edits");
+  // No images base URL: do not send this provider's credential to a host it does not name.
+  if (!url) {
+    return {
+      success: false as const,
+      status: 501,
+      error: `Image edits are not configured for provider: ${provider}`,
+    };
+  }
   const nativeOpenAI = provider === "openai" && Boolean(baseUrl);
   const count = nativeOpenAIEditCount(nativeOpenAI ? options?.n : undefined, n || 1);
 
