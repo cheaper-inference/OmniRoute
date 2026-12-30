@@ -2337,6 +2337,19 @@
         "url": "https://akashml.com/terms",
         "checkedAt": "2026-12-25"
       }
+    },
+    {
+      "providerId": "aimodelrouter",
+      "addedOn": "2026-12-30",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://aimodelrouter.ai/pricing",
+      "checkedAt": "2026-12-30",
+      "checkedExcerpt": "Asynchronous ByteDance Seedance 2.6, 2.5, and 2.5 Flash video generation is billed per second or per flat 1080p clip from prepaid credits or an active monthly plan.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://aimodelrouter.ai/terms",
+        "checkedAt": "2026-12-30"
+      }
     }
   ],
   "contributorPending": [
@@ -14244,6 +14257,28 @@
           "source": "official-doc",
           "sourceUrl": "https://akashml.com/docs/platform/models.md",
           "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "aimodelrouter": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://aimodelrouter.ai/terms",
+          "checkedAt": "2026-12-30"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://aimodelrouter.ai/docs",
+          "checkedAt": "2026-12-30"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://aimodelrouter.ai/docs",
+          "checkedAt": "2026-12-30"
         }
       ]
     }

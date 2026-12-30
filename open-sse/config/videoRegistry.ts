@@ -655,6 +655,45 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "minimax-h3", name: "MiniMax H3" },
     ],
   },
+  // AI Model Router (https://aimodelrouter.ai/docs): async ByteDance Seedance 2.6, 2.5,
+  // and 2.5 Flash video generation with native stereo audio on POST /v1/videos/generations
+  // and GET /v1/videos/generations/{task_id}. Placed after openrouter and varosity so
+  // existing bare model ids keep their prior precedence while aimodelrouter/<id> routes here.
+  aimodelrouter: {
+    id: "aimodelrouter",
+    baseUrl: "https://api.aimodelrouter.ai",
+    statusUrl: "https://api.aimodelrouter.ai/v1/videos/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "aimodelrouter-video-job",
+    models: [
+      {
+        id: "bytedance/seedance-2.6",
+        name: "ByteDance Seedance 2.6 (720p Native Audio)",
+        supportedSizes: ["1280x720", "720x1280", "1024x1024"],
+      },
+      {
+        id: "bytedance/seedance-2.5",
+        name: "ByteDance Seedance 2.5 (720p Native Audio)",
+        supportedSizes: ["1280x720", "720x1280", "1024x1024"],
+      },
+      {
+        id: "bytedance/seedance-2.5-flash",
+        name: "ByteDance Seedance 2.5 Flash (720p Fast Audio)",
+        supportedSizes: ["1280x720", "720x1280", "1024x1024"],
+      },
+      {
+        id: "bytedance/seedance-2.6-1080p-short",
+        name: "ByteDance Seedance 2.6 (1080p Short 5-15s)",
+        supportedSizes: ["1920x1080", "1080x1920", "1080x1080"],
+      },
+      {
+        id: "bytedance/seedance-2.6-1080p-long",
+        name: "ByteDance Seedance 2.6 (1080p Long 20-30s)",
+        supportedSizes: ["1920x1080", "1080x1920", "1080x1080"],
+      },
+    ],
+  },
   // Registered LAST so shared bare ids (grok-imagine-video, seedance-2.0,
   // cosmos-predict, veo-3.1-*-generate-001) keep resolving to
   // the providers above; `cheaperinference/<id>` and `cinf/<id>` reach these.

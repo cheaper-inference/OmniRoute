@@ -456,7 +456,114 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
     maxPolls: 120,
     pollIntervalMs: 5000,
   },
+  // AI Model Router async video API (https://aimodelrouter.ai/docs):
+  // POST /v1/videos/generations with { model, prompt, seconds, aspect_ratio, image_url? }
+  // answers 202 with { task_id, status: "queued" }; GET /v1/videos/generations/{task_id}
+  // transitions queued → processing → succeeded | failed and returns a signed CDN URL in
+  // video_url (or structured error details in error.message on failure).
+  "aimodelrouter-video-job": {
+    id: "aimodelrouter-video-job",
+    displayName: "AI Model Router Video",
+    authHeaderName: "Authorization",
+    authScheme: "bearer",
+    baseUrlFallback: "https://api.aimodelrouter.ai",
+    fixedBaseUrl: true,
+    submit: {
+      method: "POST",
+      path: "/v1/videos/generations",
+      buildBody: buildAimodelrouterVideoBody,
+    },
+    taskIdPath: "task_id",
+    poll: { pathTemplate: "/v1/videos/generations/{taskId}" },
+    statusPath: "status",
+    statusDone: ["succeeded", "completed"],
+    statusFailed: ["failed", "cancelled"],
+    resultPath: "video_url",
+    readFailure: readAimodelrouterVideoFailure,
+    maxPolls: 180,
+    pollIntervalMs: 5000,
+  },
 };
+
+function mapAimodelrouterSizeToAspectRatio(size: unknown): string | undefined {
+  if (typeof size !== "string") return undefined;
+  const match = size.trim().match(/^([1-9]\d*)\s*x\s*([1-9]\d*)$/i);
+  if (!match) return undefined;
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  if (width === height) return "1:1";
+  return width > height ? "16:9" : "9:16";
+}
+
+function normalizeAimodelrouterSeconds(rawSeconds: unknown, duration?: number): unknown {
+  if (typeof rawSeconds === "number" && Number.isFinite(rawSeconds)) {
+    return Math.round(rawSeconds);
+  }
+  if (typeof rawSeconds === "string" && /^\d+$/.test(rawSeconds.trim())) {
+    return Number(rawSeconds.trim());
+  }
+  if (rawSeconds !== undefined) return rawSeconds;
+  return typeof duration === "number" && Number.isFinite(duration)
+    ? Math.round(duration)
+    : undefined;
+}
+
+function pickAimodelrouterImageUrl(extras: Record<string, unknown>, image: unknown): string | null {
+  if (extras.image_url !== undefined) return null;
+  return typeof image === "string" && image.trim() ? image.trim() : null;
+}
+
+function buildAimodelrouterVideoBody({
+  model,
+  prompt,
+  duration,
+  extras,
+}: {
+  model?: string;
+  prompt?: string;
+  duration?: number;
+  extras: Record<string, unknown>;
+}): Record<string, unknown> {
+  const { size, image, seconds: rawSeconds, ...rest } = extras;
+  const seconds = normalizeAimodelrouterSeconds(rawSeconds, duration);
+  const needsAspect = rest.aspect_ratio === undefined && rest.ratio === undefined;
+  const derivedRatio = needsAspect ? mapAimodelrouterSizeToAspectRatio(size) : undefined;
+  const imageUrl = pickAimodelrouterImageUrl(rest, image);
+  return {
+    model,
+    prompt,
+    ...rest,
+    ...(seconds !== undefined ? { seconds } : {}),
+    ...(derivedRatio ? { aspect_ratio: derivedRatio } : {}),
+    ...(imageUrl ? { image_url: imageUrl } : {}),
+  };
+}
+
+function formatAimodelrouterErrorObject(errRec: Record<string, unknown>): string {
+  const msg = typeof errRec.message === "string" ? errRec.message.trim() : "";
+  const code = typeof errRec.code === "string" ? errRec.code.trim() : "";
+  if (msg && code) return `${code}: ${msg}`;
+  return msg || code;
+}
+
+function extractAimodelrouterErrorText(err: unknown): string {
+  if (typeof err === "string") return err.trim();
+  if (!err || typeof err !== "object") return "";
+  return formatAimodelrouterErrorObject(err as Record<string, unknown>);
+}
+
+const AIMODELROUTER_TERMINAL_FAILURES = new Set(["failed", "cancelled", "canceled"]);
+
+function readAimodelrouterVideoFailure(
+  payload: unknown
+): { status: number; message: string } | null {
+  if (!payload || typeof payload !== "object") return null;
+  const record = payload as Record<string, unknown>;
+  const status = typeof record.status === "string" ? record.status.trim().toLowerCase() : "";
+  if (!AIMODELROUTER_TERMINAL_FAILURES.has(status)) return null;
+  const message = extractAimodelrouterErrorText(record.error);
+  return message ? { status: 502, message: sanitizeErrorMessage(message) } : null;
+}
 
 /** Resolve a configured job preset; null when the preset is unknown/none. */
 export function getVideoJobPreset(presetName: unknown): VideoJobPreset | null {

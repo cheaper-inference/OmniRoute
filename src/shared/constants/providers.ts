@@ -314,6 +314,7 @@ export const VIDEO_PROVIDER_IDS = new Set([
   "wavespeed",
   "vidu",
   "varosity",
+  "aimodelrouter",
 ]);
 
 // IDE Providers: editors with built-in AI subscription (separate section in UI).

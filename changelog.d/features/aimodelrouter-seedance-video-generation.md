@@ -1,0 +1,1 @@
+- **feat(providers):** add AI Model Router (`aimodelrouter`) async video generation provider for ByteDance Seedance 2.6, 2.5, and 2.5 Flash.

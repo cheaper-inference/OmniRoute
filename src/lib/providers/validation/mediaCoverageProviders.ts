@@ -102,3 +102,7 @@ export function validateViduProvider({ apiKey, providerSpecificData }: MediaVali
     providerSpecificData
   );
 }
+
+export const validateAimodelrouterProvider = bearerRead(
+  "https://api.aimodelrouter.ai/v1/account/me"
+);

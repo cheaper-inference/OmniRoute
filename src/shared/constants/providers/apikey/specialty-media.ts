@@ -423,6 +423,23 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     apiHint:
       "WaveSpeedAI serves image and video generation through its prediction API at https://api.wavespeed.ai/api/v3 (no chat/completions). Address a model as wavespeed/<model id>, e.g. wavespeed/wavespeed-ai/z-image/turbo or wavespeed/google/veo3.1-fast/text-to-video. Request fields other than model, n and response_format are forwarded as the model's input (aspect_ratio, resolution, duration, seed, ...).",
   },
+  aimodelrouter: {
+    id: "aimodelrouter",
+    serviceKinds: ["video"],
+    alias: "aimodelrouter",
+    name: "AI Model Router",
+    icon: "videocam",
+    color: "#0071E3",
+    textIcon: "AMR",
+    website: "https://aimodelrouter.ai",
+    hasFree: false,
+    freeNote:
+      "Video generation requires prepaid pay-as-you-go credits or an active monthly plan (https://aimodelrouter.ai/pricing).",
+    authHint:
+      "Create an API key (amr_live_...) at aimodelrouter.ai/dashboard. OmniRoute sends it as Authorization: Bearer <key>.",
+    apiHint:
+      "Asynchronous ByteDance Seedance 2.6, 2.5, and 2.5 Flash text-to-video and image-to-video generation with native stereo audio via POST /v1/videos/generations and GET /v1/videos/generations/{task_id}.",
+  },
   "cursor-api": {
     id: "cursor-api",
     serviceKinds: ["llm"],
