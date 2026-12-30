@@ -3,9 +3,8 @@
  * task events and synthetic or previously approved recorded System One answers.
  * Emits a JSON report to stdout. No credentials, network, launchers or routes.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import {
   recommendShadow,
@@ -80,7 +79,7 @@ function main(args) {
   process.stdout.write(JSON.stringify(report, null, 2) + "\n");
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   try {
     main(process.argv.slice(2));
   } catch {
