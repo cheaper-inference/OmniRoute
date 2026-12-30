@@ -4,9 +4,11 @@
 // A positive `thinkingBudget` is bucketed (<= 2048 low, <= 16384 medium, above high) — the
 // rule antigravity-to-openai has always applied. A zero or dynamic (-1) budget carries no
 // effort. `thinkingLevel` maps directly ("minimal" has no OpenAI tier and becomes "low";
-// off / disabled / false / none become "none").
+// off / disabled / false / none become "none"). Any other value, such as Google's own
+// THINKING_LEVEL_UNSPECIFIED, asks for nothing: a provider would refuse it as an effort.
 
 const DISABLED_THINKING_LEVELS = new Set(["off", "disabled", "false", "none"]);
+const THINKING_LEVELS = new Set(["low", "medium", "high", "xhigh", "max", "ultra", "auto"]);
 
 export function effortFromGeminiThinkingBudget(budget: unknown): string | undefined {
   if (typeof budget !== "number" || !Number.isFinite(budget) || budget <= 0) return undefined;
@@ -21,7 +23,8 @@ export function effortFromGeminiThinkingLevel(level: unknown): string | undefine
   const normalized = level.trim().toLowerCase();
   if (!normalized) return undefined;
   if (DISABLED_THINKING_LEVELS.has(normalized)) return "none";
-  return normalized === "minimal" ? "low" : normalized;
+  if (normalized === "minimal") return "low";
+  return THINKING_LEVELS.has(normalized) ? normalized : undefined;
 }
 
 /** The effort a `thinkingConfig` asks for. An explicit level wins over a budget. */

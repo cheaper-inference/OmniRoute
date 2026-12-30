@@ -12,10 +12,22 @@ import { coerceContainsCount as coerceNonNegativeIntegerString } from "../helper
 import { applyGeminiToolChoice } from "../helpers/geminiRequestParams.ts";
 import { geminiMediaToOpenAI } from "../helpers/mediaContentParts.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
+import { supportsReasoning } from "../../services/modelCapabilities.ts";
+import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
 import { normalizeEffort } from "@/shared/reasoning/effortStandardization";
 import { effortFromGeminiThinkingConfig } from "../helpers/geminiThinkingEffort.ts";
 
 type JsonRecord = Record<string, unknown>;
+
+/**
+ * The level in the envelope is out of reach of applyThinkingBudget(), which clears a client's
+ * level for a model that does not reason and in the operator's AUTO mode. Apply both rules here.
+ */
+function readableThinkingConfig(model: string, config: JsonRecord | undefined) {
+  if (supportsReasoning(model) && getThinkingBudgetConfig().mode !== ThinkingMode.AUTO)
+    return config;
+  return { ...config, thinkingLevel: undefined, thinking_level: undefined };
+}
 
 // Convert Antigravity request to OpenAI format
 // Antigravity body: { project, model, userAgent, requestType, requestId, request: { contents, systemInstruction, tools, toolConfig, generationConfig, sessionId } }
@@ -69,7 +81,9 @@ export function antigravityToOpenAIRequest(model, body, stream) {
 
     // Thinking config → reasoning_effort (skipped when an explicit override is present).
     if (effortOverride === undefined) {
-      const effort = effortFromGeminiThinkingConfig(config.thinkingConfig);
+      const effort = effortFromGeminiThinkingConfig(
+        readableThinkingConfig(model, config.thinkingConfig)
+      );
       if (effort) result.reasoning_effort = effort;
     }
   }

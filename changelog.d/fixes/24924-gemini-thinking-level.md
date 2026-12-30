@@ -1,1 +1,1 @@
-- **fix(gemini):** `thinkingLevel` from an Antigravity client, and any `thinkingConfig` in a Gemini body sent to the chat routes, is passed on as `reasoning_effort`. It was dropped, so the model ran at its default effort.
+- **fix(gemini):** `thinkingLevel` from an Antigravity client, and any `thinkingConfig` in a Gemini body sent to the chat routes, is passed on as `reasoning_effort`. It was dropped, so the model ran at its default effort. An unknown level is ignored ([#24924](https://github.com/cheaper-inference/OmniRoute/pull/24924)) — thanks @Kelpy2004
