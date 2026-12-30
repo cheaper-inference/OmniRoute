@@ -33,6 +33,7 @@ Manage provider connections, API keys, OAuth flows, and connection tests via the
 - [`POST /api/providers/agy-auth/import-bulk`](references/endpoints.md#post-apiprovidersagy-authimport-bulk)
 - [`POST /api/providers/agy-auth/zip-extract`](references/endpoints.md#post-apiprovidersagy-authzip-extract)
 - [`POST /api/providers/agy-auth/apply-local`](references/endpoints.md#post-apiprovidersagy-authapply-local)
+- [`POST /api/providers/agy-acp/images`](references/endpoints.md#post-apiprovidersagy-acpimages)
 - [`GET /api/provider-nodes`](references/endpoints.md#get-apiprovider-nodes)
 - [`POST /api/provider-nodes`](references/endpoints.md#post-apiprovider-nodes)
 - [`PUT /api/provider-nodes/{id}`](references/endpoints.md#put-apiprovider-nodesid)
