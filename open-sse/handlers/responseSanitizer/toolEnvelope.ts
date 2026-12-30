@@ -106,7 +106,10 @@ function removeEnvelopes(text: string): string {
  */
 export function stripInternalToolEnvelopeText(content: string): string {
   let sanitized = stripObfuscationZeroWidth(content);
+  const original = sanitized;
   // An answer that is valid JSON as a whole has no envelope beside its text.
   if (sanitized.includes("to=") && !isJson(sanitized)) sanitized = removeEnvelopes(sanitized);
-  return sanitized.replace(/\n{3,}/g, "\n\n").trim();
+  const collapsed = sanitized.replace(/\n{3,}/g, "\n\n");
+  // Indent and final newline are part of the reply. Trim after a removal, or when nothing is left.
+  return sanitized !== original || !collapsed.trim() ? collapsed.trim() : collapsed;
 }

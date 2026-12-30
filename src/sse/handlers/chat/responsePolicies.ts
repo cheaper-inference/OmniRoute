@@ -11,6 +11,8 @@
  *    OpenAI-compatible chat node that produced no usable answer, or a provider that bills per
  *    request, fails over to another key or combo target without hitting the connection that
  *    dispatched it again;
+ *  - the local execution failure brand (`localExecutionFailureResponse`), so the combo's
+ *    crash-storm breaker still sees that this process, not the upstream, failed;
  *  - the local key-policy marker (`resolvedModelAccess`, a symbol on the Response), so a combo
  *    does not read OmniRoute's own refusal as a provider failure and lock the model.
  *
@@ -31,6 +33,7 @@ import {
   markNoReplayResponse,
   markNoSameConnectionReplayResponse,
 } from "@omniroute/open-sse/utils/noReplayResponse.ts";
+import { inheritLocalExecutionFailureResponse } from "@omniroute/open-sse/utils/localExecutionFailureResponse.ts";
 import { isCustomJsonProviderData } from "@omniroute/open-sse/utils/customJson.ts";
 import { inheritProviderProbeResponse } from "@/shared/utils/providerProbeResult";
 import {
@@ -50,7 +53,10 @@ export function inheritResponsePolicies(source: Response, target: Response): Res
         source,
         inheritEmptyTurnPolicy(
           source,
-          inheritProviderProbeResponse(source, inheritLocalModelPolicyResponse(source, target))
+          inheritLocalExecutionFailureResponse(
+            source,
+            inheritProviderProbeResponse(source, inheritLocalModelPolicyResponse(source, target))
+          )
         )
       )
     )

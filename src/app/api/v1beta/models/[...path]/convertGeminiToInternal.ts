@@ -44,10 +44,7 @@ import {
   geminiResponseSchema,
 } from "@omniroute/open-sse/translator/helpers/geminiFunctionParameters.ts";
 import { geminiMediaToOpenAI } from "@omniroute/open-sse/translator/helpers/mediaContentParts.ts";
-import {
-  effortFromGeminiThinkingBudget,
-  effortFromGeminiThinkingLevel,
-} from "@omniroute/open-sse/translator/helpers/geminiThinkingEffort.ts";
+import { effortFromGeminiThinkingConfig } from "@omniroute/open-sse/translator/helpers/geminiThinkingEffort.ts";
 
 interface GeminiFunctionCall {
   name?: string;
@@ -93,13 +90,6 @@ interface GeminiGenerateBody extends Pick<
   tools?: GeminiTool[];
   cachedContent?: string;
   safetySettings?: unknown;
-}
-
-interface GeminiThinkingConfig {
-  thinkingLevel?: unknown;
-  thinking_level?: unknown;
-  thinkingBudget?: unknown;
-  thinking_budget?: unknown;
 }
 
 /** A text part, or one of the media parts that `geminiMediaToOpenAI()` returns. */
@@ -171,15 +161,10 @@ function httpFileUrl(part: GeminiPart): string | undefined {
  * positive budget is bucketed into an effort tier; an explicit thinkingLevel wins.
  */
 function applyThinkingConfig(result: InternalChatBody, geminiBody: GeminiGenerateBody): void {
-  // generationConfig comes from v1betaGeminiGenerateSchema, whose catchall types
-  // thinkingConfig as unknown: narrow it here before reading the fields.
   const generationConfig = geminiBody.generationConfig;
-  const config = (generationConfig?.thinkingConfig ?? generationConfig?.thinking_config) as
-    GeminiThinkingConfig | undefined;
-  if (!config || typeof config !== "object") return;
-  const effort =
-    effortFromGeminiThinkingLevel(config.thinkingLevel ?? config.thinking_level) ??
-    effortFromGeminiThinkingBudget(config.thinkingBudget ?? config.thinking_budget);
+  const effort = effortFromGeminiThinkingConfig(
+    generationConfig?.thinkingConfig ?? generationConfig?.thinking_config
+  );
   if (effort) result.reasoning_effort = effort;
 }
 
