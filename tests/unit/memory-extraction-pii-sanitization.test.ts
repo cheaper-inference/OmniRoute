@@ -1,9 +1,11 @@
 // Memory extraction must not persist PII the operator asked to strip from responses.
 //
 // runMemoryExtractionGate is shared by the non-streaming and streaming completion paths.
-// The streaming path hands it the body assembled inside the provider transform, upstream of
-// the PII SSE transform, so the gate applies the response sanitizer itself. With
-// PII_RESPONSE_SANITIZATION on, the client gets "[EMAIL_REDACTED]", and Memory must too.
+// Both hand it the response BEFORE response PII sanitization runs: non-streaming passes
+// the translated response ahead of the post-call guardrails (piiMasker.postCall), and
+// streaming passes the body assembled inside the provider transform, upstream of the PII
+// SSE transform. With PII_RESPONSE_SANITIZATION on, the client gets "[EMAIL_REDACTED]"
+// while the raw address was written to durable memory and could be re-injected later.
 //
 // The flag stays opt-in (Hard Rule #20): with it off, memory text is passed through as-is.
 import test from "node:test";

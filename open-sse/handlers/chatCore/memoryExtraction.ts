@@ -182,9 +182,10 @@ export function shouldExtractMemory(input: {
 }
 
 /**
- * Memory stores the reply as the client gets it. The streaming caller passes the body from
- * before the SSE transforms, so apply them here to the extracted text only: the caller's
- * response object stays untouched. The non-streaming caller passes the guarded reply.
+ * Memory stores the reply as the client gets it. Both callers pass the body from before the
+ * response masks (non-streaming: ahead of the post-call guardrails and of the tool results;
+ * streaming: upstream of the SSE transforms), so apply the masks here to the extracted text
+ * only: the caller's response object stays untouched.
  */
 function storedReplyText(
   responseBody: Record<string, unknown> | null | undefined,
@@ -215,7 +216,7 @@ export function runMemoryExtractionGate(input: {
   videoBridgeObserved: boolean;
   /** Reversible PII vault minted tokens for this request: they would be stored dead. */
   piiTokensMinted?: boolean;
-  /** The client stream has credential redaction: the stored text gets it too. */
+  /** The client's reply has credential redaction: the stored text gets it too. */
   maskReplyCredentials?: boolean;
   pipelineSessionId: string;
   requestBody: Record<string, unknown> | null | undefined;

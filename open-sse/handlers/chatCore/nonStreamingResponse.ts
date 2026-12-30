@@ -94,6 +94,10 @@ import {
   inheritCodexResponseFence,
 } from "../../services/codexAccount/fences.ts";
 import { MEMORY_BUILTIN_TOOL_NAMES } from "@/lib/skills/memoryBuiltins";
+import {
+  isCredentialTransformEnabled,
+  resolveCredentialGate,
+} from "@/lib/streamingCredentialTransform";
 
 import { storeSemanticCacheResponse } from "../chatCore/semanticCacheStore.ts";
 import {
@@ -830,6 +834,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     const responsePayloadFormat = okLeg.responsePayloadFormat;
     const looksLikeSSE = okLeg.looksLikeSSE;
     let translatedResponse = okLeg.response;
+    const memoryExtractionResponse = okLeg.responseForMemoryExtraction;
     reqLogger.logProviderResponse(
       200,
       "OK",
@@ -1247,15 +1252,22 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     // the response side) — neither may populate durable Memory. See
     // runMemoryExtractionGate for the shared gate + extraction wiring, unit
     // tested directly in tests/unit/video-bridge-memory-suppression.test.ts.
+    const maskReplyCredentials =
+      Boolean(memoryOwnerId && memorySettings?.enabled) &&
+      isCredentialTransformEnabled(
+        await resolveCredentialGate({ apiKeyInfo, body, headers: clientRawRequest?.headers })
+      );
     runMemoryExtractionGate({
       memoryOwnerId,
       memorySettings,
       videoBridgeObserved,
       piiTokensMinted,
+      maskReplyCredentials,
       pipelineSessionId,
       requestBody: body as Record<string, unknown>,
-      // The reply as the client gets it: after the post-call guardrails masked it.
-      responseBody: translatedResponse as Record<string, unknown> | null,
+      // The model's own reply, from before OmniRoute adds the results of the tools it ran to it: a
+      // fetched page or a stored memory is not something the user said.
+      responseBody: memoryExtractionResponse as Record<string, unknown> | null,
       extractFacts,
       log,
     });
