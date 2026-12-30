@@ -3,23 +3,51 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b247",
+    "batchId": "b248",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b247-38c0355c9090",
-    "candidateSha": "38c0355c909033e2ad96932582dca76d47a0296e",
-    "baseSha": "c9aa6fb96eb2296ad7aa4d9375b2bf21da5ccdc3",
-    "treeSha": "aaf85ff8140593313c126fc97f3cdfacdccdf943",
+    "candidateRef": "omni-queue/release-v3.8.57/b248-5092d771399e",
+    "candidateSha": "5092d771399e4d782e2260ac70d90335fdea9405",
+    "baseSha": "38c0355c909033e2ad96932582dca76d47a0296e",
+    "treeSha": "291be40f628df94128d0ad30fcde3d545474a7c5",
     "prs": [
       {
-        "n": 25077,
-        "head": "c13630a7c522a45ca17302881167a207bf3a17c7",
-        "title": "test(auto-combo): match the upstream host exactly in the Devin recovery test",
+        "n": 24898,
+        "head": "35e4a233e1c6a5a96dcdc144dca103111fde1a90",
+        "title": "fix(cursor): read a compressed frame that arrives just before the stream ends",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T20:07:14Z"
+      },
+      {
+        "n": 24934,
+        "head": "4fbcb4596d2209caa0669434d3ce5fe43647abe7",
+        "title": "fix(accounts): an error page or a quoted phrase no longer marks an account as banned",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T20:09:56Z"
+      },
+      {
+        "n": 24878,
+        "head": "a3cfd296faef9936ae5f2a65ad4de39fb24f3e9d",
+        "title": "fix(combo): accept declared video input on custom provider nodes",
+        "author": "Spartantechcompany",
+        "labeledAt": "2026-12-30T20:14:51Z"
+      },
+      {
+        "n": 25079,
+        "head": "b7b4b686dcd3511a73dbcfbaddb37e37e599b93b",
+        "title": "fix(providers): read the DataRobot model list from the address it serves",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T20:06:16Z"
+        "labeledAt": "2026-12-30T20:16:50Z"
+      },
+      {
+        "n": 22849,
+        "head": "cc26de6b0e0e9022080815eaf2f5ad8b8db4fecf",
+        "title": "feat(sse): join routing spans to the caller's trace",
+        "author": "lanjak",
+        "labeledAt": "2026-12-30T20:21:20Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T20:07:51.475Z",
+    "stage": "testing",
+    "startedAt": "2026-12-30T20:32:42.855Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "167813ebcf5ab3c3db1575743e779fc62332f71b",
@@ -233,11 +261,24 @@
         "title": "test(memory): give each seeded memory its own key in the reindex test",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-30T19:51:43Z"
+      },
+      {
+        "n": 25077,
+        "head": "c13630a7c522a45ca17302881167a207bf3a17c7",
+        "title": "test(auto-combo): match the upstream host exactly in the Devin recovery test",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T20:06:16Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "38c0355c909033e2ad96932582dca76d47a0296e",
+      "ref": "omni-queue/release-v3.8.57/b247-38c0355c9090",
+      "status": "green",
+      "startedAt": "2026-12-30T20:07:51.475Z",
+      "signatures": []
+    },
     {
       "baseSha": "c9aa6fb96eb2296ad7aa4d9375b2bf21da5ccdc3",
       "ref": "omni-queue/release-v3.8.57/b246-c9aa6fb96eb2",
@@ -300,73 +341,21 @@
       "status": "green",
       "startedAt": "2026-12-30T17:24:00.951Z",
       "signatures": []
-    },
-    {
-      "baseSha": "374720389b66e29b99384b789c92fa37491b382a",
-      "ref": "omni-queue/release-v3.8.57/b237-374720389b66",
-      "status": "green",
-      "startedAt": "2026-12-30T17:22:06.740Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 248,
-    "ciRuns": 251,
-    "landedPrs": 1052,
-    "landedBatches": 210,
+    "batchSeq": 249,
+    "ciRuns": 252,
+    "landedPrs": 1053,
+    "landedBatches": 211,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T17:54:27.130Z",
-      "type": "batch-started",
-      "batchId": "b199",
-      "prs": [
-        24520,
-        24521,
-        24528,
-        24532,
-        24667
-      ],
-      "sha": "3d58f720e2ccda55d8b83cf8f0fd2a22d1b43bf0",
-      "detail": "5 PR(s) on 903284b1f563; window 12; stacked on b198, compared with c9b3b949743e",
-      "labeledAt": {
-        "24520": "2026-12-29T17:35:52Z",
-        "24521": "2026-12-29T17:36:08Z",
-        "24528": "2026-12-29T17:36:26Z",
-        "24532": "2026-12-29T17:36:41Z",
-        "24667": "2026-12-29T17:42:32Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52579256516"
-    },
-    {
-      "at": "2026-12-29T17:55:48.496Z",
-      "type": "checks-green",
-      "batchId": "b198",
-      "prs": [
-        24651
-      ],
-      "sha": "903284b1f5636ecf70caf93c1472c7dd09b31a2f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52579920049"
-    },
-    {
-      "at": "2026-12-29T17:56:16.738Z",
-      "type": "land-blessed",
-      "batchId": "b198",
-      "prs": [
-        24651
-      ],
-      "sha": "903284b1f5636ecf70caf93c1472c7dd09b31a2f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52579920049"
-    },
     {
       "at": "2026-12-29T17:56:20.058Z",
       "type": "landed",
@@ -3692,54 +3681,81 @@
       ],
       "sha": "38c0355c909033e2ad96932582dca76d47a0296e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52835138583"
+    },
+    {
+      "at": "2026-12-30T20:38:03.231Z",
+      "type": "land-blessed",
+      "batchId": "b247",
+      "prs": [
+        25077
+      ],
+      "sha": "38c0355c909033e2ad96932582dca76d47a0296e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52835138583"
+    },
+    {
+      "at": "2026-12-30T20:38:06.206Z",
+      "type": "landed",
+      "batchId": "b247",
+      "prs": [
+        25077
+      ],
+      "sha": "38c0355c909033e2ad96932582dca76d47a0296e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52835138583"
+    },
+    {
+      "at": "2026-12-30T20:39:10.632Z",
+      "type": "batch-started",
+      "batchId": "b249",
+      "prs": [
+        24760,
+        24762,
+        24764
+      ],
+      "sha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
+      "detail": "3 PR(s) on 5092d771399e; window 12; stacked on b248, compared with 167813ebcf5a",
+      "labeledAt": {
+        "24760": "2026-12-30T20:36:38Z",
+        "24762": "2026-12-30T20:36:56Z",
+        "24764": "2026-12-30T20:37:14Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52835138583"
     }
   ],
-  "updatedAt": "2026-12-30T20:38:00.876Z",
+  "updatedAt": "2026-12-30T20:39:12.061Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T20:31:58.321Z",
+  "lastFullReadAt": "2026-12-30T20:38:11.116Z",
   "stack": [
     {
-      "batchId": "b248",
-      "candidateRef": "omni-queue/release-v3.8.57/b248-5092d771399e",
-      "candidateSha": "5092d771399e4d782e2260ac70d90335fdea9405",
-      "baseSha": "38c0355c909033e2ad96932582dca76d47a0296e",
+      "batchId": "b249",
+      "candidateRef": "omni-queue/release-v3.8.57/b249-710a8b3ad3dd",
+      "candidateSha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
+      "baseSha": "5092d771399e4d782e2260ac70d90335fdea9405",
       "compareSha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-      "treeSha": "291be40f628df94128d0ad30fcde3d545474a7c5",
+      "treeSha": "5cac0a70e6841df5a5293b304eb4b2c07864a809",
       "prs": [
         {
-          "n": 24898,
-          "head": "35e4a233e1c6a5a96dcdc144dca103111fde1a90",
-          "title": "fix(cursor): read a compressed frame that arrives just before the stream ends",
+          "n": 24760,
+          "head": "f6a6e534e67782ea32f7366a742e6136eb1e1aec",
+          "title": "fix(kiro): parallel requests refresh a login once",
           "author": "serenity-X",
-          "labeledAt": "2026-12-30T20:07:14Z"
+          "labeledAt": "2026-12-30T20:36:38Z"
         },
         {
-          "n": 24934,
-          "head": "4fbcb4596d2209caa0669434d3ce5fe43647abe7",
-          "title": "fix(accounts): an error page or a quoted phrase no longer marks an account as banned",
+          "n": 24762,
+          "head": "f5aa36312a6822f112c902053b9f158c4a9b1130",
+          "title": "fix(xai): parallel requests refresh an xAI OAuth login once",
           "author": "serenity-X",
-          "labeledAt": "2026-12-30T20:09:56Z"
+          "labeledAt": "2026-12-30T20:36:56Z"
         },
         {
-          "n": 24878,
-          "head": "a3cfd296faef9936ae5f2a65ad4de39fb24f3e9d",
-          "title": "fix(combo): accept declared video input on custom provider nodes",
-          "author": "Spartantechcompany",
-          "labeledAt": "2026-12-30T20:14:51Z"
-        },
-        {
-          "n": 25079,
-          "head": "b7b4b686dcd3511a73dbcfbaddb37e37e599b93b",
-          "title": "fix(providers): read the DataRobot model list from the address it serves",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T20:16:50Z"
-        },
-        {
-          "n": 22849,
-          "head": "cc26de6b0e0e9022080815eaf2f5ad8b8db4fecf",
-          "title": "feat(sse): join routing spans to the caller's trace",
-          "author": "lanjak",
-          "labeledAt": "2026-12-30T20:21:20Z"
+          "n": 24764,
+          "head": "452e86d701e897edf49431bec83663d0eeaa12ff",
+          "title": "fix(grok-cli): parallel refreshes of one Grok Build login send its token once",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T20:37:14Z"
         }
       ],
       "chainPrs": [
@@ -3959,14 +3975,45 @@
           "title": "test(auto-combo): match the upstream host exactly in the Devin recovery test",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-30T20:06:16Z"
+        },
+        {
+          "n": 24898,
+          "head": "35e4a233e1c6a5a96dcdc144dca103111fde1a90",
+          "title": "fix(cursor): read a compressed frame that arrives just before the stream ends",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T20:07:14Z"
+        },
+        {
+          "n": 24934,
+          "head": "4fbcb4596d2209caa0669434d3ce5fe43647abe7",
+          "title": "fix(accounts): an error page or a quoted phrase no longer marks an account as banned",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T20:09:56Z"
+        },
+        {
+          "n": 24878,
+          "head": "a3cfd296faef9936ae5f2a65ad4de39fb24f3e9d",
+          "title": "fix(combo): accept declared video input on custom provider nodes",
+          "author": "Spartantechcompany",
+          "labeledAt": "2026-12-30T20:14:51Z"
+        },
+        {
+          "n": 25079,
+          "head": "b7b4b686dcd3511a73dbcfbaddb37e37e599b93b",
+          "title": "fix(providers): read the DataRobot model list from the address it serves",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T20:16:50Z"
+        },
+        {
+          "n": 22849,
+          "head": "cc26de6b0e0e9022080815eaf2f5ad8b8db4fecf",
+          "title": "feat(sse): join routing spans to the caller's trace",
+          "author": "lanjak",
+          "labeledAt": "2026-12-30T20:21:20Z"
         }
       ],
-      "startedAt": "2026-12-30T20:32:42.855Z",
+      "startedAt": "2026-12-30T20:39:05.846Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T20:38:00.876Z"
-  }
+  ]
 }
