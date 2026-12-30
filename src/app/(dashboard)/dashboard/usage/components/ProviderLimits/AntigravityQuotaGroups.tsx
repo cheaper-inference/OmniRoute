@@ -223,8 +223,9 @@ function AntigravityGroupHeader({
       {onHideGroup && (
         <Button
           variant="ghost"
-          size="icon-sm"
-          className="size-5 min-h-5 shrink-0 text-text-muted"
+          size="icon-2xs"
+          tone="muted"
+          className="shrink-0"
           title={label}
           aria-label={label}
           onClick={(event) => {
