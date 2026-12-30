@@ -183,6 +183,7 @@ export default function EditConnectionModal({
     rpd: "",
     rpdResetMode: "rolling" as "rolling" | "fixed",
     rpdResetTime: "00:00",
+    rpdWindowHours: "",
     tpm: "",
     tpd: "",
     minTime: "",
@@ -420,6 +421,10 @@ export default function EditConnectionModal({
             : "",
         rpdResetMode: connection.rateLimitOverrides?.rpdResetMode === "fixed" ? "fixed" : "rolling",
         rpdResetTime: connection.rateLimitOverrides?.rpdResetTime || "00:00",
+        rpdWindowHours:
+          connection.rateLimitOverrides?.rpdWindowHours != null
+            ? String(connection.rateLimitOverrides.rpdWindowHours)
+            : "",
         tpm:
           connection.rateLimitOverrides?.tpm != null
             ? String(connection.rateLimitOverrides.tpm)
@@ -887,7 +892,9 @@ export default function EditConnectionModal({
       }
       if (updates.providerSpecificData) {
         delete updates.providerSpecificData.disabledKinds;
-        updates.providerSpecificData.disableCooling = formData.disableCooling ? true : undefined;
+        // Explicit booleans, not `undefined`: the PUT route merges { ...existing, ...incoming }
+        // and JSON drops `undefined`, so a stored `true` could never be switched off.
+        updates.providerSpecificData.disableCooling = formData.disableCooling === true;
         // Per-connection transport: `null` clears the override so the request
         // falls back to the process default (feature flag / env).
         if (isCodex) {
@@ -903,9 +910,8 @@ export default function EditConnectionModal({
           );
         }
         if (isPlainAnthropicCompatible) {
-          updates.providerSpecificData.requireUserLastMessage = formData.requireUserLastMessage
-            ? true
-            : undefined;
+          updates.providerSpecificData.requireUserLastMessage =
+            formData.requireUserLastMessage === true;
         }
         if (isPlainAnthropicCompatible) {
           updates.providerSpecificData.keepMidConversationSystem =
@@ -1646,6 +1652,17 @@ export default function EditConnectionModal({
                             hint={t("rateLimitOverridesRpdResetTimeHint")}
                           />
                         )}
+                        <NumberInput
+                          label={t("rateLimitOverridesRpdWindowHoursLabel")}
+                          min={1}
+                          max={24}
+                          value={textToNumber(formData.rpdWindowHours)}
+                          onValueChange={(value) =>
+                            setFormData({ ...formData, rpdWindowHours: numberToText(value) })
+                          }
+                          placeholder="24"
+                          hint={t("rateLimitOverridesRpdWindowHoursHint")}
+                        />
                       </>
                     )}
                     <NumberInput

@@ -82,6 +82,8 @@ export interface ConnectionRateLimitOverrides {
   rpdResetMode?: "rolling" | "fixed";
   /** 24-hour `HH:MM`, read as UTC. */
   rpdResetTime?: string;
+  /** How many hours the `rpd` cap covers: 1-24, default 24. */
+  rpdWindowHours?: number;
   tpm?: number;
   tpd?: number;
   minTime?: number;
@@ -109,7 +111,17 @@ export type SanitizeOverridesResult = {
 };
 
 const RPD_RESET_TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
-const STRUCTURED_OVERRIDE_KEYS = new Set(["modelConcurrency", "rpdResetMode", "rpdResetTime"]);
+const RPD_WINDOW_HOURS_MAX = 24;
+const STRUCTURED_OVERRIDE_KEYS = new Set([
+  "modelConcurrency",
+  "rpdResetMode",
+  "rpdResetTime",
+  "rpdWindowHours",
+]);
+
+function isWindowHours(value: unknown): value is number {
+  return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= RPD_WINDOW_HOURS_MAX;
+}
 
 // Overrides that are not plain non-negative integers: writes an accepted value into
 // `map` and returns the keys it refused.
@@ -125,6 +137,10 @@ function assignStructuredOverride(
   }
   if (key === "rpdResetMode" && (value === "rolling" || value === "fixed")) {
     map.rpdResetMode = value;
+    return [];
+  }
+  if (key === "rpdWindowHours" && isWindowHours(value)) {
+    map.rpdWindowHours = value;
     return [];
   }
   const time = typeof value === "string" ? value.trim() : "";

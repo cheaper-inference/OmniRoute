@@ -705,7 +705,7 @@ paths:
       tags:
         - Memory
       summary: Update a memory entry
-      description: Update `type`, `key`, `content`, and/or `metadata` of an existing memory. If an embedding source is available, the vector in `vec_memories` is also regenerated. Corresponds to `MemoryUpdatePutSchema`.
+      description: Update `type`, `key`, `content`, `metadata`, and/or `apiKeyId` of an existing memory. If an embedding source is available and `key` or `content` changed, the vector in `vec_memories` is regenerated; Qdrant payload fields are re-synced best-effort. Corresponds to `MemoryUpdatePutSchema`.
       security:
         - ManagementSessionAuth: []
       requestBody:
@@ -731,6 +731,10 @@ paths:
                 metadata:
                   type: object
                   additionalProperties: true
+                apiKeyId:
+                  type: string
+                  minLength: 1
+                  description: Target API key ID (existing key or `env-key`) to own this memory.
               additionalProperties: false
       responses:
         "200":
@@ -740,11 +744,29 @@ paths:
               schema:
                 $ref: "#/components/schemas/MemoryEntry"
         "400":
-          description: Validation error
+          description: Validation error or unknown API key
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
           description: Memory not found
+        "409":
+          description: Another memory with the same `key` already exists for the target API key
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - MEMORY_KEY_CONFLICT
+                      message:
+                        type: string
+                      conflictingId:
+                        type: string
     delete:
       tags:
         - Memory
@@ -14099,6 +14121,42 @@ paths:
       responses:
         "200":
           description: OK
+  /api/provider-intelligence:
+    get:
+      tags:
+        - Intelligence
+      summary: "GET provider intelligence"
+      description: Per-model intelligence scores for the models that the provider page lists (built-in, synced and custom), sorted by score descending. `isFree` follows the page's Free badge. Each model reports its strongest source (`user_override`, then `arena_elo`, then `models_dev_tier`). Models without a matching intelligence row are returned with `score` 0. Management-authenticated.
+      parameters:
+        - in: query
+          name: provider
+          required: true
+          schema: { type: string }
+          description: Provider id (e.g. `openai`)
+      responses:
+        "200":
+          description: Array of per-model entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [modelId, modelName, score, eloRaw, confidence, category, isFree]
+                  properties:
+                    modelId: { type: string }
+                    modelName: { type: string }
+                    score: { type: number, minimum: 0, maximum: 1 }
+                    eloRaw: { type: number, nullable: true }
+                    confidence: { type: string, nullable: true }
+                    category: { type: string }
+                    isFree: { type: boolean }
+        "400":
+          description: Missing `provider` query parameter
+        "401":
+          description: Management authentication required
+        "500":
+          description: Intelligence read failed (sanitized error message)
   /api/provider-metrics:
     get:
       tags:

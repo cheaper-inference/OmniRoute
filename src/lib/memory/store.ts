@@ -3,7 +3,13 @@
  */
 
 import { getDbInstance } from "../db/core";
-import { upsertSemanticMemoryPoint, deleteSemanticMemoryPoint } from "./qdrant";
+import {
+  upsertSemanticMemoryPoint,
+  syncSemanticMemoryPoint,
+  deleteSemanticMemoryPoint,
+  type SemanticMemoryPointInput,
+} from "./qdrant";
+import { MemoryKeyConflictError } from "./errors";
 import { Memory, MemoryType } from "./types";
 import { logger } from "../../../open-sse/utils/logger.ts";
 import { sanitizeErrorMessage } from "../../../open-sse/utils/error.ts";
@@ -41,6 +47,68 @@ const MEMORY_MAX_CACHE_SIZE = 500;
 
 // Cache for recently accessed memories
 const _memoryCache = new Map<string, CacheEntry<Memory | null>>();
+
+// Per-memory-id FIFO chain so concurrent Qdrant writes/deletes for the same memory cannot
+// interleave out of order and revert ownership (`apiKeyId`) to a stale snapshot.
+const _qdrantSyncChains = new Map<string, Promise<void>>();
+
+function enqueueQdrantSync(id: string, task: () => Promise<void>): Promise<void> {
+  const previous = _qdrantSyncChains.get(id) ?? Promise.resolve();
+  const next = previous
+    .catch(() => {
+      // intentional swallow — prior chain error must not block subsequent syncs for this id
+    })
+    .then(task);
+  let tracked: Promise<void>;
+  tracked = next.finally(() => {
+    if (_qdrantSyncChains.get(id) === tracked) {
+      _qdrantSyncChains.delete(id);
+    }
+  });
+  _qdrantSyncChains.set(id, tracked);
+  return tracked;
+}
+
+// Qdrant is optional and SQLite is the source of truth, so a request waits this long at most. The
+// sync itself keeps its place in the chain and finishes later.
+const QDRANT_SYNC_WAIT_MS = 5_000;
+
+async function waitForQdrantSync(sync: Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, QDRANT_SYNC_WAIT_MS);
+  });
+  try {
+    await Promise.race([sync, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function readLatestPointInput(id: string): SemanticMemoryPointInput | null {
+  try {
+    const db = getDbInstance();
+    const row = db.prepare("SELECT * FROM memories WHERE id = ?").get(id) as MemoryRow | undefined;
+    if (!row) return null;
+    return {
+      id: String(row.id),
+      apiKeyId: String(row.api_key_id || ""),
+      sessionId: typeof row.session_id === "string" ? row.session_id : "",
+      key: typeof row.key === "string" ? row.key : "",
+      content: String(row.content),
+      metadata: parseJSON(row.metadata),
+      createdAt: String(row.created_at),
+      expiresAt: row.expires_at ?? null,
+    };
+  } catch (err: unknown) {
+    // DB may be closed during test teardown or temporarily unavailable; log at debug and skip.
+    log.debug("memory.qdrant.read_latest.skip", {
+      id,
+      error: sanitizeErrorMessage(err instanceof Error ? err.message : String(err)),
+    });
+    return null;
+  }
+}
 
 // Helper function to safely parse JSON strings
 function parseJSON(value: unknown): Record<string, unknown> {
@@ -100,6 +168,31 @@ function findExistingMemory(
     "SELECT * FROM memories WHERE api_key_id = ? AND key = ? ORDER BY created_at DESC LIMIT 1"
   );
   return stmt.get(apiKeyId, key) as MemoryRow | undefined;
+}
+
+/**
+ * Find another memory under the same (apiKeyId, key) pair to prevent silent duplicates on update.
+ */
+function findConflictingMemory(
+  db: ReturnType<typeof getDbInstance>,
+  apiKeyId: string,
+  key: string,
+  excludeId: string
+): { id: string } | undefined {
+  if (!key) return undefined;
+  const stmt = db.prepare(
+    "SELECT id FROM memories WHERE api_key_id = ? AND key = ? AND id != ? LIMIT 1"
+  );
+  return stmt.get(apiKeyId, key, excludeId) as { id: string } | undefined;
+}
+
+function runInWriteTransaction<T>(db: ReturnType<typeof getDbInstance>, fn: () => T): T {
+  if (db.inTransaction) return fn();
+  let result!: T;
+  db.immediate(() => {
+    result = fn();
+  });
+  return result;
 }
 
 /**
@@ -189,145 +282,130 @@ export async function createMemory(
   const db = getDbInstance();
   const now = new Date().toISOString();
 
-  // Check for existing memory with same apiKeyId + key (UPSERT logic)
-  const existing = memory.key ? findExistingMemory(db, memory.apiKeyId, memory.key) : undefined;
+  // Check + UPSERT/INSERT inside an IMMEDIATE write transaction so concurrent create/assign
+  // writers cannot slip past the (apiKeyId, key) uniqueness invariant.
+  const writeResult = runInWriteTransaction(
+    db,
+    (): { mode: "updated" | "created"; record: Memory } => {
+      const existing = memory.key ? findExistingMemory(db, memory.apiKeyId, memory.key) : undefined;
 
-  if (existing) {
-    // UPDATE existing record
-    const updatedMetadata = { ...parseJSON(existing.metadata), ...memory.metadata };
-    const stmt = db.prepare(
-      "UPDATE memories SET content = ?, metadata = ?, updated_at = ?, session_id = ?, type = ?, expires_at = ? WHERE id = ?"
-    );
-    stmt.run(
-      memory.content,
-      JSON.stringify(updatedMetadata),
-      now,
-      memory.sessionId,
-      memory.type,
-      memory.expiresAt?.toISOString() ?? null,
-      existing.id
-    );
+      if (existing) {
+        const updatedMetadata = { ...parseJSON(existing.metadata), ...memory.metadata };
+        const stmt = db.prepare(
+          "UPDATE memories SET content = ?, metadata = ?, updated_at = ?, session_id = ?, type = ?, expires_at = ? WHERE id = ?"
+        );
+        stmt.run(
+          memory.content,
+          JSON.stringify(updatedMetadata),
+          now,
+          memory.sessionId,
+          memory.type,
+          memory.expiresAt?.toISOString() ?? null,
+          existing.id
+        );
 
-    const updatedMemory: Memory = {
-      id: String(existing.id),
-      apiKeyId: memory.apiKeyId,
-      sessionId: memory.sessionId,
-      type: memory.type,
-      key: memory.key,
-      content: memory.content,
-      metadata: updatedMetadata,
-      createdAt: new Date(String(existing.created_at)),
-      updatedAt: new Date(now),
-      expiresAt: memory.expiresAt ?? null,
-      // Preserve the existing access telemetry on UPSERT (an update is not a fresh access).
-      accessCount: typeof existing.access_count === "number" ? existing.access_count : 0,
-      lastAccessedAt: existing.last_accessed_at
-        ? new Date(String(existing.last_accessed_at))
-        : null,
-    };
+        return {
+          mode: "updated",
+          record: {
+            id: String(existing.id),
+            apiKeyId: memory.apiKeyId,
+            sessionId: memory.sessionId,
+            type: memory.type,
+            key: memory.key,
+            content: memory.content,
+            metadata: updatedMetadata,
+            createdAt: new Date(String(existing.created_at)),
+            updatedAt: new Date(now),
+            expiresAt: memory.expiresAt ?? null,
+            // Preserve the existing access telemetry on UPSERT (an update is not a fresh access).
+            accessCount: typeof existing.access_count === "number" ? existing.access_count : 0,
+            lastAccessedAt: existing.last_accessed_at
+              ? new Date(String(existing.last_accessed_at))
+              : null,
+          },
+        };
+      }
 
-    // Invalidate and update cache
-    invalidateMemoryCache(existing.id);
-    evictIfNeeded(_memoryCache);
-    _memoryCache.set(existing.id, { value: updatedMemory, timestamp: Date.now() });
+      const id = crypto.randomUUID();
+      const stmt = db.prepare(
+        "INSERT INTO memories (id, api_key_id, session_id, type, key, content, metadata, created_at, updated_at, expires_at) " +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      );
 
+      stmt.run(
+        id,
+        memory.apiKeyId,
+        memory.sessionId,
+        memory.type,
+        memory.key,
+        memory.content,
+        JSON.stringify(memory.metadata ?? {}),
+        now,
+        now,
+        memory.expiresAt?.toISOString() ?? null
+      );
+
+      // memory_id (the FTS5 content_rowid) is assigned by the memory_fts_ai_assign trigger.
+      return {
+        mode: "created",
+        record: {
+          id,
+          apiKeyId: memory.apiKeyId,
+          sessionId: memory.sessionId,
+          type: memory.type,
+          key: memory.key,
+          content: memory.content,
+          metadata: memory.metadata,
+          createdAt: new Date(now),
+          updatedAt: new Date(now),
+          expiresAt: memory.expiresAt ?? null,
+          accessCount: 0,
+          lastAccessedAt: null,
+        },
+      };
+    }
+  );
+
+  const savedMemory = writeResult.record;
+
+  // Invalidate and update cache
+  invalidateMemoryCache(savedMemory.id);
+  evictIfNeeded(_memoryCache);
+  _memoryCache.set(savedMemory.id, { value: savedMemory, timestamp: Date.now() });
+
+  if (writeResult.mode === "updated") {
     log.info("memory.updated", {
       apiKeyId: memory.apiKeyId,
       type: memory.type,
-      id: existing.id,
+      id: savedMemory.id,
       key: memory.key,
     });
-
-    // Best-effort vector upsert (fire-and-forget — content changed so regenerate)
-    scheduleVectorUpsert(String(existing.id), memory.content);
-
-    // Best-effort re-sync to Qdrant after update
-    upsertSemanticMemoryPoint({
-      id: String(existing.id),
-      apiKeyId: memory.apiKeyId || "",
-      sessionId: memory.sessionId || "",
-      key: memory.key || "",
-      content: memory.content,
-      metadata: updatedMetadata || {},
-      createdAt: String(existing.created_at),
-      expiresAt: memory.expiresAt ? memory.expiresAt.toISOString() : null,
-    })
-      .then((r) => {
-        if (r.ok) log.debug?.("qdrant.upsert.ok", { id: existing.id, latencyMs: r.latencyMs });
-        else if (r.error && r.error !== "not_configured")
-          log.warn?.("qdrant.upsert.fail", { id: existing.id, error: r.error });
-      })
-      .catch((e) => log.warn?.("qdrant.upsert.error", { id: existing.id, error: String(e) }));
-
-    return updatedMemory;
+  } else {
+    log.info("memory.stored", {
+      apiKeyId: memory.apiKeyId,
+      type: memory.type,
+      id: savedMemory.id,
+    });
   }
 
-  // INSERT new record if not exists
-  const id = crypto.randomUUID();
-  const stmt = db.prepare(
-    "INSERT INTO memories (id, api_key_id, session_id, type, key, content, metadata, created_at, updated_at, expires_at) " +
-      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-  );
-
-  stmt.run(
-    id,
-    memory.apiKeyId,
-    memory.sessionId,
-    memory.type,
-    memory.key,
-    memory.content,
-    JSON.stringify(memory.metadata ?? {}),
-    now,
-    now,
-    memory.expiresAt?.toISOString() ?? null
-  );
-
-  // memory_id (the FTS5 content_rowid) is assigned by the memory_fts_ai_assign trigger.
-
-  const createdMemory: Memory = {
-    id,
-    apiKeyId: memory.apiKeyId,
-    sessionId: memory.sessionId,
-    type: memory.type,
-    key: memory.key,
-    content: memory.content,
-    metadata: memory.metadata,
-    createdAt: new Date(now),
-    updatedAt: new Date(now),
-    expiresAt: memory.expiresAt ?? null,
-    accessCount: 0,
-    lastAccessedAt: null,
-  };
-
-  // Cache the newly created memory
-  invalidateMemoryCache(id);
-  evictIfNeeded(_memoryCache);
-  _memoryCache.set(id, { value: createdMemory, timestamp: Date.now() });
-
-  log.info("memory.stored", { apiKeyId: memory.apiKeyId, type: memory.type, id });
-
   // Best-effort vector upsert (fire-and-forget)
-  scheduleVectorUpsert(id, memory.content);
+  scheduleVectorUpsert(savedMemory.id, memory.content);
 
-  // Best-effort sync to semantic memory store (Qdrant). Failures do not block the SQLite write.
-  upsertSemanticMemoryPoint({
-    id,
-    apiKeyId: memory.apiKeyId || "",
-    sessionId: memory.sessionId || "",
-    key: memory.key || "",
-    content: memory.content,
-    metadata: memory.metadata || {},
-    createdAt: now,
-    expiresAt: memory.expiresAt ? memory.expiresAt.toISOString() : null,
-  })
-    .then((r) => {
-      if (r.ok) log.debug?.("qdrant.upsert.ok", { id, latencyMs: r.latencyMs });
+  // Best-effort sync to semantic memory store (Qdrant, serialized per memory id).
+  void enqueueQdrantSync(savedMemory.id, async () => {
+    const latest = readLatestPointInput(savedMemory.id);
+    if (!latest) return;
+    try {
+      const r = await upsertSemanticMemoryPoint(latest);
+      if (r.ok) log.debug?.("qdrant.upsert.ok", { id: savedMemory.id, latencyMs: r.latencyMs });
       else if (r.error && r.error !== "not_configured")
-        log.warn?.("qdrant.upsert.fail", { id, error: r.error });
-    })
-    .catch((e) => log.warn?.("qdrant.upsert.error", { id, error: String(e) }));
+        log.warn?.("qdrant.upsert.fail", { id: savedMemory.id, error: r.error });
+    } catch (e) {
+      log.warn?.("qdrant.upsert.error", { id: savedMemory.id, error: String(e) });
+    }
+  });
 
-  return createdMemory;
+  return savedMemory;
 }
 
 /**
@@ -362,26 +440,17 @@ export async function getMemory(id: string): Promise<Memory | null> {
   return memory;
 }
 
-/**
- * Update a memory entry
- */
-export async function updateMemory(
-  id: string,
-  updates: Partial<Omit<Memory, "id" | "createdAt">>
-): Promise<boolean> {
-  if (!id || typeof id !== "string") return false;
-
-  const db = getDbInstance();
-  const now = new Date().toISOString();
-
-  // Fetch current state to detect content/key change (needed for vector re-gen)
-  const currentRow = db.prepare("SELECT content, key FROM memories WHERE id = ?").get(id) as
-    { content: string; key: string | null } | undefined;
-
-  // Build dynamic update query
+function buildMemoryUpdate(
+  updates: Partial<Omit<Memory, "id" | "createdAt">>,
+  now: string
+): { fields: string[]; values: unknown[] } {
   const fields: string[] = [];
   const values: unknown[] = [];
 
+  if (updates.apiKeyId !== undefined) {
+    fields.push("api_key_id = ?");
+    values.push(updates.apiKeyId);
+  }
   if (updates.type !== undefined) {
     fields.push("type = ?");
     values.push(updates.type);
@@ -407,26 +476,101 @@ export async function updateMemory(
   fields.push("updated_at = ?");
   values.push(now);
 
-  values.push(id); // For WHERE clause
+  return { fields, values };
+}
 
-  const stmt = db.prepare(`UPDATE memories SET ${fields.join(", ")} WHERE id = ?`);
+/**
+ * Update a memory entry
+ */
+export async function updateMemory(
+  id: string,
+  updates: Partial<Omit<Memory, "id" | "createdAt">>
+): Promise<boolean> {
+  if (!id || typeof id !== "string") return false;
 
-  const result = stmt.run(...values);
+  const db = getDbInstance();
+  const now = new Date().toISOString();
 
-  if (result.changes === 0) {
+  let updated = false;
+  let apiKeyIdChanged = false;
+  let keyChanged = false;
+  let contentChanged = false;
+  let nextContent = "";
+
+  // Run read + conflict check + UPDATE inside an IMMEDIATE write transaction so concurrent
+  // writers cannot slip past the (apiKeyId, key) uniqueness check.
+  runInWriteTransaction(db, () => {
+    const currentRow = db.prepare("SELECT * FROM memories WHERE id = ?").get(id) as
+      MemoryRow | undefined;
+    if (!currentRow) {
+      return;
+    }
+
+    const currentApiKeyId = String(currentRow.api_key_id);
+    const currentKey = typeof currentRow.key === "string" ? currentRow.key : "";
+    const nextApiKeyId = updates.apiKeyId !== undefined ? updates.apiKeyId : currentApiKeyId;
+    const nextKey = updates.key !== undefined ? updates.key : currentKey;
+    apiKeyIdChanged = updates.apiKeyId !== undefined && nextApiKeyId !== currentApiKeyId;
+    keyChanged = updates.key !== undefined && nextKey !== currentKey;
+    contentChanged = updates.content !== undefined && updates.content !== currentRow.content;
+    nextContent = updates.content ?? currentRow.content;
+
+    if ((apiKeyIdChanged || keyChanged) && nextKey.length > 0) {
+      const conflict = findConflictingMemory(db, nextApiKeyId, nextKey, id);
+      if (conflict) {
+        throw new MemoryKeyConflictError({
+          apiKeyId: nextApiKeyId,
+          key: nextKey,
+          conflictingId: String(conflict.id),
+        });
+      }
+    }
+
+    const { fields, values } = buildMemoryUpdate(updates, now);
+    values.push(id); // For WHERE clause
+
+    const stmt = db.prepare(`UPDATE memories SET ${fields.join(", ")} WHERE id = ?`);
+    const result = stmt.run(...values);
+    updated = result.changes > 0;
+  });
+
+  if (!updated) {
     return false;
   }
 
   // Invalidate cache for this memory
   invalidateMemoryCache(id);
 
-  // Regenerate vector if content or key changed (fire-and-forget)
-  const contentChanged = updates.content !== undefined && updates.content !== currentRow?.content;
-  const keyChanged = updates.key !== undefined && updates.key !== currentRow?.key;
-
+  // Regenerate sqlite-vec embedding only when embedded text changed (fire-and-forget);
+  // api_key_id filtering in sqlite-vec joins directly against `memories`.
   if (contentChanged || keyChanged) {
-    const newContent = updates.content ?? currentRow?.content ?? "";
-    scheduleVectorUpsert(id, newContent);
+    scheduleVectorUpsert(id, nextContent);
+  }
+
+  // Best-effort Qdrant re-sync serialized per memory id, always reading the latest SQLite row
+  // when its turn runs so concurrent updates can never revert ownership to an older snapshot.
+  const qdrantSyncNeeded =
+    apiKeyIdChanged ||
+    contentChanged ||
+    keyChanged ||
+    updates.metadata !== undefined ||
+    updates.expiresAt !== undefined;
+  if (qdrantSyncNeeded) {
+    const shouldReembed = contentChanged || keyChanged;
+    const sync = enqueueQdrantSync(id, async () => {
+      const latest = readLatestPointInput(id);
+      if (!latest) return;
+      try {
+        const r = await syncSemanticMemoryPoint(latest, { reembed: shouldReembed });
+        if (r.ok) log.debug?.("qdrant.sync.ok", { id, mode: r.mode, latencyMs: r.latencyMs });
+        else if (r.error && r.error !== "not_configured")
+          log.warn?.("qdrant.sync.fail", { id, error: r.error });
+      } catch (e) {
+        log.warn?.("qdrant.sync.error", { id, error: String(e) });
+      }
+    });
+    // Only a new owner waits, because Qdrant filters by it. Other edits return right away.
+    if (apiKeyIdChanged) await waitForQdrantSync(sync);
   }
 
   return true;
@@ -451,11 +595,15 @@ export async function deleteMemory(id: string): Promise<boolean> {
     );
   }
 
-  // 2. Delete from Qdrant (best-effort — already existed before plan 21)
-  await deleteSemanticMemoryPoint(id).catch((e: unknown) =>
-    log.warn("memory.qdrant.delete.fail", {
-      id,
-      error: sanitizeErrorMessage(e instanceof Error ? e.message : String(e)),
+  // 2. Delete from Qdrant (best-effort, serialized after any in-flight syncs for this id)
+  await waitForQdrantSync(
+    enqueueQdrantSync(id, async () => {
+      await deleteSemanticMemoryPoint(id).catch((e: unknown) =>
+        log.warn("memory.qdrant.delete.fail", {
+          id,
+          error: sanitizeErrorMessage(e instanceof Error ? e.message : String(e)),
+        })
+      );
     })
   );
 

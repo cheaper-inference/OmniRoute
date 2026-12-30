@@ -140,3 +140,60 @@ test("XaiExecutor.buildUrl keeps a plain chat model (grok-4.3) on /v1/chat/compl
   const url = executor.buildUrl("grok-4.3", true);
   assert.equal(url, "https://api.x.ai/v1/chat/completions");
 });
+
+test("parallel xAI OAuth refreshes of one login send its single-use token once", async () => {
+  const originalFetch = globalThis.fetch;
+  let posts = 0;
+  globalThis.fetch = (async () => {
+    posts += 1;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return Response.json({
+      access_token: "new-access",
+      refresh_token: "new-refresh",
+      expires_in: 100,
+    });
+  }) as typeof fetch;
+  try {
+    const executor = new XaiExecutor("xai-oauth");
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        executor.refreshCredentials(
+          { connectionId: "xai-parallel", refreshToken: "single-use" },
+          null
+        )
+      )
+    );
+    assert.equal(posts, 1);
+    for (const result of results) {
+      assert.equal(result?.accessToken, "new-access");
+      assert.equal(result?.refreshToken, "new-refresh");
+      assert.ok(result?.expiresAt);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("a rejected xAI OAuth refresh stays a plain null and the dead token is not sent twice", async () => {
+  const originalFetch = globalThis.fetch;
+  let posts = 0;
+  globalThis.fetch = (async () => {
+    posts += 1;
+    return Response.json({ error: "invalid_grant" }, { status: 400 });
+  }) as typeof fetch;
+  try {
+    const executor = new XaiExecutor("xai-oauth");
+    const dead = { connectionId: "xai-dead", refreshToken: "revoked" };
+    assert.equal(await executor.refreshCredentials({ ...dead }, null), null);
+    assert.equal(await executor.refreshCredentials({ ...dead }, null), null);
+    assert.equal(posts, 1);
+
+    globalThis.fetch = (async () => new Response("down", { status: 503 })) as typeof fetch;
+    assert.equal(
+      await executor.refreshCredentials({ connectionId: "xai-down", refreshToken: "other" }, null),
+      null
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
