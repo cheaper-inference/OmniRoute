@@ -221,6 +221,18 @@ test("a listed name without a saved combo keeps the model rules of the automatic
   assert.deepEqual((await chat(t, "auto/gpt-sol", same)).sentModels, [SOL_MODEL]);
 });
 
+test("a listed name without a saved combo or a listed model is refused", async (t) => {
+  const key = await createKey("No model", {
+    allowedCombos: ["auto/gpt-sol"],
+    modelAccessMode: "restricted",
+    allowedModels: [],
+  });
+  const refused = await chat(t, "auto/gpt-sol", key);
+  assert.equal(refused.status, 503, refused.body);
+  assert.match(refused.body, /ALL_TARGETS_SKIPPED/);
+  assert.deepEqual(refused.sentModels, []);
+});
+
 test("the automatic route stays off when automatic routes are off", async (t) => {
   const key = await createKey("No automatic routes", { allowAutoCombos: false });
   const id = await saveCombo(t, "auto/gpt-sol");
