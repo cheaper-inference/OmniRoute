@@ -56,9 +56,10 @@ async function runList(output: string, response: unknown, status = 200) {
 }
 
 test("skillssh list emits the skills array, not the response envelope", async () => {
-  const { out } = await runList("json", { skills: SKILLS });
+  const { out, err } = await runList("json", { skills: SKILLS });
   const parsed: unknown = JSON.parse(out);
   assert.deepEqual(parsed, SKILLS);
+  assert.equal(err, "");
 });
 
 test("skillssh list table shows the skills.sh columns", async () => {
@@ -69,9 +70,10 @@ test("skillssh list table shows the skills.sh columns", async () => {
 });
 
 test("skillssh list still accepts an { items } payload", async () => {
-  const { out } = await runList("json", { items: SKILLS });
+  const { out, err } = await runList("json", { items: SKILLS });
   const parsed: unknown = JSON.parse(out);
   assert.deepEqual(parsed, SKILLS);
+  assert.equal(err, "");
 });
 
 test("skillssh list surfaces the server error and exits 1", async () => {
