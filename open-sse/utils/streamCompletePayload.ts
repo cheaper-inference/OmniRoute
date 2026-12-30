@@ -1,6 +1,8 @@
 export type StreamCompletePayload = {
   buyerCostMicro?: number | null;
   status: number;
+  /** The upstream supplied a terminal marker before the transform synthesized any output. */
+  upstreamTerminalObserved?: boolean;
   usage: unknown;
   /** Assembled response body used for replay and downstream consumers. */
   responseBody?: unknown;
