@@ -106,7 +106,7 @@ import { buildProviderValidateRequestBody } from "./providerValidateRequestBody"
 import { getVertexCredentialCopy } from "./vertexCredentialCopy";
 import QuotaScrapingFields, {
   assignQuotaScrapingProviderData,
-  EMPTY_QUOTA_SCRAPING_FIELDS,
+  storedQuotaScrapingFields,
 } from "./QuotaScrapingFields";
 import { useGitHubCreditLimitDraft } from "./GitHubCreditLimitField";
 import ConnectionEmailCard from "./ConnectionEmailCard";
@@ -214,7 +214,7 @@ export default function EditConnectionModal({
     newApiAggregatorBalance: false,
     quotaPerUnit: "",
     ...EMPTY_GLM_TEAM_QUOTA_FIELDS,
-    ...EMPTY_QUOTA_SCRAPING_FIELDS,
+    ...storedQuotaScrapingFields(connectionProviderSpecificData),
     ccCompatibleContext1m: false,
     ccCompatibleRedactThinking: false,
     ccCompatibleSummarizeThinking: false,
@@ -477,7 +477,7 @@ export default function EditConnectionModal({
         glmOrganizationId: existingGlmOrganizationId,
         glmProjectId: existingGlmProjectId,
         // Console-session credentials stripped in responses; blank preserves stored values.
-        ...EMPTY_QUOTA_SCRAPING_FIELDS,
+        ...storedQuotaScrapingFields(connection.providerSpecificData),
         ccCompatibleContext1m: ccRequestDefaults.context1m,
         ccCompatibleRedactThinking: ccRequestDefaults.redactThinking,
         ccCompatibleSummarizeThinking: ccRequestDefaults.summarizeThinking,

@@ -394,6 +394,7 @@ export async function dispatchWithCooldownRetry(opts: {
         deps.config.hedging &&
         bodySmallEnoughToHedge &&
         !hasProtectedPriorityTarget;
+      state.stopsOnEqualRefusals = !hedgingEnabled;
       // Keep original target indices: gates and abort controllers key by index.
       const dispatchIndices = state.orderedTargets.map((_, index) => index);
       if (hedgingEnabled) {

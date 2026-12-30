@@ -15,6 +15,7 @@ import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
 import {
   buildPresetUnifiedSource,
+  buildRawBillingFilterWhere,
   getUsageSummary,
   getDailyUsage,
   dailyUsageFromCostRows,
@@ -33,6 +34,7 @@ import {
   materializeAnalyticsRollup,
   type AnalyticsRollup,
 } from "@/lib/db/usageAnalytics";
+import { analyticsBillingFilterSchema } from "@/lib/usage/subscriptionBilling";
 import { getFallbackStats, getErrorTypeBreakdown } from "@/lib/db/callLogStats";
 import { getComboForecastUsageRows } from "@/lib/db/comboForecast";
 import { buildComboUsage } from "@/lib/usage/analyticsCombos";
@@ -111,6 +113,17 @@ async function computeAnalyticsResponse(
     if (!zone.success) {
       return NextResponse.json(buildErrorBody(400, "Unknown IANA time zone"), { status: 400 });
     }
+    const billingTypeParam = searchParams.get("billingType");
+    const parsedBillingFilter = analyticsBillingFilterSchema.safeParse(
+      billingTypeParam ?? undefined
+    );
+    if (!parsedBillingFilter.success) {
+      return NextResponse.json(
+        buildErrorBody(400, "Invalid billingType (expected all, api, or subscription)"),
+        { status: 400 }
+      );
+    }
+    const billingFilter = parsedBillingFilter.data;
     const timeZone = zone.data ?? "UTC";
     const range = searchParams.get("range") || "30d";
     const startDate = searchParams.get("startDate") || undefined;
@@ -166,6 +179,9 @@ async function computeAnalyticsResponse(
       conditions.push(apiKeyWhere);
     }
 
+    const rawBillingWhere = buildRawBillingFilterWhere(billingFilter);
+    if (rawBillingWhere) conditions.push(rawBillingWhere);
+
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
     // The window over recent raw rows and older aggregated history. SQL is encapsulated in
@@ -182,6 +198,7 @@ async function computeAnalyticsResponse(
       rawCutoffDate,
       apiKeyWhere,
       apiKeyParams: apiKeyParamEntries,
+      billingFilter,
     };
 
     // Fetch pricing data for cost calculation (no rows loaded)
@@ -266,9 +283,10 @@ async function computeAnalyticsResponse(
       }
     }
 
-    // Heatmap needs its own whereClause if api keys are filtered
+    // Heatmap needs its own whereClause if api keys or billing type are filtered
     const heatmapConditions = ["timestamp >= @heatmapStart"];
     if (apiKeyWhere) heatmapConditions.push(apiKeyWhere);
+    if (rawBillingWhere) heatmapConditions.push(rawBillingWhere);
     const heatmapParams: Record<string, string> = { heatmapStart: heatmapStart.toISOString() };
     if (apiKeyIds.length > 0) {
       apiKeyIds.forEach((key, i) => {
@@ -721,6 +739,7 @@ async function computeAnalyticsResponse(
       apiKeySeries,
       errorBreakdown,
       range,
+      billingType: billingFilter,
       hasUtcRollups: timeZone !== "UTC" && dailyCostRows.some((row) => row.isAggregated === 1),
       includesFlatRateEstimates: includeFlatRateEstimates,
       ...(searchParams.get("includeProviderDailyUsage") === "true" &&
@@ -754,6 +773,7 @@ async function computeAnalyticsResponse(
           rawCutoffDate,
           apiKeyWhere,
           apiKeyParams: apiKeyParamEntries,
+          billingFilter,
         });
 
         const presetModelRows = getPresetCostModelRows(pSrc, pParams);
