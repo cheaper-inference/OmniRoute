@@ -37,7 +37,7 @@ function mockCopilotFailure(message = overflowMessage) {
   };
 }
 
-async function assertContextFailureEvent(response: Response) {
+async function assertContextFailureEvent(response: Response, message = overflowMessage) {
   const wire = await response.text();
   assert.equal(response.status, 200, wire);
   assert.match(response.headers.get("content-type") ?? "", /^text\/event-stream\b/);
@@ -48,7 +48,7 @@ async function assertContextFailureEvent(response: Response) {
   assert.equal(terminal.response.status, "failed");
   assert.equal(terminal.response.error.code, "context_length_exceeded");
   assert.equal(terminal.response.error.type, "invalid_request_error");
-  assert.ok(terminal.response.error.message.includes(overflowMessage));
+  assert.ok(terminal.response.error.message.includes(message));
   return events;
 }
 
@@ -73,6 +73,25 @@ test("Copilot context overflow stays HTTP 400 for streaming Chat Completions", a
 test("streaming Responses frames Copilot context overflow as a terminal event", async () => {
   mockCopilotFailure();
   await assertContextFailureEvent(await postResponses(responsesRequest()));
+});
+
+test("an unstructured provider token-limit rejection is actionable on Responses", async () => {
+  await harness.seedConnection("openai");
+  const message =
+    "The input token count exceeds the maximum number of tokens allowed (131072); input token count: 131215.";
+  globalThis.fetch = async () => Response.json({ error: { message } }, { status: 400 });
+
+  const response = await postResponses(
+    responsesRequest({ stream: false, model: "openai/gpt-4.1" })
+  );
+  assert.equal(response.status, 400);
+  const { error } = await response.json();
+  assert.equal(error.code, "context_length_exceeded");
+  assert.equal(error.type, "invalid_request_error");
+  await assertContextFailureEvent(
+    await postResponses(responsesRequest({ model: "openai/gpt-4.1" })),
+    message
+  );
 });
 
 test("a different Copilot invalid_request_body stays an HTTP 400", async () => {

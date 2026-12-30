@@ -814,6 +814,9 @@ export async function getCompressionSettings(): Promise<CompressionConfig> {
       case "mcpDescriptionCompressionEnabled":
         config.mcpDescriptionCompressionEnabled = parsed !== false;
         break;
+      case "reactiveCompactionEnabled":
+        config.reactiveCompactionEnabled = parsed !== false;
+        break;
       case "comboOverrides":
         if (parsed && typeof parsed === "object") {
           const overrides: Record<string, CompressionMode> = {};

@@ -484,6 +484,13 @@ targets with a stored override go first, then that manual-override target, then 
 fitting targets whose limit comes only from the catalog. A stored override may come from
 automatic model discovery as well as an operator edit.
 
+If a pinned native Codex turn hits a context limit, a turn with portable history can resume on
+another eligible target from the same combo. The existing ranking decides which fitting target to
+try first. Context-overflow fallback on `auto/cheap` excludes premium-priced models. If no eligible
+target can take the request, OmniRoute returns `context_length_exceeded` so Codex can compact.
+In **Settings → Compression**, turn off **Reactive context compaction** to keep the selected
+prompt compression mode without the additional context-reduction passes.
+
 The combo option `demoteZeroOutputHeadroom`, off by default, lets the requested output change
 the order too. With it on, when a request asks for reasoning and a reasoning target's known
 output ceiling equals `max_tokens`, the later targets with a known larger ceiling are tried

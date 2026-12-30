@@ -10,7 +10,10 @@ export interface ComboFamilyBudget {
   readonly getPricing?: PricingLookup;
 }
 
-const budgetScope = new AsyncLocalStorage<ComboFamilyBudget>();
+const budgetScope = new AsyncLocalStorage<{
+  budget?: ComboFamilyBudget;
+  comboOwnsContextFallback: boolean;
+}>();
 
 /** Bound inline model substitution to the same per-attempt estimate as the ordered targets. */
 export function createComboFamilyBudget(
@@ -30,14 +33,22 @@ export function createComboFamilyBudget(
 export function withComboFamilyBudget<T>(
   budget: ComboFamilyBudget | undefined,
   dispatch: () => T,
-  getPricing?: PricingLookup
+  getPricing?: PricingLookup,
+  comboOwnsContextFallback = false
 ): T {
-  if (!budget) return dispatch();
-  return budgetScope.run(getPricing ? { ...budget, getPricing } : budget, dispatch);
+  if (!budget && !comboOwnsContextFallback) return dispatch();
+  return budgetScope.run(
+    { budget: budget && getPricing ? { ...budget, getPricing } : budget, comboOwnsContextFallback },
+    dispatch
+  );
 }
 
 export function getComboFamilyBudget(): ComboFamilyBudget | undefined {
-  return budgetScope.getStore();
+  return budgetScope.getStore()?.budget;
+}
+
+export function comboOwnsContextOverflowFallback(): boolean {
+  return budgetScope.getStore()?.comboOwnsContextFallback === true;
 }
 
 export async function isFamilyRecoveryWithinBudget(

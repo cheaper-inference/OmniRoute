@@ -1229,6 +1229,7 @@ export const compressionStatusOutput = z.object({
     targetRatio: z.number(),
     preserveSystemPrompt: z.boolean(),
     mcpDescriptionCompressionEnabled: z.boolean(),
+    reactiveCompactionEnabled: z.boolean(),
   }),
   analytics: z.object({
     totalRequests: z.number(),
@@ -1324,6 +1325,7 @@ export const compressionConfigureInput = z.object({
   targetRatio: z.number().optional().describe("Target compression ratio (0.0–1.0)"),
   preserveSystemPrompt: z.boolean().optional(),
   mcpDescriptionCompressionEnabled: z.boolean().optional(),
+  reactiveCompactionEnabled: z.boolean().optional(),
 });
 
 export const compressionConfigureOutput = z.object({
@@ -1337,6 +1339,7 @@ export const compressionConfigureOutput = z.object({
     targetRatio: z.number(),
     preserveSystemPrompt: z.boolean(),
     mcpDescriptionCompressionEnabled: z.boolean(),
+    reactiveCompactionEnabled: z.boolean(),
   }),
 });
 
@@ -1346,7 +1349,7 @@ export const compressionConfigureTool: McpToolDefinition<
 > = {
   name: "omniroute_compression_configure",
   description:
-    "Configure compression settings at runtime. Supports enabling/disabling compression, changing strategy (off/lite/standard/aggressive/ultra/rtk/codex-responses/stacked), adjusting maxTokens threshold, targetRatio, auto-trigger mode, system prompt preservation, and MCP description compression.",
+    "Configure compression settings at runtime. Supports enabling/disabling compression, changing strategy (off/lite/standard/aggressive/ultra/rtk/codex-responses/stacked), adjusting maxTokens threshold, targetRatio, auto-trigger mode, system prompt preservation, MCP description compression, and reactive context compaction.",
   inputSchema: compressionConfigureInput,
   outputSchema: compressionConfigureOutput,
   scopes: ["write:compression"],

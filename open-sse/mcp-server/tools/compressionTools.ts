@@ -43,6 +43,7 @@ export async function handleCompressionStatus(
     targetRatio: number;
     preserveSystemPrompt: boolean;
     mcpDescriptionCompressionEnabled: boolean;
+    reactiveCompactionEnabled: boolean;
   };
   analytics: {
     totalRequests: number;
@@ -100,6 +101,7 @@ export async function handleCompressionStatus(
         targetRatio: 0.7, // Default target ratio
         preserveSystemPrompt: settings.preserveSystemPrompt,
         mcpDescriptionCompressionEnabled: settings.mcpDescriptionCompressionEnabled !== false,
+        reactiveCompactionEnabled: settings.reactiveCompactionEnabled !== false,
       },
       analytics: {
         totalRequests: analyticsSummary.totalRequests,
@@ -169,6 +171,7 @@ export async function handleCompressionConfigure(
     targetRatio?: number;
     preserveSystemPrompt?: boolean;
     mcpDescriptionCompressionEnabled?: boolean;
+    reactiveCompactionEnabled?: boolean;
   },
   extra?: McpToolExtraLike
 ): Promise<{
@@ -182,18 +185,15 @@ export async function handleCompressionConfigure(
     targetRatio: number;
     preserveSystemPrompt: boolean;
     mcpDescriptionCompressionEnabled: boolean;
+    reactiveCompactionEnabled: boolean;
   };
 }> {
   const start = Date.now();
   try {
     const updates: Record<string, unknown> = {};
 
-    if (args.enabled !== undefined) {
-      updates.enabled = args.enabled;
-    }
-    if (args.strategy !== undefined) {
-      updates.defaultMode = args.strategy;
-    }
+    if (args.enabled !== undefined) updates.enabled = args.enabled;
+    if (args.strategy !== undefined) updates.defaultMode = args.strategy;
     if (args.autoTriggerMode !== undefined) {
       updates.autoTriggerMode = args.autoTriggerMode;
     }
@@ -205,6 +205,9 @@ export async function handleCompressionConfigure(
     }
     if (args.mcpDescriptionCompressionEnabled !== undefined) {
       updates.mcpDescriptionCompressionEnabled = args.mcpDescriptionCompressionEnabled;
+    }
+    if (args.reactiveCompactionEnabled !== undefined) {
+      updates.reactiveCompactionEnabled = args.reactiveCompactionEnabled;
     }
 
     const settings = await (await getCompressionDb()).updateCompressionSettings(updates);
@@ -220,6 +223,7 @@ export async function handleCompressionConfigure(
         targetRatio: 0.7, // Default target ratio
         preserveSystemPrompt: settings.preserveSystemPrompt,
         mcpDescriptionCompressionEnabled: settings.mcpDescriptionCompressionEnabled !== false,
+        reactiveCompactionEnabled: settings.reactiveCompactionEnabled !== false,
       },
     };
 

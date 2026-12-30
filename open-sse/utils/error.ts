@@ -17,7 +17,11 @@ import {
   sanitizeErrorMessage,
   sanitizeUpstreamDetails,
 } from "./errorSanitization.ts";
-import { getDefaultErrorMessage, getErrorInfo } from "../config/errorConfig.ts";
+import {
+  CONTEXT_LENGTH_EXCEEDED_CODE,
+  getDefaultErrorMessage,
+  getErrorInfo,
+} from "../config/errorConfig.ts";
 import { normalizeCodeBuddyErrorCode } from "../config/providerErrorRules.ts";
 import { normalizePayloadForLog } from "@/lib/logPayloads";
 import type { ModelCooldownErrorPayload } from "@/types";
@@ -743,6 +747,31 @@ function buildErrorResultHeaders(retryAfterMs: number | null | undefined): Recor
   return headers;
 }
 
+/** Match request size refusals, excluding quota and output parameter validation. */
+export function isContextLengthRejection(
+  status: number,
+  message: string,
+  code?: unknown,
+  type?: unknown
+): boolean {
+  if (status !== 400 && status !== 413) return false;
+  const contextCode = /^(?:context_length_exceeded|context_window_exceeded)$/i;
+  if (
+    (typeof code === "string" && contextCode.test(code)) ||
+    (typeof type === "string" && contextCode.test(type))
+  ) {
+    return true;
+  }
+  if (
+    /\b(?:quota|rate.limit|tpm|rpm)\b|tokens?\s+per\s+(?:second|minute|hour|day)\b/i.test(message)
+  ) {
+    return false;
+  }
+  return /\b(?:prompt|input) (?:is )?too (?:long|large)\b|\binput token count.{0,100}\bexceed\w*\b|\binput exceeds\b.{0,60}\b(?:tokens|limit)\b|\bmaximum context (?:length|window)\b|\b(?:exceed\w*|longer than)\b.{0,80}\bcontext (?:length|window|limit)\b|\bcontext (?:length|window|limit)\b.{0,60}\b(?:exceed\w*|overflow)\b/i.test(
+    message
+  );
+}
+
 /**
  * Create error result for chatCore handler
  * @param {number} statusCode - HTTP status code
@@ -760,6 +789,11 @@ export function createErrorResult(
   opts?: { passthrough?: boolean }
 ) {
   const requestBlocked = isOpenRouterGuardrailCode(statusCode, errorCode);
+  if (!requestBlocked && isContextLengthRejection(statusCode, message, errorCode, errorType)) {
+    statusCode = 400;
+    errorCode = CONTEXT_LENGTH_EXCEEDED_CODE;
+    errorType = "invalid_request_error";
+  }
   const body = buildErrorBody(statusCode, message, requestBlocked ? undefined : upstreamDetails, {
     code: errorCode,
     type: errorType,

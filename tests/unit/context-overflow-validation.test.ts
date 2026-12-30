@@ -8,6 +8,33 @@ process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "L06-context-overflow-"));
 
 const { isContextOverflowText } = await import("../../open-sse/services/accountFallback.ts");
 const { isContextOverflow400 } = await import("../../open-sse/services/combo/comboPredicates.ts");
+const { createErrorResult } = await import("../../open-sse/utils/error.ts");
+const { normalizeStreamFailurePayload } = await import("../../open-sse/utils/streamErrorFormat.ts");
+
+test("HTTP and streaming refusals distinguish context size from quota and parameter validation", () => {
+  const oversized =
+    "The input token count exceeds the maximum number of tokens allowed (131072); input token count: 131215.";
+  const http = createErrorResult(400, oversized, null, "bad_request");
+  const sse = normalizeStreamFailurePayload({ error: { message: oversized } });
+  assert.equal(http.errorCode, "context_length_exceeded");
+  assert.equal(sse?.code, "context_length_exceeded");
+  assert.equal(sse?.status, 400);
+
+  for (const [status, message] of [
+    [429, "maximum input tokens per minute exceeded"],
+    [400, "input exceeds maximum input tokens per minute"],
+    [400, "The max_tokens parameter is illegal: maximum token value exceeded"],
+  ] as const) {
+    assert.equal(
+      createErrorResult(status, message, null, "upstream_error").errorCode,
+      "upstream_error"
+    );
+    assert.equal(
+      normalizeStreamFailurePayload({ error: { status, message } })?.code,
+      "upstream_error"
+    );
+  }
+});
 
 const validationErrors = [
   'Provider error 400: {"error":{"message":"Invalid value for max_tokens: maximum token count is 32768","code":"invalid_value","param":"max_tokens"}}',

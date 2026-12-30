@@ -234,6 +234,8 @@ export interface CompressionConfig {
    */
   preserveSystemPromptMode?: PreserveSystemPromptMode;
   mcpDescriptionCompressionEnabled?: boolean;
+  /** Opt-out switch for legacy reactive context compaction (trim/purify passes). */
+  reactiveCompactionEnabled?: boolean;
   comboOverrides: Record<string, CompressionMode>;
   compressionComboId?: string | null;
   stackedPipeline?: CompressionPipelineStep[];
@@ -435,6 +437,7 @@ export const DEFAULT_COMPRESSION_CONFIG: CompressionConfig = {
   preserveSystemPrompt: true,
   preserveSystemPromptMode: "always",
   mcpDescriptionCompressionEnabled: true,
+  reactiveCompactionEnabled: true,
   comboOverrides: {},
   compressionComboId: null,
   stackedPipeline: [

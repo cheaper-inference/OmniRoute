@@ -29,15 +29,16 @@ test.after(async () => {
 // enforceOutputTokenBudget in chatCore must reject a request whose input alone
 // exceeds the target's context window — before any upstream fetch — when
 // compression is disabled and therefore cannot reduce it.
-test("chatCore integration: over-window request is rejected before dispatch when compression cannot reduce it", async () => {
+async function assertPreDispatchContextLimit(defaultMode: "off" | "lite") {
   const provider = "openai";
   const model = "gpt-4";
   const originalContextLength = process.env.CONTEXT_LENGTH_OPENAI;
   process.env.CONTEXT_LENGTH_OPENAI = "8192";
 
   await compressionDb.updateCompressionSettings({
-    enabled: false,
-    defaultMode: "off",
+    enabled: defaultMode !== "off",
+    defaultMode,
+    reactiveCompactionEnabled: false,
     autoTriggerTokens: 0,
   });
 
@@ -60,9 +61,9 @@ test("chatCore integration: over-window request is rejected before dispatch when
     "Test body should exceed the full context window"
   );
 
-  let fetchCalls = 0;
-  globalThis.fetch = async () => {
-    fetchCalls += 1;
+  const upstreamPaths: string[] = [];
+  globalThis.fetch = async (url) => {
+    upstreamPaths.push(new URL(url instanceof Request ? url.url : url).pathname);
     return new Response(
       JSON.stringify({
         choices: [{ message: { role: "assistant", content: "test" } }],
@@ -75,12 +76,20 @@ test("chatCore integration: over-window request is rejected before dispatch when
     );
   };
 
+  const compressionLogs: string[] = [];
   try {
     const result = await handleChatCore({
       body,
       modelInfo: { provider, model },
       credentials: { apiKey: "test-key" },
-      log: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} },
+      log: {
+        debug: () => {},
+        info: (_tag, message) => {
+          compressionLogs.push(message);
+        },
+        warn: () => {},
+        error: () => {},
+      },
       clientRawRequest: { endpoint: "/v1/chat/completions", headers: new Map() },
       connectionId: connection.id,
       onCredentialsRefreshed: () => {},
@@ -94,7 +103,20 @@ test("chatCore integration: over-window request is rejected before dispatch when
     assert.equal(result.success, false, "Over-window request should be rejected");
     assert.equal(result.status, 400);
     assert.equal(result.errorCode, "context_length_exceeded");
-    assert.equal(fetchCalls, 0, "Rejected request must never reach the upstream");
+    assert.deepEqual(
+      upstreamPaths.filter((pathname) => /\/(?:chat\/completions|responses)$/.test(pathname)),
+      [],
+      "Rejected chat request must never reach the upstream"
+    );
+    if (defaultMode === "lite") {
+      assert.ok(
+        compressionLogs.some((message) =>
+          /Prompt compressed \((?:lite|stacked)\):.*techniques: whitespace\)$/.test(message)
+        ),
+        compressionLogs.join("\n")
+      );
+    }
+    assert.ok(!compressionLogs.some((message) => message.includes("Context compressed:")));
   } finally {
     globalThis.fetch = originalFetch;
     if (originalContextLength === undefined) {
@@ -103,4 +125,9 @@ test("chatCore integration: over-window request is rejected before dispatch when
       process.env.CONTEXT_LENGTH_OPENAI = originalContextLength;
     }
   }
-});
+}
+
+test("rejects over-window input before dispatch with compression off", () =>
+  assertPreDispatchContextLimit("off"));
+test("keeps lite compression without running reactive compaction", () =>
+  assertPreDispatchContextLimit("lite"));

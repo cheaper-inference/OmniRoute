@@ -9,6 +9,7 @@ import { getModelContextOverrideValue } from "./contextOverrideGate.ts";
 import { getResolvedModelCapabilities } from "../modelCapabilities.ts";
 import { getSourcedTokenLimit } from "../contextManager.ts";
 import { parseModel } from "../model.ts";
+import { classifyTier } from "../tierResolver.ts";
 import { comboTargetDecision } from "./statusDecisionTable.ts";
 import {
   errorResponse,
@@ -120,6 +121,15 @@ export function remainderIsHomogeneous(
   return orderedTargets.slice(index + 1).every((nextInPool) => nextInPool.modelStr === modelStr);
 }
 
+export function isContextFallbackCostEligible(
+  comboName: string,
+  target: ResolvedComboTarget
+): boolean {
+  if (comboName !== "auto/cheap") return true;
+  const model = parseModel(target.modelStr).model ?? target.modelStr;
+  return classifyTier(target.provider, model).tier !== "premium";
+}
+
 type ContextLimitCandidate = {
   modelStr: string;
   provider?: string | null;
@@ -181,7 +191,8 @@ export function extractEstimatedInputTokensFromOverflowText(
     errorText.match(/estimated\s+([\d,]+)\s+input\s+tokens/i) ||
     errorText.match(/prompt\s+is\s+too\s+long:\s*([\d,]+)\s+tokens/i) ||
     errorText.match(/your\s+messages\s+resulted\s+in\s+([\d,]+)\s+tokens/i) ||
-    errorText.match(/input\s+token\s+count\s*\(\s*([\d,]+)\s*\)\s+exceeds/i);
+    errorText.match(/input\s+token\s+count\s*\(\s*([\d,]+)\s*\)\s+exceeds/i) ||
+    errorText.match(/input\s+token\s+count:\s*([\d,]+)/i);
   if (!match) return null;
   const parsed = Number.parseInt(match[1].replace(/,/g, ""), 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
@@ -194,14 +205,14 @@ export function extractEstimatedInputTokensFromOverflowText(
  * so it does not decide. Without an estimate, the candidate needs a strictly larger known limit
  * than the failed target.
  */
-function candidateMayAccept(
+export function candidateMayAccept(
   candidateLimit: number | null,
   failedLimit: number | null,
   estimatedInput: number | null
 ): boolean {
   if (candidateLimit === null) return true;
   if (estimatedInput !== null) return candidateLimit >= estimatedInput;
-  return failedLimit !== null && candidateLimit > failedLimit;
+  return failedLimit === null || candidateLimit > failedLimit;
 }
 
 /**
@@ -233,10 +244,6 @@ export function hasRemainingTargetWithLargerContext(opts: {
   const failedTarget = opts.failedTarget ?? opts.orderedTargets[opts.index] ?? null;
   const failedLimit = failedTarget ? resolveLimit(failedTarget) : null;
   const estimatedInput = positiveFiniteOrNull(opts.estimatedInputTokens);
-
-  // Without either a known failed target limit or an estimated input token count,
-  // we cannot prove remaining targets are too small — fail open.
-  if (failedLimit === null && estimatedInput === null) return true;
 
   return remaining.some((candidate) =>
     candidateMayAccept(resolveLimit(candidate), failedLimit, estimatedInput)

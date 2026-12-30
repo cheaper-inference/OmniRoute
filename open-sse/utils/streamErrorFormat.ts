@@ -4,6 +4,7 @@ import { antigravityStreamError } from "./antigravityStreamError.ts";
 import { isContentPolicyRefusal } from "./contentPolicyError.ts";
 import {
   buildErrorBody,
+  isContextLengthRejection,
   readErrorBodyText,
   resolveRetryAfterInstant,
   sanitizeErrorMessage,
@@ -258,17 +259,9 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
   const code = typeof error.code === "string" ? error.code : "upstream_error";
   const type = typeof error.type === "string" ? error.type : undefined;
   const message =
-    typeof error.message === "string" && error.message.trim()
-      ? error.message
-      : typeof responseError === "string" && responseError.trim()
-        ? responseError
-        : typeof responseLastError === "string" && responseLastError.trim()
-          ? responseLastError
-          : typeof rootError === "string" && rootError.trim()
-            ? rootError
-            : typeof record.message === "string" && record.message.trim()
-              ? record.message
-              : "Upstream failure";
+    [error.message, responseError, responseLastError, rootError, record.message].find(
+      (value): value is string => typeof value === "string" && value.trim().length > 0
+    ) ?? "Upstream failure";
   const explicitStatus =
     toStreamFailureStatus(error.status_code) ??
     toStreamFailureStatus(error.status) ??
@@ -282,7 +275,6 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
     message,
     explicitStatus
   );
-  const subscriptionSharingCode = resolveSubscriptionSharingStreamCode(code, type);
   const requestScopedInputFailure =
     !subscriptionSharingQuota && isRequestScopedStreamInputFailure(error, type, code);
   const safety = classifyProviderSafetyError({
@@ -291,6 +283,19 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
     type,
     message,
   });
+  if (
+    !subscriptionSharingQuota &&
+    !safety &&
+    isContextLengthRejection(explicitStatus ?? 400, message, code, type)
+  ) {
+    return {
+      status: 400,
+      message,
+      code: CONTEXT_LENGTH_EXCEEDED_CODE,
+      type: type ?? "invalid_request_error",
+      ...copyFailureSnapshot(record),
+    };
+  }
   const status = subscriptionSharingQuota
     ? 429
     : (explicitStatus ??
@@ -308,7 +313,7 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
   return {
     status,
     message,
-    code: safety?.code ?? subscriptionSharingCode,
+    code: safety?.code ?? resolveSubscriptionSharingStreamCode(code, type),
     ...(safety
       ? { type: "invalid_request_error" }
       : subscriptionSharingQuota
@@ -453,6 +458,16 @@ function antigravityFailure(payload: unknown, status: number, publicMessage: str
   return antigravityStreamError(toStreamFailureStatus(error.code) ?? status, publicMessage);
 }
 
+function buildPublicStreamError(failure: StreamFailurePayload) {
+  return buildErrorBody(failure.status, failure.message, undefined, {
+    type:
+      failure.code === CONTEXT_LENGTH_EXCEEDED_CODE
+        ? "invalid_request_error"
+        : (failure.type ?? "server_error"),
+    code: failure.code ?? "stream_error",
+  }).error;
+}
+
 /**
  * Project same-format upstream failure events before they cross the client/log boundary.
  *
@@ -480,10 +495,7 @@ export function projectStreamFailureEvent(
   const internalFailure = normalizeStreamFailurePayload(record);
   if (!internalFailure) return null;
 
-  const publicError = buildErrorBody(internalFailure.status, internalFailure.message, undefined, {
-    type: internalFailure.type ?? "server_error",
-    code: internalFailure.code ?? "stream_error",
-  }).error;
+  const publicError = buildPublicStreamError(internalFailure);
   let publicPayload: JsonRecord;
   if (isResponsesFailure) {
     // Preserve protocol metadata and partial `output[].content[]` without passing output
