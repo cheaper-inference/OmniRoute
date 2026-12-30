@@ -465,8 +465,8 @@ async function processBatchItems(batch: BatchRecord, items: BatchRequestItem[]):
 
     const cachedHeaders =
       prevHeaders && Date.now() - prevHeadersTimestamp < HEADERS_CACHE_TTL_MS ? prevHeaders : null;
-    const delay = cachedHeaders ? maybeThrottle(cachedHeaders) : null;
-    if (delay) await sleep(delay);
+    const delay = cachedHeaders ? maybeThrottle(cachedHeaders) : 0;
+    if (!(await sleepUnlessCancelled(batch.id, delay ?? 0))) break;
 
     markBatchItemProcessing(batch.id, item);
 
@@ -544,33 +544,21 @@ async function processSingleItemWithRetry(batchId: string, item: BatchRequestIte
   const maxRetries = 200; // safety ceiling — time limit should kick in first
   const retryStartedAt = Date.now();
 
-  let response: Response = null;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    // If the previous attempt got a response, check for rate limit headers and throttle if needed before retrying.
-    if (response) {
-      const delay = maybeThrottle(response.headers);
-      if (delay && !(await sleepUnlessCancelled(batchId, delay))) return response;
+    const response = await processSingleItem(item, apiKey);
+    if (![429, 502, 504].includes(response.status) || attempt === maxRetries) return response;
+
+    // Bail if we've been retrying for longer than the allowed window
+    if (Date.now() - retryStartedAt >= MAX_RETRY_DURATION_MS) {
+      console.warn(
+        `[BATCH] Item ${item.customId ?? "(no id)"} exceeded 24h retry window after ${attempt} attempts — giving up`
+      );
+      return response;
     }
 
-    response = await processSingleItem(item, apiKey);
-
-    if (
-      (response.status === 429 || response.status === 502 || response.status === 504) &&
-      attempt < maxRetries
-    ) {
-      // Bail if we've been retrying for longer than the allowed window
-      if (Date.now() - retryStartedAt >= MAX_RETRY_DURATION_MS) {
-        console.warn(
-          `[BATCH] Item ${item.customId ?? "(no id)"} exceeded 24h retry window after ${attempt} attempts — giving up`
-        );
-        return response;
-      }
-      const delay = getRetryDelayMs(response.headers) ?? getBackoffDelayMs(attempt);
-      if (!(await sleepUnlessCancelled(batchId, delay))) return response;
-      continue;
-    }
-
-    return response;
+    const retryDelay = getRetryDelayMs(response.headers) ?? getBackoffDelayMs(attempt);
+    const pressureDelay = maybeThrottle(response.headers) ?? 0;
+    if (!(await sleepUnlessCancelled(batchId, retryDelay + pressureDelay))) return response;
   }
 }
 
