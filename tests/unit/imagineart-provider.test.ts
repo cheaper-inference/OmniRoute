@@ -390,6 +390,33 @@ test("video preset reports a failed generation with its reason", async () => {
   }
 });
 
+test("video preset stops retrying a throttled read once the poll window is over", async (t) => {
+  const realNow = Date.now;
+  let skewMs = 0;
+  t.mock.method(Date, "now", () => realNow() + skewMs);
+  const api = mockImagineArt((call) => {
+    if (call.method === "POST") return envelope({ id: "vid-3", status: "queued" }, 202);
+    skewMs = 24 * 60 * 60 * 1000;
+    return json({ status: "error", code: 429, message: "slow down" }, 429);
+  });
+  try {
+    const result = (await handleVideoJobGeneration({
+      model: VIDEO_MODEL,
+      presetName: "imagineart-video-job",
+      body: { prompt: "waves" },
+      credentials: CREDENTIALS,
+      log: null,
+      pollIntervalMs: 1,
+    })) as unknown as VideoResult;
+    assert.equal(result.success, false);
+    assert.equal(result.status, 429);
+    assert.equal(api.posts().length, 1);
+    assert.equal(api.calls.length, 2);
+  } finally {
+    api.restore();
+  }
+});
+
 test("aspect ratio: uppercase size keeps orientation, huge dimensions do not recurse", () => {
   assert.equal(imagineArtAspectRatio("1792X1024"), "16:9");
   assert.equal(imagineArtAspectRatio("1280x720"), "16:9");
