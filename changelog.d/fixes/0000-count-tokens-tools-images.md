@@ -1,1 +1,0 @@
-- fix(api): the local token count of /v1/messages/count_tokens includes tool definitions and images
