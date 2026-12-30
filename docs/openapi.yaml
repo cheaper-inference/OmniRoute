@@ -4998,6 +4998,8 @@ paths:
             `summary.costEstimated` (catalog-priced, including stored `calculated_cost_usd`
             snapshots) and `summary.costUnknown` (archived daily rollups, which keep no
             provenance); the three parts add up to `totalCost`.
+            `dailyCostByApiKey` and `apiKeySeries` break the cost down by day and API key;
+            archived days have no per-key data and are left out.
 
   /api/usage/call-logs:
     get:
