@@ -89,6 +89,7 @@ import { resolveAndRunImageEditWithProxy } from "./editProxy.ts";
 import {
   attachCodexImageQuotaHeaders,
   canExposeCodexImageQuota,
+  type CodexImageQuotaSnapshot,
 } from "@omniroute/open-sse/services/codexImageQuotaTelemetry.ts";
 import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
@@ -1236,7 +1237,7 @@ async function postHandler(request: Request, _context?: unknown) {
       );
       attachCodexImageQuotaHeaders(
         response.headers,
-        result.telemetry?.codexQuota,
+        (result as { telemetry?: { codexQuota?: CodexImageQuotaSnapshot } }).telemetry?.codexQuota,
         canExposeCodexImageQuota(parsed.provider, request.headers, policy.apiKeyInfo?.scopes)
       );
       return response;
