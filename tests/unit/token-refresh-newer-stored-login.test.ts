@@ -132,3 +132,48 @@ test("cached tokens that were never saved are saved by the late caller", async (
   assert.equal((await providersDb.getProviderConnectionById(id))?.refreshToken, "refresh-1");
   assert.deepEqual(sent, ["refresh-0"]);
 });
+
+test("a stored login that the cache already saw used does not win over the cached tokens", async () => {
+  const id = await createLogin("old save landed late");
+  const first = await refresh(id, "refresh-0");
+  await refresh(id, "refresh-1");
+  await refresh(id, "refresh-2");
+  // A slow writer puts the first rotation back on the row after two newer ones.
+  await providersDb.updateProviderConnection(id, {
+    accessToken: first?.accessToken,
+    refreshToken: first?.refreshToken,
+  });
+
+  const late = await refresh(id, "refresh-2");
+
+  assert.equal(late?.accessToken, "access-3");
+  assert.equal((await providersDb.getProviderConnectionById(id))?.refreshToken, "refresh-3");
+  assert.deepEqual(sent, ["refresh-0", "refresh-1", "refresh-2"]);
+});
+
+test("the newer stored login is read once, so a failing second read cannot send a used token", async () => {
+  const id = await createLogin("second read fails");
+  await refresh(id, "refresh-0");
+  await refresh(id, "refresh-1");
+  const db = core.getDbInstance();
+  const prepare = db.prepare;
+  let reads = 0;
+  db.prepare = ((sql: string) => {
+    if (/from\s+provider_connections/i.test(sql) && ++reads > 1) throw new Error("read failed");
+    return prepare.call(db, sql);
+  }) as typeof db.prepare;
+
+  let late: Tokens | null;
+  try {
+    late = (await getAccessToken(
+      "claude",
+      { connectionId: id, accessToken: "access-old", refreshToken: "refresh-0" },
+      null
+    )) as Tokens | null;
+  } finally {
+    db.prepare = prepare;
+  }
+
+  assert.equal(late?.accessToken, "access-2");
+  assert.deepEqual(sent, ["refresh-0", "refresh-1"]);
+});
