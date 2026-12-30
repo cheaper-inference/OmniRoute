@@ -12,6 +12,7 @@
  * model id) and `targetFormat`.
  */
 
+import { detectAzureUrlFormat } from "../../config/azureAi.ts";
 import { PROVIDER_ID_TO_ALIAS, getModelTargetFormat } from "../../config/providerModels.ts";
 import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import { resolveAlternateFormat } from "../../config/providers/alternateFormats.ts";
@@ -186,6 +187,20 @@ function resolveConfiguredTargetFormat(opts: TargetFormatOptions) {
     targetFormat = FORMATS.OPENAI_RESPONSES;
   }
   if (targetFormat === FORMATS.OPENAI_RESPONSE) targetFormat = FORMATS.OPENAI_RESPONSES;
+  // Classic Azure endpoints (*.openai.azure.com and *.cognitiveservices.azure.com without /v1)
+  // only serve /openai/deployments/<model>/chat/completions, never /responses (#25084).
+  const azureBaseUrl =
+    provider === "azure-ai" && providerSpecificData && typeof providerSpecificData === "object"
+      ? (providerSpecificData as { baseUrl?: unknown }).baseUrl
+      : null;
+  if (
+    provider === "azure-ai" &&
+    targetFormat === FORMATS.OPENAI_RESPONSES &&
+    typeof azureBaseUrl === "string" &&
+    detectAzureUrlFormat(azureBaseUrl) === "classic"
+  ) {
+    targetFormat = FORMATS.OPENAI;
+  }
   // Kimi Code speaks Responses only when the connection saved that choice; the executor reads the
   // same answer, so the translator and the executor cannot disagree.
   if (

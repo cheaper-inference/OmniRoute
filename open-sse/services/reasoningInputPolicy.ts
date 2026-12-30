@@ -38,13 +38,23 @@ export interface ReasoningInputPolicyOptions {
 export interface ReasoningInputPolicyResult {
   incompatibleReasoning: boolean;
 }
+const AZURE_RESPONSES_OPAQUE_PROVIDERS = new Set(["azure-ai", "azure-openai", "azure"]);
+
 export function resolveReasoningTransport(
   provider: string | null | undefined,
-  preserveEncryptedReasoning = false
+  preserveEncryptedReasoning = false,
+  inputFormat?: ReasoningInputFormat
 ): ReasoningTransport {
   const normalized = typeof provider === "string" ? provider.trim().toLowerCase() : "";
   const transport = REASONING_TRANSPORTS.get(normalized);
   if (transport) return transport;
+  // #25084: Azure AI Foundry / Azure OpenAI connections serve both OpenAI GPT-5.6+/GPT-6*
+  // models on /responses (which reject plaintext reasoning_text content with maxItems: 0) and
+  // non-OpenAI models like DeepSeek/Kimi on /chat/completions (which require plaintext
+  // reasoning_content replay). Treat Azure providers as opaque only on Responses input.
+  if (inputFormat === "responses" && AZURE_RESPONSES_OPAQUE_PROVIDERS.has(normalized)) {
+    return "opaque";
+  }
   // #12128: Generic Responses-protocol endpoints (e.g. openai-compatible-responses-*,
   // custom-openai-responses, proxy backends) implement the OpenAI/Codex Responses API
   // where reasoning input items cannot accept plaintext content (maxItems: 0).
@@ -379,7 +389,11 @@ export function applyReasoningInputPolicy(
   inputFormat: ReasoningInputFormat,
   options: ReasoningInputPolicyOptions = {}
 ): ReasoningInputPolicyResult {
-  const transport = resolveReasoningTransport(options.provider, options.preserveEncryptedReasoning);
+  const transport = resolveReasoningTransport(
+    options.provider,
+    options.preserveEncryptedReasoning,
+    inputFormat
+  );
   const inspection =
     inputFormat === "responses"
       ? inspectResponsesReasoning(body.input)
