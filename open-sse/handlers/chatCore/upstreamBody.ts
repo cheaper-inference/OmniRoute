@@ -338,6 +338,14 @@ function responsesBodyPrefixMessages(body: Body): Array<{ role: string; content:
   return messages;
 }
 
+// Mistral and xAI accept `prompt_cache_key` on their Responses endpoints too. xAI's default
+// connections still get none: `providerSupportsCaching` needs the connection's own opt-in.
+// Opt-in (RESPONSES_PROMPT_CACHE_KEY): the public OpenAI Responses API gets the derived key too.
+function responsesTakesPromptCacheKey(provider: string | null | undefined): boolean {
+  if (provider === "mistral" || provider === "xai") return true;
+  return provider === "openai" && isRegisteredFeatureFlagEnabled("RESPONSES_PROMPT_CACHE_KEY");
+}
+
 // Inject prompt_cache_key only for providers that support it.
 async function injectPromptCacheKey(
   bodyToSend: Body,
@@ -357,14 +365,8 @@ async function injectPromptCacheKey(
       : null;
   if (sessionKey) return { ...bodyToSend, prompt_cache_key: sessionKey };
   const isChat = targetFormat === FORMATS.OPENAI && Array.isArray(bodyToSend.messages);
-  // Mistral and xAI accept `prompt_cache_key` on their Responses endpoints too. xAI's default
-  // connections still get none: `providerSupportsCaching` needs the connection's own opt-in.
-  // Opt-in (RESPONSES_PROMPT_CACHE_KEY): the public OpenAI Responses API gets the derived key too.
   const isResponses =
-    targetFormat === FORMATS.OPENAI_RESPONSES &&
-    (provider === "mistral" ||
-      provider === "xai" ||
-      (provider === "openai" && isRegisteredFeatureFlagEnabled("RESPONSES_PROMPT_CACHE_KEY")));
+    targetFormat === FORMATS.OPENAI_RESPONSES && responsesTakesPromptCacheKey(provider);
   if (
     (isChat || isResponses) &&
     providerSupportsCaching(
