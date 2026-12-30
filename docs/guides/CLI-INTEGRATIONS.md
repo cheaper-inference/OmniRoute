@@ -201,9 +201,9 @@ exists only in the 2.x `providers` map. The `provider` entry that `setup-opencod
 
 `cacheFormat` has no effect for Claude models served by OmniRoute in the default mode. OmniRoute
 places its own cache breakpoints on Claude requests and drops the `cache_control` markers that
-OpenCode adds, because it keeps client markers only for Claude Code (and for explicit markers on
-DigitalOcean targets). The `Always Preserve Client Cache` setting changes that for providers that
-accept OpenAI-format markers.
+OpenCode adds, because on Claude-format targets it keeps client markers only for Claude Code (and
+for explicit markers on DigitalOcean targets). Targets that accept OpenAI-format markers, such as
+Bedrock and OpenRouter `anthropic/*` models, keep the markers of every client.
 
 ```json
 {

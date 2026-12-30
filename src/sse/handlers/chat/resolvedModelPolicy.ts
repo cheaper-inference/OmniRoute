@@ -30,6 +30,12 @@ import {
   type ComboTargetKeyPolicyInfo,
 } from "./comboTargetKeyPolicy.ts";
 
+// The combo's Logging opt-out, re-exported so the frozen chat.ts does not grow (file-size gate).
+export {
+  eitherComboNoLog,
+  readComboNoLogFlag,
+} from "@omniroute/open-sse/handlers/chatCore/comboNoLog.ts";
+
 /** Request identity admitted at entry: the combo/alias context, else the model string. */
 export function resolveAuthorizationContextModel(
   contextModel: string | null | undefined,

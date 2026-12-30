@@ -99,9 +99,10 @@ model: "auto/cheap"           # favor lower catalog cost
 5. Builds a **virtual combo** in-memory (not stored in DB)
 6. Routes using the selected variant's weight profile + LKGP strategy
 
-Known OpenRouter tool-call-only models (ScaleDown Toolcall and Toolcall Fast) are excluded from
-automatically discovered candidates, including catalog fallback: they cannot produce a final text
-answer. Direct model requests and explicitly configured combo targets remain available.
+Known tool-call-only models (ScaleDown Toolcall and Toolcall Fast on OpenRouter, ScaleDown Toolcall
+on Kilo Code) are excluded from automatically discovered candidates, including catalog fallback: they
+cannot produce a final text answer. Direct model requests and explicitly configured combo targets
+remain available.
 
 **Key properties:**
 
@@ -815,7 +816,7 @@ The candidate builder reuses decoded synced and custom catalog rows only when th
 
 5% of requests (configurable) are routed to random providers for exploration. Disabled in incident mode.
 
-A conversation that already has a usable account takes no part in random draws: neither exploration nor the rotation between close scores moves it, because a move costs the upstream prompt cache. It changes model when another candidate's score is at least 0.1 higher, or when its account is paused, out of quota or outside the API key's list. New conversations still take part, and so does every request when `disableSessionStickiness` is on. This applies to the `rules` and `score` routers.
+A conversation that already has a usable account takes no part in random draws: neither exploration nor the rotation between close scores moves it, because a move costs the upstream prompt cache. It stays on the model it opened on even when a cheaper one is available: the price advantage of another model does not count towards moving it, and a higher price still counts against that model. It changes model when another candidate's score is at least 0.1 higher without that advantage (for example, both were measured and the other one is much faster), when its model is above the request budget, or when its account is paused, out of quota or outside the API key's list. A model with no measured latency is scored with an assumed one; when either side of that comparison is assumed, the other model counts as no faster than the one in use. New conversations still take part, and so does every request when `disableSessionStickiness` is on. This applies to the `rules` and `score` routers.
 
 ## API
 
@@ -848,7 +849,8 @@ Persisted `strategy: "auto"` combos can set `config.routerStrategy` (or legacy
 - `rules` — default weighted scoring
 - `score` — selects the highest configured weighted score. Exact ties preserve configured
   candidate order; the existing `explorationRate` samples from the full ranked pool. A
-  conversation in progress stays on its model unless another scores at least 0.1 higher.
+  conversation in progress stays on its model unless another scores at least 0.1 higher without
+  counting a lower price.
 - `cost` / `eco` — cheapest healthy provider
 - `latency` / `fast` — lowest p95 latency with reliability penalty
 - `sla-aware` / `sla` — prefer candidates that satisfy p95 latency, error-rate, and optional

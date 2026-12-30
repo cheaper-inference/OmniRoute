@@ -30,6 +30,7 @@ import { handleVideoGeneration } from "@omniroute/open-sse/handlers/videoGenerat
 import {
   isMediaGenerationFailure,
   promptRequiredResponse,
+  resolveMediaBillingDuration,
   successfulMediaGenerationResponse,
 } from "@/app/api/v1/_shared/mediaGenerationRoute";
 import type { MediaGenerationResultLike } from "@/app/api/v1/_shared/mediaGenerationRoute";
@@ -333,7 +334,7 @@ export async function executeVideoCombo(
       provider: selectedProvider,
       model: selectedModel,
       startTime,
-      duration: body.duration,
+      duration: resolveMediaBillingDuration(selectedResult, body.duration),
       strategy,
       fallbackAttempts: selectedFallbackCount,
       apiKeyId: auth.policy?.apiKeyInfo?.id,

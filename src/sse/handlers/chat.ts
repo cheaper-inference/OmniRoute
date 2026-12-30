@@ -142,7 +142,7 @@ import {
   getSessionAccountAffinity,
   evictSessionAccountAffinityForConnectionAsync as evictSessionAccountAffinityForConnection,
 } from "@/lib/db/sessionAccountAffinity";
-import { dispatchChatWithAffinityEviction } from "./chatDispatch";
+import { dispatchChatWithAffinityEviction, upstreamRetryOptions } from "./chatDispatch";
 import { expandChatPromptTemplates } from "@/lib/promptTemplateExpand";
 import { getCachedSettings, getCombosCacheVersion } from "@/lib/db/readCache";
 import { isManagedComboUnsupported } from "./chat/managedComboSupport.ts";
@@ -306,7 +306,6 @@ import {
 } from "@omniroute/open-sse/services/codexQuotaFetcher.ts";
 import { registerBailianCodingPlanQuotaFetcher } from "@omniroute/open-sse/services/bailianQuotaFetcher.ts";
 import { registerQwenTokenPlanQuotaFetcher } from "@omniroute/open-sse/services/qwenTokenPlanQuotaFetcher.ts";
-import { registerCrofUsageFetcher } from "@omniroute/open-sse/services/crofUsageFetcher.ts";
 import { registerDeepseekQuotaFetcher } from "@omniroute/open-sse/services/deepseekQuotaFetcher.ts";
 import {
   registerMoonshotQuotaFetcher,
@@ -357,10 +356,6 @@ registerBailianCodingPlanQuotaFetcher();
 // Runs before registerGenericQuotaFetchers so the bespoke fetcher wins.
 registerQwenTokenPlanQuotaFetcher();
 
-// Register CrofAI usage fetcher (subscription requests + credits balance).
-// Surfaces usable_requests + credits in the monitor and only blocks (preflight
-// opt-in) when the active bucket reaches zero.
-registerCrofUsageFetcher();
 // Register DeepSeek balance quota fetcher.
 // Hooks into quotaPreflight + quotaMonitor so combos can switch accounts before balance is exhausted.
 registerDeepseekQuotaFetcher();
@@ -1493,6 +1488,7 @@ async function handleAdmittedChat(
               isVirtualAutoCombo
             ),
             isVirtualAutoCombo,
+            comboNoLog: resolvedPolicy.readComboNoLogFlag(combo),
             ...comboDispatchConnectionOptions(target),
             notePinnedSessionAdmissionBlocked:
               trafficTypeOf(target) === "shadow" ? undefined : notePinnedSessionAdmissionBlocked,
@@ -1601,6 +1597,7 @@ async function handleAdmittedChat(
                 sessionAffinityKey,
                 emergencyFallbackTried: true,
                 isVirtualAutoCombo,
+                comboNoLog: resolvedPolicy.readComboNoLogFlag(combo),
                 forceLiveComboTest: isComboLiveTest,
                 automatedProbe: isAutomatedProbe,
                 conversationId,
@@ -1643,22 +1640,17 @@ async function handleAdmittedChat(
     // (success:false) so gate/breaker-rejected traffic is counted per key — support-mesh 2026-07-08.
     if (!response.ok) {
       try {
-        const { recordRejectedRequestUsage, resolveRejectedComboProvider } =
+        const { recordRejectedRequestUsage, resolveRejectedComboProvider, comboRejectionFields } =
           await import("./rejectedRequestUsage");
         await recordRejectedRequestUsage({
           status: response.status,
           model: body?.model || resolvedModelStr,
-          requestedModel: body?.model || resolvedModelStr,
           provider: resolveRejectedComboProvider(body?.model || resolvedModelStr, combo.name),
-          endpoint: clientRawRequest?.endpoint,
           error: await getComboFailureLogError(response, combo.name),
-          comboName: combo.name,
-          apiKeyId: apiKeyInfo?.id ?? null,
-          apiKeyName: apiKeyInfo?.name ?? null,
+          ...comboRejectionFields(combo, apiKeyInfo, clientRawRequest),
           correlationId: reqId,
           sessionTag: conversationId,
           startTime: telemetry?.startTime,
-          requestBody: clientRawRequest?.body ?? null,
         });
       } catch {}
     }
@@ -1892,6 +1884,7 @@ async function handleSingleModelChat(
     reasoningTransportFallback?: "skip" | "drop";
     authorizationContextModel?: string | null; // admitted combo/alias (resolvedModelPolicy.ts)
     isVirtualAutoCombo?: boolean;
+    comboNoLog?: boolean; // `config.noLog` of the loaded combo that serves this dispatch
     comboGrantsTargets?: boolean; // server-computed allowedCombos grant (#14197)
     managedLease?: ManagedLeaseDispatchContext | null;
     /** #12150 P1b: video-bridge log/Memory shadow — undefined on every non-video request. */
@@ -2032,6 +2025,7 @@ async function handleSingleModelChat(
             ...(isStoredAutoCombo &&
               resolvedPolicy.comboAuthorizationOptions(apiKeyInfo, redirectCombo.name, false)),
             isVirtualAutoCombo: resolved.isVirtualAutoCombo,
+            comboNoLog: resolvedPolicy.eitherComboNoLog(runtimeOptions.comboNoLog, redirectCombo),
             // The redirected combo's own target pin and allow-list win over the caller's pin.
             // Expanded targets keep the legacy redirect path. Only configured pins opt in.
             ...(resolvedTarget?.pinnedSessionAdmission &&
@@ -2346,8 +2340,6 @@ async function handleSingleModelChat(
 
   requestAttemptLoop: while (true) {
     const excludedConnectionIds = new Set<string>(agy.on ? agy.attempted : []);
-    // A failover-only connection is never replayed, not even by the restart below (#23766).
-    for (const id of failoverOnly.connectionIds) excludedConnectionIds.add(id);
     // Empty unless revokedCredentialFailover closed accounts earlier in this request.
     const revokedBlockedIds = await excludeRevokedConnections(
       revokedFailover,
@@ -2372,6 +2364,8 @@ async function handleSingleModelChat(
       emptyStreamSiblingRecovery ||
       (provider === "claude" && isClaudeEmptyStreamPreflightEnabled());
     while (true) {
+      // A failover-only connection is never replayed, by a stream retry or a restart (#23766).
+      for (const id of failoverOnly.connectionIds) excludedConnectionIds.add(id);
       const emptyTurnExcluded = getChatCredentialExclusions(excludedConnectionIds, {
         provider,
         canUseSibling: !hasForcedConnection && !museOwner && !runtimeOptions.managedLease,
@@ -2863,6 +2857,7 @@ async function handleSingleModelChat(
             comboStrategy,
             isCombo,
             isVirtualAutoCombo: runtimeOptions.isVirtualAutoCombo ?? false,
+            comboNoLog: runtimeOptions.comboNoLog === true,
             comboStepId: runtimeOptions.comboStepId ?? null,
             comboExecutionKey:
               runtimeOptions.comboExecutionKey ?? runtimeOptions.comboStepId ?? null,
@@ -2877,7 +2872,7 @@ async function handleSingleModelChat(
             runtimeModelInfo: resolved.modelInfo,
             providerProfile,
             cachedSettings: runtimeOptions.cachedSettings,
-            skipUpstreamRetry: runtimeOptions.skipUpstreamRetry ?? false,
+            ...upstreamRetryOptions(runtimeOptions, requestRetryAttempt, appliedProxySink),
             accountFailoverAvailable,
             nonReplayableRequest: customProviderNoReplay,
             correlationId: runtimeOptions?.correlationId ?? null,

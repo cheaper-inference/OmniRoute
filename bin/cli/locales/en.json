@@ -5,6 +5,7 @@
     "authRequired": "Authentication required. Set OMNIROUTE_API_KEY or run: omniroute setup",
     "rateLimited": "Rate limit exceeded. Retry after {seconds}s.",
     "timeout": "Request timed out after {ms}ms.",
+    "timeoutWrite": "Request timed out after {ms}ms. The action may already have been done. Check before running the command again.",
     "success": "Done.",
     "yes": "yes",
     "no": "no",
@@ -36,8 +37,8 @@
     "askProvider": "Add your first provider now?",
     "chooseProvider": "Choose a provider:",
     "provider": "Provider",
-    "providerApiKey": "{name} API key",
-    "providerApiKeyRequired": "Provider API key is required. Pass --api-key or OMNIROUTE_API_KEY.",
+    "providerApiKey": "API key for {name}",
+    "providerApiKeyRequired": "Provider API key is required. Use --api-key or set OMNIROUTE_API_KEY.",
     "providerPrompt": "Default provider (leave blank to skip)",
     "done": "Setup complete",
     "passwordSet": "Admin password configured",
@@ -390,7 +391,7 @@
     "latestUnknown": "Could not check latest version. Is npm available?",
     "applyHint": "Run `omniroute update --apply` to install automatically.",
     "confirm": "Proceed with update to {latest}?",
-    "backupFailed": "Failed to create backup. Aborting update.",
+    "backupFailed": "Could not create the backup. The update was cancelled.",
     "checking": "Checking for updates...",
     "upToDate": "Already up to date ({version}).",
     "available": "Update available: {current} → {latest}",
@@ -470,40 +471,12 @@
     }
   },
   "policy": {
-    "description": "Manage OmniRoute authorization policies",
+    "description": "See the identifiers locked after failed attempts",
     "list": {
-      "description": "List policies",
-      "kind": "Filter by kind (allow|deny|rate-limit|cost-cap)",
-      "scope": "Filter by scope (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Get policy details by ID"
-    },
-    "create": {
-      "description": "Create a policy from a JSON file",
-      "file": "Path to policy JSON file"
-    },
-    "update": {
-      "description": "Update a policy from a JSON file",
-      "file": "Path to policy JSON file"
-    },
-    "delete": {
-      "description": "Delete a policy by ID",
-      "yes": "Skip confirmation prompt"
-    },
-    "evaluate": {
-      "description": "Dry-run policy evaluation (exit 0=allowed, 4=denied)",
-      "api_key": "API key to evaluate",
-      "action": "Action to check (e.g. chat, embed, admin)",
-      "resource": "Resource path or identifier",
-      "context": "Additional context as JSON object"
+      "description": "List the locked identifiers"
     },
     "export": {
-      "description": "Export all policies to a JSON file"
-    },
-    "import": {
-      "description": "Import policies from a JSON file",
-      "overwrite": "Overwrite existing policies with same ID"
+      "description": "Export the locked identifiers to a JSON file"
     }
   },
   "compression": {
@@ -557,6 +530,12 @@
     "approveFirst": "Tailscale needs your approval first. Open {url} and try again.",
     "notOpened": "The tunnel did not open.",
     "stillOpen": "The tunnel is still open.",
+    "tailscaleStopWarning": "This closes the OmniRoute Funnel. If OmniRoute started Tailscale on this machine, Tailscale stops too, and you may lose remote access through it. A Tailscale that was already running keeps running.",
+    "openElsewhere": "Another program keeps port 443 of this machine open to the internet.",
+    "closedPort": "Funnel is now off for the whole port 443, including the entries of other programs.",
+    "daemonNeedsPassword": "The Tailscale that OmniRoute started is still running. To stop it, start and stop the Funnel in the dashboard with the sudo password filled in.",
+    "daemonUnverified": "Tailscale may still be running. OmniRoute stops it only when it can confirm that it started it.",
+    "daemonKeptInUse": "Tailscale is still running because something else is served through it.",
     "infoTitle": "Tunnel info: {type}",
     "rotated": "Tunnel URL rotated: {url}",
     "confirmRotate": "Rotate tunnel {type}? (a new URL will be generated)"
@@ -814,11 +793,11 @@
     },
     "run": {
       "description": "Start an eval run for a suite",
-      "model": "Model ID to evaluate (default: auto)",
+      "model": "Model ID to evaluate (default: the models of the suite)",
       "combo": "Force a specific combo by name",
-      "concurrency": "Number of concurrent samples (default: 4)",
-      "tag": "Tag this run for later filtering",
-      "watch": "Watch run progress until completion"
+      "concurrency": "Ignored. Accepted so that old scripts keep working",
+      "tag": "Ignored. Accepted so that old scripts keep working",
+      "watch": "Ignored. Accepted so that old scripts keep working"
     },
     "list": {
       "description": "List eval runs",

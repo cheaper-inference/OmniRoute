@@ -180,6 +180,25 @@ test("GET /api/radar/catalog: flag on, no auth => 401", async () => {
   assert.ok(!JSON.stringify(body).includes("at /"), "Response must not leak stack traces");
 });
 
+for (const [enabled, expected] of [
+  ["false", 404],
+  ["true", 401],
+] as const) {
+  test(`Radar status and sync-all return ${expected} without authentication when RADAR_ENABLED=${enabled}`, async () => {
+    resetStorage();
+    process.env.RADAR_ENABLED = enabled;
+    const { GET } = await import("../../src/app/api/radar/status/route.ts");
+    const { POST } = await import("../../src/app/api/radar/sync-all/route.ts");
+    const status = await GET(mockGetRequest("http://localhost:20128/api/radar/status"));
+    const sync = await POST(mockPostRequest("http://localhost:20128/api/radar/sync-all"));
+    for (const response of [status, sync]) {
+      assert.equal(response.status, expected);
+      assert.ok(response.headers.has("access-control-allow-methods"));
+      assert.ok((await response.json()).error);
+    }
+  });
+}
+
 test("POST /api/radar/sync: flag on, no auth => 401", async () => {
   resetStorage();
   process.env.RADAR_ENABLED = "true";

@@ -29,15 +29,8 @@ test("cheaperinference resolves by alias", () => {
   assert.equal(byAlias.id, "cheaperinference");
 });
 
-test("cheaperinference is NOT wired into any quota/usage surface", () => {
-  // Operator decision 2026-07-31: no quota card. The provider exposes no
-  // balance API (/v1/wallet and /v1/balance both 404), so a quota card would
-  // have to invent a number. Guard the decision so a later sweep does not
-  // silently add one.
-  assert.ok(
-    !USAGE_SUPPORTED_PROVIDERS.includes("cheaperinference"),
-    "cheaperinference must not be in USAGE_SUPPORTED_PROVIDERS (no balance API upstream)"
-  );
+test("cheaperinference wallet is supported in Provider Limits", () => {
+  assert.ok(USAGE_SUPPORTED_PROVIDERS.includes("cheaperinference"));
 });
 
 test("cheaperinference registry entry points at the measured API surface", async () => {

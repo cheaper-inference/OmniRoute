@@ -41,6 +41,12 @@ interface ImageResponseBody {
 
 const originalFetch = globalThis.fetch;
 
+// Syntx takes a credential only in the shape of a JWT: three parts separated by dots.
+const syntxJwt = [{ alg: "none" }, { sub: "1" }]
+  .map((part) => Buffer.from(JSON.stringify(part)).toString("base64url"))
+  .concat("fixture")
+  .join(".");
+
 const isAgnes = (url: string) => new URL(url).hostname === "apihub.agnes-ai.com";
 
 async function resetStorage() {
@@ -935,8 +941,7 @@ for (const [provider, model, apiKey, message, status = 401] of [
       name: `${provider}-valid-credential-fixture`,
       isActive: true,
       testStatus: "active",
-      apiKey:
-        provider === "syntx" ? "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.fixture" : "valid-test-key",
+      apiKey: provider === "syntx" ? syntxJwt : "valid-test-key",
       projectId: provider === "antigravity" ? "test-project" : null,
       providerSpecificData: provider === "antigravity" ? { projectId: "test-project" } : {},
     });
@@ -1022,8 +1027,7 @@ for (const [provider, model, stage] of [
         provider,
         authType: "apikey",
         name: "primary-quota-fixture",
-        apiKey:
-          provider === "syntx" ? "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.fixture" : "valid-test-key",
+        apiKey: provider === "syntx" ? syntxJwt : "valid-test-key",
         isActive: true,
         testStatus: "active",
       });
@@ -1097,7 +1101,7 @@ test("SYNTX poll quota after accepted image job is not pre-submission quota evid
   await assert.rejects(
     () =>
       runSyntxImageGeneration({
-        token: "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.fixture",
+        token: syntxJwt,
         model: "syntx/sora-images/gpt-image-2",
         prompt: "add a red hat",
         fetchImpl,

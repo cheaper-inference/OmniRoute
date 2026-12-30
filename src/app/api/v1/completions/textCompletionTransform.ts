@@ -62,6 +62,7 @@ export function toTextCompletionObject(
   };
   if (obj.usage) out.usage = obj.usage;
   if (obj.system_fingerprint !== undefined) out.system_fingerprint = obj.system_fingerprint;
+  if (obj.error) out.error = obj.error;
   return out;
 }
 

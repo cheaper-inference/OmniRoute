@@ -2767,6 +2767,86 @@ paths:
         "404":
           description: No local agy login found
 
+  /api/providers/agy-acp/images:
+    post:
+      tags: [Providers]
+      summary: Generate images with the local Antigravity CLI
+      description: >-
+        Requires management access from the host running OmniRoute. Uses the
+        account already signed in to the host's agy CLI. Both model aliases
+        select the CLI's built-in image action. The request cannot select an
+        account or provide credentials. Each image uses a separate CLI turn.
+      x-loopback-only: true
+      x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [prompt]
+              properties:
+                prompt:
+                  type: string
+                  minLength: 1
+                  maxLength: 8192
+                model:
+                  type: string
+                  enum: [gemini-3.1-flash-image, gemini-nano-banana-3]
+                  default: gemini-3.1-flash-image
+                size:
+                  type: string
+                  description: Optional dimensions or aspect ratio hint, such as 1024x1024 or 16:9
+                  pattern: "^[1-9][0-9]{0,4}[x:][1-9][0-9]{0,4}$"
+                n:
+                  type: integer
+                  default: 1
+                  minimum: 1
+                  maximum: 4
+                timeout_ms:
+                  type: integer
+                  description: Per-image time limit in milliseconds
+                  minimum: 1
+                  maximum: 300000
+      responses:
+        "200":
+          description: Images encoded as base64
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [created, data]
+                properties:
+                  created:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [b64_json]
+                      properties:
+                        b64_json:
+                          type: string
+                        revised_prompt:
+                          type: string
+        "400":
+          description: Invalid image request
+        "401":
+          description: Management authentication required
+        "403":
+          description: Host access and management privileges required
+        "413":
+          description: Request body exceeds 64 KiB
+        "429":
+          description: The local image queue is full
+        "501":
+          description: The local CLI is unavailable
+        "502":
+          description: The local CLI could not generate the image
+        "504":
+          description: The image generation time limit expired
+
   /api/provider-nodes:
     get:
       tags: [Provider Nodes]
@@ -3526,6 +3606,14 @@ paths:
     post:
       tags: [Combos]
       summary: Create routing combo
+      parameters:
+        - name: force
+          in: query
+          required: false
+          description: >-
+            Save even when OMNIROUTE_COMBO_MODEL_WRITE_CHECK would reject an unknown model.
+          schema:
+            type: boolean
       requestBody:
         required: true
         content:
@@ -3555,6 +3643,13 @@ paths:
         its current value. An array that IS sent replaces the stored one outright.
       parameters:
         - $ref: "#/components/parameters/ResourceId"
+        - name: force
+          in: query
+          required: false
+          description: >-
+            Save even when OMNIROUTE_COMBO_MODEL_WRITE_CHECK would reject an unknown model.
+          schema:
+            type: boolean
       requestBody:
         required: true
         content:
@@ -3578,6 +3673,13 @@ paths:
         its current value. An array that IS sent replaces the stored one outright.
       parameters:
         - $ref: "#/components/parameters/ResourceId"
+        - name: force
+          in: query
+          required: false
+          description: >-
+            Save even when OMNIROUTE_COMBO_MODEL_WRITE_CHECK would reject an unknown model.
+          schema:
+            type: boolean
       requestBody:
         required: true
         content:
@@ -4883,9 +4985,11 @@ paths:
           description: >-
             `apiKeys` returns only `byApiKey`: lifetime requests, cost and last use for each
             configured API key, from one grouped query. The API Manager key list uses it.
+            `combos` returns only `byCombo`: requests, tokens and catalog-priced cost of each
+            combo in the range, read from the call log.
           schema:
             type: string
-            enum: [apiKeys]
+            enum: [apiKeys, combos]
       responses:
         "200":
           description: >-
@@ -5337,6 +5441,29 @@ paths:
     get:
       tags: [Pricing]
       summary: Get model pricing
+      parameters:
+        - name: provider
+          in: query
+          description: Provider id or alias. Returns rows in `items` instead of the whole table.
+          schema:
+            type: string
+        - name: model
+          in: query
+          description: Text the model id contains. Returns rows in `items` or `diff`.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Maximum number of rows in `items`. Without it, every row is returned.
+          schema:
+            type: integer
+            minimum: 1
+        - name: diff
+          in: query
+          description: >-
+            With `true`, returns in `diff` each price the user changed next to the upstream one.
+          schema:
+            type: boolean
       responses:
         "200":
           description: Current pricing configuration
@@ -9084,9 +9211,25 @@ paths:
       tags: [Telemetry]
       summary: Get telemetry summary
       description: Returns aggregated telemetry data including request metrics and performance stats.
+      parameters:
+        - name: period
+          in: query
+          description: Window in hours or days, such as `24h` or `7d`. The default is five minutes.
+          schema:
+            type: string
+        - name: format
+          in: query
+          description: >-
+            `jsonl` returns the recorded requests in `events` instead of the summary. The server
+            keeps the last 1000 since it started.
+          schema:
+            type: string
+            enum: [jsonl]
       responses:
         "200":
           description: Telemetry summary data
+        "400":
+          description: The period is not a number of hours or days
 
   /api/token-health:
     get:
@@ -9675,9 +9818,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/AgentBridgeBypassRow"
+                type: object
+                required: [patterns]
+                properties:
+                  patterns:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AgentBridgeBypassRow"
     put:
       tags: [AgentBridge]
       summary: Update user bypass patterns
@@ -9691,6 +9838,36 @@ paths:
       responses:
         "200":
           description: Patterns updated
+    delete:
+      tags: [AgentBridge]
+      summary: Remove one user bypass pattern
+      description: Removes a pattern added by the user. Default patterns stay in the list.
+      x-loopback-only: true
+      parameters:
+        - name: pattern
+          in: query
+          required: true
+          description: The exact pattern to remove.
+          schema:
+            type: string
+            example: "*.bank.*"
+      responses:
+        "200":
+          description: The remaining patterns
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, patterns]
+                properties:
+                  ok:
+                    type: boolean
+                  patterns:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AgentBridgeBypassRow"
+        "400":
+          description: The pattern query parameter is missing
 
   /api/tools/agent-bridge/cert:
     post:
@@ -10336,7 +10513,8 @@ paths:
         Returns the full 42-entry Agent Skills catalog with optional filtering.
         Skills describe how to use OmniRoute's REST API and CLI — they are structured
         SKILL.md documentation files discoverable by external agents, MCP clients, and
-        A2A orchestrators. No authentication required.
+        A2A orchestrators.
+        Requires management authentication when dashboard login is on.
       parameters:
         - name: category
           in: query
@@ -10379,7 +10557,8 @@ paths:
       summary: Get a single agent skill
       description: |
         Returns metadata for a single agent skill by its canonical ID
-        (e.g. `omni-providers`, `cli-serve`). No authentication required.
+        (e.g. `omni-providers`, `cli-serve`).
+        Requires management authentication when dashboard login is on.
       parameters:
         - name: id
           in: path
@@ -10410,7 +10589,7 @@ paths:
       description: |
         Returns the SKILL.md content for a skill as `text/markdown`.
         Resolution order: local filesystem `skills/{id}/SKILL.md` → GitHub raw URL (1-hour cache).
-        No authentication required.
+        Requires management authentication when dashboard login is on.
       parameters:
         - name: id
           in: path
@@ -10461,7 +10640,8 @@ paths:
       summary: Get SKILL.md coverage stats
       description: |
         Returns how many of the 22 API skills and 20 CLI skills have SKILL.md
-        files on the local filesystem vs the catalog totals. No authentication required.
+        files on the local filesystem vs the catalog totals.
+        Requires management authentication when dashboard login is on.
       responses:
         "200":
           description: Coverage stats
@@ -14633,6 +14813,7 @@ paths:
         "400": { description: Invalid request body }
         "401": { description: Management authentication required }
         "404": { description: Radar is disabled }
+        "409": { description: Radar does not require a star (star_not_required) }
         "413": { description: Request body too large }
         "502": { description: GitHub device authorization is temporarily unavailable }
         "503": { description: GitHub device authorization is unconfigured (star_not_configured) }
@@ -14685,7 +14866,10 @@ paths:
         "400": { description: Invalid request body }
         "401": { description: Management authentication required }
         "404": { description: Radar is disabled }
-        "409": { description: GitHub device authorization is required (star_login_required) }
+        "409":
+          description: >-
+            GitHub device authorization is required (star_login_required), or Radar does not
+            require a star (star_not_required).
         "413": { description: Request body too large }
   /api/radar/status:
     get:
@@ -16555,6 +16739,8 @@ paths:
       responses:
         "200":
           description: OK
+        "409":
+          description: Port 443 is in use by another Tailscale entry, or its entries could not be read
   /api/tunnels/tailscale/install:
     post:
       tags:
@@ -18693,10 +18879,16 @@ paths:
                       jina-reader,
                       tavily-search,
                       tinyfish,
+                      anysearch-search,
                       context7,
                       nimble-search,
-                      anysearch-search,
                       parallel-search,
+                      keenable-search,
+                      deepseek-search,
+                      aimlapi,
+                      outcrawl,
+                      fastcrw,
+                      epochal-search,
                     ]
                 format:
                   type: string

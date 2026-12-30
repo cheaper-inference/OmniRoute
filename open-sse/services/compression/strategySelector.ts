@@ -945,7 +945,7 @@ function finalizeStackedResult(
   compressed: boolean,
   acc: StackAccumulator,
   start: number,
-  compressionComboId: string | null | undefined
+  options: StackOptions | undefined
 ): CompressionResult {
   const stats = createCompressionStats(
     originalBody,
@@ -956,7 +956,8 @@ function finalizeStackedResult(
     Math.round((performance.now() - start) * 100) / 100
   );
   stats.engine = "stacked";
-  stats.compressionComboId = compressionComboId ?? null;
+  stats.compressionComboId =
+    options?.compressionComboId ?? options?.config?.compressionComboId ?? null;
   stats.engineBreakdown = acc.breakdown;
   if (acc.validationWarnings.size > 0) {
     stats.validationWarnings = Array.from(acc.validationWarnings);
@@ -981,14 +982,15 @@ function finalizeStackedResult(
   // See `applyStackedInflationGuard` in `pipelineGuards.ts` for the full rationale.
   // The marker-protocol note is added only AFTER the guard (see withMarkerProtocolNote).
   return withMarkerProtocolNote(
-    applyStackedInflationGuard(originalBody, currentBody, compressed, stats)
+    applyStackedInflationGuard(originalBody, currentBody, compressed, stats),
+    options?.compressionStage === "post-translation" ? options.targetFormat : options?.sourceFormat
   );
 }
 
 /**
  * Marker-protocol post-pass (#8033), applied by `finalizeStackedResult` for the sync +
  * async stacked runners: after every engine, the hard budget and the inflation guard,
- * one leading system note explains any `[CCR retrieve hash=...]` / `[dedup:ref sha=...]`
+ * one system note explains any `[CCR retrieve hash=...]` / `[dedup:ref sha=...]`
  * marker left in the final body (idempotent: a replayed prior note carrying the sentinel
  * suppresses a second). The note is a protocol explanation, not a compression, so it runs
  * AFTER the guard: its fixed size must never count against the inflation guard (on a
@@ -996,8 +998,11 @@ function finalizeStackedResult(
  * and the hard budget can never drop it. Stats describe the compression alone. When the
  * guard reverted, only markers already in the original body are explained.
  */
-function withMarkerProtocolNote(result: CompressionResult): CompressionResult {
-  const applied = applyCcrProtocolInstruction(result.body);
+function withMarkerProtocolNote(
+  result: CompressionResult,
+  wireFormat: CompressionWireFormat | undefined
+): CompressionResult {
+  const applied = applyCcrProtocolInstruction(result.body, wireFormat);
   return applied.injected ? { ...result, body: applied.body } : result;
 }
 
@@ -1152,14 +1157,7 @@ function runStackedCompression(
     }
   }
 
-  return finalizeStackedResult(
-    body,
-    currentBody,
-    compressed,
-    acc,
-    start,
-    options?.compressionComboId ?? options?.config?.compressionComboId
-  );
+  return finalizeStackedResult(body, currentBody, compressed, acc, start, options);
 }
 
 /**
@@ -1267,12 +1265,5 @@ async function runStackedCompressionAsync(
     }
   }
 
-  return finalizeStackedResult(
-    body,
-    currentBody,
-    compressed,
-    acc,
-    start,
-    options?.compressionComboId ?? options?.config?.compressionComboId
-  );
+  return finalizeStackedResult(body, currentBody, compressed, acc, start, options);
 }

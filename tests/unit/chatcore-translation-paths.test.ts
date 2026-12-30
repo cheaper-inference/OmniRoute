@@ -1925,6 +1925,31 @@ test("chatCore default translation converts Claude requests to OpenAI and strips
   assert.equal(call.body.messages[0].role, "system");
   assert.equal(JSON.stringify(call.body).includes("cache_control"), false);
 });
+test("#24555: chatCore auto mode keeps an OpenAI client's markers for upstreams that accept them", async () => {
+  const marker = { cache_control: { type: "ephemeral" } };
+  const send = async (provider: string, model: string) => {
+    const { call } = await invokeChatCore({
+      provider,
+      model,
+      userAgent: "Python-urllib/3.12",
+      clientHeaders: new Headers({ accept: "application/json" }),
+      credentials: { apiKey: "sk-test", providerSpecificData: {} },
+      body: {
+        model,
+        messages: [
+          { role: "system", content: [{ type: "text", text: "prefix", ...marker }] },
+          { role: "user", content: [{ type: "text", text: "question", ...marker }] },
+        ],
+      },
+    });
+    return call.body;
+  };
+
+  assert.equal(hasCacheControl(await send("openrouter", "anthropic/claude-sonnet-4.6")), true);
+  assert.equal(hasCacheControl(await send("openrouter", "openai/gpt-4o")), false);
+  assert.equal(hasCacheControl(await send("openai", "gpt-4o-mini")), false);
+});
+
 for (const scenario of [
   { name: "warns once when two client markers are dropped", markers: true, dropped: 2 },
   {
