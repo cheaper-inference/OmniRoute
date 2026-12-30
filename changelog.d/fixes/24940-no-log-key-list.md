@@ -1,0 +1,1 @@
+- **Logs:** a key listed in `NO_LOG_API_KEY_IDS` now stays without stored request and response bodies. Before, the list stopped to apply at the first use of the key. ([#24940](https://github.com/cheaper-inference/OmniRoute/pull/24940))

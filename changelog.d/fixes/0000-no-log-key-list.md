@@ -1,1 +1,0 @@
-- **Logs:** a key listed in `NO_LOG_API_KEY_IDS` now stays without stored request and response bodies. Before, the list stopped to apply at the first use of the key.
