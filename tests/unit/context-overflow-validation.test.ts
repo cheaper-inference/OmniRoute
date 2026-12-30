@@ -9,7 +9,9 @@ process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "L06-context-overflow-"));
 const { isContextOverflowText } = await import("../../open-sse/services/accountFallback.ts");
 const { isContextOverflow400 } = await import("../../open-sse/services/combo/comboPredicates.ts");
 const { createErrorResult } = await import("../../open-sse/utils/error.ts");
-const { normalizeStreamFailurePayload } = await import("../../open-sse/utils/streamErrorFormat.ts");
+const { formatTranslatedStreamError, normalizeStreamFailurePayload } =
+  await import("../../open-sse/utils/streamErrorFormat.ts");
+const { isSafetyRejection } = await import("../../open-sse/services/combo/safetyStopLatch.ts");
 
 test("HTTP and streaming refusals distinguish context size from quota and parameter validation", () => {
   const oversized =
@@ -34,6 +36,41 @@ test("HTTP and streaming refusals distinguish context size from quota and parame
       "upstream_error"
     );
   }
+});
+
+test("context wording cannot replace a structured provider refusal", async (t) => {
+  const previous = process.env.PROVIDER_SAFETY_STOPS_TERMINAL;
+  process.env.PROVIDER_SAFETY_STOPS_TERMINAL = "true";
+  t.after(() => {
+    if (previous === undefined) delete process.env.PROVIDER_SAFETY_STOPS_TERMINAL;
+    else process.env.PROVIDER_SAFETY_STOPS_TERMINAL = previous;
+  });
+
+  const result = createErrorResult(
+    400,
+    "This request violates our content policy: prompt is too long",
+    null,
+    "content_policy_violation",
+    "invalid_request_error"
+  );
+  assert.equal(result.errorCode, "content_policy_violation");
+  assert.equal(await isSafetyRejection(result.response), true);
+});
+
+test("translated Responses streams report context overflow as an invalid request", () => {
+  const wire = formatTranslatedStreamError(
+    { error: { type: "server_error", message: "prompt is too long" } },
+    "openai-responses"
+  );
+  const event = JSON.parse(
+    wire
+      .split("\n")
+      .find((line) => line.startsWith("data: "))!
+      .slice(6)
+  );
+  assert.equal(event.type, "response.failed");
+  assert.equal(event.response.error.code, "context_length_exceeded");
+  assert.equal(event.response.error.type, "invalid_request_error");
 });
 
 const validationErrors = [

@@ -565,10 +565,7 @@ export function formatTranslatedStreamError(
     code: "stream_error",
     type: "server_error",
   };
-  const errorBody = buildErrorBody(failure.status, failure.message, undefined, {
-    type: failure.type ?? "server_error",
-    code: failure.code ?? "stream_error",
-  });
+  const errorBody = { error: buildPublicStreamError(failure) };
 
   if (sourceFormat === FORMATS.OPENAI_RESPONSES) {
     const failed = {
@@ -590,7 +587,10 @@ export function formatTranslatedStreamError(
   }
 
   if (sourceFormat === FORMATS.CLAUDE) {
-    const error = { ...errorBody.error, type: toAnthropicErrorType(failure.type, failure.status) };
+    const error = {
+      ...errorBody.error,
+      type: toAnthropicErrorType(errorBody.error.type, failure.status),
+    };
     return `event: error\ndata: ${JSON.stringify({ type: "error", error })}\n\n`;
   }
 

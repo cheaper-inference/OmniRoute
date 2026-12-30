@@ -8,6 +8,7 @@ import {
   isOpenRouterGuardrailCode,
   isOpenRouterGuardrailRefusalBody,
   isProviderSafetyStopsEnabled,
+  matchProviderSafetyStop,
   OPENROUTER_GUARDRAIL_CODE,
 } from "./providerSafety.ts";
 import { markNoReplayResponse } from "./noReplayResponse.ts";
@@ -755,10 +756,13 @@ export function isContextLengthRejection(
   type?: unknown
 ): boolean {
   if (status !== 400 && status !== 413) return false;
+  // A provider's explicit safety refusal takes precedence over wording in its message.
+  if (matchProviderSafetyStop({ status, code, type, message })) return false;
   const contextCode = /^(?:context_length_exceeded|context_window_exceeded)$/i;
   if (
     (typeof code === "string" && contextCode.test(code)) ||
-    (typeof type === "string" && contextCode.test(type))
+    (typeof type === "string" && contextCode.test(type)) ||
+    contextCode.test(message)
   ) {
     return true;
   }
@@ -767,7 +771,7 @@ export function isContextLengthRejection(
   ) {
     return false;
   }
-  return /\b(?:prompt|input) (?:is )?too (?:long|large)\b|\binput token count.{0,100}\bexceed\w*\b|\binput exceeds\b.{0,60}\b(?:tokens|limit)\b|\bmaximum context (?:length|window)\b|\b(?:exceed\w*|longer than)\b.{0,80}\bcontext (?:length|window|limit)\b|\bcontext (?:length|window|limit)\b.{0,60}\b(?:exceed\w*|overflow)\b/i.test(
+  return /\b(?:prompt|input) (?:is )?too (?:long|large)\b|\binput token count.{0,100}\bexceed\w*\b|\binput exceeds\b.{0,60}\b(?:tokens|limit)\b|\bmaximum context (?:length|window)\b|\b(?:exceed\w*|longer than)\b.{0,80}\b(?:context[ _-](?:length|window|limit)|model(?:'s)? token limit)\b|\bcontext[ _-](?:length|window|limit)\b.{0,60}\b(?:exceed\w*|overflow)\b/i.test(
     message
   );
 }

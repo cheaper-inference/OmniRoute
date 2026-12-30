@@ -210,14 +210,15 @@ export async function evaluateExecuteTargetGates(opts: {
     Boolean(provider && provider !== "unknown") &&
     state.transientRateLimitedProviders.has(provider);
   const abortSignal = state.abortControllers.get(i)?.signal;
+  const fallbackAttempts = i + (deps.fallbackOffset ?? 0);
   const targetForAttempt = allowRateLimitedConnection
     ? {
         ...target,
         allowRateLimitedConnection: true,
         modelAbortSignal: abortSignal,
-        fallbackAttempts: i,
+        fallbackAttempts,
       }
-    : { ...target, modelAbortSignal: abortSignal, fallbackAttempts: i };
+    : { ...target, modelAbortSignal: abortSignal, fallbackAttempts };
   if (recovery) targetForAttempt.ignoreCachedQuotaExhaustion = true;
 
   if (target.connectionId) {

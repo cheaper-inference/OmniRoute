@@ -156,6 +156,8 @@ export type AttemptLoopDeps = {
    */
   clientManagedResponsesContext?: boolean;
   nativeCodexAutoResume?: boolean;
+  /** Number of targets abandoned before this dispatch started. */
+  fallbackOffset?: number;
   reasoningTokenBufferEnabled?: boolean;
   stickyWeightedLimit?: number;
   getWeightedStepKeyForTarget?: (target: ResolvedComboTarget) => string | null;

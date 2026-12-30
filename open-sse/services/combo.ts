@@ -1524,21 +1524,21 @@ async function handleComboChatInner({
               `Native Codex turn pin overflowed on ${pin.modelStr}; trying eligible combo targets`
             );
             state.orderedTargets = alternates;
-            state.fallbackCount++;
-            const attemptsBeforeFallback = state.globalAttempts;
+            const attemptsBeforeFallback = state.comboAttemptOrder.length;
             const fallback = await dispatchWithCooldownRetry({
               state,
               deps: {
                 ...deps,
                 config: { ...deps.config, hedging: false },
                 nativeCodexAutoResume: true,
+                fallbackOffset: state.fallbackCount + 1,
               },
               extra: { ...extra, compatRejectedTargets: [] },
             });
             if (
               !fallback.ok &&
               fallback.status !== 499 &&
-              state.globalAttempts === attemptsBeforeFallback
+              state.comboAttemptOrder.length === attemptsBeforeFallback
             ) {
               void fallback.body?.cancel().catch(() => {});
               return response;

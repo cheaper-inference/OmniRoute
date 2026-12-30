@@ -308,6 +308,7 @@ test("native Responses context reaches an all-Codex target beyond its catalog hi
 for (const outcome of [
   "larger ranked target",
   "no fitting combo target",
+  "attempt budget exhausted",
   "opaque continuation",
   "auto/cheap pinned with only a premium model that fits",
   "auto/cheap unpinned with only a premium model that fits",
@@ -351,7 +352,11 @@ for (const outcome of [
       name: cheap ? "auto/cheap" : "native-context-fallback",
       strategy: "priority",
       models: [pinned, `${provider}/small`, ...(fit ? [larger, largest] : [])],
-      config: { maxRetries: 0, hedging: false },
+      config: {
+        maxRetries: 0,
+        hedging: false,
+        ...(outcome === "attempt budget exhausted" ? { maxGlobalAttempts: 1 } : {}),
+      },
     };
     if (!outcome.includes("unpinned")) {
       pinNativeCodexTurn({
@@ -367,7 +372,7 @@ for (const outcome of [
       combo,
       clientManagedResponsesContext: true,
       isModelAvailable: async () => true,
-      handleSingleModel: async (_body, model) => {
+      handleSingleModel: async (_body, model, dispatchedTarget) => {
         attempted.push(model);
         if (model === pinned) {
           return Response.json(
@@ -382,7 +387,12 @@ for (const outcome of [
         }
         return Response.json(
           { choices: [{ message: { content: "ok" } }] },
-          { headers: { "x-omniroute-selected-connection-id": "fallback" } }
+          {
+            headers: {
+              "x-omniroute-selected-connection-id": "fallback",
+              "x-omniroute-fallback-attempts": String(dispatchedTarget?.fallbackAttempts),
+            },
+          }
         );
       },
       log: noopLog,
@@ -390,6 +400,7 @@ for (const outcome of [
     if (outcome === "larger ranked target") {
       assert.equal(response.status, 200);
       assert.deepEqual(attempted, [pinned, larger]);
+      assert.equal(response.headers.get("x-omniroute-fallback-attempts"), "1");
       assert.equal(getNativeCodexTurnPin(body, combo.name)?.modelStr, larger);
       assert.equal(getNativeCodexTurnPin(body, combo.name)?.generation, 1);
     } else {
