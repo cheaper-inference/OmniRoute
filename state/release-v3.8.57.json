@@ -3,23 +3,100 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b236",
+    "batchId": "b237",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b236-2331ae46696a",
-    "candidateSha": "2331ae46696a2148d5bcac7ccbb5e7fb83b68d6e",
-    "baseSha": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
-    "treeSha": "cdb8722473846864c0e299f13d836830f54060e0",
+    "candidateRef": "omni-queue/release-v3.8.57/b237-374720389b66",
+    "candidateSha": "374720389b66e29b99384b789c92fa37491b382a",
+    "baseSha": "2331ae46696a2148d5bcac7ccbb5e7fb83b68d6e",
+    "treeSha": "99a0de3645711abee6ecb5b8e370fee614fffb2f",
     "prs": [
       {
-        "n": 24099,
-        "head": "d041dede9200e2b7847c03e942271a70cc095e7f",
-        "title": "feat(api): transcribe files with gemini-transcribe-1",
-        "author": "Bl0ck154",
-        "labeledAt": "2026-12-30T16:50:11Z"
+        "n": 24943,
+        "head": "431989a28c2af93835441893e681aa55dc95f8aa",
+        "title": "fix(combo): keep trying targets after a shared message-count cap",
+        "author": "alnpokrovsky",
+        "labeledAt": "2026-12-30T16:55:00Z"
+      },
+      {
+        "n": 20107,
+        "head": "18a45bca6ad9c8d135a097dec977617f8214bb16",
+        "title": "feat(observability): export breaker, provider stats, budget time zone (6 features)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T16:56:57Z"
+      },
+      {
+        "n": 22700,
+        "head": "a2714371933dd3aa3f4b13c1cc4c31fbda090c3b",
+        "title": "feat(analytics): add API vs subscription billing filter toggle",
+        "author": "yugui923",
+        "labeledAt": "2026-12-30T17:02:00Z"
+      },
+      {
+        "n": 19964,
+        "head": "a090f16ecb608965bea714335e41a54022e685a2",
+        "title": "feat(providers): query Muse Code console quota windows",
+        "author": "wray-lee",
+        "labeledAt": "2026-12-30T17:02:38Z"
+      },
+      {
+        "n": 25054,
+        "head": "2d6df6307b393ed7fdbbe3f4b8f6768384814a3e",
+        "title": "fix(compliance): include the whole last day when an audit end date has no time",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T17:08:20Z"
+      },
+      {
+        "n": 22851,
+        "head": "c4eebb8654baf138397cb08ed58de8724e5e1336",
+        "title": "feat(sse): name the client tool on routing spans",
+        "author": "lanjak",
+        "labeledAt": "2026-12-30T17:09:29Z"
+      },
+      {
+        "n": 24803,
+        "head": "74a53621cf9a050b06faed86037837f1b7d17383",
+        "title": "fix(sse): keep the indent and the final newline of a non-stream reply",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T17:10:09Z"
+      },
+      {
+        "n": 21877,
+        "head": "9b3739516bc8b54b7c949350660b6c8d06a2e719",
+        "title": "fix(codex): refresh client version before cold inference",
+        "author": "aldoeliacim",
+        "labeledAt": "2026-12-30T17:11:13Z"
+      },
+      {
+        "n": 24831,
+        "head": "c27cdf0ead579f24bbc364398970d5341df54a04",
+        "title": "fix(usage): keep the reported input count for hosted tools and url sources",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T17:11:42Z"
+      },
+      {
+        "n": 23763,
+        "head": "e0d365e5f2ab08aa8dd1a7a33674bad886e7ccea",
+        "title": "feat(providers): add ImagineArt image and video generation provider",
+        "author": "sx4im",
+        "labeledAt": "2026-12-30T17:12:16Z"
+      },
+      {
+        "n": 24819,
+        "head": "0a64e5dd251456120221b90145a849b16f111492",
+        "title": "fix(sse): keep the source lists of search-grounded replies",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T17:14:21Z"
+      },
+      {
+        "n": 20309,
+        "head": "e23a2e5160456f8cdbd340d338a2a68ee93c2b0a",
+        "title": "feat(dashboard): hide Antigravity quota groups per account",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-30T17:18:08Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T16:51:43.340Z",
+    "stage": "testing",
+    "startedAt": "2026-12-30T17:22:06.740Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "a538420529a5beffeca5cc050689ea021a5f8dfc",
@@ -184,11 +261,24 @@
         "title": "feat(chat): optionally convert client stream=false to stream=true for immediate first bytes",
         "author": "jjxyxsjr",
         "labeledAt": "2026-12-30T16:47:15Z"
+      },
+      {
+        "n": 24099,
+        "head": "d041dede9200e2b7847c03e942271a70cc095e7f",
+        "title": "feat(api): transcribe files with gemini-transcribe-1",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-30T16:50:11Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2331ae46696a2148d5bcac7ccbb5e7fb83b68d6e",
+      "ref": "omni-queue/release-v3.8.57/b236-2331ae46696a",
+      "status": "green",
+      "startedAt": "2026-12-30T16:51:43.340Z",
+      "signatures": []
+    },
     {
       "baseSha": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
       "ref": "omni-queue/release-v3.8.57/b235-515255d6f7cd",
@@ -251,65 +341,21 @@
       "status": "green",
       "startedAt": "2026-12-30T13:59:22.074Z",
       "signatures": []
-    },
-    {
-      "baseSha": "5c644286fbacc309903386ba407275822be77dde",
-      "ref": "omni-queue/release-v3.8.57/b226-5c644286fbac",
-      "status": "green",
-      "startedAt": "2026-12-30T13:27:33.542Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 237,
-    "ciRuns": 240,
-    "landedPrs": 997,
-    "landedBatches": 199,
+    "batchSeq": 238,
+    "ciRuns": 241,
+    "landedPrs": 998,
+    "landedBatches": 200,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T08:21:38.645Z",
-      "type": "checks-green",
-      "batchId": "b187",
-      "prs": [
-        21372
-      ],
-      "sha": "849b896df59540c8f81f4e50052fb316c89a8c11",
-      "detail": "green after re-running Gate / CI, Vitest (MCP / autoCombo / UI components) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Vitest (MCP / autoCombo / UI components)"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52480707913"
-    },
-    {
-      "at": "2026-12-29T08:22:06.284Z",
-      "type": "land-blessed",
-      "batchId": "b187",
-      "prs": [
-        21372
-      ],
-      "sha": "849b896df59540c8f81f4e50052fb316c89a8c11",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52480707913"
-    },
-    {
-      "at": "2026-12-29T08:22:09.525Z",
-      "type": "landed",
-      "batchId": "b187",
-      "prs": [
-        21372
-      ],
-      "sha": "849b896df59540c8f81f4e50052fb316c89a8c11",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52480707913"
-    },
     {
       "at": "2026-12-29T09:10:27.770Z",
       "type": "batch-started",
@@ -3758,110 +3804,72 @@
       ],
       "sha": "2331ae46696a2148d5bcac7ccbb5e7fb83b68d6e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52801394550"
+    },
+    {
+      "at": "2026-12-30T17:23:10.761Z",
+      "type": "land-blessed",
+      "batchId": "b236",
+      "prs": [
+        24099
+      ],
+      "sha": "2331ae46696a2148d5bcac7ccbb5e7fb83b68d6e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52801394550"
+    },
+    {
+      "at": "2026-12-30T17:23:14.223Z",
+      "type": "landed",
+      "batchId": "b236",
+      "prs": [
+        24099
+      ],
+      "sha": "2331ae46696a2148d5bcac7ccbb5e7fb83b68d6e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52801394550"
+    },
+    {
+      "at": "2026-12-30T17:24:07.011Z",
+      "type": "batch-started",
+      "batchId": "b238",
+      "prs": [
+        25056,
+        22755
+      ],
+      "sha": "df8b5c1ee2c27dc0695606fe809f1b1cb55eeb80",
+      "detail": "2 PR(s) on 374720389b66; window 12; stacked on b237, compared with a538420529a5",
+      "labeledAt": {
+        "22755": "2026-12-30T17:19:49Z",
+        "25056": "2026-12-30T17:18:49Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52801394550"
     }
   ],
-  "updatedAt": "2026-12-30T17:23:08.841Z",
+  "updatedAt": "2026-12-30T17:24:08.358Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T17:20:49.623Z",
-  "conflictChecked": {
-    "20235": {
-      "head": "1120385ea6c00682600154d3d70acebf056554b1",
-      "tip": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
-      "result": "conflict"
-    }
-  },
+  "lastFullReadAt": "2026-12-30T17:23:18.523Z",
   "stack": [
     {
-      "batchId": "b237",
-      "candidateRef": "omni-queue/release-v3.8.57/b237-374720389b66",
-      "candidateSha": "374720389b66e29b99384b789c92fa37491b382a",
-      "baseSha": "2331ae46696a2148d5bcac7ccbb5e7fb83b68d6e",
+      "batchId": "b238",
+      "candidateRef": "omni-queue/release-v3.8.57/b238-df8b5c1ee2c2",
+      "candidateSha": "df8b5c1ee2c27dc0695606fe809f1b1cb55eeb80",
+      "baseSha": "374720389b66e29b99384b789c92fa37491b382a",
       "compareSha": "a538420529a5beffeca5cc050689ea021a5f8dfc",
-      "treeSha": "99a0de3645711abee6ecb5b8e370fee614fffb2f",
+      "treeSha": "b137be92a3ed5d2706a110a50912620ef46140cb",
       "prs": [
         {
-          "n": 24943,
-          "head": "431989a28c2af93835441893e681aa55dc95f8aa",
-          "title": "fix(combo): keep trying targets after a shared message-count cap",
-          "author": "alnpokrovsky",
-          "labeledAt": "2026-12-30T16:55:00Z"
-        },
-        {
-          "n": 20107,
-          "head": "18a45bca6ad9c8d135a097dec977617f8214bb16",
-          "title": "feat(observability): export breaker, provider stats, budget time zone (6 features)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T16:56:57Z"
-        },
-        {
-          "n": 22700,
-          "head": "a2714371933dd3aa3f4b13c1cc4c31fbda090c3b",
-          "title": "feat(analytics): add API vs subscription billing filter toggle",
-          "author": "yugui923",
-          "labeledAt": "2026-12-30T17:02:00Z"
-        },
-        {
-          "n": 19964,
-          "head": "a090f16ecb608965bea714335e41a54022e685a2",
-          "title": "feat(providers): query Muse Code console quota windows",
-          "author": "wray-lee",
-          "labeledAt": "2026-12-30T17:02:38Z"
-        },
-        {
-          "n": 25054,
-          "head": "2d6df6307b393ed7fdbbe3f4b8f6768384814a3e",
-          "title": "fix(compliance): include the whole last day when an audit end date has no time",
+          "n": 25056,
+          "head": "7e4e5a97d5d5bde0cd91a3fe7e3cf83da828e207",
+          "title": "fix(i18n): stop counting a blank as a translation in the catalog gate",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T17:08:20Z"
+          "labeledAt": "2026-12-30T17:18:49Z"
         },
         {
-          "n": 22851,
-          "head": "c4eebb8654baf138397cb08ed58de8724e5e1336",
-          "title": "feat(sse): name the client tool on routing spans",
-          "author": "lanjak",
-          "labeledAt": "2026-12-30T17:09:29Z"
-        },
-        {
-          "n": 24803,
-          "head": "74a53621cf9a050b06faed86037837f1b7d17383",
-          "title": "fix(sse): keep the indent and the final newline of a non-stream reply",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T17:10:09Z"
-        },
-        {
-          "n": 21877,
-          "head": "9b3739516bc8b54b7c949350660b6c8d06a2e719",
-          "title": "fix(codex): refresh client version before cold inference",
-          "author": "aldoeliacim",
-          "labeledAt": "2026-12-30T17:11:13Z"
-        },
-        {
-          "n": 24831,
-          "head": "c27cdf0ead579f24bbc364398970d5341df54a04",
-          "title": "fix(usage): keep the reported input count for hosted tools and url sources",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T17:11:42Z"
-        },
-        {
-          "n": 23763,
-          "head": "e0d365e5f2ab08aa8dd1a7a33674bad886e7ccea",
-          "title": "feat(providers): add ImagineArt image and video generation provider",
-          "author": "sx4im",
-          "labeledAt": "2026-12-30T17:12:16Z"
-        },
-        {
-          "n": 24819,
-          "head": "0a64e5dd251456120221b90145a849b16f111492",
-          "title": "fix(sse): keep the source lists of search-grounded replies",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T17:14:21Z"
-        },
-        {
-          "n": 20309,
-          "head": "e23a2e5160456f8cdbd340d338a2a68ee93c2b0a",
-          "title": "feat(dashboard): hide Antigravity quota groups per account",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-30T17:18:08Z"
+          "n": 22755,
+          "head": "bea23ec3c6b70ecc22279cdc31e34889713625d3",
+          "title": "feat(sse): per-connection stream readiness timeout per model",
+          "author": "LiberaTeMetuMortis",
+          "labeledAt": "2026-12-30T17:19:49Z"
         }
       ],
       "chainPrs": [
@@ -4032,14 +4040,94 @@
           "title": "feat(api): transcribe files with gemini-transcribe-1",
           "author": "Bl0ck154",
           "labeledAt": "2026-12-30T16:50:11Z"
+        },
+        {
+          "n": 24943,
+          "head": "431989a28c2af93835441893e681aa55dc95f8aa",
+          "title": "fix(combo): keep trying targets after a shared message-count cap",
+          "author": "alnpokrovsky",
+          "labeledAt": "2026-12-30T16:55:00Z"
+        },
+        {
+          "n": 20107,
+          "head": "18a45bca6ad9c8d135a097dec977617f8214bb16",
+          "title": "feat(observability): export breaker, provider stats, budget time zone (6 features)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T16:56:57Z"
+        },
+        {
+          "n": 22700,
+          "head": "a2714371933dd3aa3f4b13c1cc4c31fbda090c3b",
+          "title": "feat(analytics): add API vs subscription billing filter toggle",
+          "author": "yugui923",
+          "labeledAt": "2026-12-30T17:02:00Z"
+        },
+        {
+          "n": 19964,
+          "head": "a090f16ecb608965bea714335e41a54022e685a2",
+          "title": "feat(providers): query Muse Code console quota windows",
+          "author": "wray-lee",
+          "labeledAt": "2026-12-30T17:02:38Z"
+        },
+        {
+          "n": 25054,
+          "head": "2d6df6307b393ed7fdbbe3f4b8f6768384814a3e",
+          "title": "fix(compliance): include the whole last day when an audit end date has no time",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T17:08:20Z"
+        },
+        {
+          "n": 22851,
+          "head": "c4eebb8654baf138397cb08ed58de8724e5e1336",
+          "title": "feat(sse): name the client tool on routing spans",
+          "author": "lanjak",
+          "labeledAt": "2026-12-30T17:09:29Z"
+        },
+        {
+          "n": 24803,
+          "head": "74a53621cf9a050b06faed86037837f1b7d17383",
+          "title": "fix(sse): keep the indent and the final newline of a non-stream reply",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T17:10:09Z"
+        },
+        {
+          "n": 21877,
+          "head": "9b3739516bc8b54b7c949350660b6c8d06a2e719",
+          "title": "fix(codex): refresh client version before cold inference",
+          "author": "aldoeliacim",
+          "labeledAt": "2026-12-30T17:11:13Z"
+        },
+        {
+          "n": 24831,
+          "head": "c27cdf0ead579f24bbc364398970d5341df54a04",
+          "title": "fix(usage): keep the reported input count for hosted tools and url sources",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T17:11:42Z"
+        },
+        {
+          "n": 23763,
+          "head": "e0d365e5f2ab08aa8dd1a7a33674bad886e7ccea",
+          "title": "feat(providers): add ImagineArt image and video generation provider",
+          "author": "sx4im",
+          "labeledAt": "2026-12-30T17:12:16Z"
+        },
+        {
+          "n": 24819,
+          "head": "0a64e5dd251456120221b90145a849b16f111492",
+          "title": "fix(sse): keep the source lists of search-grounded replies",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T17:14:21Z"
+        },
+        {
+          "n": 20309,
+          "head": "e23a2e5160456f8cdbd340d338a2a68ee93c2b0a",
+          "title": "feat(dashboard): hide Antigravity quota groups per account",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-30T17:18:08Z"
         }
       ],
-      "startedAt": "2026-12-30T17:22:06.740Z",
+      "startedAt": "2026-12-30T17:24:00.951Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T17:23:08.841Z"
-  }
+  ]
 }
