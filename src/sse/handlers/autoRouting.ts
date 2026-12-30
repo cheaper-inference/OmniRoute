@@ -4,6 +4,7 @@ import type { AutoVariant } from "@omniroute/open-sse/services/autoCombo/autoPre
 import {
   AUTO_TEMPLATE_VARIANTS,
   FLAT_TIER_OVERLAY_IDS,
+  parseFamilySuffix,
   VALID_AUTO_VARIANTS,
 } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
 import {
@@ -11,10 +12,7 @@ import {
   type AutoCategory,
   type AutoTier,
 } from "@omniroute/open-sse/services/autoCombo/suffixComposition.ts";
-import {
-  isValidModelFamily,
-  type ModelFamily,
-} from "@omniroute/open-sse/services/autoCombo/modelFamily.ts";
+import type { ModelFamily } from "@omniroute/open-sse/services/autoCombo/modelFamily.ts";
 import type {
   EmptyPoolKind,
   EmptyPoolReason,
@@ -107,12 +105,8 @@ function classifyAutoModel(
       spec: { category: parsedSuffix.category, tier: parsedSuffix.tier },
     };
   }
-  if (isValidModelFamily(suffix)) {
-    return {
-      recognizedBuiltInAuto: true,
-      spec: { family: suffix as ModelFamily },
-    };
-  }
+  const familySpec = parseFamilySuffix(suffix);
+  if (familySpec) return { recognizedBuiltInAuto: true, spec: familySpec };
   return { recognizedBuiltInAuto };
 }
 
