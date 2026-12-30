@@ -65,15 +65,27 @@ function snapshot(
     else return null;
   }
   if (cursor !== messages.length) return null;
-  const data = JSON.stringify({
+  return JSON.stringify({
     extra,
     added: merged.slice(tools.length),
     memoryText: result.memoryText,
     builtinToolNames: result.builtinToolNames,
     injectedCustomSkillNames: result.injectedCustomSkillNames,
   });
-  return { data, refs: result.memoryRefs ?? [] };
 }
+function reusablePrefix(key: string, stamp: string, owner: string) {
+  const cached = prefixes.get(key);
+  if (cached?.stamp === stamp && memoriesCurrent(owner, cached.refs)) return cached;
+  prefixes.delete(key);
+  return null;
+}
+
+function newPrefix(data: string | null, stamp: string, refs: MemoryRef[] = []) {
+  if (!data || Buffer.byteLength(data) + Buffer.byteLength(JSON.stringify(refs)) > 128 * 1024)
+    return null;
+  return { data, stamp, refs, expires: 0 };
+}
+
 function firstTurn(messages: Record<string, unknown>[]) {
   const first = messages.findIndex((m) => m?.role === "user");
   if (first < 0) return -1;
@@ -114,15 +126,11 @@ export async function grevPrefix(
   }
   const tools = Array.isArray(body.tools) ? body.tools : [];
   const stamp = hash([current.revision, messages.slice(0, first + 1), tools]);
-  let cached = prefixes.get(key);
-  if (cached?.stamp !== stamp || !memoriesCurrent(owner, cached.refs)) {
-    prefixes.delete(key);
+  let cached = reusablePrefix(key, stamp, owner);
+  if (!cached) {
     const result = await inject({ ...input, grevCachingEnabled: true });
-    const saved = snapshot(result, current, tools, messages);
-    if (!saved) return result;
-    if (Buffer.byteLength(saved.data) + Buffer.byteLength(JSON.stringify(saved.refs)) > 128 * 1024)
-      return result;
-    cached = { ...saved, stamp, expires: now + idle };
+    cached = newPrefix(snapshot(result, current, tools, messages), stamp, result.memoryRefs);
+    if (!cached) return result;
   }
   prefixes.delete(key);
   if (prefixes.size >= 128) prefixes.delete(prefixes.keys().next().value!);

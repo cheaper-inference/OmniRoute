@@ -2188,7 +2188,7 @@ async function handleChatCoreInner({
           const stats = await rolloverStats(compressionInputBody, rollover, rolloverDuration);
           const saved = Math.max(0, stats.originalTokens - stats.compressedTokens);
           tokensCompressed = (tokensCompressed ?? 0) + saved;
-          compressionAnalyticsWritePromise = writeCompressionAnalytics({
+          compressionAnalyticsWritePromise = writeCompressionOutcome(saved > 0, {
             stats,
             provider,
             effectiveModel,
@@ -3491,16 +3491,16 @@ async function handleChatCoreInner({
     _policy?: { allowAccountRotation?: boolean },
     rejection?: HttpAttemptRejectionSlot
   ) => {
+    if (!gatewayRetrieval)
+      return executeProviderRequestLeaf(executeProviderRequestDeps, modelToCall, allowDedup, rejection);
     const send = (next: Record<string, unknown>) =>
       executeProviderRequestLeaf(
         { ...executeProviderRequestDeps, translatedBody: next, gatewayRetrieval },
         modelToCall,
-        gatewayRetrieval ? false : allowDedup,
+        false,
         rejection
       );
-    return gatewayRetrieval
-      ? runRetrieval(executeProviderRequestDeps.translatedBody, gatewayRetrieval, send)
-      : send(executeProviderRequestDeps.translatedBody);
+    return runRetrieval(executeProviderRequestDeps.translatedBody, gatewayRetrieval, send);
   };
   // Snapshot + message count helpers extracted to chatCore/providerRequestRegistration.ts
   // (chatCore slice 2).
