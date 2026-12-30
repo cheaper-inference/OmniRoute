@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Button, Checkbox, Input, Spinner } from "@/shared/components";
+import { Button, Checkbox, Input, Progress, Spinner } from "@/shared/components";
 import { cn } from "@/shared/utils/cn";
 import { matchesSearch } from "@/shared/utils/turkishText";
 import type { ProviderModelIntelligence } from "@/app/api/provider-intelligence/route";
@@ -40,7 +40,9 @@ function StatusFrame({
   return (
     <div className="flex min-h-80 flex-col bg-surface border border-border rounded-lg p-4">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm text-text-main">{title}</h3>
+        <h3 className="ci-heading" data-size="sm">
+          {title}
+        </h3>
         <CloseButton label={closeLabel} onClose={onClose} />
       </div>
       {children}
@@ -71,7 +73,9 @@ function IntelligenceToolbar({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border bg-sidebar/30 px-3 py-2">
-      <h3 className="text-sm text-text-main">{title}</h3>
+      <h3 className="ci-heading" data-size="sm">
+        {title}
+      </h3>
       <div className="ml-auto flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" onClick={onSelectAll}>
           {providerText(t, "intelligenceSelectAll", "Select All")}
@@ -135,24 +139,14 @@ function IntelligenceRow({
         </span>
         {checked && (
           <>
-            <div
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(model.score * 100)}
+            <Progress
+              className="w-40 shrink-0"
               aria-label={providerText(t, "intelligenceScoreBar", "Intelligence score of {id}", {
                 id: model.modelId,
               })}
-              className="h-5 w-40 shrink-0 overflow-hidden rounded bg-bg-subtle"
-            >
-              <div
-                className="h-full rounded bg-primary transition-all"
-                style={{
-                  width: `${Math.round(model.score * 100)}%`,
-                  opacity: model.score > 0 ? 1 : 0,
-                }}
-              />
-            </div>
+              value={Math.round(model.score * 100)}
+              animate={false}
+            />
             <span className="w-12 shrink-0 text-right text-xs tabular-nums text-text-muted">
               {model.score > 0
                 ? model.score.toFixed(3)
@@ -276,7 +270,7 @@ function IntelligenceChart({
     <div className="flex flex-col gap-1.5">
       {matchingModels.filter((m) => selected.has(m.modelId)).map(row)}
       {unchecked.length > 0 && (
-        <h4 className="mt-3 text-xs text-text-muted">
+        <h4 className="ci-heading mt-3 text-text-muted" data-size="xs">
           {providerText(t, "intelligenceNotCompared", "Not in the comparison")}
         </h4>
       )}
