@@ -1,10 +1,10 @@
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { getCacheMetrics } from "../../src/lib/db/settings.ts";
-import { getDbInstance } from "../../src/lib/db/core.ts";
+import { getDbInstance, resetDbInstance } from "../../src/lib/db/core.ts";
 
 describe("Cache Metrics Database", () => {
-  let db;
+  let db: ReturnType<typeof getDbInstance>;
 
   before(() => {
     db = getDbInstance();
@@ -34,9 +34,12 @@ describe("Cache Metrics Database", () => {
     ).run();
   });
 
-  after(async () => {
-    // Clean up test data
-    db.prepare("DELETE FROM usage_history WHERE provider = 'test-provider'").run();
+  after(() => {
+    try {
+      db.prepare("DELETE FROM usage_history WHERE provider = 'test-provider'").run();
+    } finally {
+      resetDbInstance();
+    }
   });
 
   describe("getCacheMetrics", () => {
@@ -46,9 +49,9 @@ describe("Cache Metrics Database", () => {
 
       assert.ok(metrics.totalRequests >= 0);
       assert.ok(metrics.totalInputTokens >= 0);
-      assert.ok(metrics.totalCachedTokens >= 0);
-      assert.ok(metrics.totalCacheCreationTokens >= 0);
-      assert.ok(metrics.tokensSaved >= 0);
+      assert.ok(metrics.totalCachedTokens === null || metrics.totalCachedTokens >= 0);
+      assert.ok(metrics.totalCacheCreationTokens === null || metrics.totalCacheCreationTokens >= 0);
+      assert.ok(metrics.tokensSaved === null || metrics.tokensSaved >= 0);
       assert.ok(metrics.lastUpdated);
     });
 
@@ -116,18 +119,21 @@ describe("Cache Metrics Database", () => {
       // Should have at least the 2 test requests with cache activity
       assert.ok(metrics.requestsWithCacheControl >= 2);
       assert.ok(metrics.totalInputTokens >= 1500);
-      assert.ok(metrics.totalCachedTokens >= 600);
-      assert.ok(metrics.totalCacheCreationTokens >= 300);
-      assert.ok(metrics.tokensSaved >= 600);
+      assert.ok(metrics.totalCachedTokens !== null && metrics.totalCachedTokens >= 600);
+      assert.ok(
+        metrics.totalCacheCreationTokens !== null && metrics.totalCacheCreationTokens >= 300
+      );
+      assert.ok(metrics.tokensSaved !== null && metrics.tokensSaved >= 600);
 
       // Check provider breakdown
-      assert.ok(metrics.byProvider["test-provider"]);
-      assert.ok(metrics.byProvider["test-provider"].requests >= 2);
-      assert.ok(metrics.byProvider["test-provider"].totalRequests >= 2);
-      assert.ok(metrics.byProvider["test-provider"].cachedRequests >= 2);
-      assert.ok(metrics.byProvider["test-provider"].inputTokens >= 1500);
-      assert.ok(metrics.byProvider["test-provider"].cachedTokens >= 600);
-      assert.ok(metrics.byProvider["test-provider"].cacheCreationTokens >= 300);
+      const provider = metrics.byProvider["test-provider"];
+      assert.ok(provider);
+      assert.ok(provider.requests >= 2);
+      assert.ok(provider.totalRequests >= 2);
+      assert.ok(provider.cachedRequests >= 2);
+      assert.ok(provider.inputTokens >= 1500);
+      assert.ok(provider.cachedTokens !== null && provider.cachedTokens >= 600);
+      assert.ok(provider.cacheCreationTokens !== null && provider.cacheCreationTokens >= 300);
 
       // Clean up
       db.prepare("DELETE FROM usage_history WHERE provider = 'test-provider'").run();

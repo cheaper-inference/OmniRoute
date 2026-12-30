@@ -10,6 +10,22 @@ import { getRuntimePorts } from "@/lib/runtime/ports";
 import { getCachedPassword, setCachedPassword } from "@/mitm/manager";
 import { execFileWithPassword } from "@/mitm/systemCommands";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
+import { writeFileAtomic } from "./cli-helper/ompConfigText";
+import {
+  readFunnelPortUse,
+  servesAnything,
+  TailscaleFunnelError,
+  type FunnelPortUse,
+} from "./tailscale/funnelEntry";
+import { inOrder } from "./tailscale/inOrder";
+import {
+  describeStartedDaemon,
+  isProcessAlive,
+  isRecordedDaemon,
+  readProcess,
+  waitForProcessEnd,
+  type DaemonRecord,
+} from "./tailscale/ownership";
 
 const execFileAsync = promisify(execFile);
 
@@ -43,10 +59,25 @@ export type TailscaleTunnelInstallSource = "managed" | "path" | "env" | "windows
 export type TailscaleTunnelPhase =
   "unsupported" | "not_installed" | "needs_login" | "stopped" | "running" | "error";
 
-type PersistedTailscaleState = {
+/** What happened to the tailscaled process when the Funnel closed. */
+export type TailscaleDaemonStop =
+  "stopped" | "not_ours" | "needs_password" | "unverified" | "kept_in_use";
+
+/**
+ * How port 443 was left: `open_elsewhere` when another entry keeps it public, `closed_port` when
+ * closing turned Funnel off for the other entries of the port too.
+ */
+export type TailscaleFunnelStop = "closed" | "closed_port" | "open_elsewhere";
+
+type PersistedTailscaleState = DaemonRecord & {
   binaryPath?: string | null;
   installSource?: TailscaleTunnelInstallSource | null;
-  daemonPid?: number | null;
+  /** Local ports the "/" entry may point to: every one tried since the last confirmed change. */
+  funnelPorts?: number[];
+  /** The "/" entry existed without Funnel before OmniRoute opened it, so it stays afterwards. */
+  funnelEntryWasPrivate?: boolean;
+  /** An Enable failed and its private "/" entry could not be removed. The next Stop removes it. */
+  funnelEntryToRemove?: boolean;
   tunnelUrl?: string | null;
   lastError?: string | null;
   installedAt?: string | null;
@@ -182,18 +213,23 @@ async function readStateFile(): Promise<PersistedTailscaleState> {
   }
 }
 
-async function writeStateFile(state: PersistedTailscaleState) {
-  await ensureTailscaleDir();
-  await fsPromises.writeFile(getStateFilePath(), JSON.stringify(state, null, 2) + "\n", "utf8");
+/** Changes some fields of the record and keeps the others. */
+function updateStateFile(patch: Partial<PersistedTailscaleState>) {
+  return inOrder("state", () => patchStateFile(patch));
 }
 
-async function updateStateFile(patch: Partial<PersistedTailscaleState>) {
-  const current = await readStateFile();
-  await writeStateFile({
-    ...current,
-    ...patch,
-    updatedAt: new Date().toISOString(),
-  });
+async function patchStateFile(patch: Partial<PersistedTailscaleState>) {
+  let current: PersistedTailscaleState = {};
+  try {
+    current = JSON.parse(await fsPromises.readFile(getStateFilePath(), "utf8"));
+  } catch (error) {
+    // Start again only from a missing or broken file. One that cannot be read now may still hold
+    // the ports and the process that OmniRoute has to recognize later.
+    const isMissing = (error as NodeJS.ErrnoException).code === "ENOENT";
+    if (!isMissing && !(error instanceof SyntaxError)) throw error;
+  }
+  const next = { ...current, ...patch, updatedAt: new Date().toISOString() };
+  await writeFileAtomic(getStateFilePath(), JSON.stringify(next, null, 2) + "\n");
 }
 
 async function readPidFile() {
@@ -211,16 +247,6 @@ async function clearPidFile() {
     await fsPromises.unlink(getPidFilePath());
   } catch {
     // Ignore stale or missing pid files.
-  }
-}
-
-function isProcessAlive(pid: number | null) {
-  if (!pid || pid <= 0) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
   }
 }
 
@@ -308,7 +334,7 @@ function buildExecEnv() {
 
 /**
  * Probe which tailscaled socket is actually live.
- * Priority: system daemon socket → OmniRoute custom socket.
+ * Priority: the daemon OmniRoute started → system daemon socket → OmniRoute custom socket.
  * When the system daemon is running (e.g. via systemd), we MUST use its socket
  * because only one tailscaled can hold the TUN device.
  */
@@ -318,7 +344,14 @@ async function getActiveSocketPath(): Promise<string> {
     return _cachedActiveSocket;
   }
 
-  // Check system sockets first
+  // The tailscaled that OmniRoute started answers only on its own socket.
+  if ((await inspectRecordedDaemon()).state === "ours") {
+    _cachedActiveSocket = getTailscaleSocketPath();
+    _cachedActiveSocketTimestamp = now;
+    return _cachedActiveSocket;
+  }
+
+  // Then the system sockets
   const platform = getCurrentPlatform();
   const systemSocket =
     platform === "linux" ? SYSTEM_SOCKET_LINUX : platform === "darwin" ? SYSTEM_SOCKET_MAC : null;
@@ -419,11 +452,15 @@ function isBackendRunning(payload: unknown) {
   return toNonEmptyString(asRecord(payload).BackendState) === "Running";
 }
 
-function isFunnelRunning(payload: unknown) {
-  const allowFunnel = asRecord(payload).AllowFunnel;
-  return Boolean(
-    allowFunnel && typeof allowFunnel === "object" && Object.keys(allowFunnel).length > 0
-  );
+/** What uses port 443, or null when Tailscale does not answer. An unused port is not null. */
+async function getFunnelPortUse(
+  binaryPath: string | null,
+  extraPorts: number[] = []
+): Promise<FunnelPortUse | null> {
+  const [config, state] = await Promise.all([getLiveFunnelPayload(binaryPath), readStateFile()]);
+  if (!config) return null;
+  const ownPorts = [getRuntimePorts().apiPort, ...(state.funnelPorts ?? []), ...extraPorts];
+  return readFunnelPortUse(config, ownPorts);
 }
 
 export function getTailscaleUrlFromStatusPayload(payload: unknown) {
@@ -521,12 +558,15 @@ export async function getTailscaleCheckStatus({
   allowLocalProbe = true,
 }: TailscaleStatusOptions = {}): Promise<TailscaleCheckStatus> {
   if (!allowLocalProbe) return getUnprobedTailscaleCheckStatus();
+  return (await probeTailscale()).check;
+}
 
+async function probeTailscale() {
   const resolution = await resolveBinary();
-  const [state, statusPayload, funnelPayload, brewAvailable] = await Promise.all([
+  const [state, statusPayload, portUse, brewAvailable] = await Promise.all([
     readStateFile(),
     getLiveStatusPayload(resolution.binaryPath),
-    getLiveFunnelPayload(resolution.binaryPath),
+    getFunnelPortUse(resolution.binaryPath),
     hasBrew(),
   ]);
 
@@ -536,7 +576,7 @@ export async function getTailscaleCheckStatus({
   const loggedIn = isBackendRunning(statusPayload);
   const daemonRunning = Boolean(statusPayload) || isProcessAlive((await readPidFile()) || null);
 
-  return {
+  const check: TailscaleCheckStatus = {
     supported: isSupportedPlatform(),
     installed: Boolean(resolution.binaryPath),
     managedInstall: resolution.managedInstall,
@@ -544,7 +584,7 @@ export async function getTailscaleCheckStatus({
     binaryPath: resolution.binaryPath,
     loggedIn,
     daemonRunning,
-    running: isFunnelRunning(funnelPayload),
+    running: portUse?.ownIsPublic === true,
     tunnelUrl,
     apiUrl: getTailscaleApiUrl(tunnelUrl),
     platform: os.platform(),
@@ -552,13 +592,16 @@ export async function getTailscaleCheckStatus({
     lastError: getLastError(state),
     pid: await readPidFile(),
   };
+  return { check, funnelWasRead: portUse !== null };
 }
 
 export async function getTailscaleTunnelStatus({
   allowLocalProbe = true,
 }: TailscaleStatusOptions = {}): Promise<TailscaleTunnelStatus> {
-  const [check, settings] = await Promise.all([
-    getTailscaleCheckStatus({ allowLocalProbe }),
+  const [{ check, funnelWasRead }, settings] = await Promise.all([
+    allowLocalProbe
+      ? probeTailscale()
+      : getUnprobedTailscaleCheckStatus().then((check) => ({ check, funnelWasRead: false })),
     getSettings(),
   ]);
   const storedSettingUrl =
@@ -589,9 +632,9 @@ export async function getTailscaleTunnelStatus({
     };
   }
 
-  // If live funnel detection fails (e.g. older CLI or socket permission), fall back to
-  // settings.tailscaleEnabled as the authoritative source (set by enableTailscaleTunnel).
-  const funnelActive = check.running || (settings.tailscaleEnabled === true && check.loggedIn);
+  // Only when the live entries cannot be read (e.g. older CLI or socket permission) does
+  // settings.tailscaleEnabled, set by enableTailscaleTunnel, decide.
+  const funnelActive = funnelWasRead ? check.running : settings.tailscaleEnabled === true;
   const running = check.loggedIn && funnelActive && Boolean(tunnelUrl);
   const enabled = settings.tailscaleEnabled === true && running;
 
@@ -681,13 +724,16 @@ export async function startTailscaleDaemon({
   setCachedPassword(password);
   await ensureTailscaleDir();
 
-  const command = [
-    `mkdir -p ${shellEscape(getTailscaleDir())}`,
-    `nohup ${shellEscape(daemonBinary)} --socket=${shellEscape(getTailscaleSocketPath())} --statedir=${shellEscape(getTailscaleDir())} >> ${shellEscape(getLogFilePath())} 2>&1 & echo $! > ${shellEscape(getPidFilePath())}`,
-  ].join(" && ");
+  // Nothing may come before `nohup` on this line: after `a && b &`, some shells give the PID of
+  // the shell that waits for b in `$!`.
+  const command = `nohup ${shellEscape(daemonBinary)} --socket=${shellEscape(getTailscaleSocketPath())} --statedir=${shellEscape(getTailscaleDir())} >> ${shellEscape(getLogFilePath())} 2>&1 & echo $! > ${shellEscape(getPidFilePath())}`;
 
   await runSudoShell(command, password);
   await sleep(3000);
+
+  await updateStateFile(
+    await describeStartedDaemon(await readPidFile(), daemonBinary, readMacProcessLine)
+  );
 
   // Re-probe socket after starting
   invalidateSocketCache();
@@ -696,11 +742,9 @@ export async function startTailscaleDaemon({
     throw new Error("tailscaled did not become ready");
   }
 
-  const pid = await readPidFile();
   await updateStateFile({
     binaryPath: resolution.binaryPath,
     installSource: resolution.installSource,
-    daemonPid: pid,
     lastError: null,
   });
 
@@ -786,32 +830,101 @@ export async function startTailscaleLogin({
   });
 }
 
-async function resetTailscaleFunnel(binaryPath: string) {
+/** Runs a CLI command that changes an entry. Reading the port again tells whether it worked. */
+async function changeFunnelEntry(binaryPath: string, ...args: string[]): Promise<void> {
   try {
-    await execFileAsync(binaryPath, await buildTailscaleArgs("funnel", "--bg", "reset"), {
+    await execFileAsync(binaryPath, await buildTailscaleArgs(...args), {
       timeout: 5000,
       windowsHide: true,
       env: buildExecEnv(),
     });
-  } catch {
-    // Ignore stale or missing funnel state.
+  } catch (error) {
+    console.warn("[tailscale] could not change the entry on port 443:", error);
   }
 }
 
-export async function startTailscaleFunnel(
-  port = getRuntimePorts().apiPort
-): Promise<TailscaleFunnelResult> {
+/** Turns Funnel off for port 443 and keeps its entries, OmniRoute's "/" included. */
+function makeFunnelPortPrivate(binaryPath: string, port: number) {
+  const target = `http://127.0.0.1:${port}`;
+  return changeFunnelEntry(binaryPath, "serve", "--bg", "--https=443", "--set-path=/", target);
+}
+
+/** Removes OmniRoute's private entry. False when reading the port again does not confirm it. */
+async function removeFunnelEntry(binaryPath: string, port: number): Promise<boolean> {
+  await changeFunnelEntry(binaryPath, "serve", "--https=443", "--set-path=/", "off");
+  const after = await getFunnelPortUse(binaryPath, [port]);
+  return after !== null && after.ownPort === null;
+}
+
+/** Closes a Funnel that did not open as expected. Returns null when that is not confirmed. */
+async function undoFunnel(binaryPath: string, port: number): Promise<FunnelPortUse | null> {
+  await makeFunnelPortPrivate(binaryPath, port);
+  const portUse = await getFunnelPortUse(binaryPath, [port]);
+  const isPublic = portUse !== null && (portUse.ownIsPublic || portUse.othersArePublic);
+  if (!isPublic && !(await readStateFile()).funnelEntryWasPrivate) {
+    const isRemoved = await removeFunnelEntry(binaryPath, port);
+    await updateStateFile({ funnelEntryToRemove: !isRemoved });
+  }
+  return isPublic ? null : portUse;
+}
+
+/** Reads the port after the command ran. Returns only when OmniRoute's entry alone is public. */
+async function confirmFunnel(binaryPath: string, port: number, commandFailed: boolean) {
+  const after = await getFunnelPortUse(binaryPath, [port]);
+  if (after?.hasOthers && after.ownPort === null) throw new TailscaleFunnelError("port_in_use");
+
+  const isOpen = after !== null && after.ownIsPublic && after.ownPort === port;
+  if (!after || after.hasOthers || (isOpen && commandFailed)) {
+    const left = await undoFunnel(binaryPath, port);
+    if (!left) throw new TailscaleFunnelError("open_unconfirmed");
+    throw new TailscaleFunnelError(left.hasOthers ? "port_taken" : "not_opened");
+  }
+  if (!isOpen && !commandFailed) throw new TailscaleFunnelError("not_opened");
+}
+
+export function startTailscaleFunnel(port = getRuntimePorts().apiPort) {
+  return inOrder("funnel", () => openFunnel(port));
+}
+
+async function openFunnel(port: number): Promise<TailscaleFunnelResult> {
   const resolution = await resolveBinary();
-  if (!resolution.binaryPath) {
+  const { binaryPath } = resolution;
+  if (!binaryPath) {
     throw new Error("Tailscale is not installed");
   }
 
-  await resetTailscaleFunnel(resolution.binaryPath);
+  const before = await getFunnelPortUse(binaryPath, [port]);
+  if (!before) throw new TailscaleFunnelError("port_unreadable");
+  if (before.hasOthers) throw new TailscaleFunnelError("port_in_use");
 
+  // Write the port down first: if OmniRoute ends halfway, it still knows which entry is its own.
+  const state = await readStateFile();
+  await updateStateFile({
+    funnelPorts: [...new Set([...(state.funnelPorts ?? []), port])],
+    funnelEntryWasPrivate: before.ownIsPublic
+      ? state.funnelEntryWasPrivate === true
+      : before.ownPort !== null && state.funnelEntryToRemove !== true,
+  });
+
+  let result: TailscaleFunnelResult;
+  try {
+    result = await runFunnelCommand(binaryPath, port);
+  } catch (error) {
+    await confirmFunnel(binaryPath, port, true);
+    throw error;
+  }
+  if ("funnelNotEnabled" in result) return result;
+
+  await confirmFunnel(binaryPath, port, false);
+  await updateStateFile({ funnelPorts: [port], funnelEntryToRemove: false });
+  return result;
+}
+
+async function runFunnelCommand(binaryPath: string, port: number): Promise<TailscaleFunnelResult> {
   const funnelArgs = await buildTailscaleArgs("funnel", "--bg", String(port));
 
   return new Promise((resolve, reject) => {
-    const child = spawn(resolution.binaryPath as string, funnelArgs, {
+    const child = spawn(binaryPath, funnelArgs, {
       windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],
       env: buildExecEnv(),
@@ -828,8 +941,7 @@ export async function startTailscaleFunnel(
     };
 
     const finalizeFromOutput = async () => {
-      const url =
-        extractTailscaleFunnelUrl(output) || (await getLiveTunnelUrl(resolution.binaryPath));
+      const url = extractTailscaleFunnelUrl(output) || (await getLiveTunnelUrl(binaryPath));
       if (url) {
         settle(() => resolve({ tunnelUrl: url }));
         return;
@@ -856,10 +968,13 @@ export async function startTailscaleFunnel(
       const enableUrl = extractTailscaleEnableUrl(output);
       if (/funnel is not enabled/i.test(output) && enableUrl) {
         settle(() => resolve({ funnelNotEnabled: true, enableUrl }));
+        // It would wait for the approval and open the Funnel by itself. The caller asks again.
+        child.kill();
       }
     };
 
     const timeoutId = setTimeout(() => {
+      child.kill();
       void finalizeFromOutput();
     }, FUNNEL_TIMEOUT_MS);
 
@@ -872,74 +987,149 @@ export async function startTailscaleFunnel(
   });
 }
 
-export async function stopTailscaleFunnel() {
-  const resolution = await resolveBinary();
-  if (!resolution.binaryPath) return;
-  await resetTailscaleFunnel(resolution.binaryPath);
+/** Closes OmniRoute's own entry. Throws unless reading the port again confirms it. */
+export function stopTailscaleFunnel() {
+  return inOrder("funnel", closeFunnel);
 }
 
-export async function stopTailscaleDaemon({
-  sudoPassword,
-}: {
-  sudoPassword?: string;
-} = {}) {
-  const password = toNonEmptyString(sudoPassword) || getCachedPassword() || "";
-  const pid = await readPidFile();
-
-  if (pid && isProcessAlive(pid)) {
-    try {
-      process.kill(pid, "SIGTERM");
-    } catch {
-      // Ignore non-owned or stale processes.
-    }
+async function closeFunnel(): Promise<TailscaleFunnelStop> {
+  invalidateSocketCache();
+  const { binaryPath } = await resolveBinary();
+  if (!binaryPath) {
+    // Without the CLI nothing can be read, which only is an answer when no tailscaled runs.
+    const mayBeRunning =
+      isSystemDaemonAvailable() || (await inspectRecordedDaemon()).state !== "none";
+    if (mayBeRunning) throw new TailscaleFunnelError("close_unconfirmed");
+    return "closed";
   }
 
-  await sleep(1000);
+  const before = await getFunnelPortUse(binaryPath);
+  if (!before) throw new TailscaleFunnelError("close_unconfirmed");
 
-  if (pid && isProcessAlive(pid) && password) {
-    try {
-      await runSudoShell(`kill ${Number(pid)}`, password);
-    } catch {
-      // Ignore fallback failures and keep trying generic process matches.
-    }
+  const state = await readStateFile();
+  const keepsEntry = state.funnelEntryWasPrivate === true;
+  let after = before;
+  let isLeft = false;
+  if (before.ownIsPublic && before.ownPort !== null) {
+    if (keepsEntry) await makeFunnelPortPrivate(binaryPath, before.ownPort);
+    else await changeFunnelEntry(binaryPath, "funnel", "--https=443", "--set-path=/", "off");
+    const read = await getFunnelPortUse(binaryPath);
+    if (!read || read.ownIsPublic) throw new TailscaleFunnelError("close_unconfirmed");
+    after = read;
+  } else if (before.ownPort !== null && state.funnelEntryToRemove === true) {
+    isLeft = !(await removeFunnelEntry(binaryPath, before.ownPort));
   }
 
-  if (getCurrentPlatform() !== "win32") {
-    try {
-      await execFileAsync("pkill", ["-x", "tailscaled"], {
-        timeout: 3000,
-        windowsHide: true,
-        env: buildExecEnv(),
-      });
-    } catch {
-      // Ignore when the daemon is not running or not owned by this user.
-    }
+  await updateStateFile({
+    funnelPorts: isLeft ? state.funnelPorts : [],
+    funnelEntryWasPrivate: false,
+    funnelEntryToRemove: isLeft,
+  });
+  if (after.othersArePublic) return "open_elsewhere";
+  return before.othersArePublic ? "closed_port" : "closed";
+}
 
-    if (password) {
-      try {
-        await runSudoShell("pkill -x tailscaled", password);
-      } catch {
-        // Ignore final privileged shutdown failures.
-      }
-    }
-  } else {
-    try {
-      await execFileAsync("net", ["stop", "Tailscale"], {
-        timeout: 10000,
-        windowsHide: true,
-        env: buildExecEnv(),
-      });
-    } catch {
-      // Ignore service stop failures on Windows.
-    }
-  }
+/** The start time and the command line of a process on macOS. Fixed arguments, no shell. */
+async function readMacProcessLine(pid: number): Promise<string> {
+  const { stdout } = await execFileAsync(
+    "/bin/ps",
+    ["-ww", "-o", "lstart=", "-o", "command=", "-p", String(pid)],
+    { timeout: 3000, env: { ...process.env, LC_ALL: "C" } }
+  );
+  return stdout;
+}
 
+/** Looks at the tailscaled OmniRoute wrote down. `none`: there is no such process. */
+async function inspectRecordedDaemon(): Promise<{
+  pid: number | null;
+  state: "none" | "ours" | "unverified";
+}> {
+  // On Windows Tailscale is one service for the whole machine, never OmniRoute's own.
+  if (getCurrentPlatform() === "win32") return { pid: null, state: "none" };
+  const [pid, record] = await Promise.all([readPidFile(), readStateFile()]);
+  if (!isProcessAlive(pid) && !isProcessAlive(record.daemonPid)) return { pid, state: "none" };
+  const options = [`--socket=${getTailscaleSocketPath()}`, `--statedir=${getTailscaleDir()}`];
+  const isOurs =
+    pid !== null &&
+    pid === record.daemonPid &&
+    isRecordedDaemon(await readProcess(pid, readMacProcessLine), record, options);
+  return { pid, state: isOurs ? "ours" : "unverified" };
+}
+
+async function forgetRecordedDaemon() {
   await clearPidFile();
   try {
     await fsPromises.unlink(getTailscaleSocketPath());
   } catch {
     // Ignore missing sockets.
   }
+  await updateStateFile({
+    daemonPid: null,
+    daemonBinary: null,
+    daemonStartTime: null,
+    daemonCommandLine: null,
+  });
+  invalidateSocketCache();
+}
+
+/** Asks the process to end. Checks who it is again right before every signal. */
+async function signalRecordedDaemon(
+  pid: number,
+  password: string
+): Promise<"sent" | "needs_password" | "unverified"> {
+  const isStillOurs = async () => {
+    const current = await inspectRecordedDaemon();
+    return current.state === "ours" && current.pid === pid;
+  };
+
+  if (!(await isStillOurs())) return "unverified";
+  try {
+    process.kill(pid, "SIGTERM");
+    return "sent";
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EPERM") return "unverified";
+  }
+
+  if (!password) return "needs_password";
+  if (!(await isStillOurs())) return "unverified";
+  try {
+    await execFileWithPassword("sudo", ["-S", "kill", "-TERM", String(pid)], password);
+    return "sent";
+  } catch {
+    return "needs_password";
+  }
+}
+
+/** Ends the tailscaled that OmniRoute started, unless something else is served through it. */
+export async function stopTailscaleDaemon({
+  sudoPassword,
+}: {
+  sudoPassword?: string;
+} = {}): Promise<TailscaleDaemonStop> {
+  const password = toNonEmptyString(sudoPassword) || getCachedPassword() || "";
+  const { pid, state } = await inspectRecordedDaemon();
+  if (state === "none" || pid === null) {
+    if (pid !== null) await forgetRecordedDaemon();
+    return state === "none" ? "not_ours" : "unverified";
+  }
+  if (state === "unverified") return "unverified";
+
+  const config = await getLiveFunnelPayload((await resolveBinary()).binaryPath);
+  if (!config) return "unverified";
+  if (servesAnything(config)) return "kept_in_use";
+
+  const signal = await signalRecordedDaemon(pid, password);
+  if (signal !== "sent") return signal;
+  if (!(await waitForProcessEnd(pid, readMacProcessLine))) return "unverified";
+
+  await forgetRecordedDaemon();
+  return "stopped";
+}
+
+/** Keeps the reason for the status. A failure to write it must not hide the first error. */
+async function recordLastError(error: unknown, fallback: string) {
+  const lastError = error instanceof Error ? error.message : fallback;
+  await updateStateFile({ lastError }).catch(() => {});
 }
 
 export async function enableTailscaleTunnel({
@@ -1010,8 +1200,7 @@ export async function enableTailscaleTunnel({
       status: await getTailscaleTunnelStatus(),
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to enable Tailscale Funnel";
-    await updateStateFile({ lastError: message });
+    await recordLastError(error, "Failed to enable Tailscale Funnel");
     throw error;
   }
 }
@@ -1027,8 +1216,7 @@ export async function disableTailscaleTunnel({
   }
 
   try {
-    await stopTailscaleFunnel();
-    await stopTailscaleDaemon({ sudoPassword: normalizedPassword });
+    const funnel = await stopTailscaleFunnel();
     await updateSettings({
       tailscaleEnabled: false,
       tailscaleUrl: "",
@@ -1037,13 +1225,15 @@ export async function disableTailscaleTunnel({
       tunnelUrl: null,
       lastError: null,
     });
+    const daemon = await stopTailscaleDaemon({ sudoPassword: normalizedPassword });
     return {
       success: true,
+      funnel,
+      daemon,
       status: await getTailscaleTunnelStatus(),
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to disable Tailscale Funnel";
-    await updateStateFile({ lastError: message });
+    await recordLastError(error, "Failed to disable Tailscale Funnel");
     throw error;
   }
 }

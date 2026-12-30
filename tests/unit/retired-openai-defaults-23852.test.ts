@@ -36,6 +36,15 @@ for (const file of [
   });
 }
 
+// Both quota components get their suggested models from the same provider map.
+function readTextSuggestions(file: string): string {
+  const source = read(file);
+  if (!file.includes("/costs/quota-share/")) return source;
+  assert.match(source, /import { getPreviewModels } from "\.\/previewModels"/);
+  assert.match(source, /getPreviewModels\(/);
+  return [source, read(`${DASHBOARD}/costs/quota-share/components/previewModels.ts`)].join("\n");
+}
+
 // gpt-4o, gpt-4o-mini, gpt-4.1 and gpt-4.1-mini: 2027-01-14, replaced by gpt-6-luna.
 const RETIRED_TEXT = /["'`/]gpt-(?:4o|4\.1)(?:-mini)?["'`]/;
 
@@ -54,7 +63,7 @@ for (const file of [
   "src/lib/playground/codeExport.ts",
 ]) {
   test(`${file} suggests gpt-6-luna, not a retired OpenAI text model`, () => {
-    const source = read(file);
+    const source = readTextSuggestions(file);
     assert.doesNotMatch(source, RETIRED_TEXT);
     assert.match(source, /gpt-6-luna/);
   });
@@ -96,7 +105,7 @@ for (const file of [
   `${DASHBOARD}/costs/quota-share/components/QuotaEndpointsCard.tsx`,
 ]) {
   test(`${file} lists only a live OpenAI model`, () => {
-    assert.match(read(file), /^  openai: \["gpt-6-luna"\],$/m);
+    assert.match(readTextSuggestions(file), /^  openai: \["gpt-6-luna"\],$/m);
   });
 }
 
@@ -105,7 +114,7 @@ for (const file of [
   `${DASHBOARD}/costs/quota-share/components/QuotaEndpointsCard.tsx`,
 ]) {
   test(`${file} previews only models of the Codex catalog`, () => {
-    const rows = [...read(file).matchAll(/^  (?:cx|codex): \[(.+)\],$/gm)];
+    const rows = [...readTextSuggestions(file).matchAll(/^  (?:cx|codex): \[(.+)\],$/gm)];
     const previewed = rows.flatMap(([, list]) => list.match(/[\w.-]+/g) ?? []);
     const catalog = new Set(codexProvider.models.map((model) => model.id));
     assert.equal(rows.length, 2, "one row for the provider id and one for its alias");

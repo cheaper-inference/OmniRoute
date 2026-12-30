@@ -97,3 +97,19 @@ for (const [label, headers] of [
     assert.equal(out.calls, 2);
   });
 }
+
+test("accounts cooling down: the wait, then one call per account and no restart", async () => {
+  await settingsDb.updateSettings({ requestRetry: 2 });
+  const rateLimitedUntil = new Date(Date.now() + 1000).toISOString();
+  for (let i = 1; i <= 3; i++) {
+    await seedConnection("openai", {
+      name: `cooling-${i}`,
+      apiKey: `sk-test-100${i}`,
+      rateLimitedUntil,
+    });
+  }
+  const out = await send(() => refusal(429, { "x-should-retry": "false" }), 0);
+  assert.equal(out.status, 429);
+  assert.equal(out.calls, 3);
+  assert.equal(out.accounts, 3);
+});

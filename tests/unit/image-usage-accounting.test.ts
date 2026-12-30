@@ -28,6 +28,9 @@ const { updatePricing } = await import("../../src/lib/db/settings.ts");
 const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
 const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const usageLimits = await import("../../src/lib/usage/apiKeyUsageLimits.ts");
+const { runImageRequestWithAccounting } =
+  await import("../../src/lib/usage/imageRequestAccounting.ts");
+const { getCallLogApiKeyContext } = await import("../../src/lib/usage/callLogApiKeyContext.ts");
 const imageRoute = await import("../../src/app/api/v1/images/generations/route.ts");
 const imageEditRoute = await import("../../src/app/api/v1/images/edits/route.ts");
 const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
@@ -168,6 +171,48 @@ function generationRequest(key: string, model: string) {
     body: JSON.stringify({ model, prompt: "a lighthouse at dusk" }),
   });
 }
+
+test("concurrent image attempts pass only their own accounting identity to dispatch", async () => {
+  let entered = 0;
+  let release = () => {};
+  const allEntered = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  const attempts = [
+    { id: "fixture-key-a", connectionId: "fixture-connection-a" },
+    { id: "fixture-key-b", connectionId: "fixture-connection-b" },
+    { id: null, connectionId: "fixture-connection-c" },
+  ];
+  const results = await Promise.all(
+    attempts.map(({ id, connectionId }) =>
+      runImageRequestWithAccounting(
+        {
+          endpoint: "/v1/images/generations",
+          provider: "leonardo",
+          model: "phoenix",
+          apiKeyInfo: id ? { id } : null,
+          credentials: { connectionId },
+          startTime: Date.now(),
+        },
+        async (requestApiKeyId) => {
+          if (++entered === attempts.length) release();
+          await allEntered;
+          const context = getCallLogApiKeyContext();
+          assert.equal(requestApiKeyId, id);
+          assert.equal(context?.apiKeyId, id);
+          assert.equal(context?.connectionId, connectionId);
+          return { success: false };
+        }
+      )
+    )
+  );
+  assert.deepEqual(
+    results,
+    attempts.map(() => ({ success: false }))
+  );
+  assert.equal(getCallLogApiKeyContext(), null);
+});
 
 test("direct /v1/images/generations moves the key's USD spend and the limit then blocks the key", async () => {
   await updatePricing({ openai: { "gpt-image-2": IMAGE_PRICE } });
