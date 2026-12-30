@@ -73,8 +73,9 @@ export function admitConnectionModels(
   if (isCompatibleFreeImportProvider(providerId)) {
     return models.filter((model) => isFreeForCompatibleImport(model));
   }
-  // A provider judged by its listed prices is outside the shipped catalog too. Discovery stored
-  // the verdict on the row (hasDiscoveredFreeEvidence); the prices are not kept.
+  // A provider judged by its listed prices is outside the shipped catalog too. The stored row has
+  // the free mark of discovery and no prices, so the mark decides here. A model the provider only
+  // tags as free passes until the next sync, where selectModelsForImport reads the prices.
   if (isPricedPayloadImportProvider(providerId)) {
     return models.filter((model) => model.isFree === true);
   }

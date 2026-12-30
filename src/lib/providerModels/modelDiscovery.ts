@@ -16,16 +16,13 @@ import { CANONICAL_EFFORT_VALUES } from "@/shared/reasoning/effortStandardizatio
 import { isObsoleteKiroModelAlias } from "@omniroute/open-sse/services/kiroModels.ts";
 import { filterSelectableModels } from "@omniroute/open-sse/services/modelLifecycle.ts";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
-import {
-  hasDiscoveredFreeEvidence,
-  isCompatibleFreeImportProvider,
-} from "@/shared/utils/freeModels";
+import { isCompatibleFreeImportProvider } from "@/shared/utils/freeModels";
 import { usesCatalogPricing } from "@/lib/db/models/syncedCatalogPricing";
 import {
   readStoredCatalogPricing,
   readUsdPerTokenPricing,
 } from "@/shared/utils/catalogModelPricing";
-import { hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
+import { hasPayloadFreeEvidence, hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 
 type JsonRecord = Record<string, unknown>;
@@ -821,7 +818,7 @@ export function normalizeDiscoveredModels(
       (isCompatibleFreeImportProvider(providerId) &&
         typeof record.tier === "string" &&
         record.tier.trim().toLowerCase() === "paid");
-    const isFree = !explicitlyPaid && hasDiscoveredFreeEvidence(providerId, { ...record, id });
+    const isFree = !explicitlyPaid && hasPayloadFreeEvidence({ ...record, id });
     const catalogPricing = usesCatalogPricing(providerId)
       ? (readUsdPerTokenPricing(record.pricing) ?? readStoredCatalogPricing(record.catalogPricing))
       : undefined;

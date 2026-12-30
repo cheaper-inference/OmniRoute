@@ -347,16 +347,6 @@ export function isFreeForPricedPayloadImport(model: FreeModelCandidate): boolean
 }
 
 /**
- * Free evidence discovery stores with a model row. The stored row keeps the verdict and not the
- * prices, so a priced-payload provider is judged here by the same strict rule as its import.
- */
-export function hasDiscoveredFreeEvidence(provider: string, model: FreeModelCandidate): boolean {
-  return isPricedPayloadImportProvider(provider)
-    ? isFreeForPricedPayloadImport(model)
-    : hasPayloadFreeEvidence(model);
-}
-
-/**
  * Decide which fetched models to import. When `importFreeOnly` is false the list
  * passes through unchanged. When true, only free models are kept. Compatible nodes are
  * judged by their payload evidence only; enabling their import option does not grant

@@ -115,16 +115,21 @@ test("a free-only sync stores the zero-priced model and routing can reach it", a
   assert.equal(await dispatchAdmits(PAID.id), false);
 });
 
-test("a refresh before the next sync leaves only the zero-priced model callable", async () => {
+test("a refresh before the next sync keeps paid and unpriced models out of routing", async () => {
   const connectionId = await seedConnection(true);
 
   // A refresh caches the full listing; the free-only rule applies where the rows are read.
   await refresh(connectionId, LISTING);
 
   assert.equal(await dispatchAdmits(ZERO_PRICED.id), true);
-  for (const { id } of [PAID, UNPRICED, TAGGED_UNPRICED]) {
+  for (const { id } of [PAID, UNPRICED]) {
     assert.equal(await dispatchAdmits(id), false, id);
   }
+
+  // The stored row has no prices, so only the sync can drop a model that is tagged and not priced.
+  await sync(connectionId, LISTING);
+  assert.equal(await dispatchAdmits(ZERO_PRICED.id), true);
+  assert.equal(await dispatchAdmits(TAGGED_UNPRICED.id), false);
 });
 
 test("a free-only sync of a listing without a zero price stores nothing and reports it", async () => {
