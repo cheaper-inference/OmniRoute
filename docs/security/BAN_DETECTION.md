@@ -130,7 +130,9 @@ With `autoDisableBannedAccounts` off (the default), or outside the scope, a
 refused account keeps `isActive=true`. It still gets no traffic, because the
 `banned` status alone excludes it from selection, and the periodic
 credential-health test skips it: a passing credential test does not prove that
-the upstream lifted the refusal.
+the upstream lifted the refusal. The background jobs that call the upstream on
+their own (model sync, model health check, quota pings and wakeups, reset
+credits, daily check-in) skip a `banned` account as well.
 
 ## Custom banned keywords
 

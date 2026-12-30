@@ -33,6 +33,7 @@ import {
   type CodexWakeupTrigger,
 } from "@/lib/db/codexWakeups";
 import { QUOTA_AUTOPING_PROVIDERS } from "@/shared/constants/quotaAutoPing";
+import { isBannedTestStatus } from "@/shared/utils/parkedStatus";
 import type { CodexWakeupSchedule } from "@/shared/validation/codexWakeupSchemas";
 import { nextWakeupAt } from "./codexWakeupSchedule";
 import {
@@ -166,6 +167,7 @@ function isCoolingDown(connection: WakeupConnection): boolean {
 async function isAccountBlocked(connection: WakeupConnection, deps: CodexWakeupDeps) {
   if (!deps.canExecuteProvider("codex")) return true; // provider circuit breaker OPEN
   if (isCoolingDown(connection)) return true; // connection cooldown
+  if (isBannedTestStatus(connection.testStatus)) return true; // refused by the upstream
   return deps.isConnectionUnavailableToAuxiliaryActivity(connection.id); // exclusive lease
 }
 

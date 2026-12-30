@@ -98,3 +98,30 @@ test("Codex readiness and live sync resolve the same dashboard loopback port", a
 
   assert.deepEqual(calls, ["http://127.0.0.1:22128/api/providers/__readiness_probe__/models"]);
 });
+
+test("live Codex revalidation skips a banned account that stays switched on (#21725)", async () => {
+  const create = (name: string) =>
+    providersDb.createProviderConnection({
+      provider: "codex",
+      authType: "oauth",
+      name,
+      email: `${name}@example.test`,
+      accessToken: `test-${name}`,
+      isActive: true,
+      providerSpecificData: { workspaceId: name },
+    });
+  const banned = await create("banned");
+  const healthy = await create("healthy");
+  await providersDb.updateProviderConnection(String(banned.id), { testStatus: "banned" });
+  const urls: string[] = [];
+  globalThis.fetch = async (input) => {
+    urls.push(String(input));
+    return Response.json({ syncedModels: 1 });
+  };
+
+  await revalidation.liveResyncCodexConnections("http://127.0.0.1:7777");
+
+  assert.deepEqual(urls, [
+    `http://127.0.0.1:22128/api/providers/${healthy.id}/sync-models?quiet=1`,
+  ]);
+});

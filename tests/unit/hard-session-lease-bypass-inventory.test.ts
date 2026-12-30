@@ -465,6 +465,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // one with isConnectionUnavailableToAuxiliaryActivity before probing it.
     "src/shared/services/modelHealthCheckScheduler.ts": 1,
     "src/shared/services/modelSyncScheduler.ts": 1,
+    // #21725: after the upstream refused an account, its row is re-read by id only to learn the
+    // provider and auth type that the operator's auto-disable setting is scoped by. The caller
+    // already names the connection: state read guarding a state write (class C).
+    "src/shared/utils/terminalStatus.ts": 1,
     // #15234: Muse session ownership lists the active muse-code OAuth connections only to
     // pick/validate the session's owner account. It selects nothing for dispatch — every
     // attempt still resolves credentials through the class-A path in chat.ts, pinned to that
