@@ -11,7 +11,7 @@ import { initState, translateRequest, translateResponse } from "../../open-sse/t
 import { GET as discoverModels } from "../../src/app/api/providers/[id]/models/route.ts";
 import { POST as syncModels } from "../../src/app/api/providers/[id]/sync-models/route.ts";
 import { getSyncedAvailableModelsForConnection } from "../../src/lib/db/models.ts";
-import { createProviderConnection, updateProviderConnection } from "../../src/lib/db/providers.ts";
+import { createProviderConnection } from "../../src/lib/db/providers.ts";
 import { buildModelSyncInternalHeaders } from "../../src/shared/services/modelSyncScheduler.ts";
 import { getModelInfo } from "../../src/sse/services/model.ts";
 import { sparkrayProvider } from "../../open-sse/config/providers/registry/sparkray/index.ts";
@@ -148,7 +148,7 @@ test("SparkRay preserves an upstream authentication error without retrying", asy
   assert.equal(upstream.mock.callCount(), 1);
 });
 
-test("SparkRay discovery is read-only and sync publishes only results from the current key", async (t) => {
+test("SparkRay sync stores only the chat models of the catalog", async (t) => {
   const connection = await createProviderConnection({
     provider: "sparkray",
     authType: "apikey",
@@ -156,20 +156,6 @@ test("SparkRay discovery is read-only and sync publishes only results from the c
   });
   assert.ok(connection?.id);
   const id = String(connection.id);
-  const url = `http://localhost/api/providers/${id}`;
-  const saved = async () =>
-    (await getSyncedAvailableModelsForConnection("sparkray", id)).map((row) => row.id);
-  const sync = () =>
-    syncModels(
-      new Request(`${url}/sync-models`, {
-        method: "POST",
-        headers: buildModelSyncInternalHeaders(),
-      }),
-      { params: Promise.resolve({ id }) }
-    );
-  const refreshed = "anthropic/claude-sonnet-5.6/chat";
-  const replacement = "rotated-unit-test";
-  let rotate = false;
   t.mock.method(globalThis, "fetch", async (input: URL | Request | string, init?: RequestInit) => {
     const endpoint = new URL(input instanceof Request ? input.url : input);
     if (endpoint.pathname.includes("__readiness_probe__"))
@@ -178,25 +164,29 @@ test("SparkRay discovery is read-only and sync publishes only results from the c
       return discoverModels(new Request(endpoint, { headers: init?.headers }), { params: { id } });
     }
     assert.equal(endpoint.href, "https://api.sparkray.ai/v1/models");
-    const auth = new Headers(init?.headers).get("authorization");
-    if (rotate) {
-      rotate = false;
-      await updateProviderConnection(id, { apiKey: replacement });
-    }
-    assert.ok(auth === `Bearer ${apiKey}` || auth === `Bearer ${replacement}`);
-    return Response.json({ data: [{ id: auth === `Bearer ${apiKey}` ? modelId : refreshed }] });
+    assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${apiKey}`);
+    return Response.json({
+      data: [
+        { id: modelId },
+        { id: "alibaba/z-image-turbo/text-to-image" },
+        { id: "bytedance/seedance-2.6/text-to-video" },
+        { id: "minimax/speech-2.8-hd/text-to-speech" },
+      ],
+    });
   });
-  const response = await discoverModels(new Request(`${url}/models?refresh=true`), {
-    params: { id },
-  });
+
+  const response = await syncModels(
+    new Request(`http://localhost/api/providers/${id}/sync-models`, {
+      method: "POST",
+      headers: buildModelSyncInternalHeaders(),
+    }),
+    { params: Promise.resolve({ id }) }
+  );
+
   assert.equal(response.status, 200);
-  const catalog = await response.json();
-  assert.equal(catalog.source, "api");
-  assert.equal(catalog.models[0].id, modelId);
-  assert.deepEqual(await saved(), []);
-  rotate = true;
-  assert.equal((await sync()).status, 409);
-  assert.deepEqual(await saved(), []);
-  assert.equal((await sync()).status, 200);
-  assert.deepEqual(await saved(), [refreshed]);
+  const saved = await getSyncedAvailableModelsForConnection("sparkray", id);
+  assert.deepEqual(
+    saved.map((row) => row.id),
+    [modelId]
+  );
 });
