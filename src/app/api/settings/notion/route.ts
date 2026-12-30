@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
-import {
-  getNotionConfig,
-  setNotionToken,
-  clearNotionToken,
-} from "@/lib/db/notion";
+import { getNotionConfig, setNotionToken, clearNotionToken } from "@/lib/db/notion";
 import { createNotionClient } from "@/lib/notion/api";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
-const setTokenSchema = z.object({
-  token: z.string().min(1).max(500),
-}).strict();
+const setTokenSchema = z
+  .object({
+    token: z.string().min(1).max(500),
+  })
+  .strict();
 
 export async function GET(request: NextRequest) {
   if (!(await isAuthenticated(request))) {
@@ -24,7 +22,7 @@ export async function GET(request: NextRequest) {
       connected: config.connected,
       hasToken: config.token !== null,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 500 });
   }
 }
@@ -54,7 +52,7 @@ export async function POST(request: NextRequest) {
 
     const client = createNotionClient(parsed.data.token);
     const result = await client.searchPagesAndDatabases("test", undefined, 1);
-    if (result && typeof result === "object" && "object" in result && (result as Record<string, unknown>).object === "error") {
+    if (result && typeof result === "object" && "object" in result && result.object === "error") {
       clearNotionToken();
       return NextResponse.json(
         { error: "Token validation failed: invalid token", connected: false },
@@ -66,10 +64,13 @@ export async function POST(request: NextRequest) {
       connected: true,
       message: "Notion integration token saved and validated",
     });
-  } catch (error) {
+  } catch (error: unknown) {
     clearNotionToken();
     const msg = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ error: sanitizeErrorMessage(msg), connected: false }, { status: 400 });
+    return NextResponse.json(
+      { error: sanitizeErrorMessage(msg), connected: false },
+      { status: 400 }
+    );
   }
 }
 
@@ -84,7 +85,7 @@ export async function DELETE(request: NextRequest) {
       connected: false,
       message: "Notion integration disconnected",
     });
-  } catch (error) {
+  } catch (error: unknown) {
     return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 500 });
   }
 }
