@@ -8,7 +8,6 @@ import {
   tryAcquireExportCopySlot,
 } from "@/lib/db/exportCopyRunner";
 import { getDbInstance, SQLITE_FILE } from "@/lib/db/core";
-import { stripPortableHistory } from "@/lib/db/backup";
 import {
   CREDENTIAL_EXPORT_FORBIDDEN_MESSAGE,
   requireOperatorCredential,
@@ -24,9 +23,9 @@ const exportQuerySchema = z.object({ portable: z.enum(["true", "false"]).optiona
  * Uses SQLite's native backup API to create a consistent snapshot,
  * removes system API key secrets and prefixes, then streams the attachment.
  *
- * By default the snapshot is the complete database (the dashboard export). `?portable=true`
- * is the opt-in used only by `omniroute sync remote`: it empties `usage_history` and
- * `call_logs` in the exported copy before streaming it (#20418).
+ * By default the copy keeps the usage and call-log history (the dashboard export).
+ * `?portable=true` is the opt-in used only by `omniroute sync remote`: it empties
+ * `usage_history` and `call_logs` in the exported copy before streaming it (#20418).
  *
  * 🔒 Operator-only: dashboard session, local CLI, or login disabled. API keys (any scope)
  *    and `oma_` access tokens get 403. The file carries all other stored credentials.
@@ -63,10 +62,8 @@ export async function GET(request: Request) {
 
     try {
       await getDbInstance().backup(tmpPath);
-      // #20418: remote sync only. backup() has no table filter, so the copy is scrubbed in
-      // place; the default export is never touched.
-      if (portable) await stripPortableHistory(tmpPath);
-      await scrubSystemApiKeySecretsInCopy(tmpPath, request.signal);
+      // #20418: only the remote sync copy drops the history; the default export keeps it.
+      await scrubSystemApiKeySecretsInCopy(tmpPath, request.signal, { dropHistory: portable });
     } catch (backupError) {
       fs.rmSync(tmpDir, { recursive: true, force: true });
       throw backupError;

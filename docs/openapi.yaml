@@ -12429,7 +12429,7 @@ paths:
           required: false
           description: >-
             `true` empties `usage_history` and `call_logs` in the exported copy (used by
-            `omniroute sync remote`). Omitted or `false`, the download is the complete database.
+            `omniroute sync remote`). Omitted or `false`, the download keeps both tables.
           schema:
             type: string
             enum: ["true", "false"]

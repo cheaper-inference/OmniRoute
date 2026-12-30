@@ -1,8 +1,8 @@
 // #20418 — `omniroute sync remote` asks `GET /api/db-backups/export` for the history-free
-// copy (`?portable=true`) for everything it uploads or hashes against an uploaded version,
-// while the pre-restore safety snapshot taken by `pull` stays the complete export (the
-// bundle being imported carries no usage/call-log history, so that snapshot is the only
-// copy of it). Driven end to end with `fetch` stubbed and a fake `rclone` on PATH.
+// copy (`?portable=true`) for everything it uploads, while the pre-restore safety snapshot
+// taken by `pull` stays the complete export (the bundle being imported carries no
+// usage/call-log history, so that snapshot is the only copy of it). Driven end to end with
+// `fetch` stubbed and a fake `rclone` on PATH.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -16,6 +16,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
+import { Command } from "commander";
 
 // Isolate DATA_DIR before importing the CLI modules: their static import chain reaches
 // contexts.mjs, whose module init reads the real config/keychain.
@@ -38,8 +39,9 @@ process.env.OMNIROUTE_BASE_URL = "http://127.0.0.1:20999";
 process.env.OMNIROUTE_CLI_TOKEN = "test-cli-token-sync-remote";
 delete process.env.OMNIROUTE_API_KEY;
 
-const { exportSqlitePath, runSyncExportSqlite } = await import("../../bin/cli/commands/sync.mjs");
-const { runSyncRemotePull, runSyncRemotePush } =
+const { exportSqlitePath, registerSync, runSyncExportSqlite } =
+  await import("../../bin/cli/commands/sync.mjs");
+const { registerSyncRemote, runSyncRemotePull, runSyncRemotePush } =
   await import("../../bin/cli/commands/sync-remote.mjs");
 
 // The remote-sync CLI refuses anything that is not a SQLite file (header + >= 100 bytes).
@@ -107,6 +109,18 @@ function installFakeRclone() {
   );
   process.env.OMNIROUTE_REMOTE_SYNC_PASSWORD = "correct horse battery staple";
 }
+
+test("sync remote only runs when asked: configure, push and pull", () => {
+  const program = new Command();
+  registerSync(program);
+  registerSyncRemote(program);
+  const sync = program.commands.find((command) => command.name() === "sync");
+  const remote = sync.commands.find((command) => command.name() === "remote");
+  assert.deepEqual(
+    remote.commands.map((command) => command.name()),
+    ["configure", "push", "pull"]
+  );
+});
 
 test("the export route path only carries portable=true when asked", () => {
   assert.equal(exportSqlitePath(), "/api/db-backups/export");

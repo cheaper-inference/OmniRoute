@@ -27,7 +27,8 @@ process.env.INITIAL_PASSWORD = "export-portable-password";
 
 const core = await import("../../src/lib/db/core.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
-const { stripPortableHistory } = await import("../../src/lib/db/backup.ts");
+const { SCRUBBED_SYSTEM_API_KEY_MARKER, scrubSystemApiKeySecretsInCopy, tryAcquireExportCopySlot } =
+  await import("../../src/lib/db/exportCopyRunner.ts");
 const route = await import("../../src/app/api/db-backups/export/route.ts");
 
 const EXPORT_URL = "http://localhost:20128/api/db-backups/export";
@@ -162,17 +163,38 @@ test("the portable export is still operator-only (auth runs before the query)", 
   assert.equal(response.status, 401);
 });
 
-test("stripPortableHistory empties the history tables, keeps the rest and vacuums the file", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-strip-portable-"));
-  const file = path.join(dir, "copy.sqlite");
+test("a busy export refuses the portable copy, and an invalid query never takes the slot", async () => {
+  const release = tryAcquireExportCopySlot();
+  assert.ok(release, "no other export is running");
   try {
-    const seed = new Database(file);
+    const invalid = await route.GET(
+      await makeManagementSessionRequest(`${EXPORT_URL}?portable=yes`)
+    );
+    assert.equal(invalid.status, 400, "the query is checked before the slot");
+    const busy = await route.GET(await makeManagementSessionRequest(`${EXPORT_URL}?portable=true`));
+    assert.equal(busy.status, 429);
+    assert.equal(busy.headers.get("retry-after"), "60");
+  } finally {
+    release();
+  }
+  const invalid = await route.GET(await makeManagementSessionRequest(`${EXPORT_URL}?portable=yes`));
+  assert.equal(invalid.status, 400);
+  assert.equal((await downloadExport(`${EXPORT_URL}?portable=true`)).integrity, "ok");
+});
+
+/** A copy with history rows, one system API key and one ordinary row. */
+function seedCopy(file: string): void {
+  const seed = new Database(file);
+  try {
     seed.exec(`
       CREATE TABLE usage_history (id INTEGER PRIMARY KEY, payload TEXT);
       CREATE TABLE call_logs (id TEXT PRIMARY KEY, payload TEXT);
       CREATE TABLE provider_connections (id TEXT PRIMARY KEY, name TEXT);
+      CREATE TABLE api_keys (id TEXT, source TEXT, key TEXT UNIQUE, key_prefix TEXT);
+      INSERT INTO provider_connections VALUES ('c1', 'kept');
+      INSERT INTO api_keys VALUES ('k1', 'system', 'synthetic-secret', 'synthetic-prefix');
     `);
-    const filler = "x".repeat(512);
+    const filler = "history-filler ".repeat(40);
     const insertUsage = seed.prepare("INSERT INTO usage_history (payload) VALUES (?)");
     const insertLog = seed.prepare("INSERT INTO call_logs (id, payload) VALUES (?, ?)");
     seed.transaction(() => {
@@ -181,35 +203,67 @@ test("stripPortableHistory empties the history tables, keeps the rest and vacuum
         insertLog.run(`log-${i}`, filler);
       }
     })();
-    seed.prepare("INSERT INTO provider_connections (id, name) VALUES (?, ?)").run("c1", "kept");
+  } finally {
     seed.close();
-    const sizeBefore = fs.statSync(file).size;
+  }
+}
 
-    await stripPortableHistory(file);
+for (const dropHistory of [true, false]) {
+  test(`the export worker ${dropHistory ? "drops" : "keeps"} the history (dropHistory: ${dropHistory})`, async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-drop-history-"));
+    const file = path.join(dir, "copy.sqlite");
+    try {
+      seedCopy(file);
+      const sizeBefore = fs.statSync(file).size;
+
+      await scrubSystemApiKeySecretsInCopy(file, undefined, { dropHistory });
+
+      const bytes = fs.readFileSync(file);
+      const check = new Database(file, { readonly: true });
+      try {
+        for (const table of HISTORY_TABLES) {
+          assert.equal(countRows(check, table), dropHistory ? 0 : 500, table);
+        }
+        assert.deepEqual(check.prepare("SELECT id, name FROM provider_connections").all(), [
+          { id: "c1", name: "kept" },
+        ]);
+        assert.deepEqual(check.prepare("SELECT key, key_prefix FROM api_keys").all(), [
+          { key: `${SCRUBBED_SYSTEM_API_KEY_MARKER}k1`, key_prefix: "" },
+        ]);
+        assert.equal(check.pragma("integrity_check", { simple: true }), "ok");
+      } finally {
+        check.close();
+      }
+      assert.equal(bytes.includes("history-filler"), !dropHistory, "no stale history bytes");
+      assert.equal(bytes.length < sizeBefore / 2, dropHistory, "VACUUM gives the pages back");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+}
+
+test("dropping the history works on a copy without one of the tables", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-drop-history-missing-"));
+  const file = path.join(dir, "copy.sqlite");
+  try {
+    seedCopy(file);
+    const seed = new Database(file);
+    try {
+      seed.exec("DROP TABLE usage_history");
+    } finally {
+      seed.close();
+    }
+
+    await scrubSystemApiKeySecretsInCopy(file, undefined, { dropHistory: true });
 
     const check = new Database(file, { readonly: true });
     try {
-      assert.equal(countRows(check, "usage_history"), 0);
       assert.equal(countRows(check, "call_logs"), 0);
-      assert.deepEqual(check.prepare("SELECT id, name FROM provider_connections").all(), [
-        { id: "c1", name: "kept" },
-      ]);
-      assert.equal(check.pragma("integrity_check", { simple: true }), "ok");
+      assert.equal(countRows(check, "provider_connections"), 1);
     } finally {
       check.close();
     }
-    assert.ok(
-      fs.statSync(file).size < sizeBefore,
-      "VACUUM must give the freed history pages back (smaller bundle)"
-    );
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
-});
-
-test("stripPortableHistory refuses to run on the live database", async () => {
-  seedLiveHistory(1);
-  const before = liveHistoryCounts();
-  await assert.rejects(() => stripPortableHistory(core.SQLITE_FILE as string), /live database/);
-  assert.deepEqual(liveHistoryCounts(), before);
 });

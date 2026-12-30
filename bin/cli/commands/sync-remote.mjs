@@ -10,36 +10,8 @@ import { runSyncExportSqlite, runSyncImport } from "./sync.mjs";
 const MAGIC = "ORPSYNC1";
 const CONFIG_NAME = "remote-sync.json";
 const SAFE_TARGET = /^[A-Za-z0-9._/:@-]+$/;
-const DEFAULT_INTERVAL_MS = 60_000;
-const MIN_INTERVAL_MS = 1_000;
-// setTimeout uses a signed 32-bit delay; larger values wrap into an immediate poll.
-const MAX_INTERVAL_MS = 2_147_483_647;
-// Every snapshot that is uploaded or hashed against an uploaded version uses the portable
-// (history-free) export, so the version hashes stay comparable (#20418).
-const PORTABLE = { portable: true };
-
-/** Validate the daemon poll interval before it reaches setTimeout. */
-export function parseIntervalMs(value = DEFAULT_INTERVAL_MS) {
-  const interval = Number(value);
-  if (!Number.isInteger(interval) || interval < MIN_INTERVAL_MS || interval > MAX_INTERVAL_MS) {
-    throw new Error(
-      `--interval must be an integer between ${MIN_INTERVAL_MS} and ${MAX_INTERVAL_MS} ms`
-    );
-  }
-  return interval;
-}
-
-/** True when a remote target that used to hold a backup has disappeared. */
-export function shouldRepublishMissingTarget(state, remoteVersionValue) {
-  return remoteVersionValue === null && Boolean(state.lastPushedVersion);
-}
-
 function configPath() {
   return join(resolveDataDir(), CONFIG_NAME);
-}
-
-function statePath() {
-  return join(resolveDataDir(), "remote-sync-state.json");
 }
 
 function readConfig() {
@@ -53,19 +25,6 @@ function readConfig() {
 function writeConfig(config) {
   mkdirSync(resolveDataDir(), { recursive: true });
   writeFileSync(configPath(), JSON.stringify(config, null, 2), { mode: 0o600, flag: "wx" });
-}
-
-function readState() {
-  if (!existsSync(statePath())) return {};
-  try {
-    return JSON.parse(readFileSync(statePath(), "utf8"));
-  } catch {
-    return {};
-  }
-}
-
-function writeState(state) {
-  writeFileSync(statePath(), JSON.stringify(state), { mode: 0o600 });
 }
 
 /** Prompt without echoing the typed characters, then restore terminal mode. */
@@ -232,7 +191,8 @@ function upload(localPath, config) {
     return;
   }
   const { repo, path } = splitTarget(config.target);
-  const payloadPath = join(mkdtempSync(join(tmpdir(), "omniroute-gh-")), "payload.json");
+  const payloadDir = mkdtempSync(join(tmpdir(), "omniroute-gh-"));
+  const payloadPath = join(payloadDir, "payload.json");
   try {
     const sha = remoteSha(config);
     writeFileSync(
@@ -248,7 +208,7 @@ function upload(localPath, config) {
     // Use the Contents API path without the query string for the PUT.
     run("gh", ["api", "--method", "PUT", "--input", payloadPath, `repos/${repo}/contents/${path}`]);
   } finally {
-    rmSync(payloadPath, { force: true });
+    rmSync(payloadDir, { recursive: true, force: true });
   }
 }
 
@@ -296,12 +256,12 @@ export async function runSyncRemotePush(options = {}) {
   const staging = mkdtempSync(join(tmpdir(), "omniroute-sync-"));
   try {
     const sqlite = join(staging, "storage.sqlite");
-    const exportCode = await runSyncExportSqlite(sqlite, opts, PORTABLE);
+    // The uploaded copy leaves out the usage and call-log history (#20418).
+    const exportCode = await runSyncExportSqlite(sqlite, opts, { portable: true });
     if (exportCode !== 0) return exportCode;
     assertSqlite(sqlite);
     const { envelopePath, version } = buildEnvelope(sqlite, passphrase, staging);
     upload(envelopePath, config);
-    writeState({ ...readState(), lastPushedVersion: version });
     console.log(`Pushed encrypted backup (version ${version.slice(0, 12)}).`);
     return 0;
   } finally {
@@ -338,107 +298,13 @@ export async function runSyncRemotePull(options = {}) {
     const snapshotCode = await runSyncExportSqlite(snapshot, opts);
     if (snapshotCode !== 0) throw new Error("pre-restore snapshot failed; aborting pull");
     console.log(`Pre-restore snapshot: ${snapshot}`);
-    // Re-check the live DB immediately before replacing it. A write that lands
-    // between the daemon's hash and this import must not be silently discarded.
-    if (opts.expectedLocalHash) {
-      const currentHash = await localDatabaseHash(opts);
-      if (currentHash !== opts.expectedLocalHash) {
-        throw new Error("local database changed during remote pull; refusing to replace it");
-      }
-    }
     const code = await runSyncImport(sqlite, {}, opts);
     if (code === 0) {
-      writeState({ ...readState(), lastPushedVersion: version });
       console.log(`Restored encrypted backup (version ${version.slice(0, 12)}).`);
     }
     return code;
   } finally {
     rmSync(staging, { recursive: true, force: true });
-  }
-}
-
-/** Export the live database and hash it; used to detect writes during a remote pull. */
-async function localDatabaseHash(opts) {
-  const staging = mkdtempSync(join(tmpdir(), "omniroute-sync-"));
-  try {
-    const sqlite = join(staging, "storage.sqlite");
-    const code = await runSyncExportSqlite(sqlite, opts, PORTABLE);
-    if (code !== 0) throw new Error("local database export failed during sync check");
-    return fileHash(sqlite);
-  } finally {
-    rmSync(staging, { recursive: true, force: true });
-  }
-}
-
-/** Only a genuinely missing remote object may trigger a republish. */
-export function isMissingRemoteError(error) {
-  const text = String(error?.message ?? error ?? "").toLowerCase();
-  return /404|not found|no such file|does not exist|file not found/.test(text);
-}
-
-function remoteVersion(config) {
-  const staging = mkdtempSync(join(tmpdir(), "omniroute-sync-"));
-  try {
-    const envelopePath = join(staging, "envelope.json");
-    download(config, envelopePath);
-    return JSON.parse(readFileSync(envelopePath, "utf8")).version || null;
-  } catch (error) {
-    if (isMissingRemoteError(error)) return null;
-    // Auth/network/parse failures must not be read as "backup deleted" or the
-    // daemon would push local state over an existing remote backup.
-    throw error;
-  } finally {
-    rmSync(staging, { recursive: true, force: true });
-  }
-}
-
-export async function runSyncRemoteDaemon(options = {}) {
-  const opts = options.opts || {};
-  const passphrase = await passwordFrom(opts);
-  const interval = parseIntervalMs(opts.interval ?? DEFAULT_INTERVAL_MS);
-  console.log("Remote sync daemon starting. Restoring from remote first...");
-
-  let baseline = false;
-  for (let attempt = 0; attempt < 3 && !baseline; attempt++) {
-    try {
-      baseline = (await runSyncRemotePull({ opts: { ...opts, password: passphrase } })) === 0;
-    } catch (err) {
-      console.error(`startup restore failed: ${err instanceof Error ? err.message : String(err)}`);
-    }
-    if (!baseline) await new Promise((r) => setTimeout(r, 5000));
-  }
-  if (!baseline) throw new Error("startup restore failed; refusing to push over the remote backup");
-
-  for (;;) {
-    await new Promise((resolve) => setTimeout(resolve, interval));
-    const config = readConfig();
-    try {
-      const staging = mkdtempSync(join(tmpdir(), "omniroute-sync-"));
-      let localHash;
-      try {
-        const sqlite = join(staging, "storage.sqlite");
-        const code = await runSyncExportSqlite(sqlite, opts, PORTABLE);
-        if (code !== 0) continue;
-        localHash = fileHash(sqlite);
-      } finally {
-        rmSync(staging, { recursive: true, force: true });
-      }
-      const state = readState();
-      const remote = remoteVersion(config);
-      if (localHash !== state.lastPushedVersion) {
-        await runSyncRemotePush({ opts: { ...opts, password: passphrase } });
-      } else if (remote && remote !== state.lastPushedVersion) {
-        await runSyncRemotePull({
-          opts: { ...opts, password: passphrase, expectedLocalHash: localHash },
-        });
-      } else if (shouldRepublishMissingTarget(state, remote)) {
-        // The configured file was deleted remotely: re-establish the backup
-        // from local state instead of silently running without one.
-        await runSyncRemotePush({ opts: { ...opts, password: passphrase } });
-      }
-    } catch (err) {
-      console.error(`sync daemon: ${err instanceof Error ? err.message : String(err)}`);
-    }
   }
 }
 
@@ -483,10 +349,4 @@ export function registerSyncRemote(program) {
     const code = await runSyncRemotePull({ opts: cmd.optsWithGlobals() });
     if (code) process.exit(code);
   });
-  remote
-    .command("daemon")
-    .option("--interval <ms>", "poll interval in milliseconds", String(DEFAULT_INTERVAL_MS))
-    .action(async (opts, cmd) => {
-      await runSyncRemoteDaemon({ opts: { ...cmd.optsWithGlobals(), interval: opts.interval } });
-    });
 }
