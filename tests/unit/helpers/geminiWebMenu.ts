@@ -16,7 +16,7 @@ export interface GeminiMenuStubOptions {
   /**
    * Thinking-level labels the fake menu offers already-checked (#22415).
    * Absent by default: a level lookup then finds nothing (mode_not_offered),
-   * which is the fail-closed path legacy fakes exercised via Extended Thinking.
+   * which is the fail-closed path.
    */
   thinkingLevels?: readonly string[];
   /** Offered thinking-level labels listed as locked (upsell). */
@@ -55,13 +55,24 @@ export function withGeminiMenu<T extends FakePage>(
     click: async (selector?: string) => {
       if (
         typeof selector === "string" &&
-        selector.includes("thinking-level-") &&
+        selector.includes(">> nth=") &&
         options.thinkingClickFlips !== false
       ) {
         thinkingChecked = true;
       }
     },
     evaluate: async (expression: string) => {
+      if (/"withPosition":true/.test(expression)) {
+        // A thinking-level lookup: the label and its other spellings, over every menu row.
+        const labels = [
+          ...expression.matchAll(/"(?:sublabel|aliases)":(\[[^\]]*\]|"[^"]*")/g),
+        ].flatMap(([, value]) => JSON.parse(value) as string | string[]);
+        const hit = labels.some((label) => options.thinkingLevels?.includes(label));
+        const locked =
+          !hit && labels.some((label) => options.thinkingLevelsLocked?.includes(label));
+        if (!hit && !locked) return null;
+        return { testId: "", checked: hit && thinkingChecked, locked, position: 0 };
+      }
       if (/"sublabel":/.test(expression)) {
         const sublabel = JSON.parse(/"sublabel":("(?:[^"\\]|\\.)*")/.exec(expression)![1]);
         if (options.missing?.includes(sublabel)) return null;
@@ -69,19 +80,6 @@ export function withGeminiMenu<T extends FakePage>(
         return {
           testId: `bard-mode-option-${locked ? "upsell-" : ""}stub`,
           checked: !locked,
-          locked,
-        };
-      }
-      if (/"labels":/.test(expression)) {
-        const labels = JSON.parse(/"labels":(\[[^\]]*\])/.exec(expression)![1]) as string[];
-        const hit = labels.find((label) => options.thinkingLevels?.includes(label));
-        const lockedHit = labels.find((label) => options.thinkingLevelsLocked?.includes(label));
-        const label = hit ?? lockedHit;
-        if (!label) return null;
-        const locked = !hit;
-        return {
-          testId: `thinking-level-${locked ? "upsell-" : ""}stub`,
-          checked: !locked && thinkingChecked,
           locked,
         };
       }

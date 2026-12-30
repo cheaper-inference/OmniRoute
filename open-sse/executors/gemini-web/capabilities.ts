@@ -32,6 +32,7 @@
  * The contract is unit-testable without a browser.
  */
 
+import { isGeminiWebThinkingLevelsEnabled } from "../../config/geminiWebThinkingLevels.ts";
 import { THINKING_LEVEL_MAP } from "../../services/thinkingBudget.ts";
 
 /** `error.code` on every compatibility rejection raised here. */
@@ -86,15 +87,14 @@ export function requestsThinkingBudget(reasoningEffort: unknown): boolean {
 // ─── Thinking-level resolution (#22415) ─────────────────────────────────────
 //
 // Google documents three selectable web thinking levels (Low/Medium/High)
-// where the chosen model offers them. The executor used to collapse every
-// effort above "minimal" into one Extended Thinking toggle, and the
-// translator stripped the effort entirely for prefixed ids
-// (`gweb/<model>`, `gemini-web/<model>` resolve supportsReasoning=false).
+// where the chosen model offers them. Without the opt-in switch, the executor
+// turns every effort above "minimal" into one Extended Thinking toggle, and the
+// translator strips the effort for prefixed ids (`gweb/<model>`,
+// `gemini-web/<model>` resolve supportsReasoning=false).
 // This resolver is the single place that turns every effort carrier a chat
-// client can send into the level the in-page selection must confirm, or
-// fails closed when the requested tier has no Gemini Web level at all
-// (xhigh/max/ultra — #22340's territory, rejected pre-browser here because
-// silently clamping to High would answer at a level nobody asked for).
+// client can send into the level the in-page selection must confirm. xhigh and
+// max count as High, the rule #22343 set for Gemini Web. An effort the router
+// does not know is rejected before the browser launches.
 
 export type GeminiWebThinkingLevel = "low" | "medium" | "high";
 
@@ -103,11 +103,17 @@ export type GeminiWebThinkingResolution =
   | { kind: "level"; level: GeminiWebThinkingLevel }
   | { kind: "unavailable"; effort: string };
 
-const GEMINI_WEB_LEVELS = new Set(["low", "medium", "high"]);
+const GEMINI_WEB_LEVELS: Readonly<Record<string, GeminiWebThinkingLevel>> = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+  xhigh: "high",
+  max: "high",
+};
+/** An unknown effort is quoted in the log and in the 400, so it is kept short and on one line. */
+const MAX_QUOTED_EFFORT = 40;
 /** Effort spellings meaning "leave the site default alone" — no UI action (#22415). */
 const NO_OP_EFFORTS = new Set(["none", "minimal", "disabled", "off", "false", "auto"]);
-/* Router vocabulary with no Gemini Web equivalent (xhigh/max/ultra/…) is
- * unavailable, never clamped — see classifyEffort. */
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -141,16 +147,18 @@ function classifyEffort(raw: unknown): GeminiWebThinkingResolution | null {
   const effort = normalizeString(raw);
   if (effort === null) return null;
   if (NO_OP_EFFORTS.has(effort)) return { kind: "none" };
-  if (GEMINI_WEB_LEVELS.has(effort))
-    return { kind: "level", level: effort as GeminiWebThinkingLevel };
-  return { kind: "unavailable", effort };
+  if (Object.hasOwn(GEMINI_WEB_LEVELS, effort)) {
+    return { kind: "level", level: GEMINI_WEB_LEVELS[effort] };
+  }
+  const quoted = effort.replace(/[^\x20-\x7e]+/g, " ").slice(0, MAX_QUOTED_EFFORT);
+  return { kind: "unavailable", effort: quoted };
 }
 
 /**
  * Resolve the requested Gemini Web thinking level from a request body plus
  * the requested model id. Precedence mirrors the reasoning-routing policy
- * (`extractReasoningIntent`): discrete effort carriers first (explicit
- * `thinkingLevel` spellings win over `reasoning_effort`), then a numeric
+ * (`extractReasoningIntent`): the effort fields first, which are also the ones
+ * a payload rule writes, then the `thinkingLevel` spellings, then a numeric
  * thinking budget, then the `-low/-medium/-high` model-id suffix. No signal
  * at all resolves to `none` — the site's own default stays in place.
  */
@@ -167,14 +175,14 @@ export function resolveGeminiWebThinkingLevel(
   if (record.thinking === false || thinking.type === "disabled") return { kind: "none" };
 
   const carriers: unknown[] = [
-    record.thinkingLevel,
-    record.thinking_level,
-    thinkingConfig.thinkingLevel ?? thinkingConfig.thinking_level,
     record.reasoning_effort,
     record.reasoningEffort,
     record.effort,
     asRecord(record.reasoning).effort,
     asRecord(record.output_config).effort,
+    record.thinkingLevel,
+    record.thinking_level,
+    thinkingConfig.thinkingLevel ?? thinkingConfig.thinking_level,
   ];
   for (const carrier of carriers) {
     const resolution = classifyEffort(carrier);
@@ -189,9 +197,20 @@ export function resolveGeminiWebThinkingLevel(
   return { kind: "none" };
 }
 
-/** Strip a `-low/-medium/-high` thinking suffix so model selection sees the base id. */
-export function stripGeminiWebThinkingSuffix(model: string): string {
-  return model.replace(/-(?:low|medium|high)$/i, "");
+/** What the executor has to select: the Extended Thinking toggle, or a level when opted in. */
+export type GeminiWebThinkingRequest = GeminiWebThinkingResolution | { kind: "extended" };
+
+export function resolveGeminiWebThinkingRequest(
+  body: Record<string, unknown>,
+  model?: string | null
+): GeminiWebThinkingRequest {
+  if (isGeminiWebThinkingLevelsEnabled()) return resolveGeminiWebThinkingLevel(body, model);
+  return requestsThinkingBudget(body.reasoning_effort) ? { kind: "extended" } : { kind: "none" };
+}
+
+/** A `-low/-medium/-high` suffix names the level, so model selection sees the base id. */
+export function geminiWebBaseModelId(model: string): string {
+  return isGeminiWebThinkingLevelsEnabled() ? model.replace(/-(?:low|medium|high)$/i, "") : model;
 }
 
 /**

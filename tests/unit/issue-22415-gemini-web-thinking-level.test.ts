@@ -11,11 +11,12 @@
 //     (aria-checked) before submit — missing/locked/unconfirmed fail closed
 //     with distinct 400s, never a silent site-default answer;
 //   • no level requested leaves the site default untouched (no UI action);
-//   • unavailable tiers (xhigh/max/ultra) reject pre-browser instead of
-//     clamping; a `-low/-medium/-high` model-id suffix names the level.
+//   • xhigh and max count as High (#22343), and an unknown effort is rejected
+//     pre-browser; a `-low/-medium/-high` model-id suffix names the level.
 //
-// Selectors/labels are UNVALIDATED (no live account in this checkout) — the
-// fail-closed design makes a wrong guess a clear 400, never a wrong answer.
+// Selectors/labels are UNVALIDATED (no live account in this checkout), so all of
+// this sits behind OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED. With it off,
+// the Extended Thinking tests (#13381, #9356) describe the behavior.
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -30,7 +31,17 @@ const { getThinkingBudgetConfig, setThinkingBudgetConfig, ThinkingMode } =
   await import("../../open-sse/services/thinkingBudget.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 
-test.after(resetDbInstance);
+const OPTION = "OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED";
+const originalOption = process.env[OPTION];
+
+test.beforeEach(() => {
+  process.env[OPTION] = "1";
+});
+test.after(() => {
+  if (originalOption === undefined) delete process.env[OPTION];
+  else process.env[OPTION] = originalOption;
+  resetDbInstance();
+});
 
 interface ErrorBodyLike {
   error: { message: string; type: string; code: string };
@@ -176,14 +187,45 @@ test("#22415 resolver: numeric budgets use canonical thinking-level thresholds",
   );
 });
 
-test("#22415 resolver: unavailable effort tiers never clamp", () => {
-  for (const effort of ["xhigh", "max", "ultra", "turbo"]) {
-    assert.deepEqual(
-      resolveGeminiWebThinkingLevel({ reasoning_effort: effort }),
-      { kind: "unavailable", effort },
-      effort
-    );
+test("#22415 resolver: xhigh and max count as high in every carrier (#22343)", () => {
+  for (const effort of ["xhigh", "max", "MAX"]) {
+    for (const body of [
+      { reasoning_effort: effort },
+      { reasoning: { effort } },
+      { output_config: { effort } },
+      { thinkingLevel: effort },
+      { generationConfig: { thinkingConfig: { thinkingLevel: effort } } },
+    ]) {
+      assert.deepEqual(
+        resolveGeminiWebThinkingLevel(body),
+        { kind: "level", level: "high" },
+        JSON.stringify(body)
+      );
+    }
   }
+});
+
+test("#22415 resolver: an unknown effort is unavailable, and quoted short and on one line", () => {
+  for (const effort of ["ultra", "turbo"]) {
+    assert.deepEqual(resolveGeminiWebThinkingLevel({ reasoning_effort: effort }), {
+      kind: "unavailable",
+      effort,
+    });
+  }
+  const resolution = resolveGeminiWebThinkingLevel({
+    reasoning_effort: `turbo\r\n[forged] ${"x".repeat(5000)}`,
+  });
+  assert.equal(resolution.kind, "unavailable");
+  assert.ok(
+    resolution.kind === "unavailable" && /^turbo [\x20-\x7e]{1,34}$/.test(resolution.effort)
+  );
+});
+
+test("#22415 resolver: an effort field wins over a thinkingLevel, as in the routing policy", () => {
+  assert.deepEqual(
+    resolveGeminiWebThinkingLevel({ reasoning_effort: "low", thinkingLevel: "high" }),
+    { kind: "level", level: "low" }
+  );
 });
 
 test("#22415 resolver: model-id suffix names the level, explicit effort wins", () => {
@@ -224,7 +266,7 @@ test("#22415 translator keeps the level for gweb/ and gemini-web/ on the same mo
   }
 });
 
-test("#22415 translator preserves discrete thinkingLevel carriers (low stays low, xhigh/max rejected)", () => {
+test("#22415 translator preserves discrete thinkingLevel carriers (low stays low, xhigh/max become high)", () => {
   for (const carrier of [
     { thinkingLevel: "low" },
     { thinking_level: "low" },
@@ -271,8 +313,8 @@ test("#22415 translator preserves discrete thinkingLevel carriers (low stays low
     ) as Record<string, unknown>;
     assert.equal(out.thinkingLevel, level);
     assert.deepEqual(resolveGeminiWebThinkingLevel(out, "gemini-4-hydrogen"), {
-      kind: "unavailable",
-      effort: level,
+      kind: "level",
+      level: "high",
     });
   }
 });
@@ -318,7 +360,7 @@ test("#22415 translation preserves native Gemini numeric budgets", () => {
   }
 });
 
-test("#22415 -thinking aliases keep explicit budgets, no-ops, and unavailable levels", () => {
+test("#22415 -thinking aliases keep explicit budgets, no-ops, and levels above high", () => {
   for (const provider of ["gemini-web", "gweb"]) {
     for (const model of ["gweb/gemini-4-hydrogen-thinking", "gemini-4-hydrogen-thinking"]) {
       for (const [carrier, expected] of [
@@ -328,8 +370,8 @@ test("#22415 -thinking aliases keep explicit budgets, no-ops, and unavailable le
         [{ thinking: { budget_tokens: 4096 } }, { kind: "level", level: "low" }],
         [{ thinkingBudget: 10240 }, { kind: "level", level: "medium" }],
         [{ generationConfig: { thinkingConfig: { thinkingBudget: 0 } } }, { kind: "none" }],
-        [{ thinkingLevel: "xhigh" }, { kind: "unavailable", effort: "xhigh" }],
-        [{ thinking_level: "max" }, { kind: "unavailable", effort: "max" }],
+        [{ thinkingLevel: "xhigh" }, { kind: "level", level: "high" }],
+        [{ thinking_level: "max" }, { kind: "level", level: "high" }],
       ] as const) {
         const out = translateWebRequest(model, carrier, provider);
         assert.deepEqual(
@@ -410,7 +452,7 @@ test("#22415 a level the menu does not offer fails closed 400 before submit", as
   );
   assert.equal(status, 400);
   assert.equal(body.error.code, GEMINI_WEB_UNSUPPORTED_CONTROL_CODE);
-  assert.match(body.error.message, /thinking level "low"/);
+  assert.match(body.error.message, /low thinking level/);
   assert.match(body.error.message, /does not offer/);
   assert.equal(
     calls.some((c) => c.fn === "editor.click"),
@@ -437,7 +479,7 @@ test("#22415 no level requested leaves the site default untouched", async () => 
   assert.ok(calls.some((c) => c.fn === "editor.click"));
 });
 
-test("#22415 unavailable tiers reject pre-browser (no page at all)", async () => {
+test("#22415 an unknown effort is rejected pre-browser (no page at all)", async () => {
   const playwright = await import("playwright");
   const originalLaunch = playwright.chromium.launch;
   let launched = false;
@@ -446,7 +488,7 @@ test("#22415 unavailable tiers reject pre-browser (no page at all)", async () =>
     throw new Error("must not launch");
   }) as unknown as typeof originalLaunch;
   try {
-    for (const effort of ["xhigh", "max"]) {
+    for (const effort of ["ultra", "turbo"]) {
       const result = await new GeminiWebExecutor().execute({
         model: "gemini-4-hydrogen",
         body: {
@@ -464,7 +506,7 @@ test("#22415 unavailable tiers reject pre-browser (no page at all)", async () =>
       assert.equal(body.error.code, GEMINI_WEB_UNSUPPORTED_CONTROL_CODE);
       assert.match(body.error.message, new RegExp(effort));
     }
-    assert.equal(launched, false, "unavailable tiers must reject before any browser launch");
+    assert.equal(launched, false, "an unknown effort must be rejected before any browser launch");
   } finally {
     playwright.chromium.launch = originalLaunch;
   }
@@ -510,7 +552,7 @@ test("#22415 click that never checks the level fails closed 400 before submit", 
   );
   assert.equal(status, 400);
   assert.equal(body.error.code, GEMINI_WEB_UNSUPPORTED_CONTROL_CODE);
-  assert.match(body.error.message, /thinking level "low"/);
+  assert.match(body.error.message, /low thinking level/);
   assert.equal(
     calls.some((c) => c.fn === "editor.click"),
     false,
@@ -522,4 +564,18 @@ test("#22415 model-id suffix selects base model + level", async () => {
   const { status, calls } = await runExecutor("gemini-4-hydrogen-high", {});
   assert.equal(status, 502, "suffixed id must select the base model and confirm high");
   assert.ok(calls.some((c) => c.fn === "editor.click"));
+});
+
+test("#22415 with the option off, the level menu is never used and a suffix is not a level", async () => {
+  delete process.env[OPTION];
+  const plain = await runExecutor("gemini-4-hydrogen", { thinkingLevel: "low" }, {});
+  assert.equal(plain.status, 502, "nothing asked for Extended Thinking, so the prompt is reached");
+
+  const effort = await runExecutor("gemini-4-hydrogen", { reasoning_effort: "low" });
+  assert.equal(effort.status, 400);
+  assert.match(effort.body.error.message, /Extended Thinking/);
+
+  const suffixed = await runExecutor("gemini-4-hydrogen-high", {});
+  assert.equal(suffixed.status, 400);
+  assert.match(suffixed.body.error.message, /gemini-4-hydrogen-high/);
 });

@@ -38,13 +38,13 @@ import { buildToolModeResponse } from "./chatgptWebTools.ts";
 import {
   checkGeminiWebUnsupportedControls,
   GEMINI_WEB_UNSUPPORTED_CONTROL_CODE,
+  geminiWebBaseModelId,
   isForcingToolChoice,
-  resolveGeminiWebThinkingLevel,
-  stripGeminiWebThinkingSuffix,
+  resolveGeminiWebThinkingRequest,
 } from "./gemini-web/capabilities.ts";
 import {
   describeModeSelectionFailure,
-  selectGeminiThinkingLevel,
+  selectGeminiThinking,
   selectGeminiModel,
   isGeminiMenuModeReplaced,
 } from "./gemini-web/modeSelection.ts";
@@ -631,28 +631,22 @@ export class GeminiWebExecutor extends BaseExecutor {
         transformedBody: body,
       };
     }
-    // #22415: resolve the requested Low/Medium/High level across every effort
-    // carrier (and the model-id suffix) BEFORE the browser launches. An
-    // unavailable tier (xhigh/max/ultra or anything unrecognized) fails closed
-    // here — clamping it to High would silently answer at an unasked level.
-    // A suffixed model id names its level, so selection below uses the base id.
-    const thinkingResolution = resolveGeminiWebThinkingLevel(rawBody, model);
-    const thinkingLevel = thinkingResolution.kind === "level" ? thinkingResolution.level : null;
-    const baseModelId = model ? stripGeminiWebThinkingSuffix(model) : undefined;
-    if (thinkingResolution.kind === "unavailable") {
+    // Extended Thinking, or one of the levels when the operator opted in (#22415). An effort
+    // the router does not know is rejected here, before the browser launches.
+    const thinking = resolveGeminiWebThinkingRequest(rawBody, model);
+    if (thinking.kind === "unavailable") {
       log?.warn?.(
         "GEMINI-WEB",
-        `Rejected request: reasoning effort "${thinkingResolution.effort}" has no Gemini Web thinking level`
+        `Rejected request: reasoning effort "${thinking.effort}" has no Gemini Web thinking level`
       );
       return {
         response: new Response(
           JSON.stringify(
             buildErrorBody(
               400,
-              `Model provider "gemini-web" cannot honor reasoning effort "${thinkingResolution.effort}": ` +
-                "the Gemini web UI offers only Low, Medium and High thinking levels where the " +
-                "selected model exposes them, so this tier was rejected instead of being silently " +
-                'clamped. Use "low", "medium" or "high", or omit the effort to keep the site default.',
+              `Model provider "gemini-web" cannot honor reasoning effort "${thinking.effort}". ` +
+                'Use "low", "medium" or "high" ("xhigh" and "max" count as "high"), or omit the ' +
+                "effort to keep the site default.",
               null,
               { type: "invalid_request_error", code: GEMINI_WEB_UNSUPPORTED_CONTROL_CODE }
             )
@@ -778,9 +772,7 @@ export class GeminiWebExecutor extends BaseExecutor {
     // Resolved up front (#13381) — the pre-fix code only read `model` AFTER the
     // response was already captured, purely to stamp it on the reply. It now also
     // drives the in-browser mode-selection step below, before anything is typed.
-    // #22415: a `-low/-medium/-high` suffix named the level, not the model, so
-    // selection and the response label use the base id.
-    const modelId = baseModelId || DEFAULT_MODEL_ID;
+    const modelId = (model && geminiWebBaseModelId(model)) || DEFAULT_MODEL_ID;
 
     let browser: any = null;
     let context: import("playwright").BrowserContext | null = null;
@@ -944,34 +936,24 @@ export class GeminiWebExecutor extends BaseExecutor {
         }
       }
 
-      // Thinking level (#22415): same detect-and-verify, fail-closed pattern as
-      // model selection above — attempted only when a level was explicitly
-      // requested (any carrier, or the model-id suffix), never assumed
-      // available, and left untouched when no level was requested. The legacy
-      // single Extended Thinking toggle (#13381) is retired: it answered every
-      // effort above "minimal" with one binary switch, so Low and High were
-      // indistinguishable from the caller's side.
-      if (thinkingLevel) {
-        const thinkingSelection = await selectGeminiThinkingLevel(page, thinkingLevel);
-        if (!thinkingSelection.confirmed && thinkingSelection.reason === "signed_out") {
-          return signedOutResult();
-        }
-        if (!thinkingSelection.confirmed) {
-          const levelLabel = `thinking level "${thinkingLevel}"`;
+      // Thinking (#13381 follow-up, 2026-09-11; levels: #22415): same detect-and-verify,
+      // fail-closed pattern as model selection above — attempted only when requested,
+      // never assumed available.
+      if (thinking.kind !== "none") {
+        const { label, selection } = await selectGeminiThinking(page, thinking);
+        if (selection.reason === "signed_out") return signedOutResult();
+        if (!selection.confirmed) {
           log?.warn?.(
             "GEMINI-WEB",
-            `Rejected request: could not confirm ${levelLabel} is available ` +
-              `(${thinkingSelection.reason})`
+            `Rejected request: could not confirm ${label} is available (${selection.reason})`
           );
           return {
             response: new Response(
               JSON.stringify(
-                buildErrorBody(
-                  400,
-                  describeModeSelectionFailure(levelLabel, thinkingSelection.reason),
-                  null,
-                  { type: "invalid_request_error", code: GEMINI_WEB_UNSUPPORTED_CONTROL_CODE }
-                )
+                buildErrorBody(400, describeModeSelectionFailure(label, selection.reason), null, {
+                  type: "invalid_request_error",
+                  code: GEMINI_WEB_UNSUPPORTED_CONTROL_CODE,
+                })
               ),
               { status: 400, headers: { "Content-Type": "application/json" } }
             ),
@@ -981,10 +963,6 @@ export class GeminiWebExecutor extends BaseExecutor {
           };
         }
       }
-      // No `else` rejection: thinkingResolution above is the sole decision —
-      // no-op spellings ("off", thinking:false, …) resolved to `none` and keep
-      // the site default; anything unrecognized already failed closed as
-      // `unavailable` before the browser launched.
 
       if (attachments.length > 0) {
         const files = await writeGeminiWebAttachmentFiles(attachments);

@@ -30,6 +30,7 @@ type ThinkingBudgetConfig = {
   effortLevel: string;
 };
 
+import { isGeminiWebThinkingLevelsEnabled } from "../config/geminiWebThinkingLevels.ts";
 import {
   capThinkingBudget,
   getDefaultThinkingBudget,
@@ -503,8 +504,7 @@ function operatorOverridesThinking(body: JsonRecord, cfg: Partial<ThinkingBudget
 
 /**
  * A level the Gemini target accepts stays a level unless the operator overrides it.
- * Gemini Web gets the same exemption (#22415): it must see discrete levels
- * directly, including xhigh/max so they are rejected rather than bucketed as High.
+ * Gemini Web gets the same exemption when its levels are on (#22415).
  * Gated on operatorOverridesThinking so AUTO/CUSTOM modes and forcing rules
  * still run their normal path below (AUTO strips in the switch, CUSTOM rewrites).
  */
@@ -522,9 +522,13 @@ function normalizeUnlessNativeGeminiLevel(
   return normalizeThinkingLevel(body);
 }
 
-function isGeminiWebTarget(model: string, provider?: string): boolean {
+/** Gemini Web with the opt-in thinking levels: the executor selects the level in the web UI. */
+function selectsGeminiWebLevel(model: string, provider?: string): boolean {
   return (
-    provider === "gemini-web" || provider === "gweb" || /^(?:gemini-web|gweb)\//i.test(model.trim())
+    isGeminiWebThinkingLevelsEnabled() &&
+    (provider === "gemini-web" ||
+      provider === "gweb" ||
+      /^(?:gemini-web|gweb)\//i.test(model.trim()))
   );
 }
 
@@ -554,12 +558,11 @@ export function applyThinkingBudget(
   // Early exit: strip ALL reasoning/thinking params for models that don't support them.
   // Provider-specific Cloud Code restrictions should be handled at the executor boundary.
   // Exception (#22415): gemini-web/gweb resolve supportsReasoning=false (no native
-  // reasoning output), but the executor now selects and verifies the requested
-  // Low/Medium/High thinking level in the web UI — stripping here dropped the
-  // level before the adapter ever saw it for prefixed ids (`gweb/<model>`).
+  // reasoning output), but with its levels on the executor selects and verifies the
+  // requested one in the web UI, so the level must survive this step.
   const bodyRecord = body as JsonRecord;
   const modelStr = getStringField(bodyRecord, "model");
-  const isGeminiWeb = isGeminiWebTarget(modelStr, routedProvider);
+  const isGeminiWeb = selectsGeminiWebLevel(modelStr, routedProvider);
   if (modelStr && !isGeminiWeb && !supportsReasoning(modelStr)) {
     return stripThinkingConfig(body);
   }
