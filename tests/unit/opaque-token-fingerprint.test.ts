@@ -85,6 +85,9 @@ const MIGRATED_FILES = [
   "open-sse/executors/venice-web-auth.ts",
   "open-sse/services/claudeUsageCooldown.ts",
   "open-sse/services/combo/promptCacheAffinity.ts",
+  // The header-safe form of a client session id and the reference of an image in the call log.
+  "open-sse/utils/opencodeSessionIdentity.ts",
+  "open-sse/handlers/chatCore/logTruncation.ts",
   "src/lib/db/apiKeys.ts",
   // Legacy dashboard cookies without a jti are revoked under a fingerprint of the cookie.
   "src/lib/db/dashboardSessions.ts",
