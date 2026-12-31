@@ -8,21 +8,20 @@ const find = (headers: Record<string, string>, name: string): string | undefined
     ?.trim();
 
 /**
- * OpenRouter response-cache request headers. A client's own X-OpenRouter-Cache (true or false),
+ * Opt-in (OPENROUTER_RESPONSE_CACHE_ENABLED): OpenRouter response-cache request headers. Every
+ * request asks for the cache unless the client sent `X-OpenRouter-Cache: false`. The client's own
  * -TTL (1-86400 s) and -Clear (true) pass through; a value OpenRouter documents as invalid is
- * dropped. With OPENROUTER_RESPONSE_CACHE_ENABLED on, a request without its own cache header
- * gets `X-OpenRouter-Cache: true`.
+ * dropped. The cache belongs to the OpenRouter key, so users of one connection share it: with the
+ * flag off no header is sent, not even the client's own.
  */
 export function applyOpenRouterResponseCacheHeaders(
   headers: Record<string, string>,
   clientHeaders?: Record<string, string> | null
 ): void {
+  if (!isRegisteredFeatureFlagEnabled(OPENROUTER_RESPONSE_CACHE_FLAG)) return;
   const client = clientHeaders ?? {};
-  const cache = find(client, "x-openrouter-cache")?.toLowerCase();
-  if (cache === "true" || cache === "false") headers["X-OpenRouter-Cache"] = cache;
-  else if (isRegisteredFeatureFlagEnabled(OPENROUTER_RESPONSE_CACHE_FLAG)) {
-    headers["X-OpenRouter-Cache"] = "true";
-  }
+  const optedOut = find(client, "x-openrouter-cache")?.toLowerCase() === "false";
+  headers["X-OpenRouter-Cache"] = optedOut ? "false" : "true";
   const ttl = find(client, "x-openrouter-cache-ttl");
   if (ttl && /^\d{1,5}$/.test(ttl) && +ttl >= 1 && +ttl <= 86400) {
     headers["X-OpenRouter-Cache-TTL"] = ttl;

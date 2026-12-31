@@ -88,6 +88,7 @@ import {
 } from "./default/openaiToolCallIds.ts";
 import { normalizeOpenAIBodyToolSchemas } from "../services/toolSchemaSanitizer.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
+import { applyMistralAffinity } from "./default/mistralAffinity.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
 import { resolveAlibabaProviderBaseUrl } from "@/shared/constants/alibabaProviderRegions";
@@ -390,6 +391,7 @@ export class DefaultExecutor extends BaseExecutor {
       case "modal":
       case "reka":
       case "vllm":
+      case "rapid-mlx":
       case "lemonade":
       case "llamafile":
       case "triton":
@@ -678,6 +680,9 @@ export class DefaultExecutor extends BaseExecutor {
     }
 
     headers["Accept"] = stream ? "text/event-stream" : "application/json";
+    if (this.provider === "mistral") {
+      applyMistralAffinity(headers, clientHeaders, body, credentials?.connectionId);
+    }
 
     // Client attribution first; operator custom headers below still win.
     if (clientHeaders) {

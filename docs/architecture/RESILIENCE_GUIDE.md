@@ -619,6 +619,31 @@ glm-5=1
 glm-4.7=3
 ```
 
+### Per-connection daily request cap (`rpd`)
+
+`rateLimitOverrides.rpd` caps how many chat requests a connection sends per day. Set it
+in the connection modal (**Rate limit overrides → RPD**) or through the API; `0` or a
+blank field means no cap:
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **Reset:** `rolling` (default) counts the last 24 hours; `fixed` starts a new day at
+  `rpdResetTime` (UTC, default `00:00`).
+- **Window:** `rpdWindowHours` (1–24, default 24) shortens the period the cap covers. Rolling
+  counts that many hours back. Fixed counts windows of that length from `rpdResetTime` and
+  starts over there every day: `5` from `00:00` resets at 05, 10, 15, 20 and 00 h.
+- **What counts:** every chat attempt handed to the provider, failed ones and dashboard model
+  tests included. A request the local queue refuses gives its slot back.
+- **At the cap:** the connection gets `rate_limited_until` = its next reset, and the request
+  goes to another account or combo target. With none left, the client gets a rate-limit
+  error. It is a local refusal: no breaker failure, no model lockout.
+- **Changing the cap** lifts the pause the old one wrote and keeps the count. A longer
+  cooldown set by the provider is never shortened or lifted.
+- **Restart:** counts are kept in `key_value` (namespace `rpdCounters`), written within 15
+  seconds and on shutdown.
+
 ### Quota-share request serialization
 
 When a quota-share dispatch targets a connection that declares a positive
@@ -1118,7 +1143,7 @@ rate limit is the same signal as an exhausted quota. Honest limits:
 
 - **22 routing strategies** (priority, weighted, round-robin, context-relay, fill-first, p2c, random, least-used, cost-optimized, reset-aware, reset-window, expiry-first, headroom, quota-weighted, strict-random, auto, lkgp, context-optimized, cache-optimized, fusion, pipeline, jev) — see [AUTO-COMBO.md](../routing/AUTO-COMBO.md).
 - **Reset-aware routing** (v3.8.0) — prioritizes connections by quota reset time.
-- **Background mode degradation** — Responses API `background: true` degraded to sync with warning.
+- **Background mode degradation** — a Responses API request that goes through Chat Completions loses `background: true` and completes synchronously, with a warning in the log. Providers that use the Responses API directly do not support it yet: see [Troubleshooting](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored).
 - **Dynamic tool limit detection** — backs off providers when tool count limits hit.
 - **Emergency fallback** — controlled by `OMNIROUTE_EMERGENCY_FALLBACK`; operators can override it from the Feature Flags page without a restart. Combo targets and automated probes (the dashboard account test, the combo live test, assessments) never take it, so a test reports the tested account's own error.
 

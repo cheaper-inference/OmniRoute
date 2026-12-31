@@ -1010,7 +1010,7 @@ POST /v1/responses {
   "model": "openai/<model>",
   "input": "...",
   "persistent_mode": true,
-  "background": true
+  "stream": true
 }
 ```
 
@@ -1021,11 +1021,15 @@ deadline. `reasoning.effort: "persistent"` works only on the Codex app-server. A
 `reasoning.effort`, `truncation` or `conversation` in the same request returns 400, and so does a
 provider that does not support the mode.
 
-To follow a response by its id, create it with `background: true` and without streaming. On the Codex
-app-server this also requires Persistent mode. Streamed responses are not tracked, so these routes
-return 404 for them. On OpenAI, use a connection with the default base URL and a catalog model that
-supports the Responses API: a request that OmniRoute has to send through Chat Completions loses
-`background` and completes in the original call.
+Keep the request streaming. Without streaming, `background: true` fails with 502 on an OpenAI
+connection, on a custom Responses endpoint and on a Persistent turn of the Codex app-server, because
+OmniRoute rejects the unfinished response the provider returns. The provider keeps working on it, so a
+retry can start, and bill, a second task. Codex OAuth connections and requests that OmniRoute sends
+through Chat Completions ignore `background` and complete in the original call.
+
+The routes below follow a running response by its id. No request gives you that id in time yet: a
+non-streaming background request fails as described above, and streamed responses are not tracked, so
+their ids return 404.
 
 - `GET /v1/responses/{id}` returns its current status. The output of a Codex app-server turn is
   available only while the OmniRoute process that started it still holds the turn, for up to 24 hours
@@ -1770,7 +1774,7 @@ and the precedence chains in `src/lib/modelCapabilityLimits.ts`.
 | `rateLimits`                                | array of `{ limit, window }` (positive integers, up to 50) or `null` | `null` clears the limits                                                                                                                                                                                                                           |
 | `accessSchedule`                            | schedule object or `null`                                            | `null` clears the schedule                                                                                                                                                                                                                         |
 | `scopes`                                    | array of strings, up to 32                                           |                                                                                                                                                                                                                                                    |
-| `allowedEndpoints`                          | array of strings, up to 20                                           |                                                                                                                                                                                                                                                    |
+| `allowedEndpoints`                          | array of strings, up to 20                                           | Endpoint categories; an empty list allows all. A category covers every path to its operations: `embeddings` includes `/v1/providers/{provider}/embeddings`, `/v1/classify` and `/v1/segment`; `search` includes `/v1/alpha/search`.                |
 | `streamDefaultMode`                         | `legacy` \| `json`                                                   |                                                                                                                                                                                                                                                    |
 | `cacheDefaultMode`                          | `legacy` \| `bypass`                                                 | See [Per-key cache bypass](#per-key-cache-bypass)                                                                                                                                                                                                  |
 | `compressionEnabled`                        | boolean                                                              |                                                                                                                                                                                                                                                    |
@@ -2128,6 +2132,11 @@ are forwarded. Limits: uploads above 25 MiB or decoded audio longer than 10 minu
 `413`; a conversion that runs longer than 60 s is killed and answers `504`. The API key is sent
 in the `x-goog-api-key` header only, never in the WebSocket URL.
 
+**Gemini Transcribe (`gemini/gemini-transcribe-1`):** the upload is sent as is in one
+`generateContent` request (requires a Gemini API key, no `ffmpeg`), and the answer is
+`{ "text": "..." }`. The optional `language` form field is forwarded as a language hint; `prompt`,
+timestamps and `verbose_json` are not supported. Uploads above 25 MiB answer `413`.
+
 ---
 
 ## Ollama Compatibility
@@ -2440,6 +2449,7 @@ Persistent conversational/factual memory store, scoped per API key / session.
 | GET    | `/api/memory`        | List memories — `?apiKeyId=`, `?type=`, `?sessionId=`, `?q=`, with `offset/limit` or `page/limit` pagination |
 | POST   | `/api/memory`        | Create memory — body validated by Zod: `{content, key, type?, sessionId?, apiKeyId?, metadata?, expiresAt?}` |
 | GET    | `/api/memory/[id]`   | Retrieve one memory                                                                                          |
+| PUT    | `/api/memory/[id]`   | Update `type`, `key`, `content`, `metadata` or `apiKeyId`; 409 `MEMORY_KEY_CONFLICT` on a duplicate name     |
 | DELETE | `/api/memory/[id]`   | Delete a memory                                                                                              |
 | GET    | `/api/memory/health` | Memory subsystem health (DB connectivity, embeddings backend, vector index status)                           |
 

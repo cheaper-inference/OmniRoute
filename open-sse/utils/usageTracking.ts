@@ -3,7 +3,11 @@
  */
 
 import { appendRequestLog } from "@/lib/usageDb";
-import { cacheCreationFields, readCacheWriteUsage } from "./cacheWriteUsage.ts";
+import {
+  applyCacheWriteAlias,
+  cacheCreationFields,
+  readCacheWriteUsage,
+} from "./cacheWriteUsage.ts";
 import {
   getLoggedInputTokens,
   getLoggedOutputTokens,
@@ -430,6 +434,13 @@ export function filterUsageForFormat(usage: UsageLike | null | undefined, target
   }
 
   if (fields === formatFields.default) {
+    // The usage of a stream is rebuilt here, so the opt-in alias is added to the rebuilt details.
+    const details = applyCacheWriteAlias(
+      { ...convertedUsage.prompt_tokens_details },
+      convertedUsage.cache_creation_input_tokens || undefined
+    );
+    if (details.cache_write_tokens !== undefined) convertedUsage.prompt_tokens_details = details;
+
     // Re-emit the provider-billed cost as a bare USD number (OpenRouter's own shape),
     // also when only the normalized `cost_usd` survived extraction. Never estimated.
     const reportedCostUsd = pickReportedCostUsd(convertedUsage);
@@ -476,6 +487,17 @@ function hasValue(value: unknown): boolean {
   if (Array.isArray(value)) return value.length > 0;
   if (typeof value === "object") return Object.keys(value).length > 0;
   return true;
+}
+
+/** Hosted search or fetch tools and url sources add input the request body does not hold. */
+function bringsRemoteContext(value: unknown, depth = 0): boolean {
+  if (!value || typeof value !== "object" || depth > 8) return false;
+  if (Array.isArray(value)) return value.some((item) => bringsRemoteContext(item, depth + 1));
+
+  const { type, source } = value as { type?: unknown; source?: { type?: unknown } | null };
+  if (typeof type === "string" && /^web_(search|fetch)/.test(type)) return true;
+  if ((type === "image" || type === "document") && source?.type === "url") return true;
+  return Object.values(value).some((nested) => bringsRemoteContext(nested, depth + 1));
 }
 
 function hasRemoteContextReference(value: unknown, depth = 0): boolean {
@@ -536,16 +558,22 @@ function tokenNumber(value: unknown): number {
  */
 export type RequestUsageBasis = {
   bodyBytes(): number | null;
+  remoteContext(): boolean;
   inputEstimate(): number;
 };
 
 export function createRequestUsageBasis(body: unknown): RequestUsageBasis {
   let bodyBytes: number | null | undefined;
+  let remoteContext: boolean | undefined;
   let inputEstimate: number | undefined;
   return {
     bodyBytes() {
       if (bodyBytes === undefined) bodyBytes = getSerializedBodyBytes(body);
       return bodyBytes;
+    },
+    remoteContext() {
+      if (remoteContext === undefined) remoteContext = bringsRemoteContext(body);
+      return remoteContext;
     },
     inputEstimate() {
       if (inputEstimate === undefined) inputEstimate = estimateInputTokens(body);
@@ -568,7 +596,8 @@ function isInputTokenCountPlausibleForBasis(
   const bodyBytes = basis.bodyBytes();
   if (bodyBytes === null) return true;
   const maximum = bodyBytes * INPUT_USAGE_BYTE_MULTIPLIER + INPUT_USAGE_FIXED_ALLOWANCE;
-  return inputTokens <= maximum;
+  // Only the upper bound is waived: a reported 0 is still repaired (#10705).
+  return inputTokens <= maximum || basis.remoteContext();
 }
 
 /**

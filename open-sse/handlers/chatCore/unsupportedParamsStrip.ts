@@ -41,6 +41,12 @@ export function stripUnsupportedParams(
     }
   }
 
+  // Providers accept top_logprobs only next to logprobs.
+  if (strippedParams.includes("logprobs") && Object.hasOwn(body, "top_logprobs")) {
+    strippedParams.push("top_logprobs");
+    delete body.top_logprobs;
+  }
+
   if (unsupported.includes("tools") && Array.isArray(body.messages)) {
     body.messages = flattenToolHistory(body.messages as Record<string, unknown>[]);
   }

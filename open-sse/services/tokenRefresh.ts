@@ -70,6 +70,7 @@ import { refreshChatGptToken } from "./tokenRefresh/providers/chatgpt.ts";
 import { refreshCursorToken } from "./tokenRefresh/providers/cursor.ts";
 import { refreshOpenferenceToken } from "./tokenRefresh/providers/openference.ts";
 import { refreshKiroToken } from "./tokenRefresh/providers/kiro.ts";
+import { refreshGrokBuildToken } from "./tokenRefresh/providers/grokCli.ts";
 import { qwenworkOrigin, refreshQwenworkToken } from "./qwenwork.ts";
 import { refreshQoderToken } from "./tokenRefresh/providers/qoder.ts";
 import { refreshGitHubToken } from "./tokenRefresh/providers/github.ts";
@@ -523,6 +524,14 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
         proxyConfig
       );
 
+    case "grok-cli":
+      return await refreshGrokBuildToken(
+        credentials.refreshToken,
+        credentials.providerSpecificData,
+        log,
+        proxyConfig
+      );
+
     case "muse-code":
       return await refreshMuseCodeToken(
         credentials.refreshToken,
@@ -887,17 +896,19 @@ function refreshIdentity(
 /**
  * Reuse a newer token persisted for this connection (another instance may have refreshed it).
  * Returns { result } when the caller must return it, or undefined to continue refreshing.
+ * `storedRow` is the connection row when the caller already read it.
  */
 async function resolveFromDbConnection(
   provider,
   credentials,
   identity: string,
-  log
+  log,
+  storedRow = null
 ): Promise<{ result: unknown } | undefined> {
   if (!credentials.connectionId) return undefined;
   try {
     const { getProviderConnectionById } = await import("@/lib/db/providers");
-    const dbConnection = await getProviderConnectionById(credentials.connectionId);
+    const dbConnection = storedRow ?? (await getProviderConnectionById(credentials.connectionId));
     if (
       provider === "qwenwork-enterprise" &&
       dbConnection?.refreshToken &&
@@ -979,7 +990,8 @@ async function observeRefreshOutcome(
 async function _refreshWithFreshCredentials(provider, credentials, log, proxyConfig) {
   const identity = refreshIdentity(provider, credentials);
   const rotated = lookupRotation(identity, credentials.refreshToken);
-  if (rotated) {
+  const newerLogin = rotated && (await readNewerStoredLogin(rotated.result, credentials, identity));
+  if (rotated && !newerLogin) {
     log?.info?.(
       "TOKEN_REFRESH",
       `Rotation map hit for ${provider}. Returning cached rotated tokens (avoids family-revoke).`
@@ -987,7 +999,7 @@ async function _refreshWithFreshCredentials(provider, credentials, log, proxyCon
     return rotated.result;
   }
 
-  const fromDb = await resolveFromDbConnection(provider, credentials, identity, log);
+  const fromDb = await resolveFromDbConnection(provider, credentials, identity, log, newerLogin);
   if (fromDb) return fromDb.result as Awaited<ReturnType<typeof _getAccessTokenInternal>>;
 
   // The server already rejected this exact refresh token as dead; do not present it again.
@@ -1023,6 +1035,25 @@ async function _refreshWithFreshCredentials(provider, credentials, log, proxyCon
   }
 
   return result;
+}
+
+/**
+ * The connection row when its login rotated again after this cached rotation, else null. The
+ * cached tokens are used by then, and a caller that saves them would undo the newer login.
+ */
+async function readNewerStoredLogin(cached: { refreshToken: string }, credentials, identity) {
+  if (!credentials.connectionId) return null;
+  try {
+    const { getProviderConnectionById } = await import("@/lib/db/providers");
+    const row = await getProviderConnectionById(credentials.connectionId);
+    const stored = row?.refreshToken;
+    if (!stored || stored === credentials.refreshToken || stored === cached.refreshToken)
+      return null;
+    // The cache already saw this stored token used: the row is behind, not newer.
+    return lookupRotation(identity, stored) ? null : row;
+  } catch {
+    return null; // unreadable row: keep the cached tokens, as without this check
+  }
 }
 
 /**
