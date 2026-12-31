@@ -68,10 +68,10 @@ function mergeVisibility(
   const result: ManagedService[] = models.map((model) => {
     const kind = serviceKind(model);
     if (!kind || kind === "webFetch" || kind === "webSearch") return model;
-    // Only a root identical to the qualified listing carries its own prefix.
-    // A nested ID keeps that prefix as part of its name. Either row may have
-    // disappeared since the scoped read, so never try the other row's key.
-    const id = model.qualifiedId === model.id ? bareId(model.id, model.owned_by) : model.id;
+    // Both reads expose the published ID, even when sync kept an alias in
+    // the stored root. Strip one listing prefix on each side; any remaining
+    // prefix is part of the model name. Never fall back to another row's key.
+    const id = model.qualifiedId ? bareId(model.qualifiedId, model.owned_by) : model.id;
     const key = `${kind}:${id}`;
     const match = index.get(key);
     if (!match) return id === model.id ? model : { ...model, id };
@@ -128,8 +128,9 @@ export function useManagedServices(
     return () => controller.abort();
   }, [source, provider, alias, display]);
   const models = useMemo(() => {
-    if (!source || result?.source !== source) return source ?? [];
-    return mergeVisibility(source, indexVisibility(result.rows, provider, alias, display));
+    if (!source) return [];
+    const rows = result?.source === source ? result.rows : [];
+    return mergeVisibility(source, indexVisibility(rows, provider, alias, display));
   }, [source, result, provider, alias, display]);
   return { models, visibilityBusy, applyVisibility, retry: catalog.retry };
 }

@@ -301,14 +301,15 @@ describe("Provider service catalog", () => {
     }
   );
 
-  it.each(["alias", "nested", "nested-pruned", "alias-pruned"])(
+  it.each(["alias", "canonical", "nested", "nested-pruned", "alias-pruned", "canonical-pruned"])(
     "matches only the intended synced OCR visibility target (%s)",
     async (scenario) => {
       const nested = scenario.startsWith("nested");
+      const canonical = scenario.startsWith("canonical");
       const pruned = scenario.endsWith("-pruned");
       const root = "ali/fixture-ocr";
-      const qualifiedId = nested ? `alibaba/${root}` : root;
-      const target = nested ? root : "fixture-ocr";
+      const qualifiedId = nested ? `alibaba/${root}` : canonical ? "alibaba/fixture-ocr" : root;
+      const target = nested || canonical ? root : "fixture-ocr";
       let hidden = false;
       const patches: unknown[] = [];
       vi.stubGlobal(
@@ -329,7 +330,9 @@ describe("Provider service catalog", () => {
             });
             const models = pruned ? [] : [row(qualifiedId, target, hidden)];
             models.unshift(
-              nested ? row(root, "fixture-ocr", false) : row(`alibaba/${root}`, root, false)
+              nested
+                ? row(root, "fixture-ocr", false)
+                : row(`alibaba/${root}`, `alibaba/${root}`, false)
             );
             return Response.json({ catalog: { alibaba: { models } } });
           }
