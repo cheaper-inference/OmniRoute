@@ -102,8 +102,8 @@ test("the Anthropic API-key route is not changed", async () => {
   assert.equal(answer.sent, undefined);
 });
 
-test("compaction reserves no default output room for a compatible node", () => {
+test("compaction reserves only the least output room for a compatible node", () => {
   const body = { messages: [] };
-  assert.equal(requiredOutputHeadroom(body, "openai", "claude", MODEL, NODE), 0);
+  assert.equal(requiredOutputHeadroom(body, "openai", "claude", MODEL, NODE), 1024);
   assert.equal(requiredOutputHeadroom(body, "openai", "claude", MODEL, "anthropic"), 64000);
 });

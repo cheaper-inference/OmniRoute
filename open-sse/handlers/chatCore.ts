@@ -2596,7 +2596,8 @@ async function handleChatCoreInner({
   const requiredHeadroom =
     protectLiveZonePrefix && contextLimitEnforced && !contextWindowChecksDisabled && body
       ? requiredOutputHeadroom(
-          body as Record<string, unknown>, sourceFormat, targetFormat, effectiveModel, provider
+          body as Record<string, unknown>, sourceFormat, targetFormat, effectiveModel, provider,
+          finalContextLimit
         )
       : 0;
   // Unsourced limits (contextLimitEnforced false) get no headroom, so the ceiling stays
@@ -3192,8 +3193,8 @@ async function handleChatCoreInner({
     });
   }
   const room = outputBudget.availableOutputTokens;
-  translatedBody = fitNodeOutputBudget(finalizedRequest.translatedBody, provider, targetFormat, room);
-  const { requestToolIdentityMap, toolNameMap } = finalizedRequest;
+  const { translatedBody: fittableBody, requestToolIdentityMap, toolNameMap } = finalizedRequest;
+  translatedBody = fitNodeOutputBudget(fittableBody, provider, targetFormat, room, log);
 
   // Strip unsupported parameters for reasoning models (o1, o3, etc.) and any
   // provider that can't accept them at all (e.g. AI Horde's raw completion
