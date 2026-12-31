@@ -1,4 +1,4 @@
-import { isAnsweredByBuiltin } from "@/lib/providers/providerPrefixCollision";
+import { isAnsweredByBuiltin } from "@/lib/providers/builtinPrefix";
 import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
 import { getProviderNodeIdsByPrefixSync, getProviderNodePrefixSync } from "../providers/nodePrefix";
 

@@ -1,4 +1,3 @@
-import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { isSystemOneBuiltinPrefix } from "@omniroute/open-sse/config/systemOneRegistry.ts";
 import { getProviderConnectionsCount } from "@/lib/db/providers";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
@@ -7,6 +6,7 @@ import {
   SYSTEM_ONE_NODE_TYPE,
 } from "@/shared/constants/systemOneProvider";
 import type { PrefixShadowedDiagnostic } from "@/shared/utils/providerConnectionStatus";
+import { builtinForPrefix } from "./builtinPrefix";
 
 interface ProviderPrefixCollision {
   nodeId: string;
@@ -18,16 +18,6 @@ interface ProviderPrefixCollision {
 
 const compatibleTypes = new Set(["openai-compatible", "anthropic-compatible"]);
 const warnedStates = new Map<string, string>();
-
-function builtinForPrefix(prefix: string): string | undefined {
-  return Object.values(REGISTRY).find((entry) => entry.id === prefix || entry.alias === prefix)?.id;
-}
-
-/** Whether a connected built-in provider answers to the prefix, ahead of a node that has it. */
-export function isAnsweredByBuiltin(prefix: string): boolean {
-  const provider = builtinForPrefix(prefix);
-  return provider !== undefined && getProviderConnectionsCount({ provider, isActive: true }) > 0;
-}
 
 /** The built-in provider that a node's prefix names. System One reserves ids that chat does not. */
 function builtinForNode(type: unknown, prefix: string): string | undefined {

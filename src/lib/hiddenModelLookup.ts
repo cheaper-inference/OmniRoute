@@ -1,7 +1,7 @@
 import { resolveCanonicalProviderModel } from "@omniroute/open-sse/services/modelCanonicalization.ts";
 import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
 import { selectCompatibleNodeForPrefix, type CompatibleNodeLike } from "./providerNodePrefixes";
-import { isAnsweredByBuiltin } from "./providers/providerPrefixCollision";
+import { isAnsweredByBuiltin } from "./providers/builtinPrefix";
 
 type HiddenModels = ReadonlyMap<string, ReadonlySet<string>>;
 

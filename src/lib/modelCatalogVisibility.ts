@@ -1,6 +1,6 @@
 import { createHiddenModelLookup } from "@/lib/hiddenModelLookup";
 import { selectCompatibleNodeForPrefix, type CompatibleNodeLike } from "@/lib/providerNodePrefixes";
-import { isAnsweredByBuiltin } from "@/lib/providers/providerPrefixCollision";
+import { isAnsweredByBuiltin } from "@/lib/providers/builtinPrefix";
 
 /** One `(provider, modelId)` pair the `PATCH /api/provider-models` visibility toggle writes. */
 export type CatalogVisibilityTarget = { provider: string; modelId: string };

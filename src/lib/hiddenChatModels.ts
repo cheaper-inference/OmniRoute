@@ -1,7 +1,7 @@
 import { getHiddenModelsByProvider } from "./db/models";
 import { getCachedProviderNodes } from "./db/readCache";
 import { selectCompatibleNodeForPrefix } from "./providerNodePrefixes";
-import { isAnsweredByBuiltin } from "./providers/providerPrefixCollision";
+import { isAnsweredByBuiltin } from "./providers/builtinPrefix";
 
 /** One DB visibility snapshot, shared by nested combos and their target filters. */
 export async function getHiddenChatModels(): Promise<Map<string, Set<string>>> {
