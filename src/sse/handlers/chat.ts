@@ -63,6 +63,7 @@ import {
 import { estimateTokens } from "@omniroute/open-sse/services/contextManager.ts";
 import { getCodexPlanType } from "@omniroute/open-sse/services/codexPlanEligibility.ts";
 import { getCombo } from "../services/model";
+import { continuationInput } from "@omniroute/open-sse/utils/responsesContinuationInput.ts";
 import {
   expandItemReferences,
   findStoredResponse,
@@ -979,9 +980,7 @@ async function handleAdmittedChat(
       if ("rejection" in passed) return passed.rejection;
       body = passed.body;
     } else {
-      const deltaInput = Array.isArray((body as { input?: unknown }).input)
-        ? (body as { input: unknown[] }).input
-        : [];
+      const deltaInput = continuationInput(body.input) ?? [];
       body = { ...body, input: withStoredHistory(deltaInput, stored) };
       delete (body as { previous_response_id?: unknown }).previous_response_id;
       // resume flag for the attempt store in handleChatCore (inherited downstream via body).
@@ -1014,16 +1013,15 @@ async function handleAdmittedChat(
   clientRawRequest = chatAdmission.resolveClientRawAfterAdmission(clientRawRequest, () =>
     deferredClientRawBody.withClientBody((b) => buildClientRawRequest(request, b, signal))
   );
-  // Sibling of clientRawRequest.body, not a replacement: .body stays the raw
-  // pre-reconstruction client bytes (see captureDeferredClientRawBody), while
-  // this is the `input` actually dispatched with -- after the
-  // previous_response_id reconstruction above ran, when it applies. A future
-  // continuation lookup against THIS response must resolve from this field,
-  // not the raw one. See the logClientRawRequest doc comment in requestLogger.ts.
-  if (clientRawRequest && Array.isArray((body as { input?: unknown }).input)) {
-    (clientRawRequest as { effectiveInput?: unknown }).effectiveInput = (
-      body as { input: unknown[] }
-    ).input;
+  // Local reconstruction removes the id. A remaining id needs the upstream's
+  // history: never save this delta as complete input. Keep .body untouched.
+  if (
+    clientRawRequest &&
+    typeof body.previous_response_id !== "string" &&
+    (sourceFormat === FORMATS.OPENAI_RESPONSES || Array.isArray(body.input))
+  ) {
+    const effectiveInput = continuationInput(body.input);
+    if (effectiveInput) clientRawRequest.effectiveInput = effectiveInput;
   }
 
   // Guardrail pre-call pipeline — prompt injection, PII masking, and future custom rules.
