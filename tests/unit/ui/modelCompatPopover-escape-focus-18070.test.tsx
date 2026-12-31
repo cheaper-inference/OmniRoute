@@ -16,7 +16,9 @@ let root: Root;
 
 async function flushEffects() {
   await act(async () => {
-    await Promise.resolve();
+    // When the panel closes, Radix moves the focus in a 0 ms timer, and act() alone does not wait
+    // for timers. Timers with the same delay run in order, so this one ends after that one.
+    await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
 

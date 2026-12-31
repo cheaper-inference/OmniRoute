@@ -30,11 +30,16 @@ type ConsoleMethod = (...args: unknown[]) => void;
  * runs with `--test-isolation=none`, so a patched console or a leaked stream listener would
  * otherwise persist across every subsequent test file in the process.
  */
-let savedConsoleMethods: Partial<Record<string, ConsoleMethod>> | null = null;
+let savedConsoleMethods: Record<(typeof CONSOLE_LEVELS)[number][0], ConsoleMethod> | null = null;
 let streamErrorHandler: ((err: unknown) => void) | null = null;
 
 function isEpipe(error: unknown): boolean {
-  return (error as NodeJS.ErrnoException | null)?.code === "EPIPE";
+  return (
+    error !== null &&
+    (typeof error === "object" || typeof error === "function") &&
+    "code" in error &&
+    error.code === "EPIPE"
+  );
 }
 
 /**
@@ -74,13 +79,13 @@ function installStdioErrorGuard(): void {
 /**
  * Map console method names to log levels.
  */
-const LEVEL_MAP: Record<string, string> = {
-  debug: "debug",
-  log: "info",
-  info: "info",
-  warn: "warn",
-  error: "error",
-};
+const CONSOLE_LEVELS = [
+  ["debug", "debug"],
+  ["log", "info"],
+  ["info", "info"],
+  ["warn", "warn"],
+  ["error", "error"],
+] as const;
 
 /**
  * Ensure the log directory exists.
@@ -231,7 +236,7 @@ function shouldSuppressErrorEntry(message: string): boolean {
   if (recentErrorEntries.size >= ERROR_MAX_TRACKED) {
     // Map preserves insertion order; evict oldest as a backstop against a unique-message burst.
     const oldest = recentErrorEntries.keys().next();
-    if (!oldest.done) recentErrorEntries.delete(oldest.value);
+    if (oldest.done === false) recentErrorEntries.delete(oldest.value);
   }
 
   recentErrorEntries.set(message, now);
@@ -302,7 +307,7 @@ function writeEntry(level: string, args: unknown[]) {
 }
 
 function shouldIgnoreConsoleWriteError(error: unknown): boolean {
-  return error instanceof Error && (error as NodeJS.ErrnoException).code === "EPIPE";
+  return error instanceof Error && isEpipe(error);
 }
 
 /**
@@ -333,32 +338,20 @@ export function initConsoleInterceptor(): void {
   // restoring a bound copy would change function identity and defeat the save/restore that
   // existing console-mocking tests rely on.
   savedConsoleMethods = {
-    log: console.log as ConsoleMethod,
-    info: console.info as ConsoleMethod,
-    warn: console.warn as ConsoleMethod,
-    error: console.error as ConsoleMethod,
-    debug: console.debug as ConsoleMethod,
+    log: console.log,
+    info: console.info,
+    warn: console.warn,
+    error: console.error,
+    debug: console.debug,
   };
 
-  // Save original methods
-  const originalMethods = {
-    log: console.log.bind(console),
-    info: console.info.bind(console),
-    warn: console.warn.bind(console),
-    error: console.error.bind(console),
-    debug: console.debug.bind(console),
-  };
-
-  // Patch each console method
-  for (const [method, level] of Object.entries(LEVEL_MAP)) {
-    const original = originalMethods[method as keyof typeof originalMethods];
-    if (!original) continue;
-
-    (console as unknown as Record<string, unknown>)[method] = (...args: unknown[]) => {
+  for (const [method, level] of CONSOLE_LEVELS) {
+    const original: ConsoleMethod = savedConsoleMethods[method].bind(console);
+    console[method] = (...args: unknown[]) => {
       writeEntry(level, args);
       try {
         original(...args);
-      } catch (error) {
+      } catch (error: unknown) {
         if (!shouldIgnoreConsoleWriteError(error)) throw error;
       }
     };
@@ -380,8 +373,8 @@ export const __consoleInterceptorInternals = {
       streamErrorHandler = null;
     }
     if (savedConsoleMethods) {
-      for (const [method, fn] of Object.entries(savedConsoleMethods)) {
-        if (fn) (console as unknown as Record<string, unknown>)[method] = fn;
+      for (const [method] of CONSOLE_LEVELS) {
+        console[method] = savedConsoleMethods[method];
       }
       savedConsoleMethods = null;
     }

@@ -29,6 +29,7 @@ import {
   mediaGenerationOptionsResponse,
   promptRequiredResponse,
   readMediaGenerationBody,
+  resolveMediaBillingDuration,
   successfulMediaGenerationResponse,
 } from "@/app/api/v1/_shared/mediaGenerationRoute";
 import type { MediaGenerationResultLike } from "@/app/api/v1/_shared/mediaGenerationRoute";
@@ -224,12 +225,12 @@ async function postHandler(request, context) {
 
   await clearErrorAfterMediaSuccess(credentials, "VIDEO", log);
   return successfulMediaGenerationResponse({
-    result: { data: result.data },
+    result: { data: result.data, costUsd: result.costUsd },
     billingMode: "video",
     provider,
     model: body.model,
     startTime,
-    duration: body.duration,
+    duration: resolveMediaBillingDuration(result, body.duration),
     apiKeyId: policy.apiKeyInfo?.id,
   });
 }

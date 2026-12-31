@@ -135,6 +135,12 @@ event, which GitHub sends for two different things:
 
 An `edited` event that names neither change runs everything.
 
+The two checks that read the text run again on a title or body edit, in a small workflow of their
+own, `pr-metadata-checks.yml` (check `PR metadata checks`): `check-ai-attribution.mjs` on the title
+and body, and `check-pr-evidence.mjs` on the body. It skips drafts and closed pull requests. No
+branch rule or queue requires it, and it does not change the verdict of `Gate / CI`: a pull request
+that is red there because of its body still needs a push after the edit.
+
 A skipped job is named by its unevaluated `name:` expression, so each job whose check a
 consumer reads by name (`Gate / CI`, `Gate / Quality`, `Merge integrity (changelog + generated
 skills)`, `API Route Typecheck`) has an expression name. The skipped job of an edit run then
@@ -143,8 +149,9 @@ branch rules, Mergify and omni-queue. A skipped check with the required name wou
 passed to the branch rules and as failed to Mergify, which dequeued #18961 on one (2026-11-04).
 omni-queue does not let a run that concluded `skipped` supersede the real runs
 on that head ([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)).
-The contract is pinned by `tests/unit/ci-mergify-candidate.test.mjs` and
-`tests/unit/merge-queue/workflows.test.mjs`.
+The contract is pinned by `tests/unit/ci-mergify-candidate.test.mjs`,
+`tests/unit/merge-queue/workflows.test.mjs` and
+`tests/unit/pr-metadata-checks-workflow.test.mjs`.
 
 ### Retained evidence in the acceptance reducer
 
@@ -421,6 +428,24 @@ measurement is missing.
 | `check:vuln-ratchet`     | Dependency vulnerabilities (osv-scanner) do not regress — `--ratchet` fails as INCOMPLETE (exit 2) if unmeasured                                                                                | **Blocking with --ratchet**                       |
 | `check:workflows`        | Workflow lint (actionlint + zizmor); missing/broken scanners, invalid reports or missing ratchet baseline fail as INCOMPLETE. Valid findings follow the selected strict/advisory/ratchet policy | Execution required; zizmor ratchet blocking in CI |
 | `check:openapi-breaking` | Public API contract against pinned event commits (PR merge-base, push before, merge-group base; scheduled/manual checkout first parent); required measurement fails closed                      | **Blocking with --ratchet**                       |
+
+#### Secret scan coverage and Git history
+
+`check:secrets` scans the bounded directory list (`SECRET_SCAN_DIRS`) plus, in a temporary
+directory, the tracked files at the repository root. The list includes `tests/` and `docs/`.
+The temporary root directory keeps `node_modules/` and every other directory out of the walk,
+so the gate stays inside the job's time budget. A regression test fails when one of these
+locations is dropped from the scan. Known fake values in test fixtures and documentation
+examples are allowlisted individually in `.gitleaks.toml`, each with its reason; a new value
+still counts as a finding.
+
+The full Git history is **not** scanned on a schedule. The CI working-tree scan covers every
+tracked location above and the pre-commit `--staged` scan covers each commit's staged files,
+but neither claims historical coverage. A recurring `gitleaks git` history walk would rescan
+every historical blob on every run, would need its own baseline for test fixtures whose paths
+have changed since they were committed, and grows without bound as history grows; that ongoing cost was not accepted for
+this gate. If a leak is suspected in history, run `gitleaks git` locally against the affected
+range and rotate the credential.
 
 ### Job: `docs-sync-strict`
 

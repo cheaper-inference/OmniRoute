@@ -251,6 +251,11 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 You can reorder combo cards directly in **Dashboard → Combos** by dragging the handle on each card. The order is stored in SQLite and restored on reload.
 
+For a combo with no Chat targets, its card shows the number of targets configured for
+each non-empty capability route. Edit opens on Chat if it has targets, or on the first
+configured capability otherwise. In Guided mode, the Steps stage shows the selected
+route's targets; switching capabilities from Steps keeps that stage open.
+
 ### Find a provider, model, or account
 
 In Create or Edit Combo, the step-by-step Provider, Model, Account, and combo-reference
@@ -375,7 +380,7 @@ Model: cc/claude-opus-4-7
 ### Global npm install (Recommended)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 
 # Create config directory
 mkdir -p ~/.omniroute
@@ -770,6 +775,18 @@ The endpoint applies to API keys only. A Claude OAuth token (`sk-ant-oat…`) on
 keeps Anthropic's own endpoint. Setup tokens belong on the Claude Code provider, see
 [Claude Code with a `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
+### Amazon Bedrock guardrails
+
+To apply a Bedrock guardrail to every chat request of a connection, put these keys in its
+`providerSpecificData` (for example via `PUT /api/providers/{id}`). The dashboard has no field
+for them:
+
+- `guardrailIdentifier`: the guardrail ID or ARN. Without it, no guardrail is sent.
+- `guardrailVersion`: the version to use. The default is `DRAFT`.
+- `guardrailTrace`: `enabled`, `disabled` or `enabled_full`. It is optional.
+
+The guardrail covers chat, with or without streaming. It does not cover embeddings.
+
 ### Custom OpenAI-Compatible Providers
 
 Any gateway that speaks the OpenAI API (a self-hosted proxy, vLLM, a third-party aggregator)
@@ -827,10 +844,10 @@ These keys go in a connection's `providerSpecificData` (for example via
   Anthropic-compatible proxies. It is off by default. OpenAI-compatible connections also have it in
   the dashboard, as **Cache control passthrough** in the Add and Edit connection dialogs. That
   option is not enough on its own. With **Client Cache Control** on automatic (the default), markers
-  are kept only for Claude Code requests, and only when the connection also sets
-  `cache.supportsPromptCaching` to `true`, as in the example below. To keep them for every client,
-  leave the passthrough on and set **Client Cache Control** to **Always Preserve**. `PUT` replaces the
-  whole `cache` object, so send both keys.
+  are kept only when the connection also sets `cache.supportsPromptCaching` to `true`, as in the
+  example below. To keep them without that key, leave the passthrough on and set
+  **Client Cache Control** to **Always Preserve**. `PUT` replaces the whole `cache` object, so send
+  both keys.
 
 ```json
 {
@@ -1234,6 +1251,10 @@ through OpenRouter if only OpenRouter has a key.
 - `nvidia/` (Parakeet, Canary)
 - `huggingface/` (whisper variants)
 - `qwen/`
+- `lemonfox/` (Whisper large-v3)
+- `speechflow/` (reads the audio as English unless the request names a language)
+- `voicegain/` (up to 60 seconds of audio)
+- `google-cloud-speech/` (about one minute of audio, and no MP3)
 
 **Text-to-Speech (`POST /v1/audio/speech`)** providers:
 
@@ -1245,12 +1266,14 @@ through OpenRouter if only OpenRouter has a key.
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` (every model except `tts-ai/kokoro` needs a `voice` in the request)
 
 Supported audio formats for transcription: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. TTS output formats depend on the provider (mp3, wav, opus, pcm, mulaw).
 

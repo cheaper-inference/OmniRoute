@@ -1,0 +1,1 @@
+- **fix(models):** Preserve explicitly declared image, audio, video and PDF MIME input capabilities from OpenCode Go and OpenCode Zen model sync, including nested input modalities. ([#24626](https://github.com/cheaper-inference/OmniRoute/pull/24626) — thanks @kefasjw)

@@ -1,3 +1,4 @@
+import { normalizeResponsesCompletedUsage } from "../utils/responsesStreamHelpers.ts";
 import {
   copyOpenAICompatibleReasoningFields,
   getReadableReasoningValue,
@@ -189,6 +190,13 @@ export interface SanitizeOpenAIResponseOptions {
   parseTextualReasoningTags?: boolean;
 }
 
+/** Search-grounded providers list the sources next to `choices`; without them `[1]` points nowhere. */
+function copySourceLists(source: JsonRecord, target: JsonRecord): void {
+  for (const key of ["citations", "search_results", "related_questions"]) {
+    if (Array.isArray(source[key])) target[key] = source[key];
+  }
+}
+
 export function sanitizeOpenAIResponse(
   body: JsonRecord,
   options?: SanitizeOpenAIResponseOptions
@@ -247,6 +255,7 @@ export function sanitizeOpenAIResponse(
   if (bodyRecord.system_fingerprint) {
     sanitized.system_fingerprint = bodyRecord.system_fingerprint;
   }
+  copySourceLists(bodyRecord, sanitized);
 
   return sanitized;
 }
@@ -356,12 +365,16 @@ function sanitizeMessageContent(msgRecord: JsonRecord, options: ParseOptions = {
     const strippedContent = stripInternalReasoningPlaceholder(
       stripInternalToolEnvelopeText(msgRecord.content)
     );
+    // Reasoning tags are read from the trimmed text; a reply without them keeps its whitespace.
+    const trimmed = strippedContent.trim();
     const nativeReasoning = getReadableReasoningValue(msgRecord);
     const { content, thinking } =
       options.parseTextualReasoningTags === true && !nativeReasoning
-        ? extractThinkingFromContent(strippedContent)
-        : { content: strippedContent, thinking: null };
-    const sanitized: JsonRecord = { content: collapseExcessiveNewlines(content) };
+        ? extractThinkingFromContent(trimmed)
+        : { content: trimmed, thinking: null };
+    const sanitized: JsonRecord = {
+      content: collapseExcessiveNewlines(content === trimmed ? strippedContent : content),
+    };
     if (thinking) sanitized.reasoning_content = thinking;
     return sanitized;
   }
@@ -394,11 +407,12 @@ function applyDotsToolCallSanitization(sanitized: JsonRecord, msgRecord: JsonRec
   // Non-streaming body only: a whole message, so nothing is held back for a later chunk.
   // sanitizeOpenAIResponse normalizes the choice's finish_reason after parsing the calls.
   const dotsResult = parseDotsToolCalls(sanitized.content, { final: true });
+  const visible = dotsResult.content.trim() ? dotsResult.content : null;
   if (dotsResult.toolCalls.length > 0 && !msgRecord.tool_calls && !sanitized.tool_calls) {
-    sanitized.content = dotsResult.content || null;
+    sanitized.content = visible;
     sanitized.tool_calls = dotsResult.toolCalls;
   } else if (dotsResult.content !== sanitized.content) {
-    sanitized.content = dotsResult.content || null;
+    sanitized.content = visible;
   }
 }
 
@@ -575,7 +589,12 @@ function sanitizeResponsesUsage(usage: unknown): unknown {
   sanitized.output_tokens = outputTokens;
   sanitized.total_tokens = totalTokens;
 
-  return normalizeResponsesContextUsage(sanitized);
+  const event = {
+    type: "response.completed",
+    response: { usage: normalizeResponsesContextUsage(sanitized) },
+  };
+  normalizeResponsesCompletedUsage(event);
+  return event.response.usage;
 }
 
 /**
@@ -1211,6 +1230,7 @@ export function sanitizeStreamingChunk(parsed: unknown, fallbackModel?: string |
   if (parsedRecord.system_fingerprint) {
     sanitized.system_fingerprint = parsedRecord.system_fingerprint;
   }
+  copySourceLists(parsedRecord, sanitized);
 
   return sanitized;
 }

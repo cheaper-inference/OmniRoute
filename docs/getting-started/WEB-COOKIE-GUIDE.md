@@ -104,7 +104,7 @@ NoTrack ([notrack.ai](https://notrack.ai)) is a free consumer chat platform with
 4. In OmniRoute, go to **Providers → Add Provider → NoTrack Web (Free)**.
 5. Paste the cookie string into the `apiKey` field and **Save**.
 
-OmniRoute extracts `uid`, `si_usr_id`, and `si_ses_id` from the pasted string and rebuilds a clean `Cookie` header with only those pairs — plus `nt_session` (the `ntk_…` token set for logged-in accounts) when present. If any of the three is missing, the raw pasted string is forwarded unchanged so operators can experiment with alternative shapes.
+OmniRoute extracts `uid`, `si_usr_id`, and `si_ses_id` from the pasted string and rebuilds a clean `Cookie` header with only those pairs — plus `nt_session` (the `ntk_…` token set for logged-in accounts) when present. If any of the three is missing, the pasted string is forwarded unchanged. The connection check then warns which ones are missing, and so does the error when NoTrack refuses a request. Text with none of the four cookies is not sent.
 
 #### Model ids
 

@@ -57,6 +57,7 @@ import { resolveBedrockRegion } from "../config/bedrock.ts";
 import { getGitHubCopilotChatHeaders } from "../config/providerHeaderProfiles.ts";
 import { assertDispatchUrlAllowed, dispatchGuarded } from "../executors/dispatchPin.ts";
 import { prepareCloudflareWorkersAiEmbeddings } from "./cloudflareWorkersAiEmbeddings.ts";
+import { preparePineconeEmbeddings } from "./pineconeEmbeddings.ts";
 
 interface ClientRawRequest {
   endpoint: string;
@@ -154,6 +155,7 @@ interface PreparedEmbeddingRequest {
   upstreamUrl: string;
   headers: Record<string, string>;
   normalizeProviderResponse: ProviderResponseNormalizer;
+  redirect?: "error";
   /** Set only for `nativeInvokeProtocol: "bedrock-invoke"`; built in the prepare stage so client errors are 400s. */
   bedrock?: BedrockEmbeddingPlan;
 }
@@ -523,6 +525,10 @@ async function applyStructuredTransport(
     await prepareBedrockTransport(runtime, prepared);
     return;
   }
+  if (runtime.providerConfig.nativeInvokeProtocol === "pinecone-embed") {
+    Object.assign(prepared, preparePineconeEmbeddings(prepared.upstreamBody, token ?? ""));
+    return;
+  }
   const jinaNative = isJinaNativeEmbeddingInput(runtime.body.input);
   const geminiNative = isGeminiNativeEmbeddingInput(runtime.body.input);
   const canonical = hasStructuredEmbeddingInput(runtime.body.input);
@@ -663,6 +669,7 @@ async function postToProvider(
       method: "POST",
       headers: prepared.headers,
       body: JSON.stringify(body),
+      redirect: prepared.redirect,
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     },
     credentials
@@ -903,9 +910,11 @@ async function handleUpstreamFailure(
   response: Response
 ): Promise<EmbeddingFailure> {
   const isDigitalOcean = runtime.provider === "digitalocean";
-  const errorText = isDigitalOcean
-    ? (await parseUpstreamError(response, runtime.provider)).message
-    : await response.text();
+  const isPinecone = runtime.provider === "pinecone";
+  const errorText =
+    isDigitalOcean || isPinecone
+      ? (await parseUpstreamError(response, runtime.provider)).message
+      : await response.text();
   runtime.log?.error(
     "EMBED",
     `${runtime.provider} error ${response.status}: ${errorText.slice(0, 200)}`
@@ -956,7 +965,7 @@ async function handleUpstreamFailure(
     }
   }
   // DigitalOcean and Cloudflare Workers AI echo request details in their error bodies.
-  const sanitize = isDigitalOcean || runtime.provider === "cloudflare-ai";
+  const sanitize = isDigitalOcean || isPinecone || runtime.provider === "cloudflare-ai";
   return failure(
     response.status,
     sanitize ? sanitizeErrorMessage(errorText) : errorText,

@@ -45,9 +45,12 @@ function litellmBody(count: number) {
 
 function stubFetch(fta: unknown, litellm: unknown) {
   globalThis.fetch = (async (url: string | URL | Request) =>
-    new Response(JSON.stringify(String(url).includes("freetheai.org") ? fta : litellm), {
-      status: 200,
-    })) as typeof fetch;
+    new Response(
+      JSON.stringify(new URL(String(url)).hostname === "freetheai.org" ? fta : litellm),
+      {
+        status: 200,
+      }
+    )) as typeof fetch;
 }
 
 beforeEach(() => {

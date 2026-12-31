@@ -97,6 +97,16 @@ async function starApi(path, opts, init) {
   return { status: response.status, body };
 }
 
+const starConflictStates = {
+  star_login_required: "login_required",
+  star_not_required: "not_required",
+};
+
+function readStarConflict({ status, body }) {
+  const state = status === 409 ? starConflictStates[body?.error?.code] : undefined;
+  return state ? { state } : null;
+}
+
 function readStarResult({ status, body }) {
   const parsed = starResultSchema.safeParse(body);
   return status === 200 && parsed.success ? parsed.data : { state: "error" };
@@ -125,7 +135,10 @@ async function pollForStar(api, { flowId, expiresInSeconds, intervalSeconds }, s
 }
 
 async function authorizeStar(api, sleep, showPrompt) {
-  const { status, body } = await api("/api/radar/star/start", { method: "POST", body: {} });
+  const response = await api("/api/radar/star/start", { method: "POST", body: {} });
+  const conflict = readStarConflict(response);
+  if (conflict) return conflict;
+  const { status, body } = response;
   if (status === 502) return { state: "unavailable" };
   if (status === 503 && body?.error?.code === "star_not_configured")
     return { state: "not_configured" };
@@ -150,10 +163,7 @@ async function runStarAction({ status, forget, recheck }, api, authorize) {
   }
   if (recheck) {
     const response = await api("/api/radar/star/recheck", { method: "POST", body: {} });
-    if (response.status === 409 && response.body?.error?.code === "star_login_required") {
-      return { state: "login_required" };
-    }
-    return readStarResult(response);
+    return readStarConflict(response) ?? readStarResult(response);
   }
   return authorize();
 }

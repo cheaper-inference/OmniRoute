@@ -206,7 +206,7 @@ export function buildClaudePromptCacheLogMeta(
     : [];
 
   const messageBreakpoints = Array.isArray(finalBody.messages)
-    ? finalBody.messages.flatMap((message, messageIndex) => {
+    ? finalBody.messages.flatMap((message: { role?: unknown; content?: unknown }, messageIndex) => {
         if (!message || typeof message !== "object" || !Array.isArray(message.content)) return [];
         const role =
           typeof message.role === "string" && message.role.trim() ? message.role.trim() : "unknown";

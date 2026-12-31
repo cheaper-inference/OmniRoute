@@ -78,14 +78,17 @@ export interface CredentialSelectionOptions {
   /** Sticky preference already applied by the caller; see the selection order in auth.ts. */
   excludeConnectionIds?: string[] | null;
   sessionKey?: string | null;
-  /** Candidate availability checks must not create, touch or replace session bindings. */
+  /**
+   * Candidate availability checks must not create, touch or replace session bindings, nor count
+   * as a use of the account. The two exceptions are listed at `checkOnly` in auth.ts.
+   */
   affinityReadOnly?: boolean;
   sessionAffinityTtlMs?: number | null;
   reserveOAuthSession?: boolean;
   lease?: CredentialLeaseSelectionContext;
   materializeCredentials?: boolean;
   deferLeaseClaim?: boolean;
-  /** Internal: a same-call UNIQUE retry already holds the provider/owner selection lock. */
+  /** Internal: a retry inside the same call already holds the provider/owner selection lock. */
   _leaseRetryWithLockHeld?: boolean;
   /** Internal: freeze the original policy-valid candidate set across lease race/preflight retry. */
   _leaseCandidateIds?: string[];

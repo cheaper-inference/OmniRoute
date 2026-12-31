@@ -140,3 +140,28 @@ test("fixToolAdjacency: reproduces the exact bug - messages.26 orphan", () => {
     : [];
   assert.equal(adjacencyToolUse.length, 0, "fixToolAdjacency removes orphan (adjacency check)");
 });
+
+test("fixToolAdjacency: keeps every call of a parallel OpenAI batch answered by role=tool messages", () => {
+  const call = (id: string) => ({ id, type: "function", function: { name: "f", arguments: "{}" } });
+  const messages = [
+    { role: "user", content: "hello" },
+    { role: "assistant", content: null, tool_calls: [call("a"), call("b")] },
+    { role: "tool", tool_call_id: "a", content: "one" },
+    { role: "tool", tool_call_id: "b", content: "two" },
+    { role: "user", content: "go on" },
+  ];
+
+  assert.deepEqual(fixToolPairs(fixToolAdjacency(messages)), messages);
+});
+
+test("fixToolAdjacency: removes a parallel call whose answer is not in the run of tool messages", () => {
+  const call = (id: string) => ({ id, type: "function", function: { name: "f", arguments: "{}" } });
+  const messages = [
+    { role: "assistant", content: null, tool_calls: [call("a"), call("b")] },
+    { role: "tool", tool_call_id: "a", content: "one" },
+    { role: "user", content: "go on" },
+    { role: "tool", tool_call_id: "b", content: "too late" },
+  ];
+
+  assert.deepEqual(fixToolAdjacency(messages)[0].tool_calls, [call("a")]);
+});

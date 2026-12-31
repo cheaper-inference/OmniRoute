@@ -130,7 +130,7 @@ test("header-only session propagates to prompt_cache_key in all fingerprint mode
   assert.equal(apiKeyBody.prompt_cache_key, sessionUuid);
 });
 
-test("codexPromptCacheKeyScope=thread aligns header-only session prompt_cache_key with converged thread-id", async () => {
+test("codexPromptCacheKeyScope=thread aligns header-only session prompt_cache_key with the converged thread id", async () => {
   const sessionUuid = "019a0000-1111-4222-8333-666666666666";
   const { headers, body } = await captureCodexHttp({
     body: { model: "gpt-5.6-terra", input: [{ role: "user", content: "hi" }] },
@@ -147,8 +147,14 @@ test("codexPromptCacheKeyScope=thread aligns header-only session prompt_cache_ke
   const metadata = (body.client_metadata as Record<string, unknown>) || {};
   assert.notEqual(body.prompt_cache_key, sessionUuid);
   assert.notEqual(body.prompt_cache_key, WORKSPACE_ID);
-  assert.equal(body.prompt_cache_key, headers.get("thread-id"));
-  assert.equal(body.prompt_cache_key, metadata.thread_id);
+  assert.equal(
+    body.prompt_cache_key,
+    getCodexConvergedThreadId(sessionUuid, { workspaceId: WORKSPACE_ID }, "conn-thread-scope")
+  );
+  assert.equal(body.prompt_cache_key, headers.get("session-id"));
+  // #22910: the thread id is the cache key only, not a Codex thread.
+  assert.equal(headers.get("thread-id"), null);
+  assert.equal(metadata.thread_id, undefined);
 });
 
 test("direct withCodexFingerprintCredentials + transformRequest honors header session without body.prompt_cache_key", () => {
@@ -407,7 +413,7 @@ for (const mode of ["session", "device"] as const) {
   });
 }
 
-test("#21317: an explicit client session header still emits Codex session/thread headers", async () => {
+test("#21317: an explicit client session header still emits session headers, but no Codex thread (#22910)", async () => {
   const sessionId = "019a0000-1111-4222-8333-213170000002";
   const model = "gpt-5.6-terra";
   const rawHeaders = { "x-claude-code-session-id": sessionId };
@@ -430,15 +436,17 @@ test("#21317: an explicit client session header still emits Codex session/thread
   });
 
   assert.match(String(body.prompt_cache_key ?? ""), /^omni-session-[A-Za-z0-9_-]{43}$/);
-  assert.ok(headers.get("session_id"), "explicit session header must still produce session_id");
-  assert.ok(headers.get("thread-id"), "explicit session header must still produce thread-id");
-  assert.equal(
-    headers.get("thread-id"),
-    getCodexConvergedThreadId(sessionId, credentials.providerSpecificData, credentials.connectionId)
+  const perAccount = getCodexConvergedThreadId(
+    sessionId,
+    credentials.providerSpecificData,
+    credentials.connectionId
   );
+  assert.equal(headers.get("session_id"), perAccount);
+  assert.equal(headers.get("session-id"), perAccount);
+  assert.equal(headers.get("thread-id"), null);
 });
 
-test("#21317: authenticated prepare + Codex thread scope keeps prompt_cache_key === thread-id", async () => {
+test("#21317: authenticated prepare + Codex thread scope keeps prompt_cache_key on the converged thread id", async () => {
   const sessionId = "019a0000-1111-4222-8333-213170000003";
   const model = "gpt-5.6-terra";
   const rawHeaders = { "x-claude-code-session-id": sessionId };
@@ -460,13 +468,14 @@ test("#21317: authenticated prepare + Codex thread scope keeps prompt_cache_key 
     credentials,
   });
 
-  const threadId = headers.get("thread-id");
   assert.equal(
-    threadId,
+    body.prompt_cache_key,
     getCodexConvergedThreadId(sessionId, credentials.providerSpecificData, credentials.connectionId)
   );
-  assert.equal(body.prompt_cache_key, threadId);
-  assert.equal(body.prompt_cache_key, (body.client_metadata as Record<string, unknown>)?.thread_id);
+  assert.equal(headers.get("session-id"), body.prompt_cache_key);
+  // #22910: the thread id is the cache key only, not a Codex thread.
+  assert.equal(headers.get("thread-id"), null);
+  assert.equal((body.client_metadata as Record<string, unknown>)?.thread_id, undefined);
 });
 
 test("extractClaudeMetadataSessionId rejects malformed, oversized, or account-only values", () => {

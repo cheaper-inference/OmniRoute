@@ -136,9 +136,14 @@ import {
 } from "@/lib/providerModels/modelDiscovery";
 import { selectModelsForImport } from "@/shared/utils/freeModels";
 import { buildProviderModelsUrl, getDiscoveryClientVersionOptions } from "./discoveryClientVersion";
-import { shouldKeepStoredCodexCatalog } from "./codexDegradedGuard";
+import { selectRetainedCodexModels, shouldKeepStoredCodexCatalog } from "./codexDegradedGuard";
 import { getAdobeModels } from "./adobeFireflyDiscovery";
-import { getSyncedAvailableModels, getCustomModels, getModelIsHidden } from "@/lib/db/models";
+import {
+  getSyncedAvailableModels,
+  getCustomModels,
+  getModelIsHidden,
+  removeSyncedAvailableModelsForConnection,
+} from "@/lib/db/models";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
 import { isModelSyncLocalSpawnDenied } from "@/shared/services/modelSyncScheduler";
@@ -148,6 +153,7 @@ import { ensureCursorAutoCatalogEntry } from "@/lib/providerModels/cursorAutoCat
 import { resolveCursorBearerToken } from "@omniroute/open-sse/services/cursorApiKeyAuth.ts";
 import { resolveCopilotDiscoveryToken } from "@/lib/providerModels/copilotDiscoveryToken";
 import { toDiscoveryCatalogModel } from "./discovery/catalogModels";
+import { fetchDataRobotCatalogModels } from "./discovery/datarobot";
 import {
   type JsonRecord,
   asRecord,
@@ -165,7 +171,6 @@ import {
 } from "./discovery/helpers";
 import {
   fetchAntigravityDiscoveryModelsCached,
-  normalizeDataRobotCatalogResponse,
   normalizeOpenAiLikeModelsResponse,
   normalizeSapModelsResponse,
   normalizeAzureModelsResponse,
@@ -453,7 +458,10 @@ export async function GET(
       usesCuratedModelsOnly || isDotHoosh || (refresh && provider === "lmarena");
     let providerSyncedModels: ReturnType<typeof toDiscoveryCatalogModel>[] | null = null;
     try {
-      const allSynced = readsRegistry ? [] : await getSyncedAvailableModels(provider);
+      // Hengpan's model access depends on the key, so another connection's
+      // synced catalog cannot be used as this connection's fallback.
+      const allSynced =
+        readsRegistry || provider === "hengpan" ? [] : await getSyncedAvailableModels(provider);
       const selectableSynced = filterModelsForRoute(provider, allSynced, chatOnly, ownBaseUrl);
       if (selectableSynced.length > 0) {
         providerSyncedModels = selectableSynced.map((model) => toDiscoveryCatalogModel(model));
@@ -1243,15 +1251,17 @@ export async function GET(
         return NextResponse.json({ error: "Invalid DataRobot base URL" }, { status: 400 });
       }
 
-      let response: Response;
+      let catalog: Awaited<ReturnType<typeof fetchDataRobotCatalogModels>>;
       try {
-        response = await safeOutboundFetch(catalogUrl, {
-          ...SAFE_OUTBOUND_FETCH_PRESETS.modelsDiscovery,
-          guard: getProviderOutboundGuard(),
-          proxyConfig: proxy,
-          method: "GET",
-          headers: buildOptionalBearerHeaders(token),
-        });
+        catalog = await fetchDataRobotCatalogModels(catalogUrl, (pageUrl) =>
+          safeOutboundFetch(pageUrl, {
+            ...SAFE_OUTBOUND_FETCH_PRESETS.modelsDiscovery,
+            guard: getProviderOutboundGuard(),
+            proxyConfig: proxy,
+            method: "GET",
+            headers: buildOptionalBearerHeaders(token),
+          })
+        );
       } catch (error) {
         const fallback = buildDiscoveryErrorFallbackResponse(error, {
           cacheWarning: "DataRobot catalog unavailable — using cached catalog",
@@ -1261,22 +1271,21 @@ export async function GET(
         throw error;
       }
 
-      if (!response.ok) {
+      if (catalog.failedStatus) {
         const fallback = buildDiscoveryFallbackResponse({
-          cacheWarning: `Catalog probe failed (${response.status}) — using cached catalog`,
-          localWarning: `Catalog probe failed (${response.status}) — using local catalog`,
-          failure: { status: response.status },
+          cacheWarning: `Catalog probe failed (${catalog.failedStatus}) — using cached catalog`,
+          localWarning: `Catalog probe failed (${catalog.failedStatus}) — using local catalog`,
+          failure: { status: catalog.failedStatus },
         });
         if (fallback) return fallback;
         return NextResponse.json(
-          { error: `Failed to fetch models: ${response.status}` },
-          { status: response.status }
+          { error: `Failed to fetch models: ${catalog.failedStatus}` },
+          { status: catalog.failedStatus }
         );
       }
 
-      const models = normalizeDataRobotCatalogResponse(await response.json());
       return buildApiDiscoveryResponse(
-        models.map((model) => ({
+        catalog.models.map((model) => ({
           ...model,
           owned_by: "datarobot",
         }))
@@ -2434,26 +2443,23 @@ export async function GET(
       const currentCache = staleAstra
         ? cachedDiscoveryModels.filter((model) => !isAstraSlug(model.id))
         : cachedDiscoveryModels;
-      const persistFilteredCacheIfNeeded = async (models: readonly { id: string }[]) => {
-        // A cached read must not drop version-gated rows or renew stale Astra evidence.
-        if (
-          staleAstra ||
-          shouldKeepStoredCodexCatalog(getCodexClientVersionSource(), models, cachedDiscoveryModels)
-        )
-          return;
-        if (
-          cachedDiscoveryModels.length === models.length &&
-          cachedDiscoveryModels.every((model, index) => model.id === models[index]?.id)
-        )
-          return;
+      // Only the retired ids leave, from the rows stored now: discovery waits for the upstream, and
+      // a refresh that stored a newer catalog in that time must keep it. Stale Astra evidence is
+      // hidden from the answer, not retired, so the cleanup does not look at it.
+      const dropRetiredStoredModels = async (catalog: ReturnType<typeof reconcileCodexCatalog>) => {
+        const retained = new Set(
+          selectRetainedCodexModels(currentCache, catalog).map((model) => model.id)
+        );
+        const retiredIds = currentCache.map((model) => model.id).filter((id) => !retained.has(id));
+        if (retiredIds.length === 0) return;
         await runWithCodexConnectionFence(codexFence, () =>
-          persistDiscoveredModels(provider, connectionId, models)
+          removeSyncedAvailableModelsForConnection(provider, connectionId, retiredIds)
         );
       };
 
       if (!refresh && cachedDiscoveryModels.length > 0) {
         const catalog = reconcileCodexCatalog(currentCache);
-        await persistFilteredCacheIfNeeded(catalog.activeModels);
+        await dropRetiredStoredModels(catalog);
         return buildResponse({
           provider,
           connectionId,
@@ -2543,13 +2549,17 @@ export async function GET(
             : !offered && githubCatalogModels.some((model) => model.id === GPT_6_3_ASTRA)
               ? "rollout-unconfirmed"
               : undefined);
-        if (
-          !keepStored ||
-          liveCatalog.activeModels.some((model) => isAstraSlug(model.id)) ||
-          cachedAstra
-        ) {
+        const astraAnswered =
+          cachedAstra || liveCatalog.activeModels.some((model) => isAstraSlug(model.id));
+        if (keepStored && !astraAnswered) {
+          await dropRetiredStoredModels(catalog);
+        } else {
           await runWithCodexConnectionFence(codexFence, () =>
-            persistDiscoveredModels(provider, connectionId, preserved)
+            persistDiscoveredModels(
+              provider,
+              connectionId,
+              selectRetainedCodexModels(preserved, catalog)
+            )
           );
         }
         return buildResponse({
@@ -2573,6 +2583,8 @@ export async function GET(
             mode: codexDiscoveryMode,
             ...(retired.length ? { retired } : {}),
             ...(reason ? { astra: { reason } } : {}),
+            // Model-sync must not import this answer: `models` omits the version-gated stored rows.
+            ...(keepStored ? { storedCatalogKept: true } : {}),
             clientVersion: {
               version: getCodexClientVersion(),
               source: clientVersionSource,
@@ -2630,7 +2642,7 @@ export async function GET(
 
       if (fallbackSource === "cache") {
         const catalog = reconcileCodexCatalog(currentCache, "live", fallbackWarning);
-        await persistFilteredCacheIfNeeded(catalog.activeModels);
+        await dropRetiredStoredModels(catalog);
         return buildResponse({
           provider,
           connectionId,
