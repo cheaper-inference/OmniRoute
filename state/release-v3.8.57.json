@@ -3,30 +3,86 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b285",
+    "batchId": "b286",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b285-241d62ae4d81",
-    "candidateSha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
-    "baseSha": "08d873f12b58644915edc7e6e74d92e65526c7ce",
-    "treeSha": "fac1458367d28afc3b432605fcf5890cdb052359",
+    "candidateRef": "omni-queue/release-v3.8.57/b286-7257b4e9c478",
+    "candidateSha": "7257b4e9c4788b80a110b69a45b689c14f82c16e",
+    "baseSha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
+    "treeSha": "f846fb66ed3e08879d769741fee0fc535a43072c",
     "prs": [
       {
-        "n": 25116,
-        "head": "7f7116eb106be457588449ff37574e0a9ab4c466",
-        "title": "fix(resilience): a Command Code limit on one model rests that model only",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T09:21:01Z"
+        "n": 24971,
+        "head": "efca2852ce2e6afc0362c990495eee335fa337ac",
+        "title": "test: cover mixed and frozen Claude advisor tool lists",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:33:29Z"
       },
       {
-        "n": 25161,
-        "head": "6581b4194e587076d5f4f1087ca82cbe810bc356",
-        "title": "refactor(sse): derive session and image digests through the shared helper",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T09:24:24Z"
+        "n": 24972,
+        "head": "8bc0558a274b68d6fff6bbb47feb52d1cada47dc",
+        "title": "test: cover model alias collisions for empty and sparse paths",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:33:51Z"
+      },
+      {
+        "n": 24974,
+        "head": "f209715e15709a01d4fc64565032be6d1d01425f",
+        "title": "test: cover empty and malformed assistant prefill tails",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:34:16Z"
+      },
+      {
+        "n": 24975,
+        "head": "731b53239197c3ecd3f325947fa0aa2b2b474646",
+        "title": "test: cover mixed combo sorting and ranking failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:34:37Z"
+      },
+      {
+        "n": 24976,
+        "head": "1c8886e25e8b987248ff6d55cd48f83a3a60bf40",
+        "title": "test: cover incomplete and plain text tool previews",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:35:08Z"
+      },
+      {
+        "n": 24978,
+        "head": "069440258573dca309bb4467fbe950e715a27687",
+        "title": "test: distinguish missing and invalid Antigravity credit overrides",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:35:30Z"
+      },
+      {
+        "n": 24980,
+        "head": "263d646a33e3cc6594e5189a5fe825a1a8793cce",
+        "title": "test: cover nested GitHub issue export comments and fallback fields",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:45:15Z"
+      },
+      {
+        "n": 24982,
+        "head": "bcf7932b866f7b237621fcb18c064dcceb6723ad",
+        "title": "test: cover link rendering in mixed and incomplete messages",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:45:40Z"
+      },
+      {
+        "n": 24983,
+        "head": "49a30890b598a677a54b93910f9ee8473ae06a52",
+        "title": "test: cover media retention boundaries and temporary files",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:46:01Z"
+      },
+      {
+        "n": 24984,
+        "head": "b2e4cc35c986cb80488f103bd273cda3ccbceacb",
+        "title": "test: cover missing provider node ids and exact match precedence",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:46:22Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T09:32:45.730Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T09:50:15.561Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "32f639d9055f6b768514cfe455342b93c71d1e73",
@@ -191,11 +247,31 @@
         "title": "fix(sse): keep max_tokens 0 on non-streaming Claude Messages requests",
         "author": "serenity-X",
         "labeledAt": "2026-12-31T09:05:23Z"
+      },
+      {
+        "n": 25116,
+        "head": "7f7116eb106be457588449ff37574e0a9ab4c466",
+        "title": "fix(resilience): a Command Code limit on one model rests that model only",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T09:21:01Z"
+      },
+      {
+        "n": 25161,
+        "head": "6581b4194e587076d5f4f1087ca82cbe810bc356",
+        "title": "refactor(sse): derive session and image digests through the shared helper",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T09:24:24Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
+      "ref": "omni-queue/release-v3.8.57/b285-241d62ae4d81",
+      "status": "green",
+      "startedAt": "2026-12-31T09:32:45.730Z",
+      "signatures": []
+    },
     {
       "baseSha": "08d873f12b58644915edc7e6e74d92e65526c7ce",
       "ref": "omni-queue/release-v3.8.57/b284-08d873f12b58",
@@ -258,73 +334,21 @@
       "status": "green",
       "startedAt": "2026-12-31T06:53:54.473Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d8e37ac570fe725bd8096282f6c403ea0a6ca571",
-      "ref": "omni-queue/release-v3.8.57/b275-d8e37ac570fe",
-      "status": "green",
-      "startedAt": "2026-12-31T06:52:02.067Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 286,
-    "ciRuns": 289,
-    "landedPrs": 1243,
-    "landedBatches": 246,
+    "batchSeq": 287,
+    "ciRuns": 290,
+    "landedPrs": 1245,
+    "landedBatches": 247,
     "redBatches": 33,
     "bisections": 5,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T16:50:41.053Z",
-      "type": "landed",
-      "batchId": "b234",
-      "prs": [
-        22836
-      ],
-      "sha": "fc2b81bd8c997f0e99f437c2e4d956b4d9b67045",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52795378790"
-    },
-    {
-      "at": "2026-12-30T16:51:48.838Z",
-      "type": "batch-started",
-      "batchId": "b236",
-      "prs": [
-        24099
-      ],
-      "sha": "2331ae46696a2148d5bcac7ccbb5e7fb83b68d6e",
-      "detail": "1 PR(s) on 515255d6f7cd; window 12; stacked on b235, compared with a538420529a5",
-      "labeledAt": {
-        "24099": "2026-12-30T16:50:11Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52795378790"
-    },
-    {
-      "at": "2026-12-30T17:19:23.831Z",
-      "type": "checks-green",
-      "batchId": "b235",
-      "prs": [
-        25050,
-        19981,
-        25052,
-        20680,
-        20673,
-        20104,
-        20228,
-        24620,
-        23770,
-        21816
-      ],
-      "sha": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52800919472"
-    },
     {
       "at": "2026-12-30T17:20:19.973Z",
       "type": "land-blessed",
@@ -3744,9 +3768,50 @@
       ],
       "sha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52944320127"
+    },
+    {
+      "at": "2026-12-31T10:02:21.772Z",
+      "type": "land-blessed",
+      "batchId": "b285",
+      "prs": [
+        25116,
+        25161
+      ],
+      "sha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52944320127"
+    },
+    {
+      "at": "2026-12-31T10:02:24.812Z",
+      "type": "landed",
+      "batchId": "b285",
+      "prs": [
+        25116,
+        25161
+      ],
+      "sha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52944320127"
+    },
+    {
+      "at": "2026-12-31T10:03:37.949Z",
+      "type": "batch-started",
+      "batchId": "b287",
+      "prs": [
+        24979,
+        24981
+      ],
+      "sha": "ec19831e532c4aa7071c4c0b1b03314c4125ef81",
+      "detail": "2 PR(s) on 7257b4e9c478; window 12; stacked on b286, compared with 32f639d9055f",
+      "labeledAt": {
+        "24979": "2026-12-31T09:48:59Z",
+        "24981": "2026-12-31T09:49:18Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52944320127"
     }
   ],
-  "updatedAt": "2026-12-31T10:02:19.366Z",
+  "updatedAt": "2026-12-31T10:03:39.123Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3757,85 +3822,29 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T09:49:06.967Z",
+  "lastFullReadAt": "2026-12-31T10:02:31.286Z",
   "stack": [
     {
-      "batchId": "b286",
-      "candidateRef": "omni-queue/release-v3.8.57/b286-7257b4e9c478",
-      "candidateSha": "7257b4e9c4788b80a110b69a45b689c14f82c16e",
-      "baseSha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
+      "batchId": "b287",
+      "candidateRef": "omni-queue/release-v3.8.57/b287-ec19831e532c",
+      "candidateSha": "ec19831e532c4aa7071c4c0b1b03314c4125ef81",
+      "baseSha": "7257b4e9c4788b80a110b69a45b689c14f82c16e",
       "compareSha": "32f639d9055f6b768514cfe455342b93c71d1e73",
-      "treeSha": "f846fb66ed3e08879d769741fee0fc535a43072c",
+      "treeSha": "6de35f4bf164300528bbc98226c3ab9bd57fd48f",
       "prs": [
         {
-          "n": 24971,
-          "head": "efca2852ce2e6afc0362c990495eee335fa337ac",
-          "title": "test: cover mixed and frozen Claude advisor tool lists",
+          "n": 24979,
+          "head": "5d93ce10c5ae268a4037f331b5d44bc021936db5",
+          "title": "test: cover incomplete Cost Explorer breakdowns",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:33:29Z"
+          "labeledAt": "2026-12-31T09:48:59Z"
         },
         {
-          "n": 24972,
-          "head": "8bc0558a274b68d6fff6bbb47feb52d1cada47dc",
-          "title": "test: cover model alias collisions for empty and sparse paths",
+          "n": 24981,
+          "head": "b5d0d51ad38b53351727bdc189b02b4d45fe9d00",
+          "title": "test: cover Kie result parsing and task state precedence",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:33:51Z"
-        },
-        {
-          "n": 24974,
-          "head": "f209715e15709a01d4fc64565032be6d1d01425f",
-          "title": "test: cover empty and malformed assistant prefill tails",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:34:16Z"
-        },
-        {
-          "n": 24975,
-          "head": "731b53239197c3ecd3f325947fa0aa2b2b474646",
-          "title": "test: cover mixed combo sorting and ranking failures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:34:37Z"
-        },
-        {
-          "n": 24976,
-          "head": "1c8886e25e8b987248ff6d55cd48f83a3a60bf40",
-          "title": "test: cover incomplete and plain text tool previews",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:35:08Z"
-        },
-        {
-          "n": 24978,
-          "head": "069440258573dca309bb4467fbe950e715a27687",
-          "title": "test: distinguish missing and invalid Antigravity credit overrides",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:35:30Z"
-        },
-        {
-          "n": 24980,
-          "head": "263d646a33e3cc6594e5189a5fe825a1a8793cce",
-          "title": "test: cover nested GitHub issue export comments and fallback fields",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:45:15Z"
-        },
-        {
-          "n": 24982,
-          "head": "bcf7932b866f7b237621fcb18c064dcceb6723ad",
-          "title": "test: cover link rendering in mixed and incomplete messages",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:45:40Z"
-        },
-        {
-          "n": 24983,
-          "head": "49a30890b598a677a54b93910f9ee8473ae06a52",
-          "title": "test: cover media retention boundaries and temporary files",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:46:01Z"
-        },
-        {
-          "n": 24984,
-          "head": "b2e4cc35c986cb80488f103bd273cda3ccbceacb",
-          "title": "test: cover missing provider node ids and exact match precedence",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:46:22Z"
+          "labeledAt": "2026-12-31T09:49:18Z"
         }
       ],
       "chainPrs": [
@@ -4013,14 +4022,80 @@
           "title": "refactor(sse): derive session and image digests through the shared helper",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-31T09:24:24Z"
+        },
+        {
+          "n": 24971,
+          "head": "efca2852ce2e6afc0362c990495eee335fa337ac",
+          "title": "test: cover mixed and frozen Claude advisor tool lists",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:33:29Z"
+        },
+        {
+          "n": 24972,
+          "head": "8bc0558a274b68d6fff6bbb47feb52d1cada47dc",
+          "title": "test: cover model alias collisions for empty and sparse paths",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:33:51Z"
+        },
+        {
+          "n": 24974,
+          "head": "f209715e15709a01d4fc64565032be6d1d01425f",
+          "title": "test: cover empty and malformed assistant prefill tails",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:34:16Z"
+        },
+        {
+          "n": 24975,
+          "head": "731b53239197c3ecd3f325947fa0aa2b2b474646",
+          "title": "test: cover mixed combo sorting and ranking failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:34:37Z"
+        },
+        {
+          "n": 24976,
+          "head": "1c8886e25e8b987248ff6d55cd48f83a3a60bf40",
+          "title": "test: cover incomplete and plain text tool previews",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:35:08Z"
+        },
+        {
+          "n": 24978,
+          "head": "069440258573dca309bb4467fbe950e715a27687",
+          "title": "test: distinguish missing and invalid Antigravity credit overrides",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:35:30Z"
+        },
+        {
+          "n": 24980,
+          "head": "263d646a33e3cc6594e5189a5fe825a1a8793cce",
+          "title": "test: cover nested GitHub issue export comments and fallback fields",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:45:15Z"
+        },
+        {
+          "n": 24982,
+          "head": "bcf7932b866f7b237621fcb18c064dcceb6723ad",
+          "title": "test: cover link rendering in mixed and incomplete messages",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:45:40Z"
+        },
+        {
+          "n": 24983,
+          "head": "49a30890b598a677a54b93910f9ee8473ae06a52",
+          "title": "test: cover media retention boundaries and temporary files",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:46:01Z"
+        },
+        {
+          "n": 24984,
+          "head": "b2e4cc35c986cb80488f103bd273cda3ccbceacb",
+          "title": "test: cover missing provider node ids and exact match precedence",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:46:22Z"
         }
       ],
-      "startedAt": "2026-12-31T09:50:15.561Z",
+      "startedAt": "2026-12-31T10:03:33.222Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T10:02:19.365Z"
-  }
+  ]
 }
