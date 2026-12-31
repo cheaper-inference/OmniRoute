@@ -20,6 +20,7 @@ const { createProviderConnection } = await import("@/lib/db/providers");
 const { setModelAlias } = await import("@/lib/db/models");
 const { getCombo } = await import("@/sse/services/model");
 const { getAdvertisedAutoIds } = await import("@/app/api/v1/models/autoCatalogIds");
+const { GET: getAutoCatalog } = await import("@/app/api/combos/auto/route");
 const { resolveAutoRouteMedia } = await import("@/lib/guardrails/modalityBridge/autoRouteMedia");
 const { VisionBridgeGuardrail } = await import("@/lib/guardrails/visionBridge");
 const { POST } = await import("@/app/api/v1/chat/completions/route");
@@ -319,6 +320,34 @@ test("images keep to a route when the saved combo cannot be read", async (t) => 
     await bridge.preCall({ model, messages: [{ role: "user", content }] }, { model });
     assert.deepEqual(routes, ["auto/gpt:free"], model);
   }
+});
+
+/** The family cards of the auto combo catalog in the dashboard. */
+async function listFamilyCards() {
+  const response = await getAutoCatalog(new Request("http://localhost/api/combos/auto"));
+  assert.equal(response.status, 200);
+  const { combos } = (await response.json()) as { combos: { id: string; kind: string }[] };
+  return combos.filter(({ kind }) => kind === "family").map(({ id }) => id);
+}
+
+for (const saved of ["Auto/GPT-Sol", "auto/best-gpt-sol"]) {
+  test(`the dashboard has no auto/gpt-sol card when the saved combo ${saved} answers`, async (t) => {
+    const before = await listFamilyCards();
+    assert.ok(before.includes("auto/gpt-sol"), "the account serves a Sol model");
+
+    await saveCombo(t, saved);
+    const after = await listFamilyCards();
+    assert.deepEqual(
+      before.filter((id) => !after.includes(id)),
+      ["auto/gpt-sol"]
+    );
+  });
+}
+
+test("the dashboard keeps the auto/gpt card, which answers in place of a saved combo", async (t) => {
+  await saveCombo(t, "auto/gpt");
+  await saveCombo(t, "auto/gpt:cheap");
+  assert.ok((await listFamilyCards()).includes("auto/gpt"));
 });
 
 test("the model list leaves a family name to the saved combo", () => {

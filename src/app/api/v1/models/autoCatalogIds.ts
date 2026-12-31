@@ -3,7 +3,6 @@ import {
   AUTO_SUFFIX_VARIANTS,
   AUTO_TEMPLATE_VARIANTS,
   createBuiltinAutoCombo,
-  yieldsToSavedCombo,
 } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
 import { VALID_VARIANTS } from "@omniroute/open-sse/services/autoCombo/autoPrefix";
 import {
@@ -11,7 +10,7 @@ import {
   createVirtualAutoComboFromPrepared,
   type PreparedVirtualAutoComboInputs,
 } from "@omniroute/open-sse/services/autoCombo/virtualFactory";
-import { storedAutoComboNames } from "@/lib/combos/storedAutoCombo";
+import { withoutSavedComboIds } from "@/lib/combos/storedAutoCombo";
 
 /**
  * Ids the `/v1/models` catalog advertises for the built-in auto combos.
@@ -38,13 +37,7 @@ export function getAdvertisedAutoIds(
     const id = `auto/${variant}`;
     if (!ids.has(id)) ids.add(id);
   }
-  const savedNames = new Set(
-    savedCombos
-      .filter(({ models }) => Array.isArray(models) && models.length > 0)
-      .map(({ name }) => String(name).toLowerCase())
-  );
-  const isSaved = (id: string) => storedAutoComboNames(id).some((name) => savedNames.has(name));
-  return [...ids].filter((id) => !yieldsToSavedCombo(id) || !isSaved(id));
+  return withoutSavedComboIds(ids, savedCombos);
 }
 
 /**

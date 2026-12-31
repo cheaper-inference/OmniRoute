@@ -19,8 +19,22 @@ export function canStoredComboServe(model: string): boolean {
 }
 
 /** The names a saved combo can have to answer for `model`, in order. */
-export function storedAutoComboNames(model: string): string[] {
+function storedAutoComboNames(model: string): string[] {
   return [model, `auto/best-${model.slice("auto/".length)}`];
+}
+
+/** The built-in ids to list: an id that one of the saved combos answers for is left out. */
+export function withoutSavedComboIds(
+  ids: Iterable<string>,
+  savedCombos: readonly { name?: unknown; models?: unknown }[]
+): string[] {
+  const savedNames = new Set(
+    savedCombos
+      .filter(({ models }) => Array.isArray(models) && models.length > 0)
+      .map(({ name }) => String(name).toLowerCase())
+  );
+  const isSaved = (id: string) => storedAutoComboNames(id).some((name) => savedNames.has(name));
+  return [...ids].filter((id) => !yieldsToSavedCombo(id) || !isSaved(id));
 }
 
 /**
