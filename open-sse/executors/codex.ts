@@ -1442,7 +1442,11 @@ export class CodexExecutor extends BaseExecutor {
     client: { clientHeaders: Record<string, string>; body: unknown; transformedBody: unknown }
   ): Record<string, string> {
     if (!isCodexIdentityWithheld(credentials.providerSpecificData)) {
-      return this.buildHeaders(credentials, true);
+      // Do not pass caller headers into the identity-bearing buildHeaders path (that
+      // would change its session identity), but preserve the beta feature advertisement.
+      const headers = this.buildHeaders(credentials, true);
+      headers["x-codex-beta-features"] = buildCodexBetaFeaturesHeader(client.clientHeaders);
+      return headers;
     }
     const headers = this.buildHeaders(
       credentials,
