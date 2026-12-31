@@ -204,14 +204,23 @@ const RAW_COVERED_BY_SUMMARY = `(
   )
 )`;
 
+// `npm run backfill-aggregation` stores the number of quota readings of a day in the same
+// table. Those rows name no model and carry no tokens and no usage evidence.
+const SUMMARY_COUNTS_REQUESTS = `(
+  estimated_requests IS NOT NULL OR model <> 'unknown'
+  OR total_input_tokens + total_output_tokens > 0
+)`;
+
 // Look for overlap across the whole UTC bucket, not just the requested time or
 // billing filter. Otherwise the archive could reintroduce raw rows those filters excluded.
 const SUMMARY_NOT_REPLACED_BY_RAW = `(
-  date < @rawCutoffDate OR date < ${PURGED_BEFORE} OR NOT EXISTS (
-    SELECT 1 FROM usage_history
-    WHERE timestamp >= daily_usage_summary.date
-      AND timestamp < DATE(daily_usage_summary.date, '+1 day')
-      AND ${RAW_MATCHES_SUMMARY}
+  date < @rawCutoffDate OR (
+    ${SUMMARY_COUNTS_REQUESTS} AND (date < ${PURGED_BEFORE} OR NOT EXISTS (
+      SELECT 1 FROM usage_history
+      WHERE timestamp >= daily_usage_summary.date
+        AND timestamp < DATE(daily_usage_summary.date, '+1 day')
+        AND ${RAW_MATCHES_SUMMARY}
+    ))
   )
 )`;
 
