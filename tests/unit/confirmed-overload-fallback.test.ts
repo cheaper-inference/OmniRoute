@@ -123,7 +123,6 @@ function harness(
     skipPrimary?: boolean;
     signal?: AbortSignal;
     backupReply?: Response;
-    attemptRetry?: boolean;
     afterObserved?: () => void;
   } = {}
 ) {
@@ -143,9 +142,6 @@ function harness(
       };
       const response = await observeConfirmedOverload(send);
       markers.push(currentAttemptConfirmedOverload());
-      if (options.attemptRetry) {
-        assert.equal((await observeConfirmedOverload(send)).status, 400);
-      }
       if (step === primary) options.afterObserved?.();
       return response;
     },
@@ -159,7 +155,7 @@ for (const [label, typed] of [
   ["HTTP 200 SSE before output", () => eventStream(prefix, terminal)],
 ] as const) {
   test(`one backup dispatch after confirmed overload (${label})`, async () => {
-    const h = harness(typed(), { attemptRetry: true });
+    const h = harness(typed());
     assert.equal(await (await h.response).text(), "success");
     assert.deepEqual(h.sent, [primary, backup]);
     assert.deepEqual(h.markers, [true, false]);
@@ -258,6 +254,25 @@ test("a failed backup cannot trigger another leg", async () => {
   assert.deepEqual(h.sent, [primary, backup]);
 });
 
+test("when a target is dispatched again, only its latest response counts", async () => {
+  const overloadLast = [jsonFailure(429), jsonFailure(503)];
+  const overloadFirst = [jsonFailure(503), jsonFailure(503, { code: 503 })];
+  for (const [replies, status] of [
+    [overloadLast, 200],
+    [overloadFirst, 503],
+  ] as const) {
+    const legs: unknown[] = [];
+    const response = await runConfirmedOverloadFallback(plan(), async (leg) => {
+      legs.push(leg.models[0]);
+      if (leg.models[0] === backup) return new Response("success");
+      await observeConfirmedOverload(async () => replies[0]);
+      return observeConfirmedOverload(async () => replies[1]);
+    });
+    assert.equal(response.status, status);
+    assert.deepEqual(legs, status === 200 ? [primary, backup] : [primary]);
+  }
+});
+
 test("the existing no-replay policy still wins over a typed overload", async () => {
   const first = markNoReplayResponse(jsonFailure(503));
   const h = harness(first);
@@ -270,7 +285,6 @@ test("invalid plans are rejected without dispatch", async () => {
     { ...plan(), strategy: "weighted" },
     { ...plan(), models: [primary] },
     { ...plan(), models: [primary, { kind: "combo-ref", comboName: "another-combo" }] },
-    { ...plan(), routes: { chat: { models: [backup] } } },
   ]) {
     const h = harness(jsonFailure(503), { combo });
     assert.equal((await h.response).status, 400);

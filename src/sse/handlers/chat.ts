@@ -90,12 +90,7 @@ import {
 import { applyNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { resolveCcDiscoveryAliasStrip } from "@/lib/ccDiscoveryAliasResolve";
 import { handleComboChat, shouldSkipConnDisable } from "@omniroute/open-sse/services/combo.ts";
-import {
-  dispatchComboWithOverloadFallback,
-  resolveGlobalComboFallbackModel,
-  shouldReturnConfirmedOverload,
-  usesConfirmedOverloadFallback,
-} from "./chat/comboFallback.ts";
+import * as comboFallback from "./chat/comboFallback.ts";
 import "./chat/syncedModelsReader";
 import type { ComboLike, SingleModelTarget } from "@omniroute/open-sse/services/combo/types.ts";
 import { mergeAbortSignals } from "@omniroute/open-sse/executors/base.ts";
@@ -1256,7 +1251,7 @@ async function handleAdmittedChat(
   let { combo } = comboRouting;
   if (combo) {
     const { comboPolicyName, isVirtualAutoCombo } = comboRouting;
-    const confirmedOverloadOnly = usesConfirmedOverloadFallback(combo);
+    const confirmedOverloadOnly = comboFallback.usesConfirmedOverloadFallback(combo);
     if (reasoningDecision) {
       const filtered = filterReasoningCombo(combo, reasoningDecision);
       if (filtered instanceof Response) return filtered;
@@ -1446,7 +1441,7 @@ async function handleAdmittedChat(
     const comboStalledConnections: ComboStalledConnections = new Map();
     // Accounts the opt-in revokedCredentialFailover setting closed for this combo request.
     const revokedCredentialFailoverGuard = createRevokedCredentialFailoverGuard();
-    let response = await dispatchComboWithOverloadFallback(handleComboChat, {
+    let response = await comboFallback.dispatchComboWithOverloadFallback(handleComboChat, {
       body,
       combo,
       ...comboCompression,
@@ -1568,7 +1563,7 @@ async function handleAdmittedChat(
     }
     comboPreselectedCredentials.clear();
 
-    const fallbackModel = resolveGlobalComboFallbackModel({
+    const fallbackModel = comboFallback.resolveGlobalComboFallbackModel({
       response,
       settings,
       confirmedOverloadOnly,
@@ -3035,7 +3030,7 @@ async function handleSingleModelChat(
       if (isNoReplayResponse(result.response)) {
         return withSelectedConnectionHeader(result.response, credentials.connectionId);
       }
-      if (shouldReturnConfirmedOverload(result.status))
+      if (comboFallback.shouldReturnConfirmedOverload(result.status))
         return withRoutingTelemetry(result.response, credentials.connectionId);
 
       // Failover-only: another key or combo target may serve it; this connection is not replayed.

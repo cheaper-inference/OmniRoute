@@ -3,7 +3,7 @@ import type { ComboLike } from "../services/combo/types.ts";
 import { isNoReplayResponse } from "./noReplayResponse.ts";
 
 type JsonRecord = Record<string, unknown>;
-const attempts = new AsyncLocalStorage<{ dispatched: boolean; confirmed: boolean }>();
+const attempts = new AsyncLocalStorage<{ confirmed: boolean }>();
 const MAX_PROBE_BYTES = 64 * 1024;
 const MAX_PROBE_MS = 10_000;
 const ENVELOPE_FIELDS = new Set([
@@ -81,8 +81,7 @@ export async function runConfirmedOverloadFallback(
   if (
     combo.strategy !== "priority" ||
     combo.models.length !== 2 ||
-    !combo.models.every(isModelStep) ||
-    record(combo.routes)?.chat != null
+    !combo.models.every(isModelStep)
   ) {
     return Response.json(
       {
@@ -95,7 +94,7 @@ export async function runConfirmedOverloadFallback(
     );
   }
   const [primary, backup] = combo.models;
-  const first = { dispatched: false, confirmed: false };
+  const first = { confirmed: false };
   const response = await attempts.run(first, () => run(isolatedTarget(combo, primary)));
   if (
     response.status !== 503 ||
@@ -106,9 +105,7 @@ export async function runConfirmedOverloadFallback(
     return response;
 
   void response.body?.cancel().catch(() => undefined);
-  return attempts.run({ dispatched: false, confirmed: false }, () =>
-    run(isolatedTarget(combo, backup))
-  );
+  return attempts.run({ confirmed: false }, () => run(isolatedTarget(combo, backup)));
 }
 
 function hasNoOutput(choices: unknown, failure: boolean): boolean {
@@ -230,12 +227,9 @@ export async function observeConfirmedOverload(
 ): Promise<Response> {
   const attempt = attempts.getStore();
   if (!attempt) return dispatch();
-  if (attempt.dispatched)
-    return Response.json(
-      { error: { message: "Only one dispatch is allowed per fallback target." } },
-      { status: 400 }
-    );
-  attempt.dispatched = true;
+  // One target can be dispatched again: the next account after a 429, or a renewed login.
+  // Only its latest response counts.
+  attempt.confirmed = false;
   const response = await dispatch();
   if (isNoReplayResponse(response) || !(await confirmsPreOutputOverload(response))) return response;
   attempt.confirmed = true;

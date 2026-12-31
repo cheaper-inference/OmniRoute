@@ -317,9 +317,10 @@ combo references, other endpoint routes, or global combo defaults.
 The second step is eligible only after a structured `provider_overloaded` rejection from
 OpenAI-compatible JSON or an SSE error before output. HTTP status alone, missing credentials,
 policy and budget errors, and errors after content, reasoning or a tool call do not qualify.
-A short bounded probe treats unknown formats as ineligible. There is at most one dispatch per
-leg, with no global fallback or speculative dispatch for this combo. Both legs still run the
-normal authorization, connection selection and request policy checks.
+A short bounded probe treats unknown formats as ineligible. This combo has no global fallback or
+speculative dispatch. Both legs still run the normal authorization, connection selection and
+request policy checks, so a rate-limited account hands over to the next account of the same model.
+A confirmed overload ends its leg at once, without trying the other accounts.
 
 ### Pick a combo from the prompt
 

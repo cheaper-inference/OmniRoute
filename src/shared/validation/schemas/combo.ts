@@ -455,9 +455,9 @@ export const comboCapabilityRoutesSchema = z
   .superRefine((routes, ctx) => {
     const supported = new Set<string>(COMBO_NON_CHAT_STRATEGIES);
     for (const endpoint of COMBO_ENDPOINTS) {
+      if (endpoint === "chat") continue;
       const route = routes[endpoint];
       rejectConfirmedOverloadDefault(route?.config, [endpoint, "config"], ctx);
-      if (endpoint === "chat") continue;
       if (route && !supported.has(route.strategy)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -497,25 +497,31 @@ export function requiresQuotaOnlyComboRefExecute(value: QuotaOnlyComboRefState):
   );
 }
 
+function isConfirmedOverloadPlan({ strategy, models }: QuotaOnlyComboRefState): boolean {
+  return (
+    (strategy === undefined || strategy === "priority") &&
+    (models === undefined ||
+      (models.length === 2 &&
+        models.every((step) => typeof step === "object" && step.kind === "model")))
+  );
+}
+
 function validateConfirmedOverloadPlan(
-  value: QuotaOnlyComboRefState & { routes?: { chat?: unknown } | null },
+  value: QuotaOnlyComboRefState & { routes?: { chat?: QuotaOnlyComboRefState } | null },
   ctx: z.RefinementCtx
 ) {
-  if (value.config?.fallbackOnlyOnConfirmedOverload !== true) return;
-  if (
-    (value.strategy !== undefined && value.strategy !== "priority") ||
-    (value.models !== undefined &&
-      (value.models.length !== 2 ||
-        !value.models.every((step) => typeof step === "object" && step.kind === "model"))) ||
-    value.routes?.chat != null
-  ) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message:
-        "Confirmed-overload fallback requires two explicit model targets in a top-level priority chat plan.",
-      path: ["config", "fallbackOnlyOnConfirmedOverload"],
-    });
-  }
+  // routes.chat mirrors the top-level chat plan, and an update may send only the mirror.
+  const invalid = [value, value.routes?.chat].some(
+    (plan) =>
+      plan?.config?.fallbackOnlyOnConfirmedOverload === true && !isConfirmedOverloadPlan(plan)
+  );
+  if (!invalid) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message:
+      "Confirmed-overload fallback requires two explicit model targets in a priority chat plan.",
+    path: ["config", "fallbackOnlyOnConfirmedOverload"],
+  });
 }
 
 function rejectConfirmedOverloadDefault(
