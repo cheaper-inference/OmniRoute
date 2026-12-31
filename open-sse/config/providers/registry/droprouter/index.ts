@@ -11,8 +11,9 @@ export const droprouterProvider = buildOpenAiCompatibleRegistryEntry({
   testKeyModelsUrl: `${API_BASE_URL}/key/status`,
   passthroughModels: true,
   // The live catalog is public and changes. These models are the offline fallback.
+  // Other providers use the same names, so the bare names never select DropRouter.
   models: [
-    { id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
-    { id: "glm-5.4", name: "GLM-5.4" },
+    { id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", requiresProviderPrefix: true },
+    { id: "glm-5.4", name: "GLM-5.4", requiresProviderPrefix: true },
   ],
 });

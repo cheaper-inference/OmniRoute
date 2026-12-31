@@ -6,7 +6,8 @@ import "../_setup/isolateDataDir.ts";
 import { getDefaultModel, getProviderModels } from "../../open-sse/config/providerModels.ts";
 import { DefaultExecutor, getExecutor } from "../../open-sse/executors/index.ts";
 import { ALIAS_TO_PROVIDER_ID } from "../../open-sse/services/providerAlias.ts";
-import { parseModel } from "../../open-sse/services/model.ts";
+import { getModelInfoCore, parseModel } from "../../open-sse/services/model.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { isValidModel } from "../../src/shared/constants/models.ts";
 import { APIKEY_PROVIDERS } from "../../src/shared/constants/providers.ts";
@@ -16,6 +17,8 @@ const API_KEY = "sk-droprouter-test-key";
 const DEFAULT_MODEL = "deepseek-v4.1-flash";
 const LIVE_MODEL = "kimi-k3";
 const SEED_IDS = [DEFAULT_MODEL, "glm-5.4"];
+
+test.after(() => resetDbInstance());
 
 test("DropRouter is a built-in API-key provider with one alias and offline seed models", () => {
   const entry = (APIKEY_PROVIDERS as Record<string, { name: string }>).droprouter;
@@ -39,6 +42,19 @@ test("DropRouter is a built-in API-key provider with one alias and offline seed 
   );
   assert.equal(getDefaultModel("droprouter"), DEFAULT_MODEL);
   assert.equal(isValidModel("droprouter", LIVE_MODEL), true);
+});
+
+test("a bare seed model name does not route to DropRouter", async () => {
+  for (const id of SEED_IDS) {
+    const bare = await getModelInfoCore(id, null);
+    assert.notEqual(bare.provider, "droprouter", id);
+    const candidates = "candidateProviders" in bare ? bare.candidateProviders : [];
+    assert.ok(!candidates?.includes("droprouter"), id);
+
+    const explicit = await getModelInfoCore(`droprouter/${id}`, null);
+    assert.equal(explicit.provider, "droprouter");
+    assert.equal(explicit.model, id);
+  }
 });
 
 test("DropRouter sends Chat Completions requests with Bearer auth and preserves the model ID", async (t) => {
