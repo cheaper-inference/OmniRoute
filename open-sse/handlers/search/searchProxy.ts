@@ -352,10 +352,11 @@ async function callProvider(p: ExecuteProviderFetchParams): Promise<ProviderFetc
     if (!response.ok) {
       const errorText = await readResponseTextWithinCap(response, SEARCH_MAX_BODY_BYTES);
       clearTimeout(timer);
+      // An upstream may echo the key it rejected, so only the redacted text is logged or saved.
+      // The cleanup keeps one line only, and a JSON body often has several.
+      const reason = sanitizeErrorMessage(errorText.replace(/\s+/g, " "));
       if (log) {
-        // The cleanup keeps one line only, and a JSON body often has several.
-        const reason = sanitizeErrorMessage(errorText.replace(/\s+/g, " ")).slice(0, 200);
-        log.error("SEARCH", `${config.id} error ${response.status}: ${reason}`);
+        log.error("SEARCH", `${config.id} error ${response.status}: ${reason.slice(0, 200)}`);
       }
       if (usesKeylessWait(p) && KEYLESS_WAIT_STATUSES.has(response.status)) {
         noteKeylessRefusal(config.id, response.headers.get("Retry-After"), errorText);
@@ -364,10 +365,10 @@ async function callProvider(p: ExecuteProviderFetchParams): Promise<ProviderFetc
       if (costTrusted) {
         recordReportedErrorCost(costContext?.apiKeyId, config.id, errorText, log);
       }
-      logCall({
+      void logCall({
         status: response.status,
         duration: Date.now() - startTime,
-        error: errorText.slice(0, 500),
+        error: reason.slice(0, 500),
       });
       await emitEvent("error", response.status);
       return {

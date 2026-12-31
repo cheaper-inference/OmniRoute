@@ -2,8 +2,8 @@ import type { AsyncLocalStorage } from "node:async_hooks";
 import { withPayloadTraffic, type TrafficRecorderOverride } from "./proxyTrafficTransport.ts";
 import {
   createProxyDispatcher,
-  getDedicatedCodexImageProxyDispatcher,
   getResponseTimeoutProxyDispatcher,
+  getDedicatedImageProxyDispatcher,
   getProxyRetryDispatcher,
   buildVercelRelayHeaders,
   isRelayType,
@@ -26,8 +26,11 @@ import {
   getEffectiveSignal,
   getResponseTimeoutOverrideMs,
   getUndiciFetch,
-  isDedicatedCodexImageRequest,
-  codexImageResponseStartTimeoutMs,
+  dedicatedImageTimeoutMs,
+  MINIMAX_H3,
+  MINIMAX_H3_TIMEOUT_MS,
+  minimaxH3RequestOptions,
+  minimaxH3RelayTransport,
   canResendAfterTransportError,
   requestHasNonReplayableBody,
   tagProxyUnreachable,
@@ -92,26 +95,59 @@ export async function dispatchProxyFetch(
   }
   stampOwnListenerSelfHop(input, options);
   const context = runtime.proxyContext.getStore();
-  if (context === DIRECT_PROXY_CONTEXT)
-    return withPayloadTraffic(runtime.originalFetch, null, deps.recordTraffic)(input, options);
+  const target = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  const h3 = minimaxH3RequestOptions(input, target, options);
+  if (h3) {
+    h3.signal?.throwIfAborted();
+    input = target;
+    options = h3;
+  }
+  if (context === DIRECT_PROXY_CONTEXT) {
+    if (!h3)
+      return withPayloadTraffic(runtime.originalFetch, null, deps.recordTraffic)(input, options);
+    // Explicit direct egress must bypass proxy resolution, but native fetch has
+    // a shorter timeout and can replay an image POST internally.
+    if (!options.dispatcher)
+      return dispatchDirectFetch(input, options, deps, runtime, target, "direct", connectGuard);
+  }
   // Explicit dispatchers may not match the ambient context, so never guess their proxy identity.
-  if (options.dispatcher)
-    return withPayloadTraffic(
+  if (options.dispatcher) {
+    const send = withPayloadTraffic(
       getUndiciFetch(deps.undiciFetch),
       undefined,
       deps.recordTraffic
-    )(input, options);
-  const target = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    );
+    return h3
+      ? directFetchWithBoundedResponseStart(input, options, send, MINIMAX_H3_TIMEOUT_MS)
+      : send(input, options);
+  }
   const { source, proxyUrl } = resolveRoute(runtime, target);
   if (!proxyUrl)
     return dispatchDirectFetch(input, options, deps, runtime, target, source, connectGuard);
+  return dispatchProxiedFetch(input, options, deps, runtime, {
+    target,
+    source,
+    proxyUrl,
+    context,
+    isH3: !!h3,
+  });
+}
+
+async function dispatchProxiedFetch(
+  input: RequestInfo | URL,
+  options: FetchWithDispatcherOptions,
+  deps: ProxyFetchDeps,
+  runtime: ProxyTransportRuntime,
+  route: { target: string; source: string; proxyUrl: string; context: unknown; isH3: boolean }
+): Promise<Response> {
+  const { target, source, proxyUrl, context, isH3 } = route;
   const trafficProxy = source === "context" ? context : proxyUrl;
   if (context && typeof context === "object" && isRelayType((context as { type?: string }).type)) {
     const provider = relayProvider(runtime);
     return sendRelay(input, options, deps, context as RelayConfig, trafficProxy, target, provider);
   }
   const store = runtime.tlsFingerprintContext.getStore();
-  if (isTlsSendEligible(input, options, target, store, proxyUrl)) {
+  if (!isH3 && isTlsSendEligible(input, options, target, store, proxyUrl)) {
     const response = await tryTlsSend(input, options, target, store, proxyUrl, trafficProxy, deps);
     if (response) return response;
   }
@@ -158,7 +194,7 @@ function relayTimeout(url: string, timeoutMs: number): Error {
 // the caller's signal to keep propagating while the response body is read.
 function relayAttempt(
   caller: AbortSignal | null | undefined,
-  transport: ReturnType<typeof relayTransport>
+  transport: Pick<ReturnType<typeof relayTransport>, "timeoutMs" | "streamCancellation">
 ) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), transport.timeoutMs);
@@ -229,21 +265,23 @@ async function sendRelayOnce(
 ): Promise<Response> {
   const request = relayRequest(config, target, options);
   const responseTimeoutOverride = getResponseTimeoutOverrideMs(options);
-  const transport = relayTransport(
-    config.type,
-    options.method,
-    request.headers,
-    undefined,
-    responseTimeoutOverride > 0 ? responseTimeoutOverride : undefined
-  );
+  const transport = options[MINIMAX_H3]
+    ? minimaxH3RelayTransport()
+    : relayTransport(
+        config.type,
+        options.method,
+        request.headers,
+        undefined,
+        responseTimeoutOverride > 0 ? responseTimeoutOverride : undefined
+      );
   const signal = getEffectiveSignal(input, options);
   const send = withPayloadTraffic(
     getUndiciFetch(deps.undiciFetch),
     trafficProxy,
     deps.recordTraffic
   );
-  const dedicatedCodexImageRequest = isDedicatedCodexImageRequest(input, target, options);
-  const max = requestHasNonReplayableBody(input, options) || dedicatedCodexImageRequest ? 1 : 2;
+  const imageTimeout = dedicatedImageTimeoutMs(input, target, options);
+  const max = requestHasNonReplayableBody(input, options) || imageTimeout !== undefined ? 1 : 2;
   let lastError: unknown;
   for (let attempt = 0; attempt < max; attempt++) {
     signal?.throwIfAborted();
@@ -314,7 +352,7 @@ async function sendProxyAttempt(
   deps: ProxyFetchDeps,
   proxyUrl: string,
   trafficProxy: unknown,
-  dedicatedCodexImageRequest: boolean,
+  imageTimeout: number | undefined,
   attempt: number
 ): Promise<Response> {
   const meteredFetch = withPayloadTraffic(
@@ -322,14 +360,13 @@ async function sendProxyAttempt(
     trafficProxy,
     deps.recordTraffic
   );
-  const imageTimeout = dedicatedCodexImageRequest ? codexImageResponseStartTimeoutMs() : 0;
   const responseTimeoutOverride = getResponseTimeoutOverrideMs(options);
-  return dedicatedCodexImageRequest
+  return imageTimeout !== undefined
     ? await directFetchWithBoundedResponseStart(
         input,
         {
           ...options,
-          dispatcher: getDedicatedCodexImageProxyDispatcher(proxyUrl, imageTimeout),
+          dispatcher: getDedicatedImageProxyDispatcher(proxyUrl, imageTimeout),
         },
         meteredFetch,
         imageTimeout
@@ -355,8 +392,8 @@ async function sendProxy(
   source: string
 ): Promise<Response> {
   const signal = getEffectiveSignal(input, options);
-  const dedicatedCodexImageRequest = isDedicatedCodexImageRequest(input, target, options);
-  const max = requestHasNonReplayableBody(input, options) || dedicatedCodexImageRequest ? 1 : 2;
+  const imageTimeout = dedicatedImageTimeoutMs(input, target, options);
+  const max = requestHasNonReplayableBody(input, options) || imageTimeout !== undefined ? 1 : 2;
   let lastError: unknown;
   for (let attempt = 0; attempt < max; attempt++) {
     signal?.throwIfAborted();
@@ -367,7 +404,7 @@ async function sendProxy(
         deps,
         proxyUrl,
         trafficProxy,
-        dedicatedCodexImageRequest,
+        imageTimeout,
         attempt
       );
       recordProxiedSuccess(proxyUrl, target);

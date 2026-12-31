@@ -255,7 +255,7 @@ test("Z.AI search: the connection switch withholds the query of a failed search"
 // A request rejected before dispatch has no provider yet: its row has "-" and the client's model.
 const reject = async (model: string) => {
   await logAdmissionRejection(Response.json({ error: { code: "busy" } }, { status: 503 }), {
-    path: "/v1/chat/completions",
+    request: { url: "http://localhost/v1/chat/completions" },
     model,
     requestBody: { model, messages: [{ role: "user", content: PRIVATE_TEXT }] },
     apiKeyId: null,

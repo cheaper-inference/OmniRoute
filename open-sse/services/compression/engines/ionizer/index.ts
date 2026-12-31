@@ -1,5 +1,5 @@
 // open-sse/services/compression/engines/ionizer/index.ts
-import { createCompressionStats } from "../../stats.ts";
+import { compressedMessageResult, compressWithStepConfig } from "../messageEngine.ts";
 import { runIonizerPass } from "./sample.ts";
 import type {
   CompressionEngine,
@@ -97,22 +97,16 @@ export const ionizerEngine: CompressionEngine = {
       return { body, compressed: false, stats: null };
     }
 
-    const newBody: Record<string, unknown> = { ...body, messages: finalMessages };
-    const durationMs = Math.round(performance.now() - start);
-    const stats = createCompressionStats(
+    return compressedMessageResult(
       body,
-      newBody,
-      "stacked",
-      ["ionizer"],
-      [`ionizer-${ionizedCount}-arrays-sampled`],
-      durationMs
+      finalMessages,
+      start,
+      "ionizer",
+      `ionizer-${ionizedCount}-arrays-sampled`
     );
-    return { body: newBody, compressed: true, stats };
   },
 
-  compress(body: Record<string, unknown>, config?: Record<string, unknown>): CompressionResult {
-    return this.apply(body, { stepConfig: config ?? {} });
-  },
+  compress: compressWithStepConfig,
 
   getConfigSchema(): EngineConfigField[] {
     return IONIZER_SCHEMA;

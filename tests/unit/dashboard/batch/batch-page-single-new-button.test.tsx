@@ -101,3 +101,63 @@ describe("BatchPage — New batch entry point", () => {
     expect(document.body.querySelector("[role=dialog]")).not.toBeNull();
   });
 });
+
+it("merges background batches by ID and keeps the original pagination cursor", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    let loadMore!: () => void;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+          loadMore = () => callback([{ isIntersecting: true }]);
+        }
+        observe() {}
+        disconnect() {}
+      }
+    );
+    const batch = (id: string, created_at: number) => ({
+      id,
+      created_at,
+      status: "completed",
+      endpoint: "/v1/chat/completions",
+    });
+    const pages = [
+      { data: [batch("batch-a", 2), batch("batch-b", 1)], has_more: true, last_id: "batch-b" },
+      { data: [batch("batch-c", 3), batch("batch-b", 3)], has_more: false, last_id: "batch-c" },
+      { data: [batch("batch-d", 0)], has_more: false },
+    ];
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.startsWith("/api/v1/batches?")) {
+        urls.push(url);
+        return Response.json(pages.shift());
+      }
+      return Response.json({ data: [], connections: [] });
+    });
+    const ids = () =>
+      Array.from(
+        container.querySelectorAll("span[title^='batch-']"),
+        (element) => element.textContent
+      );
+    await act(async () => {
+      root.render(<BatchPage />);
+    });
+    expect(ids()).toEqual(["batch-a", "batch-b"]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    expect(ids()).toEqual(["batch-c", "batch-b", "batch-a"]);
+    await act(async () => {
+      loadMore();
+    });
+    expect(urls).toEqual([
+      "/api/v1/batches?limit=20",
+      "/api/v1/batches?limit=20",
+      "/api/v1/batches?limit=20&after=batch-b",
+    ]);
+    expect(ids()).toEqual(["batch-c", "batch-b", "batch-a", "batch-d"]);
+  } finally {
+    vi.useRealTimers();
+  }
+});

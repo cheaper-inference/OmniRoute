@@ -323,3 +323,16 @@ test("preserveSystemPrompt: wire OpenAI pula, porque o pacote não sabe preserva
   assert.ok(r.stats?.techniquesUsed.includes("skip:system_preservation_unsupported_on_wire"));
   assert.deepEqual(r.body, openaiChatBody());
 });
+
+test("Responses validation waits for translation before rejecting malformed input", async () => {
+  const input = { input: { text: "invalid" } };
+  const options = { ...GPT_OK, targetFormat: "openai-responses" as const };
+  const before = await omniglyphEngine.applyAsync!(input, {
+    ...options,
+    compressionStage: "pre-translation",
+  });
+  const after = await omniglyphEngine.applyAsync!(input, options);
+  assert.ok(before.stats?.techniquesUsed.includes("skip:requires_post_translation"));
+  assert.ok(after.stats?.techniquesUsed.includes("skip:source_format_not_openai_responses"));
+  assert.equal(after.body, input);
+});

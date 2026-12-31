@@ -28,9 +28,9 @@ export const ESTIMATE_SIZE_NODE_BUDGET = 16_384;
 type Frame =
   | { t: "v"; v: unknown }
   | { t: "a"; a: unknown[]; i: number }
-  | { t: "o"; o: object; it: Iterator<string> };
+  | { t: "o"; o: object; it: Iterator<string, void> };
 
-function ownEnumerableKeyIterator(obj: object): Iterator<string> {
+function ownEnumerableKeyIterator(obj: object): Iterator<string, void> {
   return (function* ownEnumerableKeys() {
     for (const key in obj) {
       if (Object.prototype.hasOwnProperty.call(obj, key)) {
@@ -74,7 +74,7 @@ function expandContainerFrame(stack: Frame[], frame: Exclude<Frame, ValueFrame>)
     return;
   }
   const next = frame.it.next();
-  if (next.done) return;
+  if (next.done === true) return;
   stack.push(frame);
   stack.push({ t: "v", v: (frame.o as Record<string, unknown>)[next.value] });
 }

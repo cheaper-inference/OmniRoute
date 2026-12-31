@@ -67,21 +67,37 @@ function parseJson(text: string): unknown {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function inlineImageData(part: unknown): string | undefined {
+  if (!isRecord(part)) return undefined;
+  const inline = part.inlineData || part.inline_data;
+  return isRecord(inline) && typeof inline.data === "string" ? inline.data : undefined;
+}
+
 /** Collect every inlineData image from a generateContent response. */
 export function extractGeminiInlineImages(payload: unknown, promptText: string): GeminiAiImage[] {
-  const candidates = (payload as { candidates?: unknown })?.candidates;
-  if (!Array.isArray(candidates)) return [];
+  if (!isRecord(payload)) return [];
+  const candidates = payload.candidates;
+  if (!isUnknownArray(candidates)) return [];
   const images: GeminiAiImage[] = [];
   for (const candidate of candidates) {
-    const parts = candidate?.content?.parts;
-    if (!Array.isArray(parts)) continue;
-    const textPart = parts.find((part) => typeof part?.text === "string");
+    if (!isRecord(candidate) || !isRecord(candidate.content)) continue;
+    const parts = candidate.content.parts;
+    if (!isUnknownArray(parts)) continue;
+    const textPart = parts.find(
+      (part): part is { text: string } => isRecord(part) && typeof part.text === "string"
+    );
     const revisedPrompt = textPart?.text || promptText;
     for (const part of parts) {
-      const inline = part?.inlineData || part?.inline_data;
-      if (typeof inline?.data === "string" && inline.data) {
-        images.push({ b64_json: inline.data, revised_prompt: revisedPrompt });
-      }
+      const data = inlineImageData(part);
+      if (data) images.push({ b64_json: data, revised_prompt: revisedPrompt });
     }
   }
   return images;
@@ -104,7 +120,7 @@ async function requestOneImage(
       timeoutMs: deps.timeoutMs,
       ...(signal ? { signal } : {}),
     });
-  } catch (err) {
+  } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     return {
       ok: false,

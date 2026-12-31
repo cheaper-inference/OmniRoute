@@ -42,6 +42,54 @@ function keepOpaqueObjectSchemasOpen(schema: Record<string, unknown>): void {
   }
 }
 
+function sanitizeProperties(
+  properties: Record<string, unknown>,
+  depth: number
+): Record<string, unknown> {
+  const cleaned: Record<string, unknown> = {};
+  for (const [name, property] of Object.entries(properties)) {
+    // Boolean property schemas are valid in JSON Schema 2019.
+    if (isPlainObject(property)) cleaned[name] = sanitizeSchema(property, depth);
+    else cleaned[name] = typeof property === "boolean" ? property : {};
+  }
+  return cleaned;
+}
+
+function sanitizeItems(value: unknown, depth: number) {
+  // Moonshot rejects tuple schemas. Keep the first object or an empty schema.
+  if (Array.isArray(value)) {
+    const firstObject = value.find(isPlainObject);
+    return firstObject ? sanitizeSchema(firstObject, depth) : {};
+  }
+  return isPlainObject(value) ? sanitizeSchema(value, depth) : undefined;
+}
+
+function sanitizeSchemaField(key: string, value: unknown, depth: number): unknown {
+  switch (key) {
+    case "properties":
+      return isPlainObject(value) ? sanitizeProperties(value, depth) : value;
+    case "items":
+      return sanitizeItems(value, depth);
+    case "anyOf":
+    case "oneOf":
+    case "allOf":
+      // Moonshot also validates nested enums inside anyOf.
+      if (!Array.isArray(value)) return undefined;
+      return value.map((branch) => (isPlainObject(branch) ? sanitizeSchema(branch, depth) : {}));
+    case "additionalProperties":
+      if (isPlainObject(value)) return sanitizeSchema(value, depth);
+      return typeof value === "boolean" ? value : undefined;
+    case "enum":
+      return Array.isArray(value)
+        ? value.filter((entry) => entry !== null && entry !== undefined)
+        : value;
+    case "required":
+      return Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : value;
+    default:
+      return value;
+  }
+}
+
 function sanitizeSchema(value: unknown, depth = 0): Record<string, unknown> {
   if (depth > MAX_RECURSION_DEPTH) return {};
   if (!isPlainObject(value)) return {};
@@ -51,53 +99,8 @@ function sanitizeSchema(value: unknown, depth = 0): Record<string, unknown> {
   for (const [k, v] of Object.entries(value)) {
     if (v === null || v === undefined) continue;
 
-    if (k === "properties" && isPlainObject(v)) {
-      const cleaned: Record<string, unknown> = {};
-      for (const [pk, pv] of Object.entries(v)) {
-        if (isPlainObject(pv)) {
-          cleaned[pk] = sanitizeSchema(pv, depth + 1);
-        } else if (typeof pv === "boolean") {
-          // JSON Schema 2019 boolean form: `true` (anything) / `false` (nothing).
-          // Preserve as-is; Moonshot accepts these.
-          cleaned[pk] = pv;
-        } else {
-          cleaned[pk] = {};
-        }
-      }
-      result[k] = cleaned;
-    } else if (k === "items") {
-      // Recurse into items if it's a single schema. Tuple-form (array) is
-      // valid JSON Schema but rejected by Moonshot; coerce to single schema.
-      if (Array.isArray(v)) {
-        const firstObject = v.find(isPlainObject);
-        result[k] = firstObject ? sanitizeSchema(firstObject, depth + 1) : {};
-      } else if (isPlainObject(v)) {
-        result[k] = sanitizeSchema(v, depth + 1);
-      }
-    } else if (k === "anyOf" || k === "oneOf" || k === "allOf") {
-      // Moonshot recursively validates inside `anyOf` (confirmed empirically),
-      // so we must descend to strip null-in-enum etc. `oneOf`/`allOf` aren't
-      // currently validated by Moonshot but are recursed for symmetry/defense.
-      if (Array.isArray(v)) {
-        result[k] = v.map((s) => (isPlainObject(s) ? sanitizeSchema(s, depth + 1) : {}));
-      }
-    } else if (k === "additionalProperties") {
-      // Moonshot recursively validates the schema form of additionalProperties
-      // (confirmed empirically). The boolean form is also valid JSON Schema.
-      if (isPlainObject(v)) {
-        result[k] = sanitizeSchema(v, depth + 1);
-      } else if (typeof v === "boolean") {
-        result[k] = v;
-      }
-    } else if (k === "enum" && Array.isArray(v)) {
-      // The actual fix: strip null/undefined entries that ForgeCode adds for
-      // nullable optional fields.
-      result[k] = v.filter((e) => e !== null && e !== undefined);
-    } else if (k === "required" && Array.isArray(v)) {
-      result[k] = v.filter((r) => typeof r === "string");
-    } else {
-      result[k] = v;
-    }
+    const field = sanitizeSchemaField(k, v, depth + 1);
+    if (field !== undefined) result[k] = field;
   }
 
   if (Array.isArray(result.required) && isPlainObject(result.properties)) {

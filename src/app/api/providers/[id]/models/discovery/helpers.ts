@@ -33,7 +33,7 @@ export function normalizeAzureOpenAIBaseUrl(baseUrl: string) {
   return baseUrl
     .trim()
     .replace(/\/+$/, "")
-    .replace(/\/openai$/i, "")
+    .replace(/\/openai(\/v1)?$/i, "")
     .replace(/\/openai\/deployments\/[^/]+\/chat\/completions.*$/i, "");
 }
 

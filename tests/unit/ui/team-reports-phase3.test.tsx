@@ -248,7 +248,7 @@ describe("page URL tab state", () => {
 
 describe("new breakdown tabs", () => {
   it.each([
-    ["Branches", "gitBranch", "main"],
+    ["Git branches", "gitBranch", "main"],
     ["Error codes", "errorCode", "rate_limited"],
     ["Service tiers", "serviceTier", "priority"],
     ["Billing teams", "billingTeamId", "team-1"],
@@ -277,7 +277,7 @@ describe("trends chart", () => {
     await renderPage();
     expect(paramsOf(lastUrl("/api/reports/trends")).get("dimension")).toBe("members");
 
-    await openTab("Branches");
+    await openTab("Git branches");
     expect(paramsOf(lastUrl("/api/reports/trends")).get("dimension")).toBe("branches");
     await openTab("Error codes");
     expect(paramsOf(lastUrl("/api/reports/trends")).get("dimension")).toBe("errorCodes");

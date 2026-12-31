@@ -267,7 +267,7 @@ describe("Team Reports filters from the URL", () => {
 
   it("falls back to the raw value when the facets do not list it", async () => {
     await renderPage("gitBranch=feature%2Fx");
-    expect(chipTexts()).toEqual(["Branch: feature/x"]);
+    expect(chipTexts()).toEqual(["Git branch: feature/x"]);
   });
 
   it("removes one value at a time from its chip, and everything with Clear all", async () => {

@@ -427,13 +427,58 @@ Content-Type: application/json
 
 Available providers include OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (local), ComfyUI (local).
 
-`n` returns `n` images in `data[]`. Providers whose upstream API returns one image per call
+`n` requests `n` images in `data[]`. Providers whose upstream API returns one image per call
 (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
 NVIDIA NIM, Cloudflare Workers AI) get `n` separate upstream calls, at most 4 in flight. A
 fixed `seed` is offset by call index (`seed`, `seed + 1`, …), so the images differ but stay
 reproducible. `n` is capped at 10. The request fails as a whole if any call fails. The list
 of fan-out formats is `SINGLE_IMAGE_FANOUT_FORMATS` in
 `open-sse/handlers/imageGeneration/fanOut.ts`.
+
+**MiniMax H3.** Choose `minimax/MiniMax-H3-Image` (international) or
+`minimax-cn/MiniMax-H3-Image` (China). For Highspeed, append `-Highspeed` to the
+model ID and use a key and account authorized for that model. Choose a direct
+model: image combos reject H3 targets to prevent repeat submissions. Image-01
+keeps its existing protocol.
+
+Both endpoints send a single batch of `n` images (1–10, default 1). Provide a
+nonempty `prompt` of up to 32,000 Unicode code points. Omit dimensions to let
+MiniMax choose them, specify `size` such as `1536x1024`, or combine `aspect_ratio`
+with `area` (`1K`, `2K`, `4K`). Explicit pixel dimensions cannot be combined
+with `aspect_ratio` or `area`.
+
+- `POST /v1/images/generations` uses MiniMax's built-in prompt enhancement.
+  To disable it, pass `disable_prompt_enhanced: true` with explicit dimensions
+  or a fixed aspect ratio. No extra request is made.
+- `POST /v1/images/edits` accepts 1–16 references as JSON `images` containing
+  `{"image_url":"..."}` objects or as multipart `image` / `image[]` uploads.
+  MiniMax resolves public URLs and `mm_file://` references. Inline image data
+  URLs and uploads support JPEG, PNG, WebP, HEIC and HEIF. The H3 edit limit is
+  64 MiB per request. Masks and `disable_prompt_enhanced` are unsupported on edits.
+
+With JSON output, inspect **each** `data[]` entry, even on HTTP 200. Entries stay
+in request order. Each contains a `url` (default) or `b64_json`, optionally with
+`size` and `revised_prompt`, or an `error` with a code and a safe message. A
+complete failure returns an HTTP error and can include per-image errors. When
+available, responses include `request_id`, `output_format` and `usage`. Only
+successful images count toward the billed quantity. If no price is available,
+`X-OmniRoute-Cost-Status` is `unknown`.
+
+For SSE, set `stream: true` and use `response_format: "url"`. The event prefix is
+`image_generation` or `image_edit`. Match `.partial_succeeded` and `.partial_failed`
+events by zero-based `image_index`; they can arrive out of order. Read through
+`.completed` or a terminal `error` event. A rejection before streaming starts
+returns an HTTP JSON error. Base64 output is available only in non-streaming mode.
+
+Allow for the 610-second upstream deadline and disable retries. A timeout or
+disconnect after submission may still consume quota. Use a unique `Idempotency-Key`
+per operation. If supplied, `Idempotency-Key` and `X-Request-Id` are checked
+independently for the same caller for 24 hours. Reusing either after submission
+returns HTTP 409. The gateway stores only fingerprints and expiration times.
+If the reservation cannot be persisted, the gateway returns HTTP 503 before
+contacting MiniMax. This includes the sql.js fallback on Windows, where directory
+sync is unavailable. Use a native SQLite driver there. The authorization pipeline
+can supply `X-Request-Id` even when the client omits it.
 
 Codex GPT Image models (`codex/gpt-image-*`) return PNG only: the upstream answers `200` with
 PNG bytes even when `jpeg` or `webp` is requested. A request with any other `output_format`
@@ -926,6 +971,25 @@ working, retry with a file you still have or generate a new image. This skips th
 Leonardo's generation charge. Responses still include `b64_json`; neither a Leonardo job ID
 nor a CDN URL can be substituted for `image_ref`.
 
+**Edit a photo with a KIE model.** Send the photo to `POST /v1/images/edits` as a file or a data
+URL, or as a link in `image_url` / `image_urls` on `POST /v1/images/generations`. OmniRoute puts it
+in the field each model documents. Video models take a photo the same way on
+`POST /v1/videos/generations`, and Kling 3.0 and Wan 2.7 also take `last_frame`:
+
+```json
+{
+  "model": "kie/seedream/4.5-edit",
+  "prompt": "Make the apple green",
+  "image_urls": ["https://example.com/apple.png"],
+  "input": { "quality": "high" }
+}
+```
+
+`input` is optional and accepts only the options documented for that model, when the request has a
+photo. KIE reads photos from links, so a photo sent as a file or data URL (PNG, JPEG or WebP) is
+first uploaded to KIE's file service with your KIE API key. KIE serves it from a temporary public
+link and deletes it after 24 hours. To avoid the upload, send a link on the generation routes.
+
 > **Rerank provider nodes:** `POST /v1/rerank` also routes to OpenAI-compatible provider nodes
 > (oMLX, vLLM, Infinity, TEI behind a gateway, …) addressed as `<node-prefix>/<model>`. Loopback
 > nodes (`localhost`, `127.0.0.1`, `172.16.0.0/12`) are always eligible, and so are hostnames the
@@ -1247,7 +1311,7 @@ returned result when `contents.summary` is set. Tavily is recorded at 1 credit (
 
 Extract content from a URL via a configured web-fetch provider (Firecrawl, Jina
 Reader, Tavily Extract, TinyFish Fetch, AnySearch, Context7, Nimble Extract, Parallel Extract,
-Keenable Fetch, DeepSeek Fetch, AI/ML API, Outcrawl Scrape, fastCRW Scrape).
+Keenable Fetch, DeepSeek Fetch, Olostep Scrape, AI/ML API, Outcrawl Scrape, fastCRW Scrape).
 
 Parallel Extract (`parallel-search`, same API key as Parallel Search) returns Markdown
 only — any other `format` is a `400` — and caps content at 100,000 characters. When
@@ -1259,6 +1323,11 @@ Keenable Fetch (`keenable-search`) also returns Markdown only (any other `format
 `provider: "keenable-search"` request with no connection uses Keenable's keyless endpoint
 (per-IP rate limits). A configured key only lifts those limits; auto-select uses Keenable
 only when a key is configured.
+
+Olostep Scrape (`olostep-search`, same API key as Olostep Search) returns Markdown or HTML
+(any other `format` is a `400`) and caps content at 100,000 characters. When the target
+page itself answered with a 4xx or 5xx status, OmniRoute returns a `422` instead of the
+error page's content.
 
 Epochal Fetch (`epochal-search`, same API key as Epochal Search) returns Markdown only (any
 other `format` is a `400`) and caps content at OmniRoute's 100,000-character fetch cap
@@ -1288,7 +1357,7 @@ above, preserving fetch-specific options and responses.
 walked in fixed
 priority order (fill-first) — a rate-limited-but-configured provider is skipped
 instead of short-circuiting the request, and a retryable/quota upstream failure
-(HTTP 429 always; 402/403 for Firecrawl/Tavily/TinyFish quota-style free tiers —
+(HTTP 429 always; 402/403 for Firecrawl/Tavily/TinyFish/Olostep quota-style free tiers —
 not for Jina Reader, and never for a plain 400 bad request) falls through to the
 next untried credentialed provider at request time. When every provider in the
 pool is exhausted, the endpoint returns a single `429` (with a `Retry-After`

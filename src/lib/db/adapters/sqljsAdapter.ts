@@ -562,10 +562,11 @@ export async function createSqlJsAdapter(filePath: string): Promise<SqliteAdapte
         } catch {}
     },
 
-    flush(): void {
+    flush(options): void {
       if (saveTimer) clearTimeout(saveTimer);
       saveTimer = null;
       if (!dirty) return;
+      if (options?.strictDirectorySync) return persist();
       // The rename already published the new image, so a failed directory
       // fsync is best effort for flush(): callers such as dashboard login and
       // logout must not fail because the durability barrier could not be
