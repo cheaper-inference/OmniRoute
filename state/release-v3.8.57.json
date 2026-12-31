@@ -3,346 +3,104 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b294",
+    "batchId": "b295",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b294-70501aa8ad71",
-    "candidateSha": "70501aa8ad71c2141d086889963fc1410843cf06",
-    "baseSha": "a81addfff7b9b5e54a7085d2b62119c0c6b60750",
-    "treeSha": "7faadd308aecbaaee84545fa7aaf78299ab197ec",
+    "candidateRef": "omni-queue/release-v3.8.57/b295-bf49ea6b1b14",
+    "candidateSha": "bf49ea6b1b14af6226a1739d07235c9433dddde8",
+    "baseSha": "70501aa8ad71c2141d086889963fc1410843cf06",
+    "treeSha": "f72c2145c129765a6e7509e7db5b78ecf95a7106",
     "prs": [
       {
-        "n": 25146,
-        "head": "36897928f18df8c3201126d8fd877b7d8b2b29e1",
-        "title": "fix(sse): keep the reply whitespace when a non-stream reply is built from a stream",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T12:18:13Z"
-      },
-      {
-        "n": 25177,
-        "head": "6347d84f875579d33638f07a0ab9c104cc099900",
-        "title": "fix(api-keys): keep the 5-hour limit of an imported key",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T12:22:28Z"
-      },
-      {
-        "n": 25001,
-        "head": "a7ea784fb218a305bfdf82aa2d1aeb8d65ac404b",
-        "title": "refactor: narrow the oldest capability counter key before eviction",
+        "n": 25007,
+        "head": "c1070ba859f4d6677c2994d8ee0043c529219f34",
+        "title": "refactor: treat translated document render failures as unknown",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-31T12:45:05Z"
+        "labeledAt": "2026-12-31T12:45:36Z"
       },
       {
-        "n": 25004,
-        "head": "bb64fdcb82eecdc7b9a1a27baa15d0a01b08fed6",
-        "title": "refactor: narrow Code Assist subscription records and tier entries",
+        "n": 25008,
+        "head": "95337476db256e5b8e7a119330ba1d3637c24348",
+        "title": "refactor: narrow DuckDuckGo catalog model and tier entries",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-31T12:45:21Z"
+        "labeledAt": "2026-12-31T12:47:20Z"
+      },
+      {
+        "n": 25132,
+        "head": "aff8dde3cc59924854649114ef0842b9483cd19a",
+        "title": "fix(cursor): a renewal takes only a login of the same account",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T12:59:18Z"
+      },
+      {
+        "n": 25155,
+        "head": "280ab9c44d872fd0a231bc15e2c851ff137adf7b",
+        "title": "fix(evals): fail a case when the model returns no text",
+        "author": "davidcelekli",
+        "labeledAt": "2026-12-31T13:00:37Z"
+      },
+      {
+        "n": 25160,
+        "head": "b70d0b154fc3c35639712c3d52c1b5fd133f1f35",
+        "title": "fix(mcp): preserve authInfo source when caller scopes array is empty",
+        "author": "brixtonpham",
+        "labeledAt": "2026-12-31T13:03:57Z"
+      },
+      {
+        "n": 25188,
+        "head": "30b32ed628360104329cdacfe4129f90318a4aa8",
+        "title": "fix(dashboard): show runnable webhook signature examples",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T13:07:38Z"
+      },
+      {
+        "n": 25189,
+        "head": "5eefe37144853fa7aaee8bc4e182cc1551716f1e",
+        "title": "fix(dashboard): keep the Translator mode in its link",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T13:08:17Z"
+      },
+      {
+        "n": 25176,
+        "head": "c119284f40863e7f9846c31fd4c27927ad7b10e7",
+        "title": "fix(routing): read a message that begins with \"Data:\" as text",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T13:08:56Z"
+      },
+      {
+        "n": 25164,
+        "head": "87492ae2d7f8c0fbadb73a7700e2fe2aa85a9e2e",
+        "title": "fix(pricing): refuse a price reset that names a model but no provider",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T13:10:18Z"
+      },
+      {
+        "n": 25180,
+        "head": "890f6a69f5a2f65d294a2cf8b0785ee4970ff165",
+        "title": "fix(combos): show a cooldown stored as a date string in the combo builder",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T13:10:52Z"
+      },
+      {
+        "n": 25183,
+        "head": "3edde239110e1f5f673d9abccf6f24836b4bf359",
+        "title": "fix(dashboard): the wizard's provider details link opens the provider page",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T13:11:19Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T12:46:59.886Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T13:18:42.064Z",
     "attempts": 0,
-    "bisect": null,
-    "stackBase": "9cf813b1180dd3c06830193cf11fa6ccacd6d292",
-    "chainPrs": [
-      {
-        "n": 24969,
-        "head": "447e0a23ab58d835bde6e2012f58b519ab0172d7",
-        "title": "fix(translator): send a text file to Claude as a document block",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T10:04:25Z"
-      },
-      {
-        "n": 24987,
-        "head": "8b19156bde5c8fb83d63f727c16242b82d3d8521",
-        "title": "test: cover routing quality classification and streaming measurements",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T10:15:23Z"
-      },
-      {
-        "n": 24986,
-        "head": "4e1b3c2e67b08841ee0b9c3693eac9fb933cd62c",
-        "title": "test: cover reasoning field precedence and metadata-only signals",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T10:19:01Z"
-      },
-      {
-        "n": 24988,
-        "head": "d047760e56ee6352d7890440b6175e02c970d9f5",
-        "title": "test: cover runtime build SHA precedence and caching",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T10:19:15Z"
-      },
-      {
-        "n": 24989,
-        "head": "e9fd2a34b506ffb4008a1b0112fcacf96354eacd",
-        "title": "test: cover invalid sync chunk sizes and rejection recovery",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T10:19:30Z"
-      },
-      {
-        "n": 24990,
-        "head": "84dafdaaecfe564656a783c59b7d4bd926ed4b97",
-        "title": "test: cover tag matching flags and caller regex state",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T10:21:21Z"
-      },
-      {
-        "n": 25162,
-        "head": "bf2f0d85fdc40a73e71722abe8954d7c926b4e95",
-        "title": "fix(cli): give the tools of the setup commands an API key",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T10:23:11Z"
-      },
-      {
-        "n": 24996,
-        "head": "86d680c8b695c02697a43020d3fc34a0a4237006",
-        "title": "test: derive release acceptance test types from JSON fixtures",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T10:28:41Z"
-      },
-      {
-        "n": 25002,
-        "head": "adbcaf75338a8c091284d19fe3f30d76596dc5ca",
-        "title": "test: preserve missing header types in the Cline task ID test",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T10:28:56Z"
-      },
-      {
-        "n": 25000,
-        "head": "2ebf5ab64ff182539178f6d99ec87874c8770607",
-        "title": "test: validate Bifrost client request and error payloads in tests",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T10:29:11Z"
-      },
-      {
-        "n": 24992,
-        "head": "2589e12bbd574cfd47afeb8cd2c65dc8b34b259e",
-        "title": "test: cover TOON object decoding and incomplete tables",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T10:30:23Z"
-      },
-      {
-        "n": 24994,
-        "head": "50589b0aa004e0bbdfd3b98b0787df30cc1255ec",
-        "title": "test: cover virtual lane boot with persisted overrides",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T10:30:40Z"
-      },
-      {
-        "n": 24999,
-        "head": "f1d6199df26a222c81681366fc392ed5b6e77861",
-        "title": "test: validate discovery metadata in agent card language tests",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T10:30:58Z"
-      },
-      {
-        "n": 24991,
-        "head": "894dd01895e99fbc5d5aabfdb5700f1e372a1e8c",
-        "title": "test: cover duplicate and unbound thrifty targets",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T10:40:47Z"
-      },
-      {
-        "n": 25060,
-        "head": "7623d75fd57505e26e3fe408b17b4c19a03dec50",
-        "title": "fix(sse): keep string input when resuming a Responses conversation",
-        "author": "gorquan",
-        "labeledAt": "2026-12-31T10:49:03Z"
-      },
-      {
-        "n": 25142,
-        "head": "e6cbfd191c63e597089d6e5fe2450ad3bdfd4dfd",
-        "title": "fix(azure): a base URL that ends in /openai/v1 builds one path",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T10:51:37Z"
-      },
-      {
-        "n": 25166,
-        "head": "f450aada67344c5f9cebb2fdee9bf945831a77e7",
-        "title": "refactor(guardrails): try each credential pattern once per run of characters",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T11:01:47Z"
-      },
-      {
-        "n": 24216,
-        "head": "30416dc2b2a0d954efe7be0ef06d524b229c1da3",
-        "title": "fix(logs): apply the request log settings to refused requests",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T11:06:58Z"
-      },
-      {
-        "n": 25167,
-        "head": "dbf65e59a48de471dcc96c288dd9c933b08a8a32",
-        "title": "fix(pii): read the vault tokens in a single pass",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T11:09:48Z"
-      },
-      {
-        "n": 25168,
-        "head": "aa05b5a69fc6e2146221405c518dcfcfb7e6ef87",
-        "title": "fix(pii): assemble the masked text in a single pass",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T11:10:18Z"
-      },
-      {
-        "n": 25169,
-        "head": "73ef589f1a549c59ac0155b1b203ec84f985c7f3",
-        "title": "fix(db): store the Notion token with the shared secret helpers",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T11:14:58Z"
-      },
-      {
-        "n": 25165,
-        "head": "a22c5b4acd78f3f32f5cdd6c118bf38d4e2a458a",
-        "title": "fix(api): put Ollama tool results on the call they belong to",
-        "author": "Aman4563",
-        "labeledAt": "2026-12-31T11:23:04Z"
-      },
-      {
-        "n": 25082,
-        "head": "1e1c09eb51336daf0c02c27ac000521ba506976b",
-        "title": "fix(providers): let the auto-disable setting decide whether a refused account is switched off",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T11:25:52Z"
-      },
-      {
-        "n": 25130,
-        "head": "802dc7eeaab1b159cee818f8af94e11f05fa367e",
-        "title": "fix(proxy): a proxy that an API key uses counts as used",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T11:26:44Z"
-      },
-      {
-        "n": 25144,
-        "head": "a12fd2ae5844f80c88e6fae9de4cca02ed58b5ac",
-        "title": "fix(i18n): reword English texts that translations got wrong",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T11:29:32Z"
-      },
-      {
-        "n": 25126,
-        "head": "5027cd08afd61ea5d597ae3924aae19ca9dd001e",
-        "title": "fix(guardrails): describe image data URIs in string message content",
-        "author": "DavyMassoneto",
-        "labeledAt": "2026-12-31T11:29:49Z"
-      },
-      {
-        "n": 25091,
-        "head": "7e6f6b87f53355d0433d883a1bb419f6b89b4f48",
-        "title": "chore(release): providers train of 10 PRs for v3.8.57",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T11:40:51Z"
-      },
-      {
-        "n": 25175,
-        "head": "17cca9b39b14d68a149affed611db972898eb6a8",
-        "title": "test: stop two tests from depending on timing",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T11:45:40Z"
-      },
-      {
-        "n": 25138,
-        "head": "5f3b01ebf868336f737691be6c78fd50e4077e1a",
-        "title": "fix(quota): keep the known windows when a quota read brings no new reading",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T11:48:44Z"
-      },
-      {
-        "n": 25139,
-        "head": "768fa1e19ebbd916e8b3c9a8735890e746b3dc83",
-        "title": "fix(sse): read \"prompt is too long\" as a context overflow",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T11:52:59Z"
-      },
-      {
-        "n": 25136,
-        "head": "422461cec355a806c9446836160171b046e7a505",
-        "title": "fix(resilience): read the epoch text of a connection cooldown in every reader",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T11:58:41Z"
-      },
-      {
-        "n": 25061,
-        "head": "d5abb58a36b1da9dfd0af84cc4580be8aef6c445",
-        "title": "feat(providers): support MiniMax H3 image generation and editing",
-        "author": "gorquan",
-        "labeledAt": "2026-12-31T11:59:01Z"
-      },
-      {
-        "n": 25129,
-        "head": "9deb6f4bf2fcd387e18d0b0893e02e7982555dc8",
-        "title": "fix(providers): send source photos to KIE in the fields each model documents",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T12:01:42Z"
-      },
-      {
-        "n": 25134,
-        "head": "cc9ffbee665c89475764b0b5786c90157edc4924",
-        "title": "fix(quota): parallel Grok Web quota reads send the local login's refresh token once",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T12:03:31Z"
-      },
-      {
-        "n": 25005,
-        "head": "cbe8382679dd590215f2533258af36ec0d262688",
-        "title": "test: type custom endpoint path fixtures",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T12:13:34Z"
-      },
-      {
-        "n": 25083,
-        "head": "84d35f003b49329de59ef7a4339feb0fb5f7c29c",
-        "title": "test: validate runtime and package metadata in the TSX transform test",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T12:13:49Z"
-      },
-      {
-        "n": 24950,
-        "head": "5e42283c5f284cc9d2215b687dd71c771066fe24",
-        "title": "refactor: validate provider availability windows and test reset boundaries",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T12:14:08Z"
-      },
-      {
-        "n": 24958,
-        "head": "65d1bf085e06ec4de273d9a3562204f516b63a4c",
-        "title": "refactor: narrow text parts when hoisting system messages",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T12:14:24Z"
-      },
-      {
-        "n": 24995,
-        "head": "5ceeb70627a719f489aa601d6a661e379786dcf3",
-        "title": "refactor: type accessibility violations and contrast calculations",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T12:14:44Z"
-      },
-      {
-        "n": 24997,
-        "head": "c3110545346a144974f95b231e90be361d81ad6d",
-        "title": "refactor: preserve account types across selection strategies",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T12:15:06Z"
-      },
-      {
-        "n": 25154,
-        "head": "90b261d35ced0ee82372dafa216cf66660571a39",
-        "title": "fix(usage): price summed usage rows without the long-context tier",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T12:15:52Z"
-      },
-      {
-        "n": 25153,
-        "head": "3b1e8a92fe1c34a12935fc69817132d26123cd5a",
-        "title": "fix(usage): keep cache_write_tokens in streamed Chat usage",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T12:16:09Z"
-      }
-    ],
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "70501aa8ad71c2141d086889963fc1410843cf06",
+      "ref": "omni-queue/release-v3.8.57/b294-70501aa8ad71",
+      "status": "green",
+      "startedAt": "2026-12-31T12:46:59.886Z",
+      "signatures": []
+    },
     {
       "baseSha": "a81addfff7b9b5e54a7085d2b62119c0c6b60750",
       "ref": "omni-queue/release-v3.8.57/b293-a81addfff7b9",
@@ -405,76 +163,21 @@
       "status": "green",
       "startedAt": "2026-12-31T09:19:35.852Z",
       "signatures": []
-    },
-    {
-      "baseSha": "68ffbdf8cef58add905e0d658106eb9261169541",
-      "ref": "omni-queue/release-v3.8.57/b283-68ffbdf8cef5",
-      "status": "green",
-      "startedAt": "2026-12-31T09:03:16.387Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 294,
-    "ciRuns": 297,
-    "landedPrs": 1299,
-    "landedBatches": 254,
+    "batchSeq": 295,
+    "ciRuns": 298,
+    "landedPrs": 1303,
+    "landedBatches": 255,
     "redBatches": 35,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T19:35:53.770Z",
-      "type": "landed",
-      "batchId": "b243",
-      "prs": [
-        22247
-      ],
-      "sha": "c619abb8ae2f370658a8c2f8c46ca7c6ea802e48",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52824683214"
-    },
-    {
-      "at": "2026-12-30T19:37:12.257Z",
-      "type": "batch-started",
-      "batchId": "b245",
-      "prs": [
-        24925,
-        24939
-      ],
-      "sha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
-      "detail": "2 PR(s) on e671d45aade5; window 12; stacked on b244, compared with 167813ebcf5a",
-      "labeledAt": {
-        "24925": "2026-12-30T19:31:22Z",
-        "24939": "2026-12-30T19:32:05Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52824683214"
-    },
-    {
-      "at": "2026-12-30T19:58:09.294Z",
-      "type": "checks-green",
-      "batchId": "b244",
-      "prs": [
-        25051,
-        24894,
-        25053,
-        24903,
-        24909,
-        24923,
-        24914,
-        24892,
-        24867,
-        24928,
-        24930
-      ],
-      "sha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52828570432"
-    },
     {
       "at": "2026-12-30T19:59:06.479Z",
       "type": "land-blessed",
@@ -3981,9 +3684,72 @@
       ],
       "sha": "70501aa8ad71c2141d086889963fc1410843cf06",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52971495626"
+    },
+    {
+      "at": "2026-12-31T13:17:53.911Z",
+      "type": "land-blessed",
+      "batchId": "b294",
+      "prs": [
+        25146,
+        25177,
+        25001,
+        25004
+      ],
+      "sha": "70501aa8ad71c2141d086889963fc1410843cf06",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52971495626"
+    },
+    {
+      "at": "2026-12-31T13:17:57.960Z",
+      "type": "landed",
+      "batchId": "b294",
+      "prs": [
+        25146,
+        25177,
+        25001,
+        25004
+      ],
+      "sha": "70501aa8ad71c2141d086889963fc1410843cf06",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52971495626"
+    },
+    {
+      "at": "2026-12-31T13:18:47.236Z",
+      "type": "batch-started",
+      "batchId": "b295",
+      "prs": [
+        25007,
+        25008,
+        25132,
+        25155,
+        25160,
+        25188,
+        25189,
+        25176,
+        25164,
+        25180,
+        25183
+      ],
+      "sha": "bf49ea6b1b14af6226a1739d07235c9433dddde8",
+      "detail": "11 PR(s) on 70501aa8ad71; window 12",
+      "labeledAt": {
+        "25007": "2026-12-31T12:45:36Z",
+        "25008": "2026-12-31T12:47:20Z",
+        "25132": "2026-12-31T12:59:18Z",
+        "25155": "2026-12-31T13:00:37Z",
+        "25160": "2026-12-31T13:03:57Z",
+        "25164": "2026-12-31T13:10:18Z",
+        "25176": "2026-12-31T13:08:56Z",
+        "25180": "2026-12-31T13:10:52Z",
+        "25183": "2026-12-31T13:11:19Z",
+        "25188": "2026-12-31T13:07:38Z",
+        "25189": "2026-12-31T13:08:17Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52971495626"
     }
   ],
-  "updatedAt": "2026-12-31T13:17:51.669Z",
+  "updatedAt": "2026-12-31T13:18:48.751Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3993,10 +3759,5 @@
     "culpritNamed": 0,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-31T13:08:22.033Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T13:17:51.669Z"
   }
 }
