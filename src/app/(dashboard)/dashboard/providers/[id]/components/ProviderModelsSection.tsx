@@ -20,6 +20,7 @@ import { ActionBar, AutoGrid, Button, Checkbox } from "@/shared/components";
 import { matchesModelCatalogQuery } from "@/shared/utils/modelCatalogSearch";
 import { sortModelsFreeFirst } from "@/shared/utils/freeModels";
 import { useProviderModels as useProviderCatalog } from "../../hooks/useProviderModels";
+import { useManagedServices } from "../../hooks/useManagedServices";
 import {
   buildServiceCatalog,
   filterServices,
@@ -150,13 +151,16 @@ export interface ProviderModelsSectionProps {
 function useServiceCatalogRequest(
   providerId: string,
   providerAlias: string,
+  display: string,
   connections: ProviderModelsSectionProps["connections"]
 ) {
   const active = connections.filter(
     (c) => c.isActive !== false && (c.provider === providerId || c.provider === providerAlias)
   );
   const enabled = connections.length === 0 || active.length > 0;
-  return useProviderCatalog(enabled ? providerId : "", "services", active);
+  const provider = enabled ? providerId : "";
+  const catalog = useProviderCatalog(provider, "services", active);
+  return useManagedServices(provider, providerAlias, display, catalog);
 }
 
 function getCatalogChatModels(
@@ -284,15 +288,20 @@ export default function ProviderModelsSection({
   // #22041: the Free filter/sort/badge use the same display rule as the badge
   // elsewhere (isModelFreeBadge + the strict flag), not the routing decider.
   const strictFreeBadge = useStrictFreeBadge();
-  const catalog = useServiceCatalogRequest(providerId, providerAlias, connections);
-  const services = useMemo(
+  const catalog = useServiceCatalogRequest(
+    providerId,
+    providerAlias,
+    providerDisplayAlias,
+    connections
+  );
+  const grouped = useMemo(
     () =>
       buildServiceCatalog(
         providerId,
         providerAlias,
         providerDisplayAlias,
         connections,
-        catalog.error || catalog.loading ? [] : catalog.models,
+        catalog.models,
         strictFreeBadge,
         [
           ...(compatibleFallbackModels ?? []),
@@ -306,8 +315,6 @@ export default function ProviderModelsSection({
       providerAlias,
       providerDisplayAlias,
       connections,
-      catalog.error,
-      catalog.loading,
       catalog.models,
       strictFreeBadge,
       compatibleFallbackModels,
@@ -316,6 +323,7 @@ export default function ProviderModelsSection({
       modelMeta.customModels,
     ]
   );
+  const services = { ...grouped, controls: catalog };
   // Catalog rows only: the compatible/passthrough branches mount their own copy of
   // the hook, so skip the duplicate fetch here. The key is the CANONICAL provider
   // id — the one the capability resolver reads model_context_overrides by and the
@@ -667,7 +675,7 @@ export default function ProviderModelsSection({
         t={t}
         filterValue={modelFilter}
         onFilterChange={setModelFilter}
-        activeCount={activeCount + services.rows.length}
+        activeCount={activeCount + services.activeCount}
         totalCount={totalCount}
         onSelectAll={() =>
           handleBulkToggleModelHidden(
@@ -711,6 +719,7 @@ export default function ProviderModelsSection({
       )}
       <div hidden={showIntelligence}>
         <ServiceModelGroups
+          controls={services.controls}
           provider={providerId}
           rows={serviceRows}
           chatCount={displayModels.length}

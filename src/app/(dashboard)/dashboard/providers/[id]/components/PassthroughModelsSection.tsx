@@ -480,7 +480,7 @@ export default function PassthroughModelsSection({
             t={t}
             filterValue={modelFilter}
             onFilterChange={setModelFilter}
-            activeCount={activeCount + serviceCount}
+            activeCount={activeCount + (services?.activeCount ?? 0)}
             totalCount={allModels.length + serviceCount}
             onSelectAll={() =>
               onBulkToggleHidden(
@@ -509,6 +509,7 @@ export default function PassthroughModelsSection({
           />
           {services && (
             <ServiceModelGroups
+              controls={services.controls}
               provider={services.provider}
               rows={serviceRows}
               chatCount={displayModels.length}

@@ -520,7 +520,7 @@ export default function CompatibleModelsSection({
             t={t}
             filterValue={modelFilter}
             onFilterChange={setModelFilter}
-            activeCount={activeCount + serviceCount}
+            activeCount={activeCount + (services?.activeCount ?? 0)}
             totalCount={allModels.length + serviceCount}
             onSelectAll={() =>
               onBulkToggleHidden(
@@ -562,6 +562,7 @@ export default function CompatibleModelsSection({
           />
           {services && (
             <ServiceModelGroups
+              controls={services.controls}
               provider={services.provider}
               rows={serviceRows}
               chatCount={displayModels.length}

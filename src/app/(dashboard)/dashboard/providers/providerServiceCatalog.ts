@@ -15,6 +15,7 @@ import { matchesModelCatalogQuery } from "@/shared/utils/modelCatalogSearch";
 import { sortModelsFreeFirst } from "@/shared/utils/freeModels";
 import { isModelFreeForProviderPage } from "./[id]/providerModelFreeFilter";
 import type { ProviderModel } from "./hooks/useProviderModels";
+import type { CatalogModelRow } from "../models/modelCatalogUtils";
 
 export const serviceKinds = [
   "image",
@@ -38,7 +39,9 @@ export type ServiceConnection = {
   providerSpecificData?: unknown;
 };
 type Model = ProviderModel & { supportedEndpoints?: string[]; modelType?: string };
+export type ManagedService = ProviderModel & { management?: CatalogModelRow };
 export type ServiceRow = {
+  management?: CatalogModelRow;
   kind: CatalogKind;
   id: string;
   value: string;
@@ -55,8 +58,8 @@ export function serviceKind(model: ProviderModel): CatalogKind | undefined {
 }
 
 /** Use registries only to keep imported service IDs out of chat, even during
- * loading or after a service is hidden. Only the scoped gateway response can
- * add a model to the displayed service groups. */
+ * loading or after a service is hidden. The management catalog supplies
+ * hidden rows only for the operator's visibility controls. */
 function registeredServiceIds(provider: string) {
   const ids = new Set<string>();
   for (const entry of [
@@ -198,7 +201,8 @@ function activeConnections(
 
 // Some providers advertise one image row with both image and chat endpoints.
 // Keep it as a candidate in both pickers; the chat filter checks provider policy.
-function chatCandidate(model: ProviderModel, kind?: CatalogKind) {
+function chatCandidate(model: ManagedService, kind?: CatalogKind) {
+  if (model.management?.hidden) return false;
   return kind ? hasDualEndpoints(model.supported_endpoints) : !model.type || isChatType(model.type);
 }
 
@@ -207,7 +211,7 @@ export function buildServiceCatalog(
   alias: string,
   display: string,
   connections: ServiceConnection[],
-  catalog: ProviderModel[],
+  catalog: ManagedService[],
   strictFree: boolean,
   localModels: Model[] = []
 ) {
@@ -237,6 +241,7 @@ export function buildServiceCatalog(
     if (seen.has(key)) continue;
     seen.add(key);
     rows.push({
+      management: model.management,
       id,
       kind,
       value,
@@ -245,9 +250,16 @@ export function buildServiceCatalog(
     });
   }
   const isChat = createChatFilter(provider, owners, serviceIds, localModels);
-  return { provider, rows, chat: chat.filter(isChat), isChat };
+  const activeCount = rows.filter((row) => !row.management?.hidden).length;
+  return { provider, rows, activeCount, chat: chat.filter(isChat), isChat };
 }
-export type ServiceCatalog = ReturnType<typeof buildServiceCatalog>;
+export type ServiceVisibility = {
+  visibilityBusy: boolean;
+  applyVisibility: (rows: CatalogModelRow[], hidden: boolean) => Promise<void>;
+};
+export type ServiceCatalog = ReturnType<typeof buildServiceCatalog> & {
+  controls?: ServiceVisibility;
+};
 
 export function filterServices(
   services: ServiceCatalog | undefined,
@@ -256,9 +268,10 @@ export function filterServices(
   free: string,
   freeFirst: boolean
 ) {
-  if (!services || visibility === "hidden") return [];
+  if (!services) return [];
   const rows = services.rows.filter(
     (row) =>
+      (visibility === "all" || (visibility === "hidden") === Boolean(row.management?.hidden)) &&
       (free === "all" || (free === "free") === row.isFree) &&
       matchesModelCatalogQuery(query, {
         modelId: row.value,

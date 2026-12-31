@@ -224,6 +224,72 @@ describe("Provider service catalog", () => {
     ]);
   });
 
+  it.each(["catalog", "compatible", "passthrough"])(
+    "hides and restores an imported image through the %s section using the image modality",
+    async (branch) => {
+      const qualified = `${providerId}/${standard}`;
+      let hidden = false;
+      const patches: unknown[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string, init?: RequestInit) => {
+          if (url === endpoint) return Response.json({ data: hidden ? [] : [images[0]] });
+          if (url === "/api/models/catalog?includeHidden=1") {
+            const visibility = {
+              modality: "images",
+              targets: [{ provider: providerId, modelId: standard }],
+            };
+            const row = { id: qualified, type: "image", visibility, hidden };
+            return Response.json({ catalog: { [providerId]: { models: [row] } } });
+          }
+          if (url === "/api/provider-models?provider=minimax" && init?.method === "PATCH") {
+            const patch = JSON.parse(String(init.body));
+            patches.push(patch);
+            hidden = patch.isHidden;
+          }
+          return Response.json({});
+        })
+      );
+      const p = props({
+        isManagedAvailableModelsProvider: branch === "compatible",
+        providerInfo: { name: "MiniMax", passthroughModels: branch === "passthrough" },
+        syncedAvailableModels: [{ id: standard }],
+      });
+      const root = createTestRoot();
+      await act(async () => root.render(<ProviderModelsSection {...p} />));
+      const toggle = (action: string) =>
+        document.querySelector<HTMLButtonElement>(
+          `button[aria-label="${action}Model ${qualified}"]`
+        );
+      expect(toggle("hide")).not.toBeNull();
+      await act(async () => toggle("hide")!.click());
+      expect(toggle("show")).not.toBeNull();
+      expect(rowIds()).not.toContain(standard);
+      expect(document.querySelector(`button[aria-label="copyModel ${standard}"]`)).toBeNull();
+      if (branch === "catalog") {
+        await act(async () =>
+          root.render(<ProviderModelsSection {...p} visibilityFilter="visible" />)
+        );
+        expect(toggle("show")).toBeNull();
+        await act(async () =>
+          root.render(<ProviderModelsSection {...p} visibilityFilter="hidden" />)
+        );
+        expect(toggle("show")).not.toBeNull();
+      }
+      await act(async () => toggle("show")!.click());
+      expect(patches).toEqual(
+        [true, false].map((isHidden) => ({
+          isHidden,
+          modelIds: [standard],
+          modality: "images",
+        }))
+      );
+      expect(p.handleToggleModelHidden).not.toHaveBeenCalled();
+      await act(async () => root.render(<ProviderModelsSection {...p} />));
+      expect(toggle("hide")).not.toBeNull();
+    }
+  );
+
   it("keeps hidden Codex reasoning variants out of a refreshed service catalog", async () => {
     const provider = "codex";
     const base = "gpt-5";

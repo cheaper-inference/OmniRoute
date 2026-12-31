@@ -7,7 +7,12 @@ import { AutoGrid, Button } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { resolvePlaygroundKinds } from "./playgroundKinds";
-import { serviceKinds, type CatalogKind, type ServiceRow } from "../../providerServiceCatalog";
+import {
+  serviceKinds,
+  type CatalogKind,
+  type ServiceRow,
+  type ServiceVisibility,
+} from "../../providerServiceCatalog";
 
 const icons: Record<CatalogKind, string> = {
   image: "image",
@@ -26,6 +31,7 @@ const icons: Record<CatalogKind, string> = {
 };
 
 type Props = {
+  controls?: ServiceVisibility;
   provider: string;
   rows: ServiceRow[];
   chatCount: number;
@@ -39,24 +45,40 @@ function ServiceModelGrid({
   copied,
   onCopy,
   copyLabel,
-}: Pick<Props, "rows" | "copied" | "onCopy"> & { copyLabel: string }) {
+  controls,
+  t,
+}: Pick<Props, "rows" | "copied" | "onCopy" | "controls" | "t"> & { copyLabel: string }) {
   return (
     <AutoGrid>
-      {rows.map(({ id, value }) => (
+      {rows.map(({ id, value, management }) => (
         <div
           key={value}
           className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
         >
-          <code className="min-w-0 break-all font-mono text-xs leading-5">{value}</code>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            tone="muted"
-            icon={copied === `model-${id}` ? "check" : "content_copy"}
-            onClick={() => onCopy(value, `model-${id}`)}
-            title={copyLabel}
-            aria-label={`${copyLabel} ${id}`}
-          />
+          <code className="min-w-0 flex-1 break-all font-mono text-xs leading-5">{value}</code>
+          {controls && management?.visibility && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              tone="muted"
+              icon={management.hidden ? "visibility_off" : "visibility"}
+              disabled={controls.visibilityBusy}
+              onClick={() => void controls.applyVisibility([management], !management.hidden)}
+              title={t(management.hidden ? "showModel" : "hideModel")}
+              aria-label={`${t(management.hidden ? "showModel" : "hideModel")} ${value}`}
+            />
+          )}
+          {!management?.hidden && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              tone="muted"
+              icon={copied === `model-${id}` ? "check" : "content_copy"}
+              onClick={() => onCopy(value, `model-${id}`)}
+              title={copyLabel}
+              aria-label={`${copyLabel} ${id}`}
+            />
+          )}
         </div>
       ))}
     </AutoGrid>
@@ -85,6 +107,7 @@ function useServiceLabel(t: Props["t"]) {
 
 export default function ServiceModelGroups({
   provider,
+  controls,
   rows,
   chatCount,
   copied,
@@ -124,6 +147,8 @@ export default function ServiceModelGroups({
               )}
             </div>
             <ServiceModelGrid
+              controls={controls}
+              t={t}
               rows={items}
               copied={copied}
               onCopy={onCopy}
