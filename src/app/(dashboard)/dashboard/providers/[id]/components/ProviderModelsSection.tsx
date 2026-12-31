@@ -152,7 +152,8 @@ function useServiceCatalogRequest(
   providerId: string,
   providerAlias: string,
   display: string,
-  connections: ProviderModelsSectionProps["connections"]
+  connections: ProviderModelsSectionProps["connections"],
+  refreshMeta: ProviderModelsSectionProps["fetchProviderModelMeta"]
 ) {
   const active = connections.filter(
     (c) => c.isActive !== false && (c.provider === providerId || c.provider === providerAlias)
@@ -160,7 +161,7 @@ function useServiceCatalogRequest(
   const enabled = connections.length === 0 || active.length > 0;
   const provider = enabled ? providerId : "";
   const catalog = useProviderCatalog(provider, "services", active);
-  return useManagedServices(provider, providerAlias, display, catalog);
+  return useManagedServices(provider, providerAlias, display, catalog, refreshMeta);
 }
 
 function getCatalogChatModels(
@@ -241,8 +242,8 @@ export default function ProviderModelsSection({
   setAutoHideFailed,
   setVisibilityFilter,
   saveModelCompatFlags,
-  handleToggleModelHidden,
-  handleBulkToggleModelHidden,
+  handleToggleModelHidden: toggleChat,
+  handleBulkToggleModelHidden: toggleChatBatch,
   handleClearAllModels,
   onTestModel,
   handleTestAll,
@@ -292,8 +293,15 @@ export default function ProviderModelsSection({
     providerId,
     providerAlias,
     providerDisplayAlias,
-    connections
+    connections,
+    fetchProviderModelMeta
   );
+  // Chat handlers already refresh the parent metadata. A chat flag can also
+  // hide a service (OpenRouter), so invalidate the scoped list on either write.
+  const handleToggleModelHidden: typeof toggleChat = (...args) =>
+    toggleChat(...args).finally(catalog.retry);
+  const handleBulkToggleModelHidden: typeof toggleChatBatch = (...args) =>
+    toggleChatBatch(...args).finally(catalog.retry);
   const grouped = useMemo(
     () =>
       buildServiceCatalog(

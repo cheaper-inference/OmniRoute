@@ -95,57 +95,80 @@ test("the grouped view alone publishes registered OCR models and honors exclusio
   assert.deepEqual(await scoped("mistral", true, key.key), []);
 });
 
-test("the management service catalog can hide and restore OCR without changing the default catalog", async (t) => {
-  const previous = process.env.INITIAL_PASSWORD;
-  delete process.env.INITIAL_PASSWORD;
-  t.after(() => {
-    if (previous === undefined) delete process.env.INITIAL_PASSWORD;
-    else process.env.INITIAL_PASSWORD = previous;
+for (const source of ["registry", "synced", "both"]) {
+  test(`the management service catalog can hide and restore OCR (${source}) without changing the default catalog`, async (t) => {
+    const previous = process.env.INITIAL_PASSWORD;
+    delete process.env.INITIAL_PASSWORD;
+    t.after(() => {
+      if (previous === undefined) delete process.env.INITIAL_PASSWORD;
+      else process.env.INITIAL_PASSWORD = previous;
+    });
+    const { GET } = await import("../../src/app/api/models/catalog/route.ts");
+    const { PATCH } = await import("../../src/app/api/provider-models/route.ts");
+    const { flattenCatalog } =
+      await import("../../src/app/(dashboard)/dashboard/models/modelCatalogUtils.ts");
+    const { groupVisibilityPatches } =
+      await import("../../src/app/(dashboard)/dashboard/models/catalogVisibility.ts");
+    const connection = await seedConnection("mistral");
+    const modelId = source === "synced" ? "fixture-ocr" : "mistral-ocr-latest";
+    const id = `mistral/${modelId}`;
+    const { replaceSyncedAvailableModelsForConnection, mergeModelCompatOverride } =
+      await import("../../src/lib/db/models.ts");
+    if (source !== "registry") {
+      await replaceSyncedAvailableModelsForConnection("mistral", connection.id, [
+        {
+          id: modelId,
+          name: modelId,
+          source: "imported",
+          supportedEndpoints: ["ocr"],
+          endpointCapabilitySource: "declared",
+        },
+      ]);
+    }
+    const url = "http://localhost/api/models/catalog?includeHidden=1&view=services";
+    const lookup = async (target = url) => {
+      const response = await GET(new Request(target));
+      assert.equal(response.status, 200);
+      return flattenCatalog((await response.json()).catalog).find(
+        (row) => row.type === "ocr" && row.id === id
+      );
+    };
+    const published = async () =>
+      (await scoped("mistral")).some((row) => row.id === modelId && row.type === "ocr");
+    const original = await lookup(url.split("&")[0]);
+    if (source === "registry") assert.equal(original, undefined);
+    else assert.ok(original);
+    assert.equal(await published(), true);
+    const toggle = async (hidden: boolean, modality: string) => {
+      const row = await lookup();
+      assert.ok(row);
+      assert.equal(Boolean(row.hidden), !hidden);
+      const patches = groupVisibilityPatches([row], hidden);
+      assert.deepEqual(patches, [{ provider: "mistral", modality, modelIds: [modelId] }]);
+      const { provider, ...patch } = patches[0];
+      const response = await PATCH(
+        new Request(`http://localhost/api/provider-models?provider=${provider}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ...patch, isHidden: hidden }),
+        })
+      );
+      assert.equal(response.status, 200);
+      assert.equal(await published(), !hidden);
+    };
+    await toggle(true, "ocr");
+    await toggle(false, "ocr");
+    if (source === "synced") {
+      mergeModelCompatOverride("mistral", modelId, { isHidden: true, modality: "chat" });
+      assert.equal(await published(), false);
+      await toggle(false, "chat");
+    }
+    assert.equal((await lookup())?.hidden, undefined);
+    assert.deepEqual(await lookup(url.split("&")[0]), original);
+    process.env.INITIAL_PASSWORD = "visibility-test-password";
+    assert.equal((await GET(new Request(url))).status, 401);
   });
-  const { GET } = await import("../../src/app/api/models/catalog/route.ts");
-  const { PATCH } = await import("../../src/app/api/provider-models/route.ts");
-  const { flattenCatalog } =
-    await import("../../src/app/(dashboard)/dashboard/models/modelCatalogUtils.ts");
-  const { groupVisibilityPatches } =
-    await import("../../src/app/(dashboard)/dashboard/models/catalogVisibility.ts");
-  await seedConnection("mistral");
-  const id = "mistral/mistral-ocr-latest";
-  const url = "http://localhost/api/models/catalog?includeHidden=1&view=services";
-  const lookup = async (target = url) => {
-    const response = await GET(new Request(target));
-    assert.equal(response.status, 200);
-    return flattenCatalog((await response.json()).catalog).find(
-      (row) => row.type === "ocr" && row.id === id
-    );
-  };
-  const published = async () =>
-    (await scoped("mistral")).some((row) => row.qualifiedId === id && row.type === "ocr");
-  assert.equal(await lookup(url.split("&")[0]), undefined);
-  assert.equal(await published(), true);
-  for (const hidden of [true, false]) {
-    const row = await lookup();
-    assert.ok(row);
-    assert.equal(Boolean(row.hidden), !hidden);
-    const patches = groupVisibilityPatches([row], hidden);
-    assert.deepEqual(patches, [
-      { provider: "mistral", modality: "ocr", modelIds: ["mistral-ocr-latest"] },
-    ]);
-    const { provider, ...patch } = patches[0];
-    const response = await PATCH(
-      new Request(`http://localhost/api/provider-models?provider=${provider}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...patch, isHidden: hidden }),
-      })
-    );
-    assert.equal(response.status, 200);
-    assert.equal(await published(), !hidden);
-  }
-  assert.equal((await lookup())?.hidden, undefined);
-  assert.equal(await lookup(url.split("&")[0]), undefined);
-  process.env.INITIAL_PASSWORD = "visibility-test-password";
-  assert.equal((await GET(new Request(url))).status, 401);
-});
+}
 
 test("combos-only keeps provider services and speech available only to a dashboard session", async (t) => {
   for (const name of ["JWT_SECRET", "API_KEY_SECRET"]) {

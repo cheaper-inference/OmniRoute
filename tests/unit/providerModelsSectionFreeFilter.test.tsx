@@ -25,19 +25,29 @@ const PAID_ROW = "openai/gpt-4o";
 
 vi.mock("../../src/app/(dashboard)/dashboard/providers/[id]/components/ModelRow", () => ({
   ModelSourceBadge: () => null,
-  default: (props: { model: { id: string; isFree?: boolean } }) => (
+  default: (props: {
+    model: { id: string; isFree?: boolean };
+    onToggleHidden?: (id: string, hidden: boolean) => Promise<void>;
+  }) => (
     <div
       data-testid="model-row"
       data-model-id={props.model.id}
       data-free={String(props.model.isFree === true)}
-    />
+    >
+      <button
+        data-testid="toggle-chat"
+        onClick={() => props.onToggleHidden?.(props.model.id, true)}
+      />
+    </div>
   ),
   ModelVisibilityToolbar: (props: {
     freeFilter: string;
     onFreeFilterChange: (value: "all" | "free" | "paid") => void;
     onTestAll: () => void;
+    onSelectAll?: () => void;
   }) => (
     <div data-testid="visibility-toolbar">
+      <button data-testid="show-chat" onClick={props.onSelectAll} />
       <button data-testid="test-chat" onClick={props.onTestAll}>
         test
       </button>
@@ -263,6 +273,7 @@ describe("Provider service catalog", () => {
         );
       expect(toggle("hide")).not.toBeNull();
       await act(async () => toggle("hide")!.click());
+      expect(p.fetchProviderModelMeta).toHaveBeenCalledOnce();
       expect(toggle("show")).not.toBeNull();
       expect(rowIds()).not.toContain(standard);
       expect(document.querySelector(`button[aria-label="copyModel ${standard}"]`)).toBeNull();
@@ -289,6 +300,70 @@ describe("Provider service catalog", () => {
       expect(toggle("hide")).not.toBeNull();
     }
   );
+
+  it("restores one video row across the canonical and registered alias prefixes", async () => {
+    const id = "happyhorse-1.1-i2v";
+    const models = ["alibaba", "ali"].map((provider) => ({
+      id: `${provider}/${id}`,
+      type: "video",
+      hidden: true,
+      visibility: { modality: "videos", targets: [{ provider, modelId: id }] },
+    }));
+    const patches: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "PATCH") patches.push(url);
+        if (url.includes("includeHidden"))
+          return Response.json({ catalog: { alibaba: { models } } });
+        return Response.json({ data: [] });
+      })
+    );
+    await act(async () => {
+      render(
+        props({
+          providerId: "alibaba",
+          providerAlias: "alibaba",
+          providerDisplayAlias: "alibaba",
+          providerStorageAlias: "alibaba",
+          connections: [{ provider: "alibaba" }],
+          models: [],
+        })
+      );
+    });
+    expect(Array.from(document.querySelectorAll("section code"), (row) => row.textContent)).toEqual(
+      [`alibaba/${id}`]
+    );
+    await act(async () =>
+      document
+        .querySelector<HTMLButtonElement>(`button[aria-label="showModel alibaba/${id}"]`)!
+        .click()
+    );
+    expect(patches).toEqual([
+      "/api/provider-models?provider=alibaba",
+      "/api/provider-models?provider=ali",
+    ]);
+  });
+
+  it("refreshes the scoped services after single and bulk chat visibility updates", async () => {
+    catalog(images);
+    const p = props();
+    const reads = () => vi.mocked(fetch).mock.calls.filter(([url]) => url === endpoint).length;
+    await act(async () => {
+      render(p);
+    });
+    expect(reads()).toBe(1);
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('[data-testid="toggle-chat"]')!.click()
+    );
+    expect(p.handleToggleModelHidden).toHaveBeenCalledOnce();
+    expect(reads()).toBe(2);
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('[data-testid="show-chat"]')!.click()
+    );
+    expect(p.handleBulkToggleModelHidden).toHaveBeenCalledOnce();
+    expect(reads()).toBe(3);
+  });
 
   it("keeps hidden Codex reasoning variants out of a refreshed service catalog", async () => {
     const provider = "codex";

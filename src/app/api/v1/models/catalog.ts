@@ -1607,6 +1607,14 @@ async function prepareCatalogBuild(
         const apiFormat = typeof sm.apiFormat === "string" ? sm.apiFormat : "chat-completions";
         const classification = classifyModelSupportedEndpoints(endpoints);
         const modelType = classification.type;
+        // Synced rows still honor legacy chat hides above. A service hide
+        // must also remove a synced copy of the same registry model.
+        if (
+          (modelType === "ocr" || modelType === "decisions") &&
+          (isModelHiddenBulk(providerId, sm.id, canonicalProviderId, modelType) ||
+            isModelHiddenBulk(providerId, bareModelId, canonicalProviderId, modelType))
+        )
+          continue;
         // Same owned_by the alias/canonical entries below will carry — computed once
         // so the effort_tiers exclusion (codex/glm/kimi) and the entries agree.
         const syncedOwnedBy = resolvePublicOwnerId(providerId, canonicalProviderId);

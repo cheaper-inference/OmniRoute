@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { getSpeechProviderForConnection } from "@omniroute/open-sse/config/audioRegistry.ts";
+import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
+import { getVideoProvider } from "@omniroute/open-sse/config/videoRegistry.ts";
 import { flattenCatalog, type CatalogModelRow } from "../../models/modelCatalogUtils";
 import { useCatalogVisibility } from "../../models/useCatalogVisibility";
 import { serviceKind, type ManagedService } from "../providerServiceCatalog";
@@ -18,22 +20,61 @@ function managementRows(catalog: unknown, provider: string, alias: string, displ
   });
 }
 
+function indexVisibility(
+  rows: CatalogModelRow[],
+  provider: string,
+  alias: string,
+  display: string
+) {
+  const prefixes = new Set([
+    provider,
+    alias,
+    display,
+    PROVIDER_ID_TO_ALIAS[provider],
+    getVideoProvider(provider)?.alias,
+  ]);
+  const index = new Map<string, { id: string; row: CatalogModelRow }>();
+  for (const row of rows) {
+    const slash = row.id.indexOf("/");
+    const prefix = row.id.slice(0, slash);
+    const id =
+      slash > 0 && (prefix === row.providerId || prefixes.has(prefix))
+        ? row.id.slice(slash + 1)
+        : row.id;
+    const key = `${serviceKind(row)}:${id}`;
+    const previous = index.get(key)?.row;
+    if (!previous || (previous.hidden && !row.hidden)) {
+      index.set(key, { id, row });
+    } else if (
+      previous.visibility &&
+      row.visibility &&
+      Boolean(previous.hidden) === Boolean(row.hidden)
+    ) {
+      // A canonical and an alias listing can have separate stored hide keys.
+      // groupVisibilityPatches deduplicates the targets before writing them.
+      const targets = [...previous.visibility.targets, ...row.visibility.targets];
+      index.set(key, { id, row: { ...previous, visibility: { ...previous.visibility, targets } } });
+    }
+  }
+  return index;
+}
+
 // Management metadata may restore a hidden row, but never supply a visible
 // model missing from the provider-scoped catalog or turn a service into chat.
-function mergeVisibility(models: ProviderModel[], rows: CatalogModelRow[]): ManagedService[] {
-  const byValue = new Map(rows.map((row) => [`${serviceKind(row)}:${row.id}`, row]));
+function mergeVisibility(
+  models: ProviderModel[],
+  byValue: ReturnType<typeof indexVisibility>
+): ManagedService[] {
   const result: ManagedService[] = models.map((model) => {
-    const value = model.qualifiedId ?? `${model.owned_by}/${model.id}`;
-    const key = `${serviceKind(model)}:${value}`;
-    const management = byValue.get(key);
+    const key = `${serviceKind(model)}:${model.id}`;
+    const management = byValue.get(key)?.row;
     byValue.delete(key);
     return management ? { ...model, management } : model;
   });
-  for (const row of byValue.values()) {
+  for (const { id, row } of byValue.values()) {
     if (!row.hidden) continue;
-    const prefix = `${row.providerId}/`;
     result.push({
-      id: row.id.startsWith(prefix) ? row.id.slice(prefix.length) : row.id,
+      id,
       qualifiedId: row.id,
       owned_by: row.providerId,
       type: row.type,
@@ -50,13 +91,14 @@ export function useManagedServices(
   provider: string,
   alias: string,
   display: string,
-  catalog: ReturnType<typeof useProviderModels>
+  catalog: ReturnType<typeof useProviderModels>,
+  refreshMeta: () => Promise<void>
 ) {
-  const t = useTranslations("modelCatalog");
-  const { visibilityBusy, applyVisibility } = useCatalogVisibility(
-    catalog.retry,
-    t("visibilityUpdateFailed")
-  );
+  const t = useTranslations("providers");
+  const { visibilityBusy, applyVisibility } = useCatalogVisibility(() => {
+    catalog.retry();
+    return refreshMeta();
+  }, t("codexVisibilityError"));
   const source = provider && !catalog.loading && !catalog.error ? catalog.models : null;
   const [result, setResult] = useState<{ source: ProviderModel[]; rows: CatalogModelRow[] }>();
   useEffect(() => {
@@ -80,7 +122,7 @@ export function useManagedServices(
   }, [source, provider, alias, display]);
   const models = useMemo(() => {
     if (!source || result?.source !== source) return source ?? [];
-    return mergeVisibility(source, result.rows);
-  }, [source, result]);
-  return { models, visibilityBusy, applyVisibility };
+    return mergeVisibility(source, indexVisibility(result.rows, provider, alias, display));
+  }, [source, result, provider, alias, display]);
+  return { models, visibilityBusy, applyVisibility, retry: catalog.retry };
 }
