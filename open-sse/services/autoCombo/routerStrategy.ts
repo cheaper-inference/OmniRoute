@@ -372,7 +372,7 @@ class SLAStrategyImpl implements RouterStrategy {
 // ── LKGPStrategy: tries last known good provider first ───────────────────────
 
 /** True when no other weight reaches the price one, as in the `cost-saver` pack. */
-function weighsPriceMost(weights?: ScoringWeights): boolean {
+function weighsPriceMost(weights?: ScoringWeights): weights is ScoringWeights {
   if (!weights) return false;
   return Object.entries(weights).every(
     ([factor, weight]) => factor === "costInv" || weight < weights.costInv
@@ -394,15 +394,14 @@ class LKGPStrategyImpl implements RouterStrategy {
       );
       if (candidates.length > 0) {
         // Price-first routes score that provider's models; the others keep the pool order (#24692).
-        if (weighsPriceMost(context.weights)) {
+        const { weights } = context;
+        if (weighsPriceMost(weights)) {
           // A model nobody used yet has a guessed latency. Counting it would move the route to
           // another model each time the current one gets measured.
           const guessed = candidates.some((c) => c.latencyAssumed);
           const scored = getStrategy("score").select(candidates, {
             ...context,
-            weights: guessed
-              ? { ...context.weights, latencyInv: 0, stability: 0 }
-              : context.weights,
+            weights: guessed ? { ...weights, latencyInv: 0, stability: 0 } : weights,
             explorationRate: 0,
           });
           return {
