@@ -734,6 +734,11 @@ function PiExpandedBody({ card }: { card: PiCard }) {
   );
 }
 
+/** (#523) The key *id*, not the masked string: the backend resolves the real secret from the DB. */
+function resolveApiKeyId(selectedApiKeyId: string, apiKeys: PiToolCardProps["apiKeys"]) {
+  return selectedApiKeyId || (apiKeys?.length > 0 ? apiKeys[0].id : "");
+}
+
 /** Config status, reset ownership and the effective key / endpoint the card acts on. */
 function derivePiCardState({
   piStatus,
@@ -757,9 +762,7 @@ function derivePiCardState({
     // Only offer Reset for an entry OmniRoute owns; a hand-edited provider that
     // merely points at this instance is not ours to delete.
     canReset: configStatus === "configured" && piStatus?.omniRouteOwned !== false,
-    // (#523) Store the key *id* (not the masked string) so the backend resolves
-    // the real secret from the DB before writing it to models.json.
-    effectiveApiKeyId: selectedApiKeyId || (apiKeys?.length > 0 ? apiKeys[0].id : ""),
+    effectiveApiKeyId: resolveApiKeyId(selectedApiKeyId, apiKeys),
     effectiveBaseUrl: endpointUrl || baseUrl || DEFAULT_DISPLAY_BASE_URL,
   };
 }
