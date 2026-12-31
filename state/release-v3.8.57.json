@@ -3,13 +3,27 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b295",
+    "batchId": "b296",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b295-bf49ea6b1b14",
-    "candidateSha": "bf49ea6b1b14af6226a1739d07235c9433dddde8",
-    "baseSha": "70501aa8ad71c2141d086889963fc1410843cf06",
-    "treeSha": "f72c2145c129765a6e7509e7db5b78ecf95a7106",
+    "candidateRef": "omni-queue/release-v3.8.57/b296-f07614bc5a08",
+    "candidateSha": "f07614bc5a080aee45e7b177d11fad8eb1044b86",
+    "baseSha": "bf49ea6b1b14af6226a1739d07235c9433dddde8",
+    "treeSha": "93342cfec186eced175f0093ffc60dd6381b55f4",
     "prs": [
+      {
+        "n": 25148,
+        "head": "7b6cccd61cf4cf4a58a59cbbdfc5e2ed4c5a6855",
+        "title": "fix(vertex): keep thinking signatures and redacted thinking in a streamed Claude reply",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T13:25:27Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-31T13:27:09.054Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "70501aa8ad71c2141d086889963fc1410843cf06",
+    "chainPrs": [
       {
         "n": 25007,
         "head": "c1070ba859f4d6677c2994d8ee0043c529219f34",
@@ -87,14 +101,16 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-31T13:11:19Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T13:18:42.064Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "bf49ea6b1b14af6226a1739d07235c9433dddde8",
+      "ref": "omni-queue/release-v3.8.57/b295-bf49ea6b1b14",
+      "status": "green",
+      "startedAt": "2026-12-31T13:18:42.064Z",
+      "signatures": []
+    },
     {
       "baseSha": "70501aa8ad71c2141d086889963fc1410843cf06",
       "ref": "omni-queue/release-v3.8.57/b294-70501aa8ad71",
@@ -157,79 +173,21 @@
       "status": "green",
       "startedAt": "2026-12-31T09:32:45.730Z",
       "signatures": []
-    },
-    {
-      "baseSha": "08d873f12b58644915edc7e6e74d92e65526c7ce",
-      "ref": "omni-queue/release-v3.8.57/b284-08d873f12b58",
-      "status": "green",
-      "startedAt": "2026-12-31T09:19:35.852Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 296,
-    "ciRuns": 299,
-    "landedPrs": 1303,
-    "landedBatches": 255,
+    "batchSeq": 297,
+    "ciRuns": 300,
+    "landedPrs": 1314,
+    "landedBatches": 256,
     "redBatches": 35,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T20:00:42.021Z",
-      "type": "batch-started",
-      "batchId": "b246",
-      "prs": [
-        24754,
-        24918,
-        25071,
-        25070,
-        24926,
-        24938,
-        25073
-      ],
-      "sha": "c9aa6fb96eb2296ad7aa4d9375b2bf21da5ccdc3",
-      "detail": "7 PR(s) on cbd332a2294a; window 12; stacked on b245, compared with 167813ebcf5a",
-      "labeledAt": {
-        "24754": "2026-12-30T19:36:39Z",
-        "24918": "2026-12-30T19:40:43Z",
-        "24926": "2026-12-30T19:47:59Z",
-        "24938": "2026-12-30T19:49:36Z",
-        "25070": "2026-12-30T19:45:07Z",
-        "25071": "2026-12-30T19:41:48Z",
-        "25073": "2026-12-30T19:51:43Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52828570432"
-    },
-    {
-      "at": "2026-12-30T20:06:30.846Z",
-      "type": "checks-green",
-      "batchId": "b245",
-      "prs": [
-        24925,
-        24939
-      ],
-      "sha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52829964952"
-    },
-    {
-      "at": "2026-12-30T20:07:03.391Z",
-      "type": "land-blessed",
-      "batchId": "b245",
-      "prs": [
-        24925,
-        24939
-      ],
-      "sha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52829964952"
-    },
     {
       "at": "2026-12-30T20:07:06.402Z",
       "type": "landed",
@@ -3743,9 +3701,70 @@
       ],
       "sha": "bf49ea6b1b14af6226a1739d07235c9433dddde8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52976153728"
+    },
+    {
+      "at": "2026-12-31T13:50:31.276Z",
+      "type": "land-blessed",
+      "batchId": "b295",
+      "prs": [
+        25007,
+        25008,
+        25132,
+        25155,
+        25160,
+        25188,
+        25189,
+        25176,
+        25164,
+        25180,
+        25183
+      ],
+      "sha": "bf49ea6b1b14af6226a1739d07235c9433dddde8",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52976153728"
+    },
+    {
+      "at": "2026-12-31T13:50:34.221Z",
+      "type": "landed",
+      "batchId": "b295",
+      "prs": [
+        25007,
+        25008,
+        25132,
+        25155,
+        25160,
+        25188,
+        25189,
+        25176,
+        25164,
+        25180,
+        25183
+      ],
+      "sha": "bf49ea6b1b14af6226a1739d07235c9433dddde8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52976153728"
+    },
+    {
+      "at": "2026-12-31T13:51:48.488Z",
+      "type": "batch-started",
+      "batchId": "b297",
+      "prs": [
+        24778,
+        25156,
+        25179
+      ],
+      "sha": "d08f832a3e48e90809010f7e5c30ae7413a28f28",
+      "detail": "3 PR(s) on f07614bc5a08; window 12; stacked on b296, compared with 70501aa8ad71",
+      "labeledAt": {
+        "24778": "2026-12-31T13:30:41Z",
+        "25156": "2026-12-31T13:33:32Z",
+        "25179": "2026-12-31T13:46:13Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52976153728"
     }
   ],
-  "updatedAt": "2026-12-31T13:50:29.160Z",
+  "updatedAt": "2026-12-31T13:51:50.011Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3756,22 +3775,36 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T13:26:12.457Z",
+  "lastFullReadAt": "2026-12-31T13:51:01.384Z",
   "stack": [
     {
-      "batchId": "b296",
-      "candidateRef": "omni-queue/release-v3.8.57/b296-f07614bc5a08",
-      "candidateSha": "f07614bc5a080aee45e7b177d11fad8eb1044b86",
-      "baseSha": "bf49ea6b1b14af6226a1739d07235c9433dddde8",
+      "batchId": "b297",
+      "candidateRef": "omni-queue/release-v3.8.57/b297-d08f832a3e48",
+      "candidateSha": "d08f832a3e48e90809010f7e5c30ae7413a28f28",
+      "baseSha": "f07614bc5a080aee45e7b177d11fad8eb1044b86",
       "compareSha": "70501aa8ad71c2141d086889963fc1410843cf06",
-      "treeSha": "93342cfec186eced175f0093ffc60dd6381b55f4",
+      "treeSha": "06389084000cd9ca1ffff1307a10c3a32177c10d",
       "prs": [
         {
-          "n": 25148,
-          "head": "7b6cccd61cf4cf4a58a59cbbdfc5e2ed4c5a6855",
-          "title": "fix(vertex): keep thinking signatures and redacted thinking in a streamed Claude reply",
+          "n": 24778,
+          "head": "18e73d8e5a7ab11209ad32c3b254923bb23085cc",
+          "title": "fix(sse): stop asking a ChatGPT account whose plan is spent",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T13:30:41Z"
+        },
+        {
+          "n": 25156,
+          "head": "2c64aa605eddacdb75f4789baaf6708dedb70b02",
+          "title": "fix(session): clear API-key membership during lazy TTL eviction",
+          "author": "mike-zentarisystems",
+          "labeledAt": "2026-12-31T13:33:32Z"
+        },
+        {
+          "n": 25179,
+          "head": "055df083d7d628f8cfc9a223553aee63775dd57f",
+          "title": "fix(api-keys): pick the most recently used key for an internal probe",
           "author": "serenity-X",
-          "labeledAt": "2026-12-31T13:25:27Z"
+          "labeledAt": "2026-12-31T13:46:13Z"
         }
       ],
       "chainPrs": [
@@ -3851,14 +3884,17 @@
           "title": "fix(dashboard): the wizard's provider details link opens the provider page",
           "author": "serenity-X",
           "labeledAt": "2026-12-31T13:11:19Z"
+        },
+        {
+          "n": 25148,
+          "head": "7b6cccd61cf4cf4a58a59cbbdfc5e2ed4c5a6855",
+          "title": "fix(vertex): keep thinking signatures and redacted thinking in a streamed Claude reply",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T13:25:27Z"
         }
       ],
-      "startedAt": "2026-12-31T13:27:09.054Z",
+      "startedAt": "2026-12-31T13:51:43.967Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T13:50:29.160Z"
-  }
+  ]
 }
