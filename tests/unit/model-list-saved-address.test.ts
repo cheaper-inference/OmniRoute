@@ -102,6 +102,13 @@ test("a server without a model list leaves the local catalog, and the provider i
   assert.ok(result.ids.length > 0);
 });
 
+test("a provider whose chat has a fixed address does not ask the saved one", async (t) => {
+  const result = await importModels(t, "oneminai", OWN);
+
+  assert.deepEqual(result.hosts, []);
+  assert.equal(result.source, "local_catalog");
+});
+
 test("a connection without an address of its own still asks the provider", async (t) => {
   const result = await importModels(t, "groq");
 
