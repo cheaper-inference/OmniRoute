@@ -105,7 +105,9 @@ export async function runConfirmedOverloadFallback(
     return response;
 
   void response.body?.cancel().catch(() => undefined);
-  return attempts.run({ confirmed: false }, () => run(isolatedTarget(combo, backup)));
+  // Same request, so the backup gets the original messages, without a model-switch note or summary.
+  const leg = { ...isolatedTarget(combo, backup), universal_handoff: { enabled: false } };
+  return attempts.run({ confirmed: false }, () => run(leg));
 }
 
 function hasNoOutput(choices: unknown, failure: boolean): boolean {

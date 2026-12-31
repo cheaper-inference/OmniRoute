@@ -320,7 +320,8 @@ policy and budget errors, and errors after content, reasoning or a tool call do 
 A short bounded probe treats unknown formats as ineligible. This combo has no global fallback or
 speculative dispatch. Both legs still run the normal authorization, connection selection and
 request policy checks, so a rate-limited account hands over to the next account of the same model.
-A confirmed overload ends its leg at once, without trying the other accounts.
+A confirmed overload ends its leg at once, without trying the other accounts. The second model
+gets the original messages, without a universal handoff note or summary.
 
 ### Pick a combo from the prompt
 

@@ -49,25 +49,31 @@ function jsonRequest(method: string, path: string, body: unknown) {
   });
 }
 
+const QUESTION = [{ role: "user", content: "hello" }];
+
 /** Send one chat request to the combo; `reply` answers each upstream call as "account/model". */
-async function ask(reply: (target: string) => Response) {
+async function ask(reply: (target: string) => Response, messages = QUESTION) {
   const sent: string[] = [];
+  const received: unknown[] = [];
   globalThis.fetch = (async (_url: unknown, init: RequestInit = {}) => {
     const account = (new Headers(init.headers).get("authorization") ?? "").replace("Bearer ", "");
-    const target = `${account}/${JSON.parse(String(init.body)).model}`;
+    const body = JSON.parse(String(init.body));
+    const target = `${account}/${body.model}`;
     sent.push(target);
+    received.push(body.messages);
     return reply(target);
   }) as typeof fetch;
   const response = await handleChat(
     buildRequest({
-      body: { model: "pair", stream: false, messages: [{ role: "user", content: "hello" }] },
+      headers: { "x-session-id": "conversation-1" },
+      body: { model: "pair", stream: false, messages },
     })
   );
   const text = await response.text();
-  return { status: response.status, text, sent };
+  return { status: response.status, text, sent, received };
 }
 
-async function seedPair(config: Record<string, unknown>) {
+async function seedPair(config: Record<string, unknown>, handoff = false) {
   await seedConnection("openai", { apiKey: "key-a", name: "a", priority: 1 });
   await seedConnection("openai", { apiKey: "key-b", name: "b", priority: 2 });
   await combosDb.createCombo({
@@ -75,8 +81,8 @@ async function seedPair(config: Record<string, unknown>) {
     strategy: "priority",
     models,
     config,
-    // An account switch otherwise asks for a summary in the background, which would be counted.
-    universal_handoff: { enabled: false },
+    // A model switch otherwise asks for a summary in the background, which would be counted.
+    universal_handoff: { enabled: handoff },
   });
 }
 
@@ -132,6 +138,26 @@ test("an overload on the second account also leads to the second model", async (
   assert.deepEqual(result.sent.slice(0, 2), ["key-a/gpt-4o-mini", "key-b/gpt-4o-mini"]);
   assert.match(result.sent[2] ?? "", /\/gpt-4o$/);
   assert.equal(result.sent.length, 3);
+});
+
+test("the second model gets the conversation as the client sent it", async () => {
+  await seedPair({ maxRetries: 0, ...OPTION }, true);
+  const first = await ask(() => buildOpenAIResponse("ok"));
+  assert.deepEqual(first.sent, ["key-a/gpt-4o-mini"]);
+
+  // The model that served the last turn is overloaded on the next one.
+  const messages = [
+    ...QUESTION,
+    { role: "assistant", content: "ok" },
+    { role: "user", content: "and now?" },
+  ];
+  const second = await ask(
+    (target) => (target.endsWith("mini") ? overloaded() : buildOpenAIResponse("ok")),
+    messages
+  );
+  assert.equal(second.status, 200, second.text);
+  assert.match(second.sent[1] ?? "", /\/gpt-4o$/);
+  assert.deepEqual(second.received[1], messages);
 });
 
 test("with the option off, a typed overload is handled like any other 503", async () => {
