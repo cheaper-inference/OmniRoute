@@ -100,6 +100,36 @@ export function selectPrefixOnlyModelIds(providerId: string, modelIds: readonly 
 }
 
 /**
+ * The ids among `modelIds` whose bare name (the last path segment, the alias an import
+ * gives a model) another provider with an active connection already lists, in the built-in
+ * catalog or in its synced or custom models. A bare alias wins over the normal provider
+ * choice, so it would move that name to `providerId`.
+ */
+export async function selectModelIdsServedByAnotherProvider(
+  providerId: string,
+  modelIds: readonly string[]
+): Promise<string[]> {
+  const importer = resolveProviderAlias(providerId) ?? providerId;
+  const others = new Set(await getActiveProviderSet());
+  others.delete(importer);
+  if (others.size === 0) return [];
+
+  const served: string[] = [];
+  for (const modelId of modelIds) {
+    const bareName = modelId.split("/").pop() || modelId;
+    const listing = getInferredProvidersForModel(
+      bareName,
+      await getActiveSyncedProvidersForModel(bareName)
+    ).filter((provider) => others.has(resolveProviderAlias(provider) ?? provider));
+    if (listing.length === 0) continue;
+    // A provider whose fresh live catalog leaves the name out does not serve it.
+    const { providers } = await reconcileInferredProvidersWithActiveCatalog(listing, bareName);
+    if (providers.length > 0) served.push(modelId);
+  }
+  return served;
+}
+
+/**
  * True when `modelId` is a model id some static provider catalog exposes verbatim
  * (including slash-bearing ids such as `meta-llama/...`). Used by the combo resolver
  * so a catalogued model id is never re-read as `<client-namespace>/<combo>`.

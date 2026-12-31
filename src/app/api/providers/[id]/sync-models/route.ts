@@ -30,7 +30,10 @@ import {
 import { autoSyncCodexProfilesFromLiveCatalog } from "@/lib/cli-helper/codexProfileAutoSync";
 import { autoSyncClaudeProfilesFromLiveCatalog } from "@/lib/cli-helper/claudeProfileAutoSync";
 import { getSearchProvider } from "@omniroute/open-sse/config/searchRegistry.ts";
-import { selectPrefixOnlyModelIds } from "@omniroute/open-sse/services/model.ts";
+import {
+  selectModelIdsServedByAnotherProvider,
+  selectPrefixOnlyModelIds,
+} from "@omniroute/open-sse/services/model.ts";
 import { providerUsesCuratedModelsOnly } from "@/lib/providers/modelListingCapability";
 import {
   fetchVolcPlanModels,
@@ -910,6 +913,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const catalogBefore = [...previousSyncedAvailableModels, ...previousModels];
     const catalogAfter = [...effectiveAvailableModels, ...persistedModels];
     const addedModelIds = modelIdsMissingFrom(catalogBefore, catalogAfter);
+    // The dashboard gives an added model a bare alias unless it is listed here. A name
+    // another connected provider already serves stays with that provider.
+    const prefixOnlyModelIds = [
+      ...new Set([
+        ...selectPrefixOnlyModelIds(logProvider, addedModelIds),
+        ...(await selectModelIdsServedByAnotherProvider(logProvider, addedModelIds)),
+      ]),
+    ];
 
     return NextResponse.json({
       ok: true,
@@ -920,7 +931,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       ...(modelsData.intentional === true ? { intentional: true } : {}),
       ...(modelWarning ? { warning: modelWarning } : {}),
       addedModelIds,
-      prefixOnlyModelIds: selectPrefixOnlyModelIds(logProvider, addedModelIds),
+      prefixOnlyModelIds,
       removedModelIds: modelIdsMissingFrom(catalogAfter, catalogBefore),
       importFreeOnly,
       freeFilterEmpty,

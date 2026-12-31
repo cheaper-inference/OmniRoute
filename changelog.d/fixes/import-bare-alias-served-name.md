@@ -1,0 +1,1 @@
+- **fix(providers):** importing a provider's models no longer gives a model a bare alias when another connected provider already serves that name. The alias wins over the normal provider choice, so the import used to move those names to the importing provider. Such a model stays reachable as `<provider>/<id>`.

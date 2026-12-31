@@ -1,0 +1,146 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+
+// The dashboard gives each model an import adds a bare alias, and an alias wins over the
+// normal provider choice. When another connected provider already lists that bare name,
+// the alias would move the name to the importing provider. The import reports such a model
+// as prefix-only, so the dashboard creates no alias for it.
+
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-import-served-name-"));
+process.env.DATA_DIR = TEST_DATA_DIR;
+process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "import-served-name-test-secret";
+
+const core = await import("../../src/lib/db/core.ts");
+const providersDb = await import("../../src/lib/db/providers.ts");
+const scheduler = await import("../../src/shared/services/modelSyncScheduler.ts");
+const modelsRoute = await import("../../src/app/api/providers/[id]/models/route.ts");
+const syncRoute = await import("../../src/app/api/providers/[id]/sync-models/route.ts");
+const { getModelsByProviderId } = await import("../../open-sse/config/providerModels.ts");
+const { getModelInfoCore } = await import("../../open-sse/services/model.ts");
+
+type ImportReport = { addedModelIds: string[]; prefixOnlyModelIds?: string[] };
+type Gateway = { provider: string; listingUrl: string };
+
+// Two gateways that resell other vendors' models, and a vendor that serves its own.
+const GATEWAY: Gateway = {
+  provider: "vercel-ai-gateway",
+  listingUrl: "https://ai-gateway.vercel.sh/v1/models",
+};
+const OLDER_GATEWAY: Gateway = {
+  provider: "requesty",
+  listingUrl: "https://router.requesty.ai/v1/models",
+};
+const VENDOR = "deepseek";
+const [SERVED_PLAIN, SERVED_NESTED] = getModelsByProviderId(VENDOR).map((model) => model.id);
+const NESTED_ID = `${VENDOR}/${SERVED_NESTED}`;
+// OpenAI's catalog claims this name, but no OpenAI connection exists in these tests.
+const UNCONNECTED_ID = `openai/${getModelsByProviderId("openai")[0].id}`;
+// No built-in catalog has these names: only a synced list can carry them.
+const SYNCED_ONLY = "import-served-name-shared-model";
+const GATEWAY_ONLY = "import-served-name-gateway-model";
+const LISTING = [SERVED_PLAIN, NESTED_ID, UNCONNECTED_ID, SYNCED_ONLY, GATEWAY_ONLY];
+
+const originalFetch = globalThis.fetch;
+const sorted = (ids: string[] = []) => [...ids].sort();
+
+async function connect(provider: string, isActive = true): Promise<string> {
+  const connection = await providersDb.createProviderConnection({
+    provider,
+    authType: "apikey",
+    name: `${provider}-main`,
+    apiKey: "test-credential",
+    isActive,
+    testStatus: "active",
+  });
+  return String(connection?.id);
+}
+
+/** Import a gateway's listing; only the upstream listing is stubbed. */
+async function importModels(gateway: Gateway, listing: string[]): Promise<ImportReport> {
+  const connectionId = await connect(gateway.provider);
+  globalThis.fetch = async (input, init) => {
+    const rawUrl = input instanceof Request ? input.url : String(input);
+    const url = new URL(rawUrl);
+    if (url.pathname.includes("__readiness_probe__")) return new Response(null, { status: 404 });
+    if (url.pathname === `/api/providers/${connectionId}/models`) {
+      return modelsRoute.GET(new Request(rawUrl, { headers: init?.headers }), {
+        params: { id: connectionId },
+      });
+    }
+    if (rawUrl === gateway.listingUrl) {
+      return Response.json({ object: "list", data: listing.map((id) => ({ id })) });
+    }
+    return new Response("not found", { status: 404 });
+  };
+  const response = await syncRoute.POST(
+    new Request(`http://localhost/api/providers/${connectionId}/sync-models?mode=import`, {
+      method: "POST",
+      headers: scheduler.buildModelSyncInternalHeaders(),
+    }),
+    { params: Promise.resolve({ id: connectionId }) }
+  );
+  assert.equal(response.status, 200);
+  const report = (await response.json()) as ImportReport;
+  for (const id of listing) assert.ok(report.addedModelIds.includes(id), `${id} was not added`);
+  return report;
+}
+
+test.beforeEach(() => {
+  globalThis.fetch = originalFetch;
+  syncRoute.__resetLoopbackReadinessForTests();
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+});
+
+test.after(() => {
+  globalThis.fetch = originalFetch;
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+test("an import names the added models whose bare name a connected provider already serves", async () => {
+  await connect(VENDOR);
+
+  const report = await importModels(GATEWAY, LISTING);
+
+  assert.deepEqual(sorted(report.prefixOnlyModelIds), sorted([SERVED_PLAIN, NESTED_ID]));
+});
+
+test("a name only another provider's synced list carries counts as served", async () => {
+  const first = await importModels(OLDER_GATEWAY, [SYNCED_ONLY]);
+  const second = await importModels(GATEWAY, LISTING);
+
+  assert.deepEqual(first.prefixOnlyModelIds, []);
+  assert.deepEqual(second.prefixOnlyModelIds, [SYNCED_ONLY]);
+});
+
+test("an import names none when it is the only connected provider", async () => {
+  const report = await importModels(GATEWAY, LISTING);
+
+  assert.deepEqual(report.prefixOnlyModelIds, []);
+});
+
+test("a provider whose connection is switched off does not serve its names", async () => {
+  await connect(VENDOR, false);
+
+  const report = await importModels(GATEWAY, LISTING);
+
+  assert.deepEqual(report.prefixOnlyModelIds, []);
+});
+
+test("a bare alias would move a served name to the gateway, and without it the vendor keeps it", async () => {
+  await connect(VENDOR);
+  await importModels(GATEWAY, LISTING);
+
+  const aliased = await getModelInfoCore(SERVED_PLAIN, {
+    [SERVED_PLAIN]: `${GATEWAY.provider}/${SERVED_PLAIN}`,
+  });
+  const bare = await getModelInfoCore(SERVED_PLAIN, {});
+
+  assert.equal(aliased.provider, GATEWAY.provider);
+  assert.equal(bare.provider, VENDOR);
+});
