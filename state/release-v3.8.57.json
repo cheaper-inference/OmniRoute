@@ -3,23 +3,72 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b266",
+    "batchId": "b267",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b266-2868dfbcc732",
-    "candidateSha": "2868dfbcc732af15cff870968df8456d18e4b7d1",
-    "baseSha": "9611ff4227cbd45b5cfec1420caa92c43294daec",
-    "treeSha": "1d8b8852f3bf981ce5d150d748876bb821d991c1",
+    "candidateRef": "omni-queue/release-v3.8.57/b267-6e4d12226eb6",
+    "candidateSha": "6e4d12226eb67f162e494a78f6802f75e83892ce",
+    "baseSha": "2868dfbcc732af15cff870968df8456d18e4b7d1",
+    "treeSha": "1516a9cc6834d8142920ead39fd42418b79e8181",
     "prs": [
       {
-        "n": 24809,
-        "head": "7ee30fb32a0585c844c2101ce5745b2d5e5f5baf",
-        "title": "test: check dashboard flow edges and visual states",
+        "n": 24542,
+        "head": "ea80069a6ba005cb1d887e87ad2933f9c0b95a2d",
+        "title": "fix(db): keep the integrity scan of a large database off the event loop",
+        "author": "b3nw",
+        "labeledAt": "2026-12-31T04:01:23Z"
+      },
+      {
+        "n": 25097,
+        "head": "c897b4b4d749d19c8a674ed2f6ebc89fcb686af1",
+        "title": "fix(compression): send a compressed Codex WebSocket turn once, not twice",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T04:03:36Z"
+      },
+      {
+        "n": 24811,
+        "head": "2bc90d5e200d389378ab4dde690a6f7a4e0f85c5",
+        "title": "test: cover streaming response boundaries and model echoes",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-31T03:52:45Z"
+        "labeledAt": "2026-12-31T04:04:12Z"
+      },
+      {
+        "n": 24835,
+        "head": "94b7fc65919ab851ceccfec0b58088d2f20acdf0",
+        "title": "test: type compression studio request and error fixtures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T04:04:33Z"
+      },
+      {
+        "n": 24842,
+        "head": "3143e258f950c2c812e5db9c46b4d61af67025d1",
+        "title": "test: narrow system prompt payloads in regression tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T04:04:55Z"
+      },
+      {
+        "n": 25095,
+        "head": "748bb25c32f7c735301d269dded53e427279f494",
+        "title": "fix(resilience): honor X-RateLimit-Reset on a daily-quota 429 in chat",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T04:07:00Z"
+      },
+      {
+        "n": 24798,
+        "head": "608c7789bdd56ce16c927cd30070fd8ae26ae79b",
+        "title": "test: check music provider lookup and generation responses",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T04:13:41Z"
+      },
+      {
+        "n": 25101,
+        "head": "533b550ef5b3c8d2d6329723613e791245067bc0",
+        "title": "fix(compression): keep the current user message in session dedup on the Responses API",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T04:25:54Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T04:00:13.254Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T04:32:45.563Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "bee5fabeb8ee0abf84f675e8cdb3f7b346423b13",
@@ -100,11 +149,24 @@
         "title": "test: cover recovery observers for buffered and streaming responses",
         "author": "JxnLexn",
         "labeledAt": "2026-12-31T03:52:23Z"
+      },
+      {
+        "n": 24809,
+        "head": "7ee30fb32a0585c844c2101ce5745b2d5e5f5baf",
+        "title": "test: check dashboard flow edges and visual states",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T03:52:45Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2868dfbcc732af15cff870968df8456d18e4b7d1",
+      "ref": "omni-queue/release-v3.8.57/b266-2868dfbcc732",
+      "status": "green",
+      "startedAt": "2026-12-31T04:00:13.254Z",
+      "signatures": []
+    },
     {
       "baseSha": "9611ff4227cbd45b5cfec1420caa92c43294daec",
       "ref": "omni-queue/release-v3.8.57/b265-9611ff4227cb",
@@ -167,65 +229,21 @@
       "status": "green",
       "startedAt": "2026-12-30T22:35:41.803Z",
       "signatures": []
-    },
-    {
-      "baseSha": "ef185c4ae3d592fabb9f2fb03e386805bedb3291",
-      "ref": "omni-queue/release-v3.8.57/b254-ef185c4ae3d5",
-      "status": "green",
-      "startedAt": "2026-12-30T22:25:25.668Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 267,
-    "ciRuns": 270,
-    "landedPrs": 1144,
-    "landedBatches": 227,
+    "batchSeq": 268,
+    "ciRuns": 271,
+    "landedPrs": 1145,
+    "landedBatches": 228,
     "redBatches": 33,
     "bisections": 5,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T23:42:38.469Z",
-      "type": "checks-green",
-      "batchId": "b216",
-      "prs": [
-        24776,
-        24759,
-        24775
-      ],
-      "sha": "569c93cc65d0da190279aa910710f699b200e79e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52639007106"
-    },
-    {
-      "at": "2026-12-29T23:43:29.126Z",
-      "type": "land-blessed",
-      "batchId": "b216",
-      "prs": [
-        24776,
-        24759,
-        24775
-      ],
-      "sha": "569c93cc65d0da190279aa910710f699b200e79e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52639007106"
-    },
-    {
-      "at": "2026-12-29T23:43:32.986Z",
-      "type": "landed",
-      "batchId": "b216",
-      "prs": [
-        24776,
-        24759,
-        24775
-      ],
-      "sha": "569c93cc65d0da190279aa910710f699b200e79e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52639007106"
-    },
     {
       "at": "2026-12-30T00:02:37.199Z",
       "type": "checks-green",
@@ -3493,9 +3511,46 @@
       ],
       "sha": "2868dfbcc732af15cff870968df8456d18e4b7d1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52901907887"
+    },
+    {
+      "at": "2026-12-31T04:33:47.492Z",
+      "type": "land-blessed",
+      "batchId": "b266",
+      "prs": [
+        24809
+      ],
+      "sha": "2868dfbcc732af15cff870968df8456d18e4b7d1",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52901907887"
+    },
+    {
+      "at": "2026-12-31T04:33:50.663Z",
+      "type": "landed",
+      "batchId": "b266",
+      "prs": [
+        24809
+      ],
+      "sha": "2868dfbcc732af15cff870968df8456d18e4b7d1",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52901907887"
+    },
+    {
+      "at": "2026-12-31T04:34:57.824Z",
+      "type": "batch-started",
+      "batchId": "b268",
+      "prs": [
+        21085
+      ],
+      "sha": "3c4dcc92f839c16ec5c106d0697c1b7887eaf62c",
+      "detail": "1 PR(s) on 6e4d12226eb6; window 12; stacked on b267, compared with bee5fabeb8ee",
+      "labeledAt": {
+        "21085": "2026-12-31T04:33:14Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52901907887"
     }
   ],
-  "updatedAt": "2026-12-31T04:33:45.494Z",
+  "updatedAt": "2026-12-31T04:34:59.162Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3506,71 +3561,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T04:31:44.145Z",
+  "lastFullReadAt": "2026-12-31T04:33:54.882Z",
   "stack": [
     {
-      "batchId": "b267",
-      "candidateRef": "omni-queue/release-v3.8.57/b267-6e4d12226eb6",
-      "candidateSha": "6e4d12226eb67f162e494a78f6802f75e83892ce",
-      "baseSha": "2868dfbcc732af15cff870968df8456d18e4b7d1",
+      "batchId": "b268",
+      "candidateRef": "omni-queue/release-v3.8.57/b268-3c4dcc92f839",
+      "candidateSha": "3c4dcc92f839c16ec5c106d0697c1b7887eaf62c",
+      "baseSha": "6e4d12226eb67f162e494a78f6802f75e83892ce",
       "compareSha": "bee5fabeb8ee0abf84f675e8cdb3f7b346423b13",
-      "treeSha": "1516a9cc6834d8142920ead39fd42418b79e8181",
+      "treeSha": "105551d7fff7f41967cbb275e1aaf530a8e1c33c",
       "prs": [
         {
-          "n": 24542,
-          "head": "ea80069a6ba005cb1d887e87ad2933f9c0b95a2d",
-          "title": "fix(db): keep the integrity scan of a large database off the event loop",
-          "author": "b3nw",
-          "labeledAt": "2026-12-31T04:01:23Z"
-        },
-        {
-          "n": 25097,
-          "head": "c897b4b4d749d19c8a674ed2f6ebc89fcb686af1",
-          "title": "fix(compression): send a compressed Codex WebSocket turn once, not twice",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T04:03:36Z"
-        },
-        {
-          "n": 24811,
-          "head": "2bc90d5e200d389378ab4dde690a6f7a4e0f85c5",
-          "title": "test: cover streaming response boundaries and model echoes",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T04:04:12Z"
-        },
-        {
-          "n": 24835,
-          "head": "94b7fc65919ab851ceccfec0b58088d2f20acdf0",
-          "title": "test: type compression studio request and error fixtures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T04:04:33Z"
-        },
-        {
-          "n": 24842,
-          "head": "3143e258f950c2c812e5db9c46b4d61af67025d1",
-          "title": "test: narrow system prompt payloads in regression tests",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T04:04:55Z"
-        },
-        {
-          "n": 25095,
-          "head": "748bb25c32f7c735301d269dded53e427279f494",
-          "title": "fix(resilience): honor X-RateLimit-Reset on a daily-quota 429 in chat",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T04:07:00Z"
-        },
-        {
-          "n": 24798,
-          "head": "608c7789bdd56ce16c927cd30070fd8ae26ae79b",
-          "title": "test: check music provider lookup and generation responses",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T04:13:41Z"
-        },
-        {
-          "n": 25101,
-          "head": "533b550ef5b3c8d2d6329723613e791245067bc0",
-          "title": "fix(compression): keep the current user message in session dedup on the Responses API",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T04:25:54Z"
+          "n": 21085,
+          "head": "debfb1ac9464bcecc41c1b66cb480986ca9c4cf9",
+          "title": "feat(dashboard): show API key bans and reason categories on Home",
+          "author": "same7soliman",
+          "labeledAt": "2026-12-31T04:33:14Z"
         }
       ],
       "chainPrs": [
@@ -3657,14 +3663,66 @@
           "title": "test: check dashboard flow edges and visual states",
           "author": "JxnLexn",
           "labeledAt": "2026-12-31T03:52:45Z"
+        },
+        {
+          "n": 24542,
+          "head": "ea80069a6ba005cb1d887e87ad2933f9c0b95a2d",
+          "title": "fix(db): keep the integrity scan of a large database off the event loop",
+          "author": "b3nw",
+          "labeledAt": "2026-12-31T04:01:23Z"
+        },
+        {
+          "n": 25097,
+          "head": "c897b4b4d749d19c8a674ed2f6ebc89fcb686af1",
+          "title": "fix(compression): send a compressed Codex WebSocket turn once, not twice",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T04:03:36Z"
+        },
+        {
+          "n": 24811,
+          "head": "2bc90d5e200d389378ab4dde690a6f7a4e0f85c5",
+          "title": "test: cover streaming response boundaries and model echoes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T04:04:12Z"
+        },
+        {
+          "n": 24835,
+          "head": "94b7fc65919ab851ceccfec0b58088d2f20acdf0",
+          "title": "test: type compression studio request and error fixtures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T04:04:33Z"
+        },
+        {
+          "n": 24842,
+          "head": "3143e258f950c2c812e5db9c46b4d61af67025d1",
+          "title": "test: narrow system prompt payloads in regression tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T04:04:55Z"
+        },
+        {
+          "n": 25095,
+          "head": "748bb25c32f7c735301d269dded53e427279f494",
+          "title": "fix(resilience): honor X-RateLimit-Reset on a daily-quota 429 in chat",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T04:07:00Z"
+        },
+        {
+          "n": 24798,
+          "head": "608c7789bdd56ce16c927cd30070fd8ae26ae79b",
+          "title": "test: check music provider lookup and generation responses",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T04:13:41Z"
+        },
+        {
+          "n": 25101,
+          "head": "533b550ef5b3c8d2d6329723613e791245067bc0",
+          "title": "fix(compression): keep the current user message in session dedup on the Responses API",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T04:25:54Z"
         }
       ],
-      "startedAt": "2026-12-31T04:32:45.563Z",
+      "startedAt": "2026-12-31T04:34:52.068Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T04:33:45.493Z"
-  }
+  ]
 }
