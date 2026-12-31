@@ -88,6 +88,26 @@ test("an unresolved id goes to the opted-in connection, and only that one is use
   assert.equal(JSON.stringify(calls[0].body.input).includes("capital of France?"), false);
 });
 
+for (const input of ["and Spain?", [userTurn("and Spain?")]]) {
+  test(`an upstream-only ${typeof input === "string" ? "string" : "array"} turn stays upstream on the next request`, async (t) => {
+    const store = "RESPONSES_CONTINUATION_STORE_ENABLED";
+    flagsDb.setFeatureFlagOverride(store, "true");
+    t.after(() => flagsDb.removeFeatureFlagOverride(store));
+    await seedConnection("codex", {
+      name: "stateful",
+      providerSpecificData: { openaiStoreEnabled: true },
+    });
+    const key = await seedApiKey();
+    const first = await post(key.key, { previous_response_id: "resp_remote", input });
+    assert.equal(first.status, 200, first.text);
+    assert.equal(calls[0].body.previous_response_id, "resp_remote");
+    const next = await post(key.key, { previous_response_id: "resp_up_1", input: "and Italy?" });
+    assert.equal(next.status, 200, next.text);
+    assert.equal(calls[1].body.previous_response_id, "resp_up_1");
+    assert.doesNotMatch(JSON.stringify(calls[1].body.input), /Spain|Madrid/);
+  });
+}
+
 test("off by default: an unresolved id fails as before, even with an opted-in connection", async () => {
   flagsDb.removeFeatureFlagOverride(FLAG);
   await seedConnection("codex", {
