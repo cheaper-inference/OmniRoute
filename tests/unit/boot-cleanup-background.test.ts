@@ -222,6 +222,8 @@ test("scheduled post-startup pass still clears the backlog and logs progress per
   console.log = (...args: unknown[]) => {
     logs.push(args.map((arg) => (typeof arg === "string" ? arg : JSON.stringify(arg))).join(" "));
   };
+  // The startup timer is unref'd so it does not hold a real process open.
+  const keepAlive = setTimeout(() => {}, 10_000);
   try {
     const handle = compliance.scheduleBootLogCleanup({ delayMs: 0 });
     assert.equal(
@@ -231,6 +233,7 @@ test("scheduled post-startup pass still clears the backlog and logs progress per
     );
     await handle.done;
   } finally {
+    clearTimeout(keepAlive);
     console.log = originalLog;
   }
 
