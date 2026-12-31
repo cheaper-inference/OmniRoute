@@ -1,0 +1,1 @@
+- **feat(providers):** add RunComputer (`runcomputer`) as an OpenAI-compatible API-key provider with live model discovery (`/v1/models`), an IDR wallet-balance usage fetcher on `GET /v1/credits` that sends a browser-shaped User-Agent (the host's Cloudflare previously answered error 1010 to non-browser agents), and reserved-prefix registration.

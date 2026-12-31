@@ -77,6 +77,7 @@ export const PROVIDER_ENDPOINTS = {
   munito: "https://api.munito.ai/inference/v1/chat/completions",
   "experiential-labs": "https://api.experientiallabs.ai/v1/chat/completions",
   openkodo: "https://api.openkodo.ai/v1/chat/completions",
+  runcomputer: "https://api.runcomputer.id/v1/chat/completions",
   crazyrouter: "https://api.crazyrouter.com/v1/chat/completions",
   dreamprompting: "https://dreamprompting.com/api/v1/chat/completions",
   rewind: "https://api.rewind.ai/v1/chat/completions/",

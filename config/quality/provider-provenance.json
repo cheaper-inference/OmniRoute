@@ -2420,6 +2420,14 @@
       }
     },
     {
+      "providerId": "runcomputer",
+      "addedOn": "2026-12-19",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://runcomputer.id/",
+      "checkedAt": "2026-12-19",
+      "checkedExcerpt": "Per-model pricing, in US dollars. Per 1 million tokens, input and output."
+    },
+    {
       "providerId": "nodehelix",
       "addedOn": "2026-12-19",
       "discoveredVia": "contributor-pr",
@@ -15537,6 +15545,38 @@
           },
           "source": "official-doc",
           "sourceUrl": "https://openkodo.ai/docs/api",
+          "checkedAt": "2026-12-19"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "runcomputer": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://runcomputer.id/docs",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.runcomputer.id/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://runcomputer.id/docs",
           "checkedAt": "2026-12-19"
         }
       ],

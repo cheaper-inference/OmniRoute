@@ -114,6 +114,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "command-code",
   // OpenKodo plan allowance + 5h/7d windows (GET /api/plugin/usage)
   "openkodo",
+  // RunComputer prepaid IDR wallet balance (GET /v1/credits)
+  "runcomputer",
   "conol-web",
   "cnl",
   "synthetic",
