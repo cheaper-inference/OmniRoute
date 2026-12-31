@@ -243,6 +243,34 @@ test("the check does not wait for a peer on the main handle, and restores its bu
   assert.deepEqual(during, [0, 0]);
 });
 
+for (const failing of ["locking_mode = EXCLUSIVE", "busy_timeout = 2000"]) {
+  test(`a failed "${failing}" still cleans up the rest of the main handle`, async (t) => {
+    const { assertDbFileReplaceable } = await import("../../src/lib/db/restoreFileGuard.ts");
+    const main = core.getDbInstance();
+    main.pragma("busy_timeout = 2000");
+    const pragma = main.pragma.bind(main);
+    const mocked = t.mock.method(main, "pragma", (sql: string, options?: { simple?: boolean }) => {
+      if (sql === failing) throw new Error("injected pragma failure");
+      return pragma(sql, options);
+    });
+    assert.throws(() => assertDbFileReplaceable(liveFile, main), /injected pragma failure/);
+    mocked.mock.restore();
+    if (failing.startsWith("locking")) {
+      assert.equal(Number(main.pragma("busy_timeout", { simple: true })), 2000);
+    }
+    main.pragma("busy_timeout = 2000");
+    assert.equal(main.pragma("locking_mode", { simple: true }), "normal");
+    // Another process can use the file, so the exclusive lock was released.
+    const peer = spawnPeer();
+    try {
+      await peerReady(peer);
+    } finally {
+      peer.child.stdin.end();
+      await peer.exited;
+    }
+  });
+}
+
 test("a failed rename after the last check leaves the old file in WAL mode", async (t) => {
   put(before);
   const rename = fs.renameSync;

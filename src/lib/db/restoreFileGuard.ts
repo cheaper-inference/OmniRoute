@@ -46,19 +46,23 @@ function checkWalDb(db: SqliteAdapter) {
   // Any holder means refusal, so do not wait for it: the native drivers wait
   // synchronously, which would stall every request on the warm main handle.
   const busyTimeout = Number(db.pragma("busy_timeout", { simple: true })) || 0;
-  db.pragma("busy_timeout = 0");
-  db.pragma("locking_mode = EXCLUSIVE");
   try {
+    db.pragma("busy_timeout = 0");
+    db.pragma("locking_mode = EXCLUSIVE");
     db.immediate(() => {});
   } catch (error) {
     if (isSqliteBusy(error)) throw new DbFileInUseError();
     throw error;
   } finally {
-    db.pragma(`busy_timeout = ${busyTimeout}`);
-    if (locking !== "exclusive") {
-      db.pragma("locking_mode = NORMAL");
-      // The next access releases the exclusive lock on the already-warm handle.
-      db.pragma("page_count", { simple: true });
+    // Release the lock even if the timeout cannot be restored, and the reverse.
+    try {
+      if (locking !== "exclusive") {
+        db.pragma("locking_mode = NORMAL");
+        // The next access releases the exclusive lock on the already-warm handle.
+        db.pragma("page_count", { simple: true });
+      }
+    } finally {
+      db.pragma(`busy_timeout = ${busyTimeout}`);
     }
   }
 }
