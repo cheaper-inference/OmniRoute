@@ -3,100 +3,23 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b299",
+    "batchId": "b300",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b299-3e7164eff244",
-    "candidateSha": "3e7164eff2442cd68cbb4fc76477f40d4cffd1a5",
-    "baseSha": "ffec17f4837309667ac6721753fe0420e4a5f8a8",
-    "treeSha": "338e806341ed05436c8c78e4c770666326fa0578",
+    "candidateRef": "omni-queue/release-v3.8.57/b300-2587fbebc954",
+    "candidateSha": "2587fbebc9541239b6bb9609f3b0963f2944fae1",
+    "baseSha": "3e7164eff2442cd68cbb4fc76477f40d4cffd1a5",
+    "treeSha": "017dfce2f0f254f737bb1fc3548e993c2fd000c6",
     "prs": [
       {
-        "n": 24794,
-        "head": "8675207219a22e8e139522e08b24fa885dcedbda",
-        "title": "refactor: clarify Notion retry and settings failures",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T14:00:26Z"
-      },
-      {
-        "n": 24193,
-        "head": "152b1fb5557a98d55fc8831bd400c18447a2f5a4",
-        "title": "feat(mcp): add omniroute_web_map tool for /v1/web/map",
-        "author": "lepkov",
-        "labeledAt": "2026-12-31T14:00:59Z"
-      },
-      {
-        "n": 25143,
-        "head": "03796b77b0ab237e0640305a5c1254d60c6a93fd",
-        "title": "fix(providers): keep bare names off models another connected provider serves",
-        "author": "nifengxiaofei",
-        "labeledAt": "2026-12-31T14:02:30Z"
-      },
-      {
-        "n": 24817,
-        "head": "06aeead08ca56e0f5add41d0661378c5ff7c06d5",
-        "title": "refactor: simplify HuggingChat response handling",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T14:02:52Z"
-      },
-      {
-        "n": 25187,
-        "head": "efd4f98d57fce6a1a3dfe729fd277ed36d2d5c2c",
-        "title": "fix(dashboard): show which proxy field was refused inside the dialog",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T14:03:34Z"
-      },
-      {
-        "n": 24847,
-        "head": "3ab8b088e25c65784c4a4d9d56f8af6aea6db20a",
-        "title": "test: validate CLI execution results in launch and run tests",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T14:04:52Z"
-      },
-      {
-        "n": 24854,
-        "head": "ee5dc0433cadffa3df7645e4c8a3f7bb2747fb3e",
-        "title": "test: validate CLI OAuth flow fixtures and recorded requests",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T14:05:12Z"
-      },
-      {
-        "n": 24891,
-        "head": "0e171ccc5c878eaa24ca413a642c3f51e05046f3",
-        "title": "test: check generated CLI settings and their redacted preview",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T14:05:33Z"
-      },
-      {
-        "n": 24192,
-        "head": "ad72084c8eeca9b64c8f6ca8240b2d52e1994184",
-        "title": "fix(web-fetch): use Firecrawl v2 /v2/scrape for self-hosted URLs",
-        "author": "lepkov",
-        "labeledAt": "2026-12-31T14:06:51Z"
-      },
-      {
-        "n": 24789,
-        "head": "557ed17cefe82bd6dc15b794c3d624baf2137841",
-        "title": "refactor: handle transcription failures and cover Cloudflare response frames",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T14:12:06Z"
-      },
-      {
-        "n": 24790,
-        "head": "f722fb15f70b5279522a410c33b52608e735da9d",
-        "title": "refactor: simplify Docker update eligibility checks",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T14:12:56Z"
-      },
-      {
-        "n": 24787,
-        "head": "179dadf83f72a67a397f8ffe5274e5a8dd1a8857",
-        "title": "refactor: narrow proxy subscription mirror entries and selector failures",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T14:14:39Z"
+        "n": 25063,
+        "head": "de62bcc167d570ca204256f6c7cdcb804ab5c2e9",
+        "title": "feat(dashboard): group provider models and filter playgrounds by service",
+        "author": "gorquan",
+        "labeledAt": "2026-12-31T14:27:47Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T14:22:22.817Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T14:34:56.099Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "70501aa8ad71c2141d086889963fc1410843cf06",
@@ -212,11 +135,101 @@
         "title": "chore(release): credit people instead of shared accounts in the changelog",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-31T13:51:49Z"
+      },
+      {
+        "n": 24794,
+        "head": "8675207219a22e8e139522e08b24fa885dcedbda",
+        "title": "refactor: clarify Notion retry and settings failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:00:26Z"
+      },
+      {
+        "n": 24193,
+        "head": "152b1fb5557a98d55fc8831bd400c18447a2f5a4",
+        "title": "feat(mcp): add omniroute_web_map tool for /v1/web/map",
+        "author": "lepkov",
+        "labeledAt": "2026-12-31T14:00:59Z"
+      },
+      {
+        "n": 25143,
+        "head": "03796b77b0ab237e0640305a5c1254d60c6a93fd",
+        "title": "fix(providers): keep bare names off models another connected provider serves",
+        "author": "nifengxiaofei",
+        "labeledAt": "2026-12-31T14:02:30Z"
+      },
+      {
+        "n": 24817,
+        "head": "06aeead08ca56e0f5add41d0661378c5ff7c06d5",
+        "title": "refactor: simplify HuggingChat response handling",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:02:52Z"
+      },
+      {
+        "n": 25187,
+        "head": "efd4f98d57fce6a1a3dfe729fd277ed36d2d5c2c",
+        "title": "fix(dashboard): show which proxy field was refused inside the dialog",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T14:03:34Z"
+      },
+      {
+        "n": 24847,
+        "head": "3ab8b088e25c65784c4a4d9d56f8af6aea6db20a",
+        "title": "test: validate CLI execution results in launch and run tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:04:52Z"
+      },
+      {
+        "n": 24854,
+        "head": "ee5dc0433cadffa3df7645e4c8a3f7bb2747fb3e",
+        "title": "test: validate CLI OAuth flow fixtures and recorded requests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:05:12Z"
+      },
+      {
+        "n": 24891,
+        "head": "0e171ccc5c878eaa24ca413a642c3f51e05046f3",
+        "title": "test: check generated CLI settings and their redacted preview",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:05:33Z"
+      },
+      {
+        "n": 24192,
+        "head": "ad72084c8eeca9b64c8f6ca8240b2d52e1994184",
+        "title": "fix(web-fetch): use Firecrawl v2 /v2/scrape for self-hosted URLs",
+        "author": "lepkov",
+        "labeledAt": "2026-12-31T14:06:51Z"
+      },
+      {
+        "n": 24789,
+        "head": "557ed17cefe82bd6dc15b794c3d624baf2137841",
+        "title": "refactor: handle transcription failures and cover Cloudflare response frames",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:12:06Z"
+      },
+      {
+        "n": 24790,
+        "head": "f722fb15f70b5279522a410c33b52608e735da9d",
+        "title": "refactor: simplify Docker update eligibility checks",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:12:56Z"
+      },
+      {
+        "n": 24787,
+        "head": "179dadf83f72a67a397f8ffe5274e5a8dd1a8857",
+        "title": "refactor: narrow proxy subscription mirror entries and selector failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:14:39Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "3e7164eff2442cd68cbb4fc76477f40d4cffd1a5",
+      "ref": "omni-queue/release-v3.8.57/b299-3e7164eff244",
+      "status": "green",
+      "startedAt": "2026-12-31T14:22:22.817Z",
+      "signatures": []
+    },
     {
       "baseSha": "ffec17f4837309667ac6721753fe0420e4a5f8a8",
       "ref": "omni-queue/release-v3.8.57/b298-ffec17f48373",
@@ -279,79 +292,21 @@
       "status": "green",
       "startedAt": "2026-12-31T11:44:30.763Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9cf813b1180dd3c06830193cf11fa6ccacd6d292",
-      "ref": "omni-queue/release-v3.8.57/b289-9cf813b1180d",
-      "status": "green",
-      "startedAt": "2026-12-31T11:13:48.781Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 300,
-    "ciRuns": 303,
-    "landedPrs": 1319,
-    "landedBatches": 259,
+    "batchSeq": 301,
+    "ciRuns": 304,
+    "landedPrs": 1331,
+    "landedBatches": 260,
     "redBatches": 35,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T21:08:45.129Z",
-      "type": "batch-started",
-      "batchId": "b250",
-      "prs": [
-        25055,
-        25081,
-        22900,
-        14863,
-        15907,
-        25080
-      ],
-      "sha": "dd99c9306d168fba08ac7a0a15d703ee49d06e61",
-      "detail": "6 PR(s) on 710a8b3ad3dd; window 12; stacked on b249, compared with 167813ebcf5a",
-      "labeledAt": {
-        "14863": "2026-12-30T20:50:25Z",
-        "15907": "2026-12-30T20:52:41Z",
-        "22900": "2026-12-30T20:48:48Z",
-        "25055": "2026-12-30T20:42:57Z",
-        "25080": "2026-12-30T20:53:35Z",
-        "25081": "2026-12-30T20:44:23Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52839691962"
-    },
-    {
-      "at": "2026-12-30T21:09:13.587Z",
-      "type": "checks-green",
-      "batchId": "b249",
-      "prs": [
-        24760,
-        24762,
-        24764
-      ],
-      "sha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52840308166"
-    },
-    {
-      "at": "2026-12-30T21:10:01.793Z",
-      "type": "land-blessed",
-      "batchId": "b249",
-      "prs": [
-        24760,
-        24762,
-        24764
-      ],
-      "sha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52840308166"
-    },
     {
       "at": "2026-12-30T21:10:05.051Z",
       "type": "landed",
@@ -3871,9 +3826,90 @@
       ],
       "sha": "3e7164eff2442cd68cbb4fc76477f40d4cffd1a5",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52985150131"
+    },
+    {
+      "at": "2026-12-31T14:52:36.312Z",
+      "type": "land-blessed",
+      "batchId": "b299",
+      "prs": [
+        24794,
+        24193,
+        25143,
+        24817,
+        25187,
+        24847,
+        24854,
+        24891,
+        24192,
+        24789,
+        24790,
+        24787
+      ],
+      "sha": "3e7164eff2442cd68cbb4fc76477f40d4cffd1a5",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52985150131"
+    },
+    {
+      "at": "2026-12-31T14:52:40.091Z",
+      "type": "landed",
+      "batchId": "b299",
+      "prs": [
+        24794,
+        24193,
+        25143,
+        24817,
+        25187,
+        24847,
+        24854,
+        24891,
+        24192,
+        24789,
+        24790,
+        24787
+      ],
+      "sha": "3e7164eff2442cd68cbb4fc76477f40d4cffd1a5",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52985150131"
+    },
+    {
+      "at": "2026-12-31T14:54:20.901Z",
+      "type": "batch-started",
+      "batchId": "b301",
+      "prs": [
+        24792,
+        24799,
+        24801,
+        24800,
+        24804,
+        24812,
+        24827,
+        24828,
+        24820,
+        24850,
+        24851,
+        24852
+      ],
+      "sha": "64c88c4917606f918a9e076a4164321f80265fc6",
+      "detail": "12 PR(s) on 2587fbebc954; window 12; stacked on b300, compared with 70501aa8ad71",
+      "labeledAt": {
+        "24792": "2026-12-31T14:34:05Z",
+        "24799": "2026-12-31T14:34:25Z",
+        "24800": "2026-12-31T14:35:03Z",
+        "24801": "2026-12-31T14:34:43Z",
+        "24804": "2026-12-31T14:35:20Z",
+        "24812": "2026-12-31T14:36:16Z",
+        "24820": "2026-12-31T14:41:11Z",
+        "24827": "2026-12-31T14:38:55Z",
+        "24828": "2026-12-31T14:39:20Z",
+        "24850": "2026-12-31T14:41:47Z",
+        "24851": "2026-12-31T14:42:02Z",
+        "24852": "2026-12-31T14:42:24Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52985150131"
     }
   ],
-  "updatedAt": "2026-12-31T14:52:33.879Z",
+  "updatedAt": "2026-12-31T14:54:22.446Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3884,22 +3920,99 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T14:34:06.718Z",
+  "lastFullReadAt": "2026-12-31T14:53:12.156Z",
   "stack": [
     {
-      "batchId": "b300",
-      "candidateRef": "omni-queue/release-v3.8.57/b300-2587fbebc954",
-      "candidateSha": "2587fbebc9541239b6bb9609f3b0963f2944fae1",
-      "baseSha": "3e7164eff2442cd68cbb4fc76477f40d4cffd1a5",
+      "batchId": "b301",
+      "candidateRef": "omni-queue/release-v3.8.57/b301-64c88c491760",
+      "candidateSha": "64c88c4917606f918a9e076a4164321f80265fc6",
+      "baseSha": "2587fbebc9541239b6bb9609f3b0963f2944fae1",
       "compareSha": "70501aa8ad71c2141d086889963fc1410843cf06",
-      "treeSha": "017dfce2f0f254f737bb1fc3548e993c2fd000c6",
+      "treeSha": "823a0d1207e2861d6071714b4e79da2658c671b5",
       "prs": [
         {
-          "n": 25063,
-          "head": "de62bcc167d570ca204256f6c7cdcb804ab5c2e9",
-          "title": "feat(dashboard): group provider models and filter playgrounds by service",
-          "author": "gorquan",
-          "labeledAt": "2026-12-31T14:27:47Z"
+          "n": 24792,
+          "head": "5d87ff7924dc745536612461e84284290ef31423",
+          "title": "refactor: share sandbox output and container launch handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:34:05Z"
+        },
+        {
+          "n": 24799,
+          "head": "1ee34b01b941f771530fd89761980c23124f6e08",
+          "title": "refactor: separate skill generation reports and validate sync results",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:34:25Z"
+        },
+        {
+          "n": 24801,
+          "head": "8c811259b9df6447e092e36ba8847c697dcf25af",
+          "title": "refactor: type version manager health probes and process fixtures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:34:43Z"
+        },
+        {
+          "n": 24800,
+          "head": "e0a4c12e8e80c7bb863df9ab1d28a3badc93fcfa",
+          "title": "refactor: share version manager responses and check query failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:35:03Z"
+        },
+        {
+          "n": 24804,
+          "head": "4cf9f44037c82c88e65937914df57de03afd2511",
+          "title": "refactor: clarify backup retention scans and rotation groups",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:35:20Z"
+        },
+        {
+          "n": 24812,
+          "head": "da416dc00620770ea8f825b85da3baf72706b012",
+          "title": "refactor: simplify OpenClaw provider scoring and check database reads",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:36:16Z"
+        },
+        {
+          "n": 24827,
+          "head": "ff0bc0f3cb00631263e529d3ce3394a0dbda0589",
+          "title": "refactor: narrow proxy settings route failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:38:55Z"
+        },
+        {
+          "n": 24828,
+          "head": "87286d2f8fb2849d07109287211b5efc05e5871f",
+          "title": "refactor: narrow quota and cooldown route errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:39:20Z"
+        },
+        {
+          "n": 24820,
+          "head": "e77e81a3cc8796b7c4a916d4ca7cbbb12a3f3fd9",
+          "title": "refactor: simplify extraction provider responses",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:41:11Z"
+        },
+        {
+          "n": 24850,
+          "head": "bfa44148ef0bbd0676e0b5481764dce7004911f2",
+          "title": "refactor: narrow proxy address family resolution results",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:41:47Z"
+        },
+        {
+          "n": 24851,
+          "head": "7b24b59f329dd4a63338ac172a034bff927deda4",
+          "title": "refactor: narrow proxy transport errors before reporting diagnostics",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:42:02Z"
+        },
+        {
+          "n": 24852,
+          "head": "c7af552f4fbc5fa1c67bda0ea2368cfafd0171f7",
+          "title": "refactor: narrow rejected usage requests before formatting provider errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:42:24Z"
         }
       ],
       "chainPrs": [
@@ -4098,14 +4211,17 @@
           "title": "refactor: narrow proxy subscription mirror entries and selector failures",
           "author": "JxnLexn",
           "labeledAt": "2026-12-31T14:14:39Z"
+        },
+        {
+          "n": 25063,
+          "head": "de62bcc167d570ca204256f6c7cdcb804ab5c2e9",
+          "title": "feat(dashboard): group provider models and filter playgrounds by service",
+          "author": "gorquan",
+          "labeledAt": "2026-12-31T14:27:47Z"
         }
       ],
-      "startedAt": "2026-12-31T14:34:56.099Z",
+      "startedAt": "2026-12-31T14:54:14.552Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T14:52:33.879Z"
-  }
+  ]
 }
