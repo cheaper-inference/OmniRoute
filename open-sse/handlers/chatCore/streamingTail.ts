@@ -448,6 +448,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         model,
         targetFormat,
         clientResponseFormat,
+        clientRequestBody: (body ?? {}) as Record<string, unknown>,
         isAborted: () => clientRawRequest?.signal?.aborted === true,
         timeoutMs: streamReadinessPolicy.timeoutMs,
         maxTimeoutMs: streamReadinessPolicy.maxTimeoutMs,

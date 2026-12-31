@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runEmptyTurnRetryLoop } from "../../open-sse/handlers/chatCore/emptyTurnRetryLoop.ts";
+import {
+  clientFormatShowsReasoning,
+  readBoundedResponseOutcome,
+  FLUSH_EMPTY_RETRY_MAX_BYTES,
+} from "../../open-sse/utils/emptyTurnRetry.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
 
 test("runEmptyTurnRetryLoop early-pass works across openai, claude, and openai-responses client formats", async () => {
@@ -407,4 +412,113 @@ test("runEmptyTurnRetryLoop retains EOF pass for unclosed draft tag when stream 
   assert.equal(retries, 0, "unclosed draft tag at EOF retains existing EOF pass classification");
   assert.equal(result.adopted, false);
   await result.providerResponse.body?.cancel().catch(() => {});
+});
+
+test("clientFormatShowsReasoning gates Claude on requested thinking", () => {
+  assert.equal(clientFormatShowsReasoning(FORMATS.CLAUDE, {}), false);
+  assert.equal(
+    clientFormatShowsReasoning(FORMATS.CLAUDE, { thinking: { type: "disabled" } }),
+    false
+  );
+  assert.equal(clientFormatShowsReasoning(FORMATS.CLAUDE, { thinking: { type: "enabled" } }), true);
+  assert.equal(clientFormatShowsReasoning(FORMATS.OPENAI, {}), true);
+  assert.equal(clientFormatShowsReasoning(FORMATS.CLOVA, {}), false);
+});
+
+test("readBoundedResponseOutcome gates Claude reasoning early-pass on requested thinking", async () => {
+  const thoughtOnly =
+    `data: ${JSON.stringify({
+      candidates: [{ content: { parts: [{ text: "claude thinking", thought: true }] } }],
+    })}
+
+` +
+    `data: ${JSON.stringify({ candidates: [{ finishReason: "STOP" }] })}
+
+data: [DONE]
+
+`;
+  for (const [requestBody, expectedKind] of [
+    [{}, "text"],
+    [{ thinking: { type: "enabled" } }, "early-pass"],
+  ] as const) {
+    const outcome = await readBoundedResponseOutcome(
+      new Response(thoughtOnly, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+      FLUSH_EMPTY_RETRY_MAX_BYTES,
+      0,
+      {
+        targetFormat: FORMATS.ANTIGRAVITY,
+        sourceFormat: FORMATS.OPENAI,
+        reasoningVisible: clientFormatShowsReasoning(FORMATS.CLAUDE, requestBody),
+      }
+    );
+    assert.equal(outcome.kind, expectedKind, JSON.stringify(requestBody));
+  }
+});
+
+test("reasoning frame followed by a held banner after the settle window commits without retry", async () => {
+  const encoder = new TextEncoder();
+  const delayedHeldStream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      controller.enqueue(
+        encoder.encode(
+          `data: ${JSON.stringify({
+            candidates: [{ content: { parts: [{ text: "reasoning first", thought: true }] } }],
+          })}\n\n`
+        )
+      );
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      controller.enqueue(
+        encoder.encode(
+          `data: ${JSON.stringify({
+            candidates: [
+              {
+                content: { parts: [{ text: "⚠ Could not execute tool(s): invalid argument" }] },
+                finishReason: "STOP",
+              },
+            ],
+          })}\n\ndata: [DONE]\n\n`
+        )
+      );
+      controller.close();
+    },
+  });
+  let retries = 0;
+  const result = await runEmptyTurnRetryLoop({
+    providerResponse: new Response(delayedHeldStream, {
+      status: 200,
+      headers: { "Content-Type": "text/event-stream" },
+    }),
+    credentials: { connectionId: "conn-1" },
+    provider: "antigravity",
+    currentModel: "gemini-2.5-pro",
+    model: "gemini-2.5-pro",
+    targetFormat: FORMATS.ANTIGRAVITY,
+    clientResponseFormat: FORMATS.OPENAI,
+    isAborted: () => false,
+    timeoutMs: 100,
+    maxTimeoutMs: 100,
+    maxRetries: 1,
+    translatedBody: {},
+    finalBody: {},
+    providerUrl: "https://example.test",
+    providerHeaders: {},
+    correlationId: "corr-delayed-held",
+    traceId: "trace-delayed-held",
+    log: null,
+    getProviderCredentials: async () => ({ connectionId: "conn-2" }),
+    executeProviderRequest: async () => {
+      retries += 1;
+      return { response: new Response("", { status: 500 }) };
+    },
+    noteOutcome: () => {},
+    logTargetRequest: () => {},
+    captureBody: (b: unknown) => b,
+  });
+  assert.equal(retries, 0, "reasoning frame commits before a later held banner arrives");
+  assert.equal(result.adopted, false);
+  const text = await result.providerResponse.text();
+  assert.match(text, /Could not execute tool/);
 });

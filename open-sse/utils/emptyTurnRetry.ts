@@ -14,6 +14,7 @@ import { isEmptyTurnCore } from "./streamEmptyChoices.ts";
 import { sanitizeStreamingChunk } from "../handlers/responseSanitizer.ts";
 import { getAnyReasoningValue, getReadableReasoningValue } from "./reasoningFields.ts";
 import { stripInternalReasoningPlaceholder } from "./reasoningPlaceholder.ts";
+import { hasActiveClaudeThinking } from "./thinkingBudget.ts";
 import { SYSTEM_ECHO_THRESHOLD } from "./directivePreambleStripper.ts";
 import {
   TRANSIENT_FINISH_RETRY_REASON,
@@ -25,10 +26,10 @@ import {
 export const FLUSH_EMPTY_RETRY_MAX_BYTES = 256_000;
 
 /**
- * Before committing a client-visible reasoning frame early, drain chunks that
- * are already queued in the same upstream burst (no network wait). This keeps
- * draft-only content, tool-rejection banners and terminal diagnostic frames in
- * the classifier when they arrive with the reasoning frame.
+ * One-shot settle window used before committing a reasoning-only summary. It
+ * drains chunks already queued in the same burst (no network wait); chunks that
+ * arrive on a later network tick are NOT held, because the retry loop runs
+ * before the client sees the response and early-pass commits the turn.
  */
 const REASONING_COMMIT_SETTLE_MS = 1;
 
@@ -53,8 +54,18 @@ const REASONING_VISIBLE_CLIENT_FORMATS = new Set<string>([
   FORMATS.ANTIGRAVITY,
 ]);
 
-export function clientFormatShowsReasoning(format: string | null | undefined): boolean {
-  return typeof format === "string" && REASONING_VISIBLE_CLIENT_FORMATS.has(format);
+/**
+ * Whether this request's client projection can expose reasoning. Claude gates
+ * thinking-block emission on `requestedThinking`, so an opt-out Claude request
+ * must keep the conservative retry path even though the format is allowed.
+ */
+export function clientFormatShowsReasoning(
+  format: string | null | undefined,
+  clientBody?: Record<string, unknown> | null
+): boolean {
+  if (typeof format !== "string" || !REASONING_VISIBLE_CLIENT_FORMATS.has(format)) return false;
+  if (format === FORMATS.CLAUDE) return hasActiveClaudeThinking(clientBody ?? {});
+  return true;
 }
 
 /**
@@ -393,10 +404,11 @@ function shouldCommitUsefulSummary(
   settle: ReasoningSettleState
 ): boolean {
   if (!isUsefulSummary(summary, { reasoningVisible })) return false;
-  // Without reasoning visibility, a useful summary must carry usable content or
-  // a tool call, so it commits immediately. With it, a reasoning-only summary
-  // waits for the same-burst settle drain before committing the turn.
-  if (!reasoningVisible) return true;
+  // Content/tool-call summaries commit immediately. Only a reasoning-only
+  // summary on a reasoning-visible request gets the 1 ms same-burst settle
+  // drain; if nothing usable arrives in that burst the turn commits and later
+  // draft/banner frames no longer trigger an empty-turn retry.
+  if (!reasoningVisible || summaryContentState(summary) !== "empty") return true;
   const now = Date.now();
   if (settle.until === 0) settle.until = now + REASONING_COMMIT_SETTLE_MS;
   if (now < settle.until) {
@@ -448,12 +460,13 @@ async function drainBoundedChunks(
     // A single in-flight read spans idle expiries: an expired budget never
     // orphans the read that still owns the next chunk.
     if (!pending) pending = reader.read();
+    const wasSettling = settle.settling;
     const read = await readWithinIdleBudget(
       pending,
       settle.settling ? REASONING_COMMIT_SETTLE_MS : idleMs
     );
     if (read === IDLE_READ) {
-      if (settle.settling) {
+      if (wasSettling) {
         void reader.cancel().catch(() => undefined);
         return { chunks, total, over: false, idle: false, earlyPass: true };
       }
@@ -465,12 +478,10 @@ async function drainBoundedChunks(
         continue;
       return { chunks, total, over: false, idle: true, earlyPass: false };
     }
-    const wasSettling = settle.settling;
-    settle.settling = false;
     const { done, value } = read;
     pending = null;
     if (done) {
-      if (wasSettling) {
+      if (wasSettling || settle.settling) {
         return { chunks, total, over: false, idle: false, earlyPass: true };
       }
       break;
@@ -490,6 +501,7 @@ async function drainBoundedChunks(
       // `done` is handled by the normal loop exit below, not here.
       const bulk = total >= FIRST_USEFUL_CHUNK_BULK_BYTES;
       if (bulk && pushes % FIRST_USEFUL_CHUNK_CADENCE !== 0) continue;
+      settle.settling = false;
       consumed = advanceProbeLines(chunks, total, probe, consumed, targetFormat, sourceFormat);
       const summary = buildProbeSummary(probe);
       if (!shouldCommitUsefulSummary(summary, reasoningVisible, settle)) continue;
@@ -1072,10 +1084,12 @@ function summaryContentState(summary: EmptyTurnSummary): SummaryContentState {
  * Pure early-stop predicate: true once an incremental summary carries usable
  * content, a tool call, or a client-visible reasoning frame (#23897).
  *
- * Reasoning frames are valid output: the transform forwards them as
- * `reasoning_content` deltas, so holding the buffered turn until completion
- * would keep a usable frame from the client for the whole upstream tail. Once
- * any such frame has reached the client the turn must not be retried as empty.
+ * The empty-turn retry loop runs before anything is exposed to the client, so
+ * early-passing a reasoning-only summary commits the turn before it reaches the
+ * wire. For reasoning-first turns that intentionally trades empty-turn retry
+ * coverage (including later draft/banner/transient-finish recovery) for
+ * first-byte latency; callers opt in only for requests whose client projection
+ * actually shows reasoning (#23897).
  */
 export function isUsefulSummary(
   summary: EmptyTurnSummary | null,

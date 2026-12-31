@@ -50,6 +50,7 @@ export interface EmptyTurnRetryDeps {
   model: string;
   targetFormat: string;
   clientResponseFormat: string;
+  clientRequestBody?: Record<string, unknown> | null;
   /** Re-read on every iteration: the client can disconnect between retries. */
   isAborted: () => boolean;
   timeoutMs: number;
@@ -115,7 +116,10 @@ export async function runEmptyTurnRetryLoop(
         targetFormat: deps.targetFormat,
         sourceFormat: FORMATS.OPENAI,
         maxTotalMs: timeouts.maxTimeoutMs,
-        reasoningVisible: clientFormatShowsReasoning(deps.clientResponseFormat),
+        reasoningVisible: clientFormatShowsReasoning(
+          deps.clientResponseFormat,
+          deps.clientRequestBody
+        ),
       }
     );
     const verdict: Verdict =
