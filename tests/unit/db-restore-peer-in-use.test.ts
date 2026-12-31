@@ -217,6 +217,32 @@ test("a refused replacement does not close the audit handle before a queued inse
   }
 });
 
+test("the check does not wait for a peer on the main handle, and restores its busy timeout", async (t) => {
+  const { assertDbFileReplaceable } = await import("../../src/lib/db/restoreFileGuard.ts");
+  const main = core.getDbInstance();
+  const busyTimeout = () => Number(main.pragma("busy_timeout", { simple: true }));
+  const configured = busyTimeout();
+  assert.ok(configured > 0);
+  const immediate = main.immediate.bind(main);
+  const during: number[] = [];
+  t.mock.method(main, "immediate", (fn: () => void) => {
+    during.push(busyTimeout());
+    return immediate(fn);
+  });
+  const peer = spawnPeer();
+  try {
+    await peerReady(peer);
+    assert.throws(() => assertDbFileReplaceable(liveFile, main), { name: "DbFileInUseError" });
+    assert.equal(busyTimeout(), configured, "restored after a refusal");
+  } finally {
+    peer.child.stdin.end();
+    await peer.exited;
+  }
+  assertDbFileReplaceable(liveFile, main);
+  assert.equal(busyTimeout(), configured, "restored after an allowed check");
+  assert.deepEqual(during, [0, 0]);
+});
+
 test("a failed rename after the last check leaves the old file in WAL mode", async (t) => {
   put(before);
   const rename = fs.renameSync;

@@ -43,6 +43,10 @@ function checkWalDb(db: SqliteAdapter) {
   // switch the persistent journal mode just to check: interruption between DELETE
   // and WAL could otherwise leave the live file in rollback-journal mode.
   const locking = db.pragma("locking_mode", { simple: true });
+  // Any holder means refusal, so do not wait for it: the native drivers wait
+  // synchronously, which would stall every request on the warm main handle.
+  const busyTimeout = Number(db.pragma("busy_timeout", { simple: true })) || 0;
+  db.pragma("busy_timeout = 0");
   db.pragma("locking_mode = EXCLUSIVE");
   try {
     db.immediate(() => {});
@@ -50,6 +54,7 @@ function checkWalDb(db: SqliteAdapter) {
     if (isSqliteBusy(error)) throw new DbFileInUseError();
     throw error;
   } finally {
+    db.pragma(`busy_timeout = ${busyTimeout}`);
     if (locking !== "exclusive") {
       db.pragma("locking_mode = NORMAL");
       // The next access releases the exclusive lock on the already-warm handle.
