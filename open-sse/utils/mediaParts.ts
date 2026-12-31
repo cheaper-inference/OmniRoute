@@ -307,6 +307,10 @@ export function detectMediaParts(
   if (!Array.isArray(messages)) return out;
   for (let messageIndex = 0; messageIndex < messages.length; messageIndex++) {
     const content = messages[messageIndex]?.content;
+    if (typeof content === "string") {
+      inspect(content, { out, messageIndex, partIndex: 0 }, 0, []);
+      continue;
+    }
     if (!Array.isArray(content)) continue;
     for (let partIndex = 0; partIndex < content.length; partIndex++) {
       inspect(content[partIndex], { out, messageIndex, partIndex }, 0, []);
@@ -329,6 +333,12 @@ export function containsMediaKind(
   const out: MediaPart[] = [];
   for (let messageIndex = 0; messageIndex < messages.length; messageIndex++) {
     const content = messages[messageIndex]?.content;
+    if (typeof content === "string") {
+      const ctx: DetectCtx = { out, messageIndex, partIndex: 0, stopAtKind: kind };
+      inspect(content, ctx, 0, []);
+      if (ctx.found) return true;
+      continue;
+    }
     if (!Array.isArray(content)) continue;
     for (let partIndex = 0; partIndex < content.length; partIndex++) {
       const ctx: DetectCtx = { out, messageIndex, partIndex, stopAtKind: kind };

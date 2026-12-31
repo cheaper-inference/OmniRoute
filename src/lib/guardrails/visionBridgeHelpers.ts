@@ -199,10 +199,10 @@ export type RequestContentPart =
  * Shapes `replaceImageParts` knows how to splice: content parts whose `type`
  * is `image_url`, `image`, or `input_image` — at top level or nested (inside
  * a container part such as a tool_result's content array; nested hits are
- * spliced by walking `MediaPart.path`). Everything else the detector reports
- * (`data_uri_string`, `image_indicator`) is combo-filter material only —
- * extracting it would desync the positional description consumption in
- * visionBridge (descriptions would shift onto the wrong images).
+ * spliced by walking `MediaPart.path`). A top-level `data_uri_string` held
+ * directly in `message.content` is replaced whole. Nested `data_uri_string`
+ * and `image_indicator` remain combo-filter material only — extracting them
+ * would desync the positional description consumption in visionBridge.
  */
 const REPLACEABLE_IMAGE_SHAPES: ReadonlySet<MediaPart["shape"]> = new Set([
   "image_url",
@@ -210,6 +210,12 @@ const REPLACEABLE_IMAGE_SHAPES: ReadonlySet<MediaPart["shape"]> = new Set([
   "image_source_url",
   "input_image",
 ]);
+
+function isReplaceableImagePart(part: MediaPart): boolean {
+  if (part.kind !== "image") return false;
+  if (REPLACEABLE_IMAGE_SHAPES.has(part.shape)) return true;
+  return part.shape === "data_uri_string" && !part.nested;
+}
 
 export function extractImageParts(messages: RequestMessage[]): ImagePart[] {
   // Delegates to the unified detector (open-sse/utils/mediaParts.ts) so the
@@ -222,7 +228,7 @@ export function extractImageParts(messages: RequestMessage[]): ImagePart[] {
   // Nested hits carry `path` so the splice can walk the container; top-level
   // hits rely on messageIndex/partIndex alone.
   return detectMediaParts(messages)
-    .filter((p) => p.kind === "image" && REPLACEABLE_IMAGE_SHAPES.has(p.shape))
+    .filter(isReplaceableImagePart)
     .map((p) => ({
       messageIndex: p.messageIndex,
       partIndex: p.partIndex,
@@ -1096,9 +1102,7 @@ export function replaceImageParts(
   // replaceable — extractImageParts allowlists it, and every extracted part
   // needs a matching splice here.
   const replacementTextType: "text" | "input_text" = usesResponsesInput ? "input_text" : "text";
-  const mediaParts = detectMediaParts(requestMessages).filter(
-    (p) => p.kind === "image" && REPLACEABLE_IMAGE_SHAPES.has(p.shape)
-  );
+  const mediaParts = detectMediaParts(requestMessages).filter(isReplaceableImagePart);
 
   let descriptionIndex = 0;
   for (const part of mediaParts) {
@@ -1111,7 +1115,12 @@ export function replaceImageParts(
     }
 
     const message = requestMessages[part.messageIndex];
-    if (!message || !Array.isArray(message.content)) continue;
+    if (!message) continue;
+    if (typeof message.content === "string") {
+      message.content = description;
+      continue;
+    }
+    if (!Array.isArray(message.content)) continue;
 
     const path = part.path;
     if (!path || path.length === 0) {
