@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { fetchWithTimeout } from "../../utils/fetchTimeout.ts";
 import { isJsonObject } from "../../utils/kieTask.ts";
 import { isHttpUrl } from "../imageGeneration/imagePayload.ts";
 
@@ -49,8 +48,12 @@ const isWebp = (bytes: Buffer) =>
   bytes.subarray(0, 4).toString("latin1") === "RIFF" &&
   bytes.subarray(8, 12).toString("latin1") === "WEBP";
 
+const photoTooLarge = (maxPhotoMib: number) =>
+  new KieMediaError(`KIE accepts source photos up to ${maxPhotoMib} MiB for this model`);
+
 /** The type comes from the content: a multipart upload can declare any MIME. */
-function describePhoto(bytes: Buffer): KiePhoto {
+export function readKiePhoto(bytes: Buffer, maxPhotoMib: number): KiePhoto {
+  if (bytes.length > maxPhotoMib * MIB) throw photoTooLarge(maxPhotoMib);
   if (isPng(bytes)) return { bytes, mime: "image/png", extension: "png" };
   if (isJpeg(bytes)) return { bytes, mime: "image/jpeg", extension: "jpg" };
   if (isWebp(bytes)) return { bytes, mime: "image/webp", extension: "webp" };
@@ -65,14 +68,13 @@ function decodePhoto(source: string, maxPhotoMib: number): KiePhoto {
   }
   // Refuse an oversized photo from its encoded length, before decoding it.
   const encodedLength = source.length - comma - 1;
-  const bytes =
-    encodedLength > Math.ceil((maxPhotoMib * MIB) / 3) * 4
-      ? null
-      : Buffer.from(source.slice(comma + 1), "base64");
-  if (!bytes || bytes.length > maxPhotoMib * MIB) {
-    throw new KieMediaError(`KIE accepts source photos up to ${maxPhotoMib} MiB for this model`);
-  }
-  return describePhoto(bytes);
+  if (encodedLength > Math.ceil((maxPhotoMib * MIB) / 3) * 4) throw photoTooLarge(maxPhotoMib);
+  return readKiePhoto(Buffer.from(source.slice(comma + 1), "base64"), maxPhotoMib);
+}
+
+/** One photo of the request: a link stays as it is, bytes are checked against the model's limit. */
+export function readKieSource(source: string, maxPhotoMib: number): string | KiePhoto {
+  return isHttpUrl(source) ? source : decodePhoto(source, maxPhotoMib);
 }
 
 function readUploadedLink(payload: unknown): string {
@@ -94,9 +96,12 @@ async function uploadPhoto(photo: KiePhoto, context: KieUploadContext): Promise<
   form.append("fileName", fileName);
   // Pre-encoded: the patched fetch does not carry a FormData body reliably (see leonardo.ts).
   const encoded = new Response(form);
-  let response: Response;
+  // One deadline until the answer is read: fetchWithTimeout stops counting at the headers.
+  const deadline = new AbortController();
+  const timer = setTimeout(() => deadline.abort(), KIE_UPLOAD_TIMEOUT_MS);
+  const signal = AbortSignal.any([deadline.signal, ...(context.signal ? [context.signal] : [])]);
   try {
-    response = await fetchWithTimeout(KIE_FILE_UPLOAD_URL, {
+    const response = await fetch(KIE_FILE_UPLOAD_URL, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${context.token}`,
@@ -105,20 +110,22 @@ async function uploadPhoto(photo: KiePhoto, context: KieUploadContext): Promise<
       body: Buffer.from(await encoded.arrayBuffer()),
       // The key must not follow a redirect to another host.
       redirect: "manual",
-      signal: context.signal ?? undefined,
-      timeoutMs: KIE_UPLOAD_TIMEOUT_MS,
+      signal,
     });
-  } catch {
+    if (!response.ok) {
+      throw new KieMediaError(
+        `KIE file upload failed (HTTP ${response.status})`,
+        response.status >= 400 ? response.status : 502
+      );
+    }
+    return readUploadedLink(await response.json());
+  } catch (error) {
     if (context.signal?.aborted) throw new KieMediaError("Request aborted", 499);
+    if (error instanceof KieMediaError) throw error;
     throw new KieMediaError("KIE file upload could not be completed", 502);
+  } finally {
+    clearTimeout(timer);
   }
-  if (!response.ok) {
-    throw new KieMediaError(
-      `KIE file upload failed (HTTP ${response.status})`,
-      response.status >= 400 ? response.status : 502
-    );
-  }
-  return readUploadedLink(await response.json().catch(() => null));
 }
 
 /** Turn photos into links KIE can read, in order. Every photo is checked before one is sent. */
@@ -126,9 +133,7 @@ export async function resolveKieSourceLinks(
   sources: string[],
   context: KieUploadContext
 ): Promise<string[]> {
-  const photos = sources.map((source) =>
-    isHttpUrl(source) ? source : decodePhoto(source, context.maxPhotoMib)
-  );
+  const photos = sources.map((source) => readKieSource(source, context.maxPhotoMib));
   const totalBytes = photos.reduce(
     (sum, photo) => sum + (typeof photo === "string" ? 0 : photo.bytes.length),
     0

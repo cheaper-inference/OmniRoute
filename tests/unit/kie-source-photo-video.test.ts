@@ -87,6 +87,18 @@ const CASES: Array<{
     body: { image: A, last_frame_url: B, duration: 5, input: { seed: 3, resolution: "720p" } },
     input: { seed: 3, resolution: "720p", duration: 5, first_frame_url: A, last_frame_url: B },
   },
+  {
+    model: "wan/2-7-image-to-video",
+    name: "the same photo opens and closes the video",
+    body: { image_url: A, last_frame: A },
+    input: { first_frame_url: A, last_frame_url: A },
+  },
+  {
+    model: "kling-3.0/video",
+    name: "the same photo opens and closes the video",
+    body: { image_url: A, last_frame: A },
+    input: { mode: "std", duration: "5", sound: false, image_urls: [A, A], multi_shots: false },
+  },
 ];
 
 for (const { model, name, body, input } of CASES) {

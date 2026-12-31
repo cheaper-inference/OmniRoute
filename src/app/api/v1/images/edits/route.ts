@@ -22,6 +22,7 @@ import {
   isKieEditTarget,
   isKieImageProvider,
   isKieMaskEditTarget,
+  withoutRefusingKieTargets,
 } from "./kieEdit.ts";
 import { GEMINI_IMAGE_MAX_REFERENCES } from "@omniroute/open-sse/handlers/imageGeneration/providers/geminiInline.ts";
 import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
@@ -727,14 +728,19 @@ async function resolveEditComboTargets(
  * upstream. A masked Combo that has one never falls back to a target that would edit without the
  * mask; a Combo without one keeps ignoring the mask for legacy targets (e.g. OpenRouter,
  * #21031), while excluding Antigravity/Gemini edit targets that explicitly reject masks.
+ * KIE targets that would refuse the request leave first, so none of them claims the mask.
  */
-function maskHonoringEditTargets(targets: EditComboTarget[], hasMask: boolean): EditComboTarget[] {
-  if (!hasMask) return targets;
-  const honoring = targets.filter(
+function maskHonoringEditTargets(
+  targets: EditComboTarget[],
+  ctx: ImageEditContext
+): EditComboTarget[] {
+  const able = withoutRefusingKieTargets(targets, ctx);
+  if (!ctx.hasMask) return able;
+  const honoring = able.filter(
     (target) => isBuiltinOpenAIEditProvider(target.providerConfig) || isKieMaskEditTarget(target)
   );
   if (honoring.length > 0) return honoring;
-  return targets.filter(
+  return able.filter(
     ({ parsed, providerConfig }) => !isGeminiImageEditTarget(parsed, providerConfig)
   );
 }
@@ -836,7 +842,7 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
   const { projected, editTargets, scoped, resolveCredentials } = resolved;
   const compatibleTargets = filterAgnesCompatibleEditTargets(scoped.targets, ctx);
   if (compatibleTargets instanceof Response) return compatibleTargets;
-  const maskFilteredTargets = maskHonoringEditTargets(compatibleTargets, ctx.hasMask);
+  const maskFilteredTargets = maskHonoringEditTargets(compatibleTargets, ctx);
   const requestRejection = rejectComboEditRequest(ctx, editTargets, maskFilteredTargets);
   if (requestRejection) return requestRejection;
 

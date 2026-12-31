@@ -2,7 +2,13 @@ import { z } from "zod";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { resolveRequestedImageCount } from "../imageGeneration/fanOut.ts";
 import { extractImageInputs } from "../imageGeneration/imagePayload.ts";
-import { KieMediaError, readKieOptions, resolveKieSourceLinks } from "./source.ts";
+import {
+  KieMediaError,
+  readKieOptions,
+  readKiePhoto,
+  readKieSource,
+  resolveKieSourceLinks,
+} from "./source.ts";
 
 interface KieImageSpec {
   /** Request field the model reads its photo from. */
@@ -210,6 +216,26 @@ export function getKieImageEditSupport(
 ): { maxPhotos: number; mask: boolean } | null {
   const spec = model ? KIE_IMAGE_SPECS.get(model) : undefined;
   return spec ? { maxPhotos: spec.listMax ?? 1, mask: spec.mask === true } : null;
+}
+
+/** Why this model would refuse the photos, mask or `input` of an edit; null when it takes them. */
+export function findKieImageEditRefusal(
+  model: string,
+  photos: Buffer[],
+  options: { mask?: unknown; mask_url?: unknown; input?: unknown }
+): string | null {
+  const spec = KIE_IMAGE_SPECS.get(model);
+  if (!spec) return null;
+  try {
+    for (const photo of photos) readKiePhoto(photo, spec.maxPhotoMib);
+    const { maskUrl } = extractImageInputs(options);
+    if (spec.mask && maskUrl) readKieSource(maskUrl, spec.maxPhotoMib);
+    if (spec.options) readKieOptions(spec.options, options.input, model, "input");
+    return null;
+  } catch (error) {
+    if (error instanceof KieMediaError) return sanitizeErrorMessage(error.message);
+    throw error;
+  }
 }
 
 export interface KieImageRequest {

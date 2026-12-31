@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
+import { setImmediate } from "node:timers/promises";
 import { KIE_IMAGE_MODELS } from "../../open-sse/config/providers/registry/kie/imageModels.ts";
 import { handleImageGeneration } from "../../open-sse/handlers/imageGeneration.ts";
+import { resolveKieSourceLinks } from "../../open-sse/handlers/kieMedia/source.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { waitForCallLogSaves } from "../../src/lib/usage/callLogs.ts";
 import { dataUrl, installFakeKie, KIE_KEY, KIE_UPLOAD_URL, pngBytes } from "./_helpers/fakeKie.ts";
@@ -374,3 +376,30 @@ test("a client that leaves during a KIE upload creates no paid job", async (t) =
   assert.equal(kie.uploads.length, 1);
   assert.deepEqual(kie.jobs, []);
 });
+
+for (const [label, stop, status] of [
+  ["runs out of time", (_: AbortController, t: TestContext) => t.mock.timers.tick(60_000), 502],
+  ["loses its client", (client: AbortController) => client.abort(), 499],
+] as Array<[string, (client: AbortController, t: TestContext) => void, number]>) {
+  test(`a KIE upload whose answer stalls halfway ends when it ${label}`, async (t) => {
+    const client = new AbortController();
+    const answered = Promise.withResolvers<void>();
+    const kie = installFakeKie({
+      onUpload: (_index, signal) => {
+        answered.resolve();
+        const start = (body: ReadableStreamDefaultController) =>
+          signal?.addEventListener("abort", () => body.error(signal.reason), { once: true });
+        return new Response(new ReadableStream({ start }));
+      },
+    });
+    t.after(kie.restore);
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const context = { token: KIE_KEY, maxPhotoMib: 10, signal: client.signal };
+    const upload = resolveKieSourceLinks([dataUrl(pngBytes(1))], context).catch((error) => error);
+    await answered.promise;
+    await setImmediate();
+    stop(client, t);
+    const outcome = await Promise.race([upload, setImmediate({ status: "still waiting" })]);
+    assert.equal(outcome.status, status);
+  });
+}

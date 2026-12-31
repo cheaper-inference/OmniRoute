@@ -4,7 +4,10 @@ import type {
 } from "@omniroute/open-sse/config/imageRegistry.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
-import { getKieImageEditSupport } from "@omniroute/open-sse/handlers/kieMedia/image.ts";
+import {
+  findKieImageEditRefusal,
+  getKieImageEditSupport,
+} from "@omniroute/open-sse/handlers/kieMedia/image.ts";
 import { MAX_KIE_UPLOAD_TOTAL_BYTES } from "@omniroute/open-sse/handlers/kieMedia/source.ts";
 import type { ImageComboDispatchResult } from "@omniroute/open-sse/services/imageCombo.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
@@ -71,7 +74,27 @@ function kieEditValidationError(target: EditTarget, input: KieEditInput): string
       ? `KIE model ${model} requires a mask`
       : `KIE model ${model} does not support masks`;
   }
-  return null;
+  return findKieImageEditRefusal(
+    model,
+    input.images.map(({ bytes }) => bytes),
+    kieEditOptions(input)
+  );
+}
+
+/**
+ * Leave out of a combo the KIE targets that would refuse this request: their 400 would end the
+ * combo, or hide the failure of the provider before them. When nothing else is left they stay,
+ * so the client reads why.
+ */
+export function withoutRefusingKieTargets<T extends EditTarget>(
+  targets: T[],
+  input: KieEditInput
+): T[] {
+  const able = targets.filter(
+    (target) =>
+      !isKieImageProvider(target.providerConfig) || kieEditValidationError(target, input) === null
+  );
+  return able.length > 0 ? able : targets;
 }
 
 /** A multipart form can only carry `input` as text. The handler validates the parsed value. */
@@ -84,18 +107,24 @@ function readInputOption(value: unknown): unknown {
   }
 }
 
+function kieEditOptions({ options }: KieEditInput) {
+  return {
+    n: options?.n,
+    input: readInputOption(options?.input),
+    mask: options?.mask,
+    mask_url: options?.mask_url,
+  };
+}
+
 function kieEditBody(resolvedModel: string, input: KieEditInput) {
   return {
     model: resolvedModel,
     prompt: input.prompt,
     size: input.size ?? undefined,
-    n: input.options?.n,
-    input: readInputOption(input.options?.input),
+    ...kieEditOptions(input),
     image_urls: input.images.map(
       ({ mime, bytes }) => `data:${mime};base64,${bytes.toString("base64")}`
     ),
-    mask: input.options?.mask,
-    mask_url: input.options?.mask_url,
   };
 }
 

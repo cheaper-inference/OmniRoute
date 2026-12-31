@@ -40,7 +40,9 @@ async function readUpload(init: RequestInit): Promise<KieUpload> {
  * proxyFetch.ts patches the global when it loads. Any other URL fails the test.
  */
 export function installFakeKie(
-  options: { onUpload?: (index: number) => Response | Promise<Response> } = {}
+  options: {
+    onUpload?: (index: number, signal?: AbortSignal | null) => Response | Promise<Response>;
+  } = {}
 ): FakeKie {
   const original = globalThis.fetch;
   const fake: FakeKie = {
@@ -59,7 +61,7 @@ export function installFakeKie(
       assert.equal(init.redirect, "manual", "the key must not follow a redirect");
       fake.uploads.push(await readUpload(init));
       const index = fake.uploads.length;
-      if (options.onUpload) return options.onUpload(index);
+      if (options.onUpload) return options.onUpload(index, init.signal);
       return Response.json({
         success: true,
         code: 200,

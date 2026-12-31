@@ -121,10 +121,11 @@ interface KieVideoPhotos {
 function collectPhotos(body: Record<string, unknown>): KieVideoPhotos {
   const first = readFrame(body, FIRST_FRAME_FIELDS);
   const last = readFrame(body, LAST_FRAME_FIELDS);
-  const unnamed = extractImageInputs(body).imageUrls.filter(
-    (link: string) => link !== first && link !== last
-  );
-  return { opening: first ? [first, ...unnamed] : unnamed, last };
+  const photos = extractImageInputs(body).imageUrls.filter((link: string) => link !== first);
+  const unnamed = photos.filter((link: string) => link !== last);
+  if (first) return { opening: [first, ...unnamed], last };
+  // The same photo may open and close the video.
+  return { opening: unnamed.length > 0 ? unnamed : photos, last };
 }
 
 function orderPhotos(spec: KieVideoSpec, { opening, last }: KieVideoPhotos, model: string) {

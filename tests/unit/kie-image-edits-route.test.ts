@@ -29,8 +29,16 @@ const connection = await createProviderConnection({
   isActive: true,
   testStatus: "active",
 });
+const other = await createProviderConnection({
+  provider: "openrouter",
+  authType: "apikey",
+  name: "other-edits",
+  apiKey: "synthetic-other-key",
+  isActive: true,
+  testStatus: "active",
+});
 const caller = await createApiKey("kie-edits", "test-machine", [], {
-  allowedConnections: [connection.id],
+  allowedConnections: [connection.id, other.id],
 });
 
 test.after(async () => {
@@ -206,6 +214,92 @@ test("a masked edit combo only runs the KIE model that honors the mask", async (
     ["ideogram/v3-edit"]
   );
 });
+
+const MIB = 1024 * 1024;
+const TWO_PHOTOS = { images: [dataUrl(pngBytes(1)), dataUrl(pngBytes(2))] };
+const GIF = { image: dataUrl(Buffer.from("GIF89a....."), "image/gif") };
+const OTHER_MODEL = "openrouter/google/gemini-3.1-flash-image-preview";
+
+for (const [label, refusing, accepting, request] of [
+  ["takes fewer photos", "qwen/image-edit", "seedream/4.5-edit", TWO_PHOTOS],
+  [
+    "takes smaller photos",
+    "qwen/image-edit",
+    "seedream/4.5-edit",
+    { image: dataUrl(pngBytes(1, 10 * MIB)) },
+  ],
+  [
+    "lacks the option sent",
+    "seedream/4.5-edit",
+    "flux/kontext",
+    { image: dataUrl(pngBytes(1)), input: { outputFormat: "png" } },
+  ],
+  ["needs a mask", "ideogram/v3-edit", "seedream/4.5-edit", { image: dataUrl(pngBytes(1)) }],
+] as Array<[string, string, string, Record<string, unknown>]>) {
+  test(`an edit combo passes over a KIE model that ${label}`, async (t) => {
+    const kie = fake(t);
+    const name = `kie-skips ${label}`;
+    await createCombo({
+      name,
+      strategy: "priority",
+      models: [`kie/${refusing}`, `kie/${accepting}`],
+    });
+    const { status, body } = await edit({ model: name, ...request });
+    assert.equal(status, 200, JSON.stringify(body));
+    assert.equal(kie.jobs.length, 1);
+  });
+}
+
+test("an edit combo whose KIE models all refuse the request says why", async (t) => {
+  const kie = fake(t);
+  const name = "kie-all-refuse";
+  const models = ["kie/qwen/image-edit", "kie/ideogram/v3-reframe"];
+  await createCombo({ name, strategy: "priority", models });
+  const { status, body } = await edit({ model: name, ...TWO_PHOTOS });
+  assert.equal(status, 400);
+  assert.match(body.error.message, /at most 1 reference/);
+  assert.deepEqual(kie.urls, []);
+});
+
+/** Answer for the other provider and leave the rest to the fake KIE. */
+function answerOther(answer: () => Response) {
+  const inner = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+    new URL(String(input)).hostname === "openrouter.ai"
+      ? answer()
+      : inner(input, init)) as typeof globalThis.fetch;
+}
+
+for (const [label, photos, mask] of [
+  ["photos", [pngBytes(1), pngBytes(2)], pngBytes(3)],
+  ["mask", [pngBytes(1)], Buffer.from("GIF89a.....")],
+] as Array<[string, Buffer[], Buffer]>) {
+  test(`a masked edit whose ${label} KIE refuses stays with the other provider`, async (t) => {
+    const kie = fake(t);
+    answerOther(() => Response.json({ data: [{ b64_json: "b3RoZXI=" }] }));
+    const name = `kie-refused ${label}`;
+    const models = [OTHER_MODEL, "kie/ideogram/v3-edit"];
+    await createCombo({ name, strategy: "priority", models });
+    const { status, body } = await edit(form({ model: name }, photos, mask));
+    assert.equal(status, 200, JSON.stringify(body));
+    assert.deepEqual(kie.urls, []);
+  });
+}
+
+for (const [label, model, request] of [
+  ["the photo count", "qwen/image-edit", TWO_PHOTOS],
+  ["the photo format", "seedream/4.5-edit", GIF],
+] as Array<[string, string, Record<string, unknown>]>) {
+  test(`a KIE model that refuses ${label} does not hide the other provider's outage`, async (t) => {
+    const kie = fake(t);
+    answerOther(() => Response.json({ error: { message: "busy" } }, { status: 503 }));
+    const name = `kie-hides ${label}`;
+    await createCombo({ name, strategy: "priority", models: [OTHER_MODEL, `kie/${model}`] });
+    const { status, body } = await edit({ model: name, ...request });
+    assert.equal(status, 503, JSON.stringify(body));
+    assert.deepEqual(kie.urls, []);
+  });
+}
 
 // Last: it assigns a proxy to the only KIE connection.
 test("the upload and the job of a KIE edit leave through the connection's proxy", async (t) => {
