@@ -1,0 +1,1 @@
+- **feat(providers):** add lxmone.xyz (`lxmone`) as an opt-in OpenAI-compatible API-key provider for chat completions, image generation, per-token USD pricing, and authenticated `/v1/models` discovery — thanks @wyun100

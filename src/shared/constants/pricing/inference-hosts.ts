@@ -404,6 +404,15 @@ export const DEFAULT_PRICING_INFERENCE = {
     "qwen4-max": { input: 1.2, output: 3.6, cached: 0.06 },
     "MiniMax-M4": { input: 0.64, output: 2.48, cached: 0.04 },
   },
+  lxmone: {
+    // lxmone.xyz USD/1M rates for live (`available: true`) language models, verified 2026-12-31
+    // at https://lxmone.xyz/api/v1/docs/model-catalog?lang=en.
+    "gpt-6.2-sol": { input: 0.0441, output: 0.2207 },
+    "gemini-4-hydrogen": { input: 0.3309, output: 1.6544 },
+    "claude-fable-5-1-kiro": { input: 0.3309, output: 1.4339 },
+    "claude-opus-5-5-kiro": { input: 0.5514, output: 1.875 },
+    "deepseek-v4.1-flash": { input: 0.0441, output: 0.1764 },
+  },
 
   popnow: {
     // PopNow USD/1M token rates, verified 2026-12-29 at https://popnow.ai/docs/chat.

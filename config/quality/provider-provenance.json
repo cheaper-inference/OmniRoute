@@ -2426,6 +2426,14 @@
       "sourceUrl": "https://nodehelix.io/api/v1/openapi.json",
       "checkedAt": "2026-12-19",
       "checkedExcerpt": "Public surface of the NodeHelix AI Gateway. Chat follows the OpenAI Chat Completions format, so OpenAI client libraries work by changing the base URL and the API key."
+    },
+    {
+      "providerId": "lxmone",
+      "addedOn": "2026-12-31",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://lxmone.xyz/docs/",
+      "checkedAt": "2026-12-31",
+      "checkedExcerpt": "Official developer API documentation for lxmone.xyz: unified OpenAI-compatible video, image, and LLM endpoints with pay-as-you-go billing."
     }
   ],
   "contributorPending": [
@@ -16041,6 +16049,113 @@
           "source": "official-doc",
           "sourceUrl": "https://nodehelix.io/pricing.json",
           "checkedAt": "2026-12-19"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "lxmone": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://lxmone.xyz/docs/",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://lxmone.xyz/docs/",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://lxmone.xyz/docs/",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gpt-6.2-sol", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://lxmone.xyz/api/v1/docs/model-catalog?lang=en",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gpt-6.2-sol", "field": "capabilities" },
+          "source": "listing-api",
+          "sourceUrl": "https://lxmone.xyz/api/v1/docs/model-catalog?lang=en",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemini-4-hydrogen", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://lxmone.xyz/api/v1/docs/model-catalog?lang=en",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemini-4-hydrogen", "field": "contextWindow" },
+          "source": "listing-api",
+          "sourceUrl": "https://lxmone.xyz/api/v1/docs/model-catalog?lang=en",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemini-4-hydrogen", "field": "capabilities" },
+          "source": "listing-api",
+          "sourceUrl": "https://lxmone.xyz/api/v1/docs/model-catalog?lang=en",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "claude-fable-5-1-kiro", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://lxmone.xyz/api/v1/docs/model-catalog?lang=en",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "claude-fable-5-1-kiro", "field": "capabilities" },
+          "source": "listing-api",
+          "sourceUrl": "https://lxmone.xyz/api/v1/docs/model-catalog?lang=en",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "claude-opus-5-5-kiro", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://lxmone.xyz/api/v1/docs/model-catalog?lang=en",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "claude-opus-5-5-kiro", "field": "capabilities" },
+          "source": "listing-api",
+          "sourceUrl": "https://lxmone.xyz/api/v1/docs/model-catalog?lang=en",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4.1-flash", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://lxmone.xyz/api/v1/docs/model-catalog?lang=en",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4.1-flash", "field": "capabilities" },
+          "source": "listing-api",
+          "sourceUrl": "https://lxmone.xyz/api/v1/docs/model-catalog?lang=en",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "seedream-5.5", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://lxmone.xyz/api/v1/docs/model-catalog?lang=en",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gpt-image-2.6", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://lxmone.xyz/api/v1/docs/model-catalog?lang=en",
+          "checkedAt": "2026-12-31"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "nano-banana-3", "field": "id" },
+          "source": "listing-api",
+          "sourceUrl": "https://lxmone.xyz/api/v1/docs/model-catalog?lang=en",
+          "checkedAt": "2026-12-31"
         }
       ],
       "historicalGaps": []

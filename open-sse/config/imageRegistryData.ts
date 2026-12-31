@@ -11,6 +11,7 @@ import { KIE_IMAGE_MODELS } from "./providers/registry/kie/imageModels.ts";
 import { MAGNIFIC_IMAGE_PROVIDER } from "./providers/registry/magnific/index.ts";
 import { STABILITY_AI_IMAGE_MODELS } from "./providers/registry/stability-ai/imageModels.ts";
 import { CHEAPERINFERENCE_IMAGE_PROVIDER } from "./providers/registry/cheaperinference/imageModels.ts";
+import { LXMONE_IMAGE_PROVIDER } from "./providers/registry/lxmone/imageModels.ts";
 import { MARTLLM_IMAGE_PROVIDER } from "./providers/registry/martllm/imageModels.ts";
 import {
   ADOBE_FIREFLY_IMAGE_ROUTING_ALIASES,
@@ -1156,6 +1157,9 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     ],
     supportedSizes: ["1024x1024"],
   },
+
+  // Appended last so bare image model ids keep resolving to earlier providers first.
+  lxmone: LXMONE_IMAGE_PROVIDER,
 };
 
 /**
