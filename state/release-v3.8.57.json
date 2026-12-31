@@ -3,47 +3,104 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b289",
+    "batchId": "b290",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b289-9cf813b1180d",
-    "candidateSha": "9cf813b1180dd3c06830193cf11fa6ccacd6d292",
-    "baseSha": "0c7f309e2f725a6907e8fcd8826afb4360d2661c",
-    "treeSha": "6de35f4bf164300528bbc98226c3ab9bd57fd48f",
+    "candidateRef": "omni-queue/release-v3.8.57/b290-4821268c5c87",
+    "candidateSha": "4821268c5c875011722c8b653634891800f3cfb2",
+    "baseSha": "9cf813b1180dd3c06830193cf11fa6ccacd6d292",
+    "treeSha": "f0f6352aea615ebdc4bc52d55cf951faa86f0cf4",
     "prs": [
       {
-        "n": 24981,
-        "head": "b5d0d51ad38b53351727bdc189b02b4d45fe9d00",
-        "title": "test: cover Kie result parsing and task state precedence",
+        "n": 24969,
+        "head": "447e0a23ab58d835bde6e2012f58b519ab0172d7",
+        "title": "fix(translator): send a text file to Claude as a document block",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T10:04:25Z"
+      },
+      {
+        "n": 24987,
+        "head": "8b19156bde5c8fb83d63f727c16242b82d3d8521",
+        "title": "test: cover routing quality classification and streaming measurements",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:49:18Z"
+        "labeledAt": "2026-12-31T10:15:23Z"
+      },
+      {
+        "n": 24986,
+        "head": "4e1b3c2e67b08841ee0b9c3693eac9fb933cd62c",
+        "title": "test: cover reasoning field precedence and metadata-only signals",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T10:19:01Z"
+      },
+      {
+        "n": 24988,
+        "head": "d047760e56ee6352d7890440b6175e02c970d9f5",
+        "title": "test: cover runtime build SHA precedence and caching",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T10:19:15Z"
+      },
+      {
+        "n": 24989,
+        "head": "e9fd2a34b506ffb4008a1b0112fcacf96354eacd",
+        "title": "test: cover invalid sync chunk sizes and rejection recovery",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T10:19:30Z"
+      },
+      {
+        "n": 24990,
+        "head": "84dafdaaecfe564656a783c59b7d4bd926ed4b97",
+        "title": "test: cover tag matching flags and caller regex state",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T10:21:21Z"
+      },
+      {
+        "n": 25162,
+        "head": "bf2f0d85fdc40a73e71722abe8954d7c926b4e95",
+        "title": "fix(cli): give the tools of the setup commands an API key",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T10:23:11Z"
+      },
+      {
+        "n": 24996,
+        "head": "86d680c8b695c02697a43020d3fc34a0a4237006",
+        "title": "test: derive release acceptance test types from JSON fixtures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T10:28:41Z"
+      },
+      {
+        "n": 25002,
+        "head": "adbcaf75338a8c091284d19fe3f30d76596dc5ca",
+        "title": "test: preserve missing header types in the Cline task ID test",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T10:28:56Z"
+      },
+      {
+        "n": 25000,
+        "head": "2ebf5ab64ff182539178f6d99ec87874c8770607",
+        "title": "test: validate Bifrost client request and error payloads in tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T10:29:11Z"
+      },
+      {
+        "n": 24992,
+        "head": "2589e12bbd574cfd47afeb8cd2c65dc8b34b259e",
+        "title": "test: cover TOON object decoding and incomplete tables",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T10:30:23Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T11:13:48.781Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T11:44:30.763Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b287",
-      "segments": [
-        [
-          {
-            "n": 24981,
-            "head": "b5d0d51ad38b53351727bdc189b02b4d45fe9d00",
-            "title": "test: cover Kie result parsing and task state precedence",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-31T09:49:18Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [
-        24979
-      ],
-      "steps": 1,
-      "hang": false
-    },
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "9cf813b1180dd3c06830193cf11fa6ccacd6d292",
+      "ref": "omni-queue/release-v3.8.57/b289-9cf813b1180d",
+      "status": "green",
+      "startedAt": "2026-12-31T11:13:48.781Z",
+      "signatures": []
+    },
     {
       "baseSha": "0c7f309e2f725a6907e8fcd8826afb4360d2661c",
       "ref": "omni-queue/release-v3.8.57/b288-0c7f309e2f72",
@@ -106,97 +163,21 @@
       "status": "green",
       "startedAt": "2026-12-31T07:54:13.355Z",
       "signatures": []
-    },
-    {
-      "baseSha": "0f0a2ce49f58bc5bef13fbdafc3ea7e50e636fcc",
-      "ref": "omni-queue/release-v3.8.57/b278-0f0a2ce49f58",
-      "status": "green",
-      "startedAt": "2026-12-31T07:31:14.198Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 289,
-    "ciRuns": 292,
-    "landedPrs": 1256,
-    "landedBatches": 249,
+    "batchSeq": 291,
+    "ciRuns": 294,
+    "landedPrs": 1257,
+    "landedBatches": 250,
     "redBatches": 35,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T17:54:31.826Z",
-      "type": "landed",
-      "batchId": "b238",
-      "prs": [
-        25056,
-        22755
-      ],
-      "sha": "df8b5c1ee2c27dc0695606fe809f1b1cb55eeb80",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52806951046"
-    },
-    {
-      "at": "2026-12-30T18:22:30.933Z",
-      "type": "checks-green",
-      "batchId": "b239",
-      "prs": [
-        25057,
-        20327,
-        21808,
-        22928,
-        20992,
-        20711,
-        19149,
-        25058,
-        25059,
-        22862
-      ],
-      "sha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52812074530"
-    },
-    {
-      "at": "2026-12-30T18:23:50.500Z",
-      "type": "land-blessed",
-      "batchId": "b239",
-      "prs": [
-        25057,
-        20327,
-        21808,
-        22928,
-        20992,
-        20711,
-        19149,
-        25058,
-        25059,
-        22862
-      ],
-      "sha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52812074530"
-    },
-    {
-      "at": "2026-12-30T18:23:58.145Z",
-      "type": "landed",
-      "batchId": "b239",
-      "prs": [
-        25057,
-        20327,
-        21808,
-        22928,
-        20992,
-        20711,
-        19149,
-        25058,
-        25059,
-        22862
-      ],
-      "sha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52812074530"
-    },
     {
       "at": "2026-12-30T18:25:44.723Z",
       "type": "batch-started",
@@ -3561,9 +3542,102 @@
       ],
       "sha": "9cf813b1180dd3c06830193cf11fa6ccacd6d292",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52958395427"
+    },
+    {
+      "at": "2026-12-31T11:43:35.122Z",
+      "type": "land-blessed",
+      "batchId": "b289",
+      "prs": [
+        24981
+      ],
+      "sha": "9cf813b1180dd3c06830193cf11fa6ccacd6d292",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52958395427"
+    },
+    {
+      "at": "2026-12-31T11:43:38.138Z",
+      "type": "landed",
+      "batchId": "b289",
+      "prs": [
+        24981
+      ],
+      "sha": "9cf813b1180dd3c06830193cf11fa6ccacd6d292",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52958395427"
+    },
+    {
+      "at": "2026-12-31T11:44:34.691Z",
+      "type": "batch-started",
+      "batchId": "b290",
+      "prs": [
+        24969,
+        24987,
+        24986,
+        24988,
+        24989,
+        24990,
+        25162,
+        24996,
+        25002,
+        25000,
+        24992
+      ],
+      "sha": "4821268c5c875011722c8b653634891800f3cfb2",
+      "detail": "11 PR(s) on 9cf813b1180d; window 11",
+      "labeledAt": {
+        "24969": "2026-12-31T10:04:25Z",
+        "24986": "2026-12-31T10:19:01Z",
+        "24987": "2026-12-31T10:15:23Z",
+        "24988": "2026-12-31T10:19:15Z",
+        "24989": "2026-12-31T10:19:30Z",
+        "24990": "2026-12-31T10:21:21Z",
+        "24992": "2026-12-31T10:30:23Z",
+        "24996": "2026-12-31T10:28:41Z",
+        "25000": "2026-12-31T10:29:11Z",
+        "25002": "2026-12-31T10:28:56Z",
+        "25162": "2026-12-31T10:23:11Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52958395427"
+    },
+    {
+      "at": "2026-12-31T11:44:44.486Z",
+      "type": "batch-started",
+      "batchId": "b291",
+      "prs": [
+        24994,
+        24999,
+        24991,
+        25060,
+        25142,
+        25166,
+        24216,
+        25167,
+        25168,
+        25169,
+        25165
+      ],
+      "sha": "dea397522c847be428cd4af62b7b60cdc1a3e731",
+      "detail": "11 PR(s) on 4821268c5c87; window 11; stacked on b290, compared with 9cf813b1180d",
+      "labeledAt": {
+        "24216": "2026-12-31T11:06:58Z",
+        "24991": "2026-12-31T10:40:47Z",
+        "24994": "2026-12-31T10:30:40Z",
+        "24999": "2026-12-31T10:30:58Z",
+        "25060": "2026-12-31T10:49:03Z",
+        "25142": "2026-12-31T10:51:37Z",
+        "25165": "2026-12-31T11:23:04Z",
+        "25166": "2026-12-31T11:01:47Z",
+        "25167": "2026-12-31T11:09:48Z",
+        "25168": "2026-12-31T11:10:18Z",
+        "25169": "2026-12-31T11:14:58Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52958395427"
     }
   ],
-  "updatedAt": "2026-12-31T11:43:33.089Z",
+  "updatedAt": "2026-12-31T11:44:45.857Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3574,9 +3648,174 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T10:02:31.286Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T11:43:33.089Z"
-  }
+  "stack": [
+    {
+      "batchId": "b291",
+      "candidateRef": "omni-queue/release-v3.8.57/b291-dea397522c84",
+      "candidateSha": "dea397522c847be428cd4af62b7b60cdc1a3e731",
+      "baseSha": "4821268c5c875011722c8b653634891800f3cfb2",
+      "compareSha": "9cf813b1180dd3c06830193cf11fa6ccacd6d292",
+      "treeSha": "37293d5cd7fd94240709eca0df43b3175a78c39d",
+      "prs": [
+        {
+          "n": 24994,
+          "head": "50589b0aa004e0bbdfd3b98b0787df30cc1255ec",
+          "title": "test: cover virtual lane boot with persisted overrides",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:30:40Z"
+        },
+        {
+          "n": 24999,
+          "head": "f1d6199df26a222c81681366fc392ed5b6e77861",
+          "title": "test: validate discovery metadata in agent card language tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:30:58Z"
+        },
+        {
+          "n": 24991,
+          "head": "894dd01895e99fbc5d5aabfdb5700f1e372a1e8c",
+          "title": "test: cover duplicate and unbound thrifty targets",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:40:47Z"
+        },
+        {
+          "n": 25060,
+          "head": "7623d75fd57505e26e3fe408b17b4c19a03dec50",
+          "title": "fix(sse): keep string input when resuming a Responses conversation",
+          "author": "gorquan",
+          "labeledAt": "2026-12-31T10:49:03Z"
+        },
+        {
+          "n": 25142,
+          "head": "e6cbfd191c63e597089d6e5fe2450ad3bdfd4dfd",
+          "title": "fix(azure): a base URL that ends in /openai/v1 builds one path",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T10:51:37Z"
+        },
+        {
+          "n": 25166,
+          "head": "f450aada67344c5f9cebb2fdee9bf945831a77e7",
+          "title": "refactor(guardrails): try each credential pattern once per run of characters",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T11:01:47Z"
+        },
+        {
+          "n": 24216,
+          "head": "30416dc2b2a0d954efe7be0ef06d524b229c1da3",
+          "title": "fix(logs): apply the request log settings to refused requests",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T11:06:58Z"
+        },
+        {
+          "n": 25167,
+          "head": "dbf65e59a48de471dcc96c288dd9c933b08a8a32",
+          "title": "fix(pii): read the vault tokens in a single pass",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T11:09:48Z"
+        },
+        {
+          "n": 25168,
+          "head": "aa05b5a69fc6e2146221405c518dcfcfb7e6ef87",
+          "title": "fix(pii): assemble the masked text in a single pass",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T11:10:18Z"
+        },
+        {
+          "n": 25169,
+          "head": "73ef589f1a549c59ac0155b1b203ec84f985c7f3",
+          "title": "fix(db): store the Notion token with the shared secret helpers",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T11:14:58Z"
+        },
+        {
+          "n": 25165,
+          "head": "a22c5b4acd78f3f32f5cdd6c118bf38d4e2a458a",
+          "title": "fix(api): put Ollama tool results on the call they belong to",
+          "author": "Aman4563",
+          "labeledAt": "2026-12-31T11:23:04Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24969,
+          "head": "447e0a23ab58d835bde6e2012f58b519ab0172d7",
+          "title": "fix(translator): send a text file to Claude as a document block",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T10:04:25Z"
+        },
+        {
+          "n": 24987,
+          "head": "8b19156bde5c8fb83d63f727c16242b82d3d8521",
+          "title": "test: cover routing quality classification and streaming measurements",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:15:23Z"
+        },
+        {
+          "n": 24986,
+          "head": "4e1b3c2e67b08841ee0b9c3693eac9fb933cd62c",
+          "title": "test: cover reasoning field precedence and metadata-only signals",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:19:01Z"
+        },
+        {
+          "n": 24988,
+          "head": "d047760e56ee6352d7890440b6175e02c970d9f5",
+          "title": "test: cover runtime build SHA precedence and caching",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:19:15Z"
+        },
+        {
+          "n": 24989,
+          "head": "e9fd2a34b506ffb4008a1b0112fcacf96354eacd",
+          "title": "test: cover invalid sync chunk sizes and rejection recovery",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:19:30Z"
+        },
+        {
+          "n": 24990,
+          "head": "84dafdaaecfe564656a783c59b7d4bd926ed4b97",
+          "title": "test: cover tag matching flags and caller regex state",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:21:21Z"
+        },
+        {
+          "n": 25162,
+          "head": "bf2f0d85fdc40a73e71722abe8954d7c926b4e95",
+          "title": "fix(cli): give the tools of the setup commands an API key",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T10:23:11Z"
+        },
+        {
+          "n": 24996,
+          "head": "86d680c8b695c02697a43020d3fc34a0a4237006",
+          "title": "test: derive release acceptance test types from JSON fixtures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:28:41Z"
+        },
+        {
+          "n": 25002,
+          "head": "adbcaf75338a8c091284d19fe3f30d76596dc5ca",
+          "title": "test: preserve missing header types in the Cline task ID test",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:28:56Z"
+        },
+        {
+          "n": 25000,
+          "head": "2ebf5ab64ff182539178f6d99ec87874c8770607",
+          "title": "test: validate Bifrost client request and error payloads in tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:29:11Z"
+        },
+        {
+          "n": 24992,
+          "head": "2589e12bbd574cfd47afeb8cd2c65dc8b34b259e",
+          "title": "test: cover TOON object decoding and incomplete tables",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:30:23Z"
+        }
+      ],
+      "startedAt": "2026-12-31T11:44:40.265Z",
+      "status": "testing"
+    }
+  ]
 }
