@@ -32,9 +32,10 @@
 
 import { Worker } from "node:worker_threads";
 import path from "node:path";
+import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 
-import { firstAncestorWith, resolveWorkerPath, runtimeAnchors } from "../../workerPaths.ts";
+import { firstAncestorWith, runtimeAnchors } from "../../workerPaths.ts";
 import { notifyCompressionFailOpen } from "../../failOpenNotifier.ts";
 import { sanitizeErrorMessage } from "../../../../utils/errorSanitization.ts";
 import { LLMLINGUA_WORKER_TIMEOUT_MS, LLMLINGUA_WORKER_IDLE_MS } from "./constants.ts";
@@ -151,8 +152,25 @@ let idleTimer: NodeJS.Timeout | null = null;
  * tsx loader. Exported for tests.
  */
 export function resolveWorkerFile(): { workerFile: string; execArgv: string[] } {
-  const workerFile = resolveWorkerPath(WORKER_JS_REL, WORKER_TS_REL);
-  return { workerFile, execArgv: workerFile.endsWith(".ts") ? ["--import", "tsx/esm"] : [] };
+  const anchors = runtimeAnchors();
+
+  // The tracked .js file is only a Turbopack build-time placeholder in the source tree.
+  // A colocated bundle has its own ESM scope, written by colocate-standalone.mjs.
+  const jsRoot = firstAncestorWith(anchors, WORKER_JS_REL);
+  if (
+    jsRoot &&
+    (!fs.existsSync(path.join(jsRoot, WORKER_TS_REL)) ||
+      fs.existsSync(path.join(path.dirname(path.join(jsRoot, WORKER_JS_REL)), "package.json")))
+  )
+    return { workerFile: path.join(jsRoot, WORKER_JS_REL), execArgv: [] };
+
+  // Dev: the .ts source (tsx loader).
+  const tsRoot = firstAncestorWith(anchors, WORKER_TS_REL);
+  if (tsRoot)
+    return { workerFile: path.join(tsRoot, WORKER_TS_REL), execArgv: ["--import", "tsx/esm"] };
+
+  // Nothing found — return a cwd-relative .js path; the spawn will fail-open.
+  return { workerFile: path.join(process.cwd(), WORKER_JS_REL), execArgv: [] };
 }
 
 /**

@@ -1,7 +1,8 @@
-import { join } from "node:path";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { Worker } from "node:worker_threads";
 import { sanitizeErrorMessage } from "../../utils/errorSanitization.ts";
-import { resolveWorkerPath } from "./workerPaths.ts";
+import { firstAncestorWith, runtimeAnchors } from "./workerPaths.ts";
 import { notifyCompressionFailOpen } from "./failOpenNotifier.ts";
 import { shouldRetryCompressionInProcess } from "./workerFailureRecovery.ts";
 import {
@@ -29,7 +30,7 @@ function positiveInteger(value: string | undefined, fallback: number): number {
 const WORKER_JS_REL = join("open-sse", "services", "compression", "compressionWorker.js");
 const WORKER_TS_REL = join("open-sse", "services", "compression", "compressionWorker.ts");
 
-export { firstAncestorWith } from "./workerPaths.ts";
+export { firstAncestorWith };
 
 /**
  * Resolve the worker entry file across dev and prod WITHOUT `import.meta.url`.
@@ -41,7 +42,24 @@ export { firstAncestorWith } from "./workerPaths.ts";
  * First existing candidate wins. Exported for tests.
  */
 export function resolveWorkerFile(): string {
-  return resolveWorkerPath(WORKER_JS_REL, WORKER_TS_REL);
+  const anchors = runtimeAnchors();
+
+  // The tracked .js file is only a Turbopack build-time placeholder in the source tree.
+  // A colocated bundle has its own ESM scope, written by colocate-standalone.mjs.
+  const jsRoot = firstAncestorWith(anchors, WORKER_JS_REL);
+  if (
+    jsRoot &&
+    (!existsSync(join(jsRoot, WORKER_TS_REL)) ||
+      existsSync(join(dirname(join(jsRoot, WORKER_JS_REL)), "package.json")))
+  )
+    return join(jsRoot, WORKER_JS_REL);
+
+  // Dev: the .ts source.
+  const tsRoot = firstAncestorWith(anchors, WORKER_TS_REL);
+  if (tsRoot) return join(tsRoot, WORKER_TS_REL);
+
+  // Nothing found — return a cwd-relative .js path; the spawn will fail-open.
+  return join(process.cwd(), WORKER_JS_REL);
 }
 
 function unchanged(body: Record<string, unknown>): CompressionResult {

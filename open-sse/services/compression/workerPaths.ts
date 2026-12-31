@@ -26,24 +26,3 @@ export function runtimeAnchors(): string[] {
   if (typeof argv1 === "string" && argv1) anchors.push(dirname(argv1));
   return anchors;
 }
-
-export function resolveWorkerPath(jsRelative: string, tsRelative: string): string {
-  const anchors = runtimeAnchors();
-
-  // The tracked .js file is only a Turbopack build-time placeholder in the source tree.
-  // A colocated bundle has its own ESM scope, written by colocate-standalone.mjs.
-  const jsRoot = firstAncestorWith(anchors, jsRelative);
-  if (
-    jsRoot &&
-    (!existsSync(join(jsRoot, tsRelative)) ||
-      existsSync(join(dirname(join(jsRoot, jsRelative)), "package.json")))
-  )
-    return join(jsRoot, jsRelative);
-
-  // Dev: the .ts source.
-  const tsRoot = firstAncestorWith(anchors, tsRelative);
-  if (tsRoot) return join(tsRoot, tsRelative);
-
-  // Nothing found — return a cwd-relative .js path; the spawn will fail-open.
-  return join(process.cwd(), jsRelative);
-}
