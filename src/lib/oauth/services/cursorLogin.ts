@@ -31,6 +31,7 @@ export type CursorTokenCredentials = {
 
 type CursorJwtPayload = {
   sub?: unknown;
+  user_id?: unknown;
   email?: unknown;
   exp?: unknown;
 };
@@ -68,9 +69,13 @@ function cursorJwtEmail(value: unknown): string | undefined {
   return value.toLowerCase();
 }
 
-/** The account that a Cursor access token belongs to (JWT `sub`), when the token names one. */
+/**
+ * The account that a Cursor access token belongs to, when the token names one: `sub`, else
+ * `user_id`, the same order the import uses for the stored account id.
+ */
 export function getCursorTokenAccountId(token: string): string | undefined {
-  return cursorJwtIdentity(decodeCursorJwtPayload(token)?.sub);
+  const payload = decodeCursorJwtPayload(token);
+  return cursorJwtIdentity(payload?.sub) ?? cursorJwtIdentity(payload?.user_id);
 }
 
 /** Resolve token expiry (Date) from JWT `exp` minus skew; ~1h fallback. */

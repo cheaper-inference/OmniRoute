@@ -222,7 +222,9 @@ export async function renewCursorConnection(
     accessToken: string;
     machineId?: string | null;
     /** The stored account id of the connection. Without it, the current token names the account. */
-    accountId?: string | null;
+    accountId?: string | number | null;
+    /** The only Cursor connection: it follows the login on this host, whatever the account. */
+    onlyConnection?: boolean;
   },
   deps?: {
     tryIdeAuth?: typeof tryIdeAuth;
@@ -255,7 +257,9 @@ export async function renewCursorConnection(
     const isNewer = (token: string | undefined): token is string =>
       !!token &&
       token !== current.accessToken &&
-      (!accountId || getCursorTokenAccountId(token) === accountId);
+      (!accountId ||
+        current.onlyConnection === true ||
+        getCursorTokenAccountId(token) === String(accountId));
 
     if (ideResult.found && isNewer(ideResult.accessToken)) {
       return {
@@ -301,6 +305,9 @@ export function buildCursorRenewedUpdate(
   if (result.machineId) {
     providerSpecificData.machineId = result.machineId;
   }
+  // A single connection can move to another login: the stored account follows its token.
+  const accountId = getCursorTokenAccountId(result.accessToken);
+  if (accountId) providerSpecificData.accountId = accountId;
 
   const expiresAt = new Date(Date.parse(now) + CURSOR_TOKEN_LIFETIME_S * 1000).toISOString();
 
