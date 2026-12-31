@@ -16,6 +16,7 @@ import {
   getProviderConnectionById,
   updateProviderConnection,
 } from "@/lib/db/providers";
+import { getActiveVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { getSettings } from "@/lib/db/settings";
 import { resolveGuardedProxyConfig } from "@/lib/tokenHealthCheckProxyGuard";
@@ -40,6 +41,7 @@ import {
   isInRefreshBackoff,
   preservesRefreshTokenOnUnrecoverable,
 } from "@/lib/tokenRefreshCircuit";
+import { clearsRefreshTokenOnUnrecoverable } from "@omniroute/open-sse/services/refreshTokenPreservation.ts";
 import { waitForGoogleRefreshSlot } from "@/lib/tokenHealthGoogleGap";
 import { isQuotaStillReportedExhausted } from "@/lib/tokenHealthQuotaGuard";
 
@@ -53,8 +55,7 @@ const EXPIRED_RETRY_MAX = 3; // max retry attempts for expired connections befor
 const ROTATING_REFRESH_PROVIDERS = new Set(Object.keys(ROTATION_LOCK_GROUP));
 
 export function shouldNullRefreshTokenAfterUnrecoverable(provider: unknown): boolean {
-  const id = String(provider || "").toLowerCase();
-  return ROTATING_REFRESH_PROVIDERS.has(id) && !preservesRefreshTokenOnUnrecoverable(id);
+  return clearsRefreshTokenOnUnrecoverable(provider);
 }
 
 const EXPIRED_RETRY_BACKOFF_MIN = 5; // backoff between expired retries (minutes)
@@ -618,7 +619,8 @@ export async function getRefreshRecoveryUpdate(connectionId: string) {
 }
 
 export async function checkConnection(conn: any) {
-  if (!conn?.id) return;
+  // The check saves its result and any new token, and a VACUUM blocks writes: the next sweep retries.
+  if (!conn?.id || getActiveVacuum()) return;
 
   const latestConnection = (await getCachedProviderConnectionById(conn.id)) || conn;
   conn = latestConnection;

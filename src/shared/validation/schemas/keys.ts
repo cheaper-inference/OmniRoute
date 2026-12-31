@@ -1,3 +1,4 @@
+import { API_KEY_BAN_REASONS } from "@/shared/constants/apiKeyBanReasons";
 import { API_KEY_CODEX_SERVICE_MODES } from "../../constants/codexServiceMode";
 import { z } from "zod";
 import {
@@ -51,6 +52,75 @@ const requireConsistentModelAccess = (
     });
   }
 };
+
+const requireBanReasonWithBan = (
+  value: {
+    banReason?: unknown;
+    isBanned?: boolean;
+  },
+  ctx: z.RefinementCtx
+) => {
+  if (value.banReason !== undefined && value.isBanned !== true) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "banReason requires isBanned to be true",
+      path: ["banReason"],
+    });
+  }
+};
+
+const requireConsistentConnectionAccess = (
+  value: {
+    connectionAccessMode?: "all" | "restricted";
+    allowedConnections?: string[];
+  },
+  ctx: z.RefinementCtx
+) => {
+  if (
+    value.connectionAccessMode === "restricted" &&
+    (!value.allowedConnections || value.allowedConnections.length === 0)
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "allowedConnections must not be empty when connectionAccessMode is 'restricted'",
+      path: ["allowedConnections"],
+    });
+  }
+  if (
+    value.connectionAccessMode === "all" &&
+    value.allowedConnections &&
+    value.allowedConnections.length > 0
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "allowedConnections must be empty when connectionAccessMode is 'all'",
+      path: ["allowedConnections"],
+    });
+  }
+};
+
+const requirePreferredConnectionsSubset = (
+  value: {
+    allowedConnections?: string[];
+    preferredConnections?: string[];
+  },
+  ctx: z.RefinementCtx
+) => {
+  if (!value.allowedConnections?.length || !value.preferredConnections?.length) return;
+  const allowed = new Set(value.allowedConnections);
+  if (value.preferredConnections.some((id) => !allowed.has(id))) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "preferredConnections must be a subset of allowedConnections",
+      path: ["preferredConnections"],
+    });
+  }
+};
+
+const hasAnyKeyPermissionUpdate = (value: Record<string, unknown>) =>
+  Object.entries(value).some(
+    ([key, fieldValue]) => key !== "banReason" && fieldValue !== undefined
+  );
 
 // Per-key self-service settings (migration 233). null = share every provider the
 // key reaches; [] = share none.
@@ -195,6 +265,7 @@ export const updateKeyPermissionsSchema = z
     isActive: z.boolean().optional(),
     throttleDelayMs: z.number().int().min(0).max(300000).optional(),
     isBanned: z.boolean().optional(),
+    banReason: z.enum(API_KEY_BAN_REASONS).optional(),
     expiresAt: z.string().datetime().nullable().optional(),
     maxSessions: z.number().int().min(0).max(10000).optional(),
     accessSchedule: z.union([accessScheduleSchema, z.null()]).optional(),
@@ -231,73 +302,10 @@ export const updateKeyPermissionsSchema = z
     anthropicRateLimitHeaders: anthropicRateLimitHeadersField,
   })
   .superRefine((value, ctx) => {
-    if (value.modelAccessMode === "all" && value.allowedModels && value.allowedModels.length > 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "allowedModels must be empty when modelAccessMode is 'all'",
-        path: ["allowedModels"],
-      });
-    }
-    if (
-      value.connectionAccessMode === "restricted" &&
-      (!value.allowedConnections || value.allowedConnections.length === 0)
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "allowedConnections must not be empty when connectionAccessMode is 'restricted'",
-        path: ["allowedConnections"],
-      });
-    }
-    if (
-      value.connectionAccessMode === "all" &&
-      value.allowedConnections &&
-      value.allowedConnections.length > 0
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "allowedConnections must be empty when connectionAccessMode is 'all'",
-        path: ["allowedConnections"],
-      });
-    }
-    if (
-      value.name === undefined &&
-      value.modelAccessMode === undefined &&
-      value.connectionAccessMode === undefined &&
-      value.allowedModels === undefined &&
-      value.blockedModels === undefined &&
-      value.allowedCombos === undefined &&
-      value.allowedConnections === undefined &&
-      value.preferredConnections === undefined &&
-      value.noLog === undefined &&
-      value.autoResolve === undefined &&
-      value.isActive === undefined &&
-      value.throttleDelayMs === undefined &&
-      value.isBanned === undefined &&
-      value.expiresAt === undefined &&
-      value.maxSessions === undefined &&
-      value.accessSchedule === undefined &&
-      value.rateLimits === undefined &&
-      value.scopes === undefined &&
-      value.allowedEndpoints === undefined &&
-      value.streamDefaultMode === undefined &&
-      value.compressionEnabled === undefined &&
-      value.compressionEngines === undefined &&
-      value.codexServiceMode === undefined &&
-      value.allowAutoCombos === undefined &&
-      value.allowCcDiscoveryAliases === undefined &&
-      value.catalogScope === undefined &&
-      value.forcedModel === undefined &&
-      value.cacheDefaultMode === undefined &&
-      value.disableNonPublicModels === undefined &&
-      value.allowUsageCommand === undefined &&
-      value.usageLimitEnabled === undefined &&
-      value.dailyUsageLimitUsd === undefined &&
-      value.weeklyUsageLimitUsd === undefined &&
-      value.fiveHourUsageLimitUsd === undefined &&
-      value.chaosModeEnabled === undefined &&
-      value.sharedQuotaProviders === undefined &&
-      value.anthropicRateLimitHeaders === undefined
-    ) {
+    requireBanReasonWithBan(value, ctx);
+    requireConsistentModelAccess(value, ctx);
+    requireConsistentConnectionAccess(value, ctx);
+    if (!hasAnyKeyPermissionUpdate(value)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "No valid fields to update",
@@ -307,16 +315,7 @@ export const updateKeyPermissionsSchema = z
     if (value.scopes !== undefined && value.allowedConnections !== undefined) {
       requireExclusiveLeaseConnections(value, ctx);
     }
-    if (value.allowedConnections?.length && value.preferredConnections?.length) {
-      const allowed = new Set(value.allowedConnections);
-      if (value.preferredConnections.some((id) => !allowed.has(id))) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "preferredConnections must be a subset of allowedConnections",
-          path: ["preferredConnections"],
-        });
-      }
-    }
+    requirePreferredConnectionsSubset(value, ctx);
   });
 
 export const updateApiKeySelfServiceSchema = z

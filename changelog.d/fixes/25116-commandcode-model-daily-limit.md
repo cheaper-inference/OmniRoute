@@ -1,0 +1,1 @@
+- Command Code: a 429 that names one model now rests only that model, until the reset time that the provider states. The other models of the account stay usable. ([#25116](https://github.com/cheaper-inference/OmniRoute/pull/25116))

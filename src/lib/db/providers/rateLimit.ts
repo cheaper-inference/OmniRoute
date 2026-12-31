@@ -94,6 +94,38 @@ export function clearConnectionRateLimit(connectionId: string): void {
   }
 }
 
+/** Epoch ms of the cooldown stored on a connection, or null when there is none. */
+export function readConnectionCooldownUntil(connectionId: string): number | null {
+  const db = getDbInstance() as unknown as DbLike;
+  const row = db
+    .prepare("SELECT rate_limited_until AS until FROM provider_connections WHERE id = ?")
+    .get(connectionId) as { until?: string | number | null } | undefined;
+  if (row?.until == null || row.until === "") return null;
+  // The TEXT column holds an epoch ("1767225600000.0") or an ISO date.
+  const epoch = Number(row.until);
+  const until = Number.isFinite(epoch) ? epoch : Date.parse(String(row.until));
+  return Number.isFinite(until) ? until : null;
+}
+
+/**
+ * Clear a connection's cooldown only while it is still `until`: a cooldown written
+ * since by anything else stays, and so do the Codex child-scope cooldowns.
+ */
+export function clearConnectionCooldownIfUnchanged(connectionId: string, until: number): boolean {
+  if (readConnectionCooldownUntil(connectionId) !== until) return false;
+  const db = getDbInstance() as unknown as DbLike;
+  const applied = withCodexConnectionWrite(connectionId, () =>
+    db
+      .prepare(
+        "UPDATE provider_connections SET rate_limited_until = NULL, updated_at = ? WHERE id = ?"
+      )
+      .run(new Date().toISOString(), connectionId)
+  );
+  if (!applied) return false;
+  invalidateDbCache("connections", connectionId, { skipModelCatalog: true });
+  return true;
+}
+
 /**
  * T05: Check if a connection is currently rate-limited (DB-backed).
  * Use this before account selection to skip transiently rate-limited accounts.

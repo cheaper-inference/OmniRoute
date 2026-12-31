@@ -196,7 +196,7 @@ export function evictDispatcherPool(scope: DispatcherPoolScope): void {
   const cache = globalThis as GlobalWithDispatcherCache;
   for (const slots of [cache, cache[HTTP1_DIRECT_DISPATCHERS_KEY]]) {
     if (!slots) continue;
-    for (const key of Object.values(DIRECT_DISPATCHER_KEYS[scope])) {
+    for (const key of Object.values<keyof DirectDispatcherSlots>(DIRECT_DISPATCHER_KEYS[scope])) {
       try {
         closeDispatcher(slots[key]);
       } finally {

@@ -311,6 +311,10 @@ async function decodeCanonicalJpeg(
   };
 }
 
+function isReadonlyList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 async function validateFrames(
   value: VideoDrilldownPutValue,
   normalizeJpeg: VideoDrilldownJpegNormalizer,
@@ -324,7 +328,7 @@ async function validateFrames(
     !Number.isFinite(value.durationSeconds) ||
     value.durationSeconds <= 0 ||
     value.durationSeconds > MAX_DURATION_SECONDS ||
-    !Array.isArray(value.frames) ||
+    !isReadonlyList(value.frames) ||
     value.frames.length < 1 ||
     value.frames.length > 16
   ) {
@@ -571,7 +575,9 @@ export class VideoDrilldownCache {
       this.entries.size > this.options.maxEntries ||
       (this.options.maxTotalBytes !== undefined && this.totalBytes > this.options.maxTotalBytes)
     ) {
-      const oldest = this.entries.keys().next().value;
+      const first = this.entries.keys().next();
+      if (first.done === true) break;
+      const oldest = first.value;
       if (!oldest || oldest === key) break;
       this.drop(oldest);
     }

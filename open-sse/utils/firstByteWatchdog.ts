@@ -16,16 +16,15 @@ type BodyReader = ReadableStreamDefaultReader<Uint8Array>;
 type FirstReadResult = ReadableStreamReadResult<Uint8Array>;
 
 function createTimeoutError(options: FirstByteGuardOptions): Error & { code: string } {
-  const err = new Error(options.message(options.timeoutMs)) as Error & {
-    code: string;
-  };
-  err.name = "TimeoutError";
-  err.code = options.code;
-  return err;
+  return Object.assign(new Error(options.message(options.timeoutMs)), {
+    name: "TimeoutError",
+    code: options.code,
+  });
 }
 
 function createAbortError(signal: AbortSignal): Error {
-  if (signal.reason instanceof Error) return signal.reason;
+  const reason: unknown = signal.reason;
+  if (reason instanceof Error) return reason;
   const err = new Error("The operation was aborted");
   err.name = "AbortError";
   return err;
@@ -77,11 +76,11 @@ function buildOnDemandStream(
         const { done, value } = await reader.read();
         if (done) controller.close();
         else if (value) controller.enqueue(value);
-      } catch (error) {
+      } catch (error: unknown) {
         controller.error(error);
       }
     },
-    cancel(reason) {
+    cancel(reason: unknown) {
       void reader.cancel(reason).catch(() => {});
     },
   });
@@ -97,7 +96,7 @@ export async function guardFirstByte(
   let first: FirstReadResult;
   try {
     first = await raceFirstChunk(reader, options);
-  } catch (error) {
+  } catch (error: unknown) {
     // A wedged upstream may never settle its cancel; never reintroduce the wait.
     void reader.cancel(error).catch(() => {});
     throw error;
@@ -115,7 +114,7 @@ export function isResponsesFirstByteTimeout(err: unknown): boolean {
     !!err &&
     typeof err === "object" &&
     "code" in err &&
-    (err as { code?: unknown }).code === RESPONSES_FIRST_BYTE_TIMEOUT_CODE
+    err.code === RESPONSES_FIRST_BYTE_TIMEOUT_CODE
   );
 }
 

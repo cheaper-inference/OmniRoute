@@ -6,25 +6,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { normalizeTierValue, fetchProviderTierOverride, saveProviderTierOverride } = await import(
-  "../../src/app/(dashboard)/dashboard/providers/[id]/components/modals/providerTierFieldApi.ts"
-);
+const { normalizeTierValue, fetchProviderTierOverride, saveProviderTierOverride } =
+  await import("../../src/app/(dashboard)/dashboard/providers/[id]/components/modals/providerTierFieldApi.ts");
 
 type FetchCall = { url: string; init?: RequestInit };
 
 function stubFetch(handler: (call: FetchCall) => { ok: boolean; status?: number; body?: unknown }) {
   const calls: FetchCall[] = [];
   const original = global.fetch;
-  global.fetch = (async (url: string, init?: RequestInit) => {
+  global.fetch = async (url: string | URL | Request, init?: RequestInit) => {
     const call = { url: String(url), init };
     calls.push(call);
     const { ok, status = ok ? 200 : 500, body } = handler(call);
-    return {
-      ok,
-      status,
-      json: async () => body,
-    } as unknown as Response;
-  }) as typeof fetch;
+    return body === undefined ? new Response(null, { status }) : Response.json(body, { status });
+  };
   return {
     calls,
     restore() {
@@ -40,6 +35,8 @@ test("normalizeTierValue maps valid tiers through and everything else to unset",
   assert.equal(normalizeTierValue(undefined), "");
   assert.equal(normalizeTierValue(null), "");
   assert.equal(normalizeTierValue("gold"), "");
+  assert.equal(normalizeTierValue(["cheap"]), "");
+  assert.equal(normalizeTierValue("Premium"), "");
   assert.equal(normalizeTierValue(""), "");
 });
 
@@ -79,12 +76,12 @@ test("saveProviderTierOverride PUTs the provider + tier, and null when clearing"
   const stub = stubFetch(() => ({ ok: true, body: {} }));
   try {
     await saveProviderTierOverride("my-custom-endpoint", "cheap");
-    const body = JSON.parse(String(stub.calls[0].init?.body));
+    const body: unknown = JSON.parse(String(stub.calls[0].init?.body));
     assert.equal(stub.calls[0].init?.method, "PUT");
     assert.deepEqual(body, { provider: "my-custom-endpoint", tier: "cheap" });
 
     await saveProviderTierOverride("my-custom-endpoint", "");
-    const clearBody = JSON.parse(String(stub.calls[1].init?.body));
+    const clearBody: unknown = JSON.parse(String(stub.calls[1].init?.body));
     assert.deepEqual(clearBody, { provider: "my-custom-endpoint", tier: null });
   } finally {
     stub.restore();

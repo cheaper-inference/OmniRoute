@@ -1,0 +1,1 @@
+- **fix(db):** Two OmniRoute processes on one database: when one loses the race for a single-use refresh token and clears it, the other process now still saves its new login ([#24782](https://github.com/cheaper-inference/OmniRoute/pull/24782)) — thanks @serenity-X

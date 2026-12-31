@@ -46,6 +46,7 @@ import { resolveProviderId } from "../../src/shared/constants/providers.ts";
 import { getQuotaFetchScope } from "./antigravityQuotaFamily.ts";
 import { getCircuitBreaker } from "../../src/shared/utils/circuitBreaker";
 import { parseModel } from "./model.ts";
+import { resolveModelAlias } from "./modelDeprecation.ts";
 import { rejectRetiredAutoComboCandidates } from "./modelLifecycle.ts";
 import { createComboContext } from "./combo/context.ts";
 import { phaseComboSetup } from "./combo/comboSetup.ts";
@@ -674,13 +675,21 @@ export async function buildAutoCandidates(
   );
 
   // Filter out candidates whose model is hidden by the user in the dashboard,
-  // then drop vendor-retired ids so auto-combo cannot pick them (#11625).
+  // then drop retired and shut down models so auto-combo cannot pick them (#11625).
   maybeWarnBootstrapDominant(hasStats);
   return rejectRetiredAutoComboCandidates(
     candidates.filter((c) => {
       const hiddenModels = hiddenModelsMap.get(c.provider);
       return !hiddenModels?.has(c.model);
-    })
+    }),
+    (c) => {
+      const bound = c.connectionId ? connectionById.get(c.connectionId) : undefined;
+      return (bound ? [bound] : (connectionsByProvider.get(c.provider) ?? [])).map(
+        (connection) =>
+          (connection.providerSpecificData as Record<string, unknown> | undefined)?.baseUrl
+      );
+    },
+    (c) => resolveModelAlias(c.model, c.provider)
   );
 }
 
@@ -945,6 +954,7 @@ async function handleComboChatInner({
   // falls through to the target iteration loop below. Implementations live in
   // combo/dispatchPrelude.ts; only the chaos + round-robin hand-offs are short
   // enough to stay inline.
+  let pinnedConcurrencySaturated = false;
   if (pinnedModel && !hasAccountPreferences) {
     const pinnedDispatch = await tryPinnedModelDispatch({
       body,
@@ -958,9 +968,13 @@ async function handleComboChatInner({
       handleSingleModelWithTimeout,
       log,
       hiddenModelsByProvider,
+      apiKeyAllowedConnections,
       preContentTransportRecovery: resilienceSettings.streamRecovery.enabled === true,
       enforceComboMembership: hasScheduleExclusions,
       signal,
+      onConcurrencySaturated: () => {
+        pinnedConcurrencySaturated = true;
+      },
     });
     if (pinnedDispatch) return pinnedDispatch;
   }
@@ -1363,6 +1377,7 @@ async function handleComboChatInner({
 
     const state: AttemptLoopState = {
       orderedTargets,
+      saturatedPinnedModel: pinnedConcurrencySaturated ? pinnedModel : null,
       fallbackCount: 0,
       deadlineFailures: 0,
       recordedAttempts: 0,

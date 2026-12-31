@@ -12,6 +12,7 @@
 
 import { promises as fs } from "fs";
 import path from "path";
+import { normalizeExcludedModelPatterns } from "@/domain/connectionModelRules";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -37,6 +38,9 @@ export interface ParsedCliProxyAuth {
   expiresAt: string | null;
   projectId: string | null;
   providerSpecificData?: Record<string, unknown>;
+  disabled?: true;
+  priority?: number;
+  excludedModels?: string[];
 }
 
 function asString(value: unknown): string | null {
@@ -64,6 +68,19 @@ export function resolveCliProxyExpiry(record: JsonRecord, now: number): string |
     return new Date(now + expiresIn * 1000).toISOString();
   }
   return null;
+}
+
+/** Routing settings of one account. Only the keys that the file sets are returned. */
+function routingFields(record: JsonRecord) {
+  const priority = Number(record.priority);
+  const excludedModels = normalizeExcludedModelPatterns(
+    record.excluded_models ?? record["excluded-models"]
+  );
+  return {
+    ...(record.disabled === true ? { disabled: true as const } : {}),
+    ...(priority ? { priority } : {}),
+    ...(excludedModels.length ? { excludedModels } : {}),
+  };
 }
 
 /**
@@ -100,6 +117,7 @@ export function parseCliProxyAuthRecord(raw: unknown, now: number = 0): ParsedCl
       // Minted Muse keys do not inherit the DCA expiry clock.
       expiresAt: minted ? null : resolveCliProxyExpiry(record, now),
       projectId: null,
+      ...routingFields(record),
       providerSpecificData: {
         dcaToken: dcaToken ?? undefined,
         baseUrl: asString(record.base_url) ?? undefined,
@@ -119,6 +137,7 @@ export function parseCliProxyAuthRecord(raw: unknown, now: number = 0): ParsedCl
     refreshToken: asString(record.refresh_token),
     expiresAt: resolveCliProxyExpiry(record, now),
     projectId: asString(record.project_id) ?? asString(record.projectId),
+    ...routingFields(record),
   };
 }
 
@@ -135,8 +154,11 @@ export function toConnectionPayload(parsed: ParsedCliProxyAuth): JsonRecord {
     refreshToken: parsed.refreshToken ?? undefined,
     expiresAt: parsed.expiresAt ?? undefined,
     testStatus: "active",
+    // Left out for an enabled file: a re-import must not switch on an account that is off here.
+    ...(parsed.disabled ? { isActive: false } : {}),
     providerSpecificData: {
       ...(parsed.projectId ? { projectId: parsed.projectId } : {}),
+      ...(parsed.excludedModels ? { excludedModels: parsed.excludedModels } : {}),
       ...(parsed.providerSpecificData || {}),
       importedFrom: "cliproxyapi",
       importedAt: new Date().toISOString(),
@@ -172,5 +194,8 @@ export async function scanCliProxyAuthDir(
       skipped++;
     }
   }
+  // CLIProxyAPI uses the higher priority first. OmniRoute numbers new accounts in the order
+  // they are created and uses the lower number first, so create the higher priority first.
+  candidates.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
   return { candidates, skipped, scanned: jsonFiles.length };
 }

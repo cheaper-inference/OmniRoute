@@ -12,6 +12,7 @@
  * model id) and `targetFormat`.
  */
 
+import { detectAzureUrlFormat } from "../../config/azureAi.ts";
 import { PROVIDER_ID_TO_ALIAS, getModelTargetFormat } from "../../config/providerModels.ts";
 import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import { resolveAlternateFormat } from "../../config/providers/alternateFormats.ts";
@@ -20,6 +21,67 @@ import { getTargetFormat } from "../../services/provider.ts";
 import { FORMATS } from "../../translator/formats.ts";
 
 const AGENTROUTER_RESPONSES_MODELS = new Set(["gpt-6-astra", "gpt-6.1-sol", "gpt-5.6-sol"]);
+
+/**
+ * Opt-in (CLAUDE_CLIENT_ANTHROPIC_ENDPOINT): a Claude-format client reaches a provider through the
+ * provider's declared Anthropic alternate, so the OpenAI hub does not drop Claude-only fields.
+ * Returns the connection data with `targetFormat: "claude"`, which the existing alternate
+ * handling turns into the right body format, URL and auth header together. Returns the input
+ * unchanged when the flag is off, the client is not Claude, the connection already chose a
+ * protocol or has its own base URL, a model-level format applies, or the provider declares no
+ * Anthropic alternate.
+ */
+export function applyClientProtocolAlternate<T>(opts: {
+  provider: string;
+  resolvedModel: string;
+  sourceFormat?: string;
+  customModelTargetFormat: string | undefined;
+  providerSpecificData: T;
+}): T | (Record<string, unknown> & { targetFormat: string }) {
+  const { provider, resolvedModel, sourceFormat, customModelTargetFormat, providerSpecificData } =
+    opts;
+  if (!/^(1|true|yes|on)$/i.test((process.env.CLAUDE_CLIENT_ANTHROPIC_ENDPOINT || "").trim())) {
+    return providerSpecificData;
+  }
+  if (sourceFormat !== FORMATS.CLAUDE || customModelTargetFormat) return providerSpecificData;
+  const existing = (providerSpecificData ?? {}) as { targetFormat?: unknown; baseUrl?: unknown };
+  const isSet = (value: unknown) => typeof value === "string" && value !== "";
+  // The executors always keep a manual base URL, so only the body and the auth header would switch.
+  if (isSet(existing.targetFormat) || isSet(existing.baseUrl)) return providerSpecificData;
+  const alias = PROVIDER_ID_TO_ALIAS[provider] || provider;
+  if (getModelTargetFormat(alias, resolvedModel)) return providerSpecificData;
+  const candidate = { ...existing, targetFormat: FORMATS.CLAUDE };
+  return resolveAlternateFormat(getRegistryEntry(provider), candidate)
+    ? candidate
+    : providerSpecificData;
+}
+
+/**
+ * `resolveChatCoreTargetFormat` for a connection. With CLAUDE_CLIENT_ANTHROPIC_ENDPOINT on, a Claude
+ * client first gets the provider's Anthropic alternate (`applyClientProtocolAlternate`). The returned
+ * `credentials` are the ones the executors must read, so body format, URL and auth header switch
+ * together; they are the input object when nothing changes.
+ */
+export function resolveConnectionTargetFormat<
+  C extends { providerSpecificData?: unknown } | null | undefined,
+>(
+  credentials: C,
+  opts: Omit<TargetFormatOptions, "providerSpecificData">
+): ChatCoreTargetFormat & { credentials: C } {
+  const providerSpecificData = credentials
+    ? applyClientProtocolAlternate({
+        ...opts,
+        providerSpecificData: credentials.providerSpecificData,
+      })
+    : undefined;
+  return {
+    ...resolveChatCoreTargetFormat({ ...opts, providerSpecificData }),
+    credentials:
+      providerSpecificData === credentials?.providerSpecificData
+        ? credentials
+        : { ...credentials, providerSpecificData },
+  };
+}
 
 type TargetFormatOptions = {
   provider: string;
@@ -63,6 +125,36 @@ export function resolveChatCoreTargetFormat(opts: TargetFormatOptions): ChatCore
   return { ...configured, targetFormat: FORMATS.OPENAI_RESPONSES, automaticOpenAIResponses: true };
 }
 
+// Classic Azure endpoints (*.openai.azure.com and *.cognitiveservices.azure.com without /v1)
+// only serve /openai/deployments/<model>/chat/completions, never /responses (#25084).
+function resolveClassicAzureFallbackTargetFormat(
+  provider: string,
+  targetFormat: string,
+  providerSpecificData: unknown
+): string {
+  if (provider !== "azure-ai" || targetFormat !== FORMATS.OPENAI_RESPONSES) {
+    return targetFormat;
+  }
+  const azureBaseUrl =
+    providerSpecificData && typeof providerSpecificData === "object"
+      ? (providerSpecificData as { baseUrl?: unknown }).baseUrl
+      : null;
+  return typeof azureBaseUrl === "string" && detectAzureUrlFormat(azureBaseUrl) === "classic"
+    ? FORMATS.OPENAI
+    : targetFormat;
+}
+
+/**
+ * Azure AI Foundry (#25084): the model family picks Responses only when nobody chose a protocol. One
+ * saved for the model, or `apiType: "chat"` on the connection, wins.
+ */
+function resolveModelTargetFormat(alias: string, opts: TargetFormatOptions): string | null {
+  const connection = opts.providerSpecificData as { apiType?: unknown } | null | undefined;
+  const chosen = Boolean(opts.customModelTargetFormat) || connection?.apiType === "chat";
+  if (opts.provider === "azure-ai" && chosen) return null;
+  return getModelTargetFormat(alias, opts.resolvedModel);
+}
+
 function resolveConfiguredTargetFormat(opts: TargetFormatOptions) {
   const {
     provider,
@@ -75,7 +167,7 @@ function resolveConfiguredTargetFormat(opts: TargetFormatOptions) {
     nativeOpenAICompatibleResponsesPassthrough = false,
   } = opts;
   const alias = PROVIDER_ID_TO_ALIAS[provider] || provider;
-  const modelTargetFormat = getModelTargetFormat(alias, resolvedModel);
+  const modelTargetFormat = resolveModelTargetFormat(alias, opts);
   const explicitConnectionTargetFormat = (
     providerSpecificData as { targetFormat?: unknown } | null | undefined
   )?.targetFormat;
@@ -125,6 +217,11 @@ function resolveConfiguredTargetFormat(opts: TargetFormatOptions) {
     targetFormat = FORMATS.OPENAI_RESPONSES;
   }
   if (targetFormat === FORMATS.OPENAI_RESPONSE) targetFormat = FORMATS.OPENAI_RESPONSES;
+  targetFormat = resolveClassicAzureFallbackTargetFormat(
+    provider,
+    targetFormat,
+    providerSpecificData
+  );
   // Kimi Code speaks Responses only when the connection saved that choice; the executor reads the
   // same answer, so the translator and the executor cannot disagree.
   if (
