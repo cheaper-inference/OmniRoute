@@ -3,23 +3,100 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b300",
+    "batchId": "b301",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b300-2587fbebc954",
-    "candidateSha": "2587fbebc9541239b6bb9609f3b0963f2944fae1",
-    "baseSha": "3e7164eff2442cd68cbb4fc76477f40d4cffd1a5",
-    "treeSha": "017dfce2f0f254f737bb1fc3548e993c2fd000c6",
+    "candidateRef": "omni-queue/release-v3.8.57/b301-64c88c491760",
+    "candidateSha": "64c88c4917606f918a9e076a4164321f80265fc6",
+    "baseSha": "2587fbebc9541239b6bb9609f3b0963f2944fae1",
+    "treeSha": "823a0d1207e2861d6071714b4e79da2658c671b5",
     "prs": [
       {
-        "n": 25063,
-        "head": "de62bcc167d570ca204256f6c7cdcb804ab5c2e9",
-        "title": "feat(dashboard): group provider models and filter playgrounds by service",
-        "author": "gorquan",
-        "labeledAt": "2026-12-31T14:27:47Z"
+        "n": 24792,
+        "head": "5d87ff7924dc745536612461e84284290ef31423",
+        "title": "refactor: share sandbox output and container launch handling",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:34:05Z"
+      },
+      {
+        "n": 24799,
+        "head": "1ee34b01b941f771530fd89761980c23124f6e08",
+        "title": "refactor: separate skill generation reports and validate sync results",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:34:25Z"
+      },
+      {
+        "n": 24801,
+        "head": "8c811259b9df6447e092e36ba8847c697dcf25af",
+        "title": "refactor: type version manager health probes and process fixtures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:34:43Z"
+      },
+      {
+        "n": 24800,
+        "head": "e0a4c12e8e80c7bb863df9ab1d28a3badc93fcfa",
+        "title": "refactor: share version manager responses and check query failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:35:03Z"
+      },
+      {
+        "n": 24804,
+        "head": "4cf9f44037c82c88e65937914df57de03afd2511",
+        "title": "refactor: clarify backup retention scans and rotation groups",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:35:20Z"
+      },
+      {
+        "n": 24812,
+        "head": "da416dc00620770ea8f825b85da3baf72706b012",
+        "title": "refactor: simplify OpenClaw provider scoring and check database reads",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:36:16Z"
+      },
+      {
+        "n": 24827,
+        "head": "ff0bc0f3cb00631263e529d3ce3394a0dbda0589",
+        "title": "refactor: narrow proxy settings route failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:38:55Z"
+      },
+      {
+        "n": 24828,
+        "head": "87286d2f8fb2849d07109287211b5efc05e5871f",
+        "title": "refactor: narrow quota and cooldown route errors",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:39:20Z"
+      },
+      {
+        "n": 24820,
+        "head": "e77e81a3cc8796b7c4a916d4ca7cbbb12a3f3fd9",
+        "title": "refactor: simplify extraction provider responses",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:41:11Z"
+      },
+      {
+        "n": 24850,
+        "head": "bfa44148ef0bbd0676e0b5481764dce7004911f2",
+        "title": "refactor: narrow proxy address family resolution results",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:41:47Z"
+      },
+      {
+        "n": 24851,
+        "head": "7b24b59f329dd4a63338ac172a034bff927deda4",
+        "title": "refactor: narrow proxy transport errors before reporting diagnostics",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:42:02Z"
+      },
+      {
+        "n": 24852,
+        "head": "c7af552f4fbc5fa1c67bda0ea2368cfafd0171f7",
+        "title": "refactor: narrow rejected usage requests before formatting provider errors",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T14:42:24Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T14:34:56.099Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T14:54:14.552Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "70501aa8ad71c2141d086889963fc1410843cf06",
@@ -219,11 +296,24 @@
         "title": "refactor: narrow proxy subscription mirror entries and selector failures",
         "author": "JxnLexn",
         "labeledAt": "2026-12-31T14:14:39Z"
+      },
+      {
+        "n": 25063,
+        "head": "de62bcc167d570ca204256f6c7cdcb804ab5c2e9",
+        "title": "feat(dashboard): group provider models and filter playgrounds by service",
+        "author": "gorquan",
+        "labeledAt": "2026-12-31T14:27:47Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2587fbebc9541239b6bb9609f3b0963f2944fae1",
+      "ref": "omni-queue/release-v3.8.57/b300-2587fbebc954",
+      "status": "green",
+      "startedAt": "2026-12-31T14:34:56.099Z",
+      "signatures": []
+    },
     {
       "baseSha": "3e7164eff2442cd68cbb4fc76477f40d4cffd1a5",
       "ref": "omni-queue/release-v3.8.57/b299-3e7164eff244",
@@ -286,13 +376,6 @@
       "status": "green",
       "startedAt": "2026-12-31T11:44:40.265Z",
       "signatures": []
-    },
-    {
-      "baseSha": "4821268c5c875011722c8b653634891800f3cfb2",
-      "ref": "omni-queue/release-v3.8.57/b290-4821268c5c87",
-      "status": "green",
-      "startedAt": "2026-12-31T11:44:30.763Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -301,44 +384,13 @@
   "counters": {
     "batchSeq": 301,
     "ciRuns": 304,
-    "landedPrs": 1331,
-    "landedBatches": 260,
+    "landedPrs": 1332,
+    "landedBatches": 261,
     "redBatches": 35,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T21:19:03.883Z",
-      "type": "batch-started",
-      "batchId": "b251",
-      "prs": [
-        24937
-      ],
-      "sha": "80727d5be210034bf46631bb5f38cee79414295f",
-      "detail": "1 PR(s) on dd99c9306d16; window 12; stacked on b250, compared with 167813ebcf5a",
-      "labeledAt": {
-        "24937": "2026-12-30T21:17:39Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52841853395"
-    },
-    {
-      "at": "2026-12-30T21:38:18.973Z",
-      "type": "checks-green",
-      "batchId": "b250",
-      "prs": [
-        25055,
-        25081,
-        22900,
-        14863,
-        15907,
-        25080
-      ],
-      "sha": "dd99c9306d168fba08ac7a0a15d703ee49d06e61",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52845064880"
-    },
     {
       "at": "2026-12-30T21:39:23.226Z",
       "type": "land-blessed",
@@ -3906,9 +3958,30 @@
       ],
       "sha": "2587fbebc9541239b6bb9609f3b0963f2944fae1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52986875078"
+    },
+    {
+      "at": "2026-12-31T15:03:43.823Z",
+      "type": "land-blessed",
+      "batchId": "b300",
+      "prs": [
+        25063
+      ],
+      "sha": "2587fbebc9541239b6bb9609f3b0963f2944fae1",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52986875078"
+    },
+    {
+      "at": "2026-12-31T15:03:47.112Z",
+      "type": "landed",
+      "batchId": "b300",
+      "prs": [
+        25063
+      ],
+      "sha": "2587fbebc9541239b6bb9609f3b0963f2944fae1",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52986875078"
     }
   ],
-  "updatedAt": "2026-12-31T15:03:41.681Z",
+  "updatedAt": "2026-12-31T15:04:03.122Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3919,312 +3992,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T14:53:12.156Z",
-  "stack": [
-    {
-      "batchId": "b301",
-      "candidateRef": "omni-queue/release-v3.8.57/b301-64c88c491760",
-      "candidateSha": "64c88c4917606f918a9e076a4164321f80265fc6",
-      "baseSha": "2587fbebc9541239b6bb9609f3b0963f2944fae1",
-      "compareSha": "70501aa8ad71c2141d086889963fc1410843cf06",
-      "treeSha": "823a0d1207e2861d6071714b4e79da2658c671b5",
-      "prs": [
-        {
-          "n": 24792,
-          "head": "5d87ff7924dc745536612461e84284290ef31423",
-          "title": "refactor: share sandbox output and container launch handling",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:34:05Z"
-        },
-        {
-          "n": 24799,
-          "head": "1ee34b01b941f771530fd89761980c23124f6e08",
-          "title": "refactor: separate skill generation reports and validate sync results",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:34:25Z"
-        },
-        {
-          "n": 24801,
-          "head": "8c811259b9df6447e092e36ba8847c697dcf25af",
-          "title": "refactor: type version manager health probes and process fixtures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:34:43Z"
-        },
-        {
-          "n": 24800,
-          "head": "e0a4c12e8e80c7bb863df9ab1d28a3badc93fcfa",
-          "title": "refactor: share version manager responses and check query failures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:35:03Z"
-        },
-        {
-          "n": 24804,
-          "head": "4cf9f44037c82c88e65937914df57de03afd2511",
-          "title": "refactor: clarify backup retention scans and rotation groups",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:35:20Z"
-        },
-        {
-          "n": 24812,
-          "head": "da416dc00620770ea8f825b85da3baf72706b012",
-          "title": "refactor: simplify OpenClaw provider scoring and check database reads",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:36:16Z"
-        },
-        {
-          "n": 24827,
-          "head": "ff0bc0f3cb00631263e529d3ce3394a0dbda0589",
-          "title": "refactor: narrow proxy settings route failures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:38:55Z"
-        },
-        {
-          "n": 24828,
-          "head": "87286d2f8fb2849d07109287211b5efc05e5871f",
-          "title": "refactor: narrow quota and cooldown route errors",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:39:20Z"
-        },
-        {
-          "n": 24820,
-          "head": "e77e81a3cc8796b7c4a916d4ca7cbbb12a3f3fd9",
-          "title": "refactor: simplify extraction provider responses",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:41:11Z"
-        },
-        {
-          "n": 24850,
-          "head": "bfa44148ef0bbd0676e0b5481764dce7004911f2",
-          "title": "refactor: narrow proxy address family resolution results",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:41:47Z"
-        },
-        {
-          "n": 24851,
-          "head": "7b24b59f329dd4a63338ac172a034bff927deda4",
-          "title": "refactor: narrow proxy transport errors before reporting diagnostics",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:42:02Z"
-        },
-        {
-          "n": 24852,
-          "head": "c7af552f4fbc5fa1c67bda0ea2368cfafd0171f7",
-          "title": "refactor: narrow rejected usage requests before formatting provider errors",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:42:24Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 25007,
-          "head": "c1070ba859f4d6677c2994d8ee0043c529219f34",
-          "title": "refactor: treat translated document render failures as unknown",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T12:45:36Z"
-        },
-        {
-          "n": 25008,
-          "head": "95337476db256e5b8e7a119330ba1d3637c24348",
-          "title": "refactor: narrow DuckDuckGo catalog model and tier entries",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T12:47:20Z"
-        },
-        {
-          "n": 25132,
-          "head": "aff8dde3cc59924854649114ef0842b9483cd19a",
-          "title": "fix(cursor): a renewal takes only a login of the same account",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T12:59:18Z"
-        },
-        {
-          "n": 25155,
-          "head": "280ab9c44d872fd0a231bc15e2c851ff137adf7b",
-          "title": "fix(evals): fail a case when the model returns no text",
-          "author": "davidcelekli",
-          "labeledAt": "2026-12-31T13:00:37Z"
-        },
-        {
-          "n": 25160,
-          "head": "b70d0b154fc3c35639712c3d52c1b5fd133f1f35",
-          "title": "fix(mcp): preserve authInfo source when caller scopes array is empty",
-          "author": "brixtonpham",
-          "labeledAt": "2026-12-31T13:03:57Z"
-        },
-        {
-          "n": 25188,
-          "head": "30b32ed628360104329cdacfe4129f90318a4aa8",
-          "title": "fix(dashboard): show runnable webhook signature examples",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T13:07:38Z"
-        },
-        {
-          "n": 25189,
-          "head": "5eefe37144853fa7aaee8bc4e182cc1551716f1e",
-          "title": "fix(dashboard): keep the Translator mode in its link",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T13:08:17Z"
-        },
-        {
-          "n": 25176,
-          "head": "c119284f40863e7f9846c31fd4c27927ad7b10e7",
-          "title": "fix(routing): read a message that begins with \"Data:\" as text",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T13:08:56Z"
-        },
-        {
-          "n": 25164,
-          "head": "87492ae2d7f8c0fbadb73a7700e2fe2aa85a9e2e",
-          "title": "fix(pricing): refuse a price reset that names a model but no provider",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T13:10:18Z"
-        },
-        {
-          "n": 25180,
-          "head": "890f6a69f5a2f65d294a2cf8b0785ee4970ff165",
-          "title": "fix(combos): show a cooldown stored as a date string in the combo builder",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T13:10:52Z"
-        },
-        {
-          "n": 25183,
-          "head": "3edde239110e1f5f673d9abccf6f24836b4bf359",
-          "title": "fix(dashboard): the wizard's provider details link opens the provider page",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T13:11:19Z"
-        },
-        {
-          "n": 25148,
-          "head": "7b6cccd61cf4cf4a58a59cbbdfc5e2ed4c5a6855",
-          "title": "fix(vertex): keep thinking signatures and redacted thinking in a streamed Claude reply",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T13:25:27Z"
-        },
-        {
-          "n": 24778,
-          "head": "18e73d8e5a7ab11209ad32c3b254923bb23085cc",
-          "title": "fix(sse): stop asking a ChatGPT account whose plan is spent",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T13:30:41Z"
-        },
-        {
-          "n": 25156,
-          "head": "2c64aa605eddacdb75f4789baaf6708dedb70b02",
-          "title": "fix(session): clear API-key membership during lazy TTL eviction",
-          "author": "mike-zentarisystems",
-          "labeledAt": "2026-12-31T13:33:32Z"
-        },
-        {
-          "n": 25179,
-          "head": "055df083d7d628f8cfc9a223553aee63775dd57f",
-          "title": "fix(api-keys): pick the most recently used key for an internal probe",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T13:46:13Z"
-        },
-        {
-          "n": 25196,
-          "head": "c868e4052e656a610f8784ea62ffd0e9bff6c7c7",
-          "title": "chore(release): credit people instead of shared accounts in the changelog",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T13:51:49Z"
-        },
-        {
-          "n": 24794,
-          "head": "8675207219a22e8e139522e08b24fa885dcedbda",
-          "title": "refactor: clarify Notion retry and settings failures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:00:26Z"
-        },
-        {
-          "n": 24193,
-          "head": "152b1fb5557a98d55fc8831bd400c18447a2f5a4",
-          "title": "feat(mcp): add omniroute_web_map tool for /v1/web/map",
-          "author": "lepkov",
-          "labeledAt": "2026-12-31T14:00:59Z"
-        },
-        {
-          "n": 25143,
-          "head": "03796b77b0ab237e0640305a5c1254d60c6a93fd",
-          "title": "fix(providers): keep bare names off models another connected provider serves",
-          "author": "nifengxiaofei",
-          "labeledAt": "2026-12-31T14:02:30Z"
-        },
-        {
-          "n": 24817,
-          "head": "06aeead08ca56e0f5add41d0661378c5ff7c06d5",
-          "title": "refactor: simplify HuggingChat response handling",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:02:52Z"
-        },
-        {
-          "n": 25187,
-          "head": "efd4f98d57fce6a1a3dfe729fd277ed36d2d5c2c",
-          "title": "fix(dashboard): show which proxy field was refused inside the dialog",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T14:03:34Z"
-        },
-        {
-          "n": 24847,
-          "head": "3ab8b088e25c65784c4a4d9d56f8af6aea6db20a",
-          "title": "test: validate CLI execution results in launch and run tests",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:04:52Z"
-        },
-        {
-          "n": 24854,
-          "head": "ee5dc0433cadffa3df7645e4c8a3f7bb2747fb3e",
-          "title": "test: validate CLI OAuth flow fixtures and recorded requests",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:05:12Z"
-        },
-        {
-          "n": 24891,
-          "head": "0e171ccc5c878eaa24ca413a642c3f51e05046f3",
-          "title": "test: check generated CLI settings and their redacted preview",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:05:33Z"
-        },
-        {
-          "n": 24192,
-          "head": "ad72084c8eeca9b64c8f6ca8240b2d52e1994184",
-          "title": "fix(web-fetch): use Firecrawl v2 /v2/scrape for self-hosted URLs",
-          "author": "lepkov",
-          "labeledAt": "2026-12-31T14:06:51Z"
-        },
-        {
-          "n": 24789,
-          "head": "557ed17cefe82bd6dc15b794c3d624baf2137841",
-          "title": "refactor: handle transcription failures and cover Cloudflare response frames",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:12:06Z"
-        },
-        {
-          "n": 24790,
-          "head": "f722fb15f70b5279522a410c33b52608e735da9d",
-          "title": "refactor: simplify Docker update eligibility checks",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:12:56Z"
-        },
-        {
-          "n": 24787,
-          "head": "179dadf83f72a67a397f8ffe5274e5a8dd1a8857",
-          "title": "refactor: narrow proxy subscription mirror entries and selector failures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T14:14:39Z"
-        },
-        {
-          "n": 25063,
-          "head": "de62bcc167d570ca204256f6c7cdcb804ab5c2e9",
-          "title": "feat(dashboard): group provider models and filter playgrounds by service",
-          "author": "gorquan",
-          "labeledAt": "2026-12-31T14:27:47Z"
-        }
-      ],
-      "startedAt": "2026-12-31T14:54:14.552Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T15:03:41.681Z"
-  }
+  "lastFullReadAt": "2026-12-31T15:03:51.547Z"
 }
