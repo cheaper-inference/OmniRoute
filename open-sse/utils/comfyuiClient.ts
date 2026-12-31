@@ -23,8 +23,12 @@ type ComfyHistoryEntry = {
   outputs?: Record<string, ComfyNodeOutput>;
 };
 
+function isJsonRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function toRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isJsonRecord(value) ? value : {};
 }
 
 /**
