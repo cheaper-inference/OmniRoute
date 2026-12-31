@@ -218,6 +218,9 @@ export function isUnavailableLocalCliProvider(providerIdOrAlias: string): boolea
   const raw = providerIdOrAlias.trim();
   if (!raw) return false;
   const canonical = resolveProviderId(raw);
+  // The gateway transport calls ZCode over HTTP and needs no local program.
+  const gateway = process.env.ZCODE_TRANSPORT?.trim().toLowerCase() === "gateway";
+  if (gateway && canonical === "zcode") return false;
   const unavailable = getUnavailableLocalCliProviderKeys();
   return unavailable.has(raw) || unavailable.has(canonical);
 }

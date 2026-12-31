@@ -19,6 +19,7 @@ import {
   VISION_BRIDGE_DEFAULTS,
 } from "@/shared/constants/visionBridgeDefaults";
 import { resolveProviderId } from "@/shared/constants/providers";
+import { getBinaryGatedLocalCliProviderIds } from "@/shared/services/localCliAvailability";
 import { describersAfter, pickPreferredDescribers } from "./visionBridgeDescribers";
 import {
   isModelLocked,
@@ -40,6 +41,8 @@ export interface VisionModelCandidate {
   failing: boolean;
   /** False for a provider that needs no account and that the operator never connected. */
   connected: boolean;
+  /** Connected, or its local program is installed here. The others come last. */
+  ready: boolean;
 }
 
 export interface LatencyRecord {
@@ -382,6 +385,11 @@ async function cachedModelRemainsAvailable(
   return createCatalogModelPredicate(providerAlias, catalog)(registryModel);
 }
 
+/** Callers skip a provider whose program is missing first, so a true here means it is installed. */
+function runsLocalProgram(providerAlias: string): boolean {
+  return getBinaryGatedLocalCliProviderIds().includes(resolveProviderId(providerAlias));
+}
+
 /**
  * Get all vision-capable models from the registry that also have a usable
  * active connection on this instance.
@@ -455,6 +463,7 @@ async function getVisionCapableModels(
       if (usableModels.length === 0) return [];
 
       const connected = await hasStoredConnection(providerAlias);
+      const ready = connected || runsLocalProgram(providerAlias);
 
       return usableModels.map((model): VisionModelCandidate => {
         const fullModelId = `${providerAlias}/${model.id}`;
@@ -481,19 +490,16 @@ async function getVisionCapableModels(
           position: describers.indexOf(model),
           failing: preferred && keepsFailing(fullModelId, cacheScope),
           connected,
+          ready,
         };
       });
     })
   );
 
-  // With a preferred describer's provider connected, or any provider the operator
-  // explicitly connected, keep the image on operator-configured providers instead
-  // of hijacking it to an unconnected synthetic no-auth provider (e.g. zcode/cxa).
+  // With a preferred describer's provider connected, the image stays with the providers the
+  // operator set up, also while that provider cannot take the call.
   const candidates = candidatesByProvider.flat();
-  const hasConnectedCandidate = candidates.some((candidate) => candidate.connected);
-  return describerConnected || hasConnectedCandidate
-    ? candidates.filter((candidate) => candidate.connected)
-    : candidates;
+  return describerConnected ? candidates.filter((candidate) => candidate.connected) : candidates;
 }
 
 /**
@@ -505,7 +511,9 @@ async function getVisionCapableModels(
  */
 function scoreOf(c: VisionModelCandidate): number {
   if (c.preferred) return (c.failing ? 70 : c.priority) * 1000 + c.position;
-  return c.priority * 1000 + (c.averageLatencyMs === Infinity ? 10000 : c.averageLatencyMs);
+  // Above any score a ready provider can get: nobody set this one up, so it may not work at all.
+  const last = c.ready ? 0 : 1_000_000;
+  return last + c.priority * 1000 + (c.averageLatencyMs === Infinity ? 10000 : c.averageLatencyMs);
 }
 
 /**
