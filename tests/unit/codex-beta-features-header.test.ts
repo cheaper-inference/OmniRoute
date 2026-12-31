@@ -16,17 +16,19 @@ test("codex buildHeaders always advertises remote_compaction_v2", () => {
 
 test("codex buildHeaders forwards the client's beta feature list and merges remote_compaction_v2", () => {
   const headers = new CodexExecutor().buildHeaders(CREDENTIALS, true, {
-    "X-Codex-Beta-Features": "async_compaction, custom_feature, async_compaction",
+    "X-Codex-Beta-Features": "async_compaction, custom_feature",
+    "x-codex-beta-features": "async_compaction, another_feature",
   });
   assert.equal(
     headers["x-codex-beta-features"],
-    "async_compaction,custom_feature,remote_compaction_v2"
+    "async_compaction,custom_feature,another_feature,remote_compaction_v2"
   );
 });
 
 test("codex buildHeaders does not duplicate remote_compaction_v2 or forward malformed feature keys", () => {
   const headers = new CodexExecutor().buildHeaders(CREDENTIALS, true, {
     "x-codex-beta-features": "remote_compaction_v2, bad key, remote_compaction_v2",
+    "X-Codex-Beta-Features": "other,\r\ninvalid",
   });
   assert.equal(headers["x-codex-beta-features"], "remote_compaction_v2");
 });
@@ -78,7 +80,7 @@ test("buildCodexBetaFeaturesHeader ignores missing and non-string header values"
   );
 });
 
-test("codex execute forwards the native compaction beta header and preserves compaction_trigger", async () => {
+test("codex execute supplies the missing native compaction beta and keeps the trigger last", async () => {
   const originalFetch = globalThis.fetch;
   let headers: Record<string, string> = {};
   let body: Record<string, unknown> = {};
@@ -99,17 +101,13 @@ test("codex execute forwards the native compaction beta header and preserves com
         stream: true,
       },
       stream: true,
-      clientHeaders: { "x-codex-beta-features": "remote_compaction_v2" },
       credentials: CREDENTIALS,
     });
   } finally {
     globalThis.fetch = originalFetch;
   }
 
-  assert.match(headers["x-codex-beta-features"] ?? "", /\bremote_compaction_v2\b/);
-  const input = Array.isArray(body.input) ? body.input : [];
-  assert.ok(
-    input.some((item) => (item as Record<string, unknown> | null)?.type === "compaction_trigger"),
-    "compaction_trigger must reach the upstream Codex Responses request"
-  );
+  assert.equal(headers["x-codex-beta-features"], CODEX_REMOTE_COMPACTION_V2);
+  assert.ok(Array.isArray(body.input));
+  assert.deepEqual(body.input.at(-1), { type: "compaction_trigger" });
 });

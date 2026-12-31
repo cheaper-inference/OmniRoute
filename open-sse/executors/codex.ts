@@ -104,7 +104,7 @@ import { repairMissingCodexToolCallOutputs } from "./codex/toolCallRepair.ts";
 import { recoverCodexReasoningReplayRejection } from "./codex/reasoningReplayRejection.ts";
 import { isCodexAppServerRequired } from "./codex/appServerTransport.ts";
 export { isCodexAppServerRequired } from "./codex/appServerTransport.ts";
-import { buildCodexBetaFeaturesHeader } from "./codex/betaFeatures.ts";
+import { buildCodexBetaFeaturesHeader, CODEX_BETA_FEATURES_HEADER } from "./codex/betaFeatures.ts";
 import { getResponsesSubpath } from "./codex/responsesSubpath.ts";
 import { inlineCodexRemoteImages } from "./codex/remoteImages.ts";
 import {
@@ -1404,7 +1404,7 @@ export class CodexExecutor extends BaseExecutor {
     // include remote_compaction_v2 (the in-band compaction_trigger Responses protocol).
     // Native clients send it on every request; dropping it in a gateway breaks native
     // remote compaction for Codex/ChatGPT OAuth sessions.
-    headers["x-codex-beta-features"] = buildCodexBetaFeaturesHeader(clientHeaders);
+    headers[CODEX_BETA_FEATURES_HEADER] = buildCodexBetaFeaturesHeader(clientHeaders);
 
     // session_id header — the CLIENT's own session (the official Codex client sends its
     // conversation_id). Never the account-wide workspaceId: that presented every
@@ -1445,7 +1445,7 @@ export class CodexExecutor extends BaseExecutor {
       // Do not pass caller headers into the identity-bearing buildHeaders path (that
       // would change its session identity), but preserve the beta feature advertisement.
       const headers = this.buildHeaders(credentials, true);
-      headers["x-codex-beta-features"] = buildCodexBetaFeaturesHeader(client.clientHeaders);
+      headers[CODEX_BETA_FEATURES_HEADER] = buildCodexBetaFeaturesHeader(client.clientHeaders);
       return headers;
     }
     const headers = this.buildHeaders(

@@ -1,18 +1,6 @@
 export const CODEX_REMOTE_COMPACTION_V2 = "remote_compaction_v2";
-const BETA_FEATURES_HEADER = "x-codex-beta-features";
+export const CODEX_BETA_FEATURES_HEADER = "x-codex-beta-features";
 const FEATURE_KEY_RE = /^[A-Za-z0-9_.-]+$/;
-
-function readBetaFeaturesHeader(
-  clientHeaders: Record<string, string> | null | undefined
-): string | null {
-  if (!clientHeaders) return null;
-  for (const [name, value] of Object.entries(clientHeaders)) {
-    if (name.toLowerCase() === BETA_FEATURES_HEADER && typeof value === "string") {
-      return value;
-    }
-  }
-  return null;
-}
 
 /**
  * Build the outbound `x-codex-beta-features` value.
@@ -26,14 +14,15 @@ function readBetaFeaturesHeader(
 export function buildCodexBetaFeaturesHeader(
   clientHeaders: Record<string, string> | null | undefined
 ): string {
-  const features: string[] = [];
-  for (const raw of (readBetaFeaturesHeader(clientHeaders) ?? "").split(",")) {
-    const feature = raw.trim();
-    if (!feature || !FEATURE_KEY_RE.test(feature) || features.includes(feature)) continue;
-    features.push(feature);
+  const features = new Set<string>();
+  for (const [name, value] of Object.entries(clientHeaders ?? {})) {
+    if (name.toLowerCase() !== CODEX_BETA_FEATURES_HEADER || typeof value !== "string") continue;
+    if (value.includes("\r") || value.includes("\n")) continue;
+    for (const token of value.split(",")) {
+      const feature = token.trim();
+      if (FEATURE_KEY_RE.test(feature)) features.add(feature);
+    }
   }
-  if (!features.includes(CODEX_REMOTE_COMPACTION_V2)) {
-    features.push(CODEX_REMOTE_COMPACTION_V2);
-  }
-  return features.join(",");
+  features.add(CODEX_REMOTE_COMPACTION_V2);
+  return [...features].join(",");
 }
