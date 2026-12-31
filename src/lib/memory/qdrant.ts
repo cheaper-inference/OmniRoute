@@ -1,5 +1,28 @@
 import { getSettings } from "@/lib/db/settings";
 import { createEmbeddingResponse } from "@/lib/embeddings/service";
+import {
+  QdrantTimeoutError,
+  createTimedAbort,
+  drainResponseBody,
+  getQdrantSyncTimeouts,
+  qdrantFetch as transportQdrantFetch,
+  qdrantMutatingWrite,
+  raceWithAbort,
+  readBoundedErrorText,
+  toAbortError,
+  withBoundedQdrantFetch,
+  _setQdrantTimeoutsForTest,
+  type QdrantOperationOptions,
+  type QdrantWriteMode,
+} from "./qdrantTransport";
+
+export {
+  getQdrantSyncTimeouts,
+  _setQdrantTimeoutsForTest,
+  raceWithAbort,
+  type QdrantOperationOptions,
+  type QdrantWriteMode,
+};
 
 type JsonRecord = Record<string, unknown>;
 
@@ -167,17 +190,12 @@ function baseUrl(cfg: QdrantConfig): string {
   }
 }
 
-async function qdrantFetch(cfg: QdrantConfig, path: string, init?: RequestInit): Promise<Response> {
-  const headers: Record<string, string> = {
-    "content-type": "application/json",
-    ...(init?.headers as Record<string, string> | undefined),
-  };
-  if (cfg.apiKey) headers["api-key"] = cfg.apiKey;
-
-  return fetch(`${baseUrl(cfg)}${path}`, {
-    ...init,
-    headers,
-  });
+async function qdrantFetch(
+  cfg: QdrantConfig,
+  path: string,
+  init?: RequestInit & { timeoutMs?: number }
+): Promise<Response> {
+  return transportQdrantFetch(baseUrl(cfg), cfg.apiKey, path, init);
 }
 
 export type QdrantCollectionMetadata =
@@ -238,35 +256,87 @@ export async function checkQdrantHealth(options?: { allowDisabled?: boolean }): 
   }
 }
 
-async function ensureCollection(cfg: QdrantConfig, vectorSize: number): Promise<void> {
-  const getRes = await qdrantFetch(cfg, `/collections/${encodeURIComponent(cfg.collection)}`, {
-    method: "GET",
-  });
-  if (getRes.ok) return;
+function buildQdrantErrorResult(
+  start: number,
+  err: unknown
+): { ok: false; latencyMs: number; error: string; timedOut?: boolean; timeoutMs?: number } {
+  const base = {
+    ok: false as const,
+    latencyMs: Date.now() - start,
+    error: err instanceof Error ? err.message : String(err),
+  };
+  if (err instanceof QdrantTimeoutError) {
+    return { ...base, timedOut: true, timeoutMs: err.timeoutMs };
+  }
+  return base;
+}
+
+async function ensureCollection(
+  cfg: QdrantConfig,
+  vectorSize: number,
+  signal?: AbortSignal
+): Promise<void> {
+  const collectionPath = `/collections/${encodeURIComponent(cfg.collection)}`;
+  const exists = await withBoundedQdrantFetch(
+    baseUrl(cfg),
+    cfg.apiKey,
+    collectionPath,
+    { method: "GET", signal },
+    async (res, waitSignal) => {
+      await drainResponseBody(res, waitSignal);
+      return res.ok;
+    }
+  );
+  if (exists) return;
 
   // Quantization only applies to NEW collections — an existing collection is left
   // untouched (the GET above returns early). Switching modes on a populated
   // collection is a destructive recreate+reindex that must be an explicit UI action.
   const quantizationConfig = buildQuantizationConfig(cfg.quantization);
-  const createRes = await qdrantFetch(cfg, `/collections/${encodeURIComponent(cfg.collection)}`, {
-    method: "PUT",
-    body: JSON.stringify({
-      vectors: { size: vectorSize, distance: "Cosine" },
-      ...(quantizationConfig ? { quantization_config: quantizationConfig } : {}),
-    }),
-  });
-  if (!createRes.ok) {
-    const text = await createRes.text().catch(() => "");
-    throw new Error(text.slice(0, 300) || `Failed to create collection (${createRes.status})`);
-  }
+  await withBoundedQdrantFetch(
+    baseUrl(cfg),
+    cfg.apiKey,
+    collectionPath,
+    {
+      method: "PUT",
+      signal,
+      body: JSON.stringify({
+        vectors: { size: vectorSize, distance: "Cosine" },
+        ...(quantizationConfig ? { quantization_config: quantizationConfig } : {}),
+      }),
+    },
+    async (createRes, waitSignal) => {
+      if (!createRes.ok) {
+        const text = await readBoundedErrorText(createRes, waitSignal);
+        throw new Error(text || `Failed to create collection (${createRes.status})`);
+      }
+      await drainResponseBody(createRes, waitSignal);
+    }
+  );
 }
 
-async function getCollectionVectorName(cfg: QdrantConfig): Promise<string | null> {
-  const res = await qdrantFetch(cfg, `/collections/${encodeURIComponent(cfg.collection)}`, {
-    method: "GET",
-  });
-  if (!res.ok) return null;
-  const data = (await res.json().catch(() => null)) as any;
+async function getCollectionVectorName(
+  cfg: QdrantConfig,
+  signal?: AbortSignal
+): Promise<string | null> {
+  const data = await withBoundedQdrantFetch(
+    baseUrl(cfg),
+    cfg.apiKey,
+    `/collections/${encodeURIComponent(cfg.collection)}`,
+    { method: "GET", signal },
+    async (res, waitSignal) => {
+      if (!res.ok) {
+        await drainResponseBody(res, waitSignal);
+        return null;
+      }
+      try {
+        return (await raceWithAbort(res.json(), waitSignal)) as any;
+      } catch {
+        if (waitSignal.aborted) throw toAbortError(waitSignal.reason);
+        return null;
+      }
+    }
+  );
   const vectors = data?.result?.config?.params?.vectors;
   if (!vectors || typeof vectors !== "object" || Array.isArray(vectors)) {
     return null;
@@ -283,21 +353,33 @@ async function getCollectionVectorName(cfg: QdrantConfig): Promise<string | null
   return names[0] || null;
 }
 
-async function embedText(cfg: QdrantConfig, text: string): Promise<number[]> {
+async function embedText(cfg: QdrantConfig, text: string, signal?: AbortSignal): Promise<number[]> {
+  if (signal?.aborted) {
+    throw toAbortError(signal.reason);
+  }
   const modelStr = cfg.embeddingModel.trim();
   if (!modelStr.includes("/")) {
     throw new Error(`Invalid embedding model '${modelStr}'. Use provider/model format.`);
   }
 
-  const res = await createEmbeddingResponse({
-    model: modelStr,
-    input: text,
-  });
+  const res = await raceWithAbort(
+    createEmbeddingResponse(
+      {
+        model: modelStr,
+        input: text,
+      },
+      { signal }
+    ),
+    signal,
+    (lateRes) => {
+      void drainResponseBody(lateRes);
+    }
+  );
   if (!res.ok) {
-    const txt = await res.text().catch(() => "");
+    const txt = await raceWithAbort(res.text(), signal).catch(() => "");
     throw new Error(txt.slice(0, 300) || `Embeddings request failed (${res.status})`);
   }
-  const data = (await res.json().catch(() => null)) as any;
+  const data = (await raceWithAbort(res.json(), signal).catch(() => null)) as any;
   const vec = data?.data?.[0]?.embedding;
   if (!Array.isArray(vec) || vec.length === 0) {
     throw new Error("Embedding response missing vector");
@@ -316,47 +398,65 @@ export interface SemanticMemoryPointInput {
   expiresAt: string | null;
 }
 
+function fullUpsertPayload(input: SemanticMemoryPointInput): JsonRecord {
+  const createdAtUnix = Math.floor(new Date(input.createdAt).getTime() / 1000);
+  const expiresAtUnix = input.expiresAt ? Math.floor(new Date(input.expiresAt).getTime() / 1000) : null;
+  return {
+    kind: "omniroute_memory",
+    memoryId: input.id,
+    apiKeyId: input.apiKeyId || "",
+    sessionId: input.sessionId || "",
+    type: "semantic",
+    key: input.key || "",
+    content: input.content || "",
+    metadata: input.metadata || {},
+    createdAtUnix,
+    expiresAtUnix,
+  };
+}
+
 export async function upsertSemanticMemoryPoint(
-  input: SemanticMemoryPointInput
-): Promise<{ ok: boolean; latencyMs: number; error?: string }> {
-  const cfg = await getQdrantConfig();
-  if (!cfg.enabled || !cfg.host) return { ok: false, latencyMs: 0, error: "not_configured" };
-
+  input: SemanticMemoryPointInput,
+  options: QdrantOperationOptions = {}
+): Promise<{
+  ok: boolean;
+  latencyMs: number;
+  error?: string;
+  timedOut?: boolean;
+  timeoutMs?: number;
+}> {
   const start = Date.now();
+  const timeoutMs = options.timeoutMs ?? getQdrantSyncTimeouts().syncMs;
+  const { signal, cleanup } = createTimedAbort(timeoutMs, options.signal);
   try {
-    const vector = await embedText(cfg, `${input.key}\n\n${input.content}`);
-    await ensureCollection(cfg, vector.length);
-    const vectorName = await getCollectionVectorName(cfg);
+    const cfg = await raceWithAbort(getQdrantConfig(), signal);
+    if (!cfg.enabled || !cfg.host) return { ok: false, latencyMs: 0, error: "not_configured" };
 
-    const createdAtUnix = Math.floor(new Date(input.createdAt).getTime() / 1000);
-    const expiresAtUnix = input.expiresAt
-      ? Math.floor(new Date(input.expiresAt).getTime() / 1000)
-      : null;
+    const vector = await embedText(cfg, `${input.key}\n\n${input.content}`, signal);
+    await ensureCollection(cfg, vector.length, signal);
+    const vectorName = await getCollectionVectorName(cfg, signal);
 
-    const payload = {
-      kind: "omniroute_memory",
-      memoryId: input.id,
-      apiKeyId: input.apiKeyId || "",
-      sessionId: input.sessionId || "",
-      type: "semantic",
-      key: input.key || "",
-      content: input.content || "",
-      metadata: input.metadata || {},
-      createdAtUnix,
-      expiresAtUnix,
-    };
+    if (signal.aborted) {
+      throw toAbortError(signal.reason);
+    }
 
-    const res = await qdrantFetch(
-      cfg,
+    const writeRes = await qdrantMutatingWrite(
+      baseUrl(cfg),
+      cfg.apiKey,
       `/collections/${encodeURIComponent(cfg.collection)}/points?wait=true`,
       {
         method: "PUT",
+        signal,
+        timeoutMs,
+        mode: "upsert",
+        onWriteStarted: options.onWriteStarted,
+        onLateWriteSettled: options.onLateWriteSettled,
         body: JSON.stringify({
           points: [
             {
               id: input.id,
               vector: vectorName ? { [vectorName]: vector } : vector,
-              payload,
+              payload: fullUpsertPayload(input),
             },
           ],
         }),
@@ -364,99 +464,168 @@ export async function upsertSemanticMemoryPoint(
     );
 
     const latencyMs = Date.now() - start;
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      return { ok: false, latencyMs, error: text.slice(0, 300) || `HTTP ${res.status}` };
+    if (!writeRes.ok) {
+      return { ok: false, latencyMs, error: writeRes.error };
     }
     return { ok: true, latencyMs };
   } catch (err) {
-    return {
-      ok: false,
-      latencyMs: Date.now() - start,
-      error: err instanceof Error ? err.message : String(err),
-    };
+    return buildQdrantErrorResult(start, err);
+  } finally {
+    cleanup();
   }
 }
 
-async function drainResponseBody(res: Response): Promise<void> {
-  try {
-    await res.body?.cancel();
-  } catch {
-    // best-effort cancel to release the underlying HTTP connection
-  }
-}
-
-/** The stored fields an edit can change without touching the vector. */
+/**
+ * Non-text fields an edit can update in place without touching the vector.
+ * `key` and `content` are omitted so only full upserts ever mutate embedded text alongside the vector.
+ */
 function editablePayload(input: SemanticMemoryPointInput): JsonRecord {
   return {
     apiKeyId: input.apiKeyId || "",
     sessionId: input.sessionId || "",
-    key: input.key || "",
-    content: input.content || "",
     metadata: input.metadata || {},
     expiresAtUnix: input.expiresAt ? Math.floor(new Date(input.expiresAt).getTime() / 1000) : null,
   };
 }
 
+function isRemotePayloadTextMatching(
+  remotePayload: unknown,
+  input: SemanticMemoryPointInput
+): boolean {
+  if (remotePayload == null || typeof remotePayload !== "object") return false;
+  const record = remotePayload as Record<string, unknown>;
+  return record.content === input.content && record.key === input.key;
+}
+
+type ExistingPointCheck =
+  | { status: "match" }
+  | { status: "upsert_needed" }
+  | { status: "error"; error: string };
+
+async function inspectExistingPoint(
+  cfg: QdrantConfig,
+  collectionPath: string,
+  input: SemanticMemoryPointInput,
+  signal: AbortSignal,
+  timeoutMs: number
+): Promise<ExistingPointCheck> {
+  return await withBoundedQdrantFetch(
+    baseUrl(cfg),
+    cfg.apiKey,
+    `${collectionPath}/points/${encodeURIComponent(input.id)}`,
+    { method: "GET", signal, timeoutMs: Math.min(timeoutMs, getQdrantSyncTimeouts().fetchMs) },
+    async (existingRes, waitSignal) => {
+      if (existingRes.status === 404) {
+        await drainResponseBody(existingRes, waitSignal);
+        return { status: "upsert_needed" } as const;
+      }
+      if (!existingRes.ok) {
+        const error = await readBoundedErrorText(existingRes, waitSignal);
+        return { status: "error", error } as const;
+      }
+      // Fail closed on malformed JSON; upgrade to full upsert unless remote key/content match SQLite.
+      try {
+        const data = (await raceWithAbort(existingRes.json(), waitSignal)) as {
+          result?: { payload?: Record<string, unknown> };
+        } | null;
+        return isRemotePayloadTextMatching(data?.result?.payload, input)
+          ? ({ status: "match" } as const)
+          : ({ status: "upsert_needed" } as const);
+      } catch {
+        if (waitSignal.aborted) throw toAbortError(waitSignal.reason);
+        return { status: "error", error: "Invalid JSON response from Qdrant point lookup" } as const;
+      }
+    }
+  );
+}
+
+async function upsertForSync(
+  input: SemanticMemoryPointInput,
+  options: QdrantOperationOptions,
+  signal: AbortSignal | undefined,
+  timeoutMs: number
+): Promise<{
+  ok: boolean;
+  latencyMs: number;
+  mode?: "payload" | "upsert";
+  error?: string;
+  timedOut?: boolean;
+  timeoutMs?: number;
+}> {
+  const res = await upsertSemanticMemoryPoint(input, {
+    signal,
+    timeoutMs,
+    onWriteStarted: options.onWriteStarted,
+    onLateWriteSettled: options.onLateWriteSettled,
+  });
+  return { ...res, ...(res.ok ? { mode: "upsert" as const } : {}) };
+}
+
 /**
  * Re-sync an updated memory to Qdrant.
  * When the embedded text (`key`/`content`) changed, re-embeds via `upsertSemanticMemoryPoint`.
- * Otherwise updates payload fields (notably `apiKeyId` used by retrieval filters) in place,
- * falling back to a full upsert only if the point or collection does not exist yet (404).
+ * Otherwise checks the existing remote point (`GET /points/{id}`): updates non-text payload
+ * fields in place only when the remote point exists and its stored `key`/`content` match `input`;
+ * upgrades to a full upsert on `404` or text drift, and fails closed on malformed lookup JSON.
  */
 export async function syncSemanticMemoryPoint(
   input: SemanticMemoryPointInput,
-  options: { reembed?: boolean } = {}
-): Promise<{ ok: boolean; latencyMs: number; mode?: "payload" | "upsert"; error?: string }> {
-  const cfg = await getQdrantConfig();
-  if (!cfg.enabled || !cfg.host) return { ok: false, latencyMs: 0, error: "not_configured" };
-
+  options: QdrantOperationOptions & { reembed?: boolean } = {}
+): Promise<{
+  ok: boolean;
+  latencyMs: number;
+  mode?: "payload" | "upsert";
+  error?: string;
+  timedOut?: boolean;
+  timeoutMs?: number;
+}> {
+  const timeoutMs = options.timeoutMs ?? getQdrantSyncTimeouts().syncMs;
   if (options.reembed) {
-    const res = await upsertSemanticMemoryPoint(input);
-    return { ...res, ...(res.ok ? { mode: "upsert" as const } : {}) };
+    return await upsertForSync(input, options, options.signal, timeoutMs);
   }
 
   const start = Date.now();
-  const collectionPath = `/collections/${encodeURIComponent(cfg.collection)}`;
+  const { signal, cleanup } = createTimedAbort(timeoutMs, options.signal);
   try {
-    const existingRes = await qdrantFetch(
-      cfg,
-      `${collectionPath}/points/${encodeURIComponent(input.id)}`,
-      { method: "GET" }
-    );
-    if (existingRes.status === 404) {
-      await drainResponseBody(existingRes);
-      const res = await upsertSemanticMemoryPoint(input);
-      return { ...res, ...(res.ok ? { mode: "upsert" as const } : {}) };
-    }
-    if (!existingRes.ok) {
-      const text = await existingRes.text().catch(() => "");
-      return {
-        ok: false,
-        latencyMs: Date.now() - start,
-        error: text.slice(0, 300) || `HTTP ${existingRes.status}`,
-      };
-    }
-    await drainResponseBody(existingRes);
+    const cfg = await raceWithAbort(getQdrantConfig(), signal);
+    if (!cfg.enabled || !cfg.host) return { ok: false, latencyMs: 0, error: "not_configured" };
 
-    const payloadRes = await qdrantFetch(cfg, `${collectionPath}/points/payload?wait=true`, {
-      method: "POST",
-      body: JSON.stringify({ payload: editablePayload(input), points: [input.id] }),
-    });
+    const collectionPath = `/collections/${encodeURIComponent(cfg.collection)}`;
+    const check = await inspectExistingPoint(cfg, collectionPath, input, signal, timeoutMs);
+    if (check.status === "upsert_needed") {
+      return await upsertForSync(input, options, signal, timeoutMs);
+    }
+    if (check.status === "error") {
+      return { ok: false, latencyMs: Date.now() - start, error: check.error };
+    }
+    if (signal.aborted) {
+      throw toAbortError(signal.reason);
+    }
+
+    const writeRes = await qdrantMutatingWrite(
+      baseUrl(cfg),
+      cfg.apiKey,
+      `${collectionPath}/points/payload?wait=true`,
+      {
+        method: "POST",
+        signal,
+        timeoutMs,
+        mode: "payload",
+        onWriteStarted: options.onWriteStarted,
+        onLateWriteSettled: options.onLateWriteSettled,
+        body: JSON.stringify({ payload: editablePayload(input), points: [input.id] }),
+      }
+    );
 
     const latencyMs = Date.now() - start;
-    if (!payloadRes.ok) {
-      const text = await payloadRes.text().catch(() => "");
-      return { ok: false, latencyMs, error: text.slice(0, 300) || `HTTP ${payloadRes.status}` };
+    if (!writeRes.ok) {
+      return { ok: false, latencyMs, error: writeRes.error };
     }
-    await drainResponseBody(payloadRes);
     return { ok: true, latencyMs, mode: "payload" };
   } catch (err) {
-    return {
-      ok: false,
-      latencyMs: Date.now() - start,
-      error: err instanceof Error ? err.message : String(err),
-    };
+    return buildQdrantErrorResult(start, err);
+  } finally {
+    cleanup();
   }
 }
 
@@ -530,32 +699,45 @@ export async function searchSemanticMemory(
 }
 
 export async function deleteSemanticMemoryPoint(
-  id: string
-): Promise<{ ok: boolean; latencyMs: number; error?: string }> {
-  const cfg = await getQdrantConfig();
-  if (!cfg.enabled || !cfg.host) return { ok: false, latencyMs: 0, error: "not_configured" };
+  id: string,
+  options: QdrantOperationOptions = {}
+): Promise<{
+  ok: boolean;
+  latencyMs: number;
+  error?: string;
+  timedOut?: boolean;
+  timeoutMs?: number;
+}> {
   const start = Date.now();
+  const timeoutMs = options.timeoutMs ?? getQdrantSyncTimeouts().deleteMs;
+  const { signal, cleanup } = createTimedAbort(timeoutMs, options.signal);
   try {
-    const res = await qdrantFetch(
-      cfg,
+    const cfg = await raceWithAbort(getQdrantConfig(), signal);
+    if (!cfg.enabled || !cfg.host) return { ok: false, latencyMs: 0, error: "not_configured" };
+
+    const writeRes = await qdrantMutatingWrite(
+      baseUrl(cfg),
+      cfg.apiKey,
       `/collections/${encodeURIComponent(cfg.collection)}/points/delete?wait=true`,
       {
         method: "POST",
+        signal,
+        timeoutMs,
+        mode: "delete",
+        onWriteStarted: options.onWriteStarted,
+        onLateWriteSettled: options.onLateWriteSettled,
         body: JSON.stringify({ points: [id] }),
       }
     );
     const latencyMs = Date.now() - start;
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      return { ok: false, latencyMs, error: text.slice(0, 300) || `HTTP ${res.status}` };
+    if (!writeRes.ok) {
+      return { ok: false, latencyMs, error: writeRes.error };
     }
     return { ok: true, latencyMs };
   } catch (err) {
-    return {
-      ok: false,
-      latencyMs: Date.now() - start,
-      error: err instanceof Error ? err.message : String(err),
-    };
+    return buildQdrantErrorResult(start, err);
+  } finally {
+    cleanup();
   }
 }
 
