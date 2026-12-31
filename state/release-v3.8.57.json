@@ -3,37 +3,30 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b284",
+    "batchId": "b285",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b284-08d873f12b58",
-    "candidateSha": "08d873f12b58644915edc7e6e74d92e65526c7ce",
-    "baseSha": "68ffbdf8cef58add905e0d658106eb9261169541",
-    "treeSha": "3f8695d3427d87298391b997d701123048187992",
+    "candidateRef": "omni-queue/release-v3.8.57/b285-241d62ae4d81",
+    "candidateSha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
+    "baseSha": "08d873f12b58644915edc7e6e74d92e65526c7ce",
+    "treeSha": "fac1458367d28afc3b432605fcf5890cdb052359",
     "prs": [
       {
-        "n": 24917,
-        "head": "40e89316c54b3be29c309fa686cf7c950cd77fdb",
-        "title": "refactor: keep SSE progress and heartbeat frames distinct",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:03:36Z"
-      },
-      {
-        "n": 24920,
-        "head": "7dc927fa110a1fda24142f845febadeb13f47149",
-        "title": "refactor: narrow Kimi K3.1 request values and test explicit effort precedence",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:04:02Z"
-      },
-      {
-        "n": 23930,
-        "head": "ebcce58435a95df36120d61f16a2170090c9e4df",
-        "title": "fix(sse): keep max_tokens 0 on non-streaming Claude Messages requests",
+        "n": 25116,
+        "head": "7f7116eb106be457588449ff37574e0a9ab4c466",
+        "title": "fix(resilience): a Command Code limit on one model rests that model only",
         "author": "serenity-X",
-        "labeledAt": "2026-12-31T09:05:23Z"
+        "labeledAt": "2026-12-31T09:21:01Z"
+      },
+      {
+        "n": 25161,
+        "head": "6581b4194e587076d5f4f1087ca82cbe810bc356",
+        "title": "refactor(sse): derive session and image digests through the shared helper",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T09:24:24Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T09:19:35.852Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T09:32:45.730Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "32f639d9055f6b768514cfe455342b93c71d1e73",
@@ -177,11 +170,38 @@
         "title": "test: check provider unions and input preservation in model catalog tests",
         "author": "JxnLexn",
         "labeledAt": "2026-12-31T09:02:11Z"
+      },
+      {
+        "n": 24917,
+        "head": "40e89316c54b3be29c309fa686cf7c950cd77fdb",
+        "title": "refactor: keep SSE progress and heartbeat frames distinct",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:03:36Z"
+      },
+      {
+        "n": 24920,
+        "head": "7dc927fa110a1fda24142f845febadeb13f47149",
+        "title": "refactor: narrow Kimi K3.1 request values and test explicit effort precedence",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:04:02Z"
+      },
+      {
+        "n": 23930,
+        "head": "ebcce58435a95df36120d61f16a2170090c9e4df",
+        "title": "fix(sse): keep max_tokens 0 on non-streaming Claude Messages requests",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T09:05:23Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "08d873f12b58644915edc7e6e74d92e65526c7ce",
+      "ref": "omni-queue/release-v3.8.57/b284-08d873f12b58",
+      "status": "green",
+      "startedAt": "2026-12-31T09:19:35.852Z",
+      "signatures": []
+    },
     {
       "baseSha": "68ffbdf8cef58add905e0d658106eb9261169541",
       "ref": "omni-queue/release-v3.8.57/b283-68ffbdf8cef5",
@@ -244,89 +264,21 @@
       "status": "green",
       "startedAt": "2026-12-31T06:52:02.067Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6148de3b91cf4e9e89b76588e3222521550ab390",
-      "ref": "omni-queue/release-v3.8.57/b274-6148de3b91cf",
-      "status": "green",
-      "startedAt": "2026-12-31T06:21:40.048Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 285,
-    "ciRuns": 288,
-    "landedPrs": 1240,
-    "landedBatches": 245,
+    "batchSeq": 286,
+    "ciRuns": 289,
+    "landedPrs": 1243,
+    "landedBatches": 246,
     "redBatches": 33,
     "bisections": 5,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T16:47:59.220Z",
-      "type": "landed",
-      "batchId": "b233",
-      "prs": [
-        24256,
-        24783,
-        24782,
-        21819,
-        20653,
-        22739,
-        25047,
-        20984
-      ],
-      "sha": "8b52a225d3d5119992e0157edeff59a04fef1610",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52795012288"
-    },
-    {
-      "at": "2026-12-30T16:49:33.875Z",
-      "type": "batch-started",
-      "batchId": "b235",
-      "prs": [
-        25050,
-        19981,
-        25052,
-        20680,
-        20673,
-        20104,
-        20228,
-        24620,
-        23770,
-        21816
-      ],
-      "sha": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
-      "detail": "10 PR(s) on fc2b81bd8c99; window 12; stacked on b234, compared with a538420529a5",
-      "labeledAt": {
-        "19981": "2026-12-30T16:22:27Z",
-        "20104": "2026-12-30T16:42:56Z",
-        "20228": "2026-12-30T16:44:44Z",
-        "20673": "2026-12-30T16:40:05Z",
-        "20680": "2026-12-30T16:36:02Z",
-        "21816": "2026-12-30T16:47:15Z",
-        "23770": "2026-12-30T16:46:54Z",
-        "24620": "2026-12-30T16:45:40Z",
-        "25050": "2026-12-30T16:18:16Z",
-        "25052": "2026-12-30T16:28:58Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52795012288"
-    },
-    {
-      "at": "2026-12-30T16:50:03.086Z",
-      "type": "checks-green",
-      "batchId": "b234",
-      "prs": [
-        22836
-      ],
-      "sha": "fc2b81bd8c997f0e99f437c2e4d956b4d9b67045",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52795378790"
-    },
     {
       "at": "2026-12-30T16:50:37.684Z",
       "type": "land-blessed",
@@ -3732,9 +3684,68 @@
       ],
       "sha": "08d873f12b58644915edc7e6e74d92e65526c7ce",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52942472529"
+    },
+    {
+      "at": "2026-12-31T09:48:55.155Z",
+      "type": "land-blessed",
+      "batchId": "b284",
+      "prs": [
+        24917,
+        24920,
+        23930
+      ],
+      "sha": "08d873f12b58644915edc7e6e74d92e65526c7ce",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52942472529"
+    },
+    {
+      "at": "2026-12-31T09:48:58.274Z",
+      "type": "landed",
+      "batchId": "b284",
+      "prs": [
+        24917,
+        24920,
+        23930
+      ],
+      "sha": "08d873f12b58644915edc7e6e74d92e65526c7ce",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52942472529"
+    },
+    {
+      "at": "2026-12-31T09:50:20.436Z",
+      "type": "batch-started",
+      "batchId": "b286",
+      "prs": [
+        24971,
+        24972,
+        24974,
+        24975,
+        24976,
+        24978,
+        24980,
+        24982,
+        24983,
+        24984
+      ],
+      "sha": "7257b4e9c4788b80a110b69a45b689c14f82c16e",
+      "detail": "10 PR(s) on 241d62ae4d81; window 12; stacked on b285, compared with 32f639d9055f",
+      "labeledAt": {
+        "24971": "2026-12-31T09:33:29Z",
+        "24972": "2026-12-31T09:33:51Z",
+        "24974": "2026-12-31T09:34:16Z",
+        "24975": "2026-12-31T09:34:37Z",
+        "24976": "2026-12-31T09:35:08Z",
+        "24978": "2026-12-31T09:35:30Z",
+        "24980": "2026-12-31T09:45:15Z",
+        "24982": "2026-12-31T09:45:40Z",
+        "24983": "2026-12-31T09:46:01Z",
+        "24984": "2026-12-31T09:46:22Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52942472529"
     }
   ],
-  "updatedAt": "2026-12-31T09:48:53.103Z",
+  "updatedAt": "2026-12-31T09:50:21.868Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3745,29 +3756,85 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T09:31:50.519Z",
+  "lastFullReadAt": "2026-12-31T09:49:06.967Z",
   "stack": [
     {
-      "batchId": "b285",
-      "candidateRef": "omni-queue/release-v3.8.57/b285-241d62ae4d81",
-      "candidateSha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
-      "baseSha": "08d873f12b58644915edc7e6e74d92e65526c7ce",
+      "batchId": "b286",
+      "candidateRef": "omni-queue/release-v3.8.57/b286-7257b4e9c478",
+      "candidateSha": "7257b4e9c4788b80a110b69a45b689c14f82c16e",
+      "baseSha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
       "compareSha": "32f639d9055f6b768514cfe455342b93c71d1e73",
-      "treeSha": "fac1458367d28afc3b432605fcf5890cdb052359",
+      "treeSha": "f846fb66ed3e08879d769741fee0fc535a43072c",
       "prs": [
         {
-          "n": 25116,
-          "head": "7f7116eb106be457588449ff37574e0a9ab4c466",
-          "title": "fix(resilience): a Command Code limit on one model rests that model only",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T09:21:01Z"
+          "n": 24971,
+          "head": "efca2852ce2e6afc0362c990495eee335fa337ac",
+          "title": "test: cover mixed and frozen Claude advisor tool lists",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:33:29Z"
         },
         {
-          "n": 25161,
-          "head": "6581b4194e587076d5f4f1087ca82cbe810bc356",
-          "title": "refactor(sse): derive session and image digests through the shared helper",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T09:24:24Z"
+          "n": 24972,
+          "head": "8bc0558a274b68d6fff6bbb47feb52d1cada47dc",
+          "title": "test: cover model alias collisions for empty and sparse paths",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:33:51Z"
+        },
+        {
+          "n": 24974,
+          "head": "f209715e15709a01d4fc64565032be6d1d01425f",
+          "title": "test: cover empty and malformed assistant prefill tails",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:34:16Z"
+        },
+        {
+          "n": 24975,
+          "head": "731b53239197c3ecd3f325947fa0aa2b2b474646",
+          "title": "test: cover mixed combo sorting and ranking failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:34:37Z"
+        },
+        {
+          "n": 24976,
+          "head": "1c8886e25e8b987248ff6d55cd48f83a3a60bf40",
+          "title": "test: cover incomplete and plain text tool previews",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:35:08Z"
+        },
+        {
+          "n": 24978,
+          "head": "069440258573dca309bb4467fbe950e715a27687",
+          "title": "test: distinguish missing and invalid Antigravity credit overrides",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:35:30Z"
+        },
+        {
+          "n": 24980,
+          "head": "263d646a33e3cc6594e5189a5fe825a1a8793cce",
+          "title": "test: cover nested GitHub issue export comments and fallback fields",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:45:15Z"
+        },
+        {
+          "n": 24982,
+          "head": "bcf7932b866f7b237621fcb18c064dcceb6723ad",
+          "title": "test: cover link rendering in mixed and incomplete messages",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:45:40Z"
+        },
+        {
+          "n": 24983,
+          "head": "49a30890b598a677a54b93910f9ee8473ae06a52",
+          "title": "test: cover media retention boundaries and temporary files",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:46:01Z"
+        },
+        {
+          "n": 24984,
+          "head": "b2e4cc35c986cb80488f103bd273cda3ccbceacb",
+          "title": "test: cover missing provider node ids and exact match precedence",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:46:22Z"
         }
       ],
       "chainPrs": [
@@ -3931,14 +3998,24 @@
           "title": "fix(sse): keep max_tokens 0 on non-streaming Claude Messages requests",
           "author": "serenity-X",
           "labeledAt": "2026-12-31T09:05:23Z"
+        },
+        {
+          "n": 25116,
+          "head": "7f7116eb106be457588449ff37574e0a9ab4c466",
+          "title": "fix(resilience): a Command Code limit on one model rests that model only",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T09:21:01Z"
+        },
+        {
+          "n": 25161,
+          "head": "6581b4194e587076d5f4f1087ca82cbe810bc356",
+          "title": "refactor(sse): derive session and image digests through the shared helper",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T09:24:24Z"
         }
       ],
-      "startedAt": "2026-12-31T09:32:45.730Z",
+      "startedAt": "2026-12-31T09:50:15.561Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T09:48:53.103Z"
-  }
+  ]
 }
