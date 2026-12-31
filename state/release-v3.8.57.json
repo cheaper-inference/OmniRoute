@@ -95,7 +95,7 @@
         "labeledAt": "2026-12-31T04:55:48Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-31T05:06:27.594Z",
     "attempts": 0,
     "bisect": null,
@@ -248,7 +248,8 @@
         "author": "same7soliman",
         "labeledAt": "2026-12-31T04:33:14Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -335,32 +336,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T00:35:04.853Z",
-      "type": "batch-started",
-      "batchId": "b220",
-      "prs": [
-        21263,
-        24781,
-        23680,
-        24589,
-        21419,
-        23721
-      ],
-      "sha": "5b448e2d4673a22392a419d735783a74380c0f50",
-      "detail": "6 PR(s) on 99c1ca8957cd; window 12; stacked on b219, compared with 61440f14232d",
-      "labeledAt": {
-        "21263": "2026-12-30T00:19:05Z",
-        "21419": "2026-12-30T00:25:45Z",
-        "23680": "2026-12-30T00:24:12Z",
-        "23721": "2026-12-30T00:27:26Z",
-        "24589": "2026-12-30T00:25:13Z",
-        "24781": "2026-12-30T00:20:12Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52646602348"
-    },
     {
       "at": "2026-12-30T00:46:51.966Z",
       "type": "checks-green",
@@ -3640,9 +3615,30 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52905923742"
+    },
+    {
+      "at": "2026-12-31T05:36:30.706Z",
+      "type": "checks-green",
+      "batchId": "b269",
+      "prs": [
+        25135,
+        25115,
+        25137,
+        25131,
+        25104,
+        25107,
+        25108,
+        25094,
+        25109,
+        24844,
+        24845,
+        24846
+      ],
+      "sha": "65efbe0172642124050e9e6575da24734f6714ee",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52909676300"
     }
   ],
-  "updatedAt": "2026-12-31T05:08:41.483Z",
+  "updatedAt": "2026-12-31T05:37:37.470Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3942,5 +3938,9 @@
       "startedAt": "2026-12-31T05:08:35.350Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-31T05:37:37.470Z"
+  }
 }
