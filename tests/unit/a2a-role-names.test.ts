@@ -1,6 +1,6 @@
 /**
- * A2A 1.0 clients send the role as `ROLE_USER` or `ROLE_AGENT`. The skills and the providers expect
- * the Chat roles `user` and `assistant`.
+ * A2A 1.0 clients send the role as `ROLE_USER` or `ROLE_AGENT`, and A2A 0.3 clients as `user` or
+ * `agent`. The skills and the providers expect the Chat roles `user` and `assistant`.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -71,6 +71,21 @@ test("A2A 1.0 role names in messages[] are sent as user and assistant", async ()
 });
 
 for (const target of [FORMATS.CLAUDE, FORMATS.GEMINI]) {
+  test(`the ${target} body keeps the agent turn of an A2A 0.3 history`, async () => {
+    const messages = await send({
+      messages: [
+        { role: "user", content: "question" },
+        { role: "agent", content: "answer" },
+        { role: "user", content: "follow-up" },
+      ],
+    });
+
+    const body = translateRequest(FORMATS.OPENAI, target, "test-model", { messages }, false);
+
+    assert.equal(messages[1].role, "assistant");
+    assert.match(JSON.stringify(body), /"text":"answer"/);
+  });
+
   test(`the text of an A2A 1.0 message with parts reaches a ${target} body`, async () => {
     const messages = await send({ message: { role: "ROLE_USER", parts: [{ text: "question" }] } });
 

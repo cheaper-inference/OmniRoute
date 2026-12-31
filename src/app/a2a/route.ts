@@ -94,10 +94,11 @@ function buildV1Task(
 
 type A2AMessage = { role: string; content: string };
 
-// A2A 1.0 clients send the role as its enum name; skills and providers read Chat roles.
+// A2A 1.0 clients send the role as its enum name, and A2A 0.3 clients send `agent` for the model's
+// turn; skills and providers read Chat roles.
 function toChatRole(role: unknown): string {
   if (role === "ROLE_USER") return "user";
-  if (role === "ROLE_AGENT") return "assistant";
+  if (role === "ROLE_AGENT" || role === "agent") return "assistant";
   return typeof role === "string" && role.trim() ? role : "user";
 }
 
