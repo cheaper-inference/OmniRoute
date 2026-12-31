@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Card from "@/shared/components/Card";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
@@ -121,6 +122,26 @@ function KeyActiveToggle({ formState, setIsActive }: GeneralSectionProps<"setIsA
   );
 }
 
+/**
+ * The server records a ban reason only from a signed-in session and refuses the whole save when one
+ * comes without it. With the login turned off nobody is signed in, so the field stays hidden and the
+ * ban itself can still be saved.
+ */
+function useSignedInSession(): boolean {
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    const request = new AbortController();
+    fetch("/api/settings/require-login", { cache: "no-store", signal: request.signal })
+      .then((response) => response.json())
+      .then((state) => setSignedIn(state?.authenticated === true))
+      .catch(() => setSignedIn(false));
+    return () => request.abort();
+  }, []);
+
+  return signedIn;
+}
+
 function BanToggle({
   formState,
   setIsBanned,
@@ -128,6 +149,7 @@ function BanToggle({
 }: GeneralSectionProps<"setIsBanned" | "setBanReason">) {
   const t = useTranslations("apiManager");
   const common = useTranslations("common");
+  const signedIn = useSignedInSession();
 
   return (
     <div className="flex items-start justify-between gap-3 p-4 rounded-lg border border-error/20 bg-error/5">
@@ -137,7 +159,7 @@ function BanToggle({
         <p className="text-xs text-error">
           Immediately revoke all access. Used for suspected abuse or compromised keys.
         </p>
-        {formState.isBanned && (
+        {formState.isBanned && signedIn && (
           <Select
             className="mt-2"
             label={t("banReasonLabel")}
