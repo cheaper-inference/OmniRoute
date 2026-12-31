@@ -27,7 +27,7 @@ test.after(async () => {
 test("Responses WS uses the scoped safe Lite plan instead of the stored clipping step", async () => {
   await compressionDb.updateCompressionSettings({
     enabled: true,
-    requireLossyCompressionHeader: true,
+    allowLossyByDefault: false,
     defaultMode: "lite",
     autoTriggerTokens: 0,
     activeComboId: null,
@@ -74,7 +74,7 @@ test("Responses WS uses the scoped safe Lite plan instead of the stored clipping
 test("Responses WS runs configured engines by default and can require client opt-in", async () => {
   await compressionDb.updateCompressionSettings({
     enabled: true,
-    requireLossyCompressionHeader: false,
+    allowLossyByDefault: true,
     engines: { lite: { enabled: false }, "codex-responses": { enabled: true } },
     stackedPipeline: [{ engine: "codex-responses" }],
   });
@@ -102,7 +102,7 @@ test("Responses WS runs configured engines by default and can require client opt
     await applyResponsesWsCompression(body, { ...ctx, compressionEnabled: false }),
     body
   );
-  await compressionDb.updateCompressionSettings({ requireLossyCompressionHeader: true });
+  await compressionDb.updateCompressionSettings({ allowLossyByDefault: false });
   assert.deepEqual(await applyResponsesWsCompression(body, ctx), body);
   assert.deepEqual(
     (await applyResponsesWsCompression(body, { ...ctx, compressionHeader: "allow-lossy" })).input,

@@ -12,7 +12,7 @@ function legacyCfg() {
   return {
     ...getDefaultCompressionConfig(),
     enabled: true,
-    requireLossyCompressionHeader: true,
+    allowLossyByDefault: false,
     enginesExplicit: false,
     defaultMode: "lite" as const,
     autoTriggerMode: "aggressive" as const,

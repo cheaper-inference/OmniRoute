@@ -33,7 +33,7 @@ test("an active named combo's pipeline is what selectCompressionPlan resolves, f
   const settings = await updateCompressionSettings({
     enabled: true,
     activeComboId: created.id,
-    requireLossyCompressionHeader: true,
+    allowLossyByDefault: false,
   });
 
   // Mirror chatCore's load: build the combos map from the DB.

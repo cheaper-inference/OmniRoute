@@ -36,7 +36,7 @@ export type NamedCombos = Record<string, CompressionPipelineStep[]>;
  */
 export function deriveEffectivePreviewPlan(
   config: DefaultPlanConfig &
-    Pick<CompressionConfig, "requireLossyCompressionHeader" | "compressionComboId">,
+    Pick<CompressionConfig, "allowLossyByDefault" | "compressionComboId">,
   combos: NamedCombos = {},
   legacyDefaultPipeline?: CompressionPipelineStep[]
 ): DerivedPlan {
@@ -50,7 +50,7 @@ export function deriveEffectivePreviewPlan(
     plan,
     null,
     config.stackedPipeline,
-    config.requireLossyCompressionHeader === true
+    config.allowLossyByDefault === true
   );
   if (
     legacyDefaultPipeline?.length &&
@@ -64,7 +64,7 @@ export function deriveEffectivePreviewPlan(
       { mode: "stacked", stackedPipeline: legacyDefaultPipeline },
       null,
       undefined,
-      config.requireLossyCompressionHeader === true
+      config.allowLossyByDefault === true
     );
   }
   return effectivePlan;
@@ -91,6 +91,6 @@ export function deriveEffectiveAutoTriggerPreviewPlan(
     plan,
     null,
     config.stackedPipeline,
-    config.requireLossyCompressionHeader === true
+    config.allowLossyByDefault === true
   );
 }

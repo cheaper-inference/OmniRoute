@@ -53,7 +53,7 @@ const editedDefaultCombo = {
 const legacyConfig = {
   ...DEFAULT_COMPRESSION_CONFIG,
   enabled: true,
-  requireLossyCompressionHeader: true,
+  allowLossyByDefault: false,
   defaultMode: "stacked" as const,
 };
 

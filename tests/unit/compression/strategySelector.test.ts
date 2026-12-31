@@ -16,7 +16,7 @@ import {
 
 const baseConfig: CompressionConfig = {
   enabled: true,
-  requireLossyCompressionHeader: true,
+  allowLossyByDefault: false,
   defaultMode: "lite",
   autoTriggerTokens: 0,
   cacheMinutes: 5,
@@ -37,7 +37,7 @@ function engineConfig(
   return {
     ...DEFAULT_COMPRESSION_CONFIG,
     enabled: true,
-    requireLossyCompressionHeader: true,
+    allowLossyByDefault: false,
     engines,
     enginesExplicit: true,
     ...overrides,
@@ -207,7 +207,7 @@ describe("engines map drives dispatch ONLY when explicit", () => {
     const legacy: CompressionConfig = {
       ...DEFAULT_COMPRESSION_CONFIG,
       enabled: true,
-      requireLossyCompressionHeader: true,
+      allowLossyByDefault: false,
       defaultMode: "lite",
       engines: { rtk: { enabled: true }, caveman: { enabled: true, level: "full" } },
       enginesExplicit: false,

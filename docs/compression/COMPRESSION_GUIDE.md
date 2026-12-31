@@ -13,11 +13,13 @@ lastUpdated: 2026-12-28
 1. Open **Dashboard → Context → Settings**. Prompt compression and the engine switches ship off.
    Turn on prompt compression, then select the engines you want. For example, select **Responses
    Tool Output** for supported tool results on the Responses API, or **RTK** for noisy command output.
-2. Check **Effective pipeline** for what an ordinary request will use. In 3.8.57 the configured
-   engines can run without client changes. On a shared gateway, turn on **Require a client header
-   for lossy compression** if each client should opt into steps that can rewrite messages or
-   shorten tool output. Requests without that opt-in can still use the safe pipeline. You can set
-   this policy before you turn on compression.
+2. Check **Effective pipeline** for what an ordinary request will use. By default, ordinary
+   requests use the safe plan until the operator opts in. Turn on **Allow lossy compression
+   without a client header** when you want configured lossy steps to run without changing every
+   client. You can set this policy before you turn on compression.
+   When lossy steps are allowed, Lite can truncate earlier tool results to 2,000 characters by
+   default. To keep tool output verbatim, open the Lite page and turn off **Proactively truncate
+   long tool results**.
 3. Send a request with suitable content and check **Dashboard → Analytics → Compression**. A
    short prompt or a tool result that the engine protects may save nothing even when the engine
    runs. **Effective pipeline** tells you which engines are selected; analytics tells you what
@@ -25,9 +27,10 @@ lastUpdated: 2026-12-28
    identifies the selected mode and source.
 
 **Upgrading from 3.8.56:** That release requires a [client override](#per-request-override) for
-lossy steps even when their switches are on. In 3.8.57, existing enabled lossy engines can start
-processing ordinary requests after upgrading. If you rely on the old behavior, turn on the new
-header requirement before resuming traffic. Sites that leave compression off are unaffected.
+lossy steps even when their switches are on. In 3.8.57 the dashboard opt-in is off by default, so
+existing installs with compression and lossy engines already selected keep using the safe plan for
+ordinary requests after upgrading until an operator turns **Allow lossy compression without a
+client header** on. Sites that leave compression off are unaffected.
 
 ## Overview
 

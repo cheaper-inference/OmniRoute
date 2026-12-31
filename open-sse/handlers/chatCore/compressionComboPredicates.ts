@@ -38,14 +38,14 @@ export function isStackedCompressionCombo(
 
 /** Apply the request's lossy policy to a configured stacked pipeline. */
 export function applyStackedLossyRequestPolicy(
-  config: Pick<CompressionConfig, "requireLossyCompressionHeader" | "stackedPipeline">,
+  config: Pick<CompressionConfig, "allowLossyByDefault" | "stackedPipeline">,
   header: string | null
 ): RuntimeCompressionCombo["pipeline"] {
   return applyLossyRequestPolicy(
     { mode: "stacked", stackedPipeline: config.stackedPipeline ?? [] },
     header,
     undefined,
-    config.requireLossyCompressionHeader === true
+    config.allowLossyByDefault === true
   ).stackedPipeline as RuntimeCompressionCombo["pipeline"];
 }
 

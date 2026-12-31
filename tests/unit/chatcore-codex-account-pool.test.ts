@@ -169,7 +169,7 @@ test("native Codex HTTP compresses with no header unless the operator requires o
     return responses[0].body.input.find((item) => item.type === "function_call_output")?.output;
   }
   assert.equal(await upstreamOutput(), JSON.stringify(rows));
-  await updateCompressionSettings({ requireLossyCompressionHeader: true });
+  await updateCompressionSettings({ allowLossyByDefault: false });
   assert.equal(await upstreamOutput(), output);
 });
 

@@ -33,7 +33,7 @@ const SAFE_PIPELINE = [
   { engine: "session-dedup" },
   { engine: "lite", config: { compressToolResults: false, preserveToolWhitespace: true } },
 ];
-const requireHeaderConfig = { ...DEFAULT_COMPRESSION_CONFIG, requireLossyCompressionHeader: true };
+const requireHeaderConfig = { ...DEFAULT_COMPRESSION_CONFIG, allowLossyByDefault: false };
 
 function runtimePlan(config: CompressionConfig) {
   return selectCompressionPlan(
@@ -47,7 +47,7 @@ function runtimePlan(config: CompressionConfig) {
   );
 }
 
-test("legacy stacked preview shows the saved default combo when no header is required", () => {
+test("legacy stacked preview shows the saved default combo only when lossy opt-in is enabled", () => {
   const config: CompressionConfig = {
     ...DEFAULT_COMPRESSION_CONFIG,
     enabled: true,
@@ -55,11 +55,12 @@ test("legacy stacked preview shows the saved default combo when no header is req
     engines: { rtk: { enabled: true }, caveman: { enabled: true } },
   };
   const pipeline = [{ engine: "session-dedup" }, { engine: "lite" }] as const;
-  assert.deepEqual(deriveEffectivePreviewPlan(config, {}, [...pipeline]).stackedPipeline, pipeline);
   assert.deepEqual(
-    deriveEffectivePreviewPlan({ ...config, requireLossyCompressionHeader: true }, {}, [
-      ...pipeline,
-    ]).stackedPipeline,
+    deriveEffectivePreviewPlan({ ...config, allowLossyByDefault: true }, {}, [...pipeline]).stackedPipeline,
+    [...pipeline]
+  );
+  assert.deepEqual(
+    deriveEffectivePreviewPlan({ ...config, allowLossyByDefault: false }, {}, [...pipeline]).stackedPipeline,
     SAFE_PIPELINE
   );
 });

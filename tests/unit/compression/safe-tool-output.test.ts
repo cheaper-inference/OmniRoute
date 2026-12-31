@@ -14,7 +14,7 @@ import type {
 
 const baseConfig: CompressionConfig = {
   enabled: true,
-  requireLossyCompressionHeader: true,
+  allowLossyByDefault: false,
   defaultMode: "lite",
   autoTriggerTokens: 0,
   cacheMinutes: 5,

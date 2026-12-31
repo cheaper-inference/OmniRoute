@@ -61,7 +61,7 @@ interface CavemanOutputModeConfig {
 
 interface CompressionConfig {
   enabled: boolean;
-  requireLossyCompressionHeader?: boolean;
+  allowLossyByDefault?: boolean;
   defaultMode?: RuntimeCompressionConfig["defaultMode"];
   autoTriggerMode?: RuntimeCompressionConfig["autoTriggerMode"];
   autoTriggerTokens: number;
@@ -111,7 +111,7 @@ const AUTO_TRIGGER_MAX = 100_000;
 
 const DEFAULT_CONFIG: CompressionConfig = {
   enabled: false,
-  requireLossyCompressionHeader: false,
+  allowLossyByDefault: false,
   autoTriggerTokens: 0,
   preserveSystemPrompt: true,
   engines: {},
@@ -327,7 +327,7 @@ function buildPreviewConfig(config: CompressionConfig): RuntimeCompressionConfig
   return {
     ...DEFAULT_COMPRESSION_CONFIG,
     enabled: config.enabled,
-    requireLossyCompressionHeader: config.requireLossyCompressionHeader,
+    allowLossyByDefault: config.allowLossyByDefault,
     defaultMode: config.defaultMode ?? DEFAULT_COMPRESSION_CONFIG.defaultMode,
     autoTriggerMode: config.autoTriggerMode,
     autoTriggerTokens: config.autoTriggerTokens,
@@ -697,10 +697,10 @@ export default function CompressionPanel() {
       <Toggle
         className="mb-4 flex w-full justify-between"
         side="right"
-        label={t("compressionRequireLossyHeader")}
-        description={t("compressionRequireLossyHeaderDesc")}
-        checked={config.requireLossyCompressionHeader === true}
-        onChange={(requireLossyCompressionHeader) => save({ requireLossyCompressionHeader })}
+        label={t("compressionAllowLossyByDefault")}
+        description={t("compressionAllowLossyByDefaultDesc")}
+        checked={config.allowLossyByDefault === true}
+        onChange={(allowLossyByDefault) => save({ allowLossyByDefault })}
         disabled={saving}
       />
 

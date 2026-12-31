@@ -124,7 +124,7 @@ describe("CompressionSettingsPage", () => {
     const put = fetch.mock.calls.find(
       ([url, init]) => url === "/api/settings/compression" && init?.method === "PUT"
     );
-    expect(JSON.parse(String(put?.[1]?.body))).toEqual({ requireLossyCompressionHeader: true });
+    expect(JSON.parse(String(put?.[1]?.body))).toEqual({ allowLossyByDefault: false });
     expect(toggle?.getAttribute("aria-checked")).toBe("true");
     expect(preview?.textContent).toContain("compressionDerivedRuns");
   });
@@ -157,7 +157,7 @@ describe("CompressionSettingsPage", () => {
       expect(toggle?.disabled).toBe(false);
       await act(async () => toggle?.click());
       const put = fetch.mock.calls.find(([, init]) => init?.method === "PUT");
-      expect(JSON.parse(String(put?.[1]?.body))).toEqual({ requireLossyCompressionHeader: true });
+      expect(JSON.parse(String(put?.[1]?.body))).toEqual({ allowLossyByDefault: false });
       expect(
         container.querySelector('[data-testid="derived-pipeline-preview"]')?.textContent
       ).toContain("compressionDerivedOff");

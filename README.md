@@ -998,9 +998,11 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 ## Save 15–95% Tokens — Automatically
 
 Prompt compression ships off. To use it, open **Dashboard → Context → Settings**, enable
-compression, select the engines you want, and check **Effective pipeline**. No client header is
-needed unless you turn on **Require a client header for lossy compression**. The savings below
-apply to eligible content, not to every request. See [Enable and verify compression](docs/compression/COMPRESSION_GUIDE.md#enable-and-verify-compression) for setup and upgrade behavior.
+compression, and select the engines you want. By default, ordinary requests keep using the safe
+plan after an upgrade until you turn on **Allow lossy compression without a client header**. The
+savings below apply to eligible content, not to every request. See
+[Enable and verify compression](docs/compression/COMPRESSION_GUIDE.md#enable-and-verify-compression)
+for setup and upgrade behavior.
 
 ### How it works — pipeline, architecture & savings math
 

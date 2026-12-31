@@ -21,7 +21,7 @@ function cfg(overrides: Partial<CompressionConfig> = {}): CompressionConfig {
   return {
     ...DEFAULT_COMPRESSION_CONFIG,
     enabled: true,
-    requireLossyCompressionHeader: true,
+    allowLossyByDefault: false,
     ...overrides,
   };
 }

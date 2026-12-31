@@ -177,7 +177,7 @@ function resolveBasePlan(
     plan,
     header,
     config.stackedPipeline,
-    config.requireLossyCompressionHeader === true
+    config.allowLossyByDefault === true
   );
 }
 

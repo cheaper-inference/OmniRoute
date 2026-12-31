@@ -290,9 +290,9 @@ health, and other ordinary eligibility failures retain their existing OmniRoute 
 
 ### `x-omniroute-compression`
 
-Per-request override of the compression plan. Omit the header to use the configured plan. If the
-operator enabled **Require a client header for lossy compression** (`requireLossyCompressionHeader`),
-requests without an opt-in use the safe plan. Values:
+Per-request override of the compression plan. By default, ordinary requests use the safe plan until
+the operator enables **Allow lossy compression without a client header** (`allowLossyByDefault`).
+When that opt-in is on, configured lossy steps can run without a client header. Values:
 
 | Value         | Effect                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------- |

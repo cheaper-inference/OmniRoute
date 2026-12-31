@@ -50,27 +50,28 @@ function withoutToolResultTruncation(step: PlanStep): PlanStep {
 }
 
 /**
- * Explicit safety overrides win over the operator default. When a header is required,
- * a request can opt in with `allow-lossy` or by selecting an engine or named profile.
+ * Explicit safety overrides win over the operator default. When lossy compression is not
+ * allowed by default, a request can opt in with `allow-lossy` or by selecting an engine
+ * or named profile.
  */
 export function allowsLossyCompression(
   header: string | null,
-  requireHeader = true,
+  allowLossyByDefault = false,
   requestSelectedPlan = false
 ): boolean {
   const directive = header?.trim().toLowerCase();
   if (directive === "off" || directive === "default" || directive === "safe") return false;
-  return !requireHeader || directive === "allow-lossy" || Boolean(directive && requestSelectedPlan);
+  return allowLossyByDefault || directive === "allow-lossy" || Boolean(directive && requestSelectedPlan);
 }
 
-/** Use the safe pipeline when the request asks for it or required client consent is missing. */
+/** Use the safe pipeline when the request asks for it or the operator has not opted in. */
 export function applyLossyRequestPolicy(
   plan: DerivedPlan,
   header: string | null,
   configuredPipeline?: readonly CompressionPipelineStep[],
-  requireHeader?: boolean
+  allowLossyByDefault?: boolean
 ): DerivedPlan {
-  if (allowsLossyCompression(header, requireHeader, plan.source === "request-header")) {
+  if (allowsLossyCompression(header, allowLossyByDefault, plan.source === "request-header")) {
     return plan;
   }
   return downgradeUnrequestedLossy(plan, configuredPipeline);
