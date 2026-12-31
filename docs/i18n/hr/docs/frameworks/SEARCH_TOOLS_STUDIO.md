@@ -100,6 +100,20 @@ Provodi isti query/URL preko do** 4 pružatelja paralelno** (D22):
 
 ## Katalog ponuđača
 
+### DeepSeek Pretraživanje i dohvaćanje
+
+The**DeepSeek Traži** karta spada pod** Davatelji usluga pretraživanja** na `/dashboard/providers`, s mogućnostima pretraživanja i dohvaćanja. Koristi samostalne DeepSeek alate APIs, neovisno o modelu DeepSeek chata. Dodajte ključ API DeepSeek `deepseek-search` ili pustite da rute pretraživanja i dohvaćanja ponovno koriste aktivnu `deepseek` chat vezu. Ograničenja povezivanja API-ključa i dalje se primjenjuju na tu zamjenu.
+
+`POST /v1/search` koristi samo DeepSeek pretraživanje kada ga zahtjev imenuje. Zahtjev bez `provider` nastavlja birati između ostalih pružatelja pretraživanja, čak i kada je DeepSeek veza aktivna.
+
+Koristite `provider: "deepseek-search"` sa `POST /v1/search` ili `POST /v1/web/fetch` (također dostupno putem postojećih MCP web alata). Pretraživanje dodatno prihvaća alias zahtjeva `deepseek`. Pretraživanje podržava web rezultate, 1-50 rezultata i upite od 1-128 Unicode znakova uključujući filtre. `domain_filter`, `language` i day/week/month/year `time_range` mapiraju u operatore upita. Postojeći operatori upita su sačuvani. `provider_options` podržava `need_content`, `ori_question` i `localization` temeljen na IP-u; `content_options.full_page` također omogućuje `need_content`.
+
+Država, pomak paginacije, rasponi po satu i `content_options.max_characters` odbijaju se umjesto da se tiho ignoriraju. Fetch prihvaća HTTP(S) URLs bez ugrađenih vjerodajnica, vraća samo Markdown, vraća vraćeni sadržaj na 100 000 znakova i ne podržava dubinu indeksiranja ili čekanje birača. Obje uzvodne krajnje točke su fiksne i preusmjeravanja su onemogućena radi zaštite API ključa.
+
+Svaki uspješan neprazan uzvodni zahtjev košta** 0,00075 dolara** , neovisno o broju rezultata. Prazni rezultati pretraživanja i neuspjesi koštaju nula; predmemorirani odgovori pretraživanja ne čine još jedan uzvodni poziv. Ovo je samostalna cijena API : pretraživanja koja model provodi kroz DeepSeek-ove alate na strani poslužitelja ne naplaćuju se po zahtjevu (jesu samo tokeni modela). Pogledajte [službeni vodič za pretraživanje i dohvaćanje](https://api-docs.deepseek.com/guides/search/).
+
+### Odgovor na katalog
+
 `ProviderCatalog.tsx` izlaže potpuni popis pružatelja iz `GET /api/search/providers` (proširen u F4 da uključuje pružatelje dohvaćanja):
 
 | `kind` | `"search"` (24 pružatelja) ili `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |

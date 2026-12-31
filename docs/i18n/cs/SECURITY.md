@@ -31,12 +31,12 @@ Pokud objevíte chybu zabezpečení v OmniRoute, nahlaste ji prosím zodpovědn�
 
 ## okno podpory LTS (v3.9.x)
 
-Po 3.8.59 je další verze** 3.9.0** , která otevírá linku dlouhodobé podpory na větvi `stable/v3` (viz [`ROADMAP.md`](ROADMAP.md) → "Fáze 3 — v3.9.0 LTS").
+Po 3.8.59 je další verze** 3.9.0** , která otevírá linku dlouhodobé podpory na větvi `stable/v3` (viz [`ROADMAP.md`](../../../ROADMAP.md) → "Fáze 3 — v3.9.0 LTS").
 
 - **Co `stable/v3` dostává:** opravy chyb, bezpečnostní záplaty a aktualizace poskytovatelů. Nové funkce jdou na kanál v4; linie LTS je na prvním místě stability. `npm install omniroute` ( `latest` dist-tag) zůstává na v3 během celého cyklu v4.
-- **Doba trvání okna:** `stable/v3` přijímá** opravy zabezpečení a kritické regrese po dobu 12 měsíců po snížení verze 3.9.0 nebo do 90 dnů po vydání verze 4.0.0 jako `latest` — podle toho, co nastane později** . Výsledné koncové datum je zaznamenáno v poznámkách k vydání 3.9.0 a v [`ROADMAP.md`](ROADMAP.md), když dojde ke snížení.
+- **Doba trvání okna:** `stable/v3` přijímá** opravy zabezpečení a kritické regrese po dobu 12 měsíců po snížení verze 3.9.0 nebo do 90 dnů po vydání verze 4.0.0 jako `latest` — podle toho, co nastane později** . Výsledné koncové datum je zaznamenáno v poznámkách k vydání 3.9.0 a v [`ROADMAP.md`](../../../ROADMAP.md), když dojde ke snížení.
 - **Nahlášení chyby zabezpečení v řádku LTS :** stejný kanál jako jakákoli jiná verze — soukromá [bezpečnostní rada GitHub](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), nikdy veřejný problém. Řekněte, kterou verzi jste testovali (například `3.9.2`); opravy přistávají na `stable/v3` a jsou přeneseny na v4.
-- **Bezpečnostní základní linie při snížení LTS :** naměřený stav skeneru, strážní a veřejné doklady jsou zaznamenány v [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Bezpečnostní základní linie při snížení LTS :** naměřený stav skeneru, strážní a veřejné doklady jsou zaznamenány v [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -240,7 +240,7 @@ funkcí (MITM, import ze Zed, Cloud Sync, vestavěný správce služeb) — skon
 v minifikovaných částech `.next/server/*.js`. Heuristické skenery dodavatelského řetězce
 často porovnávají vzory v těchto částech se signaturami malwaru.
 
-Konfigurace skeneru, kterou používáme, se nachází v souboru [`socket.yml`](socket.yml) v
+Konfigurace skeneru, kterou používáme, se nachází v souboru [`socket.yml`](../../../socket.yml) v
 kořenovém adresáři repozitáře (formát v2 aplikace Socket.dev pro GitHub — viz
 <https://docs.socket.dev/docs/socket-yml>). Výslovně vylučuje
 nepublikované adresáře (`tests/`, `_tasks/`, `_references/`, `_ideia/`,

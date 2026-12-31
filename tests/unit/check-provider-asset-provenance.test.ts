@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -174,6 +182,58 @@ function detachedSnapshotCommit() {
   );
   assert.equal(result.status, 0, result.stderr);
   return result.stdout.trim();
+}
+
+/**
+ * A repository right after a release: the audited commit is on the release branch, and main got
+ * that branch as one squash commit, so main's history does not contain it.
+ */
+function makeSquashedRelease() {
+  const fixture = makeFixture();
+  const git = (...args: string[]) => {
+    const result = spawnSync(
+      "git",
+      [
+        ...["-C", fixture.root],
+        ...["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid"],
+        ...["-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false"],
+        ...args,
+      ],
+      { encoding: "utf8" }
+    );
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  const commit = (message: string) => {
+    git("add", "--all");
+    git("commit", "--quiet", "--message", message);
+    return git("rev-parse", "HEAD");
+  };
+
+  const script = join(fixture.root, "scripts/check/check-provider-asset-provenance.mjs");
+  cpSync(SCRIPT_PATH, script);
+  writeFileSync(join(fixture.root, "package.json"), '{ "version": "9.9.9" }\n');
+  git("init", "--quiet", "--initial-branch=main");
+  commit("before the release");
+
+  git("switch", "--quiet", "--create", "cycle");
+  writeFileSync(join(fixture.providersDir, "logo.svg"), SVG);
+  const auditedCommit = commit("add the logo");
+  writeManifest(fixture.manifestPath, [unresolvedAsset("public/providers/logo.svg")], {
+    auditedCommit,
+  });
+  const releaseTip = commit("audit the logo");
+
+  git("switch", "--quiet", "main");
+  git("merge", "--quiet", "--squash", "cycle");
+  commit("release");
+  return {
+    ...fixture,
+    git,
+    auditedCommit,
+    releaseTip,
+    runGate: () => spawnSync(process.execPath, [script], { encoding: "utf8" }),
+  };
 }
 
 function workflowJob(source: string, name: string) {
@@ -573,6 +633,29 @@ test("provider asset provenance rejects a matching snapshot outside candidate an
   }
 });
 
+test("provider asset provenance finds the audited commit on the release branch after the squash", () => {
+  const release = makeSquashedRelease();
+  try {
+    release.git("update-ref", "refs/remotes/origin/release/v9.9.9", release.releaseTip);
+    const accepted = release.runGate();
+    assert.equal(accepted.status, 0, `${accepted.stdout}\n${accepted.stderr}`);
+
+    // Another version's branch is no anchor, and neither is a checkout without the branch.
+    release.git("update-ref", "-d", "refs/remotes/origin/release/v9.9.9");
+    release.git("update-ref", "refs/remotes/origin/release/v9.9.8", release.releaseTip);
+    const rejected = release.runGate();
+    assert.equal(rejected.status, 1, `${rejected.stdout}\n${rejected.stderr}`);
+    assert.ok(
+      rejected.stderr.includes(
+        `auditedCommit must be an ancestor of HEAD or of origin/release/v9.9.9: ${release.auditedCommit}`
+      ),
+      rejected.stderr
+    );
+  } finally {
+    rmSync(release.root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
 test("provider asset provenance gate binds auditedCommit to the physical provider snapshot", () => {
   const fixture = makeFixture();
   try {
@@ -625,7 +708,10 @@ test("repository provider asset manifest covers the audited 147-file snapshot", 
     // FlexAI (#22595) adds its black/white logomarks, proven by SVG path-data match: 149 → 151.
     // inf-code adds one unresolved logomark built from the official Token
     // Infinity InfCode vector logo (#18820): 151 → 152.
-    /152\/152 registered; proven=74 probable=72 unresolved=6; duplicate-groups=1/
+    // Deepgram brand update (#23900) moves one proven theSVG mark to the current
+    // contributor-supplied mark with no pinned upstream source: proven 74 → 73,
+    // unresolved 6 → 7.
+    /152\/152 registered; proven=73 probable=72 unresolved=7; duplicate-groups=1/
   );
 });
 

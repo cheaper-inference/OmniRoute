@@ -9,6 +9,7 @@ import {
   notePhaseFirstUpstreamByte,
   notePhaseRetryDecision,
   notePhaseRetryDispatch,
+  notePhaseRetrySendStarted,
   notePhaseSelectedAttempt,
   parsePhaseTiming,
   readPhaseTimingSnapshot,
@@ -201,4 +202,19 @@ test("parsePhaseTiming rejects malformed snapshots and strips unknown members", 
     }),
     null
   );
+});
+
+test("retry dispatch records the physical send and leaves an admission refusal pending", () => {
+  const snapshot = runWithPhaseAttemptContext(() => {
+    notePhaseRetryDecision({ retry: 1, decidedAt: 100, reason: "empty turn" });
+    notePhaseRetrySendStarted(145, "conn-2");
+    notePhaseRetryDecision({ retry: 2, decidedAt: 200, reason: "empty turn" });
+    return readPhaseTimingSnapshot();
+  });
+  assert.ok(snapshot);
+  assert.equal(snapshot.retryDecisions[0].dispatchedAt, 145);
+  assert.equal(snapshot.retryDecisions[0].dispatchDelayMs, 45);
+  assert.equal(snapshot.retryDecisions[0].connectionId, "conn-2");
+  assert.equal(snapshot.retryDecisions[1].dispatchedAt, null);
+  assert.equal(snapshot.retryDecisions[1].dispatchDelayMs, null);
 });

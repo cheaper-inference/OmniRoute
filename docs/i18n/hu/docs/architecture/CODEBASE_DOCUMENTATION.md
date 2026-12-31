@@ -204,7 +204,7 @@ src/app/api/services/
 
 Megfelelő műszerfal UI: `src/app/(dashboard)/dashboard/providers/services/` — kétlapos oldal (CLIProxyAPI + 9Router). Fordított proxy a 9Router beágyazott UI: `src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts` számára
 
-Mélymerülés: `docs/frameworks/EMBEDDED-SERVICES.md`
+Mély merülés: `docs/frameworks/EMBEDDED-SERVICES.md`
 
 #### 3.1.3 `src/app/api/v1/` — OpenAI-kompatibilis nyilvános API
 
@@ -282,7 +282,7 @@ Mindig ezeken a modulokon keresztül importáljon adatokat, szinkronizálást, O
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `services/`       | Beágyazott szolgáltatások keretrendszere: `ServiceSupervisor.ts` (általános gyermekfolyamat-felügyelő műveletzárral, gyűrűs pufferrel, állapotellenőrzővel), `bootstrap.ts` (folyamatszintű regisztráció és automatikus indítás), `registry.ts` (eszköz → felügyeleti térkép), `apiKey.ts` (AES-256-GCM kulcstároló), `ringBuffer.ts` (periódusos modellszinkronizálás), `modelSync.ts` körkörös napló (5 qj), MB circular `healthCheck.ts` (HTTP ). szonda), `types.ts`, `embedWsProxy.ts` (WebSocket proxy), `installers/{ninerouter,cliproxy}.ts`. Lásd `docs/frameworks/EMBEDDED-SERVICES.md`                                                                              |
 | `agentSkills/`    | Agent Skills katalógus + generátor: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → írja `skills/{id}/SKILL.md`), `openapiParser.ts` ( REST végpontokat bont ki OpenAPI specból), `cliRegistryParser.ts` ( CLI alparancsokat bont ki bin/cli-registry ből ), `schemas.ts` Zod, ListQuerySchemaSkillCoverageSchemaGenerateBodySchema), `types.ts` (AgentSkill, AgentSkillSchemaSkillMarkdownSkillCoverageGeneratorReport). Felhasználják REST útvonalak (`/api/agent-skills/*`), MCP eszközök (`omniroute_agent_skills_*`) és A2A skill `list-capabilities`. Lásd [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Képességi keret: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plusz `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `skills/`         | Képességi keret: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `spend/`          | `batchWriter.ts` (mögött író puffer)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `system/`         | Rendszerszintű segítők                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -324,7 +324,7 @@ Az áttelepítések során létrehozott táblázatok (összesen 123):
 
 ### 3.3 `src/domain/` — Domain réteg
 
-Domain szolgáltatások és értékelési szerződések. Egyes modulokat az élő kérés elérési útja hív meg; mások önálló szerződések maradnak. Ne feltételezze, hogy ez az egész könyvtár mentes I/O tól, vagy hogy az egyes modulok megváltoztatása befolyásolja a termelési útválasztást.
+Domain szolgáltatások és értékelési szerződések. Egyes modulokat az élő kérés elérési útja hív meg; mások önálló szerződések maradnak. Ne feltételezze, hogy ez az egész könyvtár mentes I/O tól, vagy hogy minden modul módosítása hatással van a termelési útválasztásra.
 
 Az élő szabályzat felületei `src/shared/utils/apiKeyPolicy.ts` és `src/sse/handlers/chat/resolvedModelPolicy.ts`. Az élő kombinált kezelés és a célfelbontás `open-sse/services/combo.ts` használja. A tesztelt `policyEngine.ts` és `comboResolver.ts` szerződések `src/lib/container.ts` együtt nem a vizsgált csevegési kérelem elérési útvonalának bekötését jelentik. Útvonalmódosítás tervezésekor tartsa őket elkülönítve az aktív felületektől.
 
@@ -338,7 +338,7 @@ Az élő szabályzat felületei `src/shared/utils/apiKeyPolicy.ts` és `src/sse/
 | `comboResolver.ts`                         | Fenntartott kombinált kiválasztási szerződés       |
 | `connectionModelRules.ts`                  | Csatlakozásonkénti modellszűrők                    |
 | `modelAvailability.ts`                     | A modell elérhetőségének ellenőrzése               |
-| `degradation.ts`                           | Csökkentett módú átmenetek                         |
+| `degradation.ts`                           | Degradált módú átmenetek                           |
 | `providerExpiration.ts`                    | Lejárt account/key észlelés                        |
 | `quotaCache.ts`                            | Gyorsítótárazott kvótadöntések                     |
 | `responses.ts`, `omnirouteResponseMeta.ts` | Válaszforma segítők                                |
@@ -348,7 +348,7 @@ Az élő szabályzat felületei `src/shared/utils/apiKeyPolicy.ts` és `src/sse/
 
 ### 3.4 `src/server/` — Csak szerver
 
-Nem importálható az ügyfélösszetevőkből.
+Nem importálható a kliens összetevőkből.
 
 ```
 server/
@@ -373,7 +373,7 @@ Fókuszált alkönyvtárra bontva:
 - `contracts/` — nyilvános API szerződések kiszállítása npm címre.
 - `types/` — megosztott TS típusok.
 - `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`, `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`, `cors.ts`, `featureFlags.ts`, `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts` `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`, `nodeRuntimeSupport.ts`, `rateLimiter.ts` `parseApiKeys.ts` `providerHints.ts` `releaseNotes.ts` `providerModelAliases.ts` `a11yAudit.ts` plusz műszerfal hooks/components a `services/`, `network/`, `middleware/`, `schemas/`, `hooks/` `components/`.
-- `components/` — a műszerfal komponens API (`index.tsx` hordó: `Button`, `Input`, `Select`, `Modal`, `Card`, `DataTable`, …). A primitívek a szállított készlet adapterei (`packages/ui-kit`, a komponens alútvonala, például `@omniroute/ui-kit/button` importálja), így a képernyők megtartják az importálást, miközben a jelölés a készleté. A shell `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx` (kit `SidebarProvider`/`SidebarInset`) `Sidebar.tsx` és `Header.tsx`; az ikonok `Icon.tsx` és `constants/iconMap.ts` mennek keresztül. Lásd: `docs/architecture/DESIGN_SYSTEM.md`.
+- `components/` — a műszerfal komponens API (`index.tsx` hordó: `Button`, `Input`, `Select`, `Modal`, `Card`, `DataTable`, …). A primitívek a szállított készlet adapterei (`packages/ui-kit`, a komponens alútvonala, például `@omniroute/ui-kit/button` importálja), így a képernyők megtartják az importálást, miközben a jelölés a készleté. A shell `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx` (kit `SidebarProvider`/`SidebarInset`) `Sidebar.tsx` és `Header.tsx`; az ikonok `Icon.tsx` és `constants/iconMap.ts` mennek keresztül. Lásd `docs/architecture/DESIGN_SYSTEM.md`.
 
 ---
 
@@ -394,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -419,7 +419,7 @@ open-sse/
 
 ### 4.2 `open-sse/executors/`
 
-170 legfelső szintű végrehajtó modul (`*.ts` mínusz `base.ts`, `index.ts` és tesztek — a count `npm run check:docs-counts` intézkedések). Minden végrehajtó osztály kiterjeszti `BaseExecutor` (`base.ts`), közvetlenül vagy `DefaultExecutor` vagy egy másik végrehajtón keresztül; a többi modul szolgáltatónkénti segítők (eszközsémák, fetch/TTS adapterek, quirk-kezelők). A végrehajtók közé tartozik:
+170 legfelső szintű végrehajtó modul (`*.ts` mínusz `base.ts`, `index.ts` és tesztek — a count `npm run check:docs-counts` intézkedések). Minden végrehajtó osztály kiterjeszti `BaseExecutor` (`base.ts`), közvetlenül vagy `DefaultExecutor` vagy más végrehajtón keresztül; a többi modul szolgáltatónkénti segítők (eszközsémák, fetch/TTS adapterek, quirk kezelők). A végrehajtók közé tartozik:
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex` `vertex` `commandCode` `cursor` `default` `devin-cli` `muse-spark-web` `nlpcloud` `opencode` `perplexity-web` `petals` `pollinations` `qoder` `devin-desktop` `claudeIdentity.ts` ) `index.ts`
 
@@ -461,10 +461,10 @@ Fénypontok (a teljes lista `open-sse/services/` alatt):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 egyedi eszköz** vezetékes `server.ts` -ban (45 kanonikus `schemas/tools.ts` -ben + memória, készségek, GitHub-készségek, pool, gamification, plugin, Notion, Obsidian, helyi korpusz és tömörítési modulok — unió `countUniqueMcpTools`-vel számolva).
+- **Eszközök** vezetékes `server.ts`-ban: a kanonikus készlet `schemas/tools.ts` -ben, valamint a memória, a készségek, az ügynök-készségek, a GitHub-készségek, a pool, a gamification, a plugin, Notion, Obsidian, a helyi korpusz, a tömörítés és a Rosebud modulok. `countUniqueMcpTools` minden szerszámnevet egyszer számol.
 - **3 szállítás** : stdio, HTTP streamelhető, SSE.
-- **33 távcső** futásidejű — alaplistában érvényesítve `src/shared/constants/mcpScopes.ts` ben, a teljes készlet az egyes eszközmodulok által deklarált hatókörök egyesítése.
-- Audit tábla: `mcp_tool_audit` ( `audit.ts` népesíti be).
+- **Hatókör** futás közben kényszerítve: az alaplista `src/shared/constants/mcpScopes.ts`-ban van, a teljes készlet pedig az egyes eszközmodulok által deklarált hatókörök uniója.
+- Ellenőrzési táblázat: `mcp_tool_audit` ( `audit.ts` népesíti be).
 - Fájlok: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plusz tesztek a `__tests__/` alatt.
 - A teljes szerszámkatalógusért lásd [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
 

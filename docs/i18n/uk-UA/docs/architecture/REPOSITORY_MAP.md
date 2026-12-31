@@ -484,14 +484,13 @@ scripts/
 | `payloadRules.json`                      | Правила корисного навантаження вгорі (`open-sse/services/payloadRules.ts`)                                                  |
 | `cli-tools-manifest.json`                | Маніфест інтегрованих інструментів CLI (`bin/cli/cli-manifest.mjs`)                                                         |
 | `alibaba-free-tier-allowlist.json`       | Безкоштовний список моделей Alibaba                                                                                         |
-| `ci/toolchain.json`                      | Версії інструментарію CI                                                                                                    |
+| `ci/toolchain.json`                      | версії інструментарію CI                                                                                                    |
 | `quality/quality-baseline.json`          | Багатометрична базова лінія храпового механізму (покриття, попередження, дублювання, …)                                     |
 | `quality/*-baseline.json`                | Заморожені базові лінії для окремих воріт (складність, дублювання, розмір файлу, зрізи перевірки типу, виявлення тестів, …) |
 | `quality/*-allowlist.json`               | Списки дозволених шлюзів (залежності, ліцензії, атрибуція AI, тести забутого брата тощо)                                    |
 | `quality/eslint-suppressions.json`       | Заморожені придушення ESLint, застосовані `npm run lint`                                                                    |
 | `quality/gate-manifest.json`             | Маніфест шлюзу перевірено `scripts/quality/gate-manifest.mjs`                                                               |
 | `quality/vitest-exclusions.json`         | Карантинна інвентаризація для `vitest.quarantine.config.ts`                                                                 |
-| `quality/skill-templates/`               | Канонічні шаблони SKILL.md перевірено `scripts/quality/check-skill-contract.mjs`                                            |
 | `quality/release-acceptance.schema.json` | Схему підтвердження випуску-прийняття — див. [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                   |
 | `release/`                               | Узгодження журналу змін і власний маніфест wreq-js, перелік ліцензій і сповіщень                                            |
 

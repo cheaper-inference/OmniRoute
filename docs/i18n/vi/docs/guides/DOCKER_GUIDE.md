@@ -229,34 +229,34 @@ Các biến môi trường liên quan:
 docker compose up -d --scale redis=0
 ```
 
-## Compose cho môi trường production
+## Soạn sản xuất
 
-Để chạy một bản snapshot production độc lập song song với môi trường dev, hãy sử dụng `docker-compose.prod.yml`.
+Để có ảnh chụp nhanh sản xuất riêng biệt chạy cùng với nhà phát triển, hãy sử dụng `docker-compose.prod.yml`.
 
-| Chi tiết                | Giá trị                                                                                          |
-| ----------------------- | ------------------------------------------------------------------------------------------------ |
-| Tệp                     | `docker-compose.prod.yml`                                                                        |
-| Cổng dashboard mặc định | `PROD_DASHBOARD_PORT=20130` (được ánh xạ tới `${DASHBOARD_PORT:-20128}` nội bộ)                  |
-| Cổng API mặc định       | `PROD_API_PORT=20131`                                                                            |
-| Image                   | `omniroute:prod` (được build từ target `runner-cli`)                                             |
-| Container Redis         | `omniroute-redis-prod` (`redis:8.6.2`, volume `redis-prod-data` chuyên dụng)                     |
-| Volume dữ liệu          | `omniroute-prod-data` (có tên, được duy trì qua các lần build lại)                               |
-| Kiểm tra tình trạng     | `node healthcheck.mjs` + `redis-cli ping`, với `depends_on` được ràng buộc theo tình trạng Redis |
+| Chi tiết                      | Giá trị                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------ |
+| Tài liệu                      | `docker-compose.prod.yml`                                                            |
+| Cổng bảng điều khiển mặc định | `PROD_DASHBOARD_PORT=20130` (ánh xạ tới `${DASHBOARD_PORT:-20128}` nội bộ)           |
+| Cổng API mặc định             | `PROD_API_PORT=20131`                                                                |
+| Hình ảnh                      | `omniroute:prod` (được xây dựng từ mục tiêu `runner-cli` )                           |
+| thùng chứa Redis              | `omniroute-redis-prod` (`redis:8.8.5`, âm lượng `redis-prod-data` chuyên dụng)       |
+| Khối lượng dữ liệu            | `omniroute-prod-data` (được đặt tên, tồn tại qua các lần xây dựng lại)               |
+| Kiểm tra sức khỏe             | `node healthcheck.mjs` + `redis-cli ping`, với `depends_on` kiểm soát sức khỏe Redis |
 
 Cách sử dụng:
 
 ```bash
-# Build và khởi động stack production
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Theo dõi log theo thời gian thực
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Dừng và gỡ bỏ (giữ lại các volume)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Stack production chạy song song với compose dev (tên container, cổng và volume khác nhau), vì vậy bạn có thể tiếp tục lặp lại quá trình phát triển cục bộ trong khi môi trường production vẫn hoạt động.
+Ngăn xếp sản phẩm chạy song song với soạn thảo của nhà phát triển (các tên vùng chứa, cổng và ổ đĩa khác nhau), vì vậy bạn có thể tiếp tục lặp lại cục bộ trong khi quá trình sản xuất vẫn tiếp tục.
 
 ## Các giai đoạn của Dockerfile
 
@@ -459,10 +459,10 @@ Các bảng tunnel endpoint (Cloudflare, Tailscale, ngrok) có thể được hi
 
 ## Thẻ hình ảnh
 
-| Hình ảnh                     | Nhãn     | Kích cỡ | Sự miêu tả                                                        |
-| ---------------------------- | -------- | ------- | ----------------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | Cao nhất** được xuất bản** SemVer ổn định (không phải git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | Ghim lớp thẻ này cho GitOps                                       |
+| Hình ảnh                     | Nhãn     | Kích cỡ           | Sự miêu tả                                                        |
+| ---------------------------- | -------- | ----------------- | ----------------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB được nén | Cao nhất** được xuất bản** SemVer ổn định (không phải git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB được nén | Ghim lớp thẻ này cho GitOps                                       |
 
 Các hình ảnh tương tự được xuất bản lên ba kho lưu trữ, với cùng một bản tóm tắt cho mỗi kiến trúc: `cheaperinference/omniroute` (Docker Hub, tổ chức Suy luận rẻ hơn, từ 3.8.53 trở đi), `ghcr.io/cheaper-inference/omniroute` và `diegosouzapw/omniroute` kế thừa, lưu giữ lịch sử kéo của nó và vẫn nhận được mọi bản phát hành. Triển khai `diegosouzapw/omniroute` hiện tại tiếp tục cập nhật; chuyển đổi tên hình ảnh là tùy chọn. Kênh phát hành trước `:next` / `:next-web` bên dưới chỉ được xuất bản lên `diegosouzapw/omniroute` và GHCR.
 

@@ -103,7 +103,7 @@ OmniRoute ሦስት የተለያዩ ግን ተዛማጅ የመቋቋም ዘዴ�
 
 **የዥረት ይዘት መሸጫዎች መለያውን አያቀዘቅዙም።** የይዘት-ድንጋዩ ጠባቂ (`open-sse/utils/streamHandler.ts`) በጊዜው ምንም የሞዴል ውፅዓት ያልላከውን ዥረት ሲሰጥ፣ `markAccountUnavailable()` በግንኙነቱ ላይ ስህተቱን ይመዘግባል ነገር ግን ምንም ማቀዝቀዣ አላስቀመጠም፡ ድንኳኑ የዚያ ጥያቄ ነው፣ ብዙ ጊዜ የረጅም ጊዜ የማመዛዘን ለውጥ ገና ምንም ውጤት የለም። ኦፕሬተሮች በ `resilienceSettings.streamStallCooldown.enabled` (ነባሪ `false`) መርጠው መግባት ይችላሉ።
 
-**ለ `p2c` መለያ ምርጫ የመርጦ መግቢያ መዘግየት ምልክት።** እያንዳንዱ የተላከ ሙከራ ጊዜውን-ወደ-መጀመሪያ-ባይት እና ውጤቱን በእያንዳንዱ ግንኙነት (እና በግንኙነት + ሞዴል) በማስታወሻ ውስጥ በሚሽከረከር መስኮት ውስጥ ይመዘግባል-የመጨረሻዎቹ 20 ናሙናዎች በ 15 ደቂቃዎች ውስጥ (`open-sse/services/connectionLatencyTracker.ts`፣ ከ `safeLogEvents()` በ `src/sse/handlers/chatHelpers.ts` ተመዝግቧል)። `resilienceSettings.p2cLatency.weight` `0` በላይ ሲሆን (ከ0-20፣ ነባሪ `0` = ጠፍቷል) `compareP2CConnections()` በ `src/sse/services/auth.ts` ውስጥ ለእያንዳንዱ ጥንድ እጩ እስከ `weight` ነጥብ ይጨምራል። ግማሹ ከላቲነት የሚመጣው ለፈጣኑ እጩ ሬሾ ነው (ሁለት ጊዜ ቀርፋፋ ሙሉውን ግማሽ ይወስዳል) እና ግማሹ ከጥቅልል ስህተት መጠን። ቃሉ ተፈጻሚ የሚሆነው ሁለቱም እጩዎች ቢያንስ 3 ናሙናዎች ሲኖራቸው ብቻ ነው፣ ስለዚህ አዲስ ሂሳቦች አይቀጡም እና ጣሪያው ከኮታ ከተከለከለው እና በኮታ ከተሟጠጠ ቅጣቶች በታች ይቆያል። ምንም የራሱ ወረዳ አይጨምርም፡ ያልተሳኩ መለያዎች አሁንም የሚስተናገዱት በማቀዝቀዝ፣ በመቆለፊያ እና በሰባሪ ንብርብሮች ነው። በ `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` ያዋቅሩት።
+**ለ `p2c` መለያ ምርጫ የመርጦ መግቢያ መዘግየት ምልክት።** እያንዳንዱ የተላከ ሙከራ ጊዜውን-ወደ-መጀመሪያ-ባይት እና ውጤቱን በእያንዳንዱ ግንኙነት (እና በግንኙነት + ሞዴል) በማስታወሻ ውስጥ በሚሽከረከር መስኮት ውስጥ ይመዘግባል-የመጨረሻዎቹ 20 ናሙናዎች በ 15 ደቂቃዎች ውስጥ (`open-sse/services/connectionLatencyTracker.ts`፣ ከ `safeLogEvents()` በ `src/sse/handlers/chatHelpers.ts` ተመዝግቧል)። `resilienceSettings.p2cLatency.weight` `0` በላይ ሲሆን (ከ0-20፣ ነባሪ `0` = ጠፍቷል) `compareP2CConnections()` በ `src/sse/services/auth.ts` ውስጥ ለእያንዳንዱ ጥንድ እጩ እስከ `weight` ነጥብ ይጨምራል። ግማሹ ከላቲነት የሚመጣው ለፈጣኑ እጩ ሬሾ ነው (ሁለት ጊዜ ቀርፋፋ ሙሉውን ግማሽ ይወስዳል) እና ግማሹ ከጥቅልል ስህተት መጠን። ቃሉ ተፈጻሚ የሚሆነው ሁለቱም እጩዎች ቢያንስ 3 ናሙናዎች ሲኖራቸው ብቻ ነው፣ ስለዚህ አዲስ ሂሳቦች አይቀጡም እና ጣሪያው ከኮታ ከተከለከለው እና በኮታ ከተሟጠጠ ቅጣቶች በታች ይቆያል። ያ ደንብ ማለት ዘገምተኛ መለያ ሞክሮ ከማያውቀው ጋር ያለውን ትስስር ያቆያል፣ ስለዚህ ያልተሞከረው የመጀመሪያ ናሙናዎችን በጭራሽ አያገኝም። `p2cLatency.oneSidedFloorMs` (ከ0-600000፣ ነባሪ `0` = ጠፍቷል) ወደ አንድ-ጎን ንጽጽር መርጧል፡ አንድ እጩ ብቻ 3 ናሙናዎች ሲኖረው፣ አማካይ TTFB ከወለሉ በላይ ከሆነ፣ ከወለሉ ላይ የሚለካ ከሆነ (ወለሉ ሁለት ጊዜ ሙሉውን ግማሽ ይወስዳል) እና የስህተት መጠኑ ግማሽ ከሆነ የቆይታ ጊዜ ቅጣት ይወስዳል። ያልተሞከረው እጩ ፈጽሞ አይቀጣም. ምንም የራሱ ወረዳ አይጨምርም፡ ያልተሳኩ ሂሳቦች አሁንም የሚስተናገዱት በማቀዝቀዝ፣ በመቆለፍ እና በሰባሪ ንብርብሮች ነው። ባለ አንድ ጎን ወለል ለመጨመር በ `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` ወይም `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` ያዘጋጁት።
 
 **የማመዛዘን ፍሬሞች የይዘት-ስቶል በጀትን እንደገና ያስጀምራሉ።** የማመዛዘን ሞዴል ለመጀመሪያ ጊዜ ከሚታየው ማስመሰያው በፊት ለደቂቃዎች ማሰብ ይችላል Claude የአስተሳሰብ ፅሁፋቸው ባዶ ሊሆን የሚችል `thinking_delta` ፍሬሞችን ያሰራጫል፣ እና ምላሾች API አንድ የማመዛዘን ንጥል ነገርን በሌላ ያሰራጫል። `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) እነዚህን ክፈፎች ያውቃል፣ እና ጠባቂው ተራውን ከመሰረዝ ይልቅ በእያንዳንዱ ላይ በጀቱን እንደገና ይጀምራል። እነሱ አሁንም የሞዴል ውፅዓት አይደሉም፣ ስለዚህ በምክንያት ብቻ የሚያልቅ ተራ አሁንም ባዶ እንደሆነ ይነገራል፣ እናም ማመዛዘን አቁሞ የልብ ምት ብቻ የሚልክ ተራ ጠባቂውን ያናግራል።
 
@@ -118,6 +118,16 @@ OmniRoute ሦስት የተለያዩ ግን ተዛማጅ የመቋቋም ዘዴ�
 እነዚህ ምስክርነቶች እስኪቀየሩ ወይም አንድ ኦፕሬተር ዳግም እስኪያዘጋጃቸው ድረስ ይቆያሉ። የተርሚናል ግዛቶችን ጊዜያዊ የማቀዝቀዝ ሁኔታን አይፃፉ።
 
 **ሰነፍ ማገገም;** `rateLimitedUntil` ካለፈ በኋላ ግንኙነቱ እንደገና ብቁ ይሆናል። በተሳካ አጠቃቀም ላይ፣ `clearAccountError()` ሁሉንም የስህተት መስኮች ያጸዳል።
+
+### በግንኙነት የማቀዝቀዝ መርጦ መውጣት (`disableCooling`፣ #2997)
+
+`providerSpecificData.disableCooling === true` ግንኙነቱን በእያንዳንዱ ጊዜያዊ አለመሳካት እንዲሰራ ያደርገዋል። ስህተቱ አሁንም ተመዝግቧል (`lastError`፣ `errorCode`)፣ ግን፡-
+
+- የማያቋርጥ ቅዝቃዜ በጭራሽ አይጣበቅም: `buildMergedConnectionUpdate()` በ `src/lib/db/providers.ts` የወደፊት `rateLimitedUntil`, አላፊ `testStatus` (`unavailable` / `rate_limited`) እና `backoffLevel` በ `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), የትኛውም ጸሃፊ ያዘጋጃቸዋል; `setConnectionRateLimitUntil()` ምንም-op ነው;
+- ባንዲራውን ማንቃት ቀድሞውንም የነበረውን ያጸዳል፣ እና `clearCoolingForOptedOutConnections()` በሚነሳበት ጊዜ እንደዚህ ያሉ ረድፎችን ያጸዳል።
+- የሞዴል መቆለፊያዎች (`lockModel`፣ `lockExactModel`፣ `recordModelLockoutFailure`፣ `isModelLocked`) ፣ Codex ልጅ (codex/spark) ማቀዝቀዣዎች ፣ በግንኙነት ላይ ያለው የወረዳ ቆራጭ ፣ ኮምቦ በግንኙነት ማቀዝቀዣ መከታተያ ፣ የመለያ ሴማፎር ብሎክ እና የፍጥነት ገደብ አስተዳዳሪ ወደላይ የሚሄደው `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`፣ 2s cache) ማንበብ ላፍታ ያቆማል።
+
+የተርሚናል ግዛቶች (`banned`, `expired`, `credits_exhausted`, `deactivated`) አሁንም ግንኙነቱን ያውጡታል, እና Claude "ተጨማሪ አጠቃቀምን አግድ" የወጪ ጠባቂ (`lastErrorSource: "extra_usage"`), እሱም ከማቀዝቀዝ ይልቅ ኦፕሬተር ፖሊሲ ነው. አቅራቢ-ሰፊ ስልቶች (የአቅራቢ ወረዳ ተላላፊ፣ የአቅራቢው ማቀዝቀዣ መስኮት) ምንም አይነኩም።
 
 ### Claude OAuth የአጠቃቀም ግድግዳ፡ ዝቅተኛ ቅድሚያ የሚሰጠው ሌይን + የክፍለ-ጊዜ ገደብ ዳግም ማስጀመር
 
@@ -204,6 +214,18 @@ OmniRoute ሦስት የተለያዩ ግን ተዛማጅ የመቋቋም ዘዴ�
 ከ #7274 በፊት፣ `resolveSessionAffinityTtlMs()` `codex` በስተቀር ለእያንዳንዱ አገልግሎት አቅራቢ ለ `0` በከባድ ዋስትና ተሰጥቷል፣ ስለዚህ የ TTL መቼት (እና የክፍለ-ጊዜው ራስጌዎች) ምንም እንኳን የመሰካት ዘዴ እና ራስጌ ማውጣት ቀድሞውንም አቅራቢ-አግኖስቲክ ቢሆንም ምንም ውጤት አልነበራቸውም። ማስተካከያው ቀደም ብሎ መመለስን አስወግዷል; TTL አሁን በአለምአቀፍ ደረጃ ከ `0` በላይ ከተቀመጠ ለእያንዳንዱ አገልግሎት አቅራቢዎች በአንድነት ተፈጻሚ ይሆናል።
 
 ሶስቱ የክፍለ-ጊዜ-ግንኙነት ራስጌዎች ወደላይ የሚተላለፉ — አስፈፃሚዎች የደንበኛ ራስጌዎችን ከማለፍ ይልቅ የራሳቸውን የወራጅ ራስጌዎች ከባዶ ይገነባሉ፣ስለዚህ ይህ ውስጣዊ ትስስር መታወቂያ ብቻ ሆኖ ይቆያል።
+
+### የምስክር ወረቀት ከተሻረ በኋላ (`revokedCredentialFailover`) አለመሳካቱ
+
+**ወሰን፡** አንድ ደንበኛ ጥያቄ (እያንዳንዱ የጥምር ጥያቄ ኢላማ ይጋራዋል)። መርጦ መግባት; መቅረት ወይም `any-account` ነባሪው አለመሳካቱን ያቆያል።
+
+**ዓላማ፡-** አንድ መለያ በስረዛ-ክፍል 401 (`token_invalidated`, `token_revoked`, ውድቅ የተደረገ የማደስ ምልክት, የቦዘነ መለያ) ሲመልስ, ነባሪው ራውተር በሚቀጥለው መለያ ላይ ጥያቄውን ይመልሰዋል. አንድ የላይኛው የስራ ቦታ (ለምሳሌ በርካታ ChatGPT Business/Team መቀመጫዎች) ለሚጋሩ OAuth ወንበሮች፣ በተሻረው ወንበር ላይ በተመሳሳይ የስራ ቦታ ወንድም እህት መቀመጫ ላይ የጀመረውን ውይይት እንደገና ያዘጋጃል። 401 ን ብቅ ያሉ ኦፕሬተሮች ያንን ውድቀት ሊገድቡ ወይም ሊያጠፉት ይችላሉ።
+
+- መቼት `revokedCredentialFailover: { mode, providers }` — `mode` `any-account` (ነባሪ) ነው፣ `other-workspace` (ተመሳሳይ `providerSpecificData.workspaceId` ያላቸውን መለያዎች ዝለል፣ Codex እሴት እንደ `chatgpt-account-id` ይልካል) ወይም `none` (ሌላ የአቅራቢው መለያ የለም፣ ደንበኛው 401 ያገኛል)። `providers` በአንድ አቅራቢ `mode` ይሽራል። መርሐ `src/shared/validation/settingsSchemas.ts`; ጥራት `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- ማስፈጸሚያ `src/sse/handlers/chat/revokedCredentialFailover.ts` (ክላሲፋየር እና የጥያቄ-ወሰን ጠባቂ)፣ በ `src/sse/handlers/chat.ts` ውስጥ ወደ `handleSingleModelChat` ተሽሯል። የጥምር ዒላማ የጥበቃ ብሎኮች በአካባቢው መልስ በ `revoked_credential_failover_blocked`, በጥያቄ-ወሰን ኮድ ነው, ስለዚህ ያልደወለው መለያ አይቀዘቅዝም.
+- በጥያቄ ውስጥ ያለው አለመሳካት ብቻ ነው የሚለወጠው። የተሻረው መለያ አሁንም በ `markAccountUnavailable` እና እንደበፊቱ የማደስ ዱካ ምልክት ተደርጎበታል፣ እና በኋላ ላይ ጥያቄ በመደበኛነት ይተላለፋል። የስራ ቦታ መታወቂያ የሌላቸው መለያዎች በጭራሽ እንደ መጋራት አይቆጠሩም። በጣም የሚፈቀድ ከሆነ `none` ይጠቀሙ።
+
+የድጋፍ ጠባቂ `tests/unit/revoked-credential-failover.test.ts`.
 
 ### ልዩ የሚተዳደር ክፍለ ጊዜ ግንኙነት ኪራይ ውል
 
@@ -299,6 +321,25 @@ _ይዘረዝራል_) — አዲሱ ካርድ _መለኪያዎቹን ያዋቅ�
 **በስኬት የሚቀንስ መልሶ ማገገም፦** መልሶ ማገገም **በጊዜ ማብቂያ ብቻ** አይደለም። ጤናማ ምላሽ የሞዴሉን የአለመሳካት ቆጠራ ወደ ታች ይመልሰዋል፤ ስለዚህ በመካከለኛው የጊዜ መስኮት ያገገመ ሞዴል መጨመሩን ያቆማል (እና መቆለፊያው ይጸዳል) ቆጣሪው ከመጠናቀቁ በፊት። በተሳካ የጥምረት ዒላማ ላይ `open-sse/services/combo.ts` `decayModelFailureCount()`ን
 (`open-sse/services/accountFallback.ts`) ይጠራል፤ ይህም የተቀመጠውን
 `failureCount` **በግማሽ** ይቀንሳል (`Math.floor(failureCount / 2)`)፤ ወደ `0` ሲደርስ የመቆለፊያ መዝገቡ ሙሉ በሙሉ ይሰረዛል። ተጓዳኙ `recordModelLockoutFailure()` በመጨመሪያ መስኮቱ ውስጥ በሚከሰቱ አለመሳካቶች ላይ ቆጠራውን ይጨምራል (እና የማቀዝቀዣ ጊዜውን ያሳድጋል)። ይህ በስኬት የሚቀንስ መልሶ ማገገም ከመደበኛው የጊዜ ማብቂያ በተጨማሪ ነው — ሁለቱም መንገዶች ሞዴልን እንደገና ሊያነቁ ይችላሉ።
+
+### ቁልፍ ተሻጋሪ ሞዴል ማቀዝቀዝ (መርጦ መግባት፣ በነባሪ ጠፍቷል)
+
+**ወሰን፡** የአቅራቢ + ሞዴል፣ በሁሉም የዚያ አቅራቢ connection/key ።
+
+**ዓላማ፡-** አንድ ነጠላ አላፊ ወደ ላይ የሚወጣ መውጫ በቁልፍ ገንዳው መጠን እንዳይባዛ ያቁሙ። የተለያዩ የአቅራቢዎች ቁልፎች ለተመሳሳይ ሞዴል ጊዜያዊ የአገልጋይ ስህተት ሲመልሱ፣ በተቀሩት ቁልፎች ውስጥ ማሽከርከር በተመሳሳዩ ውድቀት ላይ የሚደረጉ ሙከራዎችን ሁሉ ያቃጥላል። ጠባቂው ከተጓዘ በኋላ ሞዴሉን ALL ቁልፎች ላይ ለአጭር ጊዜ ያቀዘቅዘዋል ስለዚህ ወደ ወንድም እህት ሞዴል ወይም ወዲያውኑ ኢላማ ያደርጋል። በተመሳሳይ አቅራቢ ላይ ያሉ ሌሎች ሞዴሎች ብቁ ሆነው ይቆያሉ።
+
+**ትግበራ፡** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config)፣ ከ `markAccountUnavailable()` በ `src/sse/services/auth.ts` የተመዘገበ፣ በ `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` በ `open-sse/services/accountFallback.ts` የተማከረ፣ እና በ `clearModelLock()` የጸዳ፣ `decayModelFailureCount()` (ጤናማ ምላሽ) እና `clearAllModelLockouts()`። `scanTransientModelLock()` እና የኮምቦ ማቀዝቀዣ ረዳት ምክንያቱን `cross_key_model_cooldown` ለአጭር ጥምር ድጋሚ ሙከራዎች ጊዜያዊ እንደሆነ ይመድባሉ።
+
+**ተለዋዋጮች**
+
+- ጠፍቷል `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` በስተቀር (ነባሪ `false`)።
+- ጉዞዎች >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` በኋላ ብቻ (ነባሪ `2`)** የተለየ** `connectionId` s ተመሳሳዩን `(provider, model)` ወድቋል በ `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` ውስጥ የብቃት ደረጃ (ነባሪ `120000`)።
+- አንድ ቁልፍ በተደጋጋሚ ሲወድቅ በጭራሽ አያደናቅፈውም; ቅዝቃዜው በሚቀዘቅዝበት ጊዜ ውድቀት መስኮቱ እንደገና ይጀምራል.
+- `429` ፈጽሞ አይቆጠርም, ቢዘረዝርም; ጊዜያዊ 5xx ኮዶች ብቻ ይቀበላሉ (ነባሪ `502,503,504`)።
+- የማቀዝቀዝ ጊዜ `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` ነው (ነባሪ `45000`); expiry ሰነፍ ነው እና ያረጀ failures/entries በማንበብ እና በመፃፍ ተቆርጧል፣ የታሰረ ካርታ ስላላቸው ሁኔታ የማስታወስ ችሎታን አያፈስም።
+- አማራጭ አቅራቢ ማጣሪያ `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (በነጠላ ሰረዝ የተለዩ ቀኖናዊ መታወቂያዎች፣ ያልተቀናበሩ = ሁሉም አቅራቢዎች)።
+
+የድጋፍ ጠባቂ `tests/unit/cross-key-model-cooldown.test.ts`.
 
 **ሁኔታ:** መቆለፊያዎቹ በማስታወሻ ውስጥ ይያዛሉ (በእያንዳንዱ ሂደት ውስጥ `Map`s የሆኑ፣ በ
 `ModelLockoutEntry` የተመደቡ እና በ
@@ -445,9 +486,7 @@ fallback engine ይህንን እንደ `AUTH_ERROR` እንጂ እንደ የኮ�
 
 **ትግበራ፦**
 
-- Registry + matcher፦ `open-sse/config/upstreamStatusRestatement.ts` — በአቅራቢ የተከፋፈለ
-  የደንቦች ዝርዝር (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`)፣ በ`applyStatusRestatement()` የሚመረጥ።
+- የምዝገባ + ማዛመጃ `open-sse/config/upstreamStatusRestatement.ts` — በ `applyStatusRestatement()` በኩል የሚዛመድ የደንቦች ዝርዝር ለእያንዳንዱ አቅራቢ (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`)።
 - የጥሪ ቦታ፦ በ`open-sse/handlers/chatCore.ts` ውስጥ ያለው
   `providerFailure:` block (በ3654ኛው መስመር አካባቢ)፣ `parseUpstreamError()` የupstream
   ምላሽን ከስህተት HTTP ሁኔታ ጋር (`!providerResponse.ok`) ካተነተነ በኋላ እና
@@ -498,40 +537,8 @@ excludeMarkers, defaultRetryAfterMs}`)፣ በ`applyStatusRestatement()` የሚ�
 (scope `"connection"`፣ reason `quota_exhausted`፣ በፍጹም `permanent` አይደለም፣ በፍጹም
 `creditsExhausted` አይደለም — ወደፊት scope `"connection"`ን ከቋሚ የaccount ሁኔታ ጋር እንዳይጣመር የሚከላከል መከላከያ)። ሁለት ተጠቃሚዎች ይህንን ይጠራሉ፦
 
-- **ጽናት** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  ወደ passthrough-provider **በሞዴል ደረጃ** መቆለፊያ
-  ቅርንጫፍ ከመግባት ይልቅ (agentrouter `passthroughModels: true` ስለሆነ
-  → `hasPerModelQuota()` የሚመልሰው `true` ነው)፣ **ጊዜያዊ የግንኙነት ማቀዝቀዣ**
-  ይተገብራል — `testStatus: "unavailable"` + `rateLimitedUntil`፣ በጭራሽ የመጨረሻ
-  ሁኔታ (`credits_exhausted`/`banned`/`expired`) አይሰጥም — ስለዚህ ግንኙነቱ
-  የማረጋገጫ መረጃ በእጅ እንደገና ሳይቀናበር ማቀዝቀዣው እንዳለቀ በራሱ
-  ይመለሳል። `disableCooling: true` ላላቸው ግንኙነቶች ይህ ይዘለላል (#2997)፤
-  ይህ የመሰናከል አማራጭ በምትኩ ወደ በሞዴል ደረጃ መቆለፊያ ይወርዳል (በቅርንጫፉ
-  ላይ ካለው የኮድ አስተያየት የተገለጸው የንድፍ ምርጫ ነው)።
-- **በተመሳሳይ ጥያቄ ውስጥ የኮምቦ ማዞሪያ** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`)፦ ያው ጠባቂ ግንኙነቱን በማስታወሻ
-  ውስጥ ባለው `exhaustedConnections` ስብስብ ውስጥ ያስመዘግባል፤ ቁልፉም
-  `${provider}:${connectionId}` ነው። ይህ የሚዘልለው ቀሪው SAME-REQUEST ዒላማ
-  _ራሱ በራሱ የዒላማ ነገር ላይ ያንኑ ትክክለኛ `connectionId` ካለው ብቻ_ ነው
-  (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` ከ `exhaustedConnections` ፍለጋ በፊት) — ተራ የሞዴል-ዝርዝር ኮምቦ፣
-  የጎን ዒላማዎቹ በራሳቸው የተመደበ `connectionId` ስለሌላቸው እና አንዱ ብቻ
-  በእያንዳንዱ ማሰራጫ ከምላሹ `X-OmniRoute-Selected-Connection-Id` ራስጌ የሚወሰን
-  ስለሆነ፣ ይህን ቁልፍ ግጥሚያ በፍጹም አያገኝም። ለዚህ የተለመደ ሁኔታ፣
-  ቀሪ እግር አሁን የተሟጠጠውን መለያ እንዳይጠቀም የሚያደርገው እውነተኛ
-  ጥበቃ ይህ Set አይደለም — ከላይ ያለው የጽናት ንብርብር ነው (`rateLimitedUntil`
-  የግንኙነቱ የወደፊት ጊዜ ላይ ነው)፣ ከዚህ ውድቀት ጋር ተያይዞ ይህ ጠባቂ
-  `transientRateLimitedProviders`ን ስለሚያግድ ነው (የ"ሁለት-ደረጃ ንድፍ" እና
-  በ `targetExhaustion.ts` ውስጥ ባለው በ
-  `isAgentrouterConnectionQuotaScope` ቅርንጫፍ ላይ ያለውን የኮድ አስተያየት ይመልከቱ)፦ ይህ Set ምልክት
-  ሳይደረግበት ሲቀር፣ `combo.ts` ውስጥ ያለው `allowRateLimitedConnection` የግድ
-  የመፍቀድ ሎጂክ (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) ለአቅራቢው
-  ቀሪ እግሮች አይነሳም፤ ስለዚህ የማረጋገጫ መረጃ ምርጫ `rateLimitedUntil`
-  ማጣሪያ (`src/sse/services/auth.ts:1238`) በመደበኛው ይከበራል፣ እና ቀሪው
-  እግር የተለየ፣ አሁንም ብቁ የሆነ የ agentrouter ግንኙነት ይመርጣል ወይም
-  ምንም ማረጋገጫ መረጃ እንደሌለ ይወድቃል — ይህ ቅርንጫፍ አሁን ያቀዘቀዘው
-  ግንኙነት ላይ በግድ እንደገና አይመለስም።
+- **ጽናት** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): ወደ ማለፊያ-አቅራቢው ውስጥ ከመውደቅ ይልቅ** በአንድ ሞዴል** የመቆለፊያ ቅርንጫፍ (ኤጀንትሮውተር `passthroughModels: true` → `hasPerModelQuota()` `true` ይመልሳል)፣ ይተገበራል** ጊዜያዊ ግንኙነት ማቀዝቀዝ** — `testStatus: "unavailable"` + `rateLimitedUntil`፣ በጭራሽ ተርሚናል ሁኔታ (`credits_exhausted`/`banned`/`expired`) — ስለዚህ ግንኙነቱ አንድ ጊዜ ቀዝቀዝ ካለቀ በኋላ በራሱ ይመለሳል ። ከ `disableCooling: true` (#2997) ጋር ለሚገናኙ ግንኙነቶች ተዘልሏል፡ መርጦ መውጣት እንዲሁ በየሞዴሉ መቆለፍን ስለሚዘል ግንኙነቱ እንደ ራውተር ይቆያል (ከዚህ በታች ያለውን "በየግንኙነት ማቀዝቀዣ መርጦ መውጣት" የሚለውን ይመልከቱ)።
+- **ተመሳሳይ ጥያቄ ጥምር ማዘዋወር** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): ተመሳሳይ ጠባቂ ወደ ውስጥ-ማህደረ ትውስታ `exhaustedConnections` ስብስብ, keyed `${provider}:${connectionId}` ጋር ያለውን ግንኙነት ምልክት ያደርጋል. ይህ የቀረውን ተመሳሳይ ጥያቄ ዒላማውን ብቻ ይዘልላል - ራሱ ራሱ ያን ትክክለኛ `connectionId`_ በራሱ ዒላማ ነገር (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` ከ `exhaustedConnections` ፍለጋ በፊት) — ግልጽ የሞዴል ዝርዝር ጥምር፣ `X-OmniRoute-Selected-Connection-Id` ወይም እህት ኢላማዎች የራሳቸው `connectionId` ያልያዙ እና አንዱ በአንድ መላኪያ ብቻ የሚፈታ፣ ከጭንቅላቱ የማይዛመድበት። ለዚያ የተለመደ ጉዳይ፣ የቀረውን እግር እንደገና ጥቅም ላይ የሚውለውን የድካም መለያ መልሶ መጠቀም NOT ነው ይህ አዘጋጅ — ከላይ ያለው ዘላቂነት ያለው ንብርብር ነው (የግንኙነቱ `rateLimitedUntil` አሁን ወደፊት ነው) ከዚሁ ጠባቂ ማፈን `transientRateLimitedProviders` ጋር ተዳምሮ ለውድቀቱ ("ባለሁለት ደረጃ ንድፍ" እና በ `isAgentrouterConnectionQuotaScope` ቅርንጫፍ ላይ ያለው ኮድ አስተያየት በ `targetExhaustion.ts` ውስጥ `open-sse/services/combo.ts:1005-1013` `allowRateLimitedConnection` ግራ ያልገባበት)። `combo.ts`, `:2734-2738`) ለአቅራቢው ቀሪ እግሮች NOT ይመታል፣ስለዚህ የማረጋገጫ ምርጫ `rateLimitedUntil` ማጣሪያ (`src/sse/services/auth.ts:1238`) በመደበኛነት ይከበራል እና የቀረው እግር ወይ የተለየ አሁንም ብቁ የሆነ የኤጀንትራውተር ግንኙነት ይመርጣል ወይም ምንም ምስክርነት ከሌለው — ወደ ግንኙነቱ እንዲመለስ አያስገድደውም ይህ ቅርንጫፍ ልክ እንደቀዘቀዘ።
 
 ### የሁለት-ደረጃ ንድፍ፦ የሁኔታ መግለጫን እንደገና መስጠት፣ ከዚያም መመደብ
 
@@ -595,27 +602,20 @@ connectionId)` ከ `exhaustedConnections` ፍለጋ በፊት) — ተራ የሞ
 
 በ`chatCore.ts`፣ `classifyError` ወይም combo ላይ ምንም ለውጥ አያስፈልግም።
 
-#### Egress-በባልዲ የተከፋፈለ መቆለፊያ (#10880)
+#### በባልዲ የተሰራ መቆለፊያ (#10880)
 
-በ`EGRESS_BUCKETED_LOCK_PROVIDERS` (የopencode ቤተሰብ) ውስጥ ያሉ አቅራቢዎች እንደ IP-በባልዲ የተከፋፈለ የላይኛው አቅራቢ ይቆጠራሉ (የopencode ነፃ ደረጃ IP-በባልዲ የተከፋፈለ ነው፣ በመለያ የተከፋፈለ አይደለም — #9611ን ይመልከቱ)፦ በ `quota_exhausted`
-**ወይም** `rate_limit_exceeded` የተመደበ ሁኔታ-429 የመጨረሻ የታወቀው egress IP ከሚያስከስተው ግንኙነት ጋር የሚመሳሰል እያንዳንዱን በፈቃድ የተዘረዘረ የቤተሰብ ግንኙነት ሽግግሩ እነሱን ለመሞከር ከመቻሉ በፊት ያቀዘቅዛል
-— በN-1 የተረጋገጡ ያልተሳኩ የላይኛው አቅራቢ ጥሪዎችን ለማስወገድ (ከ#10460/#10525 ጋር ተመሳሳይ ቅርጽ)።
-`rate_limit_exceeded` ሆን ተብሎ ተካቷል፦ በ`markAccountUnavailable`
-መንገድ ላይ የopencode-ተኮር ደንቦች በፍጹም አይዛመዱም (ምንም headers/body ወደ `checkFallbackError` አይተላለፍም፣ opencode በ`FULL_TEXT_RULE_PROVIDERS` ውስጥ አይገኝም)፤ ስለዚህ የደንበኝነት-ኮታ ጽሑፍ ("monthly usage limit reached") በሰውነቱ የያዘ 429 የሚመደበው በኮታ-ጽሑፍ መመለሻ
-(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; የ1 ሰዓት ማቀዝቀዣ) እንደ `quota_exhausted` ሲሆን፣ `status_429` ደንብ ከመድረሱ በፊት ነው — ነገር ግን ከኮታ-ጽሑፍ ነፃ የሆነ 429 (መደበኛ የፍጥነት ገደብ) በ`status_429` ደንብ በኩል እንደ `rate_limit_exceeded` ይመደባል፣ እና አሁንም የIP ቤተሰቡን ያቀዘቅዛል። ትክክለኛ ገደቦች፦
+በ `EGRESS_BUCKETED_LOCK_PROVIDERS` (ክፍት ኮድ ቤተሰብ) ውስጥ ያሉ አቅራቢዎች በአይ ፒ የተጨማለቀ የወራጅ ዥረት ይያዛሉ (የክፍት ኮድ ነፃ እርከን IP-bucketed ነው እንጂ በሂሳብ ባልዲ አይደለም — #9611 ይመልከቱ): status-429 የተመደበ `quota_exhausted`** ወይም** `rate_limit_exceeded` ሁሉንም የተፈቀደ-የተዘረዘሩ-ቤተሰብ ግንኙነት ያቀዘቅዘዋል፣የመጨረሻው የታወቀ egress IP ካልተሳካው ግንኙነት ጋር ይዛመዳል፣ማሽከርከር ከመሞከራቸው በፊት — N-1 ዋስትና ያልተገኙ የላይ ዥረት ጥሪዎችን በማስወገድ ( #10460/#10525 ጋር ተመሳሳይ ቅርፅ)። `rate_limit_exceeded` ሆን ተብሎ ይካተታል፡ በ `markAccountUnavailable` መንገድ ላይ የክፍት ኮድ ደንቦቹ በጭራሽ አይዛመዱም ( headers/body ለ `checkFallbackError` አይሰጥም፣ በ `FULL_TEXT_RULE_PROVIDERS` ውስጥ የተከፈተ ኮድ የለም)፣ ስለዚህ 429 ሰውነቱ የደንበኝነት ምዝገባ-ኮታ ጽሑፍን የያዘው ("ወርሃዊ የአጠቃቀም ወሰን ላይ ደርሷል") `quota_exhausted` በኮታ-ጽሑፍ ውድቀት (`buildSubscriptionQuotaFallback`) ከመድረሱ በፊት `status_429` ይመደባል ( `accountFallback.ts`) — ከኮታ-ጽሁፍ-ነጻ 429 (ተራ መጠንን የሚገድብ) በ `status_429` ደንቡ `rate_limit_exceeded` ተብሎ ሲመደብ እና አሁንም የ IP ቤተሰብን ያቀዘቅዛል። ለተፈቀደላቸው አቅራቢዎች የአይፒ-ባልዲ ያለው የዋጋ ገደብ ልክ እንደ ኮታ ተመሳሳይ ምልክት ነው። ትክክለኛ ገደቦች፡-
 
-- **ምርጥ ጥረት**: መቆለፊያው የግንኙነቱን የመጨረሻ የታወቀ `egress_ip`
-  ከ`proxy_logs` ይፈታል (የ24 ሰዓት መስኮት፣ በቅጽበት፣ መሸጎጫ የለም)። ቀዝቃዛ መሸጎጫ (`egress_ip`
-  በጭራሽ ያልተመረመረ) ወይም ምንም ረድፍ ከሌለ → የሚሳሳተው ግንኙነት አሁንም በቅርንጫፉ ይቀዘቅዛል (እንደዛሬው ይመዘገባል)፣ ነገር ግን ምንም የእህት-ግንኙነት አይቆለፍም።
-- **በጭራሽ ቋሚ አይደለም**: የማቀዝቀዣው ጊዜ የሚታደስ የኮታ መስኮት ነው
-  (`testStatus: "unavailable"`)፤ ቋሚ ሁኔታ ከIP-ደረጃ ምልክት በጭራሽ አይመነጭም። `disableCooling` ያላቸው ግንኙነቶች ቅርንጫፉን ሙሉ በሙሉ ያልፉታል።
-- **ለተፈቀደው ቤተሰብ የመቆለፊያ ዝርዝር ደረጃ ተቀይሯል**: ይህ የወሰን ለውጥ ነው፣ የእህት-ግንኙነት ማመቻቸት ብቻ አይደለም። opencode `passthroughModels` አቅራቢ ስለሆነ፣ ከዚህ ቅርንጫፍ በፊት 429 በአንድ-MODEL ደረጃ መቆለፍን ያስከትል ነበር፤ አሁን ግን የግንኙነት ማቀዝቀዣን ያስከትላል — አንድ ግንኙነት ብቻ ያለውና ምንም እህት-ግንኙነት የሌለው ኦፕሬተር ቢያስኬደውም ጭምር። ይህ የopencode ደንብ ሠንጠረዥ ትክክል ብሎ የሚያውጀው የወሰን ደረጃ ነው (`scope: "connection"`፣
-  `providerErrorRules.ts`)፤ ነገር ግን opencode በ`HONORS_RULE_LOCK_SCOPE_PROVIDERS` ውስጥ ስላልነበረ እስከአሁን በጭራሽ አልተከበረም። ቅርንጫፉ የሚሳሳተውን ግንኙነት ማቀዝቀዣ + `backoffLevel` ራሱ ይጽፋል፣ ይህም የግንኙነት-ወሰን ያለውን agentrouter ቅርንጫፍ ይመስላል፣ ከዚያም ይመለሳል — በአንድ MODEL ደረጃ ያለው እገዳና ከታች ያለው አጠቃላይ መንገድ በጭራሽ አይደረስባቸውም።
-- **Combo ተካትቷል**: እንደ agentrouter ቅርንጫፍ፣ ወሰኑ የcombo ጠሪ በ429 ላይ የሚያደርገውን `persistUnavailableState`/`isCombo` ዝቅ ማድረግ ሆን ብሎ ችላ ይላል። በአንድ MODEL ደረጃ ያለ መቆለፍ የዚህ ወሰን ደካማ ቅርጽ አይደለም፤ ትክክለኛ ክፍል አይደለም፦ ስለተሟጠጠው IP ምንም አይናገርም፣ ስለዚህ combo ማዞሪያው በእያንዳንዱ እህት-ግንኙነት አንድ በእርግጥ የሚሳካ ያልሆነ ጥሪ ማቃጠሉን ይቀጥላል።
-- **የእህት-ግንኙነት ደህንነት**: አንድ እህት-ግንኙነት ቀድሞውኑ ቋሚ ሁኔታ ላይ ከሆነ (banned/credits_exhausted) ወይም ቀድሞውኑ ረዘም ያለ ማቀዝቀዣ ውስጥ ከሆነ በጭራሽ አይተካም።
-- **ልዩ የተፈቀደ ዝርዝር**: `EGRESS_BUCKETED_LOCK_PROVIDERS` ማስፋት በባለቤቱ በግልጽ የሚወሰን ውሳኔ ነው፤ አጠቃላይ የማገናኘት ሥርዓት የለም (pattern #10334/#10419)። የእህት-ግንኙነት ጥያቄው ያንኑ የተፈቀደ ዝርዝር ያስራል፣ ከዚያ ይልቅ እንደ SQL ሊተራል አይደግመውም፤ ስለዚህ ማስፋቱ የአንድ መስመር ለውጥ ሆኖ ይቆያል።
-- **የEgress IP ሽክርክሪት፣ በሁለቱም አቅጣጫዎች**: የፍለጋ መስኮቱ (24h) ከEgress-IP መሸጎጫ TTL (5 min) እጅግ የሰፋ ነው፣ ስለዚህ “የመጨረሻው የታወቀ IP” ታሪክ ነው፣ የአሁኑ ሁኔታ አይደለም። የግንኙነት ፕሮክሲ በመስኮቱ ውስጥ ከተሽከረከረ መቆለፊያው በእውነት የሚጋራ አንድ IP ሊያመልጠው ይችላል (የተመዘገበው IP አዲሱና ያልተሟጠጠው ነው) — በተመሳሳይም ከዚያ የተሟጠጠ IP ርቆ የተሽከረከረን እህት-ግንኙነት ሊያቀዘቅዝ ይችላል። ሁለተኛው ሁኔታ ለዚያ እህት-ግንኙነት አንድ የማቀዝቀዣ መስኮት ያስከፍላል፤ ሁለቱም ከታሪክ-ተኮር ፍለጋ የሚመጡ በምርጥ ጥረት የተቀመጡ ገደቦች እንደሆኑ ተቀባይነት አላቸው።
-- **ወጪ**: ሁለት የተገደቡ የ`proxy_logs` ስካኖች (በ`idx_pl_timestamp` የመስኮት ማጣሪያ ያላቸው)፣ በ429 ድግግሞሽ ብቻ። አዲስ ኢንዴክስ የለም (migration 134 YAGNI)። መጠኑ መካከለኛ በሆነ የእውነተኛ ትራፊክ DB ቅጂ ላይ ተለክቷል፤ ከፍተኛ-ውጤት ያለው ኢንስታንስ በዚያው መስኮት ውስጥ በተመጣጣኝ መጠን ብዙ ረድፎችን ይይዛል።
+- **ምርጥ ጥረት** : መቆለፊያው የግንኙነቱን የመጨረሻ የታወቀ `egress_ip` ከ `proxy_logs` (24h መስኮት፣ የተመሳሰለ፣ ምንም መሸጎጫ የለም) ይፈታል። የቀዝቃዛ መሸጎጫ (egress IP በጭራሽ አልተመረመረም) ወይም ምንም ረድፍ → አልተሳካም ግንኙነቱ አሁንም በቅርንጫፉ ይቀዘቅዛል (እንደ ዛሬው ተመዝግቧል) ምንም ወንድም ወይም እህት ብቻ አልተቆለፈም።
+- **መቼም ተርሚናል** : ማቀዝቀዣው የሚያድስ የኮታ መስኮት ነው (`testStatus: "unavailable"`); ቋሚ ሁኔታ ከአይፒ-ደረጃ ምልክት ፈጽሞ የተገኘ አይደለም. `disableCooling` ግንኙነቶች ቅርንጫፉን ሙሉ በሙሉ ይዝለሉ።
+- **ለተፈቀደው ቤተሰብ የጥራጥሬነት ለውጦችን ቆልፍ** ይህ የወንድም እህት ማመቻቸት ብቻ ሳይሆን የቦታ ለውጥ ነው። ክፍት ኮድ `passthroughModels` አቅራቢ ነው፣ ስለዚህ ከዚህ ቅርንጫፍ በፊት 429 በMODEL መቆለፊያ አዘጋጀ። ምንም ወንድም ወይም እህት ከሌለው ነጠላ ግንኙነትን የሚያካሂድ ኦፕሬተርን ጨምሮ የግንኙነት ማቀዝቀዣ — ይፈጥራል። ያ የክፍት ኮድ ደንብ ሠንጠረዥ በትክክል ያወጀው (`scope: "connection"`፣ `providerErrorRules.ts`) ቅንነት ነው፣ እስካሁን አልተከበረም ምክንያቱም opencode በ `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ውስጥ የለም። ቅርንጫፉ ያልተሳካውን የግንኙነቱን ማቀዝቀዝ + `backoffLevel` ራሱ ይጽፋል፣ በግንኙነት ስፋት ያለውን የኤጀንትራውተር ቅርንጫፍ በማንፀባረቅ እና — በእያንዳንዱ ሞዴል ብሎክ ይመልሳል እና ከታች ያለው አጠቃላይ መንገድ በጭራሽ አይደረስም።
+- **ጥምር ተካትቷል።** ልክ እንደ ኤጀንትራውተር ቅርንጫፍ፣ ስፔስ ሆን ብሎ `persistUnavailableState`/`isCombo` ን ዝቅ ያደርገዋል ጥምር ደዋይ ወደ 429 ይተገበራል። በአንድ ሞዴል መቆለፍ የዚህ ወሰን ደካማ ቅርፅ አይደለም፣ የተሳሳተ አሃድ ነው፡ ስለደከመው IP ምንም አይልም፣ ስለዚህ ጥምር ማሽከርከር አንድ የተረጋገጠ-ያልተሳካ ጥሪ በእያንዳንዱ ወንድም ማቃጠል ይቀጥላል።
+- **የእህት እና የእህት ደህንነት** : ወንድም ወይም እህት አስቀድሞ ተርሚናል (banned/credits_exhausted) ወይም ቀድሞውንም በረዥም ማቀዝቀዣ ውስጥ በፍፁም አይፃፍም።
+- **ልዩ የተፈቀደ ዝርዝር** `EGRESS_BUCKETED_LOCK_PROVIDERS` ማስፋፋት ግልጽ የሆነ የባለቤት ውሳኔ ነው; አጠቃላይ ሽቦ የለም (ስርዓተ-ጥለት #10334/#10419)። የወንድም እህት መጠይቁ ያንኑ የተፈቀደ ዝርዝር እንደ SQL ቃል በቃል ከመድገም ይልቅ ያስራል፣ ስለዚህ ማስፋት የአንድ መስመር ለውጥ ሆኖ ይቆያል።
+- **የ Egress IP ሽክርክሪት, ሁለቱም አቅጣጫዎች** : የመፈለጊያ መስኮቱ (24 ሰ) ከ egress-IP cache TTL (5 ደቂቃ) በጣም ሰፊ ነው, ስለዚህ "የመጨረሻው የታወቀ IP" ታሪክ እንጂ የአሁኑ ሁኔታ አይደለም. የግንኙነቱ ተኪ በመስኮቱ ውስጥ ከተሽከረከረ መቆለፊያው ሊሆን ይችላል።** ናፍቆት** የእውነት የተጋራ IP (የተቀዳው IP አዲሱ፣ ያልተሟጠጠ ነው) — እና በተመጣጣኝ መልኩ ሊሆን ይችላል።** ቀዝቀዝ ያለ ወንድም ወይም እህት ከዚያ በኋላ ዞሯል** ከደከመው IP. ሁለተኛው ጉዳይ ወንድም እህት አንድ አሪፍ መስኮት ያስከፍላል; ሁለቱም ተቀባይነት ያላቸው በታሪክ ላይ የተመሰረተ የምርጥ-ጥረት ገደቦች ናቸው።
+- **ወጪ** ሁለት የታሰሩ የ `proxy_logs` ቅኝቶች (በመስኮት በ `idx_pl_timestamp` የተጣራ) ፣ በ 429 ድግግሞሽ ብቻ። አዲስ መረጃ ጠቋሚ የለም (ፍልሰት 134 YAGNI)። በመጠኑ መጠን በእውነተኛ ትራፊክ DB ቅጂ ላይ ይለካል; ከፍተኛ-የተሰራ ምሳሌ በተመሳሳዩ መስኮት ውስጥ በተመጣጣኝ ተጨማሪ ረድፎችን ይይዛል።
+
+---
 
 ## ሌሎች የመቋቋም ባህሪዎች
 
@@ -623,7 +623,7 @@ connectionId)` ከ `exhaustedConnections` ፍለጋ በፊት) — ተራ የሞ
 - **ዳግም አስጀምር አውቆ ማዘዋወር** (v3.8.0) — ለግንኙነቶች ቅድሚያ የሚሰጠው በኮታ ዳግም ማስጀመሪያ ጊዜ ነው።
 - **የበስተጀርባ ሁነታ መበላሸት** — ምላሾች API `background: true` ከማስጠንቀቂያ ጋር ለመመሳሰል ተዋረዱ።
 - **ተለዋዋጭ መሣሪያ ገደብ ማወቅ** — የመሳሪያ ቆጠራ ገደቦች ሲደርሱ አቅራቢዎችን ይደግፋሉ።
-- **የድንገተኛ ውድቀት** — የሚቆጣጠረው `OMNIROUTE_EMERGENCY_FALLBACK`; ኦፕሬተሮች እንደገና ሳይጀምሩ ከባህሪ ባንዲራዎች ገጽ ሊሽሩት ይችላሉ።
+- **የድንገተኛ ውድቀት** — የሚቆጣጠረው `OMNIROUTE_EMERGENCY_FALLBACK`; ኦፕሬተሮች እንደገና ሳይጀምሩ ከባህሪ ባንዲራዎች ገጽ ሊሽሩት ይችላሉ። ጥምር ኢላማዎች እና አውቶሜትድ መመርመሪያዎች (የዳሽቦርዱ መለያ ሙከራ፣ የኮምቦ የቀጥታ ሙከራ፣ ግምገማዎች) በጭራሽ አይወስዱትም፣ ስለዚህ አንድ ሙከራ የተፈተነው መለያ የራሱን ስህተት ሪፖርት ያደርጋል።
 
 ---
 
@@ -631,7 +631,10 @@ connectionId)` ከ `exhaustedConnections` ፍለጋ በፊት) — ተራ የሞ
 
 የአቅራቢው ሰርኩይ ሰሪ፣ የግንኙነቶች ማቀዝቀዣ እና የሞዴል መቆለፊያ ሁሉም በበረኛው ውስጥ ይሰራሉ። ደንበኛው በመግቢያው ላይ መድረስ ካልቻለ የግንኙነት ስህተት አለበት። OmniRoute ያንን ውድቀት ሊያስተጓጉል አይችልም። ደንበኛው እንደገና ለመሞከር እና የትኛውን መልእክት ማሳየት እንዳለበት ይወስናል።
 
-OmniRoute በአሁኑ ጊዜ ከደንበኛ-ጎን መመለሻ አይሰጥም እና ለእሱ ምንም ፖሊሲ አይገልጽም። በደንበኛው ውስጥ ወይም በመግቢያው ፊት ለፊት ያለውን ማንኛውንም አማራጭ መንገድ ያዋቅሩ።
+OmniRoute በፍጥነት አይሳካም እና አውቶማቲክ የደንበኛ-ጎን መመለሻ አይልክም። የመግቢያ መንገዱ በጠፋበት ጊዜ ጥያቄዎችን በቀጥታ ወደ አገልግሎት አቅራቢ መላክ በጀትን፣ ቁልፍ ፖሊሲዎችን፣ የጥበቃ መንገዶችን እና የምዝግብ ማስታወሻዎችን መዝለል እና የተጠቃሚውን የአቅራቢ መለያ ያለማሳወቂያ ያስከፍላል። ያለ OmniRoute ደንበኛን ለመጠቀም፣ በግልጽ ይቀይሩት፡-
+
+- `omniroute config disconnect claude` (ወይም `codex`) ደንበኛው ወደ ራሱ አቅራቢ ይመልሰዋል። ከቆመ ፍኖት ጋር ይሰራል፡ የደንበኛውን የውቅር ፋይል ብቻ ያስተካክላል እና ምትኬዎችን በ `<DATA_DIR>/backups/<tool>/` ውስጥ እንደገና ይጠቀማል።
+- `omniroute config reconnect claude` (ወይም `codex`) ሲገናኝ በተቀመጡት ቅንብሮች ደንበኛው ወደ OmniRoute ይመልሰዋል።
 
 - `GET /api/health` መኖርን ያለማረጋገጫ ይፈትሻል።
 - `GET /api/health/ping` ዝግጁነትን ይፈትሻል፣ የመረጃ ቋቱ ምላሽ ይሰጥ እንደሆነ ጨምሮ።

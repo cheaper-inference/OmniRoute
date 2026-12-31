@@ -31,12 +31,12 @@ Nếu bạn phát hiện lỗ hổng bảo mật trong OmniRoute, vui lòng báo
 
 ## cửa sổ hỗ trợ LTS (v3.9.x)
 
-Sau 3.8.59 phiên bản tiếp theo là** 3.9.0** , mở ra đường hỗ trợ dài hạn trên nhánh `stable/v3` (xem [`ROADMAP.md`](ROADMAP.md) → "Giai đoạn 3 — v3.9.0 LTS").
+Sau 3.8.59 phiên bản tiếp theo là** 3.9.0** , mở ra đường hỗ trợ dài hạn trên nhánh `stable/v3` (xem [`ROADMAP.md`](../../../ROADMAP.md) → "Giai đoạn 3 — v3.9.0 LTS").
 
 - **Những gì `stable/v3` nhận được:** sửa lỗi, bản vá bảo mật và cập nhật nhà cung cấp. Các tính năng mới được chuyển đến kênh v4; dòng LTS là sự ổn định đầu tiên. `npm install omniroute` (thẻ phân phối `latest` ) vẫn ở trên v3 trong toàn bộ chu kỳ v4.
-- **Thời lượng cửa sổ:** `stable/v3` nhận** các bản sửa lỗi bảo mật và hồi quy nghiêm trọng trong 12 tháng sau khi cắt phiên bản 3.9.0 hoặc cho đến 90 ngày sau khi v4.0.0 được xuất bản dưới dạng `latest` — tùy điều kiện nào đến sau** . Ngày kết thúc thu được được ghi lại trong ghi chú phát hành 3.9.0 và trong [`ROADMAP.md`](ROADMAP.md) khi quá trình cắt xảy ra.
+- **Thời lượng cửa sổ:** `stable/v3` nhận** các bản sửa lỗi bảo mật và hồi quy nghiêm trọng trong 12 tháng sau khi cắt phiên bản 3.9.0 hoặc cho đến 90 ngày sau khi v4.0.0 được xuất bản dưới dạng `latest` — tùy điều kiện nào đến sau** . Ngày kết thúc thu được được ghi lại trong ghi chú phát hành 3.9.0 và trong [`ROADMAP.md`](../../../ROADMAP.md) khi quá trình cắt xảy ra.
 - **Báo cáo lỗ hổng trong dòng LTS :** cùng một kênh với bất kỳ phiên bản nào khác — [Tư vấn bảo mật GitHub](https://github.com/cheaper-inference/OmniRoute/security/advisories/new) riêng tư, không bao giờ là vấn đề công khai. Cho biết bạn đã thử nghiệm phiên bản nào (ví dụ `3.9.2`); sửa lỗi đất trên `stable/v3` và được chuyển tiếp sang v4.
-- **Đường cơ sở bảo mật tại điểm cắt LTS :** trạng thái máy quét được đo, bảo vệ tuyến đường và bằng chứng xác thực công khai được ghi lại trong [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Đường cơ sở bảo mật tại điểm cắt LTS :** trạng thái máy quét được đo, bảo vệ tuyến đường và bằng chứng xác thực công khai được ghi lại trong [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -240,7 +240,7 @@ ghi lại trong tài liệu (MITM, nhập Zed, Cloud Sync, trình giám sát d�
 nằm trong các chunk rút gọn `.next/server/*.js`. Các trình quét chuỗi cung ứng dựa trên
 heuristic thường xuyên đối chiếu mẫu của những chunk này với các chữ ký phần mềm độc hại.
 
-Cấu hình trình quét mà chúng tôi sử dụng nằm tại [`socket.yml`](socket.yml) ở thư mục
+Cấu hình trình quét mà chúng tôi sử dụng nằm tại [`socket.yml`](../../../socket.yml) ở thư mục
 gốc của kho lưu trữ (định dạng Socket.dev GitHub App v2 — xem
 <https://docs.socket.dev/docs/socket-yml>). Cấu hình này loại trừ rõ ràng
 các thư mục không được phân phối (`tests/`, `_tasks/`, `_references/`, `_ideia/`,

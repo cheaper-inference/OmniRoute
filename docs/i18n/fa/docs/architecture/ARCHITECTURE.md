@@ -13,7 +13,7 @@ OmniRoute یک دروازه مسیریابی و داشبورد محلی هوش �
 
 قابلیتهای اصلی:
 
-- سطح API سازگار با OpenAI برای CLI/ابزارها (۴۱۲ ارائهدهنده، ۱۵۹ ماژول اجراکننده)
+- سطح API سازگار با OpenAI برای CLI/tools (541 ارائه دهنده، 159 ماژول اجرایی)
 - ترجمه درخواست/پاسخ میان قالبهای ارائهدهندگان
 - بازگشت ترکیبی مدلها (توالی چندمدلی)
 - گامهای ترکیبی ساختاریافته (`provider + model + connection`) با ترتیبدهی زمان اجرا بر اساس `compositeTiers`
@@ -1003,24 +1003,24 @@ flowchart LR
 
 ## نقاط پایانی API پشتیبانیشده
 
-| نقطهٔ پایانی                                       | قالب                 | کنترلکننده                                                              |
-| -------------------------------------------------- | -------------------- | ----------------------------------------------------------------------- |
-| `POST /v1/chat/completions`                        | چت OpenAI            | `src/sse/handlers/chat.ts`                                              |
-| `POST /v1/messages`                                | پیامهای Claude       | همان کنترلکننده (شناسایی خودکار)                                        |
-| `POST /v1/responses`                               | Responses از OpenAI  | `open-sse/handlers/responsesHandler.ts`                                 |
-| `POST /v1/embeddings`                              | Embeddings از OpenAI | `open-sse/handlers/embeddings.ts`                                       |
-| `GET /v1/embeddings`                               | فهرست مدلها          | مسیر API                                                                |
-| `POST /v1/images/generations`                      | تصاویر OpenAI        | `open-sse/handlers/imageGeneration.ts`                                  |
-| `GET /v1/images/generations`                       | فهرست مدلها          | مسیر API                                                                |
-| `POST /v1/providers/{provider}/chat/completions`   | چت OpenAI            | مختص هر ارائهدهنده همراه با اعتبارسنجی مدل                              |
-| `POST /v1/providers/{provider}/embeddings`         | Embeddings از OpenAI | مختص هر ارائهدهنده همراه با اعتبارسنجی مدل                              |
-| `POST /v1/providers/{provider}/images/generations` | تصاویر OpenAI        | مختص هر ارائهدهنده همراه با اعتبارسنجی مدل                              |
-| `POST /v1/messages/count_tokens`                   | شمارش توکن Claude    | مسیر API                                                                |
-| `GET /v1/models`                                   | فهرست مدلهای OpenAI  | مسیر API (مدلهای چت + embedding + تصویر + سفارشی)                       |
-| `GET /api/models/catalog`                          | کاتالوگ              | همهٔ مدلها، گروهبندیشده براساس ارائهدهنده + نوع                         |
-| `POST /v1beta/models/*:streamGenerateContent`      | Gemini بومی          | مسیر API                                                                |
-| `GET/PUT/DELETE /api/settings/proxy`               | پیکربندی پروکسی      | پیکربندی پروکسی شبکه                                                    |
-| `POST /api/settings/proxy/test`                    | اتصال پروکسی         | نقطهٔ پایانی آزمون سلامت/اتصال پروکسی                                   |
+| نقطهٔ پایانی                                        | قالب                 | کنترلکننده                                                            |
+| -------------------------------------------------- | -------------------- | --------------------------------------------------------------------- |
+| `POST /v1/chat/completions`                        | چت OpenAI            | `src/sse/handlers/chat.ts`                                            |
+| `POST /v1/messages`                                | پیامهای Claude       | همان کنترلکننده (شناسایی خودکار)                                      |
+| `POST /v1/responses`                               | Responses از OpenAI  | `open-sse/handlers/responsesHandler.ts`                               |
+| `POST /v1/embeddings`                              | Embeddings از OpenAI | `open-sse/handlers/embeddings.ts`                                     |
+| `GET /v1/embeddings`                               | فهرست مدلها          | مسیر API                                                              |
+| `POST /v1/images/generations`                      | تصاویر OpenAI        | `open-sse/handlers/imageGeneration.ts`                                |
+| `GET /v1/images/generations`                       | فهرست مدلها          | مسیر API                                                              |
+| `POST /v1/providers/{provider}/chat/completions`   | چت OpenAI            | مختص هر ارائهدهنده همراه با اعتبارسنجی مدل                            |
+| `POST /v1/providers/{provider}/embeddings`         | Embeddings از OpenAI | مختص هر ارائهدهنده همراه با اعتبارسنجی مدل                            |
+| `POST /v1/providers/{provider}/images/generations` | تصاویر OpenAI        | مختص هر ارائهدهنده همراه با اعتبارسنجی مدل                            |
+| `POST /v1/messages/count_tokens`                   | شمارش توکن Claude    | مسیر API                                                              |
+| `GET /v1/models`                                   | فهرست مدلهای OpenAI  | مسیر API (مدلهای چت + embedding + تصویر + سفارشی)                     |
+| `GET /api/models/catalog`                          | کاتالوگ              | همهٔ مدلها، گروهبندیشده براساس ارائهدهنده + نوع                        |
+| `POST /v1beta/models/*:streamGenerateContent`      | Gemini بومی          | مسیر API                                                              |
+| `GET/PUT/DELETE /api/settings/proxy`               | پیکربندی پروکسی      | پیکربندی پروکسی شبکه                                                  |
+| `POST /api/settings/proxy/test`                    | اتصال پروکسی         | نقطهٔ پایانی آزمون سلامت/اتصال پروکسی                                  |
 | `GET/POST/DELETE /api/provider-models`             | مدلهای ارائهدهنده    | فرادادهٔ مدل ارائهدهنده که زیربنای مدلهای سفارشی و مدیریتشدهٔ موجود است |
 
 ## کنترلکنندهٔ دور زدن

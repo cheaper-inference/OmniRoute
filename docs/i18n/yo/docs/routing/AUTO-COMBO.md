@@ -205,56 +205,53 @@ Olutọpa `quality` inu-iranti (`open-sse/services/routing/quality.ts`) jẹ ofo
 
 **Apapọ:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` bi a ti kede ni `DEFAULT_WEIGHTS`; Awọn òṣuwọn atunto olumulo jẹ atunṣe sinu pinpin nipasẹ `normalizeScoringWeights()` ṣaaju ki o to gba wọle.
 
-## Àkójọpọ̀ Módù
+## Awọn akopọ Ipo
 
-Àwọn àkọsílẹ̀ ìwọ̀n 6 tí a ti ṣàlàyé tẹ́lẹ̀ wà nínú `open-sse/services/autoCombo/modePacks.ts`. Àkójọpọ̀ kọ̀ọ̀kan máa ń rọ́pò àwọn ìwọ̀n àìyẹsẹ̀ pátápátá láti darí yíyan sí ibi-afẹ́ kan. Àkójọpọ̀ kọ̀ọ̀kan ti ní àpapọ̀ `1.0` tẹ́lẹ̀ (`0.9999` bí a ṣe tẹ̀ ẹ́ jáde sí nọ́ńbà mẹ́rin lẹ́yìn àmì ìdámẹ́wàá), nítorí náà `normalizeScoringWeights()` kò ní ohun tó ṣe pàtàkì láti ṣàtúnṣe nígbà tí àkójọpọ̀ kan bá ń ṣiṣẹ́ — àwọn iye tó wà nísàlẹ̀ ni, pẹ̀lú yíyípo díẹ̀, èyí tí olùṣírò àmì ń lò.
+Awọn profaili iwuwo ti a ti sọ tẹlẹ ni `open-sse/services/autoCombo/modePacks.ts`. Ididi kọọkan rọpo awọn iwuwo aiyipada taara si yiyan aiṣedeede si ibi-afẹde kan. Gbogbo idii tẹlẹ ni akopọ si `1.0` (`0.9999` bi a ti tẹjade ni awọn eleemewa mẹrin), nitorinaa `normalizeScoringWeights()` ko ni nkankan ti o nilari lati ṣe atunṣe nigbati idii kan ba ṣiṣẹ — awọn iye ti o wa ni isalẹ jẹ, lati yika, awọn ti oludibo kan.
 
-| Ìfosiwewe             | ship-fast  | cost-saver | quality-first | offline-friendly | reliability-first | chaos-mode |
-| :-------------------- | :--------- | :--------- | :------------ | :--------------- | :---------------- | :--------- |
-| `quota`               | 0.1133     | 0.1133     | 0.0752        | **0.3324**       | 0.1133            | 0.0376     |
-| `health`              | 0.2667     | 0.1810     | 0.1714        | 0.2667           | **0.3524**        | **0.4000** |
-| `costInv`             | 0.0276     | **0.3324** | 0.0276        | 0.0752           | 0.0181            | 0.0140     |
-| `latencyInv`          | **0.3048** | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0186     |
-| `taskFit`             | 0.0952     | 0.0952     | **0.3524**    | 0.0000           | 0.0952            | 0.1905     |
-| `stability`           | 0.0000     | 0.0476     | 0.1429        | 0.0952           | 0.1905            | 0.1714     |
-| `tierPriority`        | 0.0376     | 0.0376     | 0.0276        | 0.0376           | 0.0276            | 0.0040     |
-| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0186     |
-| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `quality`             | 0.02       | 0.02       | **0.03**      | 0.02             | 0.02              | 0.02       |
-| `reliability`         | 0.03       | 0.03       | 0.03          | 0.03             | **0.04**          | 0.03       |
+| Okunfa                | ọkọ-yara   | iye owo ipamọ | didara-akọkọ | offline-ore | igbẹkẹle-akọkọ | rudurudu-modus |
+| :-------------------- | :--------- | :------------ | :----------- | :---------- | :------------- | :------------- |
+| `quota`               | 0.1133     | 0.1133        | 0.0752       | **0.3324**  | 0.1133         | 0.0376         |
+| `health`              | 0.2667     | 0.1810        | 0.1714       | 0.2667      | **0.3524**     | **0.4000**     |
+| `costInv`             | 0.0276     | **0.3324**    | 0.0276       | 0.0752      | 0.0181         | 0.0140         |
+| `latencyInv`          | **0.3048** | 0.0476        | 0.0476       | 0.0476      | 0.0476         | 0.0186         |
+| `taskFit`             | 0.0952     | 0.0952        | **0.3524**   | 0.0000      | 0.0952         | 0.1905         |
+| `stability`           | 0.0000     | 0.0476        | 0.1429       | 0.0952      | 0.1905         | 0.1714         |
+| `tierPriority`        | 0.0376     | 0.0376        | 0.0276       | 0.0376      | 0.0276         | 0.0040         |
+| `tierAffinity`        | 0.0000     | 0.0000        | 0.0000       | 0.0000      | 0.0000         | 0.0000         |
+| `specificityMatch`    | 0.0000     | 0.0000        | 0.0000       | 0.0000      | 0.0000         | 0.0000         |
+| `contextAffinity`     | 0.0095     | 0.0000        | 0.0000       | 0.0000      | 0.0000         | 0.0186         |
+| `sessionAvailability` | 0.0476     | 0.0476        | 0.0476       | 0.0476      | 0.0476         | 0.0476         |
+| `resetWindowAffinity` | 0.0000     | 0.0000        | 0.0000       | 0.0000      | 0.0000         | 0.0000         |
+| `connectionDensity`   | 0.0476     | 0.0476        | 0.0476       | 0.0476      | 0.0476         | 0.0476         |
+| `quality`             | 0.02       | 0.02          | **0.03**     | 0.02        | 0.02           | 0.02           |
+| `reliability`         | 0.03       | 0.03          | 0.03         | 0.03        | **0.04**       | 0.03           |
 
-Àwọn àkíyèsí:
+Awọn akọsilẹ:
 
-- **Àwọn àkójọpọ̀ ní `quality` àti `reliability` nínú** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`), wọ́n sì máa ń rọ́pò àwòrán ìwọ̀n náà lódindi (`weights = pack`, kì í ṣe àkópọ̀). `DEFAULT_WEIGHTS` ní `quality 0.03 / reliability 0`; yíyan `balanced`/`default` máa ń pa àwọn iye àìyẹsẹ̀ wọ̀nyẹn mọ́, ṣùgbọ́n yíyan àkójọpọ̀ kan máa ń lo àwọn iye àkójọpọ̀ tó wà lókè. Lórí àkójọpọ̀ aláìní dátà (kò tíì sí àkíyèsí kankan, nítorí náà `quality 0.5` àti `reliability 1`), àwọn ìfosiwewe méjèèjì yìí máa ń fi `+0.04` kún un lábẹ́ àkójọpọ̀ gbogbogbòò (`0.03 + 0.01`), `+0.045` lábẹ́ `quality-first`, àti `+0.05` lábẹ́ `reliability-first`.
-- `tierAffinity`, `specificityMatch` àti `resetWindowAffinity` jẹ́ `0` ní tààràtà nínú gbogbo àkójọpọ̀.
-- Àfiyèsí kúkúrú sí ohun tí àkójọpọ̀ kọ̀ọ̀kan tẹnumọ́:
-  - **ship-fast** → latencyInv 0.3048 + health 0.2667 (àwọn àsopọ̀ tó ní ìdádúró kékeré, tó sì ní ìlera)
-  - **cost-saver** → costInv 0.3324 (àwọn tọ́kìn tó rọrùn jù ló máa ń borí)
-  - **quality-first** → taskFit 0.3524 + stability 0.1429 + quality 0.03, èyí tó ga jù nínú gbogbo àkójọpọ̀ (àwòṣe tó dára jù fún iṣẹ́ náà, tó sì dúró ṣinṣin)
-  - **offline-friendly** → quota 0.3324 + health 0.2667 (ààyè tó pọ̀ jù láìka iyára/ìnáwó sí)
-  - **reliability-first** → health 0.3524 + stability 0.1905 + reliability 0.04, èyí tó ga jù nínú gbogbo àkójọpọ̀ (àwọn ohun àìròtẹ́lẹ̀ tó kéré jù)
-  - **chaos-mode** → health 0.4000 + taskFit 0.1905 (àkójọpọ̀ ìwọ̀n tí `auto/chaos` yàn fún àwọn ọmọ ẹgbẹ́ pánẹ́lì rẹ̀; ìtúká tó ń ṣiṣẹ́ ní ìfẹ̀gbẹ́ra kì í ka àwọn ìwọ̀n wọ̀nyí, èyí kì í sì í ṣe àkọsílẹ̀ fífi àṣìṣe sínú ètò, wo [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out))
+- **Awọn akopọ gbe `quality` ati `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) ki o si rọpo maapu iwuwo osunwon (`weights = pack`, kii ṣe apapọ). `DEFAULT_WEIGHTS` gbe `quality 0.03 / reliability 0`; yiyan `balanced`/`default` tọju awọn aiyipada wọnyẹn, yiyan idii kan lo awọn iye idii loke. Lori adagun omi tutu (ko si akiyesi sibẹsibẹ, nitorina `quality 0.5` ati `reliability 1`) awọn nkan meji wọnyi ṣafikun `+0.04` labẹ idii jeneriki (`0.03 + 0.01`), `+0.045` labẹ `quality-first` ati `+0.05` labẹ `reliability-first`.
+- `tierAffinity`, `specificityMatch` ati `resetWindowAffinity` jẹ `0` ni gbangba ni gbogbo idii.
+- Itẹnumọ idii kọọkan ni iwo kan:
+  - **ọkọ-yara** → latencyInv 0.3048 + ilera 0.2667 (lairi-kekere, awọn asopọ ilera)
+  - **iye owo ipamọ** → costInv 0.3324 (awọn ami-ami ti o kere julọ bori)
+  - **didara-akọkọ** → taskFit 0.3524 + iduroṣinṣin 0.1429 + didara 0.03, ti o ga julọ ti eyikeyi idii (awoṣe ti o dara julọ fun iṣẹ ṣiṣe, ni ibamu)
+  - **offline-friendly** → ipin 0.3324 + ilera 0.2667 (iyẹwu ori ti o pọju laibikita speed/cost)
+  - **igbẹkẹle-akọkọ** → ilera 0.3524 + iduroṣinṣin 0.1905 + igbẹkẹle 0.04, ti o ga julọ ti eyikeyi idii (awọn iyanilẹnu ti o kere julọ)
+  - **rudurudu-modus** → ilera 0.4000 + taskFit 0.1905 (idiwọn iwuwo `auto/chaos` ṣe ipinnu si awọn ọmọ ẹgbẹ igbimọ rẹ; olufẹ ti o jọra ko ka awọn iwuwo wọnyi, ati pe eyi kii ṣe profaili abẹrẹ aṣiṣe, wo [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) )
 
-### Àwọn Ìṣàkóso Fún Ìbéèrè Kọ̀ọ̀kan (àwọn àkọlé) — #6023 / #6024 / #6025 / #3470
+### Awọn iṣakoso Ibere-kọọkan (awọn akọle) — #6023 / #6024 / #6025 / #3470
 
-A lè darí àkópọ̀ `auto` kan **fún ìbéèrè kọ̀ọ̀kan** nípasẹ̀ àkọlé mẹ́ta, láìyí ìṣètò
-àkópọ̀ náà tí a ti tọ́jú padà. Àwọn wọ̀nyí kan ọgbọ́n `auto` nìkan, wọ́n sì kan ìbéèrè
-tó gbé wọn nìkan; `modePack`/`budgetCap`/`budgetFallback` tí a fipamọ́ fún àkópọ̀ náà ni a máa ń lò
-nígbà tí àkọlé náà kò bá sí.
+A le dari konbo `auto` kan** fun ìbéèrè** nipasẹ awọn akọle mẹta, laisi iyipada atunto ti o fipamọ konbo. Iwọnyi kan si ilana `auto` nikan ati fun ibeere ti o gbe wọn; `modePack`/`budgetCap`/`budgetFallback` ti a fipamọ konbo ni a lo nigbati akọsori ko si.
 
-| Àkọlé                         | Ohun tí ó gbà                                                                                                                                                                                        | Ipa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| :---------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-Mode`            | orúkọ ìnagijẹ ètò-tẹ́lẹ̀ (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) tàbí orúkọ àkójọpọ̀ gidi (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Ó borí àwọn òṣùwọ̀n ìṣírò fún ìbéèrè yìí. `balanced`/`default` ń fipá lo àwọn òṣùwọ̀n àìyípadà (kò sí àkójọpọ̀). A ó foju kọ àwọn iye tí a kò mọ̀ (a ó pa àtúnṣe mọ́).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Budget`          | nọ́ńbà tó ju òdo lọ (USD tó pọ̀ jù fún ìbéèrè kọ̀ọ̀kan)                                                                                                                                                  | Òpin iye owó tí kò ṣeé kọjá: a ó yọ àwọn olùdíje tí iye owó àfojúsùn wọn bá kọjá a kúrò kí yíyan tó bẹ̀rẹ̀. Ohun tí yóò ṣẹlẹ̀ nígbà tí **gbogbo** olùdíje bá kọjá a ni `X-OmniRoute-Budget-Fallback` tó wà nísàlẹ̀ ń ṣàkóso.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `X-OmniRoute-Budget-Fallback` | `cheapest` (àìyípadà, àwọn ìnagijẹ: `cheapest-viable`, `soft`) tàbí `strict` (àwọn ìnagijẹ: `block`, `hard`)                                                                                         | `cheapest`: yóò padà sí olùdíje tó ní iye owó tó kéré jù láàárín gbogbo wọn, bó tilẹ̀ jẹ́ pé ó ṣì kọjá òpin náà (ìhùwàsí àtijọ́). `strict`: kò ní yan — ìbéèrè náà yóò kùnà lẹ́sẹ̀kẹsẹ̀ pẹ̀lú `HTTP 402` dípò lílo owó ju òpin lọ ní ìkọ̀kọ̀. A ó foju kọ àwọn iye tí a kò mọ̀.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `X-OmniRoute-Effort`          | `auto` (àwọn iye mìíràn wà ní ìfipamọ́)                                                                                                                                                               | Ìnáwó fún ìrònú tó ń mú ara rẹ̀ bá ipò mu: nígbà tí ìbéèrè náà kò bá ní pápá ìrònú **kankan** ní irú èyíkéyìí (`reasoning_effort`, `reasoning`, `thinking`), ẹnu-ọ̀nà náà máa ń yanjú `auto` sí `low`/`medium`/`high` láti inú àwọn àmì ìrísí-ìbéèrè tí a lè pinnu láìsí àìdánilójú (gígùn ìfiránṣẹ́ olumulo tó kẹ́yìn, ìwọ̀n àyíká ọ̀rọ̀ títí dé ìfiránṣẹ́ olumulo tó kẹ́yìn, àwọn àbájáde irinṣẹ́ ṣáájú, jíjìn ìyípo irinṣẹ́). Àwọn àmì náà ní ààlà sí ìyípo lọ́wọ́lọ́wọ́ — gbogbo ohun tó wà lẹ́yìn ìfiránṣẹ́ olumulo tó kẹ́yìn ni a kọ̀ sílẹ̀ — nítorí náà gbogbo ìbéèrè nínú ìyípo irinṣẹ́ máa ń yanjú sí ìpele kan náà (ìmúdúró aláìní-ipò fún ìyípo kọ̀ọ̀kan, kò sí ipò sáà, kò sí ìgbéga láàárín ìyípo tó lè ba àwọn ìpele ìbẹ̀rẹ̀ kaṣe ìtọ́ni ti orísun jẹ́). Pápá ìrònú tí oníbàárà bá sọ ní kedere máa ń borí ní gbogbo ìgbà. Ó ní ààlà sí àwọn ìbéèrè tí ìfiranṣẹ́ wọn sí orísun yanjú sí ìrísí OpenAI Chat Completions (`targetFormat === FORMATS.OPENAI`) — `reasoning_effort` jẹ́ pápá tó ní ìrísí OpenAI, nítorí náà akọlé náà kò ní ipa lórí ìbéèrè tí a darí sí Claude tàbí Gemini (wo `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). |
+| Akọsori                       | Gba                                                                                                                                                                                          | Ipa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-Mode`            | inagijẹ tito tẹlẹ (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) tabi orukọ idii aise (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Daju awọn iwuwo igbelewọn fun ibeere yii. `balanced`/`default` fi agbara mu awọn iwọn aiyipada (ko si idii). Awọn iye ti a ko mọ ni a bikita (ti a tọju iṣeto ni).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Budget`          | nọmba rere (max USD fun ibeere)                                                                                                                                                              | Aja iye owo lile: awọn oludije ti iye owo ifoju rẹ kọja rẹ ni a lẹmọ ṣaaju yiyan. Ohun ti o ṣẹlẹ nigbati** gbogbo** oludije kọja o jẹ iṣakoso nipasẹ `X-OmniRoute-Budget-Fallback` ni isalẹ.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Budget-Fallback` | `cheapest` (aiyipada, inagijẹ: `cheapest-viable`, `soft`) tabi `strict` (inagijẹ: `block`, `hard`)                                                                                           | `cheapest`: ṣubu pada si oludije lawin lawin ni agbaye botilẹjẹpe o tun kọja fila (iwa aṣa). `strict`: kọ lati yan — ibeere naa kuna ni iyara pẹlu `HTTP 402` dipo idakẹjẹ apọju. Awọn iye ti a ko mọ ni a kọju.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Effort`          | `auto` (awọn iye miiran wa ni ipamọ)                                                                                                                                                         | Lori OpenAI Chat Ipari awọn ibi-afẹde, ẹnu-ọna pinnu `auto` si `low`, `medium` tabi `high` lati ifiranṣẹ olumulo ti o kẹhin, ipari ọrọ ọrọ ati awọn abajade irinṣẹ lati akoko titan lọwọlọwọ. O foju awọn iṣẹlẹ lẹhin ifiranṣẹ olumulo ti o kẹhin lati jẹ ki igbiyanju naa duro ni isunmọ ọpa kan. Awọn iṣakoso alabara ti o han gbangba gba iṣaaju. Ohun `reasoning` kan ti o ni `exclude` boolian nikan ni iṣakoso hihan, nitorinaa ibi-afẹde konbo kọọkan tun le lo ipa rẹ. Ẹnu-ọna ṣe itọju `exclude` ati ṣafikun `reasoning.effort` lori awọn ibi-afẹde ti o gba nkan yẹn. Akọsori ko ni ipa lori Claude tabi awọn ibi-afẹde Gemini (wo `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). Fún àpẹrẹ, pẹ̀lú `reasoning: {"exclude": true}`, jc `-medium` àti ìpadàbọ̀ `-xhigh` kan bèrè ìrònú farasin ṣùgbọ́n lo oríṣiríṣi ipele ìsapá. Fifiranṣẹ `reasoning: {"exclude": true, "effort": "low"}` ntọju `low` lori awọn igbiyanju mejeeji. Asia hihan nikan ko yan ibeere kan sinu akitiyan imudọgba. |
 
 ```bash
-# Fipá mú prófáìlì tó yára jù, fi òpin $0.05 sí ìbéèrè yìí, kí o sì dí i pátápátá dípò lílo ju iye náà lọ
+# Force the fastest profile, cap this request at $0.05, and hard-block instead of overspending
 curl -sS http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-OmniRoute-Mode: fast" \
@@ -263,9 +260,9 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"hi"}]}'
 ```
 
-Ìyanjú náà jẹ́ iṣẹ́ àìlábùkù (`open-sse/services/autoCombo/requestControls.ts`); àwọn iye tí a yanjú máa ń wọ àwọn ìwọlé `config.modePack` / `config.budgetCap` /
-`config.budgetFallback` tó ti wà tẹ́lẹ̀ nínú ẹ́ńjìnnì náà. `config.budgetFallback` tí a tọ́jú fún àkójọpọ̀ kan ("strict" |
-"cheapest") ló ń ṣètò ìlànà tó máa ń bá a lọ; akọlé náà máa ń fagi lé e fún ìbéèrè kan ṣoṣo.
+Ipinnu jẹ iṣẹ mimọ (`open-sse/services/autoCombo/requestControls.ts`); awọn iye ipinnu jẹ ifunni awọn igbewọle `config.modePack` / `config.budgetCap` / `config.budgetFallback` ti ẹrọ ti o wa tẹlẹ. Konbo ti o fipamọ `config.budgetFallback` ("muna" | "lawin julọ") ṣeto eto imulo itẹramọṣẹ; akọsori idojuk o fun nikan ìbéèrè.
+
+Fun isuna asọ, eto kanna ti awọn awoṣe ti o yẹ ni a lo fun yiyan akọkọ ati tun gbiyanju, laibikita ilana olulana. Ti o ba jẹ pe o kere ju awoṣe kan ni ibamu, igbiyanju ti o kuna ko ni ṣubu nipasẹ awọn awoṣe ti iye owo idiyele ti kọja aja. Ti ko ba si ọkan ninu awọn oludije akọkọ ti o baamu, awoṣe (awọn) iṣiro-asuwon ti nikan wa ni aṣẹ atunwi akọkọ. Bibẹẹkọ ti o ni ẹtọ imularada idile kanna le tun lo arakunrin ti ko ṣe atokọ ni akojọpọ, ṣugbọn nikan pẹlu iṣiro ti a mọ laarin aja (tabi ko ga ju iṣiro ti o kere julọ nigbati ipadabọ asọ ba waye). Pẹlu isuna ti o muna, imularada gbọdọ tun ni iṣiro ti a mọ laarin aja.
 
 ## Gbogbo afisona ogbon
 
@@ -300,12 +297,38 @@ OmniRoute's konbo engine atilẹyin** 22 afisona ogbon** (ti a kede ni `src/shar
 
 Ilana `jev` ṣe awọn ipe TypeSafe sisan nikan nigbati `COMBO_JEV_STRATEGY_ENABLED` ti ṣiṣẹ. Bọtini TypeSafe ti o fipamọ nikan ko ṣiṣẹ. Pẹlu asia ni pipa, konbo ntọju aṣẹ oniṣẹ lai ṣe ipe yẹn (`open-sse/services/combo/jevAsk.ts`).
 
+### Ibere ayo ati ibamu ibeere
+
+`priority` bẹrẹ pẹlu aṣẹ ti a fipamọ sinu konbo. Iyẹn ni ipilẹṣẹ, kii ṣe ileri pe ibi-afẹde atunto akọkọ yoo jẹ igbiyanju fun gbogbo ibeere.
+
+Fun apẹẹrẹ, ibeere kukuru le tọju aṣẹ ti o fipamọ, lakoko ti ibeere gigun le gbiyanju awoṣe ipo-kekere ni akọkọ. Ti o ba jẹ pe ibeere naa ni ifoju lati kọja opin ibi-afẹde ti a mọ ti ibi-afẹde kan ati pe ọpọlọpọ awọn oludije wa, àlẹmọ ibaramu le ṣe igbega awọn ibi-afẹde ti o dabi pe o baamu. Iṣiro naa le pẹlu mejeeji titẹ sii ati isuna iṣelọpọ ti o beere. Awọn ibi-afẹde ti o ni igbega tọju aṣẹ ti o fipamọ wọn, ati awọn ibi-afẹde ti o ni iwọn kekere tabi ferese ọrọ ọrọ aimọ tẹle wọn, paapaa ni aṣẹ ti o fipamọ. Ferese ayika ti ko ni iwọn tabi aimọ kii ṣe, funrararẹ, iyasoto lile. Ọran kan tun tun paṣẹ awọn ibi-afẹde ti o baamu: nigbati iṣiro ba wa loke ipo-itumọ afọwọṣe kan ti o bori ṣugbọn ko ju igba marun lọ, awọn ibi-afẹde ibamu pẹlu ifasilẹ ti o fipamọ ni akọkọ, lẹhinna ibi-afẹde afọwọṣe, lẹhinna awọn ibi-afẹde ibamu ti opin wa nikan lati inu katalogi. Ifiweranṣẹ ti o fipamọ le wa lati aṣawakiri awoṣe adaṣe bakanna bi ṣiṣatunṣe oniṣẹ.
+
+Aṣayan konbo `demoteZeroOutputHeadroom`, pipa nipasẹ aiyipada, jẹ ki iṣẹjade ti o beere yi aṣẹ naa pada. Pẹlu rẹ lori, nigba ti ibeere kan ba beere fun ero ati ero-ipinnu ti a mọ ti aja ti a mọ si `max_tokens`, awọn ibi-afẹde nigbamii pẹlu aja nla ti a mọ ni a gbiyanju ṣaaju rẹ, nitori ero le lo gbogbo isuna ṣaaju ki idahun bẹrẹ. Tan-an ni awọn eto ilọsiwaju ti konbo ("Gbiyanju awọn awoṣe pẹlu yara iṣelọpọ diẹ sii lakọkọ") tabi ṣeto si `config` konbo. Awọn aipe konbo agbaye ati olupese kọju kọ.
+
+Aṣayan nikan yipada aṣẹ. Ko gbe `max_tokens` alabara soke rara, nitorinaa funrararẹ o firanṣẹ iye kanna si ibi-afẹde pẹlu aja ti o tobi julọ (`open-sse/services/reasoningTokenBuffer.ts`). Aja ti o tobi julọ ni a lo ni awọn ọran meji:
+
+- Ibeere ọna kika OpenAI kan lọ si ibi-afẹde ọna kika Claude pẹlu isuna ero oni-nọmba kan. Olutumọ ṣe afikun isuna yẹn si `max_tokens`, titi de aja ibi-afẹde (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
+- `OMNIROUTE_REASONING_MIN_BUDGET` ti ṣeto loke iye ti o beere. OmniRoute lẹhinna gbe `max_tokens` soke si ilẹ-ilẹ yẹn, titi de aja ibi-afẹde.
+
+Awọn nkan mẹrin ṣe opin iyipada naa:
+
+- Ibi-afẹde ti a ṣeto lati ni ilosiwaju nikan lori irẹwẹsi ipin ntọju aaye rẹ, ko si si ibi-afẹde nigbamii ti o lọ siwaju rẹ.
+- Ninu konbo `weighted`, ibi-afẹde ti igbesẹ rẹ ni iwuwo `0` ko lọ siwaju. O duro a fallback.
+- Ibi-afẹde kan pẹlu ferese ọrọ ọrọ aimọ ko kọja ọkan ti o mọ pe o baamu.
+- `outputLimitAdvisory: true` ntọju aṣẹ ti o fipamọ.
+
+Aṣayan ko ni ipa ninu `round-robin`, `jev`, `fusion` ati awọn akojọpọ `pipeline`. Ko tun ṣe atunto awọn titẹ sii ti konbo ti o nṣiṣẹ konbo itẹ-ẹiyẹ pẹlu `nestedComboMode: "execute"`; konbo itẹ-ẹiyẹ tẹle eto tirẹ. Ninu awọn ilana bii `cost-optimized`, `least-used` ati `random`, itọsi kaṣe kiakia yoo ṣiṣẹ nigbamii ati pe o le tunto awọn ibi-afẹde lẹẹkansii.
+
+Lọtọ, ti `evalRouting` ba ṣiṣẹ, awọn abajade igbelewọn aipẹ ti o yẹ le tunto awọn ibi-afẹde ṣaaju ki àlẹmọ ibaramu ṣiṣẹ.
+
+Nigbati o ba n ṣe iwadii iyipada ni ibere, ṣe afiwe awọn ibi-afẹde igbiyanju fun ibeere gangan pẹlu atokọ ti o fipamọ. Ṣayẹwo fun ipa-ọna eval bi daradara bi awọn ferese ayika awọn ibi-afẹde ati awọn ifagile. Iwe `Trying model N/M` n funni ni ipo ni aṣẹ igbiyanju ibeere, kii ṣe Iho ti a tunto. Ohun elo MCP `omniroute_simulate_route` ṣe ijabọ igi fallback lati atokọ ti a tunto. O gba iṣiro ami kan fun iṣiro idiyele, kii ṣe ara ibeere, ati pe ko ṣiṣẹ àlẹmọ ibamu ibeere ifiwe. Iwadi kukuru tabi kikopa le ṣe afihan aṣẹ ti o yatọ ju ibeere gigun lọ.
+
 ### `weighted`
 
 `weighted` ni a** iwon ID iyaworan fun ìbéèrè** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), kii ṣe oluṣatunṣe:
 
 - Kọọkan ìbéèrè fa** ọkan** igbese pẹlu iṣeeṣe `weight / totalWeight`; Awọn igbesẹ ti o ku ni a paṣẹ nipasẹ iwuwo ti o sọkalẹ bi ẹwọn fallback fun ibeere yẹn.
-- Igbesẹ ti iwuwo rẹ jẹ `0` (tabi sonu) jẹ** ko kale** nigba ti eyikeyi igbese miiran ni o ni iwuwo > 0 — o le ṣiṣẹ nikan bi ipadabọ lẹhin igbesẹ iyaworan kuna. Nikan nigbati** gbogbo** òṣuwọn ni 0 ṣe yiyan di aṣọ.
+- Igbesẹ ti iwuwo rẹ jẹ `0` (tabi sonu) jẹ** ko kale** nigba ti eyikeyi miiran igbese ni o ni a àdánù > 0 — o le nikan sin bi a fallback lẹhin ti awọn iyaworan igbese kuna. Nikan nigbati** gbogbo** òṣuwọn ni 0 ṣe yiyan di aṣọ.
 - Awọn igbesẹ ti awọn ibi-afẹde ni gbogbo ko si — olupese Circuit breaker `OPEN`, asopọ cooldown, model lockout — ti wa ni kuro lati iyaworan ṣaaju ki o to ṣẹlẹ (`open-sse/services/combo/targetResolution.ts`), ki kan nikan ni ilera igbese le fun igba die win gbogbo ìbéèrè.
 - `stickyWeightedLimit` (konfigi konbo, aiyipada `1` = pipa) pin igbesẹ ti o fa fun ọpọlọpọ awọn aṣeyọri itẹlera ṣaaju ki o to tun yiya.
 
@@ -351,7 +374,7 @@ Yika-robin ti wa ni ipele, kii ṣe ibeere-ọkan-ni-igbesẹ:
 
 - `stickyRoundRobinLimit` (konfigi konbo, lẹhinna `comboStickyRoundRobinLimit`, lẹhinna `settings.stickyRoundRobinLimit`, aiyipada** 3** ) n tọju ibi-afẹde kanna fun ọpọlọpọ awọn aṣeyọri itẹlera ṣaaju yiyi. Ṣeto idojukokoro konbo si `1` fun yiyi-ibeere kan. Olootu konbo fihan iye ti o munadoko ati iru Layer ti o wa.
 - `connectionAwareExpansion` (konfigi konbo, lẹhinna awọn eto, aiyipada** eke** ) faagun igbesẹ ipele-olupese kọọkan sinu awọn ibi-apamọ-kọọkan ṣaaju yiyi. Ẹgbẹ-B ogbon ( ayo, iwon, yika-robin, ID, p2c, o kere-lo, iye owo-iṣapeye, lkgp, kun-akọkọ, muna-ID, context-iṣapeye, cache-iṣapeye, context-relay, fusion, pipeline, jev) tọju wiwo ipele olupese titi eyi yoo wa ni titan. Olootu konbo ṣafihan jogun / tan / pipa; jogun nlo aiyipada agbaye (pa).
-- Itọnisọna kaṣe-kiakia agbegbe (`promptCacheAffinityEnabled`, aiyipada** ooto** ) tun paṣẹ awọn isopọ pinni nitoribẹẹ awọn bọtini kaṣe ti o baamu duro lori akọọlẹ kan. O gba iṣaaju lori iyipo-robin ati iyipo iwuwo kọja awọn igbesẹ ti a pinni fun-iroyin. Pa a labẹ Eto → Konbo aiyipada ti o ba nilo yiyi to muna. Ko si idakokoro-konbo.
+- Itọnisọna agbegbe kaṣe-kia (`promptCacheAffinityEnabled`, aiyipada** ooto** ) tun paṣẹ awọn isopọ pinni nitoribẹẹ awọn bọtini kaṣe ti o baamu duro lori akọọlẹ kan. O gba iṣaaju lori iyipo-robin ati iyipo iwuwo kọja awọn igbesẹ ti a pinni fun-iroyin. Pa a labẹ Eto → Konbo aiyipada ti o ba nilo yiyi to muna. Ko si idakokoro-konbo.
 
 Fun yiyi-iroyin olona lori awoṣe kan, fẹ** ọkan ìmúdàgba-iroyin igbese** ( `connectionId` ofo, gbogbo adagun) pẹlu alalepo iye `1`, kii ṣe pinni `connectionId` s mẹta. Awọn igbesẹ ti a fi ṣopọ pẹlu ifaramọ ibalẹ sori akọọlẹ kanna paapaa lakoko ti kika RR n tẹsiwaju.
 
@@ -362,7 +385,7 @@ Nipa aiyipada konbo kan ṣe ibi-afẹde ṣiṣanwọle ni akoko ti iṣẹlẹ
 - O nilo asia ẹya `COMBO_REASONING_HOLDBACK_ENABLED` (aiyipada** kuro** ) ati `retainReasoningBeforeAnswer: true` ninu konbo's** ti ara** atunto. Eto → Konbo aiyipada ko fun ni.
 - Dopin: ṣiṣanwọle kan, ibeere Iwiregbe yiyan-ọkan kan pẹlu itan-akọọlẹ ọrọ-itọka (ko si awọn irinṣẹ, awọn abajade irinṣẹ tabi media), ko si igba ti a dè tabi awoṣe pinni, ati fifiranṣẹ lẹsẹsẹ (ko si hedging, ko si ibi-afẹde to ni aabo). Ohunkohun miiran ntọju oni ihuwasi. O nṣiṣẹ inu ẹnu-ọna ijade-akọkọ fun ibi-afẹde, nitorinaa o tun nilo akoko ibi-afẹde kan loke `0`: pẹlu alaabo akoko-akoko idaduro ko lo (awọn ṣiṣan ero bi igbagbogbo) ati olusare ṣe igbasilẹ ikilọ ti o lorukọ ibi-afẹde naa.
 - Lakoko ti ibi-afẹde n firanṣẹ ero nikan, awọn iṣẹlẹ ipa tabi awọn asọye, ṣiṣan naa waye. Àmi idahun akọkọ, ipe irinṣẹ, kiko, idi ipari tabi fireemu ti a ko mọ ṣe ati gbogbo baiti ti o waye de ọdọ alabara ni ẹẹkan, ni ibere. Ni julọ** 64 KiB** ti wa ni waye, ati awọn afojusun ká ti o ku akọkọ-jade isuna si tun kan.
-- Ti a ba ge ibi-afẹde naa, awọn akoko jade tabi kọja fila lakoko ti o n ronu, konbo naa yoo lọ si ibi-afẹde atẹle. Nikan gige kan tabi akoko-akoko fi iwe kikọ silẹ; àkúnwọ́sílẹ̀ kì í mú ọ̀kan lọ. Akọsilẹ naa ti wa ni siwaju nikan si ibi-afẹde kan ti olupese rẹ ṣe atokọ ni konbo's `reasoningCheckpointProviders`, ti a sọ gẹgẹ bi data JSON ti a ko gbẹkẹle ninu ifiranṣẹ eto oludari kan pẹlu awọn okun ti o ni apẹrẹ ijẹrisi ti tunṣe. Ibi-afẹde ti ko ṣe atokọ, tabi ibeere ti o le pe awọn irinṣẹ, gba ara atilẹba. Ti fowo si, fifi ẹnọ kọ nkan tabi ero ti o farapamọ kii ṣe apakan ti osere kan.
+- Ti a ba ge ibi-afẹde naa, awọn akoko jade tabi kọja fila lakoko ti o n ronu, konbo naa yoo lọ si ibi-afẹde atẹle. Ohun kan naa n ṣẹlẹ nigbati titan ba tilekun lori opin iṣẹjade (`finish_reason` `length`, tabi aise `max_tokens`) lẹhin ero nikan: ko si nkankan ti ibi-afẹde yẹn ti o de ọdọ alabara, ati nigbati ko ba si ibi-afẹde nigbamii idahun konbo naa yoo da asise `502` rẹ ti o ṣajọpọ pada. Nikan gige kan tabi akoko-akoko fi iwe kikọ silẹ; aponsedanu ati awọn ti o wu iye to ko siwaju ọkan. Akọsilẹ naa ni a firanṣẹ siwaju si ibi-afẹde kan ti olupese rẹ ṣe atokọ ni konbo's `reasoningCheckpointProviders`, ti a sọ bi data JSON ti a ko gbẹkẹle ninu ifiranṣẹ eto oludari kan pẹlu awọn okun ti o ni apẹrẹ ijẹrisi ti tunṣe. Ibi-afẹde ti ko ṣe atokọ, tabi ibeere ti o le pe awọn irinṣẹ, gba ara atilẹba. Ti fowo si, fifi ẹnọ kọ nkan tabi ero ti o farapamọ kii ṣe apakan ti osere kan.
 - Akọpamọ naa n gbe ni iranti fun ibeere nikan. Ko ṣe ibuwolu wọle rara, ati fifiranṣẹ ti o firanṣẹ siwaju rẹ ni a mu bi ibeere iwe-iwọle: ko si iwe ipe, gbigba opo gigun ti epo tabi isanwo ibeere idaduro ntọju ara ti o gbe (awọn iṣiro lilo ati awọn abajade tun wa ni igbasilẹ).
 
 ```json
@@ -470,19 +493,21 @@ curl -X POST http://localhost:20128/api/combos \
 
 Lẹ́yìn náà, pè é bí combo èyíkéyìí: `{"model":"fusion-panel","messages":[...]}`.
 
-## Ilé-iṣẹ́ Auto-Combo Foju
+## Foju Auto-Konbo Factory
 
-Ẹ́ńjìnnì Auto Combo kò nílò àwọn combo tí a ti ṣàlàyé tẹ́lẹ̀. Dípò bẹ́ẹ̀, `open-sse/services/autoCombo/virtualFactory.ts` ń kọ́ àwọn olùdíje sílẹ̀ lẹ́sẹ̀kẹsẹ̀:
+Enjini Konbo Aifọwọyi ko nilo awọn akojọpọ ti a ti sọ tẹlẹ. Dipo, `open-sse/services/autoCombo/virtualFactory.ts` kọ awọn oludije lori-fly:
 
-1. Ó gba `getProviderConnections({ isActive: true })` (gbogbo àwọn àsopọ̀ tí a ti mú ṣiṣẹ́)
-2. Ó yọ àwọn tí kò ní ẹ̀rí ìdánimọ̀ tó wúlò kúrò (kọ́kọ́rọ́ API tàbí àmì OAuth tí kò tíì parí nípasẹ̀ `hasUsableOAuthToken()`)
-3. Ó ṣe àfiwé pẹ̀lú `getProviderRegistry()` fún wíwà awoṣe àti ìdíyelé
-4. Fún tuple kọ̀ọ̀kan `(provider, model, connection)`, ó kọ `VirtualAutoComboCandidate`
-5. Ó yan `connection.defaultModel` (tàbí awoṣe àkọ́kọ́ nínú registry) gẹ́gẹ́ bí ibi àfojúsùn ìfiránṣẹ́
-6. Ó fún olùdíje kọ̀ọ̀kan ní àmì nípa lílo `scorePool()` onífókítà 16 àti àkójọpọ̀ ìwọ̀n ti variant náà
-7. Ó dá `AutoComboConfig` inú ìrántí tí ó yọrí sí padà fún `handleComboChat()` — a kò fi pamọ́ sínú DB láéláé
+1. Fa `getProviderConnections({ isActive: true })` (gbogbo awọn asopọ ti o ṣiṣẹ)
+2. Awọn asẹ si awọn ti o ni awọn iwe-ẹri to wulo (bọtini API tabi ami-ami OAuth ti ko pari nipasẹ `hasUsableOAuthToken()`)
+3. Awọn itọkasi-agbelebu pẹlu `getProviderRegistry()` fun wiwa awoṣe idiyele +
+4. Fun kọọkan tuple `(provider, model, connection)`, kọ kan `VirtualAutoComboCandidate`
+5. Yan `connection.defaultModel` (tabi awoṣe akọkọ iforukọsilẹ) bi ibi-afẹde fifiranṣẹ
+6. Awọn nọmba oludije kọọkan ni lilo `scorePool()` -ifosiwewe 16 ati idii iwuwo iyatọ
+7. Pada abajade iranti `AutoComboConfig` fun `handleComboChat()` — ko duro si DB rara
 
-Èyí túmọ̀ sí pé **fífi provider tuntun kan tí a ti mú `auto/*` ṣiṣẹ́ fún kún un yóò mú kí àkójọpọ̀ olùdíje gbòòrò sí i láìfọwọ́sí** — kò nílò àtúnṣe combo pẹ̀lú ọwọ́. A tún combo foju náà kọ́ fún ìbéèrè kọ̀ọ̀kan, nítorí náà àwọn àsopọ̀ tí a ṣẹ̀ṣẹ̀ fi kún un tàbí tí wọ́n ṣẹ̀ṣẹ̀ padà sí ipò ìlera ni a máa ń rí lẹ́sẹ̀kẹsẹ̀.
+Itumo eleyi ni** fifi titun kan olupese pẹlu `auto/*` ṣiṣẹ laifọwọyi faagun pool oludije** — ko si atunṣe konbo afọwọṣe nilo. Atunkọ konbo fojuhan fun ibeere, nitorinaa awọn isopọ tuntun ti a fi kun tabi ti ilera tuntun ni a gbe soke lẹsẹkẹsẹ.
+
+Oludije Akole tun lo amuṣiṣẹpọ decoded ati awọn ori ila katalogi aṣa nikan nigbati iye SQLite lọwọlọwọ ko yipada. Ko ṣe kaṣe adagun oludije, nitorinaa awọn atunṣe katalogi ati awọn yiyọ kuro jẹ afihan lori kikọ atẹle.
 
 ## Ìwòsàn Ara-ẹni
 
@@ -580,13 +605,13 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Nigbati lati lo** : Awọn ẹru iṣẹ ti o ni iye owo, sisẹ ipele, tabi awọn iṣẹ abẹlẹ.
+**Nigbati lati lo** : Awọn ẹru iṣẹ ti o ni iye owo, ṣiṣe ipele, tabi awọn iṣẹ abẹlẹ.
 
 **Oruko** : `cost`, `eco`
 
 ---
 
-#### 3. `latency` / `fast` — asuwon ti p95 lairi pẹlu ijiya igbẹkẹle
+#### 3. `latency` / `fast` — asuwon ti p95 lairi pẹlu ijiya ti o gbẹkẹle
 
 Awọn ọna nipasẹ `p95LatencyMs + (errorRate * 1000)`. Ijiya-oṣuwọn aṣiṣe ṣe idaniloju awọn olupese ti ko ni igbẹkẹle ti wa ni ipo kekere paapaa ti lairi orukọ wọn ba lọ silẹ.
 
@@ -711,11 +736,11 @@ Gbogbo ilana ti o wa loke ni ipo awọn oludije nipasẹ telemetry tiwọn; kò 
 }
 ```
 
-`OMNIROUTE_NADIR_API_KEY` ati `OMNIROUTE_NADIR_BASE_URL` jẹ env fallbacks fun awọn okun meji. `baseUrl` nilo nikan fun Nadir ti o gbalejo funrarẹ (a farada `/v1` itọpa kan). Awọn ipe ti ko ni bọtini ilẹ lori ipele ailorukọ Nadir, eyiti o jẹ opin-oṣuwọn fun IP. Pẹlu bọtini kan ( [ṣẹda ọkan](https://app.getnadir.com/dashboard/api-keys) ), ipinnu kọọkan ti wọle si Dasibodu Nadir rẹ. Eto ni kikun ati ijerisi: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+`OMNIROUTE_NADIR_API_KEY` ati `OMNIROUTE_NADIR_BASE_URL` jẹ env fallbacks fun awọn okun meji. `baseUrl` nilo nikan fun Nadir ti o gbalejo funrarẹ (a farada `/v1` itọpa kan). Awọn ipe ti ko ni bọtini ilẹ lori ipele ailorukọ Nadir, eyiti o jẹ opin-oṣuwọn fun IP. Pẹlu bọtini kan ( [ṣẹda ọkan](https://app.getnadir.com/dashboard/api-keys) ), ipinnu kọọkan ni ibuwolu wọle si Dasibodu Nadir rẹ ati pe o ka bi ibeere Nadir: 50 akọkọ ni oṣu kan jẹ ọfẹ, lẹhinna ọkọọkan fa owo-ibeere kan lati iwọntunwọnsi ti a ti san tẹlẹ ( [idiyele lọwọlọwọ](https://getnadir.com/pricing) ). Lori iwọntunwọnsi ṣofo Nadir dahun HTTP 402, laini log n gbe idi `balance_empty` rẹ, ati awọn ipa ọna konbo pẹlu `rules` titi ti o fi gbe soke. Eto ni kikun ati ijerisi: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
 Ohun ti o fi apoti silẹ: ọrọ ifiranṣẹ olumulo ti o kẹhin (awọn ohun kikọ 16k akọkọ), ids awoṣe oludije ati ami ikanni `source: "omniroute"` kan. Ko si itọsẹ eto, itan-akọọlẹ, awọn irinṣẹ tabi awọn akọle.
 
-Iwa ihuwasi kuna-ṣii: akoko kan (aiyipada 2000 ms), non-2xx kan, agbalejo ti a ko le de ọdọ, idahun aiṣedeede tabi yiyan ni ita adagun pinnu si ipinnu `rules` ati pe idi naa jẹ iṣaaju `NadirStrategy: fallback (…)`. Lẹhin ipe ti o kuna, ilana naa fo nẹtiwọọki naa fun awọn iṣẹju 30, nitorinaa ijade kan jẹ akoko-akoko kan fun awọn iṣẹju 30 ju ọkan lọ fun ibeere. Awọn iṣẹlẹ ipa-ọna jabo `strategy: "nadir"` nikan nigbati Nadir ṣe yiyan gangan.
+Iwa ihuwasi kuna-ṣii: akoko kan (aiyipada 2000 ms), non-2xx kan, agbalejo ti a ko le de ọdọ, idahun aiṣedeede tabi yiyan ni ita adagun pinnu si ipinnu `rules` ati pe idi naa jẹ iṣaaju `NadirStrategy: fallback (…)`. Lẹhin ti a ti kuna ipe nwon.Mirza foo awọn nẹtiwọki fun 30 s, ki ohun outage owo ọkan timeout fun 30 s kuku ju ọkan fun ìbéèrè; lẹhin 401, 402 tabi 403 (bọtini buburu tabi iwọntunwọnsi ṣofo) o duro de iṣẹju 5. Awọn iṣẹlẹ ipa-ọna jabo `strategy: "nadir"` nikan nigbati Nadir ṣe yiyan gangan.
 
 **Nigbati lati lo** : adalu-iṣoro ijabọ lori adagun ti o ni awọn ipele awoṣe (kekere kan, aarin ati awoṣe iwaju), nibiti nigbagbogbo-aala jẹ iye owo ti o fẹ ge.
 
@@ -765,13 +790,13 @@ Awọn aaye (ti a fọwọsi nipasẹ ero ti o muna lori fifipamọ ati lẹẹk
 
 **Flag.** `COMBO_DECISION_ROUTER_ENABLED` (aiyipada `false`) ibode gbogbo ipinnu. Lakoko ti o wa ni pipa, konbo `decision` ko ka iwe-ẹri, ko ṣe ipe ati awọn ipa-ọna pẹlu `rules`; àpótí náà sọ `fallback (disabled)`. Bọtini ti o fipamọ nikan ko tan-an. Combos laisi ipinnu ipinnu ko ni kan rara.
 
-**Kini o fi apoti silẹ.** Nikan ọrọ ti ifiranṣẹ olumulo to kẹhin (to awọn ohun kikọ 8000; chat/Claude `messages` tabi Awọn idahun `input`) ati akojọ awọn ids awoṣe pẹlu awọn apejuwe wọn. Ma ṣe tọ eto naa, Awọn idahun `instructions`, awọn irinṣẹ, itan-akọọlẹ, awọn akọle tabi data akọọlẹ. Awọn ipe nẹtiwọọki lọ nipasẹ oluso ti njade ti olupese laisi awọn atunwi, ko si awọn atunto ati fila esi 64 KB kan. Ipe `combo-model` kii ṣe ṣiṣanwọle, laisi ọpa, `temperature: 0`, pẹlu isuna 256-ami; ipinnu ti o bẹrẹ inu ipe ipinnu ti kọ.
+**Kini o fi apoti silẹ.** Nikan ọrọ ti ifiranṣẹ olumulo to kẹhin (to awọn ohun kikọ 8000; chat/Claude `messages` tabi Awọn idahun `input`) ati akojọ awọn ids awoṣe pẹlu awọn apejuwe wọn. Ma ṣe pe eto naa tọ, Awọn idahun `instructions`, awọn irinṣẹ, itan-akọọlẹ, awọn akọle tabi data akọọlẹ. Awọn ipe nẹtiwọọki lọ nipasẹ oluso ti njade ti olupese pẹlu ko si awọn atunwi, ko si awọn atunto ati fila esi 64 KB kan. Ipe `combo-model` kii ṣe ṣiṣanwọle, laisi ọpa, `temperature: 0`, pẹlu isuna 256-ami; ipinnu ti o bẹrẹ inu ipe ipinnu ti kọ.
 
-**Iwa ti o kuna** ti wa ni kuna `recursion` `not_configured` `invalid_response` `cooldown` ikuna pinnu `no_user_text` ipinnu `rules`, `missing_credential` `timeout` `low_confidence` `http_error` `decision(<decider>): fallback (<reason>)` `refused` `out_of_menu` `<reason>` `network_error` `single_option` `disabled` Lẹhin akoko ipari, aṣiṣe HTTP tabi aṣiṣe nẹtiwọọki aaye ipari jẹ foo fun awọn iṣẹju 30. Aṣeyọri yiyan ka `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Ko si URL, bọtini, kiakia tabi ara oke ti o de akọọlẹ naa.
+**Iwa iwa** ti wa ni kuna `recursion` `not_configured` `invalid_response` `cooldown` ikuna pinnu `no_user_text` ipinnu `rules`, `missing_credential` `timeout` `low_confidence` `http_error` `decision(<decider>): fallback (<reason>)` `refused` `out_of_menu` `<reason>` `network_error` `single_option` `disabled` Lẹhin akoko ipari, aṣiṣe HTTP tabi aṣiṣe nẹtiwọọki aaye ipari jẹ foo fun awọn iṣẹju 30. Aṣeyọri yiyan ka `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Ko si URL, bọtini, kiakia tabi ara oke ti o de akọọlẹ naa.
 
 Akole konbo fihan awọn aaye wọnyi nigbati ilana olulana jẹ `decision`, pẹlu awọn apejuwe ti ipilẹṣẹ bi awọn oniduro ati a** Idanwo ipinnu** Bọtini ti o pe `POST /api/combos/decision-preview` ni ẹẹkan pẹlu awọn eto ti a ko fipamọ (asia kanna).
 
-**Nigbati lati lo** : ijabọ-iṣoro-iṣoro ni ibi ti o fẹ ki ipele ti gbe fun ibeere nipasẹ olutọpa ti o yan, kii ṣe nipasẹ Nadir pataki.
+**Nigbati lati lo** : ijabọ-iṣoro-iṣoro-iṣoro nibiti o fẹ ki ipele ti gbe fun ibeere nipasẹ olutọpa ti o yan, kii ṣe nipasẹ Nadir pataki.
 
 **Inagijẹ** : `decision` (ko si inagijẹ)
 

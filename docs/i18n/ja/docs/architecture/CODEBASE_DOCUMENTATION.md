@@ -295,7 +295,7 @@ Route → CORS プリフライト → Zod ボディ検証 → オプションの
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `services/`       | 組み込みサービスフレームワーク: `ServiceSupervisor.ts`（操作ロック、リングバッファ、ヘルスチェッカーを備えた汎用子プロセススーパーバイザー）、`bootstrap.ts`（プロセスレベルの登録と自動起動）、`registry.ts`（ツール → スーパーバイザーのマップ）、`apiKey.ts`（AES-256-GCM キーストア）、`modelSync.ts`（モデルの定期同期）、`ringBuffer.ts`（5 MB の循環ログバッファー）、`healthCheck.ts`（HTTP ヘルスプローブ）、`types.ts`、`embedWsProxy.ts`（WebSocket プロキシ）、`installers/{ninerouter,cliproxy}.ts`。`docs/frameworks/EMBEDDED-SERVICES.md`を参照                                                                                                                                        |
 | `agentSkills/`    | Agent Skills のカタログとジェネレーター: `catalog.ts`（getCatalog/getSkillById/filterCatalog/computeCoverage）、`generator.ts`（generateAgentSkills → `skills/{id}/SKILL.md`を書き込み）、`openapiParser.ts`（OpenAPI 仕様から REST エンドポイントを抽出）、`cliRegistryParser.ts`（bin/cli-registry から CLI サブコマンドを抽出）、`schemas.ts`（Zod: AgentSkillSchema、SkillCoverageSchema、ListQuerySchema、GenerateBodySchema）、`types.ts`（AgentSkill、SkillCoverage、SkillMarkdown、GeneratorReport）。REST ルート（`/api/agent-skills/*`）、MCP ツール（`omniroute_agent_skills_*`）、A2A スキル `list-capabilities` で使用されます。[AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md)を参照。 |
-| `skills/`         | スキルフレームワーク: `registry.ts`、`executor.ts`、`interception.ts`、`injection.ts`、`sandbox.ts`、`custom.ts`、`hybrid.ts`、`builtins.ts`、`a2a.ts`、`providerSettings.ts`、`schemas.ts`、`skillssh.ts`、`types.ts`、および `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `skills/`         | スキルフレームワーク: `registry.ts`、 `executor.ts`、 `interception.ts`、 `injection.ts`、 `sandbox.ts`、 `builtins.ts`、 `providerSettings.ts`、 `schemas.ts`、 `skillssh.ts`、 `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `spend/`          | `batchWriter.ts`（書き込み後バッファ）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `sync/`           | `bundle.ts`、`tokens.ts`（クラウド同期）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `system/`         | システムレベルのヘルパー                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -465,7 +465,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -490,11 +490,13 @@ open-sse/
 
 ### 4.2 `open-sse/executors/`
 
-170 top-level executor modules (`*.ts` minus `base.ts`, `index.ts` and tests — the count `npm run check:docs-counts` measures). Every executor class extends `BaseExecutor` (`base.ts`), directly or through `DefaultExecutor` or another executor; the remaining modules are per-provider helpers (tool schemas, fetch/TTS adapters, quirk handlers). Executors include:
+170 個のトップレベル エグゼキューター モジュール (`*.ts`から`base.ts`、 `index.ts` 、およびテスト—た数`npm run check:docs-counts`が測定する)。すべてのエグゼキューター クラスは、直接または`DefaultExecutor`または別のエグゼキューターを通じて`BaseExecutor` (`base.ts`) を拡張します。残りのモジュールは、プロバイダーごとのヘルパー (ツール スキーマ、 fetch/TTSアダプター、quirk ハンドラー) です。執行者には次のものが含まれます。
 
 `antigravity`、 `azure-openai`、 `blackbox-web`、 `cliproxyapi`、 `chatgpt-web-codex`、 `cloudflare-ai`、 `codex`、 `commandCode`、 `cursor`、 `default`、 `devin-cli`、 `muse-spark-web`、 `nlpcloud`、 `opencode`、 `perplexity-web`、 `petals`、 `pollinations`、 `qoder`、 `vertex`、 `devin-desktop`、さらに`claudeIdentity.ts` (共有 ID ヘルパー) と`index.ts` (レジストリ)。
 
-> 注: ここにリストされていないプロバイダーは、汎用の OpenAI 互換エグゼキューターを使用して`default.ts`によって提供されます。完全なプロバイダー カタログ (541 プロバイダー) は`src/shared/constants/providers.ts`にあります。
+> 注: ここにリストされていないプロバイダーは、汎用の`default.ts`を使用して提供されます。
+> OpenAI互換のエグゼキュータ。完全なプロバイダー カタログ (541 プロバイダー) は次の場所にあります。
+> `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -532,9 +534,9 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 個のユニークなツール**`server.ts`で接続されています ( `schemas/tools.ts`の 45 の標準+メモリ、スキル、GitHub スキル、プール、ゲーミフィケーション、プラグイン、 Notion、 Obsidian、ローカル コーパスおよび圧縮モジュール— Union は`countUniqueMcpTools`によってカウントされます)。
+- **ツール**`server.ts`で接続: `schemas/tools.ts`の正規セットに、メモリ、スキル、エージェント スキル、GitHub スキル、プール、ゲーミフィケーション、プラグイン、 Notion、 Obsidian、ローカル コーパス、圧縮、および Rosebud モジュールを加えたもの。 `countUniqueMcpTools` 、各ツール名を 1 回カウントします。
 - **3つのトランスポート**: stdio、 HTTPストリーミング可能、 SSE。
-- **33 スコープ**`src/shared/constants/mcpScopes.ts`内の—ベース リストは実行時に適用され、フル セットは各ツール モジュールによって宣言されたスコープの結合です。
+- **スコープ**実行時に強制されます。基本リストは`src/shared/constants/mcpScopes.ts`にあり、完全なセットは各ツール モジュールによって宣言されたスコープの結合です。
 - 監査テーブル: `mcp_tool_audit` ( `audit.ts`によって設定されます)。
 - ファイル: `server.ts`、 `index.ts`、 `httpTransport.ts`、 `audit.ts`、 `scopeEnforcement.ts`、 `runtimeHeartbeat.ts`、 `descriptionCompressor.ts`、 `schemas/{tools, a2a, audit, index}.ts`、 `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`、および`__tests__/`でのテスト。
 - 完全なツール カタログについては、 [MCP-SERVER.md](../frameworks/MCP-SERVER.md)参照してください。

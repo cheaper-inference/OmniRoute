@@ -229,34 +229,34 @@ Variáveis de ambiente relacionadas:
 docker compose up -d --scale redis=0
 ```
 
-## Compose de produção
+## Composição de produção
 
-Para obter um snapshot de produção isolado executado em paralelo com o ambiente de desenvolvimento, utilize `docker-compose.prod.yml`.
+Para um snapshot de produção isolado em execução juntamente com dev, utilize `docker-compose.prod.yml`.
 
-| Detalhe                        | Valor                                                                                         |
-| ------------------------------ | --------------------------------------------------------------------------------------------- |
-| Ficheiro                       | `docker-compose.prod.yml`                                                                     |
-| Porta predefinida do dashboard | `PROD_DASHBOARD_PORT=20130` (mapeada para a porta interna `${DASHBOARD_PORT:-20128}`)         |
-| Porta predefinida da API       | `PROD_API_PORT=20131`                                                                         |
-| Imagem                         | `omniroute:prod` (criada a partir do alvo `runner-cli`)                                       |
-| Contentor Redis                | `omniroute-redis-prod` (`redis:8.6.2`, volume dedicado `redis-prod-data`)                     |
-| Volume de dados                | `omniroute-prod-data` (com nome, persistente entre reconstruções)                             |
-| Verificações de estado         | `node healthcheck.mjs` + `redis-cli ping`, com `depends_on` condicionado pelo estado do Redis |
+| Detalhe                | Valor                                                                               |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| Ficheiro               | `docker-compose.prod.yml`                                                           |
+| Porta padrão do painel | `PROD_DASHBOARD_PORT=20130` (mapeado para `${DASHBOARD_PORT:-20128}` interno)       |
+| Porta API standard     | `PROD_API_PORT=20131`                                                               |
+| Imagem                 | `omniroute:prod` (construído a partir do destino `runner-cli` )                     |
+| contentor Redis        | `omniroute-redis-prod` (`redis:8.8.5`, volume `redis-prod-data` dedicado)           |
+| Volume de dados        | `omniroute-prod-data` (nomeado, persistido nas reconstruções)                       |
+| Verificações de saúde  | `node healthcheck.mjs` + `redis-cli ping`, com `depends_on` restrito à Redis health |
 
-Como utilizar:
+Como usar:
 
 ```bash
-# Criar e iniciar a stack de produção
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Acompanhar os registos
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Parar e remover a stack (manter os volumes)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-A stack de produção é executada em paralelo com o Compose de desenvolvimento (nomes de contentores, portas e volumes diferentes), permitindo-lhe continuar a iterar localmente enquanto o ambiente de produção permanece em execução.
+A pilha prod é executada em paralelo com o dev compose (diferentes nomes de contentores, portas e volumes), para que possa continuar a iterar localmente enquanto a produção permanece ativa.
 
 ## Estágios do Dockerfile
 
@@ -459,10 +459,10 @@ Os painéis de túneis de endpoints (Cloudflare, Tailscale, ngrok) podem ser apr
 
 ## Tags de imagem
 
-| Imagem                       | Etiqueta | Tamanho  | Descrição                                               |
-| ---------------------------- | -------- | -------- | ------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | 250 MB ~ | Mais alto** publicado** SemVer estável (não git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | 250 MB ~ | Fixe esta classe de tag para GitOps                     |
+| Imagem                       | Etiqueta | Tamanho             | Descrição                                               |
+| ---------------------------- | -------- | ------------------- | ------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB comprimido | Mais alto** publicado** SemVer estável (não git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB comprimido | Fixe esta classe de tag para GitOps                     |
 
 As mesmas imagens são publicadas em três repositórios, com os mesmos resumos por arquitetura: `cheaperinference/omniroute` (Docker Hub, a organização Cheaper Inference, a partir de 3.8.53), `ghcr.io/cheaper-inference/omniroute` e o legado `diegosouzapw/omniroute`, que mantém o seu histórico de pull e ainda recebe todos os lançamentos. As implementações `diegosouzapw/omniroute` existentes continuam a ser atualizadas; alterar o nome da imagem é opcional. O canal de pré-lançamento `:next` / `:next-web` abaixo é publicado apenas para `diegosouzapw/omniroute` e GHCR.
 
@@ -534,7 +534,7 @@ Uma compilação de branch de lançamento nunca pode mover `latest`; apenas uma 
 
 **`latest` não é uma garantia monetária para o git.** As correções fundidas no `main` ou na ramificação ativa `release/v*` são** não** em `:latest` até que uma imagem SemVer estável seja publicada e o trabalho de publicação promova `:latest` (mesmo resumo que SemVer). Se `latest` parecer congelado enquanto GitHub já mostra a correção, puxe `:next` para testar o branch de lançamento ou aguarde pela tag SemVer.
 
-| Você quer                                                              | Uso                                  |
+| O utilizador quer                                                      | Uso                                  |
 | ---------------------------------------------------------------------- | ------------------------------------ |
 | GitOps / produção que não deve desviar                                 | Pin `:X.Y.Z` (ou o resumo da imagem) |
 | Siga os estábulos publicados e aceite uma recriação em cada lançamento | `:latest`                            |

@@ -4,9 +4,9 @@
 
 ---
 
-> Server Model Context Protocol dengan 110 alat untuk operasi perutean, cache, kompresi, memori, keterampilan, proxy, pool, Radar, dan sumber konteks.
+> Server Model Context Protocol dengan 129 alat untuk operasi perutean, cache, kompresi, memori, keterampilan, proxy, pool, Radar, dan sumber konteks.
 >
-> Sumber acuan: `open-sse/mcp-server/server.ts` menghitung **110 alat unik** dengan `countUniqueMcpTools()`: 45 definisi kanonis (termasuk enam alat siklus hidup CCR, trio agent-skills, `omniroute_radar_catalog`, dan `omniroute_x_search`), ditambah memori (3), keterampilan (4), keterampilan GitHub (3), pool (6), gamifikasi (8), plugin (8), Notion (6), Obsidian (22), korpus lokal (3), dan dua alat kompresi khusus RTK.
+> Sumber kebenaran: `open-sse/mcp-server/server.ts` menghitung nama alat yang berbeda dengan `countUniqueMcpTools()`. Ini menggabungkan definisi kanonik di `schemas/tools.ts` dengan modul memori, keterampilan, keterampilan agen, keterampilan GitHub, kumpulan, gamifikasi, plugin, Notion, Obsidian, korpus lokal, kompresi, dan Rosebud. Alat yang ditentukan di lebih dari satu modul dihitung satu kali. Untuk nomor saat ini, jalankan `npm run facts -- --key=code.mcpTools` dari checkout sumber.
 
 ## Instalasi
 
@@ -50,6 +50,8 @@ Server MCP menampilkan tiga transport, semuanya didukung oleh pabrik `createMcpS
 Transportasi HTTP aktif (`sse` atau `streamable-http`) dipilih oleh pengaturan `mcpTransport`. Peralihan transportasi menutup sesi yang ada pada transportasi lain.
 
 ### Akses jarak jauh (bypass cakupan pengelolaan)
+
+[Aset Rosebud dan alat permainan](../providers/ROSEBUD.md) memerlukan kredensial manajemen dan penelepon lokal atau LAN. pembatasan koneksi kunci API juga berlaku.
 
 `/api/mcp/*` ada di tingkat LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Penjaga rute mengenali loopback dan rekan LAN pribadi yang tepercaya. Klien lain dapat menjangkau transport ketika bypass `/api/mcp/` yang dikonfigurasi diaktifkan dan mereka menyajikan `Authorization: Bearer <api-key>` dengan `mcp:connect`, `manage` atau `admin`. Sesi dasbor yang diautentikasi juga dapat memenuhi bypass ini.
 
@@ -238,9 +240,7 @@ Lihat [AGENT-SKILLS.md](./AGENT-SKILLS.md) untuk katalog lengkap dan cara agen e
 
 ## Kerangka Kerja Terkait (v3.8.0)
 
-Inventaris alat MCP di atas (110 alat unik, dihitung oleh `countUniqueMcpTools()`) sengaja
-dibatasi pada operasi perutean/cache/kompresi/memori/keterampilan/proxy/sumber-konteks saat runtime. Dua
-kerangka kerja terkait disertakan bersama server MCP dalam v3.8.0 dan didokumentasikan secara terpisah:
+Inventaris alat MCP di atas (dihitung dengan `countUniqueMcpTools()`) sengaja dimasukkan ke dalam operasi routing/cache/compression/memory/skills/proxy/context-source waktu proses. Dua kerangka kerja yang berdekatan dikirimkan bersama server MCP di v3.8.0 dan didokumentasikan secara terpisah:
 
 ### Agen Cloud
 
@@ -442,7 +442,7 @@ Registri alat, prompt, dan sumber daya MCP dapat mengompresi deskripsi pada saat
 
 Kompresi deskripsi memperkecil metadata setiap tool; **pengurangan kardinalitas tool** melangkah lebih jauh dengan mengurangi _jumlah_ tool yang diumumkan. Mengiklankan lebih sedikit tool dalam manifes `tools/list` mengurangi biaya token per permintaan yang dibayar oleh model klien untuk katalog tool (kompresi "lapisan 5"). Implementasinya berupa filter murni tanpa status di `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), yang dihubungkan ke loop pendaftaran dalam `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Bersifat pilihan, dinonaktifkan secara default.** Filter hanya berjalan ketika setidaknya satu dari dua variabel lingkungan ditetapkan; jika keduanya tidak ditetapkan, seluruh 110 tool diumumkan tanpa perubahan.
+**Bersifat pilihan, dinonaktifkan secara default.** Filter hanya berjalan ketika setidaknya satu dari dua variabel lingkungan ditetapkan; jika keduanya tidak ditetapkan, seluruh 129 tool diumumkan tanpa perubahan.
 
 | Variabel         | Mode                                                                                                         |
 | :--------------- | :----------------------------------------------------------------------------------------------------------- |

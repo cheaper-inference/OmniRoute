@@ -103,7 +103,7 @@ OmniRoute 에는 서로 다르지만 관련된 세 가지 탄력성 메커니즘
 
 **스트림 콘텐츠 중단으로 인해 계정이 냉각되지는 않습니다.** 콘텐츠 지연 감시 장치(`open-sse/utils/streamHandler.ts`)가 시간 내에 모델 출력을 보내지 않은 스트림을 포기하면 `markAccountUnavailable()` 연결에 대한 오류를 기록하지만 쿨다운을 설정하지 않습니다. 지연은 해당 요청에 속하며 대부분 아직 출력이 없는 긴 추론 차례입니다. 운영자는 `resilienceSettings.streamStallCooldown.enabled` (기본값 `false`)를 사용하여 다시 선택할 수 있습니다.
 
-**`p2c` 계정 선택을 위한 옵트인 대기 시간 신호입니다.** 각각의 발송된 시도는 메모리 내 롤링 윈도우에 연결당(및 연결 + 모델당) 첫 번째 바이트까지의 시간과 결과를 기록합니다. 즉, 15분 이내의 마지막 20개 샘플(`open-sse/services/connectionLatencyTracker.ts`, `src/sse/handlers/chatHelpers.ts` 의 `safeLogEvents()` 에서 기록됨)입니다. `resilienceSettings.p2cLatency.weight` `0` 보다 높으면(범위 0-20, 기본 `0` = 꺼짐), `src/sse/services/auth.ts` 의 `compareP2CConnections()` 쌍의 각 후보에 최대 `weight` 포인트를 추가합니다. 그 중 절반은 더 빠른 후보에 대한 비율로 대기 시간에서 발생하고(느린 속도의 2배가 전체 절반을 차지함) 나머지 절반은 롤링 오류율에서 발생합니다. 이 용어는 두 후보자 모두 최소 3개의 샘플을 가지고 있는 경우에만 적용되므로 새 계정에 불이익이 적용되지 않으며 상한선이 할당량 차단 및 할당량 소진 벌금 미만으로 유지됩니다. 자체 회로를 추가하지 않습니다. 실패한 계정은 여전히 휴지, 잠금 및 차단 계층에 의해 처리됩니다. `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` 으로 설정하세요.
+**`p2c` 계정 선택을 위한 옵트인 대기 시간 신호입니다.** 각각의 발송된 시도는 메모리 내 롤링 윈도우에 연결당(및 연결 + 모델당) 첫 번째 바이트까지의 시간과 결과를 기록합니다. 즉, 15분 이내의 마지막 20개 샘플(`open-sse/services/connectionLatencyTracker.ts`, `src/sse/handlers/chatHelpers.ts` 의 `safeLogEvents()` 에서 기록됨)입니다. `resilienceSettings.p2cLatency.weight` `0` 보다 높으면(범위 0-20, 기본 `0` = 꺼짐), `src/sse/services/auth.ts` 의 `compareP2CConnections()` 쌍의 각 후보에 최대 `weight` 포인트를 추가합니다. 그 중 절반은 더 빠른 후보에 대한 비율로 대기 시간에서 발생하고(느린 속도의 2배가 전체 절반을 차지함) 나머지 절반은 롤링 오류율에서 발생합니다. 이 용어는 두 후보자 모두 최소 3개의 샘플을 가지고 있는 경우에만 적용되므로 새 계정에 불이익이 적용되지 않으며 상한선이 할당량 차단 및 할당량 소진 벌금 미만으로 유지됩니다. 이 규칙은 느린 계정이 한 번도 시도한 적이 없는 계정과 계속 동점을 이루므로 시도하지 않은 계정은 첫 번째 샘플을 얻지 못한다는 것을 의미합니다. `p2cLatency.oneSidedFloorMs` (범위 0-600000, 기본값 `0` = off)은 일방적 비교를 선택합니다. 단 하나의 후보만이 3개의 샘플을 가지고 있는 경우 평균 TTFB 바닥에 대해 측정된 바닥보다 높으면(바닥이 전체 절반을 차지함) 오류율의 절반을 더한 경우 지연 시간 페널티를 받습니다. 시험을 치르지 않은 후보자는 결코 불이익을 받지 않습니다. 자체 회로를 추가하지 않습니다. 실패한 계정은 여전히 휴지, 잠금 및 차단 계층에 의해 처리됩니다. 단면 바닥을 추가하려면 `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` 또는 `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` 로 설정하세요.
 
 **추론 프레임은 콘텐츠 중단 예산을 다시 시작합니다.** 추론 모델은 첫 번째 표시 토큰이 나타나기 몇 분 전에 생각할 수 있습니다. Claude 생각 텍스트가 비어 있을 수 있는 `thinking_delta` 프레임을 스트리밍하고 응답 API 는 추론 항목을 하나씩 스트리밍합니다. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`)는 이러한 프레임을 인식하고 감시자는 차례를 취소하는 대신 각 프레임에 대한 예산을 다시 시작합니다. 이는 여전히 모델 출력이 아니므로 추론만으로 끝나는 회전은 여전히 비어 있는 것으로 보고되며 추론을 중지하고 하트비트만 보내는 회전은 여전히 감시 장치를 작동시킵니다.
 
@@ -118,6 +118,16 @@ OmniRoute 에는 서로 다르지만 관련된 세 가지 탄력성 메커니즘
 이는 자격 증명이 변경되거나 운영자가 재설정할 때까지 지속됩니다. 일시적인 쿨다운 상태로 터미널 상태를 덮어쓰지 마십시오.
 
 **게으른 회복:** `rateLimitedUntil` 지나면 연결이 다시 가능해집니다. 성공적으로 사용되면 `clearAccountError()` 모든 오류 필드를 지웁니다.
+
+### 연결별 냉각 옵트아웃(`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` 일시적인 오류가 발생할 때마다 연결을 라우팅 가능한 상태로 유지합니다. 오류는 여전히 기록되지만(`lastError`, `errorCode`):
+
+- 지속적인 냉각은 결코 고착되지 않습니다. `src/lib/db/providers.ts` 의 `buildMergedConnectionUpdate()` 미래의 `rateLimitedUntil`, 임시 `testStatus` (`unavailable` / `rate_limited`) 및 `backoffLevel` 통해 `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`)를 생성한 작성자가 삭제합니다. `setConnectionRateLimitUntil()` 는 작동하지 않습니다.
+- 플래그를 활성화하면 이미 지속된 항목이 지워지고 `clearCoolingForOptedOutConnections()` 시작 시 해당 행을 청소합니다.
+- 모델 잠금(`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex 하위(codex/spark) 쿨다운, 연결 범위 회로 차단기, 연결별 콤보 쿨다운 추적기, 계정 세마포어 블록 및 속도 제한 관리자의 업스트림이 모든 읽기 `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, 2s 캐시)를 일시 중지합니다.
+
+터미널 상태(`banned`, `expired`, `credits_exhausted`, `deactivated`)는 여전히 연결을 끊고 Claude "추가 사용 차단"은 냉각이 아닌 운영자 정책인 가드(`lastErrorSource: "extra_usage"`)를 소비합니다. 공급자 전체 메커니즘(공급자 회로 차단기, 공급자 쿨다운 기간)은 영향을 받지 않습니다.
 
 ### Claude OAuth 사용 벽: 우선순위가 낮은 레인 + 세션 제한 재설정
 
@@ -153,11 +163,11 @@ OmniRoute 에는 서로 다르지만 관련된 세 가지 탄력성 메커니즘
 
 **목적:** 운영자가 공급자 한도 페이지에서 "사용"을 누를 때까지 기다리지 않고 계정이 사용 한계에 도달할 때 자체적으로 은행 재설정을 소비합니다.
 
-| 신용 유형(`creditTypes`) | 무엇이 구속되었는가                | 실행되는 곳                                |
-| ------------------------ | ---------------------------------- | ------------------------------------------ |
-| `codexCredits`           | Codex 크레딧 재설정                | 백그라운드 작업, 60초마다                  |
-| `claudeCredits`          | Claude 은행 보조금(`GRANT` 크레딧) | 백그라운드 작업, 60초마다                  |
-| `claudeSessionReset`     | Claude 주간 세션 제한 재설정(위)   | 계정별 토글과 동일한 정책을 통해 요청 경로 |
+| 신용 유형(`creditTypes`) | 무엇이 구속되었는가                | 실행되는 곳                                 |
+| ------------------------ | ---------------------------------- | ------------------------------------------- |
+| `codexCredits`           | Codex 크레딧 재설정                | 백그라운드 작업, 60초마다                   |
+| `claudeCredits`          | Claude 은행 보조금(`GRANT` 크레딧) | 백그라운드 작업, 60초마다                   |
+| `claudeSessionReset`     | Claude 주간 세션 제한 재설정(위)   | 요청 경로, 계정별 토글과 동일한 정책을 통해 |
 
 **구현:**
 
@@ -205,6 +215,18 @@ OmniRoute 에는 서로 다르지만 관련된 세 가지 탄력성 메커니즘
 
 3개의 세션 선호도 헤더는 절대 전달되지 않습니다. 업스트림 — 실행자는 클라이언트 헤더를 전달하는 대신 처음부터 자체 업스트림 헤더를 구축하므로 내부 상관 ID만 유지됩니다.
 
+### 자격 증명이 취소된 후 장애 조치(`revokedCredentialFailover`)
+
+**범위:** 하나의 클라이언트 요청(콤보 요청의 모든 대상이 이를 공유함) 선택; 없거나 `any-account` 기본 장애 조치를 유지합니다.
+
+**목적:** 계정이 취소 클래스 401(`token_invalidated`, `token_revoked`, 거부된 새로 고침 토큰, 비활성화된 계정)로 응답하면 기본 라우터는 다음 계정에서 요청을 재생합니다. 하나의 업스트림 작업 공간을 공유하는 OAuth 시트의 경우(예: 여러 ChatGPT Business/Team 시트) 동일한 작업 공간의 형제 시트에 있는 취소된 시트에서 시작된 대화를 재생합니다. 401을 표시하려는 운영자는 해당 장애 조치를 제한하거나 끌 수 있습니다.
+
+- 설정: `revokedCredentialFailover: { mode, providers }` — `mode` 는 `any-account` (기본값), `other-workspace` (동일한 `providerSpecificData.workspaceId` 가진 계정 건너뛰기, Codex `chatgpt-account-id` 로 보내는 값) 또는 `none` (제공자의 다른 계정 없음, 클라이언트가 401을 얻음)입니다. `providers` 공급자 ID별로 `mode` 재정의합니다. 스키마: `src/shared/validation/settingsSchemas.ts`; 해상도: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- 적용: `src/sse/handlers/chat/revokedCredentialFailover.ts` (분류자 및 요청 범위 가드), `src/sse/handlers/chat.ts` 의 `handleSingleModelChat` 에 연결됩니다. 가드 블록의 콤보 대상은 요청 범위 코드인 `revoked_credential_failover_blocked` 통해 로컬로 응답되므로 전화를 걸지 않은 계정은 냉각되지 않습니다.
+- 요청 시 장애 조치만 변경됩니다. 취소된 계정은 이전과 마찬가지로 `markAccountUnavailable` 및 새로 고침 경로로 표시되며 이후 요청은 정상적으로 라우팅됩니다. 워크스페이스 ID가 없는 계정은 공유 계정으로 처리되지 않습니다. 너무 허용적인 경우 `none` 사용하십시오.
+
+회귀 가드: `tests/unit/revoked-credential-failover.test.ts`.
+
 ### 독점 관리 세션 연결 임대
 
 **범위:** 하나의 활성 관리형 HTTP client/session 하나의 적격 OmniRoute 연결을 소유합니다.
@@ -221,111 +243,94 @@ OmniRoute 에는 서로 다르지만 관련된 세 가지 탄력성 메커니즘
 
 - OAuth 세션 점유는 OAuth 계정에 대한 프로세스-로컬 소프트 배포입니다.
 - 계정 세마포는 요청 동시성 허용을 부여하고 요청이 완료되면 종료됩니다.
-- 독점적인 관리형 세션 임대는 세대 펜스를 사용한 내구성 있는 수명 주기 소유권입니다.
+- 독점적인 관리형 세션 임대는 생성 펜스를 사용한 내구성 있는 수명 주기 소유권입니다.
 
 ---
 
 ## 3. 모델 잠금
 
-**범위:** provider + connection + model 트리플.
+**범위:** 공급자 + 연결 + 모델 트리플.
 
-**상태별 주요 범위:** 실패한 상태에 따라 잠금이 기록되는 키가 결정됩니다
-(`open-sse/services/accountFallback/exactModelLock.ts`의 `resolveLockoutScope()`):
+**상태별 주요 범위:** 실패 상태에 따라 잠금이 기록되는 키가 결정됩니다(`resolveLockoutScope()` in `open-sse/services/accountFallback/exactModelLock.ts`).
 
-- `429` / `403` / `402` — quota 또는 entitlement 신호 — **quota family**를 잠급니다.
-  codex의 경우 전체 `codex` / `spark` 범위(해당 연결의 모든 `gpt-5*` 모델)를 잠그고,
-  다른 provider의 경우 `getQuotaScopedModelForProvider()`를 사용합니다.
-- `404`는 기본 model을 잠급니다(`getModelLockKey()`가 `not_found`를 좁힙니다).
-- 그 외 모든 상태 — `5xx` 전송/서버 오류와 품질 검증에서 OmniRoute가 자체적으로
-  생성한 `502` — 는 **정확한** provider/connection/model 튜플만 잠급니다.
-  한 모델의 잘못된 스트림은 계정 quota에 대한 근거가 아닙니다. 이 규칙이 도입되기 전에는
-  `codex/gpt-5.6-luna`에서 빈 응답 하나가 발생하면 quota에는 아무 영향이 없는데도
-  해당 연결의 모든 `gpt-5*` 모델이 2–30분 동안(점진적으로 증가) 라우팅에서 제외되었습니다.
-- 호출자가 명시한 `scope` 옵션은 항상 우선합니다(`"exact"`를 전달하는 Antigravity의 경우).
+- `429` / `403` / `402` — 할당량 또는 권한 부여 신호 — 잠금** 할당량 계열** : codex의 경우 전체 `codex` / `spark` 범위(연결의 모든 `gpt-5*` 모델), 다른 공급자의 경우 `getQuotaScopedModelForProvider()`.
+- `404` 베어 모델을 잠급니다(`getModelLockKey()` `not_found` 좁힙니다).
+- 다른 모든 상태 — `5xx` transport/server 실패 및 품질 검증에서 OmniRoute 자체 합성 `502` — 는** 정확한** provider/connection/model 튜플만 해당됩니다. 한 모델의 잘못된 스트림은 계정 할당량에 대한 증거가 아닙니다. 이 규칙 이전에는 `codex/gpt-5.6-luna` 에 대한 하나의 빈 응답이 해당 연결의 모든 `gpt-5*` 모델을 라우팅에서 2~30분 동안 제거(확장)했으며 해당 할당량은 그대로 유지되었습니다.
+- 호출자의 명시적 `scope` 옵션이 항상 승리합니다(Antigravity `"exact"` 통과함).
 
-**목적:** 한 모델만 사용할 수 없거나 quota 제한을 받은 경우 전체 연결을 비활성화하지 않도록 합니다.
+**목적:** 하나의 모델만 사용할 수 없거나 할당량이 제한된 경우 전체 연결을 비활성화하지 마십시오.
 
-**예시:**
+**예:**
 
-- 429를 반환하는 모델별 quota provider
-- 누락된 특정 모델에 대해 404를 반환하는 로컬 provider
-- provider별 모드/모델 권한 오류(예: Grok 모드)
+- 429를 반환하는 모델별 할당량 공급자
+- 하나의 누락된 모델에 대해 404를 반환하는 지역 공급자
+- 공급자별 mode/model 권한 실패(예: Grok 모드)
 
 **구현:** `open-sse/services/accountFallback.ts` — `lockModel()`, `clearModelLock()`, `getAllModelLockouts()`.
 
-### 모델 쿨다운 대시보드 (v3.8.0)
+### 모델 휴지 대시보드(v3.8.0)
 
-UI: 설정 → 모델 쿨다운 (`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
+UI: → 모델 쿨다운 설정(`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
 
-활성 잠금을 provider, connection, model, reason, expiresAt과 함께 나열합니다. 운영자는 카드에서 모델을 수동으로 다시 활성화할 수 있습니다.
+공급자, 연결, 모델, 이유, expiresAt 와 함께 활성 잠금을 나열합니다. 운영자는 카드에서 모델을 수동으로 다시 활성화할 수 있습니다.
 
 **REST API:**
 
-- `GET /api/resilience/model-cooldowns` — 활성 잠금 나열
-- `DELETE /api/resilience/model-cooldowns` — 수동 재활성화. 본문: `{provider, connection, model}`. 인증: management.
+- `GET /api/resilience/model-cooldowns` — 목록 활성 잠금
+- `DELETE /api/resilience/model-cooldowns` — 수동으로 다시 활성화합니다. 본문: `{provider, connection, model}`. 인증: 관리.
 
 ### 쿨다운 관리자
 
-UI: 모니터링 → 쿨다운 관리자 (`src/app/(dashboard)/dashboard/resilience/cooldowns/`).
+UI: → 쿨다운 관리자(`src/app/(dashboard)/dashboard/resilience/cooldowns/`)를 모니터링합니다.
 
-일시적인 이유로 라우팅에서 제외된 모든 연결을 위한 단일 페이지입니다. 각 provider 페이지를
-열 필요가 없습니다. 연결 쿨다운, 모델 잠금 및 terminal 상태를 나열하고, 연결별, 선택 항목별
-또는 provider의 모든 연결에 대해 이를 해제하며, 가장 자주 조정되는 쿨다운 규칙인
-`streamStallCooldown.enabled` 및 OAuth / API-key `connectionCooldown` 기본 쿨다운과
-최대 backoff 단계 수를 편집합니다(`PATCH /api/resilience`를 통해 저장).
-terminal 상태(`banned`, `expired`, `credits_exhausted`)는 나열되지만 여기서는 절대 해제되지 않습니다.
+각 공급자 페이지를 여는 대신 일시적인 이유로 라우팅되지 않은 모든 연결에 대해 하나의 페이지를 제공합니다. 연결 쿨다운, 모델 잠금 및 터미널 상태를 나열하고, 연결당, 선택 또는 공급자의 모든 연결에 대해 이를 지우고 가장 조정된 쿨다운 규칙인 `streamStallCooldown.enabled` 및 OAuth / API 키 `connectionCooldown` 기본 쿨다운 및 최대 백오프 단계( `PATCH /api/resilience` 통해 저장됨)를 편집합니다. 터미널 상태(`banned`, `expired`, `credits_exhausted`)가 나열되지만 여기서는 지워지지 않습니다.
 
-같은 페이지의 **오류 쿨다운 규칙** 카드는 `PATCH /api/settings`를 통해 운영자 오류 규칙
-(`settings.providerErrorRules`)과 provider별 포괄 기본값
-(`settings.providerErrorDefaults`)을 편집합니다 — 규칙이 어떻게 일치하는지는 §7의
-"운영자 선언 규칙"을 참조하세요. 기간은 기본값(명시적 쿨다운 없음), 30분, 1시간,
-5시간, 24시간 또는 1~43,200분(30일)의 사용자 지정 값 중에서 선택할 수 있습니다.
+그만큼** 오류 휴지 규칙** 같은 페이지의 카드는 `PATCH /api/settings` — 통해 연산자 오류 규칙(`settings.providerErrorRules`) 및 제공자별 포괄적인 기본값(`settings.providerErrorDefaults`)을 편집합니다. 일치하는 방법은 §7 아래의 "연산자 선언 규칙"을 참조하세요. 기간은 기본(명시적 휴지 시간 없음), 30분, 1시간, 5시간, 24시간 또는 사용자 정의 1~43,200분(30일)입니다.
 
-**REST API** (`src/lib/resilience/cooldownManager.ts`, 인증: management):
+**REST API** (`src/lib/resilience/cooldownManager.ts`, 인증: 관리):
 
-- `GET /api/resilience/cooldowns[?provider=]` — 상태, 남은 쿨다운, backoff 수준,
-  마지막 오류 유형 및 모델 잠금이 포함된 연결(자격 증명 제외)
-- `POST /api/resilience/cooldowns` — 본문 `{connectionIds: string[]}` 또는
-  `{all: true, provider?}`; `{cleared, unchanged, skippedTerminal, lockoutsCleared}` 반환
+- 상태, 남은 쿨다운, 백오프 수준, 마지막 오류 유형 및 모델 잠금이 포함된 `GET /api/resilience/cooldowns[?provider=]` — 연결(자격 증명 없음)
+- `POST /api/resilience/cooldowns` — 본문 `{connectionIds: string[]}` 또는 `{all: true, provider?}`; `{cleared, unchanged, skippedTerminal, lockoutsCleared}` 반환합니다.
 
-### 잠금 설정 UI + 성공 감쇠 복구 (v3.8.23)
+### 잠금 설정 UI + 성공-감소 복구(v3.8.23)
 
-모델 잠금은 항상 활성화된 하드코딩 동작에서, 자체 설정 카드와 자가 복구 경로를 갖춘
-완전히 구성 가능한 opt-in 기능으로 변경되었습니다.
+모델 잠금은 항상 켜져 있는 하드코딩 동작에서 자체 설정 카드와 자가 복구 복구 경로를 갖춘 완전히 구성 가능한 옵트인 기능으로 바뀌었습니다.
 
-**설정 카드:** 설정 → 모델 잠금
-(`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`).
-이는 위의 읽기 전용 `ModelCooldownsCard`와 **구별됩니다**(`ModelCooldownsCard`는 활성 잠금만
-_나열_함) — 새 카드는 매개변수를 _구성_합니다. 기본값은
-`DEFAULT_MODEL_LOCKOUT_SETTINGS`
-(`src/lib/resilience/modelLockoutSettings.ts`)에 있습니다.
+**설정 카드:** → 모델 잠금 설정(`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`). 이것은** 별개의** 위의 읽기 전용 `ModelCooldownsCard` (활성 잠금만 _목록_)에서 — 새 카드는 _매개변수를 구성합니다_. 기본값은 `DEFAULT_MODEL_LOCKOUT_SETTINGS` (`src/lib/resilience/modelLockoutSettings.ts`)에 있습니다.
 
-| 설정                    | 기본값                           | 의미                                                     |
-| ----------------------- | -------------------------------- | -------------------------------------------------------- |
-| `enabled`               | `false`                          | 마스터 토글 — 모델 잠금은 기본적으로 **꺼져 있습니다**.  |
-| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | 모델 범위 실패로 간주되는 upstream 상태입니다.           |
-| `baseCooldownMs`        | `120_000` (120 s)                | 첫 번째 실패에 대한 초기 잠금 기간입니다.                |
-| `maxCooldownMs`         | `1_800_000` (30 min)             | 증가된 쿨다운의 상한입니다.                              |
-| `maxBackoffSteps`       | `10`                             | 지수 backoff 증가의 최대 단계 수입니다.                  |
-| `useExponentialBackoff` | `true`                           | 반복된 실패가 쿨다운을 지수적으로 증가시킬지 여부입니다. |
+| 환경                    | 기본                             | 의미                                                                   |
+| ----------------------- | -------------------------------- | ---------------------------------------------------------------------- |
+| `enabled`               | `false`                          | 마스터 토글 — 모델 잠금은 다음과 같습니다.** 기본적으로 꺼짐** .       |
+| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | 모델 범위 오류로 간주되는 업스트림 상태입니다.                         |
+| `baseCooldownMs`        | `120_000` (120초)                | 첫 번째 실패에 대한 초기 잠금 기간입니다.                              |
+| `maxCooldownMs`         | `1_800_000` (30분)               | 증가된 재사용 대기시간을 제한하세요.                                   |
+| `maxBackoffSteps`       | `10`                             | 최대 지수 백오프 에스컬레이션 단계.                                    |
+| `useExponentialBackoff` | `true`                           | 반복되는 실패로 인해 재사용 대기시간이 기하급수적으로 증가하는지 여부. |
 
-설정은 일반 설정 저장소를 통해 유지되며 resilience 설정 스키마를 통해 검증됩니다. 카드는
-`baseCooldownMs`/`maxCooldownMs`(`maxCooldownMs ≥ baseCooldownMs` 조건)와
-`maxBackoffSteps`를 제한합니다.
+설정은 일반 설정 저장소를 통해 유지되고 복원력 설정 스키마를 통해 유효성을 검사합니다. 카드는 `baseCooldownMs`/`maxCooldownMs` ( `maxCooldownMs ≥ baseCooldownMs` 포함) 및 `maxBackoffSteps` 고정합니다.
 
-**성공 감쇠 복구:** 복구는 **단순한 타이머 만료만으로 이루어지지 않습니다**. 정상 응답은
-모델의 실패 횟수를 감소시켜, 기간 중간에 복구된 모델이 계속 증가하지 않고 타이머가 만료되기
-전에 잠금이 해제되도록 합니다. 정상적인 combo 대상에서 `open-sse/services/combo.ts`는
-`decayModelFailureCount()`를 호출하고(`open-sse/services/accountFallback.ts`),
-이 함수는 저장된 `failureCount`를 절반으로 줄입니다
-(`Math.floor(failureCount / 2)`). 값이 `0`에 도달하면 잠금 항목이 완전히 삭제됩니다.
-이에 대응하는 `recordModelLockoutFailure()`는 증가 기간 내 실패가 발생할 때 횟수를 증가시키고
-쿨다운을 확장합니다. 이 성공 감쇠는 일반적인 타이머 만료에 추가로 적용되며 — 두 경로 중
-어느 쪽으로든 모델을 다시 활성화할 수 있습니다.
+**성공-쇠퇴 회복:** 회복은** ~ 아니다** 순전히 타이머 만료. 정상 응답은 모델의 실패 횟수를 다시 줄여 중간 창을 복구한 모델이 타이머가 끝나기 전에 에스컬레이션을 중지하고 지웁니다. 성공적인 콤보 대상에서 `open-sse/services/combo.ts` `decayModelFailureCount()` (`open-sse/services/accountFallback.ts`)를 호출합니다.** 반쪽** 저장된 `failureCount` (`Math.floor(failureCount / 2)`); `0` 에 도달하면 잠금 항목이 완전히 삭제됩니다. 대응하는 `recordModelLockoutFailure()` 에스컬레이션 창 내에서 오류 발생 횟수를 늘리고 쿨다운을 에스컬레이션합니다. 이 성공-쇠퇴는 일반 타이머 만료 — 에 추가되어 두 경로 모두 모델을 다시 활성화할 수 있습니다.
 
-**상태:** 잠금은 **메모리 내에서** 유지됩니다(`provider:connectionId:model`을 키로 사용하는 프로세스별 `Map`의
-`ModelLockoutEntry` 및 `provider:connectionId:exact:model`을 키로 사용하는 정확한 범위 잠금). DB에는
-저장되지 않으므로 재시작하면 사라집니다. _설정_은 저장되지만 활성 잠금 _상태_는 임시적입니다.
+### 크로스 키 모델 쿨다운(선택, 기본적으로 꺼짐)
+
+**범위:** 해당 공급자의 모든 connection/key 에 대한 공급자 + 모델입니다.
+
+**목적:** 단일 일시적인 업스트림 중단이 키 풀 크기에 의해 곱해지는 것을 방지합니다. 공급자의 여러 개별 키가 일시적인 서버 오류로 동일한 모델에 응답하는 경우 나머지 키를 순환하면 동일한 실패에 대한 모든 시도가 소진됩니다. 가드가 작동하면 짧은 기간 동안 ALL 키의 모델이 냉각되므로 라우팅이 즉시 형제 모델이나 대상으로 진행됩니다. 동일한 공급자의 다른 모델은 자격을 유지합니다.
+
+**구현:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), `src/sse/services/auth.ts` 의 `markAccountUnavailable()` 에서 기록되고, `open-sse/services/accountFallback.ts` 의 `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` 에 의해 참조되고, `clearModelLock()`, `decayModelFailureCount()` (정상 응답) 및 `clearAllModelLockouts()` 에 의해 삭제됩니다. `scanTransientModelLock()` 및 콤보 쿨다운 도우미는 `cross_key_model_cooldown` 짧은 콤보 재시도 대기에 대한 일시적인 이유를 분류합니다.
+
+**불변성:**
+
+- `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (기본값 `false`)가 아니면 꺼집니다.
+- > = `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` 이후에만 이동(기본값 `2`)** 별개의** `connectionId` 는 `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` 내에서 적격 상태(기본값 `120000`)로 동일한 `(provider, model)` 실패합니다.
+- 하나의 키가 반복적으로 실패하면 절대 작동하지 않습니다. 재사용 대기시간이 시작되면 실패 창이 재설정됩니다.
+- `429` 나열되어 있어도 계산되지 않습니다. 임시 5xx 코드만 허용됩니다(기본값 `502,503,504`).
+- 쿨다운 기간은 `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (기본값 `45000`)입니다. 만료는 게으르고 오래된 failures/entries 읽기 및 쓰기 시 정리되며, 제한된 맵을 사용하여 상태가 메모리를 누출할 수 없습니다.
+- 선택적 공급자 필터: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (쉼표로 구분된 정식 ID, = 모든 공급자 설정 해제).
+
+회귀 가드: `tests/unit/cross-key-model-cooldown.test.ts`.
+
+**상태:** 잠금이 유지됩니다** 메모리 내** ( `provider:connectionId:model` 로 키가 지정된 `ModelLockoutEntry` 의 프로세스별 `Map` s, `provider:connectionId:exact:model` 로 정확한 범위 잠금), DB — 에 유지되지 않고 다시 시작할 때 손실됩니다. _설정_은 지속됩니다. 활성 잠금 _상태_는 일시적입니다.
 
 ---
 
@@ -518,178 +523,66 @@ antigravity 쿼터 패밀리나 codex 스코프를 넘나드는 별칭은 자기
 
 ---
 
-## 7. 업스트림 상태 재진술 (잘못 보고된 할당량 오류)
+## 7. 업스트림 상태 수정(잘못된 할당량 오류)
 
-**범위:** 일시적인 할당량 소진을 잘못된 HTTP 상태로 보고하는 하나의 업스트림 게이트웨이.
+**범위:** 잘못된 HTTP 상태로 임시 할당량 소진을 보고하는 업스트림 게이트웨이 1개.
 
-**목적:** 분류 전에 오해를 유발하는 상태를 수정하여, 다운스트림 소비자(폴백 엔진, 콤보 집계, 클라이언트에 반환되는 응답)가 실패의 실제 재시도 가능 특성을 확인하도록 합니다.
+**목적:** 오해의 소지가 있는 상태 BEFORE 분류를 수정하여 다운스트림 소비자(대체 엔진, 콤보 집계, 클라이언트 측 응답)가 실패의 실제 재시도 가능 특성을 볼 수 있도록 합니다.
 
-일부 게이트웨이는 일시적인 할당량 소진을 재시도할 수 없는 HTTP
-상태로 알립니다. `agentrouter.org`는 표준 `429` 대신 중국어 본문
-(`用户额度不足` / `额度不足`)과 함께 `403`(때로는 `400`)을 반환합니다. Claude
-Code와 같은 클라이언트는 `403`을 영구적인 오류로 처리하고 세션을 중단하며, 수정하지
-않으면 폴백 엔진은 이를 할당량 이벤트가 아닌 `AUTH_ERROR`로 분류합니다.
+일부 게이트웨이는 재시도할 수 없는 HTTP 상태로 TEMPORARY 할당량 소진을 알립니다. `agentrouter.org` 표준 `429` 대신 중국어 본문(`用户额度不足` / `额度不足`)을 사용하여 `403` (때때로 `400`)를 반환합니다. Claude Code와 같은 클라이언트는 `403` 영구적인 것으로 취급하고 세션을 중단하며 수정 없이 폴백 엔진은 이를 할당량 이벤트 대신 `AUTH_ERROR` 로 분류합니다.
 
 **구현:**
 
-- 레지스트리 + 매처: `open-sse/config/upstreamStatusRestatement.ts` — 제공자별 규칙
-  목록(`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`)이며,
-  `applyStatusRestatement()`를 통해 매칭됩니다.
-- 호출 지점: `open-sse/handlers/chatCore.ts`의 `providerFailure:` 블록
-  (약 3654번째 줄)에서, `parseUpstreamError()`가 오류 HTTP 상태를 가진 업스트림
-  응답(`!providerResponse.ok`)을 파싱한 직후이자 모든 분류가 실행되기 전에 호출됩니다.
-  따라서 모든 다운스트림 소비자가 수정된 상태를 확인합니다. `200` SSE 스트림 내부에
-  포함된 오류는 별도의 이후 스트림 파싱 경로를 따르므로 오늘날 이 훅의 적용 대상이
-  아닙니다 — 이는 알려진 제한 사항이며, 현재는 오류 HTTP 상태로 나타나는
-  agentrouter의 잘못된 상태에는 필요하지 않습니다.
-- 재시도 가능 여부: `429`는
-  `open-sse/services/combo/unavailableRetryGate.ts`의
-  `RETRY_AFTER_ELIGIBLE_STATUSES`에 포함되어 있으므로, 상태가 재진술된 오류는
-  무효한 `403`으로 노출되는 대신 실제 재시도 가능 시간을 전달합니다.
-- 합성된 `60s` `defaultRetryAfterMs`(`upstreamStatusRestatement.ts`)는 재진술된
-  응답이 **클라이언트**에 알려 주는 값일 뿐입니다. 이는 연결의 내부 쿨다운/차단
-  기간 자체가 아닙니다 — 해당 기간은 재진술된 오류를 실제로 처리하는 메커니즘에
-  따라 별도로 결정됩니다(연결 쿨다운의 점진적 백오프, §2, API 키 제공자의 기본
-  `3s`; 또는 agentrouter와 같은 모델별 할당량 제공자의 모델 차단, §3). 라우터는
-  클라이언트에 알린 60초 기간보다 더 빨리 내부적으로 재시도 가능한 상태가 될 수
-  있습니다 — 이는 의도적인 여유이며 버그가 아닙니다.
+- 레지스트리 + 일치자: `open-sse/config/upstreamStatusRestatement.ts` — 제공자별 규칙 목록(`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), `applyStatusRestatement()` 통해 일치.
+- 호출 사이트: `open-sse/handlers/chatCore.ts` 의 `providerFailure:` 블록(라인 3654 주변), `parseUpstreamError()` 오류 HTTP 상태(`!providerResponse.ok`)가 있는 업스트림 응답을 구문 분석한 직후, 분류가 실행되기 전이므로 모든 다운스트림 소비자가 수정된 상태를 볼 수 있습니다. `200` SSE 스트림 내부에 포함된 오류는 별도의 이후 스트림 구문 분석 경로를 따르며 다음과 같습니다.** ~ 아니다** 오늘 이 후크에서 다루는 — 알려진 제한 사항이지만 에이전트 라우터의 잘못된 상태(오류 HTTP 상태로 표시됨)에는 아직 필요하지 않습니다.
+- 재시도 자격: `429` 는 `RETRY_AFTER_ELIGIBLE_STATUSES` (`open-sse/services/combo/unavailableRetryGate.ts`)에 있으므로 재진술된 오류는 죽은 `403` 로 나타나는 대신 실제 재시도 기간을 전달합니다.
+- 합성 `60s` `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`)는 재진술된 응답이 알려주는 것일 뿐입니다.** 고객** ; 실제로 재진술된 오류를 처리하는 메커니즘에 의해 별도로 관리되는 연결의 내부 cooldown/lockout 기간 — 그 자체가 아닙니다(API 키 제공자의 경우 연결 쿨다운의 에스컬레이션 백오프, §2, 기본 `3s` 또는 에이전트 라우터와 같은 모델별 할당량 제공자의 경우 모델 잠금, §3). 라우터는 버그가 아니라 클라이언트 — 의도적 헤드룸에 알리는 60초 창보다 빨리 내부적으로 재시도할 수 있게 됩니다.
 
-영구적인 오류(agentrouter의 `无权访问模型` — 이 모델에 대한 액세스 권한 없음)는
-절대로 재진술되지 않습니다. `excludeMarkers`가 `textMarkers`에 일치하더라도
-규칙을 무효화하므로, 오류는 원래 상태를 유지하고 아무것도 영원히 재시도하지
-않습니다. 일치하는 제공자 분류 규칙
-(`open-sse/config/providerErrorRules.ts`의
-`agentrouter-model-access-denied`:
-`reason: "auth_error"`, `scope: "model"`, 선언된 기본 쿨다운 `6h`)은
-`checkFallbackError`(`open-sse/services/accountFallback.ts`)가 일반적인
-apikey 카테고리 `FORBIDDEN` 조기 반환보다 _먼저_ 참조합니다. 이는
-`honorsRuleLockScope(provider)`에 의해 제한됩니다(`#10334` — 현재
-`providerErrorRules.ts`의 `HONORS_RULE_LOCK_SCOPE_PROVIDERS` 허용 목록을 통해
-agentrouter에만 적용됨). 규칙에 선언된 6시간 쿨다운은
-`fallbackResult.baseCooldownMs`로 전달되지만, 기존의 모델별 할당량 차단 경로
-(`lockModelIfPerModelQuota()` /
-`recordModelLockoutFailure()`)로 계속 전달됩니다(`#10334`로 변경된 것은
-쿨다운의 출처뿐임). 이 값은 다른 모든 모델 차단과 마찬가지로 운영자의
-`mlSettings.maxCooldownMs`(기본값 `1_800_000ms` / 30분)까지 낮춰집니다.
-또한 _지속되는 차단 사유_는 규칙의 `"auth_error"`가 아니라 기존에 하드코딩된
-`"forbidden"`으로 유지됩니다 — 전체 경로에서 적용되는 것은 쿨다운 기간뿐이며
-사유 문자열은 적용되지 않습니다. 연결 자체는 활성 상태로 유지되며, 동일한 연결의
-다른 모델에는 영향이 없습니다.
+Permanent errors (agentrouter's `无权访问模型` — no access to this model) are NEVER restated: `excludeMarkers` vetoes the rule even when `textMarkers` hit, so the error keeps its original status and nothing retries it forever. The matching provider classification rule (`agentrouter-model-access-denied` in `open-sse/config/providerErrorRules.ts`: `reason: "auth_error"`, `scope: "model"`, a `6h` declared base cooldown) is consulted by `checkFallbackError` (`open-sse/services/accountFallback.ts`) _before_ the generic apikey-category `FORBIDDEN` early-return, gated on `honorsRuleLockScope(provider)` (#10334 — currently agentrouter-exclusive via the `HONORS_RULE_LOCK_SCOPE_PROVIDERS` allowlist in `providerErrorRules.ts`). The rule's declared 6h cooldown flows through as `fallbackResult.baseCooldownMs`, but it still feeds the pre-existing per-model-quota lockout path (`lockModelIfPerModelQuota()` / `recordModelLockoutFailure()`, unchanged by #10334 except for the cooldown source): it is clamped down to the operator's `mlSettings.maxCooldownMs` (default `1_800_000ms` / 30min), like every other model lockout, and the _persisted lockout reason_ stays the pre-existing hardcoded `"forbidden"`, not the rule's `"auth_error"` — only the cooldown duration is honored end-to-end, not the reason string. The connection itself stays active; sibling models on the same connection are unaffected.
 
-재진술된 할당량 오류(`额度不足`)는 프로덕션에서 제공자 규칙에 도달합니다
-(`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`, `scope:
-"connection"`, 자체적으로 선언된 쿨다운 없음 — 지속성 계층의 조정된 백오프
-기본값이 적용됨). `#10334` 이후 `ProviderErrorRuleMatch`의 `scope`는
-처음부터 끝까지 실제로 사용되지만, `HONORS_RULE_LOCK_SCOPE_PROVIDERS`
-허용 목록에 포함된 제공자에 대해서만 적용됩니다(`providerErrorRules.ts` —
-현재는 `"agentrouter"`만 해당하며 `honorsRuleLockScope()`를 통해 제한됨).
-다른 모든 제공자에서 `scope`는 `#10334` 이전과 정확히 마찬가지로 정보 제공용으로
-남습니다. `checkFallbackError`는 일치한 규칙의 scope를
-`fallbackResult.ruleScope`로 노출합니다. `isAgentrouterConnectionQuotaScope()`
-(`src/sse/services/auth.ts`)는 `ruleScope`가 연결 전체에 적용 가능하고
-자동 복구되는 신호로서 실제로 안전한지 확인하는 공용 가드입니다
-(scope가 `"connection"`이고, reason이 `quota_exhausted`이며, `permanent`가
-아니고 `creditsExhausted`도 아님 — 향후 규칙에서 scope `"connection"`과
-영구적인 계정 상태를 조합하는 것을 방지하기 위한 방어책). 이를 호출하는 소비자는
-두 곳입니다:
+재진술된 할당량 오류(`额度不足`)는 프로덕션의 공급자 규칙에 도달합니다(`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`, `scope: "connection"`, 지속성 레이어의 확장된 백오프 기본값이 적용되는 자체 — 의 선언된 쿨다운이 없음). #10334 이후 `ProviderErrorRuleMatch` IS 의 `scope` 엔드 투 엔드를 소비했지만** 오직** `HONORS_RULE_LOCK_SCOPE_PROVIDERS` 허용 목록에 있는 공급자의 경우(현재 `providerErrorRules.ts` — `honorsRuleLockScope()` 통해 제어되는 `"agentrouter"` 만 해당) 다른 모든 제공자에 대해 `scope` #10334 이전과 마찬가지로 정보 제공용으로 남아 있습니다. `checkFallbackError` 일치하는 규칙의 범위를 `fallbackResult.ruleScope` 로 표시합니다. `isAgentrouterConnectionQuotaScope()` (`src/sse/services/auth.ts`)는 `ruleScope` 연결 전체의 자체 복구 신호(범위 `"connection"`, 이유 `quota_exhausted`, 절대 `permanent`, 절대 `creditsExhausted` — 는 영구 계정 상태와 범위 `"connection"` 페어링하는 향후 규칙에 대한 방어)로서 존중하기에 정말로 안전하다는 것을 확인하는 공유 가드입니다. 두 명의 소비자가 이를 다음과 같이 부릅니다.
 
-- **영속성** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  passthrough-provider의 **모델별** 잠금 분기(agentrouter는 `passthroughModels: true`이므로 `hasPerModelQuota()`가 `true`를 반환)로 넘어가는 대신, **임시 연결 쿨다운**을 적용한다 —
-  `testStatus: "unavailable"` + `rateLimitedUntil`을 설정하며, 최종 상태
-  (`credits_exhausted`/`banned`/`expired`)로 설정하지 않는다 — 따라서 수동 자격 증명 재설정이
-  필요하지 않고 쿨다운이 만료되면 연결이 자체적으로 복구된다.
-  `disableCooling: true`인 연결에서는 건너뛴다 (#2997): 이 옵트아웃은 대신 모델별 잠금으로 넘어간다(문서화된 트레이드오프 — 분기 위의 코드 주석 참조).
-- **동일 요청 콤보 라우팅** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): 동일한 가드가 연결을
-  `${provider}:${connectionId}`를 키로 사용하는 메모리 내 `exhaustedConnections` 세트에 추가한다. 이는 남아 있는 동일 요청 대상 중 _자체 target 객체에 이미 정확히 해당 `connectionId`를 포함하는_ 대상만 건너뛴다
-  (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `exhaustedConnections` 조회 전에 있는 `if (provider &&
-connectionId)`) — 일반적인 모델 목록 콤보에서는 형제 대상에 자체적으로 고정된 `connectionId`가 없고, 각 대상은 디스패치마다 응답의 `X-OmniRoute-Selected-Connection-Id` 헤더를 통해서만 확인되므로 이 키 일치가 절대 발생하지 않는다. 이 일반적인 경우, 남아 있는 대상이 방금 소진된 계정을 재사용하지 못하도록 실제로 보호하는 것은 이 Set이 아니다 — 위의 영속성 계층(연결의 `rateLimitedUntil`이 현재 시점보다 미래로 설정됨)과, 이 동일한 가드가 해당 실패에 대한 `transientRateLimitedProviders`를 억제하는 동작의 결합이다(`targetExhaustion.ts`의 "Two-stage design" 및 `isAgentrouterConnectionQuotaScope` 분기의 코드 주석 참조): Set을 표시하지 않은 상태에서는 `combo.ts`의 `allowRateLimitedConnection` 강제 허용
-  (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`)이 provider의 남은 대상에 대해 작동하지 않으므로, 자격 증명 선택의
-  `rateLimitedUntil` 필터(`src/sse/services/auth.ts:1238`)가 정상적으로 적용된다. 따라서 남은 대상은 서로 다르고 여전히 사용 가능한 agentrouter 연결을 선택하거나 자격 증명을 사용할 수 없어 실패하며 — 이 분기가 방금 쿨다운한 연결로 강제로 되돌아가지 않는다.
+- **고집** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): 통과 제공자에 빠지는 대신** 모델별** 잠금 분기(에이전트 라우터는 `passthroughModels: true` → `hasPerModelQuota()` `true` 반환함)** 임시 연결 쿨다운** — `testStatus: "unavailable"` + `rateLimitedUntil`, 절대 터미널 상태(`credits_exhausted`/`banned`/`expired`) — 이므로 수동 자격 증명 재설정을 요구하는 대신 대기 시간이 지나면 연결이 자동으로 복구됩니다. `disableCooling: true` (#2997)와의 연결을 건너뛰었습니다. 해당 옵트아웃은 모델별 잠금도 건너뛰므로 연결이 라우팅 가능한 상태로 유지됩니다(아래 "연결별 냉각 옵트아웃" 참조).
+- **동일 요청 콤보 라우팅** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): 동일한 가드가 `${provider}:${connectionId}` 키가 지정된 메모리 내 `exhaustedConnections` 세트에 대한 연결을 표시합니다. 이것은 _itself가 자체 대상 객체( `exhaustedConnections` 조회 전 `getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` )에서 이미 정확한 `connectionId` `connectionId` 하는 나머지 `X-OmniRoute-Selected-Connection-Id` -REQUEST 대상만 — 뜁니다. 일반적인 경우, 방금 소진된 계정을 재사용하는 나머지 레그에 대한 실제 보호는 NOT 입니다. 이 Set — 은 위의 지속성 레이어입니다(연결의 `rateLimitedUntil` 이제 미래에 있음). 이 동일한 가드와 결합되어 실패에 대한 `transientRateLimitedProviders` 억제합니다("2단계 설계" 및 `targetExhaustion.ts` 의 `isAgentrouterConnectionQuotaScope` 분기에 대한 코드 주석 참조). 해당 Set을 표시하지 않은 채로 남겨두면 `combo.ts` 의 `allowRateLimitedConnection` force-allow(`open-sse/services/combo.ts:1005-1013`, `:2734-2738`)은 공급자의 나머지 구간에 대해 NOT 시작하므로 자격 증명 선택의 `rateLimitedUntil` 필터(`src/sse/services/auth.ts:1238`)가 정상적으로 적용되고 나머지 구간은 여전히 적격한 다른 에이전트 라우터 연결을 선택하거나 사용 가능한 자격 증명이 없어 실패합니다. — 방금 냉각된 이 분기의 연결로 강제로 돌아가지 않습니다.
 
 ### 2단계 설계: 상태 재진술 후 분류
 
-상태 재진술(`upstreamStatusRestatement.ts`)과 provider
-분류 규칙(`open-sse/config/providerErrorRules.ts`,
-`providerRuleRegistry`)은 모두 provider id와 텍스트 마커를 기준으로 하는 별도의 레지스트리이지만, 서로 다른 위치에서 실행되며 목적도 다르다. 재진술은 `chatCore.ts`에서 HTTP 상태를 일찍 다시 작성하고,
-분류 규칙은 `checkFallbackError()` 내부에서 대체 `reason`과 잠금
-`scope` (`model` / `provider` / `connection`)를 결정한다
-(`open-sse/services/accountFallback.ts`).
+상태 재작성(`upstreamStatusRestatement.ts`) 및 제공자 분류 규칙(`open-sse/config/providerErrorRules.ts`, `providerRuleRegistry`)은 제공자 ID와 텍스트 마커를 모두 입력하는 별도의 레지스트리이지만 서로 다른 위치에서 실행되고 서로 다른 목적으로 사용됩니다. 재작성은 `chatCore.ts` 초기에 HTTP 상태를 다시 작성합니다. 분류 규칙은 대체 `reason` 선택하고 `checkFallbackError()` (`open-sse/services/accountFallback.ts`) 내부에 `scope` (`model` / `provider` / `connection`)를 잠급니다.
 
-분류 규칙은 `providerErrorRules.ts`의
-`FULL_TEXT_RULE_PROVIDERS` 허용 목록에 포함된 provider에 대해서만 전체 오류 **텍스트**를 확인한다(본문 마커 `额度不足` 등을 일치시키는 데 필요함) — 현재는 `"agentrouter"`만 포함되어 있다. 그 외 모든 **기본 제공 카탈로그** provider에 대해 `checkFallbackError`는 `getProviderErrorRuleMatch`에 구조화된 오류(`{code, type}`)만 전달한다. 이는 헤더/상태/코드 기반 규칙에는 충분하지만 본문 텍스트 마커는 확인할 수 없다.
-헬퍼 `resolveRuleMatchBody()`가 이 선택을 수행한다. 허용 목록에 있는 provider에는 전체 오류 텍스트를 사용하고, 그 외에는 구조화된 오류를 사용한다. **기본 제공** provider를 `FULL_TEXT_RULE_PROVIDERS`에 추가하는 것은 provider별 명시적 옵트인이다 — 이 목록에 없는 모든 provider의 기본 경로를 바이트 단위로 변경 없이 유지하기 위해 존재한다.
+분류 규칙에는 전체 오류만 표시됩니다.** 텍스트** ( `额度不足` 와 같은 본문 마커와 일치하는 데 필요함) `providerErrorRules.ts` — 의 `FULL_TEXT_RULE_PROVIDERS` 허용 목록에 나열된 공급자의 경우 현재 `"agentrouter"` 만 있습니다. 서로를 위해** 내장 카탈로그** 공급자인 경우, `checkFallbackError` 구조화된 오류(`{code, type}`)만 `getProviderErrorRuleMatch` 전달합니다. 이는 header/status/code-based 규칙에는 충분하지만 본문 텍스트 표시에는 적용되지 않습니다. 도우미 `resolveRuleMatchBody()` 는 허용 목록에 있는 공급자에 대한 전체 오류 텍스트, 그렇지 않은 경우 구조화된 오류를 선택합니다. 추가** 내장** `FULL_TEXT_RULE_PROVIDERS` 에 대한 공급자는 목록에 없는 모든 공급자의 기본 경로가 바이트 단위로 변경되지 않도록 존재하는 명시적인 공급자별 선택 — 입니다.
 
-규칙의 `scope` (`model` / `provider` / `connection`)는
-`FULL_TEXT_RULE_PROVIDERS`와 별개의 옵트인이다. `checkFallbackError`는 이를 `fallbackResult.ruleScope`로만 노출하며, 다운스트림 소비자는 동일 파일의
-`HONORS_RULE_LOCK_SCOPE_PROVIDERS` 허용 목록에 있는 provider에 대해서만 이를 정보성 레이블 이상의 의미로 적용한다(`honorsRuleLockScope()`를 통해 제한됨 — 현재는 `"agentrouter"`만 해당). provider가 해당 허용 목록에 포함된 후 `scope: "connection"` 일치가 실제로 수행하는 작업은 위의 "재진술된 할당량 오류"를 참조한다.
+규칙의 `scope` (`model` / `provider` / `connection`)는 `FULL_TEXT_RULE_PROVIDERS` 와는 별도의 옵트인입니다. `checkFallbackError` 이를 `fallbackResult.ruleScope` 로만 표시하고 다운스트림 소비자는 동일한 파일의 `HONORS_RULE_LOCK_SCOPE_PROVIDERS` 허용 목록에 있는 공급자에 대해 정보 레이블 이외의 것으로만 이를 존중합니다( `honorsRuleLockScope()` — 통해 현재 `"agentrouter"` 만 사용됨). 공급자가 해당 허용 목록에 있는 경우 `scope: "connection"` 일치가 실제로 수행하는 작업에 대해서는 위의 "다시 언급된 할당량 오류"를 참조하세요.
 
-**#11104 — 운영자가 선언한 규칙은 두 허용 목록을 모두 우회한다.** 운영자는 이 파일을 수정하지 않고 런타임에 `settings.providerErrorRules`를 통해 provider별 규칙을 선언할 수 있다
-(`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`).
-운영자 규칙을 `FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS`로 제한하면 — 기본 제공 카탈로그 규칙의 **기본** 동작을 보호하기 위한 허용 목록이므로 — 규칙 선언 자체가 운영자의 명시적 옵트인임에도 이미 해당 목록에 있는 provider를 제외한 모든 provider에서 설정 메커니즘이 무효화된다. `resolveRuleMatchBody()`와 `honorsRuleLockScope()`는 모두 먼저 `hasOperatorRuleForProvider()`를 확인한다. 따라서 운영자 규칙이 있는 provider는 어느 허용 목록에 포함되어 있는지와 관계없이 원시 오류 텍스트를 사용하고 선언된 `scope`가 적용된다.
+**#11104 — 운영자 선언 규칙은 두 허용 목록을 모두 우회합니다.** 운영자는 이 파일을 편집하지 않고도 런타임에 `settings.providerErrorRules` (`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`)를 통해 제공자별 규칙을 선언할 수 있습니다. `FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS` — 허용 목록 뒤에 있는 운영자 규칙을 제어하여** 기본** 내장 카탈로그 규칙의 동작 — 이미 나열된 공급자를 제외한 모든 공급자에 대해 설정 메커니즘을 비활성화합니다. 규칙 선언은 이미 운영자의 명시적인 선택이기 때문입니다. `resolveRuleMatchBody()` 와 `honorsRuleLockScope()` 모두 `hasOperatorRuleForProvider()` 먼저 확인합니다. 연산자 규칙이 있는 제공자는 원시 오류 텍스트를 가져오고 허용 목록에 표시되는지 여부에 관계없이 선언된 `scope` 적용합니다.
 
-**운영자가 선언한 규칙** (`OperatorProviderErrorRule`): 각 규칙에는 선택적 `status`와 선택적 `match`(오류 텍스트에 대한 단순한 대소문자 구분 없는 부분 문자열이며, ReDoS를 유발할 수 없도록 RegExp가 아님)가 있으며, 둘 중 하나 이상을 반드시 설정해야 한다. 둘 다 설정하면 AND 조건으로 결합된다. 생략된 필드는 무엇이든 일치하므로 `{match: "insufficient_quota"}`는 해당 코드를 포함하는 모든 상태와 일치한다. 처음 일치하는 규칙이 적용된다. `cooldownMs`는 최대 30일까지 허용되며, 전체 규칙 수는 최대 50개이다.
+**운영자 선언 규칙** (`OperatorProviderErrorRule`): 각 규칙에는 선택적 `status` 및 선택적 `match` (오류 텍스트의 대소문자를 구분하지 않는 일반 하위 문자열, 절대 RegExp 아니므로 ReDoS 발생할 수 없음)가 있으며 둘 중 하나 이상을 설정해야 합니다. 둘 다 설정되면 AND로 연결됩니다. 생략된 필드는 무엇이든 일치하므로 `{match: "insufficient_quota"}` 해당 코드를 전달하는 모든 상태와 일치합니다. 첫 번째 일치 규칙이 승리합니다. `cooldownMs` 최대 30일까지 허용됩니다. 총 규칙은 최대 50개입니다.
 
-**포괄 기본값** (`settings.providerErrorDefaults`, 옵트인, `setOperatorProviderErrorDefaults`를 통해 설정): `{[provider]: {cooldownMs, scope?, reason?}}`
-`cooldownMs`는 1분에서 30일까지입니다. 기본값은 operator 규칙과 기본 제공 카탈로그 규칙이 모두 일치하지 않은 경우에만 적용되며, 402, 403, 408, 429 및 5xx 오류에만 적용됩니다. 요청 형태 오류(400, 404, 409, 413, 422)와 단독 401은 기존 처리를 유지합니다. 명시적인 `reason`이 없으면 `classifyError`와 동일한 방식으로 상태 코드에서 reason이 결정됩니다. 기본값을 선언하면 `hasOperatorRuleForProvider()`에서 operator 규칙으로 간주되므로 해당 `scope`(기본값 `"connection"`)가 적용됩니다. 기본값의 유효 cooldown은 `cooldownMs`와 provider 자체의 재시도 힌트(`Retry-After`, `x-ratelimit-reset` 또는 본문의 reset 힌트, connection-cooldown 설정에서 "use upstream retry hints"가 켜져 있을 때 엔진이 적용하는 것과 동일한 힌트) 중 더 긴 값입니다. 따라서 기본값은 짧은 upstream 힌트를 늘릴 수 있지만 실제 reset 시간을 절대로 단축하지는 않습니다. 명시적인 operator 규칙은 지정된 `cooldownMs`를 그대로 유지합니다. 규칙이나 기본값 어느 것도 `markAccountUnavailable`의 connection-cooldown 보호를 우회하지 않습니다. 즉, 활성 상태인 더 긴 cooldown은 절대로 단축되지 않으며 terminal status도 덮어쓰지 않습니다. `checkFallbackError`에서 더 먼저 실행되는 기본 제공 텍스트 감지기(credits exhausted, daily quota, account deactivated)는 해당 자체 문구에 대해 계속 우선 적용됩니다.
+**포괄 기본값** (`settings.providerErrorDefaults`, 옵트인, `setOperatorProviderErrorDefaults` 통해 설정): 1분에서 30일까지 `cooldownMs` 포함된 `{[provider]: {cooldownMs, scope?, reason?}}`. 기본값은 일치하는 연산자 규칙과 기본 제공 카탈로그 규칙이 없는 경우에만 적용되며 402, 403, 408, 429 및 5xx 오류에만 적용됩니다. 요청 형태 오류(400, 404, 409, 413, 422) 및 베어 401은 자체 처리를 유지합니다. 명시적인 `reason` 없으면 그 이유는 `classifyError` 와 마찬가지로 상태에서 비롯됩니다. 기본값 선언은 `hasOperatorRuleForProvider()` 에 대한 연산자 규칙으로 간주되므로 해당 `scope` (기본값 `"connection"`)가 적용됩니다. 기본값의 유효 쿨다운은 해당 `cooldownMs` 및 공급자의 자체 재시도 힌트(본문의 `Retry-After`, `x-ratelimit-reset` 또는 재설정 힌트, 연결 쿨다운 설정 "업스트림 재시도 힌트 사용"이 켜져 있을 때 엔진이 적용하는 동일한 힌트)보다 길기 때문에 기본값은 짧은 업스트림 힌트를 늘릴 수 있지만 실제 재설정은 짧게 자르지 않습니다. 명시적인 연산자 규칙은 정확한 `cooldownMs` 유지합니다. 규칙이나 기본값 모두 `markAccountUnavailable` 의 연결 쿨다운 가드를 우회하지 않습니다. 활성 상태이고 더 긴 쿨다운은 절대로 단축되지 않으며 터미널 상태를 덮어쓰지 않습니다. `checkFallbackError` 에서 더 일찍 실행되는 내장 텍스트 탐지기(크레딧 소진, 일일 할당량, 계정 비활성화)는 여전히 자체 문구에 대해 우선권을 갖습니다.
 
-**알려진 공백 — `providerRuleRegistry`는 HTTP 400에 대해 조회되지 않습니다.**
-`checkFallbackError`의 `BAD_REQUEST` 분기는 자체 패턴 배열(`accountFallback.ts`의 `MODEL_ACCESS_DENIED_PATTERNS`, `CONTEXT_OVERFLOW_PATTERNS` 등)을 통해 상태 400을 전적으로 분류하고, 그 위에 있는 `configuredRule`/`getProviderErrorRuleMatch` 분기에 도달하기 전에 반환합니다. `status: 400`인 기본 제공 카탈로그 규칙(또는 operator 규칙)은 문법상 유효하지만 절대로 실행되지 않습니다. 현재 400을 대상으로 하는 기존 규칙은 없으므로 프로덕션에는 영향이 없습니다. 하지만 향후 400 규칙을 추가하려면 먼저 이 분기를 수정해야 합니다. 이는 규칙을 추가하는 것보다 큰 변경이며, 이미 패턴 배열 동작에 의존하는 모든 provider에 대한 400 재분류가 발생하므로 단일 provider 규칙 추가의 범위를 벗어납니다.
+**알려진 간격 — `providerRuleRegistry` HTTP 400에 대해 참조되지 않습니다.** `checkFallbackError` 의 `BAD_REQUEST` 분기는 자체 패턴 배열( `accountFallback.ts` 의 `MODEL_ACCESS_DENIED_PATTERNS`, `CONTEXT_OVERFLOW_PATTERNS` 등)을 통해 상태 400을 완전히 분류하고 그 위의 `configuredRule`/`getProviderErrorRuleMatch` 분기에 도달하기 전에 반환합니다. `status: 400` 가 포함된 내장 카탈로그 규칙(또는 연산자 규칙)은 구문적으로 유효하지만 실행되지 않습니다. 현재 400을 대상으로 하는 기존 규칙은 없으므로 프로덕션에는 영향을 주지 않습니다 — 그러나 향후 400 규칙은 이 분기를 먼저 터치해야 합니다. 이는 규칙을 추가하는 것보다 더 큰 변경 사항이며(이미 패턴 배열 동작에 의존하는 모든 공급자에 대해 400을 재분류함) 단일 공급자 규칙 추가의 범위를 벗어납니다.
 
-### 새로운 quota-misstating gateway 추가
+### 새로운 할당량을 잘못 기재한 게이트웨이 추가
 
-1. `statusRestatementRegistry`에 하나의 규칙 배열을 등록합니다
-   (`open-sse/config/upstreamStatusRestatement.ts`). `textMarkers`는 provider별로 유지하고, `CREDITS_EXHAUSTED_SIGNALS`(`open-sse/services/accountFallback.ts`)와 충돌하는 일반적인 영어 문구는 재사용하지 않습니다.
-2. 필요에 따라 `open-sse/config/providerErrorRules.ts`(`providerRuleRegistry`)에 분류 규칙을 등록하여 올바른 lock scope를 선택합니다(account 전체 quota에는 `connection`, 모델별 오류에는 `model`). 이 단계는 전체 오류 텍스트가 필요한 규칙(body markers)을 사용하는 provider에 대해서만 프로덕션에서 적용됩니다. 같은 파일의 `FULL_TEXT_RULE_PROVIDERS`에 provider id를 추가해야 합니다. 그렇지 않으면 `checkFallbackError`는 구조화된 `{code, type}` 오류만 규칙에 전달하며 body-text 규칙은 실제 트래픽에서 절대로 일치하지 않습니다. `status`/`headers`만으로 일치하는 규칙(Opencode 또는 Minimax의 규칙 등)에는 이 옵트인이 필요하지 않습니다. 이와 별도로 규칙이 `scope: "connection"`을 선언하고 실제 connection-wide cooldown과 동일 요청 combo skip을 적용하려는 경우(단순한 정보성 레이블이 아닌 경우) 같은 파일의 `HONORS_RULE_LOCK_SCOPE_PROVIDERS`에 provider id를 추가합니다. 이는 `markAccountUnavailable()`(`src/sse/services/auth.ts`)의 `isAgentrouterConnectionQuotaScope()` 방식 소비와 `applyComboTargetExhaustion()`(`open-sse/services/combo/targetExhaustion.ts`)을 활성화하는 게이트입니다. 이를 추가하지 않으면 `scope`는 여전히 `fallbackResult.ruleScope`를 통해 전달되지만 아무 동작도 일어나지 않습니다.
-3. `tests/unit/upstream-status-restatement.test.ts` 및 `tests/unit/agentrouter-error-rules.test.ts`를 본뜬 단위 테스트를 추가합니다(`not-permanent` / `not-creditsExhausted` 보호 조건 포함). provider에 allowlist가 필요한 경우에는 `resolveRuleMatchBody()`가 해당 provider에 대해서만 전체 텍스트를 반환하는지 검증하는 테스트도 추가합니다.
+1. `statusRestatementRegistry` (`open-sse/config/upstreamStatusRestatement.ts`)에 하나의 규칙 배열을 등록합니다. `textMarkers` 공급자별로 유지하세요. `CREDITS_EXHAUSTED_SIGNALS` (`open-sse/services/accountFallback.ts`)와 충돌하는 일반 영어 문구를 재사용하지 마십시오.
+2. 선택적으로 `open-sse/config/providerErrorRules.ts` (`providerRuleRegistry`)에 분류 규칙을 등록하여 올바른 잠금 범위(계정 전체 할당량의 경우 `connection`, 모델별 오류의 경우 `model` )를 선택합니다. 이 단계는 규칙에 전체 오류 텍스트(본문 마커)가 필요한 공급자의 프로덕션에만 적용됩니다. 동일한 파일 — 의 `FULL_TEXT_RULE_PROVIDERS` 에 공급자 ID를 추가합니다. 그렇지 않으면 `checkFallbackError` 구조화된 `{code, type}` 오류에 대한 규칙만 전달하며 본문 텍스트 규칙은 라이브 트래픽과 일치하지 않습니다. 순전히 `status`/`headers` (예: Opencode 또는 Minimax)와 일치하는 규칙에는 이 선택이 필요하지 않습니다. 별도로, 규칙이 `scope: "connection"` 선언하고 의도가 실제 연결 전체 쿨다운과 동일 요청 콤보 건너뛰기(정보 제공 레이블이 아님)인 경우 동일한 파일 — 의 `HONORS_RULE_LOCK_SCOPE_PROVIDERS` 에 공급자 ID를 추가합니다. 이는 `markAccountUnavailable()` (`src/sse/services/auth.ts`) 및 `applyComboTargetExhaustion()` (`open-sse/services/combo/targetExhaustion.ts`)에서 `isAgentrouterConnectionQuotaScope()` -style 소비를 제한하는 것입니다. 이것이 없으면 `scope` 여전히 `fallbackResult.ruleScope` 를 통해 흐르지만 아무 것도 작동하지 않습니다.
+3. `tests/unit/upstream-status-restatement.test.ts` 및 `tests/unit/agentrouter-error-rules.test.ts` 미러링하는 단위 테스트를 추가합니다(비영구/not-creditsExhausted 가드 포함, 제공자가 허용 목록 — 필요로 하는 경우 —, `resolveRuleMatchBody()` 해당 제공자에 대해서만 전체 텍스트를 반환한다고 주장하는 테스트 포함).
 
-`chatCore.ts`, `classifyError` 또는 combo는 변경할 필요가 없습니다.
+`chatCore.ts`, `classifyError` 또는 콤보에 대한 변경은 필요하지 않습니다.
 
-#### Egress-bucketed lock (#10880)
+#### 송신 버킷 잠금(#10880)
 
-`EGRESS_BUCKETED_LOCK_PROVIDERS`에 포함된 provider(opencode 계열)는 IP-bucketed upstream으로 처리됩니다(opencode 무료 요금제는 account-bucketed가 아니라 IP-bucketed입니다 — #9611 참조). 상태 429가 `quota_exhausted` **또는** `rate_limit_exceeded`로 분류되면, rotation이 해당 연결을 시도하기 전에 실패한 연결의 마지막으로 확인된 egress IP와 일치하는 모든 allowlisted-family 연결을 cooldown합니다
-— 이를 통해 N-1개의 실패가 보장된 upstream 호출을 방지합니다(#10460/#10525와 동일한 형태). `rate_limit_exceeded`가 의도적으로 포함된 이유는 다음과 같습니다. `markAccountUnavailable` 경로에서는 opencode별 규칙이 절대로 일치하지 않습니다(`checkFallbackError`에 headers/body가 전달되지 않고, opencode는 `FULL_TEXT_RULE_PROVIDERS`에 포함되지 않음). 따라서 subscription-quota 텍스트("monthly usage limit reached")를 포함한 429는 `status_429` 규칙에 도달하기 전에 quota-text fallback(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; 1시간 cooldown)을 통해 `quota_exhausted`로 분류됩니다. 반면 quota-text가 없는 429(일반 rate limiting)는 `status_429` 규칙을 통해 `rate_limit_exceeded`로 분류되며 IP 계열 전체를 계속 cooldown합니다. allowlisted provider에서 IP-bucketed rate limit은 quota 소진과 동일한 신호입니다. 정직한 제한 사항은 다음과 같습니다.
+`EGRESS_BUCKETED_LOCK_PROVIDERS` (오픈코드 제품군)의 공급자는 IP 버킷형 업스트림으로 처리됩니다(오픈코드 프리 티어는 계정 버킷형 — 가 아닌 IP 버킷형입니다. #9611 참조): status-429 로 분류된 `quota_exhausted`** 또는** `rate_limit_exceeded` 회전이 N-1 보장 실패 업스트림 호출을 피하면서 — 시도하기 전에 마지막으로 알려진 송신 IP 실패한 연결과 일치하는 모든 허용 목록에 있는 계열 연결을 냉각합니다( #10460/#10525 와 동일한 모양). `rate_limit_exceeded` 의도적으로 포함됩니다. `markAccountUnavailable` 경로에는 오픈코드 관련 규칙이 절대 일치하지 않으므로( headers/body `checkFallbackError` 에 전달되지 않고, 오픈코드가 `FULL_TEXT_RULE_PROVIDERS` 에 없음), 본문에 구독 할당량 텍스트("월별 사용 제한 도달")가 포함된 429는 `status_429` 규칙이 — 에 도달하기 전에 할당량 텍스트 폴백(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; 1h 쿨다운)에 의해 `quota_exhausted` 로 분류됩니다. quota-text-free 429(일반 속도 제한)는 `status_429` 규칙을 통해 `rate_limit_exceeded` 로 분류하고 여전히 IP 제품군을 냉각시킵니다. 허용 목록에 있는 공급자의 경우 IP 버킷 비율 제한은 소진된 할당량과 동일한 신호입니다. 정직한 한계:
 
-- **최선의 노력**: 이 잠금은 `proxy_logs`에서 연결의 마지막으로 알려진 `egress_ip`를
-  조회해 연결합니다(24시간 범위, 동기식, 캐시 없음). 콜드 캐시(egress
-  IP가 한 번도 조회되지 않음) 또는 행이 없는 경우 → 실패한 연결은 여전히
-  분기에 의해 쿨다운되지만(현재와 같이 기록됨), 형제 연결은 잠기지 않습니다.
-- **절대 종료 상태가 아님**: 쿨다운은 갱신되는 할당량 창입니다
-  (`testStatus: "unavailable"`). IP 수준 신호에서 영구 상태를 도출하지 않습니다.
-  `disableCooling` 연결은 분기를 완전히 건너뜁니다.
-- **허용 목록에 있는 제품군의 잠금 세분성이 변경됨**: 이는 단순한 형제 최적화가
-  아니라 범위 변경입니다. opencode는 `passthroughModels` 제공자이므로 이 분기
-  전에는 429가 모델별 잠금을 발생시켰지만, 이제는 형제 연결이 전혀 없는 단일
-  연결만 운영하는 경우를 포함해 연결 쿨다운을 발생시킵니다. 이것이 opencode 규칙
-  테이블(`scope: "connection"`, `providerErrorRules.ts`)에서 이미 올바르다고 선언한
-  세분성이며, 지금까지는 opencode가
-  `HONORS_RULE_LOCK_SCOPE_PROVIDERS`에 포함되지 않았기 때문에 적용되지 않았습니다.
-  이 분기는 연결 범위의 agentrouter 분기를 그대로 본떠 실패한 연결의 쿨다운과
-  `backoffLevel`을 직접 기록한 후 반환합니다 — 따라서 모델별 차단과 아래의 일반
-  경로에는 절대 도달하지 않습니다.
-- **콤보 포함**: agentrouter 분기와 마찬가지로, 이 범위는 콤보 호출자가 429에
-  적용하는 `persistUnavailableState`/`isCombo` 다운그레이드를 의도적으로 무시합니다.
-  모델별 잠금은 이 범위의 약한 형태가 아니라 잘못된 단위입니다. 소진된 IP에 대해
-  아무것도 말해 주지 않으므로, 콤보 순환은 형제별로 실패가 보장된 호출을 하나씩
-  계속 소모하게 됩니다.
-- **형제 안전성**: 이미 종료 상태(banned/credits_exhausted)이거나 이미 더 긴
-  쿨다운 상태인 형제 연결은 절대 덮어쓰지 않습니다.
-- **배타적 허용 목록**: `EGRESS_BUCKETED_LOCK_PROVIDERS`를 확장하는 것은
-  명시적인 소유자 결정입니다. 일반적인 연결은 없습니다(패턴 #10334/#10419).
-  형제 조회는 동일한 허용 목록을 바인딩하므로 SQL 리터럴로 반복하지 않습니다.
-  따라서 이를 확장하는 작업은 한 줄 변경으로 유지됩니다.
-- **양방향 egress IP 순환**: 조회 범위(24시간)는 egress-IP 캐시 TTL(5분)보다
-  훨씬 넓으므로 "마지막으로 알려진 IP"는 현재 상태가 아니라 이력입니다. 연결의
-  프록시가 범위 내에서 순환된 경우 잠금이 실제로 공유된 IP를 **놓칠** 수 있습니다
-  (기록된 IP는 새 IP이며 아직 소진되지 않음) — 반대로 소진된 IP에서 이미
-  순환되어 벗어난 형제 연결을 **쿨다운**할 수도 있습니다. 두 번째 경우에는 해당
-  형제 연결이 쿨다운 창 하나를 비용으로 부담합니다. 두 경우 모두 이력 기반
-  조회에서 발생하는 최선의 노력 수준의 한계로 허용됩니다.
-- **비용**: 429가 발생한 경우에만 `proxy_logs`를 두 번 제한적으로 스캔합니다
-  (`idx_pl_timestamp`를 통해 범위 필터링). 새 인덱스는 없습니다(마이그레이션 134
-  YAGNI). 중간 규모의 실제 트래픽 DB 복사본에서 측정했으며, 처리량이 높은
-  인스턴스는 동일한 범위에 비례해 더 많은 행을 보유합니다.
+- **최선의 노력** : 잠금은 `proxy_logs` 에서 연결의 마지막으로 알려진 `egress_ip` 해결합니다(24시간 창, 동기, 캐시 없음). 콜드 캐시(송신 IP 프로브되지 않음) 또는 → 행 없음 실패한 연결은 여전히 분기에 의해 냉각되고(오늘처럼 기록됨) 형제만 잠기지 않습니다.
+- **종료하지 않음** : 쿨타임은 갱신되는 할당량 창(`testStatus: "unavailable"`)입니다. 영구 상태는 IP 수준 신호에서 파생되지 않습니다. `disableCooling` 연결은 분기를 완전히 건너뜁니다.
+- **허용 목록에 있는 계열의 잠금 세분성 변경사항** : 이것은 형제 최적화뿐만 아니라 범위 변경입니다. opencode는 `passthroughModels` 공급자이므로 이 분기 이전에는 429가 모델별 잠금을 생성했습니다. 이제 형제가 전혀 없는 단일 연결을 실행하는 운영자를 포함하여 연결 쿨다운 — 생성합니다. 이는 오픈코드 규칙 테이블이 이미 올바른 것으로 선언한 세분성(`scope: "connection"`, `providerErrorRules.ts`)이며, 오픈코드가 `HONORS_RULE_LOCK_SCOPE_PROVIDERS` 에 없기 때문에 지금까지 결코 존중되지 않았습니다. 분기는 연결 범위 에이전트 라우터 분기를 미러링하여 실패한 연결의 쿨다운 + `backoffLevel` 자체를 기록하고 모델별 블록을 — 반환하며 아래의 일반 경로는 절대 도달하지 않습니다.
+- **콤보 포함** : 에이전트 라우터 분기와 마찬가지로 범위는 콤보 호출자가 429에 적용하는 `persistUnavailableState`/`isCombo` 다운그레이드를 의도적으로 무시합니다. 모델별 잠금은 이 범위의 더 약한 형태가 아니며 잘못된 단위입니다. 소진된 IP 에 대해 아무 말도 하지 않으므로 콤보 회전은 형제당 하나의 보장된 실패 호출을 계속 태울 것입니다.
+- **형제자매 안전** : 형제가 이미 터미널(banned/credits_exhausted)이거나 이미 더 긴 쿨타임에 있는 경우 덮어쓰지 않습니다.
+- **독점 허용 목록** : `EGRESS_BUCKETED_LOCK_PROVIDERS` 확장은 명시적인 소유자 결정입니다. 일반 배선이 없습니다(패턴 #10334/#10419). 형제 쿼리는 동일한 허용 목록을 SQL 리터럴로 반복하는 대신 바인딩하므로 확장하면 한 줄 변경이 유지됩니다.
+- **송신 IP 회전, 양방향** : 조회 창(24시간)은 송신 IP 캐시 TTL (5분)보다 훨씬 넓으므로 "마지막으로 알려진 IP"는 현재 상태가 아니라 기록입니다. 창 내에서 연결의 프록시가 회전하면 잠금이 발생할 수 있습니다.** 놓치다** 진정으로 공유된 IP (기록된 IP 는 새롭고 소모되지 않은 zqe입니다) — 그리고 대칭적으로** 그 이후로 다른 곳으로 돌아간 형제자매를 시원하게 해주세요** 지친 IP 에서. 두 번째 경우에는 해당 형제의 재사용 대기시간이 1회 소요됩니다. 둘 다 기록 기반 조회의 최선의 노력 제한으로 허용됩니다.
+- **비용** : `proxy_logs` 의 2개의 경계 스캔( `idx_pl_timestamp` 통해 창 필터링됨), 429 주파수에서만. 새 인덱스가 없습니다(마이그레이션 134 YAGNI). 중간 크기의 실제 트래픽 DB 복사본에서 측정되었습니다. 처리량이 높은 인스턴스는 동일한 창에 비례적으로 더 많은 행을 보유합니다.
+
+---
 
 ## 기타 탄력성 기능
 
@@ -697,7 +590,7 @@ connectionId)`) — 일반적인 모델 목록 콤보에서는 형제 대상에 
 - **재설정 인식 라우팅** (v3.8.0) — 할당량 재설정 시간을 기준으로 연결의 우선순위를 지정합니다.
 - **백그라운드 모드 성능 저하** — 응답 API `background: true` 경고와 함께 동기화되도록 성능이 저하되었습니다.
 - **동적 공구 한계 감지** 도구 수 제한에 도달하면 — 제공자를 중단합니다.
-- **긴급 폴백** — `OMNIROUTE_EMERGENCY_FALLBACK` 에 의해 제어됩니다. 운영자는 다시 시작하지 않고도 기능 플래그 페이지에서 이를 무시할 수 있습니다.
+- **긴급 폴백** — `OMNIROUTE_EMERGENCY_FALLBACK` 에 의해 제어됩니다. 운영자는 다시 시작하지 않고도 기능 플래그 페이지에서 이를 무시할 수 있습니다. 콤보 대상 및 자동화된 프로브(대시보드 계정 테스트, 콤보 라이브 테스트, 평가)는 절대로 이를 수행하지 않으므로 테스트에서는 테스트된 계정 자체의 오류를 보고합니다.
 
 ---
 
@@ -705,7 +598,10 @@ connectionId)`) — 일반적인 모델 목록 콤보에서는 형제 대상에 
 
 공급자 회로 차단기, 연결 휴지 기간 및 모델 잠금은 모두 게이트웨이 내부에서 실행됩니다. 클라이언트가 게이트웨이에 연결할 수 없으면 연결 오류가 발생합니다. OmniRoute 해당 실패를 가로챌 수 없습니다. 클라이언트는 재시도 여부와 표시할 메시지를 결정합니다.
 
-OmniRoute 현재 클라이언트 측 대체 기능을 제공하지 않으며 이에 대한 정책을 정의하지 않습니다. 클라이언트 또는 게이트웨이 앞에 대체 경로를 구성합니다.
+OmniRoute 빠르게 실패하고 자동 클라이언트 측 대체 기능을 제공하지 않습니다. 게이트웨이가 다운된 동안 공급자에게 직접 요청을 보내면 예산, 주요 정책, 가드레일 및 요청 로그를 건너뛰고 사전 통지 없이 사용자 자신의 공급자 계정에 요금이 청구됩니다. OmniRoute 없이 클라이언트를 사용하려면 명시적으로 전환하세요.
+
+- `omniroute config disconnect claude` (또는 `codex`)는 클라이언트가 자체 공급자를 다시 가리키도록 합니다. 게이트웨이가 중지된 상태에서 작동합니다. 클라이언트의 구성 파일만 편집하고 `<DATA_DIR>/backups/<tool>/` 의 백업을 재사용합니다.
+- `omniroute config reconnect claude` (또는 `codex`)는 연결된 동안 저장된 설정을 사용하여 클라이언트를 OmniRoute 로 다시 가리킵니다.
 
 - `GET /api/health` 인증 없이 활성 상태를 확인합니다.
 - `GET /api/health/ping` 데이터베이스 응답 여부를 포함하여 준비 상태를 확인합니다.

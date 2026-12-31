@@ -442,6 +442,16 @@ export function notePhaseRetryDecision(decision: {
   });
 }
 
+function markRetryDecisionDispatched(
+  entry: PhaseRetryDecision,
+  dispatchedAt: number,
+  connectionId: string | null | undefined
+): void {
+  entry.dispatchedAt = dispatchedAt;
+  entry.dispatchDelayMs = Math.max(0, dispatchedAt - entry.decidedAt);
+  entry.connectionId = toBoundedId(connectionId);
+}
+
 export function notePhaseRetryDispatch(decision: {
   retry: number;
   dispatchedAt: number;
@@ -450,10 +460,20 @@ export function notePhaseRetryDispatch(decision: {
   const store = attemptPhaseContext.getStore();
   if (!store) return;
   const entry = store.retryDecisions.find((item) => item.retry === decision.retry);
-  if (!entry) return;
-  entry.dispatchedAt = decision.dispatchedAt;
-  entry.dispatchDelayMs = Math.max(0, decision.dispatchedAt - entry.decidedAt);
-  entry.connectionId = toBoundedId(decision.connectionId);
+  if (entry) markRetryDecisionDispatched(entry, decision.dispatchedAt, decision.connectionId);
+}
+
+/**
+ * Record the physical upstream send that starts a pending retry decision. Called
+ * at the provider HTTP send boundary, after concurrency admission and rate
+ * limiting, so `dispatchDelayMs` covers the full decision-to-send delay and an
+ * admission refusal leaves `dispatchedAt` null (#23917 review).
+ */
+export function notePhaseRetrySendStarted(at: number, connectionId?: string | null): void {
+  const store = attemptPhaseContext.getStore();
+  if (!store || !Number.isFinite(at)) return;
+  const pending = store.retryDecisions.find((item) => item.dispatchedAt === null);
+  if (pending) markRetryDecisionDispatched(pending, at, connectionId);
 }
 
 function pickTopLevel(

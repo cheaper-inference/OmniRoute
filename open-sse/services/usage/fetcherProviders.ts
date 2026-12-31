@@ -113,6 +113,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "conol-web",
   "cnl",
   "synthetic",
+  // OpenAdapter 5h/7d/30d plan windows (GET /v1/usage)
+  "openadapter",
   "syntx",
   "stx",
   // AgentRouter (New-API) console balance (GET /api/user/self)

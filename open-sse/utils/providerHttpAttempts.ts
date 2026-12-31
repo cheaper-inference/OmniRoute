@@ -4,6 +4,7 @@ import {
 } from "./providerRequestCaptureContext.ts";
 import { randomUUID } from "node:crypto";
 import type { HttpAttemptRecord, UpstreamHttpSummary } from "./upstreamHttp.ts";
+import { notePhaseRetrySendStarted } from "./phaseTiming.ts";
 
 export type HttpAttemptMetadata = Pick<
   HttpAttemptRecord,
@@ -154,6 +155,7 @@ export async function observeProviderHttpSend(
   } catch {
     /* logging is best effort */
   }
+  notePhaseRetrySendStarted(ref?.record.startedAt ?? Date.now(), metadata.connectionId);
   try {
     const response = await send();
     try {

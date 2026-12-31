@@ -457,6 +457,14 @@ function mapQuotaMetadata(row: CallLogSummaryRow) {
   };
 }
 
+function parseRequestSummaryPhaseTiming(requestSummary: unknown) {
+  const summary =
+    requestSummary && typeof requestSummary === "object"
+      ? (requestSummary as Record<string, unknown>)
+      : null;
+  return parsePhaseTiming(summary?.phaseTiming);
+}
+
 function mapSummaryRow(row: CallLogSummaryRow) {
   const detailState = normalizeDetailState(row.detail_state);
   const provider = row.provider;
@@ -468,11 +476,7 @@ function mapSummaryRow(row: CallLogSummaryRow) {
       ? (requestSummary as Record<string, unknown>).upstreamHttp
       : null
   );
-  const phaseTiming = parsePhaseTiming(
-    requestSummary && typeof requestSummary === "object"
-      ? (requestSummary as Record<string, unknown>).phaseTiming
-      : null
-  );
+  const phaseTiming = parseRequestSummaryPhaseTiming(requestSummary);
   return {
     id: row.id,
     timestamp: row.timestamp,
@@ -613,6 +617,21 @@ function logCallLogSaveFailure(error: unknown): void {
     "[callLogs] Failed to save call log:",
     sanitizeErrorMessage(error) || "Call log persistence failed"
   );
+}
+
+function buildMergedRequestSummary(
+  legacySummary: string | null,
+  upstreamHttp: ReturnType<typeof parseUpstreamHttp>,
+  phaseTiming: ReturnType<typeof parsePhaseTiming>,
+  noLogEnabled: boolean
+): string | null {
+  if (noLogEnabled) return null;
+  if (!upstreamHttp && !phaseTiming) return legacySummary;
+  return JSON.stringify({
+    ...(legacySummary ? JSON.parse(legacySummary) : {}),
+    ...(upstreamHttp ? { upstreamHttp } : {}),
+    ...(phaseTiming ? { phaseTiming } : {}),
+  });
 }
 
 async function buildCallLogRow(entry: any, metadataOnly = false): Promise<PreparedCallLogRow> {
@@ -867,15 +886,12 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   const legacySummary = buildRequestSummary(logEntry.requestType, protectedRequestBody);
   const upstreamHttp = parseUpstreamHttp(entry.upstreamHttp);
   const phaseTiming = parsePhaseTiming(entry.phaseTiming);
-  const mergedSummary =
-    upstreamHttp || phaseTiming
-      ? JSON.stringify({
-          ...(legacySummary ? JSON.parse(legacySummary) : {}),
-          ...(upstreamHttp ? { upstreamHttp } : {}),
-          ...(phaseTiming ? { phaseTiming } : {}),
-        })
-      : legacySummary;
-  const requestSummary = noLogEnabled ? null : mergedSummary;
+  const requestSummary = buildMergedRequestSummary(
+    legacySummary,
+    upstreamHttp,
+    phaseTiming,
+    noLogEnabled
+  );
   const detailExpected =
     !metadataOnly &&
     !noLogEnabled &&

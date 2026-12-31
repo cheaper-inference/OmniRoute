@@ -31,12 +31,12 @@ Ja atklājat OmniRoute drošības ievainojamību, lūdzu, ziņojiet par to atbil
 
 ## LTS atbalsta logs (v3.9.x)
 
-Pēc 3.8.59 nākamā versija ir** 3.9.0** , kas atver ilgtermiņa atbalsta līniju `stable/v3` atzarā (sk. [`ROADMAP.md`](ROADMAP.md) → "3. fāze — v3.9.0 LTS").
+Pēc 3.8.59 nākamā versija ir** 3.9.0** , kas atver ilgtermiņa atbalsta līniju `stable/v3` atzarā (sk. [`ROADMAP.md`](../../../ROADMAP.md) → "3. fāze — v3.9.0 LTS").
 
 - **Ko `stable/v3` saņem:** kļūdu labojumi, drošības ielāpi un pakalpojumu sniedzēja atjauninājumi. Jaunas funkcijas pāriet uz v4 kanālu; LTS līnija ir stabilitāte pirmajā vietā. `npm install omniroute` ( `latest` dist-tag) paliek uz v3 visa v4 cikla laikā.
-- **Loga ilgums:** `stable/v3` saņem** drošības labojumi un kritiskās regresijas 12 mēnešus pēc versijas 3.9.0 izgriezuma vai līdz 90 dienām pēc versijas 4.0.0 publicēšanas kā `latest` — atkarībā no tā, kurš datums ir vēlāks** . Iegūtais beigu datums tiek ierakstīts 3.9.0 izlaiduma piezīmēs un [`ROADMAP.md`](ROADMAP.md), kad notiek izgriešana.
+- **Loga ilgums:** `stable/v3` saņem** drošības labojumi un kritiskās regresijas 12 mēnešus pēc versijas 3.9.0 izgriezuma vai līdz 90 dienām pēc versijas 4.0.0 publicēšanas kā `latest` — atkarībā no tā, kurš datums ir vēlāks** . Iegūtais beigu datums tiek ierakstīts 3.9.0 izlaiduma piezīmēs un [`ROADMAP.md`](../../../ROADMAP.md), kad notiek izgriešana.
 - **Ziņošana par ievainojamību LTS rindā:** tāds pats kanāls kā jebkura cita versija — privāts [GitHub drošības padomdevējs](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), nekad nav publiska problēma. Sakiet, kuru versiju pārbaudījāt (piemēram `3.9.2`); labojumi nokļūst uz `stable/v3` un tiek pārsūtīti uz v4.
-- **Drošības bāzes līnija LTS griezumā:** izmērītais skenera stāvoklis, maršruta apsardzes un publisko akreditācijas datu pierādījumi tiek ierakstīti [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Drošības bāzes līnija LTS griezumā:** izmērītais skenera stāvoklis, maršruta apsardzes un publisko akreditācijas datu pierādījumi tiek ierakstīti [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -242,7 +242,7 @@ piegādes ķēdes skeneri bieži salīdzina šo fragmentu modeļus ar ļaunprogr
 parakstiem.
 
 Mūsu izmantotā skenera konfigurācija atrodas repozitorija saknes failā
-[`socket.yml`](socket.yml) (Socket.dev GitHub App formāts v2 — skatiet
+[`socket.yml`](../../../socket.yml) (Socket.dev GitHub App formāts v2 — skatiet
 <https://docs.socket.dev/docs/socket-yml>). Tā nepārprotami izslēdz
 nepublicētos direktorijus (`tests/`, `_tasks/`, `_references/`, `_ideia/`,
 `_mono_repo/`, `docs/` utt.), lai skeneris ziņotu tikai par koda ceļiem, kas

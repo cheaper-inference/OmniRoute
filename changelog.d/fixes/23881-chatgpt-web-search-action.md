@@ -1,1 +1,0 @@
-- **fix(sse):** ChatGPT requests no longer fail with a 400 when the replayed history holds a `web_search_call` action the Responses API does not accept, such as `other` ([#23881](https://github.com/cheaper-inference/OmniRoute/issues/23881))

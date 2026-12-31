@@ -31,12 +31,12 @@ Jekk tiskopri vulnerabbiltà tas-sigurtà OmniRoute, jekk jogħġbok irrapportah
 
 ## tieqa ta' appoġġ LTS (v3.9.x)
 
-Wara 3.8.59 il-verżjoni li jmiss hija** 3.9.0** , li tiftaħ il-linja ta 'appoġġ fit-tul fuq il-fergħa `stable/v3` (ara [`ROADMAP.md`](ROADMAP.md) → "Fażi 3 — v3.9.0 LTS").
+Wara 3.8.59 il-verżjoni li jmiss hija** 3.9.0** , li tiftaħ il-linja ta 'appoġġ fit-tul fuq il-fergħa `stable/v3` (ara [`ROADMAP.md`](../../../ROADMAP.md) → "Fażi 3 — v3.9.0 LTS").
 
 - **X'jirċievi `stable/v3` :** bug fixes, irqajja tas-sigurtà u aġġornamenti tal-fornitur. Karatteristiċi ġodda jmorru għall-kanal v4; il-linja LTS hija l-istabbiltà l-ewwel. `npm install omniroute` (id-dist-tag `latest` ) jibqa' fuq v3 matul iċ-ċiklu kollu v4.
-- **Tul tat-tieqa:** `stable/v3` jircievi** soluzzjonijiet ta' sigurtà u rigressjonijiet kritiċi għal 12-il xahar wara l-qtugħ ta' 3.9.0, jew sa 90 jum wara li v4.0.0 jiġi ppubblikat bħala `latest` — liema minnhom ikun aktar tard** . Id-data tat-tmiem li tirriżulta hija rreġistrata fin-noti tar-rilaxx 3.9.0 u [`ROADMAP.md`](ROADMAP.md) meta sseħħ il-qtugħ.
+- **Tul tat-tieqa:** `stable/v3` jircievi** soluzzjonijiet ta' sigurtà u rigressjonijiet kritiċi għal 12-il xahar wara l-qtugħ ta' 3.9.0, jew sa 90 jum wara li v4.0.0 jiġi ppubblikat bħala `latest` — liema minnhom ikun aktar tard** . Id-data tat-tmiem li tirriżulta hija rreġistrata fin-noti tar-rilaxx 3.9.0 u [`ROADMAP.md`](../../../ROADMAP.md) meta sseħħ il-qtugħ.
 - **Ir-rappurtar ta' vulnerabbiltà fil-linja LTS :** l-istess kanal bħal kwalunkwe verżjoni oħra — a private [GitHub Security Advisory](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), qatt kwistjoni pubblika. Għid liema verżjoni ttestjajt (per eżempju `3.9.2`); jiffissa l-art fuq `stable/v3` u huma portati 'l quddiem għal v4.
-- **Linja bażi tas-sigurtà fil-qatgħa LTS :** l-istat tal-iskaner imkejjel, il-gwardja tar-rotta u l-provi tal-kredenzjali pubbliċi huma rreġistrati [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Linja bażi tas-sigurtà fil-qatgħa LTS :** l-istat tal-iskaner imkejjel, il-gwardja tar-rotta u l-provi tal-kredenzjali pubbliċi huma rreġistrati [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -236,7 +236,7 @@ Dawn ir-regoli jiġu infurzati mill-għodod u mir-reviżuri:
 
 L-artefatt npm `omniroute` ippubblikat jiġbor fih il-build ta’ Next.js `output: "standalone"`, li jfisser li kull handler tar-rotta — inklużi l-karatteristiċi privileġġati ddokumentati (MITM, importazzjoni minn Zed, Cloud Sync, superviżur tas-servizz inkorporat) — jispiċċa f’biċċiet imminifikati `.next/server/*.js`. L-iskaners euristiċi tal-katina tal-provvista spiss iqabblu l-mudelli ta’ dawk il-biċċiet ma’ firem ta’ malware.
 
-Il-konfigurazzjoni tal-iskener li nużaw tinsab f’[`socket.yml`](socket.yml) fl-għerq tar-repożitorju (format v2 tal-App ta’ Socket.dev għal GitHub — ara
+Il-konfigurazzjoni tal-iskener li nużaw tinsab f’[`socket.yml`](../../../socket.yml) fl-għerq tar-repożitorju (format v2 tal-App ta’ Socket.dev għal GitHub — ara
 <https://docs.socket.dev/docs/socket-yml>). Teskludi b’mod espliċitu
 direttorji li ma jiġux distribwiti (`tests/`, `_tasks/`, `_references/`, `_ideia/`,
 `_mono_repo/`, `docs/`, eċċ.) sabiex l-iskener jirrapporta biss dwar mogħdijiet tal-kodiċi li

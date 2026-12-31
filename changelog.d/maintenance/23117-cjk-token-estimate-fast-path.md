@@ -1,1 +1,0 @@
-- **perf(sse):** CJK token weighting walks UTF-16 units, skipping everything below U+3000 at once and decoding a surrogate pair only where one starts, so a multi-megabyte request is no longer iterated code point by code point. The counts are unchanged ([#23117](https://github.com/cheaper-inference/OmniRoute/pull/23117)) — thanks @nareshh74

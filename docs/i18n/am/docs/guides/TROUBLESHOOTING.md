@@ -37,39 +37,41 @@
 
 ---
 
-### በነፃ አቅራቢዎች ላይ የጥያቄ መጠን ገደብ (429 / 400 / 401)
+### በነጻ አቅራቢዎች ላይ ያለው የዋጋ ገደብ (429/400/401)
 
-**ምልክት**፦ ከነፃ/ማረጋገጫ የማያስፈልጋቸው አቅራቢዎች (auggie ወዘተ) ጋር `model: "auto"` ሲጠቀሙ፣ መልስ ከማግኘት ይልቅ አልፎ አልፎ `HTTP 429`፣ `400` ወይም `401` ያጋጥማል። ተመሳሳይ ጥያቄ ከጥቂት ጊዜ በኋላ እንደገና ሲላክ ጥያቄዎቹ ይሳካሉ፣ ነገር ግን አውቶሜሽን (cron jobs፣ agents፣ scripts) በመጀመሪያው ውድቀት ይቋረጣል።
+**ምልክት** ፦ `model: "auto"` ከ free/no-auth አቅራቢዎች (auggie ወዘተ) ጋር ሲጠቀሙ በመልሶች ፈንታ `HTTP 429`፣ `400` ወይም `401` ያገኛሉ። ጥያቄዎቹ የሚሳካላቸው ከተመሳሳዩ ፈጣን አፍታዎች በኋላ እንደገና ሲሞከር ነው፣ነገር ግን አውቶማቲክ (ክሮን ስራዎች፣ ወኪሎች፣ ስክሪፕቶች) በመጀመሪያው ውድቀት ላይ ይቋረጣል።
 
-**ዋና ምክንያት**፦ ሦስት ከእርስ በርስ የማይመሳሰሉ የውድቀት ሁኔታዎች ተደራርበዋል፦
+**ስር መሰረት** ሶስት ገለልተኛ የብልሽት ሁነታዎች ተቆልለዋል
 
-1. **የአቅራቢ የጥያቄ መጠን ገደብ (`429`)**፦ ነፃ ደረጃዎች በእያንዳንዱ የጊዜ መስኮት የአጠቃቀም ኮታ ሊጥሉ ይችላሉ። በአንድ ጊዜ የሚላኩ ብዙ ጥሪዎች ይህን ኮታ ሲያሟጥጡ፣ መስኮቱ እስኪታደስ ድረስ ቀጣዩ ጥያቄ ውድቅ ይሆናል።
-2. **በpassthrough ውስጥ ያለ የተበላሸ ሞዴል (`400`/`401`)**፦ `auto/*` ገንዳዎች በካታሎግ ውስጥ የተመዘገቡ ነገር ግን ትክክለኛ የሆኑ የማረጋገጫ መረጃዎች የሌላቸው passthrough ሞዴሎችን (→ `401`) ሊያካትቱ ይችላሉ። የauto-router አንዱን ለመጠቀም ይሞክራል፣ ይሳነዋል፣ ከዚያም fallback ከመነሳቱ በፊት ስህተቱ ይተላለፋል።
-3. **የተመሳሳይነት መጨመር (`429` በጫና ስር)**፦ ብዙ agent/cron ክፍለ ጊዜዎች በአንድ ጊዜ `auto` ላይ ሲደርሱ፣ የተጠቃለለው የጥያቄ መጠን ነፃ አቅራቢዎች ሊቀበሉት ከሚችሉት በላይ ይሆናል። በዚህም ሕጋዊ ጥሪዎች እንደ አላግባብ አጠቃቀም ይቆጠራሉ።
+1. **የአቅራቢ ተመን-ገደብ (`429`)** ነጻ ደረጃዎች በየመስኮት ያለውን ኮታ ማስፈጸም ይችላሉ። የትይዩ ጥሪዎች ፍንዳታ ያሟጥጠዋል፣ ስለዚህ መስኮቱ ዳግም እስኪጀምር ድረስ የሚቀጥለው ጥያቄ ውድቅ ተደርጓል።
+2. **የተሰበረ ሞዴል በመተላለፊያው ውስጥ (`400`/`401`)** `auto/*` ገንዳዎች በካታሎግ ውስጥ የተመዘገቡ ነገር ግን ምንም የቀጥታ ምስክርነቶች የሌላቸው (→ `401`) ማለፊያ ሞዴሎችን ሊያካትቱ ይችላሉ። አውቶ ራውተር አንዱን ሞክሮ አልተሳካም እና መውደቅ ከመግባቱ በፊት ስህተቱ ይሰራጫል።
+3. **የመለዋወጫ ማጉላት (`429` በጭነት ላይ)** ብዙ agent/cron ክፍለ ጊዜዎች በአንድ ጊዜ `auto` ሲመቱ፣የድምር መጠየቂያው መጠን ነፃ አቅራቢዎች ከሚታገሡት ይበልጣል፣ስለዚህ ህጋዊ ጥሪዎች እንደ አላግባብ ይጠቁማሉ።
 
-**የተረጋገጠ መፍትሔ (በማኅበረሰቡ የተዘገበ፣ 2026-08-10)**፦ የነፃ ደረጃ መለዋወጥን ከመቋረጥ ይልቅ እንዲቋቋም ሽግግር፣ ተመሳሳይነት እና fallback እንዲወስዱ ሦስት የአካባቢ ተለዋዋጮችን ያስተካክሉ፦
+**የተረጋገጠ ጥገና (በማህበረሰብ-ተዘገበ፣ 2026-08-10)** መሽከርከር፣ መመሳሰል እና መውደቅ በላዩ ላይ ከመሞት ይልቅ የነጻ-ደረጃ ጩኸትን እንዲስብ ሶስት የአካባቢ ተለዋዋጮችን ያስተካክሉ።
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # በ400/401 ላይ ወደ ሌላ ሞዴል/አቅራቢ ይለወጡ (የተበላሹ passthrough ሞዴሎችን ይዝለሉ)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # ግልጽ የከባድ ጥያቄዎች መግቢያ ጣሪያ (በነባሪ አልተዘጋጀም፦ የጥያቄ ብዛት ገደብ የለም፣ ከታች ያለውን ማስታወሻ ይመልከቱ)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # የተወሰነውን የመጠበቂያ ጊዜ ከRATE_LIMIT_MAX_WAIT_MS ነባሪ ዋጋ በላይ ያሳድጉ፣ ለዘገዩ upstream አቅራቢዎች
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-እነዚህን በOmniRoute ሂደት አካባቢ (daemon፣ ለምሳሌ በLaunchAgent plist ወይም `systemctl edit`) ያስቀምጡ፣ ከዚያም OmniRouteን እንደገና ያስጀምሩ። የሽግግር ባንዲራው ከሁሉ የበለጠ ተፅዕኖ ያለው መሣሪያ ነው፦ ጠንካራ ውድቀትን ወደ ጤናማ አቅራቢ ግልጽ ባልሆነ መልኩ ወደሚደረግ እንደገና ሙከራ ይቀይራል።
+እነዚህን በ OmniRoute ሂደት አካባቢ (ዴሞን፣ ለምሳሌ በ LaunchAgent plist ወይም `systemctl edit`) ያዋቅሯቸው፣ ከዚያ OmniRoute እንደገና ያስጀምሩ። የማዞሪያው ባንዲራ ነጠላ ከፍተኛ-የሚንቀሳቀስ ማንሻ ነው፡ ከባድ ውድቀትን ወደ ገንዳው ውስጥ ካለ ጤናማ አቅራቢ ላይ ወደ ግልፅ ሙከራ ይለውጠዋል።
 
-**ማስታወሻ**፦ `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` በአንድ ጊዜ ሊሠሩ የሚችሉ ከባድ — ረጅም አውድ ያላቸው — ጥያቄዎችን ብዛት ይገድባል፤ ይህ ገደብ የመግቢያ መቆጣጠሪያ እንጂ የአቅራቢ የጥያቄ መጠን መገደቢያ አይደለም። **#503-fanout ማሻሻያ**፦ ይህ ተለዋዋጭ ከአሁን በኋላ በነባሪ አይዘጋጅም (አሁን እንደ ከላይ በግልጽ ሲዋቀር ብቻ ይሠራል) — የከባድ ጥያቄ መግቢያ በራስ-ሰር በሚወሰን የባይት በጀት (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) ይቆጣጠራል፤ ይህም ከአስተናጋጁ ትክክለኛ የማስታወሻ ጣሪያ ጋር ተመጣጥኖ ራሱን ያስተካክላል። ስለዚህ አዲስ ጭነት ይህን ተለዋዋጭ ሳያዘጋጅ እጅግ ያነሱ `503 chat_admission_busy` ውድቀቶችን ማየት አለበት፤ እዚህ በግልጽ ማዘጋጀቱ ግን በሰነዱ ላይ እንደተገለጸው በትክክል ይሠራል። ግልጽ የባይት በጀት ማስተካከያዎች ከ8 MiB–2 GiB ጋር ይገደባሉ። `413 body_exceeds_budget` ጊዜያዊ አይደለም፦ ያንን የባይት በጀት ያሳድጉ፣ `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` ወይም የተቀመጠውን የጥያቄ አካል ገደብ ያሳንሱ፣ ወይም የሂደቱን የማስታወሻ ጣሪያ ያሳድጉ። `inflight_bytes_budget` shed ጊዜያዊ የውድድር ጫና ሲሆን እንደገና ሊሞከር ይችላል። በእያንዳንዱ አቅራቢ ላይ የሚደረገው የጥያቄ መጠን መገደብ (`open-sse/services/rateLimitManager.ts`) በተናጠል በ`RATE_LIMIT_MAX_WAIT_MS`፣ `RATE_LIMIT_MAX_QUEUE_DEPTH` እና `RATE_LIMIT_AUTO_ENABLE` ይቆጣጠራል — `.env.example`ን ይመልከቱ።
+**ማስታወሻ** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` caps ስንት የከባድ ሚዛን — ረጅም አውድ — ጥያቄዎች በአንድ ጊዜ ይሮጣሉ; ማሰሪያው የመግቢያ በር እንጂ የአገልግሎት ሰጪ ተመን ገዳቢ አይደለም።**#503-fanout ዝማኔ፡-** ይህ var ከአሁን በኋላ በነባሪነት አልተዋቀረም (አሁን የሚያያዘው በግልጽ ሲዋቀር ብቻ ነው፣ ልክ ከላይ እንደተገለፀው) — የከባድ ሚዛን መግቢያ በምትኩ በራስ-የተገኘ ባይት ባጀት (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) በራሱ ከአስተናጋጁ እውነተኛ የማስታወሻ ጣራ ላይ የሚመዘን ነው፣ ስለዚህ አዲስ ማሰማራት ይህንን var በጭራሽ ሳያስቀምጠው በጣም ያነሰ `503 chat_admission_busy` አይቀበልም። እዚህ ላይ በግልፅ ማዋቀር አሁንም በትክክል በሰነድ ይሰራል። ግልጽ ባይት-በጀት ወደ 8 MiB–2 GiB መቆንጠጥ ይሽራል። `413 body_exceeds_budget` አላፊ አይደለም፡ ያንን ባይት በጀት ጨምር፣ `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` ዝቅ ወይም የተቀመጠው የጥያቄ አካል ገደብ፣ ወይም የሂደቱን የማህደረ ትውስታ ጣሪያ ጨምር። `inflight_bytes_budget` ሼድ ጊዜያዊ ሙግት ነው እና እንደገና መሞከር የሚችል ሆኖ ይቆያል። የአቅራቢው መጠን ገደብ (`open-sse/services/rateLimitManager.ts`) የሚተዳደረው በ `RATE_LIMIT_MAX_WAIT_MS`፣ `RATE_LIMIT_MAX_QUEUE_DEPTH` እና `RATE_LIMIT_AUTO_ENABLE` — ለየብቻ ነው `.env.example`
 
-**የማሻሻያ ማስታወሻ፦ የተቀመጠ የጥያቄ አካል ገደብ አሁን በchat ላይም ይተገበራል።** ከዚህ በፊት Settings > Advanced > Request Body Limit (`maxBodySizeMb`) ስር የተቀመጠ ገደብ አሁን በ`/v1/chat/completions` እና `/v1/responses` ላይም ይተገበራል። ይህ ለውጥ ከመደረጉ በፊት እነዚህ ሁለት መንገዶች የተቀመጠው ነገር ምንም ቢሆን እስከ 50 MB ይቀበሉ ነበር፤ ስለዚህ ዝቅተኛ የተቀመጠ ገደብ ያለው ጭነት ከዚያ በላይ የሆኑ የchat አካላትን መቀበል ይጀምራል። በፍጹም ገደብ ያላስቀመጠ ጭነት የ50 MB ነባሪ ዋጋውን ይጠብቃል።
+**የማሻሻያ ማስታወሻ፡ የተቀመጠ የጥያቄ አካል ገደብ አሁን ለውይይትም ተፈጻሚ ይሆናል።** በቅንብሮች > የላቀ > ጥያቄ የሰውነት ገደብ (`maxBodySizeMb`) ስር የተቀመጠው ገደብ አሁን `/v1/chat/completions` እና `/v1/responses` ላይም ይሠራል። ከዚህ ለውጥ በፊት እነዚያ ሁለቱ መንገዶች እስከ 50 MB ድረስ የተቀመጡትን ሁሉ ይቀበላሉ፣ ስለዚህ ዝቅተኛ የተቀመጠ ገደብ ያለው ጭነት ከእሱ በላይ የውይይት አካላትን አለመቀበል ይጀምራል። ገደብ ያላስቀመጠ ጫን የ50 MB ነባሪ ያቆያል።
 
-ውድቅ ሲደረግ HTTP `413` ይሆናል፣ `error.code` ደግሞ `PAYLOAD_TOO_LARGE` እና `error.type` `payload_too_large` ይሆናሉ። መልዕክቱ ተፈጻሚ የሆነውን ገደብ ይጠቅሳል፦ የተገለጸው `Content-Length` ከገደቡ በላይ ሲሆን `Request body too large. Maximum allowed: 10 MB`፣ በትክክል የተነበቡት ባይቶች ከገደቡ በላይ ሲሆኑ ደግሞ `Request body too large for chat completions (max 10 MB).` ይሆናል። ይህ ከላይ ካለው `413 body_exceeds_budget` ጋር አንድ አይደለም፤ ያ የሚመነጨው ከማስታወሻ በጀት ሲሆን በዚህ ቅንብር አይለወጥም።
+ውድቅ የተደረገው HTTP `413` ከ `error.code` ወደ `PAYLOAD_TOO_LARGE` እና `error.type` ወደ `payload_too_large` የተዘጋጀ። መልእክቱ በሥራ ላይ ያለውን ገደብ ይሰይማል፡- `Request body too large. Maximum allowed: 10 MB` የታወጀው `Content-Length` በላዩ ላይ ሲሆን ወይም ባይት ሲነበብ `Request body too large for chat completions (max 10 MB).` ነው። ይህ ከላይ ካለው `413 body_exceeds_budget` ጋር ተመሳሳይ አይደለም፣ ይህም ከማህደረ ትውስታ በጀት የሚመጣ እና በዚህ ቅንብር የማይቀየር ነው።
 
-ገደቡን ለማሳደግ በ`/dashboard/settings/advanced` ላይ ከፍ ያለ ዋጋ ያስቀምጡ፣ ወይም `PATCH /api/settings`ን `{"maxBodySizeMb": 50}` ጋር ይላኩ። ከ1 እስከ 500 MB ያሉ ዋጋዎች ይቀበላሉ፣ ዳግም ማስጀመር ሳያስፈልግ ይተገበራል፣ እና 50 የቀድሞውን የchat ገደብ ይመልሳል። ሁለት ሌሎች ገደቦች አሁንም ትልቅ አካልን ሊያቆሙ ይችላሉ፦ `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` ከተዘጋጀ የተቀመጠውን ገደብም ይገድባል፣ እና የKubernetes ingress ማብራሪያ `proxy-body-size` (በተላኩት manifests ውስጥ `50m`) ከ50 MB በላይ ላለ ነገር በተናጠል መጨመር አለበት።
+ገደቡን ከፍ ለማድረግ በ `/dashboard/settings/advanced` ከፍ ያለ ዋጋ ያስቀምጡ ወይም `PATCH /api/settings` በ `{"maxBodySizeMb": 50}` ይላኩ። ከ 1 እስከ 500 MB እሴቶች ይቀበላሉ, ያለ ዳግም ማስጀመር ይተገበራል, እና 50 የቀደመውን የውይይት ገደብ ይመልሳል. ሁለት ሌሎች ገደቦች አሁንም ትልቅ አካልን ሊያቆሙ ይችላሉ `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`፣ ሲዋቀር፣ እንዲሁም የተቀመጠ ገደብ ይሸፍናል፣ እና የ Kubernetes ingress annotation `proxy-body-size` (በተላከው መግለጫ ውስጥ `50m` ) ከ50 MB በላይ ላለው ነገር ለየብቻ መነሳት አለበት።
 
-**እንደሠራ እንዴት እንደሚረጋገጥ**፦ agent/cronዎን በፍጥነት ሁለት ጊዜ ያስኪዱና ሁለቱም እንደተሳኩ ያረጋግጡ። ከመፍትሔው በፊት ሁለተኛው ሩጫ ብዙውን ጊዜ `429`/`401` ይጥል ነበር። ከመፍትሔው በኋላ የሚፈጠሩ ውድቀቶች (ካሉ) በግልጽ ሳይታወቅ እንደገና ይሞከራሉ፣ ጥሪውም ይጠናቀቃል። እንዲሁም `curl /monitoring/health` ማድረግ እና በአቅራቢ ግንኙነቶች ላይ ያለውን `rateLimitedUntil` መስክ እንዲሁም ለተጎዱት አቅራቢዎች `circuitBreakers.providerBreakers[].state` መከታተል ይችላሉ — ሁኔታው ከ`CLOSED`፣ `DEGRADED`፣ `OPEN` ወይም `HALF_OPEN` አንዱ ነው (`src/shared/utils/circuitBreaker.ts`ን ይመልከቱ)። ያለማቋረጥ የሚወድቅ አቅራቢ የሙከራ ጥያቄ በመልሶ ማቋቋሚያ መስኮቱ እስኪፈቀድ ድረስ `CLOSED → DEGRADED → OPEN` ይሆናል፣ ከዚያም (`HALF_OPEN`) ይሆናል።
+**የሰውነት ገደቦች የተነበቡትን ባይት ይቆጥራሉ።** ያለ `Content-Length` (የተሰነጠቀ) የተላከ አካል የመንገድ ገደቡን ካለፈ በኋላ በ `/v1/embeddings`፣ `/v1/messages/count_tokens` እና `/v1beta/models/*` ላይ `413` ተደርጓል።
 
-**አሁንም 429 ካዩ**፦ ለዚያ አቅራቢ የሚሠራው መለያ በእርግጥ _ኮታውን_ አሟጥጧል (የጥያቄ መጠን ብቻ አይደለም)። በOmniRoute dashboard → Providers → Accounts ውስጥ ለተመሳሳይ አቅራቢ ሁለተኛ መለያ ያክሉ፣ ወይም ሌላ ነፃ አቅራቢ (ለምሳሌ `routeway`፣ `auggie`) ያካትቱ። ሽግግር የሚረዳው በጊዜያዊ የጥያቄ መጠን/400/401 ችግር ላይ ብቻ ነው፤ ኮታ ሙሉ በሙሉ ካለቀ ግን ሁለተኛ ማረጋገጫ መረጃ ወይም የተለየ አቅራቢ ያስፈልጋል።
+**መስራቱን እንዴት ማረጋገጥ እንደሚቻል** በፍጥነት በተከታታይ ሁለት ጊዜ agent/cron ያሂዱ እና ሁለቱም ስኬታማ መሆናቸውን ያረጋግጡ። ከመስተካከሉ በፊት, ሁለተኛው ሩጫ በተለምዶ `429`/`401` ይጥላል. ከጥገናው በኋላ፣ አለመሳካቶች (ካለ) በግልፅ እንደገና ይሞከራሉ እና ጥሪው ይጠናቀቃል። እንዲሁም `curl /monitoring/health` እና የ `rateLimitedUntil` መስኩን በአቅራቢው ግንኙነት መመልከት እና ለተጎዱ አቅራቢዎች `circuitBreakers.providerBreakers[].state` — ከ `CLOSED`, `DEGRADED`, `OPEN`, ወይም `HALF_OPEN` አንዱ ነው ( `src/shared/utils/circuitBreaker.ts` ይመልከቱ) እና አለመሳካቱን የሚቀጥል አገልግሎት አቅራቢው ዳግም ማስጀመሪያ መስኮቱ ምርመራውን ከማግኘቱ በፊት `CLOSED → DEGRADED → OPEN` ይገለበጣል (`HALF_OPEN`)።
 
-**በvision ሞዴሎች (`auto/vision`፣ `bazaarlink/*`) ላይ 403 ካዩ**፦ የተገናኘው መለያ visionን የሚያካትት የክፍያ ዕቅድ የለውም፣ ወይም API keyው በቂ ፈቃዶች የሉትም። በአቅራቢው dashboard ውስጥ የkey ወሰን vision/multimodalን እንደሚያካትት ያረጋግጡ፣ ወይም የክፍያ ደረጃ ያለውን መለያ ያገናኙና የvision ዒላማ አድርገው ያስቀምጡ።
+**አሁንም 429 ካዩ** የዚያ አገልግሎት አቅራቢ ገባሪ መለያ በትክክል _ኮታ_ (ተመን ብቻ ሳይሆን) አብቅቶለታል። በ OmniRoute ዳሽቦርድ → አቅራቢዎች → አካውንቶች ውስጥ ለተመሳሳይ አቅራቢ ሁለተኛ መለያ ያክሉ ወይም ከሌላ ነፃ አቅራቢ ጋር ይቀላቀሉ (ለምሳሌ `routeway`፣ `auggie`)። ማሽከርከር በጊዜያዊ rate/400/401 ብቻ ይረዳል; ጠንካራ የኮታ ድካም ሁለተኛ ምስክርነት ወይም የተለየ አገልግሎት አቅራቢ ያስፈልገዋል።
+
+**403 በራዕይ ሞዴሎች (`auto/vision`, `bazaarlink/*`) ላይ ካዩ.** የተገናኘው መለያ ራዕይን የሚያካትት የሚከፈልበት ዕቅድ ይጎድለዋል፣ ወይም የ API ቁልፍ በቂ ፍቃዶች የሉትም። በአቅራቢው ዳሽቦርድ ውስጥ የቁልፉ ወሰን vision/multimodal እንደሚያካትት ያረጋግጡ ወይም የሚከፈልበት ደረጃ መለያን ያገናኙ እና እንደ ራዕይ ዒላማ ያቆዩት።
 
 ---
 

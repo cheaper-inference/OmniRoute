@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | `npm run lint` द्वारा लागू जमे हुए ESLint दमन                                                        |
 | `quality/gate-manifest.json`             | गेट मेनिफ़ेस्ट की जाँच `scripts/quality/gate-manifest.mjs` द्वारा की गई                              |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` के लिए संगरोध सूची                                                     |
-| `quality/skill-templates/`               | कैनोनिकल SKILL.md टेम्प्लेट `scripts/quality/check-skill-contract.mjs` द्वारा जांचे गए               |
 | `quality/release-acceptance.schema.json` | रिलीज़-स्वीकृति साक्ष्य स्कीमा — देखें [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)  |
 | `release/`                               | चेंजलॉग समाधान और व्रेक-जेएस मूल प्रकट, लाइसेंस सूची और नोटिस                                        |
 

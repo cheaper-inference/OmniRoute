@@ -31,12 +31,12 @@ Si vous découvrez une vulnérabilité de sécurité dans OmniRoute, veuillez la
 
 ## fenêtre de support LTS (v3.9.x)
 
-Après la 3.8.59, la prochaine version est** 3.9.0** , qui ouvre la ligne de support à long terme sur la branche `stable/v3` (voir [`ROADMAP.md`](ROADMAP.md) → "Phase 3 — v3.9.0 LTS").
+Après la 3.8.59, la prochaine version est** 3.9.0** , qui ouvre la ligne de support à long terme sur la branche `stable/v3` (voir [`ROADMAP.md`](../../../ROADMAP.md) → "Phase 3 — v3.9.0 LTS").
 
 - **Ce que `stable/v3` reçoit :** corrections de bogues, correctifs de sécurité et mises à jour du fournisseur. Les nouvelles fonctionnalités vont au canal v4 ; la ligne LTS est axée sur la stabilité avant tout. `npm install omniroute` (la balise de distribution `latest` ) reste sur la v3 pendant tout le cycle de la v4.
-- **Durée de la fenêtre :** `stable/v3` reçoit** correctifs de sécurité et régressions critiques pendant 12 mois après la version 3.9.0, ou jusqu'à 90 jours après la publication de la v4.0.0 sous le nom `latest` — selon la date la plus tardive** . La date de fin résultante est enregistrée dans les notes de version 3.9.0 et dans [`ROADMAP.md`](ROADMAP.md) lorsque la coupe a lieu.
+- **Durée de la fenêtre :** `stable/v3` reçoit** correctifs de sécurité et régressions critiques pendant 12 mois après la version 3.9.0, ou jusqu'à 90 jours après la publication de la v4.0.0 sous le nom `latest` — selon la date la plus tardive** . La date de fin résultante est enregistrée dans les notes de version 3.9.0 et dans [`ROADMAP.md`](../../../ROADMAP.md) lorsque la coupe a lieu.
 - **Signaler une vulnérabilité dans la ligne LTS :** même canal que toute autre version — un [avis de sécurité GitHub](https://github.com/cheaper-inference/OmniRoute/security/advisories/new) privé, jamais un problème public. Dites quelle version vous avez testée (par exemple `3.9.2`) ; les correctifs atterrissent sur `stable/v3` et sont portés vers la v4.
-- **Base de sécurité au niveau de la coupe LTS :** L'état mesuré du scanner, les preuves de garde de route et d'accréditation publique sont enregistrées dans [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Base de sécurité au niveau de la coupe LTS :** L'état mesuré du scanner, les preuves de garde de route et d'accréditation publique sont enregistrées dans [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -242,7 +242,7 @@ superviseur de services intégré) — se retrouve dans des fragments minifiés
 comparent fréquemment ces fragments à des signatures de logiciels malveillants.
 
 La configuration du scanner que nous utilisons se trouve dans
-[`socket.yml`](socket.yml), à la racine du dépôt (format v2 de l’application
+[`socket.yml`](../../../socket.yml), à la racine du dépôt (format v2 de l’application
 GitHub Socket.dev — voir <https://docs.socket.dev/docs/socket-yml>). Elle exclut
 explicitement les répertoires non distribués (`tests/`, `_tasks/`,
 `_references/`, `_ideia/`, `_mono_repo/`, `docs/`, etc.) afin que le scanner

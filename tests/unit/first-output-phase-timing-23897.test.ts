@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-// #23897: a valid reasoning frame must reach the client while the buffered
+// #23897: a valid output frame must reach the client while the buffered
 // empty-turn classifier is still waiting for the upstream tail, and the phase
 // timings for the request/attempts must survive into the call-log row.
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-phase-timing-"));
@@ -125,8 +125,8 @@ test.after(async () => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-test("client receives a valid reasoning frame before the buffered classifier completes and the response is not retried", async () => {
-  const connection = await seedGroq("phase-reasoning-a", "sk-phase-a");
+test("client receives a valid output frame before the buffered classifier completes and the response is not retried", async () => {
+  const connection = await seedGroq("phase-output-a", "sk-phase-a");
   const dispatches: string[] = [];
   let releaseGate!: () => void;
   const gate = new Promise<void>((resolve) => {
@@ -136,9 +136,7 @@ test("client receives a valid reasoning frame before the buffered classifier com
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(
-          encoder.encode(
-            openAiChunk({ role: "assistant", reasoning_content: "Let me reason first. " })
-          )
+          encoder.encode(openAiChunk({ role: "assistant", content: "Usable answer first. " }))
         );
         void gate.then(() => {
           controller.enqueue(encoder.encode(openAiChunk({ content: "Final answer." })));
@@ -167,7 +165,7 @@ test("client receives a valid reasoning frame before the buffered classifier com
           () =>
             reject(
               new Error(
-                "client did not receive the buffered reasoning frame before the upstream tail completed"
+                "client did not receive the buffered output frame before the upstream tail completed"
               )
             ),
           1500
@@ -175,8 +173,7 @@ test("client receives a valid reasoning frame before the buffered classifier com
       }),
     ]);
     const firstText = decoder.decode(first.value);
-    assert.match(firstText, /reasoning_content/);
-    assert.match(firstText, /Let me reason first/);
+    assert.match(firstText, /"content":"Usable answer first\./);
     assert.equal(dispatches.length, 1, "no retry after the usable frame was forwarded");
     releaseGate();
     let rest = "";
@@ -223,7 +220,7 @@ test("client receives a valid reasoning frame before the buffered classifier com
   assert.equal(attempt.firstUpstreamByteAt, timing.firstUpstreamByteAt);
   assert.equal(attempt.firstForwardedOutputAt, timing.firstForwardedOutputAt);
   const serialized = JSON.stringify(timing);
-  assert.doesNotMatch(serialized, /Let me reason|Final answer|What is the weather/);
+  assert.doesNotMatch(serialized, /Usable answer|Final answer|What is the weather/);
 });
 
 test("genuinely empty completed response still retries and records classifier and retry decision phases", async () => {
@@ -269,6 +266,7 @@ test("genuinely empty completed response still retries and records classifier an
   assert.equal(decision.connectionId, second.id);
   assert.equal(typeof decision.dispatchedAt, "number");
   assert.equal(typeof decision.dispatchDelayMs, "number");
+  assert.equal(decision.dispatchDelayMs, decision.dispatchedAt! - decision.decidedAt);
   assert.ok(decision.dispatchDelayMs! >= 0);
   assert.ok(decision.decidedAt >= timing.classifierRuns[0].endedAt);
   assert.ok(decision.dispatchedAt! >= decision.decidedAt);
@@ -282,6 +280,7 @@ test("genuinely empty completed response still retries and records classifier an
   assert.equal(typeof firstAttempt.firstUpstreamByteAt, "number");
   assert.equal(firstAttempt.firstForwardedAt, null);
   assert.equal(secondAttempt.connectionId, second.id);
+  assert.equal(decision.dispatchedAt, secondAttempt.startedAt);
   assert.equal(typeof secondAttempt.startedAt, "number");
   assert.equal(typeof secondAttempt.endedAt, "number");
   assert.ok(secondAttempt.startedAt! <= secondAttempt.firstUpstreamByteAt!);

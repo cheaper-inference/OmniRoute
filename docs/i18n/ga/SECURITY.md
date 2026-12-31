@@ -31,12 +31,12 @@ Má aimsíonn tú leochaileacht slándála in OmniRoute, tuairiscigh go freagrac
 
 ## fuinneog tacaíochta LTS (v3.9.x)
 
-Tar éis 3.8.59 is é an chéad leagan eile** 3.9.0** , a osclaíonn an líne tacaíochta fadtéarmach ar an mbrainse `stable/v3` (féach [`ROADMAP.md`](ROADMAP.md) → "Céim 3 — v3.9.0 LTS").
+Tar éis 3.8.59 is é an chéad leagan eile** 3.9.0** , a osclaíonn an líne tacaíochta fadtéarmach ar an mbrainse `stable/v3` (féach [`ROADMAP.md`](../../../ROADMAP.md) → "Céim 3 — v3.9.0 LTS").
 
 - **Cad a fhaigheann `stable/v3` :** ceartúcháin fhabht, paistí slándála agus nuashonruithe soláthraithe. Téann gnéithe nua chuig an gcainéal v4; tá an líne LTS cobhsaíocht-an chéad. Fanann `npm install omniroute` (an `latest` dist-tag) ar v3 le linn timthriall iomlán v4.
-- **Fad fuinneoige:** Faigheann `stable/v3`** socruithe slándála agus aischéimnithe criticiúla ar feadh 12 mhí tar éis an gearrtha 3.9.0, nó go dtí 90 lá tar éis v4.0.0 a fhoilsiú mar `latest` — cibé acu is déanaí** . Taifeadtar an dáta deiridh mar thoradh air sna nótaí scaoileadh 3.9.0 agus i [`ROADMAP.md`](ROADMAP.md) nuair a tharlaíonn an gearradh.
+- **Fad fuinneoige:** Faigheann `stable/v3`** socruithe slándála agus aischéimnithe criticiúla ar feadh 12 mhí tar éis an gearrtha 3.9.0, nó go dtí 90 lá tar éis v4.0.0 a fhoilsiú mar `latest` — cibé acu is déanaí** . Taifeadtar an dáta deiridh mar thoradh air sna nótaí scaoileadh 3.9.0 agus i [`ROADMAP.md`](../../../ROADMAP.md) nuair a tharlaíonn an gearradh.
 - **Leochaileacht a thuairisciú sa líne LTS :** cainéal céanna le haon leagan eile — a private [GitHub Security Advisory](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), nach ceist phoiblí í riamh. Abair cén leagan a ndearna tú tástáil air (mar shampla `3.9.2`); socraíonn sé talamh ar `stable/v3` agus cuirtear ar aghaidh chuig v4.
-- **Bunlíne slándála ag an gearrtha LTS :** déantar staid an scanóir tomhaiste, an garda bealaigh agus na cruthúnais maidir le creidiúint phoiblí a thaifeadadh in [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Bunlíne slándála ag an gearrtha LTS :** déantar staid an scanóir tomhaiste, an garda bealaigh agus na cruthúnais maidir le creidiúint phoiblí a thaifeadadh in [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -241,7 +241,7 @@ maoirseoir seirbhíse leabaithe) — i smutáin íoslaghdaithe `.next/server/*.j
 Is minic a mheaitseálann scanóirí heorastúla an tslabhra soláthair patrúin sna
 smutáin sin le sínithe bogearraí mailíseacha.
 
-Tá cumraíocht an scanóra a úsáidimid le fáil in [`socket.yml`](socket.yml) ag
+Tá cumraíocht an scanóra a úsáidimid le fáil in [`socket.yml`](../../../socket.yml) ag
 fréamh na stórtha (formáid v2 d’Aip GitHub Socket.dev — féach
 <https://docs.socket.dev/docs/socket-yml>). Eisiann sí go sainráite
 comhadlanna nach seoltar (`tests/`, `_tasks/`, `_references/`, `_ideia/`,

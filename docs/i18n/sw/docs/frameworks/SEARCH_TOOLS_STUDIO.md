@@ -100,11 +100,25 @@ Huendesha query/URL sawa hadi** Watoa huduma 4 sambamba** (D22):
 
 ## Katalogi ya Mtoa huduma
 
+### DeepSeek Tafuta na Ulete
+
+The**DeepSeek Tafuta** kadi iko chini** Watoa Huduma za Utafutaji** kwa `/dashboard/providers`, ikiwa na uwezo wa Kutafuta na Kuleta. Inatumia zana za DeepSeek zinazojitegemea APIs, bila kutegemea muundo wa gumzo wa DeepSeek. Ongeza kitufe cha DeepSeek API kwenye `deepseek-search`, au ruhusu utafutaji na njia za kuleta zitumie tena muunganisho amilifu wa gumzo `deepseek`. Vizuizi vya muunganisho wa ufunguo wa API bado vinatumika kwa njia mbadala hiyo.
+
+`POST /v1/search` hutumia Utafutaji wa DeepSeek pekee wakati ombi linapotaja. Ombi bila `provider` linaendelea kuchagua kati ya watoa huduma wengine wa utafutaji, hata wakati muunganisho DeepSeek unatumika.
+
+Tumia `provider: "deepseek-search"` na `POST /v1/search` au `POST /v1/web/fetch` (inapatikana pia kupitia zana za wavuti MCP zilizopo). Utafutaji pia unakubali ombi alias `deepseek`. Utafutaji unaweza kutumia matokeo ya wavuti, matokeo 1–50, na hoja za herufi 1–128 za Unicode ikijumuisha vichujio. `domain_filter`, `language`, na day/week/month/year `time_range` ramani ili kuwauliza waendeshaji. Waendeshaji swala waliopo wamehifadhiwa. `provider_options` inasaidia `need_content`, `ori_question`, na IP-msingi `localization`; `content_options.full_page` pia huwezesha `need_content`.
+
+Nchi, usawazishaji wa kurasa, safu za kila saa, na `content_options.max_characters` hukataliwa badala ya kupuuzwa kimya kimya. Kuchota kunakubali HTTP(S) URLs bila vitambulisho vilivyopachikwa, hurejesha Markdown pekee, herufi kubwa zilizorejeshwa kwa herufi 100,000, na haitumii kina cha kutambaa au kusubiri viteuzi. Miisho yote miwili ya juu ya mkondo imerekebishwa na uelekezaji kwingine umezimwa ili kulinda ufunguo API.
+
+Gharama ya kila ombi lisilo tupu lililofaulu** $0.00075** , bila kuhesabu matokeo. Matokeo tupu ya utafutaji na kushindwa kugharimu sifuri; majibu ya utafutaji yaliyoakibishwa hayapigi simu nyingine ya juu. Hii ni bei ya API ya pekee: utafutaji wa modeli unapitia zana za upande wa seva za DeepSeek hazitozwi kwa kila ombi (tokeni za mfano pekee ndizo). Tazama [mwongozo rasmi wa Kutafuta na Kuleta](https://api-docs.deepseek.com/guides/search/).
+
+### Jibu la katalogi
+
 `ProviderCatalog.tsx` inafichua orodha kamili ya watoa huduma kutoka `GET /api/search/providers` (iliyopanuliwa katika F4 ili kujumuisha watoa huduma wa kuleta):
 
 | `kind` | `"search"` (watoa huduma 24) au `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
 
-Hali ni** inayotokana na wakati wa ombi** kwa kuangalia ikiwa vitambulisho vipo na ikiwa funguo zote ziko katika hali tulivu kwa sasa.
+Hali ni** inayotokana na wakati wa ombi** kwa kuangalia kama vitambulisho vipo na ikiwa funguo zote ziko katika hali tulivu kwa sasa.
 
 `codex-search` (Codex Web Search) haina ufunguo wake mwenyewe: inatumia tena akaunti iliyounganishwa ya Codex (ChatGPT), kwa hivyo kila utafutaji hutumia kiasi cha usajili ChatGPT na huchukua takriban 10–40 s. Inaendeshwa wakati ombi likiita jina; uteuzi otomatiki unahitaji bendera ya kipengele cha `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (kuzimwa kwa chaguo-msingi).
 

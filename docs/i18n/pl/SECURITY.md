@@ -31,12 +31,12 @@ Jeśli odkryjesz lukę w zabezpieczeniach OmniRoute, zgłoś ją w sposób odpow
 
 ## Okno wsparcia LTS (v3.9.x)
 
-Po 3.8.59 jest następna wersja** 3.9.0** , co otwiera długoterminową linię wsparcia na gałęzi `stable/v3` (patrz [`ROADMAP.md`](ROADMAP.md) → „Phase 3 — v3.9.0 LTS”).
+Po 3.8.59 jest następna wersja** 3.9.0** , co otwiera długoterminową linię wsparcia na gałęzi `stable/v3` (patrz [`ROADMAP.md`](../../../ROADMAP.md) → „Phase 3 — v3.9.0 LTS”).
 
 - **Co `stable/v3` otrzymuje:** poprawki błędów, poprawki zabezpieczeń i aktualizacje dostawców. Nowe funkcje trafiają do kanału v4; linia LTS jest na pierwszym miejscu stabilność. `npm install omniroute` (znacznik `latest` dist) pozostaje na v3 przez cały cykl v4.
-- **Czas trwania okna:** `stable/v3` otrzymuje** poprawki bezpieczeństwa i krytyczne regresje przez 12 miesięcy po wersji 3.9.0 lub do 90 dni po opublikowaniu wersji 4.0.0 jako `latest` — w zależności od tego, co nastąpi później** . Wynikowa data końcowa jest zapisywana w informacjach o wydaniu 3.9.0 oraz w [`ROADMAP.md`](ROADMAP.md), kiedy nastąpi cięcie.
+- **Czas trwania okna:** `stable/v3` otrzymuje** poprawki bezpieczeństwa i krytyczne regresje przez 12 miesięcy po wersji 3.9.0 lub do 90 dni po opublikowaniu wersji 4.0.0 jako `latest` — w zależności od tego, co nastąpi później** . Wynikowa data końcowa jest zapisywana w informacjach o wydaniu 3.9.0 oraz w [`ROADMAP.md`](../../../ROADMAP.md), kiedy nastąpi cięcie.
 - **Zgłaszanie luki w linii LTS :** ten sam kanał, co każda inna wersja — prywatny [poradnik bezpieczeństwa GitHub](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), nigdy nie jest sprawą publiczną. Powiedz, którą wersję testowałeś (na przykład `3.9.2`); poprawki lądują na `stable/v3` i są przenoszone do wersji 4.
-- **Poziom bazowy bezpieczeństwa przy cięciu LTS :** zmierzony stan skanera, dowody kontroli trasy i poświadczenia publiczne są rejestrowane w [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Poziom bazowy bezpieczeństwa przy cięciu LTS :** zmierzony stan skanera, dowody kontroli trasy i poświadczenia publiczne są rejestrowane w [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -236,7 +236,7 @@ Przestrzeganie tych zasad jest wymuszane przez narzędzia i osoby dokonujące pr
 
 Opublikowany artefakt npm `omniroute` zawiera kompilację Next.js z ustawieniem `output: "standalone"`, co oznacza, że każdy moduł obsługi trasy — w tym udokumentowane funkcje uprzywilejowane (MITM, import Zed, Cloud Sync, wbudowany nadzorca usług) — trafia do zminimalizowanych fragmentów `.next/server/*.js`. Heurystyczne skanery łańcucha dostaw często dopasowują wzorce w tych fragmentach do sygnatur złośliwego oprogramowania.
 
-Używana przez nas konfiguracja skanera znajduje się w pliku [`socket.yml`](socket.yml) w katalogu głównym repozytorium (format v2 aplikacji GitHub Socket.dev — zobacz <https://docs.socket.dev/docs/socket-yml>). Jawnie wyklucza ona katalogi, które nie są dystrybuowane (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/` itd.), dzięki czemu skaner raportuje wyłącznie ścieżki kodu, które faktycznie trafiają do użytkowników opublikowanego pakietu — sam skan jest uruchamiany przez aplikację GitHub Socket, która odczytuje ten plik, a nie przez przepływ pracy w tym repozytorium.
+Używana przez nas konfiguracja skanera znajduje się w pliku [`socket.yml`](../../../socket.yml) w katalogu głównym repozytorium (format v2 aplikacji GitHub Socket.dev — zobacz <https://docs.socket.dev/docs/socket-yml>). Jawnie wyklucza ona katalogi, które nie są dystrybuowane (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/` itd.), dzięki czemu skaner raportuje wyłącznie ścieżki kodu, które faktycznie trafiają do użytkowników opublikowanego pakietu — sam skan jest uruchamiany przez aplikację GitHub Socket, która odczytuje ten plik, a nie przez przepływ pracy w tym repozytorium.
 
 Dla każdej kategorii wykrytych problemów utrzymujemy osobne poświadczenie opiekuna:
 

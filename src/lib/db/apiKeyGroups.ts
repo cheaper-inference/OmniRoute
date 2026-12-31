@@ -235,6 +235,25 @@ export function getKeyGroupsForApiKey(keyId: string, includeInactive = false): K
   return rows.map(rowToGroup);
 }
 
+/**
+ * Whether any group of the key carries a model rule, allow or deny. A group without one, such as
+ * a group used only for a budget, says nothing about models. Inactive groups count, because their
+ * rules still restrict the key.
+ */
+export function keyHasGroupModelRules(keyId: string): boolean {
+  const rule = getDbInstance()
+    .prepare(
+      `
+    SELECT 1 FROM group_model_permissions p
+    INNER JOIN key_group_members m ON m.group_id = p.group_id
+    WHERE m.key_id = ?
+    LIMIT 1
+  `
+    )
+    .get(keyId);
+  return Boolean(rule);
+}
+
 export function addKeyToGroup(keyId: string, groupId: string): boolean {
   const db = getDbInstance() as any;
   try {

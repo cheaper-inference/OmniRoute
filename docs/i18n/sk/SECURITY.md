@@ -31,12 +31,12 @@ Ak zistíte chybu zabezpečenia v OmniRoute, nahláste ju zodpovedne:
 
 ## okno podpory LTS (v3.9.x)
 
-Po 3.8.59 je ďalšia verzia** 3.9.0** , ktorá otvára líniu dlhodobej podpory na vetve `stable/v3` (pozri [`ROADMAP.md`](ROADMAP.md) → "Fáza 3 — v3.9.0 LTS").
+Po 3.8.59 je ďalšia verzia** 3.9.0** , ktorá otvára líniu dlhodobej podpory na vetve `stable/v3` (pozri [`ROADMAP.md`](../../../ROADMAP.md) → "Fáza 3 — v3.9.0 LTS").
 
 - **Čo `stable/v3` dostáva:** opravy chýb, bezpečnostné záplaty a aktualizácie poskytovateľov. Nové funkcie idú na kanál v4; línia LTS je predovšetkým stabilita. `npm install omniroute` ( `latest` dist-tag) zostáva na v3 počas celého cyklu v4.
-- **Trvanie okna:** `stable/v3` prijíma** bezpečnostné opravy a kritické regresie na 12 mesiacov po znížení verzie 3.9.0 alebo do 90 dní po vydaní verzie 4.0.0 ako `latest` — podľa toho, čo nastane neskôr** . Výsledný dátum ukončenia je zaznamenaný v poznámkach k vydaniu 3.9.0 a v [`ROADMAP.md`](ROADMAP.md) keď dôjde k vystrihnutiu.
+- **Trvanie okna:** `stable/v3` prijíma** bezpečnostné opravy a kritické regresie na 12 mesiacov po znížení verzie 3.9.0 alebo do 90 dní po vydaní verzie 4.0.0 ako `latest` — podľa toho, čo nastane neskôr** . Výsledný dátum ukončenia je zaznamenaný v poznámkach k vydaniu 3.9.0 a v [`ROADMAP.md`](../../../ROADMAP.md) keď dôjde k vystrihnutiu.
 - **Nahlásenie zraniteľnosti v riadku LTS :** rovnaký kanál ako ktorákoľvek iná verzia — súkromné [bezpečnostné poradenstvo GitHub](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), nikdy nie verejný problém. Povedzte, ktorú verziu ste testovali (napríklad `3.9.2`); opravy pristávajú na `stable/v3` a sú prenesené do verzie 4.
-- **Základná línia bezpečnosti pri znížení LTS :** nameraný stav skenera, stráženie trasy a dôkazy o verejnej poverení sú zaznamenané v [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Základná línia bezpečnosti pri znížení LTS :** nameraný stav skenera, stráženie trasy a dôkazy o verejnej poverení sú zaznamenané v [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -236,7 +236,7 @@ Dodržiavanie týchto pravidiel vynucujú nástroje a kontrolóri:
 
 Publikovaný npm artefakt `omniroute` obsahuje zostavenie Next.js s nastavením `output: "standalone"`, čo znamená, že každá obsluha trasy — vrátane zdokumentovaných privilegovaných funkcií (MITM, import Zed, Cloud Sync, vstavaný správca služieb) — sa dostane do minifikovaných častí `.next/server/*.js`. Heuristické skenery dodávateľského reťazca tieto časti často porovnávajú so vzormi signatúr malvéru.
 
-Konfigurácia skenera, ktorú používame, sa nachádza v súbore [`socket.yml`](socket.yml) v koreňovom adresári repozitára (formát v2 aplikácie Socket.dev pre GitHub — pozrite si <https://docs.socket.dev/docs/socket-yml>). Výslovne vylučuje nedistribuované adresáre (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/` atď.), aby skener hlásil iba cesty kódu, ktoré sa skutočne dostanú k používateľom publikovaného balíka — samotný sken vykonáva aplikácia Socket pre GitHub, ktorá tento súbor načíta, nie pracovný postup v tomto repozitári.
+Konfigurácia skenera, ktorú používame, sa nachádza v súbore [`socket.yml`](../../../socket.yml) v koreňovom adresári repozitára (formát v2 aplikácie Socket.dev pre GitHub — pozrite si <https://docs.socket.dev/docs/socket-yml>). Výslovne vylučuje nedistribuované adresáre (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/` atď.), aby skener hlásil iba cesty kódu, ktoré sa skutočne dostanú k používateľom publikovaného balíka — samotný sken vykonáva aplikácia Socket pre GitHub, ktorá tento súbor načíta, nie pracovný postup v tomto repozitári.
 
 Pre každú kategóriu zistení udržiavame potvrdenie správcu ku konkrétnemu zisteniu:
 

@@ -100,6 +100,20 @@ Kjører samme query/URL over opp til** 4 tilbydere parallelt** (D22):
 
 ## Leverandørkatalog
 
+### DeepSeek Søk og hent
+
+De**DeepSeek søk** kort hører under** Søkeleverandører** på `/dashboard/providers`, med både søke- og hentefunksjoner. Den bruker de frittstående DeepSeek verktøyene APIs, uavhengig av DeepSeek -chatmodellen. Legg til en DeepSeek API nøkkel til `deepseek-search`, eller la søke- og henterutene gjenbruke en aktiv `deepseek` chatforbindelse. API-nøkkeltilkoblingsrestriksjoner gjelder fortsatt for denne reserven.
+
+`POST /v1/search` bruker bare DeepSeek -søk når forespørselen gir det navn. En forespørsel uten `provider` fortsetter å velge blant de andre søkeleverandørene, selv når en DeepSeek tilkobling er aktiv.
+
+Bruk `provider: "deepseek-search"` med `POST /v1/search` eller `POST /v1/web/fetch` (også tilgjengelig gjennom de eksisterende MCP nettverktøyene). Søk godtar i tillegg forespørselen alias `deepseek`. Søk støtter nettresultater, 1–50 resultater og søk på 1–128 Unicode-tegn inkludert filtre. `domain_filter`, `language` og day/week/month/year `time_range` kartlegger operatører. Eksisterende spørringsoperatører er bevart. `provider_options` støtter `need_content`, `ori_question` og IP-basert `localization`; `content_options.full_page` aktiverer også `need_content`.
+
+Land, pagineringsforskyvning, timeintervaller og `content_options.max_characters` avvises i stedet for å ignoreres stille. Fetch aksepterer HTTP(S) URLs uten innebygd legitimasjon, returnerer bare Markdown, begrenser returnert innhold til 100 000 tegn, og støtter ikke gjennomsøkingsdybde eller venting på velgere. Begge oppstrøms endepunktene er faste og omdirigeringer er deaktivert for å beskytte API nøkkelen.
+
+Hver vellykket ikke-tomme oppstrømsforespørsel koster** $0,00075** , uavhengig av resultattelling. Tomme søkeresultater og feil koster null; hurtigbufrede søkesvar foretar ikke et nytt oppstrømsanrop. Dette er frittstående API -priser: søk som modellen kjører gjennom DeepSeek serversideverktøy faktureres ikke per forespørsel (kun modelltokens er det). Se den [offisielle søk og hent-veiledningen](https://api-docs.deepseek.com/guides/search/).
+
+### Katalogsvar
+
 `ProviderCatalog.tsx` viser hele leverandørlisten fra `GET /api/search/providers` (utvidet i F4 til å inkludere henteleverandører):
 
 | `kind` | `"search"` (24 leverandører) eller `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |

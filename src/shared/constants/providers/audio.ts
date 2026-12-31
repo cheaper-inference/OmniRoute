@@ -30,7 +30,7 @@ export const AUDIO_ONLY_PROVIDERS = {
     alias: "dg",
     name: "Deepgram",
     icon: "mic",
-    color: "#13EF93",
+    color: "#E042FF",
     textIcon: "DG",
     website: "https://deepgram.com",
     hasFree: true,

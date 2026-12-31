@@ -6,6 +6,7 @@
  * - [2026-07-24] [Composer] - Skip execute-mode units at concurrency cap before dispatch
  */
 import { cloneForQuality } from "./preContentTransportFailure.ts";
+import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import { errorResponse } from "../../utils/error.ts";
 import { resolveResilienceSettings } from "../../../src/lib/resilience/settings";
 import { waitForCooldownAwareRetry } from "../../../src/sse/services/cooldownAwareRetry.ts";
@@ -513,7 +514,8 @@ export async function executeRuntimeUnitCombo(args: {
       }
       if (
         ![408, 429, 500, 502, 503, 504].includes(lastResponse.status) ||
-        qualityRetryable === false
+        qualityRetryable === false ||
+        isNoSameConnectionReplayResponse(lastResponse)
       ) {
         break;
       }

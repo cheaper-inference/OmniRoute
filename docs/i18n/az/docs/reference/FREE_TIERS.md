@@ -12,17 +12,17 @@
 
 Bu rəqəmlər ayrıca üçüncü tərəf hesablarını və kataloq üzrə uyğunluq şərtlərini təsvir edir. OmniRoute bu büdcəni vermir: siz tələb olunan hesabları və ya etimadnamələri əldə etməli, uyğun provayderləri birləşdirməli və onların limitlərinə riayət etməlisiniz. Faktiki istifadə edilə bilən tutum daha aşağı ola bilər, o cümlədən uyğun marşrut olmayan təzə quraşdırmada sıfır. `tos: avoid` ilə işarələnmiş provayderlər defolt olaraq avtomatik marşrutlaşdırmadan xaric edilir.
 
-**Yoxlanılıb: 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) ödəniş üsulu tələb edən, 30 gündən sonra başa çatan birdəfəlik 5 dollarlıq promo kredit təklif edir. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) project/model/tier dərəcəsi məhdudiyyətlərini dərc edir; kəmiyyətcə müəyyən edilmiş aylıq başlıqdan kənarda qalır.
+**Yoxlanılıb: 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) ödəniş üsulu tələb edən, 30 gündən sonra başa çatan birdəfəlik $5 promo kredit təklif edir. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) project/model/tier dərəcəsi məhdudiyyətlərini dərc edir; kəmiyyətcə müəyyən edilmiş aylıq başlıqdan kənarda qalır.
 
-| Metrik                                          | Tokenlər / ay      | Mənası                                                                                                                                                                                                                                                                                      |
-| ----------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Sənədləşdirilmiş təkrarlanan qrant (sabit)**  | **~ 111M**         | Sərbəst səviyyəli** hovuzlar** (hər model kataloqu), hər paylaşılan hovuz sayılır** bir dəfə** . `/api/free-tier/summary` və idarə panelinin Pulsuz Səviyyəli Büdcə səhifəsinin arxasındakı canlı mənbə.** Bu nömrədən istifadə edin.**                                                     |
-| **+ ilk ay qeydiyyat krediti ilə**              | **~ 111M**         | Daimi + birdəfəlik qeydiyyat kreditləri, hər hesabdan silinir.** Yalnız ilk ay** — təkrarlanmır.** Bu gün sabit rəqəmə bərabərdir:** Kataloqda heç bir qeydiyyat kreditinin ictimai token məbləği yoxdur, ona görə də heç biri əlavə edilmir.                                               |
-| **+ daimi pulsuz, dərc edilmiş qapaq yoxdur**   | _qeyri-kəmiyyətli_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — real təkrarlanan giriş, rate/concurrency-limited,** saymaq üçün heç bir işarə qapağı** . Siyahıya salındı, heç vaxt cəmlənmir (onları `RPM×24/7` -də hesablamaq bizim rədd etdiyimiz inflyasiyadır). |
-| **+ depozit-kilidini artırmaq**                 | **+~ 24M**         | Birdəfəlik** 10 dollar** OpenRouter əlavəsi pulsuz hovuzunu 50 → 1000 req/day. -dən artırır, buna görə də heç vaxt sabit rəqəmi şişirtmir.                                                                                                                                                  |
-| **+ regional şəxsiyyət yoxlamasının arxasında** | **+~ 7M**          | `modelscope` (Alibaba Cloud məcburi + materik-Çin real adın yoxlanılması). Real təkrarlanan kvota, `gatedRecurringTokens` / `gatedProviders` kimi və idarə panelində göstərilir. Heç vaxt başlıqda cəmlənmir: +~ 7M regional şəxsiyyət yoxlamasının arxasında.                              |
+| Metrik                                          | Tokenlər / ay      | Mənası                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sənədləşdirilmiş təkrarlanan qrant (sabit)**  | **~ 135M**         | Sərbəst səviyyəli** hovuzlar** (hər model kataloqu), hər paylaşılan hovuz sayılır** bir dəfə** . `/api/free-tier/summary` və idarə panelinin Pulsuz Səviyyəli Büdcə səhifəsinin arxasındakı canlı mənbə.** Bu nömrədən istifadə edin.**                                                        |
+| **+ ilk ay qeydiyyat krediti ilə**              | **~ 266M**         | Daimi + birdəfəlik qeydiyyat kreditləri, hər hesabdan silinir.** Yalnız ilk ay** — təkrarlanmır.** Bu gün sabit rəqəmə bərabərdir:** Kataloqda heç bir qeydiyyat kreditinin ictimai nişan məbləği yoxdur, ona görə də heç biri əlavə edilmir.                                                  |
+| **+ daimi pulsuz, dərc edilmiş qapaq yoxdur**   | _qeyri-kəmiyyətli_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — real təkrarlanan giriş, rate/concurrency-limited,** saymaq üçün əlamətdar qapağı yoxdur** . Siyahıya salındı, heç vaxt cəmlənmir (onları `RPM×24/7` -də hesablamaq bizim rədd etdiyimiz inflyasiyadır). |
+| **+ depozit-kilidini artırmaq**                 | **+~ 24M**         | Birdəfəlik** 10 dollar** OpenRouter əlavəsi pulsuz hovuzunu 50 → 1000 req/day. -dən artırır, buna görə də heç vaxt sabit rəqəmi şişirtmir.                                                                                                                                                     |
+| **+ regional şəxsiyyət yoxlamasının arxasında** | **+~ 12M**         | `modelscope` (Alibaba Cloud məcburi + materik-Çin real adın yoxlanılması). Həqiqi təkrarlanan kvota, `gatedRecurringTokens` / `gatedProviders` kimi və idarə panelində göstərilir. Heç vaxt başlıqda cəmlənmir: +~ 12M regional şəxsiyyət yoxlamasının arxasında.                              |
 
-**Dürüst başlıq:** _OmniRoute kataloqları**~ 111M pulsuz tokenlər** dərc edilmiş kvotaya malik 26 hovuzdan, üstəgəl daimi pulsuz, heç bir məhdudiyyətsiz provayderdən ibarət uzun quyruqdan, həqiqətən istifadə edə biləcəyiniz bir ay. RTK + Caveman sıxılması (15-95% token qənaət) bunu daha da genişləndirir._
+**Dürüst başlıq:** _OmniRoute kataloqları**~ 135M pulsuz tokenlər** dərc edilmiş kvota ilə 34 hovuzdan, üstəgəl daimi pulsuz, heç bir məhdudiyyətsiz provayderlərdən ibarət uzun quyruqdan, həqiqətən istifadə edə biləcəyiniz bir ay. RTK + Caveman sıxılması (15-95% token qənaət) bunu daha da genişləndirir._
 
 > _Tarixi qeydlər. Aşağıdakı rəqəmlər həmin dövrdəki kataloqu təsvir edir; onlar bugünkü rəqəmlər deyil._
 >
@@ -44,7 +44,7 @@ Bu rəqəmlər ayrıca üçüncü tərəf hesablarını və kataloq üzrə uyğu
 
 ## Düzəliş, noyabr 2026
 
-Bu buraxılışa qədər bu səhifə və README ayda 1,62 milyard pulsuz token dedi. Bu səhv idi. Dörd hovuz onun 93% -ni daşıyırdı və dördü də provayderdə dəyişdi, kataloqumuz isə eyni qaldı. Bu gün real rəqəm ayda ~ 111M pulsuz tokendir. Cədvəl hər bir provayderdə nələrin dəyişdiyini səhv etdiyimiz şeyin yanına qoyur.
+Bu buraxılışa qədər bu səhifə və README ayda 1,62 milyard pulsuz token dedi. Bu səhv idi. Dörd hovuz onun 93% -ni daşıyırdı və dördü də provayderdə dəyişdi, kataloqumuz isə eyni qaldı. Bu gün real rəqəm ayda ~ 135M pulsuz tokendir. Cədvəl hər bir provayderdə nələrin dəyişdiyini səhv etdiyimiz şeyin yanına qoyur.
 
 | Provayderdə nə dəyişdi (tarix, mənbə)                                                                                                      | Nə səhv etdik (nə, nə vaxtdan)                                                                                    |
 | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ Bu buraxılışa qədər bu səhifə və README ayda 1,62 milyard pulsuz token d
 | (heç biri)                                                                                                                                 | README hər iki həftədən bir yenidən yoxlama vəd etdi. Bundan əvvəl sonuncu dəfə 2026-09-09 tarixində baş vermişdi |
 | (heç biri)                                                                                                                                 | Sənəd yoxlaması 0.05B sürüşməyə icazə verdi və milyonlarla rəqəmləri oxuya bilmədi                                |
 
-Hər sətirə bir kvotanın cəmlənməsi bizim kataloqu da daxil olmaqla istənilən kataloqu şişirdir. README cərgə üzrə cəmlənmiş rəqəmi ulduzla qeyd edir və öz qeydində hər iki rəqəmi izah edir.
+Hər sətirə bir kvotanın cəmlənməsi bizim kataloqu da daxil olmaqla istənilən kataloqu şişirdir. README cərgə cəmlənmiş rəqəmi ulduz işarəsi ilə qeyd edir və öz qeydində hər iki rəqəmi izah edir.
 
 ## Nə sayır
 
@@ -73,9 +73,9 @@ Bütün bunlar olduqda bir sıra sərbəst rəqəmlərə hesablanır:
 
 Hər bir ictimai hesab nə deməkdir:
 
-- **Pulsuz çıxışı olan provayderlər** (bu gün 50: API açarı ilə 47, açarsız 2, alət hesabı vasitəsilə 1): ona necə çatdığınıza görə pulsuz giriş imkanı verən ən azı bir kataloq sırası olan provayderlər.
+- **Pulsuz çıxışı olan provayderlər** (bu gün 78: API açarı ilə 75, açarsız 1, alət hesabı vasitəsilə 2): ona necə çatdığınıza görə pulsuz giriş imkanı verən ən azı bir kataloq sırası olan provayderlər.
 - **Pulsuz giriş ilə kataloq sətirləri** (214 bu gün): hər provayder və model üçün bir sıra.
-- **Nəşr edilmiş kvota ilə hovuzlar** (12 bu gün): real rəqəmin arxasında paylaşılan kvotalar, hər biri bir dəfə sayılır.
+- **Dərc edilmiş kvota ilə hovuzlar** (12 bu gün): real rəqəmin arxasında paylaşılan kvotalar, hər biri bir dəfə sayılır.
 - **Fərqli pulsuz modellər** (185 bu gün): ID modelinə görə qruplaşdırılmış sıralar.
 - **Pulsuz təkliflə qeyd olundu** (bu gün 140 + ): axtarış, səs və media provayderləri, sınaqlar və qeydiyyat kreditləri daxil olmaqla, reyestrində `hasFree` daşıyan hər bir provayder.
 
@@ -85,9 +85,9 @@ Hər bir nömrə kataloqlaşdırılır, hər zəng üzrə sınaqdan keçirilmir:
 
 23.11.2026 tarixində yoxlanılan eyni kataloqdan üç rəqəm gəlir:
 
-- **Həqiqi rəqəm, ayda ~ 111M pulsuz token.** Hər paylaşılan kvota bir dəfə hesablanır, buna görə də bir gündəlik müavinətin arxasında beş model bir müavinətdir. Bu, hər bir provayderdə bir hesabın əslində istifadə edə biləcəyi şeydir. Qeydiyyat kreditləri bu gün ona heç nə əlavə etmir.
-- **Böyük rəqəm, ~ 11.7B sıra ilə cərgələnir** , bitmiş təkliflər daxildir. Digər kataloqlar belə hesablanır. Demək olar ki, hamısı tarixdir: 94,5% artıq mövcud olmayan təkliflərdən. README bu rəqəmi ulduzla qeyd edir. Onun qeydində sıra cəmi etiketi, həqiqi rəqəm və bu bölməyə keçid verilir.
-- **Canlı kataloq, canlı cərgə üçün 650M ~** : bitmiş təkliflər olmadan eyni sətir-sətir məbləği.
+- **Həqiqi rəqəm, ayda ~ 135M pulsuz token.** Hər paylaşılan kvota bir dəfə hesablanır, buna görə də bir gündəlik müavinətin arxasında beş model bir müavinətdir. Bu, hər bir provayderdə bir hesabın əslində istifadə edə biləcəyi şeydir. Qeydiyyat kreditləri bu gün ona heç nə əlavə etmir.
+- **Böyük rəqəm, ~ 11.8B sıra ilə cərgələnir** , bitmiş təkliflər daxildir. Digər kataloqlar belə hesablanır. Demək olar ki, hamısı tarixdir: 94,2% artıq mövcud olmayan təkliflərdən. README bu rəqəmi ulduzla qeyd edir. Onun qeydində sıra cəmi etiketi, həqiqi rəqəm və bu bölməyə keçid verilir.
+- **Canlı kataloq, ~ 680M canlı sətir üçün cəmlənir** : bitmiş təkliflər olmadan eyni sətir-sətir məbləği.
 
 Satır-sətir üsulu (`row-sum-v1`) dörd qaydaya əməl edir:
 
@@ -104,6 +104,7 @@ Pulsuz təklifi bitmiş və ya təsdiqlənə bilməyən provayderlər. Onlar `ha
 
 | Provayder                | ildən      | Niyə                                                                                            | Mənbə                                               |
 | ------------------------ | ---------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `logfare`                | 2026-12-17 | Şirkət bağlandı (sayt və API qaranlıq); provayder tamamilə silindi                              | logfare.ai                                          |
 | `mistral`                | 2026-11-23 | Pulsuz rejimə artıq API girişi daxil deyil                                                      | docs.mistral.ai (istifadə limitləri)                |
 | `nara`                   | 2026-11-23 | Pulsuz planda heç bir model göstərilmir                                                         | `router.bynara.id/api/plans`                        |
 | `llm7`                   | 2026-11-23 | Heç bir rəsmi səhifə pulsuz kvota dərc etmir                                                    | provayder saytı                                     |
@@ -201,7 +202,7 @@ qəsdən saxlanılır.
 ## Metodologiya və xəbərdarlıqlar
 
 - Nömrələrdir** yuxarı həddə olan təxminlər** hər bir provayderin sənədləşdirilmiş pulsuz səviyyə limitlərindən, sonuncu dəfə yoxlanılır** 23-11-2026** kvota ilə hər sıra üçün. Pulsuz səviyyələr daim dəyişir — rəqəmə etibar etməzdən əvvəl yenidən yoxlayın.
-- **Bir giriş əslində nəyə zəmanət verir.** Heç bir giriş hər sətir üçün etibarlılıq reytinqi daşımır və API heç bir — xidmət etmir. Yuxarıdakı hər rəqəmi eyni, qeyd olunmamış keyfiyyətin təxmini kimi qəbul edin. İki fakt fərqlidir, çünki onlar nəticə çıxarmaq əvəzinə əl ilə tərtib olunur: 89 giriş müstəqil şəkildə sənədləşdirilmiş sərt dayanacaq (onlardan 39-u xKiro sətirləridir, hamısı bir gündəlik müavinəti bölüşür) və 41 giriş təcili təlim açıqlamasını daşıyır. `hardStopGuaranteed` yalnız provayderin öz şərtləri dedikdə təyin edilir ki, pulsuz müavinətin aşılması səssizcə sizə hesab verməyə başlamaq əvəzinə sorğunu rədd edir, mənbə girişin yanında şərhdə; o, heç vaxt `true`-ə defolt edilmir və heç kimin təsdiq etmədiyi giriş təyin olunmamış qalır. Belə ki, itkin sərt dayanma bayrağı "müəyyən edilməmiş" mənasını verir, "sizə ödəniş üçün məlum deyil".**STRICT rejimi** (seçilmiş `freeAccessPolicy=strict` marşrutlaşdırma qoruyucusu) yalnız bayrağı daşıyan qeydlərə etibar edir; hər bir digər pulsuz səviyyə `no-hard-stop` kimi xaric edilir (bax `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Mühafizəçi hovuzu süzgəcdən keçirdikdə, operator tərəfindən görünən jurnal həm istisnaların sayını, həm də onun `no-hard-stop` payını bildirir.
+- **Bir giriş əslində nəyə zəmanət verir.** Heç bir giriş hər sətir üçün etibarlılıq reytinqi daşımır və API heç bir — xidmət etmir. Yuxarıdakı hər rəqəmi eyni, qeyd olunmamış keyfiyyətin təxmini kimi qəbul edin. İki fakt fərqlidir, çünki onlar nəticə çıxarmaq əvəzinə əl ilə tərtib olunur: 89 giriş müstəqil şəkildə sənədləşdirilmiş sərt dayanma nöqtəsini daşıyır (onlardan 39-u xKiro cərgələridir, hamısı bir gündəlik müavinəti bölüşür) və 67 giriş təcili təlim açıqlamasını daşıyır. `hardStopGuaranteed` yalnız provayderin öz şərtləri dedikdə təyin edilir ki, pulsuz müavinətin aşılması səssizcə sizə hesab verməyə başlamaq əvəzinə sorğunu rədd edir, mənbə girişin yanında şərhdə; o, heç vaxt `true`-ə defolt edilmir və heç kimin təsdiq etmədiyi giriş təyin olunmamış qalır. Belə ki, itkin sərt dayanma bayrağı "müəyyən edilməmiş" mənasını verir, "sizə ödəniş üçün məlum deyil".**STRICT rejimi** (seçilmiş `freeAccessPolicy=strict` marşrutlaşdırma qoruyucusu) yalnız bayrağı daşıyan qeydlərə etibar edir; hər bir digər pulsuz səviyyə `no-hard-stop` kimi xaric edilir (bax `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Mühafizəçi hovuzu süzgəcdən keçirdikdə, operator tərəfindən görünən jurnal həm istisnaların sayını, həm də onun `no-hard-stop` payını bildirir.
 - `estMonthlyFreeTokens` = yalnız təkrarlanan aylıq tokenlər.** Birdəfəlik qeydiyyat kreditləri təkrarlanmır** və 0 hesab edin. Dayandırılmış səviyyələr də 0-dır.
 - Gündəlik token qapağı → `monthly = daily × 30`. Yalnız RPD sənədləşdirilmiş → `RPD × ~800 output tokens × 30`. Yalnız RPM/TPM (gündəlik məhdudiyyət yoxdur) →** qapaqsız** (aşağıya bax).
 - **Pulsuz giriş, lakin dərc edilmiş nişan qapağı yoxdur** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): bunlar rate/concurrency-limited. Biz onları `recurring-uncapped` və təsnif edirik.** onları heç vaxt cəmləmə** — çarpan `RPM × 24/7 × 30d` fantaziya tavanı (inflyasiyanı rədd etdiyimiz) yaradar. NVIDIA's API yalnız sınaq üçün istifadə olunur; aşağıda onun ToS xəbərdarlığına baxın.
@@ -217,7 +218,7 @@ Bu məkandakı "ayda pulsuz nişanlar" rəqəmlərinin əksəriyyəti hər model
 
 - **Hər paylaşılan hovuz bir dəfə sayılır.** Bir müavinətin arxasında beş model beş deyil, bir müavinətdir. Eyni kataloqun cərgə-sətir oxunması və onu nə üçün çap etdiyimiz [necə hesablanır](#how-we-count).
 - **Gündəlik həddlər dəyişdirilir, dərəcələr dəyişdirilmir.** Sənədləşdirilmiş tokens/day qapağı `× 30` olur; sənədləşdirilmiş requests/day qapağı `RPD × ~800 tokens × 30` olur; yalnız dəqiqədə sorğuları dərc edən bir provayder var** yox** aylıq rəqəmdir və _uncapped_ kimi qeyd olunur, heç vaxt cəmlənmir. Məzənnə limitini 24/7 ilə vurmaq imtina etdiyimiz inflyasiyadır.
-- **Regional şəxsiyyət yoxlamasının arxasındakı kvotalar ayrı göstərilir** (`+~7M behind regional identity verification`), çünki əksər oxucular onlardan istifadə edə bilmir.
+- **Regional şəxsiyyət yoxlamasının arxasındakı kvotalar ayrı göstərilir** (+~ 12M regional şəxsiyyətin yoxlanılmasından geri qalır), çünki əksər oxucular onlardan istifadə edə bilmir.
 - **Qeydiyyat kreditləri yalnız ilk aydır** və ikinci rəqəm olaraq bildirildi, heç vaxt sabit rəqəmə qarışmadı.
 - **Sənəd yoxlaması nə edir.** `npm run check:docs-counts` (buraxılış rejimi) kataloqdan real rəqəmi, birinci ayın rəqəmini və iki cərgə-cərgə məbləği yenidən hesablayır və README, bu səhifə və ya Pulsuz Mərhələlər Bələdçisi fərqli dəyər çap etdikdə və ya böyük rəqəmi etiketsiz və həqiqi çap etdikdə uğursuz olur. Büdcə kartı buraxılış zamanı eyni faktlardan yenidən tərtib edilir.
 
@@ -328,7 +329,7 @@ Bu məkandakı "ayda pulsuz nişanlar" rəqəmlərinin əksəriyyəti hər model
 
 ---
 
-## Hər provayder üçün pulsuz səviyyə (kataloq yoxlanılıb 2026-12-04)
+## Hər provayder üçün pulsuz səviyyə (kataloq yoxlanılıb 2026-12-16)
 
 > Alınan yeniləmə ilə hər model kataloqundan (`open-sse/config/freeModelCatalog.data.ts`) yaradılıb. Bir sıra dəyişdirmək üçün kataloqu dəyişdirin; buradakı redaktələrin üzərinə yazılır. Ümumi aylıq token cəmi olan sıralar birinci, ən yüksək cəmi birinci gəlir. Daha sonra ən yüksək ilk aylıq kreditlə bağlanmamış təkliflər, provayder ID tərəfindən ümumi aylıq cəmi olmayan təkrarlanan təkliflər, ID provayderi tərəfindən təkrarlanan kredit təklifləri, ən yüksək ilk aylıq kreditlə qeydiyyat kreditləri və provayder ID tərəfindən açarsız təkliflər gəlir. Bərabər məbləğlər provayder ID tərəfindən sifariş edilir, ən son itkin kreditlər. `uncapped*` dərc edilmiş nişan qapağı olmadan təkrarlanan pulsuz giriş deməkdir və ictimai ümumiyə aylıq token qatmır. `not counted` o deməkdir ki, təkrarlanan təklifin kataloqda müsbət ictimai aylıq kvota yoxdur. `not counted` və ardınca (`avoid`) ToS hökmü ilə istisna edilən təkrarlanan kvotaları işarələyir. `behind a … check` provayder üçün hər bir pulsuz qeydin qapalı olması deməkdir və ilk müvafiq qapı göstərilir. `—` o deməkdir ki, kataloqda həmin xana üçün açıq token məbləği yoxdur. Təklifi bitmiş provayderlər [Silinmiş / pulsuz səviyyədədir](#removed--no-free-tier).
 
@@ -336,6 +337,7 @@ Bu məkandakı "ayda pulsuz nişanlar" rəqəmlərinin əksəriyyəti hər model
 | ---------------- | ----------------- | ----------------------------------------- | ---------------- | -------------- | -------- |
 | `groq`           | təkrarlanan       | ~ 24M (hər model üçün 4 qapaq)            | —                | ehtiyatlı olun | 4        |
 | `cloudflare-ai`  | təkrarlanan       | ~ 23M                                     | —                | ehtiyatlı olun | 6        |
+| `dreamprompting` | təkrarlanan       | ~ 15M                                     | —                | ehtiyatlı olun | 1        |
 | `xkiro`          | təkrarlanan       | ~ 15M                                     | —                | ehtiyatlı olun | 38       |
 | `plugsky`        | təkrarlanan       | ~ 7.5M                                    | —                | ehtiyatlı olun | 2        |
 | `zylo-api`       | təkrarlanan       | ~ 6M                                      | —                | ehtiyatlı olun | 10       |
@@ -343,11 +345,16 @@ Bu məkandakı "ayda pulsuz nişanlar" rəqəmlərinin əksəriyyəti hər model
 | `routeway`       | təkrarlanan       | ~ 4.8M                                    | —                | ehtiyatlı olun | 7        |
 | `gitlawb`        | təkrarlanan       | ~ 3.6M                                    | —                | tamam          | 1        |
 | `onomeo`         | təkrarlanan       | ~ 3.5M                                    | —                | ehtiyatlı olun | 6        |
+| `jamaibase`      | təkrarlanan       | ~ 3M                                      | —                | qeyri-müəyyən  | 1        |
 | `meldport`       | təkrarlanan       | ~ 3M                                      | —                | ehtiyatlı olun | 6        |
 | `dgrid`          | təkrarlanan       | ~ 2.4M                                    | —                | ehtiyatlı olun | 1        |
 | `naga-ac`        | təkrarlanan       | ~ 2.4M                                    | —                | ehtiyatlı olun | 13       |
+| `bee-heossi`     | təkrarlanan       | ~ 2M                                      | —                | ehtiyatlı olun | 1        |
 | `lucidity`       | təkrarlanan       | ~ 1.9M                                    | —                | ehtiyatlı olun | 8        |
+| `synap`          | təkrarlanan       | ~ 1.5M                                    | —                | ehtiyatlı olun | 1        |
 | `bazaarlink`     | təkrarlanan       | ~ 1.4M                                    | —                | ehtiyatlı olun | 1        |
+| `hanzo`          | təkrarlanan       | ~ 1.2M                                    | —                | ehtiyatlı olun | 1        |
+| `inferbase`      | təkrarlanan       | ~ 1.2M                                    | —                | ehtiyatlı olun | 1        |
 | `kenari`         | təkrarlanan       | ~ 1.2M                                    | —                | ehtiyatlı olun | 15       |
 | `kiosapi`        | təkrarlanan       | ~ 1.2M                                    | —                | ehtiyatlı olun | 3        |
 | `meganova-ai`    | təkrarlanan       | ~ 1.2M                                    | —                | ehtiyatlı olun | 8        |
@@ -357,28 +364,52 @@ Bu məkandakı "ayda pulsuz nişanlar" rəqəmlərinin əksəriyyəti hər model
 | `free-ai`        | təkrarlanan       | ~ 800K                                    | —                | tamam          | 10       |
 | `sambanova`      | təkrarlanan       | ~ 480K                                    | —                | ehtiyatlı olun | 2        |
 | `morph`          | təkrarlanan       | ~ 160K                                    | —                | tamam          | 2        |
-| `gemini`         | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 4        |
+| `rewind`         | təkrarlanan       | ~ 150K                                    | —                | ehtiyatlı olun | 1        |
+| `miapi`          | təkrarlanan       | ~ 80K                                     | —                | ehtiyatlı olun | 1        |
+| `agy`            | qapaqsız          | qapaqsız\*                                | —                | çəkinin        | 4        |
+| `aihubmix`       | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 1        |
+| `anyapi`         | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 3        |
+| `bigmodel`       | qapaqsız          | telefon yoxlamasının arxasında            | —                | ehtiyatlı olun | 6        |
+| `empiriolabs`    | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 3        |
+| `gemini`         | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 7        |
 | `gizmo`          | qapaqsız          | bölgə yoxlamasının arxasında              | —                | ehtiyatlı olun | 6        |
-| `glm`            | qapaqsız          | qapaqsız\*                                | —                | tamam          | 2        |
 | `iflytek`        | qapaqsız          | qapaqsız\*                                | —                | çəkinin        | 1        |
+| `infron`         | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 1        |
 | `kilo-gateway`   | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 4        |
+| `kilocode`       | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 12       |
+| `llm-kiwi`       | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 1        |
+| `merkium`        | qapaqsız          | qapaqsız\*                                | —                | tamam          | 7        |
+| `mixlayer`       | qapaqsız          | qapaqsız\*                                | —                | tamam          | 1        |
 | `nlpcloud`       | qapaqsız          | qapaqsız\*                                | —                | çəkinin        | 1        |
-| `nvidia`         | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 1        |
+| `nvidia`         | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 7        |
+| `opper`          | qapaqsız          | qapaqsız\*                                | —                | tamam          | 4        |
 | `sealion`        | qapaqsız          | qapaqsız\*                                | —                | tamam          | 5        |
+| `siliconflow-cn` | qapaqsız          | KYC çekinin arxasında                     | —                | ehtiyatlı olun | 2        |
 | `sparkdesk`      | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 1        |
 | `tokenharbor`    | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 2        |
+| `typhoon`        | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 1        |
+| `zai`            | qapaqsız          | qapaqsız\*                                | —                | ehtiyatlı olun | 3        |
+| `zro`            | qapaqsız          | qapaqsız\*                                | —                | tamam          | 1        |
 | `aion`           | təkrarlanan       | kart çekinin arxasında                    | —                | tamam          | 6        |
+| `gigachat`       | təkrarlanan       | telefon yoxlamasının arxasında            | —                | ehtiyatlı olun | 2        |
+| `gonka-broker`   | təkrarlanan       | telefon yoxlamasının arxasında            | —                | tamam          | 3        |
 | `kiro`           | təkrarlanan       | sayılmır (`avoid`)                        | —                | çəkinin        | 7        |
 | `modelscope`     | təkrarlanan       | regional şəxsiyyət yoxlamasının arxasında | —                | ehtiyatlı olun | 2        |
+| `nabh-cloud`     | təkrarlanan       | sayılmır                                  | —                | ehtiyatlı olun | 1        |
 | `nara`           | təkrarlanan       | Telegram çekinin arxasında                | —                | ehtiyatlı olun | 1        |
 | `navy`           | təkrarlanan       | Discord çekinin arxasında                 | —                | ehtiyatlı olun | 5        |
 | `t3-web`         | təkrarlanan       | sayılmır (`avoid`)                        | —                | çəkinin        | 23       |
 | `bytez`          | kredit (rec.)     | —                                         | —                | qeyri-müəyyən  | 1        |
+| `dahl`           | qeydiyyat krediti | —                                         | 100M             | ehtiyatlı olun | 3        |
+| `regolo`         | qeydiyyat krediti | —                                         | 30M              | tamam          | 1        |
+| `gonkarouter`    | qeydiyyat krediti | —                                         | 1M               | ehtiyatlı olun | 3        |
 | `agentrouter`    | qeydiyyat krediti | —                                         | —                | ehtiyatlı olun | 1        |
 | `ai21`           | qeydiyyat krediti | —                                         | —                | çəkinin        | 2        |
-| `baichuan`       | qeydiyyat krediti | —                                         | —                | qeyri-müəyyən  | 1        |
+| `alibaba`        | qeydiyyat krediti | —                                         | —                | ehtiyatlı olun | 2        |
+| `alibaba-cn`     | qeydiyyat krediti | —                                         | —                | ehtiyatlı olun | 3        |
 | `byteplus`       | qeydiyyat krediti | —                                         | —                | ehtiyatlı olun | 14       |
 | `cerebras`       | qeydiyyat krediti | —                                         | —                | ehtiyatlı olun | 1        |
+| `crazyrouter`    | qeydiyyat krediti | —                                         | —                | ehtiyatlı olun | 1        |
 | `doubao`         | qeydiyyat krediti | —                                         | —                | qeyri-müəyyən  | 3        |
 | `freemodel-dev`  | qeydiyyat krediti | —                                         | —                | naməlum        | 4        |
 | `monsterapi`     | qeydiyyat krediti | —                                         | —                | qeyri-müəyyən  | 1        |
@@ -387,11 +418,9 @@ Bu məkandakı "ayda pulsuz nişanlar" rəqəmlərinin əksəriyyəti hər model
 | `scaleway`       | qeydiyyat krediti | —                                         | —                | tamam          | 3        |
 | `sensenova`      | qeydiyyat krediti | —                                         | —                | ehtiyatlı olun | 1        |
 | `vertex`         | qeydiyyat krediti | —                                         | —                | ehtiyatlı olun | 5        |
-| `agy`            | açarsız           | —                                         | —                | çəkinin        | 3        |
-| `aihorde`        | açarsız           | —                                         | —                | tamam          | 3        |
+| `aihorde`        | açarsız           | —                                         | —                | tamam          | 2        |
 | `duckduckgo-web` | açarsız           | —                                         | —                | çəkinin        | 6        |
 | `muse-spark-web` | açarsız           | —                                         | —                | çəkinin        | 3        |
-| `ovhcloud`       | açarsız           | —                                         | —                | tamam          | 5        |
 
 ---
 
@@ -413,24 +442,24 @@ Bu məkandakı "ayda pulsuz nişanlar" rəqəmlərinin əksəriyyəti hər model
 - **`blackbox`** — Göndərdiyimiz freeNote "məhdudiyyətsiz əsas söhbət plus Minimax-M2.5" iddia edir. Reallıqda, limitsiz Minimax-M2.5 agent sorğuları ödənişli plan xüsusiyyətidir (Pro +), pulsuz səviyyənin bir hissəsi deyil. Pulsuz pillədə li…
 - **`bluesminds`** — Göndərilən freeNote "(heç biri)" — idi, lakin BluesMinds sənədləşdirilmiş pulsuz səviyyəsi var: 500 pi kredit, 20 RPM, 300 RPD, daimi pulsuz plan. Kataloq təklifi əhəmiyyətli dərəcədə azaldır.
 - **`brave-search`** — Kataloqda "(heç biri)" qeyd edilir ki, heç bir pulsuz səviyyə izlənilməyib, lakin əslində 12 fevral 2026-cı il tarixinə qədər pulsuz 5000 queries/month səviyyəsi (kart yoxdur) var idi, o vaxtdan bəri $5/month ilə əvəz edilmişdir ...
-- **`byteplus`** — Kataloqumuz "(heç biri)" göndərildi, lakin BytePlus ModelArk pulsuz səviyyəsi var: yeni hesablar üçün hər LLM modeli üçün 500k tokendən ibarət birdəfəlik sınaq krediti. Kataloq bu barədə məlumat vermir.
-- **`cerebras`** — Kartsız 1M tokens/day sınaq müddəti bitdi. Live cerebras.ai/pricing (09-03-2026) birdəfəlik 5 dollarlıq qeydiyyat kreditidir, ödəniş üsulu tələb olunur, 30 günlük etibarlılıq müddəti. `one-time-initial` (LongCat formalı) kimi yenidən təsnifləşdirildi; `LEGACY_FREE_PROVIDERS` və təkrarlanan büdcədən düşdü.
+- **`byteplus`** — Kataloqumuz "(heç biri)" göndərildi, lakin BytePlus ModelArk pulsuz səviyyəsi var: yeni hesablar üçün hər LLM modeli üçün 500k tokendən ibarət birdəfəlik sınaq krediti. Kataloqda bu barədə az məlumat verilir.
+- **`cerebras`** — Kartsız 1M tokens/day sınaq müddəti bitdi. Live cerebras.ai/pricing (09-03-2026) birdəfəlik 5 dollarlıq qeydiyyat kreditidir, ödəniş üsulu tələb olunur, 30 günlük etibarlılıq müddəti. `one-time-initial` (LongCat formalı) kimi yenidən təsnif edilir; `LEGACY_FREE_PROVIDERS` və təkrarlanan büdcədən düşdü.
 - **`chutes`** — Göndərilən freeNote "Pulsuz səviyyə mövcuddur" deyir, lakin 15 mart 2026-cı il tarixindən etibarən pulsuz səviyyə rəsmi olaraq dayandırılıb. Kataloq qeydi köhnəlmişdir və heç bir r-nin olmadığını əks etdirmək üçün yenilənməlidir ...
 - **`coze`** — Göndərilən qeyd "Pulsuz ByteDance agent platforması" istiqaməti baxımından dəqiqdir, lakin pulsuz səviyyənin artıq kreditlə məhdudlaşdığını (modeldən asılı olaraq 10 credits/day ≈ 5-100 mesaj), bir məhdudiyyəti buraxır...
-- **`deepinfra`** — Göndərilən freeNote " API testi üçün pulsuz qeydiyyat kreditləri" deyir — bu köhnə görünür. Rəsmi qiymət səhifəsi indi sənədləşdirilmiş ümumi pulsuz qeydiyyat krediti olmadan card/prepayment tələb edir. Pulsuz ti…
+- **`deepinfra`** — Göndərdiyimiz freeNote " API testi üçün pulsuz qeydiyyat kreditləri" deyir — bu köhnə görünür. Rəsmi qiymət səhifəsi indi sənədləşdirilmiş ümumi pulsuz qeydiyyat krediti olmadan card/prepayment tələb edir. Pulsuz ti…
 - **`deepseek`** — Göndərilən qeydimizdə "Qeydiyyat zamanı 5M pulsuz ayələr - kredit kartı tələb olunmur" deyir — bu, birdəfəlik qrant üçün hələ də dəqiqdir, lakin əsas odur ki, kreditlər 30 gündən sonra başa çatır (gəmidə qeyd olunmayıb...
 - **`dify`** — Göndərilən freeNote ("Pulsuz açıq mənbəli AI proqram qurucusu + RAG") istiqamət baxımından dəqiqdir, lakin natamamdır. Buluddan azad səviyyə nəzərdə tutulduğundan daha məhduddur: 200 mesaj krediti bir tona bərabərdir...
-- **`doubao`** — Göndərilən freeNote "Pulsuz Doubao modelləri (ByteDance)" istiqamət baxımından düzgündür, lakin az göstərilmişdir. Cari reallıq daha strukturlaşdırılmışdır: kəmiyyətcə təkrarlanan gündəlik pulsuz səviyyə var (2M tokens/day v…
+- **`doubao`** — Göndərilən freeNote "Pulsuz Doubao modelləri (ByteDance)" istiqamət baxımından düzgündür, lakin dəqiq göstərilməyib. Cari reallıq daha strukturlaşdırılmışdır: kəmiyyətcə təkrarlanan gündəlik pulsuz səviyyə var (2M tokens/day v…
 - **`duckduckgo-web`** — Əsas "pulsuz anonim giriş" təsviri hələ də qüvvədədir, lakin xidmət əhəmiyyətli dərəcədə yetkinləşmişdir: indi onun açıq ödənişli səviyyələri (Plus/Pro) var ki, bu da pulsuz səviyyənin tarif konstruksiyasını nəzərdə tutur...
 - **`exa-search`** — Kataloq freeNote "(heç biri)" göndərir, lakin Exa 1000 requests/month. sənədləşdirilmiş təkrarlanan pulsuz səviyyəyə malikdir —
 - **`featherless-ai`** — Göndərilən freeNote "Pulsuz səviyyə mövcuddur" deyir, lakin ümumi pulsuz səviyyə yoxdur. Yeganə pulsuz giriş standart pulsuz olmayan invitation/application-based Builder Series proqramı vasitəsilədir...
-- **`firecrawl`** — Kataloqumuz freeNote "(heç biri)" göndərilir, bu da pulsuz səviyyənin olmadığını bildirir. Reallıqda Firecrawl-un 1000 credits/month — ilə sənədləşdirilmiş təkrarlanan pulsuz planı var, kataloq girişi səhvdir.
+- **`firecrawl`** — Kataloqumuz freeNote "(heç biri)" göndərir, bu da pulsuz səviyyənin olmadığını bildirir. Reallıqda Firecrawl-un 1000 credits/month — ilə sənədləşdirilmiş təkrarlanan pulsuz planı var, kataloq girişi səhvdir.
 - **`freemodel-dev`** — Göndərdiyimiz freeNote "(heç biri)" — çox güman ki, bu, provayderin hələ kataloqlaşdırılmadığını bildirən yer tutucudur. Əslində provayderin $300 birdəfəlik sınaq krediti təklifi var. Bununla belə, bu ao…
 - **`friendliai`** — Göndərilən freeNote (“Serversiz nəticə çıxarmaq üçün pulsuz səviyyə”) qismən dəqiqdir, lakin yanıltıcıdır. Tier 0 və pulsuz təyin edilmiş modellər vasitəsilə pulsuz giriş var, lakin tarif məhdudiyyətləri müəyyən edilməmişdir və…
 - **`gemini`** — Göndərilən freeNote " Gemini 2.5 Flash üçün 1500 req/day " deyir — bu, 2025-ci ilin dekabrından əvvəl dəqiq idi. Google 2025-ci ilin dekabrında sərbəst səviyyə limitlərini 50-80% azaldıb, Gemini 2.5 Flash-ı 1500 R-dən azaldıb...
 - **`gitlawb`** — Göndərilən freeNote "Pulsuz səviyyə mövcuddur" faktiki olaraq köhnəlmişdir. Orijinal pulsuz MiMo girişi 2026-cı ilin may ayında silindi; Qalan yeganə "pulsuz" seçim müvəqqəti tanıtım modelidir (Nemotron 3 U…
 - **`gitlawb-gmi`** — Qismən dəqiq — pulsuz səviyyəsi hələ də mövcuddur, lakin MiMo pulsuz giriş 2026-cı ilin may ayının sonunda ləğv edildikdən sonra indi tək bir modelə (Nemotron 3 Ultra) daraldılıb. Göndərilən "Pulsuz səviyyə mövcuddur" qeydinin altında…
-- **`groq`** — Göndərilən freeNote "30 RPM / 14.4K RPD" yalnız llama-3.1-8b-ani üçün dəqiqdir. Əksər digər modellər ( llama-3.3-70b-versal daxil olmaqla) daha aşağı 1K RPD qapağına malikdir. Qeyddə modelə xas olan …** Qərar qəbul edilib: 2026-09-02:** `freeNote` indi "Pulsuz plan: hər model üçün qapaqlar (hər bir söhbət modeli üçün 200K tokens/day ; RPM/RPD üçün console.groq.com/docs/rate-limits baxın) — faylda ödəniş üsulu yoxdur." və kataloqda hər model üçün beş 6M qapaq var (llama-3.3-70b-versal 2026-08-16 tarixində pulsuz səviyyədən təqaüdə çıxmışdır) — [2026-09-02 tarixli təkrar audit qeydinə](#tldr--how-much-free-inference-does-omniroute-actually-aggregate) baxın.
+- **`groq`** — Göndərilən freeNote "30 RPM / 14.4K RPD" yalnız llama-3.1-8b-ani üçün dəqiqdir. Əksər digər modellər ( llama-3.3-70b-versal daxil olmaqla) daha aşağı 1K RPD qapağına malikdir. Qeyddə modelə xas olan …** Qərar verilib: 2026-09-02:** `freeNote` indi "Pulsuz plan: hər model üçün qapaqlar (hər bir söhbət modeli üçün 200K tokens/day ; RPM/RPD üçün console.groq.com/docs/rate-limits baxın) — faylda ödəniş üsulu yoxdur." və kataloqda hər model üçün beş 6M qapaq var (llama-3.3-70b-versal 2026-08-16 tarixində pulsuz səviyyədən təqaüdə çıxmışdır) — [2026-09-02 tarixli təkrar audit qeydinə](#tldr--how-much-free-inference-does-omniroute-actually-aggregate) baxın.
 - **`huggingchat`** — Göndərilən freeNote ("Pulsuz LLM chat — abunə tələb olunmur. Tarif məhdudiyyətləri tətbiq olunur.") qismən dəqiqdir, lakin məhdudiyyətləri əhəmiyyətli dərəcədə azaldır. Pulsuz səviyyə indi çətin $0.10/…
 - **`huggingface`** — Əhəmiyyətli dərəcədə sıxılmışdır. Göndərilən freeNote ("Minlərlə model üçün Pulsuz Nəticə API ") unlimited/generous pulsuz girişi nəzərdə tuturdu, lakin mid-2025 tarixindən etibarən pulsuz səviyyə təkrarlananda $0.10/month ilə məhdudlaşır ...
 - **`hyperbolic`** — Göndərdiyimiz freeNote "qeydiyyat zamanı 1-5 dollar sınaq krediti" deyir — 1 dollarlıq sınaq krediti hissəsi dəqiqdir, lakin "5 dollar" rəqəmi GPU icarəsini açmaq üçün tələb olunan minimum depozitə aiddir (pulsuz kreditlər deyil...
@@ -439,14 +468,15 @@ Bu məkandakı "ayda pulsuz nişanlar" rəqəmlərinin əksəriyyəti hər model
 - **`jina-reader`** — Göndərdiyimiz freeNote "(heç biri)" idi, bu səhvdir. Jina Reader işə salınandan bəri açıq şəkildə sənədləşdirilmiş pulsuz səviyyəyə malikdir: 20 RPM -də açarsız giriş və pulsuz API açarı ilə 10M birdəfəlik token qrantı. …
 - **`kiro`** — Kataloq göndərilib freeNote "(heç biri)" — lakin Kiro 50 credits/month. sənədləşdirilmiş, daimi pulsuz səviyyəyə malikdir. Pulsuz səviyyə Kiro ictimai işə salınmasından bəri mövcuddur (qiymət 2025-ci ilin oktyabrında rəsmiləşdirilmiş ~). Bu bir…
 - **`llm7`** — Göndərilən freeNote dən (20 RPM / 100 req/hr → 40 RPM / 200 req/hr) tarif limitləri artdı. "Qeydiyyat tələb olunmur" iddiası artıq köhnəlib — indi token.llm7.io saytından pulsuz nişan tələb olunur (həm...
+- **`logfare`** — Logfare 17 dekabr 2026-cı ildə bağlandı: onun əsas səhifəsində "Logfare bağlandı" və "17 dekabr 2026-cı ildə sayt və API qaraldı" və `GET /v1/models` indi tək `logfare/shut-down` məzar daşı modelini qaytarır. Provayder olub** tam silindi** kataloqdan (reyestr, API açarı girişi, kəşf dəsti və pulsuz model kataloqu); onun prefiksi qəbir daşı kimi `RUNTIME_RETIRED_PROVIDER_IDS` -də qalır, ona görə də köhnə sancaqlar şəkilçi ilə birləşməyə və ya ölü xidmətin çıxarılması presedentinə (`phind`) uyğun gələn — əvəzedici xüsusi qovşağına qayıtmaq əvəzinə bağlanır. Bu operatorun ləğvi deyil, ona görə də `REMOVED_PROVIDERS.md` girişi yoxdur.
 - **`longcat`** — İctimai preview/beta sona çatdı və Flash modelləri istifadədən çıxarıldı; yalnız GA `LongCat-2.0` qalır. Pulsuz səviyyə a** birdəfəlik 10M-token qrantı** + hesab qeydiyyatdan sonra kilidi açıldı**KYC yoxlanışı** — edir** yox** gündəlik və ya aylıq sıfırlayın. Qrantdan başqa o, getdikcə ödə.
 - **`mistral`** — Göndərilən freeNote ("Pulsuz Eksperiment səviyyəsi: bütün modellərə tariflə məhdud giriş") istiqamət baxımından düzgündür, lakin az ifadə edilir. Cari reallıq xüsusi sənədləşdirilmiş məhdudiyyətlər əlavə edir: 2 RPM, 500K TPM, 1B tokens/…
 - **`monsterapi`** — Göndərilən freeNote "Qeyri-mərkəzləşdirilmiş GPU nəticəsinə görə pulsuz kreditlər" deyir ki, bu qismən dəqiqdir — qeydiyyat zamanı birdəfəlik sınaq kreditləri var. Bununla belə, təkrarlanan pulsuz səviyyə 0 credits/month malikdir ...
 - **`morph`** — Göndərilən freeNote cari kredit ayrılmasına uyğun gələn "250K credits/month" qeyd edir; lakin, daha əhəmiyyətli məhdudiyyət 200 requests/month dir ki, bu da orijinal cdə tutulmayıb…
 - **`muse-spark-web`** — Göndərilən freeNote (“ Llama modelləri ilə giriş — Meta AI platforması ilə pulsuz”) giriş tələbi və Llama model girişi ilə bağlı geniş şəkildə dəqiqdir. Sərbəst təbəqənin sıxılması aşkar edilmədi; bu r...
-- **`nlpcloud`** — Göndərilən freeNote birdəfəlik sınaq müddətini nəzərdə tutan "Yeni hesablar üçün sınaq kreditləri" deyir. Əslində, NLP Cloud-un pulsuz səviyyəsi təkrarlanan aylıq pulsuz plandır (10,000 requests/month), sınaq krediti deyil…
+- **`nlpcloud`** — Göndərilən freeNote birdəfəlik sınaq müddətini nəzərdə tutan "Yeni hesablar üçün sınaq kreditləri" deyir. Əslində, NLP Cloud-un pulsuz səviyyəsi sınaq krediti deyil, təkrarlanan aylıq pulsuz plandır (10,000 requests/month).
 - **`nomic`** — Göndərdiyimiz freeNote heç bir ixtisas olmadan "Pulsuz Nomic Embed API" deyir və davamlı pulsuz girişi nəzərdə tutur. Reallıq — 1M-token sınaq kreditidir, yalnız bu token büdcəsi istehlak edildikdən sonra, ödənişli abunəçilər…
-- **`nous-research`** — 2026-10-15 Yenidən yoxlanıldı: [Nous Portal Pulsuz planı](https://portal.nousresearch.com/) $0 aylıq kreditlə pulsuz modellər təklif edir, lakin Hermes-4-405B və ya Hermes-4-70B üçün pulsuz giriş təmin etmir. Hər iki təsdiqlənməmiş giriş göndərilən pulsuz kataloqdan çıxarılır. Bu, Nousun pulsuz modellərinin olmadığını müəyyən etmir.
+- **`nous-research`** — 2026-10-15 Yenidən yoxlanıldı: [Nous Portal Pulsuz planı](https://portal.nousresearch.com/) $0 aylıq kreditlə pulsuz modellər təklif edir, lakin Hermes-4-405B və ya Hermes-4-70B üçün pulsuz giriş təmin etmir. Hər iki təsdiqlənməmiş giriş göndərilən pulsuz kataloqdan çıxarılır. Bu, Nousun pulsuz modellərinin olmadığını müəyyən etmir. #19562 dən yalnız pulsuz idxal Nousun canlı model siyahısını SiliconFlow(#17028) ilə eyni şəkildə oxuduğundan: canlı id-si `:free` ilə bitən model pulsuz olaraq idxal olunur və eyni girişdə açıq ödənişli bayraq və ya müsbət qiymət ona veto qoyur. Hermes-4 yalnız Nousun öz model siyahısı bunu qeyd etdikdə pulsuzdur.
 - **`nvidia`** — İki aktiv pulsuz kataloq son nöqtəsi (Gemma 4 31B və Nemotron 3.5 Super VL) `recurring-uncapped` kimi təsnif edilir: [NVIDIA-nin FAQ](https://docs.api.nvidia.com/nim/docs/product) Tərtibatçı Proqramı üzvlərinə prototipləmə üçün pulsuz API girişi verir və onların model səhifələri pulsuz son nöqtələri reklam edir. Hesab və API açarı tələb olunur. [Kataloq dərəcəsi limiti bildirişi](https://build.nvidia.com/search) modelə və trafikin məhdudlaşdırılmasına uyğun olaraq 40 RPM və 10.000 requests/day-a qədər dərc edir; o, heç bir rəqəmli token ehtiyatını dərc etmir. Sıfır token/credit məbləğləri qeyri-məhdud ötürücülük və ya faktura zəmanəti deyil, kəmiyyətsiz giriş deməkdir. Sınaqdan istifadə məhdudiyyətləri qalır (`tos: caution`); sınaq şərtləri kreditlərə icazə verə bilər. İstifadə olunmuş `openai/gpt-oss-120b` miras sırası [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) -də ayrıca işlənir və yuxarıdakı iki aktiv modeldən xaric edilir.
 - **`ollama-cloud`** — Yenidən yoxlanıldı 2026-11-09 (#19334): Ollama pulsuz səviyyəsini bitirdi və bütün bulud modellərini hər nişanə görə ödədikcə ödəməyə keçirdi (https://ollama.com/pricing). Pulsuz səviyyəli kataloqdan silindi.
 - **`openrouter`** — RPD sıfır kredit hesabları üçün 200-dən 50-yə qədər sərtləşdirilib (RPM 20-də dəyişməyib). Kataloq qeydi RPM -də dəqiq idi, lakin kreditsiz baza səviyyəsi üçün RPD 4x artırdı.** İcra müddətinin izlənməsi (#6842)** : bu artıq sadəcə statik qeyd deyil — `open-sse/services/openrouterQuotaFetcher.ts` sorğular `/api/v1/key` + `/api/v1/credits` üçün hər açar kredit cap/remaining/reset və daily/weekly/monthly USD xərcləyir və `open-sse/services/openrouterFreeWindow.ts` yerli olaraq `:free` -model 50 və ya 1000 günlük + 20 RPM yuxarıda təsvir `X-RateLimit-*` cavabları izləyir. 429s), İdarə Paneli → Provayder Kvotasında göründü.
@@ -457,9 +487,9 @@ Bu məkandakı "ayda pulsuz nişanlar" rəqəmlərinin əksəriyyəti hər model
 - **`puter`** —** Tamamilə silindi** Kataloqdan (reyestr, icraçı, pulsuz model kataloqu və API açarı girişi) Puter sahibinin (Nəriman Jelveh) tələbi ilə — yuxarıdakı ölü xidmətin silinməsi presedentinə baxın (`phind`).
 - **`qoder`** — Kataloqumuz freeNote "(heç biri)" göndərir, lakin Qoder pulsuz səviyyəsi var: limitsiz əsas model tamamlamaları (gündəlik məhdud, qeyri-müəyyən limit) və birdəfəlik 14-day/300-credit Pr ilə İcma Nəşri...
 - **`sambanova`** — Göndərilən qeydimiz yalnız birdəfəlik 5 dollarlıq krediti (30 günlük etibarlılıq müddəti) təsvir edir. Mövcud reallıq sənədləşdirilmiş tarif limitləri (20 RPM, 20 RPD, 200k TPD) olan daimi təkrarlanan pulsuz səviyyəni əhatə edir.
-- **`sensenova`** — Göndərdiyimiz freeNote "Pulsuz SenseTime modelləri" deyir ki, bu da qeyri-müəyyəndir, lakin istiqaməti düzgün — pulsuz giriş mövcuddur. Bununla belə, reallıq daha nüanslıdır: pulsuz giriş vaxtı məhdud ictimai betadır (Token…
+- **`sensenova`** — Göndərdiyimiz freeNote "Pulsuz SenseTime modelləri" deyir ki, bu da qeyri-müəyyəndir, lakin istiqamət üzrə düzgün — pulsuz giriş mövcuddur. Bununla belə, reallıq daha nüanslıdır: pulsuz giriş vaxtı məhdud ictimai betadır (Token…
 - **`serper-search`** — Göndərilən freeNote "(heç biri)" deyir ki, bu qismən dəqiqdir — təkrarlanan pulsuz plan — yoxdur, lakin Serper qeydiyyat zamanı 2500 birdəfəlik sınaq krediti təklif edir. Kataloq qeydi daha dəqiq ola bilərdi...
-- **`siliconflow`** — Yenilənib 2026-10-18 (#17028): qeydiyyat krediti təkrarlanan pulsuz plan deyil, birdəfəlik sınaqdır. On faktura edilə bilən flaqman id statik pulsuz kataloqdan silindi. Bəzi modellər hələ də SiliconFlow-nin hər model üçün canlı kataloqu ilə pulsuz olaraq qeyd oluna bilər; idxal və Pulsuz nişan bu sübutu tələb edir (hər hansı müsbət qiymətə veto qoyur). Heç bir statik limitsiz pulsuz kvota iddia edilmir.
+- **`siliconflow`** — Yenilənib 2026-10-18 (#17028): qeydiyyat krediti təkrarlanan pulsuz plan deyil, birdəfəlik sınaqdır. On faktura edilə bilən flaqman id statik pulsuz kataloqdan silindi. Bəzi modellər hələ də SiliconFlow-nin hər model üçün canlı kataloqu ilə pulsuz olaraq qeyd oluna bilər; idxal və Pulsuz nişan bu sübutu tələb edir (hər hansı müsbət qiymət ona veto qoyur). Heç bir statik limitsiz pulsuz kvota iddia edilmir.
 - **`sparkdesk`** — Göndərilən freeNote — qismən uyğunlaşır "Pulsuz iFlytek Spark modelləri" dəqiqdir, çünki Spark Lite həmişə pulsuzdur, lakin məhdudiyyəti azaldır (hər Tətbiq ID üçün 2 QPS ) və əhatə dairəsini həddən artıq göstərir (yalnız S…
 - **`stepfun`** — Göndərilən freeNote "Pulsuz Step-2 modelləri" köhnəlmişdir. Step-2 LLM pulsuz giriş artıq təklif edilmir; platforma pulsuz LLM səviyyəsi olmadan hər token üçün ödəniş əsasında Step 3.x modellərinə keçdi. Yalnız…
 - **`t3-web`** — Göndərilən freeNote geniş şəkildə dəqiqdir (məhdud model girişi, Pro $8/month üçün 50 + modelinin kilidini açır), lakin iki əsas yeniləməni əldən verir: (1) pulsuz səviyyə indi aylıq əvəzinə gündəlik sıfırlanır (təxminən dəyişilir...

@@ -454,7 +454,7 @@ export function resolveScope(flag, env) {
  * @param {{pr?: string, head?: string, base?: string}} flags
  * @param {Record<string, string|undefined>} env
  * @param {(path: string) => string} readFile
- * @returns {{number: number, headSha: string, baseRef: string}|null}
+ * @returns {{number: number, headSha: string, baseRef: string, defaultBranch?: string}|null}
  */
 export function readPrContext(flags, env, readFile) {
   let event = null;
@@ -475,7 +475,8 @@ export function readPrContext(flags, env, readFile) {
   if (!Number.isInteger(number) || number <= 0 || !/^[0-9a-f]{40}$/i.test(headSha) || !baseRef) {
     return null;
   }
-  return { number, headSha, baseRef };
+  const defaultBranch = event?.repository?.default_branch;
+  return { number, headSha, baseRef, ...(defaultBranch && { defaultBranch }) };
 }
 
 /** Open CodeQL alerts of a list, as parseCodeQLAlerts counts them (Hard Rule #14). */
@@ -564,7 +565,7 @@ function analysesEndpoint(repo, ref) {
  * @param {{
  *   api: (endpoint: string) => unknown,
  *   repo: string,
- *   pr: {number: number, headSha: string, baseRef: string},
+ *   pr: {number: number, headSha: string, baseRef: string, defaultBranch?: string},
  *   waitMs?: number,
  *   pollMs?: number,
  *   sleep?: (ms: number) => Promise<void>,
@@ -599,7 +600,10 @@ export async function measurePrScope({
     return { status: "unavailable", reason: `no CodeQL analysis on ${baseRef}` };
   }
 
-  const deadline = now() + Math.max(0, waitMs);
+  // CodeQL analyzes pull requests into the default branch. The release PR into main never gets an
+  // analysis of its head, so waiting for one only delays the fallback.
+  const analyzed = !pr.defaultBranch || pr.baseRef === pr.defaultBranch;
+  const deadline = now() + (analyzed ? Math.max(0, waitMs) : 0);
   let missing;
   while (true) {
     const prAnalyses = emptyOn404(

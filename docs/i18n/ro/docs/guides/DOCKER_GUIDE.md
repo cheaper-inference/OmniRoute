@@ -229,34 +229,34 @@ Variabile de mediu asociate:
 docker compose up -d --scale redis=0
 ```
 
-## Compose pentru producție
+## Producția Compoziție
 
-Pentru un instantaneu de producție izolat care rulează în paralel cu mediul de dezvoltare, utilizați `docker-compose.prod.yml`.
+Pentru un instantaneu de producție izolat care rulează împreună cu dev, utilizați `docker-compose.prod.yml`.
 
-| Detaliu                             | Valoare                                                                                |
-| ----------------------------------- | -------------------------------------------------------------------------------------- |
-| Fișier                              | `docker-compose.prod.yml`                                                              |
-| Port implicit pentru panoul de bord | `PROD_DASHBOARD_PORT=20130` (mapat la portul intern `${DASHBOARD_PORT:-20128}`)        |
-| Port API implicit                   | `PROD_API_PORT=20131`                                                                  |
-| Imagine                             | `omniroute:prod` (construită din ținta `runner-cli`)                                   |
-| Container Redis                     | `omniroute-redis-prod` (`redis:8.6.2`, volum dedicat `redis-prod-data`)                |
-| Volum de date                       | `omniroute-prod-data` (denumit, păstrat între reconstruiri)                            |
-| Verificări de funcționare           | `node healthcheck.mjs` + `redis-cli ping`, cu `depends_on` condiționat de starea Redis |
+| Detaliu                              | Valoare                                                                          |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| Fişier                               | `docker-compose.prod.yml`                                                        |
+| Port implicit pentru tabloul de bord | `PROD_DASHBOARD_PORT=20130` (mapată la `${DASHBOARD_PORT:-20128}` intern)        |
+| Port API implicit                    | `PROD_API_PORT=20131`                                                            |
+| Imagine                              | `omniroute:prod` (construit din ținta `runner-cli` )                             |
+| container Redis                      | `omniroute-redis-prod` (`redis:8.8.5`, volum dedicat `redis-prod-data` )         |
+| Volumul datelor                      | `omniroute-prod-data` (numit, a persistat pe parcursul reconstruirilor)          |
+| Controale de sănătate                | `node healthcheck.mjs` + `redis-cli ping`, cu `depends_on` gated on Redis health |
 
-Mod de utilizare:
+Cum se utilizează:
 
 ```bash
-# Construiți și porniți stiva de producție
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Urmăriți jurnalele în timp real
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Opriți și eliminați stiva (păstrați volumele)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Stiva de producție rulează în paralel cu configurația compose de dezvoltare (nume de containere, porturi și volume diferite), astfel încât puteți continua dezvoltarea locală în timp ce mediul de producție rămâne activ.
+Stack-ul de produse rulează în paralel cu scrierea dezvoltatorului (diferite nume de containere, porturi și volume), astfel încât să puteți continua să iterați la nivel local în timp ce producția continuă.
 
 ## Etapele Dockerfile
 
@@ -440,7 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy stabilește anteturile de expediere standard pentru containerul din amonte. OmniRoute folosește `NEXT_PUBLIC_BASE_URL` ca origine publică canonică pentru apelurile inverse OAuth și legăturile publice generate; scrierile din tabloul de bord autentificat folosesc cereri de aceeași origine plus protecție CSRF legată de sesiune. Activați `OMNIROUTE_TRUST_PROXY` numai pentru implementări avansate în care doriți în mod intenționat ca OmniRoute să obțină originea publică din anteturile redirecționate de încredere în loc de configurația explicită.
+Caddy setează anteturile de expediere standard pentru containerul din amonte. OmniRoute folosește `NEXT_PUBLIC_BASE_URL` ca origine publică canonică pentru apelurile inverse OAuth și legăturile publice generate; scrierile din tabloul de bord autentificat folosesc cereri de aceeași origine plus protecție CSRF legată de sesiune. Activați `OMNIROUTE_TRUST_PROXY` numai pentru implementări avansate în care doriți în mod intenționat ca OmniRoute să obțină originea publică din antetele redirecționate de încredere în loc de configurația explicită.
 
 ## Tunel rapid Cloudflare
 
@@ -459,10 +459,10 @@ Panourile de tunel pentru endpointuri (Cloudflare, Tailscale, ngrok) pot fi afi�
 
 ## Etichete de imagine
 
-| Imagine                      | Etichetă | Dimensiune | Descriere                                                |
-| ---------------------------- | -------- | ---------- | -------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250 MB   | Cel mai înalt** publicat** SemVer stabil (nu git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250 MB   | Fixați această clasă de etichete pentru GitOps           |
+| Imagine                      | Etichetă | Dimensiune         | Descriere                                                |
+| ---------------------------- | -------- | ------------------ | -------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB comprimat | Cel mai înalt** publicat** SemVer stabil (nu git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB comprimat | Fixați această clasă de etichete pentru GitOps           |
 
 Aceleași imagini sunt publicate în trei depozite, cu aceleași rezumate pe arhitectură: `cheaperinference/omniroute` (Docker Hub, organizația Cheaper Inference, începând cu 3.8.53), `ghcr.io/cheaper-inference/omniroute` și moștenirea `diegosouzapw/omniroute`, care își păstrează istoricul de extragere și primește în continuare fiecare lansare. Implementările existente `diegosouzapw/omniroute` continuă să se actualizeze; schimbarea numelui imaginii este opțională. Canalul de pre-lansare `:next` / `:next-web` de mai jos este publicat numai pentru `diegosouzapw/omniroute` și GHCR.
 
@@ -530,9 +530,9 @@ docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-O construcție de lansare-ramură nu poate muta niciodată `latest`; numai o versiune semantică stabilă eligibilă poate promova indicatorul stabil. Imaginile `next` rețin inspecția imaginii de lansare și blocarea poarta de vulnerabilitate CRITICA.
+O build de lansare-ramură nu poate muta niciodată `latest`; numai o versiune semantică stabilă eligibilă poate promova indicatorul stabil. Imaginile `next` rețin inspecția imaginii de lansare și blocarea poarta de vulnerabilitate CRITICA.
 
-**`latest` nu este o garanție valutară pentru git.** Remedierile îmbinate pe `main` sau pe ramura activă `release/v*` sunt** nu** în `:latest` până când este publicată o imagine SemVer stabilă și jobul de publicare promovează `:latest` (același digest ca acel SemVer). Dacă `latest` pare înghețat în timp ce GitHub arată deja remedierea, trageți `:next` pentru a testa ramura de lansare sau așteptați eticheta SemVer.
+**`latest` nu este o garanție valutară pentru git.** Remedierile îmbinate pe `main` sau pe ramura activă `release/v*` sunt** nu** în `:latest` până când o imagine SemVer stabilă este publicată și jobul de publicare promovează `:latest` (același digest ca acel SemVer). Dacă `latest` pare înghețat în timp ce GitHub arată deja remedierea, trageți `:next` pentru a testa ramura de lansare sau așteptați eticheta SemVer.
 
 | Tu vrei                                                                  | Utilizare                                |
 | ------------------------------------------------------------------------ | ---------------------------------------- |

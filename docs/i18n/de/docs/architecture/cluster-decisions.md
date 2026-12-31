@@ -23,41 +23,41 @@ Die beiden Profile sind **Skalierungsoptionen für Bereitstellungen, die an die 
 
 ## Die beiden Profile
 
-### `memory` — Qdrant-Sidecar für Vektorspeicher
+### `memory` — Qdrant Vector Memory Sidecar
 
-**Wann sollte es aktiviert werden:**
+**Wann einschalten:**
 
-- > 1 Mio. Embeddings pro Bereitstellung (sqlite-vec wird bei dieser Größenordnung langsamer).
-- Bereitstellung mit mehreren Replikaten, die einen gemeinsamen Vektorstatus für `omniroute-1/2/3` benötigt.
-- Es ist bereits ein externer Qdrant-Cluster vorhanden (Qdrant Cloud, On-Premises).
+- > 1 Mio. Einbettungen pro Bereitstellung (sqlite-vec beginnt mit der Skalierung langsamer zu werden).
+- Multi-Replica-Bereitstellung, die einen gemeinsamen Vektorstatus über `omniroute-1/2/3` hinweg erfordert.
+- Sie verfügen bereits über einen externen Qdrant Cluster (Qdrant Cloud, lokal).
 
-**Was hinzugefügt wird:**
+**Was es hinzufügt:**
 
-| Dienst   | Image                   | Ports       | Hinweise                                                |
+| Service  | Bild                    | Häfen       | Notizen                                                 |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW-Index; persistentes Volume `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW Index; Persistentes Volume `omniroute_qdrant_data` |
 
-**Aktivierung:** `qdrantEnabled = true` in der Einstellungsoberfläche aktivieren **oder** die Umgebungsvariable `QDRANT_HOST=qdrant` setzen. Die Prioritätsregeln (Einstellungstabelle → Umgebungsvariable → Standardwert) sind unter [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) beschrieben.
+**Aktivierung:** Flip `qdrantEnabled = true` in den Einstellungen UI** oder** set `QDRANT_HOST=qdrant` env. Siehe [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) für die Vorrangregeln (Einstellungstabelle → env var → default).
 
-**Umgebungsvariablen:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (siehe Zeilen 1672–1683 in `.env.example`).
+**Umgebungsvariablen:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (siehe `.env.example` Zeilen 1672–1683).
 
-### `bifrost` — Bifrost-Sidecar als Tier-1-Router
+### `bifrost` — Bifrost Tier-1 Router Sidecar
 
-**Wann sollte es aktiviert werden:**
+**Wann einschalten:**
 
-- Es werden ≥3 `omniroute`-Replikate ausgeführt und die Provider-Rotation soll zentral in einem einzigen Go-Prozess erfolgen.
-- Es soll eine zentrale Audit-/Protokollierungsoberfläche für Anfragen an vorgelagerte Provider über alle Replikate hinweg geben.
-- Die Tier-1-Routingebene soll unabhängig von den OmniRoute-Replikaten horizontal skaliert werden.
+- Sie führen ≥ 3- `omniroute` Repliken aus und möchten, dass die Anbieterrotation in einem einzigen Go-Prozess zentralisiert wird.
+- Sie möchten eine einzige audit/logging Oberfläche für Upstream-Provider-Anfragen für alle Replikate.
+- Sie möchten eine horizontale Skalierung der Tier-1 -Routing-Ebene unabhängig von den OmniRoute Replikaten.
 
-**Was hinzugefügt wird:**
+**Was es hinzufügt:**
 
-| Dienst    | Image                             | Ports  | Hinweise                                                                           |
+| Service   | Bild                              | Häfen  | Notizen                                                                            |
 | --------- | --------------------------------- | ------ | ---------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-basierter Tier-1-Router; persistentes Protokoll-Volume `omniroute_bifrost_logs` |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-basierter Tier-1 Router; Persistentes Protokoll-Volume `omniroute_bifrost_logs` |
 
-**Aktivierung:** `BIFROST_BASE_URL=http://bifrost:8080` in `.env.example` setzen. Die bestehende Sidecar-Proxy-Route unter [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (hinzugefügt in PR #4381) übernimmt diese Einstellung automatisch.
+**Aktivierung:** setze `BIFROST_BASE_URL=http://bifrost:8080` in `.env.example`. Die vorhandene Sidecar-Proxy-Route bei [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (hinzugefügt in PR #4381) übernimmt dies automatisch.
 
-**Umgebungsvariablen:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (siehe Zeilen 1685–1695 in `.env.example`).
+**Umgebungsvariablen:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (siehe `.env.example` Zeilen 1685–1695).
 
 ## Was dieser PR ausdrücklich NICHT tut
 

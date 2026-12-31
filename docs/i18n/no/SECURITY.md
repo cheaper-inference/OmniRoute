@@ -31,12 +31,12 @@ Hvis du oppdager et sikkerhetssårbarhet i OmniRoute, vennligst rapporter det p�
 
 ## LTS støttevindu (v3.9.x)
 
-Etter 3.8.59 er neste versjon** 3.9.0** , som åpner den langsiktige støttelinjen på `stable/v3` -grenen (se [`ROADMAP.md`](ROADMAP.md) → "Phase 3 — v3.9.0 LTS").
+Etter 3.8.59 er neste versjon** 3.9.0** , som åpner den langsiktige støttelinjen på `stable/v3` -grenen (se [`ROADMAP.md`](../../../ROADMAP.md) → "Phase 3 — v3.9.0 LTS").
 
 - **Hva `stable/v3` mottar:** feilrettinger, sikkerhetsoppdateringer og leverandøroppdateringer. Nye funksjoner går til v4-kanalen; LTS linjen er stabilitet først. `npm install omniroute` ( `latest` dist-taggen) forblir på v3 under hele v4-syklusen.
-- **Vinduets varighet:** `stable/v3` mottar** sikkerhetsrettinger og kritiske regresjoner i 12 måneder etter 3.9.0-kuttet, eller til 90 dager etter at v4.0.0 er publisert som `latest` — avhengig av hva som er senere** . Den resulterende sluttdatoen er registrert i 3.9.0-utgivelsesnotatene og i [`ROADMAP.md`](ROADMAP.md) når kuttet skjer.
+- **Vinduets varighet:** `stable/v3` mottar** sikkerhetsrettinger og kritiske regresjoner i 12 måneder etter 3.9.0-kuttet, eller til 90 dager etter at v4.0.0 er publisert som `latest` — avhengig av hva som er senere** . Den resulterende sluttdatoen er registrert i 3.9.0-utgivelsesnotatene og i [`ROADMAP.md`](../../../ROADMAP.md) når kuttet skjer.
 - **Rapportering av en sårbarhet i LTS linjen:** samme kanal som enhver annen versjon — en privat [GitHub Security Advisory](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), aldri et offentlig problem. Si hvilken versjon du testet (for eksempel `3.9.2`); fikser lander på `stable/v3` og videreporteres til v4.
-- **Sikkerhetsgrunnlinje ved LTS kuttet:** målt skannerstatus, rutevakt og offentlig legitimasjon er registrert i [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Sikkerhetsgrunnlinje ved LTS kuttet:** målt skannerstatus, rutevakt og offentlig legitimasjon er registrert i [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -236,7 +236,7 @@ Disse reglene håndheves av verktøy og fagfeller:
 
 Den publiserte npm-artefakten `omniroute` inkluderer Next.js-bygget med `output: "standalone"`, noe som betyr at hver rutebehandler — inkludert dokumenterte privilegerte funksjoner (MITM, Zed-import, Cloud Sync og innebygd tjenesteovervåker) — havner i minifiserte fragmenter under `.next/server/*.js`. Heuristiske forsyningskjedeskannere samsvarer ofte mønstre i disse fragmentene med skadevaresignaturer.
 
-Skannerkonfigurasjonen vi bruker, finnes i [`socket.yml`](socket.yml) i rotkatalogen til repositoriet (Socket.dev GitHub App-format v2 — se <https://docs.socket.dev/docs/socket-yml>). Den ekskluderer eksplisitt kataloger som ikke distribueres (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/` osv.), slik at skanneren kun rapporterer kodebaner som faktisk når publiserte brukere — selve skanningen utføres av Socket GitHub App, som leser denne filen, ikke av en arbeidsflyt i dette repositoriet.
+Skannerkonfigurasjonen vi bruker, finnes i [`socket.yml`](../../../socket.yml) i rotkatalogen til repositoriet (Socket.dev GitHub App-format v2 — se <https://docs.socket.dev/docs/socket-yml>). Den ekskluderer eksplisitt kataloger som ikke distribueres (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/` osv.), slik at skanneren kun rapporterer kodebaner som faktisk når publiserte brukere — selve skanningen utføres av Socket GitHub App, som leser denne filen, ikke av en arbeidsflyt i dette repositoriet.
 
 For hver funnkategori vedlikeholder vi en bekreftelse fra vedlikeholderen for hvert enkelt funn:
 

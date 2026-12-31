@@ -14,21 +14,45 @@ De coördinator ondertekent elke levering met HMAC-SHA256, probeert opnieuw bij 
 
 Het `WebhookEvent` type (`src/lib/webhooks/eventDescriptions.ts`) definieert de ondersteunde gebeurtenissen:
 
-| Evenement                 | Brandt wanneer                                                                                             |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `request.completed`       | Een proxyverzoek is succesvol voltooid                                                                     |
-| `request.failed`          | Een proxyed request mislukt immers retries/fallback                                                        |
-| `quota.exceeded`          | Een API sleutel overschrijdt een budget/quota drempel                                                      |
-| `proxy.set_aside`         | Een lid van de proxypool wordt na herhaalde weigeringen aan de kant gezet (alleen overgang)                |
-| `proxy.pool.exhausted`    | Elk lid van een proxypoolbereik wordt opzij gezet                                                          |
-| `provider.reset_redeemed` | Automatisch toepassen van bankresets, ingewisseld voor een resettegoed of de Claude wekelijkse sessiereset |
-| `provider.exhausted`      | Ieder account van een aanbieder is aan het afkoelen (maximaal één keer per aanbieder per 10 minuten)       |
-| `token.refresh_failed`    | Het vernieuwen van een OAuth -token mislukt voor een providerverbinding (expliciet abonnement vereist)     |
-| `test.ping`               | Synthetische gebeurtenis gebruikt door het testeindpunt                                                    |
+| Evenement                 | Brandt wanneer                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `request.completed`       | Een proxyverzoek is succesvol voltooid                                                                       |
+| `request.failed`          | Een proxyed request mislukt immers retries/fallback                                                          |
+| `quota.exceeded`          | Een API sleutel overschrijdt een budget/quota drempel                                                        |
+| `proxy.set_aside`         | Een lid van de proxypool wordt na herhaalde weigeringen aan de kant gezet (alleen overgang)                  |
+| `proxy.pool.exhausted`    | Elk lid van een proxypoolbereik wordt opzij gezet                                                            |
+| `provider.reset_redeemed` | Automatisch toepassen van bankresets, ingewisseld voor een resettegoed of de Claude wekelijkse sessiereset   |
+| `provider.exhausted`      | Ieder account van een aanbieder is aan het afkoelen (maximaal één keer per aanbieder per 10 minuten)         |
+| `connection.auth_failed`  | Bij één account is de verificatie mislukt of moet opnieuw worden geverifieerd (expliciet abonnement vereist) |
+| `token.refresh_failed`    | Het vernieuwen van een OAuth -token mislukt voor een providerverbinding (expliciet abonnement vereist)       |
+| `test.ping`               | Synthetische gebeurtenis gebruikt door het testeindpunt                                                      |
 
 Abonnementen accepteren `"*"` voor standaardevenementen. Voeg `"token.refresh_failed"` expliciet toe om OAuth vernieuwingswaarschuwingen te ontvangen, ook wanneer u zich abonneert op `"*"`. Vernieuwingswaarschuwingen dragen de classificatie provider, verbinding ID en vaste `refresh_failed`. Inloggegevens en upstream-foutdetails zijn uitgesloten.
 
 > Let op: de coördinator API is aangesloten, maar productieoproeplocaties voor sommige niet-`test.ping` -evenementen komen nog steeds binnen. Controleer `grep dispatchEvent` om te zien welke paden momenteel de dispatcher in uw release aanroepen.
+
+### `connection.auth_failed`
+
+Noemt het ene account (verbinding) van een providerpool waarbij de authenticatie is mislukt, zodat een operator op de hoogte wordt gebracht van een ingetrokken login terwijl de router clients van de andere accounts blijft bedienen. Twee bronnen sturen het:
+
+- `stage: "request"`: een live-verzoek kreeg een 401/403 -authenticatie voor dit account en de router ging verder. Maximaal één keer per account elke 10 minuten. Een verzoek waarvan het token op tijd is vernieuwd en waarvan de nieuwe poging is geslaagd, verzendt niets.
+- `needsReauth: true`: de status van het account is verplaatst naar `expired` (een afgewezen vernieuwingstoken, een ontbrekend vernieuwingstoken, een ingetrokken login). Eén keer per aflevering verzonden, nooit ontdubbeld; `stage` is `"request"` wanneer een live-verzoek het account heeft geparkeerd en `"refresh"` voor vernieuwingen op de achtergrond en gezondheidscontroles. Een gepensioneerde aanbieder wordt niet gerapporteerd.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` is de weergavenaam van de verbinding, of het gemaskeerde e-mailadres. `code` is een korte machinecode (een stroomopwaartse foutcode of de foutklasse van OmniRoute); vrije tekst wordt verwijderd. De payload bevat nooit tokens, vernieuwingstokens of stroomopwaartse antwoordlichamen.
+
+Net als `token.refresh_failed` valt deze gebeurtenis niet onder een `*` -abonnement: een webhook ontvangt deze alleen als de gebeurtenissenlijst `connection.auth_failed` noemt.
 
 ## Architectuur
 

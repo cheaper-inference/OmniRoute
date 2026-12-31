@@ -229,34 +229,34 @@ Relaterade miljövariabler:
 docker compose up -d --scale redis=0
 ```
 
-## Compose för produktion
+## Produktion Skriv
 
-För en isolerad produktionsögonblicksbild som körs parallellt med utvecklingsmiljön använder du `docker-compose.prod.yml`.
+För en isolerad produktionsögonblicksbild som körs tillsammans med dev, använd `docker-compose.prod.yml`.
 
-| Detalj                     | Värde                                                                                  |
-| -------------------------- | -------------------------------------------------------------------------------------- |
-| Fil                        | `docker-compose.prod.yml`                                                              |
-| Standardport för dashboard | `PROD_DASHBOARD_PORT=20130` (mappad till interna `${DASHBOARD_PORT:-20128}`)           |
-| Standardport för API       | `PROD_API_PORT=20131`                                                                  |
-| Avbildning                 | `omniroute:prod` (byggd från målet `runner-cli`)                                       |
-| Redis-behållare            | `omniroute-redis-prod` (`redis:8.6.2`, dedikerad volym `redis-prod-data`)              |
-| Datavolym                  | `omniroute-prod-data` (namngiven, bevaras mellan ombyggnader)                          |
-| Hälsokontroller            | `node healthcheck.mjs` + `redis-cli ping`, där `depends_on` styrs av Redis hälsostatus |
+| Detalj                             | Värde                                                                            |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| Fil                                | `docker-compose.prod.yml`                                                        |
+| Standard port på instrumentpanelen | `PROD_DASHBOARD_PORT=20130` (mappad till intern `${DASHBOARD_PORT:-20128}`)      |
+| Standard API port                  | `PROD_API_PORT=20131`                                                            |
+| Bild                               | `omniroute:prod` (byggd från `runner-cli` mål)                                   |
+| Redis behållare                    | `omniroute-redis-prod` (`redis:8.8.5`, dedikerad `redis-prod-data` -volym)       |
+| Datavolym                          | `omniroute-prod-data` (namngiven, kvarstod över ombyggnader)                     |
+| Hälsokontroller                    | `node healthcheck.mjs` + `redis-cli ping`, med `depends_on` gated på Redis hälsa |
 
-Så här använder du den:
+Hur man använder:
 
 ```bash
-# Bygg och starta produktionsstacken
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Strömma loggar
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Stäng ned (behåll volymer)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Produktionsstacken körs parallellt med utvecklingsmiljöns Compose-stack (med andra behållarnamn, portar och volymer), så att du kan fortsätta iterera lokalt medan produktionsmiljön är igång.
+Prod-stacken körs parallellt med dev compose (olika containernamn, portar och volymer), så att du kan fortsätta att iterera lokalt medan produktionen är uppe.
 
 ## Dockerfile-stadier
 
@@ -459,10 +459,10 @@ Tunnelpaneler för slutpunkter (Cloudflare, Tailscale, ngrok) kan visas eller d�
 
 ## Bild Taggar
 
-| Bild                         | Märka    | Storlek  | Beskrivning                                           |
-| ---------------------------- | -------- | -------- | ----------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250 MB | Högsta** publiceras** stabil SemVer (inte git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250 MB | Fäst denna taggklass för GitOps                       |
+| Bild                         | Märka    | Storlek              | Beskrivning                                           |
+| ---------------------------- | -------- | -------------------- | ----------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB komprimerad | Högsta** publiceras** stabil SemVer (inte git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB komprimerad | Fäst denna taggklass för GitOps                       |
 
 Samma bilder publiceras till tre arkiv, med samma sammanfattningar per arkitektur: `cheaperinference/omniroute` (Docker Hub, Cheaper Inference-organisationen, från 3.8.53 och framåt), `ghcr.io/cheaper-inference/omniroute` och den äldre `diegosouzapw/omniroute`, som behåller sin pull-historik och fortfarande tar emot varje release. Befintliga `diegosouzapw/omniroute` distributioner fortsätter att uppdateras; att byta bildnamn är valfritt. `:next` / `:next-web` förhandskanalen nedan publiceras endast till `diegosouzapw/omniroute` och GHCR.
 
@@ -474,7 +474,7 @@ OmniRoute publicerar separata Docker kanaler för stabila utgåvor, aktiva utgå
 
 | Kanal                           | Källa                                | Föränderlighet                     | Rekommenderad användning                                                                                                    |
 | ------------------------------- | ------------------------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | Signed/versioned släpp               | Oföränderlig                       | Produktionsdistributioner som fäster en exakt release                                                                       |
+| `:<version>` / `:<version>-web` | Signed/versioned släpp               | Oföränderlig                       | Produktionsdistributioner som fäster en exakt version                                                                       |
 | `:latest` / `:latest-web`       | Högsta** publiceras** stabil SemVer  | Föränderlig stabil pekare          | Följer stabila releaser** efter** ett SemVer publicera jobb — gör** inte** spåra `main` eller outgivna `release/v*` commits |
 | `:next` / `:next-web`           | Nuvarande standard `release/v*` gren | Föränderlig pekare för pre-release | Testar korrigeringar som har landat på den aktiva releasegrenen men som ännu inte är i en stabil release                    |
 | `:main` / `:main-web`           | `main` gren                          | Föränderlig utvecklingspekare      | Endast utvecklings- och integrationstestning                                                                                |

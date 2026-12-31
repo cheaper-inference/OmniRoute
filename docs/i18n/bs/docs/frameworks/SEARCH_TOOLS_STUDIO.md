@@ -99,15 +99,29 @@ Pokreće isti query/URL preko do** 4 provajdera paralelno** (D22):
 
 ---
 
-## Provider Catalog
+## Katalog provajdera
 
-`ProviderCatalog.tsx` izlaže potpunu listu provajdera iz `GET /api/search/providers` (prošireno u F4 da uključi dobavljače preuzimanja):
+### DeepSeek Traži i dohvati
+
+The**DeepSeek Search** kartica pripada pod** Search Providers** na `/dashboard/providers`, sa mogućnostima pretraživanja i preuzimanja. Koristi samostalne DeepSeek alate APIs, neovisno o DeepSeek modelu chata. Dodajte DeepSeek API ključ u `deepseek-search` ili pustite da pretraživanje i dohvaćanje ruta ponovo koristi aktivnu `deepseek` vezu za ćaskanje. Ograničenja veze s API ključem i dalje se primjenjuju na tu zamjenu.
+
+`POST /v1/search` koristi DeepSeek pretragu samo kada ga zahtjev imenuje. Zahtjev bez `provider` nastavlja birati između ostalih provajdera pretraživanja, čak i kada je DeepSeek veza aktivna.
+
+Koristite `provider: "deepseek-search"` sa `POST /v1/search` ili `POST /v1/web/fetch` (takođe dostupno putem postojećih MCP web alata). Pretraživanje dodatno prihvaća pseudonim zahtjeva `deepseek`. Pretraga podržava web rezultate, 1–50 rezultata i upite od 1–128 Unicode znakova uključujući filtere. `domain_filter`, `language` i day/week/month/year `time_range` mapiraju u operatore upita. Postojeći operatori upita su sačuvani. `provider_options` podržava `need_content`, `ori_question` i `localization` baziran na IP-u; `content_options.full_page` također omogućava `need_content`.
+
+Zemlja, pomak paginacije, satni rasponi i `content_options.max_characters` se odbijaju umjesto da se tiho zanemaruju. Dohvaćanje prihvata HTTP(S) URLs bez ugrađenih vjerodajnica, vraća samo Markdown, ograničava vraćeni sadržaj na 100.000 znakova i ne podržava dubinu indeksiranja ili čekanje selektora. Obje uzvodne krajnje tačke su fiksne, a preusmjeravanja su onemogućena radi zaštite API ključa.
+
+Svaki uspješan neprazan upstream zahtjev košta** $0,00075** , nezavisno od broja rezultata. Prazni rezultati pretrage i kvarovi koštaju nula; keširani odgovori pretraživanja ne upućuju još jedan upstream poziv. Ovo je samostalna API cijena: pretrage koje model radi kroz DeepSeek-ove alate na strani servera se ne naplaćuju po zahtjevu (samo tokeni modela). Pogledajte [službeni vodič za pretraživanje i dohvat](https://api-docs.deepseek.com/guides/search/).
+
+### Kataloški odgovor
+
+`ProviderCatalog.tsx` izlaže potpunu listu dobavljača iz `GET /api/search/providers` (prošireno u F4 da bi uključilo dobavljače preuzimanja):
 
 | `kind` | `"search"` (24 provajdera) ili `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, okretno-pretraga, anysearch-search, paralelno-pretraga, keenable-search) |
 
-Status je** izvedeno u vrijeme zahtjeva** provjeravanjem da li postoje vjerodajnice i da li su svi ključevi trenutno u fazi hlađenja.
+Status je** izvedeno u trenutku zahtjeva** provjerom da li postoje vjerodajnice i da li su svi ključevi trenutno u fazi hlađenja.
 
-`codex-search` (Codex Web Search) nema svoj ključ: ponovo koristi povezani Codex (ChatGPT) nalog, tako da svako pretraživanje troši ChatGPT kvotu pretplate i traje oko 10–40 s. Pokreće se kada ga zahtjev imenuje; za automatski odabir potrebna je zastavica funkcije `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (podrazumevano isključena).
+`codex-search` (Codex Web Search) nema vlastiti ključ: ponovo koristi povezani Codex (ChatGPT) račun, tako da svako pretraživanje troši ChatGPT kvotu pretplate i traje oko 10–40 s. Pokreće se kada ga zahtjev imenuje; za automatski odabir potrebna je zastavica funkcije `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (podrazumevano isključena).
 
 ---
 

@@ -229,34 +229,34 @@ Saistītie vides mainīgie:
 docker compose up -d --scale redis=0
 ```
 
-## Produkcijas Compose
+## Ražošana Sastādīt
 
-Lai paralēli izstrādes videi palaistu izolētu produkcijas momentuzņēmumu, izmantojiet `docker-compose.prod.yml`.
+Izolētam ražošanas momentuzņēmumam, kas darbojas kopā ar izstrādātāju, izmantojiet `docker-compose.prod.yml`.
 
-| Informācija                           | Vērtība                                                                                   |
-| ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Fails                                 | `docker-compose.prod.yml`                                                                 |
-| Noklusējuma informācijas paneļa ports | `PROD_DASHBOARD_PORT=20130` (kartēts uz iekšējo `${DASHBOARD_PORT:-20128}`)               |
-| Noklusējuma API ports                 | `PROD_API_PORT=20131`                                                                     |
-| Attēls                                | `omniroute:prod` (būvēts no `runner-cli` mērķa)                                           |
-| Redis konteiners                      | `omniroute-redis-prod` (`redis:8.6.2`, atsevišķs `redis-prod-data` sējums)                |
-| Datu sējums                           | `omniroute-prod-data` (nosaukts, saglabājas pēc atkārtotas būvēšanas)                     |
-| Veselības pārbaudes                   | `node healthcheck.mjs` + `redis-cli ping`, un `depends_on` ir atkarīgs no Redis veselības |
+| Detaļas                               | Vērtība                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------------------ |
+| Fails                                 | `docker-compose.prod.yml`                                                            |
+| Noklusējuma informācijas paneļa ports | `PROD_DASHBOARD_PORT=20130` (kartēts ar iekšējo `${DASHBOARD_PORT:-20128}`)          |
+| Noklusējuma API ports                 | `PROD_API_PORT=20131`                                                                |
+| Attēls                                | `omniroute:prod` (būvēts no `runner-cli` mērķa)                                      |
+| Redis konteiners                      | `omniroute-redis-prod` (`redis:8.8.5`, īpašs `redis-prod-data` apjoms)               |
+| Datu apjoms                           | `omniroute-prod-data` (nosaukts, pastāvēja pārbūvēšanas laikā)                       |
+| Veselības pārbaudes                   | `node healthcheck.mjs` + `redis-cli ping`, ar `depends_on` ierobežotu Redis veselību |
 
-Lietošana:
+Kā lietot:
 
 ```bash
-# Uzbūvēt un palaist produkcijas steku
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Straumēt žurnālus
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Apturēt un noņemt steku (saglabājot sējumus)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Produkcijas steks darbojas paralēli izstrādes compose videi (atšķiras konteineru nosaukumi, porti un sējumi), tādēļ varat turpināt lokālo izstrādi, kamēr produkcijas vide darbojas.
+Prod steks darbojas paralēli izstrādātāja sastādīšanai (dažādi konteineru nosaukumi, porti un apjomi), lai jūs varētu turpināt iterāciju lokāli, kamēr ražošana turpinās.
 
 ## Dockerfile posmi
 
@@ -459,10 +459,10 @@ Galapunktu tuneļu paneļus (Cloudflare, Tailscale, ngrok) var parādīt vai pas
 
 ## Attēlu atzīmes
 
-| Attēls                       | Tag      | Izmērs   | Apraksts                                                   |
-| ---------------------------- | -------- | -------- | ---------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250 MB | Augstākais** publicēts** stabils SemVer (nevis git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250 MB | Piespraudiet šīs klases tagu GitOps                        |
+| Attēls                       | Tag      | Izmērs             | Apraksts                                                   |
+| ---------------------------- | -------- | ------------------ | ---------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB saspiests | Augstākais** publicēts** stabils SemVer (nevis git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB saspiests | Piespraudiet šīs klases tagu GitOps                        |
 
 Vieni un tie paši attēli tiek publicēti trīs krātuvēs ar vienādiem arhitektūras īssavilkumiem: `cheaperinference/omniroute` (Docker Hub, Cheaper Inference organizācija, sākot no 3.8.53), `ghcr.io/cheaper-inference/omniroute` un mantotajā `diegosouzapw/omniroute`, kas saglabā savu piesaistes vēsturi un joprojām saņem katru izlaidumu. Esošie `diegosouzapw/omniroute` izvietojumi tiek pastāvīgi atjaunināti; attēla nosaukuma maiņa nav obligāta. Tālāk norādītais `:next` / `:next-web` pirmsizlaides kanāls ir publicēts tikai `diegosouzapw/omniroute` un GHCR.
 
@@ -470,14 +470,14 @@ Vairāku platformu manifests: `linux/amd64` + `linux/arm64` native (Apple Silico
 
 ### Izlaiduma kanāli
 
-OmniRoute publicē atsevišķus Docker kanālus stabiliem laidieniem, aktīvai izlaišanas filiāles testēšanai un izstrādes būvējumiem.
+OmniRoute publicē atsevišķus Docker kanālus stabiliem laidieniem, aktīvai izlaišanas filiāles testēšanai un izstrādes versijām.
 
-| Kanāls                          | Avots                                       | Mainīgums                      | Ieteicamā lietošana                                                                                                          |
-| ------------------------------- | ------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | Signed/versioned izlaidums                  | Nemainīgs                      | Ražošanas izvietošana, kas piestiprina precīzu laidienu                                                                      |
-| `:latest` / `:latest-web`       | Augstākais** publicēts** stabils SemVer     | Mainīgs stabils rādītājs       | Seko stabiliem izlaidumiem** pēc** SemVer publicēt darbu — dara** nē** izsekot `main` vai neizlaisto `release/v*` apņemšanos |
-| `:next` / `:next-web`           | Pašreizējā noklusējuma `release/v*` filiāle | Maināms pirmsizlaides rādītājs | Tiek pārbaudīti labojumi, kas ir nonākuši aktīvā laidiena zarā, bet vēl nav stabilā laidienā                                 |
-| `:main` / `:main-web`           | `main` filiāle                              | Mainīgs attīstības rādītājs    | Tikai izstrādes un integrācijas testēšana                                                                                    |
+| Kanāls                          | Avots                                       | Mainīgums                      | Ieteicamā lietošana                                                                                                            |
+| ------------------------------- | ------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `:<version>` / `:<version>-web` | Signed/versioned izlaidums                  | Nemainīgs                      | Ražošanas izvietošana, kas piestiprina precīzu laidienu                                                                        |
+| `:latest` / `:latest-web`       | Augstākais** publicēts** stabils SemVer     | Mainīgs stabils rādītājs       | Seko stabiliem izlaidumiem** pēc** a SemVer publicēt darbu — dara** nē** izsekot `main` vai neizlaisto `release/v*` apņemšanos |
+| `:next` / `:next-web`           | Pašreizējā noklusējuma `release/v*` filiāle | Maināms pirmsizlaides rādītājs | Tiek pārbaudīti labojumi, kas ir nonākuši aktīvā laidiena zarā, bet vēl nav stabilā laidienā                                   |
+| `:main` / `:main-web`           | `main` filiāle                              | Mainīgs attīstības rādītājs    | Tikai izstrādes un integrācijas testēšana                                                                                      |
 
 #### Tīmekļa sesiju nodrošinātāji: `-web` attēli
 

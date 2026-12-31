@@ -1,1 +1,0 @@
-- **fix(resilience):** In last-resort mode, banked-reset auto-apply now lists the credits of a walled account even while another account has headroom, so a credit about to expire is redeemed instead of lost (#22706).

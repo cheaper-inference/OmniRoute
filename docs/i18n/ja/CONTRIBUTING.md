@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-インストールには独自の依存関係ツリーを持つチェックアウトを使用します。 CIの npm バージョンと一致させるには、 [config/ci/toolchain.json](config/ci/toolchain.json)のピンを使用します。
+インストールには独自の依存関係ツリーを持つチェックアウトを使用します。 CIの npm バージョンと一致させるには、 [config/ci/toolchain.json](../../../config/ci/toolchain.json)のピンを使用します。
 
 `setup:dev` 、ロックされたBun実行可能ファイルを準備し、インストールされているネイティブ ランタイムを確認し、 `.env`を同期し、Husky フックをインストールします。統合スイートをローカルで実行する前に、 OpenCode実行可能ファイルを準備します。
 
@@ -43,13 +43,13 @@ npm run test:integration
 
 開発のための主要な変数:
 
-| 変数                   | 開発のデフォルト         | 説明                      |
-| ---------------------- | ------------------------ | ------------------------- |
-| `PORT`                 | `20128`                  | サーバーポート            |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | フロントエンドのベースURL |
-| `JWT_SECRET`           | (起動時に生成)           | JWT署名の秘密             |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | 初回ログインパスワード    |
-| `APP_LOG_LEVEL`        | `info`                   | ログの詳細レベル          |
+| 変数                   | 開発のデフォルト         | 説明                                                                                                                                                                   |
+| ---------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | サーバーポート                                                                                                                                                         |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | フロントエンドのベースURL                                                                                                                                              |
+| `JWT_SECRET`           | (起動時に生成)           | JWT署名の秘密                                                                                                                                                          |
+| `INITIAL_PASSWORD`     | _(未設定)_               | オプションの初回起動パスワード。オンボーディング ウィザードでは未設定のままにしておきます (オフループバックのログにワンタイム ブートストラップ トークンを記録します)。 |
+| `APP_LOG_LEVEL`        | `info`                   | ログの詳細レベル                                                                                                                                                       |
 
 ### ダッシュボードの設定
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 取材メモ:
 
 - `npm run test:coverage` `c8`を実行する前に`coverage/`をクリアします。これは、メインユニットのテストスイートのソースカバレッジを測定し、 `tests/**`を除外し、 `open-sse/**`を含みます。
-- プル リクエストはカバレッジ ゲートを維持する必要があります**60%+** statements/lines/functions/branches
+- その`--check-coverage`フラグは 60% statements/lines/functions/branches.を強制します。これは、 [`AGENTS.md`](../../../AGENTS.md)のハード ルール 9 の絶対的な下限であり、プル リクエストを決定する基準ではありません。
+- ブロッキング バーはカバレッジ ラチェット、つまりCIによって判断される[`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json)の`coverage.*`メトリクスです。**カバレッジ**チェック。現在の値をドキュメントからではなく、そのファイルから読み取ります。リリースでは、 `npm run quality:ratchet -- --update`を使用して値が強化されています。 60% のフロアを通過しても、ラチェットが失敗する可能性があります。
+- 一般的な開発マシンでは、モノリシック`npm run test:coverage`完了しない可能性があります。スイート全体が数十ギガバイトの生の V8 カバレッジを書き込み、 `c8`実行の最後にそのすべてをフォールドします。 CIそのようには実行しません。各ユニット シャードは独自のカバレッジを折りたたみ、カバレッジ ジョブはシャードの結果を 1 つのレポートに結合します ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) 、セクション「ユニット カバレッジ: シャードごとにマージされる」および「カバレッジ ラチェットは`test-coverage`で実行される」)。
+- プル リクエストを決定する結果を読み取るには、そのリクエストを開きます。**カバレッジ**チェック。ジョブ概要にはカバレッジ レポートとラチェット結果が含まれ、 `coverage-report`アーティファクトには`coverage-summary.json`および`coverage-report.md`が含まれます。ジョブは、すべてのユニット シャードが実行されて通過した場合にのみ実行されます。ドラフト プル リクエスト、プル リクエストで、 CIはコード変更なし、またはレッド シャードの後として分類されます。**カバレッジ**スキップされたものとして表示され、概要やアーティファクトは表示されません。コードを変更し、このリポジトリのブランチから開かれた非ドラフトのプル リクエストでは、**PR取材コメント**ジョブはレポートをコメントとして投稿します。カバレッジが実行されなかった場合、そのコメントはカバレッジ アーティファクトが利用できなかったことを示します。
 - PR `src/`、 `open-sse/`、 `electron/`、または`bin/`の実稼働コードを変更する場合、同じPR内の自動テストを追加または更新する必要があります
 - `npm run coverage:report`最新のカバレッジ実行からファイルごとの詳細なレポートを出力します。
 - `npm run test:coverage:legacy`履歴比較のために古いメトリックを保存します。
@@ -219,7 +222,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ### プルリクエストの要件
 
-PRを開く前に、[コントリビューション ゴールデン パス](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)を使用して、変更した内容に対してフォーカスされたループを実行します。完全なユニット スイート (4 つのCIシャード)、 Vitest、** 60%+**カバレッジ ゲートと運用ビルドはCIの責任であり、それらをローカルで実行する— 、 PRチェックがまだ提供していないシグナルを追加しません。また、小規模なマシンではホスト (#8084) を飽和させる可能性があります。
+PRを開く前に、[コントリビューション ゴールデン パス](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)を使用して、変更した内容に対してフォーカスされたループを実行します。完全なユニット スイート ( CIでシャード化、 [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md)参照)、 Vitest、カバレッジ フロアとラチェット (上記の「カバレッジ ノート」を参照)、および実稼働ビルドはCIの責任です。 それらをローカルで実行する— PRチェックがまだ提供していないシグナルを追加しません。また、小規模なマシンではホスト (#8084) を飽和させる可能性があります。
 
 - 変更をカバーするテスト ファイルを実行します: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - `npm run lint`を実行する
@@ -231,7 +234,7 @@ PRを開く前に、[コントリビューション ゴールデン パス](docs
 現在のテストステータス:** 122 個の単体テスト ファイル**カバー:
 
 - プロバイダーのトランスレーターとフォーマット変換
-- レート制限、サーキットブレーカー、および回復力
+- レート制限、サーキットブレーカー、および復元力
 - セマンティック キャッシュ、冪等性、進行状況の追跡
 - データベース操作とスキーマ (21 DBモジュール)
 - OAuthフローと認証
@@ -419,7 +422,7 @@ OAuth 認証情報を `src/lib/oauth/constants/oauth.ts` に、サービスを `
 - [ ] エラーレスポンスは `buildErrorBody()` / `sanitizeErrorMessage()` を経由している — レスポンス本文に未加工のスタックトレースが含まれていない（[`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) を参照）
 - [ ] シェルコマンド（`exec` / `spawn`）には、文字列補間ではなく `env` を介してランタイム値を渡している
 - [ ] すべての入力が Zod スキーマで検証されている
-- [ ] ユーザー向けの変更について、`changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` 配下に Changelog の**フラグメント**が追加されている（[`changelog.d/README.md`](./changelog.d/README.md) を参照）— `CHANGELOG.md` を直接編集してはならない。フラグメントはリリース時に集約され、PR 間で競合することはない
+- [ ] ユーザー向けの変更について、`changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` 配下に Changelog の**フラグメント**が追加されている（[`changelog.d/README.md`](../../../changelog.d/README.md) を参照）— `CHANGELOG.md` を直接編集してはならない。フラグメントはリリース時に集約され、PR 間で競合することはない
 - [ ] ドキュメントが更新されている（該当する場合）
 - [ ] 新しい CodeQL / Secret-Scanning アラートが発生していない、または各アラートが関連する `docs/security/` ドキュメントを参照した技術的根拠とともに却下されている
 - [ ] 子プロセスを起動するルート（`/api/mcp/`、`/api/cli-tools/runtime/`）が `src/server/authz/routeGuard.ts` 内で `isLocalOnlyPath()` として分類されている — [厳守ルール #15](docs/security/ROUTE_GUARD_TIERS.md) を参照

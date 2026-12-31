@@ -1,1 +1,0 @@
-- **feat(resilience):** expose per-request and per-attempt phase timing (target selection, first upstream byte, first parsed/forwarded output, empty-turn classifier runs, retry decisions and dispatch delay) on call-log rows, and forward client-visible reasoning/output frames before the buffered empty-turn classifier waits for stream completion

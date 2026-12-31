@@ -23,6 +23,8 @@ const streak = await import("../../open-sse/services/accountFallback/postOutputF
 const { createPassthroughStreamWithLogger } = await import("../../open-sse/utils/stream.ts");
 const { createStreamTiming, streamEmittedOutput } =
   await import("../../open-sse/utils/streamTiming.ts");
+const { readPhaseTimingSnapshot, runWithPhaseAttemptContext } =
+  await import("../../open-sse/utils/phaseTiming.ts");
 
 test.after(() => {
   core.resetDbInstance();
@@ -204,4 +206,31 @@ test("flag on: a lone 5xx after late output stays request-scoped (no model locko
 
 test("flag off: a lone 5xx after late output keeps the release model lockout", async () => {
   assert.equal(await lateOutputFailureLocksModel("false"), true);
+});
+
+test("probeLateOutput records the earliest skipped chunk's epoch time in the phase snapshot", () => {
+  const realDateNow = Date.now;
+  let epoch = 5_000;
+  Date.now = () => epoch;
+  try {
+    const snapshot = runWithPhaseAttemptContext(() => {
+      withFakeClock((advance) => {
+        const timing = createStreamTiming({ probeLateOutput: true });
+        for (let i = 0; i < 209; i++) {
+          advance(10);
+          epoch += 10;
+          timing.observeOutput(bytes(i < 199 ? silentFrame(i) : contentFrame(i)));
+        }
+      });
+      return readPhaseTimingSnapshot();
+    });
+    assert.ok(snapshot);
+    assert.equal(
+      snapshot.firstForwardedOutputAt,
+      7_000,
+      "phase time must match the backfilled first output chunk (chunk 199), not the probe at chunk 208"
+    );
+  } finally {
+    Date.now = realDateNow;
+  }
 });

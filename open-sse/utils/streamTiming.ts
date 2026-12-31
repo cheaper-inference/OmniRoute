@@ -144,7 +144,7 @@ export interface StreamTimingOptions {
   probeLateOutput?: boolean;
 }
 
-type SkippedChunk = { bytes: Uint8Array; at: number };
+type SkippedChunk = { bytes: Uint8Array; at: number; wallAt: number };
 
 export function createStreamTiming(options: StreamTimingOptions = {}): StreamTiming {
   const outputDecoder = new TextDecoder();
@@ -221,7 +221,7 @@ export function createStreamTiming(options: StreamTimingOptions = {}): StreamTim
       observedChunks += 1;
       const at = performance.now();
       if (observed % OUTPUT_PROBE_STRIDE !== 0) {
-        skippedSinceProbe.push({ bytes, at });
+        skippedSinceProbe.push({ bytes, at, wallAt: Date.now() });
         return;
       }
       if (!carriesOutput(bytes)) {
@@ -231,7 +231,7 @@ export function createStreamTiming(options: StreamTimingOptions = {}): StreamTim
       const earliest = skippedSinceProbe.find((chunk) => carriesOutput(chunk.bytes));
       skippedSinceProbe.length = 0;
       this.firstOutputAt = earliest ? earliest.at : at;
-      notePhaseFirstForwardedOutput(Date.now());
+      notePhaseFirstForwardedOutput(earliest ? earliest.wallAt : Date.now());
     },
     markInterrupted() {
       this.interrupted = true;

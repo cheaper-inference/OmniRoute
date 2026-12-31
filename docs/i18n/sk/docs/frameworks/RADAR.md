@@ -4,21 +4,13 @@
 
 ---
 
-> **Zdroj pravdy:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Hranica dôkazov pre hosťovanú službu:** pravidlá na strane servera opísané v tomto dokumente boli overené
-> 2026-09-01 voči zámerne privátnemu serveru Radar na presnej revízii
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Táto implementácia nie je distribuovaná v
-> tomto OSS repozitári; dostupnosť hosťovanej služby zostáva samostatným prevádzkovým stavom.
+> **Zdroj pravdy:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Hranica dôkazov hostených služieb:** tu opísané pravidlá na strane servera boli overené 18. 12. 2026 proti zámerne súkromnému serveru Radar v presnej revízii `main@13c768c1649439566a4979a67dc0b388df09d224`. Táto implementácia nie je distribuovaná v tomto úložisku OSS ; hostovaná dostupnosť zostáva samostatným prevádzkovým stavom.
+>
+> **Verejná stránka:** [radar.omniroute.online](https://radar.omniroute.online/) zobrazuje živý katalóg v angličtine s úplnou tabuľkou na [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). Portugalská stránka je [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-Radar je **voliteľný doplnok**, ktorý na základ vydania (`FREE_MODEL_BUDGETS` v
-`open-sse/config/freeModelCatalog.data.ts`) vrství podpísaný, čerstvo kurátorovaný katalóg
-bezplatných modelov. Existuje preto, že prostredie bezplatnej úrovne sa mení
-rýchlejšie než frekvencia vydávaní — poskytovatelia medzi vydaniami pridávajú, zmenšujú
-alebo rušia bezplatné kvóty a základný katalóg možno obnoviť iba pri vydaní novej verzie.
+Radar je** voliteľný doplnok** ktorý prekrýva podpísaný, čerstvo pripravený katalóg bezplatných modelov na vrchole základnej línie vydania (`FREE_MODEL_BUDGETS` v `open-sse/config/freeModelCatalog.data.ts`). Existuje, pretože prostredie voľnej úrovne sa pohybuje rýchlejšie, ako poskytovatelia kadencie vydania — pridávajú, zmenšujú alebo rušia bezplatné kvóty medzi vydaniami a základný katalóg je možné obnoviť len pri odoslaní novej verzie.
 
-Katalóg vydania je dostupný bez označenia GitHubu hviezdičkou. Radar obnovuje limity a
-stav v čase čítania a medzi vydaniami môže pridávať novo objavené modely. Prevádzkovatelia
-môžu modely lokálne skryť a obnoviť. Pozrite si [Pravidlá zlúčenia prekrytia v čase čítania](#read-time-overlay-merge-rules).
+Katalóg vydania je k dispozícii bez hviezdičky GitHub. Radar obnovuje limity a stav v čase čítania a môže medzi vydaniami pridávať novoobjavené modely. Operátori môžu skryť a obnoviť modely lokálne. Pozrite si [pravidlá zlučovania prekrytí v čase čítania](#read-time-overlay-merge-rules).
 
 ---
 
@@ -183,175 +175,160 @@ zostane neaktívna.
 
 ---
 
-## Model zabezpečenia
+## Bezpečnostný model
 
-### Podpis Ed25519 nad presnými bajtmi
+### Podpis Ed25519 cez presné bajty
 
-Obsah feedu je podpísaný pomocou Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) overuje podpis nad **presnými bajtmi odpovede** prijatými
-cez sieť — obsah sa pred overením nikdy znova neserializuje, takže opätovné kódovanie
-bajt za bajtom nemôže potichu zneplatniť ani obísť kontrolu podpisu.
-Zlyhanie overenia (`invalid_signature`) preruší synchronizáciu skôr, než sa obsah vôbec
-spracuje alebo uloží do vyrovnávacej pamäte.
+Užitočné zaťaženie informačného kanála je podpísané s Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) overí podpis nad** presná odpoveď bajtov** prijaté po drôte — užitočné zaťaženie sa pred overením nikdy znovu nesériovo nerobí, takže opätovné kódovanie po bajtoch nemôže v tichosti zrušiť alebo obísť kontrolu podpisu. Zlyhanie overenia (`invalid_signature`) preruší synchronizáciu skôr, ako sa dáta analyzujú alebo uložia do vyrovnávacej pamäte.
 
-### Pripnutý verejný kľúč + rotácia
+### Pripnuté otočenie verejného kľúča +
 
-Overovacie verejné kľúče sú pripnuté v `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Kľúč, ktorý podpisuje dnes, je uvedený ako prvý, a offline
-rezervný kľúč je už pripnutý za ním, takže rotácia nemusí čakať na vydanie novej verzie
-klienta. Feed sa overí, keď jeho podpis prijme ktorýkoľvek pripnutý kľúč. Pri rotácii sa
-nový podpisový kľúč presunie na začiatok a starý zostane, kým sa znova nepodpíšu všetky
-uložené feedy. `RADAR_FEED_PUBKEY` nahrádza celé pole, takže fork nezdedí rezervný kľúč.
+Overovacie verejné kľúče sú pripnuté v `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Kľúč, ktorý sa podpisuje dnes, je na prvom mieste a za ním je už pripnutý offline rezervný kľúč, takže rotácia nečaká na vydanie klienta. Informačný kanál overí, keď ktorýkoľvek pripnutý kľúč prijme svoj podpis. Pri rotácii sa nový podpisový kľúč presunie dopredu a starý zostane, kým sa znova nepodpíše každý informačný kanál vo vyrovnávacej pamäti. `RADAR_FEED_PUBKEY` nahradí celé pole, takže vidlica nededí rezervný kľúč.
 
-### Premenné prostredia vhodné pre forky
+### Prepisy prostredia šetrné k vidliciam
 
-Dve premenné prostredia umožňujú fork-om a používateľom prevádzkujúcim vlastnú inštanciu
-nasmerovať klienta na vlastný feed namiesto predvolenej služby OmniRoute — pozrite si
-časť [Ako hostovať vlastný feed](#ako-hostovať-vlastný-feed) nižšie:
+Dve premenné env umožňujú forkom a vlastným hostiteľom nasmerovať klienta na ich vlastný informačný kanál namiesto predvolenej služby OmniRoute — pozrite si [časť Ako samostatne hostiť informačný kanál](#how-to-self-host-a-feed) nižšie:
 
-| Premenná            | Účel                                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Prepíše základnú URL feedu (predvolené `https://radar.omniroute.online`).                               |
-| `RADAR_FEED_PUBKEY` | Prepíše pripnutý verejný kľúč (base64-DER SPKI alebo PEM) a nahradí vstavané pole týmto jediným kľúčom. |
+| Var                 | Účel                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Prepíše základ informačného kanála URL (predvolené `https://radar.omniroute.online`).                         |
+| `RADAR_FEED_PUBKEY` | Prepíše pripnutý verejný kľúč (base64-DER SPKI alebo PEM), pričom nahradí vstavané pole týmto jediným kľúčom. |
 
-### Minimálna verzia
+### Verzia podlaha
 
-`syncRadar()` odmietne stiahnutý feed, ktorého `version` nie je striktne novšia než
-aktuálne uložená verzia (`compareVersions()`, porovnanie vo formáte `YYYY.MM.DD.n`
-oddelenom bodkami) — `{ status: "stale" }`. Tým sa zabráni tomu, aby napadnutý alebo
-nesprávne nakonfigurovaný koncový bod feedu vrátil klienta na starší obsah s iným
-podpisom.
+`syncRadar()` porovnáva podpísaný `version` prevzatého katalógu s verziou uloženou vo vyrovnávacej pamäti. `compareVersions()` číta `YYYY.MM.DD.n` jednu číselnú zložku naraz. Vyššia verzia nahrádza vyrovnávaciu pamäť. Staršia alebo rovnaká verzia vráti `{ status: "stale" }` a užitočné zaťaženie vo vyrovnávacej pamäti zostane. To bráni napadnutému alebo nesprávne nakonfigurovanému koncovému bodu informačného kanála vrátiť klienta späť k staršiemu užitočnému zaťaženiu. Rovnaká verzia podávaná s rovnakou úrovňou stále obnovuje `fetchedAt`.
 
-### Dva dátumy a dôvod, prečo sa uchovávajú oba
+Dva prípady kompatibility nahradia vyrovnávaciu pamäť na podlahe alebo pod ňou:
 
-Uložený feed obsahuje dva odlišné dátumy a ich zámena je presne dôvodom, prečo sa
-uchovávajú oba:
+- Katalóg slúžiaci ako `community` nahrádza katalóg `live` uložený vo vyrovnávacej pamäti, aj keď je jeho verzia staršia.
+- Katalóg schémy v2 nahrádza katalóg schém v1 uložený vo vyrovnávacej pamäti rovnakou verziou a obsluhovanou vrstvou.
 
-| Pole          | Pochádza z              | Na čo odpovedá                                 |
-| ------------- | ----------------------- | ---------------------------------------------- |
-| `generatedAt` | podpísané telo feedu    | aké staré sú **údaje**                         |
-| `fetchedAt`   | hodiny tejto inštalácie | kedy táto inštalácia naposledy potvrdila cache |
+### Dva dátumy a prečo sa oba uchovávajú
 
-Feed stiahnutý pred niekoľkými minútami môže obsahovať údaje staré niekoľko týždňov,
-takže samotné `fetchedAt` nedokáže operátorovi povedať, či je prekrytie aktuálnejšie
-než základ, na ktorom spočíva. Obe hodnoty sa uchovávajú v `radar_feed_cache`, vracajú
-sa v `getRadarCatalog().meta` a samostatne sa uvádzajú v `GET /api/radar/status`.
-Riadok uložený pred existenciou stĺpca `generated_at` (migrácia 163) sa načíta ako
-`null` — neznáma hodnota zostane neznáma namiesto toho, aby sa použil čas načítania.
-`radar_referrals_cache` má vlastný `generated_at` od migrácie 142.
+Informačný kanál uložený vo vyrovnávacej pamäti obsahuje dva odlišné dátumy a ich zmätenie je základom uchovávania oboch:
 
-Vyššie uvedená minimálna verzia porovnáva `version`, nie žiadny z týchto dátumov.
+| Pole          | Pochádza z              | Odpovede                                                    |
+| ------------- | ----------------------- | ----------------------------------------------------------- |
+| `generatedAt` | podpísané telo krmiva   | aký starý je** údajov** je                                  |
+| `fetchedAt`   | hodiny tejto inštalácie | kedy táto inštalácia naposledy potvrdila vyrovnávaciu pamäť |
 
-Riadiaci panel zobrazuje `Last fetched`. Cache ponúk a Intel uchovávajú iba
-`fetchedAt`, takže ich položky v `GET /api/radar/status` neobsahujú `generatedAt`.
+Informačný kanál načítaný pred minútami môže obsahovať niekoľko týždňov staré údaje, takže samotný `fetchedAt` nedokáže operátorovi povedať, či je prekrytie novšie ako základná línia, na ktorej sa nachádza. Obidve sú zachované v `radar_feed_cache`, vrátené `getRadarCatalog().meta` a hlásené samostatne pomocou `GET /api/radar/status`. Riadok uložený do vyrovnávacej pamäte predtým, ako existoval stĺpec `generated_at` (migrácia 163), sa číta späť, pretože `null` — neznáme zostáva neznáme, a nie požičiava si čas načítania. `radar_referrals_cache` si ponechal svoj vlastný `generated_at` od migrácie 142.
 
-### Validácia schémy
+Verzia o poschodí vyššie porovnáva `version`, nie žiadny dátum.
 
-Stiahnuté bajty sa po overení podpisu spracujú a overia oproti
-`RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, schéma Zod). Nezhoda schémy vráti `{ status: "invalid_schema" }`
-a cache zostane nezmenená. Uložený obsah sa pri každom čítaní (`getRadarCatalog()`) znova
-preventívne overí — poškodený alebo ručne upravený riadok cache sa namiesto poskytnutia
-použije ako základná hodnota.
+Na prístrojovej doske sa zobrazuje `Last fetched`. Ponuky a vyrovnávacie pamäte Intel ukladajú iba `fetchedAt`, takže ich položky v `GET /api/radar/status` vynechávajú `generatedAt`.
 
-### Limit veľkosti odpovede (10 MB)
+### Overenie schémy
 
-`syncRadar()` uplatňuje **pevný limit 10 MB** na telo odpovede feedu — podpísaný feed je
-JSON dokument s veľkosťou v rádoch KB, takže čokoľvek nad tento limit poukazuje na
-nesprávne nakonfigurovaný alebo škodlivý `RADAR_FEED_URL` (prípadne na zdroj poskytujúci
-odpad), nie na legitímny katalóg. Vynucovanie prebieha v dvoch vrstvách:
+Stiahnuté bajty sú analyzované a overené podľa `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, schéma Zod )** po** overenie podpisu. Nesúlad schémy vráti `{ status: "invalid_schema" }` a vyrovnávacia pamäť zostane nedotknutá. Užitočné zaťaženie uložené vo vyrovnávacej pamäti sa znova defenzívne overí pri každom čítaní (`getRadarCatalog()`) — poškodený alebo ručne upravený riadok vyrovnávacej pamäte sa vráti späť na základnú líniu namiesto toho, aby bol obsluhovaný.
 
-1. Predbežná kontrola `Content-Length` úplne preskočí čítanie tela, keď hlavička už
-   deklaruje hodnotu nad limitom.
-2. Kontrola priebežného súčtu počas čítania tela vynucuje limit aj vtedy, keď
-   `Content-Length` chýba alebo uvádza menšiu skutočnú veľkosť — samotnej hlavičke sa
-   nikdy nedôveruje. Spojenie nahromadených častí zachová presné bajty potrebné na
-   neskoršiu kontrolu podpisu Ed25519.
+### Obmedzenie veľkosti odozvy (10 MB)
 
-Prekročenie limitu vráti `{ status: "too_large" }` a cache zostane nezmenená,
-rovnako ako pri všetkých ostatných zlyhaniach synchronizácie bez deštruktívnych účinkov
-(`invalid_signature`, `invalid_schema`, `stale`).
+`syncRadar()` presadzuje a** 10 MB tvrdá čiapka** v tele odpovede informačného kanála — je podpísaný informačný kanál dokumentom JSON s veľkosťou KB, takže všetko, čo je mimo tohto bodu, poukazuje na nesprávne nakonfigurované alebo nepriateľské `RADAR_FEED_URL` (alebo na odpadky slúžiace proti prúdu), nie na legitímny katalóg. Výkon je dvojvrstvový:
+
+1. Kontrola pred výstupom `Content-Length` úplne preskočí čítanie tela, keď hlavička už deklaruje hodnotu nad čiapkou.
+2. Priebežná celková kontrola pri čítaní tela presadzuje obmedzenie, aj keď `Content-Length` chýba alebo je podhodnotená skutočná veľkosť — hlavička sama o sebe nikdy nie je dôveryhodná. Reťazením nahromadených kúskov sa zachovajú presné bajty potrebné na následnú kontrolu podpisu Ed25519.
+
+Prekročenie limitu vráti `{ status: "too_large" }` a ponechá vyrovnávaciu pamäť nedotknutú podľa rovnakého nedeštruktívneho vzoru ako pri každom inom zlyhaní synchronizácie (`invalid_signature`, `invalid_schema`, `stale`).
+
+---
+
+## Zmluva o hosťovaní a krmive
+
+Oficiálny hostiteľ radaru je statická stránka. Zverejňuje podpísané súbory JSON a neprijíma žiadne rozhodnutie o ich obsahu na základe žiadosti. OmniRoute overuje podpis Ed25519 cez presné bajty odpovede predtým, ako analyzuje alebo ukladá informačný kanál do vyrovnávacej pamäte. Pozrite si [časť Bezpečnostný model](#security-model).
+
+Hostiteľ informačného kanála odpovedá na tieto požiadavky. Vyžaduje sa iba katalóg.
+
+| Žiadosť                     | Čo číta OmniRoute                                                 |
+| --------------------------- | ----------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Podpísaný katalóg bezplatných modelov.                            |
+| `GET /v1/referrals/latest`  | Informačný kanál podpísaných odkazov na sprostredkovanie.         |
+| `GET /v1/promotions/latest` | Podpísaný informačný kanál propagácií.                            |
+| `GET /v1/offers/latest`     | Podpísané dedičstvo ponúka informačný kanál.                      |
+| `GET /v1/intel/latest`      | Podpísaný informačný kanál Intel.                                 |
+| `GET /health`               | Stav hviezdnej brány v `starGate`. Táto odpoveď nie je podpísaná. |
+
+Zmluva používa tri hlavičky.
+
+| Hlavička                     | Smer                  | Zmluva                                                                                            |
+| ---------------------------- | --------------------- | ------------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | odpoveď               | Base64 Ed25519 podpis presných bajtov tela na každom podpísanom kanáli.                           |
+| `x-omniroute-feed-tier`      | odpoveď               | Štítok kompatibility. Pozrite si [úrovne](#tiers-community-and-live).                             |
+| `x-omniroute-radar-schema`   | Požiadavka na katalóg | OmniRoute posiela `2`. Oficiálny hostiteľ poskytuje rovnaký súbor schémy v2 s ním alebo bez neho. |
+
+### Verzie a kadencia publikácie
+
+Oficiálny vydavateľ odvodzuje katalóg `version` z minúty vydania UTC. Formát je `YYYY.MM.DD.n`, kde `n` je 100 plus minúty uplynuté od polnoci UTC. Neskoršia minúta poskytuje vyššiu verziu, takže každá publikácia prejde [hranicou verzie,](#version-floor) aj keď sa údaje katalógu nezmenili. Oficiálny hostiteľ publikuje aspoň raz denne.
+
+Po prihlásení OmniRoute každú hodinu kontroluje vek svojich vyrovnávacích pamätí. Stiahne katalóg, staršie ponuky a Intel znova po 24 hodinách. Odporúčania a propagácie majú šesťhodinové okno.
+
+### Prídavné katalógové polia
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` a `priceReference` sú voliteľné doplnky do katalógu. Ak niektorý z nich zlyhá pri overení, klient ho považuje za neprítomný a informačný kanál stále prijme. `priceReference` je objekt s dvoma kladnými číslami, `yearlyUsd` a `lifetimeUsd` a dátumom `checkedAt` vo formáte `YYYY-MM-DD`.
+
+### Riadky s bránami
+
+Oficiálny vydavateľ uvádza riadok katalógu, ktorý uvádza `gates` a `budget.kind` `rate_only`, ktorý nemá žiadne mesačné prídely. Keď je ohraničená kvóta známa, riadok ju uvádza samostatne v `gatedTokensPerMonth`, s voliteľným `gatedPoolId`. OmniRoute použije túto sumu iba vtedy, ak má riadok inú bránu ako `new-accounts-only`.
 
 ---
 
 ## Úrovne: `community` a `live`
 
-Schéma katalógu akceptuje hodnoty `community` a `live`. Staršie feedy môžu stále poskytovať
-snapshot `community`. Keď je aktívne vynucovanie hviezdičiek, požiadavka na live feed
-vyžaduje platný pass. Ak služba požiadavku zamietne pre chýbajúci platný pass,
-synchronizácia môže vrátiť `star_required` a zachovať existujúcu vyrovnávaciu pamäť.
+Statický hostiteľ publikuje jeden podpísaný súbor na informačný kanál. Každý klient, ktorý môže načítať informačný kanál, dostane rovnaký obsah. Úroveň je označenie kompatibility. Hostiteľ posiela `community` s katalógom a odporúčaniami a `live` s akciami, staršími ponukami a Intel. Katalógová schéma stále akceptuje obe hodnoty.
 
-### Ako OmniRoute číta poskytovanú úroveň
+Keď je aktívne presadzovanie hviezdičkami, žiadosť o informačný kanál s hviezdičkou vyžaduje platný prístup. Ak služba odmietne požiadavku z dôvodu chýbajúceho platného preukazu, synchronizácia môže vrátiť `star_required` a ponechať existujúcu vyrovnávaciu pamäť.
 
-`syncRadar()` prijíma hodnotu `community` alebo `live` z hlavičky odpovede
-`x-omniroute-feed-tier`. Ak hlavička chýba alebo je neplatná, použije pole
-`tier` v podpísanom tele. OmniRoute ukladá vyriešenú hodnotu do vyrovnávacej pamäte a zobrazuje ju na dashboarde.
+### Ako OmniRoute číta obsluhovanú vrstvu
+
+Obsluhovaná vrstva pochádza z hlavičky odpovede `x-omniroute-feed-tier`. Na oficiálnom hostiteľovi je podpísaný text katalógu `live` a hlavička `community`. OmniRoute verí hlavičke.
+
+Pre katalóg a odporúčania `parseServedTierHeader()` akceptuje `community` alebo `live`. Ak hlavička chýba alebo je neplatná, čítačka katalógu použije pole `tier` podpísaného tela a čítačka odkazov `community`. OmniRoute uloží vyriešenú hodnotu do vyrovnávacej pamäte a zobrazí ju na paneli.
+
+Promá vyžadujú `live` v hlavičke a vrátia `wrong_tier` pre akúkoľvek inú hodnotu. Legacy ponúka a Intel nečíta hlavičku. Uložia `live` keď prijmú podpísaný informačný kanál.
+
+---
 
 ## Odomknutie hviezdičkou
 
-Kanál `GET /health` uvádza `starGate` s hodnotami `mode` (`off` alebo `enforce`) a
-`enforceAfter` (časová pečiatka alebo `null`). Brána je momentálne `off`. Prístup sa
-zmení až vtedy, keď server kanála nastaví `mode` na `enforce` a nastane časová
-pečiatka `enforceAfter`. Ak je `enforceAfter` nastavené na `null`, vynucovanie sa
-začne okamžite.
+`GET /health` informačného kanála hlási `starGate` so `mode` (`off` alebo `enforce`) a `enforceAfter` (časová pečiatka alebo `null`). Prístup sa zmení iba vtedy, keď server informačných kanálov nastaví `mode` na `enforce` a dosiahne sa akákoľvek časová značka `enforceAfter`. Keď je `enforceAfter` nastavený na `null`, presadzovanie sa začne okamžite.
 
-Po začatí vynucovania vyžadujú živé aktualizácie katalógu, propagačné akcie, ponuky
-a Intel hviezdičku pri [repozitári OmniRoute na GitHube](https://github.com/cheaper-inference/OmniRoute).
-Verejné stránky, súhrny katalógu a metodika, odporúčania a stav kanála sú dostupné
-bez hviezdičky. Katalóg vydania zostáva tiež dostupný. Smerovanie,
-`/v1/models` a `auto` používajú katalóg vydania.
+Po spustení presadzovania vyžadujú aktualizácie živého katalógu, propagačné akcie, ponuky a Intel hviezdičku na [úložisku OmniRoute GitHub](https://github.com/cheaper-inference/OmniRoute). Verejné stránky, súčty a metodika katalógu, odporúčania a stav krmiva sú otvorené bez hviezdičky. K dispozícii je aj katalóg verzií. Smerovanie, `/v1/models` a `auto` používajú katalóg vydania.
 
-### Autorizácia a overenie
+### Autorizovať a overovať
 
-1. Keď sa zobrazí karta odomknutia, vyberte **Unlock with GitHub** na paneli Radar alebo Free Tiers. V termináli spustite `omniroute radar star`.
-2. Zadajte zobrazený kód na [github.com/login/device](https://github.com/login/device)
-   a autorizujte zariadenie. Proces zariadenia GitHub nevyžaduje žiadne rozsahy OAuth.
-3. OmniRoute odošle token na server kanála Radar. Radar skontroluje vašu hviezdičku
-   a vráti podpísaný prístup. Panel zopakuje synchronizáciu, keď kontrola uspeje
-   a synchronizácia je povolená. Ak Radar hviezdičku nenájde, pridajte hviezdičku
-   repozitáru a vyberte **Check again** alebo použite `--recheck`, aby ste znova
-   použili uložený token.
+1. Vyberte** Odomknite pomocou GitHub** na palubnej doske Radar alebo Free Tiers, keď sa zobrazí karta odomknutia. V termináli spustite `omniroute radar star`.
+2. Zadajte zobrazený kód na [github.com/login/device](https://github.com/login/device) a autorizujte zariadenie. Tok zariadení GitHub nevyžaduje žiadne rozsahy OAuth.
+3. OmniRoute odošle token do informačného servera radaru. Radar skontroluje vašu hviezdu a vráti podpísaný preukaz. Keď je kontrola úspešná a synchronizácia je povolená, ovládací panel sa znova pokúsi o synchronizáciu. Ak Radar nemôže nájsť hviezdu, označte úložisko hviezdičkou a vyberte** Skontrolujte znova** alebo použite `--recheck` na opätovné použitie uloženého tokenu.
 
-OmniRoute volá `POST https://github.com/login/device/code` na vyžiadanie kódu a
-`POST https://github.com/login/oauth/access_token` na získanie tokenu. Radar
-vykonáva kontrolu hviezdičky repozitára na svojom serveri kanála. Počas
-synchronizácie sa OmniRoute pokúsi obnoviť prístup v prípade blížiaceho sa
-vypršania alebo po tom, ako kanál oznámi jeho vypršanie.
+OmniRoute zavolá `POST https://github.com/login/device/code` na vyžiadanie kódu a `POST https://github.com/login/oauth/access_token` na vyžiadanie tokenu. Radar sa stará o hviezdnu kontrolu úložiska na svojom informačnom serveri. Počas synchronizácie sa OmniRoute pokúša obnoviť povolenie tesne pred vypršaním platnosti alebo po tom, čo informačný kanál nahlási, že platnosť vypršala.
 
-### Ukladanie a odstránenie
+### Skladovanie a vyberanie
 
-OmniRoute ukladá prístup, token GitHubu, prihlasovacie meno a čas vypršania prístupu
-do lokálnej tabuľky SQLite `radar_settings`. Ak je nakonfigurovaný
-`STORAGE_ENCRYPTION_KEY`, prístup a token šifruje pri uložení. Bez tohto kľúča ich
-ukladá ako obyčajný text. Server kanála token ani prístup neuchováva.
+OmniRoute ukladá povolenie, token GitHub, prihlásenie a skončenie platnosti priechodu v lokálnej tabuľke SQLite `radar_settings`. Keď je nakonfigurovaný `STORAGE_ENCRYPTION_KEY`, zašifruje priechod a token v pokoji. Bez tohto kľúča ich uloží ako obyčajný text. Informačný server neuchováva token ani neprejde.
 
-Ak chcete odstrániť autorizáciu, spustite `omniroute radar star --forget` alebo
-odošlite autentifikovanú požiadavku `DELETE /api/radar/star` na panel. Obe možnosti
-vymažú uložený prístup a token spolu s prihlasovacím menom a časom vypršania
-prístupu. Ich vymazanie spôsobí aj vypnutie synchronizácie Radar.
+Ak chcete odstrániť autorizáciu, spustite `omniroute radar star --forget` alebo odošlite overené `DELETE /api/radar/star` na dashboard. Obaja vymažú uložený preukaz a token spolu s prihlásením a vypršaním platnosti. Vypnutím synchronizácie radaru sa tiež vymažú.
 
-### Možnosti CLI
+### možnosti CLI
 
-| Option      | Behavior                                                     |
-| ----------- | ------------------------------------------------------------ |
-| `--status`  | Zobrazí aktuálny stav odomknutia.                            |
-| `--forget`  | Vymaže lokálnu autorizáciu.                                  |
-| `--recheck` | Znova overí hviezdičku pomocou uloženého tokenu.             |
-| `--json`    | Zapíše výsledok ako JSON. Výzvu zariadenia odošle na stderr. |
+| Možnosť     | Správanie                                                      |
+| ----------- | -------------------------------------------------------------- |
+| `--status`  | Zobrazte aktuálny stav odomknutia.                             |
+| `--forget`  | Vymažte miestnu autorizáciu.                                   |
+| `--recheck` | Znova overte hviezdu pomocou uloženého tokenu.                 |
+| `--json`    | Výsledok zapíšte ako JSON. Pošlite výzvu zariadenia na stderr. |
 
-Pri jednom spustení použite jednu z možností `--status`, `--forget` alebo
-`--recheck`. `--json` možno kombinovať s ktoroukoľvek z nich.
+Pre každé vyvolanie použite jeden z `--status`, `--forget` alebo `--recheck`. `--json` je možné kombinovať s ktorýmkoľvek z nich.
 
-### Lokálne trasy panela
+### Trasy miestnej palubnej dosky
 
 Tieto trasy vyžadujú autentifikáciu a povolený príznak `RADAR_ENABLED`.
 
-| Method   | Route                     | Behavior                                               |
-| -------- | ------------------------- | ------------------------------------------------------ |
-| `POST`   | `/api/radar/star/start`   | Spustí autorizáciu zariadenia a vráti kód používateľa. |
-| `POST`   | `/api/radar/star/poll`    | Zisťuje stav autorizácie a overí hviezdičku.           |
-| `POST`   | `/api/radar/star/recheck` | Overí hviezdičku pomocou uloženého tokenu.             |
-| `DELETE` | `/api/radar/star`         | Vymaže uloženú autorizáciu.                            |
+| Metóda   | Trasa                     | Správanie                                                   |
+| -------- | ------------------------- | ----------------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Spustite autorizáciu zariadenia a vráťte používateľský kód. |
+| `POST`   | `/api/radar/star/poll`    | Požiadajte o autorizáciu a overte hviezdičku.               |
+| `POST`   | `/api/radar/star/recheck` | Overte hviezdičku pomocou uloženého tokenu.                 |
+| `DELETE` | `/api/radar/star`         | Vymažte uloženú autorizáciu.                                |
 
 ---
 
@@ -455,350 +432,180 @@ Každá zlúčená položka obsahuje pole `origin`, ktoré UI zobrazuje ako odzn
 
 ---
 
-## Lokálne rozhrania — nikdy nie proxy pre feedy
+## Miestne povrchy — nikdy nie sú zástupcom informačného kanála
 
-Nasledujúce rodiny lokálnych trás Radar zabezpečujú používateľské rozhranie v `src/app/api/radar/`:
+Rodiny miestnej radarovej trasy pod UI pod `src/app/api/radar/`:
 
-| Route                                 | Method | Purpose                                                                                                                                    |
-| ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/radar/catalog`                  | GET    | Vráti zlúčený katalóg (`getRadarCatalog()`) z lokálnej vyrovnávacej pamäte.                                                                |
-| `/api/radar/sync`                     | POST   | Na strane servera spustí `syncRadar()`; vráti výsledný stav.                                                                               |
-| `/api/radar/settings`                 | GET    | Vráti `{ optIn }`.                                                                                                                         |
-| `/api/radar/settings`                 | POST   | Nastaví súhlas z `{ optIn: boolean }`.                                                                                                     |
-| `/api/radar/referrals`                | GET    | Vráti `{ fixed, campaigns, tier }` z lokálnej vyrovnávacej pamäte — pozrite si časť [Referral links](#referral-links-free-credits) nižšie. |
-| `/api/radar/promotions`               | GET    | Vráti `{ promotions, meta }` z lokálnej vyrovnávacej pamäte akcií.                                                                         |
-| `/api/radar/promotions/sync`          | POST   | Na strane servera spustí `syncRadarPromotions()`, ak používateľ udelil súhlas.                                                             |
-| `/api/radar/promotions/{id}/feedback` | POST   | Odošle anonymné hlasovanie `works` alebo `ended`, ak používateľ udelil súhlas so synchronizáciou Radar.                                    |
-| `/api/radar/offers`                   | GET    | Vráti aktívne položky zo staršej vyrovnávacej pamäte ponúk.                                                                                |
-| `/api/radar/offers/sync`              | POST   | Na strane servera spustí `syncRadarOffers()`, ak používateľ udelil súhlas.                                                                 |
-| `/api/radar/intel`                    | GET    | Vráti overené lokálne informácie Intel a metadáta ich vyrovnávacej pamäte.                                                                 |
-| `/api/radar/intel/sync`               | POST   | Na strane servera spustí `syncRadarIntel()`, ak používateľ udelil súhlas.                                                                  |
-| `/api/radar/status`                   | GET    | Vráti stav lokálnych nastavení/vyrovnávacej pamäte iba na čítanie pre katalóg, odporúčania, ponuky a Intel, bez tajných údajov.            |
-| `/api/radar/sync-all`                 | POST   | Na strane servera spustí synchronizáciu katalógu, odporúčaní, starších ponúk, akcií a Intel. Vráti stav pre každý feed.                    |
-| `/api/radar/local-model-state`        | GET    | Zobrazí trvalé prepísania a tombstone záznamy pre ovládacie prvky úprav/obnovenia.                                                         |
-| `/api/radar/local-model-state`        | PATCH  | Nastaví alebo vymaže overené polia prepísania `displayName`/`enabled`.                                                                     |
-| `/api/radar/local-model-state`        | PUT    | Vytvorí alebo odstráni tombstone záznam pomocou `{ provider, modelId, tombstoned }`.                                                       |
-| `/api/radar/local-model-state`        | DELETE | Vymaže upraviteľné polia prepísania a zároveň zachová prípadný tombstone záznam.                                                           |
+| Trasa                                 | Metóda | Účel                                                                                                                                               |
+| ------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | Vráti zlúčený katalóg (`getRadarCatalog()`) z lokálnej vyrovnávacej pamäte.                                                                        |
+| `/api/radar/sync`                     | POST   | Spúšťa `syncRadar()` na strane servera; vráti výsledný stav.                                                                                       |
+| `/api/radar/settings`                 | GET    | Vráti `{ optIn }`.                                                                                                                                 |
+| `/api/radar/settings`                 | POST   | Nastaví prihlásenie od `{ optIn: boolean }`.                                                                                                       |
+| `/api/radar/referrals`                | GET    | Vráti `{ fixed, campaigns, tier }` z lokálnej vyrovnávacej pamäte — pozrite si [odkazy na sprostredkovanie](#referral-links-free-credits) nižšie.  |
+| `/api/radar/promotions`               | GET    | Vráti `{ promotions, meta }` z vyrovnávacej pamäte miestnych propagácií.                                                                           |
+| `/api/radar/promotions/sync`          | POST   | Po prihlásení sa spustí `syncRadarPromotions()` na strane servera.                                                                                 |
+| `/api/radar/promotions/{id}/feedback` | POST   | Odošle anonymný hlas `works` alebo `ended` keď je aktivovaná synchronizácia radaru.                                                                |
+| `/api/radar/offers`                   | GET    | Vráti aktívne položky z vyrovnávacej pamäte starších ponúk.                                                                                        |
+| `/api/radar/offers/sync`              | POST   | Po prihlásení sa spustí `syncRadarOffers()` na strane servera.                                                                                     |
+| `/api/radar/intel`                    | GET    | Vráti overenú lokálnu Intel a jej metadáta vyrovnávacej pamäte.                                                                                    |
+| `/api/radar/intel/sync`               | POST   | Spustí `syncRadarIntel()` na strane servera, keď je aktivovaná.                                                                                    |
+| `/api/radar/status`                   | GET    | Vráti miestny stav settings/cache len na čítanie pre katalóg, odporúčania, ponuky a Intel bez tajomstiev.                                          |
+| `/api/radar/sync-all`                 | POST   | Spúšťa synchronizáciu na strane servera pre katalóg, odporúčania, staršie ponuky, propagačné akcie a Intel. Vráti stav pre každý informačný kanál. |
+| `/api/radar/local-model-state`        | GET    | Zoznamy pretrvávajú prepísania a náhrobné kamene pre ovládacie prvky edit/restore.                                                                 |
+| `/api/radar/local-model-state`        | PATCH  | Nastaví alebo vymaže overené polia prepísania `displayName`/`enabled`.                                                                             |
+| `/api/radar/local-model-state`        | PUT    | Vytvorí alebo odstráni náhrobný kameň pomocou `{ provider, modelId, tombstoned }`.                                                                 |
+| `/api/radar/local-model-state`        | DELETE | Vymaže upraviteľné polia prepísania a zachová všetky náhrobné kamene.                                                                              |
 
-Prehliadač komunikuje s lokálnym serverom OmniRoute. Sťahovanie feedov prebieha na strane servera v súboroch
-`src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` a
-`intelSync.ts`.
+Prehliadač komunikuje s lokálnym serverom OmniRoute. Sťahovanie informačných kanálov prebieha na strane servera v `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` a `intelSync.ts`.
 
-Všetky koncové body Radar vracajú `404`, keď je `RADAR_ENABLED` vypnuté (pozrite si
-časť [Flag](#flag-radar_enabled-default-off) vyššie), a smerujú chybové odpovede cez
-`buildErrorBody()`/`sanitizeErrorMessage()` podľa pravidla sanitizácie chýb platného pre celé
-repozitár (`docs/security/ERROR_SANITIZATION.md`).
+Všetky koncové body radaru vracajú `404` keď je `RADAR_ENABLED` vypnuté (pozri [príznak](#flag-radar_enabled-default-off) vyššie), a smerujú chybové odpovede cez `buildErrorBody()`/`sanitizeErrorMessage()` podľa pravidla dezinfekcie chýb celého repo (`docs/security/ERROR_SANITIZATION.md`).
 
 ### Autentifikácia
 
-Všetky koncové body Radar vyžadujú autentifikáciu prostredníctvom `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — súbor cookie relácie dashboardu alebo kľúč API s rozsahom
-správy, teda rovnakú kontrolu, ktorá chráni zvyšok `/api/settings/*`. Kontrola `404` pri vypnutom
-príznaku sa vždy vykoná **pred** kontrolou autentifikácie, takže inštalácia s vypnutým
-`RADAR_ENABLED` zostane bajtovo identická (bez výzvy na autentifikáciu len preto, aby sa zistilo,
-že toto rozhranie neexistuje); po zapnutí príznaku dostane neautentifikovaná požiadavka
-`401` ešte pred akýmkoľvek čítaním alebo zápisom do databázy.
+Všetky koncové body Radaru vyžadujú autentifikáciu cez `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — súbor cookie relácie dashboardu alebo kľúč API v rozsahu riadenia, rovnakú bránu, ktorá chráni zvyšok `/api/settings/*`. Kontrola `404` s príznakom vypnutia prebieha vždy** predtým** kontrola overenia, takže inštalácia s vypnutým `RADAR_ENABLED` zostane bajtovo identická (žiadna výzva na overenie len preto, aby sa zistilo, že povrch neexistuje); akonáhle je príznak zapnutý, neoverená požiadavka dostane `401` pred akýmkoľvek DB čítaním alebo zápisom.
 
-`GET /api/free-tier/summary` poskytuje katalóg bezplatnej úrovne používaný dashboardom.
-Aktuálne prekrytie Radar je dostupné každému volajúcemu. Katalóg vydania slúži ako záložná
-možnosť, keď aktuálne prekrytie nie je k dispozícii.
-Existujúce súčty a `perModel` zohľadňujú `?excludeTosAvoid=1`. Využitie inštancie
-a zostávajúce tokeny sú dostupné iba po autentifikácii.
+`GET /api/free-tier/summary` slúži katalógu voľnej úrovne, ktorý používa riadiaci panel. Aktuálne prekrytie radaru je dostupné každému volajúcemu. Katalóg vydania slúži ako záložný zdroj, keď aktuálne prekrytie nie je k dispozícii. Existujúce súčty a `perModel` cti `?excludeTosAvoid=1`. Využitie inštancie a zostávajúce tokeny sú dostupné len s autentifikáciou.
 
-- `source` poskytuje `kind` katalógu (`release` alebo `radar`), `version`,
-  `generatedAt` a `servedAt` v UTC. Pri vydaní je `version` `null` a
-  `generatedAt` je dátum spracovania katalógu vydania.
-- `realTokens` počíta oprávnené opakované tokeny, pričom každá zdieľaná kvóta sa počíta raz,
-  s vylúčením položiek ToS-`avoid`. `socialGatedTokens` uvádza samostatný počet
-  tokenov za sociálnymi bránami. Obe hodnoty používajú obsluhovaný katalóg a uplatňujú verejné
-  pravidlá nadpisov bez ohľadu na filter dotazu.
-- `rowSum` obsahuje metódu `row-sum-v1`, `liveTokens`, `retiredTokens`,
-  `totalTokens` a `retiredShare`. Sčítava opakované kvóty po riadkoch vrátane
-  oprávnených ukončených ponúk. `rowSumSource` identifikuje zdroj alebo výpočet vydania.
-  Chýbajúca alebo nepodporovaná metóda zdroja používa výpočet vydania. Klienti
-  by mali súčet riadkov zobrazovať vedľa `realTokens` iba vtedy, keď sa `rowSumSource`
-  zhoduje s `source.kind`.
-- `priceReference` má podobu `{ yearlyUsd, lifetimeUsd, checkedAt }`, keď obsluhovaný zdroj Radar
-  obsahuje platnú referenciu. V opačnom prípade je `null`. `checkedAt` používa formát
-  `YYYY-MM-DD`.
-- Každý riadok `perModel` obsahuje `inRelease` pre členstvo v dodanom katalógu bezplatných modelov
-  a `routable` pre členstvo poskytovateľa v lokálnom registri.
-- `activePromotions` uvádza `{ tokens, count, nextExpiry, asOf }` z lokálnej vyrovnávacej pamäte
-  akcií. Je `null`, keď je Radar vypnutý alebo vyrovnávacia pamäť nie je dostupná.
-  Pravidlá oprávnenosti sú uvedené v časti [Akcie](#promotions).
+- `source` udáva katalógové hodnoty `kind` (`release` alebo `radar`), `version`, `generatedAt` a `servedAt` v UTC. Pre vydanie je `version` `null` a `generatedAt` je dátum vydania katalógu vydania.
+- `realTokens` započítava vhodné opakujúce sa tokeny s každou zdieľanou kvótou započítanou raz, s výnimkou položiek ToS-`avoid`. `socialGatedTokens` uvádza samostatný súčet za sociálnymi bránami. Obaja používajú poskytovaný katalóg a uplatňujú pravidlá verejného nadpisu bez ohľadu na filter dotazov.
+- `rowSum` obsahuje metódu `row-sum-v1`, `liveTokens`, `retiredTokens`, `totalTokens` a `retiredShare`. Pridáva opakujúce sa kvóty riadok po riadku vrátane vhodných ukončených ponúk. `rowSumSource` identifikuje výpočet feedu alebo uvoľnenia. Chýbajúci alebo nepodporovaný spôsob informačného kanála používa výpočet vydania. Klienti by mali zobraziť súčet riadkov vedľa `realTokens` len vtedy, keď sa `rowSumSource` zhoduje `source.kind`.
+- `priceReference` je `{ yearlyUsd, lifetimeUsd, checkedAt }` keď poskytovaný informačný kanál radaru obsahuje platnú referenciu. Inak je to `null`. `checkedAt` používa `YYYY-MM-DD`.
+- Každý riadok `perModel` obsahuje `inRelease` pre členstvo v dodávanom katalógu bezplatných modelov a `routable` pre členstvo poskytovateľa v lokálnom registri.
+- `activePromotions` hlási `{ tokens, count, nextExpiry, asOf }` z vyrovnávacej pamäte miestnych propagácií. Je to `null`, keď je radar vypnutý alebo vyrovnávacia pamäť nie je dostupná. Pravidlá oprávnenosti sú uvedené v časti [Propagácie](#promotions).
 
-### Ako odoslať tip na akciu
+### Ako poslať propagačného potenciálneho zákazníka
 
-Použite [formulár na odoslanie tipu na akciu Radar na GitHube](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)
-a informujte nás o ponuke poskytovateľa. Zadajte názov poskytovateľa, odkaz na ponuku na jeho vlastnej stránke
-a informáciu o tom, čo ponuka zahŕňa. Ak poskytovateľ nemá stránku s ponukou, uveďte odkaz na jeho domovskú stránku
-a v podrobnostiach vysvetlite, kde ste ponuku videli.
+Ak nám chcete povedať o ponuke poskytovateľa, použite [formulár pre záujemcov o propagáciu radaru na GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml). Zadajte názov poskytovateľa, odkaz na ponuku na jeho vlastnej stránke a obsah ponuky. Ak poskytovateľ nemá žiadnu stránku s ponukou, uveďte odkaz na jeho domovskú stránku a v detailoch vysvetlite, kde ste ponuku videli.
 
-Ak poznáte dátum ukončenia, uveďte ho spolu s informáciou, kde ste ponuku videli, a ak máte samostatný zdrojový odkaz,
-pridajte aj ten. Vyplňte obe potvrdenia. Začiarkavacie políčko odmeny je voliteľné.
-Polia s odkazom na odporúčanie a podmienkami programu odporúčaní sú obe voliteľné a verejné.
+Pridajte dátum ukončenia, ak ho poznáte, kde ste ponuku videli, a samostatný odkaz na zdroj, ak ho máte. Vyplňte obe potvrdenia. Začiarkavacie políčko odmeny je voliteľné. Polia s odkazom na sprostredkovanie a s podmienkami programu sprostredkovania sú voliteľné aj verejné.
 
-Každý tip skontroluje človek ešte pred zverejnením akejkoľvek ponuky.
+Osoba skontroluje každého potenciálneho zákazníka pred zverejnením akejkoľvek ponuky.
 
-### Pravidlá klubu ponúk
+### Ponúka klubovú politiku
 
-1. Príspevok je tip, nie dôkaz. Každú ponuku skontrolujeme pred jej zaradením do zoznamu. Ak ju nájdeme na vlastnej stránke poskytovateľa, dostane odznak „Overené“ a dátum našej kontroly. Ak ju tam nenájdeme, stále ju môžeme zaradiť do zoznamu s označením, že nebola overená.
-2. Čo sa zaraďuje: kredity za registráciu, opakované kredity, časovo obmedzené akcie, modely, ktoré sú po obmedzený čas bezplatné, bonusy z oficiálneho programu odporúčaní poskytovateľa a ponuky, ktoré sme sami vyjednali.
-3. Čo sa nikdy nezaraďuje: kódy tretích strán, zdieľané kľúče, skrátené odkazy, odkazy mimo domény poskytovateľa, triky s viacerými účtami, medzery vo fakturácii, ponuky typu „pripojte svoju peňaženku“ a čokoľvek, čo vyžaduje softvér tretej strany. Iba skutočné ponuky. Žiadne triky.
-4. Niektoré odkazy sú odkazy na odporúčanie. Väčšina patrí nám. Ak navrhnete ponuku, ktorú schválime, a spolu s ňou pošlete vlastný odkaz na odporúčanie, zobrazíme váš odkaz pri tejto ponuke 7 dní, pokiaľ podmienky programu povoľujú verejné zverejnenie. Potom sa ponuka vráti k nášmu odkazu alebo na oficiálnu stránku. Pri každom odkaze na odporúčanie je vedľa tlačidla uvedené „Odkaz na odporúčanie“ a vedľa neho sa nachádza oficiálny odkaz. Uvádzame iba programy odporúčaní, ktorých podmienky povoľujú verejné zverejnenie.
-5. Akcie nemenia naše počty bezplatných tokenov. Kým je akcia aktívna, zobrazuje sa ako označený doplnok k oficiálnemu počtu a po skončení akcie zmizne. Do tohto doplnku sa započítavajú iba akcie, pri ktorých poskytovateľ uvádza počet tokenov. Dolárové kredity zostávajú v dolároch.
-6. Boti iba vyhľadávajú ponuky. Každú z nich schvaľuje človek, jednu po druhej. Bot odstráni ponuku iba vtedy, keď jej platnosť vyprší alebo keď je kontrolovaná stránka dvakrát po sebe nedostupná.
-7. Predvolene neuchovávame meno, prezývku ani text osoby, ktorá tip odoslala. Chcete odmenu? Začiarknite políčko vo formulári tipu, pridajte svoj odkaz na odporúčanie alebo urobte oboje. Prvá osoba, ktorá odošle ponuku, ktorá sa ukáže ako platná, dostane odmenu po zverejnení ponuky. Vami odoslaný odkaz na odporúčanie zostane pri ponuke 7 dní (pozri bod 4) a akúkoľvek odmenu, ktorú program vypláca za registrácie prostredníctvom tohto odkazu, dostanete vy. Obe polia odporúčaní sú verejné, rovnako ako zvyšok problému.
-8. Ktokoľvek môže ponuku označiť ako „Funguje“ alebo „Skončila“. Počty sa zobrazujú na karte a pri každej opätovnej kontrole ponuky sa začínajú odznova. Tri alebo viac hlasov „Skončila“, ktoré prevyšujú počet hlasov „Funguje“, presunú ponuku na začiatok našich kontrol a pridajú poznámku „Kontrolujeme“. Hlasy nikdy nespôsobia odstránenie ponuky. Neuchovávame informácie o tom, kto hlasoval. Hlas uchováva iba skomolené ID a limit proti zneužitiu uchováva skomolenú podobu vašej IP adresy 10 minút.
-
-## Propagácie
-
-Otvorte **Propagácie** v Radar a zobrazte si ponuky z podpísaného feedu
-`GET /v1/promotions/latest`. Stránka nástenky je `/dashboard/radar/offers`. Skryje
-záznamy po uplynutí ich času ukončenia a zobrazí dátumy začiatku a konca, ak ich feed
-poskytuje.
-
-Každá karta uvádza podmienky vrátane požiadaviek, ako je povinná karta alebo telefónne číslo.
-Ponuky dostupné iba v nástroji poskytovateľa obsahujú odznak
-**Iba v nástroji**. Karty zobrazujú **Overené na stránke poskytovateľa** alebo
-**Neoverené** podľa hodnoty `verified`.
-Dátum kontroly sa zobrazuje samostatne za textom **Skontrolované na stránke
-poskytovateľa dňa** alebo **Skontrolované manuálne dňa** v závislosti od spôsobu
-kontroly.
-Kredity uvedené v dolároch sa zobrazujú v dolároch.
-Ak karta obsahuje odkaz na odporúčanie, vedľa položky **Zaregistrovať sa** sa zobrazí
-**Odkaz na odporúčanie**.
-Odkaz **Oficiálna stránka (bez odporúčania)** sa nachádza vedľa neho.
-
-Prehliadač načítava lokálnu vyrovnávaciu pamäť prostredníctvom `GET /api/radar/promotions`.
-Obnovenie môže vyžiadať prostredníctvom `POST /api/radar/promotions/sync`.
-`syncRadarPromotions()` po aktivácii stiahne feed a pred analýzou a uložením payloadu do
-vyrovnávacej pamäte overí podpis.
-Hodinový plánovač obnoví vyrovnávaciu pamäť propagácií, keď je stará aspoň šesť hodín.
-Rovnaká verzia feedu aktualizuje čas načítania. Neúspešné obnovenie ponechá vyrovnávaciu
-pamäť k dispozícii.
-
-`GET /api/free-tier/summary` počíta aktívne propagácie samostatne v poli
-`activePromotions`.
-Ponuka sa kvalifikuje, ak sa už začala, má budúci dátum ukončenia, poskytuje tokeny API a
-nemá žiadne požiadavky.
-Súčet zahŕňa denné, mesačné a jednorazové množstvá tokenov.
-Denné množstvá používajú 30 dní.
-Pre každého poskytovateľa súčet použije najväčšie oprávnené množstvo.
-Kvalifikovať sa môžu oba stavy overenia.
-Opakovaná hodnota, `rowSum` a `socialGatedTokens` sa vypočítavajú z katalógu bezplatnej
-úrovne.
-
-## Radar Intel, odznak podporovateľa a CLI
-
-Intel je podpísaný artefakt na adrese `GET /v1/intel/latest`. Uzavretá schéma `RadarIntelFeedSchema` prijíma
-iba hodnotenia ELO vlastnené Radarom, odvodené súkromným kurátorom z potvrdených porovnaní, a faktické
-rozdiely vo veku/počte katalógu odvodené z podpísaných snímok katalógu. Metodika je pevne stanovená na počiatočné
-hodnotenie 1000 a K=32. Prázdne hodnotenie je platné, ak nebolo potvrdené žiadne porovnanie; klient ho nikdy
-nevytvára.
-
-`syncRadarIntel()` po aktivácii stiahne verejný kanál a pred overením schémy overí presné
-bajty odpovede pomocou Ed25519. Novšia verzia nahradí lokálnu snímku a verzia s rovnakým číslom aktualizuje iba čas
-načítania. Odpoveď `404` z nadradeného zdroja vráti `{ status: "unpublished" }` a vymaže vyrovnávaciu pamäť Intel. Iné
-chyby HTTP zachovajú vyrovnávaciu pamäť. Hlavná stránka Radar zobrazuje odkaz Intel, keď lokálny stav
-hlási dostupnú vyrovnávaciu pamäť. Pri priamom otvorení `/dashboard/radar/intel` sa zobrazí prázdny stav, ak nie je k dispozícii
-žiadna snímka.
-
-Odznak `radar-supporter` rozpoznáva skorých podporovateľov Radaru. Existujúce ocenenia zostávajú zaznamenané. Synchronizácia Radaru už odznak nevydáva.
-
-CLI sprístupňuje `omniroute radar status` a `omniroute radar sync`. Obe komunikujú s lokálnym API OmniRoute.
-`status` načíta `GET /api/radar/status`. `sync` odošle jednu požiadavku `POST /api/radar/sync-all` a vypíše výsledok pre každý kanál.
+1. Príspevok je vodítko, nie dôkaz. Každú ponuku skontrolujeme skôr, ako sa dostane na zoznam. Ak ho nájdeme na vlastnej stránke poskytovateľa, dostane odznak „Overené“ a dátum, ktorý sme skontrolovali. Ak ho tam nenájdeme, stále môže ísť do zoznamu, označený ako neoverený.
+2. Čo získate: kredity za registráciu, opakujúce sa kredity, časovo obmedzené akcie, modely, ktoré sú na obmedzený čas zadarmo, bonusy z oficiálneho programu odporúčaní poskytovateľa a ponuky, ktoré sme si sami dohodli.
+3. Čo sa nikdy nedostane: kódy tretích strán, zdieľané kľúče, skrátené odkazy, odkazy mimo domény poskytovateľa, triky s viacerými účtami, medzery vo fakturácii, ponuky „prepojte peňaženku“ a čokoľvek, čo potrebuje softvér tretích strán. Iba skutočné ponuky. Žiadne triky.
+4. Niektoré odkazy sú odkazy na sprostredkovanie. Väčšina je naša. Ak navrhnete ponuku, ktorú schválime, a pošlete s ňou váš vlastný odkaz na odporúčanie, zobrazíme váš odkaz v tejto ponuke na 7 dní, pokiaľ podmienky programu umožňujú verejné uverejňovanie. Potom sa ponuka vráti späť na náš odkaz alebo na oficiálnu stránku. Každý odkaz na sprostredkovanie uvádza vedľa tlačidla „Odkaz na sprostredkovanie“ a vedľa neho je oficiálny odkaz. Uvádzame iba programy odporúčaní, ktorých podmienky umožňujú verejné uverejňovanie.
+5. Akcie nemenia naše bezplatné tokenové čísla. Keď je propagácia aktívna, zobrazuje sa ako označený doplnok nad oficiálnym číslom a po skončení propagácie zmizne. Do tohto navyše sa započítavajú iba propagácie, ktoré poskytovateľ uvedie v tokenoch. Dolárové kredity zostávajú v dolároch.
+6. Roboty nachádzajú iba ponuky. Každá osoba schvaľuje jednu po druhej. Robot zruší ponuku iba vtedy, keď vyprší jej platnosť alebo keď stránka, ktorú sme skontrolovali, dvakrát za sebou nefungovala.
+7. V predvolenom nastavení neuchovávame meno, rukoväť ani text toho, kto poslal potenciálneho zákazníka. Chcete odmenu? Začiarknite políčko vo formulári pre potenciálnych zákazníkov, pridajte odkaz na sprostredkovanie alebo oboje. Osoba, ktorá ako prvá odošle ponuku, ktorá sa ukáže ako platná, dostane po zverejnení ponuky odmenu. Odkaz na odporúčanie, ktorý odošlete, zostane v ponuke 7 dní (pozri bod 4) a všetko, čo program zaplatí za registráciu, sa dostane k vám. Obe polia sprostredkovania sú verejné, rovnako ako zvyšok problému.
+8. Ktokoľvek môže označiť ponuku ako „funguje“ alebo „ukončená“. Počty sa zobrazia na karte a vynulujú sa, keď sa ponuka zmení alebo ju člen tímu znova schváli. Tri alebo viac hlasov „Skončilo sa“, prevyšujúce počet „Funguje“, presuňte ponuku na popredné miesto našich šekov a pridajte poznámku „Kontrolujeme“. Hlasy ponuku nikdy nezrušia. Neukladáme, kto hlasoval. Pri hlasovaní sa zachová iba zakódovaná ID a limit proti zneužitiu podrží zakódovanú formu vašej adresy IP na 10 minút.
 
 ---
 
-## Odkazujúce odkazy (bezplatné kredity)
+## Propagácie
 
-Radar synchronizuje odkazujúce odkazy zo samostatného informačného kanála
-`GET /v1/referrals/latest` podľa vlastného plánu. Informačný kanál je otvorený aj bez
-hviezdičky GitHubu.
+OTVORENÉ** Propagácie** v Radar, aby ste videli ponuky z podpísaného kanála `GET /v1/promotions/latest`. Stránka dashboardu je `/dashboard/radar/offers`. Skryje položky v čase ich ukončenia a zobrazí dátumy začiatku a konca, keď ich informačný kanál poskytuje.
+
+Na každej karte sú uvedené podmienky vrátane brán, ako je požadovaná karta alebo telefónne číslo. Ponuky dostupné iba v nástroji poskytovateľa obsahujú** Iba vo vnútri nástroja** odznak. Karty ukazujú** Overené na stránke poskytovateľa** alebo** Neoverené** na základe `verified`. Kontrolný dátum sa zobrazí samostatne po** Overené na stránke poskytovateľa** alebo** Skontrolované ručne** v závislosti od spôsobu kontroly. Kredity uvedené v dolároch sú zobrazené v dolároch. Keď má karta odkaz na sprostredkovanie,** Odkaz na sprostredkovanie** sa objaví vedľa** Zaregistrujte sa** . The** Oficiálna stránka (bez odporúčania)** odkaz je vedľa neho.
+
+Prehliadač prečíta `GET /api/radar/promotions` na načítanie lokálnej vyrovnávacej pamäte. Môže požiadať o obnovenie prostredníctvom `POST /api/radar/promotions/sync`. `syncRadarPromotions()` stiahne informačný kanál po prihlásení a overí podpis pred analýzou a uložením dát do vyrovnávacej pamäte. Hodinový plánovač obnoví vyrovnávaciu pamäť propagácií, keď je stará aspoň šesť hodín. Rovnaká verzia informačného kanála aktualizuje čas načítania. Neúspešné obnovenie ponechá vyrovnávaciu pamäť k dispozícii.
+
+`GET /api/free-tier/summary` počíta aktívne propagácie samostatne v `activePromotions`. Ponuka sa kvalifikuje, ak sa začala, má budúci dátum ukončenia, poskytuje tokeny API a nemá žiadne brány. Suma akceptuje denné, mesačné a jednorazové tokenové sumy. Denné množstvo použite 30 dní. Pre každého poskytovateľa je suma najväčšia oprávnená suma. Môžu sa kvalifikovať oba stavy overenia. Opakujúce sa hodnoty, `rowSum` a `socialGatedTokens` sú vypočítané z katalógu voľných vrstiev.
+
+Ponuky používajú svoj vlastný podpísaný artefakt, `GET /v1/offers/latest` a samostatnú vyrovnávaciu pamäť. `syncRadarOffers()` stiahne informačný kanál, keď je povolený príznak funkcie a operátor ho aktivoval. Po prerušení bude informačný kanál vyžadovať aj platný radarový preukaz.
+
+---
+
+## Radar Intel, odznak podporovateľa a CLI
+
+Intel je podpísaný artefakt na `GET /v1/intel/latest`. Uzavretý `RadarIntelFeedSchema` akceptuje iba hodnotenia ELO vlastnené radarom odvodené súkromným kurátorom z potvrdených porovnaní a faktických katalógových delt age/count odvodených z podpísaných snímok katalógu. Metodika je pevne stanovená na počiatočnom ratingu 1000 a K = 32. Prázdne poradie je platné, ak nebolo potvrdené žiadne porovnanie; klient ho nikdy nesyntetizuje.
+
+`syncRadarIntel()` stiahne informačný kanál po prihlásení a pred overením schémy overí presné bajty odpovede pomocou Ed25519. Po prerušení si informačný kanál vyžaduje aj platný radarový preukaz. Novšia verzia nahrádza lokálnu snímku a rovnaká verzia aktualizuje iba čas načítania. Upstream `404` vráti `{ status: "unpublished" }` a vymaže vyrovnávaciu pamäť Intel. Ostatné chyby HTTP zachovávajú vyrovnávaciu pamäť. Hlavná stránka Radar zobrazuje prepojenie Intel, keď miestny stav hlási dostupnú vyrovnávaciu pamäť. Otvorenie `/dashboard/radar/intel` priamo zobrazí prázdny stav, keď nie je k dispozícii žiadna snímka.
+
+Odznak `radar-supporter` uznáva prvých priaznivcov radaru. Existujúce ocenenia zostávajú zaznamenané. Synchronizácia radaru už nevydáva odznak.
+
+CLI odhaľuje `omniroute radar status` a `omniroute radar sync`. Obaja komunikujú s miestnym OmniRoute API. `status` číta `GET /api/radar/status`. `sync` odošle jedno `POST /api/radar/sync-all` a vytlačí výsledok pre každý informačný kanál.
+
+---
+
+## Odkazy na sprostredkovanie (bezplatné kredity)
+
+Radar synchronizuje odkazy na sprostredkovanie zo samostatného informačného kanála `GET /v1/referrals/latest` podľa vlastného plánu. Informačný kanál je otvorený bez hviezdičky GitHub.
 
 ```ts
-// Telo odpovede GET /v1/referrals/latest (podpísané Ed25519, rovnaký pripnutý kľúč ako
-// katalógový informačný kanál):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministické: max(updatedAt) naprieč odkazmi
-                                  // so sprostredkovaním, takže dve identické požiadavky vytvoria
-                                  // presne rovnaké podpísané bajty/podpis
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
     fixed: RadarReferralWithDisclosure[],
     campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferralWithDisclosure rozširuje RadarReferral o voliteľné polia na zverejnenie.
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-Telo neobsahuje pole `tier`. Hlavička odpovede `x-omniroute-feed-tier` je zdrojom
-poskytovanej úrovne
-(`referralsSync.ts::syncRadarReferrals`); chýbajúca alebo nerozpoznaná hlavička sa
-zníži na `"community"`, teda predpoklad s najmenšími oprávneniami.
-`RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) overuje celé telo. Oba zoznamy používajú
-`RadarReferralWithDisclosureSchema`, ktoré rozširuje `RadarReferralSchema` o voliteľné
-polia `officialUrl`, `userBenefit`, `projectBenefit` a `termsUrl`. Analyzátor ignoruje
-nesprávne voliteľné pole a zachováva zvyšok záznamu. Každý odkaz na sprostredkovanie
-musí používať HTTPS.
+Telo nenesie žiadne pole `tier`. Hlavička odpovede `x-omniroute-feed-tier` je zdrojom pre obsluhovanú vrstvu (`referralsSync.ts::syncRadarReferrals`); hlavička absent/unrecognized degraduje na `"community"`, čo je najmenej privilegovaný predpoklad. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) overí platnosť celého tela. Oba zoznamy používajú `RadarReferralWithDisclosureSchema`, ktoré rozširuje `RadarReferralSchema` o voliteľné polia `officialUrl`, `userBenefit`, `projectBenefit` a `termsUrl`. Analyzátor ignoruje chybné voliteľné pole a ponechá zvyšok položky. Každé odporúčanie URL musí používať HTTPS.
 
-Pole `referrals` vložené do STARÉHO katalógu v `RadarFeedSchema`
-(`feedSchema.ts`) sa ponecháva kvôli spätnej kompatibilite s už uloženými
-katalógovými informačnými kanálmi, ale `getRadarReferrals()`
-ho už nečíta — pozrite si časť [Accessor](#accessor) nižšie.
+The OLD catalog-embedded `referrals` field on `RadarFeedSchema` (`feedSchema.ts`) is kept for backward-compat with already-cached catalog feeds, but `getRadarReferrals()` no longer reads it — see [Accessor](#accessor) below.
 
-### Synchronizácia
+### Synchronizovať
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) je JEDINÝ modul, ktorý
-komunikuje so sieťou v súvislosti s odkazmi na sprostredkovanie, pričom presne
-zrkadlí kontrakt `syncRadar()`: príznak vypnutý → `disabled`; nesúhlas s povolením →
-`opt_out`; stiahne `${RADAR_FEED_URL}/v1/referrals/latest`
-(rovnaké prepisy `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` pre fork ako pri katalógu),
-overí podpis Ed25519 nad presnými bajtmi odpovede (`verifyFeedBytes`), overí údaje
-podľa `RadarReferralsFeedSchema` a uloží ich do tabuľky
-`radar_referrals_cache` (migrácia `142_radar_referrals_cache.sql`) — do tabuľky
-úplne oddelenej od katalógovej tabuľky `radar_feed_cache`. Limit odpovede 10 MB a
-dolná hranica `generatedAt` odmietnu prichádzajúci informačný kanál starší než
-uložený, čím chránia pred opakovaným použitím staršieho podpísaného artefaktu.
-Rovnaká časová pečiatka je akceptovaná: server zámerne prideľuje komunitnej aj
-živej verzii odkazov rovnakú deterministickú hodnotu `generatedAt`, takže podpísaný
-obsah aj poskytovaná úroveň sa môžu zmeniť bez zmeny samotnej množiny odkazov.
-Nikdy nevyvolá výnimku — vždy vráti objekt so stavom; chyby v `reason` nikdy
-neobsahujú trasovanie zásobníka.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) spracováva sieťové požiadavky na odporúčania. Vráti `disabled` keď je príznak vypnutý, a `opt_out` keď je vypnutá synchronizácia. Sťahuje `${RADAR_FEED_URL}/v1/referrals/latest` pomocou rovnakého prepísania vidlice `RADAR_FEED_URL` a `RADAR_FEED_PUBKEY` ako katalóg. Zdroj odporúčaní zostáva otvorený bez povolenia radaru. Klient overí podpis Ed25519 cez presné bajty odpovede (`verifyFeedBytes`), overí informačný kanál proti `RadarReferralsFeedSchema` a uloží ho do vyrovnávacej pamäte v tabuľke `radar_referrals_cache` (migrácia `142_radar_referrals_cache.sql`), oddelene od `radar_feed_cache`. Obmedzenie odozvy 10 MB a spodná hranica `generatedAt` odmietnu prichádzajúci informačný kanál starší ako ten uložený vo vyrovnávacej pamäti, čím chránia pred opakovaním staršieho podpísaného artefaktu. Akceptuje sa rovnaká časová pečiatka: oficiálny hostiteľ zverejní jeden súbor odporúčaní na publikáciu, ktorý bude poskytnutý s úrovňou `community` a označený `generatedAt` danej publikácie, takže opätovné načítanie tej istej publikácie vráti rovnakú časovú pečiatku. Nikdy nevyhodí — vždy vráti objekt stavu; chyby nikdy nenesú stopu zásobníka v `reason`.
 
-Dva spúšťače udržiavajú vyrovnávaciu pamäť odkazov aktuálnu, pričom oba sú nezávislé
-od vlastnej 24-hodinovej periodicity katalógu:
+Dva spúšťače udržujú vyrovnávaciu pamäť odporúčaní teplú, obe nezávislé od vlastnej 24-hodinovej kadencie katalógu:
 
-- **Synchronizácia pri čítaní** — po udelení súhlasu volá `GET /api/radar/referrals`
-  `syncRadarReferrals()` priamo vždy, keď vyrovnávacia pamäť chýba alebo je stará
-  aspoň `REFERRALS_STALE_MS` (6 h, `shouldSyncReferralsOnRead()`), ešte pred
-  poskytnutím odpovede. Vďaka tomu sú pevné odkazy „vždy aktuálne“ pri
-  bezprostredne nasledujúcom načítaní nástenky bez čakania na časovač na pozadí.
-- **Bočná synchronizácia plánovača** — `radarSchedulerTick()` (`scheduler.ts`)
-  nezávisle vyhodnocuje zastaranosť odkazov na rovnakom hodinovom intervale
-  používanom pre katalóg a v prípade potreby volá `syncRadarReferrals()`. Spúšťa sa
-  bez ohľadu na to, či bol v danom intervale naplánovaný aj samotný katalóg, a nikdy
-  neovplyvňuje tvar `RadarTickResult` (iba najlepšie úsilie s vedľajším účinkom,
-  ktorý sa pri chybe potlačí).
+- **Sync-on-read** — po prihlásení `GET /api/radar/referrals` zavolá `syncRadarReferrals()` inline vždy, keď vyrovnávacia pamäť chýba alebo je aspoň `REFERRALS_STALE_MS` stará (6h, `shouldSyncReferralsOnRead()`), pred odoslaním odpovede. Vďaka tomu sú pevné prepojenia „vždy aktuálne“ pri najbližšom načítaní palubnej dosky bez čakania na časovač na pozadí.
+- **Bočná synchronizácia plánovača** — `radarSchedulerTick()` (`scheduler.ts`) nezávisle vyhodnocuje neaktuálnosť odporúčaní na rovnakom hodinovom ticki, ktorý sa používa pre katalóg, pričom volá `syncRadarReferrals()` v čase splatnosti. Toto beží bez ohľadu na to, či bol začiarknutý samotný katalóg, a nikdy to neovplyvní tvar `RadarTickResult`(iba vedľajší efekt pri najlepšom úsilí, prehltnutý pri chybe).
 
-### Prístupový objekt
+### Príslušenstvo
 
-`src/lib/radar/index.ts` exportuje dva prístupové objekty iba na čítanie. Vracajú
-prázdne výsledky, keď je príznak vypnutý, synchronizácia nemá súhlas alebo
-vyrovnávacia pamäť chýba či je neplatná.
+`src/lib/radar/index.ts` exportuje dva prístupové objekty iba na čítanie. Vrátia prázdne výsledky, keď je príznak vypnutý, synchronizácia nemá súhlas alebo vyrovnávacia pamäť chýba alebo je neplatná.
 
-- `getRadarReferrals()` načíta pevné odkazy a kampane z `radar_referrals_cache`
-  a overí ich pomocou `RadarReferralsFeedSchema`. `filterLiveCampaigns()` ponecháva
-  kampane bez dátumu ukončenia a kampane, ktorých `validUntil` je v budúcnosti.
-  Kampaň sa z odpovede odstráni v čase svojho ukončenia.
-- `getDefaultReferralFor(provider)` → odkaz `fixed` s `isDefault: true` pre daného
-  poskytovateľa alebo `null`. Zohľadňuje iba `fixed` — kampaň sa nikdy nepoužíva ako
-  „predvolený“ odkaz poskytovateľa.
+- `getRadarReferrals()` číta pevné odkazy a kampane zo `radar_referrals_cache` a overuje ich pomocou `RadarReferralsFeedSchema`. `filterLiveCampaigns()` uchováva kampane bez dátumu ukončenia a tie, ktorých `validUntil` je v budúcnosti. V čase ukončenia kampane odpadne odpoveď.
+- `getDefaultReferralFor(provider)` → odporúčanie `fixed` so `isDefault: true` pre daného poskytovateľa alebo `null`. Kampaň sa nikdy nepoužije ako „predvolený“ odkaz poskytovateľa iba pri pohľade na `fixed` —.
 
-Skutočné pravidlo určujúce, „ktorý odkaz je predvolený pre poskytovateľa“, sa
-nachádza vo funkcii `findDefaultReferral()` (`src/lib/radar/referrals.ts`), čo je
-malá čistá funkcia **bez importu DB** — je bezpečné importovať ju do komponentu
-`"use client"`. `getRadarReferrals`/
-`getDefaultReferralFor` (v `index.ts`) načítavajú `@/lib/db/radar`, a preto zostávajú
-výhradne na serveri; nástenka poskytovateľov importuje priamo `referrals.ts`
-namiesto `index.ts` (pozrite nižšie), aby sa `better-sqlite3` nezabalil do
-prehliadača.
+Skutočné pravidlo „ktoré odporúčanie je predvolené pre poskytovateľa“ žije v `findDefaultReferral()` (`src/lib/radar/referrals.ts`), malej čistej funkcii s** žiadny import DB** — je bezpečné importovať do komponentu `"use client"`. `getRadarReferrals`/ `getDefaultReferralFor` (v `index.ts`) stiahne `@/lib/db/radar`, a preto zostane len na serveri; dashboard poskytovateľa importuje `referrals.ts` priamo namiesto `index.ts` (pozri nižšie), aby sa predišlo viazaniu `better-sqlite3` do prehliadača.
 
 ### `GET /api/radar/referrals`
 
-Používa presne rovnaké poradie kontrol ako všetky ostatné trasy Radar: vypnuté
-`RADAR_ENABLED` → `404` (kontroluje sa ako prvé, s identickým správaním na úrovni
-bajtov); bez overenia → `401`; v opačnom prípade pri zastaraní spustí
-synchronizáciu pri čítaní (pozrite vyššie) a následne vráti `200` s hodnotou
-`{ fixed, campaigns, tier }` — `tier` pochádza priamo z (prípadne práve
-aktualizovaného) riadku vyrovnávacej pamäte a má iba informatívny charakter. Nikdy
-nesprostredkúva informačný kanál priamo zo servera — vlastný zdroj trasy neobsahuje
-žiadne volanie `fetch(`; sieťová komunikácia prebieha výhradne vnútri
-`syncRadarReferrals()`, podľa rovnakého princípu používania iba miestnej
-vyrovnávacej pamäte ako pri `/api/radar/catalog`.
+Nasleduje presne rovnaké poradie brány ako každá iná radarová trasa: `RADAR_ENABLED` off → `404` (skontrolované ako prvé, zotrvačnosť identická v byte); neoverené → `401`; inak spustí synchronizáciu pri čítaní (pozri vyššie), keď je zastaraný, potom `200` s `{ fixed, campaigns, tier }` — `tier` prichádza priamo z (pravdepodobne práve obnoveného) riadku vyrovnávacej pamäte a má čisto informatívny charakter. Nikdy priamo nezastupuje server s informačným kanálom — vlastný zdroj trasy neobsahuje žiadne volanie `fetch(` ; sieť sa vždy deje iba vo vnútri `syncRadarReferrals()`, rovnaký princíp iba lokálnej vyrovnávacej pamäte ako `/api/radar/catalog`.
 
-### Používateľské rozhranie nástenky — karta „Bezplatné kredity“ na `/dashboard/radar`
+### Informačný panel UI — Karta „Bezplatné kredity“ na `/dashboard/radar`
 
-Opätovne používa existujúcu stránku Radar
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) ako druhú kartu namiesto novej
-trasy — pre funkciu, ktorá je obmenou údajov, ktoré stránka už načítava, to znamená
-menší rozsah zmien v routovaní a i18n. Po udelení súhlasu ponúka panel kariet
-**Katalóg** (existujúca tabuľka) a **Bezplatné kredity**:
+Opätovne používa existujúcu stránku Radar (`src/app/(dashboard)/dashboard/radar/page.tsx`) ako druhú kartu namiesto novej trasy — menej routing/i18n povrchu pre funkciu, ktorá je variáciou údajov, ktoré už stránka načítava. Po prihlásení sa zobrazí panel kariet** Katalóg** (existujúca tabuľka) a** Bezplatné kredity** :
 
-- Karty, ktorých `requiredAction` začína na `Referral link · Prefer no referral?`, zobrazujú
-  **Odkaz na odporúčanie** vedľa **Registrácia** a zároveň vedľa neho **Oficiálna stránka (bez odporúčania)**.
-  Oficiálny odkaz je primárny, keď `userBenefit` chýba alebo má hodnotu `null`. Podmienky
-  programu majú v prípade dostupnosti vlastný odkaz.
-- Karty, ktorých akcia začína na `No referral ·`, zobrazujú iba oficiálny odkaz. Staršie
-  karty zobrazujú svoje existujúce pokyny a odkaz **Získať kredity**.
-- Kampane zobrazujú dátum ukončenia, ak je k dispozícii. Odkazy sa otvárajú na novej karte s `noopener noreferrer`.
+- Zobrazia sa karty, ktorých `requiredAction` začína na `Referral link · Prefer no referral?`** Odkaz na sprostredkovanie** vedľa** Zaregistrujte sa** , s** Oficiálna stránka (bez odporúčania)** vedľa neho. Oficiálny odkaz je primárny, keď chýba `userBenefit` alebo `null`. Podmienky programu majú svoj vlastný odkaz, ak sú k dispozícii.
+- Karty, ktorých akcia začína `No referral ·`, zobrazujú iba oficiálny odkaz. Staršie karty zobrazujú ich existujúce pokyny a a** Nárokujte si kredity** odkaz.
+- Kampane zobrazujú dátum ukončenia, ak existujú. Odkazy sa otvárajú na novej karte pomocou `noopener noreferrer`.
 
 ### Hlavička poskytovateľa
 
-Názov poskytovateľa odkazuje na oficiálnu webovú stránku. Ak je k dispozícii odporúčanie,
-`ReferralDisclosure` zobrazuje **Odkaz na odporúčanie** vedľa **Registrácia**. Oficiálna stránka
-je primárna akcia. Podmienky programu majú v prípade dostupnosti vlastný odkaz.
+Názov poskytovateľa odkazuje na oficiálnu webovú stránku. Keď je k dispozícii odporúčanie, zobrazí sa `ReferralDisclosure`** Odkaz na sprostredkovanie** vedľa** Zaregistrujte sa** . Oficiálna stránka je hlavnou akciou. Podmienky programu majú svoj vlastný odkaz, ak sú k dispozícii.
 
-`ProviderDetailPageClient` načítava pevný zoznam z `GET /api/radar/referrals`.
-Položka Radar poskytuje odkazy v hlavičke, ak je jej druh `fixo`, `isDefault` je true,
-`referralDisclosureOf(requiredAction)` vráti `"referral"` a `officialUrl` je prítomná.
-Jej oficiálna URL a odporúčanie majú prednosť pred odkazmi z katalógu.
+`ProviderDetailPageClient` prečíta pevný zoznam zo `GET /api/radar/referrals`. Položka Radar poskytuje odkazy hlavičky, keď je jej druh `fixo`, `isDefault` je pravdivý, `referralDisclosureOf(requiredAction)` vracia `"referral"` a `officialUrl` je prítomný. Jeho oficiálne URL a odporúčanie majú prednosť pred katalógovými odkazmi.
 
-Ak žiadna položka Radar nespĺňa podmienky, `resolveProviderHeaderLinks()` použije
-`website` z katalógu a voliteľné `referral`. Tým sa pokrýva vypnutý Radar, synchronizácia
-bez súhlasu, prázdna vyrovnávacia pamäť a poskytovateľ bez predvoleného odporúčania.
-Staršie sponzorské odkazy používajú URL katalógu.
+Ak sa nespĺňa žiadna položka radaru, `resolveProviderHeaderLinks()` použije katalóg `website` a voliteľné `referral`. Týka sa to deaktivovaného radaru, synchronizácie bez súhlasu, prázdnej vyrovnávacej pamäte a poskytovateľa bez predvoleného odporúčania. Odkazy starších sponzorov používajú katalóg URL.
 
-`ProviderSchema` overuje voliteľné pole `referral` v konštantách poskytovateľov:
+`ProviderSchema` overí nepovinné pole `referral` na konštantách poskytovateľa:
 
-- `url` je HTTPS URL odporúčania.
-- `userBenefitKey` je kľúč v anglických správach používateľského rozhrania alebo `null`.
-- `termsUrl` je požadovaná HTTPS URL s podmienkami programu.
+- `url` je odporúčanie HTTPS URL.
+- `userBenefitKey` je kľúč v anglických správach UI alebo `null`.
+- `termsUrl` je požadované HTTPS URL pre podmienky programu.
 
 ---
 
-## Ako hostovať feed sami
+## Ako samostatne hostiť informačný kanál
 
-Fork alebo vlastný hostiteľ, ktorý chce mať úplnú kontrolu nad katalógom, môže spustiť vlastnú
-službu feedu bez úprav klientskeho kódu:
+Fork alebo self-hoster, ktorý chce plnú kontrolu nad katalógom, môže publikovať svoj vlastný informačný kanál bez toho, aby sa dotkol kódu klienta. Môže ho obsluhovať každý statický hostiteľ, ktorý nastavuje hlavičky odpovede na cestu.
 
-1. Poskytujte endpoint `GET /v1/catalog/latest`, ktorý vracia telo JSON spĺňajúce
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — najvyššia úroveň obsahuje `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` a `totals`. Rešpektujte `x-omniroute-radar-schema: 2`; server kompatibilný s prechodom
-   by mal požiadavky bez tejto hlavičky predvolene smerovať na samostatne podpísaný artefakt v1.
-2. Podpíšte presné bajty odpovede párom kľúčov Ed25519 a vráťte podpis v kódovaní base64
-   v hlavičke odpovede `x-omniroute-feed-signature`.
-3. Nastavte `RADAR_FEED_URL` na novú základnú URL a `RADAR_FEED_PUBKEY` na zodpovedajúci
-   verejný kľúč (base64-DER SPKI alebo PEM) — pozrite si
-   [referenciu premenných prostredia](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Keď sú obrazovky Radar povolené, prihláste sa cez `POST /api/radar/settings` (`{ optIn: true }`).
+1. Vytvorte katalóg JSON, ktorý vyhovuje `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) s `schemaVersion: 2`. Dajte každej novej snímke vyššie `version` ako predchádzajúcej snímke. Pozri [Verzia podlaha](#version-floor).
+2. Podpíšte presné bajty súboru pomocou páru kľúčov Ed25519. Podávajte súbor na `GET /v1/catalog/latest` s podpisom base64 v hlavičke odpovede `x-omniroute-feed-signature`. Zverejnite súbor a jeho podpis spoločne, pretože OmniRoute odmietne telo, ktoré sa nezhoduje s jeho podpisom. Nastavte aj `x-omniroute-feed-tier` na `community`. Bez tejto hlavičky OmniRoute používa pole `tier` podpísaného tela. OmniRoute odošle `x-omniroute-radar-schema: 2` s požiadavkou katalógu a statický hostiteľ to môže ignorovať.
+3. Nastavte `RADAR_FEED_URL` na nový základ URL a `RADAR_FEED_PUBKEY` na zodpovedajúci verejný kľúč (base64-DER SPKI alebo PEM) — pozrite si [referenciu env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Pri aktivovaných radarových obrazovkách sa prihláste cez `POST /api/radar/settings` (`{ optIn: true }`).
 
-Nie sú potrebné žiadne ďalšie zmeny kódu — `verifyFeedBytes()` automaticky prevezme prepísanie
-(`getFeedPublicKeys()` v `src/lib/radar/pinnedKeys.ts`) a porovnávanie verzií, overovanie schémy
-aj pravidlá zlúčenia sa uplatnia identicky aj na vlastne hostovaný feed.
+Nevyžadujú sa žiadne ďalšie zmeny kódu. — `verifyFeedBytes()` prevezme prepísanie automaticky (`getFeedPublicKeys()` v `src/lib/radar/pinnedKeys.ts`) a porovnanie verzií, overenie schémy a pravidlá zlúčenia platia identicky pre informačný kanál, ktorý je hosťovaný vo vlastnej réžii.
 
-Odkazy na odporúčania (pozrite si [Odkazy na odporúčania (bezplatné kredity)](#referral-links-free-credits)
-vyššie) sú samostatným, voliteľným artefaktom: fork, ktorý poskytuje iba `/v1/catalog/latest`,
-naďalej funguje úplne — `syncRadarReferrals()` sa pri `404` z `/v1/referrals/latest`
-zníži na `{ status: "error" }` a vyrovnávacia pamäť jednoducho zostane prázdna, takže
-`GET /api/radar/referrals` bude naďalej vracať `{ fixed: [], campaigns: [], tier: null }`
-namiesto zlyhania zvyšku stránky. Ak chcete ponúkať aj odkazy na odporúčania, poskytujte
-`GET /v1/referrals/latest` spĺňajúci `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) a podpíšte ho rovnakým párom kľúčov Ed25519 ako
-katalógový feed.
+Odkazy na sprostredkovanie (pozri [Odkazy na sprostredkovanie (bezplatné kredity)](#referral-links-free-credits) vyššie) sú samostatným, voliteľným artefaktom: vidlica, ktorá slúži len `/v1/catalog/latest` stále plne funguje — `syncRadarReferrals()` sa degraduje na `{ status: "error" }` na `404` z `/v1/referrals/latest` a vyrovnávacia pamäť jednoducho zostáva prázdna, takže `GET /api/radar/referrals` neustále vracia `{ fixed: [], campaigns: [], tier: null }` namiesto zlyhania zvyšku stránky. Ak chcete ponúkať aj odkazy na sprostredkovanie, podávajte `GET /v1/referrals/latest` uspokojujúce `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) a podpíšte ho rovnakým párom kľúčov Ed25519 ako katalógový informačný kanál.
 
-Propagácie používajú voliteľný artefakt `GET /v1/promotions/latest`. Poskytujte tvar
-akceptovaný funkciou `parseRadarPromotionsFeed()` v `src/lib/radar/promotionsSchema.ts`.
-Nastavte hlavičku odpovede `x-omniroute-feed-tier` na hodnotu `live` a podpíšte presné bajty
-rovnakým kľúčom.
+Propagácie používajú voliteľný artefakt `GET /v1/promotions/latest`. Podávajte tvar akceptovaný `parseRadarPromotionsFeed()` v `src/lib/radar/promotionsSchema.ts`. Nastavte hlavičku odpovede `x-omniroute-feed-tier` na `live` a podpíšte presné bajty rovnakým kľúčom.
 
-Intel je voliteľný rovnakým spôsobom. Vlastný hostiteľ môže poskytovať `GET /v1/intel/latest` s použitím
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) a podpísať presné bajty zdieľaným
-kľúčom Ed25519. Odpoveď `404` z tohto endpointu vymaže lokálnu vyrovnávaciu pamäť Intel.
+Intel je voliteľný rovnakým spôsobom. Vlastný hostiteľ môže obsluhovať `GET /v1/intel/latest` pomocou `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) a podpísať presné bajty pomocou zdieľaného kľúča Ed25519. `404` z tohto koncového bodu vymaže lokálnu vyrovnávaciu pamäť Intel.
 
 ---
 

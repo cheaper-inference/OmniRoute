@@ -99,6 +99,20 @@ qədər eyni query/URL çalışır** Paralel olaraq 4 provayder** (D22):
 
 ## Provayder kataloqu
 
+### DeepSeek Axtarış və Alma
+
+The**DeepSeek Axtar** kart altındadır** Provayderləri axtarın** `/dashboard/providers` da, həm Axtarış, həm də Alma imkanları ilə. O, DeepSeek chat modelindən asılı olmayaraq müstəqil DeepSeek alətlərindən APIs istifadə edir. `deepseek-search`-a DeepSeek API açarı əlavə edin və ya axtarış və gətirmə marşrutlarının aktiv `deepseek` söhbət bağlantısını yenidən istifadə etməsinə icazə verin. API açarı ilə əlaqə məhdudiyyətləri hələ də həmin ehtiyat üçün tətbiq edilir.
+
+`POST /v1/search` yalnız sorğu onu adlandırdıqda DeepSeek Axtarışdan istifadə edir. `provider` olmayan sorğu, hətta DeepSeek bağlantısı aktiv olduqda belə, digər axtarış provayderləri arasında seçim etməyə davam edir.
+
+`provider: "deepseek-search"` `POST /v1/search` və ya `POST /v1/web/fetch` ilə istifadə edin (mövcud MCP veb alətləri vasitəsilə də mövcuddur). Axtarış əlavə olaraq `deepseek` ləqəbini qəbul edir. Axtarış veb nəticələrini, 1-50 nəticəni və filtrlər daxil olmaqla 1-128 Unicode simvoldan ibarət sorğuları dəstəkləyir. `domain_filter`, `language` və day/week/month/year `time_range` xəritəsi operatorları sorğulamaq üçün. Mövcud sorğu operatorları qorunur. `provider_options` `need_content`, `ori_question` və IP əsaslı `localization` dəstəkləyir; `content_options.full_page` həmçinin `need_content` imkan verir.
+
+Ölkə, səhifələmə ofseti, saatlıq diapazonlar və `content_options.max_characters` səssizcə nəzərə alınmaq əvəzinə rədd edilir. Fetch daxil edilmiş etimadnaməsi olmadan HTTP(S) URLs qəbul edir, yalnız Markdown qaytarır, qaytarılan məzmunu 100.000 simvolla əhatə edir və tarama dərinliyini və seçiciləri gözləməyi dəstəkləmir. Hər iki yuxarı axın nöqtəsi sabitdir və API açarını qorumaq üçün yönləndirmələr deaktiv edilib.
+
+Hər bir uğurlu, boş olmayan yuxarı axın sorğusu xərcləri** 0,00075 dollar** , nəticə sayından asılı olmayaraq. Boş axtarış nəticələri və uğursuzluqlar sıfıra başa gəlir; keşlənmiş axtarış cavabları başqa bir yuxarı zəng etmir. Bu, müstəqil API qiymətləridir: DeepSeek-nin server tərəfi alətləri vasitəsilə həyata keçirilən model axtarışları sorğuya görə hesablanmır (yalnız model nişanlarıdır). [Rəsmi Axtarış və Alma bələdçisinə](https://api-docs.deepseek.com/guides/search/) baxın.
+
+### Kataloq cavabı
+
 `ProviderCatalog.tsx` `GET /api/search/providers` -dən tam provayder siyahısını təqdim edir (gəlmə təminatçılarını daxil etmək üçün F4-də genişləndirilib):
 
 | `kind` | `"search"` (24 provayder) və ya `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, çevik axtarış, anysearch-search, parallel-search, peenable-search) |

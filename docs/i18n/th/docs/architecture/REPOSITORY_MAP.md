@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-เส้นทางท้องถิ่น สร้าง หรือส่วนตัว (gitignor ทั้งหมด ไม่เคยคอมมิต ไม่ได้อธิบายเพิ่มเติม):
+เส้นทางท้องถิ่น ที่สร้างขึ้น หรือส่วนตัว (gitignor ทั้งหมด ไม่เคยคอมมิต ไม่ได้อธิบายเพิ่มเติม):
 
 ```
 node_modules/            # npm dependencies
@@ -478,22 +478,21 @@ scripts/
 
 ## `config/` การกำหนดค่าเวอร์ชัน — และสถานะเกต
 
-| เส้นทาง                                  | วัตถุประสงค์                                                                                                   |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | สถานที่ที่รองรับ (แหล่งที่มาของจำนวนสถานที่) และสคีมา                                                          |
-| `payloadRules.json`                      | กฎเพย์โหลดอัปสตรีม (`open-sse/services/payloadRules.ts`)                                                       |
-| `cli-tools-manifest.json`                | รายการเครื่องมือ CLI ที่บูรณาการได้ (`bin/cli/cli-manifest.mjs`)                                               |
-| `alibaba-free-tier-allowlist.json`       | รายการที่อนุญาตของโมเดลระดับฟรีAlibaba                                                                         |
-| `ci/toolchain.json`                      | เวอร์ชันของ CI toolchain                                                                                       |
-| `quality/quality-baseline.json`          | เส้นฐานวงล้อหลายเมตริก (ความครอบคลุม คำเตือน การทำซ้ำ …)                                                       |
-| `quality/*-baseline.json`                | เส้นพื้นฐานที่หยุดนิ่งสำหรับแต่ละเกต (ความซับซ้อน การทำซ้ำ ขนาดไฟล์ ชิ้นการตรวจสอบการพิมพ์ การค้นพบการทดสอบ …) |
-| `quality/*-allowlist.json`               | รายการที่อนุญาตของ Gate (การขึ้นต่อกัน, ใบอนุญาต, การระบุแหล่งที่มา AI, การทดสอบพี่น้องที่ถูกลืม, …)           |
-| `quality/eslint-suppressions.json`       | การปราบปราม ESLint แบบแช่แข็งที่ใช้โดย `npm run lint`                                                          |
-| `quality/gate-manifest.json`             | รายการ Gate ตรวจสอบโดย `scripts/quality/gate-manifest.mjs`                                                     |
-| `quality/vitest-exclusions.json`         | กักกันสินค้าคงคลังสำหรับ `vitest.quarantine.config.ts`                                                         |
-| `quality/skill-templates/`               | เทมเพลต SKILL.md ที่ยอมรับได้ตรวจสอบโดย `scripts/quality/check-skill-contract.mjs`                             |
-| `quality/release-acceptance.schema.json` | สคีมาหลักฐานการยอมรับการเผยแพร่ — ดู [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)              |
-| `release/`                               | การกระทบยอดบันทึกการเปลี่ยนแปลงและรายการเนทิฟ wreq-js สินค้าคงคลังใบอนุญาต และประกาศ                           |
+| เส้นทาง                                  | วัตถุประสงค์                                                                                                |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | สถานที่ที่รองรับ (แหล่งที่มาของจำนวนสถานที่) และสคีมา                                                       |
+| `payloadRules.json`                      | กฎเพย์โหลดอัปสตรีม (`open-sse/services/payloadRules.ts`)                                                    |
+| `cli-tools-manifest.json`                | รายการเครื่องมือ CLI ที่บูรณาการได้ (`bin/cli/cli-manifest.mjs`)                                            |
+| `alibaba-free-tier-allowlist.json`       | รายการที่อนุญาตของโมเดลระดับฟรีAlibaba                                                                      |
+| `ci/toolchain.json`                      | เวอร์ชันของ CI toolchain                                                                                    |
+| `quality/quality-baseline.json`          | เส้นฐานวงล้อหลายเมตริก (ความครอบคลุม คำเตือน การทำซ้ำ …)                                                    |
+| `quality/*-baseline.json`                | เส้นพื้นฐานที่แช่แข็งสำหรับแต่ละเกต (ความซับซ้อน การทำซ้ำ ขนาดไฟล์ ชิ้นการตรวจสอบประเภท การค้นพบการทดสอบ …) |
+| `quality/*-allowlist.json`               | รายการที่อนุญาตของ Gate (การขึ้นต่อกัน, ใบอนุญาต, การระบุแหล่งที่มา AI, การทดสอบพี่น้องที่ถูกลืม, …)        |
+| `quality/eslint-suppressions.json`       | การปราบปราม ESLint แบบแช่แข็งที่ใช้โดย `npm run lint`                                                       |
+| `quality/gate-manifest.json`             | รายการ Gate ตรวจสอบโดย `scripts/quality/gate-manifest.mjs`                                                  |
+| `quality/vitest-exclusions.json`         | กักกันสินค้าคงคลังสำหรับ `vitest.quarantine.config.ts`                                                      |
+| `quality/release-acceptance.schema.json` | สคีมาหลักฐานการยอมรับการเผยแพร่ — ดู [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)           |
+| `release/`                               | การกระทบยอดบันทึกการเปลี่ยนแปลงและรายการเนทิฟ wreq-js สินค้าคงคลังใบอนุญาต และประกาศ                        |
 
 ## ชิ้นส่วนบันทึกการเปลี่ยนแปลง `changelog.d/` —
 

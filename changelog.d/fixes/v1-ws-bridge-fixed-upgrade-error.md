@@ -1,1 +1,0 @@
-- **fix(ws):** A failed `/v1/ws` upgrade now answers 500 with a fixed message and keeps the exception text in the server log.

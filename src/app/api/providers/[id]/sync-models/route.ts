@@ -729,6 +729,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         fetchedModels,
         mode,
         previousSyncedAvailableModels: previousSyncedAvailableModelsForConnection,
+        baseUrl: asRecord(connection.providerSpecificData).baseUrl,
       })
     );
 

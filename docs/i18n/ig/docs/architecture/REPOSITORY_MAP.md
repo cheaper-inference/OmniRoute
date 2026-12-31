@@ -491,7 +491,6 @@ Ndepụta ọnụ ụzọ ámá na amụma: [QUALITY_GATES.md](QUALITY_GATES.md)
 | `quality/eslint-suppressions.json`       | Mbelata ESLint oyi kpọnwụrụ site na `npm run lint` etinyere                                                                           |
 | `quality/gate-manifest.json`             | Ọnụ ụzọ ámá nke `scripts/quality/gate-manifest.mjs` na-enyocha                                                                        |
 | `quality/vitest-exclusions.json`         | Ndepụta aha iche iche maka `vitest.quarantine.config.ts`                                                                              |
-| `quality/skill-templates/`               | Ndebiri SKILL.md canonical nke `scripts/quality/check-skill-contract.mjs` enyochala                                                   |
 | `quality/release-acceptance.schema.json` | Ntọhapụ-nnabata schema — hụ [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                              |
 | `release/`                               | Mgbanwe mgbanwe na ihe ngosi nwa afọ wreq-js, ngwa ahịa ikike na ọkwa                                                                 |
 

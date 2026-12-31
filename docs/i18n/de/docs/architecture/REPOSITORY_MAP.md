@@ -491,7 +491,6 @@ Gate-Inventar und Richtlinien: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Von `npm run lint` angewendete eingefrorene ESLint -Unterdrückungen                                                   |
 | `quality/gate-manifest.json`             | Gate-Manifest von `scripts/quality/gate-manifest.mjs` überprüft                                                       |
 | `quality/vitest-exclusions.json`         | Quarantäneinventar für `vitest.quarantine.config.ts`                                                                  |
-| `quality/skill-templates/`               | Von `scripts/quality/check-skill-contract.mjs` geprüfte kanonische SKILL.md -Vorlagen                                 |
 | `quality/release-acceptance.schema.json` | Freigabe-Annahme-Beweisschema — siehe [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                    |
 | `release/`                               | Änderungsprotokollabgleiche und das native Manifest von wreq-js, Lizenzinventar und Hinweise                          |
 

@@ -117,21 +117,31 @@ A küszöb alatt van a szolgáltató** nem** hűtésnek tekinthető; a siker kit
 
 **Az adatfolyam-tartalom standjai nem hűtik le a fiókot.** Amikor a tartalomleállás-figyelő (`open-sse/utils/streamHandler.ts`) felad egy olyan adatfolyamot, amely időben nem küldött modellkimenetet, `markAccountUnavailable()` rögzíti a hibát a kapcsolaton, de nem állít be cooldownt: a leállás ehhez a kéréshez tartozik, leggyakrabban egy hosszú okoskodási kör, még kimenet nélkül. Az operátorok `resilienceSettings.streamStallCooldown.enabled` vel (alapértelmezett `false`) visszairatkozhatnak.
 
-**Feliratkozási késleltetési jel `p2c` fiók kiválasztásához.** Minden egyes elküldött kísérlet rögzíti az első bájtig eltelt időt és az eredményt kapcsolatonként (és kapcsolatonként + modellenként) egy memórián belüli gördülő ablakban: az utolsó 20 mintát 15 percen belül (`open-sse/services/connectionLatencyTracker.ts`, `safeLogEvents()` ből rögzítve `src/sse/handlers/chatHelpers.ts`-ben). Ha `resilienceSettings.p2cLatency.weight` `0` felett van (0-20 tartomány, alapértelmezett `0` = ki), `compareP2CConnections()` `src/sse/services/auth.ts` -ban `weight` pontot ad a pár minden jelöltjéhez. Ennek a fele a késleltetésből a gyorsabb jelölthez viszonyított arányból származik (a kétszer olyan lassú, ami a teljes felét veszi igénybe), a fele pedig a gördülő hibaarányból származik. A kifejezés csak akkor érvényes, ha mindkét jelöltnek legalább 3 mintája van, így az új fiókok nem kapnak szankciót, és a felső határ a kvótazárolt és kvóta-kimerült büntetés alatt marad. Nem ad hozzá saját áramkört: a meghibásodott fiókokat továbbra is a cooldown, a lockout és a breaker réteg kezeli. Állítsa be `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` segítségével.
+**Feliratkozási késleltetési jel `p2c` fiók kiválasztásához.** Minden egyes elküldött kísérlet rögzíti az első bájtig eltelt időt és az eredményt kapcsolatonként (és kapcsolatonként + modellenként) egy memórián belüli gördülő ablakban: az utolsó 20 mintát 15 percen belül (`open-sse/services/connectionLatencyTracker.ts`, `safeLogEvents()` ből rögzítve `src/sse/handlers/chatHelpers.ts`-ben). Ha `resilienceSettings.p2cLatency.weight` `0` felett van (0-20 tartomány, alapértelmezett `0` = ki), `compareP2CConnections()` `src/sse/services/auth.ts` -ban `weight` pontot ad a pár minden jelöltjéhez. Ennek a fele a késleltetésből a gyorsabb jelölthez viszonyított arányból származik (a kétszer olyan lassú, ami a teljes felét veszi igénybe), a fele pedig a gördülő hibaarányból származik. A kifejezés csak akkor érvényes, ha mindkét jelöltnek legalább 3 mintája van, így az új fiókok nem kapnak szankciót, és a felső határ a kvótazárolt és kvóta-kimerült büntetés alatt marad. Ez a szabály azt jelenti, hogy a lassú számla folyamatosan nyer döntetlent egy olyan ellen, amelyet még soha nem próbáltak ki, így a még nem próbált fiók soha nem kapja meg az első mintákat. `p2cLatency.oneSidedFloorMs` (tartomány 0-600000, alapértelmezett `0` = off) egyoldalú összehasonlítást választ: ha csak egy jelöltnek 3 mintája van, akkor késleltetési büntetést von maga után, ha átlagos TTFB értéke a padló felett van, a padlóhoz mérve (a padló kétszerese a teljes felét), plusz a hibaarány fele. A ki nem próbált jelöltet soha nem büntetik meg. Nem ad hozzá saját áramkört: a meghibásodott fiókokat továbbra is a cooldown, a lockout és a breaker réteg kezeli. Állítsa be `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` vagy `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` segítségével az egyoldali padló hozzáadásához.
 
 **Az érvelési keretek újraindítják a tartalomleállási költségkeretet.** Egy érvelési modell percekig képes gondolkodni az első látható tokenje előtt: Claude olyan `thinking_delta` -kereteket sugároz, amelyek gondolkodó szövege üres lehet, a Válaszok API pedig egyik érvelési elemet a másik után streameli. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) felismeri ezeket a kereteket, és a watchdog újraindítja a költségvetését mindegyiknél a kör megszakítása helyett. Még mindig nem modellkimenet, így a csak érveléssel végződő fordulat továbbra is üresként jelenik meg, az érvelést leállító és csak szívveréseket küldő fordulat pedig továbbra is leállítja az őrzőkutyát.
 
-Kiro bináris `reasoningContentEvent` keretei nem üres aláírással megőrzik ezt az érvelési tevékenységet a végrehajtón keresztül üres `reasoning_content` deltaként. Az aláírást nem továbbítják. A metaadatok, a hiányos keretek és az üres aláírások nem indítják újra a tartalmi költségvetést; a független aktív adatfolyam időtúllépése és a kliens törlése továbbra is érvényes (`open-sse/executors/kiro/reasoning.ts`).
+Kiro bináris `reasoningContentEvent` keretei nem üres aláírással megőrzik ezt az érvelési tevékenységet a végrehajtón keresztül üres `reasoning_content` deltaként. Az aláírást nem továbbítják. A metaadatok, a hiányos keretek és az üres aláírások nem indítják újra a tartalmi költségvetést; a független aktív adatfolyam időtúllépése és az ügyfél törlése továbbra is érvényes (`open-sse/executors/kiro/reasoning.ts`).
 
 **Végállapotok (NOT lehűlés):**
 
-- `banned` — tiltott kulcsszó / fióktiltás észlelése által beállított (lásd [BAN_DETECTION](../security/BAN_DETECTION.md) ). Az upstream kérésenkénti elutasítások (`request_rejected`, pl. Anthropic OAuth 403 "Kérés nem engedélyezett") soha nem állítják be: kapcsolatonként és modellenként számolják, és kivonják a modellt a forgásból `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 óra) növekvő lehűtésével, vagy lehűtik a kapcsolatot, ha nem ismert modell — `open-sse/services/requestRejectedStreak.ts`
+- `banned` — a tiltott kulcsszó / fióktiltás észlelése által beállított (lásd [BAN_DETECTION](../security/BAN_DETECTION.md) ). Az upstream kérésenkénti elutasítások (`request_rejected`, pl. Anthropic OAuth 403 "Kérés nem engedélyezett") soha nem állítják be: kapcsolatonként és modellenként számolják, és kivonják a modellt a forgásból `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 óra) növekvő lehűtésével, vagy lehűtik a kapcsolatot, ha nem ismert modell — `open-sse/services/requestRejectedStreak.ts`
 - `expired` (áttérés a terminálra korlátos újrapróbálkozások után — `EXPIRED_RETRY_MAX = 3` exponenciális visszalépéssel — így a tranziens OAuth hibák öngyógyulhatnak, mielőtt a fiók véglegesen deaktiválásra kerül)
 - `credits_exhausted`
 
 Ezek mindaddig megmaradnak, amíg a hitelesítési adatok meg nem változnak, vagy egy operátor vissza nem állítja őket. Ne írja felül a terminálállapotokat tranziens lehűlési állapottal.
 
 **Lusta felépülés:** amikor `rateLimitedUntil` elmúlt, a kapcsolat ismét alkalmassá válik. Sikeres használat esetén `clearAccountError()` törli az összes hibamezőt.
+
+### Csatlakozásonkénti hűtés letiltása (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` minden tranziens hiba esetén irányítható kapcsolatot tart fenn. A hiba továbbra is rögzítve van (`lastError`, `errorCode`), de:
+
+- A tartós hűtés soha nem ragad meg: `buildMergedConnectionUpdate()` `src/lib/db/providers.ts` -ben egy jövőbeli `rateLimitedUntil`, egy tranziens `testStatus` (`unavailable` / `rate_limited`) és `backoffLevel` `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`) keresztül dob, attól függően, hogy melyik író hozta létre őket; `setConnectionRateLimitUntil()` egy nem művelet;
+- a zászló engedélyezése törli azt, ami már megmaradt, és `clearCoolingForOptedOutConnections()` indításkor átsöpri az ilyen sorokat;
+- modellzárak (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex gyermek (codex/spark) lehűtések, a kapcsolati hatókörű megszakító, a kombinált kapcsolatonkénti cooldown tracker, a fiók szemafor blokkja és a sebességkorlát kezelő felfelé irányuló szüneteltetései mind `isConnectionCoolingDisabled()`, ( 2 `src/lib/db/providers/rateLimit.ts` olvasási) olvasást.
+
+A terminálállapotok (`banned`, `expired`, `credits_exhausted`, `deactivated`) továbbra is megszakítják a kapcsolatot, és a Claude "block extra usage" költésvédő (`lastErrorSource: "extra_usage"`) is, ami hűtés helyett operátori szabályzat. A szolgáltató egészére kiterjedő mechanizmusok (szolgáltatói megszakító, szolgáltatói lehűlési ablak) nincsenek hatással.
 
 ### Claude OAuth használati fal: alacsonyabb prioritású sáv + munkamenet-korlát visszaállítása
 
@@ -219,6 +229,18 @@ Regressziós védők: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/bank
 
 A három munkamenet-affinitás fejlécet soha nem továbbítják az upstream — végrehajtóknak, ahelyett, hogy az ügyfélfejléceket továbbítanák, hanem a semmiből építik fel saját upstream fejléceiket, így ez csak belső korrelációs azonosító marad.
 
+### Feladatátvétel visszavont hitelesítés után (`revokedCredentialFailover`)
+
+**Hatály:** egy ügyfélkérelem (a kombinált kérés minden célpontja megosztja azt). Feliratkozás; az absent vagy `any-account` megtartja az alapértelmezett feladatátvételt.
+
+**Cél:** Ha egy fiók 401-es visszavonási osztályú (`token_invalidated`, `token_revoked`, elutasított frissítési token, deaktivált fiók) válaszol, az alapértelmezett útválasztó újrajátssza a kérést a következő fiókban. OAuth ülések esetében, amelyek egy felsőbb munkaterületen osztoznak (például több ChatGPT Business/Team -ülésen), ez visszajátssza azt a beszélgetést, amely a visszavont ülésen kezdődött, ugyanazon munkaterület testvérülésén. Azok a kezelők, akik inkább a 401-et szeretnék előtérbe helyezni, korlátozhatják vagy kikapcsolhatják ezt a feladatátvételt.
+
+- Beállítás: `revokedCredentialFailover: { mode, providers }` — `mode` értéke `any-account` (alapértelmezett), `other-workspace` (ugyanolyan `providerSpecificData.workspaceId` rendelkező fiókok átugrása, a Codex értéket `chatgpt-account-id` küldi el) vagy `none` (nincs más fiókja a szolgáltatónak, az ügyfél a 401-et kapja). `providers` felülírja `mode` szolgáltatói azonosítónként. Séma: `src/shared/validation/settingsSchemas.ts`; felbontás: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Végrehajtás: `src/sse/handlers/chat/revokedCredentialFailover.ts` (osztályozó és kérelem-hatókörű védelem), bekötve `handleSingleModelChat` be `src/sse/handlers/chat.ts` ben. Egy kombinált célpontra, amelyet az őr blokkol, helyileg `revoked_credential_failover_blocked` vel, egy kérelem-hatókörű kóddal válaszolnak, így a soha nem tárcsázott fiók nem hűl le.
+- Csak a kérés közbeni feladatátvétel változik. A visszavont fiókot továbbra is `markAccountUnavailable` és a frissítési útvonal jelöli, mint korábban, és a későbbi kéréseket a rendszer a szokásos módon irányítja. A munkaterület-azonosítóval nem rendelkező fiókokat soha nem kezeljük megosztóként; használja `none` ha az túl megengedő.
+
+Regressziós őr: `tests/unit/revoked-credential-failover.test.ts`.
+
 ### Exkluzív menedzselt munkamenet-kapcsolat bérleti szerződések
 
 **Hatály:** egy aktív felügyelt HTTP client/session rendelkezik egy jogosult OmniRoute kapcsolattal.
@@ -239,90 +261,90 @@ A kapcsolódó mechanizmusok továbbra is különállóak:
 
 ---
 
-## 3. Modelltiltás
+## 3. Modellzárás
 
-**Hatókör:** szolgáltató + kapcsolat + modell hármasa.
+**Hatály:** szolgáltató + kapcsolat + modell tripla.
 
-**Hatókör státusz szerint:** a hibát okozó státusz határozza meg, hogy melyik kulcsra ír tiltást a rendszer
-(`resolveLockoutScope()` itt: `open-sse/services/accountFallback/exactModelLock.ts`):
+**Kulcs hatóköre állapot szerint:** a hibaállapot dönti el, hogy a zárolás melyik kulcsra ír (`resolveLockoutScope()` in `open-sse/services/accountFallback/exactModelLock.ts`):
 
-- `429` / `403` / `402` — kvóta- vagy jogosultságjelzés — a **kvótacsalád** zárolása:
-  codex esetén a teljes `codex` / `spark` hatókör (a kapcsolat minden
-  `gpt-5*` modellje), más szolgáltatóknál pedig a
-  `getQuotaScopedModelForProvider()`.
-- `404` a csupasz modellt zárolja (`getModelLockKey()` szűkíti a `not_found` értéket).
-- Bármely más státusz — `5xx` átviteli/szerverhibák és az OmniRoute saját,
-  minőség-ellenőrzésből származó `502` értéke — csak a **pontos**
-  szolgáltató/kapcsolat/modell hármast zárolja. Egy modell hibás adatfolyama nem bizonyíték
-  a fiók kvótájával kapcsolatban; e szabály előtt egyetlen üres válasz a
-  `codex/gpt-5.6-luna` esetén 2–30 percre (fokozatosan növekvő időtartammal) eltávolította a kapcsolat
-  minden `gpt-5*` modelljét az útválasztásból, miközben a kvóta érintetlen maradt.
-- A hívó explicit `scope` beállítása mindig elsőbbséget élvez (az Antigravity az `"exact"` értéket adja át).
+- `429` / `403` / `402` — kvóta vagy jogosultsági jel — zárolja a** kvótacsalád** : Codex esetén a teljes `codex` / `spark` hatókör (a kapcsolat minden `gpt-5*` modellje), más szolgáltatóknál `getQuotaScopedModelForProvider()`.
+- `404` zárolja a csupasz modellt (`getModelLockKey()` szűkíti `not_found`).
+- Bármilyen egyéb állapot — `5xx` transport/server hiba és OmniRoute saját szintetizált `502` minőségellenőrzésből — zárolja a** pontos** csak provider/connection/model sor. A rossz adatfolyam az egyik modellen nem bizonyíték a fiók kvótájára; e szabály előtt egy üres válasz `codex/gpt-5.6-luna` n eltávolította a kapcsolat minden `gpt-5*` modelljét az útválasztásból 2-30 percre (eszkaláció), miközben a kvótája érintetlen volt.
+- A hívó fél kifejezett `scope` opciója mindig nyer (Antigravity átmegy `"exact"`).
 
-**Cél:** annak elkerülése, hogy egy teljes kapcsolat le legyen tiltva, amikor csak egy modell nem érhető el vagy kvótakorlátba ütközik.
+**Cél:** kerülje a teljes kapcsolat letiltását, ha csak egy modell nem érhető el vagy korlátozott a kvóta.
 
 **Példák:**
 
-- Modellenkénti kvótát használó szolgáltatók, amelyek `429` értéket adnak vissza
-- Helyi szolgáltatók, amelyek `404` értéket adnak vissza egy hiányzó modell esetén
-- Szolgáltatóspecifikus mód-/modellengedélyezési hibák (például Grok-módok)
+- A modellenkénti kvótaszolgáltatók 429-et adnak vissza
+- Helyi szolgáltatók 404-et küldenek vissza egy hiányzó modellért
+- Szolgáltatóspecifikus mode/model -engedélyhibák (pl. Grok módok)
 
-**Implementáció:** `open-sse/services/accountFallback.ts` — `lockModel()`, `clearModelLock()`, `getAllModelLockouts()`.
+**Végrehajtás:** `open-sse/services/accountFallback.ts` — `lockModel()`, `clearModelLock()`, `getAllModelLockouts()`.
 
-### Modell-lehűtések irányítópultja (v3.8.0)
+### Model Cooldowns irányítópult (v3.8.0)
 
-Felhasználói felület: Beállítások → Modell-lehűtések (`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
+UI: Beállítások → Model Cooldowns (`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
 
-Az aktív tiltásokat listázza a következőkkel: szolgáltató, kapcsolat, modell, ok, expiresAt. Az üzemeltetők a kártyáról manuálisan újra engedélyezhetnek egy modellt.
+Felsorolja az aktív zárolásokat a következőkkel: szolgáltató, kapcsolat, modell, ok, expiresAt. A kezelők manuálisan újra engedélyezhetik a modellt a kártyáról.
 
 **REST API:**
 
-- `GET /api/resilience/model-cooldowns` — aktív tiltások listázása
-- `DELETE /api/resilience/model-cooldowns` — manuális újraengedélyezés. Törzs: `{provider, connection, model}`. Hitelesítés: management.
+- `GET /api/resilience/model-cooldowns` — aktív zárolások listája
+- `DELETE /api/resilience/model-cooldowns` — manuális újraengedélyezés. Test: `{provider, connection, model}`. Auth: menedzsment.
 
-### Lehűléskezelő
+### Cooldown Manager
 
-Felhasználói felület: Figyelés → Lehűléskezelő (`src/app/(dashboard)/dashboard/resilience/cooldowns/`).
+UI: → Cooldown Manager figyelése (`src/app/(dashboard)/dashboard/resilience/cooldowns/`).
 
-Egyetlen oldalon jelenít meg minden olyan kapcsolatot, amely átmeneti okból kikerült az útválasztásból, így nem kell minden szolgáltató oldalát külön megnyitni. Listázza a kapcsolatok lehűléseit, a modelltiltásokat és a végállapotokat, és törli ezeket kapcsolatonként, kijelölés szerint vagy egy szolgáltató összes kapcsolatánál, továbbá szerkeszti a leggyakrabban hangolt lehűlési szabályokat: `streamStallCooldown.enabled`, valamint az OAuth- és API-kulcsos `connectionCooldown` alap-lehűlését és a maximális visszalépési lépések számát (mentés a `PATCH /api/resilience` végponton keresztül). A végállapotok (`banned`, `expired`, `credits_exhausted`) megjelennek a listában, de itt soha nem törlődnek.
+Egy oldal minden olyan kapcsolathoz, amely átmeneti ok miatt kiesik az útválasztásból, ahelyett, hogy minden szolgáltatói oldalt megnyitna. Felsorolja a csatlakozási leállásokat, a modelllezárásokat és a terminálállapotokat, törli azokat csatlakozásonként, egy kiválasztott vagy egy szolgáltató összes kapcsolatára vonatkozóan, és szerkeszti a leghangoltabb lehűlési szabályokat: `streamStallCooldown.enabled` és OAuth / API-key `connectionCooldown` alaphűtés és maximális visszalépési lépések ( `PATCH /api/resilience` keresztül mentve). A terminálállapotok (`banned`, `expired`, `credits_exhausted`) fel vannak sorolva, de soha nem törlődnek.
 
-Az ugyanazon az oldalon található **Hibalehűlési szabályok** kártya az üzemeltetői hibaszabályokat (`settings.providerErrorRules`) és a szolgáltatónkénti általános alapértelmezéseket (`settings.providerErrorDefaults`) szerkeszti a `PATCH /api/settings` végponton keresztül — az egyezés működéséről lásd a §7 „Üzemeltető által deklarált szabályok” című részét. Az időtartamok: Alapértelmezett (nincs explicit lehűlés), 30 perc, 1 óra, 5 óra, 24 óra vagy egyéni, 1–43 200 perc közötti érték (30 nap).
+A** Hibahűtés szabályai** Az ugyanazon az oldalon lévő kártya szerkeszti az operátori hibaszabályokat (`settings.providerErrorRules`) és a szolgáltatónkénti összesítő alapértelmezéseket (`settings.providerErrorDefaults`) `PATCH /api/settings` -ig — lásd az „Üzemeltető által deklarált szabályok” szakaszt a 7. §-ban, hogy hogyan illeszkedjenek egymáshoz. Az időtartamok alapértelmezettek (nincs kifejezett lehűlés), 30 perc, 1 óra, 5 óra, 24 óra vagy egyéni 1-43 200 perc (30 nap).
 
-**REST API** (`src/lib/resilience/cooldownManager.ts`, hitelesítés: management):
+**REST API** (`src/lib/resilience/cooldownManager.ts`, auth: menedzsment):
 
-- `GET /api/resilience/cooldowns[?provider=]` — állapottal, hátralévő lehűlési idővel, visszalépési szinttel, az utolsó hibatípussal és modelltiltásokkal rendelkező kapcsolatok (hitelesítő adatok nélkül)
-- `POST /api/resilience/cooldowns` — törzs: `{connectionIds: string[]}` vagy `{all: true, provider?}`; visszatérési érték: `{cleared, unchanged, skippedTerminal, lockoutsCleared}`
+- `GET /api/resilience/cooldowns[?provider=]` — kapcsolatok állapottal, hátralévő lehűtéssel, visszalépési szinttel, utolsó hibatípussal és modellzárásokkal (hitelesítő adatok nélkül)
+- `POST /api/resilience/cooldowns` — test `{connectionIds: string[]}` vagy `{all: true, provider?}`; `{cleared, unchanged, skippedTerminal, lockoutsCleared}` adja vissza
 
-### Modelltiltási beállítások felhasználói felülete + sikeralapú csökkenéses helyreállítás (v3.8.23)
+### Kizárási beállítások UI + siker-decay recovery (v3.8.23)
 
-A modelltiltás a mindig bekapcsolt, kódba égetett működésből teljes mértékben konfigurálható, bekapcsolást igénylő funkcióvá vált, saját beállítási kártyával és önjavító helyreállítási folyamattal.
+A modellzárás a mindig bekapcsolt kódolt viselkedésről egy teljesen konfigurálható, választható funkcióvá vált, saját beállítási kártyával és öngyógyító helyreállítási útvonallal.
 
-**Beállítási kártya:** Beállítások → Modelltiltás
-(`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`).
-Ez **különbözik** a fent bemutatott, csak olvasható `ModelCooldownsCard` kártyától (amely csak
-_felsorolja_ az aktív tiltásokat) — az új kártya _a paramétereket konfigurálja_. Az alapértelmezések a `DEFAULT_MODEL_LOCKOUT_SETTINGS`
-(`src/lib/resilience/modelLockoutSettings.ts`) értékben találhatók:
+**Beállítások kártya:** Beállítások → Model Lockout (`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`). Ez van** különböző** a fenti írásvédett `ModelCooldownsCard` ből (ami csak _listáz_ aktív zárolásokat) — az új kártya _konfigurálja a paramétereket_. Az alapértelmezések `DEFAULT_MODEL_LOCKOUT_SETTINGS` (`src/lib/resilience/modelLockoutSettings.ts`) élnek:
 
-| Beállítás               | Alapértelmezett                  | Jelentés                                                                   |
-| ----------------------- | -------------------------------- | -------------------------------------------------------------------------- |
-| `enabled`               | `false`                          | Főkapcsoló — a modelltiltás **alapértelmezés szerint ki van kapcsolva**.   |
-| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | Felsőbb szintű státuszok, amelyek modellhatókörű hibának számítanak.       |
-| `baseCooldownMs`        | `120_000` (120 s)                | Az első hiba kezdeti tiltási időtartama.                                   |
-| `maxCooldownMs`         | `1_800_000` (30 min)             | A fokozatosan növelt lehűlés felső korlátja.                               |
-| `maxBackoffSteps`       | `10`                             | Az exponenciális visszalépés-fokozás maximális lépésszáma.                 |
-| `useExponentialBackoff` | `true`                           | Meghatározza, hogy az ismételt hibák exponenciálisan növelik-e a lehűlést. |
+| Beállítás               | Alapértelmezett                  | Jelentése                                                                 |
+| ----------------------- | -------------------------------- | ------------------------------------------------------------------------- |
+| `enabled`               | `false`                          | Főkapcsoló — modell zárolása van** alapértelmezés szerint kikapcsolva** . |
+| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | Felfelé irányuló állapotok, amelyek modell-hatókörű hibának számítanak.   |
+| `baseCooldownMs`        | `120_000` (120 s)                | A kezdeti zárolás időtartama az első hiba esetén.                         |
+| `maxCooldownMs`         | `1_800_000` (30 perc)            | Fedezze fel a fokozódó lehűlést.                                          |
+| `maxBackoffSteps`       | `10`                             | Max exponenciális visszalépés eszkalációs lépések.                        |
+| `useExponentialBackoff` | `true`                           | Az ismétlődő hibák exponenciálisan fokozzák-e a lehűlést.                 |
 
-A beállítások a szokásos beállítástáron keresztül maradnak meg, és a rugalmassági beállítások sémáján keresztül kerülnek ellenőrzésre; a kártya korlátozza a `baseCooldownMs`/`maxCooldownMs` értékeket
-(ahol `maxCooldownMs ≥ baseCooldownMs`), valamint a `maxBackoffSteps` értékét.
+A beállítások megmaradnak a normál beállítástárban, és érvényesítésük a rugalmassági beállítási sémán keresztül történik; a kártya rögzíti `baseCooldownMs`/`maxCooldownMs` ( `maxCooldownMs ≥ baseCooldownMs` vel) és `maxBackoffSteps`.
 
-**Sikeralapú csökkenéses helyreállítás:** a helyreállítás **nem** kizárólag az időzítő lejártától függ. Az egészséges válasz fokozatosan visszacsökkenti a modell hibaszámlálóját, így egy időablakon belül helyreállt modell még az időzítő lejárta előtt leállítja a fokozást (és törlődik). Sikeres kombinált cél esetén az `open-sse/services/combo.ts` meghívja a `decayModelFailureCount()` függvényt
-(`open-sse/services/accountFallback.ts`), amely **a felére csökkenti** a tárolt
-`failureCount` értéket (`Math.floor(failureCount / 2)`); amikor az érték eléri a `0` értéket, a tiltási bejegyzés teljes egészében törlődik. A párja, a `recordModelLockoutFailure()`, növeli a számlálót (és fokozza a lehűlést) a fokozási időablakon belül bekövetkező hibák esetén. Ez a sikeralapú csökkenéses helyreállítás kiegészíti az egyszerű időzítő-lejáratot — bármelyik út újra engedélyezheti a modellt.
+**Siker-romlás helyreállítása:** a gyógyulás az** nem** tisztán időzítő lejárta. Az egészséges válasz visszavezeti a modell hibaszámlálóját, így az ablak közepén helyreállított modell megállítja az eszkalációt (és törlődik), mielőtt az időzítő megtenné. Sikeres kombinált célpont esetén `open-sse/services/combo.ts` meghívja `decayModelFailureCount()` (`open-sse/services/accountFallback.ts`), ami** fele** a tárolt `failureCount` (`Math.floor(failureCount / 2)`); amikor eléri `0` a zárolási bejegyzés teljesen törlődik. A megfelelő `recordModelLockoutFailure()` növeli a számot (és fokozza a lehűlést) az eszkalációs ablakon belüli hibák esetén. Ez a siker-csökkenés a sima időzítő lejárati — mellett, bármelyik útvonal újra engedélyezheti a modellt.
 
-**Állapot:** a kizárások **memóriában** vannak tárolva (folyamatonkénti `Map`-ekben, amelyek kulcsa
-`provider:connectionId:model` és `ModelLockoutEntry` értékeket tartalmaz, a pontos hatókörű kizárások kulcsa pedig
-`provider:connectionId:exact:model`), és nem kerülnek mentésre az
-adatbázisba — újraindításkor elvesznek. A _beállítások_ mentve vannak; az aktív kizárási _állapot_ ideiglenes.
+### Cross-Key Model Cooldown (feliratkozás, alapértelmezés szerint ki)
+
+**Hatály:** szolgáltató + modellje, az adott szolgáltató minden connection/key jében.
+
+**Cél:** megakadályozza, hogy egyetlen tranziens upstream kiesés megszorozzon a kulcskészlet méretével. Ha egy szolgáltató több különálló kulcsa válaszol ugyanarra a modellre tranziens szerverhibával, a fennmaradó kulcsok körbeforgatása minden kísérletet kiéget ugyanarra a hibára. Amint az őr kiold, rövid időre lehűti a modellt ALL billentyűkkel, így az útválasztás azonnal továbblép egy testvérmodellhez vagy célponthoz; ugyanazon szolgáltató más modelljei továbbra is jogosultak maradnak.
+
+**Végrehajtás:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), `src/sse/services/auth.ts` ből rögzített `markAccountUnavailable()` -ben, `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` lekérdezte `open-sse/services/accountFallback.ts` ban, és `clearModelLock()`, `decayModelFailureCount()` (egészséges válasz) és `clearAllModelLockouts()` törölte. `scanTransientModelLock()` és a combo cooldown helper a `cross_key_model_cooldown` okát tranziensnek minősíti a rövid kombinált újrapróbálkozási várakozásokhoz.
+
+**Invariánsok:**
+
+- Ki, hacsak nem `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (alapértelmezett `false`).
+- Utazások csak >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` után (alapértelmezett `2`)** különböző** `connectionId` nem ugyanazt a `(provider, model)` amely `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` belüli minősítő állapottal rendelkezik (alapértelmezett `120000`).
+- Az egyik kulcs többszöri meghibásodása soha nem kapcsolja ki; a hibaablak visszaáll, amikor a lehűtés leáll.
+- `429` soha nem számít bele, még akkor sem, ha szerepel; csak tranziens 5xx kódok fogadhatók el (alapértelmezett `502,503,504`).
+- A lehűlés időtartama `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (alapértelmezett `45000`); Az expiry lusta, és az elavult failures/entries le vannak vágva olvasáskor és íráskor, korlátos térképpel, így az állapot nem tud kiszivárogtatni a memóriát.
+- Opcionális szolgáltatói szűrő: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (vesszővel elválasztott kanonikus azonosítók, = minden szolgáltató kikapcsolása).
+
+Regressziós őr: `tests/unit/cross-key-model-cooldown.test.ts`.
+
+**Állami:** zárlatokat tartanak** a memóriában** (folyamatonkénti `Map` s `ModelLockoutEntry` kulcsot `provider:connectionId:model`, pontos hatókörű zárolásokat a `provider:connectionId:exact:model`), nem maradtak meg a DB — ben, újraindításkor elvesznek. A _beállítások_ megmaradnak; az aktív zárolási _állapot_ átmeneti.
 
 ---
 
@@ -451,298 +473,66 @@ Engedélyezés esetén az őrszem általi megszakítás csak az aktív upstream-
 
 ---
 
-## 7. Upstream állapotának újramegállapítása (hibásan jelentett kvótahibák)
+## 7. Upstream Status Restatement (hibás kvótahibák)
 
-**Hatókör:** egy upstream átjáró, amely az ideiglenes kvótakimerülést hibás HTTP-állapottal jelenti.
+**Hatály:** egy upstream átjáró, amely rossz HTTP állapottal jelzi a kvóta ideiglenes kimerülését.
 
-**Cél:** egy félrevezető állapot javítása a **besorolás ELŐTT**, hogy a downstream fogyasztók (tartalékmechanizmus, kombinált aggregáció, kliens felé küldött válasz) a hiba valódi, újrapróbálható jellegét lássák.
+**Cél:** javítsa ki a félrevezető állapot BEFORE besorolást, így a későbbi fogyasztók (tartalékmotor, kombinált aggregáció, az ügyfél felé forduló válasz) látják a hiba valódi újrapróbálható természetét.
 
-Egyes átjárók az IDEIGLENES kvótakimerülést nem újrapróbálható HTTP-
-állapottal jelzik. Az `agentrouter.org` `403`-at (néha `400`-at) küld kínai
-törzzsel (`用户额度不足` / `额度不足`) a szabványos `429` helyett. Az olyan kliensek,
-mint a Claude Code, a `403`-at végleges hibának tekintik és megszakítják a munkamenetet,
-a javítás nélkül pedig a tartalékmechanizmus `AUTH_ERROR`-ként, nem pedig
-kvótaeseményként sorolná be.
+Egyes átjárók TEMPORARY kvóta kimerülését jelzik, és HTTP állapot nem próbálható újra. `agentrouter.org` `403` (néha `400`) adja vissza kínai törzstel (`用户额度不足` / `额度不足`) a szokásos `429` helyett. Az olyan kliensek, mint Claude Code, `403` állandóként kezelik, és megszakítják a munkamenetet, és javítás nélkül a tartalék motor `AUTH_ERROR` minősíti kvótaesemény helyett.
 
-**Megvalósítás:**
+**Végrehajtás:**
 
-- Nyilvántartás + illesztő: `open-sse/config/upstreamStatusRestatement.ts` — szolgáltatónkénti
-  szabálylista (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`), amelyet az `applyStatusRestatement()` alkalmaz.
-- Hívási pont: az `open-sse/handlers/chatCore.ts` fájl `providerFailure:` blokkja
-  (a 3654. sor körül), közvetlenül azután, hogy a `parseUpstreamError()` feldolgozza
-  a hibás HTTP-állapottal rendelkező upstream választ (`!providerResponse.ok`), és
-  még bármilyen besorolás futtatása előtt, így minden downstream fogyasztó a javított
-  állapotot látja. A `200`-as SSE-folyamba ágyazott hibák külön, későbbi
-  folyamfeldolgozási útvonalat követnek, és **jelenleg nem tartoznak** e hook hatálya alá —
-  ez ismert korlátozás, amelyre egyelőre nincs szükség az agentrouter hibás állapota esetén
-  (az hibás HTTP-állapotként jelenik meg).
-- Újrapróbálási jogosultság: a `429` szerepel a
-  `RETRY_AFTER_ELIGIBLE_STATUSES` listában
-  (`open-sse/services/combo/unavailableRetryGate.ts`), ezért a helyreállított hiba
-  valódi újrapróbálási időablakot hordoz, ahelyett hogy elérhetetlen `403`-ként jelenne meg.
-- A szintetikus `60s` értékű `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`)
-  csak azt határozza meg, amit a helyreállított válasz a **kliensnek** közöl; önmagában
-  nem a kapcsolat belső lehűlési/zárolási időtartama — ezt külön az a mechanizmus
-  szabályozza, amely ténylegesen kezeli a helyreállított hibát (a Kapcsolati lehűlés
-  fokozatosan növekvő visszalépése, §2, API-kulcsos szolgáltatóknál `3s` alapértékkel;
-  vagy a Modellzárolás, §3, az olyan modellenkénti kvótát használó szolgáltatóknál,
-  mint az agentrouter). Az útválasztó belsőleg hamarabb válhat újrapróbálhatóvá,
-  mint a kliensnek hirdetett 60 másodperces időablak — ez szándékos ráhagyás,
-  nem hiba.
+- Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — szolgáltatónkénti szabályok listája (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), `applyStatusRestatement()` keresztül egyeztetve.
+- Hívás helye: a `providerFailure:` blokk `open-sse/handlers/chatCore.ts` ben (a 3654-es vonal körül), közvetlenül azután, hogy `parseUpstreamError()` elemzi a felfelé irányuló választ HTTP állapot (`!providerResponse.ok`) hibával, és mielőtt bármilyen osztályozás lefutna, így minden downstream fogyasztó látja a javított állapotot. A `200` SSE adatfolyamba beágyazott hibák egy külön, későbbi adatfolyam-elemzési útvonalat követnek, és** nem** Ez a horog ma — egy ismert korlátozás, amely még nem szükséges az agentrouter hibás állapotához (ami HTTP állapot hibaként jelenik meg).
+- Újrapróbálkozási jogosultság: `429` `RETRY_AFTER_ELIGIBLE_STATUSES` ben (`open-sse/services/combo/unavailableRetryGate.ts`) van, tehát az újra megjelölt hiba valódi újrapróbálkozási ablakot hordoz, ahelyett, hogy halott `403` jelenne meg.
+- A szintetikus `60s` `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`) csak az, amit az újra megfogalmazott válasz elmond a** ügyfél** ; nem magát a kapcsolat belső cooldown/lockout időtartamát — szabályozza külön az a mechanizmus, amely ténylegesen kezeli az újra kifejtett hibát (A Connection Cooldown fokozódó visszalépése, §2, alap `3s` API-kulcs-szolgáltatók esetén; vagy Model Lockout, §3, modellenkénti kvótaszolgáltatók, például agentrouter esetében). Az útválasztó hamarabb válhat alkalmassá a belső újrapróbálkozásra, mint a 60-as évek ablaka, amelyet az ügyfélnek hirdet — szándékos mozgástér, nem hiba.
 
-A végleges hibák (az agentrouter `无权访问模型` hibája — nincs hozzáférés ehhez a
-modellhez) SOHA nem kapnak új állapotot: az `excludeMarkers` felülbírálja a szabályt
-akkor is, ha a `textMarkers` illeszkedik, így a hiba megőrzi eredeti állapotát, és
-semmi sem próbálja újra a végtelenségig. A megfelelő szolgáltatói besorolási szabály
-(`agentrouter-model-access-denied` az `open-sse/config/providerErrorRules.ts` fájlban:
-`reason: "auth_error"`, `scope: "model"`, deklarált `6h` alap-lehűlési idővel) kerül
-figyelembevételre a `checkFallbackError` által (`open-sse/services/accountFallback.ts`)
-_a generikus apikey-kategóriájú `FORBIDDEN` korai visszatérése előtt_, a
-`honorsRuleLockScope(provider)` (#10334 — jelenleg kizárólag az agentrouterre érvényes,
-az `providerErrorRules.ts` fájlban található `HONORS_RULE_LOCK_SCOPE_PROVIDERS`
-engedélyezési listán keresztül) feltételével. A szabály deklarált 6 órás lehűlési ideje
-`fallbackResult.baseCooldownMs` értékén keresztül jut tovább, de továbbra is a már
-létező modellenkénti kvótazárolási útvonalat használja
-(`lockModelIfPerModelQuota()` / `recordModelLockoutFailure()`, amelyet a #10334 nem
-módosított, kivéve a lehűlési idő forrását): a rendszer az operátor
-`mlSettings.maxCooldownMs` értékére (alapértelmezés szerint `1_800_000ms` / 30 perc)
-korlátozza, ahogy minden más modellzárolás esetén is, és a _perzisztált zárolási ok_
-továbbra is a korábban rögzített, merev `"forbidden"` érték marad, nem a szabály
-`"auth_error"` értéke — végponttól végpontig csak a lehűlési időt veszi figyelembe,
-az ok szövegét nem. Maga a kapcsolat aktív marad; az ugyanazon a kapcsolaton lévő
-testvérmodellekre ez nincs hatással.
+Permanent errors (agentrouter's `无权访问模型` — no access to this model) are NEVER restated: `excludeMarkers` vetoes the rule even when `textMarkers` hit, so the error keeps its original status and nothing retries it forever. The matching provider classification rule (`agentrouter-model-access-denied` in `open-sse/config/providerErrorRules.ts`: `reason: "auth_error"`, `scope: "model"`, a `6h` declared base cooldown) is consulted by `checkFallbackError` (`open-sse/services/accountFallback.ts`) _before_ the generic apikey-category `FORBIDDEN` early-return, gated on `honorsRuleLockScope(provider)` (#10334 — currently agentrouter-exclusive via the `HONORS_RULE_LOCK_SCOPE_PROVIDERS` allowlist in `providerErrorRules.ts`). The rule's declared 6h cooldown flows through as `fallbackResult.baseCooldownMs`, but it still feeds the pre-existing per-model-quota lockout path (`lockModelIfPerModelQuota()` / `recordModelLockoutFailure()`, unchanged by #10334 except for the cooldown source): it is clamped down to the operator's `mlSettings.maxCooldownMs` (default `1_800_000ms` / 30min), like every other model lockout, and the _persisted lockout reason_ stays the pre-existing hardcoded `"forbidden"`, not the rule's `"auth_error"` — only the cooldown duration is honored end-to-end, not the reason string. The connection itself stays active; sibling models on the same connection are unaffected.
 
-A helyreállított kvótahibák (`额度不足`) éles környezetben egy szolgáltatói szabályhoz
-jutnak (`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`, `scope:
-"connection"`, saját deklarált lehűlési idő nélkül — a perzisztenciaréteg skálázott
-alapértelmezett visszalépése érvényesül). A #10334 óta a `scope` a
-`ProviderErrorRuleMatch` értékben végponttól végpontig FELDOLGOZÁSRA kerül, de
-**csak** a `HONORS_RULE_LOCK_SCOPE_PROVIDERS` engedélyezési listában szereplő
-szolgáltatóknál (`providerErrorRules.ts` — jelenleg csak az `"agentrouter"`, a
-`honorsRuleLockScope()` feltételén keresztül). Minden más szolgáltatónál a `scope`
-továbbra is tájékoztató jellegű, pontosan úgy, mint a #10334 előtt.
-A `checkFallbackError` a megfelelő szabály hatókörét
-`fallbackResult.ruleScope` értékként adja tovább; az
-`isAgentrouterConnectionQuotaScope()`
-(`src/sse/services/auth.ts`) közös ellenőrzésként igazolja, hogy egy
-`ruleScope` valóban biztonságosan kezelhető-e kapcsolatszintű, önmagát helyreállító
-jelzésként (a hatókör `"connection"`, az ok `quota_exhausted`, soha nem `permanent`,
-és soha nem `creditsExhausted` — védelem arra az esetre, ha egy jövőbeli szabály a
-`"connection"` hatókört végleges fiókállapottal párosítaná). Két fogyasztó hívja:
+Az újraállított kvótahibák (`额度不足`) elérik a szolgáltatói szabályt a termelésben (`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`, `scope: "connection"`, nincs bejelentett saját — lehűlése, a perzisztencia réteg skálázott visszalépési alapértelmezése érvényes). Mivel #10334, `scope` a `ProviderErrorRuleMatch` IS -n végponttól végéig fogyasztott, de** csak** a `HONORS_RULE_LOCK_SCOPE_PROVIDERS` engedélyezési listában szereplő szolgáltatók számára (`providerErrorRules.ts` — ma csak `"agentrouter"`, `honorsRuleLockScope()` keresztül kapuzott). Minden más szolgáltatónál `scope` tájékoztató jellegű marad, pontosan úgy, mint #10334 előtt. `checkFallbackError` az illesztett szabály hatókörét `fallbackResult.ruleScope` jeleníti meg; `isAgentrouterConnectionQuotaScope()` (`src/sse/services/auth.ts`) a megosztott védelem, amely megerősíti, hogy a `ruleScope` valóban biztonságos-e az egész kapcsolatra kiterjedő, ön-helyreállító jelként (hatókör `"connection"`, ok `quota_exhausted`, soha `permanent`, soha `creditsExhausted` — védelem a jövőbeni szabálypárosítással szemben, a `"connection"` hatókör állandó fiókállapottal). Két fogyasztó így hívja:
 
-- **Perzisztencia** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  a passthrough-szolgáltató **modellenkénti** zárolási ágába való belépés helyett
-  (az agentrouter esetében `passthroughModels: true` → a `hasPerModelQuota()`
-  értéke `true`), **ideiglenes kapcsolati lehűlési időt** alkalmaz —
-  `testStatus: "unavailable"` + `rateLimitedUntil`, és soha nem végleges
-  állapotot (`credits_exhausted`/`banned`/`expired`) — így a kapcsolat magától
-  helyreáll, amikor a lehűlési idő lejár, és nem szükséges manuálisan
-  visszaállítani a hitelesítő adatokat.
-  A `disableCooling: true` beállítású kapcsolatok esetén kihagyásra kerül (#2997):
-  ez a letiltás ehelyett a modellenkénti zárolásba engedi tovább a folyamatot
-  (dokumentált kompromisszum — lásd az ág feletti kódmegjegyzést).
-- **Kombinált útválasztás ugyanazon kérésen belül** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): ugyanaz az őrjelző a kapcsolatot
-  a memóriabeli `exhaustedConnections` halmazba helyezi, amelynek kulcsa
-  `${provider}:${connectionId}`. Ez csak egy fennmaradó SAME-REQUEST célt hagy ki,
-  amely **saját célobjektumán** már maga is hordozza pontosan azt a
-  `connectionId` értéket (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, az `exhaustedConnections`
-  keresése előtti `if (provider && connectionId)` feltétel) — egy egyszerű
-  modell-listás kombináció, amelynél a testvércélok egyike sem hordoz saját,
-  rögzített `connectionId` értéket, és az egyik csak küldésenként kerül feloldásra
-  a válasz `X-OmniRoute-Selected-Connection-Id` fejlécéből, soha nem talál
-  egyezést ezzel a kulccsal. Ebben a gyakori esetben a fennmaradó ág számára
-  az éppen kimerített fiók újbóli használata elleni valódi védelem NEM ez a
-  Set — hanem a fent ismertetett perzisztenciaréteg (a kapcsolat
-  `rateLimitedUntil` értéke most a jövőbe mutat), kombinálva azzal, hogy ugyanez
-  az őrjelző elnyomja a `transientRateLimitedProviders` értéket a hibánál
-  (lásd a „Kétlépcsős kialakítás” részt és a `targetExhaustion.ts` fájlban lévő
-  kódmegjegyzést az `isAgentrouterConnectionQuotaScope` ágról): mivel a Set
-  jelöletlen marad, a `combo.ts` `allowRateLimitedConnection` általi
-  kényszerített engedélyezése
-  (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) NEM lép működésbe
-  a szolgáltató fennmaradó ágai esetén, ezért a hitelesítő adatok kiválasztásakor
-  a `rateLimitedUntil` szűrő (`src/sse/services/auth.ts:1238`) a szokásos módon
-  érvényesül, és egy fennmaradó ág vagy egy másik, még jogosult agentrouter
-  kapcsolatot választ, vagy „nincs elérhető hitelesítő adat” hibával meghiúsul —
-  nem kényszeríti vissza magát arra a kapcsolatra, amelyet ez az ág éppen
-  lehűlési állapotba helyezett.
+- **Kitartás** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): ahelyett, hogy az áthárító-szolgáltatóba esne** modellenként** lockout ág (az Agentrouter `passthroughModels: true` → `hasPerModelQuota()` `true` ad vissza), alkalmaz egy** ideiglenes csatlakozási lehűlés** — `testStatus: "unavailable"` + `rateLimitedUntil`, soha nem terminálállapot (`credits_exhausted`/`banned`/`expired`) —, így a kapcsolat önmagától helyreáll, ha a lehűlés lejár, ahelyett, hogy kézi hitelesítési adatok visszaállítását igényelné. Kihagyva `disableCooling: true` (#2997) való kapcsolódásoknál: az opt-out a modellenkénti zárolást is kihagyja, így a kapcsolat továbbra is irányítható marad (lásd alább a „Csatlakozásonkénti hűtés letiltása” részt).
+- **Azonos kérés kombinált útválasztás** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): ugyanaz a védő jelöli a kapcsolatot a memóriában lévő `exhaustedConnections` készletbe, kulcsos `${provider}:${connectionId}`. Ez csak egy megmaradt SAME-REQUEST célpontot hagy ki, amely _maga már pontosan ezt `connectionId` hordozza _ a saját célobjektumán (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` a `exhaustedConnections` keresés előtt) — egy egyszerű modell-lista kombináció, ahol a testvércélpontok nem hordozzák a rögzített `connectionId` `X-OmniRoute-Selected-Connection-Id` maguktól, és csak egy küldeményről van szó. hits that key match. Ebben a gyakori esetben az igazi védelem az éppen kimerült fiókot újrafelhasználó megmaradt láb ellen a NOT ez a készlet — ez a fent lévő perzisztencia réteg (a kapcsolat `rateLimitedUntil` most a jövőben van), kombinálva ugyanezzel a védelemmel, amely elnyomja a `transientRateLimitedProviders` a hiba miatt (lásd a „Kétlépcsős tervezés” és a kód megjegyzése a `isAgentrouterConnectionQuotaScope` ágon: uned in thatz, `targetExhaustion.ts`). `allowRateLimitedConnection` `combo.ts`(`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) NOT bekapcsolja a szolgáltató fennmaradó szakaszait, így a hitelesítési adatok kiválasztásának `rateLimitedUntil` szűrője (`src/sse/services/auth.ts:1238`) normálisan érvényesül, és a fennmaradó szakasz vagy egy másik, továbbra is használható agent-router kapcsolatot választ, vagy meghibásodik, — nincs visszamenőleg elérhető hitelesítő adat, nem kényszeríti le a kapcsolatot.
 
-### Kétlépcsős kialakítás: az állapot újrafogalmazása, majd besorolás
+### Kétlépcsős tervezés: állapot újraállítás, majd osztályozás
 
-Az állapot újrafogalmazása (`upstreamStatusRestatement.ts`) és a szolgáltatói
-besorolási szabályok (`open-sse/config/providerErrorRules.ts`,
-`providerRuleRegistry`) külön regiszterek, amelyek egyaránt a szolgáltató
-azonosítója és szöveges jelölők alapján működnek, de eltérő helyeken futnak és
-eltérő célokat szolgálnak: az újrafogalmazás korán átírja a HTTP-állapotot a
-`chatCore.ts` fájlban; a besorolási szabályok pedig kiválasztják a tartalék
-`reason` értékét és zárolják a `scope` hatókörét
-(`model` / `provider` / `connection`) a `checkFallbackError()` belsejében
-(`open-sse/services/accountFallback.ts`).
+Az állapot-újraállítás (`upstreamStatusRestatement.ts`) és a szolgáltató-besorolási szabályok (`open-sse/config/providerErrorRules.ts`, `providerRuleRegistry`) külön nyilvántartások, amelyek mind a szolgáltatói azonosítón, mind a szöveges jelölőkön kulcsolnak, de különböző helyeken futnak és különböző célokat szolgálnak: az újramondás újraírja a HTTP állapotát `chatCore.ts` korai szakaszában; Az osztályozási szabályok kiválasztják a tartalék `reason`, és zárolják `scope` (`model` / `provider` / `connection`) `checkFallbackError()` n belül (`open-sse/services/accountFallback.ts`).
 
-A besorolási szabályok csak a teljes hiba **szövegét** látják (erre szükség van
-az olyan törzsszövegbeli jelölők illesztéséhez, mint a `额度不足`) a
-`providerErrorRules.ts` fájlban található `FULL_TEXT_RULE_PROVIDERS`
-engedélyezési listában szereplő szolgáltatóknál — jelenleg csak az
-`"agentrouter"` esetén. Minden más **beépített katalógusbeli** szolgáltatónál
-a `checkFallbackError` csak a strukturált hibát (`{code, type}`) adja át a
-`getProviderErrorRuleMatch` számára, ami elegendő a fejléc-, állapot- és
-kódalapú szabályokhoz, de nem látja a törzsszövegbeli jelölőket.
-A `resolveRuleMatchBody()` segédfüggvény végzi ezt a kiválasztást: az
-engedélyezett szolgáltatóknál a teljes hiba szövegét, egyébként pedig a
-strukturált hibát használja. Egy **beépített** szolgáltató
-`FULL_TEXT_RULE_PROVIDERS` listához adása szolgáltatónkénti, kifejezett
-engedélyezés — ennek célja, hogy a listán nem szereplő összes szolgáltató
-alapértelmezett útvonala bájtról bájtra változatlan maradjon.
+Az osztályozási szabályok csak a teljes hibát látják** szöveg** (szükséges, hogy megfeleljen a törzsjelölőknek, mint például `额度不足`) a `FULL_TEXT_RULE_PROVIDERS` `providerErrorRules.ts` engedélyezési listáján szereplő szolgáltatók esetében a — jelenleg csak `"agentrouter"`. Minden másnak** beépített katalógus** szolgáltató, `checkFallbackError` csak a strukturált hibát (`{code, type}`) adja meg `getProviderErrorRuleMatch`, ami elég a header/status/code-based -szabályokhoz, de vak a szövegtörzs-jelölőkre. A `resolveRuleMatchBody()` segítő ezt a kiválasztást hajtja végre: teljes hibaszöveg az engedélyezési listán szereplő szolgáltatók számára, egyébként a strukturált hiba. Hozzáadása a** beépített** A szolgáltató `FULL_TEXT_RULE_PROVIDERS` -hoz egy explicit szolgáltatónkénti opt-in —, így létezik, így a listán nem szereplő összes szolgáltató alapértelmezett elérési útja bájtonként változatlan marad.
 
-Egy szabály `scope` értéke (`model` / `provider` / `connection`) külön opt-in a
-`FULL_TEXT_RULE_PROVIDERS` beállítástól: a `checkFallbackError` csak
-`fallbackResult.ruleScope` értékként adja tovább, és az alsóbb szintű
-felhasználók csak olyan esetben kezelik az információs címkénél többre, ha a
-szolgáltató szerepel az ugyanebben a fájlban található
-`HONORS_RULE_LOCK_SCOPE_PROVIDERS` engedélyezési listában
-(`honorsRuleLockScope()` segítségével ellenőrizve — jelenleg csak az
-`"agentrouter"`). A fenti „Újrafogalmazott kvótahibák” rész ismerteti, hogy
-pontosan mit eredményez egy `scope: "connection"` egyezés, miután a szolgáltató
-felkerült erre az engedélyezési listára.
+A szabály `scope` (`model` / `provider` / `connection`) `FULL_TEXT_RULE_PROVIDERS` től különálló választás: `checkFallbackError` csak `fallbackResult.ruleScope` ként jeleníti meg, a továbbfelhasználók pedig csak tájékoztató címkeként tartják számon, az ugyanabban a fájlban található `HONORS_RULE_LOCK_SCOPE_PROVIDERS` engedélyezési listán szereplő szolgáltatók számára ( `"agentrouter"` csak `honorsRuleLockScope()` — keresztül zárva). Tekintse meg a fenti „Újraállított kvótahibák” című részt, hogy mit csinál a `scope: "connection"` egyezés, ha egy szolgáltató szerepel az engedélyezési listán.
 
-**#11104 — az operátor által deklarált szabályok mindkét engedélyezési listát
-megkerülik.** Az operátor futásidőben szolgáltatónkénti szabályt deklarálhat a
-`settings.providerErrorRules` segítségével
-(`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`),
-e fájl módosítása nélkül. Ha egy operátori szabályt a
-`FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS` engedélyezési
-listákhoz kötnénk — amelyek a beépített katalógusszabályok **alapértelmezett**
-viselkedésének védelmére szolgálnak —, a beállítási mechanizmus minden olyan
-szolgáltatónál működésképtelenné válna, amely még nem szerepel ezeken a
-listákon, mivel a szabály deklarálása már önmagában az operátor kifejezett
-engedélyezése. A `resolveRuleMatchBody()` és a `honorsRuleLockScope()` először
-a `hasOperatorRuleForProvider()` értékét ellenőrzi: az operátori szabállyal
-rendelkező szolgáltató megkapja a nyers hiba szövegét, és a deklarált `scope`
-értéke érvényesül, függetlenül attól, hogy a szolgáltató szerepel-e bármelyik
-engedélyezési listán.
+**#11104 — operátor által deklarált szabályok mindkét engedélyezési listát megkerülik.** Egy operátor deklarálhat egy szolgáltatónkénti szabályt futás közben `settings.providerErrorRules` (`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`) segítségével a fájl szerkesztése nélkül. Egy operátori szabály kapuzása `FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS` — engedélyezési listák mögé, amelyek célja a** alapértelmezett** A beépített katalógusszabályok viselkedése — inertté tenné a beállítási mechanizmust minden szolgáltatónál, kivéve az ott már felsoroltakat, mivel a szabály deklarálása már az üzemeltető kifejezett beleegyezése. `resolveRuleMatchBody()` és `honorsRuleLockScope()` is először ellenőrzi `hasOperatorRuleForProvider()` : az operátori szabállyal rendelkező szolgáltató megkapja a nyers hibaszöveget, és tiszteletben tartja a deklarált `scope`, függetlenül attól, hogy az valamelyik engedélyezési listán is megjelenik-e.
 
-**Operátor által deklarált szabályok** (`OperatorProviderErrorRule`): minden
-szabály egy opcionális `status` és egy opcionális `match` mezővel rendelkezik
-(az utóbbi a hiba szövegének egyszerű, kis- és nagybetűtől független részszöveg-
-illesztése, soha nem RegExp, így nem okozhat ReDoS-t), és a kettő közül legalább
-az egyiket meg kell adnia. Ha mindkettő meg van adva, ÉS-kapcsolattal működnek;
-a kihagyott mező bármit elfogad, így a `{match: "insufficient_quota"}` minden
-olyan állapotra illeszkedik, amely ezt a kódot tartalmazza. Az első illeszkedő
-szabály nyer. A `cooldownMs` legfeljebb 30 napot fogadhat el; összesen legfeljebb
-50 szabály engedélyezett.
+**Üzemeltető által deklarált szabályok** (`OperatorProviderErrorRule`): minden szabályhoz tartozik egy opcionális `status` és egy opcionális `match` (a hibaszöveg egyszerű, kis- és nagybetűket nem érzékeny részkarakterlánca, soha nem RegExp, tehát nem okozhat ReDoS), és a kettő közül legalább az egyiket be kell állítani. Ha mindkettő be van állítva, akkor AND-ed; a kihagyott mező bárminek megfelel, tehát `{match: "insufficient_quota"}` minden olyan állapotnak megfelel, amely ezt a kódot hordozza. Az első egyezési szabály nyer. `cooldownMs` legfeljebb 30 napot fogad el; összesen legfeljebb 50 szabály.
 
-**Mindenre érvényes alapértékek** (`settings.providerErrorDefaults`, opt-in, a
-`setOperatorProviderErrorDefaults` használatával állítható): `{[provider]: {cooldownMs, scope?, reason?}}`,
-ahol a `cooldownMs` értéke 1 perctől 30 napig terjedhet. Az alapérték csak akkor
-alkalmazható, ha sem operátori szabály, sem beépített katalógusszabály nem
-illeszkedett, továbbá csak a 402, 403, 408, 429 és 5xx hibákra. A kérés alakjával
-kapcsolatos hibák (400, 404, 409, 413, 422), valamint az önmagukban álló
-401-es hibák megtartják saját kezelésüket. Explicit `reason` hiányában az ok az
-állapotból származik, ugyanúgy, ahogy a `classifyError` esetében. Egy alapérték
-deklarálása operátori szabálynak számít a `hasOperatorRuleForProvider()` számára,
-ezért annak `scope` értékét (alapértelmezés szerint `"connection"`) figyelembe
-kell venni. Egy alapérték tényleges várakozási ideje a `cooldownMs` és a szolgáltató
-saját újrapróbálkozási javaslata közül a hosszabbik (`Retry-After`,
-`x-ratelimit-reset`, illetve a törzsben található visszaállítási javaslat; ugyanaz
-a javaslat, amelyet a motor akkor vesz figyelembe, amikor a kapcsolat-várakozás
-beállítása, az „upstream újrapróbálkozási javaslatainak használata”, be van
-kapcsolva), így az alapérték megnövelhet egy rövid upstream-javaslatot, de egy
-valós visszaállítási időt soha nem rövidíthet meg. Az explicit operátori szabály
-megtartja a pontos `cooldownMs` értékét. Sem egy szabály, sem egy alapérték nem
-kerüli meg a `markAccountUnavailable` kapcsolat-várakozási védelmeit: egy aktív,
-hosszabb várakozás soha nem rövidülhet meg, és terminális állapotot sem lehet
-felülírni. A `checkFallbackError` korábban lefutó beépített szövegérzékelői
-(elfogyott kreditek, napi kvóta, deaktivált fiók) továbbra is elsőbbséget élveznek
-a saját kifejezéseik esetében.
+**Mindent átfogó alapértelmezett beállítások** (`settings.providerErrorDefaults`, opt-in, beállítva `setOperatorProviderErrorDefaults` keresztül): `{[provider]: {cooldownMs, scope?, reason?}}` `cooldownMs` -vel 1 perctől 30 napig. Az alapértelmezett érték csak akkor érvényes, ha nem egyezik sem operátori szabály, sem beépített katalógusszabály, és csak 402, 403, 408, 429 és 5xx hibák esetén. A kérés-alakhibák (400, 404, 409, 413, 422) és a csupasz 401-esek megtartják saját kezelésüket. Ha nincs kifejezett `reason`, az ok az állapotból származik, ugyanúgy, ahogy `classifyError` teszi. Az alapértelmezés deklarálása `hasOperatorRuleForProvider()` operátori szabályának számít, így `scope` (alapértelmezett `"connection"`) betartásra kerül. Az alapértelmezett effektív lehűtés `cooldownMs` és a szolgáltató saját újrapróbálkozási tippje közül a hosszabb (`Retry-After`, `x-ratelimit-reset` vagy visszaállítási tipp a testben, ugyanazt a tippet a motor tiszteletben tartja, ha be van kapcsolva a "felfelé irányuló újrapróbálkozási tippek használata") kapcsolat-hűtési beállítás, így az alapértelmezés meghosszabbíthatja a rövid felfelé irányuló visszaállítást, de soha nem zárja le a rövidítést. Az explicit operátorszabály megtartja a pontos `cooldownMs` értékét. Sem egy szabály, sem egy alapértelmezés nem kerüli meg a `markAccountUnavailable` csatlakozás-hűtési védőit: az aktív, hosszabb lehűlés soha nem rövidül le, és a terminál állapota soha nem kerül felülírásra. A `checkFallbackError` -ban korábban futó beépített szövegdetektorok (kimerültek a kreditek, napi kvóta, deaktiválva a fiók) továbbra is elsőbbséget élveznek a saját kifejezéseik számára.
 
-**Ismert hiányosság — a `providerRuleRegistry` HTTP 400 esetén soha nem kerül
-lekérdezésre.** A `checkFallbackError` `BAD_REQUEST` ága a 400-as állapotot
-teljes egészében a saját mintatömbjein keresztül osztályozza
-(`MODEL_ACCESS_DENIED_PATTERNS`, `CONTEXT_OVERFLOW_PATTERNS` stb. az
-`accountFallback.ts` fájlban), és még az előtte található
-`configuredRule`/`getProviderErrorRuleMatch` ághoz való eljutás előtt visszatér.
-Egy `status: 400` értékű beépített katalógusszabály (vagy operátori szabály)
-szintaktikailag érvényes, de soha nem fog érvényesülni. Jelenleg egyetlen létező
-szabály sem célozza a 400-as állapotot, ezért az éles működést semmi nem érinti —
-egy jövőbeli 400-as szabályhoz azonban először ezt az ágat kell módosítani, ami
-nagyobb változtatás egyetlen szabály hozzáadásánál (újraosztályozza a 400-as
-hibákat minden olyan szolgáltatónál, amely már a mintatömbös viselkedésre támaszkodik),
-és egyetlen szolgáltatószabály hozzáadásának hatókörén kívül esik.
+**Az ismert rés — `providerRuleRegistry` soha nem veszik figyelembe HTTP 400 esetében.** `checkFallbackError` `BAD_REQUEST` ága a 400-as állapotot teljes egészében a saját mintatömbjein keresztül osztályozza (`MODEL_ACCESS_DENIED_PATTERNS`, `CONTEXT_OVERFLOW_PATTERNS` stb. `accountFallback.ts` ban), és a felette lévő `configuredRule`/`getProviderErrorRuleMatch` ág elérése előtt tér vissza. A `status: 400` rendelkező beépített katalógusszabály (vagy operátorszabály) szintaktikailag érvényes, de soha nem indul el. Jelenleg egyetlen meglévő szabály sem célozza meg a 400-at, így — a termelésben semmi sem érinti, de egy jövőbeli 400-as szabályhoz először ezt az ágat kell érinteni, ami nagyobb változás, mint egy szabály hozzáadása (minden szolgáltatónál átsorolja a 400-at, amely már támaszkodik a mintatömb viselkedésére), és nem alkalmazható egyetlen szolgáltatóra vonatkozó szabály hozzáadása.
 
-### Új, kvótát hibásan közlő átjáró hozzáadása
+### Új, kvótahibás átjáró hozzáadása
 
-1. Regisztrálj egy szabálytömböt a `statusRestatementRegistry` rendszerben
-   (`open-sse/config/upstreamStatusRestatement.ts`). A `textMarkers` értékei
-   legyenek szolgáltatóspecifikusak; soha ne használj újra olyan általános angol
-   kifejezéseket, amelyek ütköznek a `CREDITS_EXHAUSTED_SIGNALS` értékeivel
-   (`open-sse/services/accountFallback.ts`).
-2. Opcionálisan regisztrálj osztályozási szabályokat az
-   `open-sse/config/providerErrorRules.ts` fájlban
-   (`providerRuleRegistry`), hogy kiválaszthasd a megfelelő zárolási hatókört
-   (`connection` a teljes fiókra vonatkozó kvóta, `model` modellenkénti hibák
-   esetén). Ez a lépés éles környezetben csak azoknál a szolgáltatóknál lép
-   érvénybe, amelyek szabályainak szüksége van a teljes hiba szövegére
-   (törzsjelölők): add hozzá a szolgáltató azonosítóját a
-   `FULL_TEXT_RULE_PROVIDERS` listához ugyanebben a fájlban — ellenkező esetben a
-   `checkFallbackError` csak a strukturált `{code, type}` hibát adja át a
-   szabálynak, és egy törzsszövegen alapuló szabály soha nem fog illeszkedni az
-   éles forgalomra. A kizárólag `status`/`headers` alapján illeszkedő szabályoknak
-   (például az Opencode vagy a Minimax szabályainak) nincs szükségük erre az
-   engedélyezésre. Ettől függetlenül, ha a szabály `scope: "connection"` értéket
-   deklarál, és a cél ténylegesen teljes kapcsolatra érvényes várakozás, valamint
-   az ugyanazon kéréshez tartozó kombinált kihagyás (nem csupán tájékoztató
-   címke), add hozzá a szolgáltató azonosítóját a
-   `HONORS_RULE_LOCK_SCOPE_PROVIDERS` listához ugyanebben a fájlban — ez szabályozza
-   az `isAgentrouterConnectionQuotaScope()`-szerű felhasználást a
-   `markAccountUnavailable()` (`src/sse/services/auth.ts`) és az
-   `applyComboTargetExhaustion()`
-   (`open-sse/services/combo/targetExhaustion.ts`) esetében; enélkül a `scope`
-   továbbra is átkerül a `fallbackResult.ruleScope` értékébe, de semmi nem fogja
-   felhasználni.
-3. Adj hozzá egységteszteket a
-   `tests/unit/upstream-status-restatement.test.ts` és a
-   `tests/unit/agentrouter-error-rules.test.ts` mintájára (beleértve a
-   not-permanent / not-creditsExhausted ellenőrzéseket, valamint — ha a
-   szolgáltatónak szüksége van az engedélyezési listára — egy tesztet, amely
-   igazolja, hogy a `resolveRuleMatchBody()` csak az adott szolgáltatónál adja
-   vissza a teljes szöveget).
+1. Regisztráljon egy szabálytömböt `statusRestatementRegistry` ban (`open-sse/config/upstreamStatusRestatement.ts`). Maradjon `textMarkers` szolgáltatóspecifikus; soha ne használjon újra olyan általános angol kifejezéseket, amelyek ütköznek `CREDITS_EXHAUSTED_SIGNALS` (`open-sse/services/accountFallback.ts`).
+2. Opcionálisan regisztráljon besorolási szabályokat `open-sse/config/providerErrorRules.ts` ban (`providerRuleRegistry`), hogy kiválassza a megfelelő zárolási hatókört (`connection` a fiókszintű kvótához, `model` a modellhibákhoz). Ez a lépés csak azoknál a szolgáltatóknál lép életbe, akiknek a szabályaiban szükség van a teljes hibaszövegre (törzsjelölőkre): adja hozzá a szolgáltatói azonosítót a `FULL_TEXT_RULE_PROVIDERS` -hez ugyanabban a fájlban — különben `checkFallbackError` csak a strukturált `{code, type}` hibát adja át a szabálynak, és a törzsszöveg szabály soha nem fog megfelelni az élő forgalomnak. A tisztán `status`/`headers` szabályokhoz (mint például az Opencode vagy a Minimax) nincs szükség erre az engedélyezésre. Külön-külön, ha a szabály deklarálja `scope: "connection"`, és a szándék egy tényleges kapcsolatszintű lehűlés plusz ugyanazon kérés kombinált kihagyása (nem csak egy információs címke), adja hozzá a szolgáltató azonosítóját `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ugyanabban a fájlban — ez az, ami `isAgentrouterConnectionQuotaScope()` -style fogyasztását `markAccountUnavailable()` ben (`src/sse/services/auth.ts`) és `applyComboTargetExhaustion()` `open-sse/services/combo/targetExhaustion.ts`); enélkül `scope` továbbra is átfolyik `fallbackResult.ruleScope`, de semmi nem hat rá.
+3. Adjon hozzá egységteszteket, amelyek tükrözik `tests/unit/upstream-status-restatement.test.ts` és `tests/unit/agentrouter-error-rules.test.ts` (beleértve a non-permanent / not-creditsExhausted őröket, és —, ha a szolgáltatónak szüksége van az engedélyezési listára — egy teszt azt állítja, hogy `resolveRuleMatchBody()` csak az adott szolgáltatóra vonatkozó teljes szöveget adja vissza).
 
-Nincs szükség a `chatCore.ts`, a `classifyError` vagy a combo módosítására.
+Nincs szükség `chatCore.ts`, `classifyError` vagy combo módosítására.
 
-#### Egress-vödrözött zárolás (#10880)
+#### Kilépősarokkal zárható zár (#10880)
 
-Az `EGRESS_BUCKETED_LOCK_PROVIDERS` listában szereplő szolgáltatókat
-(Opencode-család) IP-alapú upstreamként kezeljük (az Opencode ingyenes szintje
-IP-alapú, nem fiókalapú — lásd: #9611): egy `quota_exhausted` **vagy**
-`rate_limit_exceeded` értékre osztályozott 429-es állapot lehűti az összes olyan,
-engedélyezési listán szereplő családi kapcsolatot, amelynek utolsó ismert
-kimenő IP-címe megegyezik a hibát okozó kapcsolat címével, még mielőtt a rotáció
-megpróbálná őket
-— így elkerülhetők az N-1 garantáltan sikertelen upstream-hívások (ugyanolyan
-módon, mint a #10460/#10525 esetében). A `rate_limit_exceeded` szándékosan
-szerepel: a `markAccountUnavailable` útvonalon az Opencode-specifikus szabályok
-soha nem illeszkednek (a `checkFallbackError` nem kap fejléceket/törzset, az
-Opencode pedig nem szerepel a `FULL_TEXT_RULE_PROVIDERS` listában), ezért egy
-olyan 429-es hiba, amelynek törzse az előfizetési kvótára utaló szöveget
-("monthly usage limit reached") tartalmazza, a kvótaszöveg-tartalékág
-(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; 1 órás várakozás)
-segítségével `quota_exhausted` értékre osztályozódik, még mielőtt a `status_429`
-szabály elérné — míg egy kvótaszöveget nem tartalmazó 429-es hiba (egyszerű
-sebességkorlátozás) a `status_429` szabályon keresztül
-`rate_limit_exceeded` értékre osztályozódik, és továbbra is lehűti az IP-családot.
-Valós korlátok:
+`EGRESS_BUCKETED_LOCK_PROVIDERS` (nyílt kódcsalád) szolgáltatóit a rendszer IP-csoportos upstream-ként kezeli (a nyílt kódú ingyenes szint IP-gyűjtőhelyes, nem fiókcsoportos —, lásd #9611): a status-429 minősített `quota_exhausted`** vagy**#10525 `rate_limit_exceeded` lehűt minden engedélyezési listán szereplő családi kapcsolatot #10460N-1 utolsó ismert kimenője IP megegyezik a hibás kapcsolatéval, mielőtt a forgatás kipróbálhatná —. `rate_limit_exceeded` szándékosan szerepel: a `markAccountUnavailable` útvonalon az opencode-specifikus szabályok soha nem egyeznek (nincs headers/body átadva `checkFallbackError`, nyílt kód nem `FULL_TEXT_RULE_PROVIDERS` ben), így egy 429-es, amelynek törzse tartalmazza az előfizetési kvóta szövegét ("elért a havi használati korlátot") a `quota_exhausted` osztályba kerül a cooldown, (1 quota-`buildSubscriptionQuotaFallback`) szerint. a `status_429` szabály mindig eléri —, míg a kvóta-szöveg nélküli 429 (sima sebességkorlátozás) a `status_429` szabályon keresztül `rate_limit_exceeded` nak minősíti `accountFallback.ts` és még mindig lehűti a IP családot. Az engedélyezési listán szereplő szolgáltatók számára az IP-csoportos díjkorlát ugyanaz, mint a kimerült kvóta. Őszinte határok:
 
-- **Legjobb erőfeszítés**: a zárolás a kapcsolat utolsó ismert `egress_ip` értékét a `proxy_logs` adataiból oldja fel (24 órás időablak, szinkron, gyorsítótár nélkül). Üres gyorsítótár (az egress IP-t még soha nem vizsgálták) vagy hiányzó sor esetén a hibázó kapcsolatot továbbra is a branch hűti (a mai működéshez hasonlóan rögzítve), csak testvérkapcsolat nem kerül zárolásra.
-- **Soha nem végleges**: a hűtés megújuló kvótaablak (`testStatus: "unavailable"`); IP-szintű jelzésből soha nem származtatunk végleges állapotot. A `disableCooling` kapcsolatok teljesen kihagyják ezt a branchet.
-- **A zárolás részletessége megváltozik az engedélyezési listán szereplő család esetén**: ez hatókörváltozás, nem csupán testvérkapcsolat-optimalizálás. Az opencode egy `passthroughModels` szolgáltató, ezért e branch előtt egy 429 kapcsolatonkénti MODEL-szintű zárolást eredményezett; most kapcsolat-szintű hűtést eredményez — akkor is, ha az operátor egyetlen, egyáltalán nem rendelkező testvérkapcsolattal futtat kapcsolatot. Ez az a részletesség, amelyet az opencode szabálytáblája már helyesnek deklarál (`scope: "connection"`, `providerErrorRules.ts`), de eddig soha nem érvényesült, mert az opencode nincs benne a `HONORS_RULE_LOCK_SCOPE_PROVIDERS` listában. A branch maga írja a hibázó kapcsolat hűtését és `backoffLevel` értékét, a kapcsolat-hatókörű agentrouter branch működését követve, majd visszatér — így a modellenkénti tiltás és az alábbi általános útvonal soha nem kerül elérésre.
-- **A combo is szerepel**: az agentrouter branchhez hasonlóan a hatókör szándékosan figyelmen kívül hagyja azt a `persistUnavailableState`/`isCombo` visszaminősítést, amelyet egy combo hívó alkalmaz egy 429-re. A modellenkénti zárolás nem ennek a hatókörnek egy gyengébb formája, hanem helytelen egység: semmit nem mond a kimerített IP-ről, ezért a combo rotáció minden testvérkapcsolaton továbbra is elpazarolna egy garantáltan sikertelen hívást.
-- **Testvérkapcsolatok biztonsága**: a már végleges állapotú (banned/credits_exhausted) vagy már hosszabb hűtési időben lévő testvérkapcsolatot soha nem írjuk felül.
-- **Kizárólagos engedélyezési lista**: az `EGRESS_BUCKETED_LOCK_PROVIDERS` bővítése kifejezett tulajdonosi döntés; nincs általános bekötés (minta: #10334/#10419). A testvérkapcsolatok lekérdezése ugyanahhoz az engedélyezési listához kötődik, nem ismétli meg azt SQL-literálként, így a bővítése egyetlen sor módosításával megoldható.
-- **Egress IP-rotáció, mindkét irányban**: a keresési időablak (24 óra) jóval szélesebb, mint az egress-IP-gyorsítótár TTL-je (5 perc), ezért az „utolsó ismert IP” előzmény, nem aktuális állapot. Ha egy kapcsolat proxyja az időablakon belül rotálódott, a zárolás **elvétheti** a valóban megosztott IP-t (a rögzített IP az új, még ki nem merített IP) — és szimmetrikusan lehűthet egy olyan testvérkapcsolatot is, amely időközben **elrotálódott** a kimerített IP-ről. A második eset egyetlen hűtési időablakba kerül a testvérkapcsolatnak; mindkettő elfogadott, előzményalapú keresésből eredő, legjobb erőfeszítés jellegű korlátozás.
-- **Költség**: két korlátozott `proxy_logs`-vizsgálat (az `idx_pl_timestamp` használatával időablak szerint szűrve), csak 429-es gyakorisággal. Nincs szükség új indexre (134-es migráció, YAGNI). Mérés közepes méretű, valódi forgalmat tartalmazó adatbázis-másolaton történt; egy nagy áteresztőképességű példány arányosan több sort tart ugyanabban az időablakban.
+- **A legjobb erőfeszítés** : a zár feloldja a kapcsolat utolsó ismert `egress_ip` `proxy_logs` ből (24 órás ablak, szinkron, nincs gyorsítótár). Hideg gyorsítótár (a kimenő IP soha nem vizsgált) vagy nincs sor → a meghibásodott kapcsolatot továbbra is hűti az ág (mint ma rögzítik), csak nincs zárolva testvér.
+- **Soha ne terminál** : a cooldown egy megújító kvótaablak (`testStatus: "unavailable"`); állandó állapot soha nem származik IP-szintű jelből. `disableCooling` kapcsolatok teljesen kihagyják az ágat.
+- **A részletességi módosítások zárolása az engedélyezett családhoz** : ez egy hatókör változás, nem csak testvéroptimalizálás. Az opencode egy `passthroughModels` szolgáltató, így ezen ág előtt egy 429-es modellenkénti zárolást produkált; most létrehoz egy kapcsolat cooldown — beleértve az egyetlen kapcsolatot futtató operátor számára is, ahol nincs testvér. Ez az a részletesség, amelyet az opencode szabálytáblázat már helyesnek nyilvánít (`scope: "connection"`, `providerErrorRules.ts`), amelyet eddig soha nem tartottak tiszteletben, mert az opencode nincs `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ben. Az ág kiírja a meghibásodott kapcsolat cooldown + `backoffLevel` jét, tükrözve a kapcsolat-hatókörű agentrouter ágat, és — adja vissza a modellenkénti blokkot és az alábbi általános elérési utat.
+- **Combo tartalmazza** : az agentrouter ághoz hasonlóan a hatókör szándékosan figyelmen kívül hagyja a `persistUnavailableState`/`isCombo` leminősítést, a kombinált hívó 429-re vonatkozik. A modellenkénti zárolás nem ennek a hatókörnek a gyengébb formája, ez a rossz egység: nem mond semmit a kimerült IP ről, így a kombinált rotáció egy garantáltan sikertelen testvérenkénti hívást égetne el.
+- **Testvér biztonság** : a már terminálon lévő (banned/credits_exhausted) vagy már hosszabb cooldown alatt lévő testvér soha nem kerül felülírásra.
+- **Exkluzív engedélyezési lista** : `EGRESS_BUCKETED_LOCK_PROVIDERS` bővítése kifejezett tulajdonosi döntés; nincs általános vezetékezés ( #10334/#10419 minta). A testvérlekérdezés ugyanazt az engedélyezési listát köti össze ahelyett, hogy SQL literálként ismételné meg, így a kiszélesítése egysoros változás marad.
+- **Kilépési IP forgás, mindkét irányba** : a keresőablak (24 óra) sokkal szélesebb, mint a kilépési IP-gyorsítótár TTL (5 perc), tehát az "utolsó ismert IP" történelem, nem pedig a jelenlegi állapot. Ha egy kapcsolat proxyja elfordult az ablakon belül, a zár előfordulhat** hiányzik** egy valóban megosztott IP (a rögzített IP az új, ki nem használt) — és szimmetrikusan** lehűteni egy testvért, aki azóta elfordult** a kimerült IP től . A második eset a testvérnek egy lehűtési ablakba kerül; mindkettő elfogadott legjobb erőfeszítés korlátja a történelem alapú keresésnek.
+- **Költség** : `proxy_logs` két korlátos letapogatása (ablakszűrő `idx_pl_timestamp` keresztül), csak 429-es frekvencián. Nincs új index (migráció 134 YAGNI). Mérsékelt méretű, valós forgalmú DB másolaton mérve; egy nagy áteresztőképességű példány arányosan több sort tartalmaz ugyanabban az ablakban.
+
+---
 
 ## Egyéb rugalmassági jellemzők
 
@@ -750,7 +540,7 @@ Valós korlátok:
 - **Reset-aware routing** (v3.8.0) — a kvóta-visszaállítási idő szerint priorizálja a kapcsolatokat.
 - **A háttér mód romlása** — válaszok API `background: true` leromlott szinkronizálásra figyelmeztetéssel.
 - **Dinamikus szerszámkorlát érzékelés** — meghátrál a szolgáltatóktól, ha elérik a szerszámszám határait.
-- **Vészhelyzeti tartalék** — által vezérelt `OMNIROUTE_EMERGENCY_FALLBACK`; az operátorok újraindítás nélkül felülbírálhatják a Feature Flags oldalon.
+- **Vészhelyzeti tartalék** — által vezérelt `OMNIROUTE_EMERGENCY_FALLBACK`; az operátorok újraindítás nélkül felülbírálhatják a Feature Flags oldalon. A kombinált célpontok és az automatizált szondák (a műszerfali fiókteszt, a kombinált élő teszt, értékelések) soha nem veszik igénybe, így a teszt a tesztelt fiók saját hibáját jelenti.
 
 ---
 
@@ -758,7 +548,10 @@ Valós korlátok:
 
 A szolgáltató megszakítója, a kapcsolat lehűtése és a modellzár mind az átjárón belül fut. Ha a kliens nem tudja elérni az átjárót, kapcsolati hibát kap. OmniRoute nem tudja elhárítani ezt a kudarcot. Az ügyfél dönti el, hogy megpróbálja-e újra, és milyen üzenetet jelenít meg.
 
-OmniRoute jelenleg nem biztosít ügyféloldali tartalékot, és nem határoz meg szabályzatot sem. Konfiguráljon bármilyen alternatív útvonalat a kliensben vagy az átjáró előtt.
+OmniRoute gyorsan meghibásodik, és nem szállít automatikus ügyféloldali tartalékot. Ha a kéréseket közvetlenül a szolgáltatónak küldi, miközben az átjáró le van tiltva, az átugorja a költségvetést, a kulcsfontosságú irányelveket, a korlátokat és a kérésnaplókat, és a felhasználó saját szolgáltatói fiókját számlázza ki előzetes értesítés nélkül. Ha OmniRoute nélküli klienst szeretne használni, akkor kifejezetten váltsa át:
+
+- `omniroute config disconnect claude` (vagy `codex`) a klienst a saját szolgáltatójához irányítja vissza. Úgy működik, hogy az átjáró le van állítva: csak az ügyfél konfigurációs fájlját szerkeszti, és újra felhasználja a `<DATA_DIR>/backups/<tool>/` biztonsági másolatait.
+- `omniroute config reconnect claude` (vagy `codex`) visszamutatja a klienst OmniRoute -re a csatlakozás közben mentett beállításokkal.
 
 - `GET /api/health` hitelesítés nélkül ellenőrzi az életerőt.
 - `GET /api/health/ping` ellenőrzi a készenlétet, beleértve azt is, hogy az adatbázis válaszol-e.

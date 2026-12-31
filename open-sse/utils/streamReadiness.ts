@@ -27,12 +27,15 @@ import { notePhaseFirstUpstreamByte, type PhaseAttemptRef } from "./phaseTiming.
  * output (#23897). Callers that already hold the attempt selection pass it
  * explicitly; the response association is the fallback.
  */
-function noteReadinessFirstByte(response: Response, phaseAttempt: PhaseAttemptRef | null): void {
-  const selection = phaseAttempt ? null : selectHttpResponse(response);
+type PhaseAttemptSource = PhaseAttemptRef | null | (() => PhaseAttemptRef | null);
+
+function noteReadinessFirstByte(response: Response, phaseAttempt: PhaseAttemptSource): void {
+  const resolved = typeof phaseAttempt === "function" ? phaseAttempt() : phaseAttempt;
+  const selection = resolved ? null : selectHttpResponse(response);
   const ref = selection?.current ?? null;
   notePhaseFirstUpstreamByte(
     Date.now(),
-    phaseAttempt ??
+    resolved ??
       (ref
         ? {
             attemptId: ref.record.id,
@@ -1008,8 +1011,8 @@ export async function ensureStreamReadiness(
     contentProbeMs?: number;
     /** Request signal. An abort on it that is not a deadline is a client disconnect, not a stall. */
     signal?: AbortSignal | null;
-    /** Attempt identity for the first-byte phase mark when the response is already rewrapped. */
-    phaseAttempt?: PhaseAttemptRef | null;
+    /** Attempt identity (or resolver) for the first-byte phase mark when the response is already rewrapped. */
+    phaseAttempt?: PhaseAttemptSource;
   }
 ): Promise<StreamReadinessResult> {
   if (!response.body || options.timeoutMs <= 0) return { ok: true, response };

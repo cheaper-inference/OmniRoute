@@ -31,12 +31,12 @@ Ha a OmniRoute biztonsági rését fedezi fel, kérjük, felelősségteljesen je
 
 ## LTS támogatási ablak (v3.9.x)
 
-3.8.59 után a következő verzió** 3.9.0** , amely megnyitja a hosszú távú támogatási vonalat a `stable/v3` ágon (lásd [`ROADMAP.md`](ROADMAP.md) → "Phase 3 — v3.9.0 LTS").
+3.8.59 után a következő verzió** 3.9.0** , amely megnyitja a hosszú távú támogatási vonalat a `stable/v3` ágon (lásd [`ROADMAP.md`](../../../ROADMAP.md) → "Phase 3 — v3.9.0 LTS").
 
 - **Amit `stable/v3` kap:** hibajavítások, biztonsági javítások és szolgáltatói frissítések. Az új funkciók a v4 csatornához kerülnek; a LTS sor a stabilitás az első. `npm install omniroute` (a `latest` dist-tag) a v3-on marad a teljes v4 ciklus alatt.
-- **Ablak időtartama:** `stable/v3` kap** biztonsági javítások és kritikus regressziók 12 hónapig a 3.9.0 vágás után, vagy a v4.0.0 `latest` — néven történő közzététele után 90 napig, attól függően, hogy melyik a későbbi** . Az eredményül kapott befejezési dátum a 3.9.0 kiadási megjegyzésekben és [`ROADMAP.md`](ROADMAP.md) ben rögzítésre kerül, amikor a vágás megtörténik.
+- **Ablak időtartama:** `stable/v3` kap** biztonsági javítások és kritikus regressziók 12 hónapig a 3.9.0 vágás után, vagy a v4.0.0 `latest` — néven történő közzététele után 90 napig, attól függően, hogy melyik a későbbi** . Az eredményül kapott befejezési dátum a 3.9.0 kiadási megjegyzésekben és [`ROADMAP.md`](../../../ROADMAP.md) ben rögzítésre kerül, amikor a vágás megtörténik.
 - **A LTS sor sérülékenységének jelentése:** ugyanaz a csatorna, mint bármely más verzió — privát [GitHub biztonsági tanácsadó](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), soha nem nyilvános probléma. Mondja meg, melyik verziót tesztelte (például `3.9.2`); javítások landolnak `stable/v3`, és előre portolják a v4-re.
-- **Biztonsági alapvonal a LTS vágásnál:** A mért szkenner állapot, az útvonal-őrzés és a nyilvános hitelesítő adatok [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md) -ben vannak rögzítve.
+- **Biztonsági alapvonal a LTS vágásnál:** A mért szkenner állapot, az útvonal-őrzés és a nyilvános hitelesítő adatok [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md) -ben vannak rögzítve.
 
 ---
 
@@ -242,7 +242,7 @@ A heurisztikus ellátásilánc-ellenőrzők gyakran kártevő-aláírásokkal ve
 e darabok mintáit.
 
 Az általunk használt ellenőrzőkonfiguráció a tároló gyökerében található
-[`socket.yml`](socket.yml) fájlban van (Socket.dev GitHub App v2 formátum — lásd:
+[`socket.yml`](../../../socket.yml) fájlban van (Socket.dev GitHub App v2 formátum — lásd:
 <https://docs.socket.dev/docs/socket-yml>). Kifejezetten kizárja a nem szállított
 könyvtárakat (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`,
 `docs/` stb.), így az ellenőrző csak azokról a kódútvonalakról készít jelentést,

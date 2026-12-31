@@ -229,34 +229,34 @@ Hindi inirerekomenda ang **pag-disable sa Redis** (bababa ang rate limiter sa in
 docker compose up -d --scale redis=0
 ```
 
-## Production Compose
+## Gumawa ng Produksyon
 
-Para sa isang nakahiwalay na production snapshot na tumatakbo kasabay ng dev, gamitin ang `docker-compose.prod.yml`.
+Para sa isang nakahiwalay na snapshot ng produksyon na tumatakbo sa tabi ng dev, gamitin `docker-compose.prod.yml`.
 
-| Detalye                   | Halaga                                                                                            |
-| ------------------------- | ------------------------------------------------------------------------------------------------- |
-| File                      | `docker-compose.prod.yml`                                                                         |
-| Default na dashboard port | `PROD_DASHBOARD_PORT=20130` (naka-map sa internal na `${DASHBOARD_PORT:-20128}`)                  |
-| Default na API port       | `PROD_API_PORT=20131`                                                                             |
-| Image                     | `omniroute:prod` (binuo mula sa target na `runner-cli`)                                           |
-| Redis container           | `omniroute-redis-prod` (`redis:8.6.2`, nakalaang volume na `redis-prod-data`)                     |
-| Data volume               | `omniroute-prod-data` (may pangalan, nananatili sa mga rebuild)                                   |
-| Mga healthcheck           | `node healthcheck.mjs` + `redis-cli ping`, na may `depends_on` na nakabatay sa kalusugan ng Redis |
+| Detalye                    | Halaga                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------ |
+| file                       | `docker-compose.prod.yml`                                                            |
+| Default na dashboard port  | `PROD_DASHBOARD_PORT=20130` (nakamapang sa panloob `${DASHBOARD_PORT:-20128}`)       |
+| Default API port           | `PROD_API_PORT=20131`                                                                |
+| Imahe                      | `omniroute:prod` (binuo mula sa `runner-cli` target)                                 |
+| lalagyan ng Redis          | `omniroute-redis-prod` (`redis:8.8.5`, nakalaang `redis-prod-data` volume)           |
+| Dami ng data               | `omniroute-prod-data` (pinangalanan, nanatili sa mga muling pagtatayo)               |
+| Mga pagsusuri sa kalusugan | `node healthcheck.mjs` + `redis-cli ping`, na may `depends_on` gated sa Redis health |
 
-Paraan ng paggamit:
+Paano gamitin:
 
 ```bash
-# I-build at simulan ang production stack
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# I-stream ang mga log
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Ihinto at alisin (panatilihin ang mga volume)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Tumatakbo ang prod stack nang kasabay ng dev compose (magkakaiba ang mga pangalan ng container, port, at volume), kaya maaari kang magpatuloy sa lokal na pag-iterate habang nananatiling tumatakbo ang production.
+Gumagana ang prod stack kasabay ng dev compose (iba't ibang mga pangalan ng container, port, at volume), kaya maaari mong patuloy na mag-ulit nang lokal habang nananatili ang produksyon.
 
 ## Mga Yugto ng Dockerfile
 
@@ -459,10 +459,10 @@ Maaaring ipakita o itago mula sa `Settings → Appearance` ang mga tunnel panel 
 
 ## Mga Tag ng Larawan
 
-| Imahe                        | Tag      | Sukat   | Paglalarawan                                                     |
-| ---------------------------- | -------- | ------- | ---------------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | Pinakamataas** inilathala** matatag na SemVer (hindi git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | I-pin ang klase ng tag na ito para sa GitOps                     |
+| Imahe                        | Tag      | Sukat               | Paglalarawan                                                     |
+| ---------------------------- | -------- | ------------------- | ---------------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB compressed | Pinakamataas** inilathala** matatag na SemVer (hindi git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB compressed | I-pin ang klase ng tag na ito para sa GitOps                     |
 
 Ang parehong mga larawan ay na-publish sa tatlong mga repository, na may parehong mga digest sa bawat arkitektura: `cheaperinference/omniroute` (Docker Hub, ang Cheaper Inference organization, mula 3.8.53 on), `ghcr.io/cheaper-inference/omniroute` at ang legacy `diegosouzapw/omniroute`, na nagpapanatili sa kasaysayan ng paghila nito at natatanggap pa rin ang bawat release. Ang mga kasalukuyang deployment `diegosouzapw/omniroute` ay patuloy na nag-a-update; Ang pagpapalit ng pangalan ng larawan ay opsyonal. Ang `:next` / `:next-web` pre-release na channel sa ibaba ay na-publish sa `diegosouzapw/omniroute` at GHCR lang.
 
@@ -477,11 +477,11 @@ Nag-publish ang OmniRoute ng hiwalay na mga channel Docker para sa mga stable na
 | `:<version>` / `:<version>-web` | Signed/versioned release                   | hindi nababago                    | Mga deployment ng produksyon na nagpi-pin ng eksaktong release                                                                                                    |
 | `:latest` / `:latest-web`       | Pinakamataas** inilathala** matatag SemVer | Nababagong stable na pointer      | Sumusunod sa mga stable na release** pagkatapos** isang SemVer publish job ang ginagawa —** hindi** subaybayan ang `main` o hindi na-release `release/v*` commits |
 | `:next` / `:next-web`           | Kasalukuyang default `release/v*` branch   | Nababagong pre-release na pointer | Pagsubok ng mga pag-aayos na napunta sa aktibong release branch ngunit wala pa sa isang stable na release                                                         |
-| `:main` / `:main-web`           | sangay ng `main`                           | Nababagong pointer ng pag-unlad   | Pagsubok sa pag-unlad at pagsasama-sama lamang                                                                                                                    |
+| `:main` / `:main-web`           | sangay ng `main`                           | Nababagong development pointer    | Pagsubok sa pag-unlad at pagsasama-sama lamang                                                                                                                    |
 
 #### Mga provider ng web-session: ang `-web` images
 
-Ang bawat channel sa itaas ay nagdodoble bilang `-web` tag (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), na binuo mula sa `runner-web` stage — ang parehong larawan kasama Playwright at isang Chromium browser. Nagpapadala ang plain image** wala** Chromium; Kailangan ito `gemini-web`, `claude-web` at `claude-turnstile`.
+Ang bawat channel sa itaas ay nagdodoble bilang `-web` tag (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), na binuo mula sa `runner-web` stage — ang parehong larawan kasama Playwright at isang Chromium browser. Nagpapadala ang plain image** walang** Chromium; Kailangan ito `gemini-web`, `claude-web` at `claude-turnstile`.
 
 Ang pagkabigo ay ipinagpaliban, hindi ang oras ng pagsisimula: inilista ng mga provider na iyon ang kanilang mga modelo at ipinapakita bilang konektado sa dashboard, at ang unang kahilingan lamang ang nabigo sa
 
@@ -534,7 +534,7 @@ Hindi kailanman magagalaw ng isang release-branch build `latest`; tanging isang 
 
 **`latest` ay hindi isang garantiya ng pera para sa git.** Ang mga pinagsamang pag-aayos sa `main` o sa aktibong sangay `release/v*` ay** hindi** sa `:latest` hanggang sa ma-publish ang isang stable SemVer na imahe at ang publish job ay nagpo-promote ng `:latest` (parehong digest ng SemVer na iyon). Kung mukhang nagyelo `latest` habang ipinapakita na GitHub ang pag-aayos, hilahin ang `:next` upang subukan ang sangay ng paglabas o hintayin ang tag SemVer.
 
-| Gusto mo                                                                                      | Gamitin                             |
+| gusto mo                                                                                      | Gamitin                             |
 | --------------------------------------------------------------------------------------------- | ----------------------------------- |
 | GitOps / produksyon na hindi dapat naaanod                                                    | I-pin `:X.Y.Z` (o ang image digest) |
 | Sundin ang mga naka-publish na stables at tanggapin ang isang muling likhain sa bawat release | `:latest`                           |

@@ -103,7 +103,7 @@ Nasa ibaba ng threshold ang provider** hindi** itinuturing na paglamig; isang ta
 
 **Hindi pinapalamig ng mga stall ng content ng stream ang account.** Kapag sumuko ang content-stall watchdog (`open-sse/utils/streamHandler.ts`) sa isang stream na hindi nagpadala ng modelong output sa oras, itinatala `markAccountUnavailable()` ang error sa koneksyon ngunit hindi nagtatakda ng cooldown: ang stall ay kabilang sa kahilingang iyon, kadalasan ay isang mahabang pagliko ng pangangatwiran na wala pang output. Maaaring mag-opt in muli ang mga operator gamit ang `resilienceSettings.streamStallCooldown.enabled` (default `false`).
 
-**Opt-in latency signal para sa pagpili ng `p2c` account.** Itinatala ng bawat ipinadalang pagsubok ang oras-sa-unang-byte at kinalabasan nito sa bawat koneksyon (at bawat koneksyon + model) sa isang in-memory na rolling window: ang huling 20 sample sa loob ng 15 minuto (`open-sse/services/connectionLatencyTracker.ts`, naitala mula `safeLogEvents()` sa `src/sse/handlers/chatHelpers.ts`). Kapag `resilienceSettings.p2cLatency.weight` ay nasa itaas ng `0` (saklaw na 0-20, naka-off ang default `0` = ), `compareP2CConnections()` sa `src/sse/services/auth.ts` ay nagdaragdag ng hanggang `weight` na puntos sa bawat kandidato ng pares. Kalahati nito ay nagmumula sa latency bilang ratio sa mas mabilis na kandidato (dalawang beses nang mabagal ang buong kalahati) at kalahati mula sa rolling error rate. Ang termino ay nalalapat lamang kapag ang parehong kandidato ay may hindi bababa sa 3 sample, kaya ang mga bagong account ay hindi mapaparusahan, at ang kisame nito ay mananatiling mas mababa sa quota-block at quota-exhausted na mga parusa. Ito ay hindi nagdaragdag ng sarili nitong circuit: ang mga nabigong account ay pinangangasiwaan pa rin ng mga layer ng cooldown, lockout at breaker. Itakda ito ng `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**Opt-in latency signal para sa pagpili ng `p2c` account.** Itinatala ng bawat ipinadalang pagsubok ang oras-sa-unang-byte at kinalabasan nito sa bawat koneksyon (at bawat koneksyon + model) sa isang in-memory na rolling window: ang huling 20 sample sa loob ng 15 minuto (`open-sse/services/connectionLatencyTracker.ts`, naitala mula `safeLogEvents()` sa `src/sse/handlers/chatHelpers.ts`). Kapag `resilienceSettings.p2cLatency.weight` ay nasa itaas ng `0` (saklaw na 0-20, naka-off ang default `0` = ), `compareP2CConnections()` sa `src/sse/services/auth.ts` ay nagdaragdag ng hanggang `weight` na puntos sa bawat kandidato ng pares. Kalahati nito ay nagmumula sa latency bilang ratio sa mas mabilis na kandidato (dalawang beses na mabagal ang buong kalahati) at kalahati mula sa rolling error rate. Ang termino ay nalalapat lamang kapag ang parehong kandidato ay may hindi bababa sa 3 sample, kaya ang mga bagong account ay hindi mapaparusahan, at ang kisame nito ay mananatiling mas mababa sa quota-block at quota-exhausted na mga parusa. Ang panuntunang iyon ay nangangahulugan na ang isang mabagal na account ay patuloy na nanalo ng mga relasyon laban sa isa na hindi pa nasusubukan, kaya ang hindi pa nasusubukan ay hindi nakakakuha ng mga unang sample nito. `p2cLatency.oneSidedFloorMs` (range 0-600000, default `0` = off) opts into a one-sided comparison: kapag isang kandidato lang ang may 3 sample, aabutin ang latency penalty kung ang average TTFB nito ay nasa itaas ng sahig, sinusukat laban sa sahig (dalawang beses na kinuha ng floor ang buong kalahati), kasama ang kalahati ng error-rate nito. Ang hindi pa nasubukang kandidato ay hindi kailanman mapaparusahan. Ito ay hindi nagdaragdag ng sarili nitong circuit: ang mga nabigong account ay pinangangasiwaan pa rin ng mga layer ng cooldown, lockout at breaker. Itakda ito ng `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, o `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` upang idagdag ang isang panig na palapag.
 
 **I-restart ng mga reasoning frame ang content-stall na badyet.** Ang isang modelo ng pangangatwiran ay maaaring mag-isip ng ilang minuto bago ang unang nakikitang token nito: Claude ay nag-stream ng mga `thinking_delta` na frame na ang text ng pag-iisip ay maaaring walang laman, at ang Mga Tugon API ay nag-stream ng sunod-sunod na item sa pangangatwiran. Kinikilala ng `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) ang mga frame na ito, at i-restart ng watchdog ang badyet nito sa bawat isa sa halip na kanselahin ang pagliko. Hindi pa rin ang mga ito ay output ng modelo, kaya ang isang pagliko na nagtatapos sa pangangatwiran lamang ay iniulat pa rin bilang walang laman, at ang isang pagliko na humihinto sa pangangatwiran at nagpapadala lamang ng mga tibok ng puso ay nagtutulak pa rin sa nagbabantay.
 
@@ -118,6 +118,16 @@ Ang mga binary `reasoningContentEvent` frame ng Kiro na may walang laman na lagd
 Magpapatuloy ang mga ito hanggang sa magbago ang mga kredensyal o i-reset ng operator ang mga ito. Huwag i-overwrite ang mga terminal state na may transient cooldown state.
 
 **Tamad na pagbawi:** kapag lumipas na `rateLimitedUntil`, magiging kwalipikadong muli ang koneksyon. Sa matagumpay na paggamit, ki-clear ng `clearAccountError()` ang lahat ng field ng error.
+
+### Pag-opt out sa paglamig ng bawat koneksyon (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` ay nagpapanatili ng isang koneksyon na routable sa bawat lumilipas na pagkabigo. Ang error ay naitala pa rin (`lastError`, `errorCode`), ngunit:
+
+- Ang patuloy na paglamig ay hindi nananatili: `buildMergedConnectionUpdate()` sa `src/lib/db/providers.ts` ay bumaba ng hinaharap `rateLimitedUntil`, isang lumilipas `testStatus` (`unavailable` / `rate_limited`) at `backoffLevel` sa pamamagitan ng `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), alinmang manunulat ang gumawa ng mga ito; `setConnectionRateLimitUntil()` ay isang no-op;
+- ang pagpapagana sa bandila ay nag-aalis ng kung ano ang nagpapatuloy, at `clearCoolingForOptedOutConnections()` ay nagwawalis ng mga naturang hanay sa pagsisimula;
+- model lockouts (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex child (codex/spark) cooldowns, ang connection-scoped circuit breaker, ang combo per-connection cooldown tracker, ang account semaphore block at ang rate-limit manager's upstream ay naka-pause lahat ng read `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, 2s cache).
+
+Ang terminal states (`banned`, `expired`, `credits_exhausted`, `deactivated`) ay inaalis pa rin ang koneksyon, at gayundin ang Claude na "block extra usage" spend guard (`lastErrorSource: "extra_usage"`), na isang patakaran ng operator sa halip na paglamig. Ang mga mekanismo sa buong provider (tagapagbigay ng circuit breaker, cooldown window ng provider) ay hindi naaapektuhan.
 
 ### Claude OAuth wall sa paggamit: lower-priority lane + session-limit reset
 
@@ -205,6 +215,18 @@ Bago #7274, nag-hard-bailed `resolveSessionAffinityTtlMs()` sa `0` para sa bawat
 
 Ang tatlong session-affinity header ay hindi kailanman ipinapasa upstream — executors bumuo ng kanilang sariling upstream header mula sa simula sa halip na ipasa ang mga header ng kliyente, kaya ito ay mananatiling internal correlation id lamang.
 
+### Failover pagkatapos ng binawi na kredensyal (`revokedCredentialFailover`)
+
+**Saklaw:** isang kahilingan ng kliyente (bawat target ng isang kahilingan sa combo ay nagbabahagi nito). Mag-opt-in; absent o pinapanatili `any-account` ang default na failover.
+
+**Layunin:** kapag ang isang account ay sumagot ng isang revocation-class na 401 (`token_invalidated`, `token_revoked`, isang tinanggihang refresh token, isang na-deactivate na account), ire-replay ng default na router ang kahilingan sa susunod na account. Para sa mga OAuth na upuan na nagbabahagi ng isang upstream na workspace (halimbawa, ilang ChatGPT Business/Team na upuan), na nagre-replay ng pag-uusap na nagsimula sa binawi na upuan sa isang upuan ng magkapatid sa parehong workspace. Maaaring limitahan o i-off ng mga operator na mas gustong lumabas sa 401 ang failover na iyon.
+
+- Setting: `revokedCredentialFailover: { mode, providers }` — `mode` ay `any-account` (default), `other-workspace` (laktawan ang mga account na may parehong `providerSpecificData.workspaceId`, ang value na Codex ay ipinapadala bilang `chatgpt-account-id`) o `none` (walang ibang account ng provider; nakukuha ng kliyente ang 401). Ino-override `providers` `mode` bawat provider id. Schema: `src/shared/validation/settingsSchemas.ts`; resolution: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Pagpapatupad: `src/sse/handlers/chat/revokedCredentialFailover.ts` (classifier at request-scoped guard), naka-wire sa `handleSingleModelChat` sa `src/sse/handlers/chat.ts`. Ang isang combo na target na ang mga bloke ng bantay ay sinasagot nang lokal gamit ang `revoked_credential_failover_blocked`, isang code na saklaw ng kahilingan, kaya ang account na hindi nito na-dial ay hindi pinalamig.
+- Ang in-request failover lang ang nagbabago. Ang binawi na account ay minarkahan pa rin ng `markAccountUnavailable` at ang landas ng pag-refresh gaya ng dati, at ang isang kahilingan sa ibang pagkakataon ay karaniwang iruruta. Ang mga account na walang workspace id ay hindi kailanman itinuturing bilang pagbabahagi ng isa; gamitin ang `none` kapag iyon ay masyadong permissive.
+
+Regression guard: `tests/unit/revoked-credential-failover.test.ts`.
+
 ### Mga pagpapaupa ng eksklusibong pinamamahalaang koneksyon sa session
 
 **Saklaw:** ang isang aktibong pinamamahalaang HTTP client/session ay nagmamay-ari ng isang karapat-dapat na koneksyon OmniRoute.
@@ -291,47 +313,47 @@ idineklara ng operator" sa ilalim ng §7 para sa paraan ng pagtutugma ng mga ito
 - `POST /api/resilience/cooldowns` — body `{connectionIds: string[]}` o
   `{all: true, provider?}`; nagbabalik ng `{cleared, unchanged, skippedTerminal, lockoutsCleared}`
 
-### UI ng mga setting ng lockout + recovery sa pamamagitan ng paghina sa tagumpay (v3.8.23)
+### Mga setting ng lockout UI + success-decay recovery (v3.8.23)
 
-Ang lockout ng model ay mula sa laging naka-on at hardcoded na asal tungo sa isang ganap na nako-configure,
-opt-in na feature na may sarili nitong card ng mga setting at self-healing na recovery path.
+Ang lockout ng modelo ay napunta mula sa palaging naka-hardcode na gawi sa isang ganap na nako-configure, opt-in na feature na may sarili nitong card ng mga setting at isang self-healing recovery path.
 
-**Card ng mga setting:** Mga Setting → Lockout ng Model
-(`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`).
-Ito ay **hiwalay** sa read-only na `ModelCooldownsCard` sa itaas (na nag-
-_naglilista_ lamang ng mga aktibong lockout) — ang bagong card ang _nagko-configure ng mga parameter_. Nasa
-`DEFAULT_MODEL_LOCKOUT_SETTINGS`
-(`src/lib/resilience/modelLockoutSettings.ts`) ang mga default:
+**Card ng mga setting:** Mga Setting → Model Lockout (`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`). Ito ay** naiiba** mula sa read-only `ModelCooldownsCard` sa itaas (na _lists_ lamang ng mga aktibong lockout) — ang bagong card _configure ang mga parameter_. Ang mga default ay nakatira sa `DEFAULT_MODEL_LOCKOUT_SETTINGS` (`src/lib/resilience/modelLockoutSettings.ts`):
 
-| Setting                 | Default                          | Kahulugan                                                                             |
-| ----------------------- | -------------------------------- | ------------------------------------------------------------------------------------- |
-| `enabled`               | `false`                          | Master toggle — **naka-off bilang default ang lockout ng model**.                     |
-| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | Mga upstream status na itinuturing na pagkabigong saklaw ng model.                    |
-| `baseCooldownMs`        | `120_000` (120 s)                | Paunang tagal ng lockout para sa unang pagkabigo.                                     |
-| `maxCooldownMs`         | `1_800_000` (30 min)             | Pinakamataas na tagal ng lumalalang cooldown.                                         |
-| `maxBackoffSteps`       | `10`                             | Pinakamataas na bilang ng hakbang ng exponential-backoff escalation.                  |
-| `useExponentialBackoff` | `true`                           | Kung dapat bang palalain nang exponentially ang cooldown sa paulit-ulit na pagkabigo. |
+| Setting                 | Default                          | Ibig sabihin                                                                     |
+| ----------------------- | -------------------------------- | -------------------------------------------------------------------------------- |
+| `enabled`               | `false`                          | Master toggle — model lockout ay** naka-off bilang default** .                   |
+| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | Mga upstream na status na binibilang bilang isang pagkabigo na saklaw ng modelo. |
+| `baseCooldownMs`        | `120_000` (120 s)                | Paunang tagal ng lockout para sa unang pagkabigo.                                |
+| `maxCooldownMs`         | `1_800_000` (30 min)             | Cap sa pinataas na cooldown.                                                     |
+| `maxBackoffSteps`       | `10`                             | Max exponential-backoff na mga hakbang sa pagdami.                               |
+| `useExponentialBackoff` | `true`                           | Kung ang mga paulit-ulit na pagkabigo ay magpapalaki ng cooldown nang husto.     |
 
-Nananatili ang mga setting sa pamamagitan ng normal na settings store at bino-validate gamit ang
-resilience settings schema; nililimitahan ng card ang `baseCooldownMs`/`maxCooldownMs`
-(kung saan `maxCooldownMs ≥ baseCooldownMs`) at `maxBackoffSteps`.
+Nagpapatuloy ang mga setting sa pamamagitan ng normal na tindahan ng mga setting at nagpapatunay sa pamamagitan ng schema ng mga setting ng resilience; ikinakapit ng card ang `baseCooldownMs`/`maxCooldownMs` (na may `maxCooldownMs ≥ baseCooldownMs`) at `maxBackoffSteps`.
 
-**Recovery sa pamamagitan ng paghina sa tagumpay:** ang recovery ay **hindi** puro pag-expire ng timer. Ibinababa ng
-malusog na response ang bilang ng pagkabigo ng model upang ang isang model na gumaling
-sa kalagitnaan ng window ay tumigil sa paglala (at ma-clear) bago pa ang itinakdang timer. Sa matagumpay na combo target,
-tinatawag ng `open-sse/services/combo.ts` ang `decayModelFailureCount()`
-(`open-sse/services/accountFallback.ts`), na **hinahati sa kalahati** ang nakaimbak na
-`failureCount` (`Math.floor(failureCount / 2)`); kapag umabot ito sa `0`, tuluyang binubura ang entry ng lockout. Ang katapat na
-`recordModelLockoutFailure()` ay nagdaragdag sa bilang (at nagpapalala sa cooldown) kapag may mga pagkabigong naganap sa loob ng
-window ng escalation. Dagdag ang success-decay na ito sa karaniwang pag-expire ng timer —
-alinman sa dalawang path ay maaaring muling mag-enable ng model.
+**Pagbawi ng tagumpay-pagkabulok:** pagbawi ay** hindi** puro timer expired. Ang isang malusog na tugon ay nagpapababa sa hindi pagbibilang ng modelo upang ang isang modelo na na-recover sa kalagitnaan ng bintana ay huminto sa paglaki (at pag-alis) bago ang timer nito. Sa isang matagumpay na combo target, `open-sse/services/combo.ts` calls `decayModelFailureCount()` (`open-sse/services/accountFallback.ts`), which** kalahati** ang nakaimbak na `failureCount` (`Math.floor(failureCount / 2)`); kapag ito ay umabot sa `0` ang lockout entry ay ganap na tinanggal. Ang katapat na `recordModelLockoutFailure()` ay dinadagdagan ang bilang (at pinapataas ang cooldown) sa mga pagkabigo sa loob ng escalation window. Ang success-decay na ito ay karagdagan sa plain timer expiry — alinman sa path ay maaaring muling paganahin ang isang modelo.
 
-**Estado:** ang mga lockout ay pinapanatili **sa memory** (mga `Map` na
-nakahiwalay sa bawat proseso para sa `ModelLockoutEntry`, na naka-key ayon sa
-`provider:connectionId:model`; ang mga lock na may eksaktong saklaw ay naka-key ayon sa
-`provider:connectionId:exact:model`), at hindi sine-save sa
-DB — nawawala ang mga ito kapag nag-restart. Ang _mga setting_ ay sine-save; ang aktibong
-_ estado ng lockout_ ay pansamantala.
+### Cross-Key Model Cooldown (opt-in, naka-off bilang default)
+
+**Saklaw:** provider + model, sa bawat connection/key ng provider na iyon.
+
+**Layunin:** ihinto ang isang lumilipas na upstream outage mula sa pagpaparami sa laki ng key pool. Kapag maraming natatanging key ng isang provider ang sumagot sa parehong modelo na may lumilipas na error sa server, ang pag-ikot sa natitirang mga key ay masusunog lamang ang bawat pagtatangka sa parehong kabiguan. Sa sandaling makasakay ang bantay, pinapalamig nito ang modelo sa mga ALL key sa loob ng maikling panahon upang ang pagruruta ay umusad kaagad sa isang kapatid na modelo o target; ang ibang mga modelo sa parehong provider ay mananatiling karapat-dapat.
+
+**Pagpapatupad:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), naitala mula sa `markAccountUnavailable()` sa `src/sse/services/auth.ts`, kinonsulta ng `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` sa `open-sse/services/accountFallback.ts`, at na-clear ng `clearModelLock()`, `decayModelFailureCount()` (malusog na tugon) at `clearAllModelLockouts()`. `scanTransientModelLock()` at ang combo cooldown helper ay inuuri ang dahilan `cross_key_model_cooldown` bilang lumilipas para sa maikling paghihintay ng muling pagsubok.
+
+**Mga Invariant:**
+
+- Naka-off maliban kung `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (default `false`).
+- Mga biyahe lang pagkatapos >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` (default `2`)** naiiba** `connectionId` s fail ang parehong `(provider, model)` na may qualifying status sa loob ng `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (default `120000`).
+- Ang isang susi na paulit-ulit na nabigo ay hindi kailanman nagtutulak dito; nagre-reset ang window ng failure kapag nag-trip ang cooldown.
+- `429` ay hindi kailanman binibilang, kahit na nakalista; mga transient 5xx code lang ang tinatanggap (default `502,503,504`).
+- Ang tagal ng cooldown ay `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (default `45000`); ang expiry ay tamad at ang lipas na failures/entries ay pinuputol sa pagbasa at pagsulat, na may hangganan na mapa upang hindi ma-leak ng estado ang memorya.
+- Opsyonal na filter ng provider: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (comma-separated canonical id, i-unset = lahat ng provider).
+
+Regression guard: `tests/unit/cross-key-model-cooldown.test.ts`.
+
+**Estado:** ginaganap ang mga lockout** nasa memorya** (bawat-proseso `Map` s ng `ModelLockoutEntry` na na-key ng `provider:connectionId:model`, eksaktong-saklaw na mga lock ng `provider:connectionId:exact:model`), hindi natuloy hanggang sa DB — na nawala ang mga ito sa pag-restart. Ang _setting_ ay nagpapatuloy; ang aktibong lockout _state_ ay ephemeral.
+
+---
 
 ## 4. Quota-Share Concurrency Control (v3.8.36)
 
@@ -463,9 +485,7 @@ event.
 
 **Implementation:**
 
-- Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — isang
-  listahan ng mga rule bawat provider (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`), na tina-match sa pamamagitan ng `applyStatusRestatement()`.
+- Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — isang per-provider na listahan ng mga panuntunan (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), itinugma sa pamamagitan ng `applyStatusRestatement()`.
 - Call site: ang `providerFailure:` block sa `open-sse/handlers/chatCore.ts`
   (bandang line 3654), kaagad matapos i-parse ng `parseUpstreamError()` ang isang upstream
   response na may error HTTP status (`!providerResponse.ok`), at bago tumakbo ang anumang
@@ -524,40 +544,8 @@ kusang makakabawi (scope na `"connection"`, reason na `quota_exhausted`, hindi k
 `permanent`, at hindi kailanman `creditsExhausted` — depensa laban sa posibleng
 future rule na magtutugma ng scope na `"connection"` sa permanent account state). Dalawang consumer ang tumatawag dito:
 
-- **Pagpapatuloy** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  sa halip na mapunta sa **per-model** lockout branch ng passthrough-provider
-  (ang agentrouter ay `passthroughModels: true` → nagbabalik ng `true` ang
-  `hasPerModelQuota()`), naglalapat ito ng **pansamantalang cooldown ng koneksyon** —
-  `testStatus: "unavailable"` + `rateLimitedUntil`, at hindi kailanman isang terminal status
-  (`credits_exhausted`/`banned`/`expired`) — upang awtomatikong makarekober ang koneksyon
-  kapag lumipas na ang cooldown sa halip na mangailangan ng manu-manong pag-reset ng credential.
-  Nilalaktawan ito para sa mga koneksyong may `disableCooling: true` (#2997): ang opt-out na iyon
-  ay nagpapatuloy sa per-model lockout sa halip (isang trade-off na nakadokumento —
-  tingnan ang komento sa code sa itaas ng branch).
-- **Pag-route ng combo sa parehong request** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): minamarkahan din ng parehong guard
-  ang koneksyon sa in-memory na `exhaustedConnections` set, na may key na
-  `${provider}:${connectionId}`. Nilalaktawan lamang nito ang natitirang SAME-REQUEST
-  target na _may dala na mismo ng eksaktong `connectionId` na iyon_ sa sarili nitong target object
-  (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` bago ang lookup sa `exhaustedConnections`) — ang isang payak na
-  model-list combo, kung saan walang sariling naka-pin na `connectionId` ang mga sibling target
-  at isa lamang ang nireresolba sa bawat dispatch mula sa `X-OmniRoute-Selected-Connection-Id`
-  header ng response, ay hindi kailanman tumatama sa key match na iyon. Para sa karaniwang
-  kasong ito, ang aktuwal na proteksiyon laban sa muling paggamit ng natitirang leg sa
-  katatapos lamang maubos na account ay HINDI ang Set na ito — ang persistence layer sa itaas
-  (nasa hinaharap na ngayon ang `rateLimitedUntil` ng koneksyon) na sinamahan ng parehong guard
-  na pumipigil sa `transientRateLimitedProviders` para sa failure (tingnan ang "Disenyong
-  may dalawang yugto" at ang komento sa code sa `isAgentrouterConnectionQuotaScope` branch sa
-  `targetExhaustion.ts`): kapag hindi minarkahan ang Set na iyon, ang force-allow ng
-  `allowRateLimitedConnection` sa `combo.ts`
-  (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) ay HINDI maa-activate para sa
-  mga natitirang leg ng provider, kaya normal na igagalang ang filter na `rateLimitedUntil`
-  ng pagpili ng credential (`src/sse/services/auth.ts:1238`) at ang natitirang leg ay maaaring
-  pumili ng ibang agentrouter connection na kwalipikado pa, o mabigo nang walang available na
-  credential — hindi nito pipilitin ang sarili nitong bumalik sa koneksyong katatapos lamang
-  palamigin ng branch na ito.
+- **Pagtitiyaga** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): sa halip na mahulog sa passthrough-provider** bawat modelo** lockout branch (agentrouter is `passthroughModels: true` → `hasPerModelQuota()` returns `true`), nalalapat ito ng** pansamantalang paglamig ng koneksyon** — `testStatus: "unavailable"` + `rateLimitedUntil`, hindi kailanman isang terminal status (`credits_exhausted`/`banned`/`expired`) — kaya ang koneksyon ay nagre-recover sa sarili kapag nawala ang cooldown sa halip na mangailangan ng manual na pag-reset ng kredensyal. Nilaktawan para sa mga koneksyon sa `disableCooling: true` (#2997): nilaktawan din ng pag-opt-out na iyon ang lockout ng bawat modelo, upang manatiling routable ang koneksyon (tingnan ang "Pag-opt out sa paglamig ng bawat koneksyon" sa ibaba).
+- **Parehong kahilingan na combo routing** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): minarkahan ng parehong guard ang koneksyon sa in-memory `exhaustedConnections` set, na naka-key `${provider}:${connectionId}`. Nilalaktawan lang nito ang natitirang SAME-REQUEST na target na _sarili na rin ang nagdadala ng eksaktong `connectionId`_ sa sarili nitong target na object (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` bago ang `exhaustedConnections` lookup) — isang plain model-list combo, kung saan ang magkapatid na target ay walang dalang naka-pin na `connectionId` ng kanilang sarili at isa lang ang naresolba sa bawat pag-dispatch ng `X-OmniRoute-Selected-Connection-Id` na iyon na hindi kailanman tumutugma. Para sa karaniwang kaso na iyon, ang tunay na proteksyon laban sa natitirang paa na muling gumamit ng katatapos lang na account ay NOT itong Itakda — ito ay ang persistence layer sa itaas (ang `rateLimitedUntil` ng koneksyon ay nasa hinaharap na ngayon) na sinamahan ng parehong guard na pinipigilan `transientRateLimitedProviders` para sa pagkabigo (tingnan ang "Dalawang yugto na disenyo" at ang komento ng code sa `isAgentrouterConnectionQuotaScope` na `allowRateLimitedConnection` na iyon sa `combo.ts` na walang marka sa `targetExhaustion.ts`'): force-allow (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) NOT ay pumapasok para sa natitirang mga binti ng provider, kaya ang credential selection's `rateLimitedUntil` filter (`src/sse/services/auth.ts:1238`) ay normal na pinarangalan at ang natitirang binti ay maaaring pumili ng ibang, karapat-dapat pa ring agentrouter na koneksyon o nabigo nang walang mga kredensyal na magagamit — hindi nito pinipilit ang branch nito pabalik sa koneksyon na ito.
 
 ### Disenyong may dalawang yugto: muling pagsasaad ng status, pagkatapos ay klasipikasyon
 
@@ -681,35 +669,18 @@ Walang kinakailangang pagbabago sa `chatCore.ts`, `classifyError`, o combo.
 
 #### Egress-bucketed lock (#10880)
 
-Ang mga provider sa `EGRESS_BUCKETED_LOCK_PROVIDERS` (pamilyang opencode) ay itinuturing
-na upstream na naka-bucket ayon sa IP (ang libreng tier ng opencode ay naka-bucket ayon sa
-IP, hindi ayon sa account — tingnan ang #9611): ang status-429 na nauuri bilang
-`quota_exhausted` **o** `rate_limit_exceeded` ay nagpapalamig sa bawat connection ng
-allowlisted family na ang huling alam na egress IP ay tumutugma sa IP ng nabigong
-connection, bago ito subukang i-rotate
-— upang maiwasan ang N-1 na upstream call na tiyak na mabibigo (kapareho ng hugis ng
-#10460/#10525). Sinasadyang isama ang `rate_limit_exceeded`: sa path ng
-`markAccountUnavailable`, hindi kailanman tumutugma ang mga partikular na rule ng opencode
-(dahil walang headers/body na ipinapasa sa `checkFallbackError`, at wala ang opencode sa
-`FULL_TEXT_RULE_PROVIDERS`), kaya ang isang 429 na ang body ay may text tungkol sa quota ng
-subscription ("monthly usage limit reached") ay inuuri bilang `quota_exhausted` ng
-quota-text fallback (`buildSubscriptionQuotaFallback`, `accountFallback.ts`; 1h cooldown)
-bago pa maabot ang `status_429` rule — samantalang ang 429 na walang quota text (payak na
-rate limiting) ay inuuri sa pamamagitan ng `status_429` rule bilang
-`rate_limit_exceeded` at pinapalamig pa rin ang IP family. Para sa isang allowlisted
-provider, ang rate limit na naka-bucket ayon sa IP ay kaparehong signal ng naubos na quota.
-Mga tapat na limitasyon:
+Ang mga provider sa `EGRESS_BUCKETED_LOCK_PROVIDERS` (opencode family) ay itinuturing bilang IP-bucketed upstream (ang opencode free tier ay IP-bucketed, hindi account-bucketed — see #9611): isang status-429 classified `quota_exhausted`** o** Pinapalamig `rate_limit_exceeded` ang bawat koneksyon na pinapahintulutan ng pamilya na ang huling kilalang lumabas IP ay tumutugma sa nabigong koneksyon, bago ang pag-ikot ay maaaring subukan ang mga ito — iniiwasan N-1 na garantisadong-nabigong upstream na mga tawag (parehong hugis ng #10460/#10525). Sinasadyang isinama ang `rate_limit_exceeded` : sa `markAccountUnavailable` path ang mga panuntunang tukoy sa opencode ay hindi kailanman tumutugma (walang headers/body na ipinasa sa `checkFallbackError`, opencode hindi sa `FULL_TEXT_RULE_PROVIDERS`), kaya ang isang 429 na ang katawan ay nagdadala ng subscription-quota na text ("naabot na ang buwanang limitasyon sa paggamit") ay inuri `quota_exhausted` ng quota-text fallback (`buildSubscriptionQuotaFallback`; , ang `accountFallback.ts` ay naabot kailanman bago naabot ang `status_429` — habang ang isang quota-text-free na 429 (plain rate limiting) ay nag-uuri sa pamamagitan ng `status_429` rule bilang `rate_limit_exceeded` at pinapalamig pa rin ang IP na pamilya. Para sa isang pinapahintulutang provider, ang limitasyon sa rate ng IP-bucketed ay kapareho ng signal sa naubos na quota. Mga tapat na limitasyon:
 
-- **Pinakamahusay na pagsisikap**: nireresolba ng lock ang huling nalalamang `egress_ip` ng connection mula sa `proxy_logs` (24 na oras na window, synchronous, walang cache). Kapag cold ang cache (hindi pa kailanman na-probe ang egress IP) o walang row → pinalalamig pa rin ng branch ang failing connection (naitatala tulad ng dati), ngunit walang sibling na nilo-lock.
-- **Hindi kailanman terminal**: ang cooldown ay isang nare-renew na quota window
-  (`testStatus: "unavailable"`); hindi kailanman hinahango ang permanenteng state mula sa signal sa antas ng IP. Lubusang nilalaktawan ng mga connection na may `disableCooling` ang branch.
-- **Nagbabago ang granularity ng lock para sa allowlisted family**: pagbabago ito ng scope, hindi lamang pag-optimize sa sibling. Ang opencode ay isang `passthroughModels` provider, kaya bago ang branch na ito, ang 429 ay nagdudulot ng per-MODEL lockout; ngayon ay nagdudulot ito ng cooldown ng connection — kabilang ang operator na nagpapatakbo ng iisang connection na walang sibling. Ito ang granularity na idinedeklara nang tama ng opencode rule table (`scope: "connection"`,
-  `providerErrorRules.ts`), ngunit hindi pa kailanman iginalang dahil wala ang opencode sa `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Ang branch mismo ang nagsusulat ng cooldown ng failing connection at ng `backoffLevel`, na ginagaya ang connection-scoped agentrouter branch, at pagkatapos ay nagbabalik — hindi kailanman naaabot ang per-model block at ang generic path sa ibaba.
-- **Kasama ang combo**: tulad ng agentrouter branch, sadyang binabalewala ng scope ang downgrade na `persistUnavailableState`/`isCombo` na ina-apply ng combo caller sa isang 429. Ang per-model lockout ay hindi mas mahinang anyo ng scope na ito; maling unit ito: wala itong sinasabi tungkol sa naubos na IP, kaya patuloy na magsusunog ang combo rotation ng isang garantisadong mabigong tawag sa bawat sibling.
-- **Kaligtasan ng sibling**: hindi kailanman ino-overwrite ang sibling na terminal na (banned/credits_exhausted) o nasa mas mahabang cooldown na.
-- **Eksklusibong allowlist**: ang pagpapalawak ng `EGRESS_BUCKETED_LOCK_PROVIDERS` ay hayagang desisyon ng owner; walang generic na wiring (pattern #10334/#10419). Ibinabind ng sibling query ang parehong allowlist sa halip na ulitin ito bilang SQL literal, kaya ang pagpapalawak dito ay nananatiling one-line change.
-- **Pag-ikot ng egress IP, sa parehong direksiyon**: mas malawak nang husto ang lookup window (24 na oras) kaysa sa TTL ng cache ng egress-IP (5 minuto), kaya ang “huling nalalamang IP” ay kasaysayan, hindi kasalukuyang state. Kung umikot ang proxy ng isang connection sa loob ng window, maaaring **hindi makita** ng lock ang tunay na shared IP (ang naitalang IP ay ang bago at hindi pa nauubos) — at sa simetrikong paraan, maaari nitong **palamigin ang isang sibling na mula noon ay umikot na palayo** sa naubos na IP. Ang ikalawang kaso ay nagkakahalaga sa sibling na iyon ng isang cooldown window; parehong tinatanggap ang mga ito bilang best-effort na limitasyon ng lookup na nakabatay sa kasaysayan.
-- **Gastos**: dalawang bounded scan ng `proxy_logs` (na sinasala ayon sa window sa pamamagitan ng `idx_pl_timestamp`), at ginagawa lamang sa dalas ng 429. Walang bagong index (migration 134 YAGNI). Sinukat sa isang DB copy na may totoong traffic at katamtamang laki; ang instance na mataas ang throughput ay may proporsyonal na mas maraming row sa parehong window.
+- **Pinakamahusay na pagsisikap** : nireresolba ng lock ang huling alam na `egress_ip` ng koneksyon mula sa `proxy_logs` (24h window, kasabay, walang cache). Cold cache (egress IP never probed) or no row → the failing connection is still cooled by the branch (recorded like today), wala lang kapatid ang naka-lock.
+- **Huwag kailanman terminal** : ang cooldown ay isang renewing quota window (`testStatus: "unavailable"`); ang isang permanenteng estado ay hindi kailanman nakukuha mula sa isang IP-level na signal. Ang mga koneksyon `disableCooling` ay ganap na laktawan ang sangay.
+- **Mga pagbabago sa granularity ng lock para sa pinapahintulutang pamilya** : ito ay isang pagbabago sa saklaw, hindi lamang isang kapatid na pag-optimize. Ang opencode ay isang `passthroughModels` provider, kaya bago ang sangay na ito ay gumawa ang isang 429 ng per-MODEL lockout; ito ngayon ay gumagawa ng isang koneksyon cooldown — kabilang ang para sa isang operator na nagpapatakbo ng isang solong koneksyon na walang kapatid sa lahat. Iyon ang granularity na idineklara na ng opencode rule table na tama (`scope: "connection"`, `providerErrorRules.ts`), hindi kailanman pinarangalan sa ngayon dahil ang opencode ay wala sa `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Isinulat ng sangay ang mismong cooldown + `backoffLevel` ng nabigong koneksyon, na sinasalamin ang sangay na nasasakupan ng koneksyon na agentrouter, at ibinabalik ng — ang per-modelo na bloke at ang generic na landas sa ibaba ay hindi kailanman naabot.
+- **Kasama ang combo** : tulad ng sangay ng agentrouter, sadyang binabalewala ng saklaw ang `persistUnavailableState`/`isCombo` na i-downgrade ang isang combo caller na nalalapat sa isang 429. Ang per-model lockout ay hindi isang mas mahinang anyo ng saklaw na ito, ito ay maling unit: wala itong sinasabi tungkol sa naubos na IP, kaya ang combo rotation ay patuloy na magsunog ng isang garantisadong-nabigong tawag sa bawat kapatid.
+- **Kaligtasan ng magkapatid** : Ang isang kapatid na naka-terminal na (banned/credits_exhausted) o nasa mas mahabang cooldown ay hindi kailanman ma-overwrite.
+- **Eksklusibong allowlist** : Ang pagpapalawak ng `EGRESS_BUCKETED_LOCK_PROVIDERS` ay isang tahasang desisyon ng may-ari; walang generic na mga kable (pattern #10334/#10419). Ang query ng magkakapatid ay nagbubuklod sa parehong allowlist na iyon sa halip na ulitin ito bilang SQL literal, kaya ang pagpapalawak nito ay nananatiling isang pagbabago sa isang linya.
+- **Pag-ikot ng egress IP, parehong direksyon** : ang lookup window (24h) ay mas malawak kaysa sa egress-IP cache TTL (5 min), kaya ang "huling kilalang IP" ay kasaysayan, hindi kasalukuyang estado. Kung ang proxy ng isang koneksyon ay umikot sa loob ng window ang lock ay maaaring** miss** isang tunay na ibinahaging IP (ang naitala na IP ay ang bago, hindi pa naubos) — at maaaring simetriko ito** cool ang isang kapatid na mula noon ay umikot palayo** mula sa pagod na IP. Ang pangalawang kaso ay nagkakahalaga ng kapatid na iyon ng isang cooldown window; pareho ang tinatanggap na mga limitasyon sa pinakamahusay na pagsisikap ng isang paghahanap na batay sa kasaysayan.
+- **Gastos** : dalawang bounded scan ng `proxy_logs` (window-filter sa pamamagitan ng `idx_pl_timestamp`), sa 429 frequency lang. Walang bagong index (migration 134 YAGNI). Sinusukat sa isang real-traffic DB na kopya ng katamtamang laki; ang isang high-throughput na instance ay nagtataglay ng proporsyonal na higit pang mga row sa parehong window.
+
+---
 
 ## Iba pang Mga Tampok ng Resilience
 
@@ -717,7 +688,7 @@ Mga tapat na limitasyon:
 - **I-reset ang-aware na pagruruta** (v3.8.0) priyoridad ng — ang mga koneksyon ayon sa oras ng pag-reset ng quota.
 - **Pagkasira ng background mode** — Mga Tugon API `background: true` pinasama upang i-sync nang may babala.
 - **Dynamic na tool limit detection** aatrasado — sa mga provider kapag tumama ang mga limitasyon sa bilang ng tool.
-- **Emergency fallback** — kontrolado ng `OMNIROUTE_EMERGENCY_FALLBACK`; maaaring i-override ito ng mga operator mula sa page ng Mga Flag ng Tampok nang walang pag-restart.
+- **Emergency fallback** — kontrolado ng `OMNIROUTE_EMERGENCY_FALLBACK`; maaaring i-override ito ng mga operator mula sa page ng Mga Flag ng Tampok nang walang pag-restart. Ang mga combo target at automated na probe (ang pagsubok sa dashboard account, ang combo live na pagsubok, mga pagtatasa) ay hindi kailanman kumukuha nito, kaya ang isang pagsubok ay nag-uulat ng sariling error ng nasubok na account.
 
 ---
 
@@ -725,7 +696,10 @@ Mga tapat na limitasyon:
 
 Ang circuit breaker ng provider, cooldown ng koneksyon, at lockout ng modelo ay tumatakbo lahat sa loob ng gateway. Kung hindi maabot ng kliyente ang gateway, nakakakuha ito ng error sa koneksyon. hindi maharang OmniRoute ang kabiguan na iyon. Nagpasya ang kliyente kung susubukang muli at kung anong mensahe ang ipapakita.
 
-OmniRoute ay kasalukuyang nagbibigay ng walang client-side fallback at walang tinukoy na patakaran para dito. I-configure ang anumang kahaliling ruta sa kliyente o sa harap ng gateway.
+Mabilis na nabigo OmniRoute at hindi nagpapadala ng awtomatikong pagbabalik sa panig ng kliyente. Ang pagpapadala ng mga kahilingan nang diretso sa isang provider habang naka-down ang gateway ay laktawan ang mga badyet, pangunahing patakaran, guardrail at mga log ng kahilingan, at sisingilin ang sariling provider account ng user nang walang abiso. Upang gumamit ng isang kliyente na walang OmniRoute, tahasang ilipat ito:
+
+- itinuturo ng `omniroute config disconnect claude` (o `codex`) ang kliyente pabalik sa sarili nitong provider. Gumagana ito nang tumigil ang gateway: ini-edit lang nito ang configuration file ng kliyente at muling ginagamit ang mga backup sa `<DATA_DIR>/backups/<tool>/`.
+- itinuturo ng `omniroute config reconnect claude` (o `codex`) ang kliyente pabalik sa OmniRoute kasama ang mga setting na naka-save habang nakakonekta ito.
 
 - sinusuri ng `GET /api/health` ang kasiglahan nang walang pagpapatunay.
 - sinusuri ng `GET /api/health/ping` ang kahandaan, kabilang ang kung tumugon ang database.

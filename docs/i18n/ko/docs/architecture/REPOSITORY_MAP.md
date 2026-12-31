@@ -487,11 +487,10 @@ scripts/
 | `ci/toolchain.json`                      | CI 툴체인 버전                                                                              |
 | `quality/quality-baseline.json`          | 다중 측정 래칫 기준(적용 범위, 경고, 중복 등)                                               |
 | `quality/*-baseline.json`                | 개별 게이트에 대한 고정 기준선(복잡성, 중복, 파일 크기, 유형 검사 슬라이스, 테스트 검색 등) |
-| `quality/*-allowlist.json`               | 게이트 허용 목록(종속성, 라이선스, AI 속성, 잊혀진 형제 테스트 등)                          |
+| `quality/*-allowlist.json`               | 게이트 허용 목록(종속성, 라이센스, AI 속성, 잊혀진 형제 테스트 등)                          |
 | `quality/eslint-suppressions.json`       | `npm run lint` 에 의해 적용되는 고정된 ESLint 억제                                          |
 | `quality/gate-manifest.json`             | `scripts/quality/gate-manifest.mjs` 로 확인한 게이트 매니페스트                             |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` 에 대한 격리 인벤토리                                         |
-| `quality/skill-templates/`               | `scripts/quality/check-skill-contract.mjs` 로 확인한 표준 SKILL.md 템플릿                   |
 | `quality/release-acceptance.schema.json` | 릴리스 승인 증거 스키마 — [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md) 참조 |
 | `release/`                               | 변경 로그 조정 및 wreq-js 기본 매니페스트, 라이선스 인벤토리 및 알림                        |
 

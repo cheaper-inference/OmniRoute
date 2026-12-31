@@ -1075,7 +1075,7 @@ export default function AddApiKeyModal({
                 label={t("compatibleDefaultModelLabel")}
                 value={formData.defaultModel}
                 onChange={(e) => setFormData({ ...formData, defaultModel: e.target.value })}
-                placeholder={isAnthropic ? "claude-3-5-sonnet-latest" : "gpt-4o-mini"}
+                placeholder={isAnthropic ? "claude-3-5-sonnet-latest" : "gpt-6-luna"}
                 hint={t("compatibleDefaultModelHint")}
                 data-testid="compat-default-model-input"
               />

@@ -298,7 +298,7 @@ v1/
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `services/`       | Πλαίσιο ενσωματωμένων υπηρεσιών: `ServiceSupervisor.ts` (γενικός επόπτης θυγατρικών διεργασιών με κλείδωμα λειτουργιών, κυκλικό buffer και έλεγχο εύρυθμης λειτουργίας), `bootstrap.ts` (καταχώριση σε επίπεδο διεργασίας και αυτόματη εκκίνηση), `registry.ts` (αντιστοίχιση εργαλείων → εποπτών), `apiKey.ts` (χώρος αποθήκευσης κλειδιών AES-256-GCM), `modelSync.ts` (περιοδικός συγχρονισμός μοντέλων), `ringBuffer.ts` (κυκλικό buffer αρχείων καταγραφής 5 MB), `healthCheck.ts` (έλεγχος εύρυθμης λειτουργίας HTTP), `types.ts`, `embedWsProxy.ts` (διακομιστής μεσολάβησης WebSocket), `installers/{ninerouter,cliproxy}.ts`. Δείτε το `docs/frameworks/EMBEDDED-SERVICES.md`                                            |
 | `agentSkills/`    | Κατάλογος και γεννήτρια δεξιοτήτων πρακτόρων: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → εγγράφει το `skills/{id}/SKILL.md`), `openapiParser.ts` (εξάγει REST endpoints από την προδιαγραφή OpenAPI), `cliRegistryParser.ts` (εξάγει υποεντολές CLI από το bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Χρησιμοποιείται από διαδρομές REST (`/api/agent-skills/*`), εργαλεία MCP (`omniroute_agent_skills_*`) και τη δεξιότητα A2A `list-capabilities`. Δείτε το [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Πλαίσιο δεξιοτήτων: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, καθώς και το `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `skills/`         | Πλαίσιο δεξιοτήτων: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `spend/`          | `batchWriter.ts` (buffer εγγραφής με καθυστερημένη εγγραφή)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Συγχρονισμός Cloud)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `system/`         | Βοηθητικά στοιχεία επιπέδου συστήματος                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -457,18 +457,18 @@ server/
 
 ```
 open-sse/
-├── index.ts                Δημόσιες εξαγωγές
-├── package.json            Manifest χώρου εργασίας
+├── index.ts                Public exports
+├── package.json            Workspace manifest
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 Μητρώα παρόχων, προφίλ κεφαλίδων, ταυτότητα, …
-├── handlers/               Χειριστές αιτημάτων (συνομιλία, embeddings, ήχος, εικόνα, …)
-├── executors/              170 modules executor παρόχων (κλάσεις executor + βοηθητικά ανά πάροχο)
-├── translator/             Μετατροπή μορφής (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
-├── transformer/            Transformer ροής Responses API ↔ Chat Completions
-├── services/               80+ modules υπηρεσιών (συνδυασμοί, εφεδρική λειτουργία, ποσοστώσεις, ταυτότητα, …)
-├── utils/                  Βοηθητικά ροής, πελάτης TLS, AWS SigV4, fetch μέσω proxy, …
-└── mcp-server/             Διακομιστής MCP (3 transports, 33 scopes, 110 tools)
+├── config/                 Provider registries, header profiles, identity, …
+├── handlers/               Request handlers (chat, embeddings, audio, image, …)
+├── executors/              170 provider executor modules (executor classes + per-provider helpers)
+├── translator/             Format conversion (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
+├── transformer/            Responses API ↔ Chat Completions stream transformer
+├── services/               80+ service modules (combos, fallback, quotas, identity, …)
+├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -505,7 +505,7 @@ open-sse/
 (κοινόχρηστο βοηθητικό ταυτότητας) και `index.ts` (μητρώο).
 
 > Σημείωση: οι πάροχοι που δεν αναφέρονται εδώ εξυπηρετούνται από το `default.ts`, χρησιμοποιώντας τον γενικό
-> executor συμβατό με OpenAI. Ο πλήρης κατάλογος παρόχων (541 πάροχοι) βρίσκεται στο
+> Εκτελεστής συμβατός με OpenAI. Ο πλήρης κατάλογος παρόχων (541 πάροχοι) ζει
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
@@ -553,11 +553,9 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 μοναδικά εργαλεία** συνδεδεμένα στο `server.ts` (45 κανονικά στο `schemas/tools.ts` +
-  οι μονάδες μνήμης, δεξιοτήτων, δεξιοτήτων GitHub, pool, παιχνιδοποίησης, plugin, Notion, Obsidian,
-  τοπικού corpus και συμπίεσης — η ένωση υπολογίζεται από το `countUniqueMcpTools`).
+- **Εργαλεία** ενσύρματο σε `server.ts`: το κανονικό σύνολο στο `schemas/tools.ts` συν τις μονάδες μνήμης, δεξιοτήτων, δεξιοτήτων πρακτόρων, δεξιοτήτων GitHub, πισίνας, παιχνιδιών, πρόσθετων, Notion, Obsidian, τοπικού σώματος, συμπίεσης και Rosebud. `countUniqueMcpTools` μετράει κάθε όνομα εργαλείου μία φορά.
 - **3 transports**: stdio, HTTP Streamable, SSE.
-- **33 scopes** επιβάλλονται κατά τον χρόνο εκτέλεσης — η βασική λίστα βρίσκεται στο `src/shared/constants/mcpScopes.ts`, το πλήρες σύνολο είναι η ένωση των scopes που δηλώνονται από κάθε μονάδα εργαλείων.
+- **Πεδίο εφαρμογής** επιβάλλεται κατά το χρόνο εκτέλεσης: η λίστα βάσης είναι σε `src/shared/constants/mcpScopes.ts` και το πλήρες σύνολο είναι η ένωση των πεδίων που δηλώνονται από κάθε λειτουργική μονάδα.
 - Πίνακας ελέγχου: `mcp_tool_audit` (συμπληρώνεται από το `audit.ts`).
 - Αρχεία: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
   `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,

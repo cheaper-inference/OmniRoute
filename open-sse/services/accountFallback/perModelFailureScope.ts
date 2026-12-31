@@ -14,6 +14,7 @@ import {
   isAnthropicCreditProvider,
 } from "./anthropicAccountCredit.ts";
 import { isFreeQuotaExhausted403 } from "./creditExhaustionSignals.ts";
+import { isChatGPTSubscriptionSharingQuota } from "./chatgptSubscriptionQuota.ts";
 
 // Bounded quantifiers keep this ReDoS-safe.
 const MODEL_NOT_FOUND_404_REGEX =
@@ -138,6 +139,20 @@ function isFreeQuota403Failure(
   );
 }
 
+function isModelScopedStatusFailure(
+  provider: string | null | undefined,
+  model: string | null | undefined,
+  status: number | undefined,
+  errorText: unknown
+): boolean {
+  return (
+    isModelNotFound404(status, errorText) ||
+    isAnthropicModelNotFound(provider, model, status, errorText) ||
+    isModelUnsupported401(status, errorText) ||
+    isExplicitModelCapacityFailure(status, errorText, model)
+  );
+}
+
 /**
  * @param status - When 429, only per-model *quota* providers qualify. Omit for
  *   the non-quota question (404/5xx), which also includes Claude.
@@ -147,8 +162,12 @@ export function hasPerModelFailureScope(
   model: string | null | undefined = null,
   connectionPassthroughModels?: boolean,
   status?: number,
-  errorText?: unknown
+  errorText?: unknown,
+  structured?: unknown
 ): boolean {
+  if (isChatGPTSubscriptionSharingQuota(provider, status, errorText, structured)) {
+    return false;
+  }
   if (
     status === 400 &&
     isAnthropicCreditProvider(provider) &&
@@ -158,13 +177,7 @@ export function hasPerModelFailureScope(
     return false;
   }
   if (isFreeQuota403Failure(provider, status, errorText)) return true;
-  if (
-    isModelNotFound404(status, errorText) ||
-    isAnthropicModelNotFound(provider, model, status, errorText) ||
-    isModelUnsupported401(status, errorText) ||
-    isExplicitModelCapacityFailure(status, errorText, model)
-  )
-    return true;
+  if (isModelScopedStatusFailure(provider, model, status, errorText)) return true;
   if (status === 429) return hasPerModelQuota(provider, model, connectionPassthroughModels);
   if (hasPerModelQuota(provider, model, connectionPassthroughModels)) return true;
   if (typeof connectionPassthroughModels === "boolean") return connectionPassthroughModels;

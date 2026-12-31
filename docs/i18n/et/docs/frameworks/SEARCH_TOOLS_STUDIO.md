@@ -100,6 +100,20 @@ Jookseb sama query/URL risti kuni** 4 pakkujat paralleelselt** (D22):
 
 ## Pakkujate kataloog
 
+### DeepSeek ja too
+
+The**DeepSeek otsing** kaart kuulub alla** Otsingupakkujad** `/dashboard/providers`, millel on nii otsingu kui ka toomise võimalused. See kasutab eraldiseisvaid DeepSeek tööriistu APIs, sõltumata DeepSeek vestlusmudelist. Lisage `deepseek-search` DeepSeek API või laske marsruutidel otsingul ja toomisel aktiivset `deepseek` vestlusühendust uuesti kasutada. Selle tagavara puhul kehtivad endiselt API-võtme ühenduse piirangud.
+
+`POST /v1/search` kasutab DeepSeek Searchi ainult siis, kui päring nimetab selle. Päring ilma `provider` valib jätkuvalt teiste otsingupakkujate hulgast, isegi kui DeepSeek ühendus on aktiivne.
+
+Kasutage `provider: "deepseek-search"` koos `POST /v1/search` või `POST /v1/web/fetch` (saadaval ka olemasolevate MCP veebitööriistade kaudu). Otsing aktsepteerib ka päringu alias `deepseek`. Otsing toetab veebitulemusi, 1–50 tulemust ja 1–128 Unicode-märgist koosnevaid päringuid, sealhulgas filtreid. `domain_filter`, `language` ja day/week/month/year `time_range` kaardistavad päringuoperaatorid. Olemasolevad päringuoperaatorid säilivad. `provider_options` toetab `need_content`, `ori_question` ja IP-põhist `localization`; `content_options.full_page` võimaldab ka `need_content`.
+
+Riik, lehekülgede arvu nihe, tunnivahemikud ja `content_options.max_characters` pigem lükatakse tagasi kui vaikselt ignoreeritakse. Tõmbamine aktsepteerib HTTP(S) URLs ilma manustatud mandaatideta, tagastab ainult Markdowni, piirab tagastatud sisu 100 000 tähemärgiga ega toeta roomamise sügavust ega valijate ootamist. Mõlemad ülesvoolu lõpp-punktid on fikseeritud ja ümbersuunamised on API -võtme kaitsmiseks keelatud.
+
+Iga edukas mittetühi ülesvoolu päring maksab** 0,00075 dollarit** , sõltumata tulemuste arvust. Tühjad otsingutulemused ja tõrked maksavad nulli; vahemällu salvestatud otsinguvastused ei tee teist ülesvoolu kõnet. See on eraldiseisev API hinnakujundus: DeepSeek serveripoolsete tööriistade kaudu tehtud otsingute puhul ei võeta arvet päringu kohta (ainult mudelimärgid). Vaadake [ametlikku Otsi ja toomise juhendit](https://api-docs.deepseek.com/guides/search/).
+
+### Kataloogi vastus
+
 `ProviderCatalog.tsx` paljastab `GET /api/search/providers` täieliku pakkujate loendi (laiendatud F4-s, et hõlmata hankimise pakkujad):
 
 | `kind` | `"search"` (24 pakkujat) või `"fetch"` (firecrawl, jina-lugeja, tavily-otsing, tinyfish, krapsakas otsing, anysearch-search, paralleelotsing, teravdatud otsing) |

@@ -253,56 +253,53 @@ első megfigyelések.
 
 **Összeg:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0`, ahogy az a `DEFAULT_WEIGHTS` értékben deklarálva van; a felhasználó által konfigurált súlyokat a pontozás előtt a `normalizeScoringWeights()` egy eloszlássá normalizálja.
 
-## Módcsomagok
+## Mód csomagok
 
-6 előre definiált súlyprofil az `open-sse/services/autoCombo/modePacks.ts` fájlban. Minden csomag teljes egészében lecseréli az alapértelmezett súlyokat, hogy a kiválasztást egy adott cél felé terelje. Mindegyik csomag súlyainak összege eleve `1.0` (négy tizedesjeggyel kiírva `0.9999`), így a `normalizeScoringWeights()` függvénynek nincs mit érdemben korrigálnia, amikor egy csomag aktív — az alábbi értékeket alkalmazza a pontozó, a kerekítéstől eltekintve.
+6 előre meghatározott súlyprofil `open-sse/services/autoCombo/modePacks.ts` ban. Minden csomag lecseréli az alapértelmezett súlyokat, hogy egy cél felé torzítsa a kiválasztást. Minden csomag összege már `1.0` (`0.9999` négy tizedesjegyre nyomtatva), így `normalizeScoringWeights()` nincs értelmes javítanivalója, ha egy csomag aktív — az alábbi értékek kerekítéshez azok, amelyeket a pontozó alkalmaz.
 
-| Tényező               | ship-fast  | cost-saver | quality-first | offline-friendly | reliability-first | chaos-mode |
-| :-------------------- | :--------- | :--------- | :------------ | :--------------- | :---------------- | :--------- |
-| `quota`               | 0.1133     | 0.1133     | 0.0752        | **0.3324**       | 0.1133            | 0.0376     |
-| `health`              | 0.2667     | 0.1810     | 0.1714        | 0.2667           | **0.3524**        | **0.4000** |
-| `costInv`             | 0.0276     | **0.3324** | 0.0276        | 0.0752           | 0.0181            | 0.0140     |
-| `latencyInv`          | **0.3048** | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0186     |
-| `taskFit`             | 0.0952     | 0.0952     | **0.3524**    | 0.0000           | 0.0952            | 0.1905     |
-| `stability`           | 0.0000     | 0.0476     | 0.1429        | 0.0952           | 0.1905            | 0.1714     |
-| `tierPriority`        | 0.0376     | 0.0376     | 0.0276        | 0.0376           | 0.0276            | 0.0040     |
-| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0186     |
-| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `quality`             | 0.02       | 0.02       | **0.03**      | 0.02             | 0.02              | 0.02       |
-| `reliability`         | 0.03       | 0.03       | 0.03          | 0.03             | **0.04**          | 0.03       |
+| Tényező               | hajó-gyors | költségtakarékos | minőség-első | offline-barát | a megbízhatóság az első | káosz-mód  |
+| :-------------------- | :--------- | :--------------- | :----------- | :------------ | :---------------------- | :--------- |
+| `quota`               | 0.1133     | 0.1133           | 0.0752       | **0.3324**    | 0.1133                  | 0.0376     |
+| `health`              | 0.2667     | 0.1810           | 0.1714       | 0.2667        | **0.3524**              | **0.4000** |
+| `costInv`             | 0.0276     | **0.3324**       | 0.0276       | 0.0752        | 0.0181                  | 0.0140     |
+| `latencyInv`          | **0.3048** | 0.0476           | 0.0476       | 0.0476        | 0.0476                  | 0.0186     |
+| `taskFit`             | 0.0952     | 0.0952           | **0.3524**   | 0.0000        | 0.0952                  | 0.1905     |
+| `stability`           | 0.0000     | 0.0476           | 0.1429       | 0.0952        | 0.1905                  | 0.1714     |
+| `tierPriority`        | 0.0376     | 0.0376           | 0.0276       | 0.0376        | 0.0276                  | 0.0040     |
+| `tierAffinity`        | 0.0000     | 0.0000           | 0.0000       | 0.0000        | 0.0000                  | 0.0000     |
+| `specificityMatch`    | 0.0000     | 0.0000           | 0.0000       | 0.0000        | 0.0000                  | 0.0000     |
+| `contextAffinity`     | 0.0095     | 0.0000           | 0.0000       | 0.0000        | 0.0000                  | 0.0186     |
+| `sessionAvailability` | 0.0476     | 0.0476           | 0.0476       | 0.0476        | 0.0476                  | 0.0476     |
+| `resetWindowAffinity` | 0.0000     | 0.0000           | 0.0000       | 0.0000        | 0.0000                  | 0.0000     |
+| `connectionDensity`   | 0.0476     | 0.0476           | 0.0476       | 0.0476        | 0.0476                  | 0.0476     |
+| `quality`             | 0.02       | 0.02             | **0.03**     | 0.02          | 0.02                    | 0.02       |
+| `reliability`         | 0.03       | 0.03             | 0.03         | 0.03          | **0.04**                | 0.03       |
 
 Megjegyzések:
 
-- **A csomagok tartalmazzák a `quality` és a `reliability` értékét** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`), és teljes egészében lecserélik a súlytérképet (`weights = pack`, nem összevonás történik). A `DEFAULT_WEIGHTS` értékei `quality 0.03 / reliability 0`; a `balanced`/`default` kiválasztása megtartja ezeket az alapértelmezéseket, míg egy csomag kiválasztásakor a csomag fenti értékei lépnek érvénybe. Üres készlet esetén (még nincsenek megfigyelések, ezért `quality 0.5` és `reliability 1`) ez a két tényező egy általános csomagnál `+0.04` értéket ad hozzá (`0.03 + 0.01`), a `quality-first` esetén `+0.045`, a `reliability-first` esetén pedig `+0.05` értéket.
-- A `tierAffinity`, a `specificityMatch` és a `resetWindowAffinity` értéke minden csomagban kifejezetten `0`.
-- Az egyes csomagok hangsúlyai röviden:
-  - **ship-fast** → latencyInv 0.3048 + health 0.2667 (alacsony késleltetésű, egészséges kapcsolatok)
-  - **cost-saver** → costInv 0.3324 (a legolcsóbb tokenek nyernek)
-  - **quality-first** → taskFit 0.3524 + stability 0.1429 + quality 0.03, az összes csomag közül a legmagasabb (a feladathoz legjobb, következetesen működő modell)
-  - **offline-friendly** → quota 0.3324 + health 0.2667 (maximális tartalék, a sebességtől/költségtől függetlenül)
-  - **reliability-first** → health 0.3524 + stability 0.1905 + reliability 0.04, az összes csomag közül a legmagasabb (a legkevesebb meglepetés)
-  - **chaos-mode** → health 0.4000 + taskFit 0.1905 (az `auto/chaos` súlycsomag ezeket rendeli a panel tagjaihoz; a párhuzamos szétosztás nem olvassa ezeket a súlyokat, és ez nem hibabefecskendezési profil, lásd: [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out))
+- **A csomagokban `quality` és `reliability` található** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`), és cserélje ki a súlytérkép nagykereskedelmét (`weights = pack`, nem összevonás). `DEFAULT_WEIGHTS` `quality 0.03 / reliability 0`-t hordoz; `balanced`/`default` kiválasztása megőrzi ezeket az alapértelmezett értékeket, a csomag kiválasztása a csomag fenti értékeit használja. Hideg medencén (még nincsenek megfigyelések, tehát `quality 0.5` és `reliability 1`) ez a két tényező hozzáadja `+0.04` egy általános csomag alatt (`0.03 + 0.01`), `+0.045` `quality-first` alatt és `+0.05` `reliability-first` alatt.
+- `tierAffinity`, `specificityMatch` és `resetWindowAffinity` minden csomagban kifejezetten `0`.
+- Az egyes csomagok hangsúlyai egy pillantással:
+  - **hajó-gyors** → latencyInv 0,3048 + health 0,2667 (alacsony késleltetésű, egészséges kapcsolatok)
+  - **költségtakarékos** → costInv 0,3324 (a legolcsóbb tokenek nyernek)
+  - **minőség-első** → taskFit 0,3524 + stabilitás 0,1429 + minőség 0,03, a legmagasabb a csomagok közül (a legjobb modell a feladathoz, konzisztens)
+  - **offline-barát** → kvóta 0,3324 + egészség 0,2667 (max. belmagasság speed/cost től függetlenül)
+  - **a megbízhatóság az első** → egészség 0,3524 + stabilitás 0,1905 + megbízhatóság 0,04, minden csomag közül a legmagasabb (a legkevesebb meglepetés)
+  - **káosz-mód** → health 0,4000 + taskFit 0,1905 (a `auto/chaos` súlycsomag hozzárendeli a panel tagjait; a párhuzamos ventilátor nem olvassa be ezeket a súlyokat, és ez nem egy hibabefecskendezési profil, lásd [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) )
 
 ### Kérésenkénti vezérlők (fejlécek) — #6023 / #6024 / #6025 / #3470
 
-Egy `auto` kombináció **kérésenként** vezérelhető három fejléc segítségével, a
-kombináció tárolt konfigurációjának módosítása nélkül. Ezek csak az `auto` stratégiára és csak az őket
-tartalmazó kérésre érvényesek; ha a fejléc hiányzik, a kombináció mentett `modePack`/`budgetCap`/`budgetFallback`
-értékei lesznek használva.
+Egy `auto` kombót lehet kormányozni** kérés szerint** három fejlécen keresztül, a kombó tárolt konfigurációjának mutációja nélkül. Ezek csak a `auto` stratégiára vonatkoznak, és csak az őket hordozó kérésre; a kombináció mentett `modePack`/`budgetCap`/`budgetFallback` akkor használatos, ha a fejléc hiányzik.
 
-| Fejléc                        | Elfogadott értékek                                                                                                                                                                                        | Hatás                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| :---------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-Mode`            | egy előre beállított alias (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) vagy egy nyers csomagnév (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Felülírja a pontozási súlyokat ennél a kérésnél. A `balanced`/`default` az alapértelmezett súlyokat kényszeríti ki (csomag nélkül). Az ismeretlen értékeket a rendszer figyelmen kívül hagyja (a konfiguráció megmarad).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `X-OmniRoute-Budget`          | egy pozitív szám (kérésenkénti maximális összeg USD-ben)                                                                                                                                                  | Szigorú költségplafon: a rendszer a kiválasztás előtt kiszűri azokat a jelölteket, amelyek becsült költsége meghaladja ezt. Azt, hogy mi történjen, amikor **minden** jelölt meghaladja, az alábbi `X-OmniRoute-Budget-Fallback` szabályozza.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `X-OmniRoute-Budget-Fallback` | `cheapest` (alapértelmezett, aliasok: `cheapest-viable`, `soft`) vagy `strict` (aliasok: `block`, `hard`)                                                                                                 | `cheapest`: tartalékmegoldásként a globálisan legolcsóbb jelöltet választja, még akkor is, ha az továbbra is meghaladja a korlátot (örökölt működés). `strict`: megtagadja a kiválasztást — a kérés azonnal meghiúsul `HTTP 402` válasszal a keret észrevétlen túllépése helyett. Az ismeretlen értékeket a rendszer figyelmen kívül hagyja.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `X-OmniRoute-Effort`          | `auto` (a többi érték fenntartva)                                                                                                                                                                         | Adaptív gondolkodási keret: ha a kérés **semmilyen** formában nem tartalmaz következtetési mezőt (`reasoning_effort`, `reasoning`, `thinking`), az átjáró determinisztikus, a kérés szerkezetéből származó jelek (az utolsó felhasználói üzenet hossza, a kontextus mérete az utolsó felhasználói üzenetig, korábbi eszközeredmények, az eszközhurok mélysége) alapján oldja fel az `auto` értéket `low`/`medium`/`high` értékre. A jelek az aktuális fordulóra korlátozódnak — az utolsó felhasználói üzenet után minden figyelmen kívül marad —, így egy eszközhurokban minden kérés ugyanarra a szintre oldódik fel (állapotmentes, fordulónkénti rögzítés, munkamenet-állapot nélkül, a hurkon belüli olyan szintemelés nélkül, amely megtörné a felsőbb réteg promptgyorsítótárának előtagjait). A kliens által explicit módon megadott következtetési mező mindig elsőbbséget élvez. Azokra a kérésekre korlátozódik, amelyek felsőbb rétegbeli továbbítása az OpenAI Chat Completions formára oldódik fel (`targetFormat === FORMATS.OPENAI`) — a `reasoning_effort` OpenAI-formájú mező, ezért a fejlécnek nincs hatása Claude- vagy Gemini-célú kérés esetén (lásd: `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). |
+| Fejléc                        | Elfogadja                                                                                                                                                                                         | Hatás                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-Mode`            | előre beállított álnév (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) vagy nyers csomagnév (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Felülbírálja a kérés pontozási súlyozását. `balanced`/`default` kényszeríti az alapértelmezett súlyokat (nincs csomag). Az ismeretlen értékeket figyelmen kívül hagyja (a konfiguráció megmarad).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Budget`          | pozitív szám (max USD kérésenként)                                                                                                                                                                | Kemény költségplafon: kiválasztás előtt kiszűrjük azokat a jelölteket, akiknek a becsült költsége meghaladja azt. Mi történik mikor** minden** jelölt meghaladja azt az alábbi `X-OmniRoute-Budget-Fallback` vezérli.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Budget-Fallback` | `cheapest` (alapértelmezett, álnevek: `cheapest-viable`, `soft`) vagy `strict` (álnevek: `block`, `hard`)                                                                                         | `cheapest`: visszaesik a globálisan legolcsóbb jelöltre, bár még mindig meghaladja a felső határt (örökölt viselkedés). `strict`: megtagadja — kiválasztását, a kérés gyorsan meghiúsul `HTTP 402` a csendes túlköltekezés helyett. Az ismeretlen értékek figyelmen kívül maradnak.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Effort`          | `auto` (egyéb értékek fenntartva)                                                                                                                                                                 | OpenAI Chat Completions céloknál az átjáró `auto` `low` re, `medium` vagy `high` oldja fel az utolsó felhasználói üzenettől, a kontextus hosszát és az eszköz eredményeit az aktuális kör előtt. Figyelmen kívül hagyja az utolsó felhasználói üzenet utáni eseményeket, hogy stabilan tartsa az erőfeszítést az eszközhurokban. Az explicit ügyfélvezérlők élveznek elsőbbséget. A csak logikai `exclude` tartalmazó `reasoning` objektum szabályozza a láthatóságot, így minden egyes kombinált célpont alkalmazhatja erőfeszítéseit. Az átjáró megőrzi `exclude`, és hozzáadja `reasoning.effort` azokhoz a célokhoz, amelyek elfogadják az objektumot. A fejlécnek nincs hatása Claude vagy Gemini célokra (lásd `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). Például `reasoning: {"exclude": true}` esetén a `-medium` elsődleges és a `-xhigh` tartalék egyaránt rejtett érvelést kér, de eltérő erőfeszítési szinteket használ. `reasoning: {"exclude": true, "effort": "low"}` elküldése mindkét kísérletnél megtartja `low`. A láthatósági jelző önmagában soha nem választja ki a kérést adaptív erőfeszítéssé. |
 
 ```bash
-# A leggyorsabb profil kikényszerítése, a kérés költségének korlátozása 0,05 USD-ra, és a túlköltés helyett szigorú blokkolás
+# Force the fastest profile, cap this request at $0.05, and hard-block instead of overspending
 curl -sS http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-OmniRoute-Mode: fast" \
@@ -311,76 +308,85 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"hi"}]}'
 ```
 
-A feloldás tiszta függvény (`open-sse/services/autoCombo/requestControls.ts`); a
-feloldott értékek a motor meglévő `config.modePack` / `config.budgetCap` /
-`config.budgetFallback` bemeneteibe kerülnek. Egy kombináció eltárolt `config.budgetFallback` ("strict" |
-"cheapest") értéke határozza meg az állandó szabályzatot; a fejléc ezt egyetlen kérés erejéig felülírja.
+A felbontás tiszta függvény (`open-sse/services/autoCombo/requestControls.ts`); a feloldott értékek a motor meglévő `config.modePack` / `config.budgetCap` / `config.budgetFallback` bemeneteit táplálják. A kombó tárolt `config.budgetFallback` ("szigorú" | "legolcsóbb") beállítja az állandó házirendet; a fejléc felülírja egyetlen kérésnél.
 
-## Összes útválasztási stratégia
+Lágy költségvetés esetén a rendszer ugyanazt a jogosult modellkészletet használja a kezdeti választáshoz és az újrapróbálkozáshoz, függetlenül az útválasztó stratégiájától. Ha legalább egy modell megfelel, a sikertelen kísérlet nem esik át azokra a modellekre, amelyek becsült költsége meghaladja a plafont. Ha a kezdeti jelöltek egyike sem felel meg, csak a legalacsonyabb becslésű modell(ek) marad(nak) a kezdeti újrapróbálkozási sorrendben. Az egyébként jogosult azonos családhoz tartozó helyreállítás továbbra is használhat olyan testvért, amely nem szerepel a kombinációban, de csak ismert becsléssel a plafonon belül (vagy a lágy tartalék alkalmazása esetén nem haladja meg a legalacsonyabb becslést). Szigorú költségvetés mellett a behajtásnak is ismert becsléssel kell rendelkeznie a plafonon belül.
 
-Az OmniRoute kombinációs motorja **22 útválasztási stratégiát** támogat (a `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES` fájlban deklarálva). Maga az Auto Combo motor az `auto` stratégia alatt érhető el; a többi a mentett kombinációkhoz használható.
+## Minden útválasztási stratégia
 
-| Stratégia           | Leírás                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Első célponttal kezdődő, explicit prioritást használó rendezett lista                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `weighted`          | Kérésenkénti arányos véletlenszerű választás a célpont súlya alapján; a többi célpont tartalék lehetőségként szolgál (lásd alább)                                                                                                                                                                                                                                                                                                                                                                          |
-| `round-robin`       | A célpontok sorrend szerinti ciklikus használata, rögzített kötegekben (alapértelmezés szerint célpontonként 3 siker; lásd alább)                                                                                                                                                                                                                                                                                                                                                                          |
-| `context-relay`     | Prioritási sorrend és egy átadási összefoglaló, amikor a beszélgetés egy másik fiókhoz kerül                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `fill-first`        | Az egyes célpontok kvótájának teljes kitöltése, mielőtt a következőre lépne                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `p2c`               | Két célpont mintavételezése, majd az egészségesebb és gyorsabb előnyben részesítése                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `random`            | Minden kérésnél új Fisher–Yates-keverés; egymást követő kérések ugyanazon a célponton is kezdődhetnek                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `least-used`        | A kombinációban a legkevesebb rögzített kéréssel rendelkező célpont kiválasztása (modellenként + fiókonként)                                                                                                                                                                                                                                                                                                                                                                                               |
-| `cost-optimized`    | Először a katalógus szerinti legalacsonyabb bemeneti tokenenkénti árat használó célpont kipróbálása; az ismeretlen árú célpontok kerülnek a végére (nem a végső kérés költsége alapján)                                                                                                                                                                                                                                                                                                                    |
-| `reset-aware` ⭐    | A fennmaradó munkamenet- és heti kvóta, valamint a visszaállítás sürgősségének pontozása; közeli eredmények esetén váltogat                                                                                                                                                                                                                                                                                                                                                                                |
-| `reset-window`      | Azon célpontok előnyben részesítése, amelyek kvótaablaka a leghamarabb áll vissza                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `expiry-first`      | Annak a fióknak a kvótájának felhasználása először, amely egyébként kihasználatlanul járna le — elsőként a legnagyobb fennmaradó kvótával és a legközelebbi visszaállítási határidővel rendelkező fiók kerül sorra                                                                                                                                                                                                                                                                                         |
-| `headroom`          | A legnagyobb fennmaradó kvótaí kapacitással rendelkező célpont kiválasztása                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `quota-weighted`    | A kérések elosztása a kvóta rendelkezésre állása és a folyamatban lévő terhelés alapján; a munkamenet-affinitás megőrzése                                                                                                                                                                                                                                                                                                                                                                                  |
-| `strict-random`     | Kevered pakli kombinációnként: minden célpont egyszer használatba kerül az újrakeverés előtt; az egyik ciklus utolsó eleme soha nem kezdi a következőt                                                                                                                                                                                                                                                                                                                                                     |
-| `auto`              | Az Auto Combo pontozásának használata (16 tényező alapján) — **ajánlott**                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `lkgp`              | Utolsó ismert jó útvonal (az utolsó sikeres szolgáltatóhoz rögzít, majd szabályokra vált vissza)                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `context-optimized` | Először a legnagyobb ismert kontextusablak kipróbálása (feloldott modellképesség-korlátok alapján)                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `cache-optimized`   | Annak a használható kapcsolatnak az előnyben részesítése, amely várhatóan gyorsítótárban tartja a prompt előtagját (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                                                                               |
-| `fusion` 🧬         | Modellekből álló panel párhuzamos meghívása, majd egyetlen válasz összeállítása egy bíró segítségével (lásd alább)                                                                                                                                                                                                                                                                                                                                                                                         |
-| `pipeline`          | A célpontok egymás utáni futtatása úgy, hogy minden lépés kimenete a következő lépés bemenetébe kerül; csak a végső válasz lesz visszaadva (#6396)                                                                                                                                                                                                                                                                                                                                                         |
-| `jev`               | Felhasználó által rangsorolt preferencialista; a TypeSafe Jev dönti el, hogy a bejegyzések közül melyek fussanak ehhez a kéréshez. Először a győztes, a többi engedélyezett célpont pedig megtartja a sorrendedet. Opcionális és fizetős: csak akkor hívódik meg, ha a `COMBO_JEV_STRATEGY_ENABLED` be van kapcsolva (alapértelmezés szerint ki van kapcsolva); minden hívás egy korlátozott méretű kivonatot küld az api.typesafe.ai címre. Ha nem érhető el, visszaáll a sorrended használatára (#15276) |
+OmniRoute kombinált motorja támogatja** 22 útválasztási stratégia** ( `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`-ben deklarálva). Maga az Auto Combo motor is a `auto` stratégia alatt látható; a többi elérhető tartós kombókhoz.
 
-⭐ = Újdonság a v3.8.0 verzióban · 🧬 = Újdonság a v3.8.36 verzióban
+| Stratégia           | Leírás                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Első célként rendezett lista kifejezett prioritással                                                                                                                                                                                                                                                                                                                                                                             |
+| `weighted`          | Arányos véletlenszerű sorsolás kérésenként célsúly szerint; a többi célpont tartalék lesz (lásd lent)                                                                                                                                                                                                                                                                                                                            |
+| `round-robin`       | Sorrendben, ragadós kötegekben lépkedhet a célok között (alapértelmezés szerint célonként 3 siker; lásd alább)                                                                                                                                                                                                                                                                                                                   |
+| `context-relay`     | Prioritási sorrend és egy átadás-összegzés, amikor a beszélgetés egy másik fiókba kerül                                                                                                                                                                                                                                                                                                                                          |
+| `fill-first`        | Töltse ki az egyes célpontok kvótáját, mielőtt a következőre lépne                                                                                                                                                                                                                                                                                                                                                               |
+| `p2c`               | Vegyünk mintát két célpontból, és válasszuk az egészségesebbet, gyorsabbat                                                                                                                                                                                                                                                                                                                                                       |
+| `random`            | Friss Fisher-Yates shuffle kérés szerint; egymást követő kérések indulhatnak ugyanazon a célon                                                                                                                                                                                                                                                                                                                                   |
+| `least-used`        | Válassza ki a legkevesebb rögzített kérést tartalmazó célpontot ebben a kombinációban ( + modellenként)                                                                                                                                                                                                                                                                                                                          |
+| `cost-optimized`    | Először próbálja ki a legalacsonyabb katalógus input-token árat; az ismeretlen árak az utolsók (nem a végső kérés költsége)                                                                                                                                                                                                                                                                                                      |
+| `reset-aware` ⭐    | A maradék munkamenet pontszáma és a heti kvóta, valamint a sürgősségi visszaállítás; közeli nyakkendők forognak                                                                                                                                                                                                                                                                                                                  |
+| `reset-window`      | Olyan célokat részesítsen előnyben, amelyeknek a kvótaablak a leghamarabb visszaáll                                                                                                                                                                                                                                                                                                                                              |
+| `expiry-first`      | Költse el azt a számlát, amelynek a kvótája egyébként lejárna, — a fel nem használt                                                                                                                                                                                                                                                                                                                                              |
+| `headroom`          | Válassza ki azt a célpontot, amelynél a legtöbb fennmaradó kvóta mozgástér van                                                                                                                                                                                                                                                                                                                                                   |
+| `quota-weighted`    | A kérések elosztása a kvóta rendelkezésre állása és a repülés közbeni terhelés szerint; munkamenet-affinitás megőrzése                                                                                                                                                                                                                                                                                                           |
+| `strict-random`     | Kevert pakli kombónként: minden célpont egyszer használatos az újrakeverés előtt; az egyik ciklus utolsó része soha nem kezdi el a következőt                                                                                                                                                                                                                                                                                    |
+| `auto`              | Használja az Auto Combo pontozást (16-faktoros) —** ajánlott**                                                                                                                                                                                                                                                                                                                                                                   |
+| `lkgp`              | Utolsó ismert-jó útvonal (az utolsó sikeres szolgáltatóhoz rögzíti, majd visszatér a szabályokhoz)                                                                                                                                                                                                                                                                                                                               |
+| `context-optimized` | Először próbálja ki a legnagyobb ismert környezeti ablakot (feloldott modellképességi korlátok)                                                                                                                                                                                                                                                                                                                                  |
+| `cache-optimized`   | Előnyben részesítse azt a jogosult kapcsolatot, amely valószínűleg tartalmazza a gyorsítótárban a prompt előtagot (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                      |
+| `fusion` 🧬         | Párhuzamosan pásztázzon a modellek paneljéhez, majd szintetizáljon egy választ a bírón keresztül (lásd lent)                                                                                                                                                                                                                                                                                                                     |
+| `pipeline`          | Futtassa a célokat egymás után, minden lépés kimenetét a következő lépés bemenetébe fűzve; csak a végső válasz kerül visszaadásra (#6396)                                                                                                                                                                                                                                                                                        |
+| `jev`               | Felhasználó által rangsorolt preferencialista; TypeSafe Jev elismeri, hogy mely bejegyzések futnak erre a kérésre. A győztes az első, a többi engedélyezett célpont megtartja a rendelést. Opt-in és fizetett: csak akkor hívható, ha `COMBO_JEV_STRATEGY_ENABLED` be van kapcsolva (alapértelmezett ki); minden hívás egy korlátozott kivonatot küld az api.typesafe.ai címre. Visszatér a rendelésre, ha nem elérhető (#15276) |
 
-A `jev` stratégia csak akkor indít fizetős TypeSafe-hívásokat, ha a `COMBO_JEV_STRATEGY_ENABLED` engedélyezve van.
-Önmagában egy tárolt TypeSafe-kulcs nem engedélyezi ezt. Kikapcsolt jelző mellett a kombináció
-megtartja az operátor sorrendjét anélkül, hogy ezt a hívást végrehajtaná (`open-sse/services/combo/jevAsk.ts`).
+⭐ = Új a 3.8.0-ban · 🧬 = Új a 3.8.36-ban
 
-### A `weighted` szemantikája
+A `jev` stratégia csak akkor kezdeményez fizetett TypeSafe hívásokat, ha `COMBO_JEV_STRATEGY_ENABLED` engedélyezve van. A tárolt TypeSafe kulcs önmagában nem teszi lehetővé. Kikapcsolt zászló mellett a kombó megtartja a kezelő parancsát anélkül, hogy ezt a hívást kezdeményezné (`open-sse/services/combo/jevAsk.ts`).
 
-A `weighted` **kérésenkénti, arányos véletlenszerű választást** jelent
-(`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), nem kiegyenlítést:
+### Elsőbbségi sorrend és kéréskompatibilitás
 
-- Minden kérés egyetlen lépést választ a `weight / totalWeight` valószínűséggel; a fennmaradó lépések
-  csökkenő súly szerint rendezve szolgálnak tartalékláncként az adott kéréshez.
-- A `0` súlyú (vagy súly nélküli) lépés **soha nem kerül kiválasztásra**, amíg bármely másik lépés
-  súlya nagyobb `0`-nál — csak tartalékként szolgálhat, ha a kiválasztott lépés sikertelen. Csak akkor
-  válik a kiválasztás egyenletessé, ha **minden** súly `0`.
-- Azok a lépések, amelyeknek minden célpontja elérhetetlen — a szolgáltató áramköri megszakítója `OPEN`,
-  a kapcsolat várakozási ideje vagy a modell zárolása miatt — a kiválasztás előtt eltávolításra kerülnek
-  (`open-sse/services/combo/targetResolution.ts`), ezért egyetlen egészséges lépés ideiglenesen minden
-  kérést megnyerhet.
-- A `stickyWeightedLimit` (kombinációs konfiguráció, alapértelmezés szerint `1` = kikapcsolva) a kiválasztott
-  lépést a megadott számú egymást követő sikerig rögzíti, mielőtt újra kiválasztás történne.
+`priority` a kombóban elmentett sorrenddel kezdődik. Ez az alapállapot, nem pedig annak ígérete, hogy minden kérésnél megkísérlik az első konfigurált célt.
 
-Szigorú rotációhoz használd a `round-robin` stratégiát; a `weighted` azonos súlyai statisztikai — nem
-szigorú — egyensúlyt biztosítanak.
+Például egy rövid kérés megtarthatja a mentett rendelést, míg egy hosszú kérés először egy alacsonyabb rangú modellt próbálhat ki. Ha a kérés a becslések szerint meghaladja a cél ismert kontextuskorlátját, és több jelölt marad, a kompatibilitási szűrő elősegítheti a megfelelőnek tűnő célokat. A becslés tartalmazhatja a bemeneti és a kért kimeneti költségvetést is. A kiemelt célok megtartják elmentett sorrendjüket, az alulméretezett vagy ismeretlen kontextusablakkal rendelkező célok pedig szintén mentett sorrendben követik őket. Az alulméretezett vagy ismeretlen kontextusablak önmagában nem jelent kemény kizárást. Egy esetben még mindig átrendezi az illesztési célokat: amikor a becslés meghaladja a manuális kontextus-felülírást, de legfeljebb ötszöröse, akkor először a tárolt felülbírálással rendelkező illesztési célok, majd a kézi felülbírálási cél, majd az illesztési célok, amelyek határértéke csak a katalógusból származik. A tárolt felülbírálás származhat automatikus modellfelderítésből, valamint kezelői szerkesztésből.
 
-### Ügynökalapú pipeline mód
+A `demoteZeroOutputHeadroom` kombó opció, amely alapértelmezés szerint ki van kapcsolva, lehetővé teszi a kért kimenet sorrendjének megváltoztatását is. Ha be van kapcsolva, amikor egy kérés érvelést kér, és egy érvelési cél ismert kimeneti plafonja `max_tokens`, akkor a későbbi, ismert nagyobb plafonnal rendelkező célokat a rendszer előtte próbálja ki, mivel az érvelés a válasz megkezdése előtt a teljes költségvetést felhasználhatja. Kapcsolja be a kombó speciális beállításaiban ("Először próbálja ki a több kimenettel rendelkező modelleket"), vagy állítsa be a kombó `config` jében. A globális kombinált alapértelmezések, és a szolgáltató felülbírálja, hogy megtagadja.
 
-Egy legalább két modellt tartalmazó `pipeline` kombináció engedélyezheti a tervező-/végrehajtó-alapú
-útválasztást a `config.agenticOrchestration.enabled` beállítással. Az első célpont kezeli a tervezést
-és a végső válaszokat; a második célpont kliensnatív eszközhívásokat bocsát ki. Az OmniRoute felismeri
-a kérési protokollból az eszközeredmények folytatásait, megkérdezi a tervezőt, hogy szükség van-e újabb
-eszközkörre, majd dinamikusan a végrehajtót vagy a tervezőt teszi a kliens felé néző végső lépéssé.
+Az opció csak a sorrendet módosítja. Soha nem emeli meg a kliens `max_tokens`, így önmagában ugyanazt az értéket küldi a nagyobb plafonnal rendelkező célpontnak (`open-sse/services/reasoningTokenBuffer.ts`). A nagyobb mennyezetet két esetben használják:
 
-Az opcionális `config.agenticOrchestration.contextCompaction` külön payloadkeretet alkalmaz minden
-tervezői vagy végrehajtói küldés előtt. Kifejezetten engedélyezni kell:
+- Az OpenAI-formátumú kérés egy Claude-formátumú célhoz megy, numerikus gondolkodási költségvetéssel. A fordító hozzáadja ezt a költségvetést `max_tokens` hoz, a cél felső határáig (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
+- `OMNIROUTE_REASONING_MIN_BUDGET` a kért érték fölé van állítva. OmniRoute ezután felemeli `max_tokens` arra a padlóra, egészen a célpont mennyezetéig.
+
+Négy dolog korlátozza a változást:
+
+- A csak kvóta kimerülése esetén előrelépésre kitűzött cél megtartja a helyét, későbbi cél nem lép elő.
+- A `weighted` kombóban az a cél, amelynek lépésének súlya `0` soha nem halad előre. Tartalék marad.
+- Az ismeretlen kontextusablakkal rendelkező cél soha nem halad át olyanon, amelyről ismert, hogy illeszkedik.
+- `outputLimitAdvisory: true` megtartja a mentett sorrendet.
+
+Az opciónak nincs hatása `round-robin`, `jev`, `fusion` és `pipeline` kombinációkban. Nem rendezi át a `nestedComboMode: "execute"` vel beágyazott kombinációt futtató kombó bejegyzéseit sem; a beágyazott kombó a saját beállítását követi. Az olyan stratégiákban, mint `cost-optimized`, `least-used` és `random`, a prompt-cache affinitás később fut, és újra átrendezheti a célokat.
+
+Külön, ha `evalRouting` engedélyezve van, a jogosult legutóbbi értékelési eredmények átrendezhetik a célokat a kompatibilitási szűrő lefutása előtt.
+
+A sorrend változásának vizsgálatakor hasonlítsa össze a tényleges kérés megkísérelt célpontjait a mentett listával. Ellenőrizze az eval által vezérelt útválasztást, valamint a célok környezeti ablakait és felülírásait. A `Trying model N/M` napló a pozíciót adja meg a kérés kísérleti sorrendjében, nem pedig a konfigurált slotot. A MCP eszköz `omniroute_simulate_route` egy tartalék fát jelent a beállított listából. A költségszámításhoz egy token becslést fogad el, nem a kérés törzsét, és nem futtatja az élő kérés kompatibilitási szűrőt. Egy rövid szonda vagy a szimuláció ezért más sorrendet mutathat, mint egy hosszú kérés.
+
+### `weighted` szemantika
+
+`weighted` egy** arányos véletlenszerű sorsolás kérésenként** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), nem hangszínszabályzó:
+
+- Minden kérés húz** egy** lépés valószínűséggel `weight / totalWeight`; a fennmaradó lépések csökkenő súly szerint vannak rendezve, mint a kérés tartaléklánca.
+- Az a lépcső, amelynek súlya `0` (vagy hiányzik).** soha nem rajzolt** Míg bármely más lépés súlya > 0 — ez csak tartalékként szolgálhat, miután a megrajzolt lépés meghiúsul. Csak amikor** minden** a súlyok 0, egységessé válik-e a kijelölés.
+- Azok a lépések, amelyeknek a célpontjai mind elérhetetlenek: — szolgáltató áramköri megszakító `OPEN`, kapcsolat lehűtése, modellzárás — még mielőtt megtörténne (`open-sse/services/combo/targetResolution.ts`), kikerülnek a sorsolásból, így egyetlen egészséges lépéssel ideiglenesen minden kérést megnyerhet.
+- `stickyWeightedLimit` (kombinált konfiguráció, alapértelmezett `1` = off) rögzíti a rajzolt lépést annyi egymást követő sikerhez, mielőtt újrarajzolná.
+
+A szigorú forgatáshoz használja `round-robin`; `weighted` egyenlő súlyai statisztikai — adnak, nem szigorú — egyensúlyt.
+
+### Ügynöki csővezeték mód
+
+A legalább két modellel rendelkező `pipeline` kombó választhatja planner/executor irányítást `config.agenticOrchestration.enabled` vel. Az első célpont rendelkezik a tervezéssel és a végső válaszokkal; a második cél ügyfél-natív eszközhívásokat bocsát ki. OmniRoute észleli az eszköz-eredmény folytatásokat a kérésprotokollból, megkérdezi a tervezőt, hogy szükség van-e még egy szerszámkörre, és dinamikusan a végrehajtót vagy a tervezőt az ügyfél felé forduló utolsó lépéssé teszi.
+
+Az opcionális `config.agenticOrchestration.contextCompaction` külön hasznos teherköltségvetést alkalmaz minden tervezői vagy végrehajtói feladás előtt. Engedélyezze kifejezetten:
 
 ```json
 {
@@ -392,21 +398,11 @@ tervezői vagy végrehajtói küldés előtt. Kifejezetten engedélyezni kell:
 }
 ```
 
-Ezek az operátor által kiválasztott, szerializált JSON-karakterkeretek, nem pedig tokenalapú
-kontextusablakok vagy garantált upstream-korlátok. A pontos modellazonosítók felülírják az
-alapértelmezést. A küszöbérték felett a tömörítés eltávolítja az azonos eszközdefiníciókat, kivonattal
-rövidíti a túlméretezett eszközbizonyítékokat, és a régi, teljes előzménycsoportokat a célarány felé
-haladva eltávolítja. Megőrzi a rendszer-/fejlesztői utasításokat, a legutóbbi felhasználói kérést,
-az utolsó eszközkört — beleértve a párhuzamos hívásokat és eredményeket —, valamint a Gemini kezdő
-útválasztási utasítását. A legfelső szintű utasítások és az eszközbeállítások megmaradnak. Egy
-kihagyásjelző rögzíti az eltávolított előzményeket; ez determinisztikus csonkolás, nem szemantikai
-összefoglalás. Ha a rögzített kontextus a tömörítés után is meghaladja a keretet, a kérés 413-as
-hibával tér vissza, mielőtt kapcsolatba lépne a modellel. Kikapcsolt tömörítés esetén, illetve a
-küszöbérték alatt a kérés változtatás nélkül halad tovább.
+Ezek az operátor által kiválasztott soros JSON karakter-költségvetések, nem jogkivonat-kontextusablakok vagy garantált upstream korlátok. A pontos modell IDs felülírja az alapértelmezettet. A küszöbérték felett a tömörítés eltávolítja az azonos szerszámdefiníciókat, kivonattal levágja a túlméretezett szerszámleírásokat, és eltávolítja a régi teljes előzménycsoportokat a célarány felé. Megőrzi system/developer utasításokat, a legújabb felhasználói kérést, az utolsó szerszámkört, beleértve a párhuzamos calls/results, és Gemini vezető útválasztási utasítását. A legfelső szintű utasítások és a szerszámbeállítások megmaradnak. Egy kihagyásjelző rögzíti az eltávolított előzményeket; ez determinisztikus vágás, nem szemantikai összefoglalás. Ha a rögzített kontextus továbbra is meghaladja a költségvetést, a kérés 413-at ad vissza, mielőtt kapcsolatba lépne a modellel. Ha a tömörítés le van tiltva vagy a küszöb alatt van, a kérés változatlan formában halad át.
 
-Az eszközeredmény-folytatások esetén az OmniRoute akkor is leállítja a végrehajtást, ha két egymást követő, befejezett körben változatlan eredményekkel ugyanazok az eszközhívások ismétlődnek, vagy ha két egymást követő körben minden explicit módon megjelölt eredmény sikertelen volt. A megváltozott eredmények engedélyezik az ismételt hívásokat (például lekérdezés esetén). A védelem új felhasználói kéréskor alaphelyzetbe áll, a párhuzamos hívásokat egyetlen körbe csoportosítja, és támogatja az Anthropic, a Chat Completions, a Responses és a Gemini előzményeit. A tervező megkapja az okot, és övé a végső válasz akkor is, ha újabb eszközkört kér.
+Az eszköz-eredmény folytatásoknál OmniRoute akkor is leállítja a végrehajtást, ha két egymást követő befejezett kör változatlan eredménnyel ismétli meg ugyanazt az eszközhívást, vagy ha két egymást követő körben minden kifejezetten megjelölt eredmény sikertelen volt. A megváltozott eredmények lehetővé teszik az ismételt hívást (például lekérdezést). Az őr új felhasználói kérésre alaphelyzetbe áll, egy körbe csoportosítja a párhuzamos hívásokat, és támogatja Anthropic, a chat-befejezéseket, a válaszokat és Gemini előzményeket. A tervező megkapja az indoklást, és övé a végső válasz akkor is, ha újabb eszközkört kér.
 
-A második célpont utáni további modellek sorrendben végrehajtási tartalékok. A sikertelen HTTP-válasz vagy átviteli kivétel továbbléptet a következő végrehajtóra, miközben ugyanaz a tervezői döntés és a natív eszközök maradnak érvényben, de az adott végrehajtó saját lépésre vonatkozó promptja és feloldott kapcsolata kerül használatra. Az első sikeres válasz változatlanul kerül visszaadásra, az SSE-streamelést is beleértve; a sikeres streamelés megkezdése utáni hibák itt nem próbálhatók újra. Ha minden végrehajtó hibázik, az utolsó hiba kerül visszaadásra. Az ügyfél általi megszakítás leállítja a küldést.
+A második cél utáni további modellek végrehajtói biztonsági mentések. A sikertelen HTTP válasz vagy szállítási kivétel továbblép a következő végrehajtóhoz, ugyanazt a tervezői döntést és natív eszközöket hordozva, de a végrehajtó saját lépést és megoldott kapcsolatot tartalmaz. Az első sikeres válasz változatlan formában jelenik meg, beleértve SSE adatfolyamot is; a sikeres adatfolyam-indítás utáni hibákat itt nem lehet újra megpróbálni. Ha az összes végrehajtó meghibásodik, az utolsó hiba kerül visszaadásra. Az ügyfél megszakítja a küldés leállítását.
 
 ```json
 {
@@ -418,31 +414,27 @@ A második célpont utáni további modellek sorrendben végrehajtási tartalék
 }
 ```
 
-A végrehajtó egy válaszban több, egymástól független hívást is kibocsáthat. A függő hívásokat az ügyfél későbbi eszközeredmény-fordulói kezelik, miközben a tervező minden eredményt felülvizsgál.
-A `maxToolRounds` alapértelmezett értéke `8`, és `1`–`32` közötti értéket fogad el; az érték elérésekor a tervezőnek a lehető legjobb elérhető végső választ kell előállítania. A belső tervezői döntések pufferelve vannak, miközben a kiválasztott, ügyfél felé küldött válasz megőrzi az eredeti streamelési beállítást.
+A végrehajtó több független hívást is kiadhat egy válaszban. A függő hívások kezelése későbbi ügyféleszköz-eredmény fordulatokban történik, a tervező pedig minden eredményt felülvizsgál. `maxToolRounds` alapértelmezés szerint `8`, és elfogadja `1`–`32`; elérése után a tervezőnek az elérhető legjobb végső választ kell adnia. A belső tervezői döntések pufferelve vannak, míg a kiválasztott ügyféloldali válasz megőrzi az eredeti adatfolyam-beállítást.
 
-### `round-robin` tapadó köteg és fiókbővítés
+### `round-robin` ragadós köteg és fiókbővítés
 
-A round-robin kötegelt, nem lépésenként egy kérést küld:
+A körmérkőzés kötegelt, nem lépésenként egy kérelem:
 
-- A `stickyRoundRobinLimit` (először a combo konfigurációja, majd a `comboStickyRoundRobinLimit`, végül a `settings.stickyRoundRobinLimit`, alapértelmezés szerint **3**) ugyanazt a célpontot ennyi egymást követő sikerig tartja meg, mielőtt rotálna. Az egyszeri kérésenkénti rotációhoz állítsd a combo felülbírálását `1` értékre. A combo szerkesztője megjeleníti a tényleges értéket és azt is, hogy melyik rétegből származik.
-- A `connectionAwareExpansion` (először a combo konfigurációja, majd a settings, alapértelmezés szerint **false**) minden szolgáltatói szintű lépést fiókonkénti célpontokra bont a rotáció előtt. A B csoport stratégiái (priority, weighted, round-robin, random, p2c, least-used, cost-optimized, lkgp, fill-first, strict-random, context-optimized, cache-optimized, context-relay, fusion, pipeline, jev) mindaddig szolgáltatói szintű nézetet tartanak fenn, amíg ez nincs bekapcsolva. A combo szerkesztője az öröklés / be / ki lehetőségeket jeleníti meg; az öröklés a globális alapértelmezést használja (ki).
-- A prompt-gyorsítótár lokalitásán alapuló útválasztás (`promptCacheAffinityEnabled`, alapértelmezés szerint **true**) átrendezi a rögzített kapcsolatokat, hogy az egyező gyorsítótárkulcsok ugyanazon a fiókon maradjanak. Elsőbbséget élvez a round-robin és a súlyozott rotációval szemben a rögzített, fiókonkénti lépések között. Ha szigorú rotációra van szükséged, kapcsold ki a Settings → Combo defaults alatt. Combo-szintű felülbírálás nincs.
+- `stickyRoundRobinLimit` (kombinált konfiguráció, majd `comboStickyRoundRobinLimit`, majd `settings.stickyRoundRobinLimit`, alapértelmezett** 3** ). Állítsa a kombinált felülírást `1` értékre az egykéréses elforgatáshoz. A kombinált szerkesztő megmutatja az effektív értéket és azt, hogy melyik rétegből származik.
+- `connectionAwareExpansion` (kombinált konfiguráció, majd beállítások, alapértelmezett** hamis** ) a rotáció előtt minden szolgáltatói szintű lépést fiókonkénti célokra bővít. A B-csoport stratégiái (prioritásos, súlyozott, körforgásos, véletlenszerű, p2c, legkevésbé használt, költségoptimalizált, lkgp, kitöltés-első, szigorú véletlenszerű, kontextusra optimalizált, gyorsítótár-optimalizált, kontextus-közvetítés, fúzió, csővezeték, jev) szolgáltatói szintű nézetet tartanak fenn, amíg ez be nem kapcsol. A kombinált szerkesztő megjeleníti az inherit / on / off; Az inherit a globális alapértelmezést használja (ki).
+- Prompt-cache helyi útválasztás (`promptCacheAffinityEnabled`, alapértelmezett** igaz** ) átrendezi a rögzített kapcsolatokat, így a megfelelő gyorsítótár-kulcsok egy fiókban maradnak. Ez elsőbbséget élvez a kör-robin és a súlyozott elforgatással szemben a rögzített fiókonkénti lépések között. Kapcsolja ki a Beállítások → Kombinált alapbeállítások alatt, ha szigorú elforgatásra van szüksége. Nincs kombinációnkénti felülírás.
 
-Egy modell több fiók közötti rotációjához inkább **egy dinamikusfiók-lépést** használj (üres
-`connectionId`, a teljes készlet), `1` értékű tapadási korláttal, ne pedig három rögzített `connectionId` értéket.
-A rögzített lépések és az affinitás ugyanarra a fiókra szűkíti a választást akkor is, amikor az RR-számláló továbblép.
+Ha több fiókot szeretne váltani egy modellen, részesítse előnyben** egy dinamikus fiók lépés** (üres `connectionId`, egész medence) ragadós határértékkel `1`, nem három rögzített `connectionId` s. A rögzített lépések és az affinitás összeomlik ugyanarra a fiókra, még akkor is, ha a RR számláló előrehalad.
 
-### Gondolkodás visszatartása (opt-in)
+### Indoklási visszatartás (feliratkozás)
 
-Alapértelmezés szerint a combo abban a pillanatban rögzíti a streamelési célpontot, amikor annak első eseménye gondolkodást tartalmaz.
-Az a célpont, amely egy ideig gondolkodik, majd megszakad, már rögzítette a streamet, így a combo nem tud szabályosan tartalékra váltani. A visszatartás megszünteti ezt a hiányosságot azoknál a combóknál, amelyek ezt kérik:
+Alapértelmezés szerint a kombó abban a pillanatban hajtja végre a streamelési célt, amikor az első eseménye érvelést hordoz. Egy célpont, amely egy ideig okoskodik, majd levágják, már lekötötte a streamet, így a kombó nem tud tisztán kudarcot vallani. A visszatartás bezárja ezt a rést az ezt kérő kombók számára:
 
-- Ehhez szükség van a `COMBO_REASONING_HOLDBACK_ENABLED` funkciójelzőre (alapértelmezés szerint **off**) és a combo **saját** konfigurációjában a `retainReasoningBeforeAnswer: true` beállításra. A Settings → Combo defaults soha nem engedélyezi ezt.
-- Hatókör: streamelt, egyetlen választást tartalmazó Chat Completions-kérés egyszerű szöveges előzményekkel (eszközök, eszközeredmények és média nélkül), hozzárendelt munkamenet vagy rögzített modell nélkül, valamint szekvenciális küldéssel (nincs hedging és nincs védett prioritási célpont). Minden más esetben a jelenlegi működés marad érvényben. Ez célpontonként az első kimeneti kapun belül fut, ezért célpontonkénti, `0`-nál nagyobb időtúllépésre is szükség van: letiltott időtúllépés esetén a visszatartás nem kerül alkalmazásra (a gondolkodás a szokásos módon streamelődik), és a futtató figyelmeztetést naplóz, amely megnevezi a célpontot.
-- Amíg a célpont csak gondolkodást, szerepeseményeket vagy megjegyzéseket küld, a stream vissza van tartva. Az első válasz-token, eszközhívás, visszautasítás, befejezési ok vagy fel nem ismert keret rögzíti a streamet, és minden visszatartott bájt egyszer, sorrendben eljut az ügyfélhez. Legfeljebb **64 KiB** tartható vissza, és továbbra is érvényes a célpont fennmaradó első kimeneti kerete.
-- Ha a célpont megszakad, túllépi az időkorlátot, vagy gondolkodás közben túllépi a korlátot, a combo a következő célpontra lép. Csak a megszakítás vagy az időtúllépés hagy hátra vázlatot; a túlcsordulás soha nem továbbít ilyet. A vázlat csak olyan célponthoz kerül továbbításra, amelynek szolgáltatója szerepel a combo `reasoningCheckpointProviders` listáján; nem megbízható JSON-adatként, egy bevezető system message-ben, a hitelesítő adatokra emlékeztető karakterláncok kitakarásával. A listán nem szereplő célpont, illetve az eszközhívásra képes kérés az eredeti törzset kapja. Az aláírt, titkosított vagy rejtett gondolkodás soha nem része a vázlatnak.
-- A vázlat csak a kérés idejére él a memóriában. Soha nem kerül naplózásra, és az azt továbbító küldés úgy van kezelve, mint egy naplózás nélküli kérés: sem hívásnapló, pipeline-rögzítés, sem megőrzött kérés-adattartalom nem őrzi meg az ezt tartalmazó törzset (a használati számlálók és az eredmények továbbra is rögzítésre kerülnek).
+- Szüksége van a `COMBO_REASONING_HOLDBACK_ENABLED` funkciójelzőre (alapértelmezett** le** ) és `retainReasoningBeforeAnswer: true` a kombinációban** saját** config. Beállítások → Combo alapértelmezések soha nem adják meg.
+- Hatály: streaming, egyválasztásos Chat Completions kérés egyszerű szöveges előzményekkel (nincs eszközök, eszközeredmények vagy média), nincs kötött munkamenet vagy rögzített modell, és szekvenciális elküldés (nincs fedezet, nincs védett prioritási cél). Bármi más megtartja a mai viselkedést. A célpontonkénti első kimeneti kapun belül fut, ezért `0` feletti célpontonkénti időtúllépésre is szüksége van: ha az időtúllépés le van tiltva, a visszatartás nem kerül alkalmazásra (az érvelés a szokásos módon áramlik), és a futó egy figyelmeztetést naplóz, amely megnevezi a célt.
+- Míg a célpont csak érvelést, szerepeseményeket vagy megjegyzéseket küld, az adatfolyam le van tartva. Az első válasz token, eszközhívás, elutasítás, befejezési ok vagy fel nem ismert keret leköti, és minden megtartott bájt egyszer, sorrendben eljut a klienshez. Legfeljebb** 64 KiB** tart, és a cél fennmaradó első kimeneti költségvetése továbbra is érvényes.
+- Ha a célpontot levágják, időtúllép vagy túllépi a felső határt érvelés közben, a kombó a következő célpontra lép. Ugyanez történik, amikor a kör a kimeneti korláton (`finish_reason` `length`, vagy egy nyers `max_tokens`) csak érvelés után zár: a célpontból semmi sem éri el a klienst, és ha későbbi cél nem válaszol, a kombináció visszaadja az összesített `502` hibáját. Csak egy vágás vagy időtúllépés hagy vázlatot; túlcsordulás és a kimeneti korlát soha nem halad előre eggyel. A piszkozat csak olyan célponthoz kerül továbbításra, amelynek szolgáltatója szerepel a kombináció `reasoningCheckpointProviders` jében, és nem megbízható JSON adatként szerepel egy vezető rendszerüzenetben, hitelesítő adatok alakú karakterláncokkal törölve. A listán nem szereplő cél, vagy olyan kérés, amely eszközöket hívhat meg, megkapja az eredeti törzset. Az aláírt, titkosított vagy rejtett érvelés soha nem része a piszkozatnak.
+- A tervezet csak a kérés emlékezetében él. Soha nem naplózza, és az azt továbbító küldést úgy kezelik, mint egy naplózás nélküli kérést: nincs hívásnapló, csővezeték rögzítése vagy megőrzött kérés hasznos terhelése megtartja az azt hordozó törzset (a használati számlálók és az eredmények továbbra is rögzítésre kerülnek).
 
 ```json
 {
@@ -456,21 +448,15 @@ Az a célpont, amely egy ideig gondolkodik, majd megszakad, már rögzítette a 
 }
 ```
 
-### Megszakadt stream folytatása (opt-in)
+### Vágott adatfolyam folytatása (feliratkozás)
 
-A fenti visszatartás a gondolkodás közben bekövetkező megszakítást kezeli. Más eset, amikor a válasz egy része már eljutott az
-ügyfélhez: a combo ezt a következő célpontnál folytathatja.
+A fenti visszatartás kezeli az érvelés közbeni vágást. Egy másik eset, ha a válasz egy része megérkezett az ügyfélhez, a kombó a következő célpontnál folytathatja.
 
-- Ehhez szükséges a `COMBO_STREAM_CHECKPOINT_ENABLED` funkciójelző (alapértelmezés szerint **kikapcsolva**),
-  a combo **saját** konfigurációjában a `resumeStreamFromCheckpoint: true`, valamint egy nem üres
-  `reasoningCheckpointProviders`; csak egy felsorolt szolgáltató későbbi célpontja veheti át. Ehhez nincs szükség a
-  `retainReasoningBeforeAnswer` beállításra.
-- A hatókör megegyezik a visszatartáséval (streaming, egyetlen választású Chat Completions, egyszerű szöveges
-  előzmények, nincs hozzárendelt munkamenet vagy rögzített modell, szekvenciális küldés).
-- Vágásonként egy csere engedélyezett, a szokásos kapuk alapján, a `maxGlobalAttempts` egy helyét felhasználva. Pontosan egy, a kézbesített szövegből származó horgonyt kell visszaküldenie; az ügyfél ezután csak a horgonyt követő részt kapja meg. Egyező horgony hiányában vagy bármilyen hiba esetén az ügyfél megtartja az előtagját, és az eredeti hibát kapja.
+- Szüksége van a `COMBO_STREAM_CHECKPOINT_ENABLED` funkciójelzőre (alapértelmezett** le** ), `resumeStreamFromCheckpoint: true` a kombinációban** saját** config és egy nem üres `reasoningCheckpointProviders`; csak egy listán szereplő szolgáltató későbbi célpontja veheti át. Nem kell hozzá `retainReasoningBeforeAnswer`.
+- A hatókör megegyezik a visszatartáséval (adatfolyam, egyválasztós csevegési befejezések, egyszerű szöveges előzmények, nincs kötött munkamenet vagy rögzített modell, szekvenciális elküldés).
+- Vágásonként egy csere, amelyet a normál kapuk engednek be, egy `maxGlobalAttempts` nyílás használatával. Pontos horgonyt kell visszhangoznia a szállított szövegből; az ügyfél ekkor csak azt kapja meg, ami ezután következik. Megfelelő horgony nélkül vagy bármilyen hiba esetén az ügyfél megtartja előtagját, és megkapja az eredeti hibát.
 
-Részletek, korlátozások és az azonos célpontú folytatással szembeni elsőbbség:
-[`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+Részletek, korlátok és elsőbbség az azonos célú folytatáshoz képest: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
 
 ```json
 {
@@ -560,19 +546,21 @@ curl -X POST http://localhost:20128/api/combos \
 
 Ezután ugyanúgy hívható, mint bármely más kombináció: `{"model":"fusion-panel","messages":[...]}`.
 
-## Virtuális Auto-Combo-gyár
+## Virtuális Auto-Combo Factory
 
-Az Auto Combo-motor nem igényel előre definiált kombókat. Ehelyett az `open-sse/services/autoCombo/virtualFactory.ts` menet közben állítja elő a jelölteket:
+Az Auto Combo motor nem igényel előre meghatározott kombókat. Ehelyett `open-sse/services/autoCombo/virtualFactory.ts` menet közben készít jelölteket:
 
-1. Lekéri a `getProviderConnections({ isActive: true })` eredményét (az összes engedélyezett kapcsolatot)
-2. Kiszűri az érvényes hitelesítő adatokkal rendelkezőket (API-kulcs vagy le nem járt OAuth-token a `hasUsableOAuthToken()` segítségével)
-3. Összeveti őket a `getProviderRegistry()` adataival a modellek elérhetősége és árazása érdekében
-4. Minden `(provider, model, connection)` rendezett hármashoz létrehoz egy `VirtualAutoComboCandidate` példányt
-5. A `connection.defaultModel` értékét (vagy a nyilvántartás első modelljét) választja ki továbbítási célként
-6. Minden jelöltet a 16 tényezős `scorePool()` és a változat súlycsomagja alapján pontoz
-7. Visszaadja az így létrejött, memóriában tárolt `AutoComboConfig` értéket a `handleComboChat()` számára — az soha nem kerül perzisztálásra az adatbázisban
+1. Húzza `getProviderConnections({ isActive: true })` (minden engedélyezett csatlakozás)
+2. Szűri azokat, akik érvényes hitelesítő adatokkal rendelkeznek (API kulcs vagy le nem járt OAuth token `hasUsableOAuthToken()` keresztül)
+3. Kereszthivatkozások `getProviderRegistry()` -val a modellelérhetőség + áraihoz
+4. Minden `(provider, model, connection)` sorhoz épít egy `VirtualAutoComboCandidate`
+5. `connection.defaultModel` (vagy a rendszerleíró adatbázis első modelljét) választja kiküldési célként
+6. Minden jelöltet pontoz a 16 faktoros `scorePool()` és a változat súlycsomagjának használatával
+7. A `handleComboChat()` memóriabeli `AutoComboConfig` — adja DB
 
-Ez azt jelenti, hogy **egy új, engedélyezett `auto/*` beállítással rendelkező szolgáltató hozzáadása automatikusan kibővíti a jelöltek körét** — nincs szükség a kombó kézi szerkesztésére. A virtuális kombó minden kérésnél újjáépül, így az újonnan hozzáadott vagy újra megfelelően működő kapcsolatok azonnal bekerülnek.
+Ez azt jelenti** új szolgáltató hozzáadása `auto/*` engedélyezésével automatikusan kibővíti a jelöltkészletet** — nincs szükség manuális kombinált szerkesztésre. A virtuális kombót kérésenként újjáépítik, így az újonnan hozzáadott vagy újonnan egészséges kapcsolatokat azonnal felveszi.
+
+A jelölt készítő csak akkor használja fel újra a dekódolt szinkronizált és egyéni katalógussorokat, ha az aktuális SQLite érték változatlan. Nem gyorsítótárazza a jelöltkészletet, így a katalógus szerkesztései és eltávolításai a következő buildben is megjelennek.
 
 ## Öngyógyítás
 
@@ -587,59 +575,47 @@ A kérések 5%-a (konfigurálható) véletlenszerű szolgáltatókhoz kerül fel
 
 ## API
 
-**Nincs dedikált `POST /api/combos/auto` végpont** — az Auto-Combo kétféleképpen használható:
+Van** nincs dedikált `POST /api/combos/auto` végpont** — Auto-Combo kétféleképpen fogyasztható:
 
-1. **Nulla konfiguráció (ajánlott):** Küldj bármilyen chat completion kérést `model: "auto"` vagy `model: "auto/<variant>"` értékkel. A virtuális factory kérésenként létrehozza a kombinációt — nincs szükség perzisztenciára vagy API-hívásokra.
+1. **Zero-config (ajánlott):** Bármilyen csevegés befejezési kérelmét elküldheti `model: "auto"` vagy `model: "auto/<variant>"` segítségével. A virtuális gyár kérésenként állítja össze a kombót — nincs kitartás, nincs szükség API hívásokra.
 
-2. **Perzisztens kombináció `strategy: "auto"` beállítással:** Hozz létre egy hagyományos kombinációt a `POST /api/combos` végponton, és állítsd be a `strategy: "auto"` értéket, valamint a `config.auto.weights` / `config.auto.candidatePool` beállításokat. Ugyanazt a pontozómotort használja; a kombináció a `combos` táblában kerül tárolásra, és azonosító alapján újra felhasználható.
+2. **Tartós kombó `strategy: "auto"`:** Hozzon létre egy normál kombót `POST /api/combos` keresztül, és állítsa be `strategy: "auto"` plusz `config.auto.weights` / `config.auto.candidatePool`. Ugyanazt a pontozási motort használják; a kombót `combos` fájl tárolja, és ID újrafelhasználhatja.
 
-Felderítéshez a `GET /api/combos/auto` minden variánst felsorol a feloldott jelöltkészletével, valamint a `context_length` / `max_output_tokens` értékekkel — ezek a jelöltkészlet ablakainak MAX értékei. Az ügyfeleknek (például az opencode pluginnek) ezeket az értékeket kell hirdetniük `0` helyett: a nulla kontextus teljesen letiltja az opencode automatikus tömörítését, így a munkamenetek addig növekednek, amíg az átjáró előzményürítése meg nem semmisíti a kontextust. A MAX érték biztonságosan hirdethető, mert az auto-combo kontextus-előszűrője a túlméretezett kéréseket nagy ablakú jelöltekhez irányítja.
+A felfedezéshez `GET /api/combos/auto` minden változatot felsorol a feloldott jelöltkészlettel, valamint `context_length` / `max_output_tokens` — a MAX ablakaiban. A klienseknek (pl. az opencode beépülő modulnak) ezeket az értékeket kell hirdetniük `0` helyett: a nulla kontextus teljesen letiltja az opencode automatikus tömörítését, és hagyja, hogy a munkamenetek növekedjenek, amíg az átjáró előzményeinek törlése el nem pusztítja a kontextust. MAX hirdetése biztonságos, mert az automatikus kombinált kontextus-előszűrő a túlméretezett kéréseket a nagy ablakú jelöltekhez irányítja.
 
 ```bash
-# Nulla konfigurációs használat (kombináció létrehozása nélkül)
+# Zero-config usage (no combo creation)
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# Perzisztens automatikus kombináció a hagyományos combos végponton keresztül
+# Persisted auto combo via the regular combos endpoint
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
 
-### Automatikus routerstratégiák
+### Automatikus útválasztó stratégiák
 
-A perzisztens `strategy: "auto"` kombinációk a `config.routerStrategy` (vagy a korábbi
-`config.auto.routerStrategy`) beállítással az alábbiak egyikét adhatják meg:
+A tartós `strategy: "auto"` kombók beállíthatják `config.routerStrategy` (vagy az örökölt `config.auto.routerStrategy`) a következők egyikére:
 
 - `rules` — alapértelmezett súlyozott pontozás
-- `score` — a legmagasabb konfigurált súlyozott pontszámot választja. A pontos egyezések megőrzik a konfigurált
-  jelöltsorrendet; a meglévő `explorationRate` a teljes rangsorolt készletből mintavételez.
+- `score` — kiválasztja a legmagasabb konfigurált súlyozott pontszámot. A pontos kapcsolatok megőrzik a konfigurált jelöltsorrendet; a meglévő `explorationRate` -mintákat a teljes rangsorolt készletből.
 - `cost` / `eco` — legolcsóbb egészséges szolgáltató
 - `latency` / `fast` — legalacsonyabb p95 késleltetés megbízhatósági büntetéssel
-- `sla-aware` / `sla` — előnyben részesíti azokat a jelölteket, amelyek megfelelnek a p95 késleltetési, hibaarány- és opcionális
-  költség-SLO-knak
-- `lkgp` — először a legutóbb ismert, jól működő szolgáltató
-- `nadir` — megkérdezi a [Nadir](https://getnadir.com) döntési API-ját, hogy a készlet melyik modelljére van szüksége a
-  promptnak; engedélyezéshez kötött, hiba esetén a `rules` stratégiára esik vissza
-- `decision` — megkérdez egy konfigurált döntéshozót (TypeSafe System One, saját döntési URL vagy a kombináció egyik saját
-  modellje), hogy a készlet melyik modellje illik a kéréshez; az alapértelmezés szerint kikapcsolt
-  `COMBO_DECISION_ROUTER_ENABLED` kapcsoló mögött működik, hiba esetén a `rules` stratégiára esik vissza
+- `sla-aware` / `sla` — azokat a jelölteket részesíti előnyben, amelyek megfelelnek a p95 késleltetési időnek, hibaaránynak és opcionális SLOs költségnek
+- `lkgp` — utolsó ismert jó szolgáltató első
+- `nadir` — kérdezze meg [Nadir](https://getnadir.com) döntését API hogy a készlet melyik modelljére van szüksége; opt-in, fail-open a `rules`
+- `decision` — kérdezzen meg egy konfigurált döntéshozót (TypeSafe System One, saját döntés URL, vagy a kombinált saját modellek egyike), hogy a készlet melyik modellje felel meg a kérésnek; az alapértelmezett kikapcsolt `COMBO_DECISION_ROUTER_ENABLED` jelző mögött, a fail-open a `rules` re
 
-### A routerstratégiák részletesen
+### Router stratégiák részletesen
 
-Az auto-combo motor 7 cserélhető **RouterStrategy**-implementációt tesz elérhetővé, amelyeket a
-`config.routerStrategy` (vagy a korábbi `config.auto.routerStrategy`) beállítással válthatsz.
-Mindegyik stratégia egy szolgáltatót választ ki a jelöltkészletből egy `RoutingContext`
-alapján (feladattípus, eszköz-/vízióhintek, becsült tokenmennyiség, opcionális SLA-szabályzat, opcionális
-legutóbb ismert, jól működő szolgáltató).
+Az automatikus kombinált motor 7 csatlakoztatható**RouterStrategy** implementációk, amelyeket `config.routerStrategy` (vagy az örökölt `config.auto.routerStrategy`) keresztül cserélhet. Minden stratégia kiválaszt egy szolgáltatót a jelöltkészletből, egy `RoutingContext` vel (feladattípus, tool/vision -tippek, tokenbecslés, opcionális SLA házirend, opcionális utolsó ismert-jó szolgáltató).
 
-#### 1. `rules` (alapértelmezett) — 16 tényezős súlyozott pontozás
+#### 1. `rules` (alapértelmezett) — 16 faktoros súlyozott pontozás
 
-A meglévő pontozómotort burkolja. Kiszűri az `OPEN` áramkörmegszakító-állapotú
-jelölteket, majd a `scorePool()` függvényt futtatja az aktuális feladattípussal és a `getTaskFitness()` függvénnyel,
-és a legmagasabb pontszámú szolgáltatót választja.
+Becsomagolja a meglévő pontozási motort. Kiszűri `OPEN` megszakítójelölteket, majd futtatja `scorePool()` az aktuális feladattípussal és `getTaskFitness()`, kiválasztva a legjobb pontszámot elérő szolgáltatót.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -659,16 +635,15 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Mikor használd**: Alapértelmezettként. Akkor használd, ha kiegyensúlyozott kompromisszumot szeretnél az összes jelzés között.
+**Mikor kell használni** : Alapértelmezett. Akkor használja, ha kiegyensúlyozott kompromisszumot szeretne elérni az összes jel között.
 
-**Alias**: `rules` (nincs alias)
+**Álnév** : `rules` (nincs álnév)
 
 ---
 
 #### 2. `cost` / `eco` — legolcsóbb egészséges szolgáltató
 
-A jelöltkészletet `costPer1MTokens` szerint növekvő sorrendbe rendezi, és a legolcsóbbat választja.
-Először kiszűri az `OPEN` állapotú jelölteket.
+A jelöltkészletet `costPer1MTokens` (növekvő) szerint rendezi, és kiválasztja a legolcsóbbat. Először kiszűri `OPEN` jelölteket.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -683,16 +658,15 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Mikor használd**: Költségérzékeny terhelésekhez, kötegelt feldolgozáshoz vagy háttérfeladatokhoz.
+**Mikor kell használni** : Költségérzékeny munkaterhelések, kötegelt feldolgozás vagy háttérfeladatok.
 
-**Aliasok**: `cost`, `eco`
+**Álnevek** : `cost`, `eco`
 
 ---
 
 #### 3. `latency` / `fast` — legalacsonyabb p95 késleltetés megbízhatósági büntetéssel
 
-A rendezést a `p95LatencyMs + (errorRate * 1000)` érték alapján végzi. A hibaarányhoz tartozó büntetés
-biztosítja, hogy a megbízhatatlan szolgáltatók hátrébb kerüljenek, még akkor is, ha a névleges késleltetésük alacsony.
+Rendezés `p95LatencyMs + (errorRate * 1000)` szerint. A hibaarány-büntetés biztosítja, hogy a megbízhatatlan szolgáltatók még akkor is alacsonyabbak legyenek, ha névleges késleltetésük alacsony.
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -709,28 +683,25 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Mikor használd**: Késleltetésérzékeny terhelésekhez, például valós idejű csevegéshez, automatikus kiegészítéshez vagy
-interaktív kódolási asszisztensekhez.
+**Mikor kell használni** : Késésérzékeny munkaterhelések, például valós idejű csevegés, automatikus kiegészítés vagy interaktív kódolási segédek.
 
-**Aliasok**: `latency`, `fast`
+**Álnevek** : `latency`, `fast`
 
 ---
 
-#### 4. `sla-aware` / `sla` — késleltetési/hiba-/költség-SLO-megfelelés
+#### 4. `sla-aware` / `sla` — latency/error/cost SLO megfelelőség
 
-Minden jelöltet az alapján pontoz, hogy mennyire jól felel meg a konfigurált SLO-szabályzatnak:
+Minden jelöltet aszerint pontoz, hogy mennyire felel meg a konfigurált SLO szabályzatnak:
 
-| Tényező               | Súly | Képlet                                                 |
-| --------------------- | ---- | ------------------------------------------------------ |
-| Késleltetési pontszám | 35%  | `threshold / max(value, ε)`                            |
-| Hibapontszám          | 35%  | `threshold / max(value, ε)`                            |
-| Állapotpontszám       | 15%  | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)      |
-| Költségpontszám       | 10%  | `threshold / max(value, ε)` vagy inverzen normalizálva |
-| Stabilitási pontszám  | 5%   | a késleltetés szórásának inverzen normalizált értéke   |
+| Tényező                 | Súly | Képlet                                              |
+| ----------------------- | ---- | --------------------------------------------------- |
+| A késleltetési pontszám | 35%  | `threshold / max(value, ε)`                         |
+| Hibapontszám            | 35%  | `threshold / max(value, ε)`                         |
+| Egészségügyi pontszám   | 15%  | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)   |
+| Költségpontszám         | 10%  | `threshold / max(value, ε)` vagy inverz normalizált |
+| Stabilitási pontszám    | 5%   | inverz normalizált késleltetés stddev               |
 
-Ha a `hardConstraints: true`, a jelöltek elsődlegesen **sértési pontszám**
-szerint vannak rendezve (az alapján, hogy mennyivel lépik túl valamelyik SLO-t),
-majd az összetett pontszám szerint. Egyébként csak az összetett pontszám számít.
+Amikor `hardConstraints: true`, a jelöltek elsősorban a szerint vannak rendezve** szabálysértési pontszám** (mennyivel haladják meg bármelyik SLO), majd összetett pontszám alapján. Ellenkező esetben ez csak az összetett pontszám.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -739,12 +710,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... minden jelöltet kiértékel a következő házirend alapján: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... scores each candidate against policy: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**SLA-mezők** (a combo konfigurációján beállítva):
+**SLA mezők** (beállítva a kombinált konfigurációban):
 
 ```json
 {
@@ -759,17 +730,15 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Mikor használd**: szigorú késleltetési, hibaarány- vagy költségkeretekkel rendelkező éles munkaterhelésekhez.
+**Mikor kell használni** : Gyártási munkaterhelések szigorú késleltetési, hibaarány- vagy költségkeretekkel.
 
-**Aliasok**: `sla-aware`, `sla`
+**Álnevek** : `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — az utolsó ismert jó szolgáltató előnyben részesítése
+#### 5. `lkgp` — utolsó ismert jó szolgáltató először
 
-Először az **utolsó ismert jó szolgáltatót** próbálja ki (ha be van állítva), majd
-visszaesik a `rules` stratégiára. Hasznos a munkamenet-ragaszkodás esetén — ugyanaz
-a szolgáltató kezeli a beszélgetés további kéréseit.
+Kipróbálja a** utolsó ismert jó szolgáltató** (ha be van állítva) először, majd visszatér a `rules` stratégiához. Hasznos — munkamenet-tapadósság esetén, ha ugyanaz a szolgáltató kezeli a beszélgetések nyomon követési kéréseit.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -790,28 +759,21 @@ class LKGPStrategyImpl implements RouterStrategy {
       }
     }
 
-    // Visszaesés a rules stratégiára
+    // Fallback to rules strategy
     return getStrategy("rules").select(pool, context);
   }
 }
 ```
 
-**Mikor használd**: többlépéses beszélgetésekben, amikor azt szeretnéd, hogy ugyanaz
-a szolgáltató kezelje a további kéréseket (például gyorsítótárazás, kontextusfolytonosság
-vagy egységes árazás miatt).
+**Mikor kell használni** : Többfordulós beszélgetések, ahol azt szeretné, hogy ugyanaz a szolgáltató kezelje a nyomon követési kéréseket (pl. gyorsítótárazás, kontextus folytonossága vagy árkonzisztencia).
 
-**Alias**: `lkgp` (nincs alias)
+**Álnév** : `lkgp` (nincs álnév)
 
 ---
 
-#### 6. `nadir` — prompttudatos modellválasztás a Nadir segítségével
+#### 6. `nadir` — azonnali modellválasztás Nadiron keresztül
 
-A fenti stratégiák mindegyike a saját telemetriája alapján rangsorolja a jelölteket; egyikük sem olvassa
-a kérést. A `nadir` elküldi az utolsó felhasználói üzenetet és a készlet modellazonosítóit
-a [Nadir](https://getnadir.com) döntési API-jának (`POST /v1/bucket`), majd arra a modellre
-irányítja a kérést, amelyet a Nadir kiválaszt a listából (`simple` → a legolcsóbb megfelelő modell,
-`complex` → a legkorszerűbb modell). Az adott modellt kiszolgáló kapcsolatot továbbra is a `rules`
-választja ki, így továbbra is a kvóta, az állapot és a költség dönti el, melyik fiókot használja.
+Minden fenti stratégia saját telemetria alapján rangsorolja a jelölteket; egyikük sem olvassa el a kérést. `nadir` elküldi az utolsó felhasználói kört és a készlet modellazonosítóit [Nadir](https://getnadir.com) döntésének API (`POST /v1/bucket`), és a Nadir által a menüből kiválasztott modellhez irányít (`simple` → a legolcsóbb képes modell, `complex` → a határvonal). Az ezt a modellt kiszolgáló kapcsolatot továbbra is a `rules` választja ki, így a kvóta, az állapot és a költségek továbbra is döntik el, hogy melyik fiókot.
 
 ```json
 {
@@ -827,45 +789,27 @@ választja ki, így továbbra is a kvóta, az állapot és a költség dönti el
 }
 ```
 
-Az `OMNIROUTE_NADIR_API_KEY` és az `OMNIROUTE_NADIR_BASE_URL` környezeti változóként szolgál
-a két karakterlánc tartalékértékeként. A `baseUrl` csak saját üzemeltetésű Nadir esetén szükséges
-(a záró `/v1` elfogadott). A kulcs nélküli hívások a Nadir névtelen, IP-címenként korlátozott
-sebességű rétegére kerülnek. Kulccsal ([itt hozhatsz létre egyet](https://app.getnadir.com/dashboard/api-keys))
-minden döntés naplózódik a Nadir-irányítópultodon. A teljes beállítás és ellenőrzés:
-[getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+`OMNIROUTE_NADIR_API_KEY` és `OMNIROUTE_NADIR_BASE_URL` a két karakterlánc env tartalékai. `baseUrl` csak egy önálló Nadir esetén szükséges (a `/v1` utólagos eltűrése megengedett). A kulcsnélküli hívások Nadir névtelen szintjén landolnak, ami IP-enként korlátozott. Egy kulccsal ( [hozzon létre egyet](https://app.getnadir.com/dashboard/api-keys) ) minden döntés naplózásra kerül a Nadir-irányítópulton, és Nadir-kérésnek számít: havonta az első 50 ingyenes, majd mindegyik kérésenkénti díjat von le az előre kifizetett egyenlegből ( [aktuális ár](https://getnadir.com/pricing) ). Üres mérleg esetén Nadir HTTP 402-re válaszol, a naplósor hordozza `balance_empty` okot, a kombinált pedig `rules` val halad, amíg fel nem töltöd. Teljes beállítás és ellenőrzés: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
-Mi hagyja el a rendszert: az utolsó felhasználói üzenet szövege (az első 16 ezer karakter),
-a jelölt modellek azonosítói és egy `source: "omniroute"` csatorna-címke. Sem rendszerüzenet,
-sem előzmények, sem eszközök, sem fejlécek.
+Ami a dobozból marad: az utolsó felhasználói üzenet szövege (első 16 000 karakter), a jelölt modellazonosítók és egy `source: "omniroute"` csatornacímke. Nincsenek rendszerkérdések, előzmények, eszközök vagy fejlécek.
 
-A hibakezelés fail-open: időtúllépés (alapértelmezés szerint 2000 ms), nem 2xx-es válasz, elérhetetlen
-állomás, hibás formátumú válasz vagy a készleten kívüli kiválasztás esetén a `rules` döntése érvényesül,
-az ok pedig a `NadirStrategy: fallback (…)` előtagot kapja. Sikertelen hívás után a stratégia 30
-másodpercig kihagyja a hálózati kérést, így egy kiesés 30 másodpercenként egy időtúllépésbe kerül,
-nem pedig minden kérésnél egybe. A routingesemények csak akkor jelentenek `strategy: "nadir"` értéket,
-ha ténylegesen a Nadir hozta meg a döntést.
+A meghibásodási viselkedés sikertelen: az időtúllépés (alapértelmezett 2000 ms), a non-2xx, egy elérhetetlen gazdagép, egy rosszul formázott válasz vagy a készleten kívüli kijelölés a `rules` döntést oldja meg, és az ok előtagja `NadirStrategy: fallback (…)`. Sikertelen hívás után a stratégia 30 másodpercig kihagyja a hálózatot, így a kimaradás 30 másodpercenként egy időtúllépésbe kerül, nem pedig kérésenként; 401, 402 vagy 403 (rossz kulcs vagy üres egyenleg) után 5 percet vár. Az útválasztási események csak akkor jelentenek `strategy: "nadir"`, amikor Nadir ténylegesen választott.
 
-**Mikor használd**: vegyes nehézségű forgalomhoz olyan készleten, amely több modellréteget fog át
-(egy kicsi, egy középkategóriás és egy csúcskategóriás modell), amikor az a cél, hogy csökkentsd
-a mindig csúcskategóriás modell használatának költségét.
+**Mikor kell használni** : vegyes nehézségű forgalom egy modellszinteken átívelő medencén (egy kicsi, egy közepes és egy határmodell), ahol a mindig határon túli költség a csökkenteni kívánt költség.
 
-**Alias**: `nadir` (nincs alias)
+**Álnév** : `nadir` (nincs álnév)
 
 ---
 
-#### 7. `decision` — a csatlakoztatható döntéshozó választja ki a modellt
+#### 7. `decision` — csatlakoztatható döntéshozó kiválasztja a modellt
 
-A `decision` megkérdez egy **döntéshozót**, hogy a készlet melyik modellje illik a kéréshez, majd
-a készletet erre a modellre szűkíti, és a `rules` segítségével választja ki a kapcsolatot (így továbbra is
-a kvóta, az állapot és a költség választja ki a fiókot). A döntéshozó a combo döntési blokkjában van
-beállítva — `config.decision` esetén, amikor a routerbeállítások a `config` legfelső szintjén vannak
-(így írja a dashboard), vagy `config.auto.decision` esetén, a `config.auto.routerStrategy` mellett:
+`decision` kérdi a** döntõ** a készlet melyik modellje felel meg a kérésnek, majd leszűkíti a készletet arra a modellre, és hagyja, hogy `rules` válassza ki a kapcsolatot (a kvóta, az állapot és a költség továbbra is kiválasztja a fiókot). A döntést a kombináció — `config.decision` döntési blokkjában állítjuk be, amikor az útválasztó gombjai `config` (amit a műszerfal ír) tetején, vagy `config.auto.decision` `config.auto.routerStrategy` mellett:
 
-| `decider`     | Ki válaszol                                                                                                                | Szükséges                                            |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), alapértelmezett modell: `jev-latest`                    | egy `typesafe` kapcsolat vagy a környezeti kulcs     |
-| `http`        | saját döntéshozó a `baseUrl` címen: `wire: "systemone"` (`{baseUrl}/v1/systemone`) vagy `"openai-chat"` (chat completions) | `baseUrl` + `model`; a kulcs opcionális              |
-| `combo-model` | a szolgáltatók egyik modellje, folyamaton belül meghívva, mint a fúziós bíró                                               | `model`, `provider/model` formátumban (combo nélkül) |
+| `decider`     | Aki válaszol                                                                                                                | Igények                                     |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), alapértelmezett `jev-latest` modell                      | egy `typesafe` kapcsolat vagy az env kulcs  |
+| `http`        | a saját döntésed a `baseUrl` nál: `wire: "systemone"` (`{baseUrl}/v1/systemone`) vagy `"openai-chat"` (csevegés befejezése) | `baseUrl` + `model`; kulcs választható      |
+| `combo-model` | az egyik szolgáltatói modell, amelyet folyamatban hívnak, mint a fúziós bíró                                                | `model` mint `provider/model` (nincs kombó) |
 
 ```json
 {
@@ -880,71 +824,40 @@ beállítva — `config.decision` esetén, amikor a routerbeállítások a `conf
       "connectionId": "<stored connection id>",
       "timeoutMs": 2000,
       "minConfidence": 0.6,
-      "descriptions": { "gpt-4o-mini": "Gyors piszkozatok és rövid válaszok" }
+      "descriptions": { "gpt-4o-mini": "Quick drafts and short answers" }
     }
   }
 }
 ```
 
-Mezők (mentéskor, majd kéréskor ismét szigorú séma ellenőrzi őket):
+Mezők (szigorú séma ellenőrzi mentéskor és kéréskor újra):
 
 - `decider` — `systemone`, `http` vagy `combo-model`.
-- `model` — TypeSafe-modell, az URL-en elérhető döntési modell vagy egy
-  combo-model-hívás `provider/model` értéke (legfeljebb 200 karakter).
-- `baseUrl` — csak `http`: legfeljebb 500 karakteres `http(s)` URL, hitelesítő adatok,
-  lekérdezés vagy töredék nélkül. Az erre az OmniRoute-ra mutató URL-t
-  (loopback + `PORT`) a rendszer elutasítja.
-- `wire` — csak `http`: `systemone` (alapértelmezett) vagy `openai-chat`.
-- `connectionId` — a tárolt kapcsolat, amelynek kulcsát a rendszer használja (csak a hívó API
-  kulcsához engedélyezett kapcsolatokon belül). Enélkül a `systemone` egy `typesafe` kapcsolatot
-  olvas be, és minden hálózati döntéshozó az `OMNIROUTE_DECISION_API_KEY` értékére vált át. Nincs
-  `apiKey` mező: kulcsot a rendszer soha nem tárol combo-ban.
-- `timeoutMs` — egész szám, 100–5000, alapértelmezés szerint 2000.
-- `minConfidence` — 0–1; az ennél alacsonyabb megbízhatóságú válasz visszavált a `rules` értékre
-  (az a döntéshozó, amely nem ad meg megbízhatóságot, 0 értékűnek számít).
-- `descriptions` — legfeljebb 50 bejegyzés (a kulcs legfeljebb 300, a szöveg legfeljebb 1000 karakteres),
-  modellazonosító vagy `provider/model` szerint indexelve; a meg nem adott bejegyzések költségsorrend
-  alapján generált leírást kapnak.
+- `model` — TypeSafe modell, a URL döntési modellje vagy egy kombinált modellhívás `provider/model` (legfeljebb 200 karakter).
+- `baseUrl` — csak `http` : legfeljebb 500 karakter hosszúságú `http(s)` URL, hitelesítő adatok, lekérdezés vagy töredék nélkül. Az erre a OmniRoute -re mutató URL (loopback + `PORT`) elutasítva.
+- `wire` — csak `http` : `systemone` (alapértelmezett) vagy `openai-chat`.
+- `connectionId` — a tárolt kapcsolat, amelynek kulcsát használjuk (csak a hívó API billentyű engedélyezett kapcsolatain belül). Enélkül `systemone` beolvassa a `typesafe` kapcsolatot, és minden hálózati döntéshozó visszaesik `OMNIROUTE_DECISION_API_KEY`-re. Nincs `apiKey` mező: a kulcs soha nem tárolódik kombóban.
+- `timeoutMs` — integer, 100–5000, alapértelmezett 2000.
+- `minConfidence` — 0–1; az alacsonyabb megbízhatóságú válasz `rules` esik vissza (az a döntés, amelyik nem megbízható, 0-nak számít).
+- `descriptions` — legfeljebb 50 bejegyzés (legfeljebb 300 kulcs, szöveg legfeljebb 1000 karakter), modellazonosítóval vagy `provider/model`-vel; Az unset bejegyzések generált költségrangsor leírást kapnak.
 
-**Jelző.** A `COMBO_DECISION_ROUTER_ENABLED` (alapértelmezés szerint `false`) minden döntéshozót
-engedélyez vagy tilt le. Amíg ki van kapcsolva, egy `decision` combo nem olvas be hitelesítő adatot,
-nem indít hívást, és `rules` használatával irányít; a naplóban ez jelenik meg: `fallback (disabled)`.
-Egy tárolt kulcs önmagában soha nem kapcsolja be. A döntési blokk nélküli combo-kat ez egyáltalán
-nem érinti.
+**Zászló.** `COMBO_DECISION_ROUTER_ENABLED` (alapértelmezett `false`) minden döntéshozó kaput biztosít. Amíg ki van kapcsolva, a `decision` kombó nem olvas hitelesítő adatokat, nem kezdeményez hívást és `rules` vel irányít; a naplóban az áll, hogy `fallback (disabled)`. Egy tárolt kulcs önmagában soha nem kapcsolja be. A döntési blokk nélküli kombinációkat ez egyáltalán nem érinti.
 
-**Mi hagyja el a rendszert?** Csak a legutóbbi felhasználói üzenet szövege (legfeljebb 8000 karakter;
-chat/Claude esetén `messages`, illetve Responses esetén `input`) és a modellazonosítók menüje a
-leírásaikkal együtt. Soha nem kerül ki a rendszerprompt, a Responses `instructions` értéke, az
-eszközök, az előzmények, a fejlécek vagy a fiókadatok. A hálózati hívások a szolgáltatói kimenő
-forgalomvédelmen keresztül mennek, újrapróbálkozás és átirányítás nélkül, 64 KB-os válaszlimittel.
-A `combo-model` hívás nem streamelt, eszközök nélküli, `temperature: 0` értékű, 256 tokenes
-kerettel történik; a döntési híváson belül indított döntést a rendszer elutasítja.
+**Mi hagyja el a dobozt.** Csak az utolsó felhasználói üzenet szövege (legfeljebb 8000 karakter; chat/Claude `messages` vagy Responses `input`) és a modellazonosítók menüje a leírásukkal együtt. Soha nem a rendszer kéri, válaszok `instructions`, eszközök, előzmények, fejlécek vagy fiókadatok. A hálózati hívások a szolgáltató kimenő védőjén keresztül mennek át, nincs újrapróbálkozás, nincs átirányítás és 64 KB válaszkorlát. A `combo-model` hívás nem streaming, eszközmentes, `temperature: 0`, 256 token költségvetéssel; a döntési felhíváson belül megkezdett döntést elutasítják.
 
-**Hibakezelés**: a rendszer engedékenyen nyitott (_fail-open_) módon működik: minden hiba a
-`rules` döntésre oldódik fel, az indok pedig `decision(<decider>): fallback (<reason>)` formátumú,
-ahol a `<reason>` értéke a következők egyike:
-`disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`,
-`invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`,
-`low_confidence`, `single_option` vagy `no_user_text`. Időtúllépés, HTTP-hiba vagy hálózati hiba
-után a rendszer 30 másodpercre kihagyja a végpontot. Sikeres kiválasztás esetén ez jelenik meg:
-`decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. URL, kulcs,
-prompt vagy upstream-törzs nem kerül a naplóba.
+**Sikertelen viselkedés** hibamentes: minden hiba a `rules` döntésre oldódik fel, az ok pedig `decision(<decider>): fallback (<reason>)`, `<reason>` esetén pedig `network_error` `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `recursion`, `low_confidence` vagy `single_option` `no_user_text` Időtúllépés, HTTP hiba vagy hálózati hiba után a végpont 30 másodpercig kihagyásra kerül. A sikeres választás `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)` olvas. Nem éri el a naplót URL, kulcs, prompt vagy upstream test.
 
-A combo-készítő ezeket a mezőket akkor jeleníti meg, ha az útválasztó stratégiája `decision`, a
-generált leírásokat helyőrzőként használja, és egy **Döntés tesztelése** gombot biztosít, amely
-egyszer meghívja a `POST /api/combos/decision-preview` végpontot a nem mentett beállításokkal
-(ugyanazt a jelzőt használva).
+A kombinált építő megjeleníti ezeket a mezőket, ha az útválasztó stratégia `decision`, a generált leírásokkal helyőrzőként és** Teszt döntés** gomb, amely egyszer meghívja `POST /api/combos/decision-preview` a nem mentett beállításokkal (ugyanaz a jelző).
 
-**Mikor érdemes használni**: vegyes nehézségű forgalom esetén, amikor azt szeretnéd, hogy a
-szintet kérésenként az általad választott osztályozó határozza meg, ne kifejezetten a Nadir.
+**Mikor kell használni** : vegyes nehézségű forgalom, ahol azt szeretné, hogy a szintet kérésenként az Ön által választott osztályozó határozza meg, nem pedig kifejezetten Nadir.
 
-**Alias**: `decision` (nincs alias)
+**Álnév** : `decision` (nincs álnév)
 
 ---
 
-### Egyéni útválasztó-stratégiák
+### Egyedi útválasztó stratégiák
 
-Saját `RouterStrategy`-implementációdat a nyilvános API-n keresztül regisztrálhatod:
+Regisztrálhatja saját `RouterStrategy` megvalósítását a nyilvános API keresztül:
 
 ```ts
 import {
@@ -954,10 +867,10 @@ import {
 
 class MyCustomStrategy implements RouterStrategy {
   readonly name = "my-custom";
-  readonly description = "Saját egyéni útválasztási stratégia";
+  readonly description = "My custom routing strategy";
 
   select(pool, context) {
-    // A saját útválasztási logikád itt található
+    // Your routing logic here
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -972,7 +885,7 @@ class MyCustomStrategy implements RouterStrategy {
 registerStrategy("my-custom", new MyCustomStrategy());
 ```
 
-Ezután használd:
+Akkor használd:
 
 ```json
 {
@@ -985,19 +898,19 @@ Ezután használd:
 
 ---
 
-### Útmutató az útválasztó-stratégia kiválasztásához
+### Útválasztó stratégia kiválasztásának útmutatója
 
-| Használati eset                | Stratégia   | Indok                                             |
-| ------------------------------ | ----------- | ------------------------------------------------- |
-| Kiegyensúlyozott munkaterhelés | `rules`     | Alapértelmezett — minden tényezőt figyelembe vesz |
-| Költség minimalizálása         | `cost`      | Mindig a legolcsóbbat választja                   |
-| Késleltetés minimalizálása     | `latency`   | A leggyorsabb megbízható szolgáltatót választja   |
-| Szigorú SLO-k                  | `sla-aware` | p95-/hibaarány-/költségküszöbök alapján szűr      |
-| Többfordulós csevegés          | `lkgp`      | Munkamenet-ragaszkodás                            |
-| Vegyes nehézség                | `nadir`     | Kérésenként kiválasztja a modell szintjét         |
-| Saját osztályozó               | `decision`  | A saját döntéshozód választja ki a modellt        |
+| Használati eset                | Stratégia   | Ok                                                   |
+| ------------------------------ | ----------- | ---------------------------------------------------- |
+| Kiegyensúlyozott munkaterhelés | `rules`     | Az alapértelmezett — minden tényezőt figyelembe vesz |
+| Minimalizálja a költségeket    | `cost`      | Mindig a legolcsóbbat választja                      |
+| Minimalizálja a késleltetést   | `latency`   | A leggyorsabb megbízható szolgáltatót választja      |
+| Szigorú SLOs                   | `sla-aware` | Szűrések p95/error/cost küszöbértékek szerint        |
+| Többfordulós csevegés          | `lkgp`      | A munkamenet ragadóssága                             |
+| Vegyes nehézségű               | `nadir`     | Promptenként kiválasztja a modellszintet             |
+| Saját osztályozó               | `decision`  | A modellt a döntéshozó választja ki                  |
 
-SLA-aware mezők:
+SLA-tudatos mezők:
 
 ```json
 {

@@ -229,34 +229,34 @@ A naghị atụ aro **ịkwụsị Redis** (ihe mgbochi ọnụego ga-adalata ga
 docker compose up -d --scale redis=0
 ```
 
-## Compose Mmepụta
+## Mepụta dee
 
-Maka snapshot mmepụta dịpụrụ adịpụ nke na-agba ọsọ yana dev, jiri `docker-compose.prod.yml`.
+Maka foto mmepụta dịpụrụ adịpụ na-agba n'akụkụ dev, jiri `docker-compose.prod.yml`.
 
-| Nkọwa                 | Uru                                                                                |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| Faịlụ                 | `docker-compose.prod.yml`                                                          |
-| Ọdụ dashboard ndabara | `PROD_DASHBOARD_PORT=20130` (e jikọtara ya na `${DASHBOARD_PORT:-20128}` nke ime)  |
-| Ọdụ API ndabara       | `PROD_API_PORT=20131`                                                              |
-| Ihe oyiyi             | `omniroute:prod` (e wuru site na target `runner-cli`)                              |
-| Konteena Redis        | `omniroute-redis-prod` (`redis:8.6.2`, voluum `redis-prod-data` nke ya)            |
-| Voluum data           | `omniroute-prod-data` (nwere aha, na-adịgide mgbe ewughachiri ya)                  |
-| Nlele ahụike          | `node healthcheck.mjs` + `redis-cli ping`, ebe `depends_on` dabere na ahụike Redis |
+| Nkọwa                    | Uru                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| Faịlụ                    | `docker-compose.prod.yml`                                                        |
+| ọdụ ụgbọ mmiri dashboard | `PROD_DASHBOARD_PORT=20130` (mapụtara ya na `${DASHBOARD_PORT:-20128}` ime)      |
+| ọdụ ụgbọ mmiri API       | `PROD_API_PORT=20131`                                                            |
+| Onyonyo                  | `omniroute:prod` (wuru site na `runner-cli` target)                              |
+| Redis akpa               | `omniroute-redis-prod` (`redis:8.8.5`, olu `redis-prod-data` raara onwe ya nye)  |
+| Olu data                 | `omniroute-prod-data` (aha ya, nọgidere na-ewughachi)                            |
+| Nyocha ahụike            | `node healthcheck.mjs` + `redis-cli ping`, na `depends_on` gated na Redis ahụike |
 
-Otu esi eji ya:
+Otu esi eji:
 
 ```bash
-# Wuo ma malite stack mmepụta
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Gosipụta log ka ha na-abata
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Kwụsị ya (debe voluum ndị ahụ)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Stack prod ahụ na-agba ọsọ n'otu oge na compose dev (aha konteena, ọdụ ụgbọ mmiri, na voluum dị iche iche), ya mere ị nwere ike ịga n'ihu na-eme mgbanwe na mpaghara ebe mmepụta ka na-agba ọsọ.
+Nchịkọta prod na-aga n'otu n'otu na dev compose (aha akpa dị iche iche, ọdụ ụgbọ mmiri, na mpịakọta), yabụ ị nwere ike ịga n'ihu na-emegharị na mpaghara ka mmepụta na-adịgide.
 
 ## Usoro Dockerfile
 
@@ -459,10 +459,10 @@ Enwere ike igosi ma ọ bụ zoo ogwe ọwara endpoint (Cloudflare, Tailscale, n
 
 ## Mkpado onyonyo
 
-| Onyonyo                      | Mkpado   | Nha     | Nkọwa                                                            |
-| ---------------------------- | -------- | ------- | ---------------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | Kachasị elu** bipụtara** SemVer kwụsiri ike (ọ bụghị git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | Tinye klaasị mkpado maka GitOps                                  |
+| Onyonyo                      | Mkpado   | Nha               | Nkọwa                                                            |
+| ---------------------------- | -------- | ----------------- | ---------------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB abịakọrọ | Kachasị elu** bipụtara** SemVer kwụsiri ike (ọ bụghị git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB abịakọrọ | Tinye klaasị mkpado maka GitOps                                  |
 
 A na-ebipụta otu ihe oyiyi ahụ na ebe nchekwa atọ, na-eji otu ihe nrụpụta ihe ọ bụla: `cheaperinference/omniroute` (Docker Hub, Ụlọ Ọrụ Na-ahụ Maka Ọnụ ego, site na 3.8.53 na), `ghcr.io/cheaper-inference/omniroute` na ihe nketa `diegosouzapw/omniroute`, nke na-edebe akụkọ ihe mere eme ya ma ka na-enweta ntọhapụ ọ bụla. Nkwanye `diegosouzapw/omniroute` dị adị na-emelite; ịgbanwee aha onyonyo bụ nhọrọ. Ọwa ewepụtara `:next` / `:next-web` dị n'okpuru ka ebipụtara naanị `diegosouzapw/omniroute` na GHCR.
 
@@ -523,7 +523,7 @@ docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Tupu ịnwale, kwadoo olu data OmniRoute ma ọ bụ ndekọ data agbakwunyere. Iji tụgharịa, weghachite ụdị kwụsiri ike ejiribu ma ọ bụ gbarie wee megharịa akpa ahụ:
+Tupu ịnwale, kwadoo olu data OmniRoute ma ọ bụ ndekọ data agbakwunyere. Iji tụgharịa, weghachi ụdịdị kwụsiri ike ejiribu ma ọ bụ gbarie wee megharịa akpa ahụ:
 
 ```bash
 docker pull cheaperinference/omniroute:<stable-version>

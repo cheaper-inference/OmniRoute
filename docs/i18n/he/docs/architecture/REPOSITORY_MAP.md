@@ -487,11 +487,10 @@ scripts/
 | `ci/toolchain.json`                      | גרסאות CI toolchain                                                                                |
 | `quality/quality-baseline.json`          | קו בסיס של מחגר רב-מטרי (כיסוי, אזהרות, כפילות,...)                                                |
 | `quality/*-baseline.json`                | קווי בסיס קפואים עבור שערים בודדים (מורכבות, שכפול, גודל קובץ, פרוסות בדיקת סוג, גילוי בדיקה, ...) |
-| `quality/*-allowlist.json`               | רשימות היתרים של שערים (תלות, רישיונות, ייחוס AI, מבחני אחים נשכחים, ...)                          |
+| `quality/*-allowlist.json`               | רשימת היתרים של שערים (תלות, רישיונות, ייחוס AI, מבחני אחים נשכחים,...)                            |
 | `quality/eslint-suppressions.json`       | דיכוי ESLint קפואים שהופעלו על ידי `npm run lint`                                                  |
 | `quality/gate-manifest.json`             | מניפסט שער נבדק על ידי `scripts/quality/gate-manifest.mjs`                                         |
 | `quality/vitest-exclusions.json`         | מלאי הסגר עבור `vitest.quarantine.config.ts`                                                       |
-| `quality/skill-templates/`               | תבניות SKILL.md קנוניות נבדקו על ידי `scripts/quality/check-skill-contract.mjs`                    |
 | `quality/release-acceptance.schema.json` | סכימת ראיות שחרור-קבלה — ראה [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)          |
 | `release/`                               | התאמות יומן שינויים והמניפסט המקורי של wreq-js, מלאי רישיון והודעות                                |
 

@@ -103,7 +103,7 @@ Palveluntarjoaja on kynnyksen alapuolella** ei** harkittu jäähdytys; menestys 
 
 **Stream-sisältökojut eivät viilennä tiliä.** Kun sisältöpysähdysvahti (`open-sse/utils/streamHandler.ts`) luopuu streamista, joka ei lähettänyt mallitulostetta ajoissa, `markAccountUnavailable()` tallentaa yhteyden virheen, mutta ei aseta jäähdytystä: jumi kuuluu tähän pyyntöön, useimmiten pitkä päättelykierros ilman lähtöä. Operaattorit voivat valita takaisin `resilienceSettings.streamStallCooldown.enabled` llä (oletus `false`).
 
-**Opt-in latenssisignaali `p2c` -tilin valinnassa.** Jokainen lähetetty yritys tallentaa aikansa ensimmäiseen tavuun ja tuloksensa yhteyskohtaisesti (ja yhteyskohtaisen + -mallin mukaan) muistissa olevaan rullaavaan ikkunaan: viimeiset 20 näytettä 15 minuutin sisällä (`open-sse/services/connectionLatencyTracker.ts`, tallennettu `safeLogEvents()` :stä `src/sse/handlers/chatHelpers.ts`:ssä). Kun `resilienceSettings.p2cLatency.weight` on arvon `0` yläpuolella (alue 0-20, oletusarvo `0` = pois päältä), `compareP2CConnections()` in `src/sse/services/auth.ts` laskee yhteen `weight` pisteitä jokaiseen parin ehdokkaaseen. Puolet siitä tulee latenssista suhteessa nopeampaan ehdokkaaseen (kaksi kertaa hitaampi vie koko puolet) ja puolet liukuvasta virhesuhteesta. Termi pätee vain, kun molemmilla ehdokkailla on vähintään 3 näytettä, joten uusia tilejä ei rangaista ja sen yläraja jää alle kiintiösuljettujen ja kiintiöiden loppuun kuluneiden sakkojen. Se ei lisää omaa piiriään: epäonnistuneet tilit käsitellään edelleen jäähdytys-, lukitus- ja katkaisijakerroksilla. Aseta se komennolla `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**Opt-in latenssisignaali `p2c` -tilin valinnassa.** Jokainen lähetetty yritys tallentaa aikansa ensimmäiseen tavuun ja tuloksensa yhteyskohtaisesti (ja yhteyskohtaisen + -mallin mukaan) muistissa olevaan rullaavaan ikkunaan: viimeiset 20 näytettä 15 minuutin sisällä (`open-sse/services/connectionLatencyTracker.ts`, tallennettu `safeLogEvents()` :stä `src/sse/handlers/chatHelpers.ts`:ssä). Kun `resilienceSettings.p2cLatency.weight` on arvon `0` yläpuolella (alue 0-20, oletusarvo `0` = pois päältä), `compareP2CConnections()` in `src/sse/services/auth.ts` laskee yhteen `weight` pisteitä jokaiseen parin ehdokkaaseen. Puolet siitä tulee latenssista suhteessa nopeampaan ehdokkaaseen (kaksi kertaa hitaampi vie koko puolet) ja puolet liukuvasta virhesuhteesta. Termi pätee vain, kun molemmilla ehdokkailla on vähintään 3 näytettä, joten uusia tilejä ei rangaista ja sen yläraja jää alle kiintiösuljettujen ja kiintiöiden loppuun kuluneiden sakkojen. Tämä sääntö tarkoittaa, että hidas tili voittaa tasapelit tiliä vastaan, jota ei ole koskaan kokeiltu, joten kokeilematon ei koskaan saa ensimmäisiä näytteitään. `p2cLatency.oneSidedFloorMs` (alue 0-600000, oletusarvo `0` = pois) valitsee yksipuolisen vertailun: kun vain yhdellä ehdokkaista on 3 näytettä, se ottaa latenssisakon, jos sen keskimääräinen TTFB on lattiaa vasten mitattuna (kaksi kertaa kerros vie koko puolet), plus sen virheprosentin puolikas. Kokematonta ehdokasta ei koskaan rangaista. Se ei lisää omaa piiriään: epäonnistuneet tilit käsitellään edelleen jäähdytys-, lukitus- ja katkaisijakerroksilla. Aseta se näppäimellä `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` tai `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` lisätäksesi yksipuolisen lattian.
 
 **Reasoning frames restart the content-stall budget.** A reasoning model can think for minutes before its first visible token: Claude streams `thinking_delta` frames whose thinking text may be empty, and the Responses API streams one reasoning item after another. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) recognises these frames, and the watchdog restarts its budget on each one instead of cancelling the turn. Ne eivät edelleenkään ole mallitulosteita, joten käännös, joka päättyy vain päättelyyn, raportoidaan silti tyhjäksi ja käännös, joka lopettaa päättelyn ja lähettää vain sydämenlyöntejä, laukaisee silti vahtikoiran.
 
@@ -118,6 +118,16 @@ Kiro's binary `reasoningContentEvent` frames with a non-empty signature preserve
 Nämä säilyvät, kunnes tunnistetiedot muuttuvat tai operaattori nollaa ne. Älä kirjoita päätetilojen päälle ohimenevällä jäähdytystilalla.
 
 **Laiska toipuminen:** when `rateLimitedUntil` is past, connection becomes eligible again. On successful use, `clearAccountError()` clears all error fields.
+
+### Kytkentäkohtainen jäähdytyksen opt-out (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` pitää yhteyden reititettävissä jokaisen ohimenevän vian läpi. Virhe tallennetaan edelleen (`lastError`, `errorCode`), mutta:
+
+- jatkuva jäähdytys ei koskaan tartu: `buildMergedConnectionUpdate()` `src/lib/db/providers.ts` :ssä pudottaa tulevan `rateLimitedUntil`, ohimenevän `testStatus` (`unavailable` / `rate_limited`) ja `backoffLevel` `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`) kautta, kumpi kirjoittaja on ne tuottanut; `setConnectionRateLimitUntil()` on no-op;
+- lipun ottaminen käyttöön poistaa sen, mikä oli jo olemassa, ja `clearCoolingForOptedOutConnections()` pyyhkäisee tällaiset rivit käynnistyksen yhteydessä;
+- mallin lukitukset (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex lapsi (codex/spark) jäähtymiset, yhteyslaajuinen katkaisija, yhdistelmä per yhteys jäähtymisseuranta, tilin semaforilohko ja nopeusrajoitusten hallinnan ylävirran tauot kaikki lukevat `isConnectionCoolingDisabled()`, ( 2 z `src/lib/db/providers/rateLimit.ts`).
+
+Päätetilat (`banned`, `expired`, `credits_exhausted`, `deactivated`) poistavat edelleen yhteyden, ja niin tekee myös Claude "lisäkäytön esto" (`lastErrorSource: "extra_usage"`), joka on operaattorin käytäntö eikä jäähdytys. Palveluntarjoajan laajuisiin mekanismeihin (palveluntarjoajan katkaisija, palveluntarjoajan jäähtymisikkuna) ei ole vaikutusta.
 
 ### Claude OAuth käyttöseinä: alemman prioriteetin kaista + -istuntorajoituksen nollaus
 
@@ -204,6 +214,18 @@ Regressiovartijat: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked-
 Ennen #7274: `resolveSessionAffinityTtlMs()` oli kiinteästi liitetty `0` kaikille palveluntarjoajille paitsi `codex`, joten TTL asetuksella (ja istunnon otsikoilla) ei ollut vaikutusta missään muualla, vaikka kiinnitysmekanismi ja otsikon purkaminen olivat jo palveluntarjoajan agnostikkoja. Korjaus poisti tuon aikaisen palautuksen; TTL koskee nyt yhtenäisesti jokaista palveluntarjoajaa, kun se on asetettu maailmanlaajuisesti `0` yläpuolelle.
 
 Kolmea istuntoaffiniteettiotsikkoa ei koskaan välitetä eteenpäin. — suoritukset rakentavat omat ylävirran otsikkonsa tyhjästä sen sijaan, että välittäisivät asiakasotsikoita läpi, joten tämä pysyy vain sisäisenä korrelaatiotunnuksena.
+
+### Virheensiirto peruutetun valtuustiedon jälkeen (`revokedCredentialFailover`)
+
+**Laajuus:** yksi asiakaspyyntö (jokainen yhdistelmäpyynnön kohde jakaa sen). Opt-in; poissa tai `any-account` säilyttää oletusvirheensiirron.
+
+**Tarkoitus:** kun tili vastaa peruutusluokalla 401 (`token_invalidated`, `token_revoked`, hylätty virkistystunnus, deaktivoitu tili), oletusreititin toistaa pyynnön uudelleen seuraavalla tilillä. Jos OAuth istuin jakaa yhden ylävirran työtilan (esimerkiksi useita ChatGPT Business/Team -paikkoja), se toistaa keskustelun, joka alkoi peruutetulla istuimella saman työtilan sisarusistuimella. Operaattorit, jotka mieluummin nousivat esiin 401:n, voivat rajoittaa tai poistaa käytöstä vikasiirtymän.
+
+- Asetus: `revokedCredentialFailover: { mode, providers }` — `mode` on `any-account` (oletus), `other-workspace` (ohita tilit, joilla on sama `providerSpecificData.workspaceId`, arvo Codex lähettää muodossa `chatgpt-account-id`) tai `none` (ei muuta palveluntarjoajan tiliä, asiakas saa 401:n). `providers` ohittaa `mode` tarjoajan id:n mukaan. Kaavio: `src/shared/validation/settingsSchemas.ts`; resoluutio: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Täytäntöönpano: `src/sse/handlers/chat/revokedCredentialFailover.ts` (luokitin ja pyyntöön perustuva suoja), kytketty `handleSingleModelChat` `src/sse/handlers/chat.ts`:ssä. Yhdistelmäkohteeseen, jonka vartija estää, vastataan paikallisesti `revoked_credential_failover_blocked`, pyyntöaluekoodilla, joten tiliä, jolle se ei koskaan valinnut, ei jäähdytä.
+- Vain pyynnön aikana tapahtuva vikasieto muuttuu. Peruutettu tili on edelleen merkitty `markAccountUnavailable` lla ja päivityspolulla kuten ennenkin, ja myöhempi pyyntö reititetään normaalisti. Tilejä, joilla ei ole työtilan tunnusta, ei koskaan käsitellä jakaina. käytä `none` tä, kun se on liian sallivaa.
+
+Regressiovartija: `tests/unit/revoked-credential-failover.test.ts`.
 
 ### Ainutlaatuiset hallitun istunnon yhteysvuokrasopimukset
 
@@ -322,6 +344,25 @@ malli lakkaa kasvattamasta jäähdytystä (ja lukitus poistuu) ennen ajastimen u
 `failureCount`-arvon (`Math.floor(failureCount / 2)`); kun arvo saavuttaa `0`:n, lukitusmerkintä poistetaan kokonaan. Vastineena toimiva
 `recordModelLockoutFailure()` kasvattaa lukua (ja pidentää jäähdytystä) eskalointi-ikkunan aikana tapahtuvien virheiden yhteydessä. Tämä onnistumiseen perustuva palautuminen toimii tavallisen ajastimen umpeutumisen lisäksi —
 kumpi tahansa polku voi ottaa mallin uudelleen käyttöön.
+
+### Cross-Key Model Cooldown (valinnainen, oletuksena pois päältä)
+
+**Laajuus:** palveluntarjoajan + malli, jokaisessa palveluntarjoajan connection/key ssä.
+
+**Tarkoitus:** estää yksittäisen ohimenevän tuotantokatkoksen kertomisen avainpoolin koolla. Kun useat palveluntarjoajan erilliset avaimet vastaavat samaan malliin ohimenevällä palvelinvirheellä, jäljellä olevien avainten kiertäminen vain polttaa jokaisen yrityksen samaan vikaan. Kun vartija laukeaa, se jäähdyttää mallia ALL -näppäimillä lyhyen aikaa, joten reititys etenee välittömästi sisarmalliin tai kohteeseen; muut saman toimittajan mallit pysyvät kelvollisina.
+
+**Toteutus:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), tallennettu `markAccountUnavailable()` stä `src/sse/services/auth.ts` ssä, `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` tarkastanut `open-sse/services/accountFallback.ts` ssa ja tyhjennetty `clearModelLock()` llä, `decayModelFailureCount()` (terve vastaus) ja `clearAllModelLockouts()`. `scanTransientModelLock()` ja yhdistelmäjäähdytysapu luokittelevat `cross_key_model_cooldown` syyn ohimeneväksi lyhyiden yhdistelmän uudelleenyritysten odotusten vuoksi.
+
+**Invariantit:**
+
+- Pois päältä, ellei `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (oletus `false`).
+- Matkat vain >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` jälkeen (oletus `2`)** erottuva** `connectionId`:t epäonnistuvat samassa `(provider, model)`, ja niiden kelpoisuustila on `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` ssä (oletusarvo `120000`).
+- Yksi avaimen toistuva vikaantuminen ei koskaan laukaise sitä; vikaikkuna nollautuu, kun jäähdytys laukeaa.
+- `429` ei koskaan lasketa, vaikka se olisi listattu; vain ohimenevät 5xx-koodit hyväksytään (oletus `502,503,504`).
+- Jäähdytyskesto on `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (oletus `45000`); vanheneminen on laiska ja vanhentuneet failures/entries leikataan luku- ja kirjoitusvaiheessa rajatulla kartalla, joten tila ei voi vuotaa muistia.
+- Valinnainen palveluntarjoajan suodatin: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (pilkuilla erotetut ensisijaiset tunnukset, poista = kaikki palveluntarjoajat).
+
+Regressiovartija: `tests/unit/cross-key-model-cooldown.test.ts`.
 
 **Tila:** estot säilytetään **muistissa** (prosessikohtaisissa `Map`-kokoelmissa, joiden avaimina ovat
 `ModelLockoutEntry`-merkinnät muodossa `provider:connectionId:model`, tarkasti rajatut estot muodossa
@@ -550,10 +591,7 @@ istunnon, ja ilman korjausta varajärjestelmä luokittelisi sen
 
 **Toteutus:**
 
-- Rekisteri + täsmäytin: `open-sse/config/upstreamStatusRestatement.ts` — palveluntarjoajakohtainen
-  sääntöluettelo (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`), jota käsitellään funktion
-  `applyStatusRestatement()` kautta.
+- Rekisterin + -sovitus: `open-sse/config/upstreamStatusRestatement.ts` — palveluntarjoajan sääntöluettelo (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), sovitettu `applyStatusRestatement()` kautta.
 - Kutsukohta: `providerFailure:`-lohko tiedostossa `open-sse/handlers/chatCore.ts`
   (rivin 3654 tienoilla), heti sen jälkeen kun `parseUpstreamError()` on
   jäsentänyt ylävirran vastauksen, jolla on virheen HTTP-tila
@@ -620,41 +658,8 @@ itsestään palautuvana signaalina (scope `"connection"`, syy
 tulevaa sääntöparia vastaan, jossa scope `"connection"` yhdistettäisiin
 pysyvään tilitilaan). Sitä kutsuu kaksi kuluttajaa:
 
-- **Pysyvyys** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  sen sijaan että se päätyisi passthrough-palvelun **mallikohtaiseen** estohaaraan
-  (agentrouter on `passthroughModels: true` → `hasPerModelQuota()`
-  palauttaa arvon `true`), se ottaa käyttöön **väliaikaisen yhteyden jäähdytysajan** —
-  `testStatus: "unavailable"` + `rateLimitedUntil`, ei koskaan päätetilaa
-  (`credits_exhausted`/`banned`/`expired`) — joten yhteys palautuu itsestään
-  jäähdytysajan päätyttyä eikä tunnistetietoja tarvitse palauttaa manuaalisesti.
-  Ohitetaan yhteyksillä, joiden asetuksena on `disableCooling: true` (#2997):
-  tämä poiskytkentä ohjaa sen sijaan mallikohtaiseen estoon (dokumentoitu kompromissi —
-  katso haaran yläpuolella oleva koodikommentti).
-- **Saman pyynnön yhdistelmäreititys** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): sama suoja merkitsee
-  yhteyden muistiissa pidettävään `exhaustedConnections`-joukkoon avaimella
-  `${provider}:${connectionId}`. Tämä ohittaa vain jäljellä olevan SAMAN PYYNNÖN
-  kohteen, joka _itse sisältää jo kyseisen `connectionId`-arvon_ omassa
-  kohdeobjektissaan (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` ennen `exhaustedConnections`-hakua) — tavallinen
-  malliluetteloyhdistelmä, jossa sisaruskohteet eivät sisällä omaa sidottua
-  `connectionId`-arvoa ja joka ratkaistaan vain lähetyskohtaisesti vastauksen
-  `X-OmniRoute-Selected-Connection-Id`-otsakkeesta, ei koskaan osu tähän
-  avainosumaan. Tässä yleisessä tapauksessa todellinen suoja jäljellä olevaa
-  osaa vastaan, joka käyttäisi juuri käytöstä poistettua tiliä uudelleen, EI ole
-  tämä Set-joukko — vaan yllä kuvattu pysyvyyskerros (yhteyden
-  `rateLimitedUntil` on nyt tulevaisuudessa) yhdessä tämän saman suojan kanssa,
-  joka estää `transientRateLimitedProviders`-arvon lisäämisen tähän virheeseen
-  (katso "Kaksivaiheinen suunnittelu" ja `targetExhaustion.ts`-tiedoston
-  `isAgentrouterConnectionQuotaScope`-haaran koodikommentti): koska Set-joukkoon
-  ei lisätä merkintää, `combo.ts`:n `allowRateLimitedConnection`-pakko-ohitus
-  (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) EI aktivoidu palveluntarjoajan
-  jäljellä oleville osille, joten tunnistetietojen valinnan
-  `rateLimitedUntil`-suodatin (`src/sse/services/auth.ts:1238`) toimii normaalisti
-  ja jäljellä oleva osa joko valitsee toisen, edelleen kelvollisen agentrouter-yhteyden
-  tai epäonnistuu ilman käytettävissä olevia tunnistetietoja — se ei pakota itseään
-  takaisin yhteydelle, jonka tämä haara juuri jäähdytti.
+- **Pysyvyys** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): sen sijaan, että joutuisit läpikulkupalvelun tarjoajaan** mallikohtaisesti** lukitushaara (agentrouter on `passthroughModels: true` → `hasPerModelQuota()` palauttaa `true`), se käyttää** tilapäinen yhteyden jäähdytys** — `testStatus: "unavailable"` + `rateLimitedUntil`, ei koskaan päätteen tilaa (`credits_exhausted`/`banned`/`expired`) —, joten yhteys palautuu itsestään, kun jäähdytys päättyy sen sijaan, että se vaatisi manuaalista tunnistetietojen nollausta. Ohitettu yhteyksissä `disableCooling: true` (#2997): tämä opt-out ohittaa myös mallikohtaisen lukituksen, joten yhteys pysyy reititettävissä (katso "Yhteyskohtainen jäähdytyksen opt-out" alla).
+- **Saman pyynnön yhdistelmäreititys** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): sama suoja merkitsee yhteyden muistissa olevaan `exhaustedConnections` -joukkoon, avainnoitu `${provider}:${connectionId}`. Tämä ohittaa vain jäljellä olevan SAME-REQUEST-kohteen, joka _itse jo kuljettaa täsmälleen `connectionId`_ omassa kohdeobjektissaan (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` ennen `exhaustedConnections` hakua) — yksinkertainen malliluettelo-yhdistelmä, jossa sisaruskohteet eivät kuljeta kiinnitettyä `connectionId` `X-OmniRoute-Selected-Connection-Id` vastausta omasta ja vain yhdestä lähetyksestä. osuu siihen avainotteluun. Tässä yleisessä tapauksessa todellinen suoja jäljellä olevaa jalkaa vastaan, joka käyttää juuri loppuun käytettyä tiliä, on NOT this Set —, se on yllä oleva pysyvyyskerros (yhteyden `rateLimitedUntil` on nyt tulevaisuudessa) yhdistettynä tähän samaan suojaukseen, joka estää `transientRateLimitedProviders` vian varalta (katso "Kaksivaiheinen suunnittelu" ja koodikommentti `isAgentrouterConnectionQuotaScope` -haaraan un `targetExhaustion.ts`:n kanssa): 's `combo.ts` `allowRateLimitedConnection` -salli (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) ei NOT potkaisee palveluntarjoajan jäljellä oleville jaloille, joten tunnistetietojen valinnan `rateLimitedUntil` suodatinta (`src/sse/services/auth.ts:1238`) kunnioitetaan normaalisti ja jäljelle jäävä osuus joko valitsee toisen, edelleen kelvollisen agenttireitittimen yhteyden tai epäonnistuu — se pakottaa tämän haaran takaisin liitäntään ei vain ole käytettävissä. alas.
 
 ### Kaksivaiheinen suunnittelu: tilan uudelleenilmaisu ja luokittelu
 
@@ -789,72 +794,20 @@ laajuuteen.
 
 Muutoksia tiedostoihin `chatCore.ts`, `classifyError` tai combo ei tarvita.
 
-#### Egress-ryhmitelty lukitus (#10880)
+#### Ulosmenevä lukko (#10880)
 
-Palveluntarjoajia, jotka ovat mukana `EGRESS_BUCKETED_LOCK_PROVIDERS`-luettelossa
-(opencode-perhe), käsitellään IP-ryhmiteltyinä upstream-palveluntarjoajina (opencoden
-ilmaisporras on IP-ryhmitelty, ei tilikohtainen — katso #9611): tilan 429, joka on
-luokiteltu arvoksi `quota_exhausted` **tai** `rate_limit_exceeded`, jäähdytetään kaikki
-sallitun palveluntarjoajaperheen yhteydet, joiden viimeksi tunnettu egress-IP vastaa
-epäonnistuneen yhteyden osoitetta, ennen kuin kierto voi yrittää niitä
-— näin vältetään N-1 varmasti epäonnistuvaa upstream-kutsua (sama toimintamalli kuin
-#10460/#10525). `rate_limit_exceeded` sisältyy tähän tarkoituksella:
-`markAccountUnavailable`-polulla opencode-kohtaiset säännöt eivät koskaan täsmää
-(`checkFallbackError`-funktiolle ei välitetä otsakkeita/runkotietoja, eikä opencode ole
-`FULL_TEXT_RULE_PROVIDERS`-luettelossa), joten 429, jonka rungossa on
-tilauskiintiöön liittyvä teksti ("monthly usage limit reached"), luokitellaan
-`quota_exhausted`-arvoksi kiintiötekstin varakäsittelyssä
-(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; 1 tunnin jäähdytys), ennen
-kuin `status_429`-sääntöä ehditään tarkistaa — kun taas kiintiötekstitön 429 (tavallinen
-nopeusrajoitus) luokitellaan `status_429`-säännön kautta arvoksi
-`rate_limit_exceeded`, ja se jäähdyttää edelleen IP-perheen. Sallitulle
-palveluntarjoajalle IP-ryhmitelty nopeusrajoitus on sama signaali kuin loppuun käytetty
-kiintiö. Rehelliset rajoitukset:
+`EGRESS_BUCKETED_LOCK_PROVIDERS` :n (avoin koodiperhe) palveluntarjoajia kohdellaan IP-säilötyinä ylävirtaan (avoimen koodin ilmainen taso on IP-säilötty, ei tiliryhmässä — katso #9611): status-429 -luokiteltu `quota_exhausted`** tai** `rate_limit_exceeded` jäähdyttää jokaisen sallittujen perheyhteyksien, joiden viimeinen tunnettu lähtö IP vastaa epäonnistuneen yhteyden, ennen kuin rotaatio voi yrittää niitä — välttää N-1 taattu-epäonnistunut ylävirran puhelut (sama muoto kuin #10460/#10525). `rate_limit_exceeded` on sisällytetty tarkoituksella: `markAccountUnavailable` polulla opencode-spesifiset säännöt eivät koskaan täsmää (ei headers/body ää anneta `checkFallbackError` lle, opencode ei `FULL_TEXT_RULE_PROVIDERS` ssä), joten 429, jonka rungossa on tilauskiintiöteksti ("kuukausikäyttöraja saavutettu") luokitellaan `quota_exhausted` ksi 1 cooldown-teksti, (1 `buildSubscriptionQuotaFallback` `accountFallback.ts`;) `status_429` -sääntö saavutetaan aina — ksi, kun taas kiintiötön 429 (tavallinen nopeusrajoitus) luokittelee `status_429` -säännön kautta `rate_limit_exceeded` ksi ja silti jäähdyttää IP perhettä. Sallittujen palveluntarjoajien IP-säilöity nopeusrajoitus on sama signaali kuin käytetty kiintiö. Rehelliset rajat:
 
-- **Parhaansa tekevä**: lukitus selvittää yhteyden viimeksi tunnetun `egress_ip`-arvon
-  `proxy_logs`-taulusta (24 tunnin ikkuna, synkroninen, ei välimuistia). Tyhjä välimuisti
-  (`egress_ip`-osoitetta ei ole koskaan selvitetty) tai rivin puuttuminen → vikaantunut
-  yhteys jäähdytetään edelleen haarassa (kirjataan kuten nykyäänkin), mutta sisaryhteyttä
-  ei lukita.
-- **Ei koskaan lopullinen**: jäähdytys on uusiutuva kiintiöikkuna
-  (`testStatus: "unavailable"`); pysyvää tilaa ei koskaan johdeta IP-tason signaalista.
-  `disableCooling`-yhteydet ohittavat haaran kokonaan.
-- **Lukituksen rakeisuus muuttuu sallittujen listalla olevalle perheelle**: kyseessä on
-  laajuuden muutos, ei pelkästään sisaryhteyksien optimointi. opencode on
-  `passthroughModels`-palveluntarjoaja, joten ennen tätä haaraa 429 aiheutti
-  mallikohtaisen lukituksen; nyt se aiheuttaa yhteyden jäähdytyksen — myös operaattorille,
-  joka käyttää vain yhtä yhteyttä ilman sisaryhteyksiä. Tämä on rakeisuus, jonka opencoden
-  sääntötaulukko ilmoittaa jo oikeaksi (`scope: "connection"`,
-  `providerErrorRules.ts`), mutta jota ei ole tähän mennessä koskaan noudatettu, koska
-  opencode ei kuulu joukkoon `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Haara kirjoittaa
-  vikaantuneen yhteyden jäähdytyksen ja `backoffLevel`-arvon itse, jäljitellen
-  yhteyden laajuista agentrouter-haaraa, ja palautuu — alla olevaa mallikohtaista estoa ja
-  yleistä polkua ei koskaan saavuteta.
-- **Yhdistelmä mukana**: agentrouter-haaran tavoin laajuus ohittaa tarkoituksella
-  yhdistelmäkutsujan 429-virheelle tekemän `persistUnavailableState`/`isCombo`-alennuksen.
-  Mallikohtainen lukitus ei ole tämän laajuuden heikompi muoto, vaan väärä yksikkö: se ei
-  kerro mitään ehtyneestä IP-osoitteesta, joten yhdistelmän kierto jatkaisi yhden varmasti
-  epäonnistuvan kutsun kuluttamista sisarvuorollaan.
-- **Sisaryhteyksien turvallisuus**: jo lopullisessa tilassa oleva sisaryhteys
-  (banned/credits_exhausted) tai jo pidemmässä jäähdytyksessä oleva sisaryhteys ei koskaan
-  ylikirjoitu.
-- **Yksinomainen sallittujen lista**: `EGRESS_BUCKETED_LOCK_PROVIDERS`-joukon
-  laajentaminen on omistajan nimenomainen päätös; yleistä kytkentää ei tehdä
-  (kuviot #10334/#10419). Sisaryhteyksien kysely sitoo saman sallittujen listan sen sijaan,
-  että toistaisi sen SQL-literaalina, joten sen laajentaminen pysyy yhden rivin muutoksena.
-- **Poistuvan IP-osoitteen kierto molempiin suuntiin**: hakuväli (24 tuntia) on
-  huomattavasti laajempi kuin poistuvan IP-osoitteen välimuistin TTL (5 min), joten
-  ”viimeksi tunnettu IP” on historiaa, ei nykytila. Jos yhteyden välityspalvelin kiersi
-  ikkunan aikana, lukitus voi **jättää aidosti jaetun IP-osoitteen huomaamatta** (tallennettu
-  IP-osoite on uusi, ehtymätön osoite) — ja vastaavasti se voi **jäähdyttää sisaryhteyden,
-  joka on sittemmin kiertänyt pois** ehtyneestä IP-osoitteesta. Toinen tapaus maksaa
-  kyseiselle sisaryhteydelle yhden jäähdytysikkunan; molemmat hyväksytään
-  historiapohjaisen haun parhaansa tekevinä rajoituksina.
-- **Kustannus**: kaksi rajattua `proxy_logs`-taulun läpikäyntiä (ikkuna suodatetaan
-  `idx_pl_timestamp`-indeksin kautta), vain 429-taajuudella. Uutta indeksiä ei tarvita
-  (migraatio 134, YAGNI). Mittaus tehtiin todellisen liikenteen tietokantakopiolla, joka
-  oli kooltaan kohtalainen; suuren läpimenon instanssi sisältää samassa ikkunassa
-  suhteellisesti enemmän rivejä.
+- **Paras ponnistus** : lukko ratkaisee yhteyden viimeisen tunnetun `egress_ip` :n `proxy_logs` (24 tunnin ikkuna, synkroninen, ei välimuistia). Kylmä välimuisti (lähtö IP ei koskaan tutkittu) tai ei riviä → epäonnistunutta yhteyttä jäähdyttää edelleen haara (tallennettu kuten tänään), vain yhtäkään sisarusta ei ole lukittu.
+- **Ei koskaan terminaalia** : cooldown on uusiutuva kiintiöikkuna (`testStatus: "unavailable"`); pysyvää tilaa ei koskaan johdeta IP-tason signaalista. `disableCooling` -yhteydet ohittavat haaran kokonaan.
+- **Lukitse sallittujen luettelon tarkkuuden muutokset** : tämä on laajuuden muutos, ei vain sisarusten optimointi. opencode on `passthroughModels` toimittaja, joten ennen tätä haaraa 429 tuotti MALLIkohtaisen lukituksen; se tuottaa nyt yhteyden cooldown — mukaan lukien operaattorille, joka käyttää yhtä yhteyttä ilman sisaruksia ollenkaan. Tämä on tarkkuus, jonka opencode-sääntötaulukko jo ilmoittaa oikeaksi (`scope: "connection"`, `providerErrorRules.ts`), jota ei ole toistaiseksi kunnioitettu, koska opencode ei ole `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ssä. Haara kirjoittaa viallisen yhteyden jäähtymisen + `backoffLevel` itse, peilaamalla yhteyslaajuista agenttireitittimen haaraa ja palauttaa — mallikohtaista lohkoa ja alla olevaa yleistä polkua ei koskaan saavuteta.
+- **Combo mukana** : kuten agenttireitittimen haara, alue jättää tarkoituksella huomioimatta `persistUnavailableState`/`isCombo` alennuksen, jota yhdistelmäsoittaja koskee 429:ää. Mallikohtainen lukitus ei ole tämän laajuuden heikompi muoto, se on väärä yksikkö: se ei kerro mitään tyhjennetystä IP, joten yhdistelmäkierto jatkaisi yhden sisaruksen taattua epäonnistunutta puhelua.
+- **Sisarusten turvallisuus** : sisarusta, joka on jo terminaalissa (banned/credits_exhausted) tai jo pidemmällä viilennyksellä, ei koskaan kirjoiteta päälle.
+- **Ainutlaatuinen sallittujen lista** : `EGRESS_BUCKETED_LOCK_PROVIDERS` laajentaminen on selkeä omistajan päätös; ei yleistä johdotusta (kuvio #10334/#10419). Sisaruskysely sitoo saman sallitun luettelon sen sijaan, että se toistaisi sitä SQL literaalina, joten sen laajentaminen pysyy yhden rivin muutoksena.
+- **Egress IP -kierto, molempiin suuntiin** : hakuikkuna (24h) on paljon leveämpi kuin poistumis-IP-välimuisti TTL (5 min), joten "viimeinen tunnettu IP" on historiaa, ei nykyistä tilaa. Jos yhteyden välityspalvelin pyörii ikkunan sisällä, lukko voi** neiti** aidosti jaettu IP (tallennettu IP on uusi, käyttämätön) — ja symmetrisesti se saattaa** viilentää sisarusta, joka on sittemmin kääntynyt pois** uupuneesta IP stä. Toinen tapaus maksaa sisarukselle yhden jäähdytysikkunan; molemmat ovat hyväksyttyjä parhaan ponnistelun rajoja historiaan perustuvassa haussa.
+- **Maksaa** : kaksi rajattua `proxy_logs` -skannausta (ikkunasuodatettu `idx_pl_timestamp` kautta), vain 429 taajuudella. Ei uutta indeksiä (muutto 134 YAGNI). Mitattu todellisen liikenteen DB kopiosta, joka on kohtalaisen kokoinen; suuren suorituskyvyn ilmentymä sisältää suhteellisesti enemmän rivejä samassa ikkunassa.
+
+---
 
 ## Muut joustavuusominaisuudet
 
@@ -862,7 +815,7 @@ kiintiö. Rehelliset rajoitukset:
 - **Reset-tietoinen reititys** (v3.8.0) — priorisoi yhteydet kiintiön nollausajan mukaan.
 - **Taustatilan heikkeneminen** — Responses API `background: true` on degradoitu synkronoitumaan varoituksen kanssa.
 - **Dynaaminen työkalurajan tunnistus** — luopuu palveluntarjoajista, kun työkalujen määrärajat osuvat.
-- **Hätävaraus** — ohjaa `OMNIROUTE_EMERGENCY_FALLBACK`; operaattorit voivat ohittaa sen Ominaisuusliput -sivulta ilman uudelleenkäynnistystä.
+- **Hätävaraus** — ohjaa `OMNIROUTE_EMERGENCY_FALLBACK`; operaattorit voivat ohittaa sen Ominaisuusliput -sivulta ilman uudelleenkäynnistystä. Yhdistelmäkohteet ja automaattiset anturit (hallintapaneelin tilin testi, yhdistelmä live-testi, arvioinnit) eivät koskaan ota sitä vastaan, joten testi raportoi testatun tilin oman virheen.
 
 ---
 
@@ -870,7 +823,10 @@ kiintiö. Rehelliset rajoitukset:
 
 Palveluntarjoajan katkaisija, yhteyden jäähdytys ja mallin lukitus toimivat kaikki yhdyskäytävän sisällä. Jos asiakas ei saa yhteyttä yhdyskäytävään, se saa yhteysvirheen. OmniRoute ei voi siepata tätä epäonnistumista. Asiakas päättää yrittääkö uudelleen ja minkä viestin näyttää.
 
-OmniRoute ei tällä hetkellä tarjoa asiakaspuolen varavaihtoehtoa eikä määrittele sille käytäntöä. Määritä mikä tahansa vaihtoehtoinen reitti asiakkaassa tai yhdyskäytävän edessä.
+OmniRoute epäonnistuu nopeasti eikä toimita automaattisia asiakaspuolen varatoimituksia. Pyyntöjen lähettäminen suoraan palveluntarjoajalle yhdyskäytävän ollessa pois käytöstä ohittaisi budjetit, keskeiset käytännöt, suojakaiteet ja pyyntölokit ja laskuttaisi käyttäjän omaa palveluntarjoajatiliä ilman erillistä ilmoitusta. Jos haluat käyttää asiakasohjelmaa ilman OmniRoute, vaihda se nimenomaisesti:
+
+- `omniroute config disconnect claude` (tai `codex`) osoittaa asiakkaan takaisin omalle palveluntarjoajalle. Se toimii yhdyskäytävän ollessa pysäytettynä: se muokkaa vain asiakkaan asetustiedostoa ja käyttää uudelleen `<DATA_DIR>/backups/<tool>/`:n varmuuskopioita.
+- `omniroute config reconnect claude` (tai `codex`) osoittaa asiakkaan takaisin OmniRoute, jossa asetukset on tallennettu sen ollessa yhteydessä.
 
 - `GET /api/health` tarkistaa elävyyden ilman todennusta.
 - `GET /api/health/ping` tarkistaa valmiuden, mukaan lukien vastaako tietokanta.

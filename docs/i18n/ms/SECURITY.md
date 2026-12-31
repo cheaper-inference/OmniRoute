@@ -31,12 +31,12 @@ Jika anda menemui kelemahan keselamatan dalam OmniRoute, sila laporkan dengan be
 
 ## tetingkap sokongan LTS (v3.9.x)
 
-Selepas 3.8.59 versi seterusnya ialah** 3.9.0** , yang membuka talian sokongan jangka panjang pada cawangan `stable/v3` (lihat [`ROADMAP.md`](ROADMAP.md) → "Fasa 3 — v3.9.0 LTS").
+Selepas 3.8.59 versi seterusnya ialah** 3.9.0** , yang membuka talian sokongan jangka panjang pada cawangan `stable/v3` (lihat [`ROADMAP.md`](../../../ROADMAP.md) → "Fasa 3 — v3.9.0 LTS").
 
 - **Apa yang `stable/v3` terima:** pembetulan pepijat, tampung keselamatan dan kemas kini pembekal. Ciri baharu pergi ke saluran v4; garisan LTS adalah kestabilan-diutamakan. `npm install omniroute` ( `latest` dist-tag) kekal pada v3 semasa keseluruhan kitaran v4.
-- **Tempoh tetingkap:** `stable/v3` terima** pembetulan keselamatan dan regresi kritikal selama 12 bulan selepas pemotongan 3.9.0, atau sehingga 90 hari selepas v4.0.0 diterbitkan sebagai `latest` — yang mana terkemudian** . Tarikh tamat yang terhasil direkodkan dalam nota keluaran 3.9.0 dan dalam [`ROADMAP.md`](ROADMAP.md) apabila pemotongan berlaku.
+- **Tempoh tetingkap:** `stable/v3` terima** pembetulan keselamatan dan regresi kritikal selama 12 bulan selepas pemotongan 3.9.0, atau sehingga 90 hari selepas v4.0.0 diterbitkan sebagai `latest` — yang mana terkemudian** . Tarikh tamat yang terhasil direkodkan dalam nota keluaran 3.9.0 dan dalam [`ROADMAP.md`](../../../ROADMAP.md) apabila pemotongan berlaku.
 - **Melaporkan kelemahan dalam baris LTS :** saluran yang sama seperti mana-mana versi lain — a private [GitHub Security Advisory](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), tidak pernah menjadi isu awam. Sebut versi yang anda uji (contohnya `3.9.2`); membetulkan tanah di `stable/v3` dan dialihkan ke hadapan ke v4.
-- **Garis dasar keselamatan pada pemotongan LTS :** bukti keadaan pengimbas yang diukur, pengawal laluan dan bukti kelayakan awam direkodkan dalam [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Garis dasar keselamatan pada pemotongan LTS :** bukti keadaan pengimbas yang diukur, pengawal laluan dan bukti kelayakan awam direkodkan dalam [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -236,7 +236,7 @@ Peraturan ini dikuatkuasakan oleh alat dan penyemak:
 
 Artifak npm `omniroute` yang diterbitkan menghimpunkan binaan Next.js `output: "standalone"`, yang bermaksud setiap pengendali laluan — termasuk ciri istimewa yang didokumentasikan (MITM, import Zed, Cloud Sync, penyelia perkhidmatan terbenam) — dimasukkan ke dalam cebisan `.next/server/*.js` yang diminimumkan. Pengimbas rantaian bekalan heuristik kerap memadankan corak cebisan tersebut dengan tandatangan perisian hasad.
 
-Konfigurasi pengimbas yang kami gunakan terletak di [`socket.yml`](socket.yml) pada akar repositori (format v2 Aplikasi GitHub Socket.dev — lihat <https://docs.socket.dev/docs/socket-yml>). Konfigurasi tersebut secara jelas mengecualikan direktori yang tidak diedarkan (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/`, dan sebagainya) supaya pengimbas hanya melaporkan laluan kod yang benar-benar sampai kepada pengguna terbitan — imbasan itu sendiri dijalankan oleh Aplikasi GitHub Socket yang membaca fail tersebut, bukan oleh aliran kerja dalam repositori ini.
+Konfigurasi pengimbas yang kami gunakan terletak di [`socket.yml`](../../../socket.yml) pada akar repositori (format v2 Aplikasi GitHub Socket.dev — lihat <https://docs.socket.dev/docs/socket-yml>). Konfigurasi tersebut secara jelas mengecualikan direktori yang tidak diedarkan (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/`, dan sebagainya) supaya pengimbas hanya melaporkan laluan kod yang benar-benar sampai kepada pengguna terbitan — imbasan itu sendiri dijalankan oleh Aplikasi GitHub Socket yang membaca fail tersebut, bukan oleh aliran kerja dalam repositori ini.
 
 Bagi setiap kategori penemuan, kami menyelenggarakan pengesahan penyelenggara untuk setiap penemuan:
 

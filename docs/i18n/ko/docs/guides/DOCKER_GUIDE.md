@@ -229,34 +229,34 @@ OmniRoute는 분산 속도 제한기와 공유 캐시를 지원하기 위해 Red
 docker compose up -d --scale redis=0
 ```
 
-## 프로덕션 Compose
+## 프로덕션 작성
 
-개발 환경과 함께 실행되는 격리된 프로덕션 스냅샷에는 `docker-compose.prod.yml`을 사용하세요.
+dev와 함께 실행되는 격리된 프로덕션 스냅샷의 경우 `docker-compose.prod.yml` 사용하세요.
 
-| 세부 정보          | 값                                                                                 |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| 파일               | `docker-compose.prod.yml`                                                          |
-| 기본 대시보드 포트 | `PROD_DASHBOARD_PORT=20130` (내부 `${DASHBOARD_PORT:-20128}`에 매핑)               |
-| 기본 API 포트      | `PROD_API_PORT=20131`                                                              |
-| 이미지             | `omniroute:prod` (`runner-cli` 대상에서 빌드)                                      |
-| Redis 컨테이너     | `omniroute-redis-prod` (`redis:8.6.2`, 전용 `redis-prod-data` 볼륨)                |
-| 데이터 볼륨        | `omniroute-prod-data` (명명된 볼륨, 재빌드 후에도 유지)                            |
-| 상태 검사          | `node healthcheck.mjs` + `redis-cli ping`, Redis 상태에 따라 제한되는 `depends_on` |
+| 세부 사항          | 값                                                                               |
+| ------------------ | -------------------------------------------------------------------------------- |
+| 파일               | `docker-compose.prod.yml`                                                        |
+| 기본 대시보드 포트 | `PROD_DASHBOARD_PORT=20130` (내부 `${DASHBOARD_PORT:-20128}` 에 매핑됨)          |
+| 기본 API 포트      | `PROD_API_PORT=20131`                                                            |
+| 영상               | `omniroute:prod` ( `runner-cli` 대상에서 빌드됨)                                 |
+| Redis 컨테이너     | `omniroute-redis-prod` (`redis:8.8.5`, 전용 `redis-prod-data` 볼륨)              |
+| 데이터 볼륨        | `omniroute-prod-data` (이름이 지정되고 재구축 시 지속됨)                         |
+| 상태 점검          | `node healthcheck.mjs` + `redis-cli ping`, Redis 상태에 따라 `depends_on` 제어됨 |
 
 사용 방법:
 
 ```bash
-# 프로덕션 스택 빌드 및 시작
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# 로그 스트리밍
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# 종료(볼륨 유지)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-프로덕션 스택은 개발용 compose와 병렬로 실행됩니다(컨테이너 이름, 포트 및 볼륨이 서로 다름). 따라서 프로덕션을 계속 실행한 상태로 로컬에서 작업을 이어갈 수 있습니다.
+prod 스택은 dev compose(다른 컨테이너 이름, 포트 및 볼륨)와 병렬로 실행되므로 프로덕션이 계속 진행되는 동안 로컬에서 계속 반복할 수 있습니다.
 
 ## Dockerfile 단계
 
@@ -459,10 +459,10 @@ Docker 배포용 대시보드는 `Dashboard → Endpoints`에서 한 번의 클�
 
 ## 이미지 태그
 
-| 영상                         | 꼬리표   | 크기    | 설명                                                    |
-| ---------------------------- | -------- | ------- | ------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | 제일 높은** 출판됨** 안정적인 SemVer ( git `main` 아님) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | GitOps 에 대해 이 태그 클래스를 고정하세요.             |
+| 영상                         | 꼬리표   | 크기          | 설명                                                    |
+| ---------------------------- | -------- | ------------- | ------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB 압축 | 제일 높은** 출판됨** 안정적인 SemVer ( git `main` 아님) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB 압축 | GitOps 에 대해 이 태그 클래스를 고정하세요.             |
 
 동일한 이미지가 동일한 아키텍처별 다이제스트를 사용하여 3개의 저장소에 게시됩니다. `cheaperinference/omniroute` (3.8.53부터 더 저렴한 추론 조직인 Docker Hub), `ghcr.io/cheaper-inference/omniroute` 및 레거시 `diegosouzapw/omniroute` 는 풀 기록을 유지하고 여전히 모든 릴리스를 수신합니다. 기존 `diegosouzapw/omniroute` 배포는 계속 업데이트됩니다. 이미지 이름을 전환하는 것은 선택 사항입니다. 아래 `:next` / `:next-web` 사전 출시 채널은 `diegosouzapw/omniroute` 및 GHCR 에만 게시됩니다.
 
@@ -532,14 +532,14 @@ docker compose up -d
 
 릴리스 브랜치 빌드는 절대 `latest` 이동할 수 없습니다. 적합한 안정 의미 체계 버전만이 안정 포인터를 승격할 수 있습니다. `next` 이미지는 릴리스 이미지 검사 및 CRITICAL-취약성 게이트 차단 기능을 유지합니다.
 
-**`latest` git에 대한 통화 보장이 아닙니다.** `main` 또는 활성 `release/v*` 분기의 병합된 수정 사항은 다음과 같습니다.** ~ 아니다** 안정적인 SemVer 이미지가 게시되고 게시 작업이 `:latest` ( SemVer 와 동일한 다이제스트)를 승격할 때까지 `:latest` 에서. GitHub 이미 수정 사항을 표시하는 동안 `latest` 정지된 것처럼 보이면 `:next` 당겨 릴리스 분기를 테스트하거나 SemVer 태그를 기다리세요.
+**`latest` git에 대한 통화 보장이 아닙니다.** `main` 또는 활성 `release/v*` 분기의 병합된 수정 사항은 다음과 같습니다.** ~ 아니다** 안정적인 SemVer 이미지가 게시되고 게시 작업이 `:latest` ( SemVer 와 동일한 다이제스트)를 승격할 때까지 `:latest` 에서. GitHub 이미 수정 사항을 표시하는 동안 `latest` 정지된 것처럼 보이면 `:next` 당겨 릴리스 분기를 테스트하거나 SemVer 태그를 기다리십시오.
 
-| 당신이 원하는                                                | 사용                                  |
-| ------------------------------------------------------------ | ------------------------------------- |
-| GitOps / 드리프트해서는 안되는 프로덕션                      | `:X.Y.Z` 고정(또는 이미지 다이제스트) |
-| 게시된 마구간을 따르고 각 릴리스에 대한 재생성을 허용합니다. | `:latest`                             |
-| 출시되지 않은 `release/v*` 커밋 테스트                       | `:next` (프로덕션 아님)               |
-| `main` 테스트                                                | `:main` (프로덕션 아님)               |
+| 당신이 원하는                                             | 사용                                   |
+| --------------------------------------------------------- | -------------------------------------- |
+| GitOps / 드리프트해서는 안되는 프로덕션                   | `:X.Y.Z` (또는 이미지 다이제스트) 고정 |
+| 게시된 마구간을 따르고 각 릴리스에서 재생성을 허용합니다. | `:latest`                              |
+| 출시되지 않은 `release/v*` 커밋 테스트                    | `:next` (프로덕션 아님)                |
+| `main` 테스트                                             | `:main` (프로덕션 아님)                |
 
 ## Docker의 대시보드 업데이트
 

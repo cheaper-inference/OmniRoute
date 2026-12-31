@@ -1,1 +1,0 @@
-- **fix(gemini):** The Gemini-native `/v1beta` route now carries an `http(s)` `fileData.fileUri` part to the model as a media URL instead of dropping it without a trace. Other URIs (`gs://`, Files API handles) are still dropped. ([#22834](https://github.com/cheaper-inference/OmniRoute/pull/22834))

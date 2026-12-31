@@ -31,12 +31,12 @@ Jos löydät tietoturvahaavoittuvuuden OmniRoute, ilmoita siitä vastuullisesti:
 
 ## LTS -tukiikkuna (v3.9.x)
 
-3.8.59 jälkeen seuraava versio on** 3.9.0** , joka avaa pitkän aikavälin tukilinjan `stable/v3` -haarassa (katso [`ROADMAP.md`](ROADMAP.md) → "Vaihe 3 — v3.9.0 LTS").
+3.8.59 jälkeen seuraava versio on** 3.9.0** , joka avaa pitkän aikavälin tukilinjan `stable/v3` -haarassa (katso [`ROADMAP.md`](../../../ROADMAP.md) → "Vaihe 3 — v3.9.0 LTS").
 
 - **Mitä `stable/v3` saa:** virheenkorjauksia, tietoturvakorjauksia ja toimittajapäivityksiä. Uudet ominaisuudet siirtyvät v4-kanavalle; LTS linja on vakaus ensin. `npm install omniroute` ( `latest` dist-tag) pysyy v3:ssa koko v4-jakson ajan.
-- **Ikkunan kesto:** `stable/v3` vastaanottaa** tietoturvakorjauksia ja kriittisiä regressioita 12 kuukauden ajan 3.9.0-leikkauksen jälkeen tai 90 päivää sen jälkeen, kun v4.0.0 on julkaistu `latest` — -muodossa sen mukaan kumpi on myöhempi** . Tuloksena oleva päättymispäivä kirjataan 3.9.0:n julkaisutietoihin ja [`ROADMAP.md`](ROADMAP.md), kun leikkaus tapahtuu.
+- **Ikkunan kesto:** `stable/v3` vastaanottaa** tietoturvakorjauksia ja kriittisiä regressioita 12 kuukauden ajan 3.9.0-leikkauksen jälkeen tai 90 päivää sen jälkeen, kun v4.0.0 on julkaistu `latest` — -muodossa sen mukaan kumpi on myöhempi** . Tuloksena oleva päättymispäivä kirjataan 3.9.0:n julkaisutietoihin ja [`ROADMAP.md`](../../../ROADMAP.md), kun leikkaus tapahtuu.
 - **LTS -rivin haavoittuvuuden ilmoittaminen:** sama kanava kuin mikä tahansa muu versio — yksityinen [GitHub Security Advisory](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), ei koskaan julkinen asia. Sano mitä versiota testasit (esimerkiksi `3.9.2`); korjaukset laskeutuvat `stable/v3` ja siirretään eteenpäin v4:ään.
-- **Turvallisuuden perusviiva LTS -leikkauksessa:** mitattu skannerin tila, reittivartija ja julkiset valtuustiedot tallennetaan [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Turvallisuuden perusviiva LTS -leikkauksessa:** mitattu skannerin tila, reittivartija ja julkiset valtuustiedot tallennetaan [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -241,7 +241,7 @@ ominaisuudet (MITM, Zed-tuonti, Cloud Sync, sulautettu palveluvalvoja) — pää
 vertaavat näitä osia usein haittaohjelmien allekirjoituksiin hahmontunnistuksen avulla.
 
 Käyttämämme skannerimääritys sijaitsee tietovaraston juuressa tiedostossa
-[`socket.yml`](socket.yml) (Socket.dev GitHub App -muoto v2 — katso
+[`socket.yml`](../../../socket.yml) (Socket.dev GitHub App -muoto v2 — katso
 <https://docs.socket.dev/docs/socket-yml>). Se sulkee nimenomaisesti pois
 toimitukseen kuulumattomat hakemistot (`tests/`, `_tasks/`, `_references/`, `_ideia/`,
 `_mono_repo/`, `docs/` jne.), jotta skanneri raportoi vain koodipoluista, jotka

@@ -31,12 +31,12 @@ Se você descobrir uma vulnerabilidade de segurança em OmniRoute, informe-a de 
 
 ## Janela de suporte LTS (v3.9.x)
 
-Após 3.8.59 a próxima versão é** 3.9.0** , que abre a linha de suporte de longo prazo na filial `stable/v3` (consulte [`ROADMAP.md`](ROADMAP.md) → "Fase 3 — v3.9.0 LTS").
+Após 3.8.59 a próxima versão é** 3.9.0** , que abre a linha de suporte de longo prazo na filial `stable/v3` (consulte [`ROADMAP.md`](../../../ROADMAP.md) → "Fase 3 — v3.9.0 LTS").
 
 - **O que `stable/v3` recebe:** correções de bugs, patches de segurança e atualizações de provedores. Novos recursos vão para o canal v4; a linha LTS prioriza a estabilidade. `npm install omniroute` (a tag `latest` dist) permanece na v3 durante todo o ciclo da v4.
-- **Duração da janela:** `stable/v3` recebe** correções de segurança e regressões críticas por 12 meses após o corte da versão 3.9.0 ou até 90 dias após a publicação da versão 4.0.0 como `latest` — o que ocorrer depois** . A data de término resultante é registrada nas notas de versão 3.9.0 e em [`ROADMAP.md`](ROADMAP.md) quando o corte ocorre.
+- **Duração da janela:** `stable/v3` recebe** correções de segurança e regressões críticas por 12 meses após o corte da versão 3.9.0 ou até 90 dias após a publicação da versão 4.0.0 como `latest` — o que ocorrer depois** . A data de término resultante é registrada nas notas de versão 3.9.0 e em [`ROADMAP.md`](../../../ROADMAP.md) quando o corte ocorre.
 - **Relatando uma vulnerabilidade na linha LTS :** mesmo canal que qualquer outra versão — um [aviso de segurança GitHub](https://github.com/cheaper-inference/OmniRoute/security/advisories/new) privado, nunca um problema público. Diga qual versão você testou (por exemplo `3.9.2`); as correções chegam ao `stable/v3` e são portadas para v4.
-- **Linha de base de segurança no corte LTS :** o estado medido do scanner, as provas de proteção de rota e de credencial pública são registradas em [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Linha de base de segurança no corte LTS :** o estado medido do scanner, as provas de proteção de rota e de credencial pública são registradas em [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -236,7 +236,7 @@ Estas regras são aplicadas por ferramentas e revisores:
 
 O artefato npm publicado do `omniroute` inclui a compilação Next.js com `output: "standalone"`, o que significa que todos os manipuladores de rota — incluindo funcionalidades privilegiadas documentadas (MITM, importação do Zed, Cloud Sync e supervisor de serviços integrado) — acabam em blocos minificados `.next/server/*.js`. Scanners heurísticos de cadeia de suprimentos frequentemente comparam esses blocos a padrões de assinaturas de malware.
 
-A configuração do scanner que usamos está em [`socket.yml`](socket.yml), na raiz do repositório (formato v2 do aplicativo Socket.dev para GitHub — consulte <https://docs.socket.dev/docs/socket-yml>). Ela exclui explicitamente diretórios não distribuídos (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/` etc.), para que o scanner reporte apenas caminhos de código que realmente chegam aos usuários do pacote publicado — a análise propriamente dita é acionada pelo aplicativo Socket para GitHub, que lê esse arquivo, e não por um fluxo de trabalho neste repositório.
+A configuração do scanner que usamos está em [`socket.yml`](../../../socket.yml), na raiz do repositório (formato v2 do aplicativo Socket.dev para GitHub — consulte <https://docs.socket.dev/docs/socket-yml>). Ela exclui explicitamente diretórios não distribuídos (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/` etc.), para que o scanner reporte apenas caminhos de código que realmente chegam aos usuários do pacote publicado — a análise propriamente dita é acionada pelo aplicativo Socket para GitHub, que lê esse arquivo, e não por um fluxo de trabalho neste repositório.
 
 Para cada categoria de achado, mantemos uma declaração do mantenedor específica para cada achado:
 

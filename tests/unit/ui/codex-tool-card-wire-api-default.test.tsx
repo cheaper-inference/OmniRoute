@@ -52,11 +52,12 @@ const waitFor = async (predicate: () => boolean, timeoutMs = 2000) => {
   }
 };
 
-const wireApiSelect = (container: HTMLElement): HTMLSelectElement | null =>
-  Array.from(container.querySelectorAll("select")).find((select) => {
-    const values = Array.from(select.options).map((option) => option.value);
-    return values.length === 2 && values[0] === "chat" && values[1] === "responses";
-  }) ?? null;
+const chatOption = (container: HTMLElement) => container.querySelector('option[value="chat"]');
+
+const buttonByText = (container: HTMLElement, text: string) =>
+  Array.from(container.querySelectorAll("button")).find(
+    (button) => button.textContent?.trim() === text
+  );
 
 afterEach(() => {
   for (const { container, root } of mounted.splice(0)) {
@@ -66,25 +67,23 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("CodexToolCard wire API default", () => {
-  it("restores responses after reset returns config without wire_api", async () => {
-    let statusRequests = 0;
+describe("CodexToolCard wire API", () => {
+  it("offers no chat wire API and applies no wireApi over a stored chat config", async () => {
+    const posted: Array<Record<string, unknown>> = [];
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
         const url = String(input);
-        if (url === "/api/cli-tools/codex-settings" && init?.method === "DELETE") {
+        if (url === "/api/cli-tools/codex-settings" && init?.method === "POST") {
+          posted.push(JSON.parse(String(init.body)));
           return jsonResponse({ success: true });
         }
         if (url === "/api/cli-tools/codex-settings") {
-          statusRequests += 1;
           return jsonResponse({
             installed: true,
             runnable: true,
             config:
-              statusRequests === 1
-                ? 'model = "gpt-5.6-sol"\nbase_url = "http://localhost:20128/v1"\nwire_api = "chat"\n'
-                : 'model = "gpt-5.6-sol"\n',
+              'model = "gpt-5.6-sol"\nbase_url = "http://localhost:20128/v1"\nwire_api = "chat"\n',
           });
         }
         if (url === "/api/models/alias") return jsonResponse({ aliases: {} });
@@ -114,20 +113,15 @@ describe("CodexToolCard wire API default", () => {
       );
     });
 
-    await waitFor(() => wireApiSelect(container)?.value === "chat");
-
-    const reset = Array.from(container.querySelectorAll("button")).find(
-      (button) =>
-        button.textContent?.trim() === "reset" &&
-        button.querySelector('svg.oi-icon[data-icon="restore"]') !== null
-    );
-    expect(reset).toBeDefined();
+    await waitFor(() => Boolean(buttonByText(container, "apply")));
+    expect(chatOption(container)).toBeNull();
 
     await act(async () => {
-      reset!.click();
+      buttonByText(container, "apply")!.click();
     });
-    await waitFor(() => statusRequests === 2);
+    await waitFor(() => posted.length === 1);
 
-    expect(wireApiSelect(container)?.value).toBe("responses");
+    expect(posted[0].baseUrl).toBe("http://localhost:20128/v1");
+    expect(posted[0]).not.toHaveProperty("wireApi");
   });
 });

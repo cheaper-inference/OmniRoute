@@ -3,6 +3,7 @@ import { FORMATS } from "../translator/formats.ts";
 import { STREAM_READINESS_MAX_TIMEOUT_MS } from "../config/constants.ts";
 import { hasValidUsage } from "./usageTracking.ts";
 import { hasUsefulStreamContent } from "./streamReadiness.ts";
+import { isChatGPTSubscriptionSharingQuotaFrame } from "../services/accountFallback/chatgptSubscriptionQuota.ts";
 import {
   parseSSEDataPayload,
   parseSSELine,
@@ -12,7 +13,6 @@ import {
 import { isEmptyTurnCore } from "./streamEmptyChoices.ts";
 import { sanitizeStreamingChunk } from "../handlers/responseSanitizer.ts";
 import { getAnyReasoningValue, getReadableReasoningValue } from "./reasoningFields.ts";
-import { stripInternalReasoningPlaceholder } from "./reasoningPlaceholder.ts";
 import { SYSTEM_ECHO_THRESHOLD } from "./directivePreambleStripper.ts";
 import {
   TRANSIENT_FINISH_RETRY_REASON,
@@ -23,38 +23,11 @@ import {
 /** Max upstream bytes buffered for flush-empty-retry classification (flag-gated). */
 export const FLUSH_EMPTY_RETRY_MAX_BYTES = 256_000;
 
-/**
- * Before committing a client-visible reasoning frame early, drain chunks that
- * are already queued in the same upstream burst (no network wait). This keeps
- * draft-only content, tool-rejection banners and terminal diagnostic frames in
- * the classifier when they arrive with the reasoning frame.
- */
-const REASONING_COMMIT_SETTLE_MS = 1;
-
 /** Legit empty stops (same set as `LEGIT_EMPTY_OPENAI_FINISH` in errorClassifier): a
  * turn truncated at the token limit (`length`), a tool-call turn (`tool_calls`),
  * or a filtered turn (`content_filter`) is a valid completion, not an empty-turn
  * failure — never a retry trigger. */
 const LEGIT_EMPTY_TURN_FINISH = new Set(["length", "tool_calls", "content_filter"]);
-
-/**
- * Client formats whose response projection forwards a reasoning frame to the
- * caller (reasoning_content, thinking blocks or thought parts), making that
- * frame eligible to commit the turn early (#23897). Unknown/suppressing
- * formats stay on the conservative bounded-read + retry path.
- */
-const REASONING_VISIBLE_CLIENT_FORMATS = new Set<string>([
-  FORMATS.OPENAI,
-  FORMATS.OPENAI_RESPONSES,
-  FORMATS.OPENAI_RESPONSE,
-  FORMATS.CLAUDE,
-  FORMATS.GEMINI,
-  FORMATS.ANTIGRAVITY,
-]);
-
-export function clientFormatShowsReasoning(format: string | null | undefined): boolean {
-  return typeof format === "string" && REASONING_VISIBLE_CLIENT_FORMATS.has(format);
-}
 
 /**
  * A standalone provider banner that replaces the assistant turn when the
@@ -362,11 +335,7 @@ async function drainBoundedChunks(
   maxBytes: number,
   idleMs: number,
   deadlineMs = 0,
-  opts?: {
-    targetFormat?: string;
-    sourceFormat?: string;
-    reasoningVisible?: boolean;
-  }
+  opts?: { targetFormat?: string; sourceFormat?: string }
 ): Promise<{
   chunks: Uint8Array[];
   total: number;
@@ -393,20 +362,12 @@ async function drainBoundedChunks(
   const FIRST_USEFUL_CHUNK_CADENCE = 16;
   const FIRST_USEFUL_CHUNK_BULK_BYTES = 64_000;
   let pushes = 0;
-  let reasoningSettling = false;
-  let reasoningSettleUntil = 0;
   for (;;) {
     // A single in-flight read spans idle expiries: an expired budget never
     // orphans the read that still owns the next chunk.
     if (!pending) pending = reader.read();
-    const read = reasoningSettling
-      ? await readWithinIdleBudget(pending, REASONING_COMMIT_SETTLE_MS)
-      : await readWithinIdleBudget(pending, idleMs);
+    const read = await readWithinIdleBudget(pending, idleMs);
     if (read === IDLE_READ) {
-      if (reasoningSettling) {
-        void reader.cancel().catch(() => undefined);
-        return { chunks, total, over: false, idle: false, earlyPass: true };
-      }
       // An open reasoning item means the model is still working, not stalled:
       // keep draining under the absolute ceiling instead of judging a mute
       // turn now. The counter below deliberately over-matches (unpaired adds
@@ -415,16 +376,9 @@ async function drainBoundedChunks(
         continue;
       return { chunks, total, over: false, idle: true, earlyPass: false };
     }
-    const wasSettling = reasoningSettling;
-    reasoningSettling = false;
     const { done, value } = read;
     pending = null;
-    if (done) {
-      if (wasSettling) {
-        return { chunks, total, over: false, idle: false, earlyPass: true };
-      }
-      break;
-    }
+    if (done) break;
     if (!value) continue;
     total += value.byteLength;
     if (total > maxBytes) return { chunks, total, over: true, idle: false, earlyPass: false };
@@ -450,22 +404,7 @@ async function drainBoundedChunks(
         for (const line of todo) replayParseLineQuiet(line, targetFormat, sourceFormat, probe);
         consumed = end;
       }
-      const summary = buildProbeSummary(probe);
-      if (
-        isUsefulSummary(summary, {
-          reasoningVisible: opts?.reasoningVisible === true,
-        })
-      ) {
-        if (opts?.reasoningVisible === true && summaryContentState(summary) === "empty") {
-          const now = Date.now();
-          if (reasoningSettleUntil === 0) {
-            reasoningSettleUntil = now + REASONING_COMMIT_SETTLE_MS;
-          }
-          if (now < reasoningSettleUntil) {
-            reasoningSettling = true;
-            continue;
-          }
-        }
+      if (isUsefulSummary(buildProbeSummary(probe))) {
         // Stop WITHOUT awaiting cancel: the clone is dropped and its reader
         // released in `finally`; awaiting cancel here can hang when the
         // producer only serves pull() on demand (the pending pull never
@@ -563,12 +502,7 @@ export async function readBoundedResponseOutcome(
   response: Response,
   maxBytes: number,
   idleMs = 0,
-  opts?: {
-    maxTotalMs?: number;
-    targetFormat?: string;
-    sourceFormat?: string;
-    reasoningVisible?: boolean;
-  }
+  opts?: { maxTotalMs?: number; targetFormat?: string; sourceFormat?: string }
 ): Promise<BoundedReadOutcome> {
   const clone = response.clone();
   if (!clone.body) return { kind: "skipped" };
@@ -586,11 +520,7 @@ export async function readBoundedResponseOutcome(
       maxBytes,
       idleMs,
       deadlineMs,
-      {
-        targetFormat: opts?.targetFormat,
-        sourceFormat: opts?.sourceFormat,
-        reasoningVisible: opts?.reasoningVisible,
-      }
+      { targetFormat: opts?.targetFormat, sourceFormat: opts?.sourceFormat }
     );
     if (earlyPass) {
       // Checked FIRST, before idle/over: the clone was already
@@ -659,6 +589,32 @@ export function formatBufferedVerdictLog(
   };
 }
 
+/** Retry reason of a turn ChatGPT refused because the account's plan is spent (#23854). */
+export const CHATGPT_QUOTA_RETRY_REASON = "ChatGPT Subscription Sharing usage limit reached";
+
+/**
+ * True when the buffered upstream stream ended in ChatGPT's Subscription Sharing
+ * refusal. The account is spent, so the turn may only go to another account (#23854).
+ */
+function hasChatGPTSubscriptionSharingQuotaFrame(text: string): boolean {
+  return text.split(/\r?\n\r?\n/).some(isChatGPTSubscriptionSharingQuotaFrame);
+}
+
+function classifyBufferedStreamVerdict(
+  text: string,
+  targetFormat: string,
+  clientFormat: string
+): BufferedTurnVerdict | null {
+  // A Gemini parser rejection ends the turn with a transient finish; the loop replays it once.
+  if (
+    wantsGeminiTransientFinishRetry(targetFormat, clientFormat) &&
+    textHasGeminiTransientFinish(text)
+  ) {
+    return { kind: "retry", reason: TRANSIENT_FINISH_RETRY_REASON };
+  }
+  return null;
+}
+
 /**
  * Decide from a bounded read whether the buffered turn deserves a retry: an
  * empty turn, or a stream that dropped before anything reached the client
@@ -696,13 +652,8 @@ export function judgeBufferedTurn(
       ? { kind: "pass", why: "stream dropped after the client went away" }
       : { kind: "retry", reason: "stream dropped before any output" };
   }
-  // A Gemini parser rejection ends the turn with a transient finish; the loop replays it once.
-  if (
-    wantsGeminiTransientFinishRetry(targetFormat, clientFormat) &&
-    textHasGeminiTransientFinish(read.text)
-  ) {
-    return { kind: "retry", reason: TRANSIENT_FINISH_RETRY_REASON };
-  }
+  const specialVerdict = classifyBufferedStreamVerdict(read.text, targetFormat, clientFormat);
+  if (specialVerdict) return specialVerdict;
   const summary = summarizeReplayedUpstreamTurn(read.text, targetFormat, clientFormat);
   if (!summary) return { kind: "pass", why: "turn could not be summarized" };
   // The replay path picks the rule: the direct path judges the usable output,
@@ -711,9 +662,9 @@ export function judgeBufferedTurn(
     resolveEmptyTurnReplayPath(targetFormat, clientFormat) === "direct"
       ? isMuteDirectTurn(summary)
       : isUselessEmptyTurn(summary);
-  return mute
-    ? { kind: "retry", reason: "empty turn" }
-    : { kind: "pass", why: "turn has usable content" };
+  if (!mute) return { kind: "pass", why: "turn has usable content" };
+  const spent = hasChatGPTSubscriptionSharingQuotaFrame(read.text);
+  return { kind: "retry", reason: spent ? CHATGPT_QUOTA_RETRY_REASON : "empty turn" };
 }
 
 /** Text of a bounded read, or null when the body was skipped or failed. */
@@ -731,8 +682,18 @@ type RetryCredentialSelector = (
   provider: string,
   excludeConnectionId: string | null,
   allowedConnections: string[] | null,
-  requestedModel: string | null
+  requestedModel: string | null,
+  options?: { excludeConnectionIds?: string[] | null }
 ) => Promise<unknown>;
+
+type RetryConnectionList = ReadonlySet<string> | readonly string[] | null;
+
+function normalizedConnectionIds(value: RetryConnectionList | undefined): string[] {
+  if (!value) return [];
+  return Array.from(value)
+    .filter((id) => id.trim().length > 0)
+    .map((id) => id.trim());
+}
 
 /** The routing constraints of the original selection that the retry has to keep. */
 export type RetryRouting = {
@@ -754,8 +715,9 @@ function nonEmptyIds(value: unknown): string[] | null {
  * connection that served the turn: the lease fence refuses any other connection,
  * and the others are routing constraints the retry must not escape. Otherwise
  * the connection that just returned the empty turn is excluded first, inside the
- * key's connection allowlist; when nothing else is eligible the normal selection
- * runs again, so a single slot still replays itself.
+ * key's connection allowlist; connections already marked failover-only for this
+ * request stay excluded from both picks. When nothing else is eligible the
+ * normal selection runs again, so a single untouched slot still replays itself.
  */
 export async function pickEmptyTurnRetryCredentials(
   select: RetryCredentialSelector,
@@ -763,17 +725,24 @@ export async function pickEmptyTurnRetryCredentials(
     provider: string;
     model: string | null;
     current: Record<string, unknown>;
+    usedConnectionIds?: RetryConnectionList;
   }
 ): Promise<Record<string, unknown> | null> {
   if (input.leased || input.forcedConnectionId || nonEmptyIds(input.apiKey?.allowedQuotas)) {
     return input.current;
   }
   const allowed = nonEmptyIds(input.apiKey?.allowedConnections);
+  const usedIds = normalizedConnectionIds(input.usedConnectionIds);
+  const used = new Set(usedIds);
   const pick = async (excludeConnectionId: string | null) => {
     const creds = asRecord(
-      await select(input.provider, excludeConnectionId, allowed, input.model).catch(() => null)
+      await select(input.provider, excludeConnectionId, allowed, input.model, {
+        excludeConnectionIds: usedIds,
+      }).catch(() => null)
     );
-    return creds?.connectionId ? creds : null;
+    const connectionId = typeof creds?.connectionId === "string" ? creds.connectionId : null;
+    if (!connectionId || used.has(connectionId)) return null;
+    return creds;
   };
   const currentId =
     typeof input.current.connectionId === "string" ? input.current.connectionId : null;
@@ -980,13 +949,9 @@ function buildProbeSummary(probe: ProbeAccum): EmptyTurnSummary {
 }
 
 /**
- * Pure early-stop predicate: true once an incremental summary carries usable
- * content, a tool call, or a client-visible reasoning frame (#23897).
- *
- * Reasoning frames are valid output: the transform forwards them as
- * `reasoning_content` deltas, so holding the buffered turn until completion
- * would keep a usable frame from the client for the whole upstream tail. Once
- * any such frame has reached the client the turn must not be retried as empty.
+ * Pure early-stop predicate: true when an incremental
+ * summary already carries usable content or a tool call. Reasoning-only
+ * never stops (judged by the idle branch + `isUselessEmptyTurn`).
  * Pure read of the summary — never throws on a well-formed summary.
  *
  * #17461: draft-only content (`<summary>`/`<analysis>` markup) is not usable
@@ -995,30 +960,16 @@ function buildProbeSummary(probe: ProbeAccum): EmptyTurnSummary {
  * can still become one) is likewise not usable, so the completed-turn
  * classifier has to see it to arm the empty-turn retry.
  */
-type SummaryContentState = "usable" | "held" | "empty";
-
-function summaryContentState(summary: EmptyTurnSummary): SummaryContentState {
-  if (summary.toolCallsPresent) return "usable";
-  const text = typeof summary.contentText === "string" ? summary.contentText : "";
-  if (!text.trim()) return "empty";
-  const { stripped, hasSubstantialBlock } = stripCompleteDraftBlocks(text);
-  if (hasSubstantialBlock) return "usable";
-  const remaining = stripped.trim();
-  if (!remaining || hasUndecidedDraftPrefix(stripped)) return "held";
-  if (isToolRejectionBannerOrPrefix(remaining)) return "held";
-  return "usable";
-}
-
-export function isUsefulSummary(
-  summary: EmptyTurnSummary | null,
-  options: { reasoningVisible?: boolean } = {}
-): boolean {
+export function isUsefulSummary(summary: EmptyTurnSummary | null): boolean {
   if (!summary) return false;
-  const content = summaryContentState(summary);
-  if (content === "usable") return true;
-  if (content === "held" || options.reasoningVisible !== true) return false;
-  const reasoning = typeof summary.reasoningText === "string" ? summary.reasoningText : "";
-  return stripInternalReasoningPlaceholder(reasoning).trim().length > 0;
+  if (summary.toolCallsPresent) return true;
+  const text = typeof summary.contentText === "string" ? summary.contentText : "";
+  if (!text.trim()) return false;
+  const { stripped, hasSubstantialBlock } = stripCompleteDraftBlocks(text);
+  if (hasSubstantialBlock) return true;
+  const remaining = stripped.trim();
+  if (!remaining || hasUndecidedDraftPrefix(stripped)) return false;
+  return !isToolRejectionBannerOrPrefix(remaining);
 }
 
 /**

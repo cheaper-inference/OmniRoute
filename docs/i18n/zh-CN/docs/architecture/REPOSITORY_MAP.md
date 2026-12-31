@@ -487,11 +487,10 @@ scripts/
 | `ci/toolchain.json`                      | CI工具链版本                                                                         |
 | `quality/quality-baseline.json`          | 多指标棘轮基线（覆盖、警告、重复……）                                                 |
 | `quality/*-baseline.json`                | 各个门的冻结基线（复杂性、重复、文件大小、类型检查切片、测试发现……）                 |
-| `quality/*-allowlist.json`               | 限制许可名单（依赖项、许可证、 AI归因、遗忘兄弟测试等）                              |
+| `quality/*-allowlist.json`               | 门允许列表（依赖项、许可证、 AI归因、被遗忘的兄弟测试……）                            |
 | `quality/eslint-suppressions.json`       | `npm run lint`应用的冻结ESLint抑制                                                   |
 | `quality/gate-manifest.json`             | `scripts/quality/gate-manifest.mjs`检查的登机口清单                                  |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts`检疫库存                                                |
-| `quality/skill-templates/`               | 由`scripts/quality/check-skill-contract.mjs`检查的规范SKILL.md模板                   |
 | `quality/release-acceptance.schema.json` | 发布-接受证据模式—请参阅[QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md) |
 | `release/`                               | 变更日志协调和 wreq-js 本机清单、许可证清单和通知                                    |
 

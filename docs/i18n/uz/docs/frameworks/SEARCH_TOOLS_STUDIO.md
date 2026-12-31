@@ -99,13 +99,27 @@ gacha bo'ylab bir xil query/URL ishlaydi** 4 ta provayder parallel ravishda** (D
 
 ## Provayderlar katalogi
 
+### DeepSeek Qidirish va olish
+
+The**DeepSeek qidiruvi** karta tegishli** Provayderlarni qidirish** `/dashboard/providers` da, Qidiruv va Fetch imkoniyatlari bilan. DeepSeek chat modelidan mustaqil APIs mustaqil DeepSeek vositalaridan foydalanadi. `deepseek-search` ga DeepSeek API kalitini qo‘shing yoki qidiruv va olish marshrutlariga faol `deepseek` chat ulanishidan foydalanishiga ruxsat bering. API-kalitli ulanish cheklovlari hali ham ushbu zaxira uchun amal qiladi.
+
+`POST /v1/search` faqat so'rov unga nom berganda DeepSeek Search-dan foydalanadi. `provider` so'rov, hatto DeepSeek ulanishi faol bo'lsa ham, boshqa qidiruv provayderlari orasidan tanlashda davom etadi.
+
+`provider: "deepseek-search"` `POST /v1/search` yoki `POST /v1/web/fetch` bilan foydalaning (mavjud MCP veb vositalari orqali ham mavjud). Qidiruv qo'shimcha ravishda `deepseek` taxallus so'rovini qabul qiladi. Qidiruv veb-natijalarni, 1–50 ta natijalarni va 1–128 Unicode belgilaridan iborat soʻrovlarni, shu jumladan filtrlarni qoʻllab-quvvatlaydi. `domain_filter`, `language` va day/week/month/year `time_range` xaritasi operatorlarni so'rash uchun. Mavjud so'rov operatorlari saqlanadi. `provider_options` `need_content`, `ori_question` va IP-ga asoslangan `localization` qo'llab-quvvatlaydi; `content_options.full_page` `need_content` ham faollashtiradi.
+
+Mamlakat, sahifalash ofseti, soatlik diapazonlar va `content_options.max_characters` jimgina e'tibordan chetda qolmaydi. Fetch HTTP(S) URLs o‘rnatilgan hisob ma’lumotlarisiz qabul qiladi, faqat Markdownni qaytaradi, qaytarilgan kontentni 100 000 belgidan kattaroq qilib qo‘yadi va skanerlash chuqurligini yoki selektorlarni kutishni qo‘llab-quvvatlamaydi. Ikkala yuqori oqim so'nggi nuqtalari ham o'rnatilgan va API kalitini himoya qilish uchun qayta yo'naltirishlar o'chirilgan.
+
+Har bir muvaffaqiyatli bo'sh bo'lmagan yuqori oqim so'rovi xarajatlari** $0,00075** , natijalar sonidan mustaqil. Bo'sh qidiruv natijalari va muvaffaqiyatsizliklar nolga teng; keshlangan qidiruv javoblari boshqa yuqori oqim qo'ng'iroqlarini amalga oshirmaydi. Bu mustaqil API narxi: DeepSeek server tomonidagi asboblar orqali ishlaydigan modelni qidirish har bir so'rov uchun hisoblanmaydi (faqat model tokenlari). [Rasmiy Search & Fetch qoʻllanmasiga](https://api-docs.deepseek.com/guides/search/) qarang.
+
+### Katalog javobi
+
 `ProviderCatalog.tsx` `GET /api/search/providers` dan to‘liq provayderlar ro‘yxatini ochib beradi (F4 da kengaytirilgan, olib keluvchi provayderlarni o‘z ichiga oladi):
 
 | `kind` | `"search"` (24 ta provayder) yoki `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, eenable-search) |
 
 Holati shunday** so'rov vaqtida olingan** hisob ma'lumotlari mavjudligini va barcha kalitlar hozirda sovutish rejimida ekanligini tekshirish orqali.
 
-`codex-search` (Codex Web Search) ning o‘ziga xos kaliti yo‘q: u ulangan Codex (ChatGPT) hisobini qayta ishlatadi, shuning uchun har bir qidiruv ChatGPT obuna kvotasini sarflaydi va taxminan 10–40 soniya vaqt oladi. So'rov uni nomlaganda ishlaydi; avtomatik tanlash uchun `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` xususiyati bayrog'i kerak (sukut bo'yicha o'chirilgan).
+`codex-search` (Codex Web Search) ning oʻziga xos kaliti yoʻq: u bogʻlangan Codex (ChatGPT) hisobini qayta ishlatadi, shuning uchun har bir qidiruv ChatGPT obuna kvotasini sarflaydi va taxminan 10–40 soniya vaqt oladi. So'rov unga nom berganda ishlaydi; avtomatik tanlash uchun `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` xususiyat bayrog'i kerak (sukut bo'yicha o'chirilgan).
 
 ---
 

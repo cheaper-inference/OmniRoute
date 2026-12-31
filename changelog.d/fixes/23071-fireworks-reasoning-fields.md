@@ -1,1 +1,0 @@
-- **fix(executors):** keep replayed `messages[].reasoning_content` on Fireworks while stripping the mirrored `messages[].reasoning`. When both `reasoning_effort` and `thinking` are set, send only `reasoning_effort`. ([#23071](https://github.com/cheaper-inference/OmniRoute/pull/23071))
