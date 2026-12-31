@@ -1,0 +1,1 @@
+- **fix(sse):** with response masking on, a streamed reply to a request that asks for `logprobs` no longer comes back with its text repeated. While masking is on, `logprobs` is returned empty, with and without streaming ([#25170](https://github.com/cheaper-inference/OmniRoute/pull/25170))
