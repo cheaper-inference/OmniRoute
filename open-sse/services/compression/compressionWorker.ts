@@ -43,17 +43,20 @@ function runStackedJob(
   return adapter.adapted ? { ...result, body: adapter.restore(result.body) } : result;
 }
 
-function runCompressContextJob(job: CompressionWorkerJob): unknown {
-  const targetBody = job.body as Record<string, unknown> | null | undefined;
-  if (targetBody && Array.isArray(targetBody.messages) && job.options?.messageMeta) {
-    applyCompressionMessageSymbols(targetBody.messages, job.options.messageMeta);
+/** The other half of the pool's transfer: restore the adapter symbols, run, send them back. */
+function withMessageSymbols(
+  job: CompressionWorkerJob,
+  run: (body: Record<string, unknown>) => { body?: Record<string, unknown> }
+): unknown {
+  const body = job.body as Record<string, unknown>;
+  if (Array.isArray(body?.messages) && job.options?.messageMeta) {
+    applyCompressionMessageSymbols(body.messages, job.options.messageMeta);
   }
-  const compressed = compressContext(targetBody, job.options);
-  const resultMeta =
-    compressed.body && Array.isArray(compressed.body.messages)
-      ? extractCompressionMessageSymbols(compressed.body.messages)
-      : null;
-  return resultMeta ? { ...compressed, messageMeta: resultMeta } : compressed;
+  const result = run(body);
+  const messageMeta = Array.isArray(result.body?.messages)
+    ? extractCompressionMessageSymbols(result.body.messages)
+    : null;
+  return messageMeta ? { ...result, messageMeta } : result;
 }
 
 function dispatchWorkerJob(
@@ -70,15 +73,15 @@ function dispatchWorkerJob(
     );
   }
   if (job.mode === "compressContext") {
-    return runCompressContextJob(job);
+    return withMessageSymbols(job, (body) => compressContext(body, job.options));
   }
-  const body = job.body as Record<string, unknown>;
-  if (job.options?.engineStep === "ultra") {
-    return ultraEngine.apply(body, job.options);
+  const { mode, options } = job;
+  if (options?.engineStep === "ultra") {
+    return withMessageSymbols(job, (body) => ultraEngine.apply(body, options));
   }
-  return job.mode === "stacked"
-    ? runStackedJob(job, onEngineStep)
-    : applyCompression(body, job.mode, job.options);
+  return withMessageSymbols(job, (body) =>
+    mode === "stacked" ? runStackedJob(job, onEngineStep) : applyCompression(body, mode, options)
+  );
 }
 
 if (!parentPort) throw new Error("compressionWorker must run in a worker thread");

@@ -71,6 +71,7 @@ type KiroToolResultPath = {
 };
 
 export interface CompressionMessageSymbolMeta {
+  codexItem?: CodexResponseItemMeta;
   inputIndex?: number;
   developerRoleNormalized?: boolean;
   kiroToolResultPath?: KiroToolResultPath;
@@ -84,7 +85,9 @@ function readMessageSymbolMeta(message: unknown): CompressionMessageSymbolMeta |
   const developerRoleNormalized = m[DEVELOPER_ROLE_NORMALIZED] === true ? true : undefined;
   const kiroToolResultPath = m[KIRO_TOOL_RESULT_PATH];
   if (inputIndex === undefined && !developerRoleNormalized && !kiroToolResultPath) return null;
+  const codexItem = (m as CodexMessageLike)[CODEX_RESPONSE_ITEM_META];
   return {
+    ...(codexItem ? { codexItem } : {}),
     ...(inputIndex !== undefined ? { inputIndex } : {}),
     ...(developerRoleNormalized ? { developerRoleNormalized } : {}),
     ...(kiroToolResultPath ? { kiroToolResultPath } : {}),
@@ -113,7 +116,8 @@ export function applyCompressionMessageSymbols(
     const entry = meta[i];
     const msg = messages[i];
     if (!entry || !isRecord(msg)) continue;
-    const target = msg as MessageLike;
+    const target = msg as CodexMessageLike;
+    if (entry.codexItem) target[CODEX_RESPONSE_ITEM_META] = entry.codexItem;
     if (entry.inputIndex !== undefined) target[COMPRESSION_INPUT_INDEX] = entry.inputIndex;
     if (entry.developerRoleNormalized) target[DEVELOPER_ROLE_NORMALIZED] = true;
     if (entry.kiroToolResultPath) target[KIRO_TOOL_RESULT_PATH] = entry.kiroToolResultPath;
