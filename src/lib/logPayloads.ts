@@ -519,10 +519,24 @@ export function redactPayload(payload: unknown): unknown {
   return redacted;
 }
 
-/** The kept copy leaves out the logprobs that the client does not get either. */
-const keptNode = <T>(node: T): T => (rewritesPiiResponses() ? withoutLogprobs(node) : node);
+// The input of a tool call. The names in there belong to the tool, not to the reply.
+const TOOL_INPUT_KEYS = new Set(["args", "arguments", "input"]);
 
-function sanitizePayloadPIIWalk(payload: unknown): unknown {
+function isReply(node: JsonRecord): boolean {
+  return (
+    Array.isArray(node.choices) ||
+    Array.isArray(node.output) ||
+    (typeof node.type === "string" && node.type.startsWith("response."))
+  );
+}
+
+/** The kept copy of a reply leaves out the logprobs that the client does not get either. */
+function keptNode(node: object, inToolInput: boolean): object {
+  if (inToolInput || !isReply(node as JsonRecord) || !rewritesPiiResponses()) return node;
+  return withoutLogprobs(node);
+}
+
+function sanitizePayloadPIIWalk(payload: unknown, inToolInput = false): unknown {
   if (typeof payload === "string") {
     return sanitizePII(payload, PII_STORED).text;
   }
@@ -533,12 +547,12 @@ function sanitizePayloadPIIWalk(payload: unknown): unknown {
     return describeOpaqueBinary(payload);
   }
   if (Array.isArray(payload)) {
-    return payload.map(sanitizePayloadPIIWalk);
+    return payload.map((item) => sanitizePayloadPIIWalk(item, inToolInput));
   }
 
   const sanitized: JsonRecord = {};
-  for (const [key, value] of Object.entries(keptNode(payload))) {
-    sanitized[key] = sanitizePayloadPIIWalk(value);
+  for (const [key, value] of Object.entries(keptNode(payload, inToolInput))) {
+    sanitized[key] = sanitizePayloadPIIWalk(value, inToolInput || TOOL_INPUT_KEYS.has(key));
   }
   return sanitized;
 }
@@ -551,7 +565,8 @@ function yieldToEventLoop(): Promise<void> {
 
 async function sanitizePayloadPIIWalkNodeAsync(
   node: unknown,
-  state: { charBudget: number }
+  state: { charBudget: number },
+  inToolInput = false
 ): Promise<unknown> {
   if (typeof node === "string") {
     state.charBudget += node.length;
@@ -573,14 +588,15 @@ async function sanitizePayloadPIIWalkNodeAsync(
       if ((i & 15) === 15) {
         await yieldToEventLoop();
       }
-      out[i] = await sanitizePayloadPIIWalkNodeAsync(node[i], state);
+      out[i] = await sanitizePayloadPIIWalkNodeAsync(node[i], state, inToolInput);
     }
     return out;
   }
 
   const sanitized: JsonRecord = {};
-  for (const [key, value] of Object.entries(keptNode(node))) {
-    sanitized[key] = await sanitizePayloadPIIWalkNodeAsync(value, state);
+  for (const [key, value] of Object.entries(keptNode(node, inToolInput))) {
+    const toolInput = inToolInput || TOOL_INPUT_KEYS.has(key);
+    sanitized[key] = await sanitizePayloadPIIWalkNodeAsync(value, state, toolInput);
   }
   return sanitized;
 }

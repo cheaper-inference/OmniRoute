@@ -304,6 +304,21 @@ test("the copy kept in the log has no logprobs while the reply is masked", async
   });
 });
 
+test("a log keeps a tool field named logprobs, whatever the format of the call", async () => {
+  const data = { logprobs: [1, 2], choices: [{ logprobs: [3] }], output: [{ content: [4] }] };
+  const payload = {
+    tools: [{ name: "plot", input_schema: { properties: { logprobs: { type: "array" } } } }],
+    messages: [{ role: "assistant", content: [{ type: "tool_use", name: "plot", input: data }] }],
+    contents: [{ role: "model", parts: [{ functionCall: { name: "plot", args: data } }] }],
+    message: { tool_calls: [{ function: { name: "plot", arguments: data } }] },
+  };
+  await withFlags({ PII_RESPONSE_SANITIZATION: "true" }, async () => {
+    for (const protect of [protectPayloadForLog, protectPayloadForLogAsync]) {
+      assert.deepEqual(await protect(payload), payload);
+    }
+  });
+});
+
 test("warn mode only reports: the stream keeps its bytes, logprobs included", async () => {
   await withFlags(
     { PII_RESPONSE_SANITIZATION: "true", PII_RESPONSE_SANITIZATION_MODE: "warn" },
