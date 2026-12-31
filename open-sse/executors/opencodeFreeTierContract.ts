@@ -31,6 +31,7 @@
  * for JSON, reusing the shared event-stream parsers.
  */
 import { isLoopbackHostname } from "../utils/urlHost.ts";
+import { satisfiesOpencodeUserAgentContract } from "../utils/opencodeHeaders.ts";
 import { parseSSEToOpenAIResponse, parseSSEToResponsesOutput } from "../handlers/sseParser.ts";
 import { readSyncedOpencodeFamilyModelIds } from "@/lib/db/models";
 import { getModelCatalogCacheVersion } from "@/lib/db/readCache";
@@ -790,12 +791,27 @@ function prepareRelayRequest<T>(
   provider: string,
   model: string,
   session: string | undefined,
-  origin: object | undefined
+  origin: object | undefined,
+  clientUserAgent?: string
 ): { body: T; attempt: FreeTierContractAttempt } | null {
   if (!freeTierRelayUrl() || (requestFormat !== "openai" && requestFormat !== null)) return null;
+  const clientTools = clientToolsOf(body);
+  // #25042: real OpenCode clients (e.g. OpenCode 2.x) already supply their own
+  // system prompt and tools; do not prepend the 1.19.5 prompt or inject extra tools.
+  if (satisfiesOpencodeUserAgentContract(clientUserAgent)) {
+    const attempt: FreeTierContractAttempt = {
+      provider,
+      model,
+      session,
+      borrowed: false,
+      clientToolNames: clientTools.names,
+      clientParameters: clientTools.parameters,
+    };
+    if (isTrackable(origin)) rememberAttempt(origin, attempt);
+    return { body: withStreaming(body, false), attempt };
+  }
   const canonical = applyCanonicalRelayContract(body, model);
   if (!canonical) return null;
-  const clientTools = clientToolsOf(body);
   const attempt: FreeTierContractAttempt = {
     provider,
     model,
@@ -817,7 +833,8 @@ export function prepareFreeTierRequest<T>(
   model: string,
   session?: string,
   origin?: object,
-  v2Fingerprint = false
+  v2Fingerprint = false,
+  clientUserAgent?: string
 ): { body: T; attempt: FreeTierContractAttempt | null } {
   const clientTools = clientToolsOf(body);
   const clientToolNames = clientTools.names;
@@ -825,7 +842,15 @@ export function prepareFreeTierRequest<T>(
     if (isTrackable(origin)) forgetAttempt(origin);
     return { body, attempt: null };
   }
-  const relayed = prepareRelayRequest(body, requestFormat, provider, model, session, origin);
+  const relayed = prepareRelayRequest(
+    body,
+    requestFormat,
+    provider,
+    model,
+    session,
+    origin,
+    clientUserAgent
+  );
   if (relayed) return relayed;
   const eligible = isTrackable(origin) && clientToolNames.length === 0;
   const key = eligible ? shapeKeyOf(provider, model, body) : "";

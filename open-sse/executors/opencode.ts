@@ -384,6 +384,7 @@ export class OpencodeExecutor extends BaseExecutor {
    */
   private _formatFallback: string | null = null;
   private _sessionFallback: string | undefined;
+  private _userAgentFallback: string | undefined;
   get _requestFormat(): string | null {
     return currentRequestContext()?.format ?? this._formatFallback;
   }
@@ -400,6 +401,15 @@ export class OpencodeExecutor extends BaseExecutor {
     const context = currentRequestContext();
     if (context) context.session = value;
     else this._sessionFallback = value;
+  }
+  private get _clientUserAgent(): string | undefined {
+    const context = currentRequestContext() as { userAgent?: string } | undefined;
+    return context ? context.userAgent : this._userAgentFallback;
+  }
+  private set _clientUserAgent(value: string | undefined) {
+    const context = currentRequestContext() as { userAgent?: string } | undefined;
+    if (context) context.userAgent = value;
+    else this._userAgentFallback = value;
   }
   private _surface = (credentials?: ProviderCredentials | null) =>
     surfaceForBaseUrls(credentials?.providerSpecificData?.baseUrl, this.config?.baseUrl);
@@ -1618,6 +1628,7 @@ export class OpencodeExecutor extends BaseExecutor {
     );
 
     this._clientSession = clientSuppliedOpencodeSession(clientHeaders, body);
+    this._clientUserAgent = clientHeaders?.["user-agent"] ?? clientHeaders?.["User-Agent"];
     if (clientHeaders || cliDefaults) {
       forwardOpencodeClientHeaders(headers, clientHeaders ?? {}, {
         synthesizeRequestId: true,
@@ -1727,7 +1738,8 @@ export class OpencodeExecutor extends BaseExecutor {
       model,
       this._clientSession,
       body as object,
-      isOpencodeV2ClientFingerprintEnabled()
+      isOpencodeV2ClientFingerprintEnabled(),
+      this._clientUserAgent
     );
     modifiedBody = prepared.body;
     // #22460: opencode-go's chat surface rejects replayed assistant `reasoning_details`
