@@ -102,6 +102,7 @@ import { RequestBodyTooLargeError } from "@/shared/middleware/bodySizeGuard";
 import { EditComboLookupError, readEditBody, readEditInput, type EditInput } from "./editInput.ts";
 import { enforceApiKeyPolicyWithScope } from "@/app/api/v1/_shared/keyScopedRoute";
 import { serveMinimaxH3 } from "@/lib/images/minimaxH3Route";
+import { isMinimaxH3 } from "@omniroute/open-sse/handlers/imageGeneration/providers/minimaxH3Request.ts";
 import {
   agnesComboReferenceRejection,
   agnesEditValidationError,
@@ -340,7 +341,11 @@ function classifyImageEditTarget(
     if (isBuiltinOpenAIEditProvider(providerConfig)) {
       return isBuiltinOpenAIEditModel(parsed.model) ? { credKey: providerConfig.id } : null;
     }
-    if (isSupportedBuiltinEditFormat(parsed, providerConfig)) {
+    // Keep H3 until key scoping so it cannot silently fall through to another provider.
+    if (
+      isMinimaxH3(parsed.provider, parsed.model) ||
+      isSupportedBuiltinEditFormat(parsed, providerConfig)
+    ) {
       return parsed.provider ? { credKey: parsed.provider } : null;
     }
     // Other built-in providers do not expose an OpenAI-compatible edit endpoint.
@@ -834,6 +839,12 @@ async function resolveScopedEditCombo(request: Request, comboName: string, combo
   }
   const scoped = await scopeComboTargetsForKey(editTargets, keyScope, comboName);
   if (scoped.rejection) return scoped.rejection;
+  if (scoped.targets.some(({ parsed }) => isMinimaxH3(parsed.provider, parsed.model))) {
+    return errorResponse(
+      HTTP_STATUS.BAD_REQUEST,
+      "Use a direct MiniMax H3 image model outside a combo"
+    );
+  }
   const resolveCredentials = (_provider: string, target: EditComboTarget) =>
     getProviderCredentialsWithQuotaPreflight(
       target.credKey,

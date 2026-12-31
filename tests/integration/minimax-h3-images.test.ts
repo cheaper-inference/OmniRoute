@@ -1024,6 +1024,26 @@ test("a failed edit combo lookup cannot fall through to a paid H3 request", asyn
   assert.equal(requests.length, 0);
 });
 
+test("an H3 edit combo cannot fall through to a billable OpenRouter target", async () => {
+  const other = await h.seedConnection("openrouter");
+  assert.ok(other);
+  const auth = await h.seedApiKey({
+    noLog: true,
+    allowedConnections: [cnId, intlId, String(other.id)],
+  });
+  const backup = "openrouter/google/gemini-3.1-flash-image-preview";
+  respond = () => Response.json({ data: [{ b64_json: png.toString("base64") }] });
+  for (const [index, target] of [cn, fast].entries()) {
+    const name = `unsafe-h3-edit-${index}`;
+    await h.combosDb.createCombo({ name, strategy: "priority", models: [target, backup] });
+    invalidateDbCache();
+    const response = await post({ model: name, prompt, image: dataUri }, "images/edits", auth.key);
+    assert.equal(response.status, 400);
+    assert.match(await response.text(), /direct MiniMax H3/);
+    assert.equal(requests.length, 0);
+  }
+});
+
 test("a stored edit combo takes precedence over an H3 model for JSON and multipart images", async () => {
   const other = await h.seedConnection("openrouter");
   assert.ok(other);
