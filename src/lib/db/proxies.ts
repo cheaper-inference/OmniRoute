@@ -593,6 +593,16 @@ export async function getProxyAssignments(filters?: { proxyId?: string; scope?: 
   }
 }
 
+/** The proxy of an API key is a column of the key, not an assignment row. */
+export function getApiKeyIdsUsingProxy(proxyId: string): string[] {
+  const db = getDbInstance();
+  ensureApiKeyFallbackColumns(db);
+  const rows = db
+    .prepare("SELECT id FROM api_keys WHERE proxy_id = ? ORDER BY rowid")
+    .all(proxyId) as Array<{ id: string }>;
+  return rows.map((row) => row.id);
+}
+
 export async function getProxyWhereUsed(proxyId: string) {
   const db = getDbInstance();
   const rows = db
@@ -641,12 +651,7 @@ export async function getProxyWhereUsed(proxyId: string) {
     });
   }
 
-  // The proxy of an API key is a column of the key, not an assignment row.
-  ensureApiKeyFallbackColumns(db);
-  const keyRows = db
-    .prepare("SELECT id FROM api_keys WHERE proxy_id = ? ORDER BY rowid")
-    .all(proxyId) as Array<{ id: string }>;
-  const apiKeyIds = keyRows.map((row) => row.id);
+  const apiKeyIds = getApiKeyIdsUsingProxy(proxyId);
 
   return {
     count: rows.length + accountReferenceCount + apiKeyIds.length,

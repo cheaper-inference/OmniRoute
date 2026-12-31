@@ -13,6 +13,9 @@ const core = await import("../../src/lib/db/core.ts");
 const proxiesDb = await import("../../src/lib/db/proxies.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const { handleProxyDelete } = await import("../../src/lib/api/proxyRegistryRouteHandlers.ts");
+const assignmentsRoute = await import("../../src/app/api/settings/proxies/assignments/route.ts");
+const { loadAllProxyUsage, loadProxyUsage } =
+  await import("../../src/app/(dashboard)/dashboard/settings/components/proxyRegistryData.ts");
 
 test.after(() => {
   core.resetDbInstance();
@@ -69,4 +72,30 @@ test("the proxy can be deleted after the key lets it go, or with force", async (
 
   assert.equal((await remove(forced)).status, 409);
   assert.equal((await remove(forced, "&force=1")).status, 200);
+});
+
+test("the proxy list counts the API keys that use a proxy", async (t) => {
+  t.mock.method(globalThis, "fetch", (input: string, init?: RequestInit) =>
+    assignmentsRoute.GET(new Request(new URL(input, "http://localhost"), init))
+  );
+  const unused = await newProxy(5);
+  const used = await newProxy(6);
+  const key = await apiKeysDb.createApiKey("third", "machine-test");
+  await apiKeysDb.updateApiKeyPermissions(key.id, { proxyId: used });
+
+  type Usage = Record<string, { count: number; assignments: unknown[] }>;
+  let usage: Usage = {};
+  const setUsage = (next: Usage | ((previous: Usage) => Usage)) => {
+    usage = typeof next === "function" ? next(usage) : next;
+  };
+  await loadAllProxyUsage([unused, used], setUsage);
+  assert.deepEqual(usage, {
+    [unused]: { count: 0, assignments: [] },
+    [used]: { count: 1, assignments: [] },
+  });
+
+  await proxiesDb.assignProxyToScope("provider", "openai", used);
+  await loadProxyUsage(used, setUsage);
+  assert.equal(usage[used].count, 2);
+  assert.equal(usage[used].assignments.length, 1);
 });
