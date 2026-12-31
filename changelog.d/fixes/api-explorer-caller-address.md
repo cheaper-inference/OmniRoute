@@ -1,0 +1,1 @@
+- **fix(api):** the API explorer now passes the address of the person using it on to the endpoint it tries, and shows a redirect instead of following it
