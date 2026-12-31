@@ -80,14 +80,18 @@ export function pickContextWindow(
   rows: LimitSourceRows,
   persistedContextWindow: number | null
 ): PickedLimit {
-  return pickFirst([
+  const window = pickFirst([
     [persistedContextWindow, "override:context"],
-    [rows.custom?.input, "custom"],
     [rows.authoritativeContextWindow, "static-authoritative"],
     [rows.synced?.limit_context, "synced"],
     [registryNumber(rows.registryModel?.contextLength), "registry"],
     [rows.spec?.contextWindow, "spec"],
   ]);
+  // The custom number is an input limit. It raises a smaller window, but it never shrinks one
+  // or stands in for an unknown one: the answer's share of the window would come out of it.
+  const input = rows.custom?.input ?? null;
+  const raises = input !== null && window.value !== null && input > window.value;
+  return raises && persistedContextWindow === null ? { value: input, kind: "custom" } : window;
 }
 
 /**

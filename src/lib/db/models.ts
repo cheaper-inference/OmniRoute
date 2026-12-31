@@ -1153,6 +1153,21 @@ export async function resetModelEndpointOverride(
 }
 
 /**
+ * A provider's custom rows for a read-only lookup on the request path. The text is decoded again
+ * only when it changes, so an imported catalog of hundreds of rows does not cost every request.
+ */
+function readCustomRowsForLookup(providerId: string): unknown {
+  try {
+    const db = getDbInstance();
+    const value = readCustomModelValue(db, providerId);
+    if (!value) return null;
+    return memoCustomAutoRow(db, providerId, value, () => parseCustomModels(providerId, value));
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Token limits set on a custom model. A row that a model import wrote holds discovery data,
  * not the operator's statement, so it does not count. `bulk` holds already-read rows.
  */
@@ -1164,7 +1179,7 @@ export function getCustomModelTokenLimits(
   let row: JsonRecord | null = null;
   for (const id of providerIds) {
     if (row || !modelId) break;
-    row = bulk ? findModelRow(bulk[id], modelId) : getCustomModelRow(id, modelId);
+    row = findModelRow(bulk ? bulk[id] : readCustomRowsForLookup(id), modelId);
   }
   const imported = ["imported", "api-sync", "auto-sync"].includes(String(row?.source));
   const limit = (value: unknown) =>

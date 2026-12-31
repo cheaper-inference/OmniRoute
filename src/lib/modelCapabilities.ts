@@ -1064,6 +1064,14 @@ function customTokenLimits(
   return getCustomModelTokenLimits(ids, model, snapshot?.customModelsByProvider);
 }
 
+/** The input limit set on a custom model, or null. */
+export function getCustomModelInputLimit(
+  input: CapabilityInput,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+): number | null {
+  return customTokenLimits(resolveCapabilityInput(input), snapshot).input;
+}
+
 export function getExplicitModelOutputCap(
   input: CapabilityInput,
   snapshot?: ModelCapabilityResolutionSnapshot | null

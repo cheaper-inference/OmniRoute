@@ -112,5 +112,5 @@ test("a row from a model import does not replace the built-in limit", async () =
 
 test("a row saved under the provider alias counts too", async () => {
   await custom("cx", "my-codex-model", { inputTokenLimit: 500000 });
-  assert.equal(getModelContextLimit({ provider: "codex", model: "my-codex-model" }), 500000);
+  assert.equal(resolveInputTokenCapForGate({ provider: "codex", model: "my-codex-model" }), 500000);
 });
