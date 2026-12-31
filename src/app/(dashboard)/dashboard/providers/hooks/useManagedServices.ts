@@ -62,7 +62,7 @@ export function useManagedServices(
   useEffect(() => {
     if (!source) return;
     const controller = new AbortController();
-    void fetch("/api/models/catalog?includeHidden=1", {
+    void fetch("/api/models/catalog?includeHidden=1&view=services", {
       signal: controller.signal,
       headers: { "x-skip-model-sync": "1" },
       cache: "no-store",

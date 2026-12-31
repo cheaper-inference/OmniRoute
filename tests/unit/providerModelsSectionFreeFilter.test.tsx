@@ -234,7 +234,7 @@ describe("Provider service catalog", () => {
         "fetch",
         vi.fn(async (url: string, init?: RequestInit) => {
           if (url === endpoint) return Response.json({ data: hidden ? [] : [images[0]] });
-          if (url === "/api/models/catalog?includeHidden=1") {
+          if (url === "/api/models/catalog?includeHidden=1&view=services") {
             const visibility = {
               modality: "images",
               targets: [{ provider: providerId, modelId: standard }],

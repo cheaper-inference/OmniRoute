@@ -28,6 +28,8 @@ const MODALITY_BY_TYPE: Record<string, string> = {
   moderation: "moderation",
   video: "videos",
   music: "music",
+  ocr: "ocr",
+  decisions: "decisions",
 };
 
 /**
