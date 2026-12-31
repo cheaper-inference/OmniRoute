@@ -35,6 +35,8 @@ const { resetAll: resetAllSemaphores } =
   await import("../../open-sse/services/rateLimitSemaphore.ts");
 const { _resetAllDecks } = await import("../../src/shared/utils/shuffleDeck.ts");
 const { clearSessions } = await import("../../open-sse/services/sessionManager.ts");
+const { __clearForTests: clearQuotaCache, isQuotaRefusalMarked } =
+  await import("../../src/domain/quotaCache.ts");
 
 const silentLog = { warn: () => {} };
 
@@ -77,6 +79,7 @@ test.beforeEach(async () => {
   resetAllSemaphores();
   _resetAllDecks();
   clearSessions();
+  clearQuotaCache();
   await cleanupTestDataDir();
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
   await settingsDb.resetAllPricing();
@@ -286,6 +289,110 @@ test("#19278 control: action-only billing guidance without usage is legitimate c
   );
 
   assert.equal(out.valid, true, `action-only billing guidance must stay valid, got: ${out.reason}`);
+});
+
+test("#19278 follow-up: round-robin parks a masked-billing connection and skips its remaining legs", async () => {
+  const conn = "rr-masked-conn";
+  const calls: string[] = [];
+  const notice = {
+    id: "chatcmpl-masked",
+    object: "chat.completion",
+    choices: [
+      {
+        message: {
+          role: "assistant",
+          content:
+            "The account behind this API key doesn't have enough credits. Please top up to continue.",
+        },
+        finish_reason: "stop",
+      },
+    ],
+  };
+  const result = await handleComboChat({
+    body: {},
+    combo: {
+      name: "rr-masked-parking",
+      strategy: "round-robin",
+      models: [
+        {
+          kind: "model",
+          provider: "deadprovider",
+          providerId: "deadprovider",
+          model: "m-a",
+          connectionId: conn,
+          id: "rr-masked-0",
+        },
+        {
+          kind: "model",
+          provider: "deadprovider",
+          providerId: "deadprovider",
+          model: "m-b",
+          connectionId: conn,
+          id: "rr-masked-1",
+        },
+      ],
+      config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+    },
+    handleSingleModel: async (_body: unknown, modelStr: string) => {
+      calls.push(modelStr);
+      return new Response(JSON.stringify(notice), {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "X-OmniRoute-Selected-Connection-Id": conn,
+        },
+      });
+    },
+    isModelAvailable: async () => true,
+    log: createLog(),
+    settings: null,
+    allCombos: null,
+  });
+  await result.body?.cancel();
+
+  assert.equal(
+    isQuotaRefusalMarked(conn),
+    true,
+    "round-robin must park the masked-billing connection for later draws, like the priority loop"
+  );
+  assert.deepEqual(
+    calls,
+    ["deadprovider/m-a"],
+    "the remaining leg on the exhausted connection must be skipped in-request"
+  );
+});
+
+test("#19278 follow-up: conditional billing advice rejects per-request but carries no quota metadata", async () => {
+  // "If you don't have enough credits…" is the assistant giving conditional advice, not the
+  // upstream declaring the account empty. The rejection stays per-request; the structured
+  // upstreamFailure that parks the connection must NOT be attached.
+  const out = await validateResponseQuality(
+    jsonResponse(
+      maskedCompletion("If you don't have enough credits, open Billing to purchase more.")
+    ),
+    false,
+    silentLog
+  );
+
+  assert.equal(out.valid, false, "usage-less conditional advice is still rejected per-request");
+  assert.equal(
+    out.upstreamFailure,
+    undefined,
+    "conditional advice must not carry the account-level quota metadata"
+  );
+});
+
+test("#19278 follow-up: a direct exhaustion statement keeps the structured quota metadata", async () => {
+  const out = await validateResponseQuality(
+    jsonResponse(
+      maskedCompletion("You don't have enough credits to continue. Please top up your account.")
+    ),
+    false,
+    silentLog
+  );
+
+  assert.equal(out.valid, false);
+  assert.equal(out.upstreamFailure?.code, "credits_exhausted");
 });
 
 test("#19278 control: long prose outgrows the short-notice window even when it mentions missing credits", async () => {

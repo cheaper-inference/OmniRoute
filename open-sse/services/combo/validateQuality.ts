@@ -194,6 +194,29 @@ const MASKED_BILLING_LACKS_CREDITS_PATTERN =
 const MASKED_BILLING_NOTICE_MAX = 512;
 const MASKED_BILLING_CONTENT_REASON = "upstream exhaustion marker in assistant content";
 
+// Conditional or hypothetical framing ("if you don't have enough credits…") is the
+// assistant giving advice, not the upstream declaring the account empty: an upstream
+// that has already decided the account is exhausted does not hedge. Usage-less
+// conditional advice is still rejected per-request (non-streaming), but it must never
+// carry the account-level quota metadata that parks the connection for later draws.
+const CONDITIONAL_INTRODUCER_RE =
+  /\b(?:if|when|whenever|unless|in\s+case|assuming|suppose|should)\b/i;
+
+/**
+ * True only when the lacks-credits match stands as a direct declarative statement —
+ * not inside a conditional clause introduced since the last sentence boundary.
+ */
+function isDirectExhaustionStatement(text: string): boolean {
+  const match = MASKED_BILLING_LACKS_CREDITS_PATTERN.exec(text);
+  if (!match) return false;
+  const clause =
+    text
+      .slice(0, match.index)
+      .split(/[.!?;]+/)
+      .pop() ?? "";
+  return !CONDITIONAL_INTRODUCER_RE.test(clause);
+}
+
 // The deferral itself must stay narrow: ordinary short answers are committed
 // immediately even when an upstream error follows them in the same parse pass.
 // Hold only text that already looks like the observed billing notice prelude or
@@ -264,7 +287,7 @@ function maskedBillingFailureForPass(
   hasTerminalEvidence: boolean
 ): StreamingUpstreamFailure | null {
   if (!state.holdInCurrentPass || !hasTerminalEvidence) return null;
-  if (state.hasPositiveCompletionUsage || !MASKED_BILLING_LACKS_CREDITS_PATTERN.test(state.text)) {
+  if (state.hasPositiveCompletionUsage || !isDirectExhaustionStatement(state.text)) {
     return null;
   }
   return buildMaskedBillingFailure();
@@ -1371,6 +1394,14 @@ export async function validateResponseQuality(
       contentText.length < MASKED_BILLING_NOTICE_MAX &&
       MASKED_BILLING_LACKS_CREDITS_PATTERN.test(contentText)
     ) {
+      if (!isDirectExhaustionStatement(contentText)) {
+        // Conditional billing advice: reject this request, but without the structured
+        // quota metadata — the account itself was never declared exhausted.
+        return {
+          valid: false,
+          reason: MASKED_BILLING_CONTENT_REASON,
+        };
+      }
       return {
         valid: false,
         reason: MASKED_BILLING_CONTENT_REASON,

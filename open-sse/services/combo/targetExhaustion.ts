@@ -53,6 +53,13 @@ import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSub
 import { targetSupportsEndpoint } from "./endpointCapabilities.ts";
 import { isModelScopedAccessDenial } from "../accountFallback/modelScopedAccessDenial.ts";
 import type { ComboLogger, ResolvedComboTarget } from "./types.ts";
+import type { ProviderProfile } from "../accountFallback.ts";
+import { readAttemptFailure } from "./attemptFailure.ts";
+import {
+  isQuotaExhaustionFailure,
+  recordQuotaExhaustionClassification,
+} from "./quotaExhaustion.ts";
+import { markAccountExhaustedFromCredits } from "../../../src/domain/quotaCache.ts";
 
 // Connection-level failure statuses: the provider connection itself is likely bad (upstream
 // unreachable, proxy/gateway error), so remaining same-connection targets are skipped.
@@ -717,6 +724,50 @@ export function markChatGPTSubscriptionSharingQuotaExhaustion(
   if (!isQuota) return false;
   markConnectionScopedQuotaExhaustion(target, opts);
   return true;
+}
+
+/**
+ * Quality-path quota parity with the priority loop: beyond the ChatGPT Subscription
+ * Sharing frame, a masked-billing `credits_exhausted` quality rejection carries terminal
+ * quota metadata. Classify the terminal envelope with the same machinery the priority
+ * loop uses and park the connection for later draws, skipping the remaining
+ * in-request legs on it.
+ */
+export async function markQualityPathQuotaExhaustion(
+  target: Pick<ResolvedComboTarget, "provider" | "connectionId">,
+  opts: Pick<ApplyComboTargetExhaustionOptions, "sets" | "log" | "tag"> & {
+    status: number;
+    errorText: unknown;
+    structuredError?: { code?: string | null; type?: string | null; message?: string | null };
+    upstreamErrorBody?: unknown;
+    terminal: Response;
+    rawModel: string | null;
+    profile: ProviderProfile | null;
+    modelStr: string;
+  }
+): Promise<boolean> {
+  const chatGptQuotaFailure = markChatGPTSubscriptionSharingQuotaExhaustion(target, opts);
+  const failure = await readAttemptFailure(opts.terminal, {
+    log: opts.log,
+    modelStr: opts.modelStr,
+  });
+  const creditExhausted = isQuotaExhaustionFailure(
+    failure,
+    target.provider ?? null,
+    opts.rawModel,
+    opts.profile
+  );
+  recordQuotaExhaustionClassification(opts.terminal, creditExhausted);
+  if (
+    creditExhausted &&
+    (opts.terminal.status === 402 || opts.terminal.status === 403) &&
+    target.connectionId &&
+    target.provider
+  ) {
+    markAccountExhaustedFromCredits(target.connectionId, target.provider);
+    opts.sets.exhaustedConnections.add(`${target.provider}:${target.connectionId}`);
+  }
+  return chatGptQuotaFailure || creditExhausted;
 }
 
 /**

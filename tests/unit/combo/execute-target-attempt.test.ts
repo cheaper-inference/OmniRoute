@@ -337,6 +337,71 @@ test("quality-masked billing failure marks the connection credit-exhausted", asy
   );
 });
 
+test("quality: conditional billing advice fails over per-request without parking the connection", async () => {
+  const { executeTargetAttempt } =
+    await import("../../../open-sse/services/combo/executeTargetAttempt.ts");
+  const connectionId = "conditional-advice-conn";
+  const observed: unknown[][] = [];
+  const target = modelTarget({
+    provider: "pollinations",
+    modelStr: "pollinations/community-model",
+    connectionId,
+  });
+  const deps = baseDeps({
+    maxRetries: 0,
+    clientRequestedStream: false,
+    handleSingleModelWithTimeout: async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content: "If you don't have enough credits, open Billing to purchase more.",
+              },
+              finish_reason: "stop",
+            },
+          ],
+        }),
+        {
+          status: 200,
+          headers: {
+            "content-type": "application/json",
+            "x-omniroute-selected-connection-id": connectionId,
+          },
+        }
+      ),
+  });
+  const state = emptyState({
+    orderedTargets: [target],
+    abortControllers: new Map([[0, new AbortController()]]),
+    observeFailure(...args) {
+      observed.push(args);
+    },
+  });
+
+  const result = await executeTargetAttempt({
+    index: 0,
+    state,
+    deps,
+    targetForAttempt: target,
+    profile: {},
+    protectedPriorityTarget: false,
+  });
+
+  assert.equal(result, null, "the usage-less conditional advice still fails over per-request");
+  assert.deepEqual(
+    observed,
+    [[false, target.executionKey]],
+    "conditional advice must NOT classify as quota exhaustion"
+  );
+  assert.equal(
+    isQuotaRefusalMarked(connectionId),
+    false,
+    "the connection must NOT be parked for conditional billing advice"
+  );
+});
+
 test("injection: missing releaseStickyPinOnFailure forwarding goes red on quality fail", async () => {
   const { executeTargetAttempt } =
     await import("../../../open-sse/services/combo/executeTargetAttempt.ts");
