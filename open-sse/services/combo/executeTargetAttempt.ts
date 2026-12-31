@@ -1127,6 +1127,7 @@ export async function executeTargetAttempt(
         exhaustedProviders: state.exhaustedProviders,
         exhaustedConnections: state.exhaustedConnections,
         transientRateLimitedProviders: state.transientRateLimitedProviders,
+        opencodeGoPlanLimitedConnections: state.opencodeGoPlanLimitedConnections,
       },
       log: deps.log,
       tag: "COMBO",
@@ -1150,7 +1151,11 @@ export async function executeTargetAttempt(
     // Record the durable exhaustion so the next set retry skips the same
     // provider or connection instead of replaying a dead call.
     if (durableExhaustion) {
-      if (durableExhaustion.scope === "connection") {
+      if (durableExhaustion.scope === "opencode_go_plan_limit") {
+        (state.durableOpencodeGoPlanLimitedConnections ??= new Set()).add(
+          `${durableExhaustion.provider}:${durableExhaustion.connectionId}`
+        );
+      } else if (durableExhaustion.scope === "connection") {
         (state.durableExhaustedConnections ??= new Set()).add(
           `${durableExhaustion.provider}:${durableExhaustion.connectionId}`
         );

@@ -483,6 +483,12 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // to find the revoked account's workspace siblings and add them to the selection exclusions.
     // It never picks a connection or dispatches: selection still runs through chat.ts (class C).
     "src/sse/handlers/chat/revokedCredentialFailover.ts": 1,
+    // A previous_response_id the local store cannot resolve goes only to connections that store
+    // Responses state. The one listing reads the active rows for their `openaiStoreEnabled` flag and
+    // returns ids; chat.ts narrows the routing allowlist with them, and a managed request keeps only
+    // its leased connection (narrowToStoreEnabledConnections). Selection and dispatch still run
+    // through getProviderCredentials and its lease policy, so this is a state read (class C).
+    "src/sse/handlers/chat/previousResponsePassthrough.ts": 1,
     "src/sse/handlers/chatHelpers.ts": 1,
     // #22515: right before an explicit-pin probe turns a recovered connection back on,
     // reactivateRecoveredConnection() re-reads that one row by id, so an operator switch-off

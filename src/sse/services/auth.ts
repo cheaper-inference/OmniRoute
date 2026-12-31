@@ -280,6 +280,8 @@ import {
   loadAdvertisedModelsForConnections,
 } from "./connectionModelInventory";
 import { isCatalogFreeModel } from "@/shared/utils/freeModels";
+import { isOpencodeGoPlanLimitExemptForModel } from "@omniroute/open-sse/config/opencodeGoFreeModels.ts";
+import { handleFreeGoModelFailure } from "./opencodeGoFreeModelFailure";
 import { getSessionAffinityStore } from "@/lib/db/sessionAccountAffinity";
 import { applyStickyOnly } from "./quotaStickyOnly";
 import { applyMaxActiveAccounts } from "./maxActiveAccounts";
@@ -1711,7 +1713,10 @@ export async function getProviderCredentials(
           connectionFilterStatus.set(c.id, "verificationRequired");
           return false;
         }
-        if (isPauseBlocking(c, allowRateLimitedConnections)) {
+        if (
+          isPauseBlocking(c, allowRateLimitedConnections) &&
+          !isOpencodeGoPlanLimitExemptForModel(c, provider, requestedModel)
+        ) {
           connectionFilterStatus.set(c.id, "rateLimited");
           return false;
         }
@@ -3422,6 +3427,22 @@ export async function markAccountUnavailable(
       );
       return { shouldFallback: true, cooldownMs };
     }
+
+    const freeGoModelOutcome = await handleFreeGoModelFailure(
+      conn,
+      {
+        connectionId,
+        provider,
+        model,
+        status,
+        errorText,
+        headers: options.headers ?? null,
+        structuredError: options.structuredError ?? null,
+        profile: providerProfile,
+      },
+      recordModelLockoutFailure
+    );
+    if (freeGoModelOutcome) return freeGoModelOutcome;
 
     // ─── Anti-Thundering Herd Guard ─────────────────────────────────
     // If this connection was ALREADY marked unavailable by a prior concurrent

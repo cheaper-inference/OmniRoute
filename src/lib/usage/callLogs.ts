@@ -61,6 +61,7 @@ import {
   resolveUsageProvenance,
 } from "./callContentProvenance";
 import { isNoLog } from "../compliance/noLog";
+import { isCallLogContentOff } from "../db/callLogContentSwitch";
 import {
   parseStoredPayload,
   protectErrorPayloadForLogAsync,
@@ -641,7 +642,11 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   const connectionId = metadataOnly
     ? (entry.connectionId ?? contextConnectionId ?? null)
     : entry.connectionId || contextConnectionId || null;
-  const noLogEnabled = Boolean(entry.noLog) || (apiKeyId ? isNoLog(apiKeyId) : false);
+  // Metadata-only rows carry no content, so they skip the switch reads.
+  const noLogEnabled =
+    Boolean(entry.noLog) ||
+    (apiKeyId ? isNoLog(apiKeyId) : false) ||
+    (!metadataOnly && isCallLogContentOff({ ...entry, connectionId }));
 
   const responseStatus = Number(entry.status);
   const failedResponse = Number.isFinite(responseStatus) && responseStatus >= 400;

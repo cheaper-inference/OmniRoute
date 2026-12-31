@@ -54,16 +54,62 @@ test("an inlineData image next to text reaches the message as an image_url part"
   assert.deepEqual(messages, geminiToOpenAIRequest("gpt-4o", { contents }, false).messages);
 });
 
-test("an image-only turn is not an empty user message", () => {
+test("a turn with only a PDF is not an empty user message", () => {
   const messages = convert([
     { role: "user", parts: [{ inline_data: { mime_type: "application/pdf", data: PDF } }] },
   ]);
   assert.deepEqual(messages, [
     {
       role: "user",
-      content: [{ type: "image_url", image_url: { url: `data:application/pdf;base64,${PDF}` } }],
+      content: [
+        {
+          type: "file",
+          file: {
+            filename: "attachment.pdf",
+            file_data: `data:application/pdf;base64,${PDF}`,
+          },
+        },
+      ],
     },
   ]);
+});
+
+test("audio and video are not labeled as images", () => {
+  const contents = [
+    {
+      role: "user",
+      parts: [
+        { inlineData: { mimeType: "audio/mpeg", data: "AAAA" } },
+        { inlineData: { mimeType: "video/mp4", data: "BBBB" } },
+      ],
+    },
+  ];
+  const messages = convert(contents);
+  assert.deepEqual(messages[0].content, [
+    { type: "input_audio", input_audio: { data: "AAAA", format: "mp3" } },
+    { type: "video_url", video_url: { url: "data:video/mp4;base64,BBBB" } },
+  ]);
+  assert.deepEqual(messages, geminiToOpenAIRequest("gpt-4o", { contents }, false).messages);
+});
+
+test("a PDF reaches a Claude upstream as a document", () => {
+  const contents = [
+    { role: "user", parts: [{ inlineData: { mimeType: "application/pdf", data: PDF } }] },
+  ];
+  const internal = convertGeminiToInternal({ contents } as never, "claude/m", false);
+  const fromV1beta = translateRequest(FORMATS.OPENAI, FORMATS.CLAUDE, "m", internal, false);
+  const fromAntigravity = translateRequest(
+    FORMATS.ANTIGRAVITY,
+    FORMATS.CLAUDE,
+    "m",
+    { request: { contents } },
+    false
+  );
+  for (const upstream of [fromV1beta, fromAntigravity]) {
+    const [block] = upstream.messages[0].content;
+    assert.equal(block.type, "document");
+    assert.deepEqual(block.source, { type: "base64", media_type: "application/pdf", data: PDF });
+  }
 });
 
 test("a file a tool read, sent next to its functionResponse, follows the tool message", () => {
