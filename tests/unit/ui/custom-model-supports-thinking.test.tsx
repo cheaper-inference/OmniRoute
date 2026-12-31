@@ -16,17 +16,10 @@ vi.mock("@/store/notificationStore", () => ({
   useNotificationStore: () => ({ error: vi.fn(), success: vi.fn() }),
 }));
 
-vi.mock("@/shared/components", () => ({
+vi.mock("@/shared/components", async () => ({
+  ...(await import("../../helpers/sharedComponentStubs")).formStubs,
   CapabilityBadge: ({ children, title }: any) => <span title={title}>{children}</span>,
-  Button: ({ children, onClick, disabled, title }: any) => (
-    <button onClick={onClick} disabled={disabled} title={title}>
-      {children}
-    </button>
-  ),
-  Input: ({ label: _label, inputClassName: _cls, ...props }: any) => <input {...props} />,
-  Select: ({ label: _label, selectClassName: _cls, children, ...props }: any) => (
-    <select {...props}>{children}</select>
-  ),
+  // The box is found by its label here, so this stand-in keeps it as an aria-label.
   Checkbox: ({ label, ...props }: any) => <input type="checkbox" aria-label={label} {...props} />,
 }));
 
