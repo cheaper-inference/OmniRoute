@@ -3469,6 +3469,9 @@ paths:
                 weeklyUsageLimitUsd:
                   type: [number, string, "null"]
                   description: Nonnegative number or numeric string; zero/null clears the cap
+                fiveHourUsageLimitUsd:
+                  type: [number, string, "null"]
+                  description: Nonnegative number or numeric string; zero/null clears the cap
                 chaosModeEnabled: { type: boolean, default: false }
                 expiresAt:
                   type: [string, "null"]
@@ -21380,6 +21383,7 @@ components:
         usageLimitEnabled: { type: boolean }
         dailyUsageLimitUsd: { type: [number, "null"] }
         weeklyUsageLimitUsd: { type: [number, "null"] }
+        fiveHourUsageLimitUsd: { type: [number, "null"] }
         chaosModeEnabled: { type: boolean }
         compressionEnabled: { type: boolean }
         allowAutoCombos: { type: boolean }
