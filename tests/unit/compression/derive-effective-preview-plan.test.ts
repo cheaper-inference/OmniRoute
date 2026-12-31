@@ -47,7 +47,7 @@ function runtimePlan(config: CompressionConfig) {
   );
 }
 
-test("legacy stacked preview shows the saved default combo only when lossy opt-in is enabled", () => {
+test("legacy stacked preview applies the lossy opt-in to the seeded default combo", () => {
   const config: CompressionConfig = {
     ...DEFAULT_COMPRESSION_CONFIG,
     enabled: true,

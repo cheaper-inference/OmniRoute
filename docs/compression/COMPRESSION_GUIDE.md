@@ -18,7 +18,7 @@ lastUpdated: 2026-12-28
    without a client header** when you want configured lossy steps to run without changing every
    client. You can set this policy before you turn on compression.
    When lossy steps are allowed, Lite can truncate earlier tool results to 2,000 characters by
-   default. To keep tool output verbatim, open the Lite page and turn off **Proactively truncate
+   default. To disable Lite’s truncation, open the Lite page and turn off **Proactively truncate
    long tool results**.
 3. Send a request with suitable content and check **Dashboard → Analytics → Compression**. A
    short prompt or a tool result that the engine protects may save nothing even when the engine
@@ -220,7 +220,7 @@ Open **Context** in the dashboard:
 - **Caveman** — mode selection, language packs, preview, and global defaults
 - **RTK** — command-filter preview, RTK safety settings, and filter catalog
 - **Compression Combos** — named engine pipelines assigned to routing combos
-- **Settings** — master switch, engine selection, optional client-header requirement, and auto-trigger threshold
+- **Settings** — master switch, engine selection, lossy compression opt-in, and auto-trigger threshold
 
 ### Per-Combo Override
 
@@ -249,10 +249,11 @@ documented above. Both surfaces persist through the same `PUT /api/combos/{id}` 
 
 ### Per-request override
 
-Omit `x-omniroute-compression` to use the configured plan. Send it to override the plan for a
-single request or to opt in when the server requires client consent. The global and per-key off
-switches still apply; a request cannot use a header to turn compression back on. A key with an
-explicit engine list limits the engines the request can use.
+Omit `x-omniroute-compression` to use the configured plan, with lossy steps skipped unless the
+operator has opted in. Send the header to override the plan for an HTTP request, or on the
+Codex Responses WebSocket handshake to set the override for every turn on that connection.
+The global and per-key off switches still apply; a header cannot turn compression back on.
+A key with an explicit engine list limits the engines the request can use.
 
 | Value         | Effect                                                                                           |
 | ------------- | ------------------------------------------------------------------------------------------------ |
@@ -285,10 +286,10 @@ header, where `<source>` is one of `request-header`, `api-key`, `routing-overrid
 # Get compression settings
 curl http://localhost:20128/api/settings/compression
 
-# Enable compression and the Responses Tool Output engine
+# Enable compression and allow Responses Tool Output on ordinary requests
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
-  -d '{"enabled":true,"engines":{"codex-responses":{"enabled":true}}}'
+  -d '{"enabled":true,"allowLossyByDefault":true,"engines":{"codex-responses":{"enabled":true}}}'
 
 # Preview a specific RTK/stacked payload
 curl -X POST http://localhost:20128/api/compression/preview \

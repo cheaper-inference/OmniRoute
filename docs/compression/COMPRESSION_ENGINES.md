@@ -248,8 +248,9 @@ the worker still fail-opens if any peer is genuinely missing at `import()` time.
 
 ## Stacked Pipelines
 
-Stacked mode runs the configured pipeline in order. The seeded **Standard Savings** profile uses
-`session-dedup -> lite`. For noisy logs mixed with verbose prose, an example stack is:
+Stacked mode runs eligible steps in pipeline order. The seeded **Standard Savings** profile uses
+`session-dedup -> lite`. Lossy steps require either a [request override or the dashboard opt-in](COMPRESSION_GUIDE.md#per-request-override).
+For noisy logs mixed with verbose prose, an example stack is:
 
 ```txt
 rtk -> caveman

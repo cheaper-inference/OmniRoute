@@ -292,7 +292,9 @@ health, and other ordinary eligibility failures retain their existing OmniRoute 
 
 Per-request override of the compression plan. By default, ordinary requests use the safe plan until
 the operator enables **Allow lossy compression without a client header** (`allowLossyByDefault`).
-When that opt-in is on, configured lossy steps can run without a client header. Values:
+When that opt-in is on, configured lossy steps can run without a client header. For Codex
+Responses over WebSocket, set the header on the upgrade request; it applies to every turn on
+that connection. Values:
 
 | Value         | Effect                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------- |

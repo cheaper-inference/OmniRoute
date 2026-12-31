@@ -71,7 +71,7 @@ test("Responses WS uses the scoped safe Lite plan instead of the stored clipping
   assert.equal(stored.stackedPipeline?.[0].config?.compressToolResults, true);
 });
 
-test("Responses WS runs configured engines by default and can require client opt-in", async () => {
+test("Responses WS runs configured lossy engines when the operator opts in", async () => {
   await compressionDb.updateCompressionSettings({
     enabled: true,
     allowLossyByDefault: true,

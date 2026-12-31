@@ -9811,7 +9811,7 @@
     "compressionSettingsOutputIntensity": "Output intensity",
     "compressionEffectivePipeline": "Effective pipeline:",
     "compressionAllowLossyByDefault": "Allow lossy compression without a client header",
-    "compressionAllowLossyByDefaultDesc": "Off by default. When on, enabled lossy engines can run on ordinary requests without an x-omniroute-compression header. Clients can still send safe, default, or off to keep the safe plan. When lossy steps are allowed, Lite can truncate earlier tool results to 2,000 characters by default; turn off “Proactively truncate long tool results” on the Lite page to keep tool output verbatim.",
+    "compressionAllowLossyByDefaultDesc": "Off by default. When on, configured lossy steps can run without a client header. Clients can still send safe or default to skip lossy steps, or off to skip compression. When lossy steps are allowed, Lite can truncate earlier tool results to 2,000 characters by default. On the Lite page, turn off “Proactively truncate long tool results” to disable Lite’s truncation.",
     "compressionDerivedOff": "off",
     "compressionDerivedRuns": "runs: {pipeline}",
     "compressionDerivedMode": "mode: {mode}",

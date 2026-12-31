@@ -139,7 +139,7 @@ test.after(async () => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-test("native Codex HTTP compresses with no header unless the operator requires one", async () => {
+test("native Codex HTTP only compresses Responses tool output after the operator opts in", async () => {
   await updateCompressionSettings({
     enabled: true,
     engines: { "codex-responses": { enabled: true } },
@@ -168,6 +168,8 @@ test("native Codex HTTP compresses with no header unless the operator requires o
     assert.equal(responses.length, 1);
     return responses[0].body.input.find((item) => item.type === "function_call_output")?.output;
   }
+  assert.equal(await upstreamOutput(), output);
+  await updateCompressionSettings({ allowLossyByDefault: true });
   assert.equal(await upstreamOutput(), JSON.stringify(rows));
   await updateCompressionSettings({ allowLossyByDefault: false });
   assert.equal(await upstreamOutput(), output);
