@@ -12,21 +12,22 @@ export function sanitizeTransportError(
   message: string,
   fallbackCode: string
 ): TransportError {
-  const source = error && typeof error === "object" ? (error as Record<string, unknown>) : {};
-  const sanitized = new Error(message) as TransportError;
-  sanitized.code =
-    typeof source.code === "string" && TRANSPORT_CODE_RE.test(source.code)
-      ? source.code
-      : fallbackCode;
+  const source = error && typeof error === "object" ? error : {};
+  const rawCode = "code" in source ? source.code : undefined;
+  const code =
+    typeof rawCode === "string" && TRANSPORT_CODE_RE.test(rawCode) ? rawCode : fallbackCode;
+  const sanitized: TransportError = Object.assign(new Error(message), { code });
   const causeCode = extractTransportCauseCode(error);
   if (causeCode !== undefined) {
     sanitized.causeCode = causeCode;
   }
-  if (typeof source.errorCode === "string" && /^[a-zA-Z0-9_:-]{1,64}$/.test(source.errorCode)) {
-    sanitized.errorCode = source.errorCode;
+  const errorCode = "errorCode" in source ? source.errorCode : undefined;
+  if (typeof errorCode === "string" && /^[a-zA-Z0-9_:-]{1,64}$/.test(errorCode)) {
+    sanitized.errorCode = errorCode;
   }
-  if (typeof source.statusCode === "number" && Number.isFinite(source.statusCode)) {
-    sanitized.statusCode = source.statusCode;
+  const statusCode = "statusCode" in source ? source.statusCode : undefined;
+  if (typeof statusCode === "number" && Number.isFinite(statusCode)) {
+    sanitized.statusCode = statusCode;
   }
   return sanitized;
 }
