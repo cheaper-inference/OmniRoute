@@ -1,1 +1,0 @@
-- fix(vllm): on an Anthropic-compatible node with a known context window, `max_tokens` and the thinking budget now fit the window minus the input.

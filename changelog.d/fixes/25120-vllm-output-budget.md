@@ -1,0 +1,1 @@
+- fix(vllm): on an Anthropic-compatible node with a known context window, `max_tokens` and the thinking budget now fit the window minus the input. ([#25120](https://github.com/cheaper-inference/OmniRoute/pull/25120))
