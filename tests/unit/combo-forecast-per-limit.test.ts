@@ -14,6 +14,7 @@ const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
+const providersDb = await import("../../src/lib/db/providers.ts");
 const combosDb = await import("../../src/lib/db/combos.ts");
 const { RETIRED_QUOTA_WINDOW_RAW_DATA } = await import("../../src/lib/db/quotaSnapshots.ts");
 const { buildComboForecastResponse } = await import("../../src/lib/usage/comboForecast.ts");
@@ -31,23 +32,28 @@ type Reading = {
   raw?: string;
 };
 
+type TargetOptions = { provider?: string; model?: string; allowed?: string[] };
+
 const session = (reading: Reading) => ({ ...reading, window: "session (5h)" });
 const weekly = (reading: Reading) => ({ ...reading, window: "weekly (7d)" });
+const named = (window: string, reading: Reading) => ({ ...reading, window });
 
-/** The forecast of a combo with one Claude target per account, over the last 24 hours. */
+/** The forecast of a combo with one target per account, over the last 24 hours. */
 async function forecastCombo(
   readings: ReturnType<typeof session>[],
-  accounts: (string | null)[] = ["acc-1"]
+  accounts: (string | null)[] = ["acc-1"],
+  { provider = "claude", model = "claude-sonnet-5", allowed }: TargetOptions = {}
 ) {
   const db = core.getDbInstance();
   db.prepare("DELETE FROM quota_snapshots").run();
   const insert = db.prepare(
     `INSERT INTO quota_snapshots (provider, connection_id, window_key, remaining_percentage,
        is_exhausted, next_reset_at, window_duration_ms, raw_data, created_at)
-     VALUES ('claude', ?, ?, ?, ?, ?, NULL, ?, ?)`
+     VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)`
   );
   for (const reading of readings) {
     insert.run(
+      provider,
       reading.account ?? "acc-1",
       reading.window,
       reading.remaining,
@@ -62,9 +68,10 @@ async function forecastCombo(
     strategy: "priority",
     models: accounts.map((account) => ({
       kind: "model",
-      providerId: "claude",
-      model: "claude/claude-sonnet-5",
+      providerId: provider,
+      model: `${provider}/${model}`,
       ...(account ? { connectionId: account } : {}),
+      ...(allowed ? { allowedConnectionIds: allowed } : {}),
     })),
   });
   const response = await buildComboForecastResponse({
@@ -79,9 +86,9 @@ async function forecastCombo(
 /** The forecast of the only target. */
 async function forecast(
   readings: ReturnType<typeof session>[],
-  { account = "acc-1" as string | null } = {}
+  { account = "acc-1", ...target }: TargetOptions & { account?: string | null } = {}
 ) {
-  const { quotaRisk, targets } = await forecastCombo(readings, [account]);
+  const { quotaRisk, targets } = await forecastCombo(readings, [account], target);
   assert.equal(quotaRisk.level, targets[0].quota.risk);
   return targets[0].quota;
 }
@@ -131,8 +138,102 @@ test("readings of two accounts are not subtracted from each other", async () => 
   );
   assert.equal(quota.scope, "provider");
   assert.equal(quota.depletionPctPerDay, 0);
-  assert.equal(quota.remainingPct, 60);
+  assert.equal(quota.remainingPct, 90);
   assert.equal(quota.risk, "low");
+});
+
+/** acc-1 is used up. acc-2 has 90% left in its session limit and 70% in its weekly one. */
+const ONE_USED_UP = [
+  weekly({ hours: -3, remaining: 0, exhausted: true, resetsIn: 96 }),
+  weekly({ hours: -2, remaining: 70, resetsIn: 96, account: "acc-2" }),
+  session({ hours: -1, remaining: 90, resetsIn: 3, account: "acc-2" }),
+];
+
+test("with no pinned account, the account with the most left is shown by its tightest limit", async () => {
+  const quota = await forecast(ONE_USED_UP, { account: null });
+  assert.equal(quota.remainingPct, 70);
+  assert.equal(quota.risk, "low");
+  assert.equal((await forecast(ONE_USED_UP)).risk, "critical");
+});
+
+test("an account without a current reading does not take the place of one that has it", async () => {
+  const quota = await forecast(
+    [
+      weekly({ hours: -5, remaining: 0, resetsIn: -1, exhausted: true }),
+      weekly({ hours: -1, remaining: 15, resetsIn: 96, account: "acc-2" }),
+    ],
+    { account: null }
+  );
+  assert.equal(quota.remainingPct, 15);
+  assert.equal(quota.risk, "medium");
+});
+
+test("an account the target cannot use does not hide that the others are used up", async () => {
+  assert.equal(
+    (await forecast(ONE_USED_UP, { account: null, allowed: ["acc-1"] })).risk,
+    "critical"
+  );
+
+  const insert = core.getDbInstance().prepare(
+    `INSERT INTO provider_connections (id, provider, name, auth_type, is_active, test_status,
+       created_at, updated_at) VALUES ('acc-2', 'claude', 'acc-2', 'oauth', ?, ?, ?, ?)`
+  );
+  for (const [isActive, status] of [
+    [0, "active"],
+    [1, "banned"],
+  ]) {
+    insert.run(isActive, status, at(-48), at(-48));
+    assert.equal((await forecast(ONE_USED_UP, { account: null })).risk, "critical");
+    await providersDb.deleteProviderConnection("acc-2");
+  }
+});
+
+test("a pinned account without readings does not borrow the best of the other accounts", async () => {
+  const quota = await forecast(ONE_USED_UP, { account: "acc-3" });
+  assert.equal(quota.scope, "provider");
+  assert.equal(quota.risk, "critical");
+});
+
+test("the Spark limits of a Codex account count only for the Spark model", async () => {
+  const readings = [
+    named("weekly", { hours: -2, remaining: 80, resetsIn: 96 }),
+    named("gpt_5_3_codex_spark_weekly", { hours: -1, remaining: 0, exhausted: true, resetsIn: 96 }),
+  ];
+  const other = await forecast(readings, { provider: "codex", model: "gpt-5.5" });
+  assert.equal(other.remainingPct, 80);
+  assert.equal(other.risk, "low");
+  const spark = await forecast(readings, { provider: "codex", model: "gpt-5.3-codex-spark" });
+  assert.equal(spark.risk, "critical");
+});
+
+test("an Antigravity limit counts only for the models that draw from it", async () => {
+  const readings = [
+    named("gemini-3-flash", { hours: -3, remaining: 80, resetsIn: 96 }),
+    named("claude-opus-4-6-thinking", { hours: -2, remaining: 0, exhausted: true, resetsIn: 96 }),
+  ];
+  const flash = await forecast(readings, { provider: "antigravity", model: "gemini-3-flash" });
+  assert.equal(flash.remainingPct, 80);
+  assert.equal(flash.risk, "low");
+  const claude = await forecast(readings, {
+    provider: "antigravity",
+    model: "claude-opus-4-6-thinking",
+  });
+  assert.equal(claude.risk, "critical");
+});
+
+test("a limit that is full with no reset ahead has no use to project", async () => {
+  for (const resetsIn of [undefined, -4]) {
+    const quota = await forecast([
+      session({ hours: -20, remaining: 100, resetsIn: -15 }),
+      weekly({ hours: -19, remaining: 80, resetsIn: 96 }),
+      session({ hours: -16, remaining: 10, resetsIn: -15 }),
+      weekly({ hours: -15, remaining: 78, resetsIn: 96 }),
+      session({ hours: -9, remaining: 100, resetsIn }),
+    ]);
+    // The idle session is out of the way, so the weekly limit is the tightest one.
+    assert.equal(quota.remainingPct, 78);
+    assert.equal(quota.risk, "low");
+  }
 });
 
 test("use before and after a reset both count", async () => {
