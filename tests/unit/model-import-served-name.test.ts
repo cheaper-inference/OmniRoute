@@ -36,8 +36,9 @@ const OLDER_GATEWAY: Gateway = {
 const VENDOR = "deepseek";
 const [SERVED_PLAIN, SERVED_NESTED] = getModelsByProviderId(VENDOR).map((model) => model.id);
 const NESTED_ID = `${VENDOR}/${SERVED_NESTED}`;
-// OpenAI's catalog claims this name, but no OpenAI connection exists in these tests.
-const UNCONNECTED_ID = `openai/${getModelsByProviderId("openai")[0].id}`;
+// OpenAI's catalog claims this name. Only the tests that connect OpenAI give it a connection.
+const OPENAI_NAME = getModelsByProviderId("openai")[0].id;
+const UNCONNECTED_ID = `openai/${OPENAI_NAME}`;
 // No built-in catalog has these names: only a synced list can carry them.
 const SYNCED_ONLY = "import-served-name-shared-model";
 const GATEWAY_ONLY = "import-served-name-gateway-model";
@@ -130,6 +131,26 @@ test("a provider whose connection is switched off does not serve its names", asy
   const report = await importModels(GATEWAY, LISTING);
 
   assert.deepEqual(report.prefixOnlyModelIds, []);
+});
+
+test("a name that reaches no connected provider keeps its alias, even when one lists it", async () => {
+  // Another connected provider lists the bare name, but a request for it goes to OpenAI,
+  // which has no connection. Without the alias the name would answer nowhere.
+  await importModels(OLDER_GATEWAY, [OPENAI_NAME]);
+  const bare = await getModelInfoCore(OPENAI_NAME, {});
+
+  const report = await importModels(GATEWAY, [UNCONNECTED_ID]);
+
+  assert.equal(bare.provider, "openai");
+  assert.deepEqual(report.prefixOnlyModelIds, []);
+});
+
+test("the same name stays with OpenAI once OpenAI is connected", async () => {
+  await connect("openai");
+
+  const report = await importModels(GATEWAY, [UNCONNECTED_ID]);
+
+  assert.deepEqual(report.prefixOnlyModelIds, [UNCONNECTED_ID]);
 });
 
 test("a bare alias would move a served name to the gateway, and without it the vendor keeps it", async () => {

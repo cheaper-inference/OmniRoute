@@ -103,14 +103,16 @@ export function selectPrefixOnlyModelIds(providerId: string, modelIds: readonly 
  * The ids among `modelIds` whose bare name (the last path segment, the alias an import
  * gives a model) another provider with an active connection already lists, in the built-in
  * catalog or in its synced or custom models. A bare alias wins over the normal provider
- * choice, so it would move that name to `providerId`.
+ * choice, so it would move that name to `providerId`. A name whose requests reach no
+ * connected provider is left out: the alias is what makes that name answer.
  */
 export async function selectModelIdsServedByAnotherProvider(
   providerId: string,
   modelIds: readonly string[]
 ): Promise<string[]> {
   const importer = resolveProviderAlias(providerId) ?? providerId;
-  const others = new Set(await getActiveProviderSet());
+  const active = new Set(await getActiveProviderSet());
+  const others = new Set(active);
   others.delete(importer);
   if (others.size === 0) return [];
 
@@ -124,7 +126,11 @@ export async function selectModelIdsServedByAnotherProvider(
     if (listing.length === 0) continue;
     // A provider whose fresh live catalog leaves the name out does not serve it.
     const { providers } = await reconcileInferredProvidersWithActiveCatalog(listing, bareName);
-    if (providers.length > 0) served.push(modelId);
+    if (providers.length === 0) continue;
+    // Listing the name is not enough: a request for it must reach a connected provider.
+    // A name OpenAI's catalog lists goes to OpenAI even when OpenAI has no connection.
+    const { provider } = await resolveModelByProviderInference(bareName, false);
+    if (provider && active.has(resolveProviderAlias(provider) ?? provider)) served.push(modelId);
   }
   return served;
 }
