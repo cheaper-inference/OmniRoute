@@ -56,6 +56,7 @@ import {
   isPoeMessagesEligibleModel,
   resolvePoeUpstreamUrl,
 } from "../config/providers/registry/poe/index.ts";
+import { resolveNodeHelixChatUrl } from "../config/providers/registry/nodehelix/index.ts";
 import { buildMaritalkChatUrl } from "../config/maritalk.ts";
 import { LOCAL_PROVIDERS } from "@/shared/constants/providers";
 import { getClaudeCodeCompatibleRequestDefaults } from "@/lib/providers/requestDefaults";
@@ -274,6 +275,7 @@ export class DefaultExecutor extends BaseExecutor {
       }
       case "perplexity-agent":
         return this.config.baseUrl;
+      case "ainestra":
       case "digitalocean":
       case "mistral":
       case "openai": {
@@ -296,7 +298,9 @@ export class DefaultExecutor extends BaseExecutor {
           getModelTargetFormat(this.provider, model) === "openai-responses"
         ) {
           return (
-            (this.provider === "digitalocean" && !customBaseUrl && this.config.responsesBaseUrl) ||
+            ((this.provider === "digitalocean" || this.provider === "ainestra") &&
+              !customBaseUrl &&
+              this.config.responsesBaseUrl) ||
             chatUrl.replace(/\/chat(?:\/completions)?\/?$/, "/responses")
           );
         }
@@ -383,6 +387,8 @@ export class DefaultExecutor extends BaseExecutor {
         const baseUrl = this.resolveBaseUrl(credentials);
         return buildMaritalkChatUrl(baseUrl);
       }
+      case "nodehelix":
+        return resolveNodeHelixChatUrl(this.resolveBaseUrl(credentials));
       case "siliconflow":
       case "infomaniak": {
         const baseUrl = this.resolveBaseUrl(credentials);

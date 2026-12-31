@@ -19699,6 +19699,7 @@ paths:
                       outcrawl,
                       fastcrw,
                       epochal-search,
+                      olostep-search,
                     ]
                 format:
                   type: string
