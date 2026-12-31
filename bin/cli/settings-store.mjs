@@ -11,6 +11,22 @@ export async function hashManagementPassword(password) {
   return bcrypt.hash(password, MANAGEMENT_PASSWORD_SALT_ROUNDS);
 }
 
+/** Whether `password` is the one already stored. bcryptjs answers false for a value that is no hash. */
+export async function isStoredPassword(password, stored) {
+  return typeof stored === "string" && (await bcrypt.compare(password, stored));
+}
+
+/**
+ * Settings to write with a new password: the hash, and the cutoff (`sessionsValidAfter`, in
+ * seconds) that ends the dashboard sessions and the sync tokens issued before it.
+ */
+export async function newPasswordSettings(password) {
+  return {
+    password: await hashManagementPassword(password),
+    sessionsValidAfter: Math.floor(Date.now() / 1000),
+  };
+}
+
 export function ensureSettingsSchema(db) {
   db.prepare(
     `CREATE TABLE IF NOT EXISTS key_value (

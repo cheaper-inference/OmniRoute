@@ -4401,7 +4401,8 @@ paths:
         configured yet). Afterwards the write is operator-only: a dashboard session, the local
         CLI, or an instance with login disabled. API keys of any scope and `oma_` access tokens
         are refused with 403. A dashboard session must send `currentPassword` to replace an
-        existing password; the local CLI may reset it without one (recovery path).
+        existing password or to turn login off; the local CLI may do both without one (recovery
+        path).
       requestBody:
         required: true
         content:
@@ -4416,7 +4417,9 @@ paths:
                   minLength: 4
                 currentPassword:
                   type: string
-                  description: Current password; required when a dashboard session changes `password`.
+                  description: >-
+                    Current password; required when a dashboard session changes `password` or sends
+                    `requireLogin: false` while login is on.
       responses:
         "200":
           description: Updated
@@ -4427,7 +4430,8 @@ paths:
         "403":
           description: >-
             Machine credential (API key of any scope, `oma_` access token), or a dashboard
-            session changing the password without the correct `currentPassword`
+            session changing the password or turning login off without the correct
+            `currentPassword`
 
   /api/settings/ip-filter:
     get:
@@ -8937,15 +8941,30 @@ paths:
       summary: Restore a database backup by id
       description: >-
         Replaces the live database with the stored backup named in `backupId`. Operator-only:
-        dashboard session, local CLI, or login disabled.
+        dashboard session, local CLI, or login disabled. A dashboard session also sends the
+        current password when one is set.
+      parameters:
+        - name: x-omniroute-current-password
+          in: header
+          description: >-
+            Current management password, percent-encoded. Needed with a dashboard session when a
+            password is set.
+          required: false
+          schema:
+            type: string
       responses:
         "200":
           description: Backup restored
+        "401":
+          description: No credential, or a wrong current password
         "403":
           description: >-
             Machine credential refused. Restoring replaces the live database, so it requires
             the dashboard session or the local CLI (or login disabled); API keys of any scope
-            and `oma_` access tokens get 403.
+            and `oma_` access tokens get 403. Also returned, with `code: PASSWORD_REQUIRED`, when
+            a dashboard session does not send the current password.
+        "429":
+          description: Too many wrong passwords; try again after `Retry-After`.
     patch:
       tags: [System]
       summary: Save database backup retention settings
@@ -13186,8 +13205,17 @@ paths:
         or the raw bytes with `?filename=`). The upload is checked for SQLite integrity and the
         required OmniRoute tables first. Operator-only: accepts the dashboard session, the
         local CLI credential, or login disabled; API keys of any scope and `oma_` access tokens
-        are refused (403), for the dry run as well.
+        are refused (403), for the dry run as well. A dashboard session also sends the current
+        password when one is set, except for a dry run.
       parameters:
+        - name: x-omniroute-current-password
+          in: header
+          description: >-
+            Current management password, percent-encoded. Needed with a dashboard session when a
+            password is set.
+          required: false
+          schema:
+            type: string
         - name: dryRun
           in: query
           description: >-
@@ -13217,7 +13245,10 @@ paths:
           description: >-
             Machine credential refused. Importing replaces the live database, so it requires
             the dashboard session or the local CLI (or login disabled); API keys of any scope
-            and `oma_` access tokens get 403.
+            and `oma_` access tokens get 403. Also returned, with `code: PASSWORD_REQUIRED`, when
+            a dashboard session does not send the current password.
+        "429":
+          description: Too many wrong passwords; try again after `Retry-After`.
   /api/db/health:
     get:
       tags:
