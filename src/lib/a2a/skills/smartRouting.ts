@@ -42,7 +42,7 @@ async function routeFetch(
   const timeout = AbortSignal.timeout(upstreamTimeoutMs());
   const res = await fetch(url, {
     ...options,
-    headers,
+    headers: { ...headers, Accept: "application/json" },
     // Stop the upstream call when the task is cancelled (orsurf-20), not only at the timeout.
     signal: options.signal ? AbortSignal.any([timeout, options.signal]) : timeout,
     // Never follow a redirect while carrying the caller's API key.

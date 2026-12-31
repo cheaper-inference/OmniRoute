@@ -10,6 +10,18 @@ import { getCombos } from "@/lib/db/combos";
 import { getComboModelProvider } from "@/lib/combos/steps";
 import { getAllCircuitBreakerStatuses } from "@/shared/utils/circuitBreaker";
 
+function countComboProviders(combos: Awaited<ReturnType<typeof getCombos>>) {
+  const counts = new Map<string, number>();
+  for (const combo of combos) {
+    for (const model of Array.isArray(combo.models) ? combo.models : []) {
+      const provider = getComboModelProvider(model);
+      if (!provider) continue;
+      counts.set(provider, (counts.get(provider) || 0) + 1);
+    }
+  }
+  return counts;
+}
+
 export async function GET(request: Request) {
   const authError = await requireCliToolsAuth(request);
   if (authError) return authError;
@@ -19,19 +31,7 @@ export async function GET(request: Request) {
     const combos = await getCombos();
     const breakers = getAllCircuitBreakerStatuses();
 
-    // Build provider scores from circuit breaker state
-    const providerScores = new Map<string, number>();
-
-    // Start all providers with base score
-    const allProviders = new Set<string>();
-    for (const combo of combos) {
-      for (const model of Array.isArray(combo.models) ? combo.models : []) {
-        const provider = getComboModelProvider(model);
-        if (!provider) continue;
-        allProviders.add(provider);
-        providerScores.set(provider, (providerScores.get(provider) || 0) + 1);
-      }
-    }
+    const providerScores = countComboProviders(combos);
 
     // Adjust by circuit breaker state
     // A breaker status is keyed by `name` (the provider id for provider-level breakers).

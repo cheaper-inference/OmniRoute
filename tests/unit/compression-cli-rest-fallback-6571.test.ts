@@ -12,16 +12,18 @@ import assert from "node:assert/strict";
 // that endpoint, not the retired one, or mcpCallTool() throws on an
 // unmocked fetch instead of exercising the fallback path this test targets.
 
-type MockResponse = Pick<Response, "ok" | "status" | "headers" | "json" | "text">;
+function makeResp(data: unknown, status = 200): Response {
+  return Response.json(data, { status });
+}
 
-function makeResp(data: unknown, status = 200): MockResponse {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    headers: new Headers(),
-    json: () => Promise.resolve(data),
-    text: () => Promise.resolve(JSON.stringify(data)),
-  };
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parsePayload(text: string) {
+  const payload: unknown = JSON.parse(text);
+  assert.ok(isRecord(payload), "Expected a JSON object");
+  return payload;
 }
 
 interface CommanderLikeCmd {
@@ -34,11 +36,11 @@ function makeCmd(output = "json"): CommanderLikeCmd {
 
 async function captureStdout(fn: () => Promise<void>): Promise<string> {
   const chunks: string[] = [];
-  const orig = process.stdout.write.bind(process.stdout);
-  process.stdout.write = ((c: string | Uint8Array) => {
+  const orig = process.stdout.write;
+  process.stdout.write = (c: string | Uint8Array) => {
     if (typeof c === "string") chunks.push(c);
     return true;
-  }) as typeof process.stdout.write;
+  };
   try {
     await fn();
   } finally {
@@ -49,7 +51,7 @@ async function captureStdout(fn: () => Promise<void>): Promise<string> {
 
 test("restCompressionStatus (via runCompressionStatus REST fallback) should surface settings.defaultMode as `strategy`, not a nonexistent `engine` field", async () => {
   const origFetch = globalThis.fetch;
-  globalThis.fetch = (async (url: string | URL | Request) => {
+  globalThis.fetch = async (url: string | URL | Request) => {
     const u = String(url);
     if (u.includes("/api/mcp/stream")) return makeResp({ error: "not mounted" }, 404);
     if (u.includes("/api/settings/compression")) {
@@ -60,17 +62,12 @@ test("restCompressionStatus (via runCompressionStatus REST fallback) should surf
     if (u.includes("/api/context/combos")) return makeResp({ combos: [] });
     if (u.includes("/api/context/analytics")) return makeResp({ totalRequests: 0 });
     throw new Error(`unexpected fetch: ${u}`);
-  }) as typeof fetch;
+  };
 
   try {
     const { runCompressionStatus } = await import("../../bin/cli/commands/compression.mjs");
-    const out = await captureStdout(() =>
-      runCompressionStatus(
-        {},
-        makeCmd("json") as unknown as Parameters<typeof runCompressionStatus>[1]
-      )
-    );
-    const parsed = JSON.parse(out);
+    const out = await captureStdout(() => runCompressionStatus({}, makeCmd("json")));
+    const parsed = parsePayload(out);
 
     // The server's actual field is `defaultMode: "stacked"`. The CLI's REST fallback
     // must surface that as `strategy` (matching the MCP tool's contract in
@@ -90,24 +87,20 @@ test("restCompressionStatus (via runCompressionStatus REST fallback) should surf
 test("restSetEngine (via runCompressionEngineSet REST fallback) should PUT `defaultMode`, not the nonexistent `engine` field, and translate caveman->standard", async () => {
   const origFetch = globalThis.fetch;
   const putBodies: Record<string, unknown>[] = [];
-  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+  globalThis.fetch = async (url: string | URL | Request, init?: RequestInit) => {
     const u = String(url);
     if (u.includes("/api/mcp/stream")) return makeResp({ error: "not mounted" }, 404);
     if (u.includes("/api/settings/compression") && init?.method === "PUT") {
-      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      const body = init?.body ? parsePayload(String(init.body)) : {};
       putBodies.push(body);
       return makeResp({ enabled: true, defaultMode: body.defaultMode ?? body.engine });
     }
     throw new Error(`unexpected fetch: ${u} ${init?.method}`);
-  }) as typeof fetch;
+  };
 
   try {
     const { runCompressionEngineSet } = await import("../../bin/cli/commands/compression.mjs");
-    await runCompressionEngineSet(
-      "caveman",
-      {},
-      makeCmd("json") as unknown as Parameters<typeof runCompressionEngineSet>[2]
-    );
+    await runCompressionEngineSet("caveman", {}, makeCmd("json"));
 
     assert.equal(putBodies.length, 1, "expected exactly one PUT to /api/settings/compression");
     const body = putBodies[0];
@@ -139,12 +132,12 @@ test("output.mjs emit() table renderer must not print [object Object] for nested
 
   const chunks: string[] = [];
   const origIsTTY = process.stdout.isTTY;
-  const origWrite = process.stdout.write.bind(process.stdout);
+  const origWrite = process.stdout.write;
   process.stdout.isTTY = true; // force table format
-  process.stdout.write = ((c: string | Uint8Array) => {
+  process.stdout.write = (c: string | Uint8Array) => {
     if (typeof c === "string") chunks.push(c);
     return true;
-  }) as typeof process.stdout.write;
+  };
 
   try {
     emit([{ name: "combo-a", settings: { depth: 2, mode: "stacked" } }], { output: "table" });
@@ -169,7 +162,7 @@ test("REST fallback still fires when initialize returns HTTP 404 (sessionless co
   const origFetch = globalThis.fetch;
   let streamHits = 0;
   let restHits = 0;
-  globalThis.fetch = (async (url: string | URL | Request) => {
+  globalThis.fetch = async (url: string | URL | Request) => {
     const u = String(url);
     if (u.includes("/api/mcp/stream")) {
       streamHits += 1;
@@ -182,17 +175,12 @@ test("REST fallback still fires when initialize returns HTTP 404 (sessionless co
     if (u.includes("/api/context/combos")) return makeResp({ combos: [] });
     if (u.includes("/api/context/analytics")) return makeResp({ totalRequests: 0 });
     throw new Error(`unexpected fetch: ${u}`);
-  }) as typeof fetch;
+  };
 
   try {
     const { runCompressionStatus } = await import("../../bin/cli/commands/compression.mjs");
-    const out = await captureStdout(() =>
-      runCompressionStatus(
-        {},
-        makeCmd("json") as unknown as Parameters<typeof runCompressionStatus>[1]
-      )
-    );
-    const parsed = JSON.parse(out);
+    const out = await captureStdout(() => runCompressionStatus({}, makeCmd("json")));
+    const parsed = parsePayload(out);
     assert.equal(parsed.strategy, "stacked");
     assert.ok(streamHits >= 1, "initialize must hit /api/mcp/stream");
     assert.ok(restHits >= 1, "REST fallback must hit /api/settings/compression");

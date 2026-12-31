@@ -7,8 +7,8 @@ const targetUseCounts = new Map<string, number>();
 /** Store bounded process-local routing state without unbounded key growth. */
 function boundedSet(map: Map<string, number>, key: string, value: number): void {
   if (!map.has(key) && map.size >= MAX_STATE_ENTRIES) {
-    const oldest = map.keys().next().value;
-    if (typeof oldest === "string") map.delete(oldest);
+    const oldest = map.keys().next();
+    if (oldest.done === false) map.delete(oldest.value);
   }
   map.set(key, value);
 }

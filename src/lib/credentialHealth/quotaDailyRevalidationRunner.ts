@@ -23,6 +23,7 @@ import {
   type ModelLockoutInfo,
 } from "@omniroute/open-sse/services/accountFallback.ts";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { isBannedTestStatus } from "@/shared/utils/parkedStatus";
 import {
   probeLockedModel,
   type DailyRevalidationVerdict,
@@ -85,6 +86,7 @@ type DailyRevalidationConnection = {
   id: string;
   provider?: string | null;
   isActive?: boolean | null;
+  testStatus?: string | null;
   healthCheckInterval?: number | null;
 };
 
@@ -104,7 +106,7 @@ function eligibleConnections(
   const byId = new Map<string, DailyRevalidationConnection>();
   for (const connection of Array.isArray(connections) ? connections : []) {
     if (!connection || typeof connection.id !== "string" || connection.id.length === 0) continue;
-    if (connection.isActive !== true) continue;
+    if (connection.isActive !== true || isBannedTestStatus(connection.testStatus)) continue;
     const interval = connection.healthCheckInterval;
     if (typeof interval === "number" && interval <= 0) continue;
     byId.set(connection.id, connection);

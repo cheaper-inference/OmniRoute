@@ -343,11 +343,56 @@ function lookupVendorRetiredEntry(modelId: string): VendorRetiredEntry | null {
   return entries.get(lower) ?? entries.get(lower.slice(lower.lastIndexOf("/") + 1)) ?? null;
 }
 
-/** Drop auto-combo candidates whose model id the vendor has retired (#11625). */
-export function rejectRetiredAutoComboCandidates<T extends { model: string }>(
-  candidates: readonly T[]
+/**
+ * Drop auto-combo candidates whose model id the vendor has retired (#11625), and those past their
+ * shutdown date, which the request would be refused for. `baseUrlsOf` lists the endpoints that can
+ * serve a candidate: the vendor's date does not bind another server. `sentModelOf` gives the model
+ * the request would carry, after the user's aliases. When only shut down models are left they stay,
+ * so the client still reads which model to use instead.
+ */
+export function rejectRetiredAutoComboCandidates<T extends { model: string; provider: string }>(
+  candidates: readonly T[],
+  baseUrlsOf: (candidate: T) => readonly unknown[] = () => [],
+  sentModelOf: (candidate: T) => string = (candidate) => candidate.model
 ): T[] {
-  return candidates.filter((candidate) => !isVendorRetiredId(candidate.model));
+  const kept = candidates.filter((candidate) => !isVendorRetiredId(candidate.model));
+  const running = kept.filter((candidate) => {
+    const baseUrls = baseUrlsOf(candidate);
+    const model = sentModelOf(candidate);
+    return (baseUrls.length > 0 ? baseUrls : [undefined]).some(
+      (baseUrl) =>
+        getModelLifecycleDecision(candidate.provider, model, undefined, baseUrl).action !== "reject"
+    );
+  });
+  return running.length > 0 ? running : kept;
+}
+
+function decisionFromSnapshot(provider: string, model: string): ModelLifecycleDecision {
+  const entry = model ? lookupVendorRetiredEntry(model) : null;
+  if (!entry) {
+    return {
+      provider,
+      model,
+      status: "untracked",
+      action: "allow",
+      shutdownAt: null,
+      replacement: null,
+      source: null,
+    };
+  }
+
+  return {
+    provider,
+    model,
+    status: "shutdown",
+    action: "reject",
+    shutdownAt: typeof entry.retiredOn === "string" ? entry.retiredOn : null,
+    replacement:
+      typeof entry.replacement === "string" && entry.replacement.length > 0
+        ? { provider: entry.vendor ?? "", model: entry.replacement }
+        : null,
+    source: SNAPSHOT_SOURCE,
+  };
 }
 
 /**
@@ -376,33 +421,7 @@ export function getModelLifecycleDecision(
   const dated = RECORDS_BY_KEY.get(lifecycleKey(normalizedProvider, normalizedModel));
   const record = dated && reachesVendorApi(baseUrl, dated.vendorDomain) ? dated : null;
 
-  if (!record) {
-    if (isVendorRetiredId(normalizedModel)) {
-      const entry = lookupVendorRetiredEntry(normalizedModel);
-      const replacementId =
-        typeof entry?.replacement === "string" && entry.replacement.length > 0
-          ? entry.replacement
-          : null;
-      return {
-        provider: normalizedProvider,
-        model: normalizedModel,
-        status: "shutdown",
-        action: "reject",
-        shutdownAt: typeof entry?.retiredOn === "string" ? entry.retiredOn : null,
-        replacement: replacementId ? { provider: entry?.vendor ?? "", model: replacementId } : null,
-        source: SNAPSHOT_SOURCE,
-      };
-    }
-    return {
-      provider: normalizedProvider,
-      model: normalizedModel,
-      status: "untracked",
-      action: "allow",
-      shutdownAt: null,
-      replacement: null,
-      source: null,
-    };
-  }
+  if (!record) return decisionFromSnapshot(normalizedProvider, normalizedModel);
 
   const status =
     toTimestamp(asOf) >= shutdownTimestamp(record.shutdownAt) ? "shutdown" : "deprecated";

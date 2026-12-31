@@ -155,7 +155,7 @@ test("queued (rate-limited) test-all failure stays isolated", async () => {
 
 test("RESTORE: probe with opt-in probeCanDisable=true deactivates like real traffic", async () => {
   const settingsDb = await import("../../src/lib/db/settings.ts");
-  await settingsDb.updateSettings({ probeCanDisable: true });
+  await settingsDb.updateSettings({ probeCanDisable: true, autoDisableBannedAccounts: true });
   try {
     const connId = await createConnection();
     await warmUp(connId);
@@ -171,6 +171,6 @@ test("RESTORE: probe with opt-in probeCanDisable=true deactivates like real traf
     assert.equal(row?.is_active, 0, "opt-in restores historical behavior: probe deactivates");
     assert.equal(row?.test_status, "banned", "terminal banned status restored for probe");
   } finally {
-    await settingsDb.updateSettings({ probeCanDisable: false });
+    await settingsDb.updateSettings({ probeCanDisable: false, autoDisableBannedAccounts: false });
   }
 });

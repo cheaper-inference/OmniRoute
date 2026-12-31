@@ -7,9 +7,9 @@
  * dashboard's "Provider Limits" data (which already supports ~16 providers)
  * and the quotaPreflight system (which previously only had Codex).
  *
- * For providers that ship their own custom QuotaFetcher (Codex, CROF,
- * DeepSeek, Bailian Coding Plan, etc.) the registrar skips them — their
- * bespoke fetchers stay in charge.
+ * For providers that ship their own custom QuotaFetcher (Codex, DeepSeek,
+ * Bailian Coding Plan, etc.) the registrar skips them — their bespoke
+ * fetchers stay in charge.
  *
  * Each provider's first successful response also populates the static
  * `registerQuotaWindows` registry so other callers (UI window catalog,
@@ -378,11 +378,37 @@ const TIME_WINDOW_KEYS = new Set([
   "weekly (7d)",
   "code_5h",
   "code_7d",
+  // OpenKodo's plan allowance is a monthly time window (resets at period_end),
+  // not a per-model bucket; five_hour is the documented rolling-window spelling
+  // also used by command-code and qwen-token-plan (see quotaWindowRank in
+  // src/app/(dashboard)/dashboard/usage/components/ProviderLimits/quotaParsing.ts).
+  "plan",
+  "five_hour",
   "AFPFiveHour",
   "AFPWeekly",
   "AFPDaily",
   "AFPMonthly",
 ]);
+
+type PercentWindow = { percentUsed: number; resetAt: string | null };
+
+/**
+ * Explicit time windows by canonical / legacy alias, in precedence order —
+ * session (5h) incl. OpenKodo's documented `five_hour` spelling, and weekly (7d).
+ * Module scope so normalizeQuotaWindows stays inside the complexity ratchet.
+ */
+function explicitTimeWindows(windows: Record<string, PercentWindow>): {
+  window5h?: PercentWindow;
+  window7d?: PercentWindow;
+} {
+  const fiveHour =
+    windows["session (5h)"] || windows["session"] || windows.code_5h || windows.five_hour;
+  const sevenDay = windows["weekly (7d)"] || windows["weekly"] || windows.code_7d;
+  return {
+    ...(fiveHour ? { window5h: fiveHour } : {}),
+    ...(sevenDay ? { window7d: sevenDay } : {}),
+  };
+}
 
 function normalizeQuotaWindows(
   windows: Record<string, { percentUsed: number; resetAt: string | null }>,
@@ -395,13 +421,12 @@ function normalizeQuotaWindows(
       : null;
 
   // Explicit time windows (canonical and legacy aliases).
-  const fiveHourWindow = windows["session (5h)"] || windows["session"] || windows.code_5h;
-  if (fiveHourWindow && !normalized.window5h) {
-    normalized.window5h = fiveHourWindow;
+  const explicit = explicitTimeWindows(windows);
+  if (explicit.window5h && !normalized.window5h) {
+    normalized.window5h = explicit.window5h;
   }
-  const sevenDayWindow = windows["weekly (7d)"] || windows["weekly"] || windows.code_7d;
-  if (sevenDayWindow && !normalized.window7d) {
-    normalized.window7d = sevenDayWindow;
+  if (explicit.window7d && !normalized.window7d) {
+    normalized.window7d = explicit.window7d;
   }
 
   // Antigravity-style per-model windows: pick worst only inside requested family.
@@ -545,13 +570,15 @@ export function invalidateQuotaCacheOnStatus(args: {
 
 /**
  * Register the generic fetcher for every provider that has a usage
- * implementation. Providers with bespoke fetchers (Codex, CROF, DeepSeek,
+ * implementation. Providers with bespoke fetchers (Codex, DeepSeek,
  * Bailian Coding Plan) MUST be registered before this runs so the defensive
  * `getQuotaFetcher` check below preserves them — see `src/sse/handlers/chat.ts`
  * for the registration order. Idempotent: re-running this is a no-op.
  */
 export function registerGenericQuotaFetchers(): void {
   for (const provider of USAGE_FETCHER_PROVIDERS) {
+    // Cheaper Inference wallet balances are dashboard-only and have no quota window.
+    if (provider === "cheaperinference") continue;
     if (getQuotaFetcher(provider)) continue; // bespoke fetcher already registered — leave it alone
     registerQuotaFetcher(provider, fetchGenericQuota);
   }

@@ -78,7 +78,9 @@ rate-limit / connection-cooldown path and are **not** ban signals.
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -90,12 +92,18 @@ upstream error response
 
 - The match is a **case-insensitive substring** search on the response **body**
   (`isAccountDeactivated`, `accountFallback.ts`).
+- A **built-in** keyword counts only in the provider's own words. An HTML page comes
+  from a proxy or a CDN in front of the provider, so it is not a verdict. A keyword
+  that the error only repeats between quotes (`Unknown value: '...'`) is not one either.
+  **Custom** keywords have neither exception.
 - The permanent `banned` terminalization fires on a banned-signal body at any
   HTTP status **except 408, 429 and 5xx** (a transient status that only quotes a
   ban phrase is not a ban), via `markAccountUnavailable` → `checkFallbackError`. The
-  narrower **`deactivated`** label (`isActive=false` when the connection has no
-  spare API keys) is written by the inline `chatCore.ts` path on **HTTP 401 / 403**
-  (classified via `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Note the
+  narrower **`deactivated`** label is written by the inline `chatCore.ts` path on
+  **HTTP 401 / 403** (classified via `classifyProviderError` →
+  `ACCOUNT_DEACTIVATED`) when the connection has no spare API keys and the setting
+  above switches it off. With the setting off, or outside its scope, that path
+  writes `banned` and leaves `isActive` as it is. Note the
   `markAccountUnavailable()` path writes a _different_ terminal status —
   **`expired`** — for the same `ACCOUNT_DEACTIVATED` signal (via
   `resolveTerminalConnectionStatus`), so the same ban can surface as either
@@ -123,6 +131,16 @@ a match also flips `isActive=false`. `subscription` means login-style seats
 records `testStatus=banned` for prepaid API keys but leaves them in the routing
 pool. The durable design is a per-provider and per-account override; the global
 enum is the first cut.
+
+With `autoDisableBannedAccounts` off (the default), or outside the scope, a
+refused account keeps `isActive=true`. It still gets no traffic, because the
+`banned` status alone excludes it from selection, and the periodic
+credential-health test skips it: a passing credential test does not prove that
+the upstream lifted the refusal. The background jobs that call the upstream on
+their own (model sync, model health check, quota pings and wakeups, reset
+credits, daily check-in) skip a `banned` account as well. A token refresh, a failed
+connection test or a new cooldown does not replace the `banned` status of an
+account that was left on.
 
 ## Custom banned keywords
 
@@ -152,11 +170,16 @@ own). An operator must clear them explicitly:
 1. **Re-test the connection** — the dashboard **Test** action
    (`POST /api/providers/{id}/test`); a successful probe resets `testStatus` to
    `active` and clears the error fields.
-2. **Re-authenticate / edit credentials** — for OAuth providers, re-run the login
-   / refresh flow; provider create/import routes set `isActive = true`.
+2. **Re-authenticate / edit credentials** — for OAuth providers, sign in again; for
+   API-key providers, save a new key. Provider create/import routes set
+   `isActive = true`. A token refresh alone does not clear an account that was
+   left on.
 3. **Re-enable the connection** — if auto-disable set `isActive = false`
    (scope `all`, or `subscription` for an OAuth/cookie/session connection),
-   toggle it back on after fixing the account.
+   toggle it back on after fixing the account. If the account was left on, toggle
+   it off and on again. Either way the next periodic credential test may clear the
+   status, except on Kimi Coding accounts, whose refusals no connection test
+   clears.
 
 There is no separate "clear ban flag" button — recovery is re-test, re-auth, or
 re-enable, matching the general terminal-state rule in

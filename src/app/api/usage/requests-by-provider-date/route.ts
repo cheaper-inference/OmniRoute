@@ -6,6 +6,7 @@ import { shiftDateKey } from "@/shared/utils/displayTimeZone";
 import { displayTimeZoneQuerySchema } from "@/shared/validation/displayTimeZone";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { buildUnifiedSource, getProviderDailyUsageRows } from "@/lib/db/usageAnalytics";
+import { analyticsBillingFilterSchema } from "@/lib/usage/subscriptionBilling";
 
 /**
  * GET /api/usage/requests-by-provider-date — #4009
@@ -21,6 +22,7 @@ import { buildUnifiedSource, getProviderDailyUsageRows } from "@/lib/db/usageAna
  *    a time includes that whole UTC day
  *  - date: YYYY-MM-DD, narrows the result to a single calendar date
  *  - timeZone: IANA time zone used for raw events (default UTC)
+ *  - billingType: "all" | "api" | "subscription" (default "all")
  */
 
 interface DateWindow {
@@ -100,6 +102,15 @@ export async function GET(request: Request) {
         status: 400,
       });
     }
+    const billingFilter = analyticsBillingFilterSchema.safeParse(
+      searchParams.get("billingType") ?? undefined
+    );
+    if (!billingFilter.success) {
+      return NextResponse.json(
+        buildErrorBody(400, "Invalid billingType (expected all, api, or subscription)"),
+        { status: 400 }
+      );
+    }
     const timeZone = zone.data ?? "UTC";
     const { sinceIso, untilIso } = resolveDateWindow(searchParams, range, zone.data, date.data);
     const rawCutoffDate = await resolveRawCutoffDate();
@@ -110,6 +121,7 @@ export async function GET(request: Request) {
       rawCutoffDate,
       apiKeyWhere: "",
       apiKeyParams: {},
+      billingFilter: billingFilter.data,
     });
 
     const rows = getProviderDailyUsageRows(unifiedSource, unifiedParams, timeZone);

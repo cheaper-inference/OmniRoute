@@ -115,9 +115,26 @@ test("fetchLyceumQuota calls the credits endpoint with Bearer auth", async () =>
     String(calls[0].url),
     "https://api.lyceum.technology/api/v2/external/billing/credits"
   );
-  assert.equal((calls[0].init as RequestInit).headers!["Authorization" as never], "Bearer lk_test");
+  const init = calls[0].init as RequestInit;
+  assert.equal(init.method, "GET");
+  const headers = new Headers(init.headers);
+  assert.equal(headers.get("Authorization"), "Bearer lk_test");
+  assert.equal(headers.get("Accept"), "application/json");
+  assert.ok(init.signal instanceof AbortSignal);
   assert.equal(quota?.remainingCredits, 40);
 
+  invalidateLyceumQuotaCache(connectionId);
+});
+
+test("fetchLyceumQuota retries after malformed JSON without caching the failure", async () => {
+  const connectionId = "lyceum-malformed-json";
+  const connection = { apiKey: "lk_test" };
+  globalThis.fetch = async () => new Response("{");
+  assert.equal(await fetchLyceumQuota(connectionId, connection), null);
+
+  globalThis.fetch = async () => Response.json(CREDITS_RESPONSE);
+  const quota = await fetchLyceumQuota(connectionId, connection);
+  assert.equal((quota as LyceumQuota | null)?.remainingCredits, 40);
   invalidateLyceumQuotaCache(connectionId);
 });
 

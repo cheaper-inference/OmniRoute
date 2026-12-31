@@ -7,12 +7,13 @@ import { Field } from "@omniroute/ui-kit/field";
 import Select from "@/shared/components/Select";
 import Textarea from "@/shared/components/Textarea";
 import { useApiKey } from "../../providers/hooks/useApiKey";
-import { useProviderModels } from "../../providers/hooks/useProviderModels";
+import { useServiceModel } from "./useServiceModel";
 import { buildCurl } from "../../providers/utils/buildCurl";
 import {
   PLAYGROUND_KEY_ID_HEADER,
   resolvePlaygroundKeyId,
 } from "../../providers/utils/playgroundAuth";
+import { extractAudioError } from "./extractAudioError";
 import { PlaygroundCard } from "./PlaygroundCard";
 
 interface Props {
@@ -21,23 +22,11 @@ interface Props {
 
 const ENDPOINT_PATH = "/api/v1/music/generations";
 
-function extractError(data: unknown): string | null {
-  if (!data || typeof data !== "object") return null;
-  const d = data as Record<string, unknown>;
-  const err = d.error as Record<string, unknown> | undefined;
-  if (err?.message) return String(err.message);
-  if (typeof d.message === "string") return d.message;
-  return null;
-}
-
 export function MusicExampleCard({ providerId }: Props) {
   const t = useTranslations("miniPlayground");
   const textareaId = useId();
   const { apiKey, keys } = useApiKey();
-  const { models } = useProviderModels(providerId);
-
-  const firstModel = models[0]?.id ?? "";
-  const [model, setModel] = useState<string>("");
+  const { options, effectiveModel, setModel, message } = useServiceModel(providerId, "music");
   const [prompt, setPrompt] = useState<string>(() => t("musicSample"));
   const [duration, setDuration] = useState<number>(10);
   const [running, setRunning] = useState<boolean>(false);
@@ -46,7 +35,7 @@ export function MusicExampleCard({ providerId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const audioBlobRef = useRef<Blob | null>(null);
 
-  const effectiveModel = model || firstModel;
+  if (message) return <p className="text-sm text-text-muted">{message}</p>;
   const buildBody = () => ({ model: effectiveModel, prompt, duration });
 
   const curlSnippet = buildCurl({
@@ -85,7 +74,7 @@ export function MusicExampleCard({ providerId }: Props) {
 
       if (!res.ok) {
         const data: unknown = await res.json().catch(() => null);
-        setError(extractError(data) ?? `HTTP ${res.status}`);
+        setError(extractAudioError(data) ?? `HTTP ${res.status}`);
         return;
       }
 
@@ -129,8 +118,6 @@ export function MusicExampleCard({ providerId }: Props) {
     </div>
   );
 
-  const modelOptions = models.length > 0 ? models : [{ id: "musicgen-stereo-melody-large" }];
-
   return (
     <PlaygroundCard
       kindLabel={t("music")}
@@ -145,9 +132,9 @@ export function MusicExampleCard({ providerId }: Props) {
       {/* Model */}
       <Select
         label={t("model")}
-        value={model || firstModel}
+        value={effectiveModel}
         onChange={(e) => setModel(e.target.value)}
-        options={modelOptions.map((m) => ({ value: m.id, label: m.id }))}
+        options={options}
       />
       {/* Duration */}
       <Slider

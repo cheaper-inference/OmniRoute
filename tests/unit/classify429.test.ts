@@ -593,3 +593,37 @@ test("classify429: a plain SenseNova 429 without the entitlement phrase stays ra
     "rate_limit"
   );
 });
+
+test("classify429 preserves retry precedence for parsed and raw messages", () => {
+  const body = {
+    error: {
+      message: "You exceeded your current quota. Please retry in 30s.",
+      details: [
+        null,
+        { "@type": "google.rpc.RetryInfo", retryDelay: "unknown" },
+        { "@type": "google.rpc.RetryInfo", retryDelay: "3h" },
+        { "@type": "google.rpc.RetryInfo", retryDelay: "5s" },
+      ],
+    },
+  };
+  assert.equal(classify429({ status: 429, body }), "quota_exhausted");
+  assert.equal(classify429({ status: 429, body: JSON.stringify(body) }), "rate_limit");
+});
+
+test("classify429FromError prefers explicit status and preserves null response data", () => {
+  const err = {
+    statusCode: 429,
+    response: { status: 500, data: null, body: "Out of credits" },
+    message: "Out of credits",
+  };
+  assert.equal(classify429FromError(err), "rate_limit");
+  assert.equal(classify429FromError({ ...err, status: 500 }), "transient");
+  assert.equal(
+    classify429FromError({ ...err, response: { status: 500, body: "Out of credits" } }),
+    "quota_exhausted"
+  );
+});
+
+test("parseRetryAfter keeps zero relative durations after trimming", () => {
+  assert.equal(parseRetryAfter(" 0M "), 0);
+});

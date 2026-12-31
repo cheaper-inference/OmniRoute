@@ -1,9 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, chmodSync, readFileSync, rmSync, existsSync, mkdirSync } from "node:fs";
+import {
+  mkdtempSync,
+  writeFileSync,
+  chmodSync,
+  readFileSync,
+  rmSync,
+  existsSync,
+  mkdirSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { z } from "zod";
+
 import { npmInstallRuntime } from "../../bin/cli/runtime/nativeDeps.mjs";
+
+const runtimePackage = z.object({ allowScripts: z.array(z.string()) });
 
 // #14355: npm 11+ hard-rejects `--allow-scripts=<pkg>` as a CLI flag for
 // project-scoped installs (EALLOWSCRIPTS). The mechanism for satisfying
@@ -44,10 +56,10 @@ test("issue #10713 / #14355: npmInstallRuntime grants better-sqlite3 script perm
     // npmInstallRuntime calls before spawning npm) must declare it.
     const runtimePkgPath = join(fakeDataDir, "runtime", "package.json");
     assert.ok(existsSync(runtimePkgPath), "runtime package.json should have been created");
-    const runtimePkg = JSON.parse(readFileSync(runtimePkgPath, "utf8"));
+    const { allowScripts } = runtimePackage.parse(JSON.parse(readFileSync(runtimePkgPath, "utf8")));
     assert.ok(
-      Array.isArray(runtimePkg.allowScripts) && runtimePkg.allowScripts.includes("better-sqlite3"),
-      `runtime package.json must list better-sqlite3 in allowScripts, got: ${JSON.stringify(runtimePkg.allowScripts)}`
+      allowScripts.includes("better-sqlite3"),
+      `runtime package.json must list better-sqlite3 in allowScripts, got: ${JSON.stringify(allowScripts)}`
     );
   } finally {
     process.env.PATH = originalPath;
@@ -78,19 +90,15 @@ test("#14355: an existing runtime package.json without allowScripts is retrofitt
     const runtimePkgPath = join(runtimeDir, "package.json");
     writeFileSync(
       runtimePkgPath,
-      JSON.stringify(
-        { name: "omniroute-runtime", version: "1.0.0", private: true },
-        null,
-        2
-      )
+      JSON.stringify({ name: "omniroute-runtime", version: "1.0.0", private: true }, null, 2)
     );
 
     npmInstallRuntime(["better-sqlite3@12.10.1"], { silent: true });
 
-    const runtimePkg = JSON.parse(readFileSync(runtimePkgPath, "utf8"));
+    const { allowScripts } = runtimePackage.parse(JSON.parse(readFileSync(runtimePkgPath, "utf8")));
     assert.ok(
-      Array.isArray(runtimePkg.allowScripts) && runtimePkg.allowScripts.includes("better-sqlite3"),
-      `pre-existing runtime package.json should be retrofitted with allowScripts, got: ${JSON.stringify(runtimePkg.allowScripts)}`
+      allowScripts.includes("better-sqlite3"),
+      `pre-existing runtime package.json should be retrofitted with allowScripts, got: ${JSON.stringify(allowScripts)}`
     );
   } finally {
     process.env.PATH = originalPath;

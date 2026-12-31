@@ -13,7 +13,11 @@
  * not collapse the OpenAI `input` array to string[].
  */
 
-import { isCanonicalEmbeddingItem, isPlainObject } from "./jinaNativeEmbeddingInput";
+import {
+  isCanonicalEmbeddingItem,
+  isEmbeddingArray,
+  isPlainObject,
+} from "./jinaNativeEmbeddingInput";
 
 export type GeminiEmbeddingModality = "text" | "image" | "audio" | "video" | "document";
 
@@ -56,21 +60,27 @@ export function isGeminiNativePart(value: unknown): boolean {
   const record = asRecord(value);
   if (!record || isCanonicalEmbeddingItem(record)) return false;
   if (typeof record.text === "string" && record.text.trim().length > 0) {
-    return !("image" in record) && !("audio" in record) && !("video" in record) && !("pdf" in record);
+    return (
+      !("image" in record) && !("audio" in record) && !("video" in record) && !("pdf" in record)
+    );
   }
   if (asRecord(record.inline_data)?.data || asRecord(record.inlineData)?.data) return true;
   if (asRecord(record.file_data)?.file_uri || asRecord(record.fileData)?.fileUri) return true;
   return false;
 }
 
-export function isGeminiNativeContent(value: unknown): boolean {
+type GeminiNativeContent = { parts: readonly unknown[] };
+
+export function isGeminiNativeContent(value: unknown): value is GeminiNativeContent {
   const record = asRecord(value);
   if (!record || isCanonicalEmbeddingItem(record)) return false;
-  if (!Array.isArray(record.parts) || record.parts.length === 0) return false;
+  if (!isEmbeddingArray(record.parts) || record.parts.length === 0) return false;
   return record.parts.every((part) => isGeminiNativePart(part));
 }
 
-export function isGeminiNativeEmbedRequest(value: unknown): boolean {
+export function isGeminiNativeEmbedRequest(
+  value: unknown
+): value is { content: GeminiNativeContent } {
   const record = asRecord(value);
   if (!record || isCanonicalEmbeddingItem(record)) return false;
   const content = record.content;
@@ -79,7 +89,9 @@ export function isGeminiNativeEmbedRequest(value: unknown): boolean {
 }
 
 export function isGeminiNativeEmbeddingItem(value: unknown): boolean {
-  return isGeminiNativePart(value) || isGeminiNativeContent(value) || isGeminiNativeEmbedRequest(value);
+  return (
+    isGeminiNativePart(value) || isGeminiNativeContent(value) || isGeminiNativeEmbedRequest(value)
+  );
 }
 
 /**
@@ -88,7 +100,7 @@ export function isGeminiNativeEmbeddingItem(value: unknown): boolean {
  */
 export function isGeminiNativeEmbeddingInput(input: unknown): boolean {
   if (isGeminiNativeEmbeddingItem(input)) return true;
-  if (!Array.isArray(input)) return false;
+  if (!isEmbeddingArray(input)) return false;
   return input.some((item) => isGeminiNativeEmbeddingItem(item));
 }
 
@@ -107,17 +119,17 @@ export function collectGeminiNativeModalities(input: unknown): GeminiEmbeddingMo
 
   const visit = (value: unknown) => {
     if (isGeminiNativeEmbedRequest(value)) {
-      visit((value as { content: unknown }).content);
+      visit(value.content);
       return;
     }
     if (isGeminiNativeContent(value)) {
-      for (const part of (value as { parts: unknown[] }).parts) visitPart(part);
+      for (const part of value.parts) visitPart(part);
       return;
     }
     if (isGeminiNativePart(value)) visitPart(value);
   };
 
-  if (Array.isArray(input)) {
+  if (isEmbeddingArray(input)) {
     for (const item of input) visit(item);
   } else {
     visit(input);

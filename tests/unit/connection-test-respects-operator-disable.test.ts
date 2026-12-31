@@ -387,3 +387,49 @@ test("an operator disable during an in-flight probe is not undone when the probe
     probeGate = null;
   }
 });
+
+test("a probe overtaken by an operator disable returns its verdict without a test date", async () => {
+  const nodeId = await createCompatibleNode("opdisable-verdict");
+  // Seeded directly, so the held probe is the explicit test's own and not a creation auto-test.
+  const connection = await createProviderConnection({
+    provider: nodeId,
+    authType: "apikey",
+    apiKey: "sk-operator-disable-verdict",
+    name: "Operator Disable Verdict",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { baseUrl: VALIDATION_BASE_URL },
+  });
+  assert.ok(connection);
+  const connectionId = connection.id;
+  assert.equal(readRow(connectionId).lastTested, null);
+
+  let releaseProbe: () => void = () => {};
+  probeGate = new Promise<void>((resolve) => {
+    releaseProbe = resolve;
+  });
+  let inFlight: ReturnType<typeof testSingleConnection> | undefined;
+  try {
+    const startedBefore = probesStarted;
+    inFlight = testSingleConnection(connectionId);
+    for (let i = 0; i < 1200 && probesStarted === startedBefore; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    assert.equal(probesStarted, startedBefore + 1, "the explicit test's own probe is held");
+
+    await setActive(connectionId, false);
+    releaseProbe();
+    const result = await inFlight;
+
+    assert.equal(result.valid, true, `expected a passing test, got ${JSON.stringify(result)}`);
+    assert.equal(result.testedAt, null, "nothing was saved, so there is no test date to report");
+    const row = readRow(connectionId);
+    assert.equal(row.lastTested, null, "the overtaken probe must not write its result");
+    assert.equal(row.isActive, 0);
+    assert.equal(typeof row.psd[OPERATOR_DISABLED_AT_KEY], "string");
+  } finally {
+    releaseProbe();
+    probeGate = null;
+    await Promise.allSettled([inFlight]);
+  }
+});

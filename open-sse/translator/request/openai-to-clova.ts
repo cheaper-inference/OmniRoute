@@ -50,8 +50,16 @@ const CLOVA_THINKING_EFFORTS: ReadonlySet<string> = new Set(["none", "low", "med
 
 type JsonRecord = Record<string, unknown>;
 
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !isList(value);
+}
+
 function toRecord(value: unknown): JsonRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
+  return isRecord(value) ? value : null;
 }
 
 function nonEmptyString(value: unknown): string {
@@ -95,10 +103,10 @@ export function toClovaThinkingEffort(reasoningEffort: unknown): string {
 /** Flatten OpenAI message content into a single string (text only). */
 function contentToString(content: unknown): string {
   if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return content == null ? "" : String(content);
+  if (!isList(content)) return content == null ? "" : String(content);
   return content
     .map((part) =>
-      part && typeof part === "object" && typeof part.text === "string" ? part.text : ""
+      part && typeof part === "object" && "text" in part ? nonEmptyString(part.text) : ""
     )
     .filter(Boolean)
     .join("\n");
@@ -120,7 +128,7 @@ export function toClovaContent(
     return [{ type: "text", text: content }];
   }
 
-  if (!Array.isArray(content)) {
+  if (!isList(content)) {
     return [{ type: "text", text: content == null ? "" : String(content) }];
   }
 
@@ -149,13 +157,13 @@ function toClovaContentPart(part: unknown, supportsImages: boolean): JsonRecord 
 }
 
 /** Parse OpenAI's JSON-string tool arguments into the object CLOVA expects. */
-function toolArgumentsToObject(raw: unknown): Record<string, unknown> {
+function toolArgumentsToObject(raw: unknown): object {
   if (raw == null) return {};
-  if (typeof raw === "object") return raw as Record<string, unknown>;
+  if (typeof raw === "object") return raw;
   if (typeof raw !== "string" || !raw.trim()) return {};
   try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
     return {};
   }
@@ -167,7 +175,7 @@ function toolArgumentsToObject(raw: unknown): Record<string, unknown> {
  * rejects a tool without a name.
  */
 export function toClovaTools(tools: unknown): Array<Record<string, unknown>> {
-  if (!Array.isArray(tools)) return [];
+  if (!isList(tools)) return [];
   return tools.map(toClovaTool).filter((tool): tool is JsonRecord => tool !== null);
 }
 
@@ -240,8 +248,8 @@ function toClovaToolModeMessage(message: unknown): JsonRecord {
     };
   }
 
-  const toolCalls = Array.isArray(record.tool_calls) ? record.tool_calls : [];
-  if (record.role === "assistant" && toolCalls.length > 0) {
+  const toolCalls = record.tool_calls;
+  if (record.role === "assistant" && isList(toolCalls) && toolCalls.length > 0) {
     return {
       role: "assistant",
       // Keep the text the assistant wrote before the call; "" only when there is none.
@@ -264,7 +272,8 @@ function toClovaPlainMessage(message: unknown, supportsImages: boolean): JsonRec
 }
 
 function toClovaMessages(body: JsonRecord, mode: ClovaMode, supportsImages: boolean): JsonRecord[] {
-  const messages = Array.isArray(body.messages) ? body.messages : [];
+  const messages = body.messages;
+  if (!isList(messages)) return [];
   return messages.map((message) =>
     mode === "tools"
       ? toClovaToolModeMessage(message)
@@ -340,7 +349,7 @@ function applyPlainOptions(
   mode: ClovaMode
 ): void {
   if (mode === "plain" && !reasoning) {
-    if (Array.isArray(body.stop) && body.stop.length > 0) {
+    if (isList(body.stop) && body.stop.length > 0) {
       payload.stop = body.stop.filter((value) => typeof value === "string");
     } else if (typeof body.stop === "string" && body.stop) {
       payload.stop = [body.stop];

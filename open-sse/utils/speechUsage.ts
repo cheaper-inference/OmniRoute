@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /** OpenRouter binary TTS carries its billing identity in a header, not in the audio bytes. */
 const usageByResponse = new WeakMap<Response, Promise<Record<string, number> | null>>();
 
@@ -29,12 +31,16 @@ function generationUrl(baseUrl: string, id: string): URL | null {
   }
 }
 
-interface GenerationData {
-  id?: unknown;
-  total_cost?: unknown;
-  native_tokens_prompt?: unknown;
-  native_tokens_completion?: unknown;
-}
+const generationMetadata = z.object({
+  data: z.object({
+    id: z.string(),
+    total_cost: z.unknown().optional(),
+    native_tokens_prompt: z.unknown().optional(),
+    native_tokens_completion: z.unknown().optional(),
+  }),
+});
+
+type GenerationData = z.infer<typeof generationMetadata>["data"];
 
 /** Bound the metadata read independently of the streamed audio payload. */
 async function readGenerationData(response: Response): Promise<GenerationData | null> {
@@ -58,7 +64,9 @@ async function readGenerationData(response: Response): Promise<GenerationData | 
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return JSON.parse(new TextDecoder().decode(bytes))?.data;
+  const payload: unknown = JSON.parse(new TextDecoder().decode(bytes));
+  const parsed = generationMetadata.safeParse(payload);
+  return parsed.success ? parsed.data.data : null;
 }
 
 function generationBillingUsage(
@@ -137,12 +145,12 @@ export function trackOpenRouterSpeech(
             finish();
             controller.close();
           } else controller.enqueue(next.value);
-        } catch (error) {
+        } catch (error: unknown) {
           finish();
           controller.error(error);
         }
       },
-      async cancel(reason) {
+      async cancel(reason: unknown) {
         finish();
         await reader.cancel(reason);
       },

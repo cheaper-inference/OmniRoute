@@ -4,7 +4,7 @@ export default {
   key: "DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED",
   label: "DB Health Check: Defer Startup Scan",
   description:
-    "Run the startup DB integrity/health check after the server starts accepting requests (via setImmediate) instead of blocking startup until it completes. Off by default: startup blocks on the check exactly like before #13717, so a corrupt database is still caught before the first request is served. On: startup returns immediately and the check (now bounded/paged and, for a real file-backed DB, isolated in a cancellable child process) runs right after.",
+    "Run the startup DB integrity/health check after the server starts accepting requests (via setImmediate) instead of blocking startup until it completes. Off by default: a database under 128 MiB is checked before the first request is served. Databases of 128 MiB or more are always checked after startup, in a child process, because the scan can block the server for minutes. On: every database is checked that way.",
   descriptionI18nKey: "featureFlagDbHealthcheckStartupDeferredEnabledDescription",
   category: "health",
   defaultValue: "false",

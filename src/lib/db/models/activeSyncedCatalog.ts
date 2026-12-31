@@ -9,7 +9,11 @@ import {
   getRegistryEntry,
 } from "@omniroute/open-sse/config/providerRegistry";
 import { getSearchProvider } from "@omniroute/open-sse/config/searchRegistry.ts";
-import { resolveAntigravityModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
+import {
+  isAntigravityClientOnlyModelId,
+  resolveAntigravityModelId,
+} from "@omniroute/open-sse/config/antigravityModelAliases.ts";
+import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
 import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeployments";
 import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import {
@@ -27,6 +31,7 @@ import {
   getSyncedAvailableModelsByConnection,
   type SyncedAvailableModel,
 } from "../models";
+import { getDbInstance } from "../core";
 import { normalizeSyncedAvailableModels } from "./synced";
 import { getRawProviderConnections } from "../providers";
 import { isSyncedAtFresh } from "./syncedCatalogFreshness";
@@ -788,4 +793,45 @@ export async function reconcileProvidersWithActiveSyncedCatalog(
   }
 
   return { providers, excludedProviders };
+}
+
+/**
+ * `getActiveProvidersWithSyncedModel` for a whole list of model IDs, in one read of the stored
+ * catalogs. An ID no active provider lists is absent from the result, and the providers of an ID
+ * come in no particular order.
+ */
+export async function getActiveProvidersBySyncedModel(
+  modelIds: readonly string[]
+): Promise<Map<string, string[]>> {
+  const providersByModel = new Map<string, string[]>();
+  if (modelIds.length === 0) return providersByModel;
+
+  const wanted = JSON.stringify(modelIds);
+  const rows = getDbInstance()
+    .prepare(
+      `WITH listed AS (
+         SELECT pc.provider AS provider, entry.value AS model
+         FROM provider_connections pc
+         JOIN key_value kv
+           ON (kv.namespace = 'syncedAvailableModels'
+             AND (kv.key = pc.provider || ':' || pc.id
+               OR (pc.provider IN ('kimi','moonshot') AND kv.key IN ('kimi:' || pc.id,'moonshot:' || pc.id))))
+           OR (kv.namespace = 'customModels'
+             AND (kv.key = pc.provider OR (pc.provider IN ('kimi','moonshot') AND kv.key IN ('kimi','moonshot'))))
+         JOIN json_each(CASE WHEN json_valid(kv.value) THEN kv.value ELSE '[]' END) entry
+         WHERE pc.is_active = 1
+       )
+       SELECT DISTINCT provider,
+         COALESCE(json_extract(model, '$.id'), json_extract(model, '$.name'), json_extract(model, '$.model')) AS modelId
+       FROM listed
+       WHERE modelId IN (SELECT value FROM json_each(?))`
+    )
+    .all(wanted) as Array<{ provider: string; modelId: string }>;
+
+  for (const { provider, modelId } of rows) {
+    if (isRetiredGitHubCopilotModelId(provider, modelId)) continue;
+    if (isAntigravityClientOnlyModelId(provider, modelId)) continue;
+    providersByModel.set(modelId, [...(providersByModel.get(modelId) ?? []), provider]);
+  }
+  return providersByModel;
 }

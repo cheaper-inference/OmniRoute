@@ -23,6 +23,12 @@ import {
   DESEARCH_AUTH_HEADER,
   DESEARCH_SEARCH_PROVIDER_ID,
 } from "./desearch.ts";
+import { OLOSTEP_API_BASE, OLOSTEP_SEARCH_PROVIDER_ID } from "./olostep.ts";
+import {
+  EPOCHAL_SEARCH_COST_USD,
+  EPOCHAL_SEARCH_PROVIDER_ID,
+  EPOCHAL_SEARCH_URL,
+} from "./epochal.ts";
 
 export interface SearchProviderConfig {
   id: string;
@@ -59,8 +65,8 @@ export interface SearchProviderConfig {
   primaryWhenConfigured?: boolean;
   disabled?: boolean;
   /**
-   * After a 429 or 503, stop calling this provider until its `Retry-After` passes. For keyless
-   * providers, which have no connection to cool down (see handlers/search/keylessBackoff.ts).
+   * After a 429 or 503, stop calling this provider until its `Retry-After` passes. Only for calls
+   * without a key, which have no connection to cool down (see handlers/search/keylessBackoff.ts).
    */
   honorRetryAfter?: boolean;
   /**
@@ -112,6 +118,7 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     // It borrows the operator's DeepSeek chat key and refuses country, offset and long
     // queries, so automatic search must not move to it just because a chat key exists.
     explicitOnly: true,
+    fixedBaseUrl: true,
     // DeepSeek bills a search only when it returns results:
     // https://api-docs.deepseek.com/guides/search/#billing
     chargeForEmptyResults: false,
@@ -554,6 +561,28 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     extraResultCost: 0.001,
   },
 
+  // Only explicit requests use Context.dev. Its anonymous tier has rate limits, not a monthly allowance.
+  "contextdev-search": {
+    id: "contextdev-search",
+    name: "Context.dev",
+    baseUrl: "https://api.context.dev/v1/search",
+    method: "POST",
+    authType: "none",
+    authHeader: "bearer",
+    // Free without a key. With one, contextdevSearch.ts prices the credits each answer reports.
+    costPerQuery: 0,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-26",
+    searchTypes: ["web", "news"],
+    defaultMaxResults: 5,
+    maxMaxResults: 100,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    explicitOnly: true,
+    fixedBaseUrl: true,
+    honorRetryAfter: true,
+  },
+
   // Keenable (https://keenable.ai): keyless by default through /v1/search/public
   // (per-IP rate limits). A configured key moves the call to /v1/search and only
   // lifts those limits. authType "none" keeps the keyless path reachable, as with
@@ -579,6 +608,29 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     fallbackOnly: true,
   },
 
+  // TinyFish (https://docs.tinyfish.ai/search-api): GET https://api.search.tinyfish.ai with the
+  // X-API-Key header. Shares the id of the TinyFish fetch pool (one stored key, as firecrawl does).
+  // Free on the Hobby plan up to a daily allowance; the Builder plan bills each request, which is
+  // still recorded as cost 0. explicitOnly: a key stored for fetch never sends a search to this host
+  // unless the request names the provider.
+  tinyfish: {
+    id: "tinyfish",
+    name: "TinyFish Search",
+    baseUrl: "https://api.search.tinyfish.ai",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    costPerQuery: 0,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web", "news"],
+    defaultMaxResults: 10,
+    maxMaxResults: 10,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    explicitOnly: true,
+    fixedBaseUrl: true,
+  },
+
   [DESEARCH_SEARCH_PROVIDER_ID]: {
     id: DESEARCH_SEARCH_PROVIDER_ID,
     name: "Desearch",
@@ -592,6 +644,28 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     defaultMaxResults: 5,
     maxMaxResults: 20,
     timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  // Olostep (https://www.olostep.com): the same API key also serves POST /v1/web/fetch
+  // through the Scrape API (open-sse/executors/olostep-fetch.ts). The key is only ever
+  // sent to this fixed host (no base URL override, redirects refused).
+  [OLOSTEP_SEARCH_PROVIDER_ID]: {
+    id: OLOSTEP_SEARCH_PROVIDER_ID,
+    name: "Olostep",
+    baseUrl: `${OLOSTEP_API_BASE}/v1/searches`,
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // 15 credits per search (https://docs.olostep.com/features/search), at $0.50 per
+    // 1,000 credits on the Standard plan (https://www.olostep.com/pricing).
+    costPerQuery: 0.0075,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 25,
+    timeoutMs: 15_000,
     cacheTTLMs: 5 * 60 * 1000,
     fixedBaseUrl: true,
   },
@@ -779,6 +853,56 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     cacheTTLMs: 5 * 60 * 1000,
     fixedBaseUrl: true,
   },
+
+  "mojeek-search": {
+    id: "mojeek-search",
+    name: "Mojeek",
+    baseUrl: "https://api.mojeek.com/search",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "api_key",
+    // https://www.mojeek.com/services/search/web-search-api/: from £2 per 1,000 searches. The
+    // price is in pounds, so no cost is recorded, and explicitOnly keeps the automatic choice
+    // from taking it for a free provider.
+    costPerQuery: 0,
+    explicitOnly: true,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-25",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 10,
+    timeoutMs: 10_000,
+    // Its terms let results be kept only for the user who asked, and every caller shares the
+    // search cache.
+    cacheTTLMs: 0,
+    fixedBaseUrl: true,
+  },
+
+  [EPOCHAL_SEARCH_PROVIDER_ID]: {
+    id: EPOCHAL_SEARCH_PROVIDER_ID,
+    name: "Epochal",
+    baseUrl: EPOCHAL_SEARCH_URL,
+    method: "POST",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    // $5 per 1k Live Search requests up to 10 results (default 5 keeps typical calls here),
+    // +$1 per 1k for each returned result above 10; `max_results` up to 20 is honored.
+    // Epochal bills every 2xx including zero-result searches. $10/mo trial credit is shared.
+    // https://docs.epochal.com/docs/get-started/pricing
+    costPerQuery: EPOCHAL_SEARCH_COST_USD,
+    includedResults: 10,
+    extraResultCost: 0.001,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-28",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 15_000,
+    // Its terms let results be kept only for the user who asked, and every caller shares the
+    // search cache.
+    cacheTTLMs: 0,
+    fixedBaseUrl: true,
+  },
 };
 
 /** Summarize published recurring search quotas, excluding the unmetered sentinel. */
@@ -854,8 +978,11 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   anysearch: "anysearch-search",
   anysearch_search: "anysearch-search",
   parallel: "parallel-search",
+  contextdev: "contextdev-search",
   keenable: "keenable-search",
   desearch: DESEARCH_SEARCH_PROVIDER_ID,
+  olostep: OLOSTEP_SEARCH_PROVIDER_ID,
+  epochal: EPOCHAL_SEARCH_PROVIDER_ID,
   codex_search: "codex-search",
   aimlapi: AIMLAPI_SEARCH_PROVIDER_ID,
   aiml: AIMLAPI_SEARCH_PROVIDER_ID,
@@ -946,26 +1073,64 @@ function isRemoteCleartextUrl(raw: string): boolean {
   return !(host === "localhost" || host === "::1" || /^127(?:\.\d{1,3}){3}$/.test(host));
 }
 
-/**
- * Auto-select candidates for a search type, cheapest first: every non-fallback provider
- * plus fallback-only providers that may become primary once configured. Callers must
- * confirm the latter with {@link isOperatorConfiguredPrimary} after resolving credentials.
- */
-export function autoSearchCandidates(searchType: string): SearchProviderConfig[] {
+/** Normalize operator preferences without changing provider eligibility. */
+export function normalizedSearchProviderOrder(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [
+    ...new Set(
+      value
+        .filter((entry): entry is string => typeof entry === "string")
+        .map((entry) => resolveSearchProviderId(entry))
+        .filter((id) => Object.hasOwn(SEARCH_PROVIDERS, id))
+    ),
+  ];
+}
+
+/** Rank preferred providers first; remaining eligible providers stay in cost order. */
+export function autoSearchCandidates(
+  searchType: string,
+  preferredOrder: readonly string[] = []
+): SearchProviderConfig[] {
+  const ranks = new Map(preferredOrder.map((id, rank) => [id, rank]));
   return Object.values(SEARCH_PROVIDERS)
     .filter(
       (provider) =>
         !provider.explicitOnly &&
-        (!provider.fallbackOnly || provider.primaryWhenConfigured === true) &&
+        (!provider.fallbackOnly ||
+          provider.primaryWhenConfigured === true ||
+          ranks.has(provider.id)) &&
         supportsSearchType(provider, searchType)
     )
-    .sort((a, b) => a.costPerQuery - b.costPerQuery);
+    .sort(
+      (a, b) =>
+        (ranks.get(a.id) ?? ranks.size) - (ranks.get(b.id) ?? ranks.size) ||
+        a.costPerQuery - b.costPerQuery
+    );
 }
 
-/** Credentials admit this candidate for auto-select (see {@link autoSearchCandidates}). */
-export function admitsAutoCandidate(provider: SearchProviderConfig, credentials: unknown): boolean {
+/**
+ * A listed provider with no address to configure (Keenable, DuckDuckGo) leaves
+ * {@link isOperatorConfiguredPrimary} nothing to check, so the operator's order admits it.
+ */
+function isListedWithoutAddress(
+  provider: SearchProviderConfig,
+  preferredOrder: readonly string[]
+): boolean {
+  return !provider.primaryWhenConfigured && preferredOrder.includes(provider.id);
+}
+
+/** Credentials must still be admitted by the caller's policy before ordering. */
+export function admitsAutoCandidate(
+  provider: SearchProviderConfig,
+  credentials: unknown,
+  preferredOrder: readonly string[] = []
+): boolean {
   if (!credentials) return false;
-  return !provider.fallbackOnly || isOperatorConfiguredPrimary(provider, credentials);
+  return (
+    !provider.fallbackOnly ||
+    isOperatorConfiguredPrimary(provider, credentials) ||
+    isListedWithoutAddress(provider, preferredOrder)
+  );
 }
 
 export function getSearchProvider(providerId: string): SearchProviderConfig | null {

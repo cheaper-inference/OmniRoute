@@ -15,7 +15,12 @@ import {
 } from "./devin-agentic/anthropicResponse.ts";
 import { serializeAnthropicForDevin } from "./devin-agentic/serializer.ts";
 import { extractBareSummaryEnvelope, parseDevinToolRequest } from "./devin-agentic/toolParser.ts";
-import { asRecord, DevinAgenticBridgeError, estimateTokens } from "./devin-agentic/types.ts";
+import {
+  asRecord,
+  DevinAgenticBridgeError,
+  estimateTokens,
+  type DevinPrompt,
+} from "./devin-agentic/types.ts";
 
 type AcpMessage = {
   jsonrpc: "2.0";
@@ -484,6 +489,67 @@ function extractText(value: unknown): string {
   return "";
 }
 
+function parseInitialOutput(text: string, prompt: DevinPrompt) {
+  if (prompt.tools.length > 0 && describesUnexecutedToolIntent(text)) {
+    throw new DevinAgenticBridgeError(
+      "The response described a future action without performing it; call exactly one tool now",
+      "unexecuted_tool_intent"
+    );
+  }
+  const tool = parseDevinToolRequest(text, prompt.tools, prompt.idSeed);
+  if (!tool && extractBareSummaryEnvelope(text) !== null) {
+    throw new DevinAgenticBridgeError(
+      "The response was a bare <summary> progress report with no tool call or final answer",
+      "bare_summary_envelope"
+    );
+  }
+  return tool;
+}
+
+async function resolveAgenticOutput(
+  turnArgs: Parameters<typeof generateAgenticOutput>[0],
+  prompt: DevinPrompt
+) {
+  const initialText = await generateAgenticOutput(turnArgs, prompt.text);
+  try {
+    return { text: initialText, tool: parseInitialOutput(initialText, prompt) };
+  } catch (error) {
+    if (!(error instanceof DevinAgenticBridgeError) || !REPAIRABLE_TOOL_ERRORS.has(error.code)) {
+      throw error;
+    }
+    const requiresToolOnRepair = error.code === "unexecuted_tool_intent";
+    const repairPrompt = [
+      prompt.text,
+      "",
+      "---",
+      "",
+      "[Single Repair Attempt]",
+      `The previous output was rejected: ${sanitizeErrorMessage(error.message)}`,
+      buildRepairInstruction(error.code),
+      "Do not narrate a tool action.",
+    ].join("\n");
+    let text = await generateAgenticOutput(turnArgs, repairPrompt);
+    const tool = parseDevinToolRequest(text, prompt.tools, prompt.idSeed);
+    if (requiresToolOnRepair && !tool) {
+      throw new DevinAgenticBridgeError(
+        "Devin repeated a narrated tool action instead of requesting a tool",
+        "unexecuted_tool_intent",
+        502
+      );
+    }
+    if (!tool && error.code === "bare_summary_envelope") {
+      const stillBare = extractBareSummaryEnvelope(text);
+      if (stillBare !== null) {
+        // Bounded retry exhausted — strip the wrapper and use the inner
+        // body as the final answer rather than surfacing an internal
+        // progress-report format to the caller.
+        text = stillBare;
+      }
+    }
+    return { text, tool };
+  }
+}
+
 export class DevinCliAgenticExecutor extends BaseExecutor {
   constructor() {
     super("devin-cli-agentic", { id: "devin-cli-agentic", baseUrl: "devin://acp/stdio" });
@@ -518,59 +584,7 @@ export class DevinCliAgenticExecutor extends BaseExecutor {
         log,
       };
 
-      let text = await generateAgenticOutput(turnArgs, prompt.text);
-      let tool;
-      try {
-        if (prompt.tools.length > 0 && describesUnexecutedToolIntent(text)) {
-          throw new DevinAgenticBridgeError(
-            "The response described a future action without performing it; call exactly one tool now",
-            "unexecuted_tool_intent"
-          );
-        }
-        tool = parseDevinToolRequest(text, prompt.tools, prompt.idSeed);
-        if (!tool && extractBareSummaryEnvelope(text) !== null) {
-          throw new DevinAgenticBridgeError(
-            "The response was a bare <summary> progress report with no tool call or final answer",
-            "bare_summary_envelope"
-          );
-        }
-      } catch (error) {
-        if (
-          !(error instanceof DevinAgenticBridgeError) ||
-          !REPAIRABLE_TOOL_ERRORS.has(error.code)
-        ) {
-          throw error;
-        }
-        const requiresToolOnRepair = error.code === "unexecuted_tool_intent";
-        const repairPrompt = [
-          prompt.text,
-          "",
-          "---",
-          "",
-          "[Single Repair Attempt]",
-          `The previous output was rejected: ${sanitizeErrorMessage(error.message)}`,
-          buildRepairInstruction(error.code),
-          "Do not narrate a tool action.",
-        ].join("\n");
-        text = await generateAgenticOutput(turnArgs, repairPrompt);
-        tool = parseDevinToolRequest(text, prompt.tools, prompt.idSeed);
-        if (requiresToolOnRepair && !tool) {
-          throw new DevinAgenticBridgeError(
-            "Devin repeated a narrated tool action instead of requesting a tool",
-            "unexecuted_tool_intent",
-            502
-          );
-        }
-        if (!tool && error.code === "bare_summary_envelope") {
-          const stillBare = extractBareSummaryEnvelope(text);
-          if (stillBare !== null) {
-            // Bounded retry exhausted — strip the wrapper and use the inner
-            // body as the final answer rather than surfacing an internal
-            // progress-report format to the caller.
-            text = stillBare;
-          }
-        }
-      }
+      const { text, tool } = await resolveAgenticOutput(turnArgs, prompt);
 
       const id = `msg_devin_${randomUUID().replaceAll("-", "")}`;
       const outputTokens = estimateTokens(text);

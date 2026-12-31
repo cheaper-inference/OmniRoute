@@ -2,6 +2,23 @@ import { urlHostname } from "../../utils/urlHost.ts";
 
 export const domainHost = urlHostname;
 
+/** Bare hosts to include and exclude, for an upstream that filters by host. Unparseable entries are left out. */
+export function domainHostLists(domainFilter?: string[]): {
+  includes: string[];
+  excludes: string[];
+} {
+  const includes: string[] = [];
+  const excludes: string[] = [];
+  for (const entry of domainFilter ?? []) {
+    if (typeof entry !== "string") continue;
+    const trimmed = entry.trim();
+    const excluded = trimmed.startsWith("-");
+    const host = domainHost(excluded ? trimmed.slice(1).trim() : trimmed);
+    if (host) (excluded ? excludes : includes).push(host);
+  }
+  return { includes, excludes };
+}
+
 /** Match a domain and its subdomains. Exclusions take precedence over includes. */
 export function createDomainFilter(domainFilter?: string[]): (url: string) => boolean {
   const includes: (string | null)[] = [];

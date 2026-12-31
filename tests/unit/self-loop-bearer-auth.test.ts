@@ -32,6 +32,9 @@ const ENV_KEYS = [
   "VISION_BRIDGE_API_KEY",
   "VISION_BRIDGE_BASE_URL",
   "OPENAI_API_KEY",
+  "OPENAI_API_URL",
+  "ANTHROPIC_API_KEY",
+  "ANTHROPIC_API_URL",
 ] as const;
 const savedEnv = new Map(ENV_KEYS.map((key) => [key, process.env[key]]));
 
@@ -167,32 +170,64 @@ test("another localhost server set as VISION_BRIDGE_BASE_URL never gets the self
   assert.equal(headers["x-omniroute-admission-bypass"], undefined);
 });
 
-test("a direct vision call without a provider key sends no OmniRoute credential", async () => {
-  // api.openai.com (no VISION_BRIDGE_BASE_URL, no OPENAI_API_KEY) used to receive a freshly
-  // created OmniRoute "CLI Auto-Key" as its bearer.
+/** Describe one image with `model`, whose provider key is saved in the dashboard. */
+async function captureDescribeCall(model: string) {
+  const provider = model.split("/")[0];
   await createProviderConnection({
-    provider: "openai",
+    provider,
     authType: "apikey",
-    name: "vision-direct-openai",
-    apiKey: "sk-test-openai",
+    name: `vision-dashboard-${provider}`,
+    apiKey: `stub-dashboard-${provider}`,
   });
-  let url = "";
-  let headers: Record<string, string> = {};
+  const call = { url: "", model: "", headers: {} as Record<string, string> };
   const fetchImpl: typeof fetch = async (input, init) => {
-    url = String(input);
-    headers = (init?.headers ?? {}) as Record<string, string>;
-    return Response.json({ choices: [{ message: { content: "A green square" } }] });
+    call.url = String(input);
+    call.model = JSON.parse(String(init?.body)).model;
+    call.headers = (init?.headers ?? {}) as Record<string, string>;
+    return Response.json({
+      choices: [{ message: { content: "A green square" } }],
+      content: [{ type: "text", text: "A green square" }],
+    });
   };
   await callVisionModel("data:image/png;base64,iVBORw0KGgo", {
-    model: "openai/gpt-4o-mini",
+    model,
     prompt: "Describe",
     timeoutMs: 30000,
     maxImages: 1,
     fetchImpl,
   });
-  assert.match(url, /^https:\/\/api\.openai\.com\//);
-  assert.equal(headers.Authorization, undefined);
   assert.equal((await apiKeysDb.getApiKeys()).length, 0);
+  return call;
+}
+
+test("a provider key saved only in the dashboard sends the describe call to the own listener", async () => {
+  // A direct call had no key to send: the provider answered 401 and the image was dropped.
+  for (const model of ["openai/gpt-4o-mini", "anthropic/claude-3-haiku"]) {
+    const call = await captureDescribeCall(model);
+    assert.match(call.url, /^http:\/\/localhost:\d+\/v1\/chat\/completions$/);
+    assert.equal(call.model, model);
+    assert.equal(call.headers.Authorization, `Bearer ${resolveSelfLoopBearer()}`);
+    assert.match(call.headers["x-omniroute-disabled-guardrails"] ?? "", /vision-bridge/);
+  }
+});
+
+test("a direct vision call sends the environment key and no OmniRoute credential", async () => {
+  // api.openai.com used to receive a freshly created OmniRoute "CLI Auto-Key" as its bearer.
+  process.env.OPENAI_API_KEY = "stub-env-openai";
+  const call = await captureDescribeCall("openai/gpt-4o-mini");
+  assert.match(call.url, /^https:\/\/api\.openai\.com\//);
+  assert.equal(call.headers.Authorization, "Bearer stub-env-openai");
+  assert.equal(call.headers["x-omniroute-admission-bypass"], undefined);
+});
+
+test("an operator URL without a key is still called directly", async () => {
+  process.env.OPENAI_API_URL = "https://oai.example.com/v1";
+  process.env.ANTHROPIC_API_URL = "https://claude.example.com";
+  const openai = await captureDescribeCall("openai/gpt-4o-mini");
+  assert.equal(openai.url, "https://oai.example.com/v1/chat/completions");
+  assert.equal(openai.headers.Authorization, undefined);
+  const anthropic = await captureDescribeCall("anthropic/claude-3-haiku");
+  assert.equal(anthropic.url, "https://claude.example.com/v1/messages");
 });
 
 test("a bare-id describe call to the own listener keeps the operator key and the recursion guard", async () => {

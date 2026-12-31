@@ -105,3 +105,16 @@ test("failed Responses tolerate missing content and allow only known statuses", 
     );
   }
 });
+
+test("failed Responses ignore arrays with message or content properties", () => {
+  const part = { type: "output_text", text: "ignored" };
+  const message = { type: "message", role: "assistant", content: [part] };
+  const input = [
+    Object.assign([], message),
+    { ...message, content: [Object.assign([], part), { type: "refusal", refusal: "kept" }] },
+  ];
+  assert.deepEqual(
+    projectResponsesFailureOutput(input, (_field, value) => value),
+    [{ ...message, content: [{ type: "refusal", refusal: "kept" }] }]
+  );
+});

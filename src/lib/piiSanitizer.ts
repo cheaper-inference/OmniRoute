@@ -16,13 +16,14 @@
 import { isFeatureFlagEnabled, resolveFeatureFlag } from "@/shared/utils/featureFlags";
 import { getPiiRuleConfig, type PiiRuleConfig } from "@/lib/pii/piiRuleConfig";
 import { recordPiiDetections } from "@/lib/pii/piiDetectionStats";
-import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
+import { buildGdprPopiaRules, buildRuPiiRules, precedingContext } from "@/shared/utils/piiPatterns";
 import { buildSharedPiiRule } from "@/shared/utils/piiCommonPatterns";
 import {
   CUSTOM_PII_REPLACEMENT,
   piiStreamWindow,
   streamWindowOf,
 } from "@/shared/utils/piiCustomPatterns";
+import { computePiiDrainKeep } from "./piiDrainBoundary";
 
 const isEnabled = () => isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION");
 
@@ -61,6 +62,7 @@ interface PIIPattern {
   severity: "high" | "medium" | "low";
   /** When present, a regex match is redacted only if this accepts it (checksum / structure / context). */
   validate?: (match: string, context: string) => boolean;
+  optIn?: boolean;
 }
 
 const PII_PATTERNS: PIIPattern[] = [
@@ -87,6 +89,9 @@ const PII_PATTERNS: PIIPattern[] = [
   // (src/shared/utils/piiPatterns.ts). Every match goes through its validator, and the
   // group sits ahead of the generic phone patterns so a validated ID keeps its own label.
   ...buildGdprPopiaRules(),
+  // Russia (RU) identifiers, strict opt-in: absent unless the operator selects them. They sit
+  // ahead of the generic phones for the same reason.
+  ...buildRuPiiRules(),
   buildSharedPiiRule("phone_us"),
   {
     name: "phone_br",
@@ -117,7 +122,7 @@ const PII_PATTERNS: PIIPattern[] = [
 function resolveActivePatterns(rules: PiiRuleConfig): PIIPattern[] {
   const builtins = rules.enabledTypes
     ? PII_PATTERNS.filter((pattern) => rules.enabledTypes!.has(pattern.name))
-    : PII_PATTERNS;
+    : PII_PATTERNS.filter((pattern) => !pattern.optIn);
   if (rules.customRules.length === 0) return builtins;
   return [
     ...builtins,
@@ -191,6 +196,7 @@ interface RedactRange {
   end: number;
   replacement: string;
   pattern: string;
+  optIn?: boolean;
 }
 
 interface PatternScanContext {
@@ -300,9 +306,19 @@ function scanEmailMatches(cleanText: string, regex: RegExp, from: number): Patte
 }
 
 /** Every match that starts at `from` or later, valid or not. */
-function collectPatternMatches(pattern: PIIPattern, cleanText: string, from = 0): PatternMatch[] {
+function collectPatternMatches(
+  pattern: PIIPattern,
+  cleanText: string,
+  from = 0,
+  base = 0
+): PatternMatch[] {
   if (pattern.name === "email") {
-    return cleanText.includes("@") ? scanEmailMatches(cleanText, pattern.regex, from) : [];
+    if (!cleanText.includes("@")) return [];
+    // With a `base`, the search does not see the text before it.
+    return scanEmailMatches(cleanText.slice(base), pattern.regex, from - base).map((match) => ({
+      ...match,
+      index: match.index + base,
+    }));
   }
   const matches: PatternMatch[] = [];
   pattern.regex.lastIndex = from;
@@ -342,6 +358,7 @@ function scanPatternMatches(
       end,
       replacement: pattern.replacement,
       pattern: pattern.name,
+      optIn: pattern.optIn,
     });
   }
 }
@@ -397,21 +414,28 @@ function mergeRanges(ranges: RedactRange[]): RedactRange[] {
     const next = { ...range };
     // A long range can reach more than one of those after it. The last one gives the label.
     while (merged.length > 0 && next.end >= merged[merged.length - 1].start) {
-      const { end, replacement } = merged.pop()!;
-      next.end = Math.max(next.end, end);
-      next.replacement = replacement;
+      const later = merged.pop()!;
+      next.end = Math.max(next.end, later.end);
+      // An opt-in type names the merged range; without one the label is never changed.
+      if (later.optIn || !next.optIn) {
+        next.replacement = later.replacement;
+        next.optIn = later.optIn;
+      }
     }
     merged.push(next);
   }
   return merged;
 }
 
+/** Reads the text once, from left to right: `mergeRanges` gives the ranges from right to left. */
 function applyRedactionRanges(text: string, ranges: RedactRange[]): string {
-  let sanitized = text;
-  for (const range of mergeRanges(ranges)) {
-    sanitized = sanitized.slice(0, range.start) + range.replacement + sanitized.slice(range.end);
+  let sanitized = "";
+  let copied = 0;
+  for (const range of mergeRanges(ranges).reverse()) {
+    sanitized += text.slice(copied, range.start) + range.replacement;
+    copied = range.end;
   }
-  return sanitized;
+  return sanitized + text.slice(copied);
 }
 
 function finalizeSanitizedResult(
@@ -485,6 +509,8 @@ export interface PiiStreamState {
   sent: string;
   /** How much of the text after it a pattern has read, when its last match reached past it. */
   read: Map<RegExp, number>;
+  /** Set when `sent` ends in email characters that went out: the next email starts on its own. */
+  emailRestarts?: boolean;
 }
 
 /** Where the last run of email characters starts: the next text may still turn it into one. */
@@ -543,9 +569,37 @@ export function sanitizePiiStreamText(
   return masked;
 }
 
+/**
+ * Drain an inactive channel on a channel transition: release all completed text immediately,
+ * while holding back any trailing prefix that an enabled built-in or custom rule can still
+ * complete if the channel later resumes (#24693).
+ */
+export function drainPiiStreamText(
+  state: PiiStreamState,
+  pending: string,
+  windowSize: number,
+  options: SanitizePiiOptions = {}
+): { text: string; rest: string; state: PiiStreamState } {
+  const patterns = isEnabled() ? resolveActivePatterns(options.rules ?? getPiiRuleConfig()) : [];
+  const mode = getModeFor(options);
+  const { cleanText } = buildCleanTextMap(state.sent + pending);
+  const keep = computePiiDrainKeep(
+    cleanText,
+    pending,
+    state.sent.length,
+    state.read,
+    patterns,
+    windowSize,
+    MAX_HELD_PII_VALUE
+  );
+  const { found, ...masked } = maskStreamText(state, pending, keep, patterns, mode);
+  handlePiiModeSideEffects(buildPiiDetections(found, patterns), mode, options);
+  return masked;
+}
+
 /** The masking of `sanitizePiiStreamText`, and the values it found. */
 function maskStreamText(
-  { sent, read }: PiiStreamState,
+  { sent, read, emailRestarts }: PiiStreamState,
   pending: string,
   keep: number,
   patterns: PIIPattern[],
@@ -556,19 +610,21 @@ function maskStreamText(
   const ranges: RedactRange[] = [];
   const searches = patterns.map((pattern) => {
     const from = sent.length + (read.get(pattern.regex) ?? 0);
-    const matches = collectPatternMatches(pattern, ctx.cleanText, from);
+    const base = emailRestarts && pattern.name === "email" ? sent.length : 0;
+    const matches = collectPatternMatches(pattern, ctx.cleanText, from, base);
     scanPatternMatches(pattern, ctx, ranges, matches);
     return { regex: pattern.regex, from, matches };
   });
   const masksEmail = patterns.some(({ name }) => name === "email");
   const cut = findStreamCut(ctx, sent.length, keep, ranges, masksEmail);
   const cleanCut = ctx.cleanToOrig.findIndex((index) => index >= cut);
-  // An email cut at the hold limit goes on in the next text, which is then searched on its own.
-  const splitsEmail =
-    masksEmail && keep > 0 && cleanCut > findOpenEmail(ctx.cleanText, sent.length);
+  const sendsOpenEmail = masksEmail && cleanCut > findOpenEmail(ctx.cleanText, sent.length);
   const state: PiiStreamState = {
-    sent: splitsEmail ? "" : precedingContext(ctx.cleanText, cleanCut),
+    // An email cut at the hold limit goes on in the next text, which is then searched on its own.
+    sent: sendsOpenEmail && keep > 0 ? "" : precedingContext(ctx.cleanText, cleanCut),
     read: new Map(),
+    // A drain also sends the end of a sentence ("done."), and an email can follow it directly.
+    emailRestarts: sendsOpenEmail || (emailRestarts && cleanCut === sent.length),
   };
   for (const { regex, from, matches } of searches) {
     const last = matches.findLast(({ index }) => index < cleanCut);

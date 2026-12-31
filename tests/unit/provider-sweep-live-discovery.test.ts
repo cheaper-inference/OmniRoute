@@ -68,7 +68,6 @@ const LIVE_CASES: Array<{
     advertisedProvider: "kimi",
   },
   // GPU-cloud / aggregator marketplaces (sweep cont.).
-  { provider: "crof", liveUrl: "https://crof.ai/v1/models" },
   { provider: "featherless-ai", liveUrl: "https://api.featherless.ai/v1/models" },
   { provider: "ovhcloud", liveUrl: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models" },
   { provider: "sambanova", liveUrl: "https://api.sambanova.ai/v1/models" },

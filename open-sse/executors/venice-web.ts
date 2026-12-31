@@ -28,12 +28,20 @@ interface VeniceEvent {
   reasoning_content?: string;
 }
 
+function isContentList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isTextPart(value: unknown): value is { type: "text"; text?: unknown } {
+  return typeof value === "object" && value !== null && "type" in value && value.type === "text";
+}
+
 function extractText(content: unknown): string {
   if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return String(content ?? "");
+  if (!isContentList(content)) return String(content ?? "");
   return content
-    .filter((c: Record<string, unknown>) => c?.type === "text")
-    .map((c: Record<string, unknown>) => String(c.text ?? ""))
+    .filter(isTextPart)
+    .map((part) => String(part.text ?? ""))
     .join("");
 }
 
@@ -74,7 +82,7 @@ export function parseVeniceLine(line: string): VeniceEvent | null {
   const trimmed = line.trim();
   if (!trimmed) return null;
   try {
-    const parsed = JSON.parse(trimmed);
+    const parsed: unknown = JSON.parse(trimmed);
     return parsed && typeof parsed === "object" ? (parsed as VeniceEvent) : null;
   } catch {
     return null;
@@ -138,7 +146,7 @@ function transformStream(
           lines.forEach(handle);
         }
         handle(buffer);
-      } catch (err) {
+      } catch (err: unknown) {
         if (!signal?.aborted) controller.error(err);
         return;
       }
@@ -175,7 +183,7 @@ export class VeniceWebExecutor extends BaseExecutor {
     let jwt: string;
     try {
       jwt = await getSessionJwt(clientJwt, signal);
-    } catch (err) {
+    } catch (err: unknown) {
       const status = err instanceof VeniceAuthError ? err.status : 502;
       const msg = err instanceof Error ? err.message : "unknown";
       return makeErrorResult(status, `Venice auth failed: ${msg}`, body, INFERENCE_URL);
@@ -194,7 +202,7 @@ export class VeniceWebExecutor extends BaseExecutor {
         body: JSON.stringify(reqBody),
         signal,
       });
-    } catch (err) {
+    } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "unknown";
       return makeErrorResult(502, `Venice fetch failed: ${msg}`, body, INFERENCE_URL);
     }

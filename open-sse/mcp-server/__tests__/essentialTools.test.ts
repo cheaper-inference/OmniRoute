@@ -22,10 +22,11 @@ describe("MCP Essential Tools", () => {
   });
 
   describe("Tool schema validation", () => {
-    it("should have exactly 14 essential tools (including Radar catalog + x_search)", () => {
+    it("should have exactly 15 essential tools (including Radar catalog + x_search + web_map)", () => {
       // 13 -> 14: #10985 shipped omniroute_x_search as a phase-1 tool.
+      // 14 -> 15: #24193 ships omniroute_web_map as a phase-1 tool.
       const schemas = MCP_ESSENTIAL_TOOLS;
-      expect(schemas).toHaveLength(14);
+      expect(schemas).toHaveLength(15);
     });
 
     it("all tools should have omniroute_ prefix", () => {

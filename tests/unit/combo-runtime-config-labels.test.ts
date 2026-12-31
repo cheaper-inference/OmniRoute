@@ -46,6 +46,11 @@ describe("runtimeConfigLabel", () => {
     }
   });
 
+  test("the noLog label reads correctly next to its stored value", () => {
+    // The page prints "<label> true" when the combo has Logging turned off.
+    assert.equal(runtimeConfigLabel("noLog", translator(labels)), "Message content not logged");
+  });
+
   test("every English label belongs to a real config key", () => {
     const known = new Set([...schemaKeys, ...AUTO_ROUTE_KEYS]);
     for (const key of Object.keys(labels)) {

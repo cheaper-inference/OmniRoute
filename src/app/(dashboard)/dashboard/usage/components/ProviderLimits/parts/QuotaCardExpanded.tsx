@@ -33,7 +33,10 @@ import {
 import KiloPassMeter from "./KiloPassMeter";
 import QuotaCardSpeed from "./QuotaCardSpeed";
 import { hasCodexPaidCredits, type CodexPaidCredits } from "@/lib/providers/codexPaidCredits";
-import AntigravityQuotaGroups, { resolveAntigravityQuotaGroups } from "../AntigravityQuotaGroups";
+import AntigravityQuotaGroups, {
+  antigravityGroupVisibilityRow,
+  resolveAntigravityQuotaGroups,
+} from "../AntigravityQuotaGroups";
 import CursorModelUsageTable from "../CursorModelUsageTable";
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
@@ -183,6 +186,7 @@ function QuotaCreditRow({
 }: {
   quota: {
     name: string;
+    displayName?: string | null;
     remainingPercentage?: number | null;
     currency?: string | null;
     creditCount?: number | null;
@@ -194,14 +198,16 @@ function QuotaCreditRow({
   const colors = getBarColor(quota.remainingPercentage ?? 0);
   const currency = quota.currency ?? "";
   const symbol = CURRENCY_SYMBOLS[currency] ?? currency;
-  const amount = (quota.creditCount ?? quota.remaining ?? 0).toLocaleString(undefined, {
+  const rawAmount = quota.creditCount ?? quota.remaining ?? 0;
+  const sign = rawAmount < 0 ? "-" : "";
+  const amount = Math.abs(rawAmount).toLocaleString(undefined, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
   const label =
     typeof quota.monthlySpendReported === "boolean"
       ? translateUsageOrFallback(t, "claudeMonthlySpendRemaining", "Monthly spend remaining")
-      : formatQuotaLabel(quota.name) || t("creditsLabel");
+      : quota.displayName || formatQuotaLabel(quota.name) || t("creditsLabel");
   const value =
     quota.monthlySpendReported === false
       ? {
@@ -212,7 +218,7 @@ function QuotaCreditRow({
             "Requires a reported monthly cap and amount used."
           ),
         }
-      : { text: `${symbol}${amount}`, style: { color: colors.text } };
+      : { text: `${sign}${symbol}${amount}`, style: { color: colors.text } };
 
   return (
     <div className="flex min-h-[34px] items-center justify-between gap-2 py-1">
@@ -497,7 +503,15 @@ export default function QuotaCardExpanded({
         </div>
       ) : (providerId === "antigravity" || providerId === "agy") &&
         resolvedAntigravityGroups.length > 0 ? (
-        <AntigravityQuotaGroups groups={resolvedAntigravityGroups} now={now} />
+        <AntigravityQuotaGroups
+          groups={resolvedAntigravityGroups}
+          now={now}
+          hiddenKeys={hiddenQuotaRows.map(getQuotaVisibilityKey)}
+          hideLabel={tr("hideQuotaRow", "Hide this quota row")}
+          onHideGroup={
+            onHideQuota ? (group) => onHideQuota(antigravityGroupVisibilityRow(group)) : undefined
+          }
+        />
       ) : quotas.length === 0 && message ? (
         <div className="text-2xs text-text-muted italic" title={message}>
           {message}

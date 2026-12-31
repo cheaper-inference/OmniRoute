@@ -12,13 +12,13 @@ Unlike API-key providers, Web Cookie providers authenticate using the credential
 
 ---
 
-# Before You Begin
+## Before You Begin
 
 > **Important:** Always copy credentials from a **live network request**, **not** from your browser's cookie storage.
 
 Many authentication issues are caused by copying cookies from the wrong place.
 
-## Do NOT copy from Cookie Storage
+### Do NOT copy from Cookie Storage
 
 Most browsers expose stored cookies through:
 
@@ -36,7 +36,7 @@ Although these cookies look correct, they may be:
 
 Using these values may cause authentication failures even if they appear valid.
 
-## Copy from a Live Request
+### Copy from a Live Request
 
 Instead, use the cookies from a successful request:
 
@@ -55,7 +55,7 @@ For most Web Cookie providers, this is the value that should be pasted into Omni
 
 ---
 
-# General Setup
+## General Setup
 
 The setup process is the same for most Web Cookie providers.
 
@@ -76,7 +76,7 @@ The exact credentials required depend on the provider.
 
 ---
 
-# Provider Credential Formats
+## Provider Credential Formats
 
 Different websites store authentication differently. Some require only cookies, while others may require additional headers or tokens.
 
@@ -92,11 +92,11 @@ Different websites store authentication differently. Some require only cookies, 
 
 > Update this table as new Web Cookie providers are added or existing providers change their authentication requirements.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
 NoTrack ([notrack.ai](https://notrack.ai)) is a free consumer chat platform with no signup required — the session is created anonymously on first visit and persists via three cookies: `uid`, `si_usr_id`, and `si_ses_id`. OmniRoute proxies the same `/api/dispatch` endpoint through a single model id (`notrack-c`, alias `ntw`).
 
-### Steps to connect
+#### Steps to connect
 
 1. Open [notrack.ai](https://notrack.ai) in your browser and let the anonymous session cookie be set.
 2. Open **DevTools → Network**, refresh the page, and click any `/api` request.
@@ -104,9 +104,9 @@ NoTrack ([notrack.ai](https://notrack.ai)) is a free consumer chat platform with
 4. In OmniRoute, go to **Providers → Add Provider → NoTrack Web (Free)**.
 5. Paste the cookie string into the `apiKey` field and **Save**.
 
-OmniRoute extracts `uid`, `si_usr_id`, and `si_ses_id` from the pasted string and rebuilds a clean `Cookie` header with only those pairs — plus `nt_session` (the `ntk_…` token set for logged-in accounts) when present. If any of the three is missing, the raw pasted string is forwarded unchanged so operators can experiment with alternative shapes.
+OmniRoute extracts `uid`, `si_usr_id`, and `si_ses_id` from the pasted string and rebuilds a clean `Cookie` header with only those pairs — plus `nt_session` (the `ntk_…` token set for logged-in accounts) when present. If any of the three is missing, the pasted string is forwarded unchanged. The connection check then warns which ones are missing, and so does the error when NoTrack refuses a request. Text with none of the four cookies is not sent.
 
-### Model ids
+#### Model ids
 
 | Model id    | Display name | Notes                                               |
 | ----------- | ------------ | --------------------------------------------------- |
@@ -117,7 +117,7 @@ OmniRoute extracts `uid`, `si_usr_id`, and `si_ses_id` from the pasted string an
 
 All four model ids map to the same upstream dispatch model (`C`).
 
-### Request options
+#### Request options
 
 The executor accepts these optional fields on the request body:
 
@@ -129,14 +129,14 @@ The executor accepts these optional fields on the request body:
 | `notrack_attachments` | `[]`    | Pass-through array of upstream attachment descriptors.            |
 | `notrack_regenerate`  | `false` | Set `true` to request a regenerated answer for the previous turn. |
 
-### Capabilities
+#### Capabilities
 
 - **Streaming and non-streaming** chat completions.
 - **Tool calling** — set `tools: [...]` on the request; the executor serialises them into a tool-call envelope contract and parses the model's responses back into OpenAI `tool_calls`.
 - **`response_format`** — `json_object` and `json_schema` are supported. The executor extracts the first JSON object from the model's reply and stringifies it before returning.
 - **Reasoning hint** — the executor emits a `reasoning` delta when the upstream sends a `thinking` event.
 
-### Limitations
+#### Limitations
 
 - The upstream enforces anonymous usage quotas — when tripped, the executor surfaces a 429 with a friendly message.
 - All model ids resolve to the same upstream dispatch model; there is no per-model switch.
@@ -144,18 +144,18 @@ The executor accepts these optional fields on the request body:
 
 ---
 
-# What Web Cookie Providers Can and Cannot Do
+## What Web Cookie Providers Can and Cannot Do
 
 Web Cookie providers reuse a website's chat interface. They do **not** provide the same capabilities as official APIs.
 
-## Supported
+### Supported
 
 - Authenticate using your existing browser session
 - Access models available through your account
 - Stream chat responses
 - No API key required
 
-## Not Supported
+### Not Supported
 
 - Function calling
 - Tool calling
@@ -169,7 +169,7 @@ If you need tool execution, automatic file editing, or other agent workflows, us
 
 ---
 
-# Validation Caveat
+## Validation Caveat
 
 A successful **Test Connection** or cookie validation only verifies that the supplied credentials appear to be in the expected format.
 
@@ -179,9 +179,9 @@ If authentication still fails, verify that you copied the credentials from a liv
 
 ---
 
-# Troubleshooting
+## Troubleshooting
 
-## Authentication Fails
+### Authentication Fails
 
 Verify that the credentials were copied from:
 
@@ -200,7 +200,7 @@ Application
 
 ---
 
-## Cookie Works in Browser but Not in OmniRoute
+### Cookie Works in Browser but Not in OmniRoute
 
 Some providers include cookies that are only sent during authenticated requests.
 
@@ -208,7 +208,7 @@ Recopy the credentials from a fresh network request after successfully opening a
 
 ---
 
-## Session Expired
+### Session Expired
 
 Web Cookie providers use your existing browser session.
 
@@ -216,7 +216,7 @@ If your browser session expires or you sign out, you must copy a new set of cred
 
 ---
 
-## Test Connection Passes but Requests Fail
+### Test Connection Passes but Requests Fail
 
 Until Issue #7857 is resolved, passing validation does not guarantee that the authentication request will succeed.
 
@@ -224,7 +224,7 @@ Recopy your credentials from a fresh authenticated request before troubleshootin
 
 ---
 
-## ChatGPT Web Fails With "Unsupported ChatGPT integrity dependency"
+### ChatGPT Web Fails With "Unsupported ChatGPT integrity dependency"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
@@ -241,7 +241,7 @@ error, upgrade OmniRoute and rerun the connection check.
 
 ---
 
-# Provider Example
+## Provider Example
 
 For a complete provider-specific walkthrough, see:
 
@@ -251,7 +251,7 @@ The Claude Web guide demonstrates the complete setup process for a Web Cookie pr
 
 ---
 
-# Best Practices
+## Best Practices
 
 - Copy credentials from a fresh authenticated request.
 - Avoid reusing old cookies.

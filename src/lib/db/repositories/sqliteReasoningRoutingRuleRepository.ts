@@ -14,10 +14,14 @@ import { getDbInstance } from "../core";
 
 type RuleRow = Record<string, unknown>;
 
+function isTagList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 function parseTags(value: unknown): string[] {
   try {
-    const parsed = typeof value === "string" ? JSON.parse(value) : value;
-    return Array.isArray(parsed)
+    const parsed: unknown = typeof value === "string" ? JSON.parse(value) : value;
+    return isTagList(parsed)
       ? [
           ...new Set(
             parsed
@@ -94,16 +98,18 @@ function assertReferences(rule: ReasoningRoutingRuleInput): void {
 
 async function list(options: { enabledOnly?: boolean } = {}): Promise<ReasoningRoutingRule[]> {
   const rows = getDbInstance()
-    .prepare("SELECT * FROM reasoning_routing_rules ORDER BY priority DESC, created_at ASC, id ASC")
-    .all() as RuleRow[];
+    .prepare<RuleRow>(
+      "SELECT * FROM reasoning_routing_rules ORDER BY priority DESC, created_at ASC, id ASC"
+    )
+    .all();
   const rules = rows.map(rowToRule);
   return options.enabledOnly ? rules.filter((rule) => rule.enabled) : rules;
 }
 
 function findRuleSync(id: string): ReasoningRoutingRule | null {
   const row = getDbInstance()
-    .prepare("SELECT * FROM reasoning_routing_rules WHERE id = ?")
-    .get(id) as RuleRow | undefined;
+    .prepare<RuleRow>("SELECT * FROM reasoning_routing_rules WHERE id = ?")
+    .get(id);
   return row ? rowToRule(row) : null;
 }
 
@@ -172,7 +178,7 @@ async function update(
   const existing = findRuleSync(id);
   if (!existing) return null;
   const { id: _id, createdAt, updatedAt: _updatedAt, ...base } = existing;
-  const next = { ...base, ...patch } as ReasoningRoutingRuleInput;
+  const next: ReasoningRoutingRuleInput = { ...base, ...patch };
   assertReferences(next);
   const now = new Date().toISOString();
   getDbInstance()

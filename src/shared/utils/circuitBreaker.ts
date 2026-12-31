@@ -921,6 +921,24 @@ export function getAllCircuitBreakerStatuses() {
   return Array.from(registry.values()).map((cb) => cb.getStatus());
 }
 
+/**
+ * Drop one breaker from both the live registry and the durable store. Used when the
+ * state behind a name is deliberately removed, so this process cannot keep rejecting
+ * calls or write the state back on its next timeout. Another process keeps its own
+ * registry entry until it reads the row again or restarts.
+ *
+ * The argument is one exact breaker name, never a provider id: this removes whatever
+ * it is given, including a provider-wide breaker.
+ */
+export function forgetCircuitBreaker(name: string): void {
+  registry.delete(name);
+  try {
+    deleteCircuitBreakerState(name);
+  } catch {
+    // The row is already gone when the caller cleared it; nothing else to do here.
+  }
+}
+
 export function resetAllCircuitBreakers() {
   for (const cb of registry.values()) {
     cb.reset();

@@ -63,6 +63,7 @@ import type {
   BankedResetAutoApplySettings,
   BankedResetCreditType,
 } from "@/shared/constants/bankedResetAutoApply";
+import { isBannedTestStatus } from "@/shared/utils/parkedStatus";
 
 const log = logger("BankedResetAutoApply");
 
@@ -106,6 +107,7 @@ export interface BankedResetAutoApplyConnection {
   provider?: string;
   authType?: string;
   isActive?: boolean;
+  testStatus?: string | null;
 }
 
 export interface BankedResetAutoApplyDeps {
@@ -220,7 +222,9 @@ async function collectCandidates(
     if (!settings.creditTypes[creditType]) continue;
     const connections = await deps.getProviderConnections({ provider, isActive: true });
     const ids = connections
-      .filter((c) => c.authType === "oauth" && c.isActive !== false)
+      .filter(
+        (c) => c.authType === "oauth" && c.isActive !== false && !isBannedTestStatus(c.testStatus)
+      )
       .map((c) => c.id)
       .filter((id) => isBankedResetAccountInScope(settings, id));
     for (const connectionId of ids) {

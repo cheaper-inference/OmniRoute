@@ -1,3 +1,7 @@
+import {
+  accountQueueTurnMatchesConnection,
+  getActiveAccountQueueTurn,
+} from "@omniroute/open-sse/services/combo/accountQueueTurn.ts";
 import { endpointKindFromPath } from "@omniroute/open-sse/services/modelAvailabilityEvidence.ts";
 import { getProviderCredentialsWithQuotaPreflight } from "../services/auth";
 import type { CredentialSelectionOptions } from "../services/credentialSelectionOptions";
@@ -60,12 +64,34 @@ export function selectChatCredentials({
   });
 }
 
-export function canReusePreselectedChatCredentials(
-  credentials: Parameters<typeof isPreselectedModelAvailabilityCurrent>[0] | null | undefined,
+export async function canReusePreselectedChatCredentials(
+  credentials:
+    | (Parameters<typeof isPreselectedModelAvailabilityCurrent>[0] & {
+        connectionId?: string | null;
+        provider?: string | null;
+        useNotRecorded?: boolean;
+      })
+    | null
+    | undefined,
   model: string,
   options: CredentialSelectionOptions
 ) {
-  if (!credentials) return false;
+  // An account chosen by a check has not been counted yet, so the dispatch chooses and counts.
+  if (!credentials || credentials.useNotRecorded) return false;
+  const activeTurn = getActiveAccountQueueTurn();
+  if (
+    activeTurn?.isHeld() &&
+    !accountQueueTurnMatchesConnection(
+      activeTurn,
+      credentials.provider || "",
+      credentials.connectionId,
+      credentials.provider
+    ) &&
+    // The account strategy chose this account before the slot was reserved.
+    !(await activeTurn.moveTo(credentials.connectionId))
+  ) {
+    return false;
+  }
   if (!credentials.modelAvailabilityConnection) return true;
   return isPreselectedModelAvailabilityCurrent(credentials, model, options);
 }

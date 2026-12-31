@@ -1,6 +1,7 @@
 import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 
 function fmtTs(v) {
   if (!v) return "-";
@@ -62,7 +63,7 @@ export function registerPricing(program) {
     .command("list")
     .option("--provider <p>", t("pricing.list.provider"))
     .option("--model <m>", t("pricing.list.model"))
-    .option("--limit <n>", t("pricing.list.limit"), parseInt, 200)
+    .option("--limit <n>", t("pricing.list.limit"), parsePositiveInt, 200)
     .action(runPricingList);
 
   pricing.command("get <model>").action(async (model, opts, cmd) => {

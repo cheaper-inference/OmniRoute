@@ -37,6 +37,7 @@ import { createSSETransformStreamWithLogger } from "../utils/stream.ts";
 import { ensureStreamReadiness } from "../utils/streamReadiness.ts";
 import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts";
 import { applyFieldDowngradeRecovery } from "./base/fieldDowngradeRecovery.ts";
+import { recordDroppedRequestFields } from "../utils/droppedRequestFields.ts";
 import { readBodyReasoningEffort, writeBodyReasoningEffort } from "./base/reasoningEffort.ts";
 import {
   clampToLearned,
@@ -297,7 +298,8 @@ export function translateSseResponse(
     undefined,
     null,
     streamBufferBytes,
-    false
+    false,
+    null
   );
   const headers = cloneHeaders(response.headers);
   headers.set("content-type", "text/event-stream");
@@ -600,6 +602,7 @@ export class GlmExecutor extends DefaultExecutor {
       });
       response = recovery.response;
       transformedBody = recovery.body;
+      const strippedFields = new Set<string>();
       response = await applyFieldDowngradeRecovery({
         response,
         url,
@@ -610,9 +613,10 @@ export class GlmExecutor extends DefaultExecutor {
         fetchFn: (fetchUrl, fetchOpts) =>
           this.dispatchRequest(fetchUrl, fetchOpts, input.credentials),
         serializeBody: (value) => JSON.stringify(value),
-        strippedFields: new Set<string>(),
+        strippedFields,
         log: input.log,
       });
+      recordDroppedRequestFields(response, strippedFields);
     }
 
     // The readiness verdict is defined in SSE terms ("no non-ping SSE event"),

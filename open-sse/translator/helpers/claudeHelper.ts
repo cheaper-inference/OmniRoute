@@ -2,11 +2,15 @@
 import { DEFAULT_THINKING_CLAUDE_SIGNATURE } from "../../config/defaultThinkingSignature.ts";
 import {
   buildToolCallCacheKey,
+  isPreserveOnlyReasoningReplayModel,
   lookupReasoning,
   recordReplay,
 } from "../../services/reasoningCache.ts";
 import { getModelTargetFormat } from "../../config/providerModels.ts";
-import { NON_ANTHROPIC_THINKING_PLACEHOLDER } from "../../utils/reasoningPlaceholder.ts";
+import {
+  NON_ANTHROPIC_THINKING_PLACEHOLDER,
+  requiresReasoningContentPresence,
+} from "../../utils/reasoningPlaceholder.ts";
 import { sanitizeToolId } from "./schemaCoercion.ts";
 import {
   dropTrailingHistoricalThinking,
@@ -524,7 +528,10 @@ export function createDefaultClaudeCacheControl(provider?: string | null): {
   type: string;
   ttl?: string;
 } {
-  return provider === "vertex" || provider === "vertex-partner" || glmCacheMarkersEnabled(provider)
+  return provider === "vertex" ||
+    provider === "vertex-partner" ||
+    glmCacheMarkersEnabled(provider) ||
+    kimiCacheMarkersEnabled(provider)
     ? { type: "ephemeral" }
     : { type: "ephemeral", ttl: "1h" };
 }
@@ -534,6 +541,19 @@ export const ZCODE_PROMPT_CACHE_MARKERS_FLAG = "ZCODE_PROMPT_CACHE_MARKERS";
 /** Opt-in: the `glm` Anthropic transport takes OmniRoute-managed markers, 5m like ZCode's own. */
 function glmCacheMarkersEnabled(provider?: string | null): boolean {
   return provider === "glm" && isRegisteredFeatureFlagEnabled(ZCODE_PROMPT_CACHE_MARKERS_FLAG);
+}
+
+export const KIMI_CODING_PROMPT_CACHE_MARKERS_FLAG = "KIMI_CODING_PROMPT_CACHE_MARKERS";
+
+/**
+ * Opt-in: the kimi-coding Claude Messages transport takes OmniRoute-managed markers, `5m` with no
+ * ttl field like Kimi Code's own Anthropic client sends (system, last tool, last message block).
+ */
+function kimiCacheMarkersEnabled(provider?: string | null): boolean {
+  return (
+    (provider === "kimi-coding" || provider === "kimi-coding-apikey") &&
+    isRegisteredFeatureFlagEnabled(KIMI_CODING_PROMPT_CACHE_MARKERS_FLAG)
+  );
 }
 
 export const CLAUDE_CACHE_TAIL_TTL_1H_FLAG = "CLAUDE_CACHE_TAIL_TTL_1H";
@@ -701,6 +721,9 @@ export function prepareClaudeRequest(
   // Marker placement only. glm stays out of supportsPromptCaching: that also picks the
   // redacted_thinking replay, which Z.ai cannot validate.
   const addsCacheMarkers = supportsPromptCaching || glmCacheMarkersEnabled(provider);
+  // kimi-coding takes the system, tool and last-message markers only (not the conversation tail),
+  // and stays out of supportsPromptCaching for the same replay reason.
+  const addsEdgeCacheMarkers = addsCacheMarkers || kimiCacheMarkersEnabled(provider);
   const isKimiCoding = provider === "kimi-coding" || provider === "kimi-coding-apikey";
 
   // Non-Anthropic Claude-shape providers (kimi-coding, glmt, zai, …) cannot
@@ -736,7 +759,7 @@ export function prepareClaudeRequest(
   if (systemBlocks && Array.isArray(systemBlocks) && !preserveCacheControl) {
     body.system = systemBlocks.map((block, i) => {
       const { cache_control, ...rest } = block;
-      if (i === systemBlocks.length - 1 && addsCacheMarkers) {
+      if (i === systemBlocks.length - 1 && addsEdgeCacheMarkers) {
         return { ...rest, cache_control: createDefaultClaudeCacheControl(provider) };
       }
       return rest;
@@ -1070,7 +1093,11 @@ export function prepareClaudeRequest(
                   }
                 }
                 block.type = "thinking";
-                block.thinking = text || NON_ANTHROPIC_THINKING_PLACEHOLDER;
+                const placeholderAllowed =
+                  !isPreserveOnlyReasoningReplayModel(model) ||
+                  requiresReasoningContentPresence(provider, model);
+                block.thinking =
+                  text || (placeholderAllowed ? NON_ANTHROPIC_THINKING_PLACEHOLDER : "");
               } else {
                 // latestHasExistingThinking + non-empty text: preserve text, still clean up fields
                 block.type = "thinking";
@@ -1123,10 +1150,15 @@ export function prepareClaudeRequest(
                 recordReplay();
               }
             }
-            content.unshift({
-              type: "thinking",
-              thinking: text || NON_ANTHROPIC_THINKING_PLACEHOLDER,
-            });
+            const injectPlaceholder =
+              !isPreserveOnlyReasoningReplayModel(model) ||
+              requiresReasoningContentPresence(provider, model);
+            if (text || injectPlaceholder) {
+              content.unshift({
+                type: "thinking",
+                thinking: text || NON_ANTHROPIC_THINKING_PLACEHOLDER,
+              });
+            }
           }
         }
       }
@@ -1143,7 +1175,7 @@ export function prepareClaudeRequest(
       const { cache_control, ...rest } = tool;
       return rest;
     });
-    if (addsCacheMarkers) {
+    if (addsEdgeCacheMarkers) {
       for (let i = body.tools.length - 1; i >= 0; i--) {
         if (!body.tools[i].defer_loading) {
           body.tools[i].cache_control = createDefaultClaudeCacheControl(provider);
@@ -1162,7 +1194,16 @@ export function prepareClaudeRequest(
   if (!preserveCacheControl && addsCacheMarkers) {
     markFinalToolResults(body, createClaudeTailCacheControl(provider).ttl);
   }
-  if (addsCacheMarkers) {
+  // Kimi Code's client places its third marker on the last message block (not the 4-marker tail).
+  if (!preserveCacheControl && kimiCacheMarkersEnabled(provider) && Array.isArray(body.messages)) {
+    const last = body.messages.at(-1);
+    if (last)
+      markLastCacheableBlock(
+        ensureMessageContentArray(last),
+        createDefaultClaudeCacheControl(provider)
+      );
+  }
+  if (addsEdgeCacheMarkers) {
     enforceCacheControlBlockLimit(body);
   }
 
