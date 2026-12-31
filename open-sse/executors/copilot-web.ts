@@ -586,6 +586,7 @@ export class CopilotWebExecutor extends BaseExecutor {
         const decoder = new TextDecoder();
         let fullText = "";
         let reasoningText = "";
+        let streamError = "";
 
         while (true) {
           const { done, value } = await reader.read();
@@ -597,6 +598,7 @@ export class CopilotWebExecutor extends BaseExecutor {
             if (data === "[DONE]") continue;
             try {
               const parsed = JSON.parse(data);
+              if (parsed.error?.message) streamError = String(parsed.error.message);
               const delta = parsed.choices?.[0]?.delta;
               if (delta?.content) fullText += delta.content;
               if (delta?.reasoning_content) reasoningText += delta.reasoning_content;
@@ -604,6 +606,11 @@ export class CopilotWebExecutor extends BaseExecutor {
               /* skip */
             }
           }
+        }
+
+        // A turn that failed before any text is an error, not an empty answer.
+        if (streamError && !fullText && !signal?.aborted) {
+          throw new Error(sanitizeErrorMessage(streamError));
         }
 
         const result = {

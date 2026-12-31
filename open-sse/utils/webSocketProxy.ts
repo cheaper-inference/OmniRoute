@@ -34,7 +34,8 @@ export function webSocketProxyOptions(url: string): {
   const proxyUrl = resolveWebSocketProxyUrl(url);
   if (!proxyUrl) return {};
   const target = new URL(url);
-  const secure = target.protocol === "wss:";
+  // The `ws` client also accepts `https:` and treats it as `wss:`.
+  const secure = target.protocol === "wss:" || target.protocol === "https:";
   const targetHost = stripIpv6Brackets(target.hostname);
   const targetPort = Number(target.port) || (secure ? 443 : 80);
   return {

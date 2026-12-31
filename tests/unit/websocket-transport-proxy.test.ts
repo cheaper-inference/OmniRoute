@@ -53,6 +53,23 @@ const viaProxy = (run: () => Promise<unknown>, config: unknown = proxy) =>
 const ucTurn = () =>
   runUcTurn({ jwt: "jwt", uid: "u", model: "m", text: "hi", history: [], timeoutMs: 5000 });
 
+const geminiLiveTurn = (baseUrl?: string) => {
+  const wav = Buffer.alloc(48);
+  wav.write("RIFF", 0);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(16000, 24);
+  wav.writeUInt16LE(16, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(4, 40);
+  return geminiLiveTranscribe(
+    { apiKey: "test-key", ...(baseUrl ? { providerSpecificData: { baseUrl } } : {}) },
+    { model: "m", audioBuffer: wav }
+  );
+};
+
 const transports: Record<string, () => Promise<unknown>> = {
   "UC chat": ucTurn,
   "UC speech": () =>
@@ -64,19 +81,7 @@ const transports: Record<string, () => Promise<unknown>> = {
       idleTimeoutMs: 5000,
       timeoutMs: 5000,
     } as never),
-  "Gemini Live": () => {
-    const wav = Buffer.alloc(48);
-    wav.write("RIFF", 0);
-    wav.write("WAVEfmt ", 8);
-    wav.writeUInt32LE(16, 16);
-    wav.writeUInt16LE(1, 20);
-    wav.writeUInt16LE(1, 22);
-    wav.writeUInt32LE(16000, 24);
-    wav.writeUInt16LE(16, 34);
-    wav.write("data", 36);
-    wav.writeUInt32LE(4, 40);
-    return geminiLiveTranscribe({ apiKey: "test" }, { model: "m", audioBuffer: wav });
-  },
+  "Gemini Live": () => geminiLiveTurn(),
   "Copilot web": async () => {
     // The built-in WebSocket cannot take a proxy; a direct attempt must not happen here.
     globalThis.WebSocket = class {
@@ -154,6 +159,40 @@ test("a relay cannot carry a WebSocket: the turn fails and nothing is sent", asy
   const result = (await viaProxy(ucTurn, relay)) as { error?: string };
   assert.match(String(result.error), /relay/i);
   assert.deepEqual(targets, []);
+});
+
+test("an https: address uses TLS through the proxy, like wss:", { timeout: 15_000 }, async () => {
+  const requested: string[] = [];
+  const firstBytes: Buffer[] = [];
+  const accepting = http.createServer();
+  accepting.on("connect", (request, client) => {
+    requested.push(String(request.url));
+    client.on("error", () => client.destroy());
+    client.once("data", (data) => {
+      firstBytes.push(Buffer.from(data));
+      client.destroy();
+    });
+    client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+  });
+  await new Promise<void>((resolve) => accepting.listen(0, "127.0.0.1", resolve));
+  const { port } = accepting.address() as AddressInfo;
+  try {
+    for (const scheme of ["wss", "https"]) {
+      await viaProxy(() => geminiLiveTurn(`${scheme}://provider.invalid/live`), {
+        type: "http",
+        host: "127.0.0.1",
+        port,
+      });
+    }
+    assert.deepEqual(requested, ["provider.invalid:443", "provider.invalid:443"]);
+    assert.equal(firstBytes.length, 2);
+    for (const bytes of firstBytes) {
+      assert.equal(bytes[0], 0x16, "the tunnel must start with a TLS handshake");
+      assert.equal(bytes.includes("test-key"), false);
+    }
+  } finally {
+    accepting.close();
+  }
 });
 
 test("messages travel both ways through the proxy", { timeout: 15_000 }, async () => {
