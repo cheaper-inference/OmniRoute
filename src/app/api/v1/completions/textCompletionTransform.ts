@@ -9,6 +9,7 @@
  * These helpers translate a chat-shaped object/stream back to the legacy
  * text-completion shape so the endpoint honours its OpenAI Completions contract.
  */
+import { refusalText } from "@omniroute/open-sse/utils/refusalText.ts";
 
 type CompletionPayload = Record<string, unknown>;
 
@@ -86,7 +87,7 @@ function choiceText(choice: CompletionChoice | null): string {
   // chat.completion → message.content; chat.completion.chunk → delta.content;
   // already-text shape → text.
   const text = choice.message?.content ?? choice.delta?.content ?? choice.text ?? "";
-  return typeof text === "string" ? text : "";
+  return (typeof text === "string" ? text : "") + refusalText(choice.message ?? choice.delta);
 }
 
 /**
