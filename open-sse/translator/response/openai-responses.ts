@@ -76,6 +76,7 @@ import { readCacheReadCounter } from "../../utils/usageEvidence.ts";
 import { positiveReportedTotal } from "../../utils/reportedCounter.ts";
 import {
   drainOpenToolCallArgs,
+  hasHalfToolCall,
   synthesizeCompletedToolItem,
   buildFinalChunk,
   computeFinishReason,
@@ -1564,6 +1565,7 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
         code: "stream_early_eof",
         message: "Upstream stream ended without a terminal marker",
       };
+      state.cutInsideToolCall = hasHalfToolCall(state);
     }
     // Iterate every still-open call with a buffered argument payload — argument
     // deltas are buffered for every tool, so an incomplete stream must flush every

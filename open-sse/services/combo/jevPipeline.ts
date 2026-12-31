@@ -23,9 +23,10 @@ import {
   stepKeyOf,
   type ApplyStickinessResult,
 } from "./sessionStickiness.ts";
-import { extractPromptForJevState, orderJevComboTargets } from "./jevOrdering.ts";
+import { orderJevComboTargets } from "./jevOrdering.ts";
 import type { JevOrderOutcome } from "./jevOrdering.ts";
 import { createJevAsk } from "./jevAsk.ts";
+import { buildJevQuestion } from "./jevWebCapabilities.ts";
 import {
   applyPromptCacheAffinity,
   resolveOccupancySessionKey,
@@ -122,9 +123,11 @@ export async function orderByJevStrategy(
     signal,
   });
 
-  const outcome = await orderJevComboTargets(askTargets, extractPromptForJevState(body), {
+  const { state, ...webPorts } = buildJevQuestion(combo.capabilityRoute, body);
+  const outcome = await orderJevComboTargets<ResolvedComboTarget>(askTargets, state, {
     sessionPinned: pinOwnsRequest,
     ask,
+    ...webPorts,
   });
   const routedOutcome = pinOwnsRequest ? { ...outcome, protectHead: true } : outcome;
 

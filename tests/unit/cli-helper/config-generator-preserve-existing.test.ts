@@ -8,11 +8,14 @@ import os from "node:os";
 import path from "node:path";
 import { parse as parseJsonc } from "jsonc-parser";
 import { dump, load } from "js-yaml";
+import { z } from "zod";
 
 import { generateClaudeConfig } from "../../../src/lib/cli-helper/config-generator/claude.ts";
 import { generateClineConfig } from "../../../src/lib/cli-helper/config-generator/cline.ts";
 import { generateKilocodeConfig } from "../../../src/lib/cli-helper/config-generator/kilocode.ts";
 import { generateContinueConfig } from "../../../src/lib/cli-helper/config-generator/continue.ts";
+
+const configObject = z.record(z.string(), z.unknown());
 
 const dirs: string[] = [];
 function tmp(name: string, content?: string): string {
@@ -42,20 +45,24 @@ describe("generic config generators keep unrelated user config", () => {
 }`
     );
     const content = await generateClaudeConfig({ ...options, configPath });
-    const out = parseJsonc(content);
+    const out = configObject.parse(parseJsonc(content));
+    const statusLine = configObject.parse(out.statusLine);
+    const env = configObject.parse(out.env);
     assert.deepEqual(out.permissions, { allow: ["Bash(ls)"] });
     assert.deepEqual(out.hooks, { PreToolUse: [] });
-    assert.equal(out.statusLine.command, "echo hi");
-    assert.equal(out.env.MY_VAR, "1");
-    assert.equal(out.env.ANTHROPIC_BASE_URL, "http://localhost:20128");
-    assert.equal(out.env.ANTHROPIC_AUTH_TOKEN, KEY);
+    assert.equal(statusLine.command, "echo hi");
+    assert.equal(env.MY_VAR, "1");
+    assert.equal(env.ANTHROPIC_BASE_URL, "http://localhost:20128");
+    assert.equal(env.ANTHROPIC_AUTH_TOKEN, KEY);
     assert.equal(out.model, "glm/glm-5.2");
     assert.match(content, /user comment/, "comments survive");
   });
 
   it("claude: with no existing file the output is the same fresh document as before", async () => {
     const configPath = tmp("missing.json");
-    const out = JSON.parse(await generateClaudeConfig({ ...options, configPath }));
+    const out = configObject.parse(
+      JSON.parse(await generateClaudeConfig({ ...options, configPath }))
+    );
     assert.deepEqual(Object.keys(out).sort(), ["env", "model"]);
   });
 
@@ -69,7 +76,9 @@ describe("generic config generators keep unrelated user config", () => {
 
   it("cline: keeps other globalState keys", async () => {
     const configPath = tmp("globalState.json", '{"apiProvider":"openai","taskHistory":[1,2]}');
-    const out = JSON.parse(await generateClineConfig({ ...options, configPath }));
+    const out = configObject.parse(
+      JSON.parse(await generateClineConfig({ ...options, configPath }))
+    );
     assert.deepEqual(out.taskHistory, [1, 2]);
     assert.equal(out.apiProvider, "openai");
     assert.equal(out.openAiBaseUrl, "http://localhost:20128/v1");
@@ -78,7 +87,9 @@ describe("generic config generators keep unrelated user config", () => {
 
   it("kilo: keeps other settings keys", async () => {
     const configPath = tmp("settings.json", '{"theme":"dark"}');
-    const out = JSON.parse(await generateKilocodeConfig({ ...options, configPath }));
+    const out = configObject.parse(
+      JSON.parse(await generateKilocodeConfig({ ...options, configPath }))
+    );
     assert.equal(out.theme, "dark");
     assert.equal(out.baseUrl, "http://localhost:20128/v1");
     assert.equal(out.apiKey, KEY);
@@ -95,10 +106,9 @@ describe("generic config generators keep unrelated user config", () => {
         ],
       })
     );
-    const out = load(await generateContinueConfig({ ...options, configPath })) as {
-      name: string;
-      models: Array<Record<string, string>>;
-    };
+    const out = z
+      .object({ name: z.string(), models: z.array(configObject) })
+      .parse(load(await generateContinueConfig({ ...options, configPath })));
     assert.equal(out.name, "my-config");
     assert.equal(out.models.length, 2);
     assert.equal(out.models[0].title, "Other");

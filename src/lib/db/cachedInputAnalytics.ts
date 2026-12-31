@@ -1,6 +1,7 @@
 import { cacheReadSubtotalSql, cacheReadUnknownCountSql } from "./cacheReadSql";
 import { getDbInstance } from "./core";
 import {
+  buildArchivedCoverageProbe,
   buildUnifiedSource,
   type BuildUnifiedSourceOptions,
   type UnifiedSourceResult,
@@ -166,22 +167,7 @@ function boundMeasurement<T extends MeasurementTotal>(measurement: T): T & Cache
 
 // Key-filtered history omits archives because they contain no key identity.
 function keyFilteredHistoryMissing(options: BuildUnifiedSourceOptions): boolean {
-  const archiveConditions = ["date < @cutoff", "total_requests > 0"];
-  const archiveParams: Record<string, string> = {
-    cutoff: options.rawCutoffDate,
-  };
-  if (options.sinceIso) {
-    archiveConditions.push("date >= @since");
-    archiveParams.since = options.sinceIso.slice(0, 10);
-  }
-  if (options.untilIso) {
-    archiveConditions.push("date <= @until");
-    archiveParams.until = options.untilIso.slice(0, 10);
-  }
-  return (
-    !!options.apiKeyWhere &&
-    !!getDbInstance()
-      .prepare(`SELECT 1 FROM daily_usage_summary WHERE ${archiveConditions.join(" AND ")} LIMIT 1`)
-      .get(archiveParams)
-  );
+  if (!options.apiKeyWhere) return false;
+  const { sql, params } = buildArchivedCoverageProbe(options);
+  return !!getDbInstance().prepare(sql).get(params);
 }

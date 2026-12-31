@@ -38,6 +38,7 @@ import {
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
 import { filterAllowedTools, resolveAllowedToolsChoice } from "../helpers/geminiAllowedTools.ts";
+import { capNonStreamingOutput } from "../helpers/geminiNonStreamingOutput.ts";
 import { buildClaudeJsonInstruction } from "../helpers/claudeOutputFormat.ts";
 import { assertSchemaNestingDepth, createSchemaBudget } from "../helpers/schemaBudget.ts";
 import {
@@ -975,7 +976,7 @@ export function openaiToGeminiRequest(
       ? credentials["_signatureNamespace"]
       : null;
   const stripFunctionCallId = isVertexGeminiProvider(credentials?._provider);
-  return openaiToGeminiBase(model, body, stream, {
+  const request = openaiToGeminiBase(model, body, stream, {
     signatureNamespace,
     signaturelessToolCallMode: options.signaturelessToolCallMode,
     stripFunctionCallId,
@@ -988,6 +989,13 @@ export function openaiToGeminiRequest(
       ? { supportsSignatureBypass: true }
       : {}),
   });
+  capNonStreamingOutput(request.generationConfig, {
+    model,
+    stream,
+    limit: getModelSpec(model)?.maxOutputTokensNonStreaming,
+    requested: body.max_tokens ?? body.max_completion_tokens,
+  });
+  return request;
 }
 
 type OpenAIResponseFormat = {

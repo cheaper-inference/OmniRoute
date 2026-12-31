@@ -49,6 +49,7 @@ import {
 } from "../services/openrouterFreeWindow.ts";
 import { gateOutboundRequest } from "../services/wafRateLimit.ts";
 import { readErrorBodyText } from "../utils/error.ts";
+import { observeConfirmedOverload } from "../utils/confirmedOverloadFallback.ts";
 import { redactUrlQuerySecrets } from "../utils/errorSanitization.ts";
 import {
   createClientAbortError,
@@ -100,6 +101,7 @@ import {
   modelSupportsContext1mBeta,
 } from "../services/claudeCodeCompatible.ts";
 import { getClaudeCodeCompatibleRequestDefaults } from "@/lib/providers/requestDefaults";
+import { getActiveVacuum } from "../utils/activeVacuum.ts";
 import { parseTokenExpiryMs } from "@/lib/tokenHealthCheckExpiry";
 import {
   cloakThirdPartyToolNames,
@@ -406,7 +408,7 @@ export class BaseExecutor {
     init: RequestInit,
     credentials: ProviderCredentials
   ): Promise<Response> {
-    return dispatchGuarded(this.provider, url, init, credentials);
+    return observeConfirmedOverload(() => dispatchGuarded(this.provider, url, init, credentials));
   }
 
   getProvider() {
@@ -865,8 +867,8 @@ export class BaseExecutor {
 
     // Probe-origin dispatches must not consume a refresh-token rotation —
     // routing state untouched; the reactive 401/403 path is probe-guarded
-    // in chatCore (#9817).
-    if (!isProbeContext() && this.needsRefresh(credentials)) {
+    // in chatCore (#9817). A VACUUM blocks saving the new token, so the current one is used then.
+    if (!isProbeContext() && !getActiveVacuum() && this.needsRefresh(credentials)) {
       // Outside the refresh catch below, which would swallow the rejection.
       input.validationDispatch?.reject();
       try {
@@ -1497,7 +1499,7 @@ export class BaseExecutor {
               // on top of the shape-derived set so deferred-tool requests are not
               // rejected; selectBetaFlags still gates thinking/effort per #3415.
               "anthropic-beta": mergeClientAnthropicBeta(
-                selectBetaFlags(tb, null, clientAnthropicBeta),
+                selectBetaFlags(tb, null, clientAnthropicBeta, extendedContext),
                 clientAnthropicBeta,
                 undefined,
                 // Gate the client-negotiated context-1m beta on the RESOLVED target:
@@ -2089,7 +2091,7 @@ export class BaseExecutor {
           response.status === HTTP_STATUS.RATE_LIMITED &&
           (retryAttemptsByUrl[urlIndex] ?? 0) < BaseExecutor.RETRY_CONFIG.maxAttempts &&
           !upstreamDeclinesRetry(response) &&
-          !(await shouldSkipIntraRetryFor429(response))
+          !(await shouldSkipIntraRetryFor429(response, this.provider))
         ) {
           retryAttemptsByUrl[urlIndex] = (retryAttemptsByUrl[urlIndex] ?? 0) + 1;
           const attempt = retryAttemptsByUrl[urlIndex];

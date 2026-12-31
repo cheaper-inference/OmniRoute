@@ -163,7 +163,7 @@ export function comboRejectionFields(
   clientRequest:
     | {
         endpoint?: string | null;
-        headers?: Parameters<typeof resolveNoLogEnabled>[1];
+        headers?: Record<string, unknown> | Headers | null;
         body?: unknown;
       }
     | null

@@ -83,9 +83,16 @@ describe("deepseekWebTools — nameless <tool> blocks (#5154)", () => {
     const text = `<tool><parameter name="filePath">"x"</parameter><parameter name="offset">675</parameter></tool>`;
     const { toolCalls, content } = parseDeepSeekToolCalls(text, "call", TOOLS_WITH_SCHEMAS);
 
-    assert.ok(toolCalls && toolCalls.length === 1, "expected exactly one tool call, got null/empty");
-    assert.equal(toolCalls![0].function.name, "read", "tool name resolved via schema match");
-    const args = JSON.parse(toolCalls![0].function.arguments);
+    assert.ok(
+      toolCalls && toolCalls.length === 1,
+      "expected exactly one tool call, got null/empty"
+    );
+    assert.equal(toolCalls[0].function.name, "read", "tool name resolved via schema match");
+    const args: unknown = JSON.parse(toolCalls[0].function.arguments);
+    assert.ok(
+      args !== null && typeof args === "object" && !Array.isArray(args),
+      "expected a tool argument object"
+    );
     assert.ok("filePath" in args, "filePath argument present");
     assert.ok("offset" in args, "offset argument present");
     assert.ok(!content.includes("<tool"), "tool block stripped from content");
@@ -97,8 +104,8 @@ describe("deepseekWebTools — nameless <tool> blocks (#5154)", () => {
     const { toolCalls } = parseDeepSeekToolCalls(text, "call", TOOLS_WITH_SCHEMAS);
 
     assert.ok(toolCalls && toolCalls.length === 1, "expected exactly one tool call");
-    assert.equal(toolCalls![0].function.name, "bash");
-    assert.deepEqual(JSON.parse(toolCalls![0].function.arguments), { command: "echo hello" });
+    assert.equal(toolCalls[0].function.name, "bash");
+    assert.deepEqual(JSON.parse(toolCalls[0].function.arguments), { command: "echo hello" });
   });
 
   test("nameless <tool> is NOT resolved when params are ambiguous (>1 schema match)", () => {
@@ -107,7 +114,10 @@ describe("deepseekWebTools — nameless <tool> blocks (#5154)", () => {
     const text = `<tool><parameter name="filePath">/etc/hosts</parameter><parameter name="offset">0</parameter></tool>`;
     const { toolCalls } = parseDeepSeekToolCalls(text, "call", AMBIGUOUS_TOOLS);
 
-    assert.ok(!toolCalls || toolCalls.length === 0, "must not emit a call when params are ambiguous");
+    assert.ok(
+      !toolCalls || toolCalls.length === 0,
+      "must not emit a call when params are ambiguous"
+    );
   });
 
   test("nameless <tool> is NOT resolved when no tool schema matches the extracted params", () => {
@@ -136,8 +146,8 @@ describe("deepseekWebTools — nameless <tool> blocks (#5154)", () => {
     const { toolCalls } = parseDeepSeekToolCalls(text, "call", tools);
 
     assert.ok(toolCalls && toolCalls.length === 1);
-    assert.equal(toolCalls![0].function.name, "read");
-    assert.deepEqual(JSON.parse(toolCalls![0].function.arguments), { filePath: "/tmp/test.py" });
+    assert.equal(toolCalls[0].function.name, "read");
+    assert.deepEqual(JSON.parse(toolCalls[0].function.arguments), { filePath: "/tmp/test.py" });
   });
 
   test("existing <tool>{json}</tool> canonical blocks still work (no regression)", () => {
@@ -145,7 +155,7 @@ describe("deepseekWebTools — nameless <tool> blocks (#5154)", () => {
     const { toolCalls } = parseDeepSeekToolCalls(text, "call", TOOLS_WITH_SCHEMAS);
 
     assert.ok(toolCalls && toolCalls.length === 1);
-    assert.equal(toolCalls![0].function.name, "bash");
-    assert.deepEqual(JSON.parse(toolCalls![0].function.arguments), { command: "ls -la" });
+    assert.equal(toolCalls[0].function.name, "bash");
+    assert.deepEqual(JSON.parse(toolCalls[0].function.arguments), { command: "ls -la" });
   });
 });

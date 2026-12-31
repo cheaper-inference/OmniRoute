@@ -42,3 +42,16 @@ test("getServiceTierDisplayLabel localizes canonical labels and preserves custom
   assert.equal(getServiceTierDisplayLabel(t, "standard", "standard"), "Standard");
   assert.equal(getServiceTierDisplayLabel(t, "flex", "Custom Flex"), "Flex");
 });
+
+test("missing translations preserve custom labels but replace tier aliases with display names", () => {
+  const t = makeTranslator({});
+  assert.equal(getServiceTierDisplayLabel(t, "priority", "  Express  "), "Express");
+  assert.equal(getServiceTierDisplayLabel(t, "priority", " FAST "), "Fast");
+  assert.equal(getServiceTierDisplayLabel(t, "flex", "   "), "Flex");
+});
+
+test("a translator without key lookup falls back without rendering missing keys", () => {
+  const t: TranslationFn = () => assert.fail("unexpected translation lookup");
+  assert.equal(getServiceTierDisplayLabel(t, "fast"), "Fast");
+  assert.equal(getServiceTierDisplayLabel(t, null, 42), "Standard");
+});

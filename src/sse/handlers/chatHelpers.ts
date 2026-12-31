@@ -28,7 +28,7 @@ import {
   prepareBuiltinAutoComboInputs,
 } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
 import * as log from "../utils/logger";
-import { updateProviderCredentials } from "../services/tokenRefresh";
+import { saveCredentialsForRequest } from "../services/tokenRefresh";
 import { detectFormatFromEndpoint } from "@omniroute/open-sse/services/provider.ts";
 import { noteUpstreamAnswer } from "./chat/claudeLimitHeaders.ts";
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
@@ -744,7 +744,7 @@ export async function executeChatWithBreaker({
         // An in-pipeline account rotation rewrites refreshedCredentials: the tokens just
         // refreshed belong to that account, not to the one selected first.
         const servedId = refreshedCredentials?.connectionId || credentials.connectionId;
-        await updateProviderCredentials(
+        await saveCredentialsForRequest(
           servedId,
           {
             accessToken: newCreds.accessToken,

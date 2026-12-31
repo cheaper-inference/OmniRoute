@@ -23,6 +23,7 @@ import {
 } from "@/lib/providerModels/syncedEffort";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { getModelCompatOverrides } from "@/lib/db/models/compat";
+import { hasOperatorThinkingMark } from "@/lib/db/models/customVisionOverride";
 import type { SyncedAvailableModel } from "@/lib/db/models/synced";
 import { getNoAuthHydrationProviderIds } from "./noAuthProviderSiblings";
 import { inferGithubUnsyncedTargetFormat } from "./githubResponsesFallback";
@@ -444,6 +445,8 @@ function buildRuntimeModelMeta(
   const metadata = resolveRuntimeFormats(customMatch, syncedMatch, compatOverrideMatch);
   copyRegistryThinkingMetadata(metadata, registryMatch);
   copySyncedThinkingMetadata(metadata, syncedMatch);
+  // The operator's own mark on the custom row wins; a value from discovery is not one.
+  if (hasOperatorThinkingMark(customMatch)) metadata.supportsThinking = true;
   return metadata;
 }
 

@@ -98,7 +98,10 @@ import {
   shouldArmEmptyStreamContentProbe,
 } from "../../services/streamRecovery.ts";
 import { getProviderCredentials } from "@/sse/services/auth";
-import { resolveCredentialGate } from "@/lib/streamingCredentialTransform";
+import {
+  isCredentialTransformEnabled,
+  resolveCredentialGate,
+} from "@/lib/streamingCredentialTransform";
 import {
   runWithCodexResponseFence,
   inheritCodexResponseFence,
@@ -223,6 +226,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // Set once the per-request masking gates resolve, before any stream bytes flow. Starts true so a
   // completion that somehow lands earlier is never cached unmasked.
   let streamMaskingActive = true;
+  // Same rule for Memory: redaction on until the gate says otherwise.
+  let streamCredentialsMasked = true;
   let onClientDisconnectFinalize = null;
   let turnExecutionHandedOffToStream = false;
 
@@ -293,6 +298,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         shouldArmEmptyStreamContentProbe(provider)
           ? 1000
           : undefined,
+      // #23854: a refusal behind response.created is still a 429 that another account can take.
+      // The wait ends at the first event with output. The empty-turn retry below does not arm
+      // it: it reads the refusal itself and moves on to the next account.
+      planRefusalProbeMs: 1000,
     }));
   // A stall is an upstream issue, not an account fault — the executor loop
   // already ended at headers, so this bounded retry is the only recovery left.
@@ -781,6 +790,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         memorySettings,
         videoBridgeObserved,
         piiTokensMinted,
+        maskReplyCredentials: streamCredentialsMasked,
         pipelineSessionId,
         requestBody: body as Record<string, unknown>,
         responseBody: (streamResponseBody ?? null) as Record<string, unknown> | null,
@@ -999,6 +1009,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     body: deps.body,
     headers: deps.clientRawRequest?.headers,
   });
+  streamCredentialsMasked = isCredentialTransformEnabled(credentialGate);
   streamMaskingActive = isStreamMaskingActive({
     createPiiTransform,
     credentialRedactionEnabled: credentialGate.credentialRedactionEnabled,
