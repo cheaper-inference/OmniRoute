@@ -12,7 +12,7 @@
 import { OLOSTEP_SEARCH_PROVIDER_ID } from "../../config/olostep.ts";
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
 import type { SearchResult } from "../search.ts";
-import { createDomainFilter, domainHost } from "./domainFilter.ts";
+import { createDomainFilter, domainHostLists } from "./domainFilter.ts";
 
 interface OlostepSearchParams {
   query: string;
@@ -28,27 +28,13 @@ type MakeResult = (
   now: string
 ) => SearchResult;
 
-/** Bare hosts for Olostep's include/exclude lists. Unparseable entries are left out. */
-function olostepDomainLists(domainFilter?: string[]): { includes: string[]; excludes: string[] } {
-  const includes: string[] = [];
-  const excludes: string[] = [];
-  for (const entry of domainFilter ?? []) {
-    if (typeof entry !== "string") continue;
-    const trimmed = entry.trim();
-    const excluded = trimmed.startsWith("-");
-    const host = domainHost(excluded ? trimmed.slice(1).trim() : trimmed);
-    if (host) (excluded ? excludes : includes).push(host);
-  }
-  return { includes, excludes };
-}
-
 export function buildOlostepSearchRequest(
   config: SearchProviderConfig,
   { query, maxResults, token, domainFilter }: OlostepSearchParams
 ): { url: string; init: RequestInit } {
   const limit = Math.min(Math.max(Math.trunc(maxResults) || 1, 1), config.maxMaxResults);
   const body: Record<string, unknown> = { query, limit };
-  const { includes, excludes } = olostepDomainLists(domainFilter);
+  const { includes, excludes } = domainHostLists(domainFilter);
   if (includes.length) body.include_domains = includes;
   if (excludes.length) body.exclude_domains = excludes;
 
