@@ -122,7 +122,7 @@ export async function recordRuntimeUnitFailure(
     error,
     kind: skippedUnitResponses.has(response)
       ? "skipped"
-      : classifyComboOutcome(response.status, failure.errorText),
+      : classifyComboOutcome(response.status, failure.errorText, response),
     ...(failure.structuredError?.code ? { code: failure.structuredError.code } : {}),
   });
 }

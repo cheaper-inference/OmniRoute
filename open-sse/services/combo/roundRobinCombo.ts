@@ -1413,7 +1413,8 @@ export async function handleRoundRobinCombo({
           const isAllAccountsRateLimited = isAllAccountsRateLimitedResponse(
             result.status,
             result.headers?.get("content-type") ?? null,
-            errorText
+            errorText,
+            result
           );
 
           const targetFailure = applyComboTargetExhaustion(target, {
@@ -1557,7 +1558,7 @@ export async function handleRoundRobinCombo({
             model: modelStr,
             status: result.status,
             error: errorText || String(result.status),
-            kind: classifyComboOutcome(result.status, errorText),
+            kind: classifyComboOutcome(result.status, errorText, result),
             code: structuredError?.code,
           });
           fallbackCount++;

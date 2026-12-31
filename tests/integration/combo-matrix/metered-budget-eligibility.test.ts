@@ -306,6 +306,8 @@ test("strict Budget Rules store outage on metered-only priority and round-robin 
     const payload = await result.json();
     assert.equal(payload.error.code, "budget_unavailable");
     assert.doesNotMatch(payload.error.message, /private store detail/);
+    assert.doesNotMatch(payload.error.message, /provider —/i);
+    if (strategy === "round-robin") assert.match(payload.error.message, /local policy —/i);
   }
   assert.ok(failure.mock.callCount() >= 2);
   assert.deepEqual(h.providersSeen(), []);

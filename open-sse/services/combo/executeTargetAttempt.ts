@@ -1239,7 +1239,7 @@ export async function executeTargetAttempt(
         model: modelStr,
         status: result.status,
         error: errorText || String(result.status),
-        kind: classifyComboOutcome(result.status, errorText),
+        kind: classifyComboOutcome(result.status, errorText, result),
         code: structuredError?.code,
       });
       state.lastStatus = result.status;
@@ -1557,7 +1557,7 @@ export async function executeTargetAttempt(
       model: modelStr,
       status: result.status,
       error: errorText || String(result.status),
-      kind: classifyComboOutcome(result.status, errorText),
+      kind: classifyComboOutcome(result.status, errorText, result),
       code: structuredError?.code,
     });
     state.lastStatus = result.status;

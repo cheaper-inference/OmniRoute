@@ -18,9 +18,18 @@
  */
 
 import { isOpencodeFreeTierRefusalForProvider } from "../../executors/opencodeGeoBlock.ts";
+import { isLocalModelPolicyResponse } from "../resolvedModelAccess.ts";
 
 export type ComboOutcomeKind =
-  "quality" | "auth" | "rate_limit" | "model" | "provider" | "timeout" | "skipped" | "upstream";
+  | "quality"
+  | "auth"
+  | "rate_limit"
+  | "model"
+  | "provider"
+  | "timeout"
+  | "skipped"
+  | "upstream"
+  | "policy";
 
 export interface ComboErrorEntry {
   model: string;
@@ -41,6 +50,7 @@ const KIND_LABELS: Record<ComboOutcomeKind, string> = {
   timeout: "timeout",
   skipped: "skipped",
   upstream: "upstream",
+  policy: "local policy",
 };
 
 /**
@@ -59,7 +69,14 @@ const KIND_LABELS: Record<ComboOutcomeKind, string> = {
  * lumping it into `model` would make `resolveComboTerminalStatus` treat a
  * heterogeneous 429 mix as a genuinely-invalid-request case by accident.
  */
-export function classifyComboOutcome(status: number, errorText: string): ComboOutcomeKind {
+export function classifyComboOutcome(
+  status: number,
+  errorText: string,
+  response?: Response
+): ComboOutcomeKind {
+  // A locally marked policy-read failure is not a provider outage. An upstream
+  // response with identical text/code still follows the ordinary 5xx rule.
+  if (status === 503 && isLocalModelPolicyResponse(response)) return "policy";
   const text = typeof errorText === "string" ? errorText : "";
   if (
     status === 401 ||

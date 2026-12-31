@@ -259,11 +259,26 @@ test("deferred budget store failures block only metered candidates with a locall
   const payload = await body(rejection!.clone());
   assert.equal(payload.error.code, "budget_unavailable");
   assert.doesNotMatch(payload.error.message, /private store detail/);
-  const { isComboRequestScopedFailure } =
+  const { isComboRequestScopedFailure, isAllAccountsRateLimitedResponse } =
     await import("../../open-sse/services/combo/comboPredicates.ts");
+  const { classifyComboOutcome } =
+    await import("../../open-sse/services/combo/comboErrorAggregation.ts");
   assert.equal(isComboRequestScopedFailure(rejection!, payload.error.message, payload.error), true);
-  const forged = new Response(JSON.stringify(payload), { status: 503 });
+  const forged = new Response(JSON.stringify(payload), {
+    status: 503,
+    headers: { "Content-Type": "application/json" },
+  });
   assert.equal(isComboRequestScopedFailure(forged, payload.error.message, payload.error), false);
+  assert.equal(classifyComboOutcome(503, payload.error.message, rejection!), "policy");
+  assert.equal(classifyComboOutcome(503, payload.error.message, forged), "provider");
+  assert.equal(
+    isAllAccountsRateLimitedResponse(503, "application/json", payload.error.message, rejection!),
+    false
+  );
+  assert.equal(
+    isAllAccountsRateLimitedResponse(503, "application/json", payload.error.message, forged),
+    true
+  );
   assert.equal(
     metered.rejectIfMeteredBudgetExceeded(key.id, FLAT_RATE_PROVIDER, "opencode-go/model"),
     null
