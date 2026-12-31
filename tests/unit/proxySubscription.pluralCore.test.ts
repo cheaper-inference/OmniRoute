@@ -7,8 +7,8 @@ import http from "node:http";
 import net from "node:net";
 
 // One registry row per valid `localCoreEndpoint` entry. Real loopback TCP
-// servers stand in for reachable cores; a port closed after binding stands in
-// for an unreachable one. No ESM stubbing — every verdict is a real probe.
+// servers stand in for reachable cores; CLOSED_PORT stands in for an
+// unreachable one. No ESM stubbing — every verdict is a real probe.
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-sub-plural-core-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -39,12 +39,9 @@ function startTcpServer(): Promise<{ port: number; close: () => Promise<void> }>
   });
 }
 
-async function closedPort(): Promise<number> {
-  const srv = await startTcpServer();
-  const port = srv.port;
-  await srv.close();
-  return port;
-}
+// Nothing listens on port 1, and it is outside the range that `listen(0)` picks
+// from. A port that this test opens and closes can go to another test file.
+const CLOSED_PORT = 1;
 
 function startFeedServer(initialBody: string): Promise<{
   url: string;
@@ -209,13 +206,12 @@ test("gate-rejected entry creates no row but warns with a redacted detail", asyn
 test("unreachable entry still creates its row and is listed as unreachable", async () => {
   reset();
   const open = await startTcpServer();
-  const shut = await closedPort();
   const feed = await startFeedServer(NEEDS_CORE_FEED);
   try {
     insertSubscription(
       "s1",
       feed.url,
-      `socks5://127.0.0.1:${open.port}\nsocks5://127.0.0.1:${shut}`
+      `socks5://127.0.0.1:${open.port}\nsocks5://127.0.0.1:${CLOSED_PORT}`
     );
     const result = await sub.syncSubscription("s1");
     assert.equal(result.status, "ok");
@@ -223,7 +219,7 @@ test("unreachable entry still creates its row and is listed as unreachable", asy
     const parsed = detailOf("s1");
     assert.equal(parsed?.code, "LOCAL_CORE_ENDPOINT_INVALID");
     assert.ok(parsed?.detail?.includes("unreachable:"), `detail: ${parsed?.detail}`);
-    assert.ok(parsed?.detail?.includes(String(shut)), `detail: ${parsed?.detail}`);
+    assert.ok(parsed?.detail?.includes(`127.0.0.1:${CLOSED_PORT}`), `detail: ${parsed?.detail}`);
   } finally {
     await feed.close();
     await open.close();
@@ -232,10 +228,9 @@ test("unreachable entry still creates its row and is listed as unreachable", asy
 
 test("re-sync of an unreachable entry keeps the row id and its assignments", async () => {
   reset();
-  const shut = await closedPort();
   const feed = await startFeedServer(NEEDS_CORE_FEED);
   try {
-    insertSubscription("s1", feed.url, `socks5://127.0.0.1:${shut}`);
+    insertSubscription("s1", feed.url, `socks5://127.0.0.1:${CLOSED_PORT}`);
     await sub.syncSubscription("s1");
     const before = rowsForSub("s1");
     assert.equal(before.length, 1);
@@ -314,7 +309,6 @@ test("scheme collision on one key creates one row and an exact key-collision pre
 test("combined feed lists all three motifs joined in order", async () => {
   reset();
   const open = await startTcpServer();
-  const shut = await closedPort();
   const clash = await startTcpServer();
   const feed = await startFeedServer(NEEDS_CORE_FEED);
   try {
@@ -324,7 +318,7 @@ test("combined feed lists all three motifs joined in order", async () => {
       [
         `socks5://127.0.0.1:${open.port}`,
         "socks5://192.0.2.1:1080",
-        `socks5://127.0.0.1:${shut}`,
+        `socks5://127.0.0.1:${CLOSED_PORT}`,
         `http://127.0.0.1:${clash.port}`,
         `socks5://127.0.0.1:${clash.port}`,
       ].join("\n")
@@ -349,13 +343,12 @@ test("combined feed lists all three motifs joined in order", async () => {
 
 test("detail never carries a password or userinfo", async () => {
   reset();
-  const shut = await closedPort();
   const feed = await startFeedServer(NEEDS_CORE_FEED);
   try {
     insertSubscription(
       "s1",
       feed.url,
-      `socks5://operator:s3cret@127.0.0.1:${shut}\nsocks5://intruder:hunter2@192.0.2.1:1080`
+      `socks5://operator:s3cret@127.0.0.1:${CLOSED_PORT}\nsocks5://intruder:hunter2@192.0.2.1:1080`
     );
     await sub.syncSubscription("s1");
     const raw = errorOf("s1") ?? "";

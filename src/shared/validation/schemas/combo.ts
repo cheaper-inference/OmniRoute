@@ -17,8 +17,9 @@ import {
 import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 import {
   COMBO_ENDPOINTS,
-  COMBO_NON_CHAT_STRATEGIES,
+  isAllowedCapabilityRouteStrategy,
 } from "@omniroute/open-sse/config/comboEndpoints.ts";
+import { resolveRegisteredFeatureFlag } from "@/shared/utils/featureFlagResolverBridge";
 import { OPENAI_SERVICE_TIER_VALUES } from "@omniroute/open-sse/config/serviceTier.ts";
 import { jevInstructionsSchema } from "@omniroute/open-sse/services/combo/jevInstructions.ts";
 import { decisionRoutingConfigSchema } from "@omniroute/open-sse/services/decision/schema.ts";
@@ -222,6 +223,10 @@ export const comboRuntimeConfigSchema = z
     // #11134: shared per-request attempt budget. Bounds mirror
     // MAX_GLOBAL_ATTEMPTS_HARD_CAP (200) in comboPredicates.ts.
     maxGlobalAttempts: z.coerce.number().int().min(1).max(200).optional(),
+    // Opt-in call budget: over `budgetCalls` requests per `budgetWindowMs`, the combo is
+    // withheld and the request runs on its first target only. Both unset = no budget.
+    budgetCalls: z.coerce.number().int().min(1).max(1_000_000).optional(),
+    budgetWindowMs: z.coerce.number().int().min(1000).max(86_400_000).optional(),
     nestedComboMode: z.enum(["flatten", "execute"]).optional(),
     trackMetrics: z.boolean().optional(),
     reasoningTokenBufferEnabled: z.boolean().optional(),
@@ -448,11 +453,11 @@ export const comboCapabilityRoutesSchema = z
   })
   .strict()
   .superRefine((routes, ctx) => {
-    const supported = new Set<string>(COMBO_NON_CHAT_STRATEGIES);
+    const jevEnabled = resolveRegisteredFeatureFlag("COMBO_JEV_STRATEGY_ENABLED", false);
     for (const endpoint of COMBO_ENDPOINTS) {
       if (endpoint === "chat") continue;
       const route = routes[endpoint];
-      if (route && !supported.has(route.strategy)) {
+      if (route && !isAllowedCapabilityRouteStrategy(endpoint, route.strategy, { jevEnabled })) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: `Strategy ${route.strategy} is not supported for ${endpoint}`,

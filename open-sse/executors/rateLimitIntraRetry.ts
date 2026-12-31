@@ -1,4 +1,5 @@
 import { isChatGPTSubscriptionSharingQuota } from "../services/accountFallback/chatgptSubscriptionQuota.ts";
+import { isMinimaxSpentWindow } from "../services/quotaTextCooldowns.ts";
 import { parseDetailedRetryHintFromJsonBody } from "../services/retryAfterJson.ts";
 import { readErrorBodyText } from "../utils/error.ts";
 
@@ -47,14 +48,14 @@ function bodyHintMs(text: string): number | null {
 }
 
 /**
- * True when a 429 tells us to wait longer than the intra-URL retry window, so
- * the same-account retry should be skipped and the response handed back to the
- * caller (account rotation / model lockout honors the hint from there). The plan
- * limit of a ChatGPT account carries no hint and lasts for hours (#23854).
+ * True when a 429 tells us to wait longer than the intra-URL retry window, or names a
+ * spent plan window, so the same-account retry should be skipped and the response handed
+ * back to the caller (account rotation / model lockout honors the hint from there). The
+ * plan limit of a ChatGPT account carries no hint and lasts for hours (#23854).
  */
 export async function shouldSkipIntraRetryFor429(
   response: Response,
-  provider?: string
+  provider?: string | null
 ): Promise<boolean> {
   const headerMs = retryAfterHeaderMs(response.headers);
   // The body may stay open for seconds, so it is read once, and only when the header leaves a doubt.
@@ -64,7 +65,8 @@ export async function shouldSkipIntraRetryFor429(
   const text = await readBodyCopy(response, headerMs ?? undefined);
   if (isChatGPTSubscriptionSharingQuota(provider, response.status, text)) return true;
   const hintMs = headerMs ?? bodyHintMs(text);
-  return hintMs !== null && hintMs > INTRA_RETRY_MAX_HINT_MS;
+  if (hintMs !== null) return hintMs > INTRA_RETRY_MAX_HINT_MS;
+  return isMinimaxSpentWindow(provider, text);
 }
 
 /**

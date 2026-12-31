@@ -33,11 +33,10 @@ function singleMessageBody(repeats: number): Record<string, unknown> {
   return {
     messages: [
       { role: "user", content: parts.join("\n") },
-      // Turn closed: sole message is in completed history (no text slots in assistant turn).
+      // Turn closed: sole message is in completed history (no text slots or tool calls in assistant turn).
       {
         role: "assistant",
         content: null,
-        tool_calls: [{ id: "c1", type: "function", function: { name: "tool", arguments: "{}" } }],
       },
     ],
   };
@@ -93,13 +92,10 @@ describe("session-dedup intra-message dedup (#6467)", () => {
         {
           messages: [
             { role: "user", content },
-            // Turn closed: sole message is in completed history.
+            // Turn closed: sole message is in completed history (no text slots or tool calls).
             {
               role: "assistant",
               content: null,
-              tool_calls: [
-                { id: "c1", type: "function", function: { name: "tool", arguments: "{}" } },
-              ],
             },
           ],
         },

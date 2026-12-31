@@ -60,6 +60,7 @@ import {
   scrollToComboCardWhenRendered,
 } from "./comboPagination";
 import { useComboPagination } from "./useComboPagination";
+import { filterCombosBySearch } from "./comboSearch";
 import { ComboListToolbar, ComboPaginationNav } from "./ComboListControls";
 import ComboClientPresets from "./ComboClientPresets";
 import { useComboBulkActions } from "./useComboBulkActions";
@@ -147,6 +148,7 @@ import {
 import { toDecisionPreviewModels } from "@/lib/combos/decisionModelDraft";
 import { getComboStepTarget } from "@/lib/combos/steps";
 import {
+  countComboStepAllowedAccounts,
   findComboStepConnectionLabel,
   formatComboStepAccountLabel,
   resolveComboStepAccountState,
@@ -162,7 +164,7 @@ import { cn } from "@/shared/utils/cn";
 import { strategyBadgeTone } from "./strategyPalette";
 import {
   COMBO_ENDPOINTS,
-  COMBO_NON_CHAT_STRATEGIES,
+  isAllowedCapabilityRouteStrategy,
   type ComboEndpoint,
 } from "@omniroute/open-sse/config/comboEndpoints.ts";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
@@ -204,14 +206,23 @@ function modelSupportsComboEndpoint(model: unknown, endpoint: ComboEndpoint): bo
   return COMBO_ENDPOINT_MODEL_TAGS[endpoint].some((tag) => supported.includes(tag));
 }
 
+/** Whether the server lets combos ask TypeSafe. A failed or odd response counts as off. */
+async function readJevStrategyFlag(response: Response | null): Promise<boolean> {
+  if (!response?.ok) return false;
+  const data = await response.json().catch(() => null);
+  const flags: Array<{ key?: unknown; effectiveValue?: unknown }> = Array.isArray(data?.flags)
+    ? data.flags
+    : [];
+  const flag = flags.find((entry) => entry?.key === "COMBO_JEV_STRATEGY_ENABLED");
+  return ["true", "1", "yes"].includes(String(flag?.effectiveValue ?? "").toLowerCase());
+}
+
 const STRATEGY_OPTIONS = ROUTING_STRATEGIES.map((strategy) => ({
   value: strategy.value,
   labelKey: strategy.labelKey,
   descKey: strategy.combosDescKey,
   icon: strategy.icon,
 }));
-
-const MODALITY_SAFE_STRATEGIES = new Set<string>(COMBO_NON_CHAT_STRATEGIES);
 
 const STRATEGY_LABEL_FALLBACK = {
   priority: "Priority",
@@ -845,8 +856,8 @@ function listProviderConnectionIds(builderProviders, builderProvider) {
 }
 
 /**
- * `prefix · <account state>` for a step, or null when the step pins nothing and
- * its scope is not dead (the caller keeps its own "dynamic account" wording).
+ * `prefix · <account state>` for a step, or null when the step neither pins an
+ * account nor restricts them (the caller keeps its own "dynamic account" wording).
  * Shared by the model and provider-wildcard branches so the two never drift.
  */
 function formatComboStepWithAccount(
@@ -867,11 +878,13 @@ function formatComboStepWithAccount(
   );
 
   const accountState = resolveComboStepAccountState(step, liveConnectionIds);
-  if (!connectionId && accountState !== "unroutable") return null;
+  const allowedCount = countComboStepAllowedAccounts(step, liveConnectionIds);
+  if (!connectionId && accountState !== "unroutable" && allowedCount === 0) return null;
 
   return `${prefix} · ${formatComboStepAccountLabel(accountState, {
     connectionId,
     connectionLabel,
+    allowedCount,
   })}`;
 }
 
@@ -1084,18 +1097,28 @@ function CombosPageContent() {
     () => combos.filter((combo) => isIntelligentStrategy(combo?.strategy)),
     [combos]
   );
+  // Opt-in list search: `?search=1` shows the box. Without it the query stays empty and the
+  // list is exactly the strategy-filtered inventory.
+  const searchEnabled = searchParams.get("search") === "1";
+  const [comboSearch, setComboSearch] = useState("");
   const filteredCombos = useMemo(
-    () => filterCombosByStrategyCategory(combos, activeFilter),
-    [combos, activeFilter]
+    () =>
+      filterCombosBySearch(
+        filterCombosByStrategyCategory(combos, activeFilter),
+        searchEnabled ? comboSearch : ""
+      ),
+    [combos, activeFilter, searchEnabled, comboSearch]
   );
+  const comboPaginationKey = (search: string) => `${activeFilter}|${searchEnabled ? search : ""}`;
   const {
     page: visibleComboPage,
     setPage: setComboPage,
+    showPageForFilter: showComboPageForFilter,
     pageCount: comboPageCount,
     pageItems: pagedCombos,
     pageStart: comboPageStart,
     pageEnd: comboPageEnd,
-  } = useComboPagination(filteredCombos, activeFilter);
+  } = useComboPagination(filteredCombos, comboPaginationKey(comboSearch));
   const visibleCombos = reorderingAllCombos ? combos : pagedCombos;
   const selectedIntelligentCombo = useMemo(() => {
     if (intelligentCombos.length === 0) return null;
@@ -1411,7 +1434,10 @@ function CombosPageContent() {
       router.replace(buildUnfilteredCombosHref(searchParams.toString()), { scroll: false });
     }
     setReorderingAllCombos(false);
-    setComboPage(findComboPage(nextCombos, comboId));
+    // A list search can hide the created card: clear it, and select the page under the
+    // cleared key in the same step so the search reset does not send the list to page 1.
+    setComboSearch("");
+    showComboPageForFilter(findComboPage(nextCombos, comboId), comboPaginationKey(""));
     scrollToComboCardWhenRendered(comboId);
   };
 
@@ -1631,6 +1657,8 @@ function CombosPageContent() {
           reordering={reorderingAllCombos}
           savingOrder={savingComboOrder}
           onToggleReorder={handleReorderAllToggle}
+          searchQuery={comboSearch}
+          onSearchChange={searchEnabled ? setComboSearch : undefined}
           bulk={{
             count: bulk.count,
             busy: bulk.busy,
@@ -2698,12 +2726,18 @@ function ComboFormModal({
   );
   const [contextLengthError, setContextLengthError] = useState<string>("");
   const comboBuilderStages = useMemo(() => getComboBuilderStages({ strategy }), [strategy]);
+  const [jevStrategyFlagOn, setJevStrategyFlagOn] = useState(false);
   const availableStrategyOptions = useMemo(
     () =>
       activeEndpoint === "chat"
         ? STRATEGY_OPTIONS
-        : STRATEGY_OPTIONS.filter((option) => MODALITY_SAFE_STRATEGIES.has(option.value)),
-    [activeEndpoint]
+        : STRATEGY_OPTIONS.filter(
+            (option) =>
+              isAllowedCapabilityRouteStrategy(activeEndpoint, option.value, {
+                jevEnabled: jevStrategyFlagOn,
+              }) || option.value === strategy
+          ),
+    [activeEndpoint, jevStrategyFlagOn, strategy]
   );
   const visibleStageMeta = useMemo(
     () => COMBO_FORM_STAGE_META.filter((stageMeta) => comboBuilderStages.includes(stageMeta.id)),
@@ -3031,12 +3065,14 @@ function ComboFormModal({
   const fetchModalData = async () => {
     setBuilderLoading(true);
     setBuilderLoadError(false);
+    setJevStrategyFlagOn(false);
     try {
-      const [aliasesRes, nodesRes, pricingRes, builderRes] = await Promise.all([
+      const [aliasesRes, nodesRes, pricingRes, builderRes, flagsRes] = await Promise.all([
         fetch("/api/models/alias"),
         fetch("/api/provider-nodes"),
         fetch("/api/pricing"),
         fetch("/api/combos/builder/options"),
+        fetch("/api/settings/feature-flags").catch(() => null),
       ]);
 
       if (!aliasesRes.ok || !nodesRes.ok || !builderRes.ok) {
@@ -3046,6 +3082,7 @@ function ComboFormModal({
       }
       const pricingData = pricingRes.ok ? await pricingRes.json() : {};
       const builderData = builderRes.ok ? await builderRes.json() : {};
+      setJevStrategyFlagOn(await readJevStrategyFlag(flagsRes));
 
       const [aliasesData, nodesData] = await Promise.all([aliasesRes.json(), nodesRes.json()]);
       setPricingByProvider(
@@ -3066,6 +3103,7 @@ function ComboFormModal({
     } catch (error) {
       console.error("Error fetching modal data:", error);
       setBuilderLoadError(true);
+      setJevStrategyFlagOn(false);
       setBuilderOptions({ providers: [], comboRefs: [] });
       setStaleModels(new Set());
       setHiddenComboRefs(null);
@@ -3981,7 +4019,7 @@ function ComboFormModal({
                       {getI18nOrFallback(
                         t,
                         "jevPrivacyNote",
-                        "Order is who you trust. TypeSafe Jev chooses which of these models run for each request. The latest user message is sent to TypeSafe for that decision. Store a TypeSafe API key under Providers. Continuations with a live session pin skip Jev and stay on the pinned model."
+                        "Order is who you trust. TypeSafe Jev chooses which of these models run for each request. The latest user message is sent to TypeSafe for that decision; on a web search or web fetch route, the search query or the page URL is sent instead. Store a TypeSafe API key under Providers. Continuations with a live session pin skip Jev and stay on the pinned model."
                       )}
                     </p>
                   </div>

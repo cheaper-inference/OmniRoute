@@ -18,6 +18,7 @@ import {
 } from "../helpers/claudeServerWebSearch.ts";
 import { readClaudeOutputSchema } from "../helpers/claudeOutputFormat.ts";
 import { createSchemaBudget } from "../helpers/schemaBudget.ts";
+import { liftCompactionSummaries } from "../helpers/claudeCompaction.ts";
 import {
   buildGeminiThoughtSignatureKey,
   resolveGeminiThoughtSignature,
@@ -328,7 +329,7 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
     const toolUseOccurrences = createToolUseOccurrenceQueue();
     // Base64 tool_result image parts in request order, for the cap after the loop.
     const toolResultInlineImages: Array<Record<string, unknown>> = [];
-    for (const msg of body.messages) {
+    for (const msg of liftCompactionSummaries(body.messages)) {
       const parts = [];
       // Images returned inside tool_result blocks go right after the last tool response,
       // ahead of any text that follows it, as on the Claude -> OpenAI -> Gemini path.

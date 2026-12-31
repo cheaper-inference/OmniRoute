@@ -14,6 +14,8 @@ import { invalidateConnectionSpeedCache } from "./cacheInvalidation";
 import { bumpAvailabilityCacheVersion } from "./stateReset";
 import { pruneExpiredDashboardSessions } from "./dashboardSessions";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
+import { purgeExpiredResponsesOutputItems } from "./responsesOutputItems";
+import { purgeExpiredContinuations } from "./responsesContinuationStoreOwn";
 import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
 import { getUserDatabaseSettings, isAutoCleanupEnabled } from "./databaseSettings";
 import { maintainSqlitePlannerStats } from "./sqlitePlannerStats";
@@ -170,6 +172,22 @@ export async function cleanupAgentSessionMessages(): Promise<CleanupResult> {
   } catch (err) {
     result.errors++;
     console.error("[Cleanup] Error cleaning agent_session_messages:", err);
+  }
+  return result;
+}
+
+/**
+ * Clean up expired Responses output items and continuations (RESPONSES_ITEM_REFERENCE_RESOLVE,
+ * RESPONSES_CONTINUATION_STORE_ENABLED). Runs whatever the
+ * flag says, so rows left behind by a flag that was turned off still expire.
+ */
+export async function cleanupResponsesOutputItems(): Promise<CleanupResult> {
+  const result: CleanupResult = { deleted: 0, errors: 0 };
+  try {
+    result.deleted = purgeExpiredResponsesOutputItems() + purgeExpiredContinuations();
+  } catch (err) {
+    result.errors++;
+    console.error("[Cleanup] Error cleaning responses_output_items:", err);
   }
   return result;
 }
@@ -820,6 +838,7 @@ async function runAutoCleanupUnlocked(): Promise<{
     callLogs: await cleanupCallLogs(),
     usageHistory: await cleanupUsageHistory(),
     agentSessionMessages: await cleanupAgentSessionMessages(),
+    responsesOutputItems: await cleanupResponsesOutputItems(),
     compressionAnalytics: await cleanupCompressionAnalytics(),
     compressionEngineBreakdown: await cleanupCompressionEngineBreakdown(),
     mcpAudit: await cleanupMcpAudit(),
@@ -899,6 +918,16 @@ export async function purgeCallLogs(): Promise<CleanupResult> {
     result.errors += artifactResult.errors;
   } catch (err: unknown) {
     console.error("[Cleanup] Error purging call log artifacts:", err);
+    result.errors++;
+  }
+
+  // The opt-in Responses stores keep the same request and reply text, so this purge clears them
+  // too. `deleted` stays the number of call logs, which is what the dashboard reports.
+  try {
+    await deleteAllFromTableInBatches("responses_output_items");
+    await deleteAllFromTableInBatches("responses_continuations");
+  } catch (err: unknown) {
+    console.error("[Cleanup] Error purging the stored Responses turns:", err);
     result.errors++;
   }
 

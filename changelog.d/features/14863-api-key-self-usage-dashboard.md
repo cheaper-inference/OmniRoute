@@ -1,0 +1,1 @@
+- **feat(dashboard):** each API key has a details page with its usage, limits and shared account quota, where you can edit its limits, visibility, shared quota providers and Anthropic rate-limit headers ([#14863](https://github.com/cheaper-inference/OmniRoute/pull/14863)) — thanks @fouadSalkini

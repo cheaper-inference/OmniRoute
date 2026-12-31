@@ -1,0 +1,1 @@
+- **feat(providers):** Let operators quarantine connections that share an origin and release only the matching group. ([#23007](https://github.com/cheaper-inference/OmniRoute/pull/23007)) — thanks @HouMinXi

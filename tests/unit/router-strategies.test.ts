@@ -17,8 +17,14 @@ import {
 } from "../../open-sse/services/autoCombo/routerStrategy.ts";
 import {
   DEFAULT_WEIGHTS,
+  scorePool,
   type ProviderCandidate,
+  type ScoringWeights,
 } from "../../open-sse/services/autoCombo/scoring.ts";
+import { MODE_PACKS } from "../../open-sse/services/autoCombo/modePacks.ts";
+import { getTaskFitness } from "../../open-sse/services/autoCombo/taskFitness.ts";
+import { getTierConfig, setTierConfig } from "../../open-sse/services/tierResolver.ts";
+import type { RoutingHint } from "../../open-sse/services/manifestAdapter.ts";
 
 function cand(p: Partial<ProviderCandidate> & { provider: string }): ProviderCandidate {
   return {
@@ -304,19 +310,421 @@ test("lkgp — falls back to rules when the pool lacks the last known good provi
   assert.equal(d.model, expected.model);
 });
 
-test("lkgp — keeps the first candidate among several targets of the pinned provider", () => {
+test("lkgp — keeps the first candidate among tied targets of the pinned provider", () => {
   const pool = [
     cand({ provider: "shared", model: "shared/m1", connectionId: "conn-1" }),
     cand({ provider: "shared", model: "shared/m2", connectionId: "conn-2" }),
   ];
+  const weights = MODE_PACKS["cost-saver"];
   const d = getStrategy("lkgp").select(pool, {
     taskType: "default",
     lastKnownGoodProvider: "shared",
+    weights,
   });
+  const expected = scorePool(pool, "default", weights, getTaskFitness)[0];
+  assert.equal(d.strategy, "lkgp");
   assert.equal(d.provider, "shared");
   assert.equal(d.model, "shared/m1");
   assert.equal(d.connectionId, "conn-1");
-  assert.equal(d.candidatesConsidered, 1);
+  assert.equal(d.candidatesConsidered, 2);
+  assert.equal(d.finalScore, expected.score);
+});
+
+test("lkgp — scores remembered provider candidates and picks cheaper model over preceding flagship (#24692)", () => {
+  const pool = [
+    cand({
+      provider: "openai",
+      model: "openai/flagship",
+      costPer1MTokens: 15,
+      connectionId: "conn-flagship",
+    }),
+    cand({
+      provider: "openai",
+      model: "openai/mini",
+      costPer1MTokens: 0.5,
+      connectionId: "conn-mini",
+    }),
+  ];
+
+  // Cost-saver weights (e.g., auto/cheap)
+  const costSaverWeights = MODE_PACKS["cost-saver"];
+  const costSaverDecision = getStrategy("lkgp").select(pool, {
+    taskType: "default",
+    lastKnownGoodProvider: "openai",
+    weights: costSaverWeights,
+  });
+  const expectedCostSaver = scorePool(pool, "default", costSaverWeights, getTaskFitness)[0];
+
+  assert.equal(costSaverDecision.strategy, "lkgp");
+  assert.equal(costSaverDecision.provider, "openai");
+  assert.equal(costSaverDecision.model, "openai/mini");
+  assert.equal(costSaverDecision.connectionId, "conn-mini");
+  assert.equal(costSaverDecision.candidatesConsidered, 2);
+  assert.equal(costSaverDecision.finalScore, expectedCostSaver.score);
+  assert.match(costSaverDecision.reason, /LKGP:.*openai/);
+  assert.ok(
+    costSaverDecision.reason.includes(costSaverDecision.finalScore.toFixed(3)),
+    `expected reason to include score, got: ${costSaverDecision.reason}`
+  );
+});
+
+test("lkgp — keeps the pool order on routes that do not put price first (#24692)", () => {
+  const pool = [
+    cand({
+      provider: "openai",
+      model: "openai/flagship",
+      costPer1MTokens: 15,
+      connectionId: "conn-flagship",
+    }),
+    cand({
+      provider: "openai",
+      model: "openai/mini",
+      costPer1MTokens: 0.5,
+      connectionId: "conn-mini",
+    }),
+  ];
+  const { "cost-saver": priceFirst, ...otherPacks } = MODE_PACKS;
+  const routes: [string, ScoringWeights | undefined][] = [
+    ["no weights", undefined],
+    ["default", DEFAULT_WEIGHTS],
+    ["price tied with health", { ...priceFirst, health: priceFirst.costInv }],
+    ...Object.entries(otherPacks),
+  ];
+
+  for (const [route, weights] of routes) {
+    const decision = getStrategy("lkgp").select(pool, {
+      taskType: "coding",
+      lastKnownGoodProvider: "openai",
+      weights,
+    });
+    assert.equal(decision.strategy, "lkgp", route);
+    assert.equal(decision.model, "openai/flagship", route);
+    assert.equal(decision.connectionId, "conn-flagship", route);
+    assert.equal(decision.candidatesConsidered, 1, route);
+  }
+});
+
+test("lkgp — keeps a conversation on its model unless another one clearly wins", () => {
+  const first = cand({ provider: "openai", model: "openai/first", costPer1MTokens: 3 });
+  const held = cand({ provider: "openai", model: "openai/held", costPer1MTokens: 1.1 });
+  const cheapest = cand({ provider: "openai", model: "openai/cheapest", costPer1MTokens: 1 });
+  const select = (pool: ProviderCandidate[], heldCandidate?: ProviderCandidate) =>
+    getStrategy("lkgp").select(pool, {
+      taskType: "default",
+      lastKnownGoodProvider: "openai",
+      weights: MODE_PACKS["cost-saver"],
+      heldCandidate,
+    }).model;
+
+  assert.equal(select([first, held, cheapest]), "openai/cheapest");
+  assert.equal(select([first, held, cheapest], held), "openai/held");
+
+  const failing = { ...held, quotaRemaining: 0, circuitBreakerState: "HALF_OPEN" as const };
+  assert.equal(select([first, failing, cheapest], failing), "openai/cheapest");
+});
+
+test("lkgp — a price-first route keeps its model once that model is measured (#24692)", () => {
+  const select = (used: Partial<ProviderCandidate>, unused: Partial<ProviderCandidate>) =>
+    getStrategy("lkgp").select(
+      [
+        cand({ provider: "openai", model: "openai/used", ...used }),
+        cand({ provider: "openai", model: "openai/unused", ...unused }),
+        cand({ provider: "openai", model: "openai/dear", costPer1MTokens: 20, ...unused }),
+      ],
+      {
+        taskType: "default",
+        lastKnownGoodProvider: "openai",
+        weights: MODE_PACKS["cost-saver"],
+      }
+    ).model;
+  const guess = { p95LatencyMs: 1500, latencyStdDev: 750, latencyAssumed: true };
+  const slow = { p95LatencyMs: 6000, latencyStdDev: 3000, latencyAssumed: false };
+  const fast = { ...slow, p95LatencyMs: 900, latencyStdDev: 100 };
+
+  assert.equal(select(guess, guess), "openai/used");
+  assert.equal(select(slow, guess), "openai/used", "a guess does not beat a measured latency");
+  assert.equal(select(slow, fast), "openai/unused", "between measured models, speed counts");
+});
+
+test("lkgp — preserves provider stickiness when another provider has a cheaper candidate", () => {
+  const pool = [
+    cand({
+      provider: "other",
+      model: "other/ultra-cheap",
+      costPer1MTokens: 0.01,
+      connectionId: "conn-other",
+    }),
+    cand({
+      provider: "openai",
+      model: "openai/flagship",
+      costPer1MTokens: 15,
+      connectionId: "conn-flagship",
+    }),
+    cand({
+      provider: "openai",
+      model: "openai/mini",
+      costPer1MTokens: 0.5,
+      connectionId: "conn-mini",
+    }),
+  ];
+
+  const decision = getStrategy("lkgp").select(pool, {
+    taskType: "default",
+    lastKnownGoodProvider: "openai",
+    weights: MODE_PACKS["cost-saver"],
+  });
+
+  assert.equal(decision.strategy, "lkgp");
+  assert.equal(decision.provider, "openai");
+  assert.equal(decision.model, "openai/mini");
+  assert.equal(decision.connectionId, "conn-mini");
+  assert.equal(decision.candidatesConsidered, 2);
+});
+
+test("lkgp — honors taskType and custom weights on a route that puts price first", () => {
+  const codingPool = [
+    cand({
+      provider: "openai",
+      model: "openai/generic-model",
+      costPer1MTokens: 2,
+      p95LatencyMs: 400,
+      connectionId: "conn-generic",
+    }),
+    cand({
+      provider: "openai",
+      model: "openai/my-coder-pro",
+      costPer1MTokens: 2,
+      p95LatencyMs: 400,
+      connectionId: "conn-coder",
+    }),
+  ];
+
+  const codingWeights: ScoringWeights = { ...MODE_PACKS["quality-first"], costInv: 0.4 };
+  const codingDecision = getStrategy("lkgp").select(codingPool, {
+    taskType: "coding",
+    lastKnownGoodProvider: "openai",
+    weights: codingWeights,
+  });
+  const expectedCoding = scorePool(codingPool, "coding", codingWeights, getTaskFitness)[0];
+
+  assert.equal(codingDecision.strategy, "lkgp");
+  assert.equal(codingDecision.provider, "openai");
+  assert.equal(codingDecision.model, "openai/my-coder-pro");
+  assert.equal(codingDecision.connectionId, "conn-coder");
+  assert.equal(codingDecision.candidatesConsidered, 2);
+  assert.equal(codingDecision.finalScore, expectedCoding.score);
+
+  const priceThenLatencyWeights: ScoringWeights = {
+    quota: 0,
+    health: 0,
+    costInv: 0.6,
+    latencyInv: 0.4,
+    taskFit: 0,
+    stability: 0,
+    tierPriority: 0,
+    tierAffinity: 0,
+    specificityMatch: 0,
+    contextAffinity: 0,
+    cacheAffinity: 0,
+    sessionAvailability: 0,
+    resetWindowAffinity: 0,
+    connectionDensity: 0,
+    quality: 0,
+    reliability: 0,
+  };
+  const latencyPool = [
+    cand({
+      provider: "openai",
+      model: "openai/slow",
+      costPer1MTokens: 2,
+      p95LatencyMs: 4000,
+      connectionId: "conn-slow",
+    }),
+    cand({
+      provider: "openai",
+      model: "openai/fast",
+      costPer1MTokens: 2,
+      p95LatencyMs: 100,
+      connectionId: "conn-fast",
+    }),
+  ];
+
+  const latencyDecision = getStrategy("lkgp").select(latencyPool, {
+    taskType: "default",
+    lastKnownGoodProvider: "openai",
+    weights: priceThenLatencyWeights,
+  });
+
+  assert.equal(latencyDecision.strategy, "lkgp");
+  assert.equal(latencyDecision.provider, "openai");
+  assert.equal(latencyDecision.model, "openai/fast");
+  assert.equal(latencyDecision.connectionId, "conn-fast");
+  assert.equal(latencyDecision.candidatesConsidered, 2);
+});
+
+test("lkgp — honors manifestHint when scoring remembered provider candidates", () => {
+  const originalTierConfig = getTierConfig();
+  const makeHint = (
+    recommendedMinTier: RoutingHint["recommendedMinTier"],
+    score: number
+  ): RoutingHint => ({
+    tierAssignments: new Map(),
+    specificity: {
+      score,
+      breakdown: {
+        codeComplexity: 0,
+        mathComplexity: 0,
+        reasoningDepth: 0,
+        contextSize: 0,
+        toolCalling: 0,
+        domainSpecificity: 0,
+      },
+      rulesTriggered: [],
+      inputTokens: 10,
+      confidence: 1,
+    },
+    specificityLevel: score <= 15 ? "simple" : "expert",
+    recommendedMinTier,
+    eligibleTargets: [],
+    overqualifiedTargets: [],
+    underqualifiedTargets: [],
+    strategyModifier: recommendedMinTier === "free" ? "prefer-free" : "require-premium",
+  });
+
+  const tierWeights: ScoringWeights = {
+    quota: 0,
+    health: 0,
+    costInv: 0.6,
+    latencyInv: 0,
+    taskFit: 0,
+    stability: 0,
+    tierPriority: 0,
+    tierAffinity: 0.2,
+    specificityMatch: 0.2,
+    contextAffinity: 0,
+    cacheAffinity: 0,
+    sessionAvailability: 0,
+    resetWindowAffinity: 0,
+    connectionDensity: 0,
+    quality: 0,
+    reliability: 0,
+  };
+
+  try {
+    setTierConfig({
+      modelOverrides: [
+        { provider: "lkgp-hint-provider", modelPattern: "tier-premium", tier: "premium" },
+        { provider: "lkgp-hint-provider", modelPattern: "tier-free", tier: "free" },
+      ],
+    });
+
+    const pool = [
+      cand({
+        provider: "lkgp-hint-provider",
+        model: "tier-premium",
+        connectionId: "conn-premium",
+      }),
+      cand({
+        provider: "lkgp-hint-provider",
+        model: "tier-free",
+        connectionId: "conn-free",
+      }),
+    ];
+
+    const freeHint = makeHint("free", 10);
+    const freeDecision = getStrategy("lkgp").select(pool, {
+      taskType: "default",
+      lastKnownGoodProvider: "lkgp-hint-provider",
+      weights: tierWeights,
+      manifestHint: freeHint,
+    });
+    assert.equal(freeDecision.strategy, "lkgp");
+    assert.equal(freeDecision.model, "tier-free");
+    assert.equal(freeDecision.connectionId, "conn-free");
+    assert.equal(freeDecision.candidatesConsidered, 2);
+
+    const premiumHint = makeHint("premium", 80);
+    const premiumDecision = getStrategy("lkgp").select(pool, {
+      taskType: "default",
+      lastKnownGoodProvider: "lkgp-hint-provider",
+      weights: tierWeights,
+      manifestHint: premiumHint,
+    });
+    assert.equal(premiumDecision.strategy, "lkgp");
+    assert.equal(premiumDecision.model, "tier-premium");
+    assert.equal(premiumDecision.connectionId, "conn-premium");
+    assert.equal(premiumDecision.candidatesConsidered, 2);
+  } finally {
+    setTierConfig(originalTierConfig);
+  }
+});
+
+test("lkgp — excludes OPEN candidates on the remembered provider before scoring and falls back if all are OPEN", () => {
+  const partialOpenPool = [
+    cand({
+      provider: "openai",
+      model: "openai/cheap-open",
+      costPer1MTokens: 0.01,
+      circuitBreakerState: "OPEN",
+      connectionId: "conn-open",
+    }),
+    cand({
+      provider: "openai",
+      model: "openai/healthy",
+      costPer1MTokens: 5,
+      circuitBreakerState: "CLOSED",
+      connectionId: "conn-healthy",
+    }),
+    cand({
+      provider: "other",
+      model: "other/cheap",
+      costPer1MTokens: 0.01,
+      circuitBreakerState: "CLOSED",
+      connectionId: "conn-other",
+    }),
+  ];
+
+  const partialDecision = getStrategy("lkgp").select(partialOpenPool, {
+    taskType: "default",
+    lastKnownGoodProvider: "openai",
+    weights: MODE_PACKS["cost-saver"],
+  });
+  assert.equal(partialDecision.strategy, "lkgp");
+  assert.equal(partialDecision.provider, "openai");
+  assert.equal(partialDecision.model, "openai/healthy");
+  assert.equal(partialDecision.connectionId, "conn-healthy");
+  assert.equal(partialDecision.candidatesConsidered, 1);
+
+  const allOpenPool = [
+    cand({
+      provider: "openai",
+      model: "openai/open-1",
+      circuitBreakerState: "OPEN",
+      connectionId: "conn-open-1",
+    }),
+    cand({
+      provider: "openai",
+      model: "openai/open-2",
+      circuitBreakerState: "OPEN",
+      connectionId: "conn-open-2",
+    }),
+    cand({
+      provider: "other",
+      model: "other/healthy",
+      circuitBreakerState: "CLOSED",
+      connectionId: "conn-other",
+    }),
+  ];
+
+  const fallbackDecision = getStrategy("lkgp").select(allOpenPool, {
+    taskType: "default",
+    lastKnownGoodProvider: "openai",
+    weights: MODE_PACKS["cost-saver"],
+  });
+  assert.equal(fallbackDecision.strategy, "rules");
+  assert.equal(fallbackDecision.provider, "other");
+  assert.equal(fallbackDecision.model, "other/healthy");
+  assert.equal(fallbackDecision.connectionId, "conn-other");
 });
 
 // ── selectWithStrategy + registry ─────────────────────────────────────────────
