@@ -427,13 +427,58 @@ Content-Type: application/json
 
 Available providers include OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (local), ComfyUI (local).
 
-`n` returns `n` images in `data[]`. Providers whose upstream API returns one image per call
+`n` requests `n` images in `data[]`. Providers whose upstream API returns one image per call
 (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
 NVIDIA NIM, Cloudflare Workers AI) get `n` separate upstream calls, at most 4 in flight. A
 fixed `seed` is offset by call index (`seed`, `seed + 1`, …), so the images differ but stay
 reproducible. `n` is capped at 10. The request fails as a whole if any call fails. The list
 of fan-out formats is `SINGLE_IMAGE_FANOUT_FORMATS` in
 `open-sse/handlers/imageGeneration/fanOut.ts`.
+
+**MiniMax H3.** Choose `minimax/MiniMax-H3-Image` (international) or
+`minimax-cn/MiniMax-H3-Image` (China). For Highspeed, append `-Highspeed` to the
+model ID and use a key and account authorized for that model. Choose a direct
+model: image combos reject H3 targets to prevent repeat submissions. Image-01
+keeps its existing protocol.
+
+Both endpoints send a single batch of `n` images (1–10, default 1). Provide a
+nonempty `prompt` of up to 32,000 Unicode code points. Omit dimensions to let
+MiniMax choose them, specify `size` such as `1536x1024`, or combine `aspect_ratio`
+with `area` (`1K`, `2K`, `4K`). Explicit pixel dimensions cannot be combined
+with `aspect_ratio` or `area`.
+
+- `POST /v1/images/generations` uses MiniMax's built-in prompt enhancement.
+  To disable it, pass `disable_prompt_enhanced: true` with explicit dimensions
+  or a fixed aspect ratio. No extra request is made.
+- `POST /v1/images/edits` accepts 1–16 references as JSON `images` containing
+  `{"image_url":"..."}` objects or as multipart `image` / `image[]` uploads.
+  MiniMax resolves public URLs and `mm_file://` references. Inline image data
+  URLs and uploads support JPEG, PNG, WebP, HEIC and HEIF. The H3 edit limit is
+  64 MiB per request. Masks and `disable_prompt_enhanced` are unsupported on edits.
+
+With JSON output, inspect **each** `data[]` entry, even on HTTP 200. Entries stay
+in request order. Each contains a `url` (default) or `b64_json`, optionally with
+`size` and `revised_prompt`, or an `error` with a code and a safe message. A
+complete failure returns an HTTP error and can include per-image errors. When
+available, responses include `request_id`, `output_format` and `usage`. Only
+successful images count toward the billed quantity. If no price is available,
+`X-OmniRoute-Cost-Status` is `unknown`.
+
+For SSE, set `stream: true` and use `response_format: "url"`. The event prefix is
+`image_generation` or `image_edit`. Match `.partial_succeeded` and `.partial_failed`
+events by zero-based `image_index`; they can arrive out of order. Read through
+`.completed` or a terminal `error` event. A rejection before streaming starts
+returns an HTTP JSON error. Base64 output is available only in non-streaming mode.
+
+Allow for the 610-second upstream deadline and disable retries. A timeout or
+disconnect after submission may still consume quota. Use a unique `Idempotency-Key`
+per operation. If supplied, `Idempotency-Key` and `X-Request-Id` are checked
+independently for the same caller for 24 hours. Reusing either after submission
+returns HTTP 409. The gateway stores only fingerprints and expiration times.
+If the reservation cannot be persisted, the gateway returns HTTP 503 before
+contacting MiniMax. This includes the sql.js fallback on Windows, where directory
+sync is unavailable. Use a native SQLite driver there. The authorization pipeline
+can supply `X-Request-Id` even when the client omits it.
 
 Codex GPT Image models (`codex/gpt-image-*`) return PNG only: the upstream answers `200` with
 PNG bytes even when `jpeg` or `webp` is requested. A request with any other `output_format`

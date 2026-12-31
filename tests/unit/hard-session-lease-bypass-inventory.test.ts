@@ -138,6 +138,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // cannot dispatch. Ownership, connection limits and later-message budgets are route-tested.
     "src/lib/fal/runtime.ts": 1,
     "src/lib/images/adobeFireflyEdit.ts": 1,
+    // Direct H3 batches select one account through the image quota preflight
+    // within the caller's connection scope. No independent chat dispatch (class B).
+    "src/lib/images/minimaxH3Route.ts": 1,
     // PR #21478: the built-in embedding providers and the #11390 derived-provider
     // fallback now share one read-only key presence probe, hasEmbeddingProviderCredentials,
     // used to decide whether a provider may appear in the memory embedding-source dropdown, 2->1.

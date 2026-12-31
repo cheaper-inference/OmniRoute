@@ -119,6 +119,8 @@ import {
   nativeOpenAIEditCount,
 } from "./imageGeneration/openAIEditMultipart.ts";
 import { prepareImageGenerationOptions } from "./imageGeneration/generationOptions.ts";
+import { isMinimaxH3 } from "./imageGeneration/providers/minimaxH3Request.ts";
+import { requestMinimaxH3 } from "./imageGeneration/providers/minimaxH3.ts";
 import type { ImageEditControls } from "./imageGeneration/editControls.ts";
 import {
   extractImageInputs,
@@ -488,6 +490,20 @@ export async function handleImageGeneration({
     };
   }
 
+  // H3 accepts a native batch of up to ten images, including partial successes.
+  if (isMinimaxH3(provider, model)) {
+    return requestMinimaxH3({
+      provider,
+      model,
+      operation: "generations",
+      body,
+      credentials,
+      signal,
+    });
+  }
+  if (provider === "minimax-cn" || (provider === "minimax" && /^minimax-h3/i.test(model))) {
+    return { success: false, status: 400, error: "Unsupported MiniMax image model" };
+  }
   if (provider === "openrouter") {
     const routing = await applyOpenRouterRouting(body, "image");
     if ("error" in routing) return { success: false, ...routing };

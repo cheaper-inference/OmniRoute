@@ -37,7 +37,8 @@ import {
 } from "@omniroute/open-sse/config/imageRegistry.ts";
 import { errorResponse, unavailableResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
-import { getComboByName, getCombos } from "@/lib/db/combos";
+import type { ComboRecord } from "@/domain/persistence/comboRepositories";
+import { getCombos } from "@/lib/db/combos";
 import { resolveComboTargets } from "@omniroute/open-sse/services/combo.ts";
 import {
   runImageComboTargets,
@@ -82,7 +83,10 @@ import {
   MAX_CODEX_GPT_IMAGE_EDIT_REFERENCES,
 } from "@/lib/images/imageRouteModel";
 import { retiredProviderResponse } from "@/app/api/v1/_shared/retiredProvider";
-import { isMicrosoftDesignerWebProviderRetiredError } from "@/shared/constants/designerWebRetirement";
+import {
+  assertMicrosoftDesignerWebProviderAvailable,
+  isMicrosoftDesignerWebProviderRetiredError,
+} from "@/shared/constants/designerWebRetirement";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { resolveAndRunImageEditWithProxy } from "./editProxy.ts";
@@ -94,7 +98,9 @@ import {
 import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { RequestBodyTooLargeError } from "@/shared/middleware/bodySizeGuard";
-import { readEditInput, type EditInput } from "./editInput.ts";
+import { EditComboLookupError, readEditBody, readEditInput, type EditInput } from "./editInput.ts";
+import { enforceApiKeyPolicyWithScope } from "@/app/api/v1/_shared/keyScopedRoute";
+import { serveMinimaxH3 } from "@/lib/images/minimaxH3Route";
 import {
   agnesComboReferenceRejection,
   agnesEditValidationError,
@@ -249,7 +255,6 @@ interface ImageEditContext {
   imageMime: string | null;
   imageInputCount: number;
   hasMask: boolean;
-  keyScope: ComboKeyScope;
   request: Request;
   accounting: EditAccountingBase;
 }
@@ -782,34 +787,52 @@ function filterAgnesCompatibleEditTargets(
     : errorResponse(HTTP_STATUS.BAD_REQUEST, validationError);
 }
 
-async function resolveScopedEditCombo(comboName: string, ctx: ImageEditContext) {
-  const combo = await getComboByName(comboName);
-  if (!combo) {
-    return { response: errorResponse(HTTP_STATUS.BAD_REQUEST, `Combo not found: ${comboName}`) };
+async function runDirectH3Edit(request: Request, input: EditInput, startTime: number) {
+  const { provider, model, multipart } = input.h3;
+  const scope = await enforceApiKeyPolicyWithScope(request, input.model);
+  if (scope.rejection) return scope.rejection;
+  return serveMinimaxH3({
+    request,
+    provider,
+    model,
+    operation: "edits",
+    scope,
+    startTime,
+    body: input.options,
+    files: multipart ? input.images : undefined,
+  });
+}
+
+async function resolveScopedEditCombo(request: Request, comboName: string, combo: ComboRecord) {
+  const policy = await enforceApiKeyPolicy(request, comboName, { comboRouting: "exact" });
+  if (policy.rejection) return policy.rejection;
+  const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
+  if (scope.rejection) return scope.rejection;
+  const keyScope: ComboKeyScope = {
+    allowedConnections: scope.allowedConnections,
+    isTargetAllowed: createComboTargetKeyGate(policy, comboName),
+  };
+  let allCombos: ComboRecord[];
+  try {
+    allCombos = await getCombos();
+  } catch (cause) {
+    throw new EditComboLookupError("Failed to resolve combo", { cause });
   }
-  const allCombos = await getCombos();
   const projected = projectComboForEndpoint(combo as never, allCombos as never, "image-edits");
   const targets = resolveComboTargets(projected.combo as never, projected.allCombos as never);
   if (!targets || targets.length === 0) {
-    return {
-      response: errorResponse(
-        HTTP_STATUS.BAD_REQUEST,
-        `Combo "${comboName}" has no usable targets`
-      ),
-    };
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, `Combo "${comboName}" has no usable targets`);
   }
 
   const editTargets = await resolveEditComboTargets(targets);
   if (editTargets.length === 0) {
-    return {
-      response: errorResponse(
-        HTTP_STATUS.BAD_REQUEST,
-        `No image-edit-capable targets in combo "${comboName}"`
-      ),
-    };
+    return errorResponse(
+      HTTP_STATUS.BAD_REQUEST,
+      `No image-edit-capable targets in combo "${comboName}"`
+    );
   }
-  const scoped = await scopeComboTargetsForKey(editTargets, ctx.keyScope, comboName);
-  if (scoped.rejection) return { response: scoped.rejection };
+  const scoped = await scopeComboTargetsForKey(editTargets, keyScope, comboName);
+  if (scoped.rejection) return scoped.rejection;
   const resolveCredentials = (_provider: string, target: EditComboTarget) =>
     getProviderCredentialsWithQuotaPreflight(
       target.credKey,
@@ -818,13 +841,21 @@ async function resolveScopedEditCombo(comboName: string, ctx: ImageEditContext) 
       target.resolvedModel,
       imageQuotaPreflightOptions(target.credKey)
     );
-  return { projected, editTargets, scoped, resolveCredentials };
+  return {
+    comboName,
+    projected,
+    editTargets,
+    scoped,
+    resolveCredentials,
+    apiKeyInfo: policy.apiKeyInfo,
+  };
 }
 
-async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): Promise<Response> {
-  const resolved = await resolveScopedEditCombo(comboName, ctx);
-  if ("response" in resolved) return resolved.response;
-  const { projected, editTargets, scoped, resolveCredentials } = resolved;
+async function executeImageEditCombo(
+  resolved: Exclude<Awaited<ReturnType<typeof resolveScopedEditCombo>>, Response>,
+  ctx: ImageEditContext
+): Promise<Response> {
+  const { comboName, projected, editTargets, scoped, resolveCredentials } = resolved;
   const compatibleTargets = filterAgnesCompatibleEditTargets(scoped.targets, ctx);
   if (compatibleTargets instanceof Response) return compatibleTargets;
   const maskFilteredTargets = maskHonoringEditTargets(compatibleTargets, ctx.hasMask);
@@ -906,12 +937,28 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
   });
 }
 
-async function postHandler(request: Request, _context?: unknown) {
-  const startTime = Date.now();
-  let input: EditInput | null;
+function invalidEditBody() {
+  return errorResponse(
+    HTTP_STATUS.BAD_REQUEST,
+    "Invalid request body. Send multipart/form-data or JSON with an image or Leonardo image_ref."
+  );
+}
+
+async function readRoutedEditInput(request: Request) {
   try {
-    input = await readEditInput(request);
+    const body = await readEditBody(request);
+    if (!body) return invalidEditBody();
+    // #12547: authorize the stored combo and its targets before resolving any
+    // reference URLs. Use this same selection for parsing and dispatch.
+    const combo = body.combo ? await resolveScopedEditCombo(request, body.model, body.combo) : null;
+    if (combo instanceof Response) return combo;
+    const input = await readEditInput(request, body);
+    return input ? { input, combo } : invalidEditBody();
   } catch (err) {
+    if (err instanceof EditComboLookupError) {
+      log.error("IMAGE", "Combo resolution failed for image edit");
+      return errorResponse(HTTP_STATUS.SERVER_ERROR, "Failed to resolve combo");
+    }
     if (err instanceof RequestBodyTooLargeError) {
       return errorResponse(
         413,
@@ -920,13 +967,22 @@ async function postHandler(request: Request, _context?: unknown) {
     }
     throw err;
   }
-  if (!input) {
-    return errorResponse(
-      HTTP_STATUS.BAD_REQUEST,
-      "Invalid request body. Send multipart/form-data or JSON with an image or Leonardo image_ref."
-    );
-  }
+}
 
+async function resolveDirectEditModel(model: string) {
+  if (model.indexOf("/") > 0) return resolveImageRouteModel(model);
+  // The full resolver looks up bare combos again. A combo added during a reference
+  // download must not be flattened to its first target outside the combo policy.
+  const resolved = await resolveImageModelPrefix(model);
+  assertMicrosoftDesignerWebProviderAvailable(resolved);
+  return resolved;
+}
+
+async function postHandler(request: Request, _context?: unknown) {
+  const startTime = Date.now();
+  const routed = await readRoutedEditInput(request);
+  if (routed instanceof Response) return routed;
+  const { input, combo } = routed;
   const {
     imageRef,
     hasImageRefConflict,
@@ -966,6 +1022,7 @@ async function postHandler(request: Request, _context?: unknown) {
   if (imageInputCount !== images.length) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid reference image");
   }
+  if (input.h3) return runDirectH3Edit(request, input, startTime);
   if (imageRef === undefined && (!imageBytes || imageBytes.length === 0)) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Missing required field: image");
   }
@@ -975,57 +1032,24 @@ async function postHandler(request: Request, _context?: unknown) {
 
   const fullModel = model;
 
-  // #12547: a stored combo name iterates the combo's edit-capable targets
-  // (mirrors generations' #9239 diversion, which runs before resolveImageRouteModel).
-  // Without this, resolveImageRouteModel flattens the combo to its first target, so a
-  // combo whose first target isn't edit-capable hard-errors even when a later target is.
-  let combo: unknown = null;
-  try {
-    combo = await getComboByName(fullModel);
-  } catch (err) {
-    // The name may belong to a combo, so never dispatch it as a plain model.
-    log.error("IMAGE", `Combo resolution failed for ${fullModel}: ${err}`);
-    return errorResponse(HTTP_STATUS.SERVER_ERROR, "Failed to resolve combo");
-  }
   if (combo) {
-    const comboPolicy = await enforceApiKeyPolicy(request, fullModel, {
-      comboRouting: "exact",
-    });
-    if (comboPolicy.rejection) return comboPolicy.rejection;
     if (imageRef !== undefined) {
       return errorResponse(
         HTTP_STATUS.BAD_REQUEST,
         "image_ref requires a Leonardo model, not a combo"
       );
     }
-    const scope = await resolveKeyConnectionScope(comboPolicy.apiKeyInfo);
-    if (scope.rejection) return scope.rejection;
-    return executeImageEditCombo(fullModel, {
-      options: input.options,
-      controls: input.controls,
-      prompt,
-      size,
-      responseFormat,
-      images,
-      imageBytes,
-      imageMime,
-      imageInputCount,
-      hasMask,
-      keyScope: {
-        allowedConnections: scope.allowedConnections,
-        isTargetAllowed: createComboTargetKeyGate(comboPolicy, fullModel),
-      },
+    return executeImageEditCombo(combo, {
+      ...input,
       request,
-      accounting: { apiKeyInfo: comboPolicy.apiKeyInfo, startTime },
+      accounting: { apiKeyInfo: combo.apiKeyInfo, startTime },
     });
   }
 
-  // Resolve combo/alias, custom-provider prefix, and built-in ids consistently with
-  // /v1/images/generations (#3215). Retirement is resolved before API-key policy
-  // so the same explicit provider request always receives the deterministic 410.
+  // Check retirement before direct API-key policy so explicit requests retain their 410.
   let resolvedModel: string;
   try {
-    resolvedModel = await resolveImageRouteModel(fullModel);
+    resolvedModel = await resolveDirectEditModel(fullModel);
   } catch (error) {
     const retired = retiredProviderResponse(error);
     if (retired) return retired;
