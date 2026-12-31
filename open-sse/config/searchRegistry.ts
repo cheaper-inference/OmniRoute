@@ -673,7 +673,9 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
 
   // upAPI (https://upapi.io): POST /web-search.post with an X-Api-Key header. One unit per search;
   // the free plan includes 1,000 units a month and Starter is $29 for 100,000 units
-  // (https://upapi.io/pricing), so $0.00029 a query beyond the free units.
+  // (https://upapi.io/pricing), so $0.00029 a query beyond the free units. explicitOnly: that
+  // price would make it the first paid pick for a search that names no provider, so it runs
+  // only when the request names it.
   [UPAPI_SEARCH_PROVIDER_ID]: {
     id: UPAPI_SEARCH_PROVIDER_ID,
     name: "upAPI",
@@ -682,6 +684,7 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: UPAPI_AUTH_HEADER,
     costPerQuery: 0.00029,
+    explicitOnly: true,
     freeMonthlyQuota: 1000,
     searchTypes: ["web"],
     defaultMaxResults: 5,

@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 const {
   SEARCH_PROVIDERS,
   getSearchProvider,
+  autoSearchCandidates,
   getAllSearchProviders,
   selectProvider,
   supportsSearchType,
@@ -260,6 +261,19 @@ test("selectProvider still honors an explicit fallbackOnly provider", () => {
   const config = selectProvider("duckduckgo-free", "web");
   assert.ok(config);
   assert.equal(config.id, "duckduckgo-free");
+});
+
+test("selectProvider skips explicitOnly providers unless the request names them", () => {
+  const config = SEARCH_PROVIDERS["upapi-search"];
+  assert.equal(config.explicitOnly, true);
+  assert.notEqual(selectProvider()?.id, "upapi-search");
+  assert.notEqual(selectProvider(undefined, "web")?.id, "upapi-search");
+  assert.equal(
+    autoSearchCandidates("web").some((p) => p.id === "upapi-search"),
+    false
+  );
+  assert.equal(selectProvider("upapi-search", "web")?.id, "upapi-search");
+  assert.equal(selectProvider("upapi", "web")?.id, "upapi-search");
 });
 
 test("selectProvider filters by search type support", () => {

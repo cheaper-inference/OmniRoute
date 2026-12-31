@@ -185,6 +185,34 @@ test("the search route applies strict upAPI URL domain filters before limiting r
   );
 });
 
+test("the search route leaves upAPI out of the automatic choice and uses it when named", async (t) => {
+  const hosts: string[] = [];
+  t.mock.method(globalThis, "fetch", async (input: Parameters<typeof fetch>[0]) => {
+    hosts.push(new URL(String(input)).hostname);
+    return Response.json({ results: [{ url: validUrl, title: "First result" }] });
+  });
+  const search = (extra: Record<string, unknown>) =>
+    POST(
+      new Request("http://localhost/api/v1/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: "no provider named", ...extra }),
+      })
+    );
+
+  // A key is saved for upAPI (test.before), yet a search that names no provider skips it.
+  await search({}).then((response) => response.text());
+  assert.equal(hosts.includes("api.upapi.io"), false, hosts.join(", "));
+
+  const named = await search({ provider: "upapi" });
+  assert.equal(named.status, 200);
+  assert.equal((await named.json()).provider, provider);
+  assert.deepEqual(
+    hosts.filter((host) => host === "api.upapi.io"),
+    ["api.upapi.io"]
+  );
+});
+
 test("an empty or malformed upstream result list produces an empty page", () => {
   for (const payload of [
     { results: [] },
