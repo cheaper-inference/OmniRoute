@@ -4101,8 +4101,7 @@
       "atomcode": {
         "steps": {
           "1": {
-            "title": "Install",
-            "desc": "Run `npm install -g @atomgit.com/atomcode`"
+            "title": "Install"
           },
           "2": {
             "title": "Base URL"
