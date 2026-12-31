@@ -10,6 +10,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -45,7 +46,8 @@ async function makeAuthPostRequest(body: unknown) {
 async function seedMemory(apiKeyId = "api-key-1") {
   return memoryStore.createMemory({
     content: "Memory needing reindex",
-    key: `key-${Date.now()}`,
+    // Unique per call: createMemory updates the row when the key is already stored.
+    key: `key-${randomUUID()}`,
     type: "factual" as any,
     sessionId: "",
     apiKeyId,

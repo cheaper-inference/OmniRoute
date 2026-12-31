@@ -889,6 +889,13 @@ function getContentBlocksFromMessage(
               ...(part.file.filename ? { title: part.file.filename } : {}),
             });
           }
+        } else if (part.type === "file" && /^https?:\/\//i.test(part.file?.file_url)) {
+          // Responses input_file.file_url (and Chat file.file_url) without inline data.
+          blocks.push({
+            type: "document",
+            source: { type: "url", url: part.file.file_url },
+            ...(part.file.filename ? { title: part.file.filename } : {}),
+          });
         }
       }
     }

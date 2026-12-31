@@ -156,3 +156,37 @@ test("unrelated fields are preserved when collapsing thinking", () => {
   assert.deepEqual(result.output_config, { effort: "high" });
   assert.deepEqual(result.thinking, { type: "adaptive" });
 });
+
+// The budget is the client's only level signal: it becomes output_config.effort.
+for (const [budget, effort] of [
+  [1024, "low"],
+  [8192, "medium"],
+  [10240, "medium"],
+  [31744, "high"],
+  [131072, "high"],
+] as const) {
+  test(`a manual budget of ${budget} becomes effort ${effort} on an adaptive-only model`, () => {
+    const body = {
+      thinking: { type: "enabled", budget_tokens: budget },
+      output_config: { format: "compact" },
+    };
+    const result = normalizeClaudeAdaptiveThinking(body, "claude-opus-5") as Record<
+      string,
+      unknown
+    >;
+    assert.deepEqual(result.thinking, { type: "adaptive" });
+    assert.deepEqual(result.output_config, { format: "compact", effort });
+    assert.deepEqual(body.output_config, { format: "compact" }, "the input is not written");
+  });
+}
+
+test("no effort is derived without a positive budget or for a non-Claude model", () => {
+  for (const [model, thinking] of [
+    ["claude-opus-5", { type: "enabled" }],
+    ["claude-opus-5", { type: "enabled", budget_tokens: 0 }],
+    ["MiniMax-M3", { type: "enabled", budget_tokens: 8192 }],
+  ] as const) {
+    const result = normalizeClaudeAdaptiveThinking({ thinking: { ...thinking } }, model);
+    assert.equal(Object.hasOwn(result, "output_config"), false, `${model}`);
+  }
+});

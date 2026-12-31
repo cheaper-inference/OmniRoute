@@ -139,11 +139,8 @@ function useSystemMetrics(): SystemMetrics | null {
       if (!res.ok) return;
       const data = (await res.json()) as SystemMetrics;
       setMetrics(data);
-    } catch (err) {
-      const isAbort = err instanceof DOMException && err.name === "AbortError";
-      if (!isAbort) {
-        // Silently tolerate transient scrape errors
-      }
+    } catch {
+      // Keep the last sample until the next successful poll.
     }
   }, []);
 

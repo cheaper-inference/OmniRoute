@@ -6,11 +6,11 @@
  */
 
 import { getCachedSettings } from "@/lib/db/readCache";
-import { updateProviderConnection } from "@/lib/db/providers";
 import { resolveProviderId, WEB_COOKIE_PROVIDERS } from "@/shared/constants/providers";
 import { shouldAutoDisableBannedConnection } from "@/shared/utils/autoDisableBanned";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import * as log from "../utils/logger";
+import { updateProviderConnection } from "./accountStateWrites";
 
 /** Deactivate a connection after a permanent ban when settings and scope allow it. */
 export async function maybeAutoDisableBannedAccount(input: {

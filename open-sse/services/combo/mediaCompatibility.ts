@@ -1,5 +1,6 @@
 import { containsMediaKind, type MediaKind } from "../../utils/mediaParts.ts";
 import { ciTransportSupportsInput } from "../../utils/ciTransportInput.ts";
+import { readsGeminiMediaNatively } from "../../utils/nativeGeminiMedia.ts";
 import { getRegisteredNativeVisionCheck } from "../../utils/registeredNativeVisionCheck.ts";
 import {
   getInputModalities,
@@ -78,8 +79,10 @@ export function nonImageMediaFailures(
   const declared = getInputModalities(caps.provider, caps.model, undefined, target.connectionId);
   const textOnly = isTextOnlyChatTransport(caps.provider);
   const ciProvider = caps.provider === "cinf" || caps.provider === "cheaperinference";
-  // Preserve unknown PDF/file eligibility on other providers; explicit declarations
-  // and proven CI transport limits still override permissive fallback behavior.
+  // Preserve unknown PDF/file eligibility on other providers, and unknown audio/video on Gemini
+  // chat models; explicit declarations and proven CI transport limits still override
+  // permissive fallback behavior.
+  const nativeGemini = readsGeminiMediaNatively(caps.provider, caps.model);
   /** Prefer explicit declarations and verified transport limits over compatibility fallbacks. */
   const supports = (kind: string, fallback: boolean | null | undefined) =>
     !textOnly &&
@@ -87,7 +90,7 @@ export function nonImageMediaFailures(
     (declared
       ? declared.includes(kind) || (kind === "pdf" && declared.includes("file"))
       : fallback === true ||
-        (!ciProvider && (kind === "pdf" || kind === "file") && fallback == null));
+        (!ciProvider && (kind === "pdf" || kind === "file" || nativeGemini) && fallback == null));
   return [
     requirements.requiresAudio && !supports("audio", caps.supportsAudio) ? "audio" : null,
     requirements.requiresVideo && !supports("video", caps.supportsVideo) ? "video" : null,

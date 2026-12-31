@@ -28,6 +28,25 @@ test("extractThinkingFromContent preserves a real prefix before a dangling reaso
   assert.equal(parsed.thinking, "leftover reasoning");
 });
 
+test("a cut reasoning tag stays hidden, and a reply without tags keeps its outer whitespace", () => {
+  assert.equal(extractThinkingFromContent("<thought\n").content, "");
+
+  const read = (content: string) => {
+    const body = { choices: [{ index: 0, message: { role: "assistant", content } }] };
+    const clean = sanitizeOpenAIResponse(body, { parseTextualReasoningTags: true }) as {
+      choices: Array<{ message: { content: string; reasoning_content?: string } }>;
+    };
+    return clean.choices[0].message;
+  };
+  assert.deepEqual(read("<thought\nplan\n"), {
+    role: "assistant",
+    content: "",
+    reasoning_content: "plan",
+  });
+  assert.equal(read("<think>plan</think>\n\nAnswer\n").content, "Answer");
+  assert.equal(read("    return 1\n").content, "    return 1\n");
+});
+
 test("extractThinkingFromContent: §marker§-only prefix collapses to empty content", () => {
   const parsed = extractThinkingFromContent("§54§ <thought\ninternal planning");
   assert.equal(parsed.content, "");
@@ -1249,4 +1268,24 @@ test("sanitizer leaves normal tool arguments byte-identical (no parse/restringif
     choices: { message: { tool_calls: { function: { arguments: string } }[] } }[];
   };
   assert.equal(nonStream.choices[0].message.tool_calls[0].function.arguments === rawArgs, true);
+});
+
+test("sanitizers keep the source lists of a search-grounded answer", () => {
+  const sources = {
+    citations: ["https://example.com/a"],
+    search_results: [{ title: "A", url: "https://example.com/a" }],
+    related_questions: ["Why?"],
+  };
+  const body = { id: "chatcmpl-1", model: "sonar", ...sources };
+  const reply = sanitizeOpenAIResponse({
+    ...body,
+    choices: [{ index: 0, message: { role: "assistant", content: "Yes [1]." } }],
+  }) as Record<string, unknown>;
+  const chunk = sanitizeStreamingChunk({
+    ...body,
+    choices: [{ index: 0, delta: { content: "Yes [1]." } }],
+  }) as Record<string, unknown>;
+  for (const out of [reply, chunk]) {
+    for (const [key, value] of Object.entries(sources)) assert.deepEqual(out[key], value, key);
+  }
 });
