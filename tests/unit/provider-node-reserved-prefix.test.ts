@@ -325,7 +325,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Fluence registers id "fluence" and alias "fluence" (one prefix, +1: 617 → 618).
   // Atlara reserves its id "atlara" and alias "atl" (618 → 620).
   // Flatkey, Hengpan AI Gateway and Hopscotch register id == alias (620 → 623).
-  assert.equal(RESERVED_PREFIX_COUNT, 623);
+  // Anubis Router reserves its id "anubis-router" and alias "anubis" (623 → 625).
+  assert.equal(RESERVED_PREFIX_COUNT, 625);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("flatkey"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("renderhour"), true);
   for (const id of [
@@ -348,6 +349,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(isReservedProviderPrefix(" TASW "), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunaroute"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lr"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("anubis-router"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("anubis"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mistral-vibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mvibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);

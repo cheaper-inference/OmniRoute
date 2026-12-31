@@ -437,6 +437,7 @@ import { llmtrProvider } from "./registry/llmtr/index.ts";
 import { martllmProvider } from "./registry/martllm/index.ts";
 import { lunomiProvider } from "./registry/lunomi/index.ts";
 import { modapiProvider } from "./registry/modapi/index.ts";
+import { anubisRouterProvider } from "./registry/anubis-router/index.ts";
 import { scaledownProvider } from "./registry/scaledown/index.ts";
 import { iteracomputeProvider } from "./registry/iteracompute/index.ts";
 import { bf16Provider } from "./registry/bf16/index.ts";
@@ -883,6 +884,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   martllm: martllmProvider,
   lunomi: lunomiProvider,
   modapi: modapiProvider,
+  "anubis-router": anubisRouterProvider,
   scaledown: scaledownProvider,
   iteracompute: iteracomputeProvider,
   nodecode: nodecodeProvider,

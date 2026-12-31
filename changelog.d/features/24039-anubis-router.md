@@ -1,0 +1,1 @@
+- **feat(providers):** Anubis Router is available as an OpenAI-compatible provider, reached only by explicit prefix (`anubis-router/<model>` or `anubis/<model>`) ([#24039](https://github.com/cheaper-inference/OmniRoute/pull/24039) — thanks @anubisrouter).
