@@ -1,0 +1,1 @@
+- A custom base URL that ends in an API version (for example `/api/v3`) now gets only `/chat/completions`. Before, `/v1/chat/completions` was appended and the provider answered 404. ([#25212](https://github.com/cheaper-inference/OmniRoute/pull/25212))
