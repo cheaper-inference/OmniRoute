@@ -11,7 +11,9 @@ export function parseVitestExcludes(source) {
     const ast = require("typescript-7/ast");
     const api = new API();
     try {
-      const retained = api.createSourceFile("vitest.config.ts", source);
+      // The native parser drops a BOM from the text but keeps it in the node offsets.
+      const text = source.replace(/^\uFEFF/, "");
+      const retained = api.createSourceFile("vitest.config.ts", text);
       try {
         const file = retained.sourceFile;
         // The native tree records recovery on the root instead of exposing parseDiagnostics.

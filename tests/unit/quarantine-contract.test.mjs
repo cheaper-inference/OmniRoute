@@ -115,6 +115,11 @@ test("discovery preserves ordered literal globs without evaluating config code",
   assert.deepEqual(parseVitestExcludes(source), ["**/가.test.ts", "src/**", "src/**"]);
 });
 
+test("discovery accepts a configuration that starts with a BOM", () => {
+  const source = 'export default { test: { exclude: ["**/가.test.ts", "src/**"] } }';
+  assert.deepEqual(parseVitestExcludes(`\uFEFF${source}`), parseVitestExcludes(source));
+});
+
 test("quarantine requires bounded ownership, measured evidence, and an open issue when checked", () => {
   assert.deepEqual(validateQuarantine([entry], { now, issueStates: { "#13204": "open" } }), []);
   for (const field of ["owner", "issue", "measured", "expires", "status"]) {
