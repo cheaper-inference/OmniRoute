@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { stripEmptyOptionalToolArgs } from "../../open-sse/translator/response/openai-responses/pureHelpers.ts";
 
 // Regression guard for the Cursor `Subagent` tool call carrying the cloud-only
 // optional field `cloud_base_branch` as an empty string. Cursor rejects the call
@@ -9,10 +10,19 @@ import assert from "node:assert/strict";
 // Claude Code's `Read` tool only; it must also cover Cursor's `Subagent` tool.
 // Ported from decolua/9router#2446.
 
-const LEAF = "../../open-sse/translator/response/openai-responses/pureHelpers.ts";
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
-test("Subagent tool: strips empty-string cloud_base_branch, keeps populated fields", async () => {
-  const { stripEmptyOptionalToolArgs } = await import(LEAF);
+function cleanedArguments(raw: string, tool: string): Record<string, unknown> {
+  const cleaned = stripEmptyOptionalToolArgs(raw, tool, undefined);
+  assert.ok(typeof cleaned === "string", "expected serialized tool arguments");
+  const parsed: unknown = JSON.parse(cleaned);
+  assert.ok(isRecord(parsed));
+  return parsed;
+}
+
+test("Subagent tool: strips empty-string cloud_base_branch, keeps populated fields", () => {
   const raw = JSON.stringify({
     description: "subagent connectivity test",
     prompt: "hello",
@@ -25,7 +35,7 @@ test("Subagent tool: strips empty-string cloud_base_branch, keeps populated fiel
     run_in_background: false,
   });
 
-  const cleaned = JSON.parse(stripEmptyOptionalToolArgs(raw, "Subagent"));
+  const cleaned = cleanedArguments(raw, "Subagent");
 
   // The offending empty optional field must be gone.
   assert.equal("cloud_base_branch" in cleaned, false);
@@ -41,17 +51,15 @@ test("Subagent tool: strips empty-string cloud_base_branch, keeps populated fiel
   assert.equal(cleaned.run_in_background, false);
 });
 
-test("Read tool cleanup remains intact (no regression)", async () => {
-  const { stripEmptyOptionalToolArgs } = await import(LEAF);
+test("Read tool cleanup remains intact (no regression)", () => {
   const raw = JSON.stringify({ file_path: "/a.ts", pages: "" });
-  const cleaned = JSON.parse(stripEmptyOptionalToolArgs(raw, "Read"));
+  const cleaned = cleanedArguments(raw, "Read");
   assert.equal("pages" in cleaned, false);
   assert.equal(cleaned.file_path, "/a.ts");
 });
 
-test("arbitrary tools keep empty strings/arrays (unchanged pass-through)", async () => {
-  const { stripEmptyOptionalToolArgs } = await import(LEAF);
+test("arbitrary tools keep empty strings/arrays (unchanged pass-through)", () => {
   const raw = JSON.stringify({ query: "", tags: [] });
   // Not on the allowlist -> returned verbatim.
-  assert.equal(stripEmptyOptionalToolArgs(raw, "SomeOtherTool"), raw);
+  assert.equal(stripEmptyOptionalToolArgs(raw, "SomeOtherTool", undefined), raw);
 });
