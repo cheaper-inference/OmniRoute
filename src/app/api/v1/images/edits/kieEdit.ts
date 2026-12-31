@@ -29,7 +29,7 @@ import {
 import { resolveAndRunImageEditWithProxy } from "./editProxy.ts";
 import type { EditInput } from "./editInput.ts";
 
-type EditTarget = {
+export type EditTarget = {
   parsed: ReturnType<typeof parseImageModel>;
   providerConfig: ReturnType<typeof getImageProvider> | null;
 };

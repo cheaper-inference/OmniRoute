@@ -21,9 +21,8 @@ import {
   handleKieEditRequest,
   isKieEditTarget,
   isKieImageProvider,
-  isKieMaskEditTarget,
-  withoutRefusingKieTargets,
 } from "./kieEdit.ts";
+import { isGeminiImageEditTarget, maskHonoringEditTargets } from "./editMask.ts";
 import { GEMINI_IMAGE_MAX_REFERENCES } from "@omniroute/open-sse/handlers/imageGeneration/providers/geminiInline.ts";
 import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
 import { editSuccessResponse } from "@/lib/images/editCost";
@@ -272,13 +271,6 @@ interface EditComboTarget extends ImageComboTarget {
 }
 
 const GEMINI_EDIT_MASK_UNSUPPORTED_ERROR = "Antigravity image edits do not support masks";
-
-function isGeminiImageEditTarget(
-  parsed: ReturnType<typeof parseImageModel>,
-  providerConfig: ReturnType<typeof getImageProvider> | null
-): boolean {
-  return providerConfig?.format === "gemini-image" || parsed.provider === "antigravity";
-}
 
 function cleanOptionalEditOption(raw: unknown): unknown {
   if (raw === undefined || raw === null) return undefined;
@@ -721,28 +713,6 @@ async function resolveEditComboTargets(
     });
   }
   return editTargets;
-}
-
-/**
- * Only a built-in OpenAI target (dispatchBuiltinOpenAIEdit) and KIE's mask model send the mask
- * upstream. A masked Combo that has one never falls back to a target that would edit without the
- * mask; a Combo without one keeps ignoring the mask for legacy targets (e.g. OpenRouter,
- * #21031), while excluding Antigravity/Gemini edit targets that explicitly reject masks.
- * KIE targets that would refuse the request leave first, so none of them claims the mask.
- */
-function maskHonoringEditTargets(
-  targets: EditComboTarget[],
-  ctx: ImageEditContext
-): EditComboTarget[] {
-  const able = withoutRefusingKieTargets(targets, ctx);
-  if (!ctx.hasMask) return able;
-  const honoring = able.filter(
-    (target) => isBuiltinOpenAIEditProvider(target.providerConfig) || isKieMaskEditTarget(target)
-  );
-  if (honoring.length > 0) return honoring;
-  return able.filter(
-    ({ parsed, providerConfig }) => !isGeminiImageEditTarget(parsed, providerConfig)
-  );
 }
 
 function prepareOpenAIComboEdit(
