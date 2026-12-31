@@ -66,15 +66,16 @@ function mergeVisibility(
   { index, bareId }: ReturnType<typeof indexVisibility>
 ): ManagedService[] {
   const result: ManagedService[] = models.map((model) => {
-    // Prefer a literal nested ID. A synced root may still carry its own
-    // provider prefix, even when its qualified listing uses just one copy.
     const kind = serviceKind(model);
-    const exact = `${kind}:${model.id}`;
-    const key = index.has(exact) ? exact : `${kind}:${bareId(model.id, model.owned_by)}`;
+    if (!kind || kind === "webFetch" || kind === "webSearch") return model;
+    // Only a root identical to the qualified listing carries its own prefix.
+    // A nested ID keeps that prefix as part of its name. Either row may have
+    // disappeared since the scoped read, so never try the other row's key.
+    const id = model.qualifiedId === model.id ? bareId(model.id, model.owned_by) : model.id;
+    const key = `${kind}:${id}`;
     const match = index.get(key);
-    if (!match) return model;
+    if (!match) return id === model.id ? model : { ...model, id };
     index.delete(key);
-    const id = model.qualifiedId === model.id ? match.id : model.id;
     return { ...model, id, management: match.row };
   });
   for (const { id, row } of index.values()) {

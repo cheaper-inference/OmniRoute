@@ -301,9 +301,11 @@ describe("Provider service catalog", () => {
     }
   );
 
-  it.each([false, true])(
-    "matches a synced OCR root with its alias prefix (nested: %s)",
-    async (nested) => {
+  it.each(["alias", "nested", "nested-pruned", "alias-pruned"])(
+    "matches only the intended synced OCR visibility target (%s)",
+    async (scenario) => {
+      const nested = scenario.startsWith("nested");
+      const pruned = scenario.endsWith("-pruned");
       const root = "ali/fixture-ocr";
       const qualifiedId = nested ? `alibaba/${root}` : root;
       const target = nested ? root : "fixture-ocr";
@@ -325,8 +327,10 @@ describe("Provider service catalog", () => {
               hidden,
               visibility: { modality: "ocr", targets: [{ provider: "alibaba", modelId }] },
             });
-            const models = [row(qualifiedId, target, hidden)];
-            if (nested) models.unshift(row(root, "fixture-ocr", false));
+            const models = pruned ? [] : [row(qualifiedId, target, hidden)];
+            models.unshift(
+              nested ? row(root, "fixture-ocr", false) : row(`alibaba/${root}`, root, false)
+            );
             return Response.json({ catalog: { alibaba: { models } } });
           }
           // A scoped read can still have the old row when management reports it hidden.
@@ -347,6 +351,16 @@ describe("Provider service catalog", () => {
           })
         );
       });
+      if (pruned) {
+        expect(document.querySelector("section code")?.textContent).toBe(qualifiedId);
+        for (const action of ["hide", "show"]) {
+          expect(
+            document.querySelector(`section button[aria-label^="${action}Model "]`)
+          ).toBeNull();
+        }
+        expect(patches).toEqual([]);
+        return;
+      }
       for (const action of ["hide", "show"]) {
         const button = document.querySelector<HTMLButtonElement>(
           `button[aria-label="${action}Model ${qualifiedId}"]`

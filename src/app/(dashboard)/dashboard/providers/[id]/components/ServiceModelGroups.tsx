@@ -40,6 +40,31 @@ type Props = {
   t: (key: string) => string;
 };
 
+function ServiceVisibilityButton({
+  controls,
+  management,
+  value,
+  t,
+}: Pick<Props, "t"> & {
+  controls: ServiceVisibility;
+  management: NonNullable<ServiceRow["management"]>;
+  value: string;
+}) {
+  const label = management.hidden ? t("showModel") : t("hideModel");
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      tone="muted"
+      icon={management.hidden ? "visibility_off" : "visibility"}
+      disabled={controls.visibilityBusy}
+      onClick={() => void controls.applyVisibility([management], !management.hidden)}
+      title={label}
+      aria-label={`${label} ${value}`}
+    />
+  );
+}
+
 function ServiceModelGrid({
   rows,
   copied,
@@ -57,15 +82,11 @@ function ServiceModelGrid({
         >
           <code className="min-w-0 flex-1 break-all font-mono text-xs leading-5">{value}</code>
           {controls && management?.visibility && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              tone="muted"
-              icon={management.hidden ? "visibility_off" : "visibility"}
-              disabled={controls.visibilityBusy}
-              onClick={() => void controls.applyVisibility([management], !management.hidden)}
-              title={t(management.hidden ? "showModel" : "hideModel")}
-              aria-label={`${t(management.hidden ? "showModel" : "hideModel")} ${value}`}
+            <ServiceVisibilityButton
+              controls={controls}
+              management={management}
+              value={value}
+              t={t}
             />
           )}
           {!management?.hidden && (
