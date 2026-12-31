@@ -57,7 +57,24 @@ function flushThinkingContinuity(state) {
 
 // Convert Claude stream chunk to OpenAI format
 export function claudeToOpenAIResponse(chunk, state) {
-  if (!chunk) return null;
+  if (!chunk) {
+    // Cut with no stop reason, message_stop or [DONE]: a failed turn, as in the other
+    // translators. A stop reason without message_stop stays a completion.
+    if (
+      state?.messageId &&
+      !state.finishReason &&
+      !state.finishReasonSent &&
+      !state.doneMarkerSeen
+    ) {
+      state.upstreamError ??= {
+        status: 502,
+        type: "server_error",
+        code: "stream_early_eof",
+        message: "Upstream stream ended without a terminal marker",
+      };
+    }
+    return null;
+  }
 
   const results = [];
   const event = chunk.type;
