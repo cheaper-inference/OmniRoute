@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b308",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b308-88d2ef9ef41f",
+    "candidateSha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
+    "baseSha": "914284a9e350c65901e4188a3ae0289f63f77ae1",
+    "treeSha": "5ebb7ffdfbffbadb43e8eb817174f034097f9e97",
+    "prs": [
+      {
+        "n": 25118,
+        "head": "9d5e1fb27814be6812cc796d284f9d458b82cacb",
+        "title": "fix(memory): add abortable Qdrant sync and bounded reconciliation",
+        "author": "starry-cpu",
+        "labeledAt": "2026-12-31T23:23:42Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-31T23:24:26.933Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "914284a9e350c65901e4188a3ae0289f63f77ae1",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 307,
-    "ciRuns": 310,
+    "batchSeq": 308,
+    "ciRuns": 311,
     "landedPrs": 1383,
     "landedBatches": 268,
     "redBatches": 36,
@@ -88,22 +108,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-31T02:08:39.381Z",
-      "type": "batch-started",
-      "batchId": "b258",
-      "prs": [
-        20330
-      ],
-      "sha": "5ec5342699613e24a56511ba89ef9cc9cf2c81eb",
-      "detail": "1 PR(s) on 26d9ccce81f8; window 12",
-      "labeledAt": {
-        "20330": "2026-12-31T02:07:38Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52883865463"
-    },
     {
       "at": "2026-12-31T02:15:50.972Z",
       "type": "batch-started",
@@ -3778,9 +3782,25 @@
       ],
       "sha": "914284a9e350c65901e4188a3ae0289f63f77ae1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53006947348"
+    },
+    {
+      "at": "2026-12-31T23:24:31.349Z",
+      "type": "batch-started",
+      "batchId": "b308",
+      "prs": [
+        25118
+      ],
+      "sha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
+      "detail": "1 PR(s) on 914284a9e350; window 12",
+      "labeledAt": {
+        "25118": "2026-12-31T23:23:42Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53054981981"
     }
   ],
-  "updatedAt": "2026-12-31T17:19:16.323Z",
+  "updatedAt": "2026-12-31T23:24:32.797Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
