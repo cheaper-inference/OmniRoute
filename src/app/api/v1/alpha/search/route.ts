@@ -159,6 +159,29 @@ async function resolveAlphaSearchExecutionCredentials(
     : null;
 }
 
+interface AlphaSearchTarget {
+  providerConfig: SearchProviderConfig;
+  credentials: SearchCredentials;
+}
+
+/**
+ * Free, no-key DuckDuckGo search — same free fallback /v1/search promotes when no
+ * credentialed provider is configured.
+ * GHSA-3w2r: the keyless fallback sends the query to a party the key's
+ * connection allowlist did not approve — only when it names `noauth`.
+ */
+function freeSearchTarget(
+  blockedProviders: string[],
+  allowedConnections: string[] | null
+): AlphaSearchTarget | null {
+  const fallback = getSearchProvider("duckduckgo-free");
+  return fallback &&
+    keyAdmitsKeylessProviders(allowedConnections) &&
+    !isProviderBlockedByIdOrAlias(fallback.id, blockedProviders)
+    ? { providerConfig: fallback, credentials: {} }
+    : null;
+}
+
 /**
  * Resolve a single provider + credentials for the whole batch of queries.
  * Walks the same auto-select candidates as `/v1/search` and `executeWebSearch`
@@ -170,7 +193,7 @@ async function resolveAlphaSearchProvider(
   blockedProviders: string[],
   allowedConnections: string[] | null,
   preferredOrder: readonly string[] = []
-): Promise<{ providerConfig: SearchProviderConfig; credentials: SearchCredentials } | null> {
+): Promise<AlphaSearchTarget | null> {
   const candidates = autoSearchCandidates("web", preferredOrder).filter(
     (candidate) => !isProviderBlockedByIdOrAlias(candidate.id, blockedProviders)
   );
@@ -183,20 +206,7 @@ async function resolveAlphaSearchProvider(
     }
   }
 
-  // Last resort: free, no-key DuckDuckGo search — same free fallback /v1/search
-  // promotes when no credentialed provider is configured.
-  // GHSA-3w2r: the keyless fallback sends the query to a party the key's
-  // connection allowlist did not approve — only when it names `noauth`.
-  const fallback = getSearchProvider("duckduckgo-free");
-  if (
-    fallback &&
-    keyAdmitsKeylessProviders(allowedConnections) &&
-    !isProviderBlockedByIdOrAlias(fallback.id, blockedProviders)
-  ) {
-    return { providerConfig: fallback, credentials: {} };
-  }
-
-  return null;
+  return freeSearchTarget(blockedProviders, allowedConnections);
 }
 
 class AlphaSearchError extends Error {
@@ -268,7 +278,7 @@ async function postHandler(request: Request) {
     (id) => id !== "codex-search" || isCodexSearchAutoFallbackEnabled()
   );
 
-  const target = await resolveAlphaSearchProvider(
+  let target = await resolveAlphaSearchProvider(
     blockedProviders,
     scope.allowedConnections,
     preferredOrder
@@ -279,19 +289,30 @@ async function postHandler(request: Request) {
       "No credentials configured for any search provider. Add an API key for a search provider in the dashboard."
     );
   }
-  const { providerConfig, credentials } = target;
-  const connectionId =
-    typeof credentials.connectionId === "string" ? credentials.connectionId : undefined;
-  const identity = {
+  const identityOf = ({ credentials }: AlphaSearchTarget) => ({
     apiKeyId: policy.apiKeyInfo?.id ?? null,
     apiKeyName: policy.apiKeyInfo?.name ?? null,
-    connectionId,
+    connectionId:
+      typeof credentials.connectionId === "string" ? credentials.connectionId : undefined,
+  });
+  const maxResults = RESPONSE_LENGTH_MAX_RESULTS[body.response_length || "medium"];
+  const searchOn = (on: AlphaSearchTarget, item: z.infer<typeof codexSearchQueryItemSchema>) => {
+    const identity = identityOf(on);
+    return runWithCallLogApiKeyContext(identity, () =>
+      handleSearch({
+        query: item.q,
+        provider: on.providerConfig.id,
+        maxResults: Math.min(maxResults, on.providerConfig.maxMaxResults),
+        searchType: "web",
+        timeRange: recencyToTimeRange(item.recency),
+        domainFilter: buildDomainFilter(item.domains),
+        credentials: on.credentials,
+        log,
+        connectionId: identity.connectionId,
+        apiKeyId: identity.apiKeyId ?? undefined,
+      })
+    );
   };
-
-  const maxResults = Math.min(
-    RESPONSE_LENGTH_MAX_RESULTS[body.response_length || "medium"],
-    providerConfig.maxMaxResults
-  );
 
   try {
     const allResults: { title: string; url: string; snippet: string }[] = [];
@@ -300,23 +321,24 @@ async function postHandler(request: Request) {
 
     for (const item of searchQueries) {
       const startTime = Date.now();
-      const result = await runWithCallLogApiKeyContext(identity, () =>
-        handleSearch({
-          query: item.q,
-          provider: providerConfig.id,
-          maxResults,
-          searchType: "web",
-          timeRange: recencyToTimeRange(item.recency),
-          domainFilter: buildDomainFilter(item.domains),
-          credentials,
-          log,
-          connectionId,
-          apiKeyId: identity.apiKeyId ?? undefined,
-        })
-      );
-
+      let result = await searchOn(target, item);
       if (!result.success) {
-        throw new AlphaSearchError(result.error || "Search failed", result.status || 502);
+        // A configured provider that fails hands this query, and the rest of the batch,
+        // to DuckDuckGo. When that fails too, the first failure is the one reported.
+        const free = freeSearchTarget(blockedProviders, scope.allowedConnections);
+        const retry =
+          free && free.providerConfig.id !== target.providerConfig.id
+            ? await searchOn(free, item)
+            : null;
+        if (!free || !retry?.success) {
+          throw new AlphaSearchError(result.error || "Search failed", result.status || 502);
+        }
+        log.warn(
+          "ALPHA_SEARCH",
+          `${target.providerConfig.id} failed (${result.status}), ${free.providerConfig.id} answered`
+        );
+        target = free;
+        result = retry;
       }
 
       const data = result.data!;
@@ -333,7 +355,7 @@ async function postHandler(request: Request) {
         );
       }
       await recordSpecialtyRequestUsage({
-        ...identity,
+        ...identityOf(target),
         endpoint: "/v1/alpha/search",
         provider: data.provider,
         model: data.provider,
