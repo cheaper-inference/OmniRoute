@@ -185,6 +185,7 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   // restore, cold-start bench) shipped in bin/ for self-hosters — not imported by
   // the runtime. Included via the package.json "files": ["bin/"] entry, so they
   // must be allowed here. Each script is self-documenting via --help.
+  "bin/_breaker-rollback.sh",
   "bin/_ops-common.sh",
   "bin/cold-start-bench.sh",
   "bin/restore-data.sh",

@@ -1,0 +1,1 @@
+- **fix(db):** Keep connection circuit breakers separate and preserve open deadlines when upgrading stored breaker keys. ([#23093](https://github.com/cheaper-inference/OmniRoute/pull/23093)) — thanks @HouMinXi
