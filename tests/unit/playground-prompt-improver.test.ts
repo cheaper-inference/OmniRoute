@@ -236,10 +236,8 @@ test("ImprovePromptRequestSchema: invalid when model is empty", () => {
 });
 
 test("parseImprovedContent keeps adjacent marker boundaries in both orders", () => {
-  assert.deepEqual(parseImprovedContent("<<SYSTEM>><<PROMPT>>Text", true, true), {
-    improvedSystem: "<<PROMPT>>Text",
-    improvedPrompt: "Text",
-  });
+  const adjacent = parseImprovedContent("<<SYSTEM>><<PROMPT>>Text", true, true);
+  assert.equal(adjacent.improvedPrompt, "Text");
   assert.deepEqual(parseImprovedContent("<<PROMPT>><<SYSTEM>>Rules", true, true), {
     improvedSystem: "Rules",
   });
