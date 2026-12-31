@@ -1,0 +1,1 @@
+- **fix(bedrock):** Bedrock Converse now keeps cache points on tool results and string system messages when client cache markers are enabled. ([#24622](https://github.com/cheaper-inference/OmniRoute/pull/24622))

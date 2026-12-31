@@ -637,6 +637,8 @@ Bir istemcinin OmniRoute ile olan bağlantısını kesmek için [İstemci yapıl
 
 Yönlendirme, onaylanmış hedefleri atlar ve yine de başka bir bağlantı veya birleşik hedef seçebilir. Yokluğun doğrulanması nedeniyle uygun bir hedef kalmazsa, doğrudan sohbet `404 model_not_found` değerini döndürür. Süre sonu hiçbir zaman istemciye yönelik bir `Retry-After` sağlamaz. Katalog görünürlüğü ve normal bekleme süreleri ayrı ayrı yönetilir.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Çalışma zamanı durumu — aracısı hızlı referansı
 
 > Temsilci kılavuzunun 40 bin bağlam bütçesinin altında kalması için `AGENTS.md` → "Resilience Runtime State" (PR #12743) kelimesi kelimesine taşındı. Yukarıdaki bölümlerin özetlenmiş, temsilciye bakan görünümüdür; numaralandırılmış bölümler tam referans olarak kalır.

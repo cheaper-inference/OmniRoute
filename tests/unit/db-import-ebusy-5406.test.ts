@@ -16,12 +16,15 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..", "..");
 const importRoute = join(repoRoot, "src/app/api/db-backups/import/route.ts");
 
-test("#5406: import route uses unlinkFileWithRetry (EBUSY-safe on Windows)", () => {
+test("#5406: import route swaps the database through the EBUSY-safe helper", () => {
   const src = readFileSync(importRoute, "utf8");
+  assert.match(src, /replaceDbFile\(/, "import route must swap the file via replaceDbFile");
+  const helper = readFileSync(join(repoRoot, "src/lib/db/backup.ts"), "utf8");
+  const body = helper.slice(helper.indexOf("export async function replaceDbFile"));
   assert.match(
-    src,
-    /unlinkFileWithRetry/,
-    "import route must delete the sqlite files via unlinkFileWithRetry (EBUSY retry)"
+    body.slice(0, body.indexOf("\n}\n")),
+    /unlinkFileWithRetry[\s\S]*renameFileWithRetry/,
+    "replaceDbFile must delete sidecars and rename with EBUSY retry"
   );
 });
 

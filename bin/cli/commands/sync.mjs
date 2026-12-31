@@ -22,12 +22,12 @@ async function confirm(q) {
 }
 
 const syncTokenSchema = [
-  { key: "id", header: "Token ID", width: 16 },
+  { key: "id", header: "Token ID" },
   { key: "name", header: "Name", width: 24 },
-  { key: "scope", header: "Scope", width: 22 },
   { key: "createdAt", header: "Created", formatter: fmtTs },
   { key: "expiresAt", header: "Expires", formatter: fmtTs },
-  { key: "lastUsed", header: "Last Used", formatter: fmtTs },
+  { key: "lastUsedAt", header: "Last Used", formatter: fmtTs },
+  { key: "revokedAt", header: "Revoked", formatter: fmtTs },
 ];
 
 const EXPORT_ALL_PATH = "/api/db-backups/exportAll";
@@ -137,6 +137,34 @@ export async function runSyncPull(outPath, globalOpts = {}) {
   const exitCode = writePrivateFile(target, buf);
   if (exitCode === 0) process.stdout.write(`Saved ${buf.length} bytes to ${target}\n`);
   return exitCode;
+}
+
+const EXPORT_SQLITE_PATH = "/api/db-backups/export";
+
+/** Export route path; `portable` asks the server to drop usage/call-log history (#20418). */
+export function exportSqlitePath({ portable = false } = {}) {
+  return portable ? `${EXPORT_SQLITE_PATH}?portable=true` : EXPORT_SQLITE_PATH;
+}
+
+/**
+ * `sync export` helper — download the current database as a real `.sqlite` snapshot from
+ * `GET /api/db-backups/export`. The remote-sync feature encrypts this file directly, so it
+ * must be a SQLite database (unlike `sync pull`, which returns a `.tar.gz` archive).
+ * `{ portable: true }` requests the history-free copy that remote sync uploads; without it the
+ * snapshot is the complete database.
+ */
+export async function runSyncExportSqlite(outPath, globalOpts = {}, { portable = false } = {}) {
+  const exportPath = exportSqlitePath({ portable });
+  const { res, exitCode } = await sendSyncRequest("sync export", exportPath, globalOpts, {
+    headers: { accept: "application/octet-stream" },
+    timeout: EXPORT_ALL_TIMEOUT_MS,
+  });
+  if (!res) return exitCode;
+  if (!res.ok) return reportFailure("sync export", res, pullFailureHint(res.status));
+  const buf = Buffer.from(await res.arrayBuffer());
+  const exitCodeWrite = writePrivateFile(outPath, buf);
+  if (exitCodeWrite === 0) process.stdout.write(`Saved ${buf.length} bytes to ${outPath}\n`);
+  return exitCodeWrite;
 }
 
 const CLOUD_SYNC_PATH = "/api/sync/cloud";
@@ -339,7 +367,8 @@ export function registerSync(program) {
       process.stderr.write(`Error: ${res.status}\n`);
       process.exit(1);
     }
-    emit(await res.json(), cmd.optsWithGlobals(), syncTokenSchema);
+    const data = await res.json();
+    emit(data, cmd.optsWithGlobals(), syncTokenSchema, data.tokens);
   });
 
   tokens

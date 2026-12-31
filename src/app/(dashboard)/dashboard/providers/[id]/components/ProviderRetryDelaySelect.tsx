@@ -12,12 +12,12 @@ import { Card, IconChip } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import Select from "@/shared/components/Select";
 import { useNotificationStore } from "@/store/notificationStore";
-import { providerText } from "../providerPageHelpers";
 
 export const RETRY_DELAY_AUTO = "auto";
 export const RETRY_DELAY_OPTION_SECONDS = [15, 30, 60, 120, 300, 600, 1800, 3600] as const;
 
-type ProviderQuotaOverrideEntry = Record<string, number | undefined>;
+// PATCH replaces the entire map. Preserve opaque fields, including other providers' settings.
+type ProviderQuotaOverrideEntry = Record<string, unknown>;
 type ProviderQuotaOverrides = Record<string, ProviderQuotaOverrideEntry>;
 
 /**
@@ -82,9 +82,30 @@ function retryDelayOptionSeconds(selected: string): number[] {
   return optionSeconds;
 }
 
+// Retry delay labels have no interpolation values.
+function retryDelayText(
+  t: ReturnType<typeof useTranslations<"providers">>,
+  key: string,
+  fallback: string
+): string {
+  return t.has?.(key) ? t(key) : fallback;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function hasOverrides(data: unknown): data is { providerQuotaOverrides: ProviderQuotaOverrides } {
+  return (
+    isRecord(data) &&
+    isRecord(data.providerQuotaOverrides) &&
+    Object.values(data.providerQuotaOverrides).every(isRecord)
+  );
+}
+
 function patchErrorMessage(data: unknown, fallback: string): string {
-  const error = (data as { error?: unknown } | null)?.error;
-  const message = (error as { message?: unknown } | null)?.message;
+  const error = isRecord(data) ? data.error : undefined;
+  const message = isRecord(error) ? error.message : undefined;
   if (typeof message === "string" && message) return message;
   if (typeof error === "string" && error) return error;
   return fallback;
@@ -104,11 +125,11 @@ function useRetryDelayOverrides(providerId: string) {
       try {
         const response = await fetch("/api/resilience", { cache: "no-store" });
         if (!response.ok) return;
-        const data = await response.json();
-        if (!cancelled && data?.providerQuotaOverrides) {
-          setOverrides(data.providerQuotaOverrides as ProviderQuotaOverrides);
+        const data: unknown = await response.json();
+        if (!cancelled && hasOverrides(data)) {
+          setOverrides(data.providerQuotaOverrides);
         }
-      } catch (error) {
+      } catch (error: unknown) {
         console.error("Failed to load resilience settings:", error);
       } finally {
         if (!cancelled) setLoaded(true);
@@ -126,7 +147,11 @@ function useRetryDelayOverrides(providerId: string) {
       const next = value.startsWith("default:")
         ? computeDefaultConnectionConcurrencyOverrides(previous, providerId, value.slice(8))
         : computeRetryDelayOverrides(previous, providerId, value);
-      const failedText = providerText(t, "retryDelayUpdateFailed", "Failed to update retry delay");
+      const failedText = retryDelayText(
+        t,
+        "retryDelayUpdateFailed",
+        "Failed to update retry delay"
+      );
       setOverrides(next);
       setSaving(true);
       try {
@@ -135,13 +160,13 @@ function useRetryDelayOverrides(providerId: string) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ providerQuotaOverrides: next }),
         });
-        const data = await response.json().catch(() => ({}));
+        const data: unknown = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(patchErrorMessage(data, failedText));
-        if (data?.providerQuotaOverrides) {
-          setOverrides(data.providerQuotaOverrides as ProviderQuotaOverrides);
+        if (hasOverrides(data)) {
+          setOverrides(data.providerQuotaOverrides);
         }
-        notify.success(providerText(t, "retryDelaySaved", "Retry delay saved"));
-      } catch (error) {
+        notify.success(retryDelayText(t, "retryDelaySaved", "Retry delay saved"));
+      } catch (error: unknown) {
         setOverrides(previous);
         notify.error(error instanceof Error ? error.message : failedText);
       } finally {
@@ -162,7 +187,7 @@ export default function ProviderRetryDelaySelect({ providerId }: ProviderRetryDe
   const t = useTranslations("providers");
   const { overrides, loaded, saving, handleChange } = useRetryDelayOverrides(providerId);
 
-  const title = providerText(t, "retryDelayTitle", "Retry delay");
+  const title = retryDelayText(t, "retryDelayTitle", "Retry delay");
   const selected = retryDelaySelectValue(overrides, providerId);
   const optionSeconds = retryDelayOptionSeconds(selected);
 
@@ -193,7 +218,7 @@ export default function ProviderRetryDelaySelect({ providerId }: ProviderRetryDe
         <div className="flex-1 min-w-0">
           <h2 className="text-sm">{title}</h2>
           <p className="text-sm text-text-muted">
-            {providerText(
+            {retryDelayText(
               t,
               "retryDelayDesc",
               "How long a connection rests after a rate-limit error when the provider does not say when to retry. Auto uses the built-in backoff; a reset time sent by the provider always wins."
@@ -207,7 +232,7 @@ export default function ProviderRetryDelaySelect({ providerId }: ProviderRetryDe
           value={selected}
           disabled={!loaded || saving}
           options={[
-            { value: RETRY_DELAY_AUTO, label: providerText(t, "retryDelayAuto", "Auto") },
+            { value: RETRY_DELAY_AUTO, label: retryDelayText(t, "retryDelayAuto", "Auto") },
             ...optionSeconds.map((seconds) => ({
               value: String(seconds),
               label: formatSeconds(seconds),

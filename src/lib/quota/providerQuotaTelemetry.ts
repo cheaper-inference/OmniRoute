@@ -107,6 +107,18 @@ export function unknownQuotaState(
   };
 }
 
+function mergeQuotaValues(
+  byDimension: Map<QuotaDimensionName, QuotaValue>,
+  values: QuotaValue[]
+): void {
+  for (const value of values) {
+    const current = byDimension.get(value.dimension);
+    if (!current || sourceRank(value.source) < sourceRank(current.source)) {
+      byDimension.set(value.dimension, value);
+    }
+  }
+}
+
 /**
  * Reads the best available source without treating missing provider data as exhaustion.
  * Sources are selected per dimension, so a provider API can coexist with header data.
@@ -126,12 +138,7 @@ export async function collectQuotaState(
     supported = true;
     try {
       const values = await adapter.read(connection);
-      for (const value of values) {
-        const current = byDimension.get(value.dimension);
-        if (!current || sourceRank(value.source) < sourceRank(current.source)) {
-          byDimension.set(value.dimension, value);
-        }
-      }
+      mergeQuotaValues(byDimension, values);
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
     }

@@ -11,6 +11,8 @@ import {
   dashboardSessionMaxAgeSeconds,
   DASHBOARD_SESSION_DEFAULT_MAX_AGE_SECONDS,
 } from "@/shared/utils/dashboardSessionToken";
+import { DASHBOARD_ACTIVITY_COOKIE, OIDC_SESSION_CLAIM } from "@/shared/utils/oidcSession";
+import { revalidateOidcSessionIfDue } from "@/lib/auth/oidcSessionRevalidation";
 import { generateRequestId } from "../../shared/utils/requestId";
 import {
   buildAnthropicErrorBody,
@@ -191,6 +193,7 @@ async function refreshDashboardSessionIfNeeded(
       jti: payload.jti,
       iat: payload.iat,
       passkeyId: payload.passkeyId,
+      oidc: payload[OIDC_SESSION_CLAIM],
     });
 
     response.cookies.set(DASHBOARD_SESSION_COOKIE, freshToken, {
@@ -482,6 +485,18 @@ export async function runAuthzPipeline(
     }
   }
 
+  // Ask the identity provider before the policy judges the session cookie. Only a page load or a
+  // request made while someone uses the dashboard counts: a refresh may extend the provider's
+  // session, so polling from an idle tab must not trigger one.
+  const dashboardPageRequest =
+    isDashboardPath(guardedPathname) && !isLocalOnlyPath(guardedPathname, method);
+  if (
+    dashboardPageRequest ||
+    (classification.routeClass !== "PUBLIC" && getCookieValue(request, DASHBOARD_ACTIVITY_COOKIE))
+  ) {
+    await revalidateOidcSessionIfDue(getCookieValue(request, DASHBOARD_SESSION_COOKIE));
+  }
+
   const policy = POLICIES[classification.routeClass];
   const context = { request, classification, requestId };
   const outcome = await policy.evaluate(context);
@@ -556,7 +571,7 @@ export async function runAuthzPipeline(
 
   // The dashboard prefix also contains LOCAL_ONLY embedded-service proxy handlers
   // that never render the layout. Keep the layout verdict out of those requests.
-  if (isDashboardPath(guardedPathname) && !isLocalOnlyPath(guardedPathname, method)) {
+  if (dashboardPageRequest) {
     // Match the LOCAL_ONLY policy while the original request's trusted stamps are available.
     const isLocal = isLoopbackRequest(context) || isPrivateLanRequest(context);
     requestHeaders.set(AUTHZ_HEADER_DASHBOARD_LOCAL_ACCESS, isLocal ? "local" : "remote");

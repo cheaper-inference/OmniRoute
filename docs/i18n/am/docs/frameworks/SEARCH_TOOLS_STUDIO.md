@@ -100,6 +100,8 @@ Search Tools Studio፣ `/dashboard/search-tools`ን ከመሠረታዊ የፍለ
 
 ## የአቅራቢ ካታሎግ
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek ፈልግ እና አምጣ
 
 የ**DeepSeek ፍለጋ** ካርድ ስር ነው።** አቅራቢዎችን ይፈልጉ** በ `/dashboard/providers`፣ በሁለቱም የፍለጋ እና የማምጣት ችሎታዎች። ከ DeepSeek ቻት ሞዴል ራሱን ችሎ የቆመውን DeepSeek መሳሪያዎችን APIs ይጠቀማል። የ DeepSeek API ቁልፍን ወደ `deepseek-search` ያክሉ፣ ወይም ፍለጋው እና መስመሮችን ለማምጣት ንቁ `deepseek` ውይይት ግንኙነትን እንደገና ይጠቀሙ። ለዚያ ውድቀት አሁንም የኤፒአይ-ቁልፍ ግንኙነት ገደቦች ተፈጻሚ ይሆናሉ።

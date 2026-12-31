@@ -9,7 +9,6 @@
 
 import { isDecisionsOnlyModel, isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
 import { MARTLLM_IMAGE_PROVIDER } from "../config/providers/registry/martllm/imageModels.ts";
-import { GEMINI_SYSTEMONE_PROVIDER_ID } from "../config/systemOneRegistry.ts";
 
 export type ModelEndpointKind =
   "chat" | "image" | "video" | "embedding" | "rerank" | "non-chat" | "unknown";
@@ -111,6 +110,43 @@ function classifyOpenRouterModel(modelId: string): ModelEndpointDecision | null 
     : null;
 }
 
+// An imported EVREN specialty row can carry a synthetic ["chat"] endpoint.
+const EVREN_SPECIALTY_KINDS = new Map<string, ModelEndpointKind>([
+  ["qwen3-embedding-8b", "embedding"],
+  ["qwen3-reranker-8b", "rerank"],
+  ["qwen3-asr-1.7b", "non-chat"],
+  ["voxcpm2", "non-chat"],
+  ["dots-ocr", "non-chat"],
+  ["deepseek-ocr-2", "non-chat"],
+  ["qwen3-guard-4b", "non-chat"],
+]);
+
+function classifyEvrenModel(
+  provider: string | undefined,
+  modelId: string
+): ModelEndpointDecision | null {
+  if (provider !== "evren") return null;
+  const kind = EVREN_SPECIALTY_KINDS.get(modelId);
+  return kind ? { kind, chatSelectable: false, reason: "provider-policy" } : null;
+}
+
+// These gateways list every modality in /v1/models and name the task in the last part of the
+// id: `<vendor>/<model>/chat`, `/text-to-video`, `/edit`, `/embedding`. No row says which
+// endpoint serves it, so the id is the only evidence. An id without a task part stays as is.
+const TASK_SUFFIXED_PROVIDERS = new Set(["popnow", "sparkray"]);
+
+function classifyTaskSuffixedModel(
+  provider: string | undefined,
+  modelId: string
+): ModelEndpointDecision | null {
+  if (!provider || !TASK_SUFFIXED_PROVIDERS.has(provider)) return null;
+  const parts = modelId.trim().toLowerCase().split("/");
+  const task = parts.length > 2 ? parts.at(-1) : "chat";
+  if (task === "chat") return null;
+  const kind = task === "embedding" ? "embedding" : "non-chat";
+  return { kind, chatSelectable: false, reason: "provider-policy" };
+}
+
 function isMartllmImageModel(provider: string | undefined, modelId: string): boolean {
   const { id, alias, models } = MARTLLM_IMAGE_PROVIDER;
   return (provider === id || provider === alias) && models.some((model) => model.id === modelId);
@@ -148,12 +184,12 @@ export function getModelEndpointDecision(
   if (isDecisionsOnlyProvider(provider)) {
     return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
   }
-  if (
-    providerId === GEMINI_SYSTEMONE_PROVIDER_ID &&
-    isDecisionsOnlyModel(`${GEMINI_SYSTEMONE_PROVIDER_ID}/${modelId}`)
-  ) {
+  if (providerId && isDecisionsOnlyModel(`${providerId}/${modelId}`)) {
     return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
   }
+  const specialtyDecision =
+    classifyEvrenModel(providerId, modelId) ?? classifyTaskSuffixedModel(providerId, modelId);
+  if (specialtyDecision) return specialtyDecision;
   if (isMartllmImageModel(providerId, modelId)) {
     return { kind: "image", chatSelectable: false, reason: "provider-policy" };
   }

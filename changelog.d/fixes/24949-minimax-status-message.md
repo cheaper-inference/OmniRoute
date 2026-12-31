@@ -1,0 +1,1 @@
+- **fix(sse):** A MiniMax error that arrives inside an HTTP 200 reply now shows the upstream message, such as `insufficient balance`. Before, the error said only that the response was empty. ([#24949](https://github.com/cheaper-inference/OmniRoute/pull/24949))

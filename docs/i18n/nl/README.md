@@ -72,7 +72,7 @@ OmniRoute plaatst de gratis niveaus van tientallen AI-providers achter één `/v
 <div align="center">
   <b>🌐 In 67 talen</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engels (en)" title="Engels (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engels (en)" title="Engels (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugees — Brazilië (pt-BR)" title="Portugees — Brazilië (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugees (pt)" title="Portugees (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spaans (es)" title="Spaans (es)"></a>
@@ -868,8 +868,8 @@ Verzameld op 2026-12-23.
 | npm-downloads, afgelopen 30 dagen           |   249,000+ | `omniroute`, de 30 dagen vóór de verzameldatum                                                           |
 | Docker-pulls, beide images                  | 2,688,000+ | `diegosouzapw/omniroute` en `cheaperinference/omniroute`, sinds februari 2026                            |
 | Downloads van alle GitHub-release-assets    |   775,000+ | Installatieprogramma's plus updatemanifesten, bronarchieven, SBOM's en optionele pakketten               |
-| Discord-leden                               |      2,572 | Leden van de Discord-server van het project                                                              |
-| Telegram-leden                              |      2,410 | Leden van de Telegram-groep van het project                                                              |
+| Discord-leden                               |      2,578 | Leden van de Discord-server van het project                                                              |
+| Telegram-leden                              |      2,414 | Leden van de Telegram-groep van het project                                                              |
 | WhatsApp-volgers                            |        379 | Volgers van het WhatsApp-kanaal van het project                                                          |
 | npm-downloads sinds eerste publicatie       | 1.450.000+ | `omniroute`, 14 februari – 15 november 2026                                                              |
 | Docker-pulls, historisch image              |  2.167.893 | `diegosouzapw/omniroute`, februari – 29 november 2026                                                    |
@@ -1428,12 +1428,12 @@ Titels en bijschriften van makers zijn van henzelf. Sommige beloven meer dan Omn
 
 | <img width="2000" height="0" alt=""> Platform |   Video's | Bekende weergaven |
 | --------------------------------------------- | --------: | ----------------: |
-| YouTube                                       |     2,528 |        17,527,377 |
-| Instagram                                     |       675 |        18,210,203 |
-| TikTok                                        |       825 |        13,668,846 |
-| **Totaal**                                    | **4,028** |    **49,406,426** |
+| YouTube                                       |     2,547 |        17,527,377 |
+| Instagram                                     |       680 |        18,210,203 |
+| TikTok                                        |       838 |        13,668,846 |
+| **Totaal**                                    | **4,065** |    **49,406,426** |
 
-Momentopname van 2026-12-23: **4,028 unieke video's** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 bekende weergaven**, **2,481 kanalen en profielen**. Duplicaten worden samengevoegd op basis van de canonieke URL, waarbij het hoogste aantal wordt behouden; video's waarvoor nog geen weergaveaantal beschikbaar is, worden niet meegeteld. De verzameltijden verschillen per platform.
+Momentopname van 2026-12-23: **4,065 unieke video's** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 bekende weergaven**, **2,505 kanalen en profielen**. Duplicaten worden samengevoegd op basis van de canonieke URL, waarbij het hoogste aantal wordt behouden; video's waarvoor nog geen weergaveaantal beschikbaar is, worden niet meegeteld. De verzameltijden verschillen per platform.
 
 ### Als je een video hebt gemaakt
 
@@ -1482,7 +1482,7 @@ Waarmee OmniRoute is gebouwd, zoals gedeclareerd in [`package.json`](../../../pa
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x vanaf 22.22.2 en 24.x tot en met 26.x). Bun 1.4.5 is uitsluitend vastgezet voor het uitvoeren van enkele buildscripts en een compatibiliteitspad met best effort; het is geen ondersteunde runtime</td></tr>
   <tr><td nowrap><b>Taal</b></td><td>TypeScript 6 voor de app en de streamingengine (<code>src/</code> en <code>open-sse/</code>); de <code>omniroute</code>-CLI in <code>bin/</code> is ES-module-JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, met de meegeleverde Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite met WAL-journaling via better-sqlite3, met een fallbackketen voor stuurprogramma's — 178 modules in <code>src/lib/db/</code>, 281 migraties</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite met WAL-journaling via better-sqlite3, met een fallbackketen voor stuurprogramma's — 213 modules in <code>src/lib/db/</code>, 281 migraties</td></tr>
   <tr><td nowrap><b>Geheugen</b></td><td>SQLite FTS5 full-text search + int8-gekwantiseerde vector-embeddings met getypeerd verval; optioneel Qdrant</td></tr>
   <tr><td nowrap><b>Schemata</b></td><td>Zod 4 — API-contracten en validatie van MCP-toolinvoer en -uitvoer</td></tr>
   <tr><td nowrap><b>Protocollen</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE) met clientcompatibiliteit voor A2A v1.0</td></tr>
@@ -2416,7 +2416,7 @@ MIT-licentie - zie [LICENSE](../../../LICENSE) voor meer informatie.
 
 **[⬆ Terug naar boven](#omniroute--the-free-ai-gateway)** · Gebouwd met ❤️ voor de open-source AI-community.
 
-<sub>Gemaakt door <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT-licentie · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Gemaakt door <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT-licentie · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions ingeschakeld voor community-vragen en -antwoorden -->

@@ -72,7 +72,7 @@ OmniRoute đưa các gói miễn phí của hàng chục nhà cung cấp AI vào
 <div align="center">
   <b>🌐 Bằng 67 ngôn ngữ</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Tiếng Anh (en)" title="Tiếng Anh (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Tiếng Anh (en)" title="Tiếng Anh (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Tiếng Bồ Đào Nha — Brasil (pt-BR)" title="Tiếng Bồ Đào Nha — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Tiếng Bồ Đào Nha (pt)" title="Tiếng Bồ Đào Nha (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Tiếng Tây Ban Nha (es)" title="Tiếng Tây Ban Nha (es)"></a>
@@ -868,8 +868,8 @@ Thu thập vào 2026-12-23.
 | lượt tải npm trong 30 ngày qua                |   249,000+ | `omniroute`, 30 ngày trước ngày thu thập                                                                                         |
 | Lượt pull Docker, cả hai image                | 2,688,000+ | `diegosouzapw/omniroute` và `cheaperinference/omniroute`, kể từ tháng 2 năm 2026                                                 |
 | Tổng lượt tải các asset phát hành trên GitHub |   775,000+ | Trình cài đặt cùng manifest cập nhật, kho lưu trữ mã nguồn, SBOM và các gói tùy chọn                                             |
-| Thành viên Discord                            |      2,572 | Thành viên máy chủ Discord của dự án                                                                                             |
-| Thành viên Telegram                           |      2,410 | Thành viên nhóm Telegram của dự án                                                                                               |
+| Thành viên Discord                            |      2,578 | Thành viên máy chủ Discord của dự án                                                                                             |
+| Thành viên Telegram                           |      2,414 | Thành viên nhóm Telegram của dự án                                                                                               |
 | Người theo dõi WhatsApp                       |        379 | Người theo dõi kênh WhatsApp của dự án                                                                                           |
 | lượt tải npm kể từ lần phát hành đầu tiên     | 1,450,000+ | `omniroute`, 14 tháng 2 – 15 tháng 11 năm 2026                                                                                   |
 | lượt kéo Docker, image lịch sử                |  2,167,893 | `diegosouzapw/omniroute`, tháng 2 – 29 tháng 11 năm 2026                                                                         |
@@ -1428,12 +1428,12 @@ Tiêu đề và chú thích của người sáng tạo là nội dung riêng c�
 
 | <img width="2000" height="0" alt=""> Nền tảng |     Video | Lượt xem đã biết |
 | --------------------------------------------- | --------: | ---------------: |
-| YouTube                                       |     2,528 |       17,527,377 |
-| Instagram                                     |       675 |       18,210,203 |
-| TikTok                                        |       825 |       13,668,846 |
-| **Tổng**                                      | **4,028** |   **49,406,426** |
+| YouTube                                       |     2,547 |       17,527,377 |
+| Instagram                                     |       680 |       18,210,203 |
+| TikTok                                        |       838 |       13,668,846 |
+| **Tổng**                                      | **4,065** |   **49,406,426** |
 
-Ảnh chụp dữ liệu ngày 2026-12-23: **4,028 video duy nhất** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 lượt xem đã biết**, **2,481 kênh và hồ sơ**. Các mục trùng lặp được hợp nhất theo URL chuẩn, giữ lại số lượt xem cao nhất; những video chưa có số lượt xem chưa được tính. Thời điểm thu thập dữ liệu khác nhau tùy nền tảng.
+Ảnh chụp dữ liệu ngày 2026-12-23: **4,065 video duy nhất** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 lượt xem đã biết**, **2,505 kênh và hồ sơ**. Các mục trùng lặp được hợp nhất theo URL chuẩn, giữ lại số lượt xem cao nhất; những video chưa có số lượt xem chưa được tính. Thời điểm thu thập dữ liệu khác nhau tùy nền tảng.
 
 ### Nếu bạn đã tạo một video
 
@@ -1484,7 +1484,7 @@ OmniRoute được xây dựng bằng những công nghệ sau, như được kh
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x từ 22.22.2 và 24.x đến 26.x). Bun 1.4.5 chỉ được ghim để chạy một vài tập lệnh build và một nhánh tương thích ở mức cố gắng tối đa; đây không phải là runtime được hỗ trợ</td></tr>
   <tr><td nowrap><b>Ngôn ngữ</b></td><td>TypeScript 6 cho ứng dụng và streaming engine (<code>src/</code> và <code>open-sse/</code>); CLI <code>omniroute</code> trong <code>bin/</code> là JavaScript dạng ES module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, cùng với Keak CI UI Kit được vendored (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Cơ sở dữ liệu</b></td><td>SQLite với cơ chế ghi nhật ký WAL thông qua better-sqlite3, cùng chuỗi dự phòng trình điều khiển — 178 mô-đun trong <code>src/lib/db/</code>, 281 bản di chuyển</td></tr>
+  <tr><td nowrap><b>Cơ sở dữ liệu</b></td><td>SQLite với cơ chế ghi nhật ký WAL thông qua better-sqlite3, cùng chuỗi dự phòng trình điều khiển — 213 mô-đun trong <code>src/lib/db/</code>, 281 bản di chuyển</td></tr>
   <tr><td nowrap><b>Bộ nhớ</b></td><td>Tìm kiếm toàn văn SQLite FTS5 + vector embedding được lượng tử hóa int8 với typed decay; Qdrant tùy chọn</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — hợp đồng API và xác thực đầu vào/đầu ra của công cụ MCP</td></tr>
   <tr><td nowrap><b>Giao thức</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 công cụ) + A2A v0.3 (JSON-RPC 2.0 + SSE) với khả năng tương thích client A2A v1.0</td></tr>
@@ -2418,7 +2418,7 @@ Giấy phép MIT - xem [LICENSE](../../../LICENSE) để biết chi tiết.
 
 **[⬆ Quay lại đầu trang](#omniroute--the-free-ai-gateway)** · Được xây dựng ❤️ dành cho cộng đồng AI mã nguồn mở.
 
-<sub>Được tạo bởi <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Giấy phép MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Được tạo bởi <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · Giấy phép MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions đã được bật để cộng đồng hỏi đáp -->

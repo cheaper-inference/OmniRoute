@@ -86,6 +86,8 @@ Funkcijas karodziņš `RADAR_ENABLED` pēc noklusējuma rāda Radar ekrānus
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Datu sinhronizācija ir ATSEVIŠĶI aktivizējama — privātuma solījums
 
 Sinhronizācijas aktivizēšana tiek glabāta `radar_settings.opt_in` (`src/lib/db/radar.ts`,

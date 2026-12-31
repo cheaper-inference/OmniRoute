@@ -5,23 +5,19 @@ import { sharedSymbol } from "@/shared/utils/processSingleton";
 const FORCED_EFFORT = sharedSymbol("forcedReasoningEffort");
 const EFFORTS = new Set(["none", "low", "medium", "high", "xhigh", "max", "ultra"]);
 
+function readForcedEffort(directive: unknown): string | undefined {
+  if (!directive || typeof directive !== "object") return undefined;
+  if (!("id" in directive) || !directive.id) return undefined;
+  if (!("effortMode" in directive) || directive.effortMode !== "force") return undefined;
+  if (!("targetEffort" in directive)) return undefined;
+  const effort = directive.targetEffort;
+  return typeof effort === "string" && EFFORTS.has(effort) ? effort : undefined;
+}
+
 export function withReasoningRuleContext<T>(credentials: T, directive: unknown): T {
-  if (
-    !credentials ||
-    typeof credentials !== "object" ||
-    !directive ||
-    typeof directive !== "object"
-  )
-    return credentials;
-  const rule = directive as Record<string, unknown>;
-  if (
-    !rule.id ||
-    rule.effortMode !== "force" ||
-    typeof rule.targetEffort !== "string" ||
-    !EFFORTS.has(rule.targetEffort)
-  )
-    return credentials;
-  return { ...credentials, [FORCED_EFFORT]: rule.targetEffort };
+  if (!credentials || typeof credentials !== "object") return credentials;
+  const effort = readForcedEffort(directive);
+  return effort === undefined ? credentials : { ...credentials, [FORCED_EFFORT]: effort };
 }
 
 export function getForcedReasoningEffort(credentials: unknown): string | undefined {

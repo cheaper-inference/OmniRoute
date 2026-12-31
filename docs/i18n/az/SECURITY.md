@@ -29,6 +29,8 @@ OmniRoute-da təhlükəsizlik açığı aşkar etsəniz, lütfən, məsuliyyətl
 | 3.7.x   | ✅ Təhlükəsizlik                                           |
 | < 3.7.0 | ❌ Dəstəklənmir                                            |
 
+<a id="lts-support-window-v39x"></a>
+
 ## LTS dəstək pəncərəsi (v3.9.x)
 
 3.8.59-dan sonra növbəti versiyadır** 3.9.0** , `stable/v3` filialında uzunmüddətli dəstək xəttini açır (bax: [`ROADMAP.md`](../../../ROADMAP.md) → "Mərhələ 3 — v3.9.0 LTS").

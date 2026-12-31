@@ -6,6 +6,11 @@
 
 ## [3.8.31] — 2026-06-20
 
+## [3.8.57] — TBD
+
+---
+
+
 ## [3.8.56] — 2026-12-24
 
 _Living section — reconciled 2026-12-24 from all cycle commits (`2d2ca257f9` → `253d534ead`, 4,667 non-merge commits). Bullets carry the merged PR and its author; direct pushes are listed with their commit hash. Regenerated at each `/generate-release` phase._

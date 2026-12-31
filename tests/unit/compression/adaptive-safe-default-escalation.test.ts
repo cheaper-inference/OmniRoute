@@ -129,3 +129,68 @@ test("a lossless Default without lite gets lite once, never twice", () => {
   const stages = telemetry?.stagesApplied ?? [];
   assert.equal(stages.filter((e) => e === "lite").length, 1, JSON.stringify(stages));
 });
+test("an unknown engine prevents automatic escalation of a default pipeline", () => {
+  const basePlan = {
+    ...safeDefault,
+    stackedPipeline: [LOSSLESS_LITE, { engine: "unregistered-engine" }],
+  };
+  const { plan, telemetry } = resolveAdaptivePlan({
+    basePlan,
+    estimatedTokens: WINDOW,
+    modelContextLimit: WINDOW,
+    requestMaxTokens: null,
+    config: dial,
+    estimate: () => assert.fail("an unrecognized pipeline must not be escalated"),
+  });
+  assert.equal(plan, basePlan);
+  assert.equal(telemetry?.fit, false);
+  assert.deepEqual(telemetry?.stagesApplied, []);
+});
+
+test("restoring lite truncation preserves intensity and unrelated step options", () => {
+  const lite = {
+    engine: "lite",
+    intensity: "standard",
+    config: { compressToolResults: false, keepFormatting: true },
+  };
+  const { plan, telemetry } = resolveAdaptivePlan({
+    basePlan: { ...safeDefault, stackedPipeline: [lite] },
+    estimatedTokens: WINDOW,
+    modelContextLimit: WINDOW,
+    requestMaxTokens: null,
+    config: dial,
+    estimate: () => 500_000,
+  });
+  assert.deepEqual(telemetry?.stagesApplied, ["lite"]);
+  assert.deepEqual(plan.stackedPipeline, [
+    { engine: "lite", intensity: "standard", config: { keepFormatting: true } },
+  ]);
+  assert.equal(lite.config.compressToolResults, false);
+});
+
+test("an override containing only an active engine cannot claim extra savings", () => {
+  const { plan, telemetry } = resolveAdaptivePlan({
+    basePlan: safeDefault,
+    estimatedTokens: WINDOW,
+    modelContextLimit: WINDOW,
+    requestMaxTokens: null,
+    config: { ...dial, ladderOverride: [{ engine: "headroom", intensity: "standard" }] },
+    estimate: () => assert.fail("the base engine must not be counted twice"),
+  });
+  assert.equal(plan, safeDefault);
+  assert.deepEqual(telemetry?.stagesApplied, []);
+  assert.equal(telemetry?.fit, false);
+  assert.equal(telemetry?.headroomAfter, telemetry?.headroomBefore);
+});
+test("disabled adaptation leaves an overflowing default untouched without telemetry", () => {
+  const { plan, telemetry } = resolveAdaptivePlan({
+    basePlan: safeDefault,
+    estimatedTokens: WINDOW,
+    modelContextLimit: WINDOW,
+    requestMaxTokens: null,
+    config: { ...dial, mode: "off" },
+    estimate: () => assert.fail("disabled adaptation must skip estimation"),
+  });
+  assert.equal(plan, safeDefault);
+  assert.equal(telemetry, null);
+});

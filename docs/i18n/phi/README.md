@@ -72,7 +72,7 @@ Inilalagay ng OmniRoute ang mga libreng tier ng dose-dosenang AI provider sa lik
 <div align="center">
   <b>🌐 Sa 67 wika</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Ingles (en)" title="Ingles (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Ingles (en)" title="Ingles (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -868,8 +868,8 @@ Nakolekta noong 2026-12-23.
 | Mga pag-download sa npm, nakaraang 30 araw          |   249,000+ | `omniroute`, ang 30 araw bago ang petsa ng pangongolekta                                                      |
 | Mga Docker pull, parehong image                     | 2,688,000+ | `diegosouzapw/omniroute` at `cheaperinference/omniroute`, mula Pebrero 2026                                   |
 | Lahat ng pag-download ng asset ng release sa GitHub |   775,000+ | Mga installer kasama ang mga manifest ng update, source archive, SBOM at opsyonal na pack                     |
-| Mga miyembro sa Discord                             |      2,572 | Mga miyembro ng Discord server ng proyekto                                                                    |
-| Mga miyembro sa Telegram                            |      2,410 | Mga miyembro ng Telegram group ng proyekto                                                                    |
+| Mga miyembro sa Discord                             |      2,578 | Mga miyembro ng Discord server ng proyekto                                                                    |
+| Mga miyembro sa Telegram                            |      2,414 | Mga miyembro ng Telegram group ng proyekto                                                                    |
 | Mga follower sa WhatsApp                            |        379 | Mga follower ng WhatsApp channel ng proyekto                                                                  |
 | Mga pag-download sa npm mula sa unang pag-publish   | 1,450,000+ | `omniroute`, 14 Pebrero – 15 Nobyembre 2026                                                                   |
 | Mga Docker pull, makasaysayang image                |  2,167,893 | `diegosouzapw/omniroute`, Pebrero – 29 Nobyembre 2026                                                         |
@@ -1428,12 +1428,12 @@ Ang mga pamagat at caption ng tagalikha ay sa kanila. May ilan na nangangako ng 
 
 | <img width="2000" height="0" alt=""> Platform | Mga video | Mga kilalang view |
 | --------------------------------------------- | --------: | ----------------: |
-| YouTube                                       |     2,528 |        17,527,377 |
-| Instagram                                     |       675 |        18,210,203 |
-| TikTok                                        |       825 |        13,668,846 |
-| **Kabuuan**                                   | **4,028** |    **49,406,426** |
+| YouTube                                       |     2,547 |        17,527,377 |
+| Instagram                                     |       680 |        18,210,203 |
+| TikTok                                        |       838 |        13,668,846 |
+| **Kabuuan**                                   | **4,065** |    **49,406,426** |
 
-Snapshot noong 2026-12-23: **4,028 natatanging video** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 kilalang view**, **2,481 channel at profile**. Pinagsasama ang mga duplicate batay sa canonical URL, at pinapanatili ang pinakamataas na bilang; hindi isinasama ang mga video na wala pang bilang ng view. Nagkakaiba ang oras ng pagkolekta ayon sa platform.
+Snapshot noong 2026-12-23: **4,065 natatanging video** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 kilalang view**, **2,505 channel at profile**. Pinagsasama ang mga duplicate batay sa canonical URL, at pinapanatili ang pinakamataas na bilang; hindi isinasama ang mga video na wala pang bilang ng view. Nagkakaiba ang oras ng pagkolekta ayon sa platform.
 
 ### Kung gumawa ka ng video
 
@@ -1482,7 +1482,7 @@ Ang mga teknolohiyang ginamit sa pagbuo ng OmniRoute, ayon sa nakasaad sa [`pack
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x mula 22.22.2, at 24.x hanggang 26.x). Naka-pin ang Bun 1.4.5 para lamang magpatakbo ng ilang build script at isang best-effort na compatibility path; hindi ito suportadong runtime</td></tr>
   <tr><td nowrap><b>Wika</b></td><td>TypeScript 6 para sa app at streaming engine (<code>src/</code> at <code>open-sse/</code>); ang <code>omniroute</code> CLI sa <code>bin/</code> ay ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, kasama ang vendored na Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite na may WAL journaling sa pamamagitan ng better-sqlite3, na may driver fallback chain — 178 module sa <code>src/lib/db/</code>, 281 migration</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite na may WAL journaling sa pamamagitan ng better-sqlite3, na may driver fallback chain — 213 module sa <code>src/lib/db/</code>, 281 migration</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>Full-text search na SQLite FTS5 + int8-quantized vector embedding na may typed decay; opsyonal ang Qdrant</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — mga kontrata ng API at validation ng input/output ng MCP tool</td></tr>
   <tr><td nowrap><b>Protocol</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 tool) + A2A v0.3 (JSON-RPC 2.0 + SSE) na may compatibility ng A2A v1.0 client</td></tr>
@@ -2416,7 +2416,7 @@ Lisensyang MIT - tingnan ang [LICENSE](../../../LICENSE) para sa mga detalye.
 
 **[⬆ Bumalik sa itaas](#omniroute--the-free-ai-gateway)** · Binuo nang may ❤️ para sa open-source na komunidad ng AI.
 
-<sub>Ginawa ni <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Lisensya ng MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Ginawa ni <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · Lisensya ng MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- Pinagana ang GitHub Discussions para sa Q&A ng komunidad -->

@@ -42,6 +42,8 @@ Tyto údaje popisují samostatné účty třetích stran a podmínky způsobilos
 
 Největší** zdokumentováno** přispěvatelé ke skutečné dnešní hodnotě: `groq` 24M (4 víčka na model), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` se již nepočítá: jeho uvedené bezplatné modely byly vyřazeny z katalogu. `longcat` se již také nepočítá: jeho nabídka LongCat-2.0 je označena jako ukončená.
 
+<a id="correction-november-2026"></a>
+
 ## Oprava, listopad 2026
 
 Do tohoto vydání tato stránka a README uvedly 1,62 miliardy bezplatných tokenů měsíčně. To bylo špatně. Čtyři fondy nesly 93 % a všechny čtyři se u poskytovatele změnily, zatímco náš katalog zůstal stejný. Skutečné číslo je dnes 135 milionů ~ bezplatných tokenů měsíčně. Tabulka uvádí, co se u jednotlivých poskytovatelů změnilo, vedle toho, co jsme udělali špatně.
@@ -80,6 +82,8 @@ Co znamená každý veřejný počet:
 - **Označeno s bezplatnou nabídkou** (dnes 140 + ): každý poskytovatel, jehož záznam v registru obsahuje `hasFree`, včetně poskytovatelů vyhledávání, hlasu a médií, zkušebních a registračních kreditů.
 
 Každý počet je katalogizován, není testován na volání: říká to, co uvádí katalog, ne že každá trasa odpovídá právě teď.
+
+<a id="how-we-count"></a>
 
 ## Jak počítáme
 

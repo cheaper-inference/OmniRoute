@@ -68,21 +68,33 @@ export function applyModelReasoningEffort(
 /** The effective service tier carried through a request: "standard" or a normalized Codex tier. */
 export type EffectiveServiceTier = "standard" | CodexServiceTier;
 
+const CLAUDE_API_PROVIDERS = new Set(["anthropic", "claude"]);
+
+/** Claude fast mode is billed like a priority tier: `speed` of the request or `usage.speed`. */
+function claudeSpeedTier(speed: unknown): EffectiveServiceTier | null {
+  if (speed === "fast") return "priority";
+  return speed === "standard" ? "standard" : null;
+}
+
 /**
- * Resolve the effective service tier for the *outbound* request. Non-Codex providers are always
- * "standard". For Codex, a valid client `service_tier` wins; otherwise the per-connection request
- * default applies, falling back to "standard".
+ * Resolve the effective service tier for the *outbound* request. For Claude, `speed: "fast"` is
+ * "priority". Other non-Codex providers are always "standard". For Codex, a valid client
+ * `service_tier` wins; otherwise the per-connection request default applies, falling back to
+ * "standard".
  */
 export function resolveEffectiveServiceTier(
   provider: string | null | undefined,
   providerSpecificData: unknown,
   requestBody?: unknown
 ): EffectiveServiceTier {
-  if (provider !== "codex") return "standard";
   const requestRecord =
     requestBody && typeof requestBody === "object" && !Array.isArray(requestBody)
       ? (requestBody as Record<string, unknown>)
       : {};
+  if (CLAUDE_API_PROVIDERS.has(provider ?? "")) {
+    return claudeSpeedTier(requestRecord.speed) ?? "standard";
+  }
+  if (provider !== "codex") return "standard";
   const rawServiceTier = requestRecord.service_tier;
   if (typeof rawServiceTier === "string" && rawServiceTier.trim().length > 0) {
     const normalizedServiceTier = normalizeCodexServiceTier(rawServiceTier);
@@ -97,6 +109,18 @@ export function resolveEffectiveServiceTier(
 }
 
 /**
+ * The tier of the body that was sent to Claude. It can differ from the client's request: a resend
+ * on standard speed, a blocked field and a translated request carry no `speed`. Null for others.
+ */
+export function resolveSentClaudeTier(
+  provider: string | null | undefined,
+  sentBody: unknown
+): EffectiveServiceTier | null {
+  if (!CLAUDE_API_PROVIDERS.has(provider ?? "")) return null;
+  return resolveEffectiveServiceTier(provider, null, sentBody);
+}
+
+/**
  * Resolve the service tier *reported by the upstream* response. Non-Codex providers and missing
  * payloads return null (caller keeps the prior value). For Codex, reads a top-level `service_tier`
  * and otherwise descends through nested `response` envelopes up to `maxDepth` levels.
@@ -106,16 +130,14 @@ export function resolveReportedServiceTier(
   payload?: unknown,
   maxDepth = 3
 ): EffectiveServiceTier | null {
-  if (
-    maxDepth <= 0 ||
-    provider !== "codex" ||
-    !payload ||
-    typeof payload !== "object" ||
-    Array.isArray(payload)
-  ) {
+  if (maxDepth <= 0 || !payload || typeof payload !== "object" || Array.isArray(payload)) {
     return null;
   }
   const record = payload as Record<string, unknown>;
+  if (CLAUDE_API_PROVIDERS.has(provider ?? "")) {
+    return claudeSpeedTier((record.usage as { speed?: unknown } | undefined)?.speed);
+  }
+  if (provider !== "codex") return null;
   const rawServiceTier = record.service_tier;
   if (typeof rawServiceTier === "string" && rawServiceTier.trim().length > 0) {
     const normalizedServiceTier = normalizeCodexServiceTier(rawServiceTier);

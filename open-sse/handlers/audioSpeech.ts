@@ -20,7 +20,11 @@ import { stripTrailingSlashes } from "../utils/urlSanitize.ts";
  * - Vercel AI Gateway: POST { text, outputFormat } to /v4/ai/speech-model → { audio: base64 }
  */
 
-import { getSpeechProvider, parseSpeechModel } from "../config/audioRegistry.ts";
+import {
+  AUDIO_SPEECH_PROVIDERS,
+  getSpeechProvider,
+  parseSpeechModel,
+} from "../config/audioRegistry.ts";
 import { buildAuthHeaders } from "../config/registryUtils.ts";
 import { kieExecutor } from "../executors/kie.ts";
 import { extractSpeechInstruction, vertexGenerateSpeech } from "../executors/vertexMedia.ts";
@@ -44,7 +48,7 @@ import {
   upstreamErrorResponse,
 } from "../utils/audioResponse.ts";
 import { handleSyntxSpeech } from "./syntxAudio.ts";
-import { handleRenderhourSpeech } from "./renderhourSpeech.ts";
+import { SPEECH_FORMAT_ADAPTERS } from "./audioProviderAdapters.ts";
 import { clampPollBody } from "../utils/pollOptions.ts";
 import {
   UPSTREAM_MEDIA_LIMITS,
@@ -594,42 +598,6 @@ async function handleCartesiaSpeech(providerConfig, body, modelId, token) {
 }
 
 /**
- * Handle PlayHT TTS
- * POST { text, voice, voice_engine, output_format } → audio stream
- * Auth: X-USER-ID header (from token string "userId:apiKey")
- * Docs: https://docs.play.ht/reference/api-generate-tts-audio-stream
- */
-async function handlePlayHtSpeech(providerConfig, body, modelId, token) {
-  // PlayHT tokens are stored as "userId:apiKey"
-  const [userId, apiKey] = (token || ":").split(":");
-
-  const res = await fetch(providerConfig.baseUrl, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "audio/mpeg",
-      "X-USER-ID": userId || "",
-      Authorization: `Bearer ${apiKey || token}`,
-    },
-    body: JSON.stringify({
-      text: body.input,
-      voice:
-        body.voice ||
-        "s3://voice-cloning-zero-shot/d9ff78ba-d016-47f6-b0ef-dd630f59414e/female-cs/manifest.json",
-      voice_engine: modelId || "PlayDialog",
-      output_format: body.response_format || "mp3",
-      speed: body.speed || 1,
-    }),
-  });
-
-  if (!res.ok) {
-    return upstreamErrorResponse(res, await res.text());
-  }
-
-  return audioStreamResponse(res);
-}
-
-/**
  * Handle Kie.ai TTS
  * Kie.ai has model-specific endpoints or uses unified jobs API.
  */
@@ -1053,7 +1021,7 @@ async function handleAudioSpeech({
   if (!providerConfig) {
     return errorResponse(
       400,
-      `No speech provider found for model "${body.model}". Use format provider/model. Available: azure-speech, openai, hyperbolic, deepgram, nvidia, elevenlabs, huggingface, inworld, cartesia, fishaudio, playht, kie, aws-polly, xiaomi-mimo, gtts, coqui, tortoise, qwen, vercel-ai-gateway`
+      `No speech provider found for model "${body.model}". Use format provider/model. Available: ${Object.keys(AUDIO_SPEECH_PROVIDERS).join(", ")}`
     );
   }
 
@@ -1149,10 +1117,6 @@ async function handleAudioSpeech({
       return handleFishAudioSpeech(providerConfig, body, modelId, token);
     }
 
-    if (providerConfig.format === "playht") {
-      return handlePlayHtSpeech(providerConfig, body, modelId, token);
-    }
-
     if (providerConfig.format === "kie-audio") {
       return handleKieAudioSpeech(providerConfig, body, modelId, token);
     }
@@ -1189,10 +1153,6 @@ async function handleAudioSpeech({
       return handleTortoiseSpeech(providerConfig, body);
     }
 
-    if (providerConfig.format === "renderhour-tts") {
-      return handleRenderhourSpeech({ providerConfig, body, modelId, credentials });
-    }
-
     if (providerConfig.format === "ollama-tts") {
       return handleOllamaSpeech(providerConfig, body, modelId);
     }
@@ -1203,6 +1163,11 @@ async function handleAudioSpeech({
         body,
         credentials,
       });
+    }
+
+    const speechAdapter = SPEECH_FORMAT_ADAPTERS.get(providerConfig.format);
+    if (speechAdapter) {
+      return await speechAdapter({ providerConfig, body, modelId, token, credentials });
     }
 
     // Default: OpenAI-compatible JSON → audio stream proxy (also used by Qwen3)

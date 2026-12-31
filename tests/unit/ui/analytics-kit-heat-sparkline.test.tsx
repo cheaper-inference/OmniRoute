@@ -6,6 +6,7 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SparklineProps } from "@omniroute/ui-kit/reporting-charts";
 
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
@@ -26,9 +27,9 @@ vi.mock("next/dynamic", () => ({
   },
 }));
 
-const sparklineProps: Array<Record<string, any>> = [];
+const sparklineProps: SparklineProps[] = [];
 vi.mock("@omniroute/ui-kit/reporting-charts", () => ({
-  Sparkline: (props: Record<string, any>) => {
+  Sparkline: (props: SparklineProps) => {
     sparklineProps.push(props);
     return <div data-testid="kit-sparkline" role="img" aria-label={props.ariaLabel} />;
   },

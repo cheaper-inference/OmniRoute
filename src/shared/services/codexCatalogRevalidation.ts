@@ -14,11 +14,17 @@ import path from "node:path";
 import { isCodexDiscoveryModelExcluded } from "@/shared/services/codexDiscoveryPolicy";
 import {
   getSyncedAvailableModelsForConnection,
-  replaceSyncedAvailableModelsForConnection,
+  removeSyncedAvailableModelsForConnection,
   type SyncedAvailableModel,
 } from "@/lib/db/models";
 import { getProviderConnections } from "@/lib/db/providers";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+import { isBannedTestStatus } from "@/shared/utils/parkedStatus";
+import {
+  getModelSyncBaseUrlFn,
+  getModelSyncFetch,
+  registerModelSyncBridge,
+} from "./modelSyncBridge";
 
 export const CODEX_CATALOG_REVALIDATED_VERSION_KEY = "codex_catalog_revalidated_version";
 
@@ -135,9 +141,10 @@ export async function scrubCodexPersistedCatalogs(): Promise<CodexCatalogScrubRe
     if (!connectionId) continue;
     const existing = await getSyncedAvailableModelsForConnection("codex", connectionId);
     if (existing.length === 0) continue;
-    const { kept, removedIds: removed } = scrubSyncedModelsWithCodexDenylist(existing);
+    const { removedIds: removed } = scrubSyncedModelsWithCodexDenylist(existing);
     if (removed.length === 0) continue;
-    await replaceSyncedAvailableModelsForConnection("codex", connectionId, kept);
+    // Keeps the sync time: the scrub learned nothing from the account.
+    await removeSyncedAvailableModelsForConnection("codex", connectionId, removed);
     connectionsChanged += 1;
     for (const id of removed) removedIds.add(id);
   }
@@ -153,7 +160,7 @@ export async function scrubCodexPersistedCatalogs(): Promise<CodexCatalogScrubRe
 async function listActiveCodexConnectionIds(): Promise<Array<{ id: string; name?: string }>> {
   const connections = await getProviderConnections({ provider: "codex" });
   return connections
-    .filter((conn) => conn.isActive !== false)
+    .filter((conn) => conn.isActive !== false && !isBannedTestStatus(conn.testStatus))
     .map((conn) => ({
       id: String(conn.id),
       name: typeof conn.name === "string" ? conn.name : undefined,
@@ -168,8 +175,13 @@ export async function waitForLoopbackHttpReady(options?: {
 }): Promise<void> {
   const maxWaitMs = options?.maxWaitMs ?? 15_000;
   const pollMs = options?.pollMs ?? 50;
-  const { fetchModelSyncInternal, resolveModelSyncInternalBaseUrl } =
-    await import("./modelSyncScheduler");
+  let fetchModelSyncInternal = getModelSyncFetch();
+  let resolveModelSyncInternalBaseUrl = getModelSyncBaseUrlFn();
+  if (!fetchModelSyncInternal || !resolveModelSyncInternalBaseUrl) {
+    const loaded = await import("./modelSyncScheduler");
+    fetchModelSyncInternal ??= loaded.fetchModelSyncInternal;
+    resolveModelSyncInternalBaseUrl ??= loaded.resolveModelSyncInternalBaseUrl;
+  }
   const baseUrl = resolveModelSyncInternalBaseUrl(options?.apiBaseUrl);
   const deadline = Date.now() + maxWaitMs;
   let lastErr: unknown;
@@ -224,6 +236,10 @@ export async function liveResyncCodexConnections(
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
+      // The sync kept the stored catalog over a short live list (fallback client version): the
+      // catalog is not refreshed, so the next start must try again.
+      const body = (await res.json().catch(() => null)) as { storedCatalogKept?: unknown } | null;
+      if (body?.storedCatalogKept === true) throw new Error("stored catalog kept");
       return true;
     })
   );
@@ -393,3 +409,8 @@ export function scheduleCodexCatalogRevalidation(options?: { apiBaseUrl?: string
 export function scheduleCodexCatalogRevalidationAfterInit(options?: { apiBaseUrl?: string }): void {
   scheduleRun(() => revalidateCodexCatalogs({ apiBaseUrl: options?.apiBaseUrl, reason: "init" }));
 }
+
+registerModelSyncBridge({
+  scheduleCodexCatalogRevalidation,
+  scheduleCodexCatalogRevalidationAfterInit,
+});

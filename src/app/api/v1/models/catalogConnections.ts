@@ -2,6 +2,7 @@ import { createLazyConnectionView } from "@/lib/db/providers/lazyConnectionView"
 import { getCachedRawProviderConnections } from "@/lib/db/readCache";
 import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
 import { getConnectionExcludedModels } from "@/domain/connectionModelRules";
+import { getDisabledMediaKinds } from "@/shared/constants/serviceKinds";
 import { canUseQoderImageCredentials } from "@omniroute/open-sse/services/qoderCapabilities.ts";
 import { connectionRelaysTextOnly } from "./catalogTextOnlyTransport";
 
@@ -31,6 +32,7 @@ export async function loadCatalogConnections(
         authType,
         providerSpecificData: {
           excludedModels: getConnectionExcludedModels(connection.providerSpecificData),
+          disabledKinds: getDisabledMediaKinds(connection.providerSpecificData),
           baseUrl: (connection.providerSpecificData as { baseUrl?: unknown } | undefined)?.baseUrl,
         },
         qoderImageEligible:

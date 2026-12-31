@@ -23,6 +23,7 @@ type EventPrefixBuffer = {
 };
 
 export type PassthroughTailProcessorContext = {
+  clientResponseFormat?: string | null;
   getSkipPassthroughEvent: () => boolean;
   setSkipPassthroughEvent: (value: boolean) => void;
   clearPendingPassthroughEvent: () => void;
@@ -34,6 +35,7 @@ export type PassthroughTailProcessorContext = {
   emitConvertedOutput: (output: string) => void;
   emitClientPayloadOutput?: (payload: JsonRecord, output: string) => void;
   pushProviderPayload: (payload: unknown) => void;
+  noteProviderDone: () => void;
   pushClientPayload: (payload: unknown) => void;
   sanitizeUsagePayload: (payload: unknown) => boolean;
   setPassthroughResponsesId: (value: string) => void;
@@ -352,6 +354,7 @@ export function processBufferedPassthroughLine(
     eventType: context.passthroughEventPrefix.eventType(),
   });
   if (parsedPassthroughData?.done === true) {
+    context.noteProviderDone();
     return false;
   }
   if (parsedPassthroughData) {
@@ -385,7 +388,10 @@ export function processBufferedPassthroughLine(
       context.updateClaudeEmptyResponseLifecycle(parsedPassthroughData);
     }
 
-    const projectedFailure = projectStreamFailureEvent(parsedPassthroughData);
+    const projectedFailure = projectStreamFailureEvent(
+      parsedPassthroughData,
+      context.clientResponseFormat
+    );
     const parsed = projectedFailure
       ? projectedFailure.publicPayload
       : (parsedPassthroughData as JsonRecord);

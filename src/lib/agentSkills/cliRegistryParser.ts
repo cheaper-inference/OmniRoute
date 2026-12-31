@@ -100,7 +100,8 @@ const COMMAND_PARENT_MAP: Record<string, string> = { "model-validation": "models
 // ── Regex patterns ───────────────────────────────────────────────────────────
 
 // Matches: .command("name") or .command('name') — capture group 1 = name
-const COMMAND_RE = /\.command\(\s*["']([^"']+)["']/g;
+//          .command(agent) — capture group 2 = variable, shown as "<agent>"
+const COMMAND_RE = /\.command\(\s*(?:["']([^"']+)["']|([\w$]+)\s*\))/g;
 
 // Matches: .description("text") or .description('text') — capture group 1 = text
 const DESCRIPTION_RE = /\.description\(\s*["']([^"']+)["']/g;
@@ -128,8 +129,8 @@ function qualifyCommand(rawName: string, parent: string, isFirst: boolean, exten
 
 /**
  * Full name of the `.command()` call at `index`. `groups` maps a variable to its group path, per file
- * (`const engine = cmp.command("engine")` -> engine: "compression engine"). A group made on a function
- * parameter (`parent.command("task")` in cloud.mjs) has no known path and is not tracked.
+ * (`const engine = cmp.command("engine")` -> engine: "compression engine"). A helper that receives a
+ * group must name its parameter like the caller's variable (`agentCmd` in cloud.mjs).
  */
 function nestedCommandName(
   content: string,
@@ -143,17 +144,14 @@ function nestedCommandName(
   );
   const group = groups.get(m?.[2] ?? "");
   const isProgram = m?.[2] === "program" && !root.extendsParent;
-  const base = group
-    ? `${group} ${rawName}`
-    : qualifyCommand(rawName, root.topLevelName, root.isFirst || isProgram, root.extendsParent);
-  if (m?.[1] && (group || base === root.topLevelName)) {
-    groups.set(
-      m[1],
-      base
-        .split(" ")
-        .filter((w) => !/^[<[]/.test(w))
-        .join(" ")
-    );
+  let base = rawName;
+  if (group) base = `${group} ${rawName}`;
+  else if (!isProgram) {
+    base = qualifyCommand(rawName, root.topLevelName, root.isFirst, root.extendsParent);
+  }
+  if (m?.[1] && (group || isProgram || base === root.topLevelName)) {
+    // The path of a group ends at its own word, without the positionals.
+    groups.set(m[1], base.slice(0, base.length - rawName.length) + rawName.split(" ")[0]);
   }
   return base;
 }
@@ -182,11 +180,20 @@ function extractCommandsFromContent(
   const commandMatches: Array<{ name: string; index: number }> = [];
 
   while ((match = COMMAND_RE.exec(content)) !== null) {
-    commandMatches.push({ name: match[1], index: match.index });
+    commandMatches.push({ name: match[1] ?? `<${match[2]}>`, index: match.index });
   }
 
+  const nameAt = (i: number) =>
+    nestedCommandName(content, commandMatches[i].index, commandMatches[i].name, groups, {
+      topLevelName,
+      isFirst: i === 0,
+      extendsParent,
+    });
+  // Collect the groups first: a helper can sit above the code that creates the group it receives.
+  commandMatches.forEach((_, i) => nameAt(i));
+
   for (let i = 0; i < commandMatches.length; i++) {
-    const { name: rawName, index: cmdIndex } = commandMatches[i];
+    const { index: cmdIndex } = commandMatches[i];
     const nextIndex = commandMatches[i + 1]?.index ?? content.length;
 
     // Slice between this command call and the next to scope description/options
@@ -223,11 +230,7 @@ function extractCommandsFromContent(
     }
 
     // Compose full command name: a leaf of a nested group keeps the whole group path.
-    const base = nestedCommandName(content, cmdIndex, rawName, groups, {
-      topLevelName,
-      isFirst: i === 0,
-      extendsParent,
-    });
+    const base = nameAt(i);
     const fullName = args.length > 0 ? `${base} ${args.join(" ")}` : base;
 
     commands.push({ name: fullName.trim(), description, flags });

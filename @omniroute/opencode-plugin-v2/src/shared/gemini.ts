@@ -40,13 +40,17 @@ const SCHEMA_MAP_KEYS = [
 /** Keys whose value is a list of schemas. */
 const SCHEMA_LIST_KEYS = ["allOf", "anyOf", "oneOf", "prefixItems"];
 
+function isSchemaList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** True when any schema in the tree carries a `$ref` we cannot resolve. */
 function hasUnresolvableRef(node: unknown): boolean {
-  if (Array.isArray(node)) return node.some(hasUnresolvableRef);
+  if (isSchemaList(node)) return node.some(hasUnresolvableRef);
   if (!isRecord(node)) return false;
   if ("$ref" in node) return true;
   for (const key of SCHEMA_VALUE_KEYS) if (hasUnresolvableRef(node[key])) return true;
@@ -80,7 +84,7 @@ function stripAtSchemaPositions(node: Record<string, unknown>): boolean {
       continue;
     }
     // `items` also takes the tuple form: an array of schemas, one per position.
-    if (Array.isArray(child)) {
+    if (isSchemaList(child)) {
       for (const item of child) {
         if (isRecord(item)) changed = stripAtSchemaPositions(item) || changed;
       }
@@ -88,7 +92,7 @@ function stripAtSchemaPositions(node: Record<string, unknown>): boolean {
   }
   for (const key of SCHEMA_LIST_KEYS) {
     const list = node[key];
-    if (Array.isArray(list)) {
+    if (isSchemaList(list)) {
       for (const child of list) {
         if (isRecord(child)) changed = stripAtSchemaPositions(child) || changed;
       }
@@ -154,7 +158,7 @@ export function sanitizeToolInputSchemas<T extends ToolWithInputSchema>(
     if (hasUnresolvableRef(tool.inputSchema)) return tool;
     let schema: Record<string, unknown>;
     try {
-      schema = structuredClone(tool.inputSchema) as Record<string, unknown>;
+      schema = structuredClone(tool.inputSchema);
     } catch {
       return tool;
     }

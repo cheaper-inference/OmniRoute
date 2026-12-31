@@ -7,7 +7,8 @@ import Button from "@/shared/components/Button";
 import { FileTrigger, type FileRejection } from "@/shared/components/FileInput";
 import Select from "@/shared/components/Select";
 import { useApiKey } from "../../providers/hooks/useApiKey";
-import { useProviderModels } from "../../providers/hooks/useProviderModels";
+import { useServiceModel } from "./useServiceModel";
+import { extractAudioError } from "./extractAudioError";
 import { PlaygroundCard } from "./PlaygroundCard";
 import { buildCurl } from "../../providers/utils/buildCurl";
 import {
@@ -21,15 +22,6 @@ interface Props {
 
 const ENDPOINT_PATH = "/api/v1/audio/transcriptions";
 const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB
-
-function extractError(data: unknown): string | null {
-  if (!data || typeof data !== "object") return null;
-  const d = data as Record<string, unknown>;
-  const err = d.error as Record<string, unknown> | undefined;
-  if (err?.message) return String(err.message);
-  if (typeof d.message === "string") return d.message;
-  return null;
-}
 
 function SttResultRenderer(data: unknown) {
   if (!data || typeof data !== "object") return null;
@@ -49,30 +41,14 @@ export function SttExampleCard({ providerId }: Props) {
   const t = useTranslations("miniPlayground");
   const fileInputId = useId();
   const { apiKey, keys } = useApiKey();
-  const { models } = useProviderModels(providerId);
-
-  // Show only speech-to-text models. Providers like OpenRouter expose a large
-  // chat catalog on the same connection, so narrow to transcription entries
-  // (type "audio" / subtype "transcription"). A no-op for audio-only STT
-  // providers, whose models are all transcription.
-  const sttModels = models.filter((m) => m.type === "audio" && m.subtype === "transcription");
-
-  const firstModel = sttModels[0]?.id ?? "whisper-1";
-  const [model, setModel] = useState<string>("");
+  const { options, effectiveModel, setModel, message } = useServiceModel(providerId, "stt");
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [running, setRunning] = useState<boolean>(false);
   const [result, setResult] = useState<{ data: unknown; latencyMs: number } | undefined>();
   const [error, setError] = useState<string | null>(null);
 
-  const effectiveModel = model || firstModel;
-
-  // The transcription route resolves the provider from the leading segment of
-  // the submitted model id, so a bare id (e.g. "deepgram/nova-3" for the
-  // OpenRouter connection) would misroute. Qualify it with this connection's
-  // provider id at submit time. Single-token ids (e.g. "whisper-1") already
-  // lack a slash and pass through unchanged once prefixed.
-  const qualify = (id: string) => (id.startsWith(`${providerId}/`) ? id : `${providerId}/${id}`);
+  if (message) return <p className="text-sm text-text-muted">{message}</p>;
 
   // cURL is multipart — show a representative snippet
   const curlSnippet = buildCurl({
@@ -83,7 +59,7 @@ export function SttExampleCard({ providerId }: Props) {
       Authorization: "Bearer <your-api-key>",
     },
     body: {
-      model: qualify(effectiveModel),
+      model: effectiveModel,
       file: "<path/to/audio.mp3>",
     },
   });
@@ -111,7 +87,7 @@ export function SttExampleCard({ providerId }: Props) {
     const t0 = performance.now();
     try {
       const formData = new FormData();
-      formData.append("model", qualify(effectiveModel));
+      formData.append("model", effectiveModel);
       formData.append("file", file);
 
       // Authenticate via the dashboard session cookie — never send the masked
@@ -127,7 +103,7 @@ export function SttExampleCard({ providerId }: Props) {
       });
       const data: unknown = await res.json();
       const latencyMs = performance.now() - t0;
-      const errMsg = extractError(data);
+      const errMsg = extractAudioError(data);
       if (!res.ok || errMsg) {
         setError(errMsg ?? `HTTP ${res.status}`);
       } else {
@@ -139,8 +115,6 @@ export function SttExampleCard({ providerId }: Props) {
       setRunning(false);
     }
   };
-
-  const modelOptions = sttModels.length > 0 ? sttModels : [{ id: "whisper-1" }];
 
   return (
     <PlaygroundCard
@@ -156,9 +130,9 @@ export function SttExampleCard({ providerId }: Props) {
       {/* Model */}
       <Select
         label={t("model")}
-        value={model || firstModel}
+        value={effectiveModel}
         onChange={(e) => setModel(e.target.value)}
-        options={modelOptions.map((m) => ({ value: m.id, label: m.id }))}
+        options={options}
       />
       {/* File upload */}
       <Field

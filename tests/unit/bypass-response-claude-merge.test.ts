@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 
 import { mergeChunksToResponse } from "../../open-sse/utils/bypassResponse.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
+
+after(resetDbInstance);
 
 /**
  * Regression guard for the Claude-format non-streaming bypass response bug:
@@ -45,6 +48,23 @@ describe("mergeChunksToResponse (Claude format content reconstruction)", () => {
     assert.equal(result.type, "message");
     assert.equal(result.role, "assistant");
     assert.deepEqual(result.content, [{ type: "text", text: "hello world" }]);
+  });
+
+  it("orders blocks by numeric index and accumulates text without a start event", () => {
+    const tool = { type: "tool_use", id: "tool_1", name: "lookup", input: {} };
+    const result = mergeChunksToResponse(
+      [
+        { type: "message_start", message: { content: [] } },
+        { type: "content_block_start", index: 10, content_block: tool },
+        { type: "content_block_delta", index: 2, delta: { type: "text_delta", text: "one" } },
+        { type: "content_block_delta", index: "2", delta: { type: "text_delta", text: "ignored" } },
+        { type: "content_block_delta", index: 2, delta: { type: "text_delta", text: " two" } },
+        { type: "message_stop" },
+      ],
+      "claude"
+    );
+
+    assert.deepEqual(result, { content: [{ type: "text", text: "one two" }, tool] });
   });
 
   it("merges start + delta usage and carries the final stop_reason", () => {

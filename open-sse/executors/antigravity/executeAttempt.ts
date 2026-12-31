@@ -54,8 +54,14 @@ import {
   bindAbortLifecycle,
   type SsePassthroughResult,
 } from "./streamingPassthrough.ts";
-import { ensureStreamReadiness } from "../../utils/streamReadiness.ts";
-import type { AntigravityCredentials } from "../antigravity.ts";
+import { ensureStreamReadiness, type StreamReadinessResult } from "../../utils/streamReadiness.ts";
+import {
+  markNoSameConnectionReplayResponse,
+  markTransportReplayPolicy,
+} from "../../utils/noReplayResponse.ts";
+import { AntigravityFirstEventError } from "../../services/antigravityTimeout.ts";
+import { cleanModelName } from "./modelResolution.ts";
+import type { AntigravityCredentials } from "./credentials.ts";
 
 const LONG_RETRY_THRESHOLD_MS = 60_000;
 const CREDITS_EXHAUSTED_TTL_MS = 5 * 60 * 60 * 1000; // 5 hours
@@ -494,10 +500,6 @@ export async function sendAntigravityRequest(
       if (credentials.connectionId) {
         const synced = await awaitReactiveModelSync(provider, credentials.connectionId);
         if (synced) {
-          // Lazy import: a static value import of ../antigravity.ts (which imports this
-          // module) forms an async ESM init cycle that deadlocks the bundled MCP server
-          // on startup (tests/unit/build/mcp-bundle-startup.test.ts).
-          const { cleanModelName } = await import("../antigravity.ts");
           const reResolvedModel = await cleanModelName(
             model,
             undefined,
@@ -777,6 +779,23 @@ async function buildUpstreamErrorResult(
   };
 }
 
+/** The error for a stream that failed before its first event without running out of time. */
+function firstEventFailure(readiness: Extract<StreamReadinessResult, { ok: false }>): Error {
+  const refusal = readiness.upstreamErrorCode;
+  // A quota refusal stays a 429: the model rests and the account is not asked again right away.
+  const status =
+    refusal === HTTP_STATUS.RATE_LIMITED ? HTTP_STATUS.RATE_LIMITED : readiness.response.status;
+  const error = new AntigravityFirstEventError(
+    `Antigravity upstream: ${readiness.reason}`,
+    status,
+    readiness.code
+  );
+  // A sign-in or permission refusal covers the whole account: this request must not use it again.
+  return refusal === HTTP_STATUS.UNAUTHORIZED || refusal === HTTP_STATUS.FORBIDDEN
+    ? markTransportReplayPolicy(error, markNoSameConnectionReplayResponse)
+    : error;
+}
+
 /**
  * For non-streaming clients, return the raw SSE stream with a
  * credits-extraction TransformStream.  chatCore's non-streaming path
@@ -806,8 +825,11 @@ export async function peekFirstAntigravitySseEvent(
     provider: "antigravity",
   });
 
-  if (!readiness.ok) {
-    throw new AntigravityFirstEventTimeoutError(timeoutMs, url);
+  if (readiness.ok === false) {
+    // Only a deadline is a silent upstream (it reports `anyByteAt`). Anything else keeps its
+    // own status and cause; it is still thrown, so executeOnce tries the next base URL.
+    if ("anyByteAt" in readiness) throw new AntigravityFirstEventTimeoutError(timeoutMs, url);
+    throw firstEventFailure(readiness);
   }
 
   retainHttpResponse(response, readiness.response);

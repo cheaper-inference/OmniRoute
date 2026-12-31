@@ -75,6 +75,8 @@ Zavrnitev je HTTP `413` z `error.code` nastavljenim na `PAYLOAD_TOO_LARGE` in `e
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Opozorila pri npm install (ERESOLVE / enakovredne odvisnosti / opuščeno)
 
 Ko zaženete `npm install -g omniroute`, boste morda videli množico opozoril, kot so `npm warn ERESOLVE`, obvestila o enakovrednih odvisnostih in sporočila `deprecated`. **Ta so pričakovana in neškodljiva.** Namestitev je bila uspešna, če je v izpisu prikazano `added <N> packages`.
@@ -141,6 +143,8 @@ npm run setup:dev
 Blagajna privzeto blokira kljuke življenjskega cikla. `setup:dev` pripravi pregledana orodja za razvijalce, potrdi izvorne odvisnosti, sinhronizira `.env` iz `.env.example` in namesti kljuke Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web in Playwright Chromium
 

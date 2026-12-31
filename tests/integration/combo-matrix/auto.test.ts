@@ -27,6 +27,7 @@ import { createComboRoutingHarness } from "../_comboRoutingHarness.ts";
 
 const h = await createComboRoutingHarness("combo-auto");
 const { BaseExecutor, handleChat, buildRequest, seedConnection, resetStorage, settingsDb } = h;
+const modelsDb = await import("../../../src/lib/db/models.ts");
 
 function body(model: string) {
   return { model, stream: false, messages: [{ role: "user", content: "hello" }] };
@@ -111,4 +112,70 @@ test("auto/coding: virtual pool resolves and dispatches a seeded provider", asyn
     seededProviders.has(seen[0]),
     `Expected a seeded provider (openai or claude), got: ${seen[0]} (all: ${JSON.stringify(seen)})`
   );
+});
+
+test("auto does not dispatch a tool-call-only model when it is the only synced model (#24233)", async () => {
+  const connection = await seedConnection("openrouter", { apiKey: "fixture-toolcall-key" });
+  const connectionId = (connection as { id?: string }).id;
+  assert.ok(connectionId);
+  const model = "scaledown/toolcall:free";
+  await modelsDb.replaceSyncedAvailableModelsForConnection("openrouter", connectionId, [
+    { id: model, name: model, source: "imported" as const, supportedEndpoints: ["chat"] },
+  ]);
+
+  for (const automaticModel of ["auto", "auto/best-free"]) {
+    h.installRecordingFetch();
+    const response = await handleChat(buildRequest({ body: body(automaticModel) }));
+    assert.ok(response.status >= 400, `expected no eligible model for ${automaticModel}`);
+    assert.equal(h.calls.length, 0, `${automaticModel} must not send an upstream request`);
+  }
+
+  // An explicitly selected model is still dispatched when tools are provided.
+  h.installRecordingFetch();
+  const direct = await handleChat(
+    buildRequest({
+      body: {
+        ...body(`openrouter/${model}`),
+        tools: [
+          {
+            type: "function",
+            function: { name: "fixture", parameters: { type: "object", properties: {} } },
+          },
+        ],
+        tool_choice: "required",
+      },
+    })
+  );
+  assert.equal(direct.status, 200);
+  assert.equal(h.calls.filter((call) => call.model === model).length, 1);
+});
+
+test("auto keeps operator-denied tool-call-only catalogs closed for requests with tools", async () => {
+  const connection = await seedConnection("openrouter", { apiKey: "fixture-toolcall-key" });
+  const connectionId = (connection as { id?: string }).id;
+  assert.ok(connectionId);
+  const model = "scaledown/toolcall:free";
+  await modelsDb.replaceSyncedAvailableModelsForConnection("openrouter", connectionId, [
+    { id: model, name: model, source: "imported" as const, supportedEndpoints: ["chat"] },
+  ]);
+  await settingsDb.updateSettings({ modelVisibilityDenylist: [`openrouter/${model}`] });
+
+  h.installRecordingFetch();
+  const response = await handleChat(
+    buildRequest({
+      body: {
+        ...body("auto"),
+        tools: [
+          {
+            type: "function",
+            function: { name: "fixture", parameters: { type: "object", properties: {} } },
+          },
+        ],
+        tool_choice: "required",
+      },
+    })
+  );
+  assert.equal(h.calls.length, 0, "settings-closed routes must not dispatch");
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, "no_eligible_targets");
 });

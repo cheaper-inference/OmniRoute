@@ -4,7 +4,8 @@ import { INTERNAL_PROXY_ERROR, getCatalogDiagnosticsHeaders } from "@/lib/modelM
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getHiddenModelsByProvider } from "@/lib/db/models";
-import { getCachedProviderNodes } from "@/lib/db/readCache";
+import { hasAnyHiddenModel } from "@/lib/db/models/hiddenModelPresence";
+import { getCachedProviderNodes, getModelCatalogCacheVersion } from "@/lib/db/readCache";
 import { createCatalogVisibilityAnnotator } from "@/lib/modelCatalogVisibility";
 
 type CatalogRow = Record<string, unknown>;
@@ -14,20 +15,30 @@ type VisibilityAnnotator = ReturnType<typeof createCatalogVisibilityAnnotator>;
  * `?includeHidden=1`: rebuild the catalog with operator-hidden models kept, and tag each
  * row with its visibility (`hidden`, plus the provider-models keys a toggle writes).
  * Returns null when the hidden-inclusive build fails, so the regular catalog is served.
+ *
+ * With nothing hidden both builds list the same rows, so `visibleRows` is reused. That holds
+ * only while the catalog version is still `visibleVersion`, the one read before `visibleRows`
+ * was built: after a write in between, the second build runs as usual.
  */
 async function loadHiddenInclusiveRows(
   request: Request,
-  visibleRows: CatalogRow[]
+  visibleRows: CatalogRow[],
+  visibleVersion: number,
+  providerServices: boolean
 ): Promise<{ rows: CatalogRow[]; annotate: VisibilityAnnotator } | null> {
-  // Same opt-out as the regular management build: the hide/show view needs provider
-  // rows even when /v1/models lists combos only.
-  const revealed = await getUnifiedModelsResponse(
-    request,
-    {},
-    { revealHidden: true, ignoreExposeCombosOnly: true }
-  );
-  if (!revealed.ok) return null;
-  const revealedBody = await revealed.json();
+  let rows = visibleRows;
+  if (hasAnyHiddenModel() || getModelCatalogCacheVersion() !== visibleVersion) {
+    // Same opt-out as the regular management build: the hide/show view needs provider
+    // rows even when /v1/models lists combos only.
+    const revealed = await getUnifiedModelsResponse(
+      request,
+      {},
+      { revealHidden: true, ignoreExposeCombosOnly: true, providerServices }
+    );
+    if (!revealed.ok) return null;
+    const revealedBody = await revealed.json();
+    rows = revealedBody.data || [];
+  }
   let nodes: Awaited<ReturnType<typeof getCachedProviderNodes>> = [];
   try {
     nodes = await getCachedProviderNodes();
@@ -38,7 +49,7 @@ async function loadHiddenInclusiveRows(
     nodes,
     getHiddenModels: getHiddenModelsByProvider,
   });
-  return { rows: revealedBody.data || [], annotate };
+  return { rows, annotate };
 }
 
 /**
@@ -48,16 +59,23 @@ async function loadHiddenInclusiveRows(
  */
 export async function GET(request: Request) {
   const diagnosticHeaders = getCatalogDiagnosticsHeaders({ request });
-  const includeHidden = ["1", "true"].includes(
-    new URL(request.url).searchParams.get("includeHidden") || ""
-  );
+  const query = new URL(request.url).searchParams;
+  const includeHidden = ["1", "true"].includes(query.get("includeHidden") || "");
   if (includeHidden) {
     const authError = await requireManagementAuth(request);
     if (authError) return authError;
   }
   try {
+    // Use the same service projection for both builds so OCR visibility can
+    // be compared without changing the default Models page.
+    const providerServices = includeHidden && query.get("view") === "services";
+    const visibleVersion = getModelCatalogCacheVersion();
     // Dashboard model pickers need provider rows even when /v1/models lists combos only.
-    const response = await getUnifiedModelsResponse(request, {}, { ignoreExposeCombosOnly: true });
+    const response = await getUnifiedModelsResponse(
+      request,
+      {},
+      { ignoreExposeCombosOnly: true, providerServices }
+    );
     const body = await response.json();
     // The body is regrouped below, so forward only retry/status metadata, not
     // representation headers such as Content-Length or ETag from the core body.
@@ -77,7 +95,12 @@ export async function GET(request: Request) {
     let rows: CatalogRow[] = body.data || [];
     let annotate: VisibilityAnnotator | null = null;
     if (includeHidden) {
-      const revealed = await loadHiddenInclusiveRows(request, rows);
+      const revealed = await loadHiddenInclusiveRows(
+        request,
+        rows,
+        visibleVersion,
+        providerServices
+      );
       if (revealed) ({ rows, annotate } = revealed);
     }
 
@@ -101,6 +124,8 @@ export async function GET(request: Request) {
         custom: model.custom === true,
         ...(model.free === true ? { free: true } : {}),
         ...(model.capabilities ? { capabilities: model.capabilities } : {}),
+        ...(model.adapter_limits ? { adapter_limits: model.adapter_limits } : {}),
+        ...(model.account_context_window === null ? { account_context_window: null } : {}),
         ...(typeof model.context_length === "number"
           ? { context_length: model.context_length }
           : {}),

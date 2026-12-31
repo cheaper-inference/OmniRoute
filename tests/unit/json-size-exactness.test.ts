@@ -214,3 +214,15 @@ test("does not allocate the serialized string", () => {
     `jsonLength allocated ${walkCost} bytes vs stringify ${stringifyCost} — it must not materialize the string`
   );
 });
+
+test("JSON length pairs only adjacent high and low surrogates at range boundaries", () => {
+  const edges = [0xd7ff, 0xd800, 0xdbff, 0xdc00, 0xdfff, 0xe000];
+  for (const first of edges) {
+    for (const second of edges) {
+      exact(String.fromCharCode(first, second));
+      exact(String.fromCharCode(first, second, 0xdc00));
+    }
+  }
+  const splitPair = "\ud800data:image/png;base64,QUJD\udfff";
+  assert.equal(jsonLengthStrippingBase64DataUris(splitPair), JSON.stringify("\ud800\udfff").length);
+});

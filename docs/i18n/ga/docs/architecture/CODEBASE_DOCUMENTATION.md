@@ -348,7 +348,7 @@ Modúil fearainn (is leis gach ceann acu tábla amháin nó níos mó): `apiKeys
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-Tá 168 gcomhad `.sql` le leaganú i `migrations/` (idempotentach, idirbhirt) agus
+Tá 281 gcomhad `.sql` le leaganú i `migrations/` (idempotentach, idirbhirt) agus
 déantar iad a fhorghníomhú ag tosú an chórais ag `migrationRunner.ts`.
 
 Táblaí a cruthaíodh trasna na n-imirce (123 san iomlán):

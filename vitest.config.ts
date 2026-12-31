@@ -48,7 +48,7 @@ export default defineConfig({
     ],
 
     coverage: {
-      reportsDirectory: "coverage",
+      reportsDirectory: "coverage/vitest-ui",
     },
   },
   plugins: [react()],

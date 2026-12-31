@@ -422,3 +422,23 @@ test("a sweep cadence of 0 (sweep turned off) makes no probe even with the flag 
   assert.equal(calls, 1);
   assert.equal(enabledResult.recovered, 1);
 });
+
+test("a lock on a banned account that stays switched on is never probed (#21725)", async () => {
+  lockProviderModel("antigravity", "conn-a", "banned-account-model");
+  lockProviderModel("antigravity", "conn-b", "banned-account-model");
+
+  const probed: string[] = [];
+  await runDailyQuotaRevalidation({
+    enabled: true,
+    loadConnections: async () => [
+      { id: "conn-a", isActive: true, testStatus: "banned", healthCheckInterval: null },
+      { id: "conn-b", isActive: true, testStatus: "active", healthCheckInterval: null },
+    ],
+    probe: async (candidate) => {
+      probed.push(candidate.connectionId);
+      return "still-locked";
+    },
+  });
+
+  assert.deepEqual(probed, ["conn-b"]);
+});

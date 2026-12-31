@@ -25,11 +25,11 @@ async function checkHealth(url: string, healthPath?: string): Promise<HealthResu
       return { healthy: false, latency, modelCount: 0, error: `HTTP ${res.status}` };
     }
 
-    const data = await res.json();
+    const data: { data?: unknown } = await res.json();
     const modelCount = Array.isArray(data.data) ? data.data.length : 0;
 
     return { healthy: true, latency, modelCount, error: null };
-  } catch (err) {
+  } catch (err: unknown) {
     const latency = Date.now() - start;
     const message = err instanceof Error ? err.message : String(err);
     return { healthy: false, latency, modelCount: 0, error: message };

@@ -53,6 +53,14 @@ const SENSITIVE_CHALLENGE_KEYS = new Set([
   "prooftoken",
   "resumetoken",
   "preparetoken",
+  // Client credentials can also ride an "acl-token" header (or body fields spelled
+  // acl_token/aclToken, e.g. a gateway-issued client JWT). The header pass
+  // (maskSensitiveHeaders) substring-matches "token", so those values only got the
+  // partial middle-mask — first 10 + last 5 characters verbatim on disk. Normalized
+  // ("acltoken") the name matched neither SENSITIVE_KEYS nor this set, so this pass
+  // never fully redacted it. Full "[REDACTED]" like authorization; exact-key
+  // matching keeps token-ish diagnostic fields (tokenizeMode, maxTokens) intact.
+  "acltoken",
 ]);
 
 function isSensitivePayloadKey(key: string): boolean {
@@ -511,7 +519,7 @@ export function redactPayload(payload: unknown): unknown {
 
 function sanitizePayloadPIIWalk(payload: unknown): unknown {
   if (typeof payload === "string") {
-    return sanitizePII(payload, false, PII_STORED).text;
+    return sanitizePII(payload, PII_STORED).text;
   }
   if (!payload || typeof payload !== "object") {
     return payload;
@@ -546,7 +554,7 @@ async function sanitizePayloadPIIWalkNodeAsync(
       state.charBudget = 0;
       await yieldToEventLoop();
     }
-    return (await sanitizePIIAsync(node, false, PII_STORED)).text;
+    return (await sanitizePIIAsync(node, PII_STORED)).text;
   }
   if (!node || typeof node !== "object") {
     return node;

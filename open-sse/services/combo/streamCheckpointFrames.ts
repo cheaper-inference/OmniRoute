@@ -7,8 +7,9 @@
  * event only to look at it. A frame it cannot place ends the resumption's claim on the stream:
  * the verdict is `unsupported` and the stream goes on untouched.
  *
- * Leaf module: it imports only the recoverable-error predicate of the holdback.
+ * Frame predicates are shared with the holdback. Each classifier decides how to handle the frame.
  */
+import { isRecord, isPopulated, isLifecycleFrame } from "./streamFramePredicates.ts";
 import { isRecoverableStreamErrorFrame } from "./reasoningHoldback.ts";
 
 export type JsonRecord = Record<string, unknown>;
@@ -20,17 +21,6 @@ const LF = 0x0a;
 const CR = 0x0d;
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
-
-function isRecord(value: unknown): value is JsonRecord {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
-function isPopulated(value: unknown): boolean {
-  if (value === null || value === undefined || value === false) return false;
-  if (typeof value === "string") return value.length > 0;
-  if (Array.isArray(value)) return value.length > 0;
-  return true;
-}
 
 /** Index just past the first complete event in `bytes` (its blank line), or -1. */
 export function findEventEnd(bytes: Uint8Array): number {
@@ -163,12 +153,6 @@ function identityOf(parsed: JsonRecord): StreamIdentity | null {
       ? { system_fingerprint: parsed.system_fingerprint }
       : {}),
   };
-}
-
-function isLifecycleFrame(parsed: JsonRecord): boolean {
-  if (parsed.type === "ping") return true;
-  const keys = Object.keys(parsed);
-  return keys.length > 0 && keys.every((key) => key === "tokens_generated" || key === "elapsed_ms");
 }
 
 function deltaFrame(parsed: JsonRecord, choice: JsonRecord): ChatFrame {

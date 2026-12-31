@@ -10,9 +10,9 @@ lastUpdated: 2026-08-23
 
 **Sources:**
 
-- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (17 base tables)
+- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (base tables)
 - `src/lib/db/migrationRunner.ts` — versioned migrations
-- `src/lib/db/migrations/` — 167 versioned SQL files
+- `src/lib/db/migrations/` — versioned SQL files
 - `src/lib/db/encryption.ts` — encryption helpers
 - `src/lib/db/backup.ts` — backup export/import
 - `src/lib/db/healthCheck.ts` — health diagnostics
@@ -83,16 +83,16 @@ DATA_DIR=/custom/path omniroute
 
 ## Domain Module Architecture
 
-OmniRoute's database has **110 top-level TypeScript modules** in `src/lib/db/`. Each domain module:
+OmniRoute's database code lives in top-level TypeScript modules in `src/lib/db/`. Each domain module:
 
 - Owns one or more specific tables
 - Exports typed CRUD functions
 - Never touches another module's tables
 - Uses `getDbInstance()` from `core.ts` to access the DB
 
-### The 110 Top-Level DB Modules
+### Top-Level DB Modules
 
-OmniRoute has **110 top-level TypeScript files** in `src/lib/db/`. Below is a sampling of core modules; see the directory listing for the complete list:
+Below is a sampling of core modules; see the `src/lib/db/` directory for the complete list:
 
 | Module                  | Tables                                                         | Responsibility                                                            |
 | ----------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------- |
@@ -106,7 +106,7 @@ OmniRoute has **110 top-level TypeScript files** in `src/lib/db/`. Below is a sa
 | `prompts.ts`            | `prompt_templates`                                             | Reusable prompt templates, versioning                                     |
 | `webhooks.ts`           | `webhooks`                                                     | Event-driven webhook subscriptions and logs                               |
 | `detailedLogs.ts`       | `request_detail_logs`                                          | Per-request audit logging (optional, high volume)                         |
-| `domainState.ts`        | `domain_*` (5 tables)                                          | Domain budgets, circuit breakers, lockouts, fallback chains, cost history |
+| `domainState.ts`        | `domain_*`                                                     | Domain budgets, circuit breakers, lockouts, fallback chains, cost history |
 | `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Whitelisted API keys for MCP/A2A                                          |
 | `quotaSnapshots.ts`     | `quota_snapshots`                                              | Historical quota usage                                                    |
 | `modelComboMappings.ts` | `model_combo_mappings`                                         | Map models to combo defaults                                              |
@@ -136,11 +136,11 @@ This rule is enforced by code review — there's no static check, but violations
 
 ---
 
-## Base Schema (17 tables)
+## Base Schema
 
-`core.ts` defines the 17 base tables in `SCHEMA_SQL`. These are created by migration `001_initial_schema.sql` and form the core schema.
+`core.ts` defines the base tables in `SCHEMA_SQL` and creates them when it opens the database, before the migrations run. Migration `001_initial_schema.sql` is therefore recorded as already applied.
 
-### Core Tables (created in initial migration)
+### Core Tables
 
 | Table                      | Purpose                          | Key columns                                                             |
 | -------------------------- | -------------------------------- | ----------------------------------------------------------------------- |
@@ -161,6 +161,7 @@ This rule is enforced by code review — there's no static check, but violations
 | `domain_circuit_breakers`  | Circuit breaker state per domain | `name`, `state`, `failure_count`, `last_failure_time`                   |
 | `semantic_cache`           | LLM response cache               | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
 | `quota_snapshots`          | Historical quota snapshots       | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | API key templates                | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
 ### Additional Tables (added by later migrations)
 
@@ -182,7 +183,7 @@ Subsequent migrations add tables such as:
 - `quota_alert_history` — quota alert audit
 - `command_code_auth_sessions` — Command Code OAuth sessions
 
-The full list of ~30+ tables is in `src/lib/db/migrations/`.
+The full list of tables is in `src/lib/db/migrations/`.
 
 ---
 
@@ -483,7 +484,7 @@ PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
 OmniRoute does not set `journal_size_limit`. A checkpoint moves WAL frames into the main file, but the WAL file keeps its
-largest allocated size. The `OMNIROUTE_WAL_GUARD_MAX_MB` guard only warns and runs `wal_checkpoint(RESTART)`; it is not a disk-size cap.
+largest allocated size. The `OMNIROUTE_WAL_GUARD_MAX_MB` guard only warns and runs `wal_checkpoint(RESTART)`, which it skips while a health check, `VACUUM` or read worker has the file open; it is not a disk-size cap.
 
 ### Indexes
 
@@ -520,6 +521,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 ```
 
 Run monthly during low-traffic windows. (WAL mode reduces the need, but doesn't eliminate it.)
+
+The server also runs `VACUUM` itself, on the Storage page schedule or from its button
+(`src/lib/db/vacuumScheduler.ts`). A full `VACUUM` runs in a child process, so requests and
+`/healthz` keep working, but SQLite holds the write lock until it ends: **writes fail in the
+meantime**, including usage history, request logs and settings. Because of that:
+
+- Refreshed credentials, token limit usage, budget spend and the cooldown or last error of an
+  account are saved when the `VACUUM` ends. Until then a limit does not count that usage, and an
+  account that refused one request can be tried again by the next.
+- The per-key USD limits read the usage history. Its writes are retried for about 30 seconds and
+  then dropped, so most usage from a longer `VACUUM` never counts toward them.
+- The last use of an account or API key, the session affinity pin and the model a combo used in a
+  session are not saved, so round-robin can pick the same account again.
+- After a `401` a request waits up to 30 seconds for the `VACUUM` before it tries the next account.
+- A request that holds an exclusive connection lease fails, because the lease cannot be checked.
+- OAuth refreshes are held back during a `VACUUM`, because some providers accept each refresh token
+  only once and the new one could not be saved. An account whose access token expires meanwhile
+  cannot be used until the `VACUUM` ends.
+- A `VACUUM` is stopped after 24 hours. SQLite then discards the partial rebuild.
+- On a database of 128 MiB or more the schedule never starts a full `VACUUM`. It logs a warning
+  and leaves the request pending. Start it from the Storage page in a quiet window, or run it
+  offline with the server stopped, which loses no writes. The page asks for confirmation first.
+- A database that is already `auto_vacuum = INCREMENTAL`, with no other mode saved, needs no full
+  `VACUUM`; the schedule reclaims a bounded batch of pages at any size.
+- Saving a different `auto_vacuum` mode does not rebuild the file. The change is recorded and
+  applied by the next full `VACUUM`; until then the Storage page shows the mode the file still
+  uses. To convert a large database offline:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- A new page size is applied on save only below 128 MiB.
+
+Allow free disk space of about twice the database size, for SQLite's temporary copy and the WAL.
 
 ---
 
@@ -569,6 +605,15 @@ The response is the `DbHealthCheckResult` produced by `runDbHealthCheck()`
 
 The same payload is returned by the `omniroute_db_health_check` MCP tool.
 
+The check also runs at startup and, by default, every 6 hours.
+`OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS` changes the interval; `0` turns the periodic check off.
+Except at startup on a database under 128 MiB, it runs in a child process and is stopped after 30
+minutes. The `sql.js` fallback and in-memory databases have no child process: there the check blocks
+the server and has no time limit. A `sql.js` database of any size is checked before the first request,
+unless `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED` is on. The log shows the start, database size,
+duration and any issue found. A backup restore is refused while a check
+or a `VACUUM` is running.
+
 Run `PRAGMA integrity_check` to detect corruption:
 
 ```bash
@@ -604,7 +649,7 @@ mv recovered.db ~/.omniroute/storage.sqlite
 Restore from backup:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
 `omniroute sync pull [outPath]` only downloads a full `.tar.gz` archive from a running server
@@ -728,4 +773,4 @@ To prevent this, always test migrations on a copy first.
 - [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — usage tables
 - [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — health monitoring
 - [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — release flow
-- Source: `src/lib/db/` (80+ files, ~25K LOC)
+- Source: `src/lib/db/`

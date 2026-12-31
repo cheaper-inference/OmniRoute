@@ -1,0 +1,1 @@
+- **fix(dashboard):** in the Playground, Enter that confirms a word in a Chinese, Japanese or Korean input method no longer sends the message ([#24963](https://github.com/cheaper-inference/OmniRoute/pull/24963)) — thanks @wucm667

@@ -79,7 +79,33 @@ function classifyNotionError(status: number, code: string, message: string): Err
 }
 
 function sanitize(msg: string): string {
-  return msg.replace(/\s+at\s+\S+/g, "").replace(/\/[\w/.-]+\.[a-z]+\:\d+/g, "").slice(0, 4096);
+  return msg
+    .replace(/\s+at\s+\S+/g, "")
+    .replace(/\/[\w/.-]+\.[a-z]+\:\d+/g, "")
+    .slice(0, 4096);
+}
+
+function responseRetryDelay(error: Error, attempt: number): number | null {
+  if (error instanceof NotionRateLimitError)
+    return error.retryAfter * 1000 + Math.pow(2, attempt) * 200;
+  if (error instanceof NotionServerError && attempt < MAX_RETRIES - 1)
+    return Math.pow(2, attempt) * 500;
+  return null;
+}
+
+function throwIfTerminal(err: unknown, timeout: ReturnType<typeof setTimeout>): void {
+  if (err instanceof Error && err.name === "AbortError") {
+    clearTimeout(timeout);
+    throw new NotionTimeoutError("Notion API request timed out after 55s");
+  }
+  if (
+    err instanceof NotionAuthError ||
+    err instanceof NotionNotFoundError ||
+    err instanceof NotionValidationError
+  ) {
+    clearTimeout(timeout);
+    throw err;
+  }
 }
 
 async function notionFetch(
@@ -109,39 +135,20 @@ async function notionFetch(
         signal: mergedSignal,
       });
 
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({})) as Record<string, unknown>;
-        const errBody = body as Partial<NotionErrorBody>;
-        const code = errBody?.code ?? "unknown";
-        const msg = errBody?.message ?? `HTTP ${response.status}`;
-        const error = classifyNotionError(response.status, code, msg);
+      if (response.ok) return response.json();
 
-        if (error instanceof NotionRateLimitError) {
-          lastError = error;
-          const waitMs = error.retryAfter * 1000 + Math.pow(2, attempt) * 200;
-          await sleep(waitMs);
-          continue;
-        }
+      const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+      const errBody = body as Partial<NotionErrorBody>;
+      const code = errBody?.code ?? "unknown";
+      const msg = errBody?.message ?? `HTTP ${response.status}`;
+      const error = classifyNotionError(response.status, code, msg);
 
-        if (error instanceof NotionServerError && attempt < MAX_RETRIES - 1) {
-          lastError = error;
-          await sleep(Math.pow(2, attempt) * 500);
-          continue;
-        }
-
-        throw error;
-      }
-
-      return response.json();
+      const waitMs = responseRetryDelay(error, attempt);
+      if (waitMs === null) throw error;
+      lastError = error;
+      await sleep(waitMs);
     } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        clearTimeout(timeout);
-        throw new NotionTimeoutError("Notion API request timed out after 55s");
-      }
-      if (err instanceof NotionAuthError || err instanceof NotionNotFoundError || err instanceof NotionValidationError) {
-        clearTimeout(timeout);
-        throw err;
-      }
+      throwIfTerminal(err, timeout);
       if (attempt < MAX_RETRIES - 1) {
         lastError = err instanceof Error ? err : new NotionServerError(String(err));
         await sleep(Math.pow(2, attempt) * 500);
@@ -227,11 +234,7 @@ export function createNotionClient(apiKey: string) {
       return notionFetch(`/databases/${databaseId}`, apiKey);
     },
 
-    async appendBlocks(
-      blockId: string,
-      children: unknown[],
-      after?: string
-    ): Promise<unknown> {
+    async appendBlocks(blockId: string, children: unknown[], after?: string): Promise<unknown> {
       const body: Record<string, unknown> = {
         children: children.slice(0, 100),
       };

@@ -2,6 +2,7 @@ import {
   isCompatibleFreeImportProvider,
   isFreeForCompatibleImport,
   isFreeModel,
+  isPricedPayloadImportProvider,
 } from "@/shared/utils/freeModels";
 import { getRawProviderConnections } from "../providers";
 import type { SyncedAvailableModel } from "./synced";
@@ -71,6 +72,12 @@ export function admitConnectionModels(
   // free-only node loses every model it just imported (#20765).
   if (isCompatibleFreeImportProvider(providerId)) {
     return models.filter((model) => isFreeForCompatibleImport(model));
+  }
+  // A provider judged by its listed prices is outside the shipped catalog too. The stored row has
+  // the free mark of discovery and no prices, so the mark decides here. A model the provider only
+  // tags as free passes until the next sync, where selectModelsForImport reads the prices.
+  if (isPricedPayloadImportProvider(providerId)) {
+    return models.filter((model) => model.isFree === true);
   }
   return models.filter((model) => isFreeModel(providerId, model));
 }

@@ -2,8 +2,16 @@ import { PROVIDER_ID_TO_ALIAS, getModelStripTypes } from "../config/providerMode
 
 type JsonRecord = Record<string, unknown>;
 
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !isList(value);
+}
+
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
 }
 
 function shouldStripPart(part: JsonRecord, stripTypes: Set<string>): boolean {
@@ -20,7 +28,7 @@ export function stripIncompatibleMessageContent(
   messages: unknown,
   stripTypes: readonly string[]
 ): { messages: unknown; removedParts: number } {
-  if (!Array.isArray(messages) || stripTypes.length === 0) {
+  if (!isList(messages) || stripTypes.length === 0) {
     return { messages, removedParts: 0 };
   }
 
@@ -29,7 +37,7 @@ export function stripIncompatibleMessageContent(
 
   const sanitizedMessages = messages.map((message) => {
     const record = asRecord(message);
-    if (!Array.isArray(record.content)) {
+    if (!isList(record.content)) {
       return message;
     }
 

@@ -32,7 +32,7 @@ Podstawowe możliwości:
 - Odkażanie odpowiedzi w celu zapewnienia ścisłej kompatybilności OpenAI SDK
 - Normalizacja ról (programista systemu →, użytkownik systemu →) w celu zapewnienia kompatybilności między dostawcami
 - Konwersja danych wyjściowych strukturalnych (json_schema → Gemini responseSchema)
-- Lokalna trwałość dostawców, kluczy, aliasów, kombinacji, ustawień, cen (122 modułów DB )
+- Lokalna trwałość dostawców, kluczy, aliasów, kombinacji, ustawień, cen (213 modułów DB )
 - śledzenie Usage/cost i rejestrowanie żądań
 - Opcjonalna synchronizacja w chmurze dla synchronizacji multi-device/state
 - IP allowlist/blocklist do kontroli dostępu API

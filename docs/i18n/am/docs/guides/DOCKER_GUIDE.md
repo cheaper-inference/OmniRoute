@@ -318,6 +318,8 @@ docker build --target runner-base \
 - መስቀለኛ መንገድ የመጨረሻውን የተደጋገመ `--max-old-space-size` እሴት ይጠቀማል፣ ስለዚህ `OMNIROUTE_MEMORY_MB` ማቀናበር ውጤታማ Docker ክምር ገደብ ይቆጣጠራል።
 - ምስሉ ሁል ጊዜ ስለሚያስቀምጠው፣ የአስጀማሪው በራሱ RAM-callibrated fallback Docker በሚለው ስር ፈጽሞ አይተገበርም። ለሥራው ጫና (ከዚህ በታች ሠንጠረዥ) በግልጽ ያሳድጉ. `2048` አሁንም ለኮዲንግ-ወኪል `/v1/responses` በጣም ትንሽ ነው።
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### የሩጫ ጊዜ RAM ለኮድ ወኪሎች
 
 የ1 GiB Docker ነባሪ የ dashboard/light-chat ወለል እንጂ የምርት መጠን አይደለም። ረጅም `POST /v1/responses` አካላት (በመቶዎች የሚቆጠሩ መልእክቶች፣ አስር መሳሪያዎች) በሚጨመቁበት ጊዜ ብዙ የማስታወሻ ግራፎችን ይይዛሉ። ሁለት ተደራራቢ ~ 3 MiB / ~ 750k-ቶከን ጥያቄዎች V8ን በኤ አቋርጠዋል።** 12 GiB** የድሮ ቦታ (`FATAL ERROR: Reached heap limit`) እና እንዲሁም 16 GiB cgroup OOM ን መታ። [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849) ተመልከት.
@@ -467,6 +469,8 @@ volumes:
 ተመሳሳይ ምስሎች ለሶስት ማከማቻዎች ታትመዋል፣ በየአርኪቴክቸር መፍቻዎች ተመሳሳይ ናቸው `cheaperinference/omniroute` (Docker Hub፣ the Cheaper Inference organization, from 3.8.53 on), `ghcr.io/cheaper-inference/omniroute` እና the legacy `diegosouzapw/omniroute`, እሱም የመሳብ ታሪኩን የሚይዝ እና አሁንም እያንዳንዱን ልቀት የሚቀበል። ነባር `diegosouzapw/omniroute` ማሰማራቶች ማዘመን ይቀጥላሉ; የምስሉን ስም መቀየር አማራጭ ነው። ከታች ያለው `:next` / `:next-web` የቅድመ-መለቀቅ ቻናል ለ `diegosouzapw/omniroute` እና GHCR ብቻ ታትሟል።
 
 ባለብዙ ፕላትፎርም አንጸባራቂ `linux/amd64` + `linux/arm64` ቤተኛ (Apple Silicon፣ AWS Graviton፣ Raspberry Pi)። Docker የሚዛመደውን አርክቴክቸር በራስ ሰር ይመርጣል; በ ARM አስተናጋጆች ላይ AMD64 emulation ማስገደድ ከፈለጉ `--platform linux/amd64` ን ማለፍ።
+
+<a id="release-channels"></a>
 
 ### ቻናሎችን ልቀቅ
 

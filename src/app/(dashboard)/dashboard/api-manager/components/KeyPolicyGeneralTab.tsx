@@ -10,6 +10,7 @@ import Toggle from "@/shared/components/Toggle";
 import { ENDPOINT_CATEGORIES } from "@/shared/constants/endpointCategories";
 
 import { addPolicyEditorScope } from "../keyTemplatePolicyUtils";
+import { toggleMcpToolScope } from "../apiManagerScopes";
 import { useKeyPolicyEditor } from "./KeyPolicyEditorContext";
 import McpPermissionControls from "./McpPermissionControls";
 
@@ -65,6 +66,12 @@ export default function KeyPolicyGeneralTab() {
         state={formState}
         disabled={disabled}
         onChange={(field, enabled) => updateState((p) => ({ ...p, [field]: enabled }))}
+        onToolScopeChange={(scope, enabled) =>
+          updateState((p) => ({
+            ...p,
+            mcpToolScopes: toggleMcpToolScope(p.mcpToolScopes, scope, enabled),
+          }))
+        }
       />
 
       {/* Self-service Visibility */}
