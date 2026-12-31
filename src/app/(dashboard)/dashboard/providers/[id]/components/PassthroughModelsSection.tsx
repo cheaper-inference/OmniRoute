@@ -41,6 +41,8 @@ import {
   isModelFreeBadge,
   stripProviderQualifier,
 } from "@/shared/utils/freeModels";
+import { filterServices, type ServiceCatalog } from "../../providerServiceCatalog";
+import ServiceModelGroups from "./ServiceModelGroups";
 import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import PassthroughModelRow from "./PassthroughModelRow";
 import { useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
@@ -58,6 +60,7 @@ export type ModelCompatSavePatchPassthrough = {
 };
 
 export interface PassthroughModelsSectionProps {
+  services?: ServiceCatalog;
   providerAlias: string;
   modelAliases: Record<string, string>;
   /** model id → combo names that reference it, for the "used in combo" badge. */
@@ -151,6 +154,7 @@ export default function PassthroughModelsSection({
   // when the outer component does not pass the prop (backward-compat / standalone use).
   autoHideFailed: autoHideFailedProp,
   onAutoHideFailedChange,
+  services,
 }: PassthroughModelsSectionProps) {
   const [newModel, setNewModel] = useState("");
   const [adding, setAdding] = useState(false);
@@ -266,7 +270,7 @@ export default function PassthroughModelsSection({
     [modelAliases, providerAlias]
   );
 
-  const allModels = useMemo(() => {
+  const mergedModels = useMemo(() => {
     const prefix = `${providerAlias}/`;
     const aliasByModelId = new Map<string, string>();
     const fullModelByModelId = new Map<string, string>();
@@ -384,6 +388,17 @@ export default function PassthroughModelsSection({
     strictFreeBadge,
   ]);
 
+  const allModels = services
+    ? mergedModels.filter((m) => services.isChat({ id: m.modelId }))
+    : mergedModels;
+  const serviceRows = filterServices(
+    services,
+    modelFilter,
+    visibilityFilter,
+    freeFilter,
+    sortFreeFirst
+  );
+  const serviceCount = services?.rows.length ?? 0;
   const filteredModels = allModels.filter((model) => {
     const matchesQuery = matchesModelCatalogQuery(modelFilter, {
       modelId: model.modelId,
@@ -459,14 +474,14 @@ export default function PassthroughModelsSection({
       </div>
 
       {/* Models list */}
-      {allModels.length > 0 && (
+      {(allModels.length > 0 || serviceCount > 0) && (
         <div className="flex flex-col gap-3">
           <ModelVisibilityToolbar
             t={t}
             filterValue={modelFilter}
             onFilterChange={setModelFilter}
-            activeCount={activeCount}
-            totalCount={allModels.length}
+            activeCount={activeCount + serviceCount}
+            totalCount={allModels.length + serviceCount}
             onSelectAll={() =>
               onBulkToggleHidden(
                 filteredModels.map((m) => m.modelId),
@@ -481,7 +496,7 @@ export default function PassthroughModelsSection({
             }
             selectAllDisabled={bulkTogglePending || filteredModels.length === 0}
             deselectAllDisabled={bulkTogglePending || filteredModels.length === 0}
-            onTestAll={testAll}
+            onTestAll={filteredModels.some((m) => !m.isHidden) ? testAll : undefined}
             testingAll={testingAll}
             visibilityFilter={visibilityFilter}
             onVisibilityFilterChange={setVisibilityFilter}
@@ -492,6 +507,16 @@ export default function PassthroughModelsSection({
             sortFreeFirst={sortFreeFirst}
             onSortFreeFirstChange={setSortFreeFirst}
           />
+          {services && (
+            <ServiceModelGroups
+              provider={services.provider}
+              rows={serviceRows}
+              chatCount={displayModels.length}
+              copied={copied}
+              onCopy={onCopy}
+              t={t}
+            />
+          )}
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             {displayModels.map(
               ({ modelId, fullModel, alias, isHidden, noLog, source, isFree, supportsVision }) => {
@@ -572,7 +597,7 @@ export default function PassthroughModelsSection({
               }
             )}
           </div>
-          {filteredModels.length === 0 && modelFilter && (
+          {filteredModels.length === 0 && !serviceRows.length && modelFilter && (
             <p className="py-2 text-sm text-text-muted">
               {providerText(t, "noModelsMatch", `No models match "${modelFilter}"`, {
                 filter: modelFilter,

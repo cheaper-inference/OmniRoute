@@ -29,6 +29,8 @@ import {
   type CompatModelRow,
 } from "../providerPageHelpers";
 import { ModelVisibilityToolbar } from "./ModelRow";
+import { filterServices, type ServiceCatalog } from "../../providerServiceCatalog";
+import ServiceModelGroups from "./ServiceModelGroups";
 import CompatibleModelImportModal from "./CompatibleModelImportModal";
 import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import { useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
@@ -48,6 +50,7 @@ export type CompatibleModelsSaveFlags = {
 };
 
 export interface CompatibleModelsSectionProps {
+  services?: ServiceCatalog;
   providerStorageAlias: string;
   providerDisplayAlias: string;
   modelAliases: Record<string, string>;
@@ -170,6 +173,7 @@ export default function CompatibleModelsSection({
   testProgress,
   autoHideFailed,
   onAutoHideFailedChange,
+  services,
 }: CompatibleModelsSectionProps) {
   const [newModel, setNewModel] = useState("");
   const [adding, setAdding] = useState(false);
@@ -203,7 +207,7 @@ export default function CompatibleModelsSection({
     [modelAliases, providerStorageAlias]
   );
 
-  const allModels = useMemo(() => {
+  const mergedModels = useMemo(() => {
     const prefix = `${providerStorageAlias}/`;
     const aliasByModelId = new Map<string, string>();
     const rows: Array<{
@@ -312,6 +316,17 @@ export default function CompatibleModelsSection({
     strictFreeBadge,
   ]);
 
+  const allModels = services
+    ? mergedModels.filter((m) => services.isChat({ id: m.modelId }))
+    : mergedModels;
+  const serviceRows = filterServices(
+    services,
+    modelFilter,
+    visibilityFilter,
+    freeFilter,
+    sortFreeFirst
+  );
+  const serviceCount = services?.rows.length ?? 0;
   const filteredModels = allModels.filter((model) => {
     const matchesQuery = matchesModelCatalogQuery(modelFilter, {
       modelId: model.modelId,
@@ -499,14 +514,14 @@ export default function CompatibleModelsSection({
         />
       )}
 
-      {allModels.length > 0 && (
+      {(allModels.length > 0 || serviceCount > 0) && (
         <div className="flex flex-col gap-3">
           <ModelVisibilityToolbar
             t={t}
             filterValue={modelFilter}
             onFilterChange={setModelFilter}
-            activeCount={activeCount}
-            totalCount={allModels.length}
+            activeCount={activeCount + serviceCount}
+            totalCount={allModels.length + serviceCount}
             onSelectAll={() =>
               onBulkToggleHidden(
                 filteredModels.map((model) => model.modelId),
@@ -527,20 +542,34 @@ export default function CompatibleModelsSection({
             onFreeFilterChange={setFreeFilter}
             sortFreeFirst={sortFreeFirst}
             onSortFreeFirstChange={setSortFreeFirst}
-            onTestAll={() => {
-              const targets = filteredModels
-                .filter((m) => !m.isHidden)
-                .map((m) => ({
-                  modelId: m.modelId,
-                  fullModel: `${providerDisplayAlias}/${m.modelId}`,
-                }));
-              return onTestAll?.(targets);
-            }}
+            onTestAll={
+              !visibleFilteredCount
+                ? undefined
+                : () => {
+                    const targets = filteredModels
+                      .filter((m) => !m.isHidden)
+                      .map((m) => ({
+                        modelId: m.modelId,
+                        fullModel: `${providerDisplayAlias}/${m.modelId}`,
+                      }));
+                    return onTestAll?.(targets);
+                  }
+            }
             testingAll={testingAll}
             testProgress={testProgress}
             autoHideFailed={autoHideFailed}
             onAutoHideFailedChange={onAutoHideFailedChange}
           />
+          {services && (
+            <ServiceModelGroups
+              provider={services.provider}
+              rows={serviceRows}
+              chatCount={displayModels.length}
+              copied={copied}
+              onCopy={onCopy}
+              t={t}
+            />
+          )}
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             {displayModels.map(
               ({
@@ -612,7 +641,7 @@ export default function CompatibleModelsSection({
               }
             )}
           </div>
-          {filteredModels.length === 0 && modelFilter && (
+          {filteredModels.length === 0 && !serviceRows.length && modelFilter && (
             <p className="py-2 text-sm text-text-muted">
               {providerText(t, "noModelsMatch", `No models match "${modelFilter}"`, {
                 filter: modelFilter,
