@@ -184,7 +184,6 @@ import { executeTargetAttempt } from "./combo/executeTargetAttempt.ts";
 import {
   candidateMayAccept,
   extractEstimatedInputTokensFromOverflowText,
-  isContextFallbackCostEligible,
   resolveTargetKnownContextLimit,
 } from "./combo/executeTargetClassify.ts";
 import type { AttemptLoopDeps, AttemptLoopState } from "./combo/attemptLoopTypes.ts";
@@ -1509,7 +1508,7 @@ async function handleComboChatInner({
             const alternates = pinnedContextFallbackPool.filter(
               (target) =>
                 (target.modelStr !== pin.modelStr || target.provider !== pin.provider) &&
-                isContextFallbackCostEligible(combo.name, target) &&
+                !target.contextFallbackBlocked &&
                 candidateMayAccept(resolveTargetKnownContextLimit(target), failedLimit, inputTokens)
             );
             const resume = await canAutoResumeNativeCodexTurn({
@@ -1556,7 +1555,7 @@ async function handleComboChatInner({
             return fallback;
           },
           getSettingsPricing,
-          combo.name === "auto/cheap" || pinnedContextFallbackPool.length > 0
+          getStrategyTraits(strategy).ordering === "auto" || pinnedContextFallbackPool.length > 0
         )
       );
     } finally {

@@ -9,7 +9,6 @@ import { getModelContextOverrideValue } from "./contextOverrideGate.ts";
 import { getResolvedModelCapabilities } from "../modelCapabilities.ts";
 import { getSourcedTokenLimit } from "../contextManager.ts";
 import { parseModel } from "../model.ts";
-import { classifyTier } from "../tierResolver.ts";
 import { comboTargetDecision } from "./statusDecisionTable.ts";
 import {
   errorResponse,
@@ -119,15 +118,6 @@ export function remainderIsHomogeneous(
   modelStr: string
 ): boolean {
   return orderedTargets.slice(index + 1).every((nextInPool) => nextInPool.modelStr === modelStr);
-}
-
-export function isContextFallbackCostEligible(
-  comboName: string,
-  target: ResolvedComboTarget
-): boolean {
-  if (comboName !== "auto/cheap") return true;
-  const model = parseModel(target.modelStr).model ?? target.modelStr;
-  return classifyTier(target.provider, model).tier !== "premium";
 }
 
 type ContextLimitCandidate = {

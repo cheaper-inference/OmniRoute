@@ -508,7 +508,9 @@ automatic model discovery as well as an operator edit.
 
 If a pinned native Codex turn hits a context limit, a turn with portable history can resume on
 another eligible target from the same combo. The existing ranking decides which fitting target to
-try first. Context-overflow fallback on `auto/cheap` excludes premium-priced models. If no eligible
+try first. Auto compares candidates using the combo’s weights before filtering for context size.
+Only candidates close enough to the best score to be interchangeable can take over after overflow.
+The combo’s pool still applies: `auto/best-free` stays free-only by default. If no eligible
 target can take the request, OmniRoute returns `context_length_exceeded` so Codex can compact.
 In **Settings → Compression**, turn off **Reactive context compaction** to keep the selected
 prompt compression mode without the additional context-reduction passes.

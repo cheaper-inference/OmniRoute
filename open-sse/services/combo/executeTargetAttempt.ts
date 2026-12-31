@@ -123,7 +123,6 @@ import {
   extractEstimatedInputTokensFromOverflowText,
   handlePreContentStreamRetryUnlessQuota,
   hasRemainingTargetWithLargerContext,
-  isContextFallbackCostEligible,
   isProviderSafetyStreamFailure,
   qualityValidationFailure,
   remainderIsHomogeneous,
@@ -1050,7 +1049,7 @@ export async function executeTargetAttempt(
     // #15917: with CONTENT_POLICY_REFUSAL_COMBO_STOP_ENABLED on, a content-policy refusal
     // stops the combo even with different models remaining.
     const hedgeActive = Boolean(
-      deps.combo.name !== "auto/cheap" &&
+      state.stopsOnEqualRefusals !== true &&
       deps.config.zeroLatencyOptimizationsEnabled &&
       deps.config.hedging
     );
@@ -1087,9 +1086,7 @@ export async function executeTargetAttempt(
             orderedTargets: state.orderedTargets
               .slice(i + 1)
               .filter(
-                (candidate) =>
-                  !state.contextLengthRejected ||
-                  isContextFallbackCostEligible(deps.combo.name, candidate)
+                (candidate) => !state.contextLengthRejected || !candidate.contextFallbackBlocked
               ),
             index: -1,
             failedTarget: target,

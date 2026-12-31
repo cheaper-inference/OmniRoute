@@ -19,7 +19,7 @@ const { filterTargetsByRequestCompatibility, handleComboChat } =
   await import("../../open-sse/services/combo.ts");
 const { pinNativeCodexTurn, getNativeCodexTurnPin, clearNativeCodexTurnPinsForTests } =
   await import("../../open-sse/services/combo/nativeCodexTurnPin.ts");
-const { setTierConfig } = await import("../../open-sse/services/tierResolver.ts");
+const { updatePricing } = await import("../../src/lib/db/settings.ts");
 const { setModelContextOverride, removeModelContextOverride } =
   await import("../../src/lib/db/modelContextOverrides.ts");
 
@@ -36,7 +36,6 @@ test.after(() => {
 test.beforeEach(() => {
   clearModelsDevCapabilities();
   clearNativeCodexTurnPinsForTests();
-  setTierConfig({});
 });
 
 function capabilityEntry(limitContext: number | null) {
@@ -321,13 +320,13 @@ for (const outcome of [
     const cheap = outcome.startsWith("auto/cheap");
     const fit = outcome !== "no fitting combo target";
     if (cheap) {
-      setTierConfig({
-        modelOverrides: [
-          { provider, modelPattern: "pinned", tier: "cheap" },
-          { provider, modelPattern: "small", tier: "cheap" },
-          { provider, modelPattern: "larger", tier: "premium" },
-          { provider, modelPattern: "largest", tier: "premium" },
-        ],
+      await updatePricing({
+        [provider]: {
+          pinned: { input: 1, output: 1 },
+          small: { input: 2, output: 2 },
+          larger: { input: 90, output: 90 },
+          largest: { input: 100, output: 100 },
+        },
       });
     }
     saveModelsDevCapabilities({
@@ -350,7 +349,8 @@ for (const outcome of [
     };
     const combo = {
       name: cheap ? "auto/cheap" : "native-context-fallback",
-      strategy: "priority",
+      strategy: cheap ? "auto" : "priority",
+      autoConfig: { modePack: "cost-saver", explorationRate: 0 },
       models: [pinned, `${provider}/small`, ...(fit ? [larger, largest] : [])],
       config: {
         maxRetries: 0,
@@ -407,6 +407,50 @@ for (const outcome of [
       assert.equal(response.status, 400);
       assert.equal((await response.json()).error.code, "context_length_exceeded");
       assert.deepEqual(attempted, [pinned]);
+    }
+  });
+}
+
+for (const modePack of ["cost-saver", "quality-first"]) {
+  test(`450k input: context fit respects ${modePack} scores`, async () => {
+    const provider = "unit-score-context";
+    saveModelsDevCapabilities({
+      [provider]: { small: capabilityEntry(131072), large: capabilityEntry(1000000) },
+    });
+    await updatePricing({
+      [provider]: { small: { input: 1, output: 1 }, large: { input: 100, output: 100 } },
+    });
+    const calls: string[] = [];
+    const response = await handleComboChat({
+      body: bigContextBody(450000),
+      combo: {
+        name: "custom-" + modePack,
+        strategy: "auto",
+        models: [`${provider}/small`, `${provider}/large`],
+        autoConfig: { modePack, explorationRate: 0 },
+      },
+      handleSingleModel: async (_, model) => {
+        calls.push(model);
+        return model.endsWith("/small")
+          ? Response.json(
+              {
+                error: {
+                  message: "maximum context length exceeded",
+                  code: "context_length_exceeded",
+                },
+              },
+              { status: 400 }
+            )
+          : Response.json({ choices: [{ message: { content: "ok" } }] });
+      },
+      log: noopLog,
+    });
+    if (modePack === "cost-saver") {
+      assert.deepEqual(calls, [`${provider}/small`]);
+      assert.equal((await response.json()).error.code, "context_length_exceeded");
+    } else {
+      assert.deepEqual(calls, [`${provider}/large`]);
+      assert.equal(response.status, 200);
     }
   });
 }

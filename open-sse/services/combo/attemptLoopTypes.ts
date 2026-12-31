@@ -76,7 +76,7 @@ export type AttemptLoopState = {
   observedFailure: boolean;
   allObservedFailuresQuota: boolean;
   requestScopedFailureSeen: boolean;
-  /** A request-size refusal activates the combo's context-fallback cost limit. */
+  /** A request-size refusal activates the combo's context-fallback score filter. */
   contextLengthRejected?: boolean;
   /** A custom node gave no usable answer: a second pass would re-dial its connection (#23766). */
   failoverOnlyFailureSeen?: boolean;
