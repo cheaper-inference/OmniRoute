@@ -26,7 +26,7 @@ const chatChunk = (delta: Record<string, unknown>, finish: string | null = null)
     choices: [{ delta, finish_reason: finish }],
   });
 
-const EMPTY_TURN = sse(chatChunk({ reasoning_content: "only thinking" }), chatChunk({}, "stop"));
+const EMPTY_TURN = sse(chatChunk({}, "stop"));
 const USEFUL_TURN = sse(chatChunk({ content: "hello" }), chatChunk({}, "stop"));
 
 test("#14715 a rejected retry restores the original connection id", async () => {

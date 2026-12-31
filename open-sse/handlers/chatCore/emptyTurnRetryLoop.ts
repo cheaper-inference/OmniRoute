@@ -17,6 +17,7 @@ import {
   formatBufferedVerdictLog,
   judgeBufferedTurn,
   readBoundedResponseOutcome,
+  clientFormatShowsReasoning,
   FLUSH_EMPTY_RETRY_MAX_BYTES,
   pickEmptyTurnRetryCredentials,
   type RetryRouting,
@@ -107,6 +108,7 @@ export async function runEmptyTurnRetryLoop(
         targetFormat: deps.targetFormat,
         sourceFormat: FORMATS.OPENAI,
         maxTotalMs: deps.maxTimeoutMs,
+        reasoningVisible: clientFormatShowsReasoning(deps.clientResponseFormat),
       }
     );
     const verdict: Verdict =

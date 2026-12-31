@@ -13,6 +13,7 @@ import {
 import { isEmptyTurnCore } from "./streamEmptyChoices.ts";
 import { sanitizeStreamingChunk } from "../handlers/responseSanitizer.ts";
 import { getAnyReasoningValue, getReadableReasoningValue } from "./reasoningFields.ts";
+import { stripInternalReasoningPlaceholder } from "./reasoningPlaceholder.ts";
 import { SYSTEM_ECHO_THRESHOLD } from "./directivePreambleStripper.ts";
 import {
   TRANSIENT_FINISH_RETRY_REASON,
@@ -23,11 +24,38 @@ import {
 /** Max upstream bytes buffered for flush-empty-retry classification (flag-gated). */
 export const FLUSH_EMPTY_RETRY_MAX_BYTES = 256_000;
 
+/**
+ * Before committing a client-visible reasoning frame early, drain chunks that
+ * are already queued in the same upstream burst (no network wait). This keeps
+ * draft-only content, tool-rejection banners and terminal diagnostic frames in
+ * the classifier when they arrive with the reasoning frame.
+ */
+const REASONING_COMMIT_SETTLE_MS = 1;
+
 /** Legit empty stops (same set as `LEGIT_EMPTY_OPENAI_FINISH` in errorClassifier): a
  * turn truncated at the token limit (`length`), a tool-call turn (`tool_calls`),
  * or a filtered turn (`content_filter`) is a valid completion, not an empty-turn
  * failure — never a retry trigger. */
 const LEGIT_EMPTY_TURN_FINISH = new Set(["length", "tool_calls", "content_filter"]);
+
+/**
+ * Client formats whose response projection forwards a reasoning frame to the
+ * caller (reasoning_content, thinking blocks or thought parts), making that
+ * frame eligible to commit the turn early (#23897). Unknown/suppressing
+ * formats stay on the conservative bounded-read + retry path.
+ */
+const REASONING_VISIBLE_CLIENT_FORMATS = new Set<string>([
+  FORMATS.OPENAI,
+  FORMATS.OPENAI_RESPONSES,
+  FORMATS.OPENAI_RESPONSE,
+  FORMATS.CLAUDE,
+  FORMATS.GEMINI,
+  FORMATS.ANTIGRAVITY,
+]);
+
+export function clientFormatShowsReasoning(format: string | null | undefined): boolean {
+  return typeof format === "string" && REASONING_VISIBLE_CLIENT_FORMATS.has(format);
+}
 
 /**
  * A standalone provider banner that replaces the assistant turn when the
@@ -330,12 +358,64 @@ async function readWithinIdleBudget(
   }
 }
 
+type ReasoningSettleState = { settling: boolean; until: number };
+
+function createDrainProbe(sourceFormat: string): ProbeAccum | null {
+  const state = createProbeState(sourceFormat);
+  return state
+    ? { state, forwardedValuableChunk: false, finishReason: "", toolCallsPresent: false }
+    : null;
+}
+
+/** Replay complete buffered lines into the persistent probe; returns the new offset. */
+function advanceProbeLines(
+  chunks: Uint8Array[],
+  total: number,
+  probe: ProbeAccum,
+  consumed: number,
+  targetFormat: string,
+  sourceFormat: string
+): number {
+  const text = decodeSoFar(chunks, total);
+  // Whole lines only: the trailing partial segment stays out of the probe
+  // until its newline arrives. Slice from \`consumed\`.
+  const end = text.endsWith("\n") ? text.length : text.lastIndexOf("\n") + 1;
+  if (end <= consumed) return consumed;
+  for (const line of text.slice(consumed, end).split("\n")) {
+    replayParseLineQuiet(line, targetFormat, sourceFormat, probe);
+  }
+  return end;
+}
+
+function shouldCommitUsefulSummary(
+  summary: EmptyTurnSummary,
+  reasoningVisible: boolean,
+  settle: ReasoningSettleState
+): boolean {
+  if (!isUsefulSummary(summary, { reasoningVisible })) return false;
+  // Without reasoning visibility, a useful summary must carry usable content or
+  // a tool call, so it commits immediately. With it, a reasoning-only summary
+  // waits for the same-burst settle drain before committing the turn.
+  if (!reasoningVisible) return true;
+  const now = Date.now();
+  if (settle.until === 0) settle.until = now + REASONING_COMMIT_SETTLE_MS;
+  if (now < settle.until) {
+    settle.settling = true;
+    return false;
+  }
+  return true;
+}
+
 async function drainBoundedChunks(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   maxBytes: number,
   idleMs: number,
   deadlineMs = 0,
-  opts?: { targetFormat?: string; sourceFormat?: string }
+  opts?: {
+    targetFormat?: string;
+    sourceFormat?: string;
+    reasoningVisible?: boolean;
+  }
 ): Promise<{
   chunks: Uint8Array[];
   total: number;
@@ -362,12 +442,21 @@ async function drainBoundedChunks(
   const FIRST_USEFUL_CHUNK_CADENCE = 16;
   const FIRST_USEFUL_CHUNK_BULK_BYTES = 64_000;
   let pushes = 0;
+  const reasoningVisible = opts?.reasoningVisible === true;
+  const settle: ReasoningSettleState = { settling: false, until: 0 };
   for (;;) {
     // A single in-flight read spans idle expiries: an expired budget never
     // orphans the read that still owns the next chunk.
     if (!pending) pending = reader.read();
-    const read = await readWithinIdleBudget(pending, idleMs);
+    const read = await readWithinIdleBudget(
+      pending,
+      settle.settling ? REASONING_COMMIT_SETTLE_MS : idleMs
+    );
     if (read === IDLE_READ) {
+      if (settle.settling) {
+        void reader.cancel().catch(() => undefined);
+        return { chunks, total, over: false, idle: false, earlyPass: true };
+      }
       // An open reasoning item means the model is still working, not stalled:
       // keep draining under the absolute ceiling instead of judging a mute
       // turn now. The counter below deliberately over-matches (unpaired adds
@@ -376,9 +465,16 @@ async function drainBoundedChunks(
         continue;
       return { chunks, total, over: false, idle: true, earlyPass: false };
     }
+    const wasSettling = settle.settling;
+    settle.settling = false;
     const { done, value } = read;
     pending = null;
-    if (done) break;
+    if (done) {
+      if (wasSettling) {
+        return { chunks, total, over: false, idle: false, earlyPass: true };
+      }
+      break;
+    }
     if (!value) continue;
     total += value.byteLength;
     if (total > maxBytes) return { chunks, total, over: true, idle: false, earlyPass: false };
@@ -386,32 +482,23 @@ async function drainBoundedChunks(
     pushes += 1;
     try {
       if (!probe) {
-        const state = createProbeState(sourceFormat);
-        if (!state) continue;
-        probe = { state, forwardedValuableChunk: false, finishReason: "", toolCallsPresent: false };
+        probe = createDrainProbe(sourceFormat);
+        if (!probe) continue;
       }
       // Skip the probe on bulk content-free stretches (every push is
       // checked while the buffer is small or right after the cadence tick).
       // `done` is handled by the normal loop exit below, not here.
       const bulk = total >= FIRST_USEFUL_CHUNK_BULK_BYTES;
       if (bulk && pushes % FIRST_USEFUL_CHUNK_CADENCE !== 0) continue;
-      const text = decodeSoFar(chunks, total);
-      // Whole lines only: the trailing partial segment stays out of the
-      // probe until its newline arrives. Slice from `consumed`.
-      const end = text.endsWith("\n") ? text.length : text.lastIndexOf("\n") + 1;
-      if (end > consumed) {
-        const todo = text.slice(consumed, end).split("\n");
-        for (const line of todo) replayParseLineQuiet(line, targetFormat, sourceFormat, probe);
-        consumed = end;
-      }
-      if (isUsefulSummary(buildProbeSummary(probe))) {
-        // Stop WITHOUT awaiting cancel: the clone is dropped and its reader
-        // released in `finally`; awaiting cancel here can hang when the
-        // producer only serves pull() on demand (the pending pull never
-        // resolves). Same fire-and-forget motif as the idle branch below.
-        void reader.cancel().catch(() => undefined);
-        return { chunks, total, over: false, idle: false, earlyPass: true };
-      }
+      consumed = advanceProbeLines(chunks, total, probe, consumed, targetFormat, sourceFormat);
+      const summary = buildProbeSummary(probe);
+      if (!shouldCommitUsefulSummary(summary, reasoningVisible, settle)) continue;
+      // Stop WITHOUT awaiting cancel: the clone is dropped and its reader
+      // released in `finally`; awaiting cancel here can hang when the
+      // producer only serves pull() on demand (the pending pull never
+      // resolves). Same fire-and-forget motif as the idle branch below.
+      void reader.cancel().catch(() => undefined);
+      return { chunks, total, over: false, idle: false, earlyPass: true };
     } catch {
       // Doubt → keep draining: the predicate never produces a retry,
       // and must never throw the bounded read into the `error` branch.
@@ -502,7 +589,12 @@ export async function readBoundedResponseOutcome(
   response: Response,
   maxBytes: number,
   idleMs = 0,
-  opts?: { maxTotalMs?: number; targetFormat?: string; sourceFormat?: string }
+  opts?: {
+    maxTotalMs?: number;
+    targetFormat?: string;
+    sourceFormat?: string;
+    reasoningVisible?: boolean;
+  }
 ): Promise<BoundedReadOutcome> {
   const clone = response.clone();
   if (!clone.body) return { kind: "skipped" };
@@ -512,7 +604,8 @@ export async function readBoundedResponseOutcome(
   // frozen caller needs no change); 0 keeps the historical behavior.
   // Wall-clock deadline: a backward NTP step can only stretch, never cut,
   // a reasoning wait — negligible over this span.
-  const maxTotalMs = opts?.maxTotalMs ?? STREAM_READINESS_MAX_TIMEOUT_MS;
+  const options = opts ?? {};
+  const maxTotalMs = options.maxTotalMs ?? STREAM_READINESS_MAX_TIMEOUT_MS;
   const deadlineMs = maxTotalMs > 0 ? Date.now() + maxTotalMs : 0;
   try {
     const { chunks, total, over, idle, earlyPass } = await drainBoundedChunks(
@@ -520,7 +613,11 @@ export async function readBoundedResponseOutcome(
       maxBytes,
       idleMs,
       deadlineMs,
-      { targetFormat: opts?.targetFormat, sourceFormat: opts?.sourceFormat }
+      {
+        targetFormat: options.targetFormat,
+        sourceFormat: options.sourceFormat,
+        reasoningVisible: options.reasoningVisible,
+      }
     );
     if (earlyPass) {
       // Checked FIRST, before idle/over: the clone was already
@@ -949,10 +1046,7 @@ function buildProbeSummary(probe: ProbeAccum): EmptyTurnSummary {
 }
 
 /**
- * Pure early-stop predicate: true when an incremental
- * summary already carries usable content or a tool call. Reasoning-only
- * never stops (judged by the idle branch + `isUselessEmptyTurn`).
- * Pure read of the summary — never throws on a well-formed summary.
+ * Classification of the incremental summary's content channel.
  *
  * #17461: draft-only content (`<summary>`/`<analysis>` markup) is not usable
  * content, so it must not end the read early and hide the turn from the
@@ -960,16 +1054,39 @@ function buildProbeSummary(probe: ProbeAccum): EmptyTurnSummary {
  * can still become one) is likewise not usable, so the completed-turn
  * classifier has to see it to arm the empty-turn retry.
  */
-export function isUsefulSummary(summary: EmptyTurnSummary | null): boolean {
-  if (!summary) return false;
-  if (summary.toolCallsPresent) return true;
+type SummaryContentState = "usable" | "held" | "empty";
+
+function summaryContentState(summary: EmptyTurnSummary): SummaryContentState {
+  if (summary.toolCallsPresent) return "usable";
   const text = typeof summary.contentText === "string" ? summary.contentText : "";
-  if (!text.trim()) return false;
+  if (!text.trim()) return "empty";
   const { stripped, hasSubstantialBlock } = stripCompleteDraftBlocks(text);
-  if (hasSubstantialBlock) return true;
+  if (hasSubstantialBlock) return "usable";
   const remaining = stripped.trim();
-  if (!remaining || hasUndecidedDraftPrefix(stripped)) return false;
-  return !isToolRejectionBannerOrPrefix(remaining);
+  if (!remaining || hasUndecidedDraftPrefix(stripped)) return "held";
+  if (isToolRejectionBannerOrPrefix(remaining)) return "held";
+  return "usable";
+}
+
+/**
+ * Pure early-stop predicate: true once an incremental summary carries usable
+ * content, a tool call, or a client-visible reasoning frame (#23897).
+ *
+ * Reasoning frames are valid output: the transform forwards them as
+ * `reasoning_content` deltas, so holding the buffered turn until completion
+ * would keep a usable frame from the client for the whole upstream tail. Once
+ * any such frame has reached the client the turn must not be retried as empty.
+ */
+export function isUsefulSummary(
+  summary: EmptyTurnSummary | null,
+  options: { reasoningVisible?: boolean } = {}
+): boolean {
+  if (!summary) return false;
+  const content = summaryContentState(summary);
+  if (content === "usable") return true;
+  if (content === "held" || options.reasoningVisible !== true) return false;
+  const reasoning = typeof summary.reasoningText === "string" ? summary.reasoningText : "";
+  return stripInternalReasoningPlaceholder(reasoning).trim().length > 0;
 }
 
 /**
