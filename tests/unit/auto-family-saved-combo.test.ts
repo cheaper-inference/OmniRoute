@@ -10,7 +10,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "omniroute-family-saved-combo-"));
 process.env.DATA_DIR = dataDir;
 process.env.API_KEY_SECRET ||= "auto-family-saved-combo-test-secret";
 
-const { resetDbInstance } = await import("@/lib/db/core");
+const { getDbInstance, resetDbInstance } = await import("@/lib/db/core");
 const { createCombo, deleteCombo } = await import("@/lib/db/combos");
 const { createApiKey, updateApiKeyPermissions } = await import("@/lib/db/apiKeys");
 const { getModelsByProviderId } = await import("@omniroute/open-sse/config/providerModels");
@@ -21,6 +21,7 @@ const { setModelAlias } = await import("@/lib/db/models");
 const { getCombo } = await import("@/sse/services/model");
 const { getAdvertisedAutoIds } = await import("@/app/api/v1/models/autoCatalogIds");
 const { resolveAutoRouteMedia } = await import("@/lib/guardrails/modalityBridge/autoRouteMedia");
+const { VisionBridgeGuardrail } = await import("@/lib/guardrails/visionBridge");
 const { POST } = await import("@/app/api/v1/chat/completions/route");
 
 /** What the saved combos call, and what the automatic routes of the GPT family call. */
@@ -272,6 +273,52 @@ test("media of a name with a saved combo follows the combo", async (t) => {
   const id = await saveCombo(t, "auto/gpt-sol");
   assert.equal(await resolveAutoRouteMedia("auto/gpt-sol", context, null), null);
   await deleteCombo(id);
+});
+
+/** Makes the search for a saved combo of this name fail. */
+function breakLookup(t: test.TestContext, name: string) {
+  const db = getDbInstance();
+  const prepare = db.prepare.bind(db);
+  t.mock.method(db, "prepare", (sql: string) => {
+    const statement = prepare(sql);
+    if (!sql.includes("FROM combos WHERE name = ?")) return statement;
+    const get = (asked: string) => {
+      if (asked === name) throw new Error("database is locked");
+      return statement.get(asked);
+    };
+    return { get };
+  });
+}
+
+test("audio keeps to the free models of a route when the saved combo cannot be read", async (t) => {
+  await setModelAlias("free-alias", "auto/gpt:free");
+  breakLookup(t, "auto/gpt:free");
+  for (const name of ["auto/gpt:free", "free-alias"]) {
+    const media = await resolveAutoRouteMedia(name, { apiKeyInfo: null }, null);
+    // The only account is billed per token. Without the route, the bridge would choose it.
+    assert.deepEqual(await media?.findTranscribers("auto"), [], name);
+  }
+});
+
+test("images keep to a route when the saved combo cannot be read", async (t) => {
+  await setModelAlias("free-alias", "auto/gpt:free");
+  breakLookup(t, "auto/gpt:free");
+  for (const model of ["auto/gpt:free", "free-alias"]) {
+    const routes: string[] = [];
+    const bridge = new VisionBridgeGuardrail({
+      deps: {
+        planAutoRouteImages: async (route) => {
+          routes.push(route);
+          return { reader: "route" };
+        },
+      },
+    });
+    const content = [
+      { type: "image_url", image_url: { url: "data:image/png;base64,iVBORw0KGgo=" } },
+    ];
+    await bridge.preCall({ model, messages: [{ role: "user", content }] }, { model });
+    assert.deepEqual(routes, ["auto/gpt:free"], model);
+  }
 });
 
 test("the model list leaves a family name to the saved combo", () => {

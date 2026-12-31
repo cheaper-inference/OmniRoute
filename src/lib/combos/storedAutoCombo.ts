@@ -45,3 +45,11 @@ export async function getComboOverBuiltInRoute(model: string) {
 export async function isServedByBuiltInRoute(model: string): Promise<boolean> {
   return isBuiltInAutoRoute(model) && !(await getComboOverBuiltInRoute(model));
 }
+
+/**
+ * Whether the media of a request keeps to the accounts and costs of the built-in route `model`.
+ * It also does when the saved combo cannot be read: anyone else could be a paid account.
+ */
+export async function followsBuiltInRoute(model: string): Promise<boolean> {
+  return isServedByBuiltInRoute(model).catch(() => true);
+}
