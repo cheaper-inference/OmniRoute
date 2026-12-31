@@ -43,7 +43,7 @@ import { pickApiKeyForInternalUse } from "@/lib/db/apiKeys";
 export async function resolveRouterApiKey(rawApiKey: string): Promise<string> {
   if (rawApiKey) return rawApiKey;
   if (process.env.ROUTER_API_KEY) return process.env.ROUTER_API_KEY;
-  const picked = await pickApiKeyForInternalUse("internal-probe");
+  const picked = await pickApiKeyForInternalUse("agent-bridge");
   return picked ?? "";
 }
 

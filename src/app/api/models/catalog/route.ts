@@ -23,7 +23,8 @@ type VisibilityAnnotator = ReturnType<typeof createCatalogVisibilityAnnotator>;
 async function loadHiddenInclusiveRows(
   request: Request,
   visibleRows: CatalogRow[],
-  visibleVersion: number
+  visibleVersion: number,
+  providerServices: boolean
 ): Promise<{ rows: CatalogRow[]; annotate: VisibilityAnnotator } | null> {
   let rows = visibleRows;
   if (hasAnyHiddenModel() || getModelCatalogCacheVersion() !== visibleVersion) {
@@ -32,7 +33,7 @@ async function loadHiddenInclusiveRows(
     const revealed = await getUnifiedModelsResponse(
       request,
       {},
-      { revealHidden: true, ignoreExposeCombosOnly: true }
+      { revealHidden: true, ignoreExposeCombosOnly: true, providerServices }
     );
     if (!revealed.ok) return null;
     const revealedBody = await revealed.json();
@@ -58,17 +59,23 @@ async function loadHiddenInclusiveRows(
  */
 export async function GET(request: Request) {
   const diagnosticHeaders = getCatalogDiagnosticsHeaders({ request });
-  const includeHidden = ["1", "true"].includes(
-    new URL(request.url).searchParams.get("includeHidden") || ""
-  );
+  const query = new URL(request.url).searchParams;
+  const includeHidden = ["1", "true"].includes(query.get("includeHidden") || "");
   if (includeHidden) {
     const authError = await requireManagementAuth(request);
     if (authError) return authError;
   }
   try {
+    // Use the same service projection for both builds so OCR visibility can
+    // be compared without changing the default Models page.
+    const providerServices = includeHidden && query.get("view") === "services";
     const visibleVersion = getModelCatalogCacheVersion();
     // Dashboard model pickers need provider rows even when /v1/models lists combos only.
-    const response = await getUnifiedModelsResponse(request, {}, { ignoreExposeCombosOnly: true });
+    const response = await getUnifiedModelsResponse(
+      request,
+      {},
+      { ignoreExposeCombosOnly: true, providerServices }
+    );
     const body = await response.json();
     // The body is regrouped below, so forward only retry/status metadata, not
     // representation headers such as Content-Length or ETag from the core body.
@@ -88,7 +95,12 @@ export async function GET(request: Request) {
     let rows: CatalogRow[] = body.data || [];
     let annotate: VisibilityAnnotator | null = null;
     if (includeHidden) {
-      const revealed = await loadHiddenInclusiveRows(request, rows, visibleVersion);
+      const revealed = await loadHiddenInclusiveRows(
+        request,
+        rows,
+        visibleVersion,
+        providerServices
+      );
       if (revealed) ({ rows, annotate } = revealed);
     }
 
