@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
 
 const autoUpdate = await import("../../src/lib/system/autoUpdate.ts");
 
@@ -26,9 +27,9 @@ const IMAGE_PROBE = {
   isContainer: () => true,
 };
 
-const failingExec = (async () => {
+const failingExec = (): never => {
   throw new Error("exec must not run for docker image modes");
-}) as unknown as Parameters<typeof autoUpdate.validateAutoUpdateRuntime>[1];
+};
 
 function makeDataDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-docker-trigger-"));
@@ -157,16 +158,19 @@ test("docker-trigger: trigger inside DATA_DIR is supported and launch writes the
       env,
       runtime: IMAGE_PROBE,
       execFileImpl: failingExec,
-      spawnImpl: (() => {
+      spawnImpl: () => {
         spawned = true;
         throw new Error("docker-trigger must not spawn a process");
-      }) as unknown as Parameters<typeof autoUpdate.launchAutoUpdate>[0]["spawnImpl"],
+      },
     });
 
     assert.equal(spawned, false);
     assert.equal(result.started, true);
     assert.equal(result.channel, "docker-trigger");
-    const request = JSON.parse(fs.readFileSync(env.DOCKER_UPDATE_TRIGGER_FILE, "utf8"));
+    const raw = fs.readFileSync(env.DOCKER_UPDATE_TRIGGER_FILE, "utf8");
+    const request = z
+      .object({ targetVersion: z.string(), requestedAt: z.string() })
+      .parse(JSON.parse(raw));
     assert.equal(request.targetVersion, "3.9.1");
     assert.ok(!Number.isNaN(Date.parse(request.requestedAt)));
     // Atomic write: no temp file is left next to the request.
