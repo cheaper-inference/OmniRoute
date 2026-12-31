@@ -43,6 +43,7 @@ import {
 } from "@/lib/db/providers/nodePrefix";
 import {
   getCustomModelThinkingFlag,
+  getCustomModelTokenLimits,
   getCustomModelVisionOverride,
   getSyncedAvailableModelVision,
 } from "@/lib/db/models";
@@ -104,7 +105,7 @@ export { createModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityRe
 export { resolveAudioCapability } from "@/lib/modelCapabilityModalities";
 export type { ModelLimitSources } from "@/lib/modelCapabilityLimits";
 import { isTextOnlyChatTransport, isVisionModelId } from "@/shared/constants/visionModels";
-import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
+import { getProviderAlias, isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { getCompatibleVisionEvidence, scopeNodeModel } from "@/lib/compatibleModelVision";
 import { getInputModalities, hasCodexInlineAudio } from "@/lib/db/models/inputModalities";
 
@@ -1054,6 +1055,24 @@ function standardVisionSources(
   };
 }
 
+function customTokenLimits(
+  resolved: ReturnType<typeof resolveCapabilityInput>,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+) {
+  // The dashboard saves a built-in provider's custom rows under its alias.
+  const { provider, model } = resolved;
+  const ids = provider ? [...new Set([provider, getProviderAlias(provider)])] : [];
+  return getCustomModelTokenLimits(ids, model, snapshot?.customModelsByProvider);
+}
+
+/** The input limit set on a custom model, or null. */
+export function getCustomModelInputLimit(
+  input: CapabilityInput,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+): number | null {
+  return customTokenLimits(resolveCapabilityInput(input), snapshot).input;
+}
+
 export function getExplicitModelOutputCap(
   input: CapabilityInput,
   snapshot?: ModelCapabilityResolutionSnapshot | null
@@ -1069,6 +1088,9 @@ export function getExplicitModelOutputCap(
   // max_tokens fallback use the limit that made the compatibility filter reject.
   const observed = observedOutputCeilingFor(resolved);
   if (observed !== null) return observed;
+
+  const custom = customTokenLimits(resolved, snapshot).output;
+  if (custom !== null) return custom;
 
   const synced = getSyncedCapabilityForResolved(
     resolved.provider,
@@ -1238,6 +1260,7 @@ export function getResolvedModelCapabilities(
     spec,
     authoritativeContextWindow,
     observedMaxOutputTokens: observedOutputCeilingFor(resolved),
+    custom: usePersistedOverrides ? customTokenLimits(resolved, snapshot) : undefined,
   };
   const contextLimit = pickContextWindow(limitRows, persistedContextWindow);
   const contextWindow = contextLimit.value;

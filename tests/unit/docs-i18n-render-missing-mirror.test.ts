@@ -47,3 +47,41 @@ test("loadTranslatedDoc falls back to English when only some locales ship mirror
     null
   );
 });
+
+test("loadTranslatedDoc falls back to English when listing an existing section throws a non-Error", async (t) => {
+  const docsRoot = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-docs-unreadable-"));
+  t.after(() => fs.rmSync(docsRoot, { recursive: true, force: true }));
+  const section = path.join(docsRoot, "i18n", "de", "docs", "guides");
+  fs.mkdirSync(section, { recursive: true });
+  const listing = t.mock.method(
+    fs,
+    "readdirSync",
+    () => {
+      throw { code: "EIO" };
+    },
+    { times: 1 }
+  );
+
+  assert.equal(await loadTranslatedDoc(["guides", "start"], "de", [], docsRoot), null);
+  assert.equal(listing.mock.calls[0].arguments[0], section);
+});
+
+test("translated section headings keep the aligned English anchor and omit the page title", async (t) => {
+  const docsRoot = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-docs-toc-"));
+  t.after(() => fs.rmSync(docsRoot, { recursive: true, force: true }));
+  const section = path.join(docsRoot, "i18n", "de", "docs", "guides");
+  fs.mkdirSync(section, { recursive: true });
+  fs.writeFileSync(
+    path.join(section, "start.md"),
+    "# Einstieg\n\n## Erste **Schritte**\n\nText.\n"
+  );
+  const translated = await loadTranslatedDoc(
+    ["guides", "start"],
+    "de",
+    [{ url: "#first-steps", depth: 2 }],
+    docsRoot
+  );
+  assert.ok(translated);
+  assert.deepEqual(translated.toc, [{ title: "Erste Schritte", url: "#first-steps", depth: 2 }]);
+  assert.match(translated.html, /<h2 id="first-steps">/);
+});

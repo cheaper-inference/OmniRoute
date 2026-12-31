@@ -1,0 +1,1 @@
+- **Quota cache:** a background quota read that the provider refused for an OAuth account, or that only repeats an old answer, no longer overwrites the known windows; when the reads are refused, an account at 0% stays parked for about 30 minutes instead of 5 ([#25138](https://github.com/cheaper-inference/OmniRoute/pull/25138)) — thanks @serenity-X

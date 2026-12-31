@@ -19,6 +19,12 @@ function uniqueAssignments(assignments: Assignment[]) {
   });
 }
 
+function toUsageInfo(data: { items?: unknown; apiKeyCount?: unknown } | null): UsageInfo {
+  const assignments = uniqueAssignments(Array.isArray(data?.items) ? data.items : []);
+  const apiKeyCount = typeof data?.apiKeyCount === "number" ? data.apiKeyCount : 0;
+  return { count: assignments.length + apiKeyCount, assignments };
+}
+
 export async function loadProxyHealth(
   setHealthById: SetState<Record<string, HealthInfo>>,
   signal?: AbortSignal
@@ -51,10 +57,7 @@ export async function loadAllProxyUsage(
           signal,
         })
           .then((response) => (response.ok ? response.json() : null))
-          .then((data) => {
-            const assignments = uniqueAssignments(Array.isArray(data?.items) ? data.items : []);
-            return [id, { count: assignments.length, assignments }] as [string, UsageInfo];
-          })
+          .then((data) => [id, toUsageInfo(data)] as [string, UsageInfo])
           .catch(() => [id, { count: 0, assignments: [] }] as [string, UsageInfo])
       )
     );
@@ -82,11 +85,7 @@ export async function loadProxyUsage(
     );
     const data = await response.json().catch(() => ({}));
     if (signal?.aborted || !response.ok) return;
-    const assignments = uniqueAssignments(Array.isArray(data?.items) ? data.items : []);
-    setUsageById((previous) => ({
-      ...previous,
-      [proxyId]: { count: assignments.length, assignments },
-    }));
+    setUsageById((previous) => ({ ...previous, [proxyId]: toUsageInfo(data) }));
   } catch {
     // Ignore usage-loading errors in the UI.
   }

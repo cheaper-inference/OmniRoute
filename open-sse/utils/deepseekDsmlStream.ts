@@ -58,10 +58,16 @@ function parseParameters(body: string): Record<string, unknown> | null {
   return Object.fromEntries(parameters);
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
+  return isRecord(value) ? value : null;
+}
+
+function isToolCallList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
 }
 
 function parseArguments(body: string): Record<string, unknown> | null {
@@ -260,7 +266,7 @@ export function createDeepSeekDsmlNormalizer(
     choice: Choice,
     delta: Delta
   ): SSEJsonPayload[] {
-    if ((Array.isArray(delta.tool_calls) && delta.tool_calls.length > 0) || delta.function_call) {
+    if ((isToolCallList(delta.tool_calls) && delta.tool_calls.length > 0) || delta.function_call) {
       nativeToolCalls = true;
       const content = suffix.take();
       return content ? [deltaFrame(payload, choice.index, { content }), payload] : [payload];

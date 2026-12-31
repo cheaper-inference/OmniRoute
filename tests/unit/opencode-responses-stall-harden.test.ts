@@ -426,8 +426,11 @@ describe("OpencodeExecutor hardened stall guard", () => {
     { timeout: 5000 },
     async () => {
       const exec = new OpencodeExecutor("opencode-zen");
-      installFetch(["stall", "throw", "stall"]);
-      await assert.rejects(run(exec, RESPONSES_MODEL, proxiedCredentials(2)), (err: unknown) => {
+      // The second account has no proxy of its own, so a call without an account proxy is allowed.
+      const credentials = proxiedCredentials(2);
+      (credentials.providerSpecificData!.accountProxies as unknown[]).pop();
+      installFetch(["throw", "stall", "stall"]);
+      await assert.rejects(run(exec, RESPONSES_MODEL, credentials), (err: unknown) => {
         assert.equal((err as { code?: string }).code, RESPONSES_FIRST_BYTE_TIMEOUT_CODE);
         return true;
       });
