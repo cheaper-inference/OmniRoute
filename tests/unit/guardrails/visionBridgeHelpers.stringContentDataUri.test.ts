@@ -6,8 +6,11 @@ import {
   type RequestBody,
   type RequestMessage,
 } from "@/lib/guardrails/visionBridgeHelpers";
+import { resetDbInstance } from "@/lib/db/core";
 import { detectMediaParts } from "../../../open-sse/utils/mediaParts.ts";
 import { deriveRequestCompatibilityRequirements } from "../../../open-sse/services/combo/comboStructure.ts";
+
+test.after(() => resetDbInstance());
 
 const RED_PIXEL =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -19,25 +22,14 @@ function buildBody(messages: RequestMessage[]): RequestBody {
   return { model: "opencode-go/deepseek-v4.1-flash", messages };
 }
 
-test("detectMediaParts reports image data URI held in tool string content", () => {
-  assert.deepStrictEqual(detectMediaParts([{ role: "tool", content: RED_PIXEL }]), [
-    {
-      kind: "image",
-      ref: RED_PIXEL,
-      messageIndex: 0,
-      partIndex: 0,
-      nested: false,
-      path: [],
-      shape: "data_uri_string",
-    },
-  ]);
+test("detectMediaParts leaves string content as text for its other readers", () => {
+  assert.deepStrictEqual(detectMediaParts([{ role: "tool", content: RED_PIXEL }]), []);
 });
 
 test("extractImageParts extracts tool string content image data URI", () => {
-  assert.deepStrictEqual(
-    extractImageParts([{ role: "tool", content: RED_PIXEL }]),
-    [{ messageIndex: 0, partIndex: 0, imageUrl: RED_PIXEL, imageType: "image_url" }]
-  );
+  assert.deepStrictEqual(extractImageParts([{ role: "tool", content: RED_PIXEL }]), [
+    { messageIndex: 0, partIndex: 0, imageUrl: RED_PIXEL, imageType: "image_url" },
+  ]);
 });
 
 test("extractImageParts extracts user string content image data URI", () => {
