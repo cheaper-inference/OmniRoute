@@ -1,0 +1,192 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { NextRequest } from "next/server";
+import { createManagementSessionHeaders } from "../helpers/managementSession.ts";
+
+const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-restore-peer-"));
+const dataDir = path.join(sandbox, "data");
+process.env.DATA_DIR = dataDir;
+const core = await import("../../src/lib/db/core.ts");
+const restoreRoute = await import("../../src/app/api/db-backups/route.ts");
+const importRoute = await import("../../src/app/api/db-backups/import/route.ts");
+const { updateSettings } = await import("../../src/lib/db/settings.ts");
+const { backupDbFileAwaited } = await import("../../src/lib/db/backup.ts");
+const { getAuditStats, closeAuditDb } = await import("../../open-sse/mcp-server/audit.ts");
+
+const liveFile = core.SQLITE_FILE!;
+const backupsDir = core.DB_BACKUPS_DIR!;
+const candidate = "from-backup";
+const before = "current-live";
+const fixtureMarker = "restore-peer-fixture";
+const put = (value: string) =>
+  core
+    .getDbInstance()
+    .prepare("INSERT OR REPLACE INTO key_value(namespace,key,value) VALUES ('test',?,?)")
+    .run(fixtureMarker, value);
+const read = () =>
+  core
+    .getDbInstance()
+    .prepare<{ value: string }>("SELECT value FROM key_value WHERE namespace='test' AND key=?")
+    .get(fixtureMarker)?.value;
+
+await updateSettings({ requireLogin: true });
+put(candidate);
+const backup = await backupDbFileAwaited("manual", { mandatory: true });
+assert.ok(backup);
+const upload = fs.readFileSync(path.join(backupsDir, backup.filename));
+const snapshotNames = () =>
+  fs
+    .readdirSync(backupsDir)
+    .filter((name) => name.endsWith(".sqlite"))
+    .sort();
+
+test.after(() => {
+  closeAuditDb();
+  core.resetDbInstance();
+  fs.rmSync(sandbox, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+// Use a second OS process: SQLite lock behaviour is not faithfully tested by an
+// in-process mock. The SELECT loads the WAL pager, like a warmed-up standby.
+function spawnPeer() {
+  const child = spawn(
+    process.execPath,
+    [
+      "-e",
+      `const Database = require('better-sqlite3');
+       const db = new Database(process.env.TEST_DB_FILE, { fileMustExist: true });
+       db.prepare('SELECT count(*) FROM key_value').get();
+       process.stdout.write('ready');
+       process.stdin.resume();
+       process.stdin.on('end', () => { db.close(); });`,
+    ],
+    { env: { ...process.env, TEST_DB_FILE: liveFile }, stdio: ["pipe", "pipe", "inherit"] }
+  );
+  const exited = once(child, "close");
+  return { child, exited };
+}
+
+function peerReady(peer: ReturnType<typeof spawnPeer>) {
+  return Promise.race([
+    once(peer.child.stdout, "data").then(([data]) => assert.equal(String(data), "ready")),
+    peer.exited.then(([code, signal]) =>
+      assert.fail(`peer exited before ready: ${code}/${signal}`)
+    ),
+  ]);
+}
+
+async function send(operation: "restore" | "import") {
+  const restoring = operation === "restore";
+  const headers = await createManagementSessionHeaders({
+    "content-type": restoring ? "application/json" : "application/octet-stream",
+  });
+  return (restoring ? restoreRoute : importRoute).POST(
+    new NextRequest(`http://localhost/api/db-backups${restoring ? "" : "/import"}`, {
+      method: "POST",
+      headers,
+      body: restoring ? JSON.stringify({ backupId: backup!.filename }) : new Uint8Array(upload),
+    })
+  );
+}
+
+function assertLiveContents(expected: string) {
+  assert.equal(read(), expected);
+  const db = core.getDbInstance();
+  assert.equal(db.pragma("journal_mode", { simple: true }), "wal");
+  assert.equal(db.pragma("quick_check", { simple: true }), "ok");
+  assert.equal(
+    fs.readdirSync(dataDir).some((name) => name.includes(".restore-")),
+    false
+  );
+}
+
+for (const operation of ["restore", "import"] as const) {
+  test(`${operation}: reject a second process before the safety copy, then succeed after it stops`, async () => {
+    put(before);
+    const previousBackups = snapshotNames();
+    const peer = spawnPeer();
+    try {
+      await peerReady(peer);
+      const conflict = await send(operation);
+      const body = await conflict.json();
+      assert.equal(conflict.status, 409, JSON.stringify(body));
+      assert.match(body.error, /stop other processes using this data directory/i);
+      assert.match(body.error, /without querying it/);
+      assert.match(body.error, /after the last check/);
+      assert.deepEqual(snapshotNames(), previousBackups);
+      assertLiveContents(before);
+      put("write-after-refusal");
+      assertLiveContents("write-after-refusal");
+      if (operation === "restore") {
+        peer.child.stdin.end();
+        assert.deepEqual(await peer.exited, [0, null]);
+      } else {
+        peer.child.kill("SIGKILL");
+        assert.deepEqual(await peer.exited, [null, "SIGKILL"]);
+      }
+      // A connection opened in this server must not be mistaken for a standby.
+      await getAuditStats();
+      assert.ok(globalThis.__omnirouteMcpAuditDb);
+      const allowed = await send(operation);
+      assert.equal(allowed.status, 200, JSON.stringify(await allowed.json()));
+      assertLiveContents(candidate);
+    } finally {
+      peer.child.kill("SIGKILL");
+      await peer.exited;
+    }
+  });
+}
+
+test("a peer that connects after the safety copy still prevents the swap", async () => {
+  put(before);
+  const countPreImportCopies = () =>
+    snapshotNames().filter((name) => name.endsWith("_pre-import.sqlite")).length;
+  const copiesBefore = countPreImportCopies();
+  const db = core.getDbInstance();
+  const backupFile = db.backup;
+  let peer: ReturnType<typeof spawnPeer> | undefined;
+  db.backup = async (destination) => {
+    await backupFile.call(db, destination);
+    peer = spawnPeer();
+    await peerReady(peer);
+  };
+  try {
+    const result = await send("import");
+    assert.ok(peer, "the early check must pass and the safety copy must finish");
+    assert.equal(result.status, 409, JSON.stringify(await result.json()));
+    assert.equal(countPreImportCopies(), copiesBefore + 1);
+    assertLiveContents(before);
+    put("write-after-late-refusal");
+    assertLiveContents("write-after-late-refusal");
+  } finally {
+    db.backup = backupFile;
+    if (peer) {
+      peer.child.stdin.end();
+      await peer.exited;
+    }
+  }
+});
+
+test("a failed rename after the last check leaves the old file in WAL mode", async (t) => {
+  put(before);
+  const rename = fs.renameSync;
+  let attempts = 0;
+  t.mock.method(fs, "renameSync", (source: fs.PathLike, target: fs.PathLike) => {
+    if (target === liveFile) {
+      attempts++;
+      throw Object.assign(new Error("injected rename failure"), { code: "EIO" });
+    }
+    return rename(source, target);
+  });
+  const result = await send("restore");
+  assert.equal(result.status, 500, JSON.stringify(await result.json()));
+  assert.equal(attempts, 1);
+  // Check the on-disk header before getDbInstance() can itself enable WAL on reopen.
+  assert.deepEqual([...fs.readFileSync(liveFile).subarray(18, 20)], [2, 2]);
+  assertLiveContents(before);
+});

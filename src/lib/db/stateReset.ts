@@ -8,6 +8,7 @@ import { getProcessStore } from "@/shared/utils/processSingleton";
 type DbStateResetter = () => void;
 
 const resetters = getProcessStore("db.stateResetters", () => new Set<DbStateResetter>());
+const connectionClosers = getProcessStore("db.connectionClosers", () => new Set<DbStateResetter>());
 
 /**
  * Register a module-level state resetter.
@@ -15,6 +16,15 @@ const resetters = getProcessStore("db.stateResetters", () => new Set<DbStateRese
  */
 export function registerDbStateResetter(resetter: DbStateResetter) {
   resetters.add(resetter);
+}
+
+/** These long-lived local handles must close before testing for an external DB user. */
+export function registerDbConnectionCloser(close: DbStateResetter) {
+  connectionClosers.add(close);
+}
+
+export function closeAuxiliaryDbConnections() {
+  for (const close of connectionClosers) close();
 }
 
 /**

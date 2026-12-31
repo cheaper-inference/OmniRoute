@@ -3,11 +3,12 @@ import path from "path";
 import fs from "fs";
 import os from "os";
 import { SQLITE_FILE } from "@/lib/db/core";
-import { waitForDbFileUsers } from "@/lib/db/dbFileUsers";
+import { DbFileInUseError } from "@/lib/db/restoreFileGuard";
 import { openDatabaseAsync } from "@/lib/db/adapters/driverFactory";
 import type { SqliteAdapter } from "@/lib/db/adapters/types";
 import {
   backupDbFileAwaited,
+  checkBeforeDbReplacementBackup,
   getTableNamesFromAdapter,
   countImportedRows,
   summarizeImportCandidate,
@@ -158,9 +159,7 @@ async function inspectCandidate(tmpPath: string): Promise<CandidateSummary | Res
 
 /** Swap the validated upload in for the live database and report what is now loaded. */
 async function replaceLiveDatabase(tmpPath: string, fileName: string): Promise<Response> {
-  // Wait for other readers before the snapshot, not only in the swap: requests are still served
-  // meanwhile, and what they write must be in it.
-  await waitForDbFileUsers();
+  await checkBeforeDbReplacementBackup();
 
   // Take the pre-import snapshot and wait for it to finish. It is mandatory (routine
   // backup switches and the hourly throttle do not apply), and a failure aborts the
@@ -170,6 +169,7 @@ async function replaceLiveDatabase(tmpPath: string, fileName: string): Promise<R
   try {
     await replaceDbFile(tmpPath, SQLITE_FILE!);
   } catch (error) {
+    if (error instanceof DbFileInUseError) throw error;
     console.error("[API] Error replacing the database during import:", error);
     const recovery = safetyCopy
       ? ` A safety copy of the previous database was saved as ${safetyCopy.filename}.`
@@ -267,6 +267,9 @@ export async function POST(request: Request) {
 
     return await replaceLiveDatabase(tmpPath, fileName);
   } catch (error) {
+    if (error instanceof DbFileInUseError) {
+      return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 409 });
+    }
     console.error("[API] Error importing database:", error);
     return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 500 });
   } finally {

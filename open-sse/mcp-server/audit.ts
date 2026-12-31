@@ -9,7 +9,10 @@
 import { hashInput, summarizeOutput } from "./schemas/audit.ts";
 import { runtimeRequire } from "../../src/lib/db/adapters/runtimeRequire.ts";
 import { isNativeSqliteLoadError } from "../../src/lib/db/core.ts";
-import { registerDbStateResetter } from "../../src/lib/db/stateReset.ts";
+import {
+  registerDbConnectionCloser,
+  registerDbStateResetter,
+} from "../../src/lib/db/stateReset.ts";
 import { isTestContext } from "../../src/lib/dataPaths.ts";
 import { resolveMcpAuditCallerApiKeyId } from "./mcpCallerIdentity.ts";
 
@@ -374,7 +377,7 @@ async function openAuditDb(): Promise<AuditDatabase | null> {
   }
 }
 
-export function closeAuditDb(): boolean {
+export function closeAuditDb(options?: { checkpoint?: boolean }): boolean {
   const database = getCachedAuditDb();
   if (!database) return false;
 
@@ -384,7 +387,7 @@ export function closeAuditDb(): boolean {
 
   try {
     try {
-      if (database.open !== false) {
+      if (options?.checkpoint !== false && database.open !== false) {
         database.pragma("wal_checkpoint(TRUNCATE)");
       }
     } catch (err: unknown) {
@@ -406,6 +409,7 @@ export function closeAuditDb(): boolean {
 // A restore replaces the database file, so this connection must close with the main one. The next
 // tool call opens the restored file.
 registerDbStateResetter(closeAuditDb);
+registerDbConnectionCloser(() => closeAuditDb({ checkpoint: false }));
 
 // ============ Audit Logger ============
 
@@ -424,12 +428,13 @@ export async function logToolCall(
   errorCode?: string
 ): Promise<void> {
   try {
-    const database = await getDb();
-    if (!database) return; // Audit disabled if no DB
-
     const inputHash = await hashInput(input);
     const outputSummary = summarizeOutput(output);
     const apiKeyId = await resolveAuditCallerId();
+
+    // Do not leave a newly opened handle idle while waiting for caller resolution.
+    const database = await getDb();
+    if (!database) return; // Audit disabled if no DB
 
     database
       .prepare(
