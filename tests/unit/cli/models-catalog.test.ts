@@ -1,14 +1,25 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import test from "node:test";
 import { spawn } from "node:child_process";
+import { z } from "zod";
+
+const modelRow = z.object({ id: z.string() });
+const catalog = z.array(modelRow);
+const manualModel = modelRow.extend({
+  source: z.string(),
+  context_length: z.number(),
+  supports_vision: z.boolean(),
+  capabilities: z.looseObject({ vision: z.boolean(), tool_calling: z.boolean() }),
+  api_format: z.string(),
+});
 
 async function withCatalog(
   handler: (url: string) => { status?: number; body: unknown },
   run: (baseUrl: string, requests: string[]) => Promise<void>
 ) {
   const requests: string[] = [];
-  const server = createServer((req, res) => {
+  const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     requests.push(req.url || "");
     const result = handler(req.url || "");
     res.writeHead(result.status ?? 200, { "content-type": "application/json" });
@@ -52,10 +63,10 @@ async function capture(opts: Record<string, unknown>, argv?: string[]) {
   );
   let output = "";
   let error = "";
-  child.stdout.on("data", (chunk) => {
+  child.stdout.on("data", (chunk: Buffer) => {
     output += chunk;
   });
-  child.stderr.on("data", (chunk) => {
+  child.stderr.on("data", (chunk: Buffer) => {
     error += chunk;
   });
   const code = await new Promise<number | null>((resolve, reject) => {
@@ -90,7 +101,7 @@ test("models uses the selected remote public catalog, including manual metadata"
     async (baseUrl, requests) => {
       const result = await capture({ baseUrl, json: true });
       assert.equal(result.code, 0);
-      const rows = JSON.parse(result.output());
+      const rows = z.array(manualModel).parse(JSON.parse(result.output()));
       assert.equal(rows[0].id, "custom/manual");
       assert.equal(rows[0].source, "manual");
       assert.equal(rows[0].context_length, 8192);
@@ -119,7 +130,10 @@ test("models subcommands inherit global server options and support dry-run", asy
         "--dry-run",
       ]);
       assert.equal(result.code, 0, result.error);
-      assert.equal(JSON.parse(result.output()).changes.max_input_tokens, 8192);
+      const preview = z
+        .object({ changes: z.object({ max_input_tokens: z.number() }) })
+        .parse(JSON.parse(result.output()));
+      assert.equal(preview.changes.max_input_tokens, 8192);
       assert.deepEqual(requests, ["/api/provider-models?provider=custom"]);
     }
   );
@@ -134,7 +148,7 @@ test("models falls back only when the public endpoint is unavailable", async () 
     async (baseUrl, requests) => {
       const result = await capture({ baseUrl, json: true });
       assert.equal(result.code, 0);
-      assert.equal(JSON.parse(result.output())[0].id, "legacy");
+      assert.equal(catalog.parse(JSON.parse(result.output()))[0].id, "legacy");
       assert.deepEqual(requests, ["/api/v1/models", "/api/models"]);
     }
   );
@@ -147,16 +161,16 @@ test("models JSON and JSONL include every row without human trailers", async () 
     async (baseUrl) => {
       const json = await capture({ baseUrl, output: "json" });
       assert.equal(json.code, 0);
-      assert.equal(JSON.parse(json.output()).length, 55);
+      assert.deepEqual(catalog.parse(JSON.parse(json.output())), rows);
       const jsonl = await capture({ baseUrl, output: "jsonl" });
       assert.equal(jsonl.code, 0);
-      assert.equal(
+      assert.deepEqual(
         jsonl
           .output()
           .trim()
           .split("\n")
-          .map((line) => JSON.parse(line)).length,
-        55
+          .map((line) => modelRow.parse(JSON.parse(line))),
+        rows
       );
     }
   );
@@ -168,7 +182,7 @@ test("models returns an empty structured catalog rather than prose", async () =>
     async (baseUrl) => {
       const result = await capture({ baseUrl, json: true });
       assert.equal(result.code, 0);
-      assert.deepEqual(JSON.parse(result.output()), []);
+      assert.deepEqual(catalog.parse(JSON.parse(result.output())), []);
     }
   );
 });

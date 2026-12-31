@@ -95,7 +95,22 @@ test("badge repository: seed, unlock, has and earned views share the facade's ta
   assert.equal(await repo.has("k1", "c1"), true);
   assert.deepEqual(await repo.listEarned("k1"), gdb.getBadges("k1"));
   assert.deepEqual(await repo.listEarnedByAnyKey(), gdb.getAllEarnedBadges());
-  assert.equal((await repo.listEarnedByAnyKey())[0].apiKeyId, "*");
+  const [earned] = await repo.listEarned("k1");
+  assert.ok(earned.unlockedAt);
+  const expected = {
+    apiKeyId: "k1",
+    badgeId: "c1",
+    unlockedAt: earned.unlockedAt,
+    badgeName: "Contract One",
+    badgeDescription: null,
+    badgeIcon: "star",
+    badgeCategory: "usage",
+    badgeRarity: "rare",
+  };
+  assert.deepEqual(earned, expected);
+  assert.equal(await repo.unlock("k2", "c1"), true);
+  assert.deepEqual(await repo.listEarnedByAnyKey(), [{ ...expected, apiKeyId: "*" }]);
+  assert.deepEqual(await repo.listEarned("missing"), []);
 });
 
 test("invite repository: create takes defaulted input; redeem/revoke/list match the facade", async () => {

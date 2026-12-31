@@ -1,1 +1,1 @@
-- **fix(logs):** Mask credentials in stored WebSocket history and rejected requests without changing token totals. ([#23569](https://github.com/cheaper-inference/OmniRoute/pull/23569)) — thanks @HouMinXi
+- **fix(logs):** Mask credentials in stored WebSocket history without changing token totals. ([#23569](https://github.com/cheaper-inference/OmniRoute/pull/23569)) — thanks @HouMinXi

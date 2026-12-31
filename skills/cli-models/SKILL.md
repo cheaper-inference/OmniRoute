@@ -30,8 +30,6 @@ Validate an OpenAI-compatible model on one strict connection, then add it after 
 - `--max-input-tokens <count>`
 - `--max-output-tokens <count>`
 - `--api-format <format>`
-- `--context <name>`
-- `--base-url <url>`
 - `--allow-inference`
 - `--yes`
 - `--dry-run`

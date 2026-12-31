@@ -98,7 +98,10 @@ test("estimateSizeFast respects a caller-supplied byteLimit above the 256KB defa
     trueTotal,
     "must report the true accumulated size instead of early-exiting at the default 256KB"
   );
-  assert.ok(withCustomLimit <= oneMiB, "payload must be recognized as under the caller's own limit");
+  assert.ok(
+    withCustomLimit <= oneMiB,
+    "payload must be recognized as under the caller's own limit"
+  );
 });
 
 test("estimateSizeFast node-budget fail-closed return respects a caller-supplied byteLimit", () => {
@@ -243,4 +246,26 @@ test("estimateSizeFast node budget fails closed on empty-object / getter proxy a
     `entries beyond the node budget must not be touched; far hits=${farGetterHits}`
   );
   assert.equal(isSmallEnoughForSemanticCache(emptyObjectArray), false);
+});
+
+test("estimateSizeFast visits empty own keys and stops when the key iterator is done", () => {
+  const value = {
+    __proto__: { inherited: "ignored" },
+    "": "abc",
+    nested: { "": true },
+  };
+  Object.defineProperty(value, "undefined", {
+    enumerable: false,
+    get() {
+      assert.fail("iterator completion must not be used as a property key");
+    },
+  });
+  assert.equal(estimateSizeFast(value), 7);
+});
+
+test("a bounded scan can stop before the exact length of a mixed Unicode payload", async () => {
+  const { jsonLength } = await import("../../open-sse/utils/jsonSize.ts");
+  const body = { messages: ["🚀".repeat(64), "tail", "\ud800"] };
+  assert.ok(estimateSizeFast(body, 32) > 32);
+  assert.equal(jsonLength(body), JSON.stringify(body).length);
 });

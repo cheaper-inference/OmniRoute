@@ -134,7 +134,7 @@ type ClaudePassthroughBodyInput = {
   connectionCacheOverride?: ConnectionCacheOverride | null;
   normalizeClaudeUpstreamMessages: (
     payload: Record<string, unknown>,
-    options?: { preserveToolResultBlocks?: boolean }
+    options?: { preserveToolResultBlocks?: boolean; forcedEffort?: boolean }
   ) => void;
   applyReasoningRuleDirective: (bodyInput: unknown, targetFormat?: "claude") => unknown;
   log?: LoggerLike;
@@ -166,10 +166,12 @@ function acceptsInjectedCacheBreakpoints(
 function normalizeSemanticSystemRoles(
   payload: Record<string, unknown>,
   provider: string,
-  model: string
+  model: string,
+  forcedEffort: boolean
 ): void {
   if (provider === "anthropic") {
-    liftSystemRoleMessages(payload, { provider, sourceFormat: FORMATS.CLAUDE, model });
+    const route = { provider, sourceFormat: FORMATS.CLAUDE, model, forcedEffort };
+    liftSystemRoleMessages(payload, route);
   } else if (provider === "claude" && shouldUseMidConversationSystem(payload, model)) {
     hoistLeadingTextSystemMessages(payload);
     relocateDirectiveOnlyMessages(payload);
@@ -182,13 +184,14 @@ function normalizeSemanticMessages(
   translatedBody: Record<string, unknown>,
   provider: string,
   effectiveModel: string,
-  isFirstPartyAnthropic: boolean
+  isFirstPartyAnthropic: boolean,
+  forcedEffort: boolean
 ): void {
   // Legacy models reject role:"system" messages. Supported models accept
   // them behind a beta, and hoisting them breaks the prompt cache prefix.
   // The native OAuth policy remains unchanged. The regular API has a separate
   // documented, model-and-shape-scoped policy for plain text system turns.
-  normalizeSemanticSystemRoles(translatedBody, provider, effectiveModel);
+  normalizeSemanticSystemRoles(translatedBody, provider, effectiveModel, forcedEffort);
   if (Array.isArray(translatedBody.messages)) {
     translatedBody.messages = splitMisplacedToolResults(
       translatedBody.messages as ClaudeMessage[]
@@ -229,6 +232,9 @@ export function buildClaudePassthroughBody({
   applyReasoningRuleDirective,
   log,
 }: ClaudePassthroughBodyInput): Record<string, unknown> {
+  // Read the rule before applyReasoningRuleDirective removes its marker.
+  const rule = body._omnirouteReasoningRule as { effortMode?: unknown } | undefined;
+  const forcedEffort = rule?.effortMode === "force";
   // applyReasoningRuleDirective returns unknown; the hoist helper requires a record.
   const claudePassthroughBody = applyReasoningRuleDirective({ ...body }, "claude");
   const translatedBody = hoistDeferredToolsForTarget(
@@ -270,7 +276,13 @@ export function buildClaudePassthroughBody({
   }
 
   if (isClaudeCodeSemanticPassthrough) {
-    normalizeSemanticMessages(translatedBody, provider, effectiveModel, isFirstPartyAnthropic);
+    normalizeSemanticMessages(
+      translatedBody,
+      provider,
+      effectiveModel,
+      isFirstPartyAnthropic,
+      forcedEffort
+    );
   } else {
     // Same guard as the CC-bridge path: only preserve tool_result blocks
     // for Anthropic-native targets. See issue #13971. This branch only runs
@@ -280,6 +292,7 @@ export function buildClaudePassthroughBody({
     // CC-bridge one rather than a change to code the issue said not to touch.
     normalizeClaudeUpstreamMessages(translatedBody, {
       preserveToolResultBlocks: targetFormat === FORMATS.CLAUDE,
+      forcedEffort,
     });
     // Marker-less Anthropic clients (e.g. Cursor) ship zero cache
     // breakpoints through pure passthrough, re-billing the full prefix

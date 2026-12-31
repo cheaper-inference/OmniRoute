@@ -71,6 +71,10 @@ export function vaultPathOverlapsDataDir(resolvedVaultPath: string): boolean {
 export const VAULT_OVERLAPS_DATA_DIR_ERROR =
   "Vault path must not be the OmniRoute data directory, a directory inside it, or a directory that contains it";
 
+function syncFailure(error: unknown): { success: false; error: string } {
+  return { success: false, error: error instanceof Error ? error.message : String(error) };
+}
+
 export async function enableObsidianVaultSync(
   vaultPath: string
 ): Promise<ObsidianSyncEnableResult> {
@@ -106,9 +110,8 @@ export async function enableObsidianVaultSync(
     setWebdavEnabled(true);
 
     return { success: true, vaultPath: resolvedPath, username, password };
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return { success: false, error: msg };
+  } catch (error: unknown) {
+    return syncFailure(error);
   }
 }
 
@@ -123,9 +126,8 @@ export async function disableObsidianVaultSync(): Promise<{ success: boolean; er
     clearWebdavPassword();
     clearWebdavEnabled();
     return { success: true };
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return { success: false, error: msg };
+  } catch (error: unknown) {
+    return syncFailure(error);
   }
 }
 

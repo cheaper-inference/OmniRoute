@@ -63,6 +63,7 @@ import {
   type ApiKeyMetadata as PolicyApiKeyMetadata,
 } from "@/shared/utils/apiKeyPolicy";
 import { persistResponsesWsCallHistory } from "./history";
+import { turnTokenLimitRefusal } from "./turnLimits";
 import { applyResponsesWsCompression } from "./compression";
 import { getComboByName } from "@/lib/db/combos";
 import { getComboModelString } from "@/lib/combos/steps";
@@ -809,6 +810,18 @@ function allowedFrom(metadata: Awaited<ReturnType<typeof metadataFor>>): string[
   return Array.isArray(allowed) && allowed.length > 0 ? allowed : null;
 }
 
+/** Pick the account for the turn, after the key's limits for the provider and model that serve it. */
+async function resolveTurnCredentials(
+  context: CodexWsRequestContext,
+  provider: string,
+  model: string,
+  op: PrepareOperation
+) {
+  const overLimit = turnTokenLimitRefusal(context.metadata?.id, provider, model);
+  if (overLimit) return { error: jsonError(429, "token_limit_exceeded", overLimit) };
+  return resolveCodexCredentials(provider, model, context.allowedConnections, op);
+}
+
 async function resolveCodexUpstreamContext(
   context: CodexWsFailure | CodexWsRequestContext,
   op: PrepareOperation
@@ -827,12 +840,7 @@ async function resolveCodexUpstreamContext(
       ),
     };
   }
-  const credentialResult = await resolveCodexCredentials(
-    provider,
-    model,
-    context.allowedConnections,
-    op
-  );
+  const credentialResult = await resolveTurnCredentials(context, provider, model, op);
   if ("error" in credentialResult) return credentialResult;
   let reasoningDecision = context.decision;
   if (!reasoningDecision) {

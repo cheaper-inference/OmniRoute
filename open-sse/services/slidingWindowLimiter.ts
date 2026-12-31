@@ -134,8 +134,8 @@ export class SlidingWindowLimiter {
     }
     if (!this.hits.has(key) && this.hits.size >= MAX_KEYS) {
       // Evict the least-recently-inserted key (Map preserves insertion order).
-      const oldest = this.hits.keys().next().value;
-      if (oldest !== undefined) this.hits.delete(oldest);
+      const oldest = this.hits.keys().next();
+      if (oldest.done === false) this.hits.delete(oldest.value);
     }
     this.hits.set(key, live);
   }

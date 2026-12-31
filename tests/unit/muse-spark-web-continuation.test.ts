@@ -7,6 +7,7 @@ import {
   __setMuseSparkFreshTokenFetcherForTesting,
 } from "../../open-sse/executors/muse-spark-web.ts";
 import { WebSocket } from "ws";
+import { getToolNonce } from "../../open-sse/translator/webTools.ts";
 
 // #12914: execute() now asks the browserPool for a fresh WS token before every
 // turn. Without this stub each test below launches (or tries to launch) a real
@@ -44,19 +45,25 @@ class MockWebSocket {
     }, 0);
   }
 
+  protected responseTexts(): string[] {
+    return ["pong"];
+  }
+
   send(data: Uint8Array | string) {
     this.sentData.push(data);
     // When a prompt frame (type 0x0d) is sent, simulate a response + close
     if (data instanceof Uint8Array && data.length > 0 && data[0] === 0x0d) {
       setTimeout(() => {
-        this.onmessage?.({
-          data: JSON.stringify({
-            type: "full",
-            response: {
-              sections: [{ view_model: { primitive: { text: "pong" } } }],
-            },
-          }),
-        });
+        for (const text of this.responseTexts()) {
+          this.onmessage?.({
+            data: JSON.stringify({
+              type: "full",
+              response: {
+                sections: [{ view_model: { primitive: { text } } }],
+              },
+            }),
+          });
+        }
         setTimeout(() => this.close(), 5);
       }, 5);
     }
@@ -530,5 +537,133 @@ test("muse-spark-web: fetch failures do not expose stack traces or source paths"
     assert.doesNotMatch(errorLogs[0], /secrets\.ts|fetchGraphql|\n/);
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+// The WS transport is already buffered. Tool-mode SSE must replay the parsed
+// completion, not expose the provider's text protocol to an agent client.
+test("muse-spark-web: streaming tool calls use indexed OpenAI deltas", async () => {
+  const tools = [
+    {
+      type: "function",
+      function: { name: "weather", parameters: { type: "object" } },
+    },
+  ];
+  const nonce = getToolNonce(tools);
+  const call = (city: string, binding = nonce) =>
+    `<tool>${JSON.stringify({ name: "weather", arguments: { city }, _nonce: binding })}</tool>`;
+  const text = `Checking.
+${call("Tokyo")}
+${call("Paris")}`;
+  class ToolWs extends MockWebSocket {
+    protected override responseTexts() {
+      // The first snapshot ends inside the first tool envelope.
+      return [text.slice(0, text.indexOf("</tool>")), text];
+    }
+  }
+  const restore = __setMuseSparkWebSocketForTesting(ToolWs as unknown as typeof WebSocket);
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("{}", { status: 200 });
+  try {
+    const result = await new MuseSparkWebExecutor().execute(
+      withConnection("conn-stream-tool", {
+        stream: true,
+        body: {
+          messages: [{ role: "user", content: "Check the weather" }],
+          tools,
+        },
+      })
+    );
+    assert.equal(result.response.status, 200);
+    assert.match(result.response.headers.get("content-type") ?? "", /text\/event-stream/);
+    const wire = await result.response.text();
+    const frames = wire.split("\n\n").filter(Boolean);
+    assert.equal(frames.at(-1), "data: [DONE]");
+    assert.doesNotMatch(wire, /<tool>|_nonce/);
+    const choices = frames.slice(0, -1).map((frame) => JSON.parse(frame.slice(6)).choices[0]);
+    assert.equal(choices[0].delta.role, "assistant");
+    assert.equal(choices.map((choice) => choice.delta.content ?? "").join(""), "Checking.");
+    const calls = choices.flatMap((choice) => choice.delta.tool_calls ?? []);
+    assert.deepEqual(
+      calls.map((c) => c.index),
+      [0, 1]
+    );
+    assert.deepEqual(
+      calls.map((c) => c.function.name),
+      ["weather", "weather"]
+    );
+    assert.deepEqual(
+      calls.map((c) => JSON.parse(c.function.arguments)),
+      [{ city: "Tokyo" }, { city: "Paris" }]
+    );
+    assert.ok(calls.every((c) => c.type === "function" && typeof c.id === "string"));
+    assert.notEqual(calls[0].id, calls[1].id);
+    assert.equal(choices.at(-1).finish_reason, "tool_calls");
+    assert.deepEqual(choices.at(-1).delta, {});
+    assert.ok(
+      choices
+        .filter((choice) => choice.delta.tool_calls)
+        .every((choice) => choice.finish_reason === null)
+    );
+    assert.equal(choices.filter((choice) => choice.finish_reason !== null).length, 1);
+    const jsonResult = await new MuseSparkWebExecutor().execute(
+      withConnection("conn-json-tool", {
+        stream: false,
+        body: { messages: [{ role: "user", content: "Check the weather" }], tools },
+      })
+    );
+    assert.equal(jsonResult.response.status, 200);
+    const [jsonChoice] = (await jsonResult.response.json()).choices;
+    assert.equal(jsonChoice.finish_reason, "tool_calls");
+    assert.deepEqual(
+      jsonChoice.message.tool_calls.map((c) => JSON.parse(c.function.arguments)),
+      [{ city: "Tokyo" }, { city: "Paris" }]
+    );
+  } finally {
+    restore();
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("muse-spark-web: streaming text and rejected tool bindings remain content", async (t) => {
+  const tools = [{ type: "function", function: { name: "weather" } }];
+  const raw = '<tool>{"name":"weather","arguments":{},"_nonce":"never-issued"}</tool>';
+  for (const fixture of [
+    { name: "plain", text: "Sunny today.", body: { tools } },
+    { name: "wrong nonce", text: raw, body: { tools } },
+    { name: "no tools", text: raw, body: {} },
+    { name: "disabled", text: raw, body: { tools, tool_choice: "none" } },
+  ]) {
+    await t.test(fixture.name, async () => {
+      class TextWs extends MockWebSocket {
+        protected override responseTexts() {
+          return [fixture.text];
+        }
+      }
+      const restore = __setMuseSparkWebSocketForTesting(TextWs as unknown as typeof WebSocket);
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = async () => new Response("{}", { status: 200 });
+      try {
+        const result = await new MuseSparkWebExecutor().execute(
+          withConnection(`conn-stream-${fixture.name}`, {
+            stream: true,
+            body: {
+              messages: [{ role: "user", content: "ping" }],
+              ...fixture.body,
+            },
+          })
+        );
+        assert.equal(result.response.status, 200);
+        const frames = (await result.response.text()).split("\n\n").filter(Boolean);
+        assert.equal(frames.at(-1), "data: [DONE]");
+        const choices = frames.slice(0, -1).map((frame) => JSON.parse(frame.slice(6)).choices[0]);
+        assert.equal(choices.map((choice) => choice.delta.content ?? "").join(""), fixture.text);
+        assert.ok(choices.every((choice) => !choice.delta.tool_calls));
+        assert.equal(choices.at(-1).finish_reason, "stop");
+      } finally {
+        restore();
+        globalThis.fetch = originalFetch;
+      }
+    });
   }
 });

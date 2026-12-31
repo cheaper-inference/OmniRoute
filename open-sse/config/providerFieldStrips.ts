@@ -52,7 +52,9 @@ export function findOffendingField(bodyText: string): string | null {
     if (field === "stream_options" && !refusesStreamOptions(bodyText)) continue;
     return field;
   }
-  return null;
+  // A structured validation error names the refused field in `loc` and can echo any text in `input`.
+  if (pydanticDetail(bodyText).length > 0) return null;
+  return REASONING_OBJECT_REFUSAL.test(bodyText) ? "reasoning" : null;
 }
 
 /**
@@ -148,6 +150,16 @@ const NON_STRIPPABLE_TOP_LEVEL_FIELDS = new Set([...NON_STRIPPABLE_PARAMS, "tool
 // auto|standard_only, so an OpenAI "flex" 422s).
 const DROPPABLE_ON_ENUM_ERROR = new Set(["service_tier"]);
 
+/** True when the gateway wants a string where `response_format.json_schema` holds an object. */
+export function isSchemaObjectRefusal(bodyText: string): boolean {
+  return pydanticDetail(bodyText).some(
+    (item) =>
+      (item?.type === "string_type" || item?.type === "type_error.str") &&
+      Array.isArray(item.loc) &&
+      item.loc.join(".") === "body.response_format.json_schema"
+  );
+}
+
 // Mistral can reject the client-side retry hint `maxRetries`. Other camelCase fields stay untouched.
 const isDroppableTopLevelName = (name: unknown): name is string =>
   typeof name === "string" &&
@@ -225,6 +237,12 @@ export const REASONING_REQUEST_FIELDS: readonly string[] = [
  *   - `model X does not support reasoning`
  */
 export const UNSUPPORTED_THINKING_RE = /does\s+not\s+support\s+(?:thinking|reasoning)\b/i;
+
+// A 400 that refuses the nested `reasoning` object by name. It needs refusal wording next to the
+// name; `reasoning.effort`, `messages.0.reasoning` and "reasoning models" do not match. The text is
+// raw JSON, so a quote after the name can carry a backslash.
+const REASONING_OBJECT_REFUSAL =
+  /(?:extra inputs are not permitted|unrecognized request arguments? supplied|(?:unsupported|unknown|unrecognized) parameters?(?:\(s\))?)\W{0,6}(?:field\W{1,4})?reasoning(?![\w-]|\.\w)(?!\s{1,4}models?\b)|(?<![\w.-])reasoning\\?['"`]?\s{0,4}:\s{0,4}extra inputs are not permitted/i;
 
 /** True when a 400 body says the model has no thinking mode at all. */
 export function isUnsupportedThinkingError(bodyText: string): boolean {

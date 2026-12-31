@@ -1,0 +1,1 @@
+- Add Fluence as an OpenAI-compatible provider: bearer API key, models under their upstream ids (`deepseek/…`, `z-ai/…`), and the live `/v1/models` catalog ([#23724](https://github.com/cheaper-inference/OmniRoute/pull/23724) — thanks @danielsdlv).

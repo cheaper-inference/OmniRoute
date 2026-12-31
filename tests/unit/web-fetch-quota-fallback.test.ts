@@ -535,3 +535,45 @@ test("auto-select reports exhausted pool after Jina insufficient balance with no
     globalThis.fetch = originalFetch;
   }
 });
+
+test("auto-select skips Epochal on 402 quota exhaustion and reports an exhausted pool", async () => {
+  await seedConnection("epochal-search");
+  const originalFetch = globalThis.fetch;
+  const hosts: string[] = [];
+  globalThis.fetch = async (url) => {
+    hosts.push(new URL(String(url)).hostname);
+    return Response.json(
+      { error: { type: "insufficient_credits", message: "Out of credits" } },
+      { status: 402 }
+    );
+  };
+  try {
+    // Firecrawl is not seeded, so Epochal is the only configured fetch provider.
+    const response = await postWebFetch({});
+    assert.equal(response.status, 429);
+    assert.ok(response.headers.get("Retry-After"));
+    assert.deepEqual(hosts, ["api.epochal.com"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("auto-select never hands epochal-search a non-markdown format", async () => {
+  await seedConnection("firecrawl");
+  await seedConnection("epochal-search");
+  const originalFetch = globalThis.fetch;
+  const hosts: string[] = [];
+  globalThis.fetch = async (url) => {
+    hosts.push(new URL(String(url)).hostname);
+    return Response.json({ error: "rate limited" }, { status: 429 });
+  };
+  try {
+    // Firecrawl supports links and gets tried; Epochal (markdown-only) must be skipped,
+    // leaving the pool exhausted at 429 rather than falling through to a 400 or an Epochal call.
+    const response = await postWebFetch({ format: "links" });
+    assert.equal(response.status, 429);
+    assert.deepEqual(hosts, ["api.firecrawl.dev"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
