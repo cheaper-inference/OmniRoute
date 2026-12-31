@@ -88,6 +88,8 @@ const TYPE_LABEL = {
 const BOT_RE = /dependabot|\[bot\]|^app\//i;
 const DEPENDABOT_RE = /^(?:app\/)?dependabot(?:-preview)?(?:\[bot\])?$/i;
 const GITHUB_NOREPLY_RE = /^(?:\d+\+)?([A-Za-z0-9-]+)@users\.noreply\.github\.com$/i;
+/** Accounts that open PRs for someone else, by lowercase login: who gets the credit instead. */
+const CREDIT_LOGINS = new Map([["keakreleasebot", "ekeane"]]);
 
 // ───────────────────────────── pure helpers (unit-tested) ─────────────────────────────
 
@@ -161,9 +163,14 @@ export function parseBlocks(text, { fixedSection = null, collapse = false } = {}
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const mentions = (b, h) => new RegExp(`@${escapeRegExp(h)}(?![A-Za-z0-9_-])`, "i").test(b);
 
+/** The login to credit for a GitHub account. */
+const creditLogin = (login) => CREDIT_LOGINS.get(login?.toLowerCase()) ?? login;
+
 /** Append `— thanks @a / @b` (or extend an existing trailing thanks group) for handles not yet mentioned. */
 export function addCredit(bullet, handles, maintainer = MAINTAINER) {
-  const hs = [...new Set(handles.filter((h) => h && h !== maintainer && !mentions(bullet, h)))];
+  const hs = [...new Set(handles.map(creditLogin))].filter(
+    (h) => h && h !== maintainer && !mentions(bullet, h)
+  );
   if (!hs.length) return bullet;
   const lines = bullet.split("\n");
   let last = lines[lines.length - 1];
@@ -346,7 +353,7 @@ export function rankAuthors(rows, limit = 25) {
     const maintainer =
       /^(?:diegosouzapw|Diego Rodrigues de Sa e Souza)$/i.test(r.authorName) ||
       /diegosouzapw/i.test(r.authorEmail ?? "");
-    const login = r.authorEmail?.match(GITHUB_NOREPLY_RE)?.[1] || r.prAuthor;
+    const login = creditLogin(r.authorEmail?.match(GITHUB_NOREPLY_RE)?.[1] || r.prAuthor);
     const identity = maintainer ? MAINTAINER : login || r.authorName;
     const normalized = identity.toLowerCase();
     if (!keys.has(normalized)) keys.set(normalized, identity);

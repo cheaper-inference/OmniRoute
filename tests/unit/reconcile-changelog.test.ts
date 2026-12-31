@@ -293,6 +293,17 @@ test("rankAuthors: credits the maintainer and GitHub commit authors under their 
   ]);
 });
 
+test("a PR opened by a shared account credits the person who wrote it", () => {
+  const rows = [
+    { authorName: "Eamonn", authorEmail: "eamonn@example.com", prAuthor: "KeakReleaseBot" },
+    { authorName: "Eamonn", authorEmail: "eamonn@example.com", prAuthor: "ekeane" },
+    { authorName: "diegosouzapw", prAuthor: "KeakReleaseBot" },
+  ];
+  assert.deepEqual(rankAuthors(rows).counts, { ekeane: 2, diegosouzapw: 1 });
+  assert.equal(addCredit("- x (#1)", ["KeakReleaseBot"]), "- x (#1) — thanks @ekeane");
+  assert.equal(addCredit("- x (#1)", ["keakreleasebot", "ekeane"]), "- x (#1) — thanks @ekeane");
+});
+
 // merge-ff (omni-queue) keeps every contributor commit; a squash leaves one per PR.
 const queueRow = (pr: number, authorName: string, prAuthor: string) => ({
   authorName,
