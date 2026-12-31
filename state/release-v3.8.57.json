@@ -3,23 +3,37 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b296",
+    "batchId": "b297",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b296-f07614bc5a08",
-    "candidateSha": "f07614bc5a080aee45e7b177d11fad8eb1044b86",
-    "baseSha": "bf49ea6b1b14af6226a1739d07235c9433dddde8",
-    "treeSha": "93342cfec186eced175f0093ffc60dd6381b55f4",
+    "candidateRef": "omni-queue/release-v3.8.57/b297-d08f832a3e48",
+    "candidateSha": "d08f832a3e48e90809010f7e5c30ae7413a28f28",
+    "baseSha": "f07614bc5a080aee45e7b177d11fad8eb1044b86",
+    "treeSha": "06389084000cd9ca1ffff1307a10c3a32177c10d",
     "prs": [
       {
-        "n": 25148,
-        "head": "7b6cccd61cf4cf4a58a59cbbdfc5e2ed4c5a6855",
-        "title": "fix(vertex): keep thinking signatures and redacted thinking in a streamed Claude reply",
+        "n": 24778,
+        "head": "18e73d8e5a7ab11209ad32c3b254923bb23085cc",
+        "title": "fix(sse): stop asking a ChatGPT account whose plan is spent",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T13:30:41Z"
+      },
+      {
+        "n": 25156,
+        "head": "2c64aa605eddacdb75f4789baaf6708dedb70b02",
+        "title": "fix(session): clear API-key membership during lazy TTL eviction",
+        "author": "mike-zentarisystems",
+        "labeledAt": "2026-12-31T13:33:32Z"
+      },
+      {
+        "n": 25179,
+        "head": "055df083d7d628f8cfc9a223553aee63775dd57f",
+        "title": "fix(api-keys): pick the most recently used key for an internal probe",
         "author": "serenity-X",
-        "labeledAt": "2026-12-31T13:25:27Z"
+        "labeledAt": "2026-12-31T13:46:13Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T13:27:09.054Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T13:51:43.967Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "70501aa8ad71c2141d086889963fc1410843cf06",
@@ -100,11 +114,24 @@
         "title": "fix(dashboard): the wizard's provider details link opens the provider page",
         "author": "serenity-X",
         "labeledAt": "2026-12-31T13:11:19Z"
+      },
+      {
+        "n": 25148,
+        "head": "7b6cccd61cf4cf4a58a59cbbdfc5e2ed4c5a6855",
+        "title": "fix(vertex): keep thinking signatures and redacted thinking in a streamed Claude reply",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T13:25:27Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "f07614bc5a080aee45e7b177d11fad8eb1044b86",
+      "ref": "omni-queue/release-v3.8.57/b296-f07614bc5a08",
+      "status": "green",
+      "startedAt": "2026-12-31T13:27:09.054Z",
+      "signatures": []
+    },
     {
       "baseSha": "bf49ea6b1b14af6226a1739d07235c9433dddde8",
       "ref": "omni-queue/release-v3.8.57/b295-bf49ea6b1b14",
@@ -167,77 +194,21 @@
       "status": "green",
       "startedAt": "2026-12-31T09:50:15.561Z",
       "signatures": []
-    },
-    {
-      "baseSha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
-      "ref": "omni-queue/release-v3.8.57/b285-241d62ae4d81",
-      "status": "green",
-      "startedAt": "2026-12-31T09:32:45.730Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 297,
-    "ciRuns": 300,
-    "landedPrs": 1314,
-    "landedBatches": 256,
+    "batchSeq": 298,
+    "ciRuns": 301,
+    "landedPrs": 1315,
+    "landedBatches": 257,
     "redBatches": 35,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T20:07:54.350Z",
-      "type": "batch-started",
-      "batchId": "b247",
-      "prs": [
-        25077
-      ],
-      "sha": "38c0355c909033e2ad96932582dca76d47a0296e",
-      "detail": "1 PR(s) on c9aa6fb96eb2; window 12; stacked on b246, compared with 167813ebcf5a",
-      "labeledAt": {
-        "25077": "2026-12-30T20:06:16Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52829964952"
-    },
-    {
-      "at": "2026-12-30T20:30:51.731Z",
-      "type": "checks-green",
-      "batchId": "b246",
-      "prs": [
-        24754,
-        24918,
-        25071,
-        25070,
-        24926,
-        24938,
-        25073
-      ],
-      "sha": "c9aa6fb96eb2296ad7aa4d9375b2bf21da5ccdc3",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52834094225"
-    },
-    {
-      "at": "2026-12-30T20:31:36.779Z",
-      "type": "land-blessed",
-      "batchId": "b246",
-      "prs": [
-        24754,
-        24918,
-        25071,
-        25070,
-        24926,
-        24938,
-        25073
-      ],
-      "sha": "c9aa6fb96eb2296ad7aa4d9375b2bf21da5ccdc3",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52834094225"
-    },
     {
       "at": "2026-12-30T20:31:39.952Z",
       "type": "landed",
@@ -3762,9 +3733,46 @@
       ],
       "sha": "f07614bc5a080aee45e7b177d11fad8eb1044b86",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52977212244"
+    },
+    {
+      "at": "2026-12-31T13:57:40.723Z",
+      "type": "land-blessed",
+      "batchId": "b296",
+      "prs": [
+        25148
+      ],
+      "sha": "f07614bc5a080aee45e7b177d11fad8eb1044b86",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52977212244"
+    },
+    {
+      "at": "2026-12-31T13:57:44.099Z",
+      "type": "landed",
+      "batchId": "b296",
+      "prs": [
+        25148
+      ],
+      "sha": "f07614bc5a080aee45e7b177d11fad8eb1044b86",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52977212244"
+    },
+    {
+      "at": "2026-12-31T13:58:28.474Z",
+      "type": "batch-started",
+      "batchId": "b298",
+      "prs": [
+        25196
+      ],
+      "sha": "ffec17f4837309667ac6721753fe0420e4a5f8a8",
+      "detail": "1 PR(s) on d08f832a3e48; window 12; stacked on b297, compared with 70501aa8ad71",
+      "labeledAt": {
+        "25196": "2026-12-31T13:51:49Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52977212244"
     }
   ],
-  "updatedAt": "2026-12-31T13:57:38.668Z",
+  "updatedAt": "2026-12-31T13:58:29.820Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3775,36 +3783,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T13:51:01.384Z",
+  "lastFullReadAt": "2026-12-31T13:57:48.272Z",
   "stack": [
     {
-      "batchId": "b297",
-      "candidateRef": "omni-queue/release-v3.8.57/b297-d08f832a3e48",
-      "candidateSha": "d08f832a3e48e90809010f7e5c30ae7413a28f28",
-      "baseSha": "f07614bc5a080aee45e7b177d11fad8eb1044b86",
+      "batchId": "b298",
+      "candidateRef": "omni-queue/release-v3.8.57/b298-ffec17f48373",
+      "candidateSha": "ffec17f4837309667ac6721753fe0420e4a5f8a8",
+      "baseSha": "d08f832a3e48e90809010f7e5c30ae7413a28f28",
       "compareSha": "70501aa8ad71c2141d086889963fc1410843cf06",
-      "treeSha": "06389084000cd9ca1ffff1307a10c3a32177c10d",
+      "treeSha": "62bd04dba62789a489662fdd9c81301c548b4e19",
       "prs": [
         {
-          "n": 24778,
-          "head": "18e73d8e5a7ab11209ad32c3b254923bb23085cc",
-          "title": "fix(sse): stop asking a ChatGPT account whose plan is spent",
+          "n": 25196,
+          "head": "c868e4052e656a610f8784ea62ffd0e9bff6c7c7",
+          "title": "chore(release): credit people instead of shared accounts in the changelog",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T13:30:41Z"
-        },
-        {
-          "n": 25156,
-          "head": "2c64aa605eddacdb75f4789baaf6708dedb70b02",
-          "title": "fix(session): clear API-key membership during lazy TTL eviction",
-          "author": "mike-zentarisystems",
-          "labeledAt": "2026-12-31T13:33:32Z"
-        },
-        {
-          "n": 25179,
-          "head": "055df083d7d628f8cfc9a223553aee63775dd57f",
-          "title": "fix(api-keys): pick the most recently used key for an internal probe",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T13:46:13Z"
+          "labeledAt": "2026-12-31T13:51:49Z"
         }
       ],
       "chainPrs": [
@@ -3891,14 +3885,31 @@
           "title": "fix(vertex): keep thinking signatures and redacted thinking in a streamed Claude reply",
           "author": "serenity-X",
           "labeledAt": "2026-12-31T13:25:27Z"
+        },
+        {
+          "n": 24778,
+          "head": "18e73d8e5a7ab11209ad32c3b254923bb23085cc",
+          "title": "fix(sse): stop asking a ChatGPT account whose plan is spent",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T13:30:41Z"
+        },
+        {
+          "n": 25156,
+          "head": "2c64aa605eddacdb75f4789baaf6708dedb70b02",
+          "title": "fix(session): clear API-key membership during lazy TTL eviction",
+          "author": "mike-zentarisystems",
+          "labeledAt": "2026-12-31T13:33:32Z"
+        },
+        {
+          "n": 25179,
+          "head": "055df083d7d628f8cfc9a223553aee63775dd57f",
+          "title": "fix(api-keys): pick the most recently used key for an internal probe",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T13:46:13Z"
         }
       ],
-      "startedAt": "2026-12-31T13:51:43.967Z",
+      "startedAt": "2026-12-31T13:58:23.629Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T13:57:38.668Z"
-  }
+  ]
 }
