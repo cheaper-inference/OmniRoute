@@ -884,6 +884,9 @@ export async function getCompressionSettings(): Promise<CompressionConfig> {
         break;
       case "sessionDedup":
       case "ccr":
+      case "grevCachingEnabled":
+        config.grevCachingEnabled = parsed === true;
+        break;
       case "contextRollover":
         applyDetailConfigUpdate(config, key, parsed);
         break;

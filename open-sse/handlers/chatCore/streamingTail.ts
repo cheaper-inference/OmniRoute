@@ -632,6 +632,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       });
     }
 
+    deps.finishRollover?.(streamResponseBody ?? clientPayload?.summary, streamUsage, ttft,
+      normalizedStreamStatus !== 200 || Boolean(streamError || _streamInterrupted));
     // Track cache token metrics for streaming responses
     if (streamUsage && typeof streamUsage === "object") {
       attachCompressionUsageReceiptAfterAnalytics(streamUsage as Record<string, unknown>, "stream");
@@ -649,7 +651,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       provider,
       effectiveModel,
       calibrationEstimatedInputTokens,
-      streamUsage
+      streamUsage,
+      (deps.gatewayRetrieval?.attempts > 0 || deps.gatewayRetrieval?.rounds > 0)
     );
     recordStreamingUsageStats(streamUsage, {
       provider,
