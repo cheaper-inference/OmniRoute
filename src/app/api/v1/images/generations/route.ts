@@ -50,7 +50,7 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 
 import { getComboByName } from "@/lib/db/combos";
 import { getAllCustomModels } from "@/lib/db/models";
-import { resolveProxyForConnection } from "@/lib/db/settings";
+import { safeResolveProxy } from "@/sse/handlers/chatHelpers";
 import { resolveImageRouteModel } from "@/lib/images/imageRouteModel";
 import { retiredProviderResponse } from "@/app/api/v1/_shared/retiredProvider";
 import { preferCodexNativeImageModel } from "@/lib/images/codexNativeImageModel";
@@ -513,15 +513,6 @@ async function postHandler(request, _context) {
         !matchesRosebudPin(rosebudPinned, attemptCredentials?.connectionId)
       )
         return { success: false, status: 409, error: "Original Rosebud account is unavailable" };
-      let proxyInfo = null;
-      if (attemptCredentials?.connectionId) {
-        try {
-          proxyInfo = await resolveProxyForConnection(attemptCredentials.connectionId);
-        } catch {
-          log.debug("PROXY", `Failed to resolve proxy for image provider: ${provider}`);
-        }
-      }
-
       const generateImage = () =>
         runImageRequestWithAccounting(
           {
@@ -567,16 +558,19 @@ async function postHandler(request, _context) {
         );
 
       return attemptCredentials?.connectionId
-        ? runWithProxyContext(proxyInfo?.proxy || null, generateImage).catch((err: any) => ({
-            success: false,
-            status: err.statusCode || 500,
-            // Hard Rule #12 (#15159 wave 1.2): sanitize where the raw value is
-            // captured. The response below already goes through `errorResponse`,
-            // which sanitizes internally, but the gate judges per LINE and cannot
-            // see through the downstream builder — so without this the site stayed
-            // frozen in KNOWN_MISSING_ERROR_HELPER.
-            error: sanitizeErrorMessage(err.message),
-          }))
+        ? // Same proxy rule as chat: a lookup that fails ends the call, it never goes out direct.
+          safeResolveProxy(attemptCredentials.connectionId)
+            .then((info) => runWithProxyContext(info?.proxy || null, generateImage))
+            .catch((err: any) => ({
+              success: false,
+              status: err.statusCode || 500,
+              // Hard Rule #12 (#15159 wave 1.2): sanitize where the raw value is
+              // captured. The response below already goes through `errorResponse`,
+              // which sanitizes internally, but the gate judges per LINE and cannot
+              // see through the downstream builder — so without this the site stayed
+              // frozen in KNOWN_MISSING_ERROR_HELPER.
+              error: sanitizeErrorMessage(err.message),
+            }))
         : generateImage();
     },
   });
