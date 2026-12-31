@@ -128,6 +128,20 @@ export function applyAutomaticDisableMarker(
   return { ...asRecord(providerSpecificData), [AUTO_DISABLED_AT_KEY]: now };
 }
 
+/**
+ * Keep the recorded reason a connection is off when an activation is refused for a
+ * reason of its own. A refused activation must not also erase the marker that makes
+ * the refusal recoverable, or a later automatic path could switch it back on.
+ */
+export function keepDisableMarkers(existing: unknown, next: unknown): JsonRecord {
+  const kept = asRecord(next);
+  const previous = asRecord(existing);
+  for (const key of [OPERATOR_DISABLED_AT_KEY, BAN_DISABLED_AT_KEY, AUTO_DISABLED_AT_KEY]) {
+    if (!hasMarker(kept, key) && hasMarker(previous, key)) kept[key] = previous[key];
+  }
+  return kept;
+}
+
 /** True when the permanent-ban auto-disable switched the connection off. */
 export function isBanDisabled(connection: { providerSpecificData?: unknown }): boolean {
   return hasMarker(connection.providerSpecificData, BAN_DISABLED_AT_KEY);

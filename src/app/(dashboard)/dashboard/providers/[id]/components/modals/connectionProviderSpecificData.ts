@@ -34,6 +34,7 @@ type FormData = QuotaScrapingFieldValues &
     ccCompatibleRedactThinking: boolean;
     ccCompatibleSummarizeThinking: boolean;
     commandCodeZdrEnabled?: boolean;
+    loggingEnabled?: boolean;
     endpointMode?: ByteplusEndpointMode;
     consoleApiKey: string;
     customUserAgent: string;
@@ -165,6 +166,8 @@ export function buildAddProviderSpecificData(options: {
   if (provider === "command-code" && formData.commandCodeZdrEnabled === true) {
     data.zdrEnabled = true;
   }
+  // Per-connection Logging toggle: only persist noLog when explicitly off.
+  assignConnectionLogging(formData, data, false);
   assignQuotaScrapingProviderData(provider, formData, data);
   if (isGooglePse && formData.cx.trim()) data.cx = formData.cx.trim();
   if (provider === "aws-polly") {
@@ -203,6 +206,16 @@ function assignCommandCodeZdrOnEdit(
   target: ProviderSpecificData
 ): void {
   if (provider === "command-code") target.zdrEnabled = formData.commandCodeZdrEnabled === true;
+}
+
+/** Shared by the add and edit paths. `edit` writes an explicit boolean so the PUT merge can turn Logging back on. */
+function assignConnectionLogging(
+  formData: FormData,
+  target: ProviderSpecificData,
+  edit: boolean
+): void {
+  const off = formData.loggingEnabled === false;
+  if (edit || off) target.noLog = off;
 }
 
 export function assignMistralVibeConnectionData(
@@ -318,11 +331,16 @@ export function assignEditApiKeyProviderSpecificData(options: {
     excludedModels: parseExcludedModelsForEdit(o.formData.excludedModels),
     customUserAgent: o.formData.customUserAgent.trim(),
     ...o.openRouterPreset.getPatch(),
-    ...(o.formData.passthroughModels ? { passthroughModels: true } : {}),
+    // An explicit `false` overrides the provider's own per-model default, so it is written only
+    // to switch off a stored `true` (an omitted key would keep it).
+    ...(o.formData.passthroughModels || o.target.passthroughModels === true
+      ? { passthroughModels: o.formData.passthroughModels === true }
+      : {}),
   });
   assignProviderAuthEditFields(o.provider, o.formData, o.target, o.isGooglePse);
   assignProviderEndpointEditFields(o);
   assignCommandCodeZdrOnEdit(o.provider, o.formData, o.target);
+  assignConnectionLogging(o.formData, o.target, true);
   assignQuotaScrapingProviderData(o.provider, o.formData, o.target);
   assignValidationSettingsOnEdit(o);
   if (o.isAntigravityFamily) o.target.projectId = o.trimmedCloudCodeProjectId || null;

@@ -1,0 +1,1 @@
+- OAuth logins: when one login refreshed twice within a minute, a request that still held the first token could save it over the newer login, and the account later asked for a new sign-in. Such a request now gets the newer login. (#25053)

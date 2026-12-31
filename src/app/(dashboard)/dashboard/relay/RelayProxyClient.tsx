@@ -88,28 +88,38 @@ export default function RelayProxyClient() {
     }
   };
 
-  const toggleToken = async (id: string, enabled: boolean) => {
+  /** True when the server made the change. Otherwise says that it did not, and why. */
+  const changeToken = async (id: string, init: RequestInit, failed: string): Promise<boolean> => {
+    let reason = "";
     try {
-      await fetch(`/api/relay/tokens/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled }),
-      });
-      void fetchTokens();
+      const res = await fetch(`/api/relay/tokens/${id}`, init);
+      if (res.ok) return true;
+      reason = extractApiErrorMessage(await res.json(), "");
     } catch {
-      addNotification({ type: "error", message: t("toggleFailed") });
+      // No answer, or one without a body: the notice says only what failed.
     }
+    addNotification(
+      reason
+        ? { type: "error", title: failed, message: reason }
+        : { type: "error", message: failed }
+    );
+    return false;
+  };
+
+  const toggleToken = async (id: string, enabled: boolean) => {
+    const init = {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled }),
+    };
+    if (await changeToken(id, init, t("toggleFailed"))) void fetchTokens();
   };
 
   const deleteToken = async (id: string) => {
     if (!(await requestConfirm(t("deleteConfirm")))) return;
-    try {
-      await fetch(`/api/relay/tokens/${id}`, { method: "DELETE" });
-      addNotification({ type: "success", message: t("deleted") });
-      void fetchTokens();
-    } catch {
-      addNotification({ type: "error", message: t("deleteFailed") });
-    }
+    if (!(await changeToken(id, { method: "DELETE" }, t("deleteFailed")))) return;
+    addNotification({ type: "success", message: t("deleted") });
+    void fetchTokens();
   };
 
   return (

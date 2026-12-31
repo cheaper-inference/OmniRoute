@@ -1,0 +1,1 @@
+- **OpenCode:** when every account has its own proxy and all of them fail, the request now fails. Before, it was sent once more without these proxies. ([#25123](https://github.com/cheaper-inference/OmniRoute/pull/25123))

@@ -265,3 +265,19 @@ test("convertOpenAIContentToParts accepts the camelCase mediaResolution key on b
     level: "MEDIA_RESOLUTION_MEDIUM",
   });
 });
+
+test("convertOpenAIContentToParts reads image_url given as a plain string", () => {
+  const parts = gemini.convertOpenAIContentToParts([
+    { type: "image_url", image_url: "data:image/png;base64,iVBORw0KGgo=" },
+  ]);
+  assert.deepEqual(parts, [{ inlineData: { mimeType: "image/png", data: "iVBORw0KGgo=" } }]);
+});
+
+test("convertOpenAIContentToParts sends a plain-string http image_url as fileData", () => {
+  const parts = gemini.convertOpenAIContentToParts([
+    { type: "image_url", image_url: "https://example.com/image.jpg" },
+  ]);
+  assert.deepEqual(parts, [
+    { fileData: { fileUri: "https://example.com/image.jpg", mimeType: "image/jpeg" } },
+  ]);
+});

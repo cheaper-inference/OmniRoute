@@ -7,7 +7,9 @@ description: "Report cache-read input tokens and incomplete historical measureme
 
 The active `/dashboard/analytics` input KPI and model table show provider-reported cache-read
 input tokens beneath total input tokens. The analytics response exposes `cachedInputTokens` and
-`cachedInputTokensComplete` on its summary and model rows. The legacy usage-statistics component
+`cachedInputTokensComplete` on its summary and model rows. The summary also carries
+`unclassifiedInputTokens`, the exact input on requests that reported no cache reads, only when every
+row in the window can prove its share. The legacy usage-statistics component
 also retains its overview/model/account display for existing integrations. These tokens are
 already part of input usage: do not add the cached value to the input total. Cache writes and
 OmniRoute response-cache hits are separate measurements.

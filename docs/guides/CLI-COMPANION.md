@@ -6,6 +6,8 @@ lastUpdated: 2026-09-22
 
 # CLI Companion
 
+For local patches and pull requests, see [Review Git patches and GitHub pull requests in the terminal](./CLI-REVIEW.md).
+
 The CLI Code dashboard includes a copy-only companion for the executable CLI
 targets supported by this OmniRoute version. It does not start a process, write
 configuration, test inference or send credentials to the clipboard.

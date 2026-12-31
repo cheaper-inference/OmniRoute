@@ -67,6 +67,8 @@ export interface ImageComboDispatchResult {
   data?: unknown;
   status?: number;
   error?: unknown;
+  /** Stop on a potentially billed job, regardless of HTTP status. */
+  stopFallback?: boolean;
   /** Set not-submitted only for a verified rejection before an image upload or edit submission. */
   submissionState?: "not-submitted" | "ambiguous" | "definitive-failure";
 }
@@ -76,7 +78,8 @@ export interface ImageComboDispatchResult {
  * - `success`: a target produced an image; `data` is the handler payload.
  * - `terminal`: a target failed with a terminal status (400/401/403); the caller
  *   should surface it as a hard error and stop.
- * - `exhausted`: every target was skipped or failed non-terminally.
+ * - `exhausted`: every target was skipped or failed non-terminally, or the client
+ *   cancelled the request (`lastError` is then {@link ABORTED}).
  */
 export type RunImageComboTargetsResult =
   | { outcome: "success"; provider: string; model: string; data: unknown; fallbackCount: number }
@@ -87,7 +90,12 @@ export type RunImageComboTargetsResult =
       lastError: { status: number; error: string } | null;
     };
 
+/** What a cancelled request reports, unless the running target already ended the combo. */
+const ABORTED = { status: 499, error: "Request aborted" };
+
 export interface RunImageComboTargetsOptions<T extends ImageComboTarget> {
+  /** The client's signal. Once it aborts, no other target is started. */
+  signal?: AbortSignal | null;
   /** Map a target to its `{ provider, model }`. An empty provider skips the target. */
   resolveProvider: (target: T) => { provider: string | null; model: string | null };
   /** Resolve credentials for a target. Throwing is treated as a transient skip. */
@@ -146,6 +154,10 @@ function isQuotaOnlyFallbackTerminal(
   if (classification === "blocked") return true;
   return !localRejection && classification !== "quota";
 }
+/** A multi-image job that may have been submitted: another target could be billed twice. */
+function isAmbiguousImageBatch(result: ImageComboDispatchResult, requested = 1): boolean {
+  return result.submissionState === "ambiguous" && requested > 1;
+}
 /** Preserve ordinary fallback while disallowing unsafe transitions into or out of Agnes. */
 function classifyImageComboFailure<T extends ImageComboTarget>(
   result: ImageComboDispatchResult,
@@ -156,6 +168,7 @@ function classifyImageComboFailure<T extends ImageComboTarget>(
   opts: RunImageComboTargetsOptions<T>,
   agnesBlocked: boolean
 ): { terminal: boolean; agnesBlocked: boolean } {
+  if (result.stopFallback) return { terminal: true, agnesBlocked };
   let remaining = laterTargets.map((candidate) => ({
     target: candidate,
     provider: opts.resolveProvider(candidate).provider,
@@ -174,7 +187,7 @@ function classifyImageComboFailure<T extends ImageComboTarget>(
   const localRejection = agnesStep && isLocalImageRejection(result);
   const status = result.status || 500;
   const terminal =
-    (result.submissionState === "ambiguous" && (opts.requestedImageCount ?? 1) > 1) ||
+    isAmbiguousImageBatch(result, opts.requestedImageCount) ||
     isTerminalMediaFailure({
       // A proven local proxy rejection is account-specific.
       status: status === 503 && localRejection ? 400 : status,
@@ -196,7 +209,8 @@ function classifyImageComboFailure<T extends ImageComboTarget>(
  *  - a 400/401/403 from an actual dispatch attempt advances only when a later
  *    target uses a distinct provider/account; otherwise it is terminal;
  *  - any other dispatch failure (429/5xx) is non-terminal (try the next target);
- *  - the first success wins.
+ *  - the first success wins;
+ *  - a cancelled request starts no other target: it could bill an image nobody awaits.
  *
  * The only generation-vs-edit differences are injected via `resolveProvider`,
  * `resolveCredentials`, and `dispatch`, so both routes share one loop (#12547).
@@ -205,13 +219,14 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
   targets: T[],
   opts: RunImageComboTargetsOptions<T>
 ): Promise<RunImageComboTargetsResult> {
+  const { signal } = opts;
   const isRateLimited = opts.isRateLimited ?? isAllRateLimitedCredentials;
   const failureLabel = opts.failureLabel ?? "Image generation failed";
   let lastError: { status: number; error: string } | null = null;
   let fallbackCount = 0;
   let agnesBlocked = false;
 
-  for (let targetIndex = 0; targetIndex < targets.length; targetIndex += 1) {
+  for (let targetIndex = 0; targetIndex < targets.length && !signal?.aborted; targetIndex += 1) {
     const target = targets[targetIndex];
     const { provider, model } = opts.resolveProvider(target);
     if (!provider) {
@@ -259,6 +274,8 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
       continue;
     }
 
+    // Selecting the account can take a while, and not every provider receives the signal.
+    if (signal?.aborted) break;
     const result = await opts.dispatch({ target, provider, model: model ?? "", credentials });
 
     if (result.success) {
@@ -294,7 +311,7 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
     fallbackCount += 1;
   }
 
-  return { outcome: "exhausted", fallbackCount, lastError };
+  return { outcome: "exhausted", fallbackCount, lastError: signal?.aborted ? ABORTED : lastError };
 }
 
 /** Credentials for one image combo target, honouring the key scope and the target's account pin. */
@@ -444,6 +461,7 @@ export async function executeImageCombo(
   //    loop; generation only injects its own dispatch (handleImageGeneration) so
   //    /v1/images/edits can reuse the exact same iteration semantics (#12547).
   const run = await runImageComboTargets(imageTargets, {
+    signal: auth.request?.signal,
     // Agnes was already a generation target before native reference edits.
     // Keep generation recovery unchanged; the quota-only gate is opt-in for
     // edit plans that introduce a newly reachable Agnes reference target.
