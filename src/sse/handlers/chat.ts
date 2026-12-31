@@ -276,6 +276,7 @@ import {
 import {
   canReusePreselectedChatCredentials,
   getChatCredentialExclusions,
+  keepPreselectedOfProvider,
   modelAvailabilitySelectionOptions,
   selectChatCredentials,
 } from "./chatCredentialSelection.ts";
@@ -2295,7 +2296,10 @@ async function handleSingleModelChat(
   };
   const occupancySessionKey =
     runtimeOptions.sessionAffinityKey ?? runtimeOptions.sessionId ?? `request:${randomUUID()}`;
-  let initialPreselectedCredentials = runtimeOptions.preselectedCredentials;
+  let initialPreselectedCredentials = await keepPreselectedOfProvider(
+    runtimeOptions.preselectedCredentials,
+    provider
+  );
   // revokedCredentialFailover (opt-in; absent or "any-account" changes nothing): a
   // revocation-class 401 earlier in this request closes that account and, by the provider's
   // mode, its workspace siblings or every other account of the provider.
