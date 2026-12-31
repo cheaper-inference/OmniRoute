@@ -55,10 +55,15 @@ export default function CodexPingNowButton({
       const response = await fetch(`/api/providers/${encodeURIComponent(connectionId)}/ping`, {
         method: "POST",
       });
-      const data = await response.json().catch(() => ({}));
-      if (typeof data?.reason === "string") reason = data.reason;
-      if (response.ok && ["succeeded", "failed", "skipped"].includes(data?.status)) {
-        status = data.status;
+      const data: unknown = await response.json().catch(() => ({}));
+      if (typeof data === "object" && data !== null) {
+        if ("reason" in data && typeof data.reason === "string") reason = data.reason;
+        if (response.ok && "status" in data) {
+          const value = data.status;
+          if (value === "succeeded" || value === "failed" || value === "skipped") {
+            status = value;
+          }
+        }
       }
     } catch {
       // Network failure: keep the generic failed message.

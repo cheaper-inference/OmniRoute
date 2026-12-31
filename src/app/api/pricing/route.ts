@@ -3,34 +3,54 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import {
   getPricing,
   getPricingWithSources,
+  getUpstreamPricing,
   updatePricing,
   resetPricing,
   resetAllPricing,
 } from "@/lib/db/settings";
-import { updatePricingSchema } from "@/shared/validation/schemas";
+import { diffPricingRows, listPricingRows } from "@/lib/pricingRows";
+import { pricingRowsQuerySchema, updatePricingSchema } from "@/shared/validation/schemas";
 import {
   formatValidationMessage,
   isValidationFailure,
   validateBody,
 } from "@/shared/validation/helpers";
 
+/** The rows a filtered request asked for, or null when it wants the whole table. */
+async function readPricingRows(searchParams: URLSearchParams) {
+  const wantsDiff = searchParams.get("diff") === "true";
+  if (!wantsDiff && !["provider", "model", "limit"].some((name) => searchParams.has(name))) {
+    return null;
+  }
+  const { limit, ...filter } = pricingRowsQuerySchema.parse(Object.fromEntries(searchParams));
+  const { pricing, sourceMap } = await getPricingWithSources();
+  if (wantsDiff) {
+    return { diff: diffPricingRows(pricing, sourceMap, await getUpstreamPricing(), filter) };
+  }
+  return { items: listPricingRows(pricing, sourceMap, filter).slice(0, limit) };
+}
+
 /**
  * GET /api/pricing
  * Get current pricing configuration (merged user + defaults)
+ * Query params (optional): ?provider=xxx&model=yyy&limit=50 returns { items } with one row per
+ * model, ?diff=true[&model=yyy] returns { diff } with the prices the user changed
  */
 export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
   try {
-    const includeSources = new URL(request.url).searchParams.get("includeSources") === "1";
-    if (includeSources) {
+    const { searchParams } = new URL(request.url);
+    if (searchParams.get("includeSources") === "1") {
       return NextResponse.json(await getPricingWithSources());
     }
+    const rows = await readPricingRows(searchParams);
+    if (rows) return NextResponse.json(rows);
 
     const pricing = await getPricing();
     return NextResponse.json(pricing);
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Error fetching pricing:", error);
     return NextResponse.json({ error: "Failed to fetch pricing" }, { status: 500 });
   }
@@ -41,11 +61,11 @@ export async function GET(request: Request) {
  * Update pricing configuration
  * Body: { provider: { model: { input: number, output: number, cached: number, ... } } }
  */
-export async function PATCH(request) {
+export async function PATCH(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
-  let rawBody;
+  let rawBody: unknown;
   try {
     rawBody = await request.json();
   } catch {
@@ -77,7 +97,7 @@ export async function PATCH(request) {
 
     const updatedPricing = await updatePricing(body);
     return NextResponse.json(updatedPricing);
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Error updating pricing:", error);
     return NextResponse.json({ error: "Failed to update pricing" }, { status: 500 });
   }
@@ -88,7 +108,7 @@ export async function PATCH(request) {
  * Reset pricing to defaults
  * Query params: ?provider=xxx&model=yyy (optional)
  */
-export async function DELETE(request) {
+export async function DELETE(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
@@ -110,7 +130,7 @@ export async function DELETE(request) {
 
     const pricing = await getPricing();
     return NextResponse.json(pricing);
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Error resetting pricing:", error);
     return NextResponse.json({ error: "Failed to reset pricing" }, { status: 500 });
   }

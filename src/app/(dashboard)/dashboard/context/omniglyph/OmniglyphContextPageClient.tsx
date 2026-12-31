@@ -13,10 +13,10 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Card from "@/shared/components/Card";
 import Toggle from "@/shared/components/Toggle";
-import Button from "@/shared/components/Button";
 import Badge from "@/shared/components/Badge";
 import Select from "@/shared/components/Select";
 import { PageHeader as KitPageHeader } from "@omniroute/ui-kit/page-header";
+import CompressionLoadErrorCard from "../CompressionLoadErrorCard";
 import { SAMPLE_BEFORE_TEXT, SAMPLE_PAGE_PNG_DATA_URI, SAMPLE_METRICS } from "./sampleData";
 
 interface CompressionConfigLite {
@@ -254,25 +254,6 @@ function EnableCard(props: {
   );
 }
 
-// Shown in place of the controls while the settings load has failed: a save built from the
-// defaults would write over the stored engines row.
-function LoadErrorCard(props: { onRetry: () => void }) {
-  const t = useTranslations("settings");
-  const tCommon = useTranslations("common");
-  return (
-    <Card className="p-6">
-      <div className="flex items-center justify-between gap-4">
-        <p role="alert" className="text-sm text-error">
-          {t("compressionTitle")}: {tCommon("failedToLoad")}
-        </p>
-        <Button size="sm" variant="secondary" onClick={props.onRetry}>
-          {t("retry")}
-        </Button>
-      </div>
-    </Card>
-  );
-}
-
 export default function OmniglyphContextPageClient() {
   const [enabled, setEnabled] = useState(false);
   const [profile, setProfile] = useState<ProfileId>("aggressive");
@@ -375,7 +356,7 @@ export default function OmniglyphContextPageClient() {
 
   if (loadFailed) {
     return (
-      <LoadErrorCard
+      <CompressionLoadErrorCard
         onRetry={() => {
           setLoading(true);
           setLoadAttempt((attempt) => attempt + 1);

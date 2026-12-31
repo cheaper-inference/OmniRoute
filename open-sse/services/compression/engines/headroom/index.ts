@@ -25,7 +25,7 @@
  * supply-chain risk, ≥30% savings on typical homogeneous arrays already met).
  */
 
-import { createCompressionStats } from "../../stats.ts";
+import { compressedMessageResult, compressWithStepConfig } from "../messageEngine.ts";
 import type {
   CompressionEngine,
   CompressionEngineApplyOptions,
@@ -140,27 +140,16 @@ export const headroomEngine: CompressionEngine = {
       return { body, compressed: false, stats: null };
     }
 
-    const newBody: Record<string, unknown> = {
-      ...body,
-      messages: crushedMessages,
-    };
-
-    const durationMs = Math.round(performance.now() - start);
-    const stats = createCompressionStats(
+    return compressedMessageResult(
       body,
-      newBody,
-      "stacked",
-      ["headroom-smartcrusher"],
-      ["tabular-compaction"],
-      durationMs
+      crushedMessages,
+      start,
+      "headroom-smartcrusher",
+      "tabular-compaction"
     );
-
-    return { body: newBody, compressed: true, stats };
   },
 
-  compress(body: Record<string, unknown>, config?: Record<string, unknown>): CompressionResult {
-    return this.apply(body, { stepConfig: config ?? {} });
-  },
+  compress: compressWithStepConfig,
 
   getConfigSchema(): EngineConfigField[] {
     return HEADROOM_SCHEMA;

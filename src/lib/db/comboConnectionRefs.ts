@@ -28,6 +28,10 @@ function isPlainStep(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function isScopeList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 export interface PruneDeletedComboConnectionRefsResult<T> {
   steps: T[];
   changed: boolean;
@@ -45,11 +49,13 @@ export function pruneDeletedComboConnectionRefs<T>(
     if (!isPlainStep(step)) return step;
 
     const allowlist = step.allowedConnectionIds;
-    if (!Array.isArray(allowlist)) return step;
+    if (!isScopeList(allowlist)) return step;
 
     // Non-string entries are not connection ids; they are dropped rather than
     // left for the scope filter to compare against nothing.
-    const surviving = allowlist.filter((id) => typeof id === "string" && !deleted.has(id));
+    const surviving = allowlist.filter(
+      (id): id is string => typeof id === "string" && !deleted.has(id)
+    );
     if (surviving.length === allowlist.length) return step;
 
     if (surviving.length === 0) {
@@ -61,7 +67,7 @@ export function pruneDeletedComboConnectionRefs<T>(
     }
 
     changed = true;
-    return { ...step, allowedConnectionIds: surviving } as T;
+    return { ...step, allowedConnectionIds: surviving };
   });
 
   return { steps: changed ? pruned : [...steps], changed };

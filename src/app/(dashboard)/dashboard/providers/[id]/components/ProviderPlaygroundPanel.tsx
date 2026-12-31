@@ -23,17 +23,6 @@ import { providerText } from "../providerPageHelpers";
 import { resolvePlaygroundKinds } from "./playgroundKinds";
 import type { JSX } from "react";
 
-export const MEDIA_SERVICE_KINDS: ServiceKind[] = [
-  "embedding",
-  "image",
-  "tts",
-  "stt",
-  "webSearch",
-  "webFetch",
-  "video",
-  "music",
-];
-
 export function renderKindPanel(kind: ServiceKind, providerId: string): JSX.Element | null {
   switch (kind) {
     case "llm":

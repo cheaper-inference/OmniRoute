@@ -463,6 +463,47 @@ for (const status of [401, 403]) {
   });
 }
 
+// Outcrawl lists 402, 403 and 429 for a read and does not say which one ends the monthly credits.
+for (const status of [402, 403, 429]) {
+  test(`auto-select moves from Outcrawl to fastCRW on ${status}`, async () => {
+    await seedConnection("outcrawl");
+    await seedConnection("fastcrw");
+    const calls: string[] = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+      const host = new URL(String(url)).hostname;
+      calls.push(host);
+      if (host.endsWith("outcrawl.ai")) {
+        return Response.json({ message: "monthly credits used up" }, { status });
+      }
+      return Response.json({ success: true, data: { markdown: "page text" } });
+    };
+    try {
+      const response = await postWebFetch({});
+      const body = await readJson(response);
+      assert.equal(response.status, 200, body.error?.message);
+      assert.equal(body.provider, "fastcrw");
+      assert.equal(body.content, "page text");
+      assert.equal(calls.length, 2, calls.join(" "));
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+}
+
+test("a fastCRW account without credits counts as an exhausted pool", async () => {
+  await seedConnection("fastcrw");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    Response.json({ success: false, error: "Credits exhausted" }, { status: 402 });
+  try {
+    assert.equal((await postWebFetch({})).status, 429);
+    assert.equal((await postWebFetch({ provider: "fastcrw" })).status, 402);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("explicit Jina insufficient balance does not silently choose another provider", async () => {
   await seedConnection("jina-reader");
   await seedConnection("tavily-search");
@@ -490,6 +531,48 @@ test("auto-select reports exhausted pool after Jina insufficient balance with no
     const response = await postWebFetch({});
     assert.equal(response.status, 429);
     assert.ok(response.headers.get("Retry-After"));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("auto-select skips Epochal on 402 quota exhaustion and reports an exhausted pool", async () => {
+  await seedConnection("epochal-search");
+  const originalFetch = globalThis.fetch;
+  const hosts: string[] = [];
+  globalThis.fetch = async (url) => {
+    hosts.push(new URL(String(url)).hostname);
+    return Response.json(
+      { error: { type: "insufficient_credits", message: "Out of credits" } },
+      { status: 402 }
+    );
+  };
+  try {
+    // Firecrawl is not seeded, so Epochal is the only configured fetch provider.
+    const response = await postWebFetch({});
+    assert.equal(response.status, 429);
+    assert.ok(response.headers.get("Retry-After"));
+    assert.deepEqual(hosts, ["api.epochal.com"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("auto-select never hands epochal-search a non-markdown format", async () => {
+  await seedConnection("firecrawl");
+  await seedConnection("epochal-search");
+  const originalFetch = globalThis.fetch;
+  const hosts: string[] = [];
+  globalThis.fetch = async (url) => {
+    hosts.push(new URL(String(url)).hostname);
+    return Response.json({ error: "rate limited" }, { status: 429 });
+  };
+  try {
+    // Firecrawl supports links and gets tried; Epochal (markdown-only) must be skipped,
+    // leaving the pool exhausted at 429 rather than falling through to a 400 or an Epochal call.
+    const response = await postWebFetch({ format: "links" });
+    assert.equal(response.status, 429);
+    assert.deepEqual(hosts, ["api.firecrawl.dev"]);
   } finally {
     globalThis.fetch = originalFetch;
   }

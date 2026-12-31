@@ -25,6 +25,7 @@ import {
   type PreDispatchExclusion,
 } from "./pinRecovery.ts";
 import { buildContextBudgetResponse } from "./budgetExhaustion.ts";
+import { isRefusedByQuotaShare, noteQuotaShareRefusal } from "./quotaShareRefusal.ts";
 import { formatExhaustedConnectionKey } from "./comboDiagFormat.ts";
 import { recordRoundRobinRequest, roundRobinExhaustedResponse } from "./roundRobinExhaustion.ts";
 import { recordComboRequest, recordPersistedSkipBypass } from "../comboMetrics.ts";
@@ -699,7 +700,9 @@ export async function handleRoundRobinCombo({
   // provider are skipped to avoid the cascade through N same-provider targets.
   const exhaustedProviders = new Set<string>();
   const exhaustedConnections = new Set<string>();
+  const opencodeGoPlanLimitedConnections = new Set<string>();
   const transientRateLimitedProviders = new Set<string>();
+  const quotaShareRefusals = new Set<string>();
   const rejectedModelKeys = new Set<string>(); // same-model targets after a request-scoped refusal
 
   // Try each model starting from the round-robin target
@@ -807,7 +810,8 @@ export async function handleRoundRobinCombo({
       const exhaustedSkip = getExhaustedTargetSkipReason(
         target,
         exhaustedProviders,
-        exhaustedConnections
+        exhaustedConnections,
+        opencodeGoPlanLimitedConnections
       );
       if (exhaustedSkip) {
         trace.skip(target, modelStr, "request_exhaustion");
@@ -821,6 +825,13 @@ export async function handleRoundRobinCombo({
           undefined,
           target
         );
+        fallbackCount++;
+        continue;
+      }
+
+      if (isRefusedByQuotaShare(target, quotaShareRefusals)) {
+        trace.skip(target, modelStr, "request_exhaustion");
+        log.info("COMBO-RR", `Skipping ${modelStr}: Quota Share refused its connection`);
         fallbackCount++;
         continue;
       }
@@ -960,6 +971,8 @@ export async function handleRoundRobinCombo({
             }),
             rrSafetyPromise,
           ]);
+          // No provider was called when Quota Share refused this key first: not an attempt (#24540).
+          if (noteQuotaShareRefusal(result, target, quotaShareRefusals)) globalAttempts--;
           if (preContentTransportRecovery && signal?.aborted) {
             releaseRejectedQualityResponse(result, result);
             return errorResponse(499, "Client disconnected");
@@ -1411,7 +1424,12 @@ export async function handleRoundRobinCombo({
             isTokenLimitBreach,
             allAccountsRateLimited: isAllAccountsRateLimited,
             requestScopedFailure: scopedFailure,
-            sets: { exhaustedProviders, exhaustedConnections, transientRateLimitedProviders },
+            sets: {
+              exhaustedProviders,
+              exhaustedConnections,
+              transientRateLimitedProviders,
+              opencodeGoPlanLimitedConnections,
+            },
             log,
             tag: "COMBO-RR",
             exhaustedLogLevel: "debug",

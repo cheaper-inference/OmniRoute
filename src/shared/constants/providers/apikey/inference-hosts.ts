@@ -227,21 +227,20 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     freeNote: "API inference requires a payment card or prepayment (checked 2026-11-27).",
     apiHint: "Add a payment card or prepay in the DeepInfra console before calling the API.",
   },
-  "lambda-ai": {
-    id: "lambda-ai",
+  telnyx: {
+    id: "telnyx",
     serviceKinds: ["llm"],
-    alias: "lambda",
-    name: "Lambda AI",
-    icon: "bolt",
-    color: "#7C3AED",
-    textIcon: "LA",
-    website: "https://lambda.ai",
+    alias: "telnyx",
+    name: "Telnyx",
+    icon: "hub",
+    color: "#00E3AA",
+    textIcon: "TX",
+    passthroughModels: true,
+    website: "https://telnyx.com",
     hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "Lambda sunset its Inference API on 2025-09-25 (deeptalk.lambda.ai forum notice); api.lambda.ai no longer resolves (checked 2026-12-07).",
+    apiHint:
+      "Create an API key at https://portal.telnyx.com/#/app/api-keys. " +
+      "OpenAI-compatible API at https://api.telnyx.com/v2/ai/openai.",
   },
   runcrate: {
     id: "runcrate",

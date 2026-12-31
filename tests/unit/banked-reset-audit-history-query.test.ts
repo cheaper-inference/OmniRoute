@@ -12,6 +12,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type {
+  BankedResetHistoryData,
+  BankedResetHistoryEntry,
+} from "../../src/app/(dashboard)/dashboard/settings/components/useBankedResetAutoApply.ts";
 import type { SqliteAdapter } from "../../src/lib/db/adapters/types.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-banked-reset-history-"));
@@ -91,6 +95,31 @@ function planOf(read: { sql: string; params: unknown[] }): string[] {
       .all(...read.params) as { detail: string }[]
   ).map((row) => row.detail);
 }
+
+test("dashboard history returns nullable details and counts beyond the display limit", () => {
+  const now = Date.now();
+  const timestamp = new Date(now - HOUR_MS).toISOString();
+  insertRows([
+    { timestamp, action: "bankedReset.redeem" },
+    { timestamp: new Date(now - 2 * HOUR_MS).toISOString(), action: "bankedReset.redeem" },
+  ]);
+  const history: BankedResetHistoryData = audit.readBankedResetHistory({ limit: 1, now });
+  assert.deepEqual(history.counts24h, { success: 2, failed: 0, dryRun: 0 });
+  assert.equal(history.entries.length, 1);
+  const entry: BankedResetHistoryEntry = history.entries[0];
+  assert.equal(typeof entry.id, "number");
+  assert.deepEqual(entry, {
+    id: entry.id,
+    timestamp,
+    connectionId: "conn-a",
+    status: "success",
+    provider: "codex",
+    creditType: "codexCredits",
+    mode: null,
+    trigger: null,
+    reason: null,
+  });
+});
 
 test("the real writer stamps bankedReset rows with ISO-8601 UTC timestamps", () => {
   audit.recordBankedResetOutcome(

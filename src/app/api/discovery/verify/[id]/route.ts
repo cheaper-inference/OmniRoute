@@ -10,18 +10,14 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { createErrorResponse, createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
 import { markVerified } from "@/lib/db/discoveryResults";
 
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-): Promise<Response> {
+import { parseResultId, type ResultContext } from "../../resultId";
+
+export async function POST(request: Request, { params }: ResultContext): Promise<Response> {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
-  const { id: rawId } = await params;
-  const id = Number(rawId);
-  if (!Number.isInteger(id) || id <= 0) {
-    return createErrorResponse({ status: 400, message: "Invalid discovery result id" });
-  }
+  const id = parseResultId((await params).id);
+  if (typeof id !== "number") return id;
 
   try {
     const result = markVerified(id);

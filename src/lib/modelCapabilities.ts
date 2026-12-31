@@ -41,7 +41,11 @@ import {
   getProviderNodeIdByPrefixSync,
   getProviderNodePrefixSync,
 } from "@/lib/db/providers/nodePrefix";
-import { getCustomModelVisionOverride, getSyncedAvailableModelVision } from "@/lib/db/models";
+import {
+  getCustomModelThinkingFlag,
+  getCustomModelVisionOverride,
+  getSyncedAvailableModelVision,
+} from "@/lib/db/models";
 import { getCompatibleVisionCatalog } from "@/lib/db/models/syncedAvailableModelVision";
 import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
 import { resolveAudioCapability, resolveVideoCapability } from "@/lib/modelCapabilityModalities";
@@ -1093,6 +1097,23 @@ function resolveSyncedEffortTierFallback(
   return isModelsDevEffortTiersEnabled() ? knownReasoningEffortTiers(syncedEfforts) : null;
 }
 
+/**
+ * The operator's "Thinking capable" mark on a custom model. Rows are stored under the node id, while
+ * a prefix-addressed lookup arrives with the node's prefix: map it back after the direct match, as
+ * getBooleanCapabilityOverride() does.
+ */
+function hasCustomThinkingMark(
+  resolved: { provider: string | null; model: string | null },
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+): boolean {
+  const { provider, model } = resolved;
+  if (!provider || !model) return false;
+  const rows = snapshot?.customModelsByProvider;
+  if (getCustomModelThinkingFlag(provider, model, rows)) return true;
+  const nodeId = getProviderNodeIdByPrefixSync(provider);
+  return !!nodeId && nodeId !== provider && getCustomModelThinkingFlag(nodeId, model, rows);
+}
+
 /** Resolve model capabilities with executor transport limits ahead of advertised catalog claims. */
 export function getResolvedModelCapabilities(
   input: CapabilityInput,
@@ -1172,15 +1193,20 @@ export function getResolvedModelCapabilities(
   const reasoningEffortsOverride = usePersistedOverrides
     ? getReasoningEffortsCapabilityOverride(resolved, snapshot)
     : null;
-  const supportsThinking = reasoningEffortsOverride
-    ? true
-    : reasoningDenied
-      ? false
-      : (synced?.reasoning ??
-        (typeof registryModel?.supportsReasoning === "boolean"
-          ? registryModel.supportsReasoning
-          : null) ??
-        (typeof spec?.supportsThinking === "boolean" ? spec.supportsThinking : null));
+  const catalogThinking = reasoningDenied
+    ? false
+    : (synced?.reasoning ??
+      (typeof registryModel?.supportsReasoning === "boolean"
+        ? registryModel.supportsReasoning
+        : null) ??
+      (typeof spec?.supportsThinking === "boolean" ? spec.supportsThinking : null));
+  // The operator's "Thinking capable" mark on a custom model (opt-in) outranks the catalog and
+  // the name heuristic; the override-free view (reconciliation) never sees it.
+  const supportsThinking =
+    reasoningEffortsOverride ||
+    (usePersistedOverrides && catalogThinking !== true && hasCustomThinkingMark(resolved, snapshot))
+      ? true
+      : catalogThinking;
 
   const authoritativeContextWindow = getAuthoritativeStaticContextWindow(
     resolved.provider,

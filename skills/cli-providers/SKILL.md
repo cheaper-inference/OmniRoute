@@ -18,14 +18,14 @@ omniroute --version
 
 ## Subcommands
 
-### `provider-cmd provider [subcommand]`
+### `provider [subcommand]`
 
 Manage provider connections (use 
 
 **Example:**
 
 ```bash
-omniroute provider-cmd provider [subcommand]
+omniroute provider [subcommand]
 ```
 
 ### `providers`
@@ -44,7 +44,7 @@ Show available providers in the OmniRoute catalog
 
 - `--json`
 - `--search <query>`
-- `-q, --q <query>`
+- `--q <query>`
 - `--category <category>`
 
 **Example:**
@@ -170,7 +170,7 @@ omniroute providers metrics
 omniroute providers metric <connectionId> <metric>
 ```
 
-### `test-provider test [provider] [model]`
+### `test [provider] [model]`
 
 **Flags:**
 
@@ -184,7 +184,7 @@ omniroute providers metric <connectionId> <metric>
 **Example:**
 
 ```bash
-omniroute test-provider test [provider] [model]
+omniroute test [provider] [model]
 ```
 
 <!-- skill:custom-start -->
@@ -294,7 +294,7 @@ omniroute combo create <name> \
   --models anthropic/claude-opus-4-7,openai/gpt-4o   # Create combo
 omniroute combo switch <name>                        # Activate a combo as default
 omniroute combo delete <name>                        # Delete a combo
-omniroute combo suggest --task "code review"         # Ask OmniRoute to recommend a combo
+omniroute combo suggest --task review                # Ask OmniRoute to recommend a combo
 ```
 
 For the full REST API for combos see [omni-combos-routing skill](https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main/skills/omni-combos-routing/SKILL.md).

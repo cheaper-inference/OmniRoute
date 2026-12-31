@@ -1,0 +1,1 @@
+- **fix(oauth):** derive the Google OAuth remote loopback hint from the resolved callback so default-HTTPS dashboards point at the backend listener port instead of 443 and configured public callbacks keep their own guidance ([#24323](https://github.com/cheaper-inference/OmniRoute/pull/24323))

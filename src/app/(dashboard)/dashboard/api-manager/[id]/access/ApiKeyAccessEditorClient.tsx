@@ -311,9 +311,11 @@ function AccessGeneralPanelPanelContent({ context }: { context: AccessFormContex
       setName={form.setName}
       setIsActive={form.setIsActive}
       setIsBanned={form.setIsBanned}
+      setBanReason={form.setBanReason}
       setExpiresAt={form.setExpiresAt}
       setManageEnabled={form.setManageEnabled}
       setMcpPermission={form.setMcpPermission}
+      setMcpToolScope={form.setMcpToolScope}
       setSelfUsageEnabled={form.setSelfUsageEnabled}
       setSelfAccountQuotaEnabled={form.setSelfAccountQuotaEnabled}
       setAllowAllEndpoints={form.setAllowAllEndpoints}

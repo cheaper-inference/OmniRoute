@@ -163,3 +163,24 @@ test("v1 models catalog exposes remote-only Codex IDs from the discovery cache",
   assert.equal(ids.has("cx/gpt-5.4-mini"), false);
   assert.equal(ids.has("codex/gpt-5.4-mini"), false);
 });
+
+// Codex 0.174+ on an https base URL takes a `models` array as its whole catalog. An empty one
+// leaves it without model metadata, so it must get no `models` key and keep its bundled list.
+test("codex 0.174+ without a ChatGPT login gets no `models` key; older and ChatGPT clients keep it", async () => {
+  const models = async (version: string, extra: Record<string, string> = {}) => {
+    const res = await v1ModelsCatalog.getUnifiedModelsResponse(
+      new Request(`http://localhost/v1/models?client_version=${version}`, {
+        headers: { originator: "codex_exec", ...extra },
+      })
+    );
+    assert.equal(res.status, 200);
+    return ((await res.json()) as Record<string, unknown>).models;
+  };
+
+  // The old version runs first: the cache must not serve its body to the new one.
+  assert.deepEqual(await models("0.137.0"), []);
+  assert.equal(await models("0.180.0"), undefined);
+  assert.equal(await models("0.174.0"), undefined);
+  assert.deepEqual(await models("0.173.9"), []);
+  assert.deepEqual(await models("0.180.0", { "chatgpt-account-id": "acct-test" }), []);
+});

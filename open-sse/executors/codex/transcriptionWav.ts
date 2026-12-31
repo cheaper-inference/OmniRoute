@@ -47,7 +47,7 @@ async function decodePcm(input: ArrayBuffer, signal: AbortSignal): Promise<Buffe
       timeoutMs: CONVERSION_TIMEOUT_MS,
       signal,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     if (signal.aborted) throw signal.reason;
     if (error instanceof FfmpegNotFoundError) {
       throw new CodexTranscriptionError(503, "Codex transcription requires FFmpeg");

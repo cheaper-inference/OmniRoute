@@ -6,11 +6,11 @@ import { APIKEY_PROVIDERS, getProviderById } from "@/shared/constants/providers.
 
 const E6_OFF = ["freetheai", "grokified"];
 const R1_DEPRECATED = [
-  "lambda-ai", // https://deeptalk.lambda.ai/ — checked 2026-12-07
-  "playht", // https://play.ht/ — checked 2026-12-07
-  "crof", // https://crof.ai/ — checked 2026-12-07
   "yi", // https://api.lingyiwanwu.com/v1/models — checked 2026-12-07
   "chenzk", // https://chenzk.top/ — checked 2026-12-07
+  "llamagate", // https://llamagate.ai/ — checked 2026-12-25
+  "v0-vercel", // https://api.v0.dev/v1/chat/completions answers 404 — checked 2026-12-30
+  "v0-vercel-web", // https://v0.dev/api/chat answers 404 — checked 2026-12-30
 ];
 
 for (const id of E6_OFF) {
@@ -39,11 +39,16 @@ for (const id of R1_DEPRECATED) {
   });
 }
 
-test("gitlawb-gmi is deprecated in favor of gitlawb", () => {
-  const provider = getProviderById("gitlawb-gmi");
-  assert.ok(provider);
-  assert.equal(provider.deprecated, true);
-  assert.match(provider.deprecationReason, /gitlawb/);
+test("the v0 web setup hint says that a new cookie will not work", () => {
+  const { authHint = "" } = getProviderById("v0-vercel-web");
+  assert.doesNotMatch(authHint, /paste/i);
+  assert.match(authHint, /v0\.app/);
+});
+
+test("gitlawb-gmi is absent and gitlawb stays", () => {
+  assert.equal(getProviderById("gitlawb-gmi"), undefined);
+  assert.ok(!("gitlawb-gmi" in APIKEY_PROVIDERS), "gitlawb-gmi must not be in APIKEY_PROVIDERS");
+  assert.ok(getProviderById("gitlawb"));
 });
 
 test("Logfare is absent after its 2026-12-17 shutdown (provider removed)", () => {

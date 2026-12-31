@@ -103,3 +103,28 @@ test("local corpus skips denied directories and oversized files", async () => {
 test("canonicalizeLocalCorpusRoot requires an absolute directory", async () => {
   await assert.rejects(canonicalizeLocalCorpusRoot("relative/path"), /absolute directory path/);
 });
+
+test("corpus limits preserve directory stack order and count each skipped entry once", async () => {
+  await withCorpus(async (root) => {
+    for (const dir of ["alpha", "zulu", ".git"]) await fs.mkdir(path.join(root, dir));
+    await fs.writeFile(path.join(root, "first.txt"), "start");
+    await fs.writeFile(path.join(root, "ignored.png"), "image");
+    await fs.writeFile(path.join(root, "alpha", "last.txt"), "last");
+    await fs.writeFile(path.join(root, "zulu", "a.txt"), "large");
+    await fs.writeFile(path.join(root, "zulu", "b.txt"), "fits");
+    await fs.symlink(path.join(root, "alpha"), path.join(root, "alias"), "junction");
+
+    const limited = new LocalCorpusIndex(root, { maxFileBytes: 5, maxTotalBytes: 9 });
+    const result = await limited.refresh();
+    assert.equal(result.indexedFiles, 2);
+    assert.equal(result.skippedFiles, 5);
+    assert.equal(result.truncated, true);
+    assert.equal((await limited.search("fits")).results[0]?.relativePath, "zulu/b.txt");
+
+    const capped = new LocalCorpusIndex(root, { maxFiles: 2 });
+    const countResult = await capped.refresh();
+    assert.equal(countResult.skippedFiles, 5);
+    assert.equal(countResult.truncated, true);
+    assert.equal((await capped.search("large")).results[0]?.relativePath, "zulu/a.txt");
+  });
+});

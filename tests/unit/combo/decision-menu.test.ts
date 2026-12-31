@@ -152,3 +152,46 @@ test("an upstream model name only reaches the log when it looks like a model id"
   assert.equal(toLoggableModelName("x".repeat(101)), undefined);
   assert.equal(toLoggableModelName(42), undefined);
 });
+test("menu ranks distinct visible prices using the cheapest offer for each model", () => {
+  const menu = describeDecisionMenu(
+    ["shared", "tie", "premium", "unknown"],
+    [
+      { provider: "a", model: "shared", costPer1MTokens: 10 },
+      { provider: "b", model: "shared", costPer1MTokens: 1 },
+      { provider: "a", model: "tie", costPer1MTokens: 1 },
+      { provider: "a", model: "premium", costPer1MTokens: 5 },
+      { provider: "a", model: "unknown", costPer1MTokens: -1 },
+      { provider: "a", model: "hidden", costPer1MTokens: 0 },
+    ],
+    undefined
+  );
+  assert.match(menu.shared, /cost rank 1 of 2/);
+  assert.match(menu.tie, /cost rank 1 of 2/);
+  assert.match(menu.premium, /cost rank 2 of 2/);
+  assert.equal(menu.unknown, "Model unknown");
+});
+
+test("non-message input items do not replace the last user message", () => {
+  assert.equal(
+    extractDecisionUserText({
+      input: [
+        { type: "message", role: "user", content: "  summarize  " },
+        { type: "function_call_output", role: "user", content: "ignored" },
+      ],
+    }),
+    "summarize"
+  );
+});
+
+test("blank and malformed user content produces no decision text", () => {
+  for (const content of [
+    { text: "invalid" },
+    [null, { type: "text", text: 42 }],
+    [{ type: "input_text", text: "   " }],
+  ]) {
+    assert.equal(
+      extractDecisionUserText({ messages: [{ role: "user", content }], input: "   " }),
+      null
+    );
+  }
+});

@@ -31,6 +31,10 @@ import { kieExecutor } from "../executors/kie.ts";
 import { mapImageSize } from "../translator/image/sizeMapper.ts";
 import { getCodexClientVersion, getCodexUserAgent } from "../config/codexClient.ts";
 import { isCodexFreePlan } from "../executors/codex/tools.ts";
+import {
+  parseCodexImageQuotaSnapshot,
+  type CodexImageQuotaSnapshot,
+} from "../services/codexImageQuotaTelemetry.ts";
 import { sleep } from "../utils/sleep.ts";
 import { clampPollIntervalMs, clampPollTimeoutMs } from "../utils/pollBounds.ts";
 import { clampPollBody } from "../utils/pollOptions.ts";
@@ -94,8 +98,9 @@ import { handleMuseImageGeneration } from "./imageGeneration/providers/museImage
 import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image.ts";
 import { handleGeminiAiImageGeneration } from "./imageGeneration/providers/geminiAiStudio.ts";
 import { handleBlackForestLabsImageGeneration } from "./imageGeneration/providers/blackForestLabs.ts";
-import { handleRenderhourImageGeneration } from "./imageGeneration/providers/renderhour.ts";
+import { generatePixelRouter } from "./mediaGeneration/pixelrouter.ts";
 import { handleWavespeedImageGeneration } from "./imageGeneration/providers/wavespeed.ts";
+import { handleImagineArtImageGeneration } from "./imageGeneration/providers/imagineart.ts";
 import { handleQoderImageGeneration } from "./imageGeneration/providers/qoder.ts";
 import {
   fanOutSingleImageCalls,
@@ -428,6 +433,7 @@ export async function handleImageGeneration({
   prepareFalInput = null,
   onCredentialsRefreshed = undefined,
   logPath = "/v1/images/generations",
+  requestApiKeyId = null as string | null,
 }) {
   body = clampPollBody(body);
   // Retirement guards: the retired-provider sets hold bare provider ids only, so testing
@@ -577,6 +583,7 @@ export async function handleImageGeneration({
           signal,
           clientHeaders,
           peerLocality,
+          requestApiKeyId,
         }),
     });
   }
@@ -720,8 +727,51 @@ export async function handleImageGeneration({
     });
   }
 
-  if (providerConfig.format === "renderhour-image") {
-    return handleRenderhourImageGeneration({
+  if (providerConfig.format === "pixelrouter-image") {
+    const startTime = Date.now();
+    const result = await generatePixelRouter({ type: "image", model, body, credentials, signal });
+    const record = { provider, model, startTime };
+    if ("error" in result) {
+      return {
+        ...saveImageErrorResult({
+          ...record,
+          status: result.status,
+          error: result.error,
+          metadataError: result.error,
+          retryable: false,
+        }),
+        ...(result.stopFallback && { stopFallback: true }),
+      };
+    }
+    // Keep the original deadline through base64 delivery. Downloads never get the API key.
+    try {
+      const images = await normalizeProviderImagePayload(
+        { url: result.url },
+        body,
+        log,
+        "url",
+        result.deliverySignal
+      );
+      result.deliverySignal.throwIfAborted();
+      if (images.length) {
+        return {
+          ...saveImageSuccessResult({ ...record, metadataOnly: true, images }),
+          costUsd: result.costUsd,
+        };
+      }
+    } catch {
+      // The receipt already confirms a completed job, even when delivery fails.
+    }
+    const status = signal?.aborted ? 499 : result.deliverySignal.aborted ? 504 : 502;
+    const error = "Pixel Router image unavailable. Check activity before retrying.";
+    return {
+      ...saveImageErrorResult({ ...record, status, error, metadataError: error, retryable: false }),
+      stopFallback: true,
+    };
+  }
+
+  if (providerConfig.format === "wavespeed-image") {
+    return handleWavespeedImageGeneration({
       model,
       provider,
       providerConfig,
@@ -732,8 +782,8 @@ export async function handleImageGeneration({
     });
   }
 
-  if (providerConfig.format === "wavespeed-image") {
-    return handleWavespeedImageGeneration({
+  if (providerConfig.format === "imagineart-image") {
+    return handleImagineArtImageGeneration({
       model,
       provider,
       providerConfig,
@@ -920,6 +970,7 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
+      requestApiKeyId,
     });
   }
   if (providerConfig.format === "ideogram-image") {
@@ -2709,6 +2760,7 @@ async function handleCodexImageGeneration({
     | {
         ok: true;
         items: ReturnType<typeof extractImageGenerationCalls>;
+        quotaSnapshot: CodexImageQuotaSnapshot | null;
         toolUsage: ReturnType<typeof extractImageGenToolUsage>;
       };
   const fetchOneImage = async (): Promise<HostedImageOutcome> => {
@@ -2763,6 +2815,9 @@ async function handleCodexImageGeneration({
       };
     }
 
+    // Avoid falsely attributing one quota snapshot to several parallel image POSTs.
+    const quotaSnapshot =
+      requestedCount === 1 ? parseCodexImageQuotaSnapshot(response.headers, model) : null;
     const items = extractImageGenerationCalls(rawSSE);
     const toolUsage = extractImageGenToolUsage(rawSSE);
     if (items.length === 0) {
@@ -2782,7 +2837,7 @@ async function handleCodexImageGeneration({
       };
     }
 
-    return { ok: true as const, items, toolUsage };
+    return { ok: true as const, items, quotaSnapshot, toolUsage };
   };
 
   const imageResults = await Promise.all(
@@ -2793,10 +2848,12 @@ async function handleCodexImageGeneration({
   if (failure) return saveImageErrorResult(failure);
 
   const collected: Array<{ b64_json: string; revised_prompt?: string }> = [];
+  let responseQuota: CodexImageQuotaSnapshot | null = null;
   const usageTotals = { input_tokens: 0, output_tokens: 0 };
   let sawToolUsage = false;
   for (const imageResult of imageResults) {
     if (!imageResult.ok) continue;
+    if (requestedCount === 1) responseQuota = imageResult.quotaSnapshot;
     if (imageResult.toolUsage) {
       sawToolUsage = true;
       usageTotals.input_tokens += Number(imageResult.toolUsage.input_tokens) || 0;
@@ -2834,6 +2891,7 @@ async function handleCodexImageGeneration({
       ...(sawToolUsage ? { usage: usageTotals } : {}),
     },
     images: data,
+    telemetry: responseQuota ? { codexQuota: responseQuota } : null,
     path: logPath,
   });
 }
@@ -2859,7 +2917,11 @@ function selectHostedImageBatchFailure(
 }
 
 type CodexImageEditResult =
-  | { success: true; data: { created: number; data: Array<Record<string, unknown>> } }
+  | {
+      success: true;
+      data: { created: number; data: Array<Record<string, unknown>> };
+      telemetry?: { codexQuota?: CodexImageQuotaSnapshot };
+    }
   | {
       success: false;
       status: number;

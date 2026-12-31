@@ -70,11 +70,11 @@ jobs run at the same time. `GET /api/pricing?includeSources=1` returns
 **LiteLLM sync** is opt-in, disabled by default. Its environment variables
 (see [`.env.example`](../../.env.example)) are:
 
-| Env var                 | Default   | Purpose                                                                     |
-| ----------------------- | --------- | --------------------------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`   | Enable background LiteLLM pricing sync.                                     |
-| `PRICING_SYNC_INTERVAL` | `86400`   | Sync interval in seconds (daily).                                           |
-| `PRICING_SYNC_SOURCES`  | `litellm` | Source selection for this sync only; currently only `litellm` is supported. |
+| Env var                 | Default   | Purpose                                                                       |
+| ----------------------- | --------- | ----------------------------------------------------------------------------- |
+| `PRICING_SYNC_ENABLED`  | `false`   | Enable background LiteLLM pricing sync.                                       |
+| `PRICING_SYNC_INTERVAL` | `86400`   | Sync interval in seconds (daily).                                             |
+| `PRICING_SYNC_SOURCES`  | `litellm` | Source selection for this sync only; `litellm` and `freetheai` are supported. |
 
 **models.dev sync** is separate from the LiteLLM sync and is also disabled
 by default. Enable it in Settings (models.dev sync) or use these variables:
@@ -239,14 +239,20 @@ noted.
 
 ### Usage & cost analytics
 
-| Method | Endpoint                 | Purpose                                                                                                                                                  |
-| ------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/usage/analytics`   | Full cost/usage analytics: summary, daily trend, by provider/model/API key/account/tier. Query: `range`, `startDate`, `endDate`, `apiKeyIds`, `presets`. |
-| `GET`  | `/api/usage/utilization` | Per-provider quota utilization over time. Query: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                            |
-| `GET`  | `/api/usage/history`     | Raw usage history rows.                                                                                                                                  |
-| `GET`  | `/api/usage/call-logs`   | Per-request call logs (model, tokens, cost, latency, status).                                                                                            |
-| `GET`  | `/api/usage/quota`       | Provider quota status.                                                                                                                                   |
-| `GET`  | `/api/usage/proxy-logs`  | Proxy request logs.                                                                                                                                      |
+| Method | Endpoint                 | Purpose                                                                                                                                                                 |
+| ------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/usage/analytics`   | Full cost/usage analytics: summary, daily trend, by provider/model/API key/account/tier. Query: `range`, `startDate`, `endDate`, `apiKeyIds`, `billingType`, `presets`. |
+| `GET`  | `/api/usage/utilization` | Per-provider quota utilization over time. Query: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                           |
+| `GET`  | `/api/usage/history`     | Raw usage history rows.                                                                                                                                                 |
+| `GET`  | `/api/usage/call-logs`   | Per-request call logs (model, tokens, cost, latency, status).                                                                                                           |
+| `GET`  | `/api/usage/quota`       | Provider quota status.                                                                                                                                                  |
+| `GET`  | `/api/usage/proxy-logs`  | Proxy request logs.                                                                                                                                                     |
+
+`billingType` is `all` (default), `api` or `subscription`, and the Analytics page has the same
+choice. `subscription` covers flat-rate plans, web sessions, OAuth sign-ins and ClinePass. `api`
+covers everything else, including Cline and Kilo Code, which spend prepaid credits even after you
+sign in. Archived days keep no connection, so they are classified by provider alone: traffic from
+an API key on Codex counts as `api` until its day is archived, and as `subscription` after that.
 
 ### Budgets
 
@@ -299,8 +305,16 @@ omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <name-or-id> --limit 50
 ```
 
+`--since` and `--until` take a date or a UTC timestamp such as `2026-06-13T12:00:00Z`. A date alone
+in `--until` includes that whole day, in UTC: `--until 2026-06-13` runs through the end of June 13.
+The `endDate` parameter of `/api/usage/analytics` and `/api/usage/requests-by-provider-date` works
+the same way.
+
 Columns: group, requests, tokens in/out, cost (USD), and % of total. A grand total line
 is printed at the end (suppressed with `--quiet` or `--output json`).
+
+`--group-by combo` reads the call log, so it covers only requests that went through a combo and
+are still inside the call log retention.
 
 ### `omniroute usage`
 
@@ -340,6 +354,9 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
+> `pricing list` matches `--provider` by id or alias and `--model` by part of the model id.
+> `pricing diff` prints only the prices you changed, next to the upstream price.
+>
 > `pricing defaults show` reads `GET /api/pricing/defaults`. To edit individual model
 > prices instead, use the **Pricing** dashboard page or `PATCH /api/pricing`.
 
@@ -359,3 +376,13 @@ omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read 
 
 For where this fits in the broader dashboard, see the [User Guide](./USER_GUIDE.md) and
 the [Features Gallery](./FEATURES.md).
+
+## Cheaper Inference PAYG balance
+
+Provider Limits can show the Cheaper Inference account's available and reserved USD amounts.
+
+1. Open [Cheaper Inference API Keys](https://api.cheaperinference.com/dashboard/keys) and edit the existing key used by OmniRoute.
+2. Enable **Read account data** (`account:read`) and save. Keep **Run inference** enabled if this key also serves model requests.
+3. In OmniRoute, open **Provider Quota → Provider Limits** and refresh **Cheaper Inference**. If the provider issued a replacement key value, update the saved provider connection before refreshing.
+
+The card uses spendable `available_usd` for **Available** and shows any in-flight holds under **Reserved**.

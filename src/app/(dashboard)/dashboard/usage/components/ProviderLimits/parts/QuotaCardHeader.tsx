@@ -1,5 +1,6 @@
 "use client";
 
+import type { ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
@@ -9,7 +10,7 @@ import { ChatGptPlanBadge } from "@/shared/components/ChatGptPlanUi";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { pickDisplayValue } from "@/shared/utils/maskEmail";
 import { readCookieExpiresAt } from "@/shared/utils/webCookieExpiry";
-import { formatCountdown, type CardStatus } from "../utils";
+import { formatCountdown, type CardStatus, type normalizePlanTier } from "../utils";
 import { translateUsageOrFallback } from "../i18nFallback";
 
 const STATUS_DOT_CLASS: Record<CardStatus, string> = {
@@ -21,10 +22,22 @@ const STATUS_DOT_CLASS: Record<CardStatus, string> = {
 };
 
 interface Props {
-  connection: any;
+  connection: {
+    id: string;
+    provider: string;
+    name?: string | null;
+    displayName?: string | null;
+    email?: string | null;
+    isActive?: boolean | null;
+    authType?: string | null;
+    tokenExpiresAt?: string | null;
+    expiresAt?: string | null;
+    providerSpecificData?: Record<string, unknown> | null;
+  };
   providerLabel: string;
+  providerIconUrl?: string;
   cardStatus: CardStatus;
-  tierMeta: { key: string; label: string; variant: any };
+  tierMeta: Pick<ReturnType<typeof normalizePlanTier>, "key" | "label" | "variant">;
   resolvedPlan: string | null;
   emailsVisible: boolean;
   hasStaleData: boolean;
@@ -43,6 +56,7 @@ const toggleTone = (isActive: boolean) => (isActive ? ("muted" as const) : undef
 export default function QuotaCardHeader({
   connection,
   providerLabel,
+  providerIconUrl,
   cardStatus,
   tierMeta,
   resolvedPlan,
@@ -96,7 +110,12 @@ export default function QuotaCardHeader({
           <span className={`block size-3.5 rounded-full ${STATUS_DOT_CLASS[cardStatus]}`} />
         </span>
         <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-md">
-          <ProviderIcon providerId={connection.provider} size={24} type="color" />
+          <ProviderIcon
+            providerId={connection.provider}
+            src={providerIconUrl}
+            size={24}
+            type="color"
+          />
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center">
           <div
@@ -120,7 +139,7 @@ export default function QuotaCardHeader({
                 }
               >
                 <Badge
-                  variant={tierMeta.variant}
+                  variant={tierMeta.variant as ComponentProps<typeof Badge>["variant"]}
                   size="sm"
                   dot
                   className="h-4 px-1.5 py-0 leading-4"
