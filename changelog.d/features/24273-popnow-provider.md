@@ -1,0 +1,1 @@
+- **feat(providers):** add PopNow as an OpenAI-compatible provider with 9 live-verified seed chat models (Claude 5.5, GPT-6.1 Sol, Gemini 4 Argon, DeepSeek V4/V4.1, Kimi K3/K3.1), dynamic `/v1/models` passthrough, and published USD/1M token pricing ([#24273](https://github.com/cheaper-inference/OmniRoute/pull/24273)) — thanks @kyuminjo

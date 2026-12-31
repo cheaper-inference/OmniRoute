@@ -104,14 +104,32 @@ describe("frameConnectMessage + decodeConnectMessage round-trip", () => {
     );
     framed[0] = 2;
     const { frame } = decodeConnectFrame(framed, 0);
-    assert.equal(
-      frame ? getConnectEndStreamError(frame) : null,
-      "unauthenticated: expired"
-    );
+    assert.equal(frame ? getConnectEndStreamError(frame) : null, "unauthenticated: expired");
   });
 });
 
 describe("extractDelta", () => {
+  it("rejects mismatched operations and masks even when both channels have text", () => {
+    const block = { text: { content: "answer" }, think: { content: "notes" } };
+    for (const kind of ["text", "think"]) {
+      assert.equal(extractDelta({ op: "set", mask: `block.${kind}.content`, block }), null);
+      assert.equal(extractDelta({ op: "append", mask: `block.${kind}`, block }), null);
+      assert.equal(extractDelta({ op: "replace", mask: `block.${kind}`, block }), null);
+    }
+  });
+
+  it("coerces non-null content on the selected channel only", () => {
+    const block = { text: { content: 0 }, think: { content: false } };
+    assert.deepEqual(extractDelta({ op: "set", mask: "block.text", block }), {
+      kind: "text",
+      text: "0",
+    });
+    assert.deepEqual(extractDelta({ op: "append", mask: "block.think.content", block }), {
+      kind: "think",
+      text: "false",
+    });
+  });
+
   it("returns null on null/empty input", () => {
     assert.equal(extractDelta(null), null);
   });
@@ -214,9 +232,7 @@ describe("foldMessages", () => {
     );
     assert.throws(
       () =>
-        foldMessages([
-          { role: "user", content: [{ type: "image_url", image_url: { url: "x" } }] },
-        ]),
+        foldMessages([{ role: "user", content: [{ type: "image_url", image_url: { url: "x" } }] }]),
       /does not support image/
     );
   });

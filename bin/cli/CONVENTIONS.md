@@ -31,6 +31,10 @@ omniroute add-key openai sk-xxx       # ❌ hyphen at the top level
 - Booleans: `--no-foo` (negative) and `--foo` (positive). Default `false` unless
   documented.
 - Multi-value: repeat the flag (`--header X-A=1 --header X-B=2`).
+- Do not give a command an option or a short flag that the program has (`program.mjs`): the program
+  takes it, wherever it was typed. Only `--timeout`, `--base-url`, `--context` and `--api-key` are
+  handed back to the command, and `--timeout` only when it was typed after the command. Read them
+  from the `opts` of the action: `optsWithGlobals()` has the values of the program.
 
 ## 3. Output (`--output`)
 
@@ -68,11 +72,14 @@ Helper: `exitWith(code, message?)` from `bin/cli/exit.mjs` (added under
 
 All API calls go through `apiFetch(path, opts)` (`bin/cli/api.mjs`), which:
 
-- Reads base URL from `OMNIROUTE_BASE_URL` env or `~/.omniroute/config.json`
-  (active profile).
-- Injects `Authorization: Bearer ${OMNIROUTE_API_KEY}` when available.
+- Sends the request to the server the user chose, with its credential (the order is in
+  `docs/guides/REMOTE-MODE.md`). A command does not pass `--base-url`, `--context` and
+  `--api-key` on, and never builds the address or the credential itself: `getBaseUrl()` and
+  `resolveCredential()` do.
+- Prints the address of another server before it changes something there.
 - Injects `x-omniroute-cli-token` when applicable (see task 8.12).
-- Applies a per-attempt timeout (`--timeout 30000`, default 30s).
+- Applies a per-attempt timeout (`--timeout 30000`, default 30s) covering connection and
+  response headers; response body streaming/reading continues past that deadline.
 - Maps status → exit code (401→4, 429→5, 5xx→1, etc.).
 - Never exposes `err.stack` (CLAUDE.md hard rule #12).
 - Applies exponential backoff with jitter on retryable statuses.
@@ -99,19 +106,22 @@ export const RETRY_DEFAULTS = {
 
 ### Global flags wired
 
-- `--retry` (default on) / `--no-retry`
-- `--retry-max <n>` (default 3) — total attempts
-- `--timeout <ms>` (default 30000) — per attempt
-- `--retry-on <csv>` — extra retryable statuses (e.g. `--retry-on 500`)
+- `--timeout <ms>` (default 30000) — per-attempt connection/response-header timeout (not response body
+  streaming). `0` means no limit in `chat`, `stream`, `repl`, `eval run`, `mcp call` and the generated
+  `omniroute api` commands. After the headers, 300 seconds without a byte still end the request.
+- A command that waits for a whole model answer takes its time from `answerTimeout()`
+  (`bin/cli/answerTimeout.mjs`): `--timeout`, then `OMNIROUTE_HTTP_TIMEOUT_MS`, then its own default.
+  `chat` and `repl` wait 21 minutes and `eval run` has no limit.
 
 ### Method semantics
 
-- Mutations (`POST`/`PUT`/`DELETE`) retry **only** on idempotent-ish statuses
-  (`502`/`503`/`504`/`408`/network), never `409`/`422`. This avoids duplicate
-  side-effects.
-- `GET` retries all `RETRY_DEFAULTS.retryableStatuses`.
-- SSE / streaming does **not** auto-retry (operator decides).
-- Optional `--idempotency-key <uuid>` for extra-safe mutations.
+- `GET` retries all `RETRY_DEFAULTS.retryableStatuses` and timeouts.
+- Writes (`POST`/`PUT`/`PATCH`/`DELETE`) retry **only** on a `425` or `503` that comes within 30
+  seconds of that try, which normally means the server did not take the request. After a later one,
+  a timeout, `408`, `502` or `504` the action may already have been done, so the CLI does not send
+  it again. The timeout message says so.
+- A write that can be sent twice, such as a login poll, opts back in with `replaySafe: true`.
+- `retry: false` turns every retry off for one call.
 
 ### Status → exit code map
 
@@ -122,15 +132,15 @@ export const RETRY_DEFAULTS = {
 | 401             | 4    | no                             |
 | 403             | 4    | no                             |
 | 404             | 2    | no                             |
-| 408             | 124  | **yes**                        |
+| 408             | 124  | **yes** (reads only)           |
 | 409             | 1    | no (mutations)                 |
 | 422             | 2    | no                             |
-| 425             | 1    | **yes**                        |
-| 429             | 5    | **yes** (respects Retry-After) |
+| 425             | 1    | **yes** (writes: within 30 s)  |
+| 429             | 5    | **yes** (reads, `Retry-After`) |
 | 500             | 1    | configurable (default no)      |
-| 502 / 503 / 504 | 1    | **yes**                        |
-| Network errors  | 1    | **yes**                        |
-| Timeout         | 124  | **yes**                        |
+| 502 / 503 / 504 | 1    | **yes** (writes: 503, in 30 s) |
+| Network errors  | 1    | no                             |
+| Timeout         | 124  | **yes** (reads only)           |
 
 ## 6. Internationalization
 
@@ -176,9 +186,10 @@ await withRuntime(async ({ kind, api, db }) => {
 });
 ```
 
-- `kind: "http"` when server is up (preferred). `api` is `apiFetch` bound to
-  the current profile/base-URL.
-- `kind: "db"` when server is offline. `db` exposes typed module exports:
+- `kind: "http"` when server is up (preferred), and always when the target is not
+  this machine's server. `api` is `apiFetch` bound to the current profile/base-URL.
+- `kind: "db"` when this machine's server is the target and is offline. `db` exposes
+  typed module exports:
   - `db.combos` → `src/lib/db/combos.ts` (getCombos, getComboByName, createCombo,
     deleteComboByName, setActiveCombo, …)
   - `db.recovery` → `src/lib/db/recovery.ts` (countEncryptedCredentials,

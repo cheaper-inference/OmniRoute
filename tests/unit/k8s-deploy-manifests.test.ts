@@ -67,6 +67,7 @@ interface K8sDoc {
     storageClassName?: string;
     ingressClassName?: string;
     template?: {
+      metadata?: { labels?: Record<string, string> };
       spec?: {
         containers?: Container[];
         terminationGracePeriodSeconds?: number;
@@ -74,6 +75,10 @@ interface K8sDoc {
         securityContext?: { runAsNonRoot?: boolean; seccompProfile?: { type?: string } };
       };
     };
+    // NetworkPolicy
+    podSelector?: Record<string, unknown>;
+    policyTypes?: string[];
+    ingress?: { from?: unknown[]; ports?: { port?: string; protocol?: string }[] }[];
   };
   data?: Record<string, string>;
   stringData?: Record<string, string>;
@@ -81,6 +86,7 @@ interface K8sDoc {
 
 interface Kustomization {
   resources?: string[];
+  components?: string[];
   patches?: {
     path?: string;
     patch?: string;
@@ -187,25 +193,23 @@ test("liveness is tcpSocket, because a synchronous checkpoint stalls HTTP", () =
   const liveness = required(containerOf(deploy).livenessProbe, "liveness probe");
 
   // better-sqlite3 blocks the event loop, so /livez stops answering during a
-  // large checkpoint or VACUUM while the process is perfectly healthy. An HTTP
+  // large checkpoint while the process is perfectly healthy. An HTTP
   // probe restarts the pod mid-write, which grows the WAL and makes the next
   // boot slower still. Readiness (HTTP) is what removes a stalled pod from the
   // Service; liveness only exists to restart an unrecoverable process.
   assert.ok(liveness.tcpSocket, "liveness must be tcpSocket, not httpGet");
   assert.equal(liveness.httpGet, undefined);
 
-  // The blocking full rebuild still exists on a live, healthy process: the
-  // vacuum scheduler runs it at the configured hour, and cleanup defers one to
-  // that window on an auto_vacuum=NONE database (#12821 moved it off the
-  // cleanup path; it did not remove it).
-  const vacuumScheduler = fs.readFileSync(
-    path.join(REPO_ROOT, "src/lib/db/vacuumScheduler.ts"),
+  // The full VACUUM moved to a child process, but the WAL checkpoint still runs on
+  // a live, healthy process: every few minutes, and in RESTART mode on a large WAL.
+  const walMaintenance = fs.readFileSync(
+    path.join(REPO_ROOT, "src/lib/db/walMaintenance.ts"),
     "utf8"
   );
   assert.match(
-    vacuumScheduler,
-    /db\.exec\("VACUUM"\)/,
-    "nothing runs a blocking full VACUUM any more — re-derive the tcpSocket liveness"
+    walMaintenance,
+    /db\.pragma\(`wal_checkpoint\(\$\{mode\}\)`\)/,
+    "nothing runs a blocking checkpoint any more — re-derive the tcpSocket liveness"
   );
 
   // The opt-in patch back to HTTP must stay available and must clear tcpSocket,
@@ -380,9 +384,35 @@ test("the drain budget fits inside the termination grace period", () => {
   );
 });
 
+/**
+ * Every file reachable from this kustomization that defines an Ingress,
+ * whether listed directly under `resources`, inherited from a directory
+ * resource such as ../../base, or pulled in through a component.
+ */
+function ingressBearingPaths(dir: string, k: Kustomization): string[] {
+  const found: string[] = [];
+  for (const resource of k.resources ?? []) {
+    const file = path.join(dir, resource);
+    if (fs.statSync(path.join(REPO_ROOT, file)).isDirectory()) {
+      // A directory resource (e.g. ../../base) is itself a kustomization, so
+      // whatever it lists is inherited by this one.
+      const [loaded] = loadYaml<Kustomization>(path.join(file, "kustomization.yaml"));
+      found.push(...ingressBearingPaths(file, loaded));
+      continue;
+    }
+    if (loadYaml<K8sDoc>(file).some((doc) => doc.kind === "Ingress")) found.push(file);
+  }
+  for (const component of k.components ?? []) {
+    const componentDir = path.join(dir, component);
+    const [loaded] = loadYaml<Kustomization>(path.join(componentDir, "kustomization.yaml"));
+    found.push(...ingressBearingPaths(componentDir, loaded));
+  }
+  return found;
+}
+
 // ── Ingress / SSE invariants ──────────────────────────────────────────────────
 
-test("Kustomize requires API keys in the base and overlays with Ingress", async (t) => {
+test("Kustomize requires API keys in the base and every overlay", async (t) => {
   const configName = "omniroute-config";
   const base = loadYaml<K8sDoc>("deploy/kubernetes/base/configmap.yaml").find(
     (doc) => doc.kind === "ConfigMap" && doc.metadata?.name === configName
@@ -397,14 +427,11 @@ test("Kustomize requires API keys in the base and overlays with Ingress", async 
     if (!entry.isDirectory()) continue;
     const dir = `deploy/kubernetes/overlays/${entry.name}`;
     const [overlay] = loadYaml<Kustomization>(`${dir}/kustomization.yaml`);
-    const hasIngress = (overlay.resources ?? []).some((resource) => {
-      const file = path.join(dir, resource);
-      return (
-        fs.statSync(path.join(REPO_ROOT, file)).isFile() &&
-        loadYaml<K8sDoc>(file).some((doc) => doc.kind === "Ingress")
-      );
-    });
-    if (!hasIngress) continue;
+    // Checked for every overlay, not only the ones publishing an Ingress.
+    // Before #21424 the Ingress lived in each overlay's resources and this
+    // loop keyed off that; now that it is an opt-in component any overlay can
+    // publish one, and the version of this check that looked for an Ingress
+    // first would have found none and asserted nothing at all.
 
     await t.test(entry.name, () => {
       const data = { ...baseData };
@@ -465,7 +492,7 @@ test("Kustomize overlays only set REQUIRE_API_KEY to the string true", () => {
 
 test("the nginx Ingress disables response buffering so SSE streams", () => {
   const ing = firstOfKind(
-    loadYaml<K8sDoc>("deploy/kubernetes/overlays/k8s/ingress.yaml"),
+    loadYaml<K8sDoc>("deploy/kubernetes/components/ingress-nginx/ingress.yaml"),
     "Ingress"
   );
   const ann = required(ing.metadata?.annotations, "ingress annotations");
@@ -493,7 +520,7 @@ test("the ingress body limit is not below the application's own cap", () => {
   const appCapMb = Number(appCap[1]);
 
   const ing = firstOfKind(
-    loadYaml<K8sDoc>("deploy/kubernetes/overlays/k8s/ingress.yaml"),
+    loadYaml<K8sDoc>("deploy/kubernetes/components/ingress-nginx/ingress.yaml"),
     "Ingress"
   );
   const annotation = required(ing.metadata?.annotations, "ingress annotations")[
@@ -509,7 +536,7 @@ test("the ingress body limit is not below the application's own cap", () => {
 
 test("the k3s overlay targets Traefik and k3s local-path storage", () => {
   const ing = firstOfKind(
-    loadYaml<K8sDoc>("deploy/kubernetes/overlays/k3s/ingress.yaml"),
+    loadYaml<K8sDoc>("deploy/kubernetes/components/ingress-traefik/ingress.yaml"),
     "Ingress"
   );
   assert.equal(ing.spec?.ingressClassName, "traefik");
@@ -591,6 +618,88 @@ test("the chart refuses to render more than one replica", () => {
 test("the chart keeps the SQLite volume on uninstall", () => {
   const pvcTpl = fs.readFileSync(path.join(HELM_DIR, "templates/pvc.yaml"), "utf8");
   assert.match(pvcTpl, /helm\.sh\/resource-policy: keep/);
+});
+
+// ── Opt-in Ingress and default-deny NetworkPolicy (#21424) ───────────────────
+
+test("no overlay publishes an Ingress by default", () => {
+  // #21008: `kubectl apply -k` used to put / behind an Ingress on a fresh
+  // install. The Ingress is now a component the operator enables deliberately.
+  const overlaysDir = path.join(K8S_DIR, "overlays");
+  for (const entry of fs.readdirSync(overlaysDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const dir = `deploy/kubernetes/overlays/${entry.name}`;
+    const [overlay] = loadYaml<Kustomization>(`${dir}/kustomization.yaml`);
+    assert.deepEqual(
+      ingressBearingPaths(dir, overlay),
+      [],
+      `overlays/${entry.name} exposes an Ingress without the operator asking for one`
+    );
+  }
+});
+
+test("the base ships a default-deny ingress policy that selects only the OmniRoute pod", () => {
+  const docs = loadYaml<K8sDoc>("deploy/kubernetes/base/networkpolicy.yaml");
+  const deny = docs.find(
+    (doc) => doc.kind === "NetworkPolicy" && doc.metadata?.name === "omniroute-default-deny-ingress"
+  );
+  const spec = required(deny?.spec, "default-deny NetworkPolicy");
+  assert.deepEqual(
+    spec.podSelector,
+    { matchLabels: { "app.kubernetes.io/name": "omniroute" } },
+    "an empty podSelector also cuts off every other pod in the namespace, such as a Redis"
+  );
+  const deploy = firstOfKind(
+    loadYaml<K8sDoc>("deploy/kubernetes/base/deployment.yaml"),
+    "Deployment"
+  );
+  assert.equal(
+    deploy.spec?.template?.metadata?.labels?.["app.kubernetes.io/name"],
+    "omniroute",
+    "the policy selects by this label, so without it the OmniRoute pod is left open"
+  );
+  assert.deepEqual(
+    spec.policyTypes,
+    ["Ingress"],
+    "egress stays open: OmniRoute calls provider APIs"
+  );
+  assert.equal(
+    spec.ingress,
+    undefined,
+    "a default-deny policy must carry no allow rules of its own"
+  );
+});
+
+test("the base re-opens in-namespace traffic on both ports", () => {
+  // The default-deny also covers monitoring and the live WebSocket, so the
+  // same-namespace allow has to name both ports or 20132 goes dark.
+  const docs = loadYaml<K8sDoc>("deploy/kubernetes/base/networkpolicy.yaml");
+  const allow = docs.find(
+    (doc) => doc.kind === "NetworkPolicy" && doc.metadata?.name === "omniroute-allow-same-namespace"
+  );
+  const rules = required(required(allow?.spec, "same-namespace policy").ingress, "ingress rules");
+  const ports = (rules[0]?.ports ?? []).map((p) => p.port);
+  assert.deepEqual(ports.sort(), ["http", "live-ws"]);
+});
+
+test("each ingress component carries the allow rule its Ingress needs", () => {
+  // The hole exists only where an Ingress does: shipping the allow rule in the
+  // base would open the controller's path on clusters with no Ingress at all.
+  const componentsDir = path.join(K8S_DIR, "components");
+  for (const entry of fs.readdirSync(componentsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const dir = `deploy/kubernetes/components/${entry.name}`;
+    const [component] = loadYaml<Kustomization>(`${dir}/kustomization.yaml`);
+    if (ingressBearingPaths(dir, component).length === 0) continue;
+
+    const kinds = (component.resources ?? []).flatMap((resource) =>
+      loadYaml<K8sDoc>(path.join(dir, resource)).map((doc) => doc.kind)
+    );
+    assert.ok(
+      kinds.includes("NetworkPolicy"),
+      `${entry.name} publishes an Ingress the base default-deny would block`
+    );
+  }
 });
 
 // ── A mutable image tag must not be cached (#21311) ──────────────────────────

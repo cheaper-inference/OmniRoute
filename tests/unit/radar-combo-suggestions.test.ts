@@ -132,3 +132,15 @@ test("ambiguous provider aliases, duplicate providers, empty families and unsafe
   assert.match(suggestions[0].name, /^[a-zA-Z0-9_/.\-\[\] ]+$/);
   assert.equal(new Set(suggestions[0].models.map((model) => model.providerId)).size, 2);
 });
+
+test("long Unicode family IDs retain the exact stored combo name", () => {
+  const familyId = "a".repeat(110) + "🌟";
+  const name = `radar-${"a".repeat(85)}-2dc011c6`;
+  const [suggestion] = buildRadarComboSuggestions({
+    entries: ["one", "two"].map((provider) => entry({ provider, modelId: "m", familyId })),
+    providers: [provider("one", "m"), provider("two", "m")],
+    existingComboNames: [name],
+  });
+  assert.equal(suggestion.name, name);
+  assert.equal(suggestion.alreadyExists, true);
+});

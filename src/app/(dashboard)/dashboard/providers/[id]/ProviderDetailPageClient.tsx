@@ -34,6 +34,7 @@ import {
 import { mergeProviderModelListing } from "@/lib/providers/mergeProviderModelListing";
 import { normalizeModelCatalogSource } from "@/shared/utils/modelCatalogSearch";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
@@ -61,12 +62,14 @@ import { useAuthFileHandlers } from "./hooks/useAuthFileHandlers";
 import { useModelImportHandlers } from "./hooks/useModelImportHandlers";
 import { useApiKeySave } from "./hooks/useApiKeySave";
 import { useModelVisibilityHandlers } from "./hooks/useModelVisibilityHandlers";
+import { useModelTestAccount } from "./hooks/useModelTestAccount";
 import { useModelCompatState } from "./hooks/useModelCompatState";
 import { useModelComboUsage } from "./hooks/useModelComboUsage";
 import { useConnectionGate } from "./hooks/useConnectionGate";
 import { useProviderNodeActions } from "./hooks/useProviderNodeActions";
 import ProviderExtraPanels from "./components/ProviderExtraPanels";
 import ProviderModelsSection from "./components/ProviderModelsSection";
+import ModelTestAccountSelect from "./components/ModelTestAccountSelect";
 import CustomModelsSection from "./components/CustomModelsSection";
 import ConnectionsListPanel from "./components/ConnectionsListPanel";
 import CoolingConnectionsPanel from "./components/CoolingConnectionsPanel";
@@ -492,7 +495,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data?.success) {
-        throw new Error(data?.error || "Failed to connect Volcano account");
+        throw new Error(extractApiErrorMessage(data, "Failed to connect Volcano account"));
       }
       const results = Array.isArray(data?.binding?.results) ? data.binding.results : [];
       const connected = results.filter((item: any) => item?.ok).length;
@@ -589,6 +592,8 @@ function ProviderDetail({ providerId }: { providerId: string }) {
   );
 
   // ── Phase 1l: model visibility handlers ─────────────────────────────────
+  const modelTestAccount = useModelTestAccount(providerId, connections, t);
+
   const {
     compatSavingModelId,
     togglingModelId,
@@ -622,7 +627,8 @@ function ProviderDetail({ providerId }: { providerId: string }) {
     notify,
     requestConfirm,
     t,
-    selectedConnection,
+    selectedConnection: modelTestAccount.connection,
+    modelTestAccountError: modelTestAccount.error,
     providerNode,
   });
 
@@ -899,6 +905,14 @@ function ProviderDetail({ providerId }: { providerId: string }) {
       {!hidesModelCatalog && !isUpstreamProxyProvider && (
         <Card>
           <h2 className="text-lg mb-4">{t("availableModels")}</h2>
+          <ModelTestAccountSelect
+            accounts={modelTestAccount.accounts}
+            connectionId={modelTestAccount.connectionId}
+            error={modelTestAccount.error}
+            emailsVisible={emailsVisible}
+            onChange={modelTestAccount.select}
+            t={t}
+          />
           <ProviderModelsSection
             providerId={providerId}
             providerAlias={providerAlias}
@@ -924,7 +938,8 @@ function ProviderDetail({ providerId }: { providerId: string }) {
             onDeleteAlias={handleDeleteAlias}
             fetchProviderModelMeta={fetchProviderModelMeta}
             connections={connections}
-            selectedConnection={selectedConnection}
+            selectedConnection={modelTestAccount.connection}
+            modelTestAccountError={modelTestAccount.error}
             canImportModels={canImportModels}
             importingModels={importingModels}
             handleImportModels={handleImportModels}
@@ -977,7 +992,15 @@ function ProviderDetail({ providerId }: { providerId: string }) {
       )}
 
       {/* Search provider info */}
-      {isSearchProvider && <SearchProviderCard providerId={providerId} t={t} />}
+      {isSearchProvider && (
+        <SearchProviderCard
+          providerId={providerId}
+          connections={connections}
+          copied={copied}
+          onCopy={copy}
+          t={t}
+        />
+      )}
 
       {/* Playground + param filters — extracted to components/ProviderExtraPanels.tsx (#6649) */}
       {providerId === "rosebud" && (

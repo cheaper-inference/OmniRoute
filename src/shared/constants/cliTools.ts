@@ -645,6 +645,63 @@ openclaude --provider openai
     },
   },
 
+  // AtomCode (atomgit-atomcode/atomcode) — the block holds only tables, so it can be appended to
+  // an existing config.toml: a top-level `default_model` would end up inside the file's last table.
+  atomcode: {
+    id: "atomcode",
+    name: "AtomCode",
+    icon: "terminal",
+    color: "#4A9EFF",
+    description: "AtomCode terminal coding agent — OpenAI-compatible provider in config.toml",
+    docsUrl: "https://atomcode.atomgit.com/docs/en/configuration.html",
+    configType: "guide",
+    category: "code",
+    vendor: "AtomGit (OSS)",
+    acpSpawnable: false,
+    baseUrlSupport: "full",
+    defaultCommand: "atomcode",
+    settingsFile: "~/.atomcode/config.toml",
+    notes: [
+      {
+        type: "info",
+        text: "AtomCode reads ~/.atomcode/config.toml, or $ATOMCODE_HOME/config.toml when that variable is set. For another model, add one more [models.*] table with the same account. AtomCode assumes a 128000-token context window; set context_window in the model table when yours differs.",
+      },
+    ],
+    guideSteps: [
+      {
+        step: 1,
+        title: "Install",
+        value: "npm install -g @atomgit.com/atomcode",
+        copyable: true,
+      },
+      { step: 2, title: "Base URL", value: "{{baseUrl}}", copyable: true },
+      { step: 3, title: "API Key", type: "apiKeySelector" },
+      { step: 4, title: "Select Model", type: "modelSelector" },
+      {
+        step: 5,
+        title: "Add the provider",
+        desc: "Append the block below to config.toml. If the file already has an omniroute account, edit that entry instead: TOML does not allow the same table twice.",
+      },
+      {
+        step: 6,
+        title: "Make it the default model",
+        value: 'atomcode model set "omniroute/{{model}}"',
+        copyable: true,
+      },
+    ],
+    codeBlock: {
+      language: "toml",
+      code: `[provider_accounts.omniroute]
+provider = "openai-compatible"
+base_url = "{{baseUrl}}"
+api_key = "{{apiKey}}"
+
+[models."omniroute/{{model}}"]
+account = "omniroute"
+model = "{{model}}"`,
+    },
+  },
+
   /** ★ Added by plan 14 (CLI Pages Redesign) — 2026-05-27 */
   jcode: {
     id: "jcode",

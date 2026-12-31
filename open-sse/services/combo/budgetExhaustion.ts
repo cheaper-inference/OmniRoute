@@ -9,8 +9,13 @@
  */
 import { errorResponseWithComboDiagnostics } from "../../utils/error.ts";
 import type { ComboDiagnostics } from "../../utils/error.ts";
-import { isContextOverflow400 } from "./comboPredicates.ts";
+import {
+  IDENTICAL_MODEL_ERROR_STREAK,
+  isContextOverflow400,
+  messageCountCapReason,
+} from "./comboPredicates.ts";
 import { buildComboDiag } from "./executeTargetClassify.ts";
+import { resolveComboTerminalStatus } from "./comboErrorAggregation.ts";
 import type { AttemptLoopState } from "./attemptLoopTypes.ts";
 
 export const CONTEXT_OVERFLOW_BUDGET_MESSAGE =
@@ -54,7 +59,31 @@ export function buildContextBudgetResponse(
       type: "invalid_request_error",
     });
   }
-  return errorResponseWithComboDiagnostics(503, "Maximum combo retry limit reached", diagnostics);
+  const cap = sharedMessageCap(lastError, errors);
+  return errorResponseWithComboDiagnostics(503, attemptsSpentMessage(cap), diagnostics);
+}
+
+/** The message-count cap to report, when every recorded failure was one. */
+function sharedMessageCap(
+  lastError: string | null | undefined,
+  errors: ReadonlyArray<BudgetErrorEntry>
+): string | null {
+  return errors.every((e) => e.status === 400 && messageCountCapReason(e.error))
+    ? messageCountCapReason(lastError)
+    : null;
+}
+
+function attemptsSpentMessage(cap: string | null): string {
+  return `Maximum combo retry limit reached${cap ? ` (${cap})` : ""}`;
+}
+
+/** Some IDENTICAL_MODEL_ERROR_STREAK refusals in a row were the same. */
+function hasEqualRefusals(errors: ReadonlyArray<BudgetErrorEntry>): boolean {
+  let equal = 0;
+  return errors.some((e, i) => {
+    equal = i > 0 && e.error === errors[i - 1].error ? equal + 1 : 1;
+    return equal >= IDENTICAL_MODEL_ERROR_STREAK;
+  });
 }
 
 /** True when the last failure and at least half of the recorded failures were context overflows. */
@@ -87,7 +116,19 @@ export function buildBudgetExhaustedResponse(
   const failureReason = reasoningExhausted ? "reasoning_budget_exhausted" : "max_attempts_exceeded";
   const diag = buildComboDiag(state, traceInvocationId, failureReason);
   if (!reasoningExhausted) {
-    return buildContextBudgetResponse(state.lastError, state.comboErrors, diag);
+    const cap = sharedMessageCap(state.lastError, state.comboErrors);
+    // The status only says 400 where equal refusals used to stop the combo with one.
+    if (cap && state.stopsOnEqualRefusals && hasEqualRefusals(state.comboErrors)) {
+      return errorResponseWithComboDiagnostics(400, cap, diag, { type: "invalid_request_error" });
+    }
+    const response = buildContextBudgetResponse(state.lastError, state.comboErrors, diag);
+    // Opt-in (COMBO_BUDGET_CLASS_STATUS=1): the flat 503 becomes the class status the other
+    // terminal paths already use (all 429 -> 429, mixed classes -> 5xx). Context overflow keeps its 400.
+    if (process.env.COMBO_BUDGET_CLASS_STATUS !== "1" || response.status !== 503) return response;
+    const status = resolveComboTerminalStatus(state.comboErrors, 503);
+    return status === 503
+      ? response
+      : errorResponseWithComboDiagnostics(status, attemptsSpentMessage(cap), diag);
   }
   return errorResponseWithComboDiagnostics(503, REASONING_EXHAUSTED_MESSAGE, diag);
 }

@@ -7,12 +7,9 @@ type ClaudeDeltaState = {
 };
 
 export function collectClaudeDelta(delta: unknown, state?: ClaudeDeltaState) {
-  const record =
-    delta && typeof delta === "object" && !Array.isArray(delta)
-      ? (delta as Record<string, unknown>)
-      : {};
-  const text = record.text;
-  const thinking = record.thinking;
+  const record = asRecord(delta);
+  const text = record?.text;
+  const thinking = record?.thinking;
   let contentLength = 0;
 
   if (typeof text === "string" && text) {
@@ -33,8 +30,16 @@ type JsonRecord = Record<string, unknown>;
 
 const MAX_TOOL_USE_NAMES = 20;
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
+  return isRecord(value) ? value : null;
+}
+
+function isChoiceList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
 }
 
 /**
@@ -74,7 +79,8 @@ export function withToolUseNames<P extends { responseBody?: unknown }>(
   if (!onComplete) return null;
   return (payload) => {
     const choices = asRecord(payload?.responseBody)?.choices;
-    const message = Array.isArray(choices) ? asRecord(asRecord(choices[0])?.message) : null;
+    const first = isChoiceList(choices) ? asRecord(choices[0]) : null;
+    const message = asRecord(first?.message);
     if (message) attachToolUseNames(message, toolNames);
     onComplete(payload);
   };

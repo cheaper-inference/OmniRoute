@@ -178,3 +178,72 @@ describe("buildCostExplorerRows", () => {
     );
   });
 });
+
+describe("partial Cost Explorer reports", () => {
+  const summary = { totalCost: 0, totalRequests: 0 };
+  const empty = { requests: 0, cost: 0, totalTokens: 0 };
+
+  it("returns no rows when the selected breakdown is unavailable", () => {
+    assert.deepEqual(buildCostExplorerRows({ analytics: null, groupBy: "model" }), []);
+    for (const groupBy of ["provider", "model", "account", "apiKey", "serviceTier"] as const) {
+      assert.deepEqual(buildCostExplorerRows({ analytics: { summary }, groupBy }), []);
+    }
+  });
+
+  it("sorts tier display labels independently of searchable tier IDs", () => {
+    const data = {
+      summary,
+      byServiceTier: [
+        { ...empty, label: "  Quick  ", serviceTier: "priority" },
+        { ...empty, label: " ", serviceTier: "flex" },
+        { ...empty },
+      ],
+    };
+    const rows = buildCostExplorerRows({
+      analytics: data,
+      groupBy: "serviceTier",
+      sortKey: "name",
+      sortDirection: "asc",
+    });
+    assert.deepEqual(
+      rows.map(({ name, detail }) => [name, detail]),
+      [
+        ["flex", "flex"],
+        ["Quick", "priority"],
+        ["Unknown", ""],
+      ]
+    );
+    assert.deepEqual(
+      buildCostExplorerRows({ analytics: data, groupBy: "serviceTier", searchQuery: " PRIORITY " }),
+      [rows[1]]
+    );
+  });
+
+  it("keeps unavailable metrics finite and breaks cost ties by account name", () => {
+    const rows = buildCostExplorerRows({
+      analytics: {
+        summary,
+        byAccount: [
+          { ...empty, account: "Bravo", requests: Infinity, cost: NaN, totalTokens: Infinity },
+          { ...empty, account: "Alpha" },
+        ],
+      },
+      groupBy: "account",
+      sortDirection: "asc",
+    });
+    assert.deepEqual(
+      rows.map(({ name, requests, totalTokens, cost, avgCostPerRequest, sharePct }) => [
+        name,
+        requests,
+        totalTokens,
+        cost,
+        avgCostPerRequest,
+        sharePct,
+      ]),
+      [
+        ["Alpha", 0, 0, 0, 0, 0],
+        ["Bravo", 0, 0, 0, 0, 0],
+      ]
+    );
+  });
+});

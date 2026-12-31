@@ -12,7 +12,7 @@ import type { AudioProvider } from "../config/audioRegistry.ts";
 import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { buildAuthHeaders } from "../config/registryUtils.ts";
 import { errorResponse } from "../utils/error.ts";
-import { upstreamErrorResponse } from "./audioTranscription.ts";
+import { upstreamErrorResponse } from "../utils/audioResponse.ts";
 
 /**
  * Resolve the audio container format OpenRouter's dedicated STT endpoint
@@ -110,7 +110,7 @@ export async function handleOpenRouterTranscription(
       status: res.status,
       headers: { "Content-Type": res.headers.get("content-type") || "application/json" },
     });
-  } catch (err) {
+  } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error(String(err));
     return errorResponse(500, `Transcription request failed: ${error.message}`);
   }

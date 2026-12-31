@@ -1,6 +1,13 @@
 import type { RegistryEntry } from "../../shared.ts";
 import { GPT_5_6_API_CAPABILITIES, REASONING_UNSUPPORTED } from "../../shared.ts";
 
+// GPT-5.6 and GPT-6 Sol and Luna also accept `none`. The other GPT-6 models here refuse it,
+// except GPT-6.1 Terra, which lists its own efforts.
+const ACCEPTS_NO_REASONING = {
+  ...GPT_5_6_API_CAPABILITIES,
+  supportedThinkingEfforts: ["none", ...GPT_5_6_API_CAPABILITIES.supportedThinkingEfforts],
+};
+
 export const openaiProvider: RegistryEntry = {
   id: "openai",
   alias: "openai",
@@ -63,15 +70,15 @@ export const openaiProvider: RegistryEntry = {
     // #15023: Sol and Luna are GPT-6 siblings with the same public API context window as
     // Astra (1,050,000). They were missing from this registry, causing the importer to
     // fall back to defaultContextLength (128k) and corrupting combo context advertising.
-    { id: "gpt-6-sol", name: "GPT-6 Sol", ...GPT_5_6_API_CAPABILITIES },
-    { id: "gpt-6-luna", name: "GPT-6 Luna", ...GPT_5_6_API_CAPABILITIES },
+    { id: "gpt-6-sol", name: "GPT-6 Sol", ...ACCEPTS_NO_REASONING },
+    { id: "gpt-6-luna", name: "GPT-6 Luna", ...ACCEPTS_NO_REASONING },
     // #11489: per OpenAI's model reference `gpt-5.6` is an ALIAS of `gpt-5.6-sol`,
     // not a distinct model — quality scores point forward, which no suffix
     // stripper can express. Siblings `-terra`/`-luna` are their own models.
-    { id: "gpt-5.6", name: "GPT-5.6", scoresAs: "gpt-5.6-sol", ...GPT_5_6_API_CAPABILITIES },
-    { id: "gpt-5.6-sol", name: "GPT-5.6 Sol", ...GPT_5_6_API_CAPABILITIES },
-    { id: "gpt-5.6-terra", name: "GPT-5.6 Terra", ...GPT_5_6_API_CAPABILITIES },
-    { id: "gpt-5.6-luna", name: "GPT-5.6 Luna", ...GPT_5_6_API_CAPABILITIES },
+    { id: "gpt-5.6", name: "GPT-5.6", scoresAs: "gpt-5.6-sol", ...ACCEPTS_NO_REASONING },
+    { id: "gpt-5.6-sol", name: "GPT-5.6 Sol", ...ACCEPTS_NO_REASONING },
+    { id: "gpt-5.6-terra", name: "GPT-5.6 Terra", ...ACCEPTS_NO_REASONING },
+    { id: "gpt-5.6-luna", name: "GPT-5.6 Luna", ...ACCEPTS_NO_REASONING },
     { id: "gpt-5.5", name: "GPT-5.5", contextLength: 1050000, supportsResponses: true },
     // #5842: *-pro reasoning models are responses-only upstream — /v1/chat/completions
     // 404s ("only supported in v1/responses"). targetFormat routes them natively.

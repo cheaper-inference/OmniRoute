@@ -43,6 +43,8 @@ type LoggerLike = {
 
 type Verdict = ReturnType<typeof judgeBufferedTurn>;
 
+type Timeouts = { timeoutMs: number; maxTimeoutMs: number };
+
 export interface EmptyTurnRetryDeps {
   automaticOpenAIResponses?: boolean;
   upstreamHttpSelection?: HttpAttemptSelection | null;
@@ -57,6 +59,8 @@ export interface EmptyTurnRetryDeps {
   isAborted: () => boolean;
   timeoutMs: number;
   maxTimeoutMs: number;
+  /** Window for the connection currently in `credentials`; called after each swap. */
+  resolveTimeouts?: () => Timeouts;
   maxRetries?: number;
   translatedBody: unknown;
   /** The body already captured for the original request; returned unchanged when no retry is adopted. */
@@ -76,6 +80,8 @@ export interface EmptyTurnRetryDeps {
   routing?: RetryRouting;
   /** Connections already marked failover-only in this request; never replay them (#23766). */
   usedConnectionIds?: ReadonlySet<string> | readonly string[] | null;
+  /** The provider bills per request: an account that already answered this turn is not asked again. */
+  otherAccountsOnly?: boolean;
   executeProviderRequest: (model: string, allowDedup: boolean) => Promise<unknown>;
   /** Pauses the account in `credentials`, whose plan is spent, before the next one is picked (#23854). */
   onAccountSpent?: (refused: Response) => unknown;
@@ -102,18 +108,19 @@ export async function runEmptyTurnRetryLoop(
   let upstreamHttpSelection = deps.upstreamHttpSelection ?? null;
   let finalBody: unknown = deps.finalBody;
   let adopted = false;
-  const spentAccounts = new Set<unknown>();
+  let timeouts: Timeouts = { timeoutMs: deps.timeoutMs, maxTimeoutMs: deps.maxTimeoutMs };
+  const spentAccounts = new Set<string>();
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const classifierStartedAt = Date.now();
     const read = await readBoundedResponseOutcome(
       providerResponse,
       FLUSH_EMPTY_RETRY_MAX_BYTES,
-      deps.timeoutMs,
+      timeouts.timeoutMs,
       {
         targetFormat: deps.targetFormat,
         sourceFormat: FORMATS.OPENAI,
-        maxTotalMs: deps.maxTimeoutMs,
+        maxTotalMs: timeouts.maxTimeoutMs,
       }
     );
     const verdict: Verdict =
@@ -134,6 +141,7 @@ export async function runEmptyTurnRetryLoop(
     const retryNumber = attempt + 1;
     noteRetryDecisionPhase(retryNumber, verdict);
     if (isSpentAccount(verdict)) await pauseSpentAccount(deps, providerResponse, spentAccounts);
+    if (deps.otherAccountsOnly) spentAccounts.add(String(deps.credentials.connectionId));
     const adoptedRetry = await attemptRetry(
       deps,
       providerResponse,
@@ -147,6 +155,7 @@ export async function runEmptyTurnRetryLoop(
     upstreamHttpSelection = adoptedRetry.upstreamHttpSelection ?? null;
     noteSelectedAttemptPhase(upstreamHttpSelection);
     finalBody = adoptedRetry.body;
+    timeouts = adoptedRetry.timeouts;
     adopted = true;
   }
 
@@ -196,9 +205,9 @@ function isSpentAccount(verdict: Verdict): boolean {
 async function pauseSpentAccount(
   deps: EmptyTurnRetryDeps,
   refused: Response,
-  spentAccounts: Set<unknown>
+  spentAccounts: Set<string>
 ): Promise<void> {
-  spentAccounts.add(deps.credentials.connectionId);
+  spentAccounts.add(String(deps.credentials.connectionId));
   try {
     await deps.onAccountSpent?.(refused);
   } catch {
@@ -230,6 +239,7 @@ interface AdoptedRetry {
   upstreamHttpSelection?: HttpAttemptSelection | null;
   response: Response;
   body: unknown;
+  timeouts: Timeouts;
 }
 
 async function attemptRetry(
@@ -238,7 +248,7 @@ async function attemptRetry(
   getProviderCredentials: typeof defaultGetProviderCredentials,
   note: typeof noteBufferedVerdictOutcome,
   verdict: Verdict,
-  spentAccounts: Set<unknown>
+  spentAccounts: Set<string>
 ): Promise<AdoptedRetry | null> {
   deps.log?.warn?.(
     "FLUSH_EMPTY_RETRY",
@@ -271,9 +281,10 @@ async function attemptRetry(
     provider: deps.provider,
     model: deps.currentModel,
     current: deps.credentials,
-    usedConnectionIds: deps.usedConnectionIds,
+    // The pause of a spent account may not be stored, so the selection is told to skip it.
+    usedConnectionIds: [...(deps.usedConnectionIds ?? []), ...spentAccounts],
   })) as { connectionId?: string; providerSpecificData?: unknown } | null;
-  // A spent account is never asked again: one account, a pinned one or a lease ends here.
+  // A spent or billed account is never asked again: one account, a pinned one or a lease ends here.
   if (!nextCreds?.connectionId || spentAccounts.has(nextCreds.connectionId)) return null;
   if (deps.automaticOpenAIResponses && !isPublicOpenAIConnection(nextCreds.providerSpecificData))
     return null;
@@ -343,10 +354,14 @@ async function runRetryRequest(deps: EmptyTurnRetryDeps): Promise<AdoptedRetry |
     provider: deps.provider,
     model: deps.model,
   });
+  const timeouts = deps.resolveTimeouts?.() ?? {
+    timeoutMs: deps.timeoutMs,
+    maxTimeoutMs: deps.maxTimeoutMs,
+  };
   const ready = prepared.ok
     ? await ensureStreamReadiness(prepared, {
-        timeoutMs: deps.timeoutMs,
-        maxTimeoutMs: deps.maxTimeoutMs,
+        timeoutMs: timeouts.timeoutMs,
+        maxTimeoutMs: timeouts.maxTimeoutMs,
         provider: deps.provider,
         model: deps.model,
         log: deps.log,
@@ -364,6 +379,7 @@ async function runRetryRequest(deps: EmptyTurnRetryDeps): Promise<AdoptedRetry |
   return {
     response: inheritModelAvailabilityEvidence(retryResponse, preparedStream),
     body,
+    timeouts,
     upstreamHttpSelection:
       (retryResult as { upstreamHttpSelection?: HttpAttemptSelection | null })
         ?.upstreamHttpSelection ?? null,

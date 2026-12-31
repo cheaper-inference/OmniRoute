@@ -17,3 +17,18 @@ export function isCompleteUsageReading(usage: unknown): boolean {
   const quotas = record.quotas;
   return !!quotas && typeof quotas === "object" && !Array.isArray(quotas);
 }
+
+/**
+ * Whether a Claude reading settles the 5-hour session: it reports that window, or it lists every
+ * window the account has and none is a session. Response headers can leave a spent session out. A
+ * login released on such a reading sends its 400 to the client, and no other login is tried.
+ */
+export function settlesClaudeSession(usage: Record<string, unknown>): boolean {
+  if (isCompleteUsageReading(usage)) return true;
+  const { quotas } = usage;
+  return (
+    !!quotas &&
+    typeof quotas === "object" &&
+    Object.keys(quotas).some((key) => key.trim().toLowerCase().startsWith("session"))
+  );
+}

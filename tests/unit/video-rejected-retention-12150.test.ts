@@ -50,7 +50,7 @@ test("pre-dispatch rejection logs redact video cues without mutating live input"
           { status: 403 }
         );
         await logAdmissionRejection(response, {
-          path: "/v1/chat/completions",
+          request: { url: "http://localhost/v1/chat/completions" },
           model: "openai/gpt-4.1-mini",
           requestBody: body,
           apiKeyId: null,
@@ -77,7 +77,7 @@ test("pre-dispatch rejection logs redact video cues without mutating live input"
     const response = Response.json({ error: { message: "no" } }, { status: 400 });
     assert.equal(
       logHandlerRejection(response, {
-        path: "/v1/chat/completions",
+        request: { url: "http://localhost/v1/chat/completions" },
         model: "none",
         requestBody: null,
         apiKeyId: null,

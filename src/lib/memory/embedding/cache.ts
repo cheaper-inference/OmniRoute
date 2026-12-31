@@ -61,9 +61,9 @@ export function set(key: string, vector: Float32Array): void {
   const max = getMax();
   // LRU eviction: if at capacity, remove the least recently used entry (first in Map order)
   if (store.size >= max && !store.has(key)) {
-    const oldestKey = store.keys().next().value;
-    if (oldestKey !== undefined) {
-      store.delete(oldestKey);
+    const oldest = store.keys().next();
+    if (oldest.done === false) {
+      store.delete(oldest.value);
     }
   }
   store.set(key, { vector, ts: Date.now() });

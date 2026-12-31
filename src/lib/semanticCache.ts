@@ -89,11 +89,9 @@ function getMetricValue(metric: string): number {
   }
 }
 
-function getHeaderValue(
-  headers: { get?: (name: string) => string | null } | Record<string, unknown> | null | undefined,
-  name: string
-): string | null {
-  if (!headers) return null;
+function getHeaderValue(source: unknown, name: string): string | null {
+  if (!source) return null;
+  const headers = source as Partial<Pick<Headers, "get">>;
 
   if (typeof headers.get === "function") {
     return headers.get(name);
@@ -237,6 +235,9 @@ const GENERATION_PARAM_KEYS = [
   "web_search_options",
   "search_parameters",
   "service_tier",
+  // Content filter levels: the client field, and the one /v1beta carries them in.
+  "safetySettings",
+  "_omnirouteSafetySettings",
 ] as const;
 
 type GenerationParamKey = (typeof GENERATION_PARAM_KEYS)[number];
@@ -322,8 +323,8 @@ function providerScopeOf(scoping?: { provider?: string | null; cacheByProvider?:
  * @returns {string} hex signature
  */
 export function generateSignature(
-  model,
-  conversation,
+  model: string,
+  conversation: unknown,
   temperature = 0,
   topP = 1,
   apiKeyId?: string,
@@ -582,21 +583,16 @@ export function invalidateStale(maxAgeMs: number): number {
 }
 
 /**
- * Clear all cache entries.
+ * Clear all cache entries. Throws when the stored entries cannot be deleted, because they would
+ * be served again.
  */
 export function clearCache(): number {
   getMemoryCache().clear();
   discardSemanticCacheMetrics();
-  let removed = 0;
-  try {
-    const db = getDbInstance();
-    const result = db.prepare("DELETE FROM semantic_cache").run();
-    removed = result.changes || 0;
-    db.prepare("UPDATE cache_metrics SET value = 0").run();
-  } catch {
-    // DB not available
-  }
-  return removed;
+  const db = getDbInstance();
+  const result = db.prepare("DELETE FROM semantic_cache").run();
+  db.prepare("UPDATE cache_metrics SET value = 0").run();
+  return result.changes || 0;
 }
 
 export function getCacheStats() {
@@ -634,7 +630,7 @@ export function getCacheStats() {
  * Requires explicit numeric `temperature: 0` — omitted temperature is NOT cached
  * because the provider default may be non-deterministic (e.g. random/creative tasks).
  */
-export function isCacheableForRead(body, headers) {
+export function isCacheableForRead(body: JsonRecord, headers?: unknown) {
   if (isCacheBypassedByHeaders(headers)) return false;
   if (typeof body.temperature !== "number" || body.temperature !== 0) return false;
   // A Responses conversation grows upstream with every turn: the same body and conversation id
@@ -648,7 +644,7 @@ export function isCacheableForRead(body, headers) {
  * no-cache in Cache-Control or Pragma. A write also honors no-store (Cache-Control) and
  * x-omniroute-cache-no-store.
  */
-function isCacheBypassedByHeaders(headers, forWrite = false): boolean {
+function isCacheBypassedByHeaders(headers: unknown, forWrite = false): boolean {
   if ((getHeaderValue(headers, "x-omniroute-no-cache") || "").toLowerCase() === "true") {
     return true;
   }
@@ -664,7 +660,7 @@ function isCacheBypassedByHeaders(headers, forWrite = false): boolean {
  * Tenant scope of a legacy cache entry, read from the request headers. The caller adds the
  * answering provider and `cacheByProvider` (#22632) to the same object.
  */
-export function signatureScopeOf(headers): SignatureScope {
+export function signatureScopeOf(headers?: unknown): SignatureScope {
   return { cacheKey: getHeaderValue(headers, "x-omniroute-cache-key") };
 }
 
@@ -674,7 +670,7 @@ export function signatureScopeOf(headers): SignatureScope {
  * Requires explicit `temperature: 0` — omitted temperature is NOT cacheable
  * because the provider default may be non-deterministic.
  */
-export function isCacheableForWrite(body, headers) {
+export function isCacheableForWrite(body: JsonRecord, headers?: unknown) {
   if (isCacheBypassedByHeaders(headers, true)) return false;
   if (body.temperature !== 0) return false;
   // Same rule as the read side: a conversation grows upstream, so a stored reply is never current.
@@ -754,7 +750,10 @@ export function responseCarriesToolCalls(response: unknown): boolean {
   });
   const fromBlocks = list(r.content).some((block) => block.type === "tool_use");
   const fromOutput = list(r.output).some(
-    (item) => item.type === "function_call" || item.type === "custom_tool_call"
+    (item) =>
+      item.type === "function_call" ||
+      item.type === "custom_tool_call" ||
+      item.type === "tool_search_call"
   );
   const fromCandidates = list(r.candidates).some((candidate) =>
     list(asRecord(candidate.content).parts).some((part) => !!part.functionCall)

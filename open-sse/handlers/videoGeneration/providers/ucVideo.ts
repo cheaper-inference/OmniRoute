@@ -213,6 +213,30 @@ export function buildUcPersonaVideoBody(
   };
 }
 
+function videoUrlString(value: unknown): string | undefined {
+  return typeof value === "string" && value ? value : undefined;
+}
+
+function readVideoUrl(value: unknown): string | undefined {
+  if (!value || typeof value !== "object" || !("url" in value)) return undefined;
+  return videoUrlString(value.url);
+}
+
+function directVideoUrl(rec: Record<string, unknown>): string | undefined {
+  if (Array.isArray(rec.data)) {
+    for (const item of rec.data) {
+      const url = readVideoUrl(item);
+      if (url) return url;
+    }
+  }
+  return (
+    videoUrlString(rec.url) ??
+    videoUrlString(rec.video_url) ??
+    readVideoUrl(rec.video) ??
+    videoUrlString(rec.output)
+  );
+}
+
 /**
  * Extract a ready video URL (and any job/status hints) from a uc-direct REST
  * response. Tolerant of the several OpenAI-ish shapes the async endpoint may
@@ -233,29 +257,8 @@ export function extractUcDirectVideo(json: unknown): {
   const rid = rec.request_id ?? rec.id ?? rec.job_id;
   if (typeof rid === "string" && rid) out.requestId = rid;
 
-  // data:[{url}]
-  if (Array.isArray(rec.data)) {
-    for (const it of rec.data) {
-      if (it && typeof it === "object") {
-        const item = it as Record<string, unknown>;
-        if (typeof item.url === "string" && item.url) {
-          out.url = item.url;
-          break;
-        }
-      }
-    }
-  }
-  // top-level url / video_url
-  if (!out.url && typeof rec.url === "string" && rec.url) out.url = rec.url;
-  if (!out.url && typeof rec.video_url === "string" && rec.video_url) out.url = rec.video_url;
-  // video:{url}
-  if (!out.url && rec.video && typeof rec.video === "object") {
-    const vurl = (rec.video as Record<string, unknown>).url;
-    if (typeof vurl === "string" && vurl) out.url = vurl;
-  }
-  // output (string url)
-  if (!out.url && typeof rec.output === "string" && rec.output) out.url = rec.output;
-
+  const url = directVideoUrl(rec);
+  if (url) out.url = url;
   return out;
 }
 

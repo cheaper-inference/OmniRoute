@@ -95,7 +95,12 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // the same class-B site moves with it, 8->7 here and 0->1 in the helper.
     // #21031: the built-in OpenAI edit uses the same scoped quota-preflight selector (class B).
     "src/app/api/v1/images/edits/openAIEdit.ts": 1,
-    "src/app/api/v1/images/edits/route.ts": 7,
+    // The built-in OpenRouter edit selects its account through the preflight helper that the
+    // LunaRoute and Leonardo edits already use: same key scope, one lookup less (class B).
+    // #22529 extracts an existing scoped quota-preflight lookup into the shared helper.
+    // Its class-B inventory is unchanged: one site moves from the route (6->5) to the helper (0->1).
+    "src/app/api/v1/images/edits/editRequestHelpers.ts": 1,
+    "src/app/api/v1/images/edits/route.ts": 5,
     // #18577: Rosebud selection has its own lookup, limited to the accounts whose catalog supports
     // the model and to any pinned retry account. Same quota-preflight lookup (class B).
     "src/app/api/v1/images/generations/route.ts": 4,
@@ -133,6 +138,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // cannot dispatch. Ownership, connection limits and later-message budgets are route-tested.
     "src/lib/fal/runtime.ts": 1,
     "src/lib/images/adobeFireflyEdit.ts": 1,
+    // Direct H3 batches select one account through the image quota preflight
+    // within the caller's connection scope. No independent chat dispatch (class B).
+    "src/lib/images/minimaxH3Route.ts": 1,
     // PR #21478: the built-in embedding providers and the #11390 derived-provider
     // fallback now share one read-only key presence probe, hasEmbeddingProviderCredentials,
     // used to decide whether a provider may appear in the memory embedding-source dropdown, 2->1.
@@ -143,7 +151,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // The chat dispatch credential selection moved out of chat.ts into this helper (model
     // availability evidence, opt-in): same class-A site, same allowlist and quota preflight.
     "src/sse/handlers/chatCredentialSelection.ts": 1,
-    "src/sse/services/auth.ts": 4,
+    // #23360: the fifth site chooses again when another request takes the last slot of the account
+    // the strategy chose. It keeps the caller's allowlist and lease options, so the lease policy
+    // and the claim run on the new account. Under a lease the first choice records nothing (class A).
+    "src/sse/services/auth.ts": 5,
     "src/sse/services/imageCredentialRetry.ts": 1,
   },
   executor: {
@@ -154,6 +165,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "open-sse/handlers/chatCore/streamingResponse.ts": 1,
     "open-sse/handlers/chatCore/cliproxyModelMapping.ts": 1,
     "open-sse/handlers/chatCore/cliproxyapiCredentials.ts": 1,
+    // Per-connection model mapping wrapper: one execute() delegate, same shape as the
+    // CLIProxyAPI mapping wrapper above; the wrapped dispatch is fenced by the caller.
+    "open-sse/services/connectionModelMapping.ts": 1,
     // v3.8.51 #11754: the legacy common ChatGPT Web's synthetic
     // image-edit-continuation ChatGptWebExecutor.execute() call (the sole
     // executor.execute() site in this file) was removed with the provider;
@@ -180,8 +194,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "open-sse/services/alibabaFreeTierQuotaFetcher.ts": 1,
     // Family cooldown persist looks the row up to write PSD, not dispatch. #20481 adds
     // clearAntigravityFamilyCooldown, which reads the row to drop one saved family deadline
-    // after a passing quota probe: a PSD state write as well, no dispatch.
-    "open-sse/services/antigravityFamilyCooldown.ts": 2,
+    // after a passing quota probe: a PSD state write as well, no dispatch. Both lookups
+    // moved here from antigravityFamilyCooldown.ts when the PSD helpers were split out
+    // (#23927); class C, same as before the move.
+    "open-sse/services/antigravityFamilyPsd.ts": 2,
     // The quota fetcher re-reads the connection row before writing back a rotated
     // token (the same shape as the family-cooldown persist above). It never picks a
     // connection for dispatch: the caller names the connection it already holds.
@@ -210,7 +226,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // (open-sse/services/providerConnectionPool.ts), which goes through the shared
     // getCachedProviderConnections() read cache (its getProviderConnections site is the one
     // already inventoried under src/lib/db/readCache.ts). Read-only state lookup, no dispatch, 1->0.
-    "open-sse/services/tokenRefresh.ts": 1,
+    // The second read checks whether the stored login rotated again after a cached rotation.
+    // It reads the connection the caller already holds: no selection and no dispatch.
+    "open-sse/services/tokenRefresh.ts": 2,
     // Read-only adoption for the already-selected connection; it never selects an account.
     "open-sse/services/tokenRefresh/passiveCodex.ts": 1,
     // #15138: per-account test message config/send — reads the row for its stored test model
@@ -260,6 +278,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/playground/simulate-route/route.ts": 1,
     "src/app/api/provider-nodes/[id]/route.ts": 1,
     "src/app/api/providers/[id]/chatgpt-web-codex-doctor/route.ts": 1,
+    // #25132: a manual Cursor renewal counts the Cursor connections, because a single one keeps
+    // following the login on this host. The list is only counted: no selection or dispatch (class C).
+    "src/app/api/providers/[id]/refresh-cursor/route.ts": 1,
     "src/app/api/providers/[id]/refresh-token/route.ts": 1,
     // #15130 / #21499: the connection test re-reads the row uncached before/during/after
     // the probe so an operator disable, ban, or active exclusive lease is honored — state
@@ -336,8 +357,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // the pre-write snapshot. State lookup only; it does not select or dispatch (class C).
     // The response-freshness check now uses a synchronous, single-row lookup by
     // dispatched ID. No getProviderConnectionById call, selection, or dispatch.
-    "src/lib/db/providers.ts": 5,
-    "src/lib/db/readCache.ts": 2,
+    // T10: cached-reader loader registrations in providers.ts add two
+    // inventoried call sites (getProviderConnections/getProviderConnectionById
+    // wrappers); readCache's own sites moved behind registered loaders.
+    "src/lib/db/providers.ts": 7,
     // #16472: guarded session-affinity eviction resolves the failed connection's shared
     // account identity before a compare-and-delete on the optional Redis store. Read-only
     // identity lookup; it never selects a connection or dispatches (class C).
@@ -356,7 +379,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // guard. Class B: FREE lease-capable connections remain usable; ACTIVE leases
     // block the fresh lookup and every physical dispatch (behavioral runner/service tests).
     "src/lib/modelValidation/runner.ts": 1,
-    "src/lib/monitoring/providerHealthAutopilot.ts": 1,
+    // The health autopilot re-reads one row by id when a write reports nothing, to tell
+    // a refused write from a deleted connection. State lookup after the caller named
+    // the connection; it neither selects nor dispatches (class C).
+    "src/lib/monitoring/providerHealthAutopilot.ts": 2,
     "src/lib/monitoring/providerHealthMatrix.ts": 1,
     "src/lib/oauth/connectionPersistence.ts": 1,
     "src/lib/oauth/services/persistCursorConnection.ts": 1,
@@ -402,10 +428,11 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // token. A state read, not connection selection or dispatch, class C (4 -> 5).
     "src/lib/tokenHealthCheck.ts": 5,
     "src/lib/tokenHealthCheckCopilot.ts": 1,
+    // #25132: the scheduled Cursor renewal counts the connections the same way (class C).
+    "src/lib/tokenHealthCheckCursor.ts": 1,
     // Selective provider-account transfer: one read of every connection to build the
     // catalog, the export selection and the import match set. Read-only state, no dispatch.
     "src/lib/transfer/providerTransfer.ts": 1,
-    "src/lib/usage/callLogs.ts": 1,
     // #14728: Claude sibling of codexResetCredits.ts, same shape —
     // isConnectionUnavailableToAuxiliaryActivity() gates the lookup, so an ACTIVE
     // exclusive lease defers list/redeem (409 exclusive_lease_active).
@@ -457,6 +484,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // one with isConnectionUnavailableToAuxiliaryActivity before probing it.
     "src/shared/services/modelHealthCheckScheduler.ts": 1,
     "src/shared/services/modelSyncScheduler.ts": 1,
+    // #21725: after the upstream refused an account, its row is re-read by id only to learn the
+    // provider and auth type that the operator's auto-disable setting is scoped by. The caller
+    // already names the connection: state read guarding a state write (class C).
+    "src/shared/utils/terminalStatus.ts": 1,
     // #15234: Muse session ownership lists the active muse-code OAuth connections only to
     // pick/validate the session's owner account. It selects nothing for dispatch — every
     // attempt still resolves credentials through the class-A path in chat.ts, pinned to that
@@ -467,6 +498,12 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // to find the revoked account's workspace siblings and add them to the selection exclusions.
     // It never picks a connection or dispatches: selection still runs through chat.ts (class C).
     "src/sse/handlers/chat/revokedCredentialFailover.ts": 1,
+    // A previous_response_id the local store cannot resolve goes only to connections that store
+    // Responses state. The one listing reads the active rows for their `openaiStoreEnabled` flag and
+    // returns ids; chat.ts narrows the routing allowlist with them, and a managed request keeps only
+    // its leased connection (narrowToStoreEnabledConnections). Selection and dispatch still run
+    // through getProviderCredentials and its lease policy, so this is a state read (class C).
+    "src/sse/handlers/chat/previousResponsePassthrough.ts": 1,
     "src/sse/handlers/chatHelpers.ts": 1,
     // #22515: right before an explicit-pin probe turns a recovered connection back on,
     // reactivateRecoveredConnection() re-reads that one row by id, so an operator switch-off
@@ -502,6 +539,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
     "open-sse/handlers/chatCore/streamingResponse.ts": "A",
     "open-sse/handlers/chatCore/cliproxyModelMapping.ts": "A",
     "open-sse/handlers/chatCore/cliproxyapiCredentials.ts": "A",
+    "open-sse/services/connectionModelMapping.ts": "A",
     "open-sse/handlers/videoGeneration.ts": "B",
     "open-sse/services/compression/eval/executorModelClient.ts": "B",
     "src/lib/compression/judgeModelClient.ts": "B",

@@ -30,6 +30,7 @@ export interface ReasoningStateInspection {
 
 export interface ReasoningInputPolicyOptions {
   provider?: string | null;
+  targetFormat?: string | null;
   preserveEncryptedReasoning?: boolean;
   preserveWebSearchCalls?: boolean;
   onIncompatibleReasoning?: "reject" | "drop";
@@ -38,13 +39,29 @@ export interface ReasoningInputPolicyOptions {
 export interface ReasoningInputPolicyResult {
   incompatibleReasoning: boolean;
 }
+const AZURE_RESPONSES_OPAQUE_PROVIDERS = new Set(["azure-ai", "azure-openai", "azure"]);
+
+function isResponsesTargetFormat(targetFormat: string | null | undefined): boolean {
+  const normalized = typeof targetFormat === "string" ? targetFormat.trim().toLowerCase() : "";
+  return normalized === "openai-responses" || normalized === "openai-response";
+}
+
 export function resolveReasoningTransport(
   provider: string | null | undefined,
-  preserveEncryptedReasoning = false
+  preserveEncryptedReasoning = false,
+  targetFormat?: string | null
 ): ReasoningTransport {
   const normalized = typeof provider === "string" ? provider.trim().toLowerCase() : "";
   const transport = REASONING_TRANSPORTS.get(normalized);
   if (transport) return transport;
+  // #25084: Azure AI Foundry / Azure OpenAI connections serve both OpenAI GPT-5.6+/GPT-6*
+  // models on /responses (which reject plaintext reasoning_text content with maxItems: 0) and
+  // non-OpenAI models like DeepSeek/Kimi on /chat/completions (which require plaintext
+  // reasoning_content replay). Select opaque transport from the upstream target format so
+  // Responses clients targeting Chat Completions models retain plaintext reasoning.
+  if (isResponsesTargetFormat(targetFormat) && AZURE_RESPONSES_OPAQUE_PROVIDERS.has(normalized)) {
+    return "opaque";
+  }
   // #12128: Generic Responses-protocol endpoints (e.g. openai-compatible-responses-*,
   // custom-openai-responses, proxy backends) implement the OpenAI/Codex Responses API
   // where reasoning input items cannot accept plaintext content (maxItems: 0).
@@ -274,6 +291,62 @@ function preservesCodexVideoReadIds(provider: string | null | undefined): boolea
   return provider === "codex" || provider === "chatgpt-web-codex";
 }
 
+function sanitizeReasoningItem(
+  record: JsonRecord,
+  transport: ReasoningTransport,
+  dropIncompatible: boolean,
+  stripOrphanedSummaries: boolean
+): JsonRecord | null {
+  const next = dropIncompatible
+    ? dropIncompatibleResponsesReasoning(record, transport)
+    : { ...record };
+  if (!next) return null;
+  const hasPlaintext = hasPlaintextReasoning(next);
+  const hasOpaque = hasOpaqueReasoningState(next);
+  if (!hasPlaintext && !hasOpaque && (!hasDisplaySummary(next) || stripOrphanedSummaries)) {
+    return null;
+  }
+  // `id` is only worth keeping on an opaque item with a valid string value —
+  // non-opaque items don't replay their id, and a malformed value (e.g. `null`,
+  // observed on opencode/zen) must not survive either way (#11108).
+  if (!hasOpaque || !isValidResponsesItemId(next.id)) delete next.id;
+  // Some upstreams (e.g. opencode/zen) omit `summary` entirely on opaque
+  // reasoning items instead of sending an empty array. Replaying that shape
+  // verbatim trips strict Responses-API validators that require the field
+  // to be present on every `input[]` item of type `reasoning` (#11108).
+  // Plaintext-only items intentionally have no `summary` key and must stay
+  // untouched.
+  if (hasOpaque && next.summary === undefined) next.summary = [];
+  return next;
+}
+
+function sanitizeReplayItemId(
+  record: JsonRecord,
+  preserveMessageIds: boolean,
+  preserveCodexVideoReadIds: boolean
+): JsonRecord {
+  const cloned = { ...record };
+  // Strip `id` whenever present, valid or not: these items don't need a
+  // replayed server id, and a malformed one (e.g. `null`, same opencode/zen
+  // omission pattern as reasoning items) must not survive either
+  // (#11108).
+  // ChatGPT Web binds the native environment and user instruction to these IDs.
+  // Other upstreams retain their existing replay sanitation.
+  const ownedMessageId =
+    preserveMessageIds &&
+    record.type === "message" &&
+    typeof cloned.id === "string" &&
+    cloned.id.startsWith("msg_");
+  const ownedVideoReadCallId = isOwnedCodexVideoReadCallId(
+    record.type,
+    cloned.id,
+    preserveMessageIds,
+    preserveCodexVideoReadIds
+  );
+  if (cloned.id !== undefined && !ownedMessageId && !ownedVideoReadCallId) delete cloned.id;
+  return cloned;
+}
+
 function sanitizeResponsesInput(
   input: unknown[],
   transport: ReasoningTransport,
@@ -298,50 +371,17 @@ function sanitizeResponsesInput(
     }
 
     if (record.type === "reasoning") {
-      const next = dropIncompatible
-        ? dropIncompatibleResponsesReasoning(record, transport)
-        : { ...record };
-      if (!next) continue;
-      const hasPlaintext = hasPlaintextReasoning(next);
-      const hasOpaque = hasOpaqueReasoningState(next);
-      if (!hasPlaintext && !hasOpaque && (!hasDisplaySummary(next) || stripOrphanedSummaries)) {
-        continue;
-      }
-      // `id` is only worth keeping on an opaque item with a valid string value —
-      // non-opaque items don't replay their id, and a malformed value (e.g. `null`,
-      // observed on opencode/zen) must not survive either way (#11108).
-      if (!hasOpaque || !isValidResponsesItemId(next.id)) delete next.id;
-      // Some upstreams (e.g. opencode/zen) omit `summary` entirely on opaque
-      // reasoning items instead of sending an empty array. Replaying that shape
-      // verbatim trips strict Responses-API validators that require the field
-      // to be present on every `input[]` item of type `reasoning` (#11108).
-      // Plaintext-only items intentionally have no `summary` key and must stay
-      // untouched.
-      if (hasOpaque && next.summary === undefined) next.summary = [];
-      filtered.push(next);
+      const next = sanitizeReasoningItem(
+        record,
+        transport,
+        dropIncompatible,
+        stripOrphanedSummaries
+      );
+      if (next) filtered.push(next);
       continue;
     }
 
-    const cloned = { ...record };
-    // Strip `id` whenever present, valid or not: these items don't need a
-    // replayed server id, and a malformed one (e.g. `null`, same opencode/zen
-    // omission pattern as the reasoning branch above) must not survive either
-    // (#11108).
-    // ChatGPT Web binds the native environment and user instruction to these IDs.
-    // Other upstreams retain their existing replay sanitation.
-    const ownedMessageId =
-      preserveMessageIds &&
-      record.type === "message" &&
-      typeof cloned.id === "string" &&
-      cloned.id.startsWith("msg_");
-    const ownedVideoReadCallId = isOwnedCodexVideoReadCallId(
-      record.type,
-      cloned.id,
-      preserveMessageIds,
-      preserveCodexVideoReadIds
-    );
-    if (cloned.id !== undefined && !ownedMessageId && !ownedVideoReadCallId) delete cloned.id;
-    filtered.push(cloned);
+    filtered.push(sanitizeReplayItemId(record, preserveMessageIds, preserveCodexVideoReadIds));
   }
   return filtered;
 }
@@ -356,7 +396,11 @@ export function applyReasoningInputPolicy(
   inputFormat: ReasoningInputFormat,
   options: ReasoningInputPolicyOptions = {}
 ): ReasoningInputPolicyResult {
-  const transport = resolveReasoningTransport(options.provider, options.preserveEncryptedReasoning);
+  const transport = resolveReasoningTransport(
+    options.provider,
+    options.preserveEncryptedReasoning,
+    options.targetFormat
+  );
   const inspection =
     inputFormat === "responses"
       ? inspectResponsesReasoning(body.input)

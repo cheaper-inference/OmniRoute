@@ -19,6 +19,7 @@ import { releaseChatAdmissionAfterHandler } from "@/shared/middleware/chatAdmiss
 import type { RequestPriorityClass } from "@omniroute/open-sse/utils/requestPriority.ts";
 import { capClientRetryAfter } from "@/shared/middleware/clientRetryAfterCap";
 import { runWithPhaseRequestContext } from "@omniroute/open-sse/utils/phaseTiming.ts";
+import { withCodexFinalLimit } from "@/shared/middleware/codexFinalLimit";
 
 /** Single fairness bucket for unauthenticated / keyless traffic. Opaque; never a raw key. */
 export const ANONYMOUS_ADMISSION_TENANT_KEY = "anonymous";
@@ -366,6 +367,8 @@ export function withChatAdmission(
           effectiveSignal
         )
       );
+      // After the cap: the client is judged by the wait it is really told.
+      response = await withCodexFinalLimit(request, response);
       // Only a call that holds a key-quota slot gets the extra stream wrapper.
       const keyQuotaLease = admissionContext.getKeyQuotaLease();
       if (keyQuotaLease) {

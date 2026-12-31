@@ -346,6 +346,27 @@ function buildStreamingResponse(
   });
 }
 
+function buildNonStreamingError(
+  message: string,
+  errorCode: unknown,
+  resetSeconds?: number
+): Response {
+  // Keep the quota reset interval consistent for JSON and Retry-After consumers.
+  const hasReset = typeof resetSeconds === "number" && resetSeconds > 0;
+  const isQuota = errorCode === "quota_exhausted" || /quota exhausted/i.test(message) || hasReset;
+  const error: Record<string, unknown> = {
+    message: sanitizePerplexityUpstreamError(message),
+    type: isQuota ? "quota_exhausted" : "upstream_error",
+    code: toPublicPerplexityErrorCode(errorCode, isQuota),
+  };
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (hasReset) {
+    error.reset_seconds = resetSeconds;
+    headers["Retry-After"] = String(resetSeconds);
+  }
+  return new Response(JSON.stringify({ error }), { status: isQuota ? 429 : 502, headers });
+}
+
 async function buildNonStreamingResponse(
   eventStream: ReadableStream<Uint8Array>,
   model: string,
@@ -362,28 +383,7 @@ async function buildNonStreamingResponse(
   for await (const chunk of extractContent(eventStream, signal)) {
     if (chunk.backendUuid) respBackendUuid = chunk.backendUuid;
     if (chunk.error) {
-      // Quota exhaustion → 429 + reset_seconds so OmniRoute marks rate_limited_until
-      // and VibeProxy limit badges / rotation skip parse the same shape as model_cooldown.
-      const isQuota =
-        chunk.errorCode === "quota_exhausted" ||
-        /quota exhausted/i.test(chunk.error) ||
-        (typeof chunk.resetSeconds === "number" && chunk.resetSeconds > 0);
-      const status = isQuota ? 429 : 502;
-      const code = toPublicPerplexityErrorCode(chunk.errorCode, isQuota);
-      const type = isQuota ? "quota_exhausted" : "upstream_error";
-      const errBody: Record<string, unknown> = {
-        message: sanitizePerplexityUpstreamError(chunk.error),
-        type,
-        code,
-      };
-      if (typeof chunk.resetSeconds === "number" && chunk.resetSeconds > 0) {
-        errBody.reset_seconds = chunk.resetSeconds;
-      }
-      const respHeaders: Record<string, string> = { "Content-Type": "application/json" };
-      if (typeof chunk.resetSeconds === "number" && chunk.resetSeconds > 0) {
-        respHeaders["Retry-After"] = String(chunk.resetSeconds);
-      }
-      return new Response(JSON.stringify({ error: errBody }), { status, headers: respHeaders });
+      return buildNonStreamingError(chunk.error, chunk.errorCode, chunk.resetSeconds);
     }
     if (chunk.thinking) {
       thinkingParts.push(chunk.thinking);

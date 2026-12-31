@@ -51,6 +51,31 @@ function splitFlattenedNamespaceWireName(toolName: string): RequestToolIdentity 
   return namespace && name ? { namespace, name } : null;
 }
 
+function asIdentityLedger(value: unknown): Map<string, unknown> | Record<string, unknown> {
+  if (value instanceof Map) return value;
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  return new Map();
+}
+
+// A bare name can only refer to one declared identity and must not shadow a flat tool.
+function uniqueLeafIdentity(
+  candidates: unknown[],
+  toolName: string,
+  explicitNames?: Iterable<string> | null
+): RequestToolIdentity | null {
+  if (explicitNames != null && new Set(explicitNames).has(toolName)) return null;
+  let match: RequestToolIdentity | null = null;
+  for (const candidate of candidates) {
+    const identity = asRequestToolIdentity(candidate);
+    if (identity?.name !== toolName) continue;
+    if (match) return null;
+    match = identity;
+  }
+  return match;
+}
+
 /**
  * Resolve a flattened Chat function name back to the identity declared by the
  * request's Responses namespace tool. The request path supplies this map on
@@ -69,12 +94,8 @@ export function resolveRequestToolIdentity(
 ) {
   if (!toolName) return null;
 
-  const direct =
-    identityMap instanceof Map
-      ? identityMap.get(toolName)
-      : identityMap && typeof identityMap === "object" && !Array.isArray(identityMap)
-        ? (identityMap as Record<string, unknown>)[toolName]
-        : undefined;
+  const ledger = asIdentityLedger(identityMap);
+  const direct = ledger instanceof Map ? ledger.get(toolName) : ledger[toolName];
   // Current flat declarations and ambiguous history must stay flat, including
   // names that otherwise match a historical dot alias or the MCP split fallback.
   if (isExplicitFlatIdentity(direct, toolName)) return null;
@@ -83,48 +104,20 @@ export function resolveRequestToolIdentity(
 
   // Materialized: the identity walk below runs twice (dotted alias, then the unique
   // bare-leaf fallback), and a Map's `values()` iterator is single-use.
-  const candidates = Array.from(
-    identityMap instanceof Map
-      ? identityMap.values()
-      : identityMap && typeof identityMap === "object" && !Array.isArray(identityMap)
-        ? Object.values(identityMap as Record<string, unknown>)
-        : []
-  );
+  const candidates = ledger instanceof Map ? Array.from(ledger.values()) : Object.values(ledger);
   for (const candidate of candidates) {
     const identity = asRequestToolIdentity(candidate);
     if (identity && `${identity.namespace}.${identity.name}` === toolName) return identity;
   }
 
-  // Unique bare-leaf resolution: a provider that dropped the `ns__` prefix (or a
-  // name fragment captured mid-stream) still resolves when exactly ONE ledger
-  // identity carries that leaf — e.g. bare `exec` for the declared
-  // `functions__exec`. An ambiguous leaf stays unresolved, and a client that also
-  // declared a flat tool of the same name keeps that tool's own identity
-  // (`options.explicitNames`, supplied from the request's schema map).
-  if (toolName && !toolName.includes("__")) {
-    const explicit =
-      options.explicitNames === undefined || options.explicitNames === null
-        ? null
-        : new Set(options.explicitNames);
-    if (!explicit || !explicit.has(toolName)) {
-      const leafMatches: RequestToolIdentity[] = [];
-      for (const candidate of candidates) {
-        const identity = asRequestToolIdentity(candidate);
-        if (identity && identity.name === toolName) leafMatches.push(identity);
-      }
-      if (leafMatches.length === 1) return leafMatches[0];
-    }
+  if (!toolName.includes("__")) {
+    return uniqueLeafIdentity(candidates, toolName, options.explicitNames);
   }
 
   // The wire-name split only stands in for a request that declared no
   // namespace identities at all (follow-up turns). When the ledger is populated
   // the request declared its own tools, so an unlisted `mcp__a__b` is a flat
   // function tool and must not gain a namespace.
-  const ledgerSize =
-    identityMap instanceof Map
-      ? identityMap.size
-      : identityMap && typeof identityMap === "object" && !Array.isArray(identityMap)
-        ? Object.keys(identityMap).length
-        : 0;
+  const ledgerSize = ledger instanceof Map ? ledger.size : Object.keys(ledger).length;
   return ledgerSize === 0 ? splitFlattenedNamespaceWireName(toolName) : null;
 }

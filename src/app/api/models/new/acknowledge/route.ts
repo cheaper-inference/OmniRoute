@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     const { all, models } = parsed.data;
     const acknowledged = acknowledgeSeenModels(all || !models ? undefined : models);
     return NextResponse.json({ ok: true, acknowledged });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error(
       "[API] POST /api/models/new/acknowledge failed:",
       error instanceof Error ? error.name : "unknown error"

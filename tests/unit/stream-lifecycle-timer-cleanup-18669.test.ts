@@ -197,7 +197,7 @@ describe("#18669 accountSemaphore guards", () => {
   it("a release on one key admits a waiter whose blocked key has expired", async () => {
     const mod = await import("../../open-sse/services/accountSemaphore.ts");
     const blockedKey = "acct-18669-blocked";
-    const otherKey = "acct-18669-other";
+    const otherKey = "acct-other";
 
     const releaseOther = await mod.acquire(otherKey, { maxConcurrency: 1, timeoutMs: 1_000 });
     mod.acquire(blockedKey, { maxConcurrency: 1, timeoutMs: 1_000 }).then((r) => r());

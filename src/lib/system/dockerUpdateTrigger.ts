@@ -53,8 +53,8 @@ export async function isTriggerDirWritable(dataDir: string, triggerFile: string)
     try {
       await access(dir, fsConstants.W_OK);
       return true;
-    } catch (err) {
-      const code = (err as NodeJS.ErrnoException)?.code;
+    } catch (err: unknown) {
+      const code = typeof err === "object" && err !== null && "code" in err ? err.code : undefined;
       if (code !== "ENOENT" || dir === root) return false;
     }
     const parent = path.dirname(dir);
@@ -98,7 +98,7 @@ export async function writeDockerUpdateRequest(
     await writeFile(tmpFile, `${body}\n`, { mode: 0o644 });
     await rename(tmpFile, target);
     return { ok: true };
-  } catch (err) {
+  } catch (err: unknown) {
     await rm(tmpFile, { force: true }).catch(() => undefined);
     console.error("[AutoUpdate] Failed to write the Docker update request:", err);
     return { ok: false, error: "Failed to write the Docker update request file." };

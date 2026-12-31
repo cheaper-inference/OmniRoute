@@ -63,7 +63,7 @@ export function startMcpHeartbeat(config: {
     if (stopped) return;
     try {
       await writeHeartbeat(buildSnapshot());
-    } catch (error) {
+    } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       console.error("[MCP Heartbeat] Failed to write heartbeat:", message);
     }
@@ -103,12 +103,20 @@ export function startMcpHeartbeat(config: {
   };
 }
 
+function isHeartbeatRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isScopeList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 export async function readMcpHeartbeat(): Promise<McpHeartbeatSnapshot | null> {
   const heartbeatPath = resolveMcpHeartbeatPath();
   try {
     const raw = await fs.readFile(heartbeatPath, "utf-8");
-    const parsed = JSON.parse(raw) as Partial<McpHeartbeatSnapshot>;
-    if (!parsed || typeof parsed !== "object") return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isHeartbeatRecord(parsed)) return null;
 
     if (
       typeof parsed.pid !== "number" ||
@@ -117,7 +125,7 @@ export async function readMcpHeartbeat(): Promise<McpHeartbeatSnapshot | null> {
       typeof parsed.version !== "string" ||
       parsed.transport !== "stdio" ||
       typeof parsed.scopesEnforced !== "boolean" ||
-      !Array.isArray(parsed.allowedScopes) ||
+      !isScopeList(parsed.allowedScopes) ||
       typeof parsed.toolCount !== "number"
     ) {
       return null;

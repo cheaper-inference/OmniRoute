@@ -53,6 +53,8 @@ export function getComboForecastUsageRows(opts: {
   since: string;
   until?: string;
   comboName?: string;
+  /** API key ids or names. */
+  apiKeys?: string[];
 }): ComboForecastUsageRow[] {
   const db = getDbInstance();
   const conditions = ["combo_name IS NOT NULL", "combo_name != ''", "timestamp >= @since"];
@@ -66,6 +68,14 @@ export function getComboForecastUsageRows(opts: {
   if (opts.comboName) {
     conditions.push("combo_name = @comboName");
     params.comboName = opts.comboName;
+  }
+
+  if (opts.apiKeys?.length) {
+    const names = opts.apiKeys.map((key, i) => {
+      params[`apiKey${i}`] = key;
+      return `@apiKey${i}`;
+    });
+    conditions.push(`(api_key_id IN (${names}) OR api_key_name IN (${names}))`);
   }
 
   const rows = db

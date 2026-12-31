@@ -66,6 +66,45 @@ function parseFile(value: unknown): z.infer<typeof fileSchema> {
   return result.data;
 }
 
+function decodeInlineImage(ref: string): Buffer<ArrayBuffer> {
+  const comma = ref.indexOf(",");
+  const header = ref.slice(0, comma);
+  const payload = ref.slice(comma + 1);
+  if (
+    !/^data:image\/(?:png|jpe?g|gif|webp);base64$/i.test(header) ||
+    !payload ||
+    payload.length > Math.ceil(MAX_IMAGE_BYTES / 3) * 4 ||
+    !/^[A-Za-z0-9+/]*={0,2}$/.test(payload)
+  ) {
+    throw new DeepSeekImageError(
+      "Expected a base64 PNG, JPEG, GIF or WebP image (maximum 20 MiB)",
+      400
+    );
+  }
+  const data = Buffer.from(payload, "base64");
+  if (data.toString("base64").replace(/=+$/, "") !== payload.replace(/=+$/, "")) {
+    throw new DeepSeekImageError("Invalid base64 image", 400);
+  }
+  return data;
+}
+
+async function fetchImageBytes(ref: string, signal?: AbortSignal): Promise<Buffer<ArrayBuffer>> {
+  if (!ref.startsWith("https://")) throw new DeepSeekImageError("Image URLs must use HTTPS", 400);
+  try {
+    const result = await fetchRemoteMedia(ref, {
+      guard: "public-only",
+      pinDns: true,
+      enforceHttps: true,
+      maxBytes: MAX_IMAGE_BYTES,
+      signal,
+    });
+    return result.buffer;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new DeepSeekImageError("Could not fetch the image from a public HTTPS URL", 400);
+  }
+}
+
 export async function resolveDeepSeekImages(
   messages: ImageUploadOptions["messages"],
   signal?: AbortSignal
@@ -83,43 +122,9 @@ export async function resolveDeepSeekImages(
   let total = 0;
   for (const ref of refs) {
     signal?.throwIfAborted();
-    let data: Buffer<ArrayBuffer>;
-    if (ref.startsWith("data:")) {
-      const comma = ref.indexOf(",");
-      const header = ref.slice(0, comma);
-      const payload = ref.slice(comma + 1);
-      if (
-        !/^data:image\/(?:png|jpe?g|gif|webp);base64$/i.test(header) ||
-        !payload ||
-        payload.length > Math.ceil(MAX_IMAGE_BYTES / 3) * 4 ||
-        !/^[A-Za-z0-9+/]*={0,2}$/.test(payload)
-      ) {
-        throw new DeepSeekImageError(
-          "Expected a base64 PNG, JPEG, GIF or WebP image (maximum 20 MiB)",
-          400
-        );
-      }
-      data = Buffer.from(payload, "base64");
-      if (data.toString("base64").replace(/=+$/, "") !== payload.replace(/=+$/, "")) {
-        throw new DeepSeekImageError("Invalid base64 image", 400);
-      }
-    } else {
-      if (!ref.startsWith("https://"))
-        throw new DeepSeekImageError("Image URLs must use HTTPS", 400);
-      try {
-        const result = await fetchRemoteMedia(ref, {
-          guard: "public-only",
-          pinDns: true,
-          enforceHttps: true,
-          maxBytes: MAX_IMAGE_BYTES,
-          signal,
-        });
-        data = result.buffer;
-      } catch (error) {
-        if (signal?.aborted) throw error;
-        throw new DeepSeekImageError("Could not fetch the image from a public HTTPS URL", 400);
-      }
-    }
+    const data = ref.startsWith("data:")
+      ? decodeInlineImage(ref)
+      : await fetchImageBytes(ref, signal);
     const format = sniffCursorImageFormat(data);
     if (!format || data.length === 0 || data.length > MAX_IMAGE_BYTES)
       throw new DeepSeekImageError("Invalid image or image exceeds 20 MiB", 400);

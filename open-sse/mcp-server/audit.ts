@@ -9,6 +9,7 @@
 import { hashInput, summarizeOutput } from "./schemas/audit.ts";
 import { runtimeRequire } from "../../src/lib/db/adapters/runtimeRequire.ts";
 import { isNativeSqliteLoadError } from "../../src/lib/db/core.ts";
+import { registerDbStateResetter } from "../../src/lib/db/stateReset.ts";
 import { isTestContext } from "../../src/lib/dataPaths.ts";
 import { resolveMcpAuditCallerApiKeyId } from "./mcpCallerIdentity.ts";
 
@@ -84,6 +85,7 @@ function createNodeSqliteAuditAdapter(db: NodeSqliteDatabase): AuditDatabase {
 
 declare global {
   var __omnirouteMcpAuditDb: AuditDatabase | null | undefined;
+  var __omnirouteMcpAuditDbOpening: Promise<AuditDatabase | null> | undefined;
 }
 
 interface AuditStatsRow {
@@ -284,6 +286,12 @@ async function openFallbackAuditDb(
   }
 }
 
+// A restore may start while the file is being opened, and it must not find this connection open.
+function keepAuditDb(database: AuditDatabase | null): AuditDatabase | null {
+  setCachedAuditDb(database);
+  return globalThis.__omnirouteDbSwapInProgress && closeAuditDb() ? null : database;
+}
+
 /**
  * Lazy-load the database connection.
  * Uses the same SQLite database as the main OmniRoute app.
@@ -304,6 +312,15 @@ async function getDb(): Promise<AuditDatabase | null> {
   // reprint the same binding error.
   if (cachedDb !== undefined) return cachedDb;
 
+  // The Endpoint page asks for the totals and the last call together. A connection for each would
+  // leave one that nothing closes, and that one would block a restore on Windows (#23817).
+  globalThis.__omnirouteMcpAuditDbOpening ??= openAuditDb().finally(() => {
+    globalThis.__omnirouteMcpAuditDbOpening = undefined;
+  });
+  return globalThis.__omnirouteMcpAuditDbOpening;
+}
+
+async function openAuditDb(): Promise<AuditDatabase | null> {
   try {
     const { homedir } = await import("node:os");
     const { join } = await import("node:path");
@@ -335,10 +352,11 @@ async function getDb(): Promise<AuditDatabase | null> {
       return null;
     }
 
+    // A restore is replacing the file. Opening it now would block the restore on Windows (#23817).
+    if (globalThis.__omnirouteDbSwapInProgress) return null;
+
     try {
-      const database = await openBetterSqliteAuditDb(dbPath);
-      setCachedAuditDb(database);
-      return database;
+      return keepAuditDb(await openBetterSqliteAuditDb(dbPath));
     } catch (nativeErr) {
       const nativeMessage = nativeErr instanceof Error ? nativeErr.message : String(nativeErr);
       if (!isNativeSqliteLoadError(nativeErr)) {
@@ -346,9 +364,7 @@ async function getDb(): Promise<AuditDatabase | null> {
         setCachedAuditDb(null);
         return null;
       }
-      const fallbackDb = await openFallbackAuditDb(dbPath, nativeMessage);
-      setCachedAuditDb(fallbackDb);
-      return fallbackDb;
+      return keepAuditDb(await openFallbackAuditDb(dbPath, nativeMessage));
     }
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
@@ -386,6 +402,10 @@ export function closeAuditDb(): boolean {
 
   return true;
 }
+
+// A restore replaces the database file, so this connection must close with the main one. The next
+// tool call opens the restored file.
+registerDbStateResetter(closeAuditDb);
 
 // ============ Audit Logger ============
 

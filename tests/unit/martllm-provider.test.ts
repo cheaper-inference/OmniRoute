@@ -14,7 +14,7 @@ import { parseModel } from "../../open-sse/services/model.ts";
 import { filterChatSelectableModels } from "../../open-sse/services/modelEndpointPolicy.ts";
 
 const API_URL = "https://api.martllm.com/v1";
-const CHAT_MODEL = "anthropic/claude-sonnet-5";
+const CHAT_MODEL = "deepseek/deepseek-v4.1-flash";
 const IMAGE_MODEL = "black-forest-labs/flux.2-klein-4b";
 const API_KEY = "unit-test-key";
 
