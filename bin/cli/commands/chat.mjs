@@ -61,7 +61,7 @@ export async function runChatCommand(promptArg, opts, cmd) {
     method: "POST",
     body,
     acceptNotOk: true,
-    // A stream answers with its first event within seconds; only a whole answer takes long.
+    // A stream sends its response headers within seconds; only a whole answer takes long.
     timeout: answerTimeout(cmd, opts.stream ? undefined : MODEL_ANSWER_TIMEOUT_MS),
   });
 

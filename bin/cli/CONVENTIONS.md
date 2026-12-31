@@ -108,7 +108,7 @@ export const RETRY_DEFAULTS = {
 
 - `--timeout <ms>` (default 30000) — per-attempt connection/response-header timeout (not response body
   streaming). `0` means no limit in `chat`, `stream`, `repl`, `eval run`, `mcp call` and the generated
-  `omniroute api` commands.
+  `omniroute api` commands. After the headers, 300 seconds without a byte still end the request.
 - A command that waits for a whole model answer takes its time from `answerTimeout()`
   (`bin/cli/answerTimeout.mjs`): `--timeout`, then `OMNIROUTE_HTTP_TIMEOUT_MS`, then its own default.
   `chat` and `repl` wait 21 minutes and `eval run` has no limit.

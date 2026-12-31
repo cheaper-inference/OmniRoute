@@ -19,6 +19,10 @@ process.env.OMNIROUTE_CLI_TOKEN = "test-token";
 process.env.OMNIROUTE_CONTEXT_KEYCHAIN_DISABLED = "1";
 process.env.OMNIROUTE_LANG = "en";
 delete process.env.OMNIROUTE_HTTP_TIMEOUT_MS;
+// The proxy case counts what the real CLI sends, so nothing may come from the developer's machine:
+// neither this switch nor the daily check for a new version, which CI already turns off.
+delete process.env.NODE_USE_ENV_PROXY;
+process.env.NO_UPDATE_NOTIFIER = "1";
 
 const { apiFetch } = await import("../../bin/cli/api.mjs");
 const { answerTimeout, EVAL_RUN_TIMEOUT_MS, MODEL_ANSWER_TIMEOUT_MS } =
@@ -139,15 +143,20 @@ test("a write is not sent again when its 425 or 503 took 30 seconds or more", as
   assert.equal(await triesOf(503, 600_000, { ...write, replaySafe: true }), 3);
 });
 
-/**
- * Sends one long wait and one ordinary request, with timers running 1000 times faster. The server
- * answers only after the ordinary request has reached fetch's 300 s limit.
- */
-async function outlivesOrdinaryRequest(t: test.TestContext, send: typeof fetch) {
+/** Runs timers 1000 times faster, those of fetch included. */
+function speedUpTimers(t: test.TestContext) {
   const realSetTimeout = globalThis.setTimeout;
   t.mock.method(globalThis, "setTimeout", (fn: () => void, ms = 0, ...args: []) =>
     realSetTimeout(fn, ms / 1000, ...args)
   );
+}
+
+/**
+ * Sends one long wait and one ordinary request. The server answers only after the ordinary request
+ * has reached fetch's 300 s limit.
+ */
+async function outlivesOrdinaryRequest(t: test.TestContext, send: typeof fetch) {
+  speedUpTimers(t);
   const waiting: http.ServerResponse[] = [];
   await withServer(
     (_req, res) => waiting.push(res),
@@ -167,6 +176,27 @@ async function outlivesOrdinaryRequest(t: test.TestContext, send: typeof fetch) 
 
 test("the long wait outlives the 300 s limit of Node's fetch", async (t) => {
   await outlivesOrdinaryRequest(t, fetch);
+});
+
+test("a long wait still ends when the server goes silent in the middle of the answer", async (t) => {
+  speedUpTimers(t);
+  await withServer(
+    (_req, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.write('{"half":');
+    },
+    async (baseUrl) => {
+      for (const timeout of [24 * 60 * 60 * 1000, 0]) {
+        // The signal is not sped up. It only stops a wait that nothing else would end.
+        const signal = AbortSignal.timeout(20_000);
+        const res = await apiFetch("/x", { baseUrl, method: "POST", timeout, signal });
+        await assert.rejects(res.text(), (err: Error & { cause?: { code?: string } }) => {
+          assert.equal(err.cause?.code, "UND_ERR_BODY_TIMEOUT", `${timeout} ms: ${err}`);
+          return true;
+        });
+      }
+    }
+  );
 });
 
 test("the long wait also serves a fetch with the undici 8 handler API", async (t) => {
