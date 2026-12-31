@@ -1,1 +1,0 @@
-- **Images:** image generation and upscale fail, like chat, when the proxy of the connection cannot be resolved or the assigned proxy is switched off. Before, the call was sent without the proxy.

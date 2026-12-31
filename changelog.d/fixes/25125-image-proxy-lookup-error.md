@@ -1,0 +1,1 @@
+- **Images:** image generation and upscale fail, like chat, when the proxy of the connection cannot be resolved or the assigned proxy is switched off. Before, the call was sent without the proxy. ([#25125](https://github.com/cheaper-inference/OmniRoute/pull/25125))
