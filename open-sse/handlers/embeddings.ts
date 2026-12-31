@@ -1119,7 +1119,7 @@ async function executeEmbedding(
     const requestCount = prepared.bedrock?.bodies.length ?? singleTexts?.length ?? 1;
     return response.ok
       ? await handleUpstreamSuccess(runtime, prepared, response, requestCount)
-      : handleUpstreamFailure(runtime, response);
+      : await handleUpstreamFailure(runtime, response);
   } catch (error) {
     if (error instanceof BedrockItemRejectedError) {
       return failure(400, `Embedding provider error: ${sanitizeErrorMessage(error.message)}`);

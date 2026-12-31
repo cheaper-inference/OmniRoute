@@ -124,7 +124,7 @@ export function createTimedAbort(timeoutMs: number, parentSignal?: AbortSignal):
 }
 
 export function isIndeterminateWriteStatus(status: number): boolean {
-  return status === 408 || status === 502 || status === 503 || status === 504;
+  return status === 408 || status === 500 || status === 502 || status === 503 || status === 504;
 }
 
 export function raceWithAbort<T>(
@@ -231,13 +231,26 @@ export async function withBoundedQdrantFetch<T>(
   }
 }
 
-export async function qdrantFetch(
-  baseUrlStr: string,
-  apiKey: string | null,
-  path: string,
-  init?: RequestInit & { timeoutMs?: number }
-): Promise<Response> {
-  return await withBoundedQdrantFetch(baseUrlStr, apiKey, path, init, async (res) => res);
+/**
+ * Reads a JSON response body while keeping `signal` enforced without truncating valid large
+ * payloads. Rethrows the abort reason when `signal` aborts; returns `null` only for malformed JSON.
+ */
+export async function readJsonWithAbort<T = unknown>(
+  res: Response,
+  signal: AbortSignal
+): Promise<T | null> {
+  try {
+    return (await raceWithAbort(res.json(), signal)) as T;
+  } catch (err) {
+    if (signal.aborted) {
+      void drainResponseBody(res);
+      throw toAbortError(signal.reason);
+    }
+    if (err instanceof SyntaxError) {
+      return null;
+    }
+    throw err;
+  }
 }
 
 export async function readResponseTextWithAbort(
@@ -339,7 +352,7 @@ function handleLateMutatingResponse(
   } else if (isIndeterminateWriteStatus(lateRes.status)) {
     tracker.reportUnknown();
   }
-  // Deterministic late failures (e.g. 400/401/403/500) do not schedule extra reconciliation.
+  // Deterministic late failures (e.g. 400/401/403) do not schedule extra reconciliation.
 }
 
 async function readMutatingErrorResponse(

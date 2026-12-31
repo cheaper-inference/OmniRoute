@@ -157,7 +157,7 @@ test("deleteMemory cancels stalled embedding re-embed work without cooling down 
   const conn = await createProviderConnection({
     provider: "openai",
     authType: "apikey",
-    apiKey: "sk-test-embed-cancel-23114",
+    apiKey: "sk-test",
     name: "test-openai-embed-cancel",
     isActive: true,
   });
@@ -248,7 +248,7 @@ test("Qdrant sync, upsert, and delete bound hung network and embedding calls via
   await createProviderConnection({
     provider: "openai",
     authType: "apikey",
-    apiKey: "sk-test-timeout-23114",
+    apiKey: "sk-test",
     name: "test-openai-timeout",
     isActive: true,
   });
@@ -374,7 +374,7 @@ test("deleteMemory serializes after an outbound PUT and reconciles a late-landed
   await createProviderConnection({
     provider: "openai",
     authType: "apikey",
-    apiKey: "sk-test-b1-23114",
+    apiKey: "sk-test",
     name: "test-openai-b1",
     isActive: true,
   });
@@ -577,7 +577,7 @@ test("timed-out in-flight re-embed keeps pendingReembed so a subsequent apiKeyId
   await createProviderConnection({
     provider: "openai",
     authType: "apikey",
-    apiKey: "sk-test-s1-23114",
+    apiKey: "sk-test",
     name: "test-openai-s1",
     isActive: true,
   });
@@ -696,7 +696,7 @@ test("queued Qdrant updates coalesce superseded pending jobs while preserving re
   await createProviderConnection({
     provider: "openai",
     authType: "apikey",
-    apiKey: "sk-test-coalesce-23114",
+    apiKey: "sk-test",
     name: "test-openai-coalesce",
     isActive: true,
   });
@@ -832,7 +832,7 @@ test("sqlite-vec retrieval and preview re-verify SQLite api_key_id ownership on 
     await createProviderConnection({
       provider: "openai",
       authType: "apikey",
-      apiKey: "sk-test-toctou-23114",
+      apiKey: "sk-test",
       name: "test-openai-toctou",
       isActive: true,
     });
@@ -1250,7 +1250,7 @@ test("slow embedding exceeding fetchMs but within syncMs still completes and wri
   await createProviderConnection({
     provider: "openai",
     authType: "apikey",
-    apiKey: "sk-test-slow-embed-23114",
+    apiKey: "sk-test",
     name: "test-openai-slow-embed",
     isActive: true,
   });

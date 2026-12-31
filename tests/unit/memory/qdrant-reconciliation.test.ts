@@ -62,7 +62,7 @@ test("delayed reconciliation removes a point when client fetch rejects on abort 
   await createProviderConnection({
     provider: "openai",
     authType: "apikey",
-    apiKey: "sk-test-b1-abort-23114",
+    apiKey: "sk-test",
     name: "test-openai-b1-abort",
     isActive: true,
   });
@@ -193,7 +193,7 @@ test("late full upsert overwriting newer vector reconciles with full re-embed of
   await createProviderConnection({
     provider: "openai",
     authType: "apikey",
-    apiKey: "sk-test-b2-vector-23114",
+    apiKey: "sk-test",
     name: "test-openai-b2-vector",
     isActive: true,
   });
@@ -322,7 +322,7 @@ test("after queue drains from a failed re-embed, a later apiKeyId-only update up
   await createProviderConnection({
     provider: "openai",
     authType: "apikey",
-    apiKey: "sk-test-s1-drift-23114",
+    apiKey: "sk-test",
     name: "test-openai-s1-drift",
     isActive: true,
   });
@@ -559,7 +559,7 @@ test("network reset before local timeout still schedules delayed reconciliation 
   await createProviderConnection({
     provider: "openai",
     authType: "apikey",
-    apiKey: "sk-test-b1-econnreset-23114",
+    apiKey: "sk-test",
     name: "test-openai-b1-econnreset",
     isActive: true,
   });
@@ -665,7 +665,7 @@ test("reconcile PUT that itself times out and lands after deletion triggers boun
   await createProviderConnection({
     provider: "openai",
     authType: "apikey",
-    apiKey: "sk-test-b2-reconcile-23114",
+    apiKey: "sk-test",
     name: "test-openai-b2-reconcile",
     isActive: true,
   });
@@ -674,7 +674,7 @@ test("reconcile PUT that itself times out and lands after deletion triggers boun
     apiKeyId: "key-b2-rec",
     sessionId: "",
     type: MemoryType.SEMANTIC,
-    key: "b2.reconcile.put",
+    key: "reconcile.put",
     content: "Initial",
     metadata: {},
     expiresAt: null,

@@ -5,10 +5,10 @@ import {
   createTimedAbort,
   drainResponseBody,
   getQdrantSyncTimeouts,
-  qdrantFetch as transportQdrantFetch,
   qdrantMutatingWrite,
   raceWithAbort,
   readBoundedErrorText,
+  readJsonWithAbort,
   toAbortError,
   withBoundedQdrantFetch,
   _setQdrantTimeoutsForTest,
@@ -190,16 +190,26 @@ function baseUrl(cfg: QdrantConfig): string {
   }
 }
 
-async function qdrantFetch(
-  cfg: QdrantConfig,
-  path: string,
-  init?: RequestInit & { timeoutMs?: number }
-): Promise<Response> {
-  return transportQdrantFetch(baseUrl(cfg), cfg.apiKey, path, init);
-}
-
 export type QdrantCollectionMetadata =
   { exists: false } | { exists: true; vectorSize: number; vectorName: string | null };
+
+type CollectionMetadataFetchResult =
+  { status: "missing" } | { status: "error" } | { status: "ok"; data: unknown };
+
+function parseCollectionMetadata(data: unknown): QdrantCollectionMetadata | null {
+  const vectors = (data as { result?: { config?: { params?: { vectors?: unknown } } } } | null)
+    ?.result?.config?.params?.vectors;
+  if (!vectors || typeof vectors !== "object" || Array.isArray(vectors)) return null;
+  const record = vectors as Record<string, unknown>;
+  if (typeof record.size === "number") {
+    return { exists: true, vectorSize: record.size, vectorName: null };
+  }
+
+  const vectorName = Object.keys(record)[0];
+  const named = vectorName ? (record[vectorName] as { size?: unknown } | undefined) : null;
+  if (typeof named?.size !== "number") return null;
+  return { exists: true, vectorSize: named.size, vectorName };
+}
 
 export async function getQdrantCollectionMetadata(options?: {
   allowDisabled?: boolean;
@@ -207,23 +217,26 @@ export async function getQdrantCollectionMetadata(options?: {
   const cfg = await getQdrantConfig();
   if ((!cfg.enabled && !options?.allowDisabled) || !cfg.host) return null;
 
-  const res = await qdrantFetch(cfg, `/collections/${encodeURIComponent(cfg.collection)}`, {
-    method: "GET",
-  });
-  if (res.status === 404) return { exists: false };
-  if (!res.ok) return null;
-
-  const data = (await res.json().catch(() => null)) as any;
-  const vectors = data?.result?.config?.params?.vectors;
-  if (!vectors || typeof vectors !== "object" || Array.isArray(vectors)) return null;
-  if (typeof vectors.size === "number") {
-    return { exists: true, vectorSize: vectors.size, vectorName: null };
-  }
-
-  const vectorName = Object.keys(vectors)[0];
-  const vectorSize = vectorName ? vectors[vectorName]?.size : null;
-  if (typeof vectorSize !== "number") return null;
-  return { exists: true, vectorSize, vectorName };
+  const outcome = await withBoundedQdrantFetch<CollectionMetadataFetchResult>(
+    baseUrl(cfg),
+    cfg.apiKey,
+    `/collections/${encodeURIComponent(cfg.collection)}`,
+    { method: "GET" },
+    async (res, waitSignal) => {
+      if (res.status === 404) {
+        await drainResponseBody(res, waitSignal);
+        return { status: "missing" };
+      }
+      if (!res.ok) {
+        await drainResponseBody(res, waitSignal);
+        return { status: "error" };
+      }
+      return { status: "ok", data: await readJsonWithAbort(res, waitSignal) };
+    }
+  );
+  if (outcome.status === "missing") return { exists: false };
+  if (outcome.status === "error") return null;
+  return parseCollectionMetadata(outcome.data);
 }
 
 export async function checkQdrantHealth(options?: { allowDisabled?: boolean }): Promise<{
@@ -239,11 +252,23 @@ export async function checkQdrantHealth(options?: { allowDisabled?: boolean }): 
   }
 
   try {
-    const res = await qdrantFetch(cfg, "/readyz", { method: "GET" });
+    const ready = await withBoundedQdrantFetch(
+      baseUrl(cfg),
+      cfg.apiKey,
+      "/readyz",
+      { method: "GET" },
+      async (res, waitSignal) => {
+        if (!res.ok) {
+          const error = await readBoundedErrorText(res, waitSignal);
+          return { ok: false as const, error: error.slice(0, 200) };
+        }
+        await drainResponseBody(res, waitSignal);
+        return { ok: true as const };
+      }
+    );
     const latencyMs = Date.now() - start;
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      return { ok: false, latencyMs, error: text.slice(0, 200) || `HTTP ${res.status}` };
+    if (!ready.ok) {
+      return { ok: false, latencyMs, error: ready.error };
     }
     const collection = await getQdrantCollectionMetadata(options);
     return { ok: true, latencyMs, ...(collection ? { collection } : {}) };
@@ -329,26 +354,24 @@ async function getCollectionVectorName(
         await drainResponseBody(res, waitSignal);
         return null;
       }
-      try {
-        return (await raceWithAbort(res.json(), waitSignal)) as any;
-      } catch {
-        if (waitSignal.aborted) throw toAbortError(waitSignal.reason);
-        return null;
-      }
+      return await readJsonWithAbort<{
+        result?: { config?: { params?: { vectors?: unknown } } };
+      }>(res, waitSignal);
     }
   );
   const vectors = data?.result?.config?.params?.vectors;
   if (!vectors || typeof vectors !== "object" || Array.isArray(vectors)) {
     return null;
   }
+  const record = vectors as Record<string, unknown>;
   // Unnamed/single-vector config: { size, distance, ... } (not a named map)
   if (
-    Object.prototype.hasOwnProperty.call(vectors, "size") &&
-    (typeof vectors.size === "number" || typeof vectors.size === "string")
+    Object.prototype.hasOwnProperty.call(record, "size") &&
+    (typeof record.size === "number" || typeof record.size === "string")
   ) {
     return null;
   }
-  const names = Object.keys(vectors);
+  const names = Object.keys(record);
   if (names.length === 0) return null;
   return names[0] || null;
 }
@@ -400,7 +423,9 @@ export interface SemanticMemoryPointInput {
 
 function fullUpsertPayload(input: SemanticMemoryPointInput): JsonRecord {
   const createdAtUnix = Math.floor(new Date(input.createdAt).getTime() / 1000);
-  const expiresAtUnix = input.expiresAt ? Math.floor(new Date(input.expiresAt).getTime() / 1000) : null;
+  const expiresAtUnix = input.expiresAt
+    ? Math.floor(new Date(input.expiresAt).getTime() / 1000)
+    : null;
   return {
     kind: "omniroute_memory",
     memoryId: input.id,
@@ -498,9 +523,7 @@ function isRemotePayloadTextMatching(
 }
 
 type ExistingPointCheck =
-  | { status: "match" }
-  | { status: "upsert_needed" }
-  | { status: "error"; error: string };
+  { status: "match" } | { status: "upsert_needed" } | { status: "error"; error: string };
 
 async function inspectExistingPoint(
   cfg: QdrantConfig,
@@ -533,7 +556,10 @@ async function inspectExistingPoint(
           : ({ status: "upsert_needed" } as const);
       } catch {
         if (waitSignal.aborted) throw toAbortError(waitSignal.reason);
-        return { status: "error", error: "Invalid JSON response from Qdrant point lookup" } as const;
+        return {
+          status: "error",
+          error: "Invalid JSON response from Qdrant point lookup",
+        } as const;
       }
     }
   );
@@ -629,6 +655,46 @@ export async function syncSemanticMemoryPoint(
   }
 }
 
+function buildSearchRequestBody(
+  cfg: QdrantConfig,
+  vector: number[],
+  vectorName: string | null,
+  topK: number,
+  scope?: { apiKeyId?: string; sessionId?: string | null; allowDisabled?: boolean }
+): string {
+  const searchParams = searchQuantizationParams(cfg.quantization);
+  return JSON.stringify({
+    vector: vectorName ? { name: vectorName, vector } : vector,
+    limit: Math.max(1, Math.min(20, topK)),
+    ...(searchParams ? { params: searchParams } : {}),
+    filter: {
+      must: [
+        { key: "kind", match: { value: "omniroute_memory" } },
+        ...(scope?.apiKeyId ? [{ key: "apiKeyId", match: { value: scope.apiKeyId } }] : []),
+        ...(scope?.sessionId
+          ? [{ key: "sessionId", match: { value: String(scope.sessionId) } }]
+          : []),
+      ],
+    },
+    with_payload: true,
+  });
+}
+
+function mapSearchResults(
+  data: unknown
+): Array<{ id: string; score: number; payload?: JsonRecord }> {
+  const raw = (data as { result?: unknown } | null)?.result;
+  if (!Array.isArray(raw)) return [];
+  return raw.map((entry: unknown) => {
+    const r = entry as { id?: unknown; score?: unknown; payload?: unknown };
+    return {
+      id: String(r.id),
+      score: typeof r.score === "number" ? r.score : 0,
+      payload: r.payload && typeof r.payload === "object" ? (r.payload as JsonRecord) : undefined,
+    };
+  });
+}
+
 export async function searchSemanticMemory(
   query: string,
   topK = 5,
@@ -649,46 +715,27 @@ export async function searchSemanticMemory(
     await ensureCollection(cfg, vector.length);
     const vectorName = await getCollectionVectorName(cfg);
 
-    const searchParams = searchQuantizationParams(cfg.quantization);
-    const res = await qdrantFetch(
-      cfg,
+    const searchOutcome = await withBoundedQdrantFetch(
+      baseUrl(cfg),
+      cfg.apiKey,
       `/collections/${encodeURIComponent(cfg.collection)}/points/search`,
       {
         method: "POST",
-        body: JSON.stringify({
-          vector: vectorName ? { name: vectorName, vector } : vector,
-          limit: Math.max(1, Math.min(20, topK)),
-          ...(searchParams ? { params: searchParams } : {}),
-          filter: {
-            must: [
-              { key: "kind", match: { value: "omniroute_memory" } },
-              ...(scope?.apiKeyId ? [{ key: "apiKeyId", match: { value: scope.apiKeyId } }] : []),
-              ...(scope?.sessionId
-                ? [{ key: "sessionId", match: { value: String(scope.sessionId) } }]
-                : []),
-            ],
-          },
-          with_payload: true,
-        }),
+        body: buildSearchRequestBody(cfg, vector, vectorName, topK, scope),
+      },
+      async (res, waitSignal) => {
+        if (!res.ok) {
+          return { ok: false as const, error: await readBoundedErrorText(res, waitSignal) };
+        }
+        return { ok: true as const, data: await readJsonWithAbort(res, waitSignal) };
       }
     );
 
     const latencyMs = Date.now() - start;
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      return { ok: false, latencyMs, error: text.slice(0, 300) || `HTTP ${res.status}` };
+    if (!searchOutcome.ok) {
+      return { ok: false, latencyMs, error: searchOutcome.error };
     }
-    const data = (await res.json().catch(() => null)) as any;
-    const result = Array.isArray(data?.result) ? data.result : [];
-    return {
-      ok: true,
-      latencyMs,
-      results: result.map((r: any) => ({
-        id: String(r.id),
-        score: typeof r.score === "number" ? r.score : 0,
-        payload: r.payload && typeof r.payload === "object" ? (r.payload as JsonRecord) : undefined,
-      })),
-    };
+    return { ok: true, latencyMs, results: mapSearchResults(searchOutcome.data) };
   } catch (err) {
     return {
       ok: false,
@@ -741,6 +788,33 @@ export async function deleteSemanticMemoryPoint(
   }
 }
 
+async function countExpiredQdrantPoints(
+  cfg: QdrantConfig,
+  filter: Record<string, unknown>
+): Promise<{ ok: boolean; count: number; error?: string }> {
+  return await withBoundedQdrantFetch(
+    baseUrl(cfg),
+    cfg.apiKey,
+    `/collections/${encodeURIComponent(cfg.collection)}/points/count`,
+    {
+      method: "POST",
+      body: JSON.stringify({ filter, exact: true }),
+    },
+    async (res, waitSignal) => {
+      if (!res.ok) {
+        return { ok: false, count: 0, error: await readBoundedErrorText(res, waitSignal) };
+      }
+      const data = await readJsonWithAbort<{ result?: { count?: unknown } }>(res, waitSignal);
+      const rawCount = data?.result?.count;
+      const count =
+        typeof rawCount === "number" && Number.isFinite(rawCount)
+          ? Math.max(0, Math.round(rawCount))
+          : 0;
+      return { ok: true, count };
+    }
+  );
+}
+
 export async function cleanupSemanticMemoryPoints(input: {
   retentionDays: number;
 }): Promise<{ ok: boolean; deletedCount: number; latencyMs: number; error?: string }> {
@@ -767,54 +841,46 @@ export async function cleanupSemanticMemoryPoints(input: {
     };
 
     // Count first (so we can show an actual number in the dashboard)
-    const countRes = await qdrantFetch(
-      cfg,
-      `/collections/${encodeURIComponent(cfg.collection)}/points/count`,
-      {
-        method: "POST",
-        body: JSON.stringify({ filter, exact: true }),
-      }
-    );
-    if (!countRes.ok) {
-      const text = await countRes.text().catch(() => "");
+    const countOutcome = await countExpiredQdrantPoints(cfg, filter);
+    if (!countOutcome.ok) {
       return {
         ok: false,
         deletedCount: 0,
         latencyMs: Date.now() - start,
-        error: text.slice(0, 300) || `HTTP ${countRes.status}`,
+        error: countOutcome.error,
       };
     }
-    const countData = (await countRes.json().catch(() => null)) as any;
-    const toDelete =
-      typeof countData?.result?.count === "number" && Number.isFinite(countData.result.count)
-        ? Math.max(0, Math.round(countData.result.count))
-        : 0;
 
-    if (toDelete === 0) {
+    if (countOutcome.count === 0) {
       return { ok: true, deletedCount: 0, latencyMs: Date.now() - start };
     }
 
-    const delRes = await qdrantFetch(
-      cfg,
+    const delOutcome = await withBoundedQdrantFetch(
+      baseUrl(cfg),
+      cfg.apiKey,
       `/collections/${encodeURIComponent(cfg.collection)}/points/delete?wait=true`,
       {
         method: "POST",
-        body: JSON.stringify({
-          filter,
-        }),
+        body: JSON.stringify({ filter }),
+      },
+      async (res, waitSignal) => {
+        if (!res.ok) {
+          return { ok: false as const, error: await readBoundedErrorText(res, waitSignal) };
+        }
+        await drainResponseBody(res, waitSignal);
+        return { ok: true as const };
       }
     );
-    if (!delRes.ok) {
-      const text = await delRes.text().catch(() => "");
+    if (!delOutcome.ok) {
       return {
         ok: false,
         deletedCount: 0,
         latencyMs: Date.now() - start,
-        error: text.slice(0, 300) || `HTTP ${delRes.status}`,
+        error: delOutcome.error,
       };
     }
 
-    return { ok: true, deletedCount: toDelete, latencyMs: Date.now() - start };
+    return { ok: true, deletedCount: countOutcome.count, latencyMs: Date.now() - start };
   } catch (err) {
     return {
       ok: false,
