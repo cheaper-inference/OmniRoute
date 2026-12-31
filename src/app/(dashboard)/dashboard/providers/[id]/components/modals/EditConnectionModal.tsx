@@ -105,6 +105,7 @@ import { isM365TierCapableProvider, normalizeM365TierValue, type M365TierValue }
 import ProviderTierField from "./ProviderTierField";
 import AgentrouterConsoleFields from "./AgentrouterConsoleFields";
 import CommandCodeZdrToggle from "./CommandCodeZdrToggle";
+import ConnectionLoggingToggle from "./ConnectionLoggingToggle";
 import CacheControlPassthroughField from "./CacheControlPassthroughField";
 import {
   hasOpenAIFormatCacheControl,
@@ -244,6 +245,7 @@ export default function EditConnectionModal({
     importFreeModelsOnly: connectionProviderSpecificData?.importFreeModelsOnly === true,
     cacheControlPassthroughEnabled: hasOpenAIFormatCacheControl(connectionProviderSpecificData),
     commandCodeZdrEnabled: connectionProviderSpecificData?.zdrEnabled === true,
+    loggingEnabled: connectionProviderSpecificData?.noLog !== true,
     tunnelId: stringField(connectionProviderSpecificData?.tunnelId),
     runtimeKey: "",
     connectorName:
@@ -523,6 +525,7 @@ export default function EditConnectionModal({
           connection.providerSpecificData
         ),
         commandCodeZdrEnabled: connection.providerSpecificData?.zdrEnabled === true,
+        loggingEnabled: connection.providerSpecificData?.noLog !== true,
         tunnelId: stringField(connection.providerSpecificData?.tunnelId),
         runtimeKey: "",
         connectorName:
@@ -895,6 +898,7 @@ export default function EditConnectionModal({
         // Explicit booleans, not `undefined`: the PUT route merges { ...existing, ...incoming }
         // and JSON drops `undefined`, so a stored `true` could never be switched off.
         updates.providerSpecificData.disableCooling = formData.disableCooling === true;
+        updates.providerSpecificData.noLog = formData.loggingEnabled === false;
         // Per-connection transport: `null` clears the override so the request
         // falls back to the process default (feature flag / env).
         if (isCodex) {
@@ -1168,6 +1172,10 @@ export default function EditConnectionModal({
             provider={provider}
             checked={formData.commandCodeZdrEnabled}
             onChange={(checked) => setFormData({ ...formData, commandCodeZdrEnabled: checked })}
+          />
+          <ConnectionLoggingToggle
+            checked={formData.loggingEnabled}
+            onChange={(checked) => setFormData({ ...formData, loggingEnabled: checked })}
           />
           <Toggle
             checked={formData.disableCooling}
