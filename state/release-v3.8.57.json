@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b258",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b258-5ec534269961",
+    "candidateSha": "5ec5342699613e24a56511ba89ef9cc9cf2c81eb",
+    "baseSha": "26d9ccce81f8e266d867040e1b50c1f1c7324429",
+    "treeSha": "13921f7051795bd6fa7fd08599e879e6c05cf77d",
+    "prs": [
+      {
+        "n": 20330,
+        "head": "dd956cba0db2669faa8a3cef5ab85309348dd2d7",
+        "title": "feat(api): add no-log toggles at global, connection, and per-model levels",
+        "author": "adivekar-utexas",
+        "labeledAt": "2026-12-31T02:07:38Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-31T02:08:34.864Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "26d9ccce81f8e266d867040e1b50c1f1c7324429",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 257,
-    "ciRuns": 260,
+    "batchSeq": 258,
+    "ciRuns": 261,
     "landedPrs": 1098,
     "landedBatches": 221,
     "redBatches": 32,
@@ -88,21 +108,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T21:26:14.042Z",
-      "type": "checks-green",
-      "batchId": "b208",
-      "prs": [
-        24726,
-        23780,
-        24612,
-        24728,
-        24190,
-        24731
-      ],
-      "sha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52617202644"
-    },
     {
       "at": "2026-12-29T21:26:53.300Z",
       "type": "land-blessed",
@@ -3394,8 +3399,24 @@
       ],
       "sha": "26d9ccce81f8e266d867040e1b50c1f1c7324429",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52867930380"
+    },
+    {
+      "at": "2026-12-31T02:08:39.381Z",
+      "type": "batch-started",
+      "batchId": "b258",
+      "prs": [
+        20330
+      ],
+      "sha": "5ec5342699613e24a56511ba89ef9cc9cf2c81eb",
+      "detail": "1 PR(s) on 26d9ccce81f8; window 12",
+      "labeledAt": {
+        "20330": "2026-12-31T02:07:38Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52883865463"
     }
   ],
-  "updatedAt": "2026-12-31T00:10:04.724Z",
+  "updatedAt": "2026-12-31T02:08:40.946Z",
   "batchWindow": 12
 }
