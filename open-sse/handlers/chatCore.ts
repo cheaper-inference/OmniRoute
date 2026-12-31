@@ -1671,6 +1671,7 @@ async function handleChatCoreInner({
     isReasoningContinuationIncompatible({
       body,
       sourceFormat,
+      targetFormat,
       provider,
       credentials,
       reasoningTransportFallback,
