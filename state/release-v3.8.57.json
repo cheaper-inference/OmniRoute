@@ -3,13 +3,97 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b290",
+    "batchId": "b291",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b290-4821268c5c87",
-    "candidateSha": "4821268c5c875011722c8b653634891800f3cfb2",
-    "baseSha": "9cf813b1180dd3c06830193cf11fa6ccacd6d292",
-    "treeSha": "f0f6352aea615ebdc4bc52d55cf951faa86f0cf4",
+    "candidateRef": "omni-queue/release-v3.8.57/b291-dea397522c84",
+    "candidateSha": "dea397522c847be428cd4af62b7b60cdc1a3e731",
+    "baseSha": "4821268c5c875011722c8b653634891800f3cfb2",
+    "treeSha": "37293d5cd7fd94240709eca0df43b3175a78c39d",
     "prs": [
+      {
+        "n": 24994,
+        "head": "50589b0aa004e0bbdfd3b98b0787df30cc1255ec",
+        "title": "test: cover virtual lane boot with persisted overrides",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T10:30:40Z"
+      },
+      {
+        "n": 24999,
+        "head": "f1d6199df26a222c81681366fc392ed5b6e77861",
+        "title": "test: validate discovery metadata in agent card language tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T10:30:58Z"
+      },
+      {
+        "n": 24991,
+        "head": "894dd01895e99fbc5d5aabfdb5700f1e372a1e8c",
+        "title": "test: cover duplicate and unbound thrifty targets",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T10:40:47Z"
+      },
+      {
+        "n": 25060,
+        "head": "7623d75fd57505e26e3fe408b17b4c19a03dec50",
+        "title": "fix(sse): keep string input when resuming a Responses conversation",
+        "author": "gorquan",
+        "labeledAt": "2026-12-31T10:49:03Z"
+      },
+      {
+        "n": 25142,
+        "head": "e6cbfd191c63e597089d6e5fe2450ad3bdfd4dfd",
+        "title": "fix(azure): a base URL that ends in /openai/v1 builds one path",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T10:51:37Z"
+      },
+      {
+        "n": 25166,
+        "head": "f450aada67344c5f9cebb2fdee9bf945831a77e7",
+        "title": "refactor(guardrails): try each credential pattern once per run of characters",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T11:01:47Z"
+      },
+      {
+        "n": 24216,
+        "head": "30416dc2b2a0d954efe7be0ef06d524b229c1da3",
+        "title": "fix(logs): apply the request log settings to refused requests",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T11:06:58Z"
+      },
+      {
+        "n": 25167,
+        "head": "dbf65e59a48de471dcc96c288dd9c933b08a8a32",
+        "title": "fix(pii): read the vault tokens in a single pass",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T11:09:48Z"
+      },
+      {
+        "n": 25168,
+        "head": "aa05b5a69fc6e2146221405c518dcfcfb7e6ef87",
+        "title": "fix(pii): assemble the masked text in a single pass",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T11:10:18Z"
+      },
+      {
+        "n": 25169,
+        "head": "73ef589f1a549c59ac0155b1b203ec84f985c7f3",
+        "title": "fix(db): store the Notion token with the shared secret helpers",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T11:14:58Z"
+      },
+      {
+        "n": 25165,
+        "head": "a22c5b4acd78f3f32f5cdd6c118bf38d4e2a458a",
+        "title": "fix(api): put Ollama tool results on the call they belong to",
+        "author": "Aman4563",
+        "labeledAt": "2026-12-31T11:23:04Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-31T11:44:40.265Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "9cf813b1180dd3c06830193cf11fa6ccacd6d292",
+    "chainPrs": [
       {
         "n": 24969,
         "head": "447e0a23ab58d835bde6e2012f58b519ab0172d7",
@@ -87,14 +171,16 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-31T10:30:23Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T11:44:30.763Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "4821268c5c875011722c8b653634891800f3cfb2",
+      "ref": "omni-queue/release-v3.8.57/b290-4821268c5c87",
+      "status": "green",
+      "startedAt": "2026-12-31T11:44:30.763Z",
+      "signatures": []
+    },
     {
       "baseSha": "9cf813b1180dd3c06830193cf11fa6ccacd6d292",
       "ref": "omni-queue/release-v3.8.57/b289-9cf813b1180d",
@@ -157,77 +243,21 @@
       "status": "green",
       "startedAt": "2026-12-31T08:02:10.633Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3f4aba1c36928ce395c556ac0113a2869cea6baa",
-      "ref": "omni-queue/release-v3.8.57/b279-3f4aba1c3692",
-      "status": "green",
-      "startedAt": "2026-12-31T07:54:13.355Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 291,
-    "ciRuns": 294,
-    "landedPrs": 1257,
-    "landedBatches": 250,
+    "batchSeq": 292,
+    "ciRuns": 295,
+    "landedPrs": 1268,
+    "landedBatches": 251,
     "redBatches": 35,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T18:35:31.201Z",
-      "type": "batch-started",
-      "batchId": "b241",
-      "prs": [
-        25066
-      ],
-      "sha": "9d3900ae98fd31b663cc83a427894d57f003c60c",
-      "detail": "1 PR(s) on a6cdc6530f59; window 12; stacked on b240, compared with 167813ebcf5a",
-      "labeledAt": {
-        "25066": "2026-12-30T18:34:03Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52814183793"
-    },
-    {
-      "at": "2026-12-30T18:56:00.178Z",
-      "type": "checks-green",
-      "batchId": "b240",
-      "prs": [
-        20425,
-        25062,
-        22245,
-        25064,
-        24840,
-        24848,
-        20235
-      ],
-      "sha": "a6cdc6530f597d25eaaca0fdb5c33c16b6a4e8eb",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52817918180"
-    },
-    {
-      "at": "2026-12-30T18:56:40.868Z",
-      "type": "land-blessed",
-      "batchId": "b240",
-      "prs": [
-        20425,
-        25062,
-        22245,
-        25064,
-        24840,
-        24848,
-        20235
-      ],
-      "sha": "a6cdc6530f597d25eaaca0fdb5c33c16b6a4e8eb",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52817918180"
-    },
     {
       "at": "2026-12-30T18:56:44.801Z",
       "type": "landed",
@@ -3628,10 +3658,89 @@
       ],
       "sha": "4821268c5c875011722c8b653634891800f3cfb2",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52962433322"
+    },
+    {
+      "at": "2026-12-31T12:13:45.161Z",
+      "type": "land-blessed",
+      "batchId": "b290",
+      "prs": [
+        24969,
+        24987,
+        24986,
+        24988,
+        24989,
+        24990,
+        25162,
+        24996,
+        25002,
+        25000,
+        24992
+      ],
+      "sha": "4821268c5c875011722c8b653634891800f3cfb2",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52962433322"
+    },
+    {
+      "at": "2026-12-31T12:13:48.167Z",
+      "type": "landed",
+      "batchId": "b290",
+      "prs": [
+        24969,
+        24987,
+        24986,
+        24988,
+        24989,
+        24990,
+        25162,
+        24996,
+        25002,
+        25000,
+        24992
+      ],
+      "sha": "4821268c5c875011722c8b653634891800f3cfb2",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52962433322"
+    },
+    {
+      "at": "2026-12-31T12:15:37.054Z",
+      "type": "batch-started",
+      "batchId": "b292",
+      "prs": [
+        25082,
+        25130,
+        25144,
+        25126,
+        25091,
+        25175,
+        25138,
+        25139,
+        25136,
+        25061,
+        25129,
+        25134
+      ],
+      "sha": "cf14b94f249c4e0079d528bfd2c784d831171938",
+      "detail": "12 PR(s) on dea397522c84; window 12; stacked on b291, compared with 9cf813b1180d",
+      "labeledAt": {
+        "25061": "2026-12-31T11:59:01Z",
+        "25082": "2026-12-31T11:25:52Z",
+        "25091": "2026-12-31T11:40:51Z",
+        "25126": "2026-12-31T11:29:49Z",
+        "25129": "2026-12-31T12:01:42Z",
+        "25130": "2026-12-31T11:26:44Z",
+        "25134": "2026-12-31T12:03:31Z",
+        "25136": "2026-12-31T11:58:41Z",
+        "25138": "2026-12-31T11:48:44Z",
+        "25139": "2026-12-31T11:52:59Z",
+        "25144": "2026-12-31T11:29:32Z",
+        "25175": "2026-12-31T11:45:40Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52962433322"
     }
   ],
-  "updatedAt": "2026-12-31T12:13:43.194Z",
-  "batchWindow": 11,
+  "updatedAt": "2026-12-31T12:15:38.549Z",
+  "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
     "mode": "shadow",
@@ -3641,91 +3750,99 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
+  "lastFullReadAt": "2026-12-31T12:14:13.857Z",
   "stack": [
     {
-      "batchId": "b291",
-      "candidateRef": "omni-queue/release-v3.8.57/b291-dea397522c84",
-      "candidateSha": "dea397522c847be428cd4af62b7b60cdc1a3e731",
-      "baseSha": "4821268c5c875011722c8b653634891800f3cfb2",
+      "batchId": "b292",
+      "candidateRef": "omni-queue/release-v3.8.57/b292-cf14b94f249c",
+      "candidateSha": "cf14b94f249c4e0079d528bfd2c784d831171938",
+      "baseSha": "dea397522c847be428cd4af62b7b60cdc1a3e731",
       "compareSha": "9cf813b1180dd3c06830193cf11fa6ccacd6d292",
-      "treeSha": "37293d5cd7fd94240709eca0df43b3175a78c39d",
+      "treeSha": "edc07871b3f8e15cc211630fa91345e4d1aac83c",
       "prs": [
         {
-          "n": 24994,
-          "head": "50589b0aa004e0bbdfd3b98b0787df30cc1255ec",
-          "title": "test: cover virtual lane boot with persisted overrides",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T10:30:40Z"
+          "n": 25082,
+          "head": "1e1c09eb51336daf0c02c27ac000521ba506976b",
+          "title": "fix(providers): let the auto-disable setting decide whether a refused account is switched off",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T11:25:52Z"
         },
         {
-          "n": 24999,
-          "head": "f1d6199df26a222c81681366fc392ed5b6e77861",
-          "title": "test: validate discovery metadata in agent card language tests",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T10:30:58Z"
-        },
-        {
-          "n": 24991,
-          "head": "894dd01895e99fbc5d5aabfdb5700f1e372a1e8c",
-          "title": "test: cover duplicate and unbound thrifty targets",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T10:40:47Z"
-        },
-        {
-          "n": 25060,
-          "head": "7623d75fd57505e26e3fe408b17b4c19a03dec50",
-          "title": "fix(sse): keep string input when resuming a Responses conversation",
-          "author": "gorquan",
-          "labeledAt": "2026-12-31T10:49:03Z"
-        },
-        {
-          "n": 25142,
-          "head": "e6cbfd191c63e597089d6e5fe2450ad3bdfd4dfd",
-          "title": "fix(azure): a base URL that ends in /openai/v1 builds one path",
+          "n": 25130,
+          "head": "802dc7eeaab1b159cee818f8af94e11f05fa367e",
+          "title": "fix(proxy): a proxy that an API key uses counts as used",
           "author": "serenity-X",
-          "labeledAt": "2026-12-31T10:51:37Z"
+          "labeledAt": "2026-12-31T11:26:44Z"
         },
         {
-          "n": 25166,
-          "head": "f450aada67344c5f9cebb2fdee9bf945831a77e7",
-          "title": "refactor(guardrails): try each credential pattern once per run of characters",
+          "n": 25144,
+          "head": "a12fd2ae5844f80c88e6fae9de4cca02ed58b5ac",
+          "title": "fix(i18n): reword English texts that translations got wrong",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T11:01:47Z"
+          "labeledAt": "2026-12-31T11:29:32Z"
         },
         {
-          "n": 24216,
-          "head": "30416dc2b2a0d954efe7be0ef06d524b229c1da3",
-          "title": "fix(logs): apply the request log settings to refused requests",
+          "n": 25126,
+          "head": "5027cd08afd61ea5d597ae3924aae19ca9dd001e",
+          "title": "fix(guardrails): describe image data URIs in string message content",
+          "author": "DavyMassoneto",
+          "labeledAt": "2026-12-31T11:29:49Z"
+        },
+        {
+          "n": 25091,
+          "head": "7e6f6b87f53355d0433d883a1bb419f6b89b4f48",
+          "title": "chore(release): providers train of 10 PRs for v3.8.57",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T11:06:58Z"
+          "labeledAt": "2026-12-31T11:40:51Z"
         },
         {
-          "n": 25167,
-          "head": "dbf65e59a48de471dcc96c288dd9c933b08a8a32",
-          "title": "fix(pii): read the vault tokens in a single pass",
+          "n": 25175,
+          "head": "17cca9b39b14d68a149affed611db972898eb6a8",
+          "title": "test: stop two tests from depending on timing",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T11:09:48Z"
+          "labeledAt": "2026-12-31T11:45:40Z"
         },
         {
-          "n": 25168,
-          "head": "aa05b5a69fc6e2146221405c518dcfcfb7e6ef87",
-          "title": "fix(pii): assemble the masked text in a single pass",
+          "n": 25138,
+          "head": "5f3b01ebf868336f737691be6c78fd50e4077e1a",
+          "title": "fix(quota): keep the known windows when a quota read brings no new reading",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T11:48:44Z"
+        },
+        {
+          "n": 25139,
+          "head": "768fa1e19ebbd916e8b3c9a8735890e746b3dc83",
+          "title": "fix(sse): read \"prompt is too long\" as a context overflow",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T11:52:59Z"
+        },
+        {
+          "n": 25136,
+          "head": "422461cec355a806c9446836160171b046e7a505",
+          "title": "fix(resilience): read the epoch text of a connection cooldown in every reader",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T11:58:41Z"
+        },
+        {
+          "n": 25061,
+          "head": "d5abb58a36b1da9dfd0af84cc4580be8aef6c445",
+          "title": "feat(providers): support MiniMax H3 image generation and editing",
+          "author": "gorquan",
+          "labeledAt": "2026-12-31T11:59:01Z"
+        },
+        {
+          "n": 25129,
+          "head": "9deb6f4bf2fcd387e18d0b0893e02e7982555dc8",
+          "title": "fix(providers): send source photos to KIE in the fields each model documents",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T11:10:18Z"
+          "labeledAt": "2026-12-31T12:01:42Z"
         },
         {
-          "n": 25169,
-          "head": "73ef589f1a549c59ac0155b1b203ec84f985c7f3",
-          "title": "fix(db): store the Notion token with the shared secret helpers",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T11:14:58Z"
-        },
-        {
-          "n": 25165,
-          "head": "a22c5b4acd78f3f32f5cdd6c118bf38d4e2a458a",
-          "title": "fix(api): put Ollama tool results on the call they belong to",
-          "author": "Aman4563",
-          "labeledAt": "2026-12-31T11:23:04Z"
+          "n": 25134,
+          "head": "cc9ffbee665c89475764b0b5786c90157edc4924",
+          "title": "fix(quota): parallel Grok Web quota reads send the local login's refresh token once",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T12:03:31Z"
         }
       ],
       "chainPrs": [
@@ -3805,14 +3922,87 @@
           "title": "test: cover TOON object decoding and incomplete tables",
           "author": "JxnLexn",
           "labeledAt": "2026-12-31T10:30:23Z"
+        },
+        {
+          "n": 24994,
+          "head": "50589b0aa004e0bbdfd3b98b0787df30cc1255ec",
+          "title": "test: cover virtual lane boot with persisted overrides",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:30:40Z"
+        },
+        {
+          "n": 24999,
+          "head": "f1d6199df26a222c81681366fc392ed5b6e77861",
+          "title": "test: validate discovery metadata in agent card language tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:30:58Z"
+        },
+        {
+          "n": 24991,
+          "head": "894dd01895e99fbc5d5aabfdb5700f1e372a1e8c",
+          "title": "test: cover duplicate and unbound thrifty targets",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T10:40:47Z"
+        },
+        {
+          "n": 25060,
+          "head": "7623d75fd57505e26e3fe408b17b4c19a03dec50",
+          "title": "fix(sse): keep string input when resuming a Responses conversation",
+          "author": "gorquan",
+          "labeledAt": "2026-12-31T10:49:03Z"
+        },
+        {
+          "n": 25142,
+          "head": "e6cbfd191c63e597089d6e5fe2450ad3bdfd4dfd",
+          "title": "fix(azure): a base URL that ends in /openai/v1 builds one path",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T10:51:37Z"
+        },
+        {
+          "n": 25166,
+          "head": "f450aada67344c5f9cebb2fdee9bf945831a77e7",
+          "title": "refactor(guardrails): try each credential pattern once per run of characters",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T11:01:47Z"
+        },
+        {
+          "n": 24216,
+          "head": "30416dc2b2a0d954efe7be0ef06d524b229c1da3",
+          "title": "fix(logs): apply the request log settings to refused requests",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T11:06:58Z"
+        },
+        {
+          "n": 25167,
+          "head": "dbf65e59a48de471dcc96c288dd9c933b08a8a32",
+          "title": "fix(pii): read the vault tokens in a single pass",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T11:09:48Z"
+        },
+        {
+          "n": 25168,
+          "head": "aa05b5a69fc6e2146221405c518dcfcfb7e6ef87",
+          "title": "fix(pii): assemble the masked text in a single pass",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T11:10:18Z"
+        },
+        {
+          "n": 25169,
+          "head": "73ef589f1a549c59ac0155b1b203ec84f985c7f3",
+          "title": "fix(db): store the Notion token with the shared secret helpers",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T11:14:58Z"
+        },
+        {
+          "n": 25165,
+          "head": "a22c5b4acd78f3f32f5cdd6c118bf38d4e2a458a",
+          "title": "fix(api): put Ollama tool results on the call they belong to",
+          "author": "Aman4563",
+          "labeledAt": "2026-12-31T11:23:04Z"
         }
       ],
-      "startedAt": "2026-12-31T11:44:40.265Z",
+      "startedAt": "2026-12-31T12:15:30.321Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T12:13:43.194Z"
-  }
+  ]
 }
