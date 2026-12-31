@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
       connected: config.connected,
       hasToken: config.token !== null,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 500 });
   }
 }
@@ -104,7 +104,7 @@ export async function DELETE(request: NextRequest) {
       connected: false,
       message: "Notion integration disconnected",
     });
-  } catch (error) {
+  } catch (error: unknown) {
     return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 500 });
   }
 }

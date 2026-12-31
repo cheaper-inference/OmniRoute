@@ -29,8 +29,18 @@ export function useWebhookUrlCheck(value: string): WebhookUrlCheckState {
           body: JSON.stringify({ url }),
           signal: controller.signal,
         });
-        const data = await res.json().catch(() => ({}));
-        setUrlState(data.valid ? "ok" : data.reason === "blocked_private" ? "blocked" : "invalid");
+        const data: unknown = await res.json().catch(() => ({}));
+        if (typeof data !== "object" || data === null) {
+          if (data != null || !controller.signal.aborted) setUrlState("invalid");
+          return;
+        }
+        setUrlState(
+          "valid" in data && data.valid
+            ? "ok"
+            : "reason" in data && data.reason === "blocked_private"
+              ? "blocked"
+              : "invalid"
+        );
       } catch {
         if (!controller.signal.aborted) setUrlState("invalid");
       }

@@ -20,7 +20,11 @@ export interface ChaosProviderOverride {
   enabled: boolean;
 }
 
-type UpdateOverride = (index: number, field: keyof ChaosProviderOverride, value: any) => void;
+type UpdateOverride = <K extends keyof ChaosProviderOverride>(
+  index: number,
+  field: K,
+  value: ChaosProviderOverride[K]
+) => void;
 
 function ChaosProviderOverrideRow({
   override,

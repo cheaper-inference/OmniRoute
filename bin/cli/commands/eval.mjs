@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
+import { answerTimeout, EVAL_RUN_TIMEOUT_MS } from "../answerTimeout.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
 import { parsePositiveInt } from "../utils/positiveInteger.mjs";
@@ -138,9 +139,11 @@ export async function runEvalRun(suiteId, opts, cmd) {
     suiteId: trimmedSuiteId,
     ...(target ? { target } : {}),
   };
+  const timeout = answerTimeout(cmd, EVAL_RUN_TIMEOUT_MS);
+  if (!globalOpts.quiet) process.stderr.write(t("eval.run.waiting") + "\n");
 
   // Every request runs the whole suite and spends quota, so a failed one is never sent again.
-  const res = await apiFetch("/api/evals", { method: "POST", body, retry: false });
+  const res = await apiFetch("/api/evals", { method: "POST", body, timeout, retry: false });
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
     process.exit(1);

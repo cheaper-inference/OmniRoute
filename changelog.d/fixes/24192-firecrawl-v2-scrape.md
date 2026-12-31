@@ -1,0 +1,1 @@
+- **fix(web-fetch):** target Firecrawl v2 `/v2/scrape` on self-hosted base URLs, apply v2 `waitFor`/`actions` semantics, and omit v1-only `maxDepth`. Self-hosted Firecrawl older than v2.0.0 must be updated for web fetch to keep working. ([#24192](https://github.com/cheaper-inference/OmniRoute/pull/24192)) — thanks @lepkov

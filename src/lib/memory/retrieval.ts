@@ -193,7 +193,7 @@ async function applyRerank<T extends { memory: Memory; score: number }>(
       top_n: items.length,
     };
 
-    const internalKey = await pickApiKeyForInternalUse("internal-probe");
+    const internalKey = await pickApiKeyForInternalUse("internal-probe", rerankProviderModel);
     const headers: Record<string, string> = { "content-type": "application/json" };
     if (internalKey) headers.authorization = `Bearer ${internalKey}`;
 

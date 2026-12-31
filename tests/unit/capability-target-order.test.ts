@@ -34,3 +34,15 @@ test("weighted routing places the selected target first and retains fallback", (
     ["music/b", "music/a"]
   );
 });
+
+for (const strategy of ["round-robin", "least-used"]) {
+  test(`${strategy} forgets the oldest counter when a new route exceeds capacity`, () => {
+    const order = (comboName: string) =>
+      orderCapabilityTargets({ comboName, endpoint: "music", strategy, targets });
+
+    for (let i = 0; i < 2048; i++) order(String(i));
+    assert.deepEqual(order("overflow"), targets);
+    assert.deepEqual(order("0"), targets);
+    assert.deepEqual(order("2"), [targets[1], targets[0]]);
+  });
+}

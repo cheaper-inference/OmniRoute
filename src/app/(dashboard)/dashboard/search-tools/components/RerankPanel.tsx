@@ -116,7 +116,7 @@ export default function RerankPanel({ query, results, onClose }: RerankPanelProp
                 <Select
                   label={t("rerankModel")}
                   value={selectedModel}
-                  onChange={(e: any) => setSelectedModel(e.target.value)}
+                  onChange={(e) => setSelectedModel(e.target.value)}
                   options={models}
                   className="w-full"
                 />

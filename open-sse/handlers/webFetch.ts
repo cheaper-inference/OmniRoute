@@ -35,6 +35,7 @@ import { deepseekFetch } from "../executors/deepseek-fetch.ts";
 import { contextdevFetch } from "../executors/contextdev-fetch.ts";
 import { keenableFetch } from "../executors/keenable-fetch.ts";
 import { aimlapiFetch } from "../executors/aimlapi-fetch.ts";
+import { olostepFetch } from "../executors/olostep-fetch.ts";
 import { outcrawlFetch } from "../executors/outcrawl-fetch.ts";
 import { fastcrwFetch } from "../executors/fastcrw-fetch.ts";
 import { epochalFetch } from "../executors/epochal-fetch.ts";
@@ -225,6 +226,15 @@ async function handleWebFetch(
           credentials,
           depth: req.depth ?? 0,
           waitForSelector: req.wait_for_selector,
+        });
+
+      case "olostep-search":
+        // Olostep Scrape returns markdown or html; olostepFetch rejects other formats with 400.
+        return await olostepFetch({
+          url: req.url,
+          format,
+          includeMetadata,
+          credentials,
         });
 
       case "aimlapi":

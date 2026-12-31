@@ -44,6 +44,7 @@ import {
 import { projectComboForEndpoint } from "./combo/endpointCapabilities.ts";
 import { orderCapabilityTargets } from "./combo/capabilityTargetOrder.ts";
 import { clearErrorAfterMediaSuccess } from "./mediaRecovery.ts";
+import { isMinimaxH3 } from "../handlers/imageGeneration/providers/minimaxH3Request.ts";
 
 /**
  * Caller-facing shape of handleImageGeneration(). The handler is untyped and
@@ -200,6 +201,56 @@ function classifyImageComboFailure<T extends ImageComboTarget>(
   return { terminal, agnesBlocked };
 }
 
+type ImageComboPreparation =
+  | { outcome: "ready"; provider: string; model: string; credentials: unknown }
+  | { outcome: "skip"; failure?: { status: number; error: string } }
+  | { outcome: "terminal"; provider: string; status: number; error: string };
+
+function skipImageComboTarget(status: number, error: string): ImageComboPreparation {
+  return { outcome: "skip", failure: { status, error } };
+}
+
+async function prepareImageComboTarget<T extends ImageComboTarget>(
+  target: T,
+  opts: RunImageComboTargetsOptions<T>,
+  isRateLimited: (credentials: unknown) => boolean,
+  agnesBlocked: boolean
+): Promise<ImageComboPreparation> {
+  const { provider, model } = opts.resolveProvider(target);
+  // A combo cannot safely retry a non-idempotent H3 job, including on a
+  // different provider. Require the caller to choose the regional model.
+  if (isMinimaxH3(provider, model)) {
+    return {
+      outcome: "terminal",
+      provider,
+      status: 400,
+      error: "Use a direct MiniMax H3 image model outside a combo",
+    };
+  }
+  if (!provider) return skipImageComboTarget(400, `Invalid image model: ${target.modelStr}`);
+  // Skipping a blocked Agnes target preserves the previous failure.
+  if (agnesBlocked && provider === "agnes") return { outcome: "skip" };
+
+  let credentials: unknown;
+  try {
+    credentials = await opts.resolveCredentials(provider, target);
+  } catch {
+    return skipImageComboTarget(502, `Failed to resolve credentials for ${provider}`);
+  }
+  if (!credentials) {
+    return skipImageComboTarget(400, `No credentials for image provider: ${provider}`);
+  }
+  // GHSA-3w2r: every connection of this provider is outside the caller key's
+  // scope — the sentinel carries no secret and must never be dispatched.
+  if (isKeyScopeBlockedCredentials(credentials)) {
+    return skipImageComboTarget(403, `[${provider}] No connection allowed for this API key`);
+  }
+  if (isRateLimited(credentials)) {
+    return skipImageComboTarget(429, `[${provider}] All accounts rate limited`);
+  }
+  return { outcome: "ready", provider, model: model ?? "", credentials };
+}
+
 /**
  * Iterate combo targets in priority order, applying the shared skip / terminal
  * classification that both /v1/images/generations and /v1/images/edits rely on:
@@ -228,65 +279,22 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
 
   for (let targetIndex = 0; targetIndex < targets.length && !signal?.aborted; targetIndex += 1) {
     const target = targets[targetIndex];
-    const { provider, model } = opts.resolveProvider(target);
-    if (!provider) {
-      lastError = { status: 400, error: `Invalid image model: ${target.modelStr}` };
+    const prepared = await prepareImageComboTarget(target, opts, isRateLimited, agnesBlocked);
+    if (prepared.outcome === "terminal") return { ...prepared, fallbackCount };
+    if (prepared.outcome === "skip") {
+      lastError = prepared.failure ?? lastError;
       fallbackCount += 1;
       continue;
     }
 
-    if (agnesBlocked && provider === "agnes") {
-      fallbackCount += 1;
-      continue;
-    }
-
-    // Resolve provider credentials
-    let credentials: unknown = null;
-    try {
-      credentials = await opts.resolveCredentials(provider, target);
-    } catch {
-      // DB unavailable — skip this target
-      lastError = { status: 502, error: `Failed to resolve credentials for ${provider}` };
-      fallbackCount += 1;
-      continue;
-    }
-
-    if (!credentials) {
-      lastError = { status: 400, error: `No credentials for image provider: ${provider}` };
-      fallbackCount += 1;
-      continue;
-    }
-
-    // GHSA-3w2r: every connection of this provider is outside the caller key's
-    // scope — the sentinel carries no secret and must never be dispatched.
-    if (isKeyScopeBlockedCredentials(credentials)) {
-      lastError = { status: 403, error: `[${provider}] No connection allowed for this API key` };
-      fallbackCount += 1;
-      continue;
-    }
-
-    if (isRateLimited(credentials)) {
-      lastError = {
-        status: 429,
-        error: `[${provider}] All accounts rate limited`,
-      };
-      fallbackCount += 1;
-      continue;
-    }
-
+    const { provider, model, credentials } = prepared;
     // Selecting the account can take a while, and not every provider receives the signal.
     if (signal?.aborted) break;
-    const result = await opts.dispatch({ target, provider, model: model ?? "", credentials });
+    const result = await opts.dispatch({ target, provider, model, credentials });
 
     if (result.success) {
       if (opts.onSuccess) await opts.onSuccess(credentials, target);
-      return {
-        outcome: "success",
-        provider,
-        model: model ?? "",
-        data: result.data,
-        fallbackCount,
-      };
+      return { outcome: "success", provider, model, data: result.data, fallbackCount };
     }
 
     // Classify the failure

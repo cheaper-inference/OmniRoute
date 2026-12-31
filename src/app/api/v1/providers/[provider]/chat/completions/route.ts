@@ -33,7 +33,10 @@ export async function OPTIONS() {
  * Routes to the specified provider, validating model/provider match.
  * Full body format validation is delegated to handleChat.
  */
-async function postHandler(request, { params }) {
+async function postHandler(
+  request: Request,
+  { params }: { params: Promise<{ provider: string }> }
+) {
   const { provider: rawProvider } = await params;
   const retirementResponse = rejectRetiredCommonChatGptWebProvider(rawProvider);
   if (retirementResponse) return retirementResponse;
@@ -71,7 +74,7 @@ async function postHandler(request, { params }) {
     );
   }
 
-  const body = parsed.data as { model?: string; [key: string]: unknown };
+  const body = parsed.data;
 
   // Validate model belongs to this provider
   if (body.model) {

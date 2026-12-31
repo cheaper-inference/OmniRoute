@@ -23,7 +23,7 @@ export async function GET(request: Request) {
       intervalMs: getFreeProxyAutoSyncIntervalMs(),
     };
     return Response.json({ stats, providers, autoSync });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to get free proxy stats");
   }
 }

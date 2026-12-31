@@ -917,6 +917,7 @@ export class OpencodeExecutor extends BaseExecutor {
       // — the bare-Response arm belongs to web/scraping executors only (base.ts:290).
       let lastResult: HttpExecuteResult | null = null;
       let lastSharedEgressError: unknown = null;
+      let lastProxyError: unknown = null; // network error of an account with its own proxy
       const sharedEgressGuardEnabled = isNetworkRotationSharedEgressGuardEnabled();
       // Set once a proxy-less account's network throw reveals the shared
       // egress is down (see NETWORK_ROTATION_SHARED_EGRESS_GUARD below) —
@@ -1210,6 +1211,7 @@ export class OpencodeExecutor extends BaseExecutor {
             egressPacing.throwPacedError(egressRelease, err);
           }
           markCooldown(account);
+          lastProxyError = err;
           log?.warn?.(
             "OPENCODE",
             `${cid}network error on account ${masked}, rotating to next… (${reason}) ${egress}`
@@ -1509,6 +1511,12 @@ export class OpencodeExecutor extends BaseExecutor {
       // to avoid (see NETWORK_ROTATION_SHARED_EGRESS_GUARD).
       if (sharedEgressDown && !lastResult && lastSharedEgressError !== null) {
         throw lastSharedEgressError;
+      }
+
+      // Every account has its own proxy and none of them gave an answer. The call below runs
+      // outside the account proxies, so it would send the request without them.
+      if (!lastResult && accounts.every((a) => a.proxy !== null)) {
+        throw lastProxyError ?? new Error("No account proxy answered the request");
       }
 
       // All accounts returned 429 (or errored) — surface the last response.

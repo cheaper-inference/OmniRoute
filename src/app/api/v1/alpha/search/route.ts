@@ -3,10 +3,15 @@ import { handleSearch } from "@omniroute/open-sse/handlers/search.ts";
 import { recordSearchUsageCost } from "@omniroute/open-sse/handlers/search/reportedCost.ts";
 import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
 import {
+  admitsAutoCandidate,
+  autoSearchCandidates,
+  getSearchCredentialFallbacks,
   getSearchProvider,
-  selectProvider,
+  normalizedSearchProviderOrder,
   type SearchProviderConfig,
 } from "@omniroute/open-sse/config/searchRegistry.ts";
+import { isModelLocked } from "@omniroute/open-sse/services/accountFallback.ts";
+import { searchKeyLockModel } from "@omniroute/open-sse/handlers/search/borrowedKeyLock.ts";
 import { buildErrorBody, errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import * as log from "@/sse/utils/logger";
@@ -24,8 +29,13 @@ import {
   isValidationFailure,
   validateBody,
 } from "@/shared/validation/helpers";
-import { isAllRateLimitedCredentials } from "@/app/api/v1/_shared/rateLimit";
+import {
+  isAllRateLimitedCredentials,
+  type RateLimitedCredentials,
+} from "@/app/api/v1/_shared/rateLimit";
 import { getSettings } from "@/lib/db/settings";
+import { isCodexSearchAutoFallbackEnabled } from "@/lib/search/codexSearchAutoFallback";
+import { isCredentialDiagnosticSentinel } from "@/sse/services/credentialSentinel";
 import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
 
@@ -88,52 +98,115 @@ function buildDomainFilter(domains?: string[]): string[] | undefined {
   return domains && domains.length > 0 ? domains : undefined;
 }
 
-/**
- * Resolve a single provider + credentials for the whole batch of queries.
- * Deliberately smaller than /v1/search's full failover cascade (no explicit
- * provider param, no alternate-provider retry) — the standalone-search
- * adapter only needs "cheapest available, else free no-key fallback".
- */
-async function resolveAlphaSearchProvider(
-  blockedProviders: string[],
-  allowedConnections: string[] | null
-): Promise<{ providerConfig: SearchProviderConfig; credentials: Record<string, any> } | null> {
-  let providerConfig = selectProvider(undefined, "web");
-  if (providerConfig && isProviderBlockedByIdOrAlias(providerConfig.id, blockedProviders)) {
-    providerConfig = null;
-  }
+type SearchCredentials = Record<string, unknown>;
+type SearchCredentialLookup = SearchCredentials | RateLimitedCredentials | null;
 
-  if (providerConfig) {
-    // GHSA-3w2r: bounded by the caller key's connection scope; a provider whose
-    // connections are all outside it counts as unconfigured.
+/**
+ * GHSA-3w2r: every lookup stays bounded by the caller key's connection scope
+ * (`allowedConnections`, null = unscoped). A single loop keeps the
+ * `getProviderCredentialsWithQuotaPreflight` call-site count at 1 while walking
+ * both direct credentials and borrowed credential fallbacks.
+ */
+async function resolveAlphaSearchCredentials(
+  providerId: string,
+  allowedConnections: string[] | null
+): Promise<SearchCredentialLookup> {
+  const lookupIds = [providerId, ...getSearchCredentialFallbacks(providerId)];
+  let rateLimited: RateLimitedCredentials | null = null;
+
+  for (let i = 0; i < lookupIds.length; i++) {
+    const lookupProviderId = lookupIds[i];
+    const requestedModel = i === 0 ? null : searchKeyLockModel(providerId);
     const credentials = withoutKeyScopeBlocked(
       await getProviderCredentialsWithQuotaPreflight(
-        providerConfig.id,
+        lookupProviderId,
         null,
         allowedConnections,
-        null,
+        requestedModel,
         { serviceKind: "webSearch" }
       ).catch(() => null)
     );
-    if (credentials && !isAllRateLimitedCredentials(credentials)) {
-      return { providerConfig, credentials };
+    if (!credentials) continue;
+    if (isAllRateLimitedCredentials(credentials)) {
+      rateLimited ??= credentials;
+      continue;
+    }
+    if (isCredentialDiagnosticSentinel(credentials)) continue;
+    if (
+      providerId === "codex-search" &&
+      typeof credentials.connectionId === "string" &&
+      isModelLocked(providerId, credentials.connectionId, "web_search")
+    ) {
+      return null;
+    }
+    return credentials as SearchCredentials;
+  }
+
+  return rateLimited;
+}
+
+async function resolveAlphaSearchExecutionCredentials(
+  providerConfig: SearchProviderConfig,
+  allowedConnections: string[] | null
+): Promise<SearchCredentialLookup> {
+  const credentials = await resolveAlphaSearchCredentials(providerConfig.id, allowedConnections);
+  if (credentials) return credentials;
+  // GHSA-3w2r: a keyless provider (DuckDuckGo free, Keenable public, …) sends
+  // the query to a party the key's connection allowlist did not approve, so a
+  // connection-scoped key reaches it only when the allowlist names `noauth`.
+  return providerConfig.authType === "none" && keyAdmitsKeylessProviders(allowedConnections)
+    ? {}
+    : null;
+}
+
+interface AlphaSearchTarget {
+  providerConfig: SearchProviderConfig;
+  credentials: SearchCredentials;
+}
+
+/**
+ * Free, no-key DuckDuckGo search — same free fallback /v1/search promotes when no
+ * credentialed provider is configured.
+ * GHSA-3w2r: the keyless fallback sends the query to a party the key's
+ * connection allowlist did not approve — only when it names `noauth`.
+ */
+function freeSearchTarget(
+  blockedProviders: string[],
+  allowedConnections: string[] | null
+): AlphaSearchTarget | null {
+  const fallback = getSearchProvider("duckduckgo-free");
+  return fallback &&
+    keyAdmitsKeylessProviders(allowedConnections) &&
+    !isProviderBlockedByIdOrAlias(fallback.id, blockedProviders)
+    ? { providerConfig: fallback, credentials: {} }
+    : null;
+}
+
+/**
+ * Resolve a single provider + credentials for the whole batch of queries.
+ * Walks the same auto-select candidates as `/v1/search` and `executeWebSearch`
+ * (operator-configured SearXNG, `settings.searchProviderOrder`, cost-ranked
+ * configured search providers, borrowed credential fallbacks), then falls back
+ * to `duckduckgo-free` only when no configured candidate is available.
+ */
+async function resolveAlphaSearchProvider(
+  blockedProviders: string[],
+  allowedConnections: string[] | null,
+  preferredOrder: readonly string[] = []
+): Promise<AlphaSearchTarget | null> {
+  const candidates = autoSearchCandidates("web", preferredOrder).filter(
+    (candidate) => !isProviderBlockedByIdOrAlias(candidate.id, blockedProviders)
+  );
+
+  for (const candidate of candidates) {
+    const credentials = await resolveAlphaSearchExecutionCredentials(candidate, allowedConnections);
+    if (isAllRateLimitedCredentials(credentials)) continue;
+    if (admitsAutoCandidate(candidate, credentials, preferredOrder)) {
+      return { providerConfig: candidate, credentials: credentials as SearchCredentials };
     }
   }
 
-  // Last resort: free, no-key DuckDuckGo search — same free fallback /v1/search
-  // promotes when no credentialed provider is configured.
-  // GHSA-3w2r: the keyless fallback sends the query to a party the key's
-  // connection allowlist did not approve — only when it names `noauth`.
-  const fallback = getSearchProvider("duckduckgo-free");
-  if (
-    fallback &&
-    keyAdmitsKeylessProviders(allowedConnections) &&
-    !isProviderBlockedByIdOrAlias(fallback.id, blockedProviders)
-  ) {
-    return { providerConfig: fallback, credentials: {} };
-  }
-
-  return null;
+  return freeSearchTarget(blockedProviders, allowedConnections);
 }
 
 class AlphaSearchError extends Error {
@@ -197,27 +270,49 @@ async function postHandler(request: Request) {
     );
   }
 
-  const settings = await getSettings().catch(() => ({}) as any);
-  const blockedProviders = settings?.blockedProviders || [];
+  const settings = await getSettings().catch(() => ({}) as Record<string, unknown>);
+  const blockedProviders = Array.isArray(settings?.blockedProviders)
+    ? (settings.blockedProviders as string[])
+    : [];
+  const preferredOrder = normalizedSearchProviderOrder(settings?.searchProviderOrder).filter(
+    (id) => id !== "codex-search" || isCodexSearchAutoFallbackEnabled()
+  );
 
-  const target = await resolveAlphaSearchProvider(blockedProviders, scope.allowedConnections);
+  let target = await resolveAlphaSearchProvider(
+    blockedProviders,
+    scope.allowedConnections,
+    preferredOrder
+  );
   if (!target) {
     return jsonError(
       HTTP_STATUS.BAD_REQUEST,
       "No credentials configured for any search provider. Add an API key for a search provider in the dashboard."
     );
   }
-  const { providerConfig, credentials } = target;
-  const identity = {
+  const identityOf = ({ credentials }: AlphaSearchTarget) => ({
     apiKeyId: policy.apiKeyInfo?.id ?? null,
     apiKeyName: policy.apiKeyInfo?.name ?? null,
-    connectionId: credentials.connectionId,
+    connectionId:
+      typeof credentials.connectionId === "string" ? credentials.connectionId : undefined,
+  });
+  const maxResults = RESPONSE_LENGTH_MAX_RESULTS[body.response_length || "medium"];
+  const searchOn = (on: AlphaSearchTarget, item: z.infer<typeof codexSearchQueryItemSchema>) => {
+    const identity = identityOf(on);
+    return runWithCallLogApiKeyContext(identity, () =>
+      handleSearch({
+        query: item.q,
+        provider: on.providerConfig.id,
+        maxResults: Math.min(maxResults, on.providerConfig.maxMaxResults),
+        searchType: "web",
+        timeRange: recencyToTimeRange(item.recency),
+        domainFilter: buildDomainFilter(item.domains),
+        credentials: on.credentials,
+        log,
+        connectionId: identity.connectionId,
+        apiKeyId: identity.apiKeyId ?? undefined,
+      })
+    );
   };
-
-  const maxResults = Math.min(
-    RESPONSE_LENGTH_MAX_RESULTS[body.response_length || "medium"],
-    providerConfig.maxMaxResults
-  );
 
   try {
     const allResults: { title: string; url: string; snippet: string }[] = [];
@@ -226,22 +321,24 @@ async function postHandler(request: Request) {
 
     for (const item of searchQueries) {
       const startTime = Date.now();
-      const result = await runWithCallLogApiKeyContext(identity, () =>
-        handleSearch({
-          query: item.q,
-          provider: providerConfig.id,
-          maxResults,
-          searchType: "web",
-          timeRange: recencyToTimeRange(item.recency),
-          domainFilter: buildDomainFilter(item.domains),
-          credentials,
-          log,
-          apiKeyId: identity.apiKeyId ?? undefined,
-        })
-      );
-
+      let result = await searchOn(target, item);
       if (!result.success) {
-        throw new AlphaSearchError(result.error || "Search failed", result.status || 502);
+        // A configured provider that fails hands this query, and the rest of the batch,
+        // to DuckDuckGo. When that fails too, the first failure is the one reported.
+        const free = freeSearchTarget(blockedProviders, scope.allowedConnections);
+        const retry =
+          free && free.providerConfig.id !== target.providerConfig.id
+            ? await searchOn(free, item)
+            : null;
+        if (!free || !retry?.success) {
+          throw new AlphaSearchError(result.error || "Search failed", result.status || 502);
+        }
+        log.warn(
+          "ALPHA_SEARCH",
+          `${target.providerConfig.id} failed (${result.status}), ${free.providerConfig.id} answered`
+        );
+        target = free;
+        result = retry;
       }
 
       const data = result.data!;
@@ -258,7 +355,7 @@ async function postHandler(request: Request) {
         );
       }
       await recordSpecialtyRequestUsage({
-        ...identity,
+        ...identityOf(target),
         endpoint: "/v1/alpha/search",
         provider: data.provider,
         model: data.provider,

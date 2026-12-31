@@ -1,3 +1,33 @@
+function isHeaderSource(value: unknown): value is Record<PropertyKey, unknown> {
+  return (typeof value === "object" && value !== null) || typeof value === "function";
+}
+
+function isIterable(value: unknown): value is Iterable<unknown, unknown, unknown> {
+  return (
+    typeof value === "string" ||
+    (isHeaderSource(value) && typeof value[Symbol.iterator] === "function")
+  );
+}
+
+function lowerHeaderKey(key: unknown): string | symbol | null {
+  if (typeof key === "string") return key.toLowerCase();
+  if (!isHeaderSource(key) || typeof key.toLowerCase !== "function") return null;
+  const normalized: unknown = key.toLowerCase();
+  return typeof normalized === "symbol" ? normalized : String(normalized);
+}
+
+function readEntries(entries: unknown, out: Record<PropertyKey, string>): boolean {
+  if (!isIterable(entries)) return false;
+  for (const pair of entries) {
+    if (!isIterable(pair)) return false;
+    const [key, value] = pair;
+    const name = lowerHeaderKey(key);
+    if (name === null) return false;
+    out[name] = String(value);
+  }
+  return true;
+}
+
 /**
  * normalizeHeaders — cross-undici-instance Headers normalizer.
  *
@@ -15,13 +45,13 @@
  * callers never need to worry about header case sensitivity.
  */
 export function normalizeHeaders(h: unknown): Record<string, string> {
-  if (!h) return {};
+  if (!isHeaderSource(h)) return {};
   const out: Record<string, string> = {};
 
   // Preferred path: forEach avoids creating an iterator object
   try {
-    if (typeof (h as Headers).forEach === "function") {
-      (h as Headers).forEach((value: string, key: string) => {
+    if (typeof h.forEach === "function") {
+      h.forEach((value: string, key: string) => {
         out[key.toLowerCase()] = value;
       });
       return out;
@@ -32,19 +62,14 @@ export function normalizeHeaders(h: unknown): Record<string, string> {
 
   // Second path: entries() iterator
   try {
-    if (typeof (h as Headers).entries === "function") {
-      for (const [k, v] of (h as Headers).entries()) {
-        out[k.toLowerCase()] = String(v);
-      }
-      return out;
-    }
+    if (typeof h.entries === "function" && readEntries(h.entries(), out)) return out;
   } catch {
     // fall through — try plain object enumeration
   }
 
   // Final fallback: treat as plain object
   if (typeof h === "object") {
-    for (const [k, v] of Object.entries(h as Record<string, unknown>)) {
+    for (const [k, v] of Object.entries(h)) {
       out[k.toLowerCase()] = String(v ?? "");
     }
   }

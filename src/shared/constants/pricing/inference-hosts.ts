@@ -337,6 +337,47 @@ export const DEFAULT_PRICING_INFERENCE = {
     // and GET https://api.nodecode.ai/v1/models (nodecode-cyber-v1).
     "nodecode-cyber-v1": { input: 0.33, output: 1.32, cached: 0.009 },
   },
+  scenepond: {
+    // Scenepond's published USD/1M rates from https://open.scenepond.ai/api/pricing
+    // (checked 2026-12-26). DeepSeek models auto-halve during off-peak UTC+8 hours;
+    // GPT-6 entries include the published >272k long_context tier.
+    "deepseek-flash": { input: 0.198, output: 0.792, cached: 0.00396 },
+    "deepseek-v4-pro": { input: 0.8712, output: 2.6136, cached: 0.02904 },
+    "gpt-6-luna": {
+      input: 0.1,
+      output: 0.5,
+      cached: 0.01,
+      cache_creation: 0.125,
+      long_context: {
+        threshold: 272_000,
+        input: 0.2,
+        output: 0.75,
+        cached: 0.02,
+        cache_creation: 0.25,
+      },
+    },
+    "gpt-6-sol": {
+      input: 2,
+      output: 10,
+      cached: 0.2,
+      cache_creation: 2.5,
+      long_context: { threshold: 272_000, input: 4, output: 15, cached: 0.4, cache_creation: 5 },
+    },
+    "gpt-6.1-sol": {
+      input: 2,
+      output: 10,
+      cached: 0.1,
+      cache_creation: 2.5,
+      long_context: { threshold: 272_000, input: 4, output: 15, cached: 0.2, cache_creation: 5 },
+    },
+    "gpt-6-astra": {
+      input: 10,
+      output: 50,
+      cached: 1,
+      cache_creation: 12.5,
+      long_context: { threshold: 272_000, input: 20, output: 75, cached: 2, cache_creation: 25 },
+    },
+  },
   fastrun: {
     // fastrun's USD/1M rates (consumption tax included), verified 2026-12-23 at
     // https://fastrun.si/api/models. Input is prompt_tokens minus cached_tokens; thinking
@@ -362,6 +403,92 @@ export const DEFAULT_PRICING_INFERENCE = {
     "kimi-k3.1-pro": { input: 2, output: 10, cached: 0.2 },
     "qwen4-max": { input: 1.2, output: 3.6, cached: 0.06 },
     "MiniMax-M4": { input: 0.64, output: 2.48, cached: 0.04 },
+  },
+
+  popnow: {
+    // PopNow USD/1M token rates, verified 2026-12-29 at https://popnow.ai/docs/chat.
+    "anthropic/claude-sonnet-5.5/chat": {
+      input: 1.7,
+      output: 8.5,
+      cached: 0.17,
+      cache_creation: 2.125,
+    },
+    "anthropic/claude-opus-5.5/chat": {
+      input: 3.4,
+      output: 17,
+      cached: 0.17,
+      cache_creation: 4.25,
+    },
+    "openai/gpt-6.1-sol/chat": {
+      input: 2,
+      output: 10,
+      cached: 0.1,
+      cache_creation: 2.5,
+      long_context: { threshold: 272_000, input: 4, output: 15, cached: 0.2 },
+    },
+    "google/gemini-4-argon/chat": { input: 4, output: 20, cached: 0.2 },
+    "deepseek/v4-pro/chat": { input: 1.584, output: 4.752, cached: 0.0528 },
+    "deepseek/v4.1-flash/chat": { input: 0.14, output: 0.56, cached: 0.004 },
+    "deepseek/v4-flash/chat": { input: 0.14, output: 0.56, cached: 0.015 },
+    "moonshot/kimi-k3.1-pro/chat": { input: 2, output: 10, cached: 0.2, cache_creation: 2 },
+    "moonshot/kimi-k3/chat": { input: 3, output: 15, cached: 0.3 },
+  },
+
+  sparkray: {
+    // SparkRay USD/1M token rates, verified 2026-12-26 at https://sparkray.ai/api/agent
+    // and https://sparkray.ai/models.
+    "anthropic/claude-sonnet-5.6/chat": {
+      input: 1.6,
+      output: 8,
+      cached: 0.08,
+      cache_creation: 2,
+    },
+    "anthropic/claude-opus-5.6/chat": {
+      input: 3.2,
+      output: 16,
+      cached: 0.16,
+      cache_creation: 4,
+    },
+    "anthropic/claude-haiku-5.5/chat": {
+      input: 0.1,
+      output: 0.5,
+      cached: 0.01,
+      cache_creation: 0.125,
+    },
+    "openai/gpt-6.3-astra/chat": {
+      input: 6.8,
+      output: 34,
+      cached: 0.34,
+      cache_creation: 8.5,
+    },
+    "openai/gpt-6.2-sol/chat": {
+      input: 0.935,
+      output: 4.675,
+      cached: 0.04675,
+      cache_creation: 1.16875,
+    },
+    "google/gemini-4-neon/chat": { input: 2.1, output: 10.5, cached: 0.105 },
+    "deepseek/v4-pro/chat": { input: 0.9504, output: 2.8512, cached: 0.03168 },
+    "deepseek/v4.1-flash/chat": { input: 0.091, output: 0.364, cached: 0.0026 },
+    "zai/glm-5.4/chat": { input: 1.559712, output: 4.901952, cached: 0.289696 },
+    "xai/grok-4.7/chat": { input: 1.1, output: 3.3, cached: 0.275 },
+  },
+  nodehelix: {
+    // NodeHelix standard USD/1M equivalent rates (billed prepaid in IDR), verified
+    // 2026-12-19 at https://nodehelix.io/pricing.json. DeepSeek V4.1 Flash models
+    // also offer a 50% off-peak discount outside weekday peak windows.
+    "deepseek-v4.1-flash-economy": { input: 0.168, output: 0.672, cached: 0.00336 },
+    "deepseek-v4.1-flash": { input: 0.21, output: 0.84, cached: 0.0042 },
+    "deepseek-v4-pro": { input: 0.792, output: 2.376, cached: 0.0264 },
+    "deepseek-v4-flash": { input: 0.528, output: 1.584, cached: 0.0168 },
+    "glm-5.4": { input: 1.26, output: 3.96, cached: 0.234 },
+    "glm-5.3-flash": { input: 0.15, output: 0.5, cached: 0.03 },
+    "glm-5.2": { input: 0.84, output: 2.64, cached: 0.156 },
+    "seed-2.1-turbo": { input: 0.45, output: 2.25, cached: 0.09 },
+    "seed-2.0-pro": { input: 0.45, output: 2.7, cached: 0.09 },
+    "seed-2.0-lite": { input: 0.225, output: 1.8, cached: 0.045 },
+    "seed-2.0-mini": { input: 0.09, output: 0.36, cached: 0.018 },
+    "seed-2.0-code": { input: 0.6, output: 3.6, cached: 0.12 },
   },
 
   synthetic: {

@@ -5,7 +5,7 @@ import { executeWebFetch } from "./webFetchExecution";
 import { resolveDataDir } from "@/lib/dataPaths";
 import { isStoreEdition } from "@/lib/env/storeEdition";
 import { safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
-import { sandboxRunner, type SandboxConfig } from "./sandbox";
+import { sandboxRunner, type SandboxConfig, type SandboxResult } from "./sandbox";
 import { createHash } from "crypto";
 import fs from "fs/promises";
 import path from "path";
@@ -189,6 +189,29 @@ function sandboxConfig(input: {
 function truncateOutput(value: string) {
   if (value.length <= MAX_SANDBOX_OUTPUT_CHARS) return { value, truncated: false };
   return { value: value.slice(0, MAX_SANDBOX_OUTPUT_CHARS), truncated: true };
+}
+
+function formatSandboxResult(
+  result: SandboxResult,
+  selectedImage: string,
+  context: { apiKeyId: string },
+  details: { language: string } | { command: string; args: string[] }
+) {
+  const stdout = truncateOutput(result.stdout);
+  const stderr = truncateOutput(result.stderr);
+  return {
+    success: result.exitCode === 0,
+    ...details,
+    image: selectedImage,
+    exitCode: result.exitCode,
+    stdout: stdout.value,
+    stderr: stderr.value,
+    output: stdout.value,
+    truncated: stdout.truncated || stderr.truncated,
+    durationMs: result.duration,
+    killed: result.killed,
+    context: context.apiKeyId,
+  };
 }
 
 function normalizeArgs(args: unknown): string[] {
@@ -476,21 +499,7 @@ export const builtinSkills: Record<string, SkillHandler> = {
       {},
       sandboxConfig({ timeoutMs, networkEnabled })
     );
-    const stdout = truncateOutput(result.stdout);
-    const stderr = truncateOutput(result.stderr);
-    return {
-      success: result.exitCode === 0,
-      language: normalizedLanguage,
-      image: selectedImage,
-      exitCode: result.exitCode,
-      stdout: stdout.value,
-      stderr: stderr.value,
-      output: stdout.value,
-      truncated: stdout.truncated || stderr.truncated,
-      durationMs: result.duration,
-      killed: result.killed,
-      context: context.apiKeyId,
-    };
+    return formatSandboxResult(result, selectedImage, context, { language: normalizedLanguage });
   },
 
   execute_command: async (input, context) => {
@@ -520,23 +529,7 @@ export const builtinSkills: Record<string, SkillHandler> = {
       {},
       sandboxConfig({ timeoutMs, networkEnabled })
     );
-    const stdout = truncateOutput(result.stdout);
-    const stderr = truncateOutput(result.stderr);
-
-    return {
-      success: result.exitCode === 0,
-      command,
-      args: normalizedArgs,
-      image: selectedImage,
-      exitCode: result.exitCode,
-      stdout: stdout.value,
-      stderr: stderr.value,
-      output: stdout.value,
-      truncated: stdout.truncated || stderr.truncated,
-      durationMs: result.duration,
-      killed: result.killed,
-      context: context.apiKeyId,
-    };
+    return formatSandboxResult(result, selectedImage, context, { command, args: normalizedArgs });
   },
 };
 

@@ -154,3 +154,66 @@ for (const provider of ALL_PROVIDERS) {
     assert.deepEqual(wrong, []);
   });
 }
+
+test("container runtimes preserve argument order and independent command arrays", () => {
+  const binaries = new Map([
+    ["docker", "docker"],
+    ["apple", "container"],
+    ["wsl", "wslc"],
+    ["orbstack", "orbstack"],
+    ["podman", "podman"],
+  ]);
+  assert.equal(ALL_PROVIDERS.length, binaries.size);
+  for (const provider of ALL_PROVIDERS) {
+    const command = ["echo", "two words", "--read-only"];
+    const pidFlags = TAKES_PIDS_LIMIT.has(provider.id) ? ["--pids-limit", "100"] : [];
+    for (const [networkEnabled, readOnly] of [
+      [false, true],
+      [false, false],
+      [true, true],
+      [true, false],
+    ] as const) {
+      const run = provider.buildRun("alpine", command, "sample", {
+        ...config(125),
+        networkEnabled,
+        readOnly,
+      });
+      assert.equal(run.command, binaries.get(provider.id));
+      assert.deepEqual(
+        run.args,
+        [
+          "run",
+          "--rm",
+          "--name",
+          "omniroute-sample",
+          "--cpus",
+          "1.25",
+          "--memory",
+          "256m",
+          "--network",
+          networkEnabled ? "bridge" : "none",
+          "--cap-drop",
+          "ALL",
+          "--security-opt",
+          "no-new-privileges",
+          ...pidFlags,
+          "--tmpfs",
+          "/tmp:rw,noexec,nosuid,size=64m",
+          "--tmpfs",
+          "/workspace:rw,noexec,nosuid,size=64m",
+          "--workdir",
+          "/workspace",
+          ...(readOnly ? ["--read-only"] : []),
+          "alpine",
+          "echo",
+          "two words",
+          "--read-only",
+        ],
+        provider.id
+      );
+      assert.deepEqual(run.killArgs("sample"), ["kill", "sample"]);
+      run.args.length = 0;
+    }
+    assert.deepEqual(command, ["echo", "two words", "--read-only"]);
+  }
+});

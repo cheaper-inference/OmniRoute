@@ -372,7 +372,7 @@ describe("KEA-10222: Translator without a provider connection", () => {
       seeJson?.click();
     });
     expect(onSeeTranslatedJson).toHaveBeenCalledTimes(1);
-    expect(onAdvancedSlugChange).toHaveBeenCalledWith("rawjson");
+    expect(onAdvancedSlugChange).toHaveBeenCalledWith("rawjson", "preview");
   });
 
   it("offers no translated request when the translation itself failed", async () => {
