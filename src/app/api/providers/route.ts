@@ -53,6 +53,7 @@ import {
 import { getQuotaWindowObservation } from "@/domain/quotaCache";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isManagedProviderConnectionId } from "@/lib/providers/catalog";
+import { cooldownForResponse } from "@/lib/providers/cooldownForResponse";
 import { isApiKeyRevealEnabled, maskStoredApiKey } from "@/lib/apiKeyExposure";
 import { cleanupProviderModelsAfterConnectionDelete } from "@/lib/db/models";
 // Dynamically imported below, inside the one `provider === "chatgpt-web-codex"`
@@ -187,6 +188,7 @@ export async function GET(request: Request) {
         refreshToken: undefined,
         idToken: undefined,
         providerSpecificData,
+        rateLimitedUntil: cooldownForResponse(c.rateLimitedUntil),
         // #16940: the row mapper drops null columns; keep "never synced" an
         // explicit null so the dashboard contract does not depend on absence.
         syncedModelsAt: typeof c.syncedModelsAt === "string" ? c.syncedModelsAt : null,
@@ -251,9 +253,14 @@ export async function POST(request: Request) {
 
   const auditContext = getAuditRequestContext(request);
 
+  let body;
   try {
-    const body = await request.json();
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
 
+  try {
     // Zod validation
     const validation = validateBody(createProviderSchema, body);
     if (isValidationFailure(validation)) {

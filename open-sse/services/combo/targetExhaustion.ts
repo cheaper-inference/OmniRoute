@@ -28,6 +28,7 @@ import {
   isAlibabaModelStudioProvider,
 } from "../alibabaFreeTier.ts";
 import { RateLimitReason } from "../../config/constants.ts";
+import { getOpencodeGoPlanLimitMatch } from "../../config/providerErrorRules.ts";
 import { isProviderCircuitOpenResult, isRequestScopedUpstreamFailure } from "./comboPredicates.ts";
 import {
   containsModelUnavailableMessage,
@@ -124,6 +125,7 @@ export type ComboExhaustionSets = {
   exhaustedProviders: Set<string>;
   exhaustedConnections: Set<string>;
   transientRateLimitedProviders: Set<string>;
+  opencodeGoPlanLimitedConnections?: Set<string>;
 };
 
 export type ApplyComboTargetExhaustionOptions = {
@@ -164,7 +166,8 @@ export type ComboTargetExhaustionResult = {
    */
   durableExhaustion?:
     | { scope: "provider"; provider: string }
-    | { scope: "connection"; provider: string; connectionId: string };
+    | { scope: "connection"; provider: string; connectionId: string }
+    | { scope: "opencode_go_plan_limit"; provider: string; connectionId: string };
   isModelScopedClaudeQuota: boolean;
   isConnectionScopedClaudeQuota: boolean;
   modelScopedClaudeCooldownMs: number | null;
@@ -317,6 +320,30 @@ export function applyComboTargetExhaustion(
   // can now resolve to "no credentials available" instead of retrying a
   // rate-limited sibling account, which is the intended, safer outcome.
   if (isAgentrouterConnectionQuotaScope(provider, opts.fallbackResult)) {
+    const isOpencodeGoPlanLimit =
+      provider?.toLowerCase() === "opencode-go" &&
+      getOpencodeGoPlanLimitMatch(provider, result.status, result.headers, errorText)?.scope ===
+        "connection";
+    if (
+      isOpencodeGoPlanLimit &&
+      effectiveTarget.connectionId &&
+      sets.opencodeGoPlanLimitedConnections
+    ) {
+      sets.opencodeGoPlanLimitedConnections.add(`${provider}:${effectiveTarget.connectionId}`);
+      log.info(
+        tag,
+        `Provider ${provider} connection ${effectiveTarget.connectionId} hit OpenCode Go plan limit — skipping remaining paid targets while keeping free models eligible`
+      );
+      return {
+        ...derived,
+        providerExhausted: true,
+        durableExhaustion: {
+          scope: "opencode_go_plan_limit",
+          provider,
+          connectionId: effectiveTarget.connectionId,
+        },
+      };
+    }
     markConnectionScopedQuotaExhaustion(effectiveTarget, { sets, log, tag });
     return { ...derived, providerExhausted: true, durableExhaustion: durableMark };
   }

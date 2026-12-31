@@ -3,6 +3,7 @@
 // inside the notes column. See proxies/relayNotes.ts for storage policy.
 import { randomUUID } from "crypto";
 import { getDbInstance } from "./core";
+import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
 import {
   isRelayProxyType,
   mergeProxyNotes,
@@ -36,6 +37,8 @@ import {
 } from "./proxies/mappers";
 import { isGlobalProxyEnabled, PROXY_ALIVE_PREDICATE } from "./proxies/guards";
 import { bumpProxyRegistryGeneration } from "./proxies/registryGeneration";
+import { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
+import { ensureDbReadCacheLoaders, getDbReadCacheLoader } from "./cacheInvalidation";
 import { isProxyRegistryStatus } from "@/shared/constants/proxyRegistryStatus";
 
 /** upsertProxy input: like ProxyPayload, but an import may omit the proxy type. */
@@ -506,9 +509,6 @@ export async function createProxyAndAssign(
   backupDbFile("pre-write");
   bumpProxyRegistryGeneration();
   if (result.legacyClearStatus === "cleared") {
-    // Dynamic import avoids a static proxies.ts -> settings.ts cycle; settings.ts
-    // imports registry helpers for proxy resolution.
-    const { bumpProxyConfigGeneration } = await import("./settings");
     bumpProxyConfigGeneration();
   }
   return {
@@ -548,9 +548,6 @@ export async function updateProxyAndAssign(
   backupDbFile("pre-write");
   bumpProxyRegistryGeneration();
   if (result.legacyClearStatus === "cleared") {
-    // Dynamic import avoids a static proxies.ts -> settings.ts cycle; settings.ts
-    // imports registry helpers for proxy resolution.
-    const { bumpProxyConfigGeneration } = await import("./settings");
     bumpProxyConfigGeneration();
   }
   return {
@@ -594,6 +591,16 @@ export async function getProxyAssignments(filters?: { proxyId?: string; scope?: 
     if (msg.includes("no such table")) return [];
     throw error;
   }
+}
+
+/** The proxy of an API key is a column of the key, not an assignment row. */
+export function getApiKeyIdsUsingProxy(proxyId: string): string[] {
+  const db = getDbInstance();
+  ensureApiKeyFallbackColumns(db);
+  const rows = db
+    .prepare("SELECT id FROM api_keys WHERE proxy_id = ? ORDER BY rowid")
+    .all(proxyId) as Array<{ id: string }>;
+  return rows.map((row) => row.id);
 }
 
 export async function getProxyWhereUsed(proxyId: string) {
@@ -644,12 +651,15 @@ export async function getProxyWhereUsed(proxyId: string) {
     });
   }
 
+  const apiKeyIds = getApiKeyIdsUsingProxy(proxyId);
+
   return {
-    count: rows.length + accountReferenceCount,
+    count: rows.length + accountReferenceCount + apiKeyIds.length,
     assignmentCount: rows.length,
     assignments: rows,
     accountReferenceCount,
     accountReferences,
+    apiKeyIds,
   };
 }
 
@@ -831,7 +841,7 @@ export async function deleteProxyById(id: string, options?: { force?: boolean })
 
   if (!force && usage.count > 0) {
     const err = new Error(
-      "Proxy is still in use. Remove assignments or account references first, or use force=true"
+      "Proxy is still in use. Remove assignments or account references first, or use force=true. API keys that use this proxy count too."
     ) as Error & {
       status?: number;
       code?: string;
@@ -1190,8 +1200,11 @@ export async function resolveProxyForProvider(providerId: string) {
     // token-refresh paths ignore a proxy configured the legacy way and connect
     // directly — which on a VPS trips Anthropic's IP rate limit (#2456).
     // resolveProxyForConnection already has this fallback; mirror it here.
-    // Dynamic import avoids a static cycle (settings.ts imports from proxies.ts).
-    const { getProxyForLevel } = await import("./settings");
+    // Legacy level reader registered by settings.ts (see cacheInvalidation):
+    // a static import would close proxies <-> settings.
+    await ensureDbReadCacheLoaders();
+    const getProxyForLevel = getDbReadCacheLoader("getProxyForLevel");
+    if (!getProxyForLevel) throw new Error("DB read-cache loader not registered: getProxyForLevel");
     const legacyProvider = readLegacyProxyLevel(
       await getProxyForLevel("provider", providerId),
       `Provider proxy for "${providerId}"`

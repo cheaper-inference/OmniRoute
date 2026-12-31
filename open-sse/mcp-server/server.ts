@@ -6,6 +6,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
 import { registerToolSearchTool } from "./toolSearch/register.ts";
+import { withToolAnnotations } from "./toolAnnotations.ts";
 import {
   MCP_TOOLS,
   getHealthInput,
@@ -20,6 +21,9 @@ import {
   buildWebSearchInputSchema,
   xSearchInput,
   webFetchInput,
+  generateImageInput,
+  editImageInput,
+  listImageModelsInput,
   simulateRouteInput,
   setBudgetGuardInput,
   setRoutingStrategyInput,
@@ -39,7 +43,7 @@ import {
   oneproxyStatsInput,
 } from "./schemas/tools.ts";
 import { startMcpHeartbeat } from "./runtimeHeartbeat.ts";
-import { countUniqueMcpTools } from "./toolCount.ts";
+import { countUniqueMcpScopes, countUniqueMcpTools } from "./toolCount.ts";
 import { z } from "zod";
 import { closeAuditDb, logToolCall } from "./audit.ts";
 import {
@@ -90,6 +94,7 @@ import {
   handleRouteRequest,
 } from "./tools/inferenceTools.ts";
 import { handleWebFetch, handleWebSearch, handleXSearch } from "./tools/webTools.ts";
+import { handleEditImage, handleGenerateImage, handleListImageModels } from "./tools/imageTools.ts";
 import { toRecord } from "./coercions.ts";
 import { memoryTools } from "./tools/memoryTools.ts";
 import { skillTools } from "./tools/skillTools.ts";
@@ -136,7 +141,7 @@ const MCP_ALLOWED_SCOPES = new Set(
     .map((s) => s.trim())
     .filter(Boolean)
 );
-const TOTAL_MCP_TOOL_COUNT = countUniqueMcpTools({
+const MCP_TOOL_COLLECTIONS = {
   MCP_TOOLS,
   memoryTools,
   skillTools,
@@ -150,7 +155,14 @@ const TOTAL_MCP_TOOL_COUNT = countUniqueMcpTools({
   rosebudTools,
   localCorpusTools,
   compressionTools,
-});
+};
+const TOTAL_MCP_TOOL_COUNT = countUniqueMcpTools(MCP_TOOL_COLLECTIONS);
+
+/** What this server offers, for the screens that tell the user about it. */
+export const MCP_INVENTORY = {
+  tools: TOTAL_MCP_TOOL_COUNT,
+  scopes: countUniqueMcpScopes(MCP_TOOL_COLLECTIONS),
+} as const;
 
 function readMcpDescriptionCompressionEnabled(): boolean {
   try {
@@ -272,7 +284,7 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
   const toolProfile = readMcpToolProfileFromEnv(process.env);
   const registerTool = server.registerTool.bind(server);
   server.registerTool = ((name: string, config: Record<string, unknown>, handler: unknown) => {
-    const metadata = compressMcpRegistryMetadata(config, {
+    const metadata = compressMcpRegistryMetadata(withToolAnnotations(name, config), {
       enabled: mcpDescriptionCompressionEnabled,
     });
     const filteredHandler = mcpAccessibilityConfig.enabled
@@ -625,6 +637,45 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
       inputSchema: webFetchInput,
     },
     withScopeEnforcement("omniroute_web_fetch", (args) => handleWebFetch(webFetchInput.parse(args)))
+  );
+
+  server.registerTool(
+    "omniroute_generate_image",
+    {
+      description:
+        "Generates image(s) from a text prompt via OmniRoute's /v1/images/generations gateway. Returns MCP image content (base64) plus model/revised-prompt text. Use omniroute_list_image_models to pick a model.",
+      inputSchema: generateImageInput,
+      annotations: { readOnlyHint: false, openWorldHint: true },
+    },
+    withScopeEnforcement("omniroute_generate_image", (args) =>
+      handleGenerateImage(generateImageInput.parse(args))
+    )
+  );
+
+  server.registerTool(
+    "omniroute_edit_image",
+    {
+      description:
+        "Edits/composes image(s) from source images (data URLs or http(s) URLs) and a prompt via OmniRoute's /v1/images/edits gateway. Returns MCP image content (base64).",
+      inputSchema: editImageInput,
+      annotations: { readOnlyHint: false, openWorldHint: true },
+    },
+    withScopeEnforcement("omniroute_edit_image", (args) =>
+      handleEditImage(editImageInput.parse(args))
+    )
+  );
+
+  server.registerTool(
+    "omniroute_list_image_models",
+    {
+      description:
+        "Lists image-capable models available through OmniRoute (capability=image) for use with omniroute_generate_image / omniroute_edit_image.",
+      inputSchema: listImageModelsInput,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    withScopeEnforcement("omniroute_list_image_models", (args) =>
+      handleListImageModels(listImageModelsInput.parse(args))
+    )
   );
 
   server.registerTool(

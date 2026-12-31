@@ -13,8 +13,13 @@
  *   - DecisionStrategy: asks the combo's configured decider which model fits (decisionStrategy.ts)
  */
 
-import type { ProviderCandidate, ScoredProvider, ScoringWeights } from "./scoring.ts";
-import { scorePool } from "./scoring.ts";
+import type {
+  HeldCandidate,
+  ProviderCandidate,
+  ScoredProvider,
+  ScoringWeights,
+} from "./scoring.ts";
+import { findHeldScore, keepHeldOrBest, scorePool } from "./scoring.ts";
 import { getTaskFitness } from "./taskFitness.ts";
 import { clamp01 } from "../../utils/number.ts";
 import { rankBySpeed } from "./speedRanking.ts";
@@ -41,6 +46,8 @@ export interface RoutingContext {
   sla?: SlaRoutingPolicy;
   weights?: ScoringWeights;
   explorationRate?: number;
+  /** The candidate already serving this conversation (`score`); see `keepHeldOrBest`. */
+  heldCandidate?: HeldCandidate | null;
   manifestHint?: RoutingHint | null;
   /** Raw request `messages`, for request-aware strategies (`nadir`). Untouched by the others. */
   messages?: unknown;
@@ -154,8 +161,10 @@ class ScoreStrategyImpl implements RouterStrategy {
     if (ranked.length === 0) throw new Error("[ScoreStrategy] No candidates to score");
 
     const explorationRate = Math.min(1, Math.max(0, context.explorationRate ?? 0));
-    const isExploration = Math.random() < explorationRate && ranked.length > 1;
-    const selected = isExploration ? ranked[Math.floor(Math.random() * ranked.length)] : ranked[0];
+    const held = findHeldScore(ranked, context.heldCandidate);
+    const isExploration = !held && Math.random() < explorationRate && ranked.length > 1;
+    const best = held ? keepHeldOrBest(ranked, held, context.weights) : ranked[0];
+    const selected = isExploration ? ranked[Math.floor(Math.random() * ranked.length)] : best;
 
     return {
       provider: selected.provider,
@@ -362,6 +371,14 @@ class SLAStrategyImpl implements RouterStrategy {
 
 // ── LKGPStrategy: tries last known good provider first ───────────────────────
 
+/** True when no other weight reaches the price one, as in the `cost-saver` pack. */
+function weighsPriceMost(weights?: ScoringWeights): weights is ScoringWeights {
+  if (!weights) return false;
+  return Object.entries(weights).every(
+    ([factor, weight]) => factor === "costInv" || weight < weights.costInv
+  );
+}
+
 class LKGPStrategyImpl implements RouterStrategy {
   readonly name = "lkgp";
   readonly description = "Tries last known good provider first, then falls back to rules";
@@ -376,6 +393,23 @@ class LKGPStrategyImpl implements RouterStrategy {
         (c) => c.provider === context.lastKnownGoodProvider && c.circuitBreakerState !== "OPEN"
       );
       if (candidates.length > 0) {
+        // Price-first routes score that provider's models; the others keep the pool order (#24692).
+        const { weights } = context;
+        if (weighsPriceMost(weights)) {
+          // A model nobody used yet has a guessed latency. Counting it would move the route to
+          // another model each time the current one gets measured.
+          const guessed = candidates.some((c) => c.latencyAssumed);
+          const scored = getStrategy("score").select(candidates, {
+            ...context,
+            weights: guessed ? { ...weights, latencyInv: 0, stability: 0 } : weights,
+            explorationRate: 0,
+          });
+          return {
+            ...scored,
+            strategy: this.name,
+            reason: `LKGP: using last known good provider ${scored.provider} (score=${scored.finalScore.toFixed(3)})`,
+          };
+        }
         const best = candidates[0];
         return {
           provider: best.provider,

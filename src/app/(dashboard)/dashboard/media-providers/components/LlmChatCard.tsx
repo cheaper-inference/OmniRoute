@@ -220,6 +220,7 @@ export function LlmChatCard({
   const nativeCodexThreadRef = useRef<string>(crypto.randomUUID());
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const composingRef = useRef(false);
 
   const firstModel = models[0]?.id ?? "";
   const effectiveModel = model || firstModel || initialModel || "";
@@ -327,6 +328,18 @@ export function LlmChatCard({
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let acc = "";
+      const appendDelta = (line: string) => {
+        const delta = extractDeltaContent(line, nativeCodex);
+        if (delta) {
+          acc += delta;
+          setMessages((prev) => {
+            const next = [...prev];
+            const last = next[next.length - 1];
+            next[next.length - 1] = { ...last, role: "assistant", content: acc };
+            return next;
+          });
+        }
+      };
       let tokenUsage: { tokensIn: number; tokensOut: number } = { tokensIn: 0, tokensOut: 0 };
       let buffer = "";
 
@@ -341,16 +354,7 @@ export function LlmChatCard({
         for (const line of lines) {
           const trimmedLine = line.trim();
           if (!trimmedLine) continue;
-          const delta = extractDeltaContent(trimmedLine, nativeCodex);
-          if (delta) {
-            acc += delta;
-            setMessages((prev) => {
-              const next = [...prev];
-              const last = next[next.length - 1];
-              next[next.length - 1] = { ...last, role: "assistant", content: acc };
-              return next;
-            });
-          }
+          appendDelta(trimmedLine);
           const usage = extractUsage(trimmedLine, nativeCodex);
           if (usage) {
             tokenUsage = {
@@ -363,16 +367,7 @@ export function LlmChatCard({
 
       // Flush remaining buffer
       if (buffer.trim()) {
-        const delta = extractDeltaContent(buffer.trim(), nativeCodex);
-        if (delta) {
-          acc += delta;
-          setMessages((prev) => {
-            const next = [...prev];
-            const last = next[next.length - 1];
-            next[next.length - 1] = { ...last, role: "assistant", content: acc };
-            return next;
-          });
-        }
+        appendDelta(buffer.trim());
       }
 
       setStats({
@@ -406,6 +401,7 @@ export function LlmChatCard({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
+      if (composingRef.current || e.nativeEvent.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       void handleSend();
     }
@@ -605,6 +601,12 @@ export function LlmChatCard({
           ref={textareaRef}
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          onCompositionStart={() => {
+            composingRef.current = true;
+          }}
+          onCompositionEnd={() => {
+            composingRef.current = false;
+          }}
           onKeyDown={handleKeyDown}
           rows={1}
           aria-label={t("messageInputAria")}

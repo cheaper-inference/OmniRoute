@@ -82,3 +82,17 @@ describe("compressAggressive", () => {
     assert.ok(Array.isArray(result.stats.techniquesUsed));
   });
 });
+
+it("counts lite savings only after restoring the last user message", () => {
+  const content = "foo     bar   \n\n\n\n  baz     ";
+  const user = { role: "user", content: content.repeat(5) };
+  const result = compressAggressive([{ role: "assistant", content: content.repeat(6) }, user], {
+    summarizerEnabled: false,
+    minSavingsThreshold: 1,
+  });
+  assert.equal(result.messages[1], user);
+  assert.deepEqual(result.stats.techniquesUsed, ["lite-fallback"]);
+  assert.equal(result.stats.originalTokens, 77);
+  assert.equal(result.stats.compressedTokens, 69);
+  assert.equal(result.stats.savingsPercent, (8 / 77) * 100);
+});

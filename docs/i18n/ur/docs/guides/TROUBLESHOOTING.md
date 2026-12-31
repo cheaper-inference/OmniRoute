@@ -75,6 +75,8 @@ export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## npm install کی تنبیہات (ERESOLVE / peer / deprecated)
 
 جب آپ `npm install -g omniroute` چلاتے ہیں، تو آپ کو `npm warn ERESOLVE`، peer-dependency اطلاعات، اور `deprecated` پیغامات جیسی تنبیہات کی ایک طویل فہرست نظر آ سکتی ہے۔ **یہ متوقع اور بے ضرر ہیں۔** اگر آؤٹ پٹ میں `added <N> packages` نظر آئے تو آپ کی تنصیب کامیاب ہو گئی ہے۔
@@ -142,6 +144,8 @@ npm run setup:dev
 
 ---
 
+<a id="gemini-web-and-playwright-chromium"></a>
+
 ## Gemini Web اور Playwright Chromium
 
 اگر Gemini Web کی کوئی درخواست `503` واپس کرے اور پیغام دے کہ Playwright Chromium
@@ -168,17 +172,17 @@ OmniRoute کو Docker امیج سے چلاتے ہیں، تو `-web` امیج (ی
 
 | مسئلہ                                                      | حل                                                                                                                                                                                          |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| پہلی بار لاگ اِن کام نہیں کر رہا                           | `.env` میں `INITIAL_PASSWORD` سیٹ کریں (کوئی hardcoded ڈیفالٹ نہیں)                                                                                                                         |
+| پہلی بار لاگ اِن کام نہیں کر رہا                            | `.env` میں `INITIAL_PASSWORD` سیٹ کریں (کوئی hardcoded ڈیفالٹ نہیں)                                                                                                                         |
 | ڈیش بورڈ غلط پورٹ پر کھلتا ہے                              | `PORT=20128` اور `NEXT_PUBLIC_BASE_URL=http://localhost:20128` سیٹ کریں                                                                                                                     |
 | ڈسک پر کوئی لاگز نہیں لکھے جا رہے                          | `APP_LOG_TO_FILE=true` سیٹ کریں اور تصدیق کریں کہ کال لاگ کیپچر فعال ہے                                                                                                                     |
 | EACCES: اجازت مسترد ہوئی                                   | `~/.omniroute` کو override کرنے کے لیے `DATA_DIR=/path/to/writable/dir` سیٹ کریں                                                                                                            |
-| روٹنگ حکمتِ عملی محفوظ نہیں ہو رہی                         | تازہ ترین v3.x ریلیز پر اپ ڈیٹ کریں (ترتیبات کو مستقل رکھنے کے لیے Zod schema کی درستی پہلے کے ورژنز میں جاری کی گئی تھی)                                                                   |
-| لاگ اِن کریش / خالی صفحہ                                   | Node.js کا ورژن چیک کریں — ذیل میں [Node.js مطابقت](#nodejs-compatibility) دیکھیں                                                                                                           |
+| روٹنگ حکمتِ عملی محفوظ نہیں ہو رہی                          | تازہ ترین v3.x ریلیز پر اپ ڈیٹ کریں (ترتیبات کو مستقل رکھنے کے لیے Zod schema کی درستی پہلے کے ورژنز میں جاری کی گئی تھی)                                                                   |
+| لاگ اِن کریش / خالی صفحہ                                    | Node.js کا ورژن چیک کریں — ذیل میں [Node.js مطابقت](#nodejs-compatibility) دیکھیں                                                                                                           |
 | `dlopen` / `slice is not valid mach-o file` (macOS)        | `cd $(npm root -g)/omniroute/app && npm rebuild better-sqlite3 && omniroute` چلائیں — ذیل میں [macOS native ماڈیول کی دوبارہ تعمیر](#macos-native-module-rebuild) دیکھیں                    |
 | پراکسی "fetch failed"                                      | یقینی بنائیں کہ پراکسی config درست سطح پر سیٹ ہے — ذیل میں [پراکسی کے مسائل](#proxy-issues) دیکھیں                                                                                          |
 | Docker `curl: (56) Recv failure: Connection reset by peer` | ممکن ہے آپ کی Docker پورٹ بائنڈ IPv6 پر جا رہی ہو۔ IPv4 کو لازمی کرنے کے لیے `-p 127.0.0.1:20128:20128` استعمال کریں، یا `curl -4` سے ٹیسٹ کریں۔ ذیل میں [Docker IPv6](#docker-ipv6) دیکھیں |
 | اینٹی وائرس `README.md` کو قرنطینہ کرتا ہے                 | غلط مثبت نتیجہ — ذیل میں [اینٹی وائرس کے غلط مثبت نتائج](#antivirus-false-positives) دیکھیں                                                                                                 |
-| Kaspersky ڈیسک ٹاپ ایپ کو Trojan قرار دیتا ہے              | غیر دستخط شدہ انسٹالر پر طرزِ عمل پر مبنی غلط مثبت نتیجہ — ذیل میں [اینٹی وائرس کے غلط مثبت نتائج](#antivirus-false-positives) دیکھیں                                                       |
+| Kaspersky ڈیسک ٹاپ ایپ کو Trojan قرار دیتا ہے              | غیر دستخط شدہ انسٹالر پر طرزِ عمل پر مبنی غلط مثبت نتیجہ — ذیل میں [اینٹی وائرس کے غلط مثبت نتائج](#antivirus-false-positives) دیکھیں                                                        |
 
 ---
 

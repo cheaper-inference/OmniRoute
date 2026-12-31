@@ -4,6 +4,9 @@ import {
   extractSystemRoleMessages,
   relocateDirectiveOnlyMessages,
 } from "../../open-sse/handlers/chatCore.ts";
+import { liftSystemRoleMessages } from "../../open-sse/handlers/chatCore/claudeSystemRole.ts";
+import { buildClaudePassthroughBody } from "../../open-sse/handlers/chatCore/claudePassthroughBody.ts";
+import { normalizeClaudeUpstreamMessages } from "../../open-sse/handlers/chatCore/claudeUpstreamMessages.ts";
 
 // Claude Code 2.1.154+ clients send directives as system-role messages with an
 // empty content array and a message-level output_config. Anthropic rejects the
@@ -289,3 +292,84 @@ test("relocateDirectiveOnlyMessages drops plain empties but keeps text system me
   assert.equal(payload.messages[0].content, "keep me");
   assert.equal(payload.output_config, undefined);
 });
+
+// The effort of a turn is the last role=system directive that carries one; the top-level
+// output_config is only the default (same rule as for Chat targets).
+
+const lateDirective = () => ({
+  model: "claude-opus-4-6",
+  output_config: { effort: "low" },
+  messages: [
+    { role: "user", content: "hello" },
+    { role: "assistant", content: "hi" },
+    { role: "system", content: [], output_config: { effort: "high" } },
+    { role: "user", content: "go on" },
+  ],
+});
+const anthropicRoute = { provider: "anthropic", sourceFormat: "claude", model: "claude-opus-4-6" };
+
+test("liftSystemRoleMessages: a late directive's effort beats the top-level default", () => {
+  const payload: Record<string, unknown> = lateDirective();
+  liftSystemRoleMessages(payload, anthropicRoute);
+  assert.deepEqual(payload.output_config, { effort: "high" });
+});
+
+test("liftSystemRoleMessages: a directive's other fields survive when there is no top-level config", () => {
+  const format = { type: "json_schema", schema: { type: "object" } };
+  const payload: Record<string, unknown> = {
+    ...lateDirective(),
+    messages: [
+      { role: "user", content: "hello" },
+      { role: "system", content: [], output_config: { effort: "low", format } },
+      { role: "assistant", content: "hi" },
+      { role: "system", content: [], output_config: { effort: "high" } },
+      { role: "user", content: "go on" },
+    ],
+  };
+  delete payload.output_config;
+  liftSystemRoleMessages(payload, anthropicRoute);
+  assert.deepEqual(payload.output_config, { effort: "high", format });
+});
+
+test("liftSystemRoleMessages: a forced effort stays", () => {
+  const payload: Record<string, unknown> = lateDirective();
+  liftSystemRoleMessages(payload, { ...anthropicRoute, forcedEffort: true });
+  assert.deepEqual(payload.output_config, { effort: "low" });
+});
+
+for (const [provider, claudeCode] of [
+  ["anthropic", true],
+  ["claude", false],
+  ["anthropic-compatible-relay", false],
+] as const) {
+  for (const [name, rule, expected] of [
+    ["no rule", undefined, "high"],
+    ["a default rule", { id: "r1", effortMode: "default" }, "high"],
+    ["a forced rule", { id: "r1", effortMode: "force" }, "low"],
+  ] as const) {
+    test(`${provider} passthrough with ${name} sends effort ${expected}`, () => {
+      const built = buildClaudePassthroughBody({
+        body: { ...lateDirective(), ...(rule ? { _omnirouteReasoningRule: rule } : {}) },
+        provider,
+        clientHeaders: {},
+        isClaudeCodeSemanticPassthrough: claudeCode,
+        effectiveModel: "claude-opus-4-6",
+        targetFormat: "claude",
+        preserveCacheControl: true,
+        normalizeClaudeUpstreamMessages: (payload: Record<string, unknown>, options?: object) =>
+          normalizeClaudeUpstreamMessages(payload, {
+            ...options,
+            provider,
+            sourceFormat: "claude",
+            model: "claude-opus-4-6",
+          }),
+        // The rule has already set the top-level effort in this body; this only drops the marker.
+        applyReasoningRuleDirective: (b: Record<string, unknown>) => {
+          delete b._omnirouteReasoningRule;
+          return b;
+        },
+      } as unknown as Parameters<typeof buildClaudePassthroughBody>[0]);
+      assert.deepEqual(built.output_config, { effort: expected });
+    });
+  }
+}

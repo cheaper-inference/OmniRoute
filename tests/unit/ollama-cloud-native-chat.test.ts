@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { z } from "zod";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("ollama-cloud-native-chat");
@@ -29,6 +30,44 @@ const tools = [
   },
 ];
 
+const usageSchema = z.object({
+  prompt_tokens: z.number(),
+  total_tokens: z.number(),
+  prompt_tokens_details: z.object({ cached_tokens: z.number() }),
+});
+const completion = z.object({
+  choices: z
+    .array(z.object({ message: z.object({ content: z.string(), reasoning_content: z.string() }) }))
+    .min(1),
+  usage: usageSchema,
+});
+const chunkSchema = z.object({
+  choices: z.array(
+    z.object({
+      finish_reason: z.string().nullish(),
+      delta: z
+        .object({
+          reasoning_content: z.string().nullish(),
+          tool_calls: z
+            .array(
+              z.object({
+                id: z.string(),
+                function: z.object({ name: z.string(), arguments: z.string() }),
+              })
+            )
+            .optional(),
+        })
+        .optional(),
+    })
+  ),
+  usage: usageSchema.nullish(),
+});
+
+function requestBody(init?: RequestInit) {
+  assert.ok(typeof init?.body === "string");
+  return z.record(z.string(), z.unknown()).parse(JSON.parse(init.body));
+}
+
 test.beforeEach(async () => {
   await harness.resetStorage();
   await harness.seedConnection("ollama-cloud", { apiKey: "fixture-ollama-key" });
@@ -49,11 +88,14 @@ function chat(stream: boolean, extra: Record<string, unknown> = {}) {
 }
 
 async function assertUsagePersisted() {
-  const tokenCounts = await harness.waitFor(async () => {
+  const stored: unknown = await harness.waitFor(async () => {
     const [row] = await getUsageHistory({ provider: "ollama-cloud" });
     return row?.tokens;
   });
-  assert.ok(tokenCounts, "expected Ollama Cloud usage to be persisted");
+  assert.ok(stored, "expected Ollama Cloud usage to be persisted");
+  const tokenCounts = z
+    .object({ input: z.number(), output: z.number(), cacheRead: z.number() })
+    .parse(stored);
   assert.equal(tokenCounts.input, 11);
   assert.equal(tokenCounts.output, 18);
   assert.equal(tokenCounts.cacheRead, 8);
@@ -74,7 +116,7 @@ test("native Ollama Cloud JSON preserves cache usage as part of the prompt", asy
     new Headers(fetch.mock.calls[0].arguments[1]?.headers).get("authorization"),
     "Bearer fixture-ollama-key"
   );
-  const result = await response.json();
+  const result = completion.parse(await response.json());
   assert.equal(result.choices[0].message.content, "Sunny");
   assert.equal(result.choices[0].message.reasoning_content, "Check forecast");
   assert.equal(result.usage.prompt_tokens, 11);
@@ -97,7 +139,7 @@ test("native Ollama Cloud NDJSON preserves reasoning, tool calls and cache usage
     "fetch",
     async () =>
       new Response(
-        new ReadableStream({
+        new ReadableStream<Uint8Array>({
           start(controller) {
             controller.enqueue(bytes.slice(0, split));
             controller.enqueue(bytes.slice(split));
@@ -110,17 +152,18 @@ test("native Ollama Cloud NDJSON preserves reasoning, tool calls and cache usage
   const response = await chat(true, { tools, stream_options: { include_usage: true } });
   assert.equal(String(fetch.mock.calls[0]?.arguments[0]), nativeUrl);
   assert.equal(response.status, 200);
-  assert.deepEqual(JSON.parse(String(fetch.mock.calls[0].arguments[1]?.body)).tools, tools);
+  assert.deepEqual(requestBody(fetch.mock.calls[0].arguments[1]).tools, tools);
   const wire = await response.text();
   assert.equal(wire.match(/data: \[DONE\]/g)?.length, 1);
   const chunks = wire
     .split("\n")
     .filter((line) => line.startsWith("data: {"))
-    .map((line) => JSON.parse(line.slice(6)));
+    .map((line) => chunkSchema.parse(JSON.parse(line.slice(6))));
   assert.ok(
     chunks.some((chunk) => chunk.choices[0]?.delta?.reasoning_content === "Use weather tool")
   );
   const call = chunks.flatMap((chunk) => chunk.choices[0]?.delta?.tool_calls ?? [])[0];
+  assert.ok(call, "Expected a streamed tool call");
   assert.match(call.id, /^call_/);
   assert.equal(call.function.name, "weather");
   assert.deepEqual(JSON.parse(call.function.arguments), { city: "São Paulo" });
@@ -158,7 +201,12 @@ test("native Ollama Cloud replay uses the tool name and preserves its arguments"
   });
   assert.equal(String(fetch.mock.calls[0]?.arguments[0]), nativeUrl);
   assert.equal(response.status, 200, await response.text());
-  const body = JSON.parse(String(fetch.mock.calls[0].arguments[1]?.body));
+  const body = z
+    .object({
+      messages: z.array(z.looseObject({ tool_calls: z.array(z.unknown()).optional() })),
+      options: z.object({ num_predict: z.number() }),
+    })
+    .parse(requestBody(fetch.mock.calls[0].arguments[1]));
   assert.deepEqual(body.messages[1].tool_calls, [
     {
       type: "function",
@@ -197,10 +245,7 @@ test("explicit tool selection keeps Ollama Cloud streaming on Chat Completions",
   });
   const response = await chat(true, { tools, tool_choice: chosenTool });
   assert.equal(String(fetch.mock.calls[0]?.arguments[0]), "https://ollama.com/v1/chat/completions");
-  assert.deepEqual(
-    JSON.parse(String(fetch.mock.calls[0].arguments[1]?.body)).tool_choice,
-    chosenTool
-  );
+  assert.deepEqual(requestBody(fetch.mock.calls[0].arguments[1]).tool_choice, chosenTool);
   assert.equal(response.status, 200);
   const wire = await response.text();
   assert.match(wire, /"id":"call_weather"/);
@@ -215,7 +260,7 @@ test("cancelling translated Ollama Cloud SSE cancels the native response body", 
       const frame = { model, done: false, message: { role: "assistant", content: "Hello" } };
       controller.enqueue(new TextEncoder().encode(`${JSON.stringify(frame)}\n`));
     },
-    cancel(reason) {
+    cancel(reason: unknown) {
       cancelled.resolve(reason);
     },
   });

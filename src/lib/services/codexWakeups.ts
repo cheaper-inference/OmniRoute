@@ -19,6 +19,7 @@
  */
 import { logger } from "@omniroute/open-sse/utils/logger.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
 import { getProviderConnectionById } from "@/lib/db/providers";
 import {
   claimCodexWakeupRun,
@@ -33,6 +34,7 @@ import {
   type CodexWakeupTrigger,
 } from "@/lib/db/codexWakeups";
 import { QUOTA_AUTOPING_PROVIDERS } from "@/shared/constants/quotaAutoPing";
+import { isBannedTestStatus } from "@/shared/utils/parkedStatus";
 import type { CodexWakeupSchedule } from "@/shared/validation/codexWakeupSchemas";
 import { nextWakeupAt } from "./codexWakeupSchedule";
 import {
@@ -145,13 +147,8 @@ function warn(message: string, err: unknown): void {
   log.warn(message, { error: sanitizeErrorMessage((err as Error)?.message ?? String(err)) });
 }
 
-function isUsableAccount(connection: WakeupConnection | null): boolean {
-  return Boolean(
-    connection &&
-    connection.provider === "codex" &&
-    connection.authType === "oauth" &&
-    connection.isActive !== false
-  );
+function isSupportedWakeupAccount(connection: WakeupConnection | null): boolean {
+  return Boolean(connection && connection.provider === "codex" && connection.authType === "oauth");
 }
 
 function rejectConnection(connection: WakeupConnection | null): CodexWakeupPingResult | null {
@@ -164,13 +161,14 @@ function rejectConnection(connection: WakeupConnection | null): CodexWakeupPingR
 }
 
 function isCoolingDown(connection: WakeupConnection): boolean {
-  const untilMs = connection.rateLimitedUntil ? Date.parse(connection.rateLimitedUntil) : NaN;
+  const untilMs = cooldownUntilMs(connection.rateLimitedUntil);
   return Number.isFinite(untilMs) && untilMs > Date.now();
 }
 
 async function isAccountBlocked(connection: WakeupConnection, deps: CodexWakeupDeps) {
   if (!deps.canExecuteProvider("codex")) return true; // provider circuit breaker OPEN
   if (isCoolingDown(connection)) return true; // connection cooldown
+  if (isBannedTestStatus(connection.testStatus)) return true; // refused by the upstream
   return deps.isConnectionUnavailableToAuxiliaryActivity(connection.id); // exclusive lease
 }
 
@@ -373,14 +371,14 @@ export async function waitForCodexWakeupRuns(state: CodexWakeupState = sharedSta
   }
 }
 
-/** Ids from `connectionIds` that are not active Codex OAuth connections. */
-export async function findUnusableWakeupAccounts(
+/** Ids from `connectionIds` that are not supported OAuth connections. */
+export async function findUnsupportedWakeupAccounts(
   connectionIds: string[],
   deps: Pick<CodexWakeupDeps, "getProviderConnectionById"> = createDefaultCodexWakeupDeps()
 ): Promise<string[]> {
   const unusable: string[] = [];
   for (const id of connectionIds) {
-    if (!isUsableAccount(await deps.getProviderConnectionById(id))) unusable.push(id);
+    if (!isSupportedWakeupAccount(await deps.getProviderConnectionById(id))) unusable.push(id);
   }
   return unusable;
 }

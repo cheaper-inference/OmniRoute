@@ -86,7 +86,6 @@ import JinaMonoIcon from "@lobehub/icons/es/Jina/components/Mono";
 import KiloCodeMonoIcon from "@lobehub/icons/es/KiloCode/components/Mono";
 import KimiColorIcon from "@lobehub/icons/es/Kimi/components/Color";
 import KimiMonoIcon from "@lobehub/icons/es/Kimi/components/Mono";
-import LambdaMonoIcon from "@lobehub/icons/es/Lambda/components/Mono";
 import LiquidMonoIcon from "@lobehub/icons/es/Liquid/components/Mono";
 import LmStudioMonoIcon from "@lobehub/icons/es/LmStudio/components/Mono";
 import LongCatColorIcon from "@lobehub/icons/es/LongCat/components/Color";
@@ -246,7 +245,6 @@ const LOBE_ICON_COMPONENTS = {
   Jina: { mono: JinaMonoIcon },
   KiloCode: { mono: KiloCodeMonoIcon },
   Kimi: { mono: KimiMonoIcon, color: KimiColorIcon },
-  Lambda: { mono: LambdaMonoIcon },
   Liquid: { mono: LiquidMonoIcon },
   LmStudio: { mono: LmStudioMonoIcon },
   LongCat: { mono: LongCatMonoIcon, color: LongCatColorIcon },
@@ -393,8 +391,6 @@ const LOBE_PROVIDER_ALIASES = {
   "kimi-web": "Kimi",
   "kimi-coding": "Kimi",
   "kimi-coding-apikey": "Kimi",
-  lambda: "Lambda",
-  "lambda-ai": "Lambda",
   liquid: "Liquid",
   "lm-studio": "LmStudio",
   lmstudio: "LmStudio",

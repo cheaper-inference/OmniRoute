@@ -34,3 +34,27 @@ test("Codex chatgptUserId identity is stable across UUID and label changes", () 
   assert.equal(first.accountLabel, "Production Codex");
   assert.equal(recreated.accountLabel, "member@example.com");
 });
+
+test("usage labels keep the priority of the first nonblank display value", () => {
+  const account = {
+    id: " id ",
+    name: " Name ",
+    email: " user@example.com ",
+    display_name: " Team ",
+  };
+  for (const [connection, label, priority] of [
+    [account, "Team", 4],
+    [{ ...account, displayName: "  " }, "user@example.com", 3],
+    [{ ...account, display_name: null, email: 123 }, "Name", 2],
+    [{ id: account.id, name: " " }, "id", 1],
+    [null, "unknown", 0],
+  ] as const) {
+    const identity = resolveUsageAccountIdentity(connection);
+    assert.equal(identity.accountLabel, label);
+    assert.equal(identity.accountLabelPriority, priority);
+    assert.equal(
+      identity.accountKey,
+      JSON.stringify(["connection", "unknown", connection?.id ?? "unknown"])
+    );
+  }
+});

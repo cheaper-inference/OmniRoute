@@ -29,6 +29,8 @@ import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts
 import { restoreNonStreamingToolNames } from "./passthroughToolNames.ts";
 import { inheritApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 import { inheritCodexResponseFence } from "../../services/codexAccount/fences.ts";
+import { markLocalExecutionFailureResponse } from "../../utils/localExecutionFailureResponse.ts";
+import { isLocalExecutionFailureError } from "../../services/combo/comboPredicates.ts";
 import { extractUsageFromResponse } from "../usageExtractor.ts";
 import { readDigitalOceanError } from "../../utils/digitaloceanError.ts";
 import { readDigitalOceanResetAt } from "../../services/rateLimitManager/headers.ts";
@@ -43,7 +45,8 @@ import {
 } from "../../utils/error.ts";
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
-import { getSafeErrorMetadata } from "./streamErrorResult.ts";
+import { getRetryAfterMs, getSafeErrorMetadata } from "./streamErrorResult.ts";
+import { applyTransportReplayPolicy } from "../../utils/noReplayResponse.ts";
 import {
   MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
   MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
@@ -63,6 +66,7 @@ import {
 import { isEmptyContentResponse } from "../../services/errorClassifier.ts";
 import { createRequestFamilyFallback } from "../../services/modelFamilyFallbackPolicy.ts";
 import { hasTrustedEmptyTurn } from "../../utils/emptyTurnPolicy.ts";
+import { inheritNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import {
   hasGeminiTransientFinish,
   wantsGeminiTransientFinishRetry,
@@ -130,6 +134,7 @@ export interface ProviderLegInput {
   translatedBody?: Record<string, unknown>;
   toolNameMap?: Map<string, string> | null;
   customToolNames?: ReadonlySet<string>;
+  toolSearchToolNames?: ReadonlySet<string>;
   requestToolIdentityMap?: Map<string, { namespace?: string; name: string }> | null;
   reasoningCacheScope?: string | null;
   /** Canonical requested model used by the read-side translation; defaults to `model`. */
@@ -403,6 +408,7 @@ function finishOk(
       null,
     responseToolNameMap,
     customToolNames: input.customToolNames,
+    toolSearchToolNames: input.toolSearchToolNames,
     requestToolIdentityMap: input.requestToolIdentityMap ?? null,
     reasoningCacheScope: input.reasoningCacheScope ?? null,
     reasoningCacheModel: input.reasoningCacheModel ?? inputModel ?? paramsModel,
@@ -582,6 +588,7 @@ export async function runNonStreamingProviderLeg(
         if (outcome.result.response && sanitized.response) {
           inheritCodexResponseFence(outcome.result.response, sanitized.response);
           inheritApiKeyFailureFence(outcome.result.response, sanitized.response);
+          inheritNoSameConnectionReplayResponse(outcome.result.response, sanitized.response);
         }
         return {
           kind: "error",
@@ -667,7 +674,7 @@ export async function runNonStreamingProviderLeg(
     upstreamHttpSelection = isRequestAborted ? null : rejection.selection;
     // Same order as the streaming leg: an executor error keeps its own HTTP error status
     // (a revoked login stays 401, not a retryable 502).
-    const errorStatus = getSafeErrorMetadata(error).status;
+    const { status: errorStatus, code } = getSafeErrorMetadata(error);
     const failureStatus = isRequestAborted
       ? 499
       : error instanceof Error && error.name === "TimeoutError"
@@ -687,16 +694,11 @@ export async function runNonStreamingProviderLeg(
     // Preserve only the explicit Antigravity pre-response marker, not arbitrary
     // upstream 504s: the outer account router needs the original failure type.
     const requestScopedTimeout =
-      failureStatus === 504 &&
-      !!error &&
-      typeof error === "object" &&
-      (error as { code?: unknown }).code === REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE;
+      failureStatus === 504 && code === REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE;
     const preResponseTimeout =
       (provider === "antigravity" || provider === "agy") &&
       failureStatus === 504 &&
-      !!error &&
-      typeof error === "object" &&
-      (error as { code?: unknown }).code === ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE;
+      code === ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE;
     const timeoutType = requestScopedTimeout
       ? "request_timeout"
       : preResponseTimeout
@@ -713,18 +715,20 @@ export async function runNonStreamingProviderLeg(
       connectionId,
       model: currentModel,
     });
+    const circuitOpen = failureStatus === 503 && code === "TLS_CIRCUIT_OPEN";
     const errorResult = legError(
       failureStatus,
       failureMessage,
       error,
-      null,
-      requestScopedTimeout
-        ? REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE
-        : preResponseTimeout
-          ? ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE
-          : undefined,
+      circuitOpen ? getRetryAfterMs(error) : null,
+      requestScopedTimeout || preResponseTimeout || circuitOpen ? code : undefined,
       timeoutType
     );
+    // A thrown local execution error is ours, not the upstream's: brand the envelope so the
+    // combo's crash-storm breaker can tell it apart from an upstream 5xx of the same text.
+    if (isLocalExecutionFailureError(error))
+      markLocalExecutionFailureResponse(errorResult.response);
+    applyTransportReplayPolicy(error, errorResult.response);
     return {
       kind: "error",
       upstreamHttpSelection,

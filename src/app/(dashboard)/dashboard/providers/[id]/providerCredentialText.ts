@@ -14,6 +14,13 @@ export type ProviderMessageTranslator = ((
   has?: (key: string) => boolean;
 };
 
+function fillTemplate(template: string, values: Record<string, unknown>): string {
+  return Object.entries(values).reduce(
+    (acc, [name, value]) => acc.replaceAll(`{${name}}`, String(value)),
+    template
+  );
+}
+
 export function providerText(
   t: ProviderMessageTranslator,
   key: string,
@@ -23,13 +30,7 @@ export function providerText(
   if (typeof t.has === "function" && t.has(key)) {
     return t(key, values);
   }
-  if (values) {
-    return Object.entries(values).reduce(
-      (acc, [name, value]) => acc.replaceAll(`{${name}}`, String(value)),
-      fallback
-    );
-  }
-  return fallback;
+  return values ? fillTemplate(fallback, values) : fallback;
 }
 
 export function getWebSessionCredentialLabel(
@@ -41,9 +42,10 @@ export function getWebSessionCredentialLabel(
     return providerText(t, "webNoAuthCredentialLabel", "No credential required");
   }
   const baseLabel =
-    requirement.kind === "token"
+    requirement.credentialLabel ??
+    (requirement.kind === "token"
       ? providerText(t, "webTokenCredentialLabel", "Web session token")
-      : t("sessionCookieLabel");
+      : t("sessionCookieLabel"));
   return optional ? `${baseLabel} (${t("optional").toLowerCase()})` : baseLabel;
 }
 
@@ -57,6 +59,9 @@ export function getWebSessionCredentialHint(
 
   const values = { provider: providerName, credential: requirement.credentialName };
   if (editing) {
+    if (requirement.editHintFallback) {
+      return fillTemplate(requirement.editHintFallback, values);
+    }
     return requirement.kind === "token"
       ? providerText(
           t,
@@ -106,6 +111,8 @@ export function getWebSessionCredentialCheckLabel(
   t: ProviderMessageTranslator,
   requirement: WebSessionCredentialRequirement
 ): string {
+  if (requirement.kind === "none") return providerText(t, "checkCookie", "Check cookie");
+  if (requirement.credentialCheckLabel) return requirement.credentialCheckLabel;
   if (requirement.kind === "token") return providerText(t, "checkWebToken", "Check token");
   return providerText(t, "checkCookie", "Check cookie");
 }
@@ -120,6 +127,9 @@ export function getAddCredentialModalTitle(
     return providerText(t, "addProviderConnectionTitle", "Add {provider} connection", {
       provider: providerName,
     });
+  }
+  if (requirement.modalTitle) {
+    return fillTemplate(requirement.modalTitle, { provider: providerName });
   }
   if (requirement.kind === "token") {
     return providerText(t, "addProviderWebTokenTitle", "Add {provider} web token", {

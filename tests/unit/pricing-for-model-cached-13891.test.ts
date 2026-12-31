@@ -34,10 +34,11 @@ describe("getPricingForModel — issue #13891 (uncached getPricing rebuild per c
     prepareSpy.mock.restore();
 
     const dbCallsMade = callsAfter - callsBefore;
+    // One read per stored source: LiteLLM, models.dev, synced provider catalogs (#24246), user.
     assert.ok(
-      dbCallsMade <= 3,
+      dbCallsMade <= 4,
       `expected getPricingForModel() to be served from the pricing cache after the ` +
-        `first call (<=3 db.prepare() calls across 20 lookups), but it re-queried the ` +
+        `first call (<=4 db.prepare() calls across 20 lookups), but it re-queried the ` +
         `DB ${dbCallsMade} times`
     );
   });

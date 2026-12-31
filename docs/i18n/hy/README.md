@@ -72,7 +72,7 @@ OmniRoute-ը տասնյակ AI մատակարարների անվճար մակա�
 <div align="center">
   <b>🌐 67 լեզվով</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Անգլերեն (en)" title="Անգլերեն (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Անգլերեն (en)" title="Անգլերեն (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Պորտուգալերեն — Բրազիլիա (pt-BR)" title="Պորտուգալերեն — Բրազիլիա (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Պորտուգալերեն (pt)" title="Պորտուգալերեն (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Իսպաներեն (es)" title="Իսպաներեն (es)"></a>
@@ -1484,7 +1484,7 @@ Linux/systemd Quadlet-ի կարգավորում։
   <tr><td nowrap><b>Կատարման միջավայր</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x՝ 22.22.2-ից սկսած, իսկ 24.x-ից մինչև 26.x)։ Bun 1.4.5-ը ամրագրված է միայն մի քանի build-սկրիպտներ և հնարավորինս համատեղելիության ուղի գործարկելու համար․ այն աջակցվող կատարման միջավայր չէ</td></tr>
   <tr><td nowrap><b>Լեզու</b></td><td>TypeScript 6՝ հավելվածի և հոսքային շարժիչի համար (<code>src/</code> և <code>open-sse/</code>)․ <code>omniroute</code> CLI-ը <code>bin/</code>-ում ES մոդուլային JavaScript է</td></tr>
   <tr><td nowrap><b>Ֆրեյմվորք</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4՝ vendored Keak CI UI Kit-ով (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Տվյալների բազա</b></td><td>SQLite՝ WAL journaling-ով, better-sqlite3-ի միջոցով, driver fallback chain-ով — <code>src/lib/db/</code>-ում 178 մոդուլ, 281 միգրացիա</td></tr>
+  <tr><td nowrap><b>Տվյալների բազա</b></td><td>SQLite՝ WAL journaling-ով, better-sqlite3-ի միջոցով, driver fallback chain-ով — <code>src/lib/db/</code>-ում 213 մոդուլ, 281 միգրացիա</td></tr>
   <tr><td nowrap><b>Հիշողություն</b></td><td>SQLite FTS5 ամբողջատեքստային որոնում + int8-քվանտավորված վեկտորային ներկառուցումներ՝ տիպավորված նվազումով․ ընտրովի Qdrant</td></tr>
   <tr><td nowrap><b>Սխեմաներ</b></td><td>Zod 4 — API պայմանագրեր և MCP գործիքների մուտքի/ելքի վավերացում</td></tr>
   <tr><td nowrap><b>Արձանագրություններ</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 գործիք) + A2A v0.3 (JSON-RPC 2.0 + SSE)՝ A2A v1.0 հաճախորդի համատեղելիությամբ</td></tr>

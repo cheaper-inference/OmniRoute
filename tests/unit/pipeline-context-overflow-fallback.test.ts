@@ -150,6 +150,27 @@ test("a context-overflow 400 resends once on the larger-context family model", a
   if (outcome.kind === "response") assert.equal(outcome.model, "gpt-5-large");
 });
 
+test("an overflow on the resend too is not sent to the rest of the family", async () => {
+  const { runProviderExecutionPipeline } =
+    await import("../../open-sse/handlers/chatCore/providerExecutionPipeline.ts");
+  const sent: string[] = [];
+  const input = makeInput({
+    policy: { allowAccountRotation: true, allowModelFallback: true },
+    provider: "openai",
+    send: async (model) => {
+      sent.push(model);
+      return overflow();
+    },
+    getNextFamilyFallback: () => null,
+  });
+  const family = ["gpt-5-large", "gpt-5-older", "gpt-5-oldest"];
+  input.getContextOverflowFallback = async (_current, tried) =>
+    family.find((model) => !tried.has(model)) ?? null;
+  const outcome = await runProviderExecutionPipeline(input);
+  assert.deepEqual(sent, ["gpt-5", "gpt-5-large"]);
+  assert.equal(outcome.kind, "error");
+});
+
 test("a context-overflow 400 with no larger model stays an error", async () => {
   const { runProviderExecutionPipeline } =
     await import("../../open-sse/handlers/chatCore/providerExecutionPipeline.ts");

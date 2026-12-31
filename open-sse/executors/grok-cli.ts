@@ -13,10 +13,9 @@ import {
   GROK_BUILD_REASONING_INCLUDE,
   GROK_BUILD_RESPONSES_URL,
   GROK_BUILD_SUPPORTED_REASONING_EFFORTS,
-  GROK_BUILD_TOKEN_URL,
 } from "../config/grokBuild.ts";
-import { resolvePublicCred } from "../utils/publicCreds.ts";
 import { stableSessionUuid } from "../utils/stableSessionUuid.ts";
+import { getAccessToken } from "../services/tokenRefresh.ts";
 import {
   BaseExecutor,
   type ExecuteInput,
@@ -25,6 +24,7 @@ import {
 } from "./base.ts";
 import type { KeyHealth } from "../services/apiKeyRotator.ts";
 import { hoistGrokBuildAdditionalTools } from "./grokCliAdditionalTools.ts";
+import { forwardGrokDoomLoopHeaders } from "./grokDoomLoopHeaders.ts";
 import {
   convertGrokBuildCustomTools,
   restoreGrokBuildCustomToolCalls,
@@ -39,9 +39,6 @@ import { normalizeGrokBuildToolSchemas } from "./grokCliToolSchema.ts";
 
 const GROK_BUILD_MAX_TOOLS = 200;
 const GROK_BUILD_REASONING_EFFORT_SET = new Set(GROK_BUILD_SUPPORTED_REASONING_EFFORTS);
-const GROK_BUILD_REFRESH_MAX_ATTEMPTS = 3;
-const GROK_BUILD_REFRESH_MIN_DELAY_MS = 200;
-const GROK_BUILD_TERMINAL_REFRESH_ERRORS = new Set(["invalid_grant", "invalid_client"]);
 const GROK_BUILD_UNSUPPORTED_PARAMS = [
   "presencePenalty",
   "frequencyPenalty",
@@ -126,18 +123,8 @@ function sanitizeGrokBuildResponsesBody(body: Record<string, unknown>): Record<s
   return changed ? { ...body, input: nextInput } : body;
 }
 
-type GrokBuildRefreshResult = Partial<ProviderCredentials> | null | undefined;
-
 function nonEmptyString(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
-}
-
-function getRefreshRetryDelayMs(retryNumber: number): number {
-  const baseDelay = Math.min(
-    2_000,
-    GROK_BUILD_REFRESH_MIN_DELAY_MS * 2 ** Math.max(0, retryNumber - 1)
-  );
-  return Math.max(1, Math.round(baseDelay * (0.5 + Math.random())));
 }
 
 function asRequestRecord(value: unknown): Record<string, unknown> {
@@ -195,58 +182,6 @@ function stripUnsupportedGrokBuildWebSearchArgs(tools: unknown[]): unknown[] {
     }
     return next;
   });
-}
-
-async function refreshGrokBuildCredentialsOnce(
-  body: URLSearchParams,
-  credentials: ProviderCredentials,
-  attempt: number,
-  log?: ExecutorLog | null
-): Promise<GrokBuildRefreshResult> {
-  try {
-    const response = await fetch(GROK_BUILD_TOKEN_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body,
-      signal: AbortSignal.timeout(15_000),
-    });
-    const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-
-    if (!response.ok) {
-      const errorCode = nonEmptyString(data.error);
-      const isTerminal =
-        attempt === GROK_BUILD_REFRESH_MAX_ATTEMPTS ||
-        (errorCode !== null && GROK_BUILD_TERMINAL_REFRESH_ERRORS.has(errorCode));
-      log?.warn?.("TOKEN_REFRESH", `Grok Build: refresh failed with status ${response.status}`);
-      return isTerminal ? null : undefined;
-    }
-
-    const accessToken = nonEmptyString(data.access_token);
-    if (!accessToken) {
-      log?.warn?.("TOKEN_REFRESH", "Grok Build: no access_token in refresh response");
-      return attempt === GROK_BUILD_REFRESH_MAX_ATTEMPTS ? null : undefined;
-    }
-
-    const expiresIn =
-      typeof data.expires_in === "number" && Number.isFinite(data.expires_in) && data.expires_in > 0
-        ? data.expires_in
-        : 21600;
-    const expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString();
-
-    log?.info?.("TOKEN_REFRESH", `Grok Build: token refreshed, expires ${expiresAt}`);
-
-    return {
-      accessToken,
-      refreshToken: nonEmptyString(data.refresh_token) || credentials.refreshToken,
-      expiresAt,
-    };
-  } catch (error) {
-    log?.warn?.(
-      "TOKEN_REFRESH",
-      `Grok Build: refresh error: ${error instanceof Error ? error.message : String(error)}`
-    );
-    return attempt === GROK_BUILD_REFRESH_MAX_ATTEMPTS ? null : undefined;
-  }
 }
 
 /**
@@ -323,35 +258,16 @@ export class GrokCliExecutor extends BaseExecutor {
       return null;
     }
 
-    const clientId = resolvePublicCred("grok_id", "GROK_OAUTH_CLIENT_ID");
-
-    const body = new URLSearchParams({
-      grant_type: "refresh_token",
-      client_id: clientId,
-      refresh_token: credentials.refreshToken,
-    });
-
-    const providerData = credentials.providerSpecificData || {};
-    const principalType = nonEmptyString(providerData.principalType);
-    const principalId = nonEmptyString(providerData.principalId);
-    if (principalType) body.set("principal_type", principalType);
-    if (principalId) body.set("principal_id", principalId);
-
-    for (let attempt = 1; attempt <= GROK_BUILD_REFRESH_MAX_ATTEMPTS; attempt++) {
-      if (attempt > 1) {
-        const delayMs = getRefreshRetryDelayMs(attempt - 1);
-        log?.debug?.(
-          "TOKEN_REFRESH",
-          `Grok Build: retrying token refresh (${attempt}/${GROK_BUILD_REFRESH_MAX_ATTEMPTS})`
-        );
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
-      }
-
-      const refreshed = await refreshGrokBuildCredentialsOnce(body, credentials, attempt, log);
-      if (refreshed !== undefined) return refreshed;
-    }
-
-    return null;
+    // The refresh token works once, so the shared path keeps one refresh per login.
+    const result = await getAccessToken(this.provider, credentials, log);
+    // Every failure stays a plain null, as before: a dead-token sentinel would make the chat
+    // route switch the connection off.
+    if (!result || result.error || !result.accessToken) return null;
+    return {
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken || credentials.refreshToken,
+      expiresAt: result.expiresAt,
+    };
   }
 
   buildHeaders(
@@ -379,7 +295,10 @@ export class GrokCliExecutor extends BaseExecutor {
     }
 
     const convId = grokConversationKey(credentials, body, clientHeaders);
-    return { ...headers, ...sessionHeaders, ...(convId ? { "x-grok-conv-id": convId } : {}) };
+    return forwardGrokDoomLoopHeaders(
+      { ...headers, ...sessionHeaders, ...(convId ? { "x-grok-conv-id": convId } : {}) },
+      clientHeaders
+    );
   }
 
   transformRequest(

@@ -1,4 +1,5 @@
 /** Round-robin combo dispatcher. Lift-as-is from combo.ts. @internal */
+import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSubscriptionQuota.ts";
 import { createRoundRobinTrace } from "./roundRobinTrace.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
@@ -11,8 +12,6 @@ import {
   isModelLocked,
   recordProviderSuccess,
 } from "../accountFallback.ts";
-import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSubscriptionQuota.ts";
-import { getOpencodeGoPlanLimitMatch } from "../../config/providerErrorRules.ts";
 import {
   errorResponse,
   unavailableResponse,
@@ -26,6 +25,7 @@ import {
   type PreDispatchExclusion,
 } from "./pinRecovery.ts";
 import { buildContextBudgetResponse } from "./budgetExhaustion.ts";
+import { isRefusedByQuotaShare, noteQuotaShareRefusal } from "./quotaShareRefusal.ts";
 import { formatExhaustedConnectionKey } from "./comboDiagFormat.ts";
 import { recordRoundRobinRequest, roundRobinExhaustedResponse } from "./roundRobinExhaustion.ts";
 import { recordComboRequest, recordPersistedSkipBypass } from "../comboMetrics.ts";
@@ -34,10 +34,10 @@ import {
   resolveTargetFingerprint,
 } from "../comboAgentMiddleware.ts";
 import {
-  resolveComboConfig,
-  getDefaultComboConfig,
+  resolveComboSetupConfig,
   resolveComboQueueDepth,
   isComboCooldownWaitEligible,
+  resolveTrackStreamReadinessForProvider,
 } from "../comboConfig.ts";
 import { getHiddenModelsByProvider } from "@/models";
 import * as semaphore from "../rateLimitSemaphore.ts";
@@ -49,6 +49,7 @@ import {
   recordStickyBinding,
   clearStickyBindingsForCombo,
   resolveDisableSessionStickiness,
+  stepKeyOf,
 } from "./sessionStickiness.ts";
 import { makeConnectionConcurrencyResolver } from "./concurrencyCaps.ts";
 import { orderTargetsByEvalScores } from "../evalRouting.ts";
@@ -78,9 +79,12 @@ import type {
   ComboRetryAfter,
   ComboErrorBody,
   HandleRoundRobinOptions,
+  ResolvedComboTarget,
 } from "./types.ts";
 import {
   MAX_RR_COUNTERS,
+  advanceRrCounter,
+  advanceRrCounterToServed,
   rrCounters,
   rrStickyTargets,
   getStickyRoundRobinStartIndex,
@@ -104,7 +108,6 @@ import {
 } from "./agenticStallFailover.ts";
 import { holdAttemptResponse } from "./truncatedStreamFailover.ts";
 import {
-  TRANSIENT_FOR_SEMAPHORE,
   MAX_FALLBACK_WAIT_MS,
   classifyQualityFailure,
   COMBO_LOOP_SAFETY_TIMEOUT_MS,
@@ -164,11 +167,13 @@ import {
   resolveComboTargets,
 } from "./comboStructure.ts";
 import { resolveOutputLimitPolicy } from "./outputLimitPolicy.ts";
-import { releaseStickyPinOnFailure, clearStaleLKGP } from "../combo.ts";
+import { releaseStickyPinOnFailure } from "./sessionStickiness.ts";
+import { clearStaleLKGP } from "./staleLkgpClear.ts";
 import { resolveComboDailyReset } from "./comboDailyResetClock.ts";
 import { resolveTargetTokenLimit } from "./targetTokenLimit.ts";
 import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
+import { recordRoundRobinFailureTracking } from "./roundRobinBreaker.ts";
 
 /**
  * Handle round-robin combo: each request goes to the next model in circular order.
@@ -205,17 +210,7 @@ export async function handleRoundRobinCombo({
   heldAttempt = {},
   scheduleTime = Date.now(),
 }: HandleRoundRobinOptions & { scheduleTime?: number }): Promise<Response> {
-  const config = settings
-    ? resolveComboConfig(combo, settings)
-    : {
-        ...getDefaultComboConfig(),
-        ...(combo.config || {}),
-        // See resolveComboConfig's failoverBeforeRetryExplicit comment in
-        // comboConfig.ts (no `settings` here, so only the combo's own config
-        // can opt in).
-        failoverBeforeRetryExplicit:
-          (combo.config as Record<string, unknown> | undefined)?.failoverBeforeRetry === true,
-      };
+  const config = resolveComboSetupConfig(combo, settings);
   // #9158: clamp combo-level concurrency to a sane bound — a config carrying a
   // huge or negative value would otherwise open an unbounded semaphore and
   // flood targets (or deadlock at 0).
@@ -417,7 +412,7 @@ export async function handleRoundRobinCombo({
     stickyLimit
   );
   if (!stickyRoundRobinEnabled) {
-    rrCounters.set(combo.name, counter + 1);
+    advanceRrCounter(combo.name, counter + 1);
   }
 
   // #3825: per-conversation session stickiness for round-robin. weighted/priority honor a
@@ -450,7 +445,13 @@ export async function handleRoundRobinCombo({
         // #7270: normalize both wire shapes (.messages / Responses-API .input) so RR
         // stickiness engages on the /v1/responses surface, not just Chat Completions.
         normalizeStickinessMessages(body as { messages?: unknown; input?: unknown }),
-        combo.name
+        combo.name,
+        // One conversation, one pin: an explicit session id keeps independent
+        // sessions with the same opening apart.
+        {
+          sessionKey: relayOptions?.occupancySessionKey ?? null,
+          callerScope: relayOptions?.apiKeyId ?? null,
+        }
       );
   const rrAffinity = applyPromptCacheAffinity(
     filteredTargets,
@@ -461,9 +462,18 @@ export async function handleRoundRobinCombo({
   );
   if (rrAffinity.applied) {
     const stickyFirst = _rrSessionSticky.stuck ? _rrSessionSticky.targets[0] : null;
-    filteredTargets = stickyFirst
-      ? [stickyFirst, ...rrAffinity.targets.filter((target) => target !== stickyFirst)]
-      : rrAffinity.targets;
+    if (stickyFirst) {
+      // The sticky head can be a copy of a target the affinity list still holds: compare the
+      // expanded identity, not the object, or the same step is dispatched twice.
+      const isSameTarget = (target: ResolvedComboTarget): boolean =>
+        target === stickyFirst ||
+        (target.executionKey === stickyFirst.executionKey &&
+          target.connectionId === stickyFirst.connectionId);
+      filteredTargets = [stickyFirst, ...rrAffinity.targets.filter((t) => !isSameTarget(t))];
+    } else {
+      filteredTargets = rrAffinity.targets;
+    }
+    modelCount = filteredTargets.length;
     log.debug?.("COMBO-RR", "Prompt-cache affinity applied", {
       source: rrAffinity.source,
       fingerprint: rrAffinity.fingerprint,
@@ -479,7 +489,31 @@ export async function handleRoundRobinCombo({
   }
   if (_rrSessionSticky.stuck) {
     // Several models can share an account. Start at the exact eligible target.
-    const stickyIdx = filteredTargets.indexOf(_rrSessionSticky.targets[0]);
+    // The sticky result may carry a copy of the target (a provider-level pin that only
+    // adds `stickyPreferredConnectionId`), which identity lookup cannot find: fall back to
+    // the step identity and install that copy so the preference reaches dispatch.
+    const stickyHead = _rrSessionSticky.targets[0];
+    let stickyIdx = filteredTargets.indexOf(stickyHead);
+    if (stickyIdx < 0) {
+      // The head can be a copy (provider-level pin) or an expanded sibling. Match the expanded
+      // key exactly: step ids may contain "@", so a prefix test could take another step's slot.
+      const pinned = stickyHead.stickyPreferredConnectionId;
+      stickyIdx = pinned
+        ? filteredTargets.findIndex(
+            (target) => target.executionKey === `${stickyHead.executionKey}@${pinned}`
+          )
+        : -1;
+      if (stickyIdx < 0) {
+        stickyIdx = filteredTargets.findIndex(
+          (target) => target.executionKey === stickyHead.executionKey
+        );
+      }
+      if (stickyIdx >= 0) {
+        filteredTargets = filteredTargets.map((target, index) =>
+          index === stickyIdx ? stickyHead : target
+        );
+      }
+    }
     if (stickyIdx >= 0) rrStartIndex = stickyIdx;
   }
 
@@ -666,7 +700,9 @@ export async function handleRoundRobinCombo({
   // provider are skipped to avoid the cascade through N same-provider targets.
   const exhaustedProviders = new Set<string>();
   const exhaustedConnections = new Set<string>();
+  const opencodeGoPlanLimitedConnections = new Set<string>();
   const transientRateLimitedProviders = new Set<string>();
+  const quotaShareRefusals = new Set<string>();
   const rejectedModelKeys = new Set<string>(); // same-model targets after a request-scoped refusal
 
   // Try each model starting from the round-robin target
@@ -774,7 +810,8 @@ export async function handleRoundRobinCombo({
       const exhaustedSkip = getExhaustedTargetSkipReason(
         target,
         exhaustedProviders,
-        exhaustedConnections
+        exhaustedConnections,
+        opencodeGoPlanLimitedConnections
       );
       if (exhaustedSkip) {
         trace.skip(target, modelStr, "request_exhaustion");
@@ -788,6 +825,13 @@ export async function handleRoundRobinCombo({
           undefined,
           target
         );
+        fallbackCount++;
+        continue;
+      }
+
+      if (isRefusedByQuotaShare(target, quotaShareRefusals)) {
+        trace.skip(target, modelStr, "request_exhaustion");
+        log.info("COMBO-RR", `Skipping ${modelStr}: Quota Share refused its connection`);
         fallbackCount++;
         continue;
       }
@@ -918,12 +962,17 @@ export async function handleRoundRobinCombo({
           const result = await Promise.race([
             handleSingleModel(attemptBody, modelStr, {
               ...targetForAttempt,
+              ...(targetForAttempt.stickyConnection === true
+                ? { comboStickyConnection: true }
+                : {}),
               emptyTurnConnectionId,
               effectiveComboStrategy: "round-robin",
               failoverBeforeRetry: config.failoverBeforeRetry,
             }),
             rrSafetyPromise,
           ]);
+          // No provider was called when Quota Share refused this key first: not an attempt (#24540).
+          if (noteQuotaShareRefusal(result, target, quotaShareRefusals)) globalAttempts--;
           if (preContentTransportRecovery && signal?.aborted) {
             releaseRejectedQualityResponse(result, result);
             return errorResponse(499, "Client disconnected");
@@ -986,7 +1035,9 @@ export async function handleRoundRobinCombo({
                   undefined;
                 releaseStickyPinOnFailure(
                   _rrSessionSticky.messageHash,
-                  rrSelectedConnectionId || target.connectionId
+                  rrSelectedConnectionId || target.connectionId,
+                  modelStr,
+                  stepKeyOf(target.executionKey, target.connectionId)
                 );
               }
               rrEvents.failed(
@@ -1153,18 +1204,30 @@ export async function handleRoundRobinCombo({
             const servedIndex = findSameStepIndex(initialTargets, target);
             if (stickyRoundRobinEnabled) {
               const servedStep = initialTargets[servedIndex] ?? target;
-              recordStickyRoundRobinSuccess(combo.name, servedStep, stickyLimit, initialTargets);
+              recordStickyRoundRobinSuccess(
+                combo.name,
+                servedStep,
+                stickyLimit,
+                initialTargets,
+                counter
+              );
             } else if (offset > 0) {
-              // Only a fallback needs the correction. A first-try success was already counted
-              // by the increment at request start, and writing an absolute index here would
-              // rewind the pointer past any request that started and finished meanwhile.
-              rrCounters.set(combo.name, servedIndex >= 0 ? servedIndex + 1 : counter + 1);
+              // Only a fallback needs the correction, and only forwards: a first-try success was
+              // already counted at request start, and a concurrent sibling may have advanced the
+              // pointer further than this request's snapshot.
+              advanceRrCounterToServed(combo.name, servedIndex, initialTargets.length, counter);
             }
 
             // #3825: (re)record the sticky binding so the next turn re-pins (prompt-cache).
             const { messageHash } = _rrSessionSticky;
             if (messageHash && effectiveConnectionId) {
-              recordStickyBinding(messageHash, effectiveConnectionId, combo.name, modelStr);
+              recordStickyBinding(
+                messageHash,
+                effectiveConnectionId,
+                combo.name,
+                modelStr,
+                stepKeyOf(target.executionKey, target.connectionId ?? effectiveConnectionId)
+              );
             }
 
             if (provider) {
@@ -1361,7 +1424,12 @@ export async function handleRoundRobinCombo({
             isTokenLimitBreach,
             allAccountsRateLimited: isAllAccountsRateLimited,
             requestScopedFailure: scopedFailure,
-            sets: { exhaustedProviders, exhaustedConnections, transientRateLimitedProviders },
+            sets: {
+              exhaustedProviders,
+              exhaustedConnections,
+              transientRateLimitedProviders,
+              opencodeGoPlanLimitedConnections,
+            },
             log,
             tag: "COMBO-RR",
             exhaustedLogLevel: "debug",
@@ -1376,7 +1444,9 @@ export async function handleRoundRobinCombo({
           // #6692: mirrors handleComboChat's exhaustion-point release above.
           releaseStickyPinOnFailure(
             _rrSessionSticky.messageHash,
-            targetWithConnection.connectionId
+            targetWithConnection.connectionId,
+            targetWithConnection.modelStr,
+            stepKeyOf(targetWithConnection.executionKey, targetWithConnection.connectionId)
           );
           if (
             providerExhausted ||
@@ -1394,23 +1464,38 @@ export async function handleRoundRobinCombo({
             );
           }
 
-          if (
-            !isStreamReadinessFailure &&
-            !isTokenLimitBreach &&
-            !scopedFailure &&
-            TRANSIENT_FOR_SEMAPHORE.includes(result.status) &&
-            targetCooldownMs > 0 &&
-            // Persisted on the one account it belongs to; the step gate is shared by all accounts.
-            getOpencodeGoPlanLimitMatch(provider, result.status, result.headers, errorText)
-              ?.scope !== "connection" &&
-            !isChatGPTSubscriptionSharingQuota(provider, result.status, errorText, structuredError)
-          ) {
-            semaphore.markRateLimited(semaphoreKey, targetCooldownMs);
-            log.warn(
-              "COMBO-RR",
-              `${modelStr} error ${result.status}, cooldown ${targetCooldownMs}ms`
-            );
-          }
+          const nextRrTarget =
+            offset + 1 < modelCount ? filteredTargets[rrTargetIndexAt(offset + 1)] : undefined;
+          recordRoundRobinFailureTracking({
+            provider,
+            nextProvider: nextRrTarget?.provider,
+            isStreamReadinessFailure,
+            isStreamEarlyEof,
+            trackStreamReadiness: resolveTrackStreamReadinessForProvider(
+              combo,
+              settings,
+              provider,
+              config.trackStreamReadinessInCircuitBreaker
+            ),
+            result,
+            skipProviderBreaker: fallbackResult.skipProviderBreaker,
+            requestScopedFailure: scopedFailure,
+            isTokenLimitBreach,
+            errorText,
+            structuredErrorCode: structuredError?.code,
+            connectionId: targetWithConnection.connectionId,
+            profile,
+            sharingQuota: isChatGPTSubscriptionSharingQuota(
+              provider,
+              result.status,
+              errorText,
+              structuredError
+            ),
+            targetCooldownMs,
+            semaphoreKey,
+            modelStr,
+            log,
+          });
 
           if (isAllAccountsRateLimited) {
             log.info(

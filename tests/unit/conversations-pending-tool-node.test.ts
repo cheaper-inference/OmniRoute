@@ -72,3 +72,26 @@ test("toTurn leaves tool_use/tool_result mapping unaffected", () => {
   );
   assert.equal(toolResult.blocks[0]!.type, "tool_result");
 });
+
+test("toTurn preserves incomplete tool arguments and supplies a missing tool name", () => {
+  const input = node({ blockKind: "tool_use", textPreview: '{"query":' });
+  assert.deepEqual(toTurn(input), {
+    role: "assistant",
+    timestamp: input.firstSeenAt,
+    blocks: [{ type: "tool_use", id: "012345678901", name: "tool", input: input.textPreview }],
+  });
+});
+
+test("toTurn keeps plain tool output intact and distinguishes JSON false from missing content", () => {
+  for (const [textPreview, content] of [
+    ["line one\nline two", "line one\nline two"],
+    ["false", false],
+  ] as const) {
+    const input = node({ role: "tool", blockKind: "tool_result", textPreview });
+    assert.deepEqual(toTurn(input), {
+      role: "tool",
+      timestamp: input.firstSeenAt,
+      blocks: [{ type: "tool_result", tool_use_id: "012345678901", content }],
+    });
+  }
+});

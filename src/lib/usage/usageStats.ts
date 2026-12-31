@@ -293,7 +293,7 @@ async function calculateAggregateCost(row: JsonRecord): Promise<number> {
       cacheCreation: toNumber(row.cost_tokens_cache_creation ?? row.tokens_cache_creation),
       reasoning: toNumber(row.cost_tokens_reasoning ?? row.tokens_reasoning),
     },
-    { provider, serviceTier, flatRateAsZero: true }
+    { provider, serviceTier, flatRateAsZero: true, aggregatedTokens: true }
   );
   // daily_usage_summary stores API-equivalent value so the dedicated costs
   // view can preserve history. This legacy stats surface keeps billed-cost
@@ -324,8 +324,10 @@ function getApiKeyStatsKey(apiKeyId: string | null, apiKeyName: string | null): 
 }
 
 /**
- * Sum of all token columns recorded for one provider connection in the current
- * UTC calendar month. Powers SELF-TRACKED provider quotas (e.g. Xiaomi MiMo
+ * Input plus output tokens recorded for one provider connection in the current
+ * UTC calendar month. `tokens_input` already includes the cache columns, and
+ * `tokens_output` the reasoning. More reasoning than output means the provider
+ * reports the two apart, so it is added, as in `calculateCost`. Powers SELF-TRACKED provider quotas (e.g. Xiaomi MiMo
  * Token Plan), where the upstream exposes no API-key usage endpoint — OmniRoute
  * counts the tokens it routed and compares against the known monthly limit.
  * Only reflects traffic that went THROUGH OmniRoute (not the provider's panel).
@@ -344,9 +346,8 @@ export function getMonthlyProviderTokensForConnection(
     .prepare(
       `SELECT COALESCE(SUM(tokens_input), 0)
             + COALESCE(SUM(tokens_output), 0)
-            + COALESCE(SUM(tokens_cache_read), 0)
-            + COALESCE(SUM(tokens_cache_creation), 0)
-            + COALESCE(SUM(tokens_reasoning), 0) AS total
+            + COALESCE(SUM(CASE WHEN tokens_reasoning > COALESCE(tokens_output, 0)
+                                THEN tokens_reasoning ELSE 0 END), 0) AS total
        FROM usage_history
        WHERE provider = ? AND connection_id = ? AND timestamp >= ?`
     )
@@ -414,6 +415,7 @@ export async function getConnectionSpendUsdSinceAdded(
       provider,
       model,
       flatRateAsZero: true,
+      aggregatedTokens: true,
     });
   }
 

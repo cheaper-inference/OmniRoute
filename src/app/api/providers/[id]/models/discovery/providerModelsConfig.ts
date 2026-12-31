@@ -1,3 +1,4 @@
+import type { DiscoveryReconciliationRecorder } from "@/lib/providerModels/discoveryReconciliation";
 import { z } from "zod";
 import { getAntigravityModelsDiscoveryUrls } from "@omniroute/open-sse/config/antigravityUpstream.ts";
 import { isCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
@@ -136,11 +137,64 @@ export function parsePerplexitySonarModels(data: any): any[] {
   );
 }
 
+// Sidehop's public /v1/models also lists `jev-1.14`, which is served on
+// `/v1/decisions` and can't chat. Each row names its route in `endpoint`, so keep
+// rows served on /v1/chat/completions (and rows that name no endpoint), with the
+// context window each row lists.
+const SIDEHOP_CHAT_ENDPOINT = "/v1/chat/completions";
+
+export function parseSidehopChatModels(data: any): any[] {
+  const models = Array.isArray(data?.data) ? data.data : [];
+  return models
+    .filter(
+      (model: any) =>
+        typeof model?.id === "string" &&
+        model.id.length > 0 &&
+        (model.endpoint === undefined ||
+          model.endpoint === null ||
+          model.endpoint === SIDEHOP_CHAT_ENDPOINT)
+    )
+    .map((model: any) => ({
+      id: model.id,
+      name: model.id,
+      ...(typeof model.context_length === "number" && model.context_length > 0
+        ? { contextLength: model.context_length }
+        : {}),
+    }));
+}
+
 // EmpirioLabs AI's public /v1/models also lists image, video, speech and embedding
 // models. Each entry names the routes it serves in `supported_endpoints`, so keep
 // only the chat completions models and carry the catalog's context window, output
 // limit and image input, which the synced catalog would otherwise lack.
 const EMPIRIOLABS_CHAT_ENDPOINT = "POST /v1/chat/completions";
+
+// Telnyx lists third-party models that need the caller's own vendor key next to
+// the ones it hosts. Keep the hosted text models and their limits.
+const TELNYX_TEXT_TASKS = new Set(["text-generation", "text-to-text"]);
+
+export function parseTelnyxChatModels(data: any): any[] {
+  const models = Array.isArray(data?.data) ? data.data : [];
+  return models
+    .filter(
+      (model: any) =>
+        typeof model?.id === "string" &&
+        model.id.length > 0 &&
+        model.owned_by === "Telnyx" &&
+        TELNYX_TEXT_TASKS.has(model.task)
+    )
+    .map((model: any) => ({
+      id: model.id,
+      name: model.id,
+      ...(typeof model.context_length === "number" && model.context_length > 0
+        ? { contextLength: model.context_length }
+        : {}),
+      ...(typeof model.max_completion_tokens === "number" && model.max_completion_tokens > 0
+        ? { outputTokenLimit: model.max_completion_tokens }
+        : {}),
+      ...(model.is_vision_supported === true ? { supportsVision: true } : {}),
+    }));
+}
 
 export function parseEmpirioLabsChatModels(data: any): any[] {
   const models = Array.isArray(data?.data) ? data.data : [];
@@ -251,15 +305,20 @@ function parseLlmtrChatModels(data: unknown): Record<string, unknown>[] {
   });
 }
 
-export function parseRegistryModelsResponse(data: unknown): unknown[] {
+export function parseRegistryModelsResponse(
+  data: unknown,
+  reconciliation?: DiscoveryReconciliationRecorder
+): unknown[] {
   const response = data as { data?: unknown; models?: unknown } | null;
-  return Array.isArray(data)
+  const rows = Array.isArray(data)
     ? data
     : Array.isArray(response?.data)
       ? response.data
       : Array.isArray(response?.models)
         ? response.models
-        : [];
+        : null;
+  reconciliation?.reportPage(rows?.length ?? null);
+  return rows ?? [];
 }
 
 // Every surface the gateway advertises in `supported_endpoints`. Discovery used to
@@ -313,11 +372,19 @@ const cheaperInferenceModelsRowSchema = z.looseObject({
   supported_endpoints: z.array(z.unknown()).optional(),
 });
 
-export function parseCheaperInferenceModels(data: unknown): unknown[] {
-  return parseRegistryModelsResponse(data).flatMap((model) => {
+export function parseCheaperInferenceModels(
+  data: unknown,
+  reconciliation?: DiscoveryReconciliationRecorder
+): unknown[] {
+  const models = parseRegistryModelsResponse(data, reconciliation);
+  return models.flatMap((model) => {
     const parsed = cheaperInferenceModelsRowSchema.safeParse(model);
     if (!parsed.success) return [];
     const row = parsed.data;
+    const id =
+      toNonEmptyString(row.id) || toNonEmptyString(row.name) || toNonEmptyString(row.model);
+    if (!id) return [];
+    const batchVariant = isCheaperInferenceBatchVariant("cheaperinference", id);
     if (
       row.supported_endpoints &&
       !row.supported_endpoints.some(
@@ -326,10 +393,19 @@ export function parseCheaperInferenceModels(data: unknown): unknown[] {
           CHEAPER_INFERENCE_SYNC_ENDPOINTS.has(endpoint.trim().replace(/^[A-Za-z]+\s+/, ""))
       )
     ) {
+      const batchOnly =
+        batchVariant ||
+        (row.supported_endpoints.length > 0 &&
+          row.supported_endpoints.every(
+            (endpoint) =>
+              typeof endpoint === "string" && /\/(?:batch|batches)(?:\/|$)/i.test(endpoint)
+          ));
+      reconciliation?.exclude(
+        batchOnly ? "batch-api" : "unsupported-api-surface",
+        toNonEmptyString(row.id)
+      );
       return [];
     }
-    const id =
-      toNonEmptyString(row.id) || toNonEmptyString(row.name) || toNonEmptyString(row.model);
     // The gateway declares its surface in snake_case (`supported_endpoints`)
     // and as full paths (e.g. "/v1/chat/completions"). Catalog filters and the
     // VS Code chat selector compare against short names ("chat", "audio-speech",
@@ -350,9 +426,7 @@ export function parseCheaperInferenceModels(data: unknown): unknown[] {
     );
     const withEndpoints =
       mappedEndpoints.length > 0 ? { ...row, supportedEndpoints: mappedEndpoints } : row;
-    return id && isCheaperInferenceBatchVariant("cheaperinference", id)
-      ? [{ ...withEndpoints, supportedInApi: true }]
-      : [withEndpoints];
+    return batchVariant ? [{ ...withEndpoints, supportedInApi: true }] : [withEndpoints];
   });
 }
 
@@ -377,7 +451,8 @@ export type ProviderModelsConfigEntry = {
     token: string,
     connection?: ProviderModelsHeaderContext
   ) => Record<string, string>;
-  parseResponse: (data: any) => any;
+  parseResponse: (data: any, reconciliation?: DiscoveryReconciliationRecorder) => any;
+  reconcilesUpstreamRows?: boolean;
   /**
    * Page-numbered pagination: returns the next page URL derived from the current
    * one, or null on the last page. Without it only `nextPageToken` is followed.
@@ -1003,14 +1078,6 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authPrefix: "Bearer ",
     parseResponse: (data) => data.data || data.models || [],
   },
-  clarifai: {
-    url: "https://api.clarifai.com/v2/ext/openai/v1/models",
-    method: "GET",
-    headers: { "Content-Type": "application/json" },
-    authHeader: "Authorization",
-    authPrefix: "Key ",
-    parseResponse: (data) => normalizeOpenAiLikeModelsResponse(data, "clarifai"),
-  },
   kimi: {
     url: "https://api.moonshot.ai/v1/models",
     method: "GET",
@@ -1106,6 +1173,14 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authPrefix: "Bearer ",
     parseResponse: parseEmpirioLabsChatModels,
   },
+  telnyx: {
+    url: "https://api.telnyx.com/v2/ai/openai/models",
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    parseResponse: parseTelnyxChatModels,
+  },
   trustedrouter: {
     url: "https://api.trustedrouter.com/v1/models",
     method: "GET",
@@ -1179,6 +1254,15 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authPrefix: "Bearer ",
     parseResponse: parsePerplexitySonarModels,
   },
+  // Sidehop's /v1/models also lists jev-1.14 (served on /v1/decisions); keep chat rows only.
+  sidehop: {
+    url: "https://api.sidehop.com/v1/models",
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    parseResponse: parseSidehopChatModels,
+  },
   cohere: {
     url: "https://api.cohere.com/v2/models",
     method: "GET",
@@ -1205,14 +1289,6 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
   },
   kilocode: {
     url: "https://api.kilo.ai/api/openrouter/models",
-    method: "GET",
-    headers: { "Content-Type": "application/json" },
-    authHeader: "Authorization",
-    authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
-  },
-  megabrain: {
-    url: "https://api.getmegabrain.com/api/openrouter/models",
     method: "GET",
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
@@ -1312,14 +1388,6 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
   },
   gitlawb: {
     url: "https://opengateway.gitlawb.com/v1/xiaomi-mimo/models",
-    method: "GET",
-    headers: { "Content-Type": "application/json" },
-    authHeader: "Authorization",
-    authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
-  },
-  "gitlawb-gmi": {
-    url: "https://opengateway.gitlawb.com/v1/gmi-cloud/models",
     method: "GET",
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",

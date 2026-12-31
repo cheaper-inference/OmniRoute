@@ -78,6 +78,17 @@ test("CLI synthesis off: a non-Latin-1 body session id still yields a header-saf
   }
 });
 
+test("a hashed session id keeps the value it had before the shared helper", () => {
+  // Computed with the inline sha256 the file used before: a conversation keeps its upstream session.
+  for (const [id, hashed] of [
+    [CJK, "sid_73b6f82d8ca6abcc5e3a64688dde5c69"],
+    [EMOJI, "sid_25edb680bfb1221eef6d8a20e16b41a3"],
+    ["conv-\ud800", "sid_73f962ad6a217437f73b0c3dfb12733a"],
+  ]) {
+    assert.equal(resolveOpencodeSessionIdentity({}, { session_id: id }), hashed);
+  }
+});
+
 test("Latin-1 and ASCII ids pass through unchanged", () => {
   assert.equal(resolveOpencodeSessionIdentity({}, { session_id: "conv-abc_123" }), "conv-abc_123");
   assert.equal(resolveOpencodeSessionIdentity({}, { session_id: "café-1" }), "café-1");
@@ -88,6 +99,33 @@ test("control characters and oversize ids are still rejected", () => {
   assert.equal(resolveOpencodeSessionIdentity({}, { session_id: "a\nb" }), undefined);
   assert.equal(resolveOpencodeSessionIdentity({}, { session_id: "x".repeat(257) }), undefined);
   assert.equal(resolveOpencodeSessionIdentity({}, { session_id: "   " }), undefined);
+});
+
+test("literal null and undefined candidates are skipped before lower-priority ids win", () => {
+  for (const value of ["null", "undefined", " NULL ", "Undefined"]) {
+    assert.equal(resolveOpencodeSessionIdentity({}, { session_id: value }), undefined);
+    assert.equal(
+      resolveOpencodeSessionIdentity({
+        "x-opencode-session": value,
+        "x-session-id": "valid-header",
+      }),
+      "valid-header"
+    );
+    assert.equal(
+      resolveOpencodeSessionIdentity(
+        {},
+        { metadata: { session_id: value }, session_id: "valid-body" }
+      ),
+      "valid-body"
+    );
+    assert.equal(
+      resolveOpencodeSessionIdentity(
+        {},
+        { metadata: { user_id: JSON.stringify({ session_id: value }) }, thread_id: "valid-thread" }
+      ),
+      "valid-thread"
+    );
+  }
 });
 
 test("distinct lone-surrogate ids keep distinct hashed session values", () => {

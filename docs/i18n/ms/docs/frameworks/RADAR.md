@@ -101,6 +101,8 @@ Bendera ciri `RADAR_ENABLED` memaparkan skrin Radar secara lalai
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Penyegerakan data ialah pilihan ikut serta yang BERASINGAN — janji privasi
 
 Pilihan ikut serta penyegerakan disimpan dalam `radar_settings.opt_in` (`src/lib/db/radar.ts`,

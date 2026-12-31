@@ -1,7 +1,7 @@
 // CodeQL #1389 (js/resource-exhaustion), remaining sites after #20824: `poll_interval_ms` and
 // `timeout_ms` from the request body still reached `sleep()` and the polling deadline with no
 // upper bound in the Kie (image / video / music), Runway, DashScope, Novita, MiniMax, video
-// job-preset, RenderHour video / speech and UC (image / video) handlers.
+// job-preset and UC (image / video) handlers.
 //
 // Each handler is driven against a fake upstream that never finishes. Timers created by the
 // polling sleep are intercepted (identified by the call stack), recorded, and fired at once while
@@ -13,7 +13,6 @@ import assert from "node:assert/strict";
 import { handleImageGeneration } from "../../open-sse/handlers/imageGeneration.ts";
 import { handleVideoGeneration } from "../../open-sse/handlers/videoGeneration.ts";
 import { handleMusicGeneration } from "../../open-sse/handlers/musicGeneration.ts";
-import { handleAudioSpeech } from "../../open-sse/handlers/audioSpeech.ts";
 import { handleUcImageGeneration } from "../../open-sse/handlers/imageGeneration/providers/ucImage.ts";
 import {
   handleUcVideoGeneration,
@@ -97,13 +96,6 @@ const kieFetch = (async (input: string | URL) => {
     return json({ code: 200, data: { status: "GENERATING" } });
   }
   return json({ code: 200, data: { taskId: "kie-task-1" } });
-}) as typeof fetch;
-
-/** RenderHour: the job is accepted and stays "running". */
-const renderhourFetch = (async (input: string | URL) => {
-  const url = String(input);
-  if (url.endsWith("/v1/generations")) return json({ id: "job-1", status: "queued" }, 201);
-  return json({ id: "job-1", status: "running" });
 }) as typeof fetch;
 
 type Site = {
@@ -231,27 +223,6 @@ const SITES: Record<string, Site> = {
         log: null,
       }),
   },
-  "renderhour video": {
-    defaultIntervalMs: 5_000,
-    defaultTimeoutMs: 900_000,
-    fetch: renderhourFetch,
-    run: (extra) =>
-      handleVideoGeneration({
-        body: { model: "renderhour/kling-3.0", prompt: "a lighthouse", ...extra },
-        credentials: { apiKey: "rh_key" },
-        log: null,
-      }),
-  },
-  "renderhour speech": {
-    defaultIntervalMs: 2_000,
-    defaultTimeoutMs: 180_000,
-    fetch: renderhourFetch,
-    run: (extra) =>
-      handleAudioSpeech({
-        body: { model: "renderhour/eleven-v4", input: "Hello there", ...extra },
-        credentials: { apiKey: "rh_key" },
-      }),
-  },
 };
 
 async function runSite(name: string, extraBody: Record<string, unknown>) {
@@ -314,22 +285,6 @@ for (const [name, site] of Object.entries(SITES)) {
     assert.equal(trace.sleeps[0], site.defaultIntervalMs);
   });
 }
-
-test("renderhour video: an operator default above the ceiling stays reachable", async () => {
-  // 900 s is the built-in RenderHour video window; a caller may ask for it but not for more.
-  // A huge interval too, so the unclamped code ends after one sleep instead of polling
-  // ~33 million times (which is the defect itself).
-  const { result, trace } = await runSite("renderhour video", {
-    poll_interval_ms: HUGE_MS,
-    timeout_ms: HUGE_MS,
-  });
-  assert.match(String((result as { error?: unknown }).error), /within 900 s/);
-  assert.ok(trace.elapsedMs() > TIMEOUT_CEILING, `elapsed ${trace.elapsedMs()}ms`);
-  assert.ok(
-    trace.elapsedMs() <= 900_000 + VIDEO_INTERVAL_CEILING,
-    `elapsed ${trace.elapsedMs()}ms`
-  );
-});
 
 // --- UC (injectable sleep) ---------------------------------------------------------------------
 

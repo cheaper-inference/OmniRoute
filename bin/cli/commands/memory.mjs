@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 
 const VALID_TYPES = ["factual", "episodic", "procedural", "semantic"];
 
@@ -35,12 +36,6 @@ function applyLegacyTypeMap(type) {
   return type;
 }
 
-function truncate(v, len = 60) {
-  if (v == null) return "-";
-  const s = String(v);
-  return s.length > len ? s.slice(0, len - 1) + "…" : s;
-}
-
 function fmtTs(v) {
   if (!v) return "-";
   try {
@@ -51,10 +46,9 @@ function fmtTs(v) {
 }
 
 const memorySchema = [
-  { key: "id", header: "ID", width: 14 },
+  { key: "id", header: "ID" },
   { key: "type", header: "Type", width: 12 },
-  { key: "content", header: "Content", width: 60, formatter: truncate },
-  { key: "score", header: "Score", formatter: (v) => (v != null ? v.toFixed(3) : "-") },
+  { key: "content", header: "Content", width: 60 },
   { key: "createdAt", header: "Created", formatter: fmtTs },
 ];
 
@@ -85,7 +79,7 @@ export async function runMemorySearch(query, opts, cmd) {
   const params = new URLSearchParams({ q: query, limit: String(opts.limit ?? 20) });
   const mappedSearchType = applyLegacyTypeMap(opts.type);
   if (mappedSearchType) params.set("type", mappedSearchType);
-  if (opts.apiKey) params.set("apiKey", opts.apiKey);
+  if (opts.apiKey) params.set("apiKeyId", opts.apiKey);
   if (opts.tokenBudget) params.set("tokenBudget", String(opts.tokenBudget));
   const res = await apiFetch(`/api/memory?${params}`);
   if (!res.ok) {
@@ -93,7 +87,7 @@ export async function runMemorySearch(query, opts, cmd) {
     process.exit(1);
   }
   const data = await res.json();
-  emit(data.items ?? data, globalOpts, memorySchema);
+  emit(data.items ?? data, globalOpts, memorySchema, data.data);
 }
 
 export async function runMemoryAdd(opts, cmd) {
@@ -147,14 +141,14 @@ export async function runMemoryList(opts, cmd) {
   const params = new URLSearchParams({ limit: String(opts.limit ?? 100) });
   const mappedListType = applyLegacyTypeMap(opts.type);
   if (mappedListType) params.set("type", mappedListType);
-  if (opts.apiKey) params.set("apiKey", opts.apiKey);
+  if (opts.apiKey) params.set("apiKeyId", opts.apiKey);
   const res = await apiFetch(`/api/memory?${params}`);
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
     process.exit(1);
   }
   const data = await res.json();
-  emit(data.items ?? data, globalOpts, memorySchema);
+  emit(data.items ?? data, globalOpts, memorySchema, data.data);
 }
 
 export async function runMemoryGet(id, opts, cmd) {
@@ -165,7 +159,7 @@ export async function runMemoryGet(id, opts, cmd) {
     process.exit(1);
   }
   const data = await res.json();
-  emit(data, globalOpts, memorySchema);
+  emit(data, globalOpts, memorySchema, data.memory);
 }
 
 export async function runMemoryDelete(id, opts, cmd) {
@@ -200,7 +194,7 @@ export function registerMemory(program) {
     .command("search <query>")
     .description(t("memory.search.description"))
     .option("--type <type>", t("memory.search.type"))
-    .option("--limit <n>", t("memory.search.limit"), parseInt, 20)
+    .option("--limit <n>", t("memory.search.limit"), parsePositiveInt, 20)
     .option("--api-key <key>", t("memory.search.api_key"))
     .option("--token-budget <n>", t("memory.search.token_budget"), parseInt)
     .action(runMemorySearch);
@@ -228,7 +222,7 @@ export function registerMemory(program) {
     .command("list")
     .description(t("memory.list.description"))
     .option("--type <type>", t("memory.list.type"))
-    .option("--limit <n>", t("memory.list.limit"), parseInt, 100)
+    .option("--limit <n>", t("memory.list.limit"), parsePositiveInt, 100)
     .option("--api-key <key>", t("memory.list.api_key"))
     .action(runMemoryList);
 

@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
       ...config,
       status: getConfiguredLocalCorpusStatus(),
     });
-  } catch (error) {
+  } catch (error: unknown) {
     return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 500 });
   }
 }
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
       rootPath,
       message: "Local corpus root saved. Content remains on the local filesystem.",
     });
-  } catch (error) {
+  } catch (error: unknown) {
     return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 400 });
   }
 }
@@ -92,7 +92,7 @@ export async function DELETE(request: NextRequest) {
       configured: false,
       message: "Local corpus disconnected. Source files were not modified.",
     });
-  } catch (error) {
+  } catch (error: unknown) {
     return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 500 });
   }
 }

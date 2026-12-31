@@ -1,0 +1,1 @@
+- **fix(cache):** `DELETE /api/cache` also clears the Semantic Cache Manager, which is asked first and kept answering with the entries of before the clear. The same goes for `?model=`. A full clear that the database refuses now ends with a 500 instead of a success.

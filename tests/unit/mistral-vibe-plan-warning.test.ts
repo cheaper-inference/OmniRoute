@@ -185,6 +185,69 @@ test("a model-list override on another host also keeps the key away", async (t) 
   assert.equal(whoamiCalls(fetchMock), 0);
 });
 
+test("a model-list override written with one slash is still foreign", async (t) => {
+  clearVibeWhoamiCache();
+  const fetchMock = t.mock.method(globalThis, "fetch", async (input: unknown) => {
+    const url = String(input);
+    if (url.includes(WHOAMI)) return Response.json({ plan_type: "chat" });
+    return Response.json({ object: "list", data: [{ id: "mistral-large" }] });
+  });
+
+  // The explicit override goes to the URL parser even with just one slash.
+  const result = await validateProviderApiKey({
+    provider: "mistral",
+    apiKey: "mstrl-single-slash-key",
+    providerSpecificData: { modelsUrl: "https:/gw.example/v1/models" },
+  });
+
+  assert.equal(result.valid, true);
+  assert.deepEqual(
+    fetchMock.mock.calls.map(({ arguments: [url] }) => new URL(String(url)).href),
+    ["https://gw.example/v1/models"]
+  );
+  assert.equal(warningText(result), "");
+  assert.equal(whoamiCalls(fetchMock), 0);
+});
+
+test("an uppercase scheme on a gateway override is still foreign", async (t) => {
+  clearVibeWhoamiCache();
+  const fetchMock = t.mock.method(globalThis, "fetch", async (input: unknown) => {
+    const url = String(input);
+    if (url.includes(WHOAMI)) return Response.json({ plan_type: "chat" });
+    return Response.json({ object: "list", data: [{ id: "mistral-large" }] });
+  });
+
+  // `new URL` folds the scheme's case, so this resolves to https://gw.example
+  // and the key must not reach Mistral's console.
+  const result = await validateProviderApiKey({
+    provider: "mistral",
+    apiKey: "mstrl-uppercase-scheme-key",
+    providerSpecificData: { modelsUrl: "HTTPS://gw.example/v1/models" },
+  });
+
+  assert.equal(result.valid, true);
+  assert.deepEqual(
+    fetchMock.mock.calls.map(({ arguments: [url] }) => new URL(String(url)).href),
+    ["https://gw.example/v1/models"]
+  );
+  assert.equal(warningText(result), "");
+  assert.equal(whoamiCalls(fetchMock), 0);
+});
+
+test("the plan lookup follows the parsed origin of an explicit model list", async (t) => {
+  const calls = fetchStub(t, () => Response.json({ plan_type: "chat" }));
+  const base = "https://api.mistral.ai/v1";
+  const passed = { valid: true, warning: "" };
+  for (const override of ["htt\tps://gw.example/models", "//gw.example/models"]) {
+    const result = await withMistralVibePlanWarning(passed, "fixture-gateway", base, override);
+    assert.equal(result.warning, "");
+    assert.equal(whoamiCalls(calls), 0);
+  }
+  const local = await withMistralVibePlanWarning(passed, "fixture-local", base, "/v1/models");
+  assert.equal(local.warning, MISTRAL_VIBE_PLAN_KEY_WARNING);
+  assert.equal(whoamiCalls(calls), 1);
+});
+
 test("the guard accepts the endpoint the Mistral provider actually uses", async (t) => {
   clearVibeWhoamiCache();
   fetchStub(t, () => Response.json({ plan_type: "chat" }));

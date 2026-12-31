@@ -8,7 +8,7 @@ export function openLogExportReadOnlyDb() {
   try {
     db.exec("PRAGMA busy_timeout = 5000; PRAGMA query_only = ON;");
     return db;
-  } catch (error) {
+  } catch (error: unknown) {
     db.close();
     throw error;
   }

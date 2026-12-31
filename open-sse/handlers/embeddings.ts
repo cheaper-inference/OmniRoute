@@ -55,7 +55,9 @@ import {
 } from "./bedrockEmbeddings.ts";
 import { resolveBedrockRegion } from "../config/bedrock.ts";
 import { getGitHubCopilotChatHeaders } from "../config/providerHeaderProfiles.ts";
+import { assertDispatchUrlAllowed, dispatchGuarded } from "../executors/dispatchPin.ts";
 import { prepareCloudflareWorkersAiEmbeddings } from "./cloudflareWorkersAiEmbeddings.ts";
+import { preparePineconeEmbeddings } from "./pineconeEmbeddings.ts";
 
 interface ClientRawRequest {
   endpoint: string;
@@ -153,6 +155,7 @@ interface PreparedEmbeddingRequest {
   upstreamUrl: string;
   headers: Record<string, string>;
   normalizeProviderResponse: ProviderResponseNormalizer;
+  redirect?: "error";
   /** Set only for `nativeInvokeProtocol: "bedrock-invoke"`; built in the prepare stage so client errors are 400s. */
   bedrock?: BedrockEmbeddingPlan;
 }
@@ -522,6 +525,10 @@ async function applyStructuredTransport(
     await prepareBedrockTransport(runtime, prepared);
     return;
   }
+  if (runtime.providerConfig.nativeInvokeProtocol === "pinecone-embed") {
+    Object.assign(prepared, preparePineconeEmbeddings(prepared.upstreamBody, token ?? ""));
+    return;
+  }
   const jinaNative = isJinaNativeEmbeddingInput(runtime.body.input);
   const geminiNative = isGeminiNativeEmbeddingInput(runtime.body.input);
   const canonical = hasStructuredEmbeddingInput(runtime.body.input);
@@ -634,23 +641,51 @@ function appendClovaEmbedding(
   usage.total_tokens += parsed.usage?.total_tokens || parsed.usage?.prompt_tokens || 0;
 }
 
-async function fetchClovaEmbeddingBatch(
+/**
+ * Every upstream call of this handler leaves here: the URL check, the connect-time check and the
+ * redirect rules of the chat executors.
+ */
+async function postToProvider(
+  runtime: EmbeddingRuntime,
   prepared: PreparedEmbeddingRequest,
-  texts: string[],
-  reqLogger: RequestLogger
+  body: Record<string, unknown>
+): Promise<Response> {
+  runtime.reqLogger.logTargetRequest(prepared.upstreamUrl, prepared.headers, body);
+  // This registry spells LM Studio "lmstudio"; the dispatch policy knows it as "lm-studio".
+  const provider =
+    runtime.provider === "lmstudio" ? "lm-studio" : runtime.connectionProvider || runtime.provider;
+  assertDispatchUrlAllowed(provider, prepared.upstreamUrl);
+  // The host of a custom node comes from its configuration, not from the connection. Its prefix may
+  // equal the id of a built-in provider, so compare the URL and not the id.
+  const builtIn = getEmbeddingProvider(runtime.provider);
+  const credentials =
+    builtIn?.baseUrl === runtime.providerConfig.baseUrl
+      ? runtime.credentials
+      : { providerSpecificData: { baseUrl: prepared.upstreamUrl } };
+  return dispatchGuarded(
+    provider,
+    prepared.upstreamUrl,
+    {
+      method: "POST",
+      headers: prepared.headers,
+      body: JSON.stringify(body),
+      redirect: prepared.redirect,
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    },
+    credentials
+  );
+}
+
+async function fetchClovaEmbeddingBatch(
+  runtime: EmbeddingRuntime,
+  prepared: PreparedEmbeddingRequest,
+  texts: string[]
 ): Promise<Response> {
   const embeddings: Array<Record<string, unknown>> = [];
   const usage = { prompt_tokens: 0, total_tokens: 0 };
   let lastHeaders = new Headers();
   for (const text of texts) {
-    const requestBody = { text };
-    reqLogger.logTargetRequest(prepared.upstreamUrl, prepared.headers, requestBody);
-    const response = await fetch(prepared.upstreamUrl, {
-      method: "POST",
-      headers: prepared.headers,
-      body: JSON.stringify(requestBody),
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
+    const response = await postToProvider(runtime, prepared, { text });
     lastHeaders = response.headers;
     if (!response.ok) return response;
     const rawData = await readEmbeddingResponse(response);
@@ -811,22 +846,16 @@ async function prepareBedrockTransport(
  * prepareBedrockTransport with a 400.
  */
 async function fetchBedrockEmbeddingBatch(
+  runtime: EmbeddingRuntime,
   prepared: PreparedEmbeddingRequest,
-  plan: BedrockEmbeddingPlan,
-  reqLogger: RequestLogger
+  plan: BedrockEmbeddingPlan
 ): Promise<Response> {
   const vectors: number[][] = [];
   const usage = { prompt_tokens: 0, total_tokens: 0 };
   let lastHeaders = new Headers();
 
   for (const upstreamBody of plan.bodies) {
-    reqLogger.logTargetRequest(prepared.upstreamUrl, prepared.headers, upstreamBody);
-    const response = await fetch(prepared.upstreamUrl, {
-      method: "POST",
-      headers: prepared.headers,
-      body: JSON.stringify(upstreamBody),
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
+    const response = await postToProvider(runtime, prepared, upstreamBody);
     lastHeaders = response.headers;
     // Relay upstream failures untouched — Bedrock's own message (invalid model
     // id, on-demand throughput unsupported, access denied) is the useful signal.
@@ -860,20 +889,14 @@ async function fetchBedrockEmbeddingBatch(
 }
 
 async function dispatchEmbeddingRequest(
+  runtime: EmbeddingRuntime,
   prepared: PreparedEmbeddingRequest,
-  singleTexts: string[] | null,
-  reqLogger: RequestLogger
+  singleTexts: string[] | null
 ): Promise<Response> {
   // The plan is only ever set for `nativeInvokeProtocol: "bedrock-invoke"`.
-  if (prepared.bedrock) return fetchBedrockEmbeddingBatch(prepared, prepared.bedrock, reqLogger);
-  if (singleTexts) return fetchClovaEmbeddingBatch(prepared, singleTexts, reqLogger);
-  reqLogger.logTargetRequest(prepared.upstreamUrl, prepared.headers, prepared.upstreamBody);
-  return fetch(prepared.upstreamUrl, {
-    method: "POST",
-    headers: prepared.headers,
-    body: JSON.stringify(prepared.upstreamBody),
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
+  if (prepared.bedrock) return fetchBedrockEmbeddingBatch(runtime, prepared, prepared.bedrock);
+  if (singleTexts) return fetchClovaEmbeddingBatch(runtime, prepared, singleTexts);
+  return postToProvider(runtime, prepared, prepared.upstreamBody);
 }
 
 function pipelinePayloads(
@@ -887,9 +910,11 @@ async function handleUpstreamFailure(
   response: Response
 ): Promise<EmbeddingFailure> {
   const isDigitalOcean = runtime.provider === "digitalocean";
-  const errorText = isDigitalOcean
-    ? (await parseUpstreamError(response, runtime.provider)).message
-    : await response.text();
+  const isPinecone = runtime.provider === "pinecone";
+  const errorText =
+    isDigitalOcean || isPinecone
+      ? (await parseUpstreamError(response, runtime.provider)).message
+      : await response.text();
   runtime.log?.error(
     "EMBED",
     `${runtime.provider} error ${response.status}: ${errorText.slice(0, 200)}`
@@ -906,6 +931,7 @@ async function handleUpstreamFailure(
   saveCallLog({
     method: "POST",
     path: "/v1/embeddings",
+    requestType: "embeddings",
     status: response.status,
     model: `${runtime.provider}/${runtime.model}`,
     provider: runtime.provider,
@@ -939,7 +965,7 @@ async function handleUpstreamFailure(
     }
   }
   // DigitalOcean and Cloudflare Workers AI echo request details in their error bodies.
-  const sanitize = isDigitalOcean || runtime.provider === "cloudflare-ai";
+  const sanitize = isDigitalOcean || isPinecone || runtime.provider === "cloudflare-ai";
   return failure(
     response.status,
     sanitize ? sanitizeErrorMessage(errorText) : errorText,
@@ -984,6 +1010,7 @@ function recordEmbeddingSuccess(
   saveCallLog({
     method: "POST",
     path: "/v1/embeddings",
+    requestType: "embeddings",
     status: 200,
     model: `${runtime.provider}/${runtime.model}`,
     provider: runtime.provider,
@@ -1048,6 +1075,7 @@ function handleEmbeddingException(
   saveCallLog({
     method: "POST",
     path: "/v1/embeddings",
+    requestType: "embeddings",
     status,
     model: `${runtime.provider}/${runtime.model}`,
     provider: runtime.provider,
@@ -1074,7 +1102,7 @@ async function executeEmbedding(
   if (singleTextsOrFailure && !Array.isArray(singleTextsOrFailure)) return singleTextsOrFailure;
   const singleTexts = Array.isArray(singleTextsOrFailure) ? singleTextsOrFailure : null;
   try {
-    const response = await dispatchEmbeddingRequest(prepared, singleTexts, runtime.reqLogger);
+    const response = await dispatchEmbeddingRequest(runtime, prepared, singleTexts);
     // Fan-out providers make one upstream call per body/text; count each one.
     const requestCount = prepared.bedrock?.bodies.length ?? singleTexts?.length ?? 1;
     return response.ok

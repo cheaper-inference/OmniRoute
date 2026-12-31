@@ -34,6 +34,7 @@ const cases = [
   ["docker/devin-bridge/compose.yml", "node", MIN.node],
   ["docker/devin-bridge/Dockerfile", "node", MIN.node],
   ["Dockerfile.bun", "oven/bun", MIN.bun],
+  ["Dockerfile.hardened", "dhi.io/node", MIN.node],
 ];
 
 for (const [file, image, min] of cases) {

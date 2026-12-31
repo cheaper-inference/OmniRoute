@@ -72,7 +72,7 @@ OmniRoute koondab kümnete tehisintellekti pakkujate tasuta paketid ühe `/v1` A
 <div align="center">
   <b>🌐 67 keeles</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Inglise (en)" title="Inglise (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Inglise (en)" title="Inglise (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugali — Brasiilia (pt-BR)" title="Portugali — Brasiilia (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugali (pt)" title="Portugali (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Hispaania (es)" title="Hispaania (es)"></a>
@@ -1484,7 +1484,7 @@ Millele OmniRoute on üles ehitatud, nagu on deklareeritud [`package.json`](../.
   <tr><td nowrap><b>Käituskeskkond</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x alates versioonist 22.22.2 ning 24.x kuni 26.x). Bun 1.4.5 on fikseeritud ainult mõne ehitusskripti käitamiseks ja parima võimaliku ühilduvuse teena; see ei ole toetatud käituskeskkond</td></tr>
   <tr><td nowrap><b>Keel</b></td><td>TypeScript 6 rakenduse ja voogedastusmootori jaoks (<code>src/</code> ja <code>open-sse/</code>); <code>omniroute</code> CLI kataloogis <code>bin/</code> on ES-mooduli JavaScript</td></tr>
   <tr><td nowrap><b>Raamistik</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 koos tarnitud Keak CI UI Kitiga (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Andmebaas</b></td><td>SQLite koos WAL-i logimisega better-sqlite3 kaudu, draiveri varuahelaga — 178 moodulit kataloogis <code>src/lib/db/</code>, 281 migratsiooni</td></tr>
+  <tr><td nowrap><b>Andmebaas</b></td><td>SQLite koos WAL-i logimisega better-sqlite3 kaudu, draiveri varuahelaga — 213 moodulit kataloogis <code>src/lib/db/</code>, 281 migratsiooni</td></tr>
   <tr><td nowrap><b>Mälu</b></td><td>SQLite FTS5 täistekstiotsing + int8-kvantiseeritud vektorimanused tüübipõhise aegumisega; valikuline Qdrant</td></tr>
   <tr><td nowrap><b>Skeemid</b></td><td>Zod 4 — API lepingud ning MCP tööriistade sisendi/väljundi valideerimine</td></tr>
   <tr><td nowrap><b>Protokollid</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 tööriista) + A2A v0.3 (JSON-RPC 2.0 + SSE) koos A2A v1.0 kliendi ühilduvusega</td></tr>
@@ -1852,6 +1852,8 @@ Kuidas süsteem on üles ehitatud ja kuidas seda muuta. Teema: **Arhitektuur ja 
 | [Diagrammid](../../diagrams/README.md)                                     | Mermaid-i lähtefailid ja eksporditud SVG-d                   | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### Kui soovid kaasa aidata
 

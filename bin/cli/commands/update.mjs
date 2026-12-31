@@ -268,7 +268,7 @@ function reportManagedOutcome(state, { previous, target, stateFile, logFile }) {
 export function registerUpdate(program) {
   program
     .command("update")
-    .description(t("update.checking"))
+    .description(t("update.description"))
     .option("--check", "Check for available update — exit 0 if up-to-date, exit 1 if outdated")
     .option("--apply", "Install latest version automatically (npm install -g)")
     .option("--changelog", "Show changelog for the latest release")
@@ -299,12 +299,12 @@ export async function runUpdateCommand(opts = {}) {
   const latest = await getLatestVersion();
 
   if (!current) {
-    printError("Could not determine current version");
+    printError(t("update.currentUnknown"));
     return 1;
   }
 
   if (!latest) {
-    printError("Could not check latest version. Is npm available?");
+    printError(t("update.latestUnknown"));
     return 1;
   }
 
@@ -327,20 +327,20 @@ export async function runUpdateCommand(opts = {}) {
     return 0;
   }
 
-  printHeading("OmniRoute Update");
-  console.log(`  Current version: ${current}`);
-  console.log(`  Latest version:  ${latest}`);
+  printHeading(t("update.title"));
+  console.log(`  ${t("update.current", { version: current })}`);
+  console.log(`  ${t("update.latest", { version: latest })}`);
 
   const cmp = compareVersions(current, latest);
   if (cmp >= 0) {
-    printSuccess("You are running the latest version!");
+    printSuccess(t("update.upToDate", { version: current }));
     return 0;
   }
 
-  console.log(`\n  Update available: ${current} → ${latest}`);
+  console.log(`\n  ${t("update.available", { current, latest })}`);
 
   if (checkOnly) {
-    console.log("\n  Run `omniroute update --apply` to install automatically.");
+    console.log(`\n  ${t("update.applyHint")}`);
     return 1; // exit 1 = outdated (useful for scripts)
   }
 
@@ -358,12 +358,12 @@ export async function runUpdateCommand(opts = {}) {
   }
 
   if (!skipBackup) {
-    printInfo("Creating backup...");
+    printInfo(t("backup.creating"));
     const backupPath = await createBackup();
     if (backupPath) {
-      printSuccess(`Backup created: ${backupPath}`);
+      printSuccess(t("backup.done", { path: backupPath }));
     } else {
-      printError("Failed to create backup. Aborting update.");
+      printError(t("update.backupFailed"));
       return 1;
     }
   }
@@ -372,11 +372,11 @@ export async function runUpdateCommand(opts = {}) {
     const readline = await import("node:readline");
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
     const answer = await new Promise((resolve) =>
-      rl.question(`Proceed with update to ${latest}? [y/N] `, resolve)
+      rl.question(`${t("update.confirm", { latest })} [y/N] `, resolve)
     );
     rl.close();
     if (!/^y(es)?$/i.test(answer)) {
-      printInfo("Update aborted.");
+      printInfo(t("common.cancelled"));
       return 0;
     }
   }
@@ -386,7 +386,7 @@ export async function runUpdateCommand(opts = {}) {
     if (managed.handled) return managed.exitCode;
   }
 
-  printInfo("Updating OmniRoute...");
+  printInfo(t("update.installing", { latest }));
   try {
     const { execSync } = await import("child_process");
     // --include=optional keeps the optionalDependencies (better-sqlite3, keytar,

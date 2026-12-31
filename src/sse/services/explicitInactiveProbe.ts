@@ -1,6 +1,7 @@
 import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
-import { EXPIRED_REPROBE_BLOCKLIST } from "@/lib/quota/connectionRecovery";
+import { EXPIRED_REPROBE_BLOCKLIST } from "@/lib/quota/expiredReprobeBlocklist";
 import { isOperatorDisabled } from "@/lib/providers/operatorDisable";
+import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
 
 export const EXPLICIT_PROBE_BLOCKLIST = EXPIRED_REPROBE_BLOCKLIST;
 
@@ -35,7 +36,7 @@ export function isRecoverableInactiveConnection(
   if (status === "unavailable") {
     const until = conn.rateLimitedUntil;
     if (until) {
-      const ms = Date.parse(until);
+      const ms = cooldownUntilMs(until);
       if (Number.isFinite(ms) && ms > nowMs) return false;
     }
   }

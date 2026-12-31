@@ -930,6 +930,41 @@ test("provider models route keeps upstream discovery off until autoFetchModels i
   assert.ok(body.models.some((model) => model.id === "glm-5"));
 });
 
+test("Hengpan discovery never falls back to another connection's models", async () => {
+  const connectionA = await seedConnection("hengpan", { apiKey: "key-a" });
+  const connectionB = await seedConnection("hengpan", {
+    apiKey: "key-b",
+    providerSpecificData: { autoFetchModels: false },
+  });
+  await modelsDb.replaceSyncedAvailableModelsForConnection("hengpan", connectionA.id, [
+    { id: "model-for-a", name: "Model for A" },
+  ]);
+
+  const disabled = await callRoute(connectionB.id);
+  const disabledBody = await disabled.json();
+  assert.equal(disabled.status, 200);
+  assert.deepEqual(disabledBody.models, []);
+
+  globalThis.fetch = async () => new Response("unavailable", { status: 503 });
+  const failed = await callRoute(connectionB.id, "?refresh=true");
+  const failedBody = await failed.json();
+  assert.equal(
+    (failedBody.models || []).some((model) => model.id === "model-for-a"),
+    false
+  );
+
+  await modelsDb.replaceSyncedAvailableModelsForConnection("hengpan", connectionB.id, [
+    { id: "model-for-b", name: "Model for B" },
+  ]);
+  const cached = await callRoute(connectionB.id, "?refresh=true");
+  const cachedBody = await cached.json();
+  assert.equal(cached.status, 200);
+  assert.deepEqual(
+    cachedBody.models.map((model) => model.id),
+    ["model-for-b"]
+  );
+});
+
 test("provider models route uses synced models as the authoritative local catalog (#3148)", async () => {
   // A connection that resolves to the local catalog (auto-fetch off, no remote
   // discovery). Once a sync has populated the synced-models table for this
@@ -1374,7 +1409,7 @@ test("provider models route discovers active DataRobot gateway models from the c
   });
 
   globalThis.fetch = async (url, init = {}) => {
-    assert.equal(String(url), "https://app.datarobot.com/genai/llmgw/catalog/");
+    assert.equal(String(url), "https://app.datarobot.com/api/v2/genai/llmgw/catalog/?limit=100");
     assert.equal(init.method, "GET");
     assert.equal(init.headers.Authorization, "Bearer dr-key");
 
@@ -1407,46 +1442,23 @@ test("provider models route discovers active DataRobot gateway models from the c
   ]);
 });
 
-test("provider models route discovers Clarifai OpenAI-compatible models with Key auth", async () => {
-  const connection = await seedConnection("clarifai", {
-    providerSpecificData: { autoFetchModels: true },
-    apiKey: "clarifai-pat",
+test("importing the DataRobot gateway catalog keeps deployment models callable", async () => {
+  const { getModelInfo } = await import("../../src/sse/services/model.ts");
+  const gateway = await seedConnection("datarobot", { apiKey: "dr-key" });
+  await seedConnection("datarobot", {
+    apiKey: "dr-deploy-key",
+    providerSpecificData: { baseUrl: "https://app.datarobot.com/api/v2/deployments/abc123" },
   });
+  globalThis.fetch = async () =>
+    Response.json({ data: [{ model: "azure/gpt-5-2025-08-07", isActive: true }], next: null });
 
-  globalThis.fetch = async (url, init = {}) => {
-    assert.equal(String(url), "https://api.clarifai.com/v2/ext/openai/v1/models");
-    assert.equal(init.method, "GET");
-    assert.equal(init.headers.Authorization, "Key clarifai-pat");
-
-    return Response.json({
-      data: [
-        {
-          id: "openai/chat-completion/models/gpt-oss-120b",
-          display_name: "GPT-OSS 120B",
-        },
-        { id: "anthropic/completion/models/claude-sonnet-4" },
-      ],
-    });
-  };
-
-  const response = await callRoute(connection.id);
-  const body = (await response.json()) as any;
-
-  assert.equal(response.status, 200);
-  assert.equal(body.provider, "clarifai");
-  assert.equal(body.source, "api");
-  assert.deepEqual(body.models, [
-    {
-      id: "openai/chat-completion/models/gpt-oss-120b",
-      name: "GPT-OSS 120B",
-      owned_by: "clarifai",
-    },
-    {
-      id: "anthropic/completion/models/claude-sonnet-4",
-      name: "anthropic/completion/models/claude-sonnet-4",
-      owned_by: "clarifai",
-    },
-  ]);
+  assert.equal((await callRoute(gateway.id, "?refresh=true")).status, 200);
+  assert.equal((await modelsDb.getSyncedAvailableModels("datarobot")).length, 1);
+  for (const model of ["azure/gpt-5-2025-08-07", "datarobot-deployed-llm"]) {
+    const info = await getModelInfo(`datarobot/${model}`);
+    assert.equal(info.provider, "datarobot", model);
+    assert.equal(info.model, model);
+  }
 });
 
 test("provider models route discovers Azure AI Foundry deployments through the v1 models endpoint", async () => {
