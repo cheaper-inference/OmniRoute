@@ -30,6 +30,8 @@ import {
   type ConnectionCacheOverride,
 } from "../../utils/cacheControlPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
+import { getHeaderValueCaseInsensitive } from "./headers.ts";
 import { defaultImageDetail } from "./opencodeImageDetail.ts";
 import { raiseResponsesOutputFloor } from "../../utils/responsesOutputFloor.ts";
 import {
@@ -37,6 +39,7 @@ import {
   restoreTranslatedSystemPrompt,
 } from "../../utils/responsesInstructionsAsDeveloper.ts";
 import { isGpt62Model } from "../../config/gpt62Models.ts";
+import { splitClaudeEffortSuffix } from "../../config/providerModels.ts";
 import { acceptsThinkingDisabled } from "../../config/thinkingDisabledProviders.ts";
 import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
 import { resolveClaudeSessionCacheKey } from "./claudeSessionCacheKey.ts";
@@ -337,6 +340,14 @@ function responsesBodyPrefixMessages(body: Body): Array<{ role: string; content:
   return messages;
 }
 
+// Mistral and xAI accept `prompt_cache_key` on their Responses endpoints too. xAI's default
+// connections still get none: `providerSupportsCaching` needs the connection's own opt-in.
+// Opt-in (RESPONSES_PROMPT_CACHE_KEY): the public OpenAI Responses API gets the derived key too.
+function responsesTakesPromptCacheKey(provider: string | null | undefined): boolean {
+  if (provider === "mistral" || provider === "xai") return true;
+  return provider === "openai" && isRegisteredFeatureFlagEnabled("RESPONSES_PROMPT_CACHE_KEY");
+}
+
 // Inject prompt_cache_key only for providers that support it.
 async function injectPromptCacheKey(
   bodyToSend: Body,
@@ -356,10 +367,8 @@ async function injectPromptCacheKey(
       : null;
   if (sessionKey) return { ...bodyToSend, prompt_cache_key: sessionKey };
   const isChat = targetFormat === FORMATS.OPENAI && Array.isArray(bodyToSend.messages);
-  // Mistral and xAI accept `prompt_cache_key` on their Responses endpoints too. xAI's default
-  // connections still get none: `providerSupportsCaching` needs the connection's own opt-in.
   const isResponses =
-    targetFormat === FORMATS.OPENAI_RESPONSES && (provider === "mistral" || provider === "xai");
+    targetFormat === FORMATS.OPENAI_RESPONSES && responsesTakesPromptCacheKey(provider);
   if (
     (isChat || isResponses) &&
     providerSupportsCaching(
@@ -619,6 +628,38 @@ function buildAdaptiveEffortContext(
   };
 }
 
+/**
+ * A budget stands for an effort only when it is the client's own level signal: the client sent the
+ * number and named no effort. This reads the request, because the translated body cannot tell. The
+ * translator fills in a missing budget and drops an effort sent next to a `thinking` object, and
+ * the route strips an effort suffix from the model id. Only the Claude wire has output_config, and
+ * the effort header must still be able to set it.
+ */
+function mayDeriveEffort(opts: PrepareUpstreamBodyOptions): boolean {
+  const { targetFormat, rawBody, clientRawRequest } = opts;
+  if (targetFormat !== FORMATS.CLAUDE || !rawBody) return false;
+  const sentBudget = Number((rawBody.thinking as Body | null | undefined)?.budget_tokens) > 0;
+  const headers = clientRawRequest?.headers as Record<string, unknown> | Headers | undefined;
+  const namedEffort =
+    readBodyReasoningEffort(rawBody) ||
+    rawBody.thinkingLevel ||
+    rawBody.thinking_level ||
+    opts.resolvedThinkingEffort ||
+    splitClaudeEffortSuffix(opts.originModel).effort ||
+    getHeaderValueCaseInsensitive(headers, "x-omniroute-effort");
+  return sentBudget && !namedEffort;
+}
+
+/**
+ * The budget as the client sent it. The translator shrinks it to fit under max_tokens, and the
+ * smaller number would pick a lower effort. A budget the operator set is left alone.
+ */
+function clientThinkingBudget(rawBody: PrepareUpstreamBodyOptions["rawBody"]): number | undefined {
+  if (getThinkingBudgetConfig().mode !== ThinkingMode.PASSTHROUGH) return undefined;
+  if (rawBody?._omnirouteReasoningRule) return undefined;
+  return Number((rawBody?.thinking as Body | null | undefined)?.budget_tokens) || undefined;
+}
+
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   const { modelToCall, provider, targetFormat, log } = opts;
   const modifiedBody = applyAttemptModelModifiers(opts);
@@ -658,7 +699,12 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   bodyToSend = normalizeThinkingForModel(bodyToSend, modelToCall);
   bodyToSend = dropUnverifiedEffortOptOut(bodyToSend, opts, translatedDisabled);
   maybeApplyCheaperInferenceVariantThinking(bodyToSend, opts, canApplyVariantThinking);
-  bodyToSend = normalizeClaudeAdaptiveThinking(bodyToSend, modelToCall);
+  bodyToSend = normalizeClaudeAdaptiveThinking(
+    bodyToSend,
+    modelToCall,
+    mayDeriveEffort(opts),
+    clientThinkingBudget(opts.rawBody)
+  );
   bodyToSend = normalizeClaudeDisabledThinkingEffort(bodyToSend, modelToCall, provider);
   bodyToSend = normalizeClaudeHaikuConstraints(bodyToSend, modelToCall);
   bodyToSend = applyOpenAiGpt62Selector(bodyToSend, opts);

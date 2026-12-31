@@ -513,6 +513,8 @@ export function applyConfigFilters(
 
   const modelCfg = config.models?.[model ?? ""];
   applyModelLevelFilters(body, snapshot, modelCfg);
+  // Providers accept top_logprobs only next to logprobs.
+  if (snapshot.logprobs !== undefined && body.logprobs === undefined) delete body.top_logprobs;
   if (provider === "openrouter" && hasOpenRouterRoutingConstraint(snapshot.provider)) {
     body.provider = snapshot.provider;
   }

@@ -10,6 +10,7 @@ export interface RateLimitOverridesFormFields {
   rpd: string;
   rpdResetMode?: ConnectionRateLimitOverrides["rpdResetMode"];
   rpdResetTime?: string;
+  rpdWindowHours?: string;
   tpm: string;
   tpd: string;
   minTime: string;
@@ -23,14 +24,19 @@ const NUMERIC_FIELDS = ["rpm", "rpd", "tpm", "tpd", "minTime", "maxWaitMs"] as c
 /** Same bound as the API schema (`rateLimitOverrideNumber(10_000)`). */
 const NEW_SESSION_MAX_CONCURRENT_CAP = 10_000;
 
-/** How the daily cap resets. Only sent together with a cap. */
+/**
+ * How the daily cap resets. Only sent together with a cap, and as typed: the API refuses an
+ * invalid value instead of a default being saved for it.
+ */
 function rpdResetFromForm(
   form: RateLimitOverridesFormFields
-): Pick<ConnectionRateLimitOverrides, "rpdResetMode" | "rpdResetTime"> {
-  if (!form.rpdResetMode) return {};
-  if (form.rpdResetMode === "rolling") return { rpdResetMode: "rolling" };
-  // Sent as typed: the API refuses an invalid time instead of midnight being saved for it.
-  return { rpdResetMode: "fixed", rpdResetTime: form.rpdResetTime?.trim() || "00:00" };
+): Pick<ConnectionRateLimitOverrides, "rpdResetMode" | "rpdResetTime" | "rpdWindowHours"> {
+  const windowHours = form.rpdWindowHours?.trim();
+  return {
+    ...(form.rpdResetMode && { rpdResetMode: form.rpdResetMode }),
+    ...(form.rpdResetMode === "fixed" && { rpdResetTime: form.rpdResetTime?.trim() || "00:00" }),
+    ...(windowHours && { rpdWindowHours: Number(windowHours) }),
+  };
 }
 
 /**

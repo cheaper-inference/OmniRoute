@@ -201,3 +201,134 @@ test("relay mode: an accepted request records the schemas the caller declared", 
     setToolSchemaMemoryGate(null);
   }
 });
+
+const toolNamed = (name: string) => ({
+  type: "function",
+  function: { name, description: `${name} tool`, parameters: { type: "object", properties: {} } },
+});
+// What OpenCode 2.7.0 declares for its main agent (#25042).
+const OPENCODE_V2_TOOLS = [
+  "edit",
+  "glob",
+  "grep",
+  "question",
+  "read",
+  "shell",
+  "skill",
+  "subagent",
+  "websearch",
+  "write",
+  "execute",
+].map(toolNamed);
+const V2_OPENING = "You are an AI agent running in OpenCode, a coding agent harness.";
+const OWN_PROMPT = `${V2_OPENING} Help the user.\n\n# AGENTS.md\nUse tabs.`;
+const conversation = (...extra: unknown[]) => [...extra, { role: "user", content: "hi" }];
+
+/** Send one request through the executor in relay mode and return the body the relay got. */
+async function relayedBody(
+  body: { messages: unknown[]; tools?: unknown[] },
+  userAgent = "opencode/latest/2.7.0/cli"
+) {
+  const sent: Array<{ messages: unknown[]; tools: unknown[]; stream: unknown }> = [];
+  let answer = "";
+  globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body)));
+    return sse([
+      toolDelta({
+        index: 0,
+        id: "a",
+        type: "function",
+        function: { name: "bash", arguments: "{}" },
+      }),
+      { choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] },
+    ]);
+  }) as typeof globalThis.fetch;
+  const { response } = await runInRequestContext(() =>
+    new OpencodeExecutor("opencode-zen").execute({
+      model: FREE,
+      body: { model: FREE, ...body },
+      stream: true,
+      credentials: { apiKey: "sk-test", accessToken: null },
+      clientHeaders: { "user-agent": userAgent },
+      log,
+    })
+  );
+  answer = await response.text();
+  assert.equal(sent.length, 1);
+  return { ...sent[0], answer };
+}
+
+test("relay mode: OpenCode's own prompt and tools arrive unchanged", async () => {
+  const messages = conversation({ role: "system", content: OWN_PROMPT });
+  const got = await relayedBody({ messages, tools: OPENCODE_V2_TOOLS });
+  assert.deepEqual(got.messages, messages);
+  assert.deepEqual(got.tools, OPENCODE_V2_TOOLS);
+  assert.equal(got.stream, true);
+  assert.match(got.answer, /"name":"bash"/, "nothing was injected, so no call is dropped");
+});
+
+test("relay mode: OpenCode 1.x, whose shell tool is called bash, is left alone too", async () => {
+  const messages = conversation({ role: "system", content: OWN_PROMPT });
+  const tools = ["bash", "edit", "glob", "grep", "read", "write"].map(toolNamed);
+  const got = await relayedBody({ messages, tools }, "opencode/1.18.2");
+  assert.deepEqual(got.messages, messages);
+  assert.deepEqual(got.tools, tools);
+});
+
+test("relay mode: the prompts OpenCode 1.x picks by model are left alone too", async () => {
+  const openings = [
+    "You are OpenCode, an interactive general AI agent running on a user's computer.",
+    "You are opencode, an interactive CLI agent specializing in software engineering tasks.",
+    "You are an AI agent powered by OpenCode, a coding agent harness.",
+  ];
+  for (const content of openings) {
+    const messages = conversation({ role: "system", content });
+    const got = await relayedBody({ messages, tools: OPENCODE_V2_TOOLS });
+    assert.deepEqual(got.messages, messages, content);
+  }
+});
+
+test("relay mode: every other request still gets the CLI prompt and its missing tools", async () => {
+  const system = { role: "system", content: OWN_PROMPT };
+  const explore = ["glob", "grep", "read", "webfetch", "websearch"].map(toolNamed);
+  const cases: Array<[string, Parameters<typeof relayedBody>[0], string?]> = [
+    [
+      "another client",
+      { messages: conversation(system), tools: OPENCODE_V2_TOOLS },
+      "my-agent/1.0",
+    ],
+    [
+      "an OpenCode too old",
+      { messages: conversation(system), tools: OPENCODE_V2_TOOLS },
+      "opencode/1.16.0",
+    ],
+    ["no system prompt", { messages: conversation(), tools: OPENCODE_V2_TOOLS }],
+    [
+      "an empty system prompt",
+      { messages: conversation({ role: "system", content: "" }), tools: OPENCODE_V2_TOOLS },
+    ],
+    [
+      "an OpenCode agent whose prompt the user replaced",
+      {
+        messages: conversation({
+          role: "system",
+          content: `Review the code. You are OpenCode, but terse. ${V2_OPENING}`,
+        }),
+        tools: OPENCODE_V2_TOOLS,
+      },
+    ],
+    ["no tools, as in a title request", { messages: conversation(system) }],
+    ["a subagent with few tools", { messages: conversation(system), tools: explore }],
+    [
+      "an agent that cannot edit",
+      { messages: conversation(system), tools: [...explore, toolNamed("shell")] },
+    ],
+  ];
+  for (const [label, body, userAgent] of cases) {
+    const got = await relayedBody(body, userAgent);
+    const first = got.messages[0] as { content: string };
+    assert.match(first.content, /^You are opencode, an interactive CLI tool/, label);
+    assert.equal(got.messages.length, body.messages.length + 1, label);
+    assert.ok(JSON.stringify(got.tools).includes('"todowrite"'), label);
+  }
+});

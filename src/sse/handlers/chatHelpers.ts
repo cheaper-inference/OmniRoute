@@ -12,6 +12,7 @@ import {
   withModalityBridgeResponseHeaders,
   type ModalityBridgeResponseHeaders,
 } from "@/lib/guardrails/modalityBridge/bridgeResponseHeaders";
+import { isOpencodeGoPlanLimitExemptForModel } from "@omniroute/open-sse/config/opencodeGoFreeModels.ts";
 import {
   clearAccountError,
   markAccountUnavailable,
@@ -29,6 +30,7 @@ import {
 import * as log from "../utils/logger";
 import { updateProviderCredentials } from "../services/tokenRefresh";
 import { detectFormatFromEndpoint } from "@omniroute/open-sse/services/provider.ts";
+import { noteUpstreamAnswer } from "./chat/claudeLimitHeaders.ts";
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat.ts";
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
@@ -103,6 +105,7 @@ import {
   isFeatureFlagEnabled,
 } from "../../shared/utils/featureFlags";
 
+import { isProxyPathFailure } from "./chatPredicates";
 import { noteProxyOutcome } from "./proxyOutcomeMemory";
 import { logProxyJournal } from "./proxyJournal";
 import type { AttemptJournalEntry } from "./proxyJournal";
@@ -478,8 +481,8 @@ export async function checkPipelineGates(
     failureThreshold: providerProfile.failureThreshold ?? providerProfile.circuitBreakerThreshold,
     degradationThreshold: providerProfile.degradationThreshold,
     resetTimeout: providerProfile.resetTimeoutMs ?? providerProfile.circuitBreakerReset,
-    // A local stream lifecycle error never reached the provider.
-    isFailure: (e) => !isLocalStreamLifecycleError(e),
+    // A local stream error or a dead proxy never reached the provider.
+    isFailure: (e) => !isProxyPathFailure(e) && !isLocalStreamLifecycleError(e),
     onStateChange: (name: string, from: string, to: string) =>
       log.info("CIRCUIT", `${name}: ${from} → ${to}`),
     ...(useHints429
@@ -780,7 +783,15 @@ export async function executeChatWithBreaker({
         if (served.connectionId) {
           clearRequestRejectedStreak(served.connectionId, model);
         }
-        await clearAccountError(served.connectionId, served);
+        const servedRateLimitedUntil =
+          typeof served.rateLimitedUntil === "string" ? Date.parse(served.rateLimitedUntil) : NaN;
+        const preserveOpencodeGoPlanLimit =
+          Number.isFinite(servedRateLimitedUntil) &&
+          servedRateLimitedUntil > Date.now() &&
+          isOpencodeGoPlanLimitExemptForModel(served, provider, model);
+        if (!preserveOpencodeGoPlanLimit) {
+          await clearAccountError(served.connectionId, served);
+        }
         await clearAntigravityVerificationUrl(
           provider,
           served.connectionId,
@@ -885,7 +896,11 @@ export async function executeChatWithBreaker({
         runWithProxyContext(proxyInfo?.proxy || null, () =>
           invokeChatCoreWithContext(persistentMeta, coreParams)
         )
-      ).then((result) => markCredentialRefreshRejected(result, credentialRefreshRejected));
+      ).then((result) => {
+        const connectionId = refreshedCredentials?.connectionId || credentials.connectionId;
+        noteUpstreamAnswer({ provider, connectionId, apiKeyInfo, isCombo }, result);
+        return markCredentialRefreshRejected(result, credentialRefreshRejected);
+      });
 
     const tlsTrackingIdentity = {
       provider,

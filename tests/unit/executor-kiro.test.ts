@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { KiroExecutor } from "../../open-sse/executors/kiro.ts";
+import { _clearTokenRotationMap, runWithOnPersist } from "../../open-sse/services/tokenRefresh.ts";
 import { hasStreamReadinessSignal } from "../../open-sse/utils/streamReadiness.ts";
 import { getRegistryEntry } from "../../open-sse/config/providerRegistry.ts";
 
@@ -642,6 +643,8 @@ test("KiroExecutor.refreshCredentials handles missing and AWS-style refresh toke
 });
 
 test("KiroExecutor.refreshCredentials returns null when the token refresh fails", async () => {
+  // The test above rotated the same token string; the shared path remembers that for a minute.
+  _clearTokenRotationMap();
   const executor = new KiroExecutor();
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => {
@@ -806,4 +809,86 @@ test("Kiro does not append {} to tool_call wrapper arguments", async () => {
     name: "mcp_search",
     arguments: { query: "router" },
   });
+});
+
+test("parallel Kiro and Amazon Q refreshes of one login send its single-use token once", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const provider of ["kiro", "amazon-q"]) {
+      _clearTokenRotationMap();
+      let posts = 0;
+      globalThis.fetch = async () => {
+        posts += 1;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return Response.json({
+          accessToken: "new-access-token",
+          refreshToken: "new-refresh-token",
+          expiresIn: 3600,
+        });
+      };
+      const executor = new KiroExecutor(provider);
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          executor.refreshCredentials(
+            {
+              connectionId: `${provider}-parallel`,
+              refreshToken: "single-use-refresh",
+              providerSpecificData: { clientId: "client", clientSecret: "secret" },
+            },
+            null
+          )
+        )
+      );
+      assert.equal(posts, 1, provider);
+      for (const result of results) assert.equal(result?.accessToken, "new-access-token");
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("a re-registered Kiro client is in the tokens that are saved", async () => {
+  _clearTokenRotationMap();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).endsWith("/client/register")) {
+      return Response.json({
+        clientId: "new-client",
+        clientSecret: "new-secret",
+        clientSecretExpiresAt: 1,
+      });
+    }
+    if (JSON.parse(String(init?.body)).clientId !== "new-client") {
+      return Response.json({ error: "invalid_client" }, { status: 400 });
+    }
+    return Response.json({ accessToken: "new-access-token", expiresIn: 3600 });
+  };
+  const saved: Array<Record<string, unknown>> = [];
+
+  try {
+    const result = await runWithOnPersist(
+      async (tokens) => void saved.push(tokens),
+      () =>
+        new KiroExecutor().refreshCredentials(
+          {
+            connectionId: "kiro-reregistered",
+            refreshToken: "kept-refresh",
+            providerSpecificData: {
+              clientId: "old-client",
+              clientSecret: "old",
+              region: "us-east-1",
+            },
+          },
+          null
+        )
+    );
+    assert.equal(saved.length, 1);
+    for (const tokens of [saved[0], result]) {
+      const data = tokens?.providerSpecificData as { clientId?: string; region?: string };
+      assert.equal(data.clientId, "new-client");
+      assert.equal(data.region, "us-east-1");
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

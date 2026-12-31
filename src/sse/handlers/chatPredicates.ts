@@ -11,10 +11,22 @@ import {
 import { TRANSLATION_FAILURE_CODE } from "@omniroute/open-sse/handlers/chatCore/translationFailure";
 import { isProviderCircuitOpenResult } from "@omniroute/open-sse/services/combo/comboPredicates.ts";
 import { isChatGptWebBridgeFailure } from "@omniroute/open-sse/utils/chatgptWebBridgeFailure.ts";
+import { isProxyFastFailText } from "@omniroute/open-sse/utils/proxyFastFail.ts";
 
 export { isChatGptWebBridgeFailure };
 
 export const PROVIDER_BREAKER_FAILURE_STATUSES = new Set([408, 500, 502, 503, 504]);
+
+/**
+ * The probe of the connection's own proxy failed, so nothing reached the provider. The error code
+ * is not enough: direct connections carry it, and so does a provider that drops the tunnel of a
+ * working proxy ("Proxy request failed"), which must keep counting as a provider failure.
+ */
+export function isProxyPathFailure(error: unknown): boolean {
+  const e = error as { code?: unknown; message?: unknown } | null;
+  if (typeof error !== "string" && e?.code !== "PROXY_UNREACHABLE") return false;
+  return isProxyFastFailText(String(e?.message ?? error));
+}
 
 export function isProviderBreakerFailureStatus(status: number): boolean {
   return PROVIDER_BREAKER_FAILURE_STATUSES.has(Number(status));

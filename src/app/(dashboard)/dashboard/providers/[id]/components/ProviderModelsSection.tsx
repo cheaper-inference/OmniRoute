@@ -21,11 +21,14 @@ import { matchesModelCatalogQuery } from "@/shared/utils/modelCatalogSearch";
 import { sortModelsFreeFirst } from "@/shared/utils/freeModels";
 import { isModelFreeForProviderPage } from "../providerModelFreeFilter";
 import {
+  buildCompatMap,
   getDisplayModelAlias,
   providerText,
+  resolveModelNoLogOverride,
   type ProviderMessageTranslator,
 } from "../providerPageHelpers";
 import ModelRow, { ModelVisibilityToolbar } from "./ModelRow";
+import ModelIntelligencePanel from "./ModelIntelligencePanel";
 import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import PassthroughModelsSection from "./PassthroughModelsSection";
 import CompatibleModelsSection from "./CompatibleModelsSection";
@@ -225,6 +228,15 @@ export default function ProviderModelsSection({
   );
   const [freeFilter, setFreeFilter] = useState<"all" | "free" | "paid">("all");
   const [sortFreeFirst, setSortFreeFirst] = useState(false);
+  const [showIntelligence, setShowIntelligence] = useState(false);
+  const customModelMap = useMemo(
+    () => buildCompatMap(modelMeta.customModels ?? []),
+    [modelMeta.customModels]
+  );
+  const compatOverrideMap = useMemo(
+    () => buildCompatMap(modelMeta.modelCompatOverrides ?? []),
+    [modelMeta.modelCompatOverrides]
+  );
   // #22041: the Free filter/sort/badge use the same display rule as the badge
   // elsewhere (isModelFreeBadge + the strict flag), not the routing decider.
   const strictFreeBadge = useStrictFreeBadge();
@@ -353,6 +365,7 @@ export default function ProviderModelsSection({
           availableModels={syncedAvailableModels}
           syncedCatalogAuthoritative={syncedCatalogAuthoritative}
           customModels={modelMeta.customModels}
+          modelCompatOverrides={modelMeta.modelCompatOverrides}
           fallbackModels={compatibleFallbackModels}
           endpointAdapters={modelMeta.endpointAdapters ?? {}}
           description={description}
@@ -438,6 +451,7 @@ export default function ProviderModelsSection({
           syncedCatalogAuthoritative={syncedCatalogAuthoritative}
           availableModels={syncedAvailableModels}
           customModels={modelMeta.customModels}
+          modelCompatOverrides={modelMeta.modelCompatOverrides}
           endpointAdapters={modelMeta.endpointAdapters ?? {}}
           description={passthroughDescription}
           inputLabel={passthroughInputLabel}
@@ -592,81 +606,100 @@ export default function ProviderModelsSection({
           onFreeFilterChange={setFreeFilter}
           sortFreeFirst={sortFreeFirst}
           onSortFreeFirstChange={setSortFreeFirst}
+          onCompare={() => setShowIntelligence(true)}
+          compareDisabled={models.length === 0}
         />
       )}
-      <AutoGrid>
-        {displayModels.map((model) => {
-          return (
-            <ModelRow
-              key={model.id}
-              model={model}
-              endpointInfo={(() => {
-                const discovered = syncedAvailableModels.find((row) => row.id === model.id);
-                const operator = modelMeta.customModels.find((row) => row.id === model.id);
-                // Endpoint metadata and its provenance travel together: taking them
-                // from different rows reports a discovered list under a registry
-                // row's (absent) provenance, which is how a declared Mistral card
-                // still rendered as "Assumed". The operator row wins outright; then
-                // the discovered row; the registry row only when it declares a list.
-                const endpointSource = operator?.supportedEndpoints?.length
-                  ? operator
-                  : discovered?.supportedEndpoints?.length
-                    ? discovered
-                    : model.supportedEndpoints?.length
-                      ? model
-                      : undefined;
-                return {
-                  supportedEndpoints: endpointSource?.supportedEndpoints,
-                  endpointCapabilitySource: endpointSource?.endpointCapabilitySource,
-                  discoveredEndpoints: discovered?.supportedEndpoints,
-                  resettable: Boolean(
-                    discovered && operator?.endpointCapabilitySource === "operator"
-                  ),
-                  onChanged: fetchProviderModelMeta,
-                  adapterStatuses: modelMeta.endpointAdapters ?? {},
-                };
-              })()}
-              fullModel={`${providerDisplayAlias}/${model.id}`}
-              provider={providerId}
-              alias={aliasByModelId[model.id]}
-              combos={comboUsage?.[model.id]}
-              copied={copied}
-              onCopy={onCopy}
-              onSetAlias={(a) => onSetAlias(model.id, a, providerDisplayAlias)}
-              onDeleteAlias={
-                aliasByModelId[model.id] ? () => onDeleteAlias(aliasByModelId[model.id]) : undefined
-              }
-              t={t}
-              showDeveloperToggle
-              effectiveModelNormalize={effectiveModelNormalize}
-              effectiveModelPreserveDeveloper={effectiveModelPreserveDeveloper}
-              getUpstreamHeadersRecord={(p) => getUpstreamHeadersRecordForModel(model.id, p)}
-              saveModelCompatFlags={saveModelCompatFlags}
-              compatDisabled={compatSavingModelId === model.id}
-              onToggleHidden={(modelId, hidden) =>
-                handleToggleModelHidden(providerId, modelId, hidden)
-              }
-              togglingHidden={togglingModelId === model.id}
-              onTestModel={onTestModel}
-              testStatus={modelTestStatus[model.id] || null}
-              testingModel={testingModelId === model.id}
-              contextWindowOverride={contextOverrides[model.id] ?? null}
-              onSaveContextWindowOverride={saveContextWindowOverride}
-              savingContextOverride={savingContextModelId === model.id}
-              visionOverride={catalogVisionOverrides[model.id]}
-              onSaveVisionOverride={visionOverrides.save}
-              savingVisionOverride={visionOverrides.savingModelId !== null}
-            />
-          );
-        })}
-        {filteredModels.length === 0 && modelFilter && (
-          <p className="col-span-full text-sm text-text-muted py-2">
-            {providerText(t, "noModelsMatch", `No models match "${modelFilter}"`, {
-              filter: modelFilter,
-            })}
-          </p>
-        )}
-      </AutoGrid>
+      {/* The comparison panel takes the grid's place while it is open; the grid stays mounted
+          (hidden) so per-row state survives closing the panel. */}
+      {showIntelligence && (
+        <ModelIntelligencePanel
+          t={t}
+          providerId={providerId}
+          providerName={providerInfo?.name || providerId}
+          onClose={() => setShowIntelligence(false)}
+        />
+      )}
+      <div hidden={showIntelligence}>
+        <AutoGrid>
+          {displayModels.map((model) => {
+            return (
+              <ModelRow
+                key={model.id}
+                model={{
+                  ...model,
+                  noLog: resolveModelNoLogOverride(model.id, customModelMap, compatOverrideMap),
+                }}
+                endpointInfo={(() => {
+                  const discovered = syncedAvailableModels.find((row) => row.id === model.id);
+                  const operator = modelMeta.customModels.find((row) => row.id === model.id);
+                  // Endpoint metadata and its provenance travel together: taking them
+                  // from different rows reports a discovered list under a registry
+                  // row's (absent) provenance, which is how a declared Mistral card
+                  // still rendered as "Assumed". The operator row wins outright; then
+                  // the discovered row; the registry row only when it declares a list.
+                  const endpointSource = operator?.supportedEndpoints?.length
+                    ? operator
+                    : discovered?.supportedEndpoints?.length
+                      ? discovered
+                      : model.supportedEndpoints?.length
+                        ? model
+                        : undefined;
+                  return {
+                    supportedEndpoints: endpointSource?.supportedEndpoints,
+                    endpointCapabilitySource: endpointSource?.endpointCapabilitySource,
+                    discoveredEndpoints: discovered?.supportedEndpoints,
+                    resettable: Boolean(
+                      discovered && operator?.endpointCapabilitySource === "operator"
+                    ),
+                    onChanged: fetchProviderModelMeta,
+                    adapterStatuses: modelMeta.endpointAdapters ?? {},
+                  };
+                })()}
+                fullModel={`${providerDisplayAlias}/${model.id}`}
+                provider={providerId}
+                alias={aliasByModelId[model.id]}
+                combos={comboUsage?.[model.id]}
+                copied={copied}
+                onCopy={onCopy}
+                onSetAlias={(a) => onSetAlias(model.id, a, providerDisplayAlias)}
+                onDeleteAlias={
+                  aliasByModelId[model.id]
+                    ? () => onDeleteAlias(aliasByModelId[model.id])
+                    : undefined
+                }
+                t={t}
+                showDeveloperToggle
+                effectiveModelNormalize={effectiveModelNormalize}
+                effectiveModelPreserveDeveloper={effectiveModelPreserveDeveloper}
+                getUpstreamHeadersRecord={(p) => getUpstreamHeadersRecordForModel(model.id, p)}
+                saveModelCompatFlags={saveModelCompatFlags}
+                compatDisabled={compatSavingModelId === model.id}
+                onToggleHidden={(modelId, hidden) =>
+                  handleToggleModelHidden(providerId, modelId, hidden)
+                }
+                togglingHidden={togglingModelId === model.id}
+                onTestModel={onTestModel}
+                testStatus={modelTestStatus[model.id] || null}
+                testingModel={testingModelId === model.id}
+                contextWindowOverride={contextOverrides[model.id] ?? null}
+                onSaveContextWindowOverride={saveContextWindowOverride}
+                savingContextOverride={savingContextModelId === model.id}
+                visionOverride={catalogVisionOverrides[model.id]}
+                onSaveVisionOverride={visionOverrides.save}
+                savingVisionOverride={visionOverrides.savingModelId !== null}
+              />
+            );
+          })}
+          {filteredModels.length === 0 && modelFilter && (
+            <p className="col-span-full text-sm text-text-muted py-2">
+              {providerText(t, "noModelsMatch", `No models match "${modelFilter}"`, {
+                filter: modelFilter,
+              })}
+            </p>
+          )}
+        </AutoGrid>
+      </div>
     </div>
   );
 }

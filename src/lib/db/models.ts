@@ -393,6 +393,9 @@ export async function replaceCustomModels(
       ...(prev && (prev as any).preserveOpenAIDeveloperRole !== undefined
         ? { preserveOpenAIDeveloperRole: (prev as any).preserveOpenAIDeveloperRole }
         : {}),
+      ...(prev && (prev as any).preserveVideoUrl !== undefined
+        ? { preserveVideoUrl: (prev as any).preserveVideoUrl }
+        : {}),
       ...(prev && (prev as any).compatByProtocol
         ? { compatByProtocol: (prev as any).compatByProtocol }
         : {}),
@@ -1057,10 +1060,13 @@ export async function updateCustomModel(
     else delete next.targetFormat;
   }
   applyTriStateBooleanOverride(next, updates, "preserveOpenAIDeveloperRole");
+  applyTriStateBooleanOverride(next, updates, "preserveVideoUrl");
   // #1904: manual vision-capability override — `null` clears back to the
   // id-based heuristic in getCustomVisionCapabilityFields().
   applyTriStateBooleanOverride(next, updates, "supportsVision");
   applyTriStateBooleanOverride(next, updates, "isFree");
+  // Per-model call-log payload retention — `null` clears back to logging-ON.
+  applyTriStateBooleanOverride(next, updates, "noLog");
   if (updates.supportedEndpoints !== undefined) {
     next.endpointCapabilitySource = "operator";
   }
@@ -1149,7 +1155,7 @@ export async function resetModelEndpointOverride(
 }
 
 /** Single custom model row from key_value customModels, or null */
-function getCustomModelRow(providerId: string, modelId: string): JsonRecord | null {
+export function getCustomModelRow(providerId: string, modelId: string): JsonRecord | null {
   const db = getDbInstance();
   const row = db
     .prepare("SELECT value FROM key_value WHERE namespace = 'customModels' AND key = ?")
@@ -1203,6 +1209,34 @@ function readExplicitNormalizeToolCallId(
     return Boolean(row.normalizeToolCallId);
   }
   return undefined;
+}
+
+/**
+ * Whether call-log payloads must be withheld for this provider/model.
+ * Custom model row wins; otherwise the compat override. Per-protocol
+ * `compatByProtocol[sourceFormat].noLog` wins over the top-level flag.
+ * Returns `undefined` when no explicit value is set anywhere — the caller
+ * ORs it into the precedence chain, so "unset" must not become `false`.
+ */
+export function getModelNoLog(
+  providerId: string,
+  modelId: string,
+  sourceFormat?: string | null
+): boolean | undefined {
+  const protocol = sourceFormat && isCompatProtocolKey(sourceFormat) ? sourceFormat : null;
+  const readNoLog = (
+    row: { noLog?: unknown; compatByProtocol?: CompatByProtocolMap } | null | undefined
+  ) => {
+    if (!row) return undefined;
+    const pc = protocol ? row.compatByProtocol?.[protocol as keyof CompatByProtocolMap] : undefined;
+    if (pc && Object.prototype.hasOwnProperty.call(pc, "noLog")) return Boolean(pc.noLog);
+    if (Object.prototype.hasOwnProperty.call(row, "noLog")) return Boolean(row.noLog);
+    return undefined;
+  };
+  const fromCustom = readNoLog(getCustomModelRow(providerId, modelId));
+  if (fromCustom !== undefined) return fromCustom;
+  const co = readCompatList(providerId).find((e) => e.id === modelId);
+  return readNoLog(co);
 }
 
 /**

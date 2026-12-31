@@ -78,7 +78,9 @@ rate-limit / connection-cooldown path and are **not** ban signals.
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -90,6 +92,10 @@ upstream error response
 
 - The match is a **case-insensitive substring** search on the response **body**
   (`isAccountDeactivated`, `accountFallback.ts`).
+- A **built-in** keyword counts only in the provider's own words. An HTML page comes
+  from a proxy or a CDN in front of the provider, so it is not a verdict. A keyword
+  that the error only repeats between quotes (`Unknown value: '...'`) is not one either.
+  **Custom** keywords have neither exception.
 - The permanent `banned` terminalization fires on a banned-signal body at any
   HTTP status **except 408, 429 and 5xx** (a transient status that only quotes a
   ban phrase is not a ban), via `markAccountUnavailable` → `checkFallbackError`. The

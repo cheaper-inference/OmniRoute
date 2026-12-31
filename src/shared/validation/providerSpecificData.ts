@@ -383,6 +383,21 @@ export function validateProviderSpecificData(
     });
   }
 
+  for (const key of ["guardrailIdentifier", "guardrailVersion", "guardrailTrace"]) {
+    const value = data[key];
+    if (
+      value !== undefined &&
+      value !== null &&
+      (typeof value !== "string" || value.length > 256)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `providerSpecificData.${key} must be a string up to 256 chars`,
+        path: [key],
+      });
+    }
+  }
+
   const githubCreditLimit = data.githubCreditLimit;
   if (githubCreditLimit !== undefined && !isValidGitHubCreditLimit(githubCreditLimit)) {
     ctx.addIssue({
@@ -515,6 +530,14 @@ export function validateProviderSpecificData(
       code: z.ZodIssueCode.custom,
       message: "providerSpecificData.zdrEnabled must be a boolean",
       path: ["zdrEnabled"],
+    });
+  }
+
+  if (data.noLog !== undefined && typeof data.noLog !== "boolean") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.noLog must be a boolean",
+      path: ["noLog"],
     });
   }
 
