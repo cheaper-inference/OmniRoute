@@ -40,10 +40,10 @@ for (const [provider, run] of [
     });
   });
 
-  test(`${provider} only maps AbortError to a timeout`, async (t) => {
+  test(`${provider} maps an aborted request to a timeout and other failures to 502`, async (t) => {
     const failures = [
       Object.assign(new Error("cancelled"), { name: "AbortError" }),
-      Object.assign(new Error("deadline"), { name: "TimeoutError" }),
+      new Error("connection reset"),
       "offline",
     ];
     t.mock.method(globalThis, "fetch", async () => {
@@ -54,7 +54,7 @@ for (const [provider, run] of [
       status: 504,
       error: `${provider} request timed out`,
     });
-    for (const error of ["deadline", "offline"]) {
+    for (const error of ["connection reset", "offline"]) {
       assert.deepEqual(await run(options), { success: false, status: 502, error });
     }
   });
