@@ -310,6 +310,11 @@ test("KIE input options cannot replace the photo, computed values or limits", as
   for (const input of [{ n: 12 }, { enable_sequential: true }, { resolution: "8K" }, "text", []]) {
     assert.equal((await generate("wan/2.7-image", { image_urls, input })).status, 400);
   }
+  // The refusal names the option, so a credential sent as an option name must not come back.
+  const input = { "api_key=synthetic-value": "x" };
+  const refused = await generate("seedream/4.5-edit", { image_urls, input });
+  assert.equal(refused.status, 400);
+  assert.doesNotMatch(String(refused.error), /synthetic-value/);
   assert.deepEqual(kie.urls, []);
 
   await generate("seedream/4.5-edit", { image_urls, input: { quality: "high" } });

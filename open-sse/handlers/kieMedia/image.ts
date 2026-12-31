@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { resolveRequestedImageCount } from "../imageGeneration/fanOut.ts";
 import { extractImageInputs } from "../imageGeneration/imagePayload.ts";
 import { KieMediaError, readKieOptions, resolveKieSourceLinks } from "./source.ts";
@@ -274,7 +275,9 @@ export async function resolveKieImageFields(
   try {
     return { fields: await buildImageFields(spec, request) };
   } catch (error) {
-    if (error instanceof KieMediaError) return { status: error.status, error: error.message };
+    if (error instanceof KieMediaError) {
+      return { status: error.status, error: sanitizeErrorMessage(error.message) };
+    }
     throw error;
   }
 }
