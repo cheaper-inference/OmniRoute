@@ -1,5 +1,6 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
+import { answerTimeout } from "../answerTimeout.mjs";
 import { t } from "../i18n.mjs";
 
 export function registerStream(program) {
@@ -47,7 +48,7 @@ export async function runStreamCommand(promptArg, opts, cmd) {
     method: "POST",
     body,
     acceptNotOk: true,
-    timeout: globalOpts.timeout,
+    timeout: answerTimeout(cmd),
   });
 
   if (!res.ok) {

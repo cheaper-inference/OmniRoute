@@ -197,6 +197,10 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   "/api/skills/marketplace/install",
   "/api/skills/skillssh/install",
   "/api/providers/health-autopilot/actions",
+  // Holding or releasing a whole origin disables every account behind that server, and
+  // under requireLogin=false the shared helper alone would leave it anonymous. Same tier
+  // as the single-connection autopilot action above.
+  "/api/providers/quarantine",
   // Enabling daily check-in authorizes background writes to connected provider accounts.
   "/api/settings/checkin",
   "/api/settings/database",
@@ -305,6 +309,8 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
  * both GHSA-mghq-58h3-qcqj and GHSA-v7g9-7f55-5g46 missed.
  */
 export const ALWAYS_PROTECTED_API_PATTERNS: ReadonlyArray<RegExp> = [
+  // Key names and security decisions are management information, including in open mode.
+  /^\/api\/monitoring\/api-key-bans\/?$/,
   // `export` hands the caller the raw token; `apply-local` writes it into the
   // host's CLI config (~/.codex/auth.json and the Claude equivalent). The second
   // does not disclose the credential, but "anonymous" is still the wrong

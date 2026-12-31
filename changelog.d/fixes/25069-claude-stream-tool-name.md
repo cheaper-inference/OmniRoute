@@ -1,0 +1,1 @@
+- **fix(translator):** A streamed tool call keeps its name on the Claude Messages API when the upstream sends an empty `arguments` string before the name. Before, the tool block had an empty name. Parallel calls keep their own arguments when a name comes late. ([#25069](https://github.com/cheaper-inference/OmniRoute/pull/25069)) — thanks @serenity-X

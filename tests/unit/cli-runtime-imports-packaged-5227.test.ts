@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
 
 /**
  * Regression guard for #5227.
@@ -61,8 +62,8 @@ function isCovered(relPath: string, files: string[]): boolean {
 }
 
 test("#5227 — every scripts/* module imported by bin/ is in the npm files whitelist", () => {
-  const pkg = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8"));
-  const files: string[] = pkg.files || [];
+  const pkg: unknown = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8"));
+  const { files } = z.object({ files: z.array(z.string()) }).parse(pkg);
   assert.ok(files.length > 0, "package.json must declare a files whitelist");
 
   const binDir = join(REPO_ROOT, "bin");

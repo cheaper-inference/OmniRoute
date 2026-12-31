@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { getLocale, setLocale } from "../../../bin/cli/i18n.mjs";
@@ -60,4 +61,29 @@ test("a failure to claim the marker leaves command output alone", () => {
     ),
     false
   );
+});
+
+test("table output shares the configured installation marker with explicit callers", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "star-hint-"));
+  const previous = process.env.DATA_DIR;
+  t.after(() => {
+    if (previous === undefined) delete process.env.DATA_DIR;
+    else process.env.DATA_DIR = previous;
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const dataDir = join(root, "first");
+  process.env.DATA_DIR = dataDir;
+  const lines: string[] = [];
+  t.mock.method(console, "log", (line: string) => lines.push(line));
+
+  assert.equal(maybePrintStarHint({ output: "table" }, { isTTY: true }), true);
+  assert.ok(existsSync(join(dataDir, ".star-hint-shown")));
+  assert.equal(maybePrintStarHint({}, { isTTY: true, dataDir }), false);
+  assert.equal(lines.length, 1);
+  assert.ok(lines[0].includes(OMNIROUTE_REPO_URL));
+
+  process.env.DATA_DIR = join(root, "second");
+  assert.equal(maybePrintStarHint({}, { isTTY: true }), true);
+  assert.deepEqual(lines, [lines[0], lines[0]]);
 });

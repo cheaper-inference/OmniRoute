@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
-import { parseTimeoutMs } from "../utils/positiveInteger.mjs";
+import { parsePositiveInt, parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 function fmtTs(v) {
   if (!v) return "-";
@@ -359,7 +359,7 @@ function registerSkillsMarketplace(skills) {
     .description(t("skills.mp.search.description"))
     .option("--category <c>", t("skills.mp.search.category"))
     .option("--tag <t>", t("skills.mp.search.tag"))
-    .option("--limit <n>", t("skills.mp.search.limit"), parseInt, 30)
+    .option("--limit <n>", t("skills.mp.search.limit"), parsePositiveInt, 30)
     .option("--sort <s>", t("skills.mp.search.sort"))
     .action(runMarketplaceSearch);
 
@@ -431,7 +431,7 @@ export function registerSkills(program) {
     .command("executions")
     .description(t("skills.executions.description"))
     .option("--skill <id>", t("skills.executions.skill"))
-    .option("--limit <n>", t("skills.executions.limit"), parseInt, 50)
+    .option("--limit <n>", t("skills.executions.limit"), parsePositiveInt, 50)
     .option("--status <s>", t("skills.executions.status"))
     .action(runSkillsExecutions);
 

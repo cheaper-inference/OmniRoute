@@ -1,10 +1,12 @@
 import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
 import { matchesSessionAffinityIdentity, sessionAffinityAccountIdentity } from "./accountIdentity";
+import { skipDuringVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { createHash } from "crypto";
 
 import { getDbInstance } from "../core";
 import type { SessionAccountAffinityRecord } from "./store";
 
+// A pin only prefers an account. During a VACUUM its writes are skipped and the request goes on.
 const NAMESPACE = "session_account_affinity";
 const CLEANUP_INTERVAL_MS = 5 * 60_000;
 
@@ -92,7 +94,7 @@ export function deleteSessionAccountAffinityIfValue(
   serializedValue: string
 ): boolean {
   if (!sessionKey || !provider || typeof serializedValue !== "string") return false;
-  return getDbInstance().transaction(() => {
+  const remove = getDbInstance().transaction(() => {
     const winner = stored(sessionKey, provider);
     if (!winner || winner.value !== serializedValue) return false;
     const result = getDbInstance()
@@ -103,7 +105,8 @@ export function deleteSessionAccountAffinityIfValue(
       if (key !== winner.key) deleteAffinityKey(key);
     }
     return true;
-  })();
+  });
+  return skipDuringVacuum(remove) ?? false;
 }
 
 export function getSessionAccountAffinity(
@@ -156,7 +159,7 @@ function persistSessionAccountAffinity(
   provider: string,
   record: SessionAccountAffinityRecord
 ): void {
-  getDbInstance().transaction(() => {
+  const save = getDbInstance().transaction(() => {
     getDbInstance()
       .prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)")
       .run(
@@ -166,7 +169,8 @@ function persistSessionAccountAffinity(
       );
     if (canonicalKimiProvider(provider) === "kimi")
       deleteAffinityKey(affinityKey(sessionKey, "moonshot"));
-  })();
+  });
+  skipDuringVacuum(save);
 }
 
 export function touchSessionAccountAffinity(
@@ -193,7 +197,7 @@ export function touchSessionAccountAffinity(
 
 export function deleteSessionAccountAffinity(sessionKey: string, provider: string): void {
   if (!sessionKey || !provider) return;
-  for (const key of affinityKeys(sessionKey, provider)) deleteAffinityKey(key);
+  skipDuringVacuum(() => affinityKeys(sessionKey, provider).forEach(deleteAffinityKey));
 }
 
 /**

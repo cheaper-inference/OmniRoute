@@ -14,7 +14,15 @@
 import { getComboStepTarget, getComboStepWeight } from "@/lib/combos/steps";
 
 /** @type {Map<string, number>} Persistent round-robin counters per combo */
-const roundRobinCounters = new Map();
+const roundRobinCounters = new Map<string, number>();
+
+interface ComboInput {
+  id?: string;
+  name?: string;
+  strategy?: string;
+  models?: readonly unknown[] | null;
+  isActive?: boolean;
+}
 
 /**
  * Resolve which model to use from a combo based on its strategy.
@@ -24,7 +32,10 @@ const roundRobinCounters = new Map();
  * @returns {{ model: string, index: number }}
  * @throws {Error} If combo has no models
  */
-export function resolveComboModel(combo: any, context: any = {}) {
+export function resolveComboModel(
+  combo: ComboInput,
+  context: { modelUsageCounts?: Record<string, number> } = {}
+) {
   const models = combo.models || [];
   if (models.length === 0) {
     throw new Error(`Combo "${combo.name}" has no models configured`);
@@ -47,10 +58,7 @@ export function resolveComboModel(combo: any, context: any = {}) {
     case "round-robin": {
       // Persistent counter per combo for deterministic round-robin
       const comboKey = combo.id || combo.name || "default";
-      if (!roundRobinCounters.has(comboKey)) {
-        roundRobinCounters.set(comboKey, 0);
-      }
-      const counter = roundRobinCounters.get(comboKey);
+      const counter = roundRobinCounters.get(comboKey) ?? 0;
       const index = counter % normalized.length;
       roundRobinCounters.set(comboKey, counter + 1);
       return { model: normalized[index].model, index };
@@ -98,7 +106,7 @@ export function resolveComboModel(combo: any, context: any = {}) {
  * @param {number} primaryIndex - Index of the primary model
  * @returns {string[]} Remaining models in order
  */
-export function getComboFallbacks(combo, primaryIndex) {
+export function getComboFallbacks(combo: ComboInput, primaryIndex: number) {
   const models = (combo.models || [])
     .map((entry) => getComboStepTarget(entry))
     .filter((entry): entry is string => !!entry);

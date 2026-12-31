@@ -22,6 +22,7 @@ import {
   buildUnifiedSource,
   buildPresetUnifiedSource,
 } from "../../src/lib/db/usageAnalytics/sources.ts";
+import * as host from "../../src/lib/db/usageAnalytics.ts";
 
 // ── 1. buildUnifiedSource — pure branching ───────────────────────────────────
 
@@ -35,12 +36,11 @@ describe("usageAnalytics/sources — buildUnifiedSource", () => {
       apiKeyParams: {},
     });
     assert.ok(typeof unifiedSource === "string" && unifiedSource.length > 0);
-    // needsAggregated = (sinceDate < rawCutoffDate) && !apiKeyWhere => true
     assert.ok(
       unifiedSource.includes("daily_usage_summary"),
       "aggregated leg must be present when the window predates the raw cutoff"
     );
-    assert.equal(unifiedParams.rawCutoff, "2024-06-15");
+    assert.equal(unifiedParams.since, "2024-06-01T00:00:00.000Z");
     assert.equal(unifiedParams.rawCutoffDate, "2024-06-15");
     // Regression: unified source must surface a `requests` column in both legs
     // so COUNT(*)→SUM(requests) counts actual requests, not row count.
@@ -59,7 +59,6 @@ describe("usageAnalytics/sources — buildUnifiedSource", () => {
       apiKeyWhere: "(api_key_id IN (@apiKey0))",
       apiKeyParams: { apiKey0: "k1" },
     });
-    // needsAggregated = ... && !apiKeyWhere => false
     assert.ok(
       !unifiedSource.includes("daily_usage_summary"),
       "aggregated leg must be absent once an api-key filter scopes the query to raw rows"
@@ -69,7 +68,7 @@ describe("usageAnalytics/sources — buildUnifiedSource", () => {
       unifiedSource.includes("1 as requests"),
       "raw-only fallback must surface requests column"
     );
-    assert.equal(unifiedParams.rawCutoff, undefined);
+    assert.equal(unifiedParams.rawCutoffDate, undefined);
     assert.equal(unifiedParams.since, "2024-06-01T00:00:00.000Z");
     assert.equal(unifiedParams.apiKey0, "k1");
   });
@@ -89,8 +88,6 @@ describe("usageAnalytics/sources — buildUnifiedSource", () => {
 });
 
 // ── 2. usageAnalytics.ts — full public API surface preserved ─────────────────
-
-const host = await import("../../src/lib/db/usageAnalytics.ts");
 
 describe("usageAnalytics.ts public API surface", () => {
   // the 22 runtime functions (the 17 row/param interfaces are type-only and

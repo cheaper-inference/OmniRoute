@@ -1,0 +1,1 @@
+- **fix(combo):** Custom OpenAI-compatible nodes now fail over when the destination host is unreachable (`EHOSTUNREACH`) before a request is sent, including streaming requests. ([#24768](https://github.com/cheaper-inference/OmniRoute/pull/24768)) — thanks @martinbalfanz

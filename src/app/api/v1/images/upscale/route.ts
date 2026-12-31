@@ -21,7 +21,7 @@ import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { v1ImageUpscaleSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
-import { resolveProxyForConnection } from "@/lib/db/settings";
+import { safeResolveProxy } from "@/sse/handlers/chatHelpers";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { calculateModalCost } from "@/lib/usage/costCalculator";
@@ -267,17 +267,6 @@ async function postHandler(request: Request) {
     ...(creds.providerSpecificData ? { providerSpecificData: creds.providerSpecificData } : {}),
   };
 
-  let proxyInfo: { proxy?: unknown } | null = null;
-  if (creds.connectionId) {
-    try {
-      proxyInfo = (await resolveProxyForConnection(creds.connectionId)) as {
-        proxy?: unknown;
-      } | null;
-    } catch {
-      log.debug("PROXY", `Failed to resolve proxy for upscale provider: ${provider}`);
-    }
-  }
-
   const endpoint = "/v1/images/upscale";
   const identity = {
     apiKeyId: policy.apiKeyInfo?.id ?? null,
@@ -289,8 +278,10 @@ async function postHandler(request: Request) {
 
   const { result, mediaWrites } = await trackMediaWrites(identity, endpoint, () =>
     creds.connectionId
-      ? runWithProxyContext((proxyInfo?.proxy as never) || null, runUpscale).catch(
-          (err: { statusCode?: number; message?: string }) => ({
+      ? // Same proxy rule as chat: a lookup that fails ends the call, it never goes out direct.
+        safeResolveProxy(creds.connectionId)
+          .then((info) => runWithProxyContext((info?.proxy as never) || null, runUpscale))
+          .catch((err: { statusCode?: number; message?: string }) => ({
             success: false,
             status: err.statusCode || 500,
             // Hard Rule #12 (#15159 wave 1.2): sanitize where the raw value is
@@ -299,8 +290,7 @@ async function postHandler(request: Request) {
             // without this the site stayed frozen in KNOWN_MISSING_ERROR_HELPER
             // while the route hand-serialized the payload via new Response().
             error: sanitizeErrorMessage(err.message),
-          })
-        )
+          }))
       : runUpscale()
   );
 

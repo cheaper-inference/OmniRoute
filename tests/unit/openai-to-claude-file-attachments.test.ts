@@ -68,3 +68,32 @@ test("openaiToClaudeRequest skips a video file block (Claude has no native video
     "the accompanying text part must still be forwarded"
   );
 });
+
+test("openaiToClaudeRequest maps a text file block to a Claude text document block", () => {
+  const csv = "name,price\nbolt,3 €\n";
+  const blocks = userBlocks("claude-sonnet-4", [
+    { type: "text", text: "sum the prices" },
+    {
+      type: "file",
+      file: {
+        filename: "stock.csv",
+        file_data: `data:text/csv;base64,${Buffer.from(csv).toString("base64")}`,
+      },
+    },
+  ]);
+  const doc = blocks.find((b) => b.type === "document");
+  assert.ok(doc, "a text file must not be dropped");
+  assert.deepEqual(doc.source, { type: "text", media_type: "text/plain", data: csv });
+  assert.equal(doc.title, "stock.csv");
+});
+
+test("openaiToClaudeRequest sends no document block for a blank text file", () => {
+  const blocks = userBlocks("claude-sonnet-4", [
+    { type: "text", text: "read this" },
+    { type: "file", file: { filename: "a.txt", file_data: "data:text/plain;base64,CiAK" } },
+  ]);
+  assert.equal(
+    blocks.some((b) => b.type === "document"),
+    false
+  );
+});

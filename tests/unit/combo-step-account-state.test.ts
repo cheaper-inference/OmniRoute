@@ -8,6 +8,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  countComboStepAllowedAccounts,
   findComboStepConnectionLabel,
   formatComboStepAccountLabel,
   listLiveConnectionIds,
@@ -141,6 +142,44 @@ describe("formatComboStepAccountLabel", () => {
 
   it("keeps the dynamic wording for unpinned steps", () => {
     assert.equal(formatComboStepAccountLabel("dynamic", {}), "dynamic account");
+    assert.equal(formatComboStepAccountLabel("dynamic", { allowedCount: 0 }), "dynamic account");
+  });
+
+  it("says how many accounts a restricted dynamic step accepts", () => {
+    assert.equal(formatComboStepAccountLabel("dynamic", { allowedCount: 1 }), "dynamic (1 acct)");
+    assert.equal(formatComboStepAccountLabel("dynamic", { allowedCount: 2 }), "dynamic (2 accts)");
+  });
+});
+
+describe("countComboStepAllowedAccounts", () => {
+  it("counts nothing for a step without a restriction", () => {
+    assert.equal(countComboStepAllowedAccounts(null, LIVE), 0);
+    assert.equal(countComboStepAllowedAccounts({}, LIVE), 0);
+    assert.equal(countComboStepAllowedAccounts({ allowedConnectionIds: [] }, null), 0);
+    assert.equal(countComboStepAllowedAccounts({ allowedConnectionIds: [null, " ", 42] }, LIVE), 0);
+  });
+
+  it("leaves removed accounts out once the provider's list is known", () => {
+    const step = { allowedConnectionIds: ["11111111-aaaa", "deadbeef-cccc", " 22222222-bbbb "] };
+    assert.equal(countComboStepAllowedAccounts(step, LIVE), 2);
+    assert.equal(countComboStepAllowedAccounts(step, []), 0);
+  });
+
+  it("counts the distinct saved ids while the provider's list is unknown", () => {
+    const step = { allowedConnectionIds: ["11111111-aaaa", "11111111-aaaa", "22222222-bbbb"] };
+    assert.equal(countComboStepAllowedAccounts(step, null), 2);
+  });
+
+  it("counts each fingerprint that a row id in the restriction covers", () => {
+    const expanded = ["11111111-aaaa|fp|one", "11111111-aaaa|fp|two", "22222222-bbbb"];
+    assert.equal(
+      countComboStepAllowedAccounts({ allowedConnectionIds: ["11111111-aaaa"] }, expanded),
+      2
+    );
+    assert.equal(
+      countComboStepAllowedAccounts({ allowedConnectionIds: ["11111111-aaaa|fp|two"] }, expanded),
+      1
+    );
   });
 });
 

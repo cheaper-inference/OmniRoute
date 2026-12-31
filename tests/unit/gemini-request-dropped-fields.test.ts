@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 
 import { geminiToOpenAIRequest } from "../../open-sse/translator/request/gemini-to-openai.ts";
 import { antigravityToOpenAIRequest } from "../../open-sse/translator/request/antigravity-to-openai.ts";
+import { translateRequest } from "../../open-sse/translator/index.ts";
+import {
+  DEFAULT_THINKING_CONFIG,
+  setThinkingBudgetConfig,
+} from "../../open-sse/services/thinkingBudget.ts";
 
 // Raw Gemini bodies reach both translators. These fields used to be dropped without a trace.
 type Body = Record<string, unknown>;
@@ -32,6 +37,17 @@ for (const [name, translate] of translators) {
       ),
       false
     );
+  });
+
+  test(`${name}: thinkingConfig becomes reasoning_effort`, () => {
+    const effort = (thinkingConfig: Body) =>
+      translate({ contents: [user], generationConfig: { thinkingConfig } }).reasoning_effort;
+    assert.equal(effort({ thinkingLevel: "HIGH" }), "high");
+    assert.equal(effort({ thinkingLevel: "minimal" }), "low");
+    assert.equal(effort({ thinkingLevel: "low", thinkingBudget: 20000 }), "low");
+    assert.equal(effort({ thinkingBudget: 20000 }), "high");
+    assert.equal(effort({ thinkingBudget: -1 }), undefined);
+    assert.equal(effort({ includeThoughts: true }), undefined);
   });
 
   test(`${name}: toolConfig mode becomes tool_choice`, () => {
@@ -81,6 +97,30 @@ for (const [name, translate] of translators) {
     assert.equal(translate(body).tool_choice, undefined);
   });
 }
+
+test("gemini: the whole request pipeline keeps the thinking level", () => {
+  const effort = (thinkingConfig: Body, key = "thinkingConfig") => {
+    const body = {
+      model: "gpt-5",
+      contents: [user],
+      generationConfig: { [key]: thinkingConfig },
+    };
+    return (translateRequest("gemini", "openai", "gpt-5", body, false, null, "openai") as Body)
+      .reasoning_effort;
+  };
+  for (const level of ["none", "low", "medium", "high"]) {
+    assert.equal(effort({ thinkingLevel: level }), level);
+    assert.equal(effort({ thinkingLevel: level }, "thinking_config"), level);
+  }
+  try {
+    setThinkingBudgetConfig({ mode: "custom", customBudget: 1000 });
+    assert.equal(effort({ thinkingLevel: "high" }), "low", "the operator's budget wins");
+    setThinkingBudgetConfig({ mode: "auto" });
+    assert.equal(effort({ thinkingLevel: "high" }), undefined);
+  } finally {
+    setThinkingBudgetConfig(DEFAULT_THINKING_CONFIG);
+  }
+});
 
 test("antigravity: an http(s) image, video or audio fileData URI reaches the OpenAI message", () => {
   const body = {

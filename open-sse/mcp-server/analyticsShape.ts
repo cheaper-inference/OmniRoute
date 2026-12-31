@@ -12,14 +12,17 @@
 
 type JsonRecord = Record<string, unknown>;
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
 }
 
 function asArray(value: unknown): JsonRecord[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is JsonRecord => asRecord(item) === item)
-    : [];
+  const rows: unknown[] = Array.isArray(value) ? value : [];
+  return rows.filter(isRecord);
 }
 
 function asNumber(value: unknown): number {

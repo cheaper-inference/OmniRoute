@@ -44,21 +44,20 @@ export function buildEngineDetailUpdate(
   const next = { ...asRecord(stored) };
   for (const [key, value] of Object.entries(edited)) {
     if (key === "enabled" || Object.is(value, saved[key])) continue;
-    if (isEmptyText(value)) {
+    // Empty numbers are omitted except for the Lite cap, where NaN becomes a null reset.
+    // Infinity stays visible to the schema or the Lite page's range guard.
+    const emptyNumber = typeof value === "number" && Number.isNaN(value);
+    const liteCap = engineId === "lite" && key === "maxToolLength";
+    if (isEmptyText(value) || (emptyNumber && !liteCap)) {
       delete next[key];
-    } else if (typeof value === "number" && Number.isNaN(value)) {
-      // An emptied number input is the only source of NaN: it means "not set" and leaves the
-      // body, except lite's cap, which the lite merge below maps to null to drop the stored cap.
-      // Overflow (Infinity) is a value, not an unset: it stays, and a non-lite schema rejects the
-      // wire-null it serializes to. lite's cap null IS the clear sentinel, so only the page's cap
-      // range guard stops an overflow cap from silently clearing the stored cap.
-      if (engineId !== "lite" || key !== "maxToolLength") delete next[key];
-      else next[key] = value;
     } else {
       next[key] = value;
     }
   }
-  if (engineId !== "lite") return next;
+  return engineId === "lite" ? buildLiteUpdate(next) : next;
+}
+
+function buildLiteUpdate(next: FormValues): FormValues {
   // The lite settings schema accepts only these two fields. A cleared cap input holds NaN, and
   // null tells the server to drop the stored cap.
   const cap = next.maxToolLength;

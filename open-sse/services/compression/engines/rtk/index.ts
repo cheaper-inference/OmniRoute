@@ -500,6 +500,8 @@ export function processRtkText(text: string, options: RtkTextOptions = {}): RtkP
         maxChars: config.maxCharsPerResult,
         preserveHead: config.intensity === "aggressive" ? 16 : 24,
         preserveTail: config.intensity === "aggressive" ? 16 : 24,
+        // A limit of 0 only triggers the cut: it keeps the full head and tail.
+        fitSlicesToMaxLines: config.maxLinesPerResult > 0,
         priorityPatterns: [...defaultPriorityPatterns, ...filterPriorityPatterns],
       });
   if (truncated.truncated) {

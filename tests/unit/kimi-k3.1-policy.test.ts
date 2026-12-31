@@ -95,3 +95,13 @@ test("no layer keeps its own copy of the K3.1 matcher or alias table", () => {
     assert.match(source, /kimiK31\.ts/, `${rel} must import open-sse/utils/kimiK31.ts`);
   }
 });
+
+test("K3.1 ignores non-object containers but preserves explicit invalid efforts", () => {
+  for (const field of ["reasoning", "output_config", "thinking"]) {
+    for (const value of [null, false, "off", [{ effort: "none" }]]) {
+      assert.equal(isK31RejectionFinal("k3.1", { [field]: value }), false);
+      assert.equal(isK31RejectionFinal("k3.1", { [field]: { effort: value } }), true);
+    }
+    assert.equal(isK31RejectionFinal("k3.1", { [field]: { effort: undefined } }), false);
+  }
+});
