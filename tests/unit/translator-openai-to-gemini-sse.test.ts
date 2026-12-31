@@ -252,6 +252,65 @@ test("convertOpenAIResponseToGemini: maps cached and reasoning tokens to cachedC
 const USAGE_WITH_DETAILS =
   '{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15,"prompt_tokens_details":{"cached_tokens":3},"completion_tokens_details":{"reasoning_tokens":2}}';
 
+test("Gemini SSE: keep each choice's index and finish reason, with one usage total", async () => {
+  const choices = [
+    { index: 0, delta: { role: "assistant" } },
+    { index: 7, delta: { content: "red" }, finish_reason: "length" },
+    { delta: { content: "blue" }, finish_reason: "stop" },
+  ];
+  const upstream = makeOpenAISSEResponse([
+    `data: {"choices":${JSON.stringify(choices)},"usage":${USAGE_WITH_DETAILS}}`,
+    `data: {"choices":[],"usage":${USAGE_WITH_DETAILS}}`,
+    "data: [DONE]",
+  ]);
+  const events = await readGeminiSSE(transformOpenAISSEToGeminiSSE(upstream, "m"));
+  assert.equal(events.length, 1);
+  assert.deepEqual(events[0].candidates, [
+    { index: 7, content: { role: "model", parts: [{ text: "red" }] }, finishReason: "MAX_TOKENS" },
+    { index: 2, content: { role: "model", parts: [{ text: "blue" }] }, finishReason: "STOP" },
+  ]);
+  assert.partialDeepStrictEqual(events[0].usageMetadata, { totalTokenCount: 15 });
+});
+
+test("Gemini SSE: interleaved choices can both stream tool call zero and finish separately", async () => {
+  const fragment = (index: number, args: string, id?: string) => {
+    const call = { index: 0, id, function: { name: id ? "lookup" : undefined, arguments: args } };
+    return "data: " + JSON.stringify({ choices: [{ index, delta: { tool_calls: [call] } }] });
+  };
+  const upstream = makeOpenAISSEResponse([
+    fragment(0, '{"key":', "a"),
+    fragment(2, '{"key":', "b"),
+    fragment(2, '"blue"}'),
+    'data: {"choices":[{"index":2,"delta":{},"finish_reason":"tool_calls"}]}',
+    fragment(0, '"red"}'),
+    'data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}',
+  ]);
+  const events = await readGeminiSSE(transformOpenAISSEToGeminiSSE(upstream, "m"));
+  assert.equal(events.length, 2);
+  const expected = (index: number, id: string, key: string) => ({
+    index,
+    content: { parts: [{ functionCall: { id, name: "lookup", args: { key } } }] },
+    finishReason: "STOP",
+  });
+  assert.partialDeepStrictEqual(events[0].candidates, [expected(2, "b", "blue")]);
+  assert.partialDeepStrictEqual(events[1].candidates, [expected(0, "a", "red")]);
+});
+
+test("Gemini SSE: tool fragments across choices share the stream's retained size limit", async (t) => {
+  const previous = process.env.OMNIROUTE_MAX_STREAM_RETAINED_BYTES;
+  t.after(() => {
+    if (previous === undefined) delete process.env.OMNIROUTE_MAX_STREAM_RETAINED_BYTES;
+    else process.env.OMNIROUTE_MAX_STREAM_RETAINED_BYTES = previous;
+  });
+  process.env.OMNIROUTE_MAX_STREAM_RETAINED_BYTES = "6";
+  const delta = { tool_calls: [{ index: 0, function: { name: "read", arguments: "{}" } }] };
+  const choices = [0, 1].map((index) => ({ index, delta, finish_reason: "tool_calls" }));
+  const upstream = makeOpenAISSEResponse(["data: " + JSON.stringify({ choices })]);
+  const events = await readGeminiSSE(transformOpenAISSEToGeminiSSE(upstream, "m"));
+  assert.equal(events.length, 1);
+  assert.partialDeepStrictEqual(events[0].error, { code: "invalid_sse_payload" });
+});
+
 test("transformOpenAISSEToGeminiSSE: forwards a trailing usage-only chunk (choices: []) as usageMetadata", async () => {
   const upstream = makeOpenAISSEResponse([
     'data: {"choices":[{"delta":{"content":"Hi"},"finish_reason":null}]}',
