@@ -12,9 +12,9 @@
 //
 // Incident record: 8 contributor commits reached release/v3.8.51 with such trailers through squash
 // merges that copied the PR commit bodies (#14436). This gate runs:
-//   • in CI on every PR commit of the range base..head plus the PR title/body — inside the
-//     quality.yml fast-gates loop for PR→release/** (reads the event payload) and as a lint step
-//     in ci.yml for PR→main;
+//   • in CI on every PR commit of the range base..head plus the PR title/body — in the
+//     quality.yml merge-integrity job for non-draft PRs (including docs-only diffs) and as a
+//     lint step in ci.yml;
 //   • locally as the husky `commit-msg` hook on the message being committed.
 //
 // Usage:
@@ -81,15 +81,31 @@ const DEPENDABOT_TRAILER_RE =
 
 /** Footers / trailers that advertise AI generation. */
 const AI_FOOTER_RE =
-  /(generated (?:with|by)\s+\[?(?:claude|chatgpt|gpt|copilot|codex|gemini|cursor|devin|aider|windsurf|an? ai)|made with (?:claude|chatgpt|gpt|copilot|codex|gemini|cursor|devin|aider|windsurf)|🤖 generated with|^\s*claude-session:|^\s*codex-session:|^\s*(?:ai|llm)-generated\s*:)/i;
+  /(generated (?:with|by)\s+\[?(?:claude|chatgpt|gpt|copilot|codex|gemini|cursor|devin|aider|windsurf|an? ai)|🤖 generated with|^\s*claude-session:|^\s*codex-session:|^\s*(?:ai|llm)-generated\s*:)/i;
+/**
+ * "Made with <tool>" is attribution only when the tool is the object of the phrase,
+ * not when a technical term follows it ("table made with cursor pagination").
+ */
+const AI_MADE_WITH_RE =
+  /\bmade\s+with\s+(?:claude(?:\s+code)?|chatgpt|gpt|copilot|codex|gemini|cursor(?:\s+(?:ai|editor|ide))?|devin|aider|windsurf)(?=\s*(?:$|[.,;:!?)\]]))/i;
+
+/** `git commit -v` appends a diff below this scissors line; it is not commit metadata. */
+const GIT_VERBOSE_SCISSORS_RE = /^#?\s*-{24} >8 -{24}$/;
+
+function stripGitVerboseScissors(text) {
+  const lines = text.split(/\r?\n/);
+  const scissors = lines.findIndex((line) => GIT_VERBOSE_SCISSORS_RE.test(line.trim()));
+  return scissors === -1 ? text : lines.slice(0, scissors).join("\n");
+}
 
 /**
  * Return the offending lines of one message (empty array = clean).
  * Exported for the unit test; pure function of the text.
  */
-export function findAiAttribution(text) {
+export function findAiAttribution(text, { stripGitVerboseScissors: stripScissors = false } = {}) {
   const hits = [];
-  for (const raw of text.split(/\r?\n/)) {
+  const scanText = stripScissors ? stripGitVerboseScissors(text) : text;
+  for (const raw of scanText.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
     const trailer = line.match(
@@ -105,7 +121,7 @@ export function findAiAttribution(text) {
         continue;
       }
     }
-    if (AI_FOOTER_RE.test(line)) hits.push(line);
+    if (AI_FOOTER_RE.test(line) || AI_MADE_WITH_RE.test(line)) hits.push(line);
   }
   return hits;
 }
@@ -212,7 +228,12 @@ export function main(argv = process.argv.slice(2)) {
       );
   }
   if (a.messageFile)
-    report("commit message", findAiAttribution(fs.readFileSync(a.messageFile, "utf8")));
+    report(
+      "commit message",
+      findAiAttribution(fs.readFileSync(a.messageFile, "utf8"), {
+        stripGitVerboseScissors: true,
+      })
+    );
   if (a.prTitle) report("PR title", findAiAttribution(a.prTitle));
   if (a.prBodyFile && fs.existsSync(a.prBodyFile))
     report("PR body", findAiAttribution(fs.readFileSync(a.prBodyFile, "utf8")));

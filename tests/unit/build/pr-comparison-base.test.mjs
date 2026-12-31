@@ -227,3 +227,18 @@ test("CI invokes the event-aware AI gate instead of constructing a stale range",
   assert.equal(step.run, "npm run check:ai-attribution");
   assert.equal(step.env, undefined, "PR metadata comes from the verified event payload");
 });
+
+test("Quality merge-integrity invokes the event-aware AI gate on every pull request", () => {
+  const quality = readFileSync(
+    new URL("../../../.github/workflows/quality.yml", import.meta.url),
+    "utf8"
+  );
+  const steps = load(quality).jobs["merge-integrity"].steps.filter((step) =>
+    step.name?.startsWith("AI attribution in commit / PR metadata")
+  );
+  assert.equal(steps.length, 1, "exactly one merge-integrity attribution step");
+  const [step] = steps;
+  assert.equal(step.if, "${{ github.event_name == 'pull_request' }}");
+  assert.equal(step.run, "npm run check:ai-attribution");
+  assert.equal(step.env, undefined, "PR metadata comes from the verified event payload");
+});

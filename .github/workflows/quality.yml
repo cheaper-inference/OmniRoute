@@ -559,6 +559,11 @@ jobs:
         env:
           CHANGELOG_BASE_REF: ${{ steps.candidate.outputs.BASE_SHA }}
         run: npm run check:changelog-integrity
+      # This job runs on docs-only PRs too, unlike the code-classified lint bags. The full clone
+      # above lets the event-aware gate verify the PR comparison and scan the contributor range.
+      - name: AI attribution in commit / PR metadata (Hard Rule #16)
+        if: ${{ github.event_name == 'pull_request' }}
+        run: npm run check:ai-attribution
       # Not on an omni-queue candidate: its depth-1 checkout resolves no merge base, so the gate
       # would SKIP. ci.yml Lint runs this same command on every candidate push, with the full clone.
       - name: Agent-skills generator sync (SKILL.md gerado ≡ catálogo)

@@ -46,6 +46,8 @@ test("findAiAttribution: keeps human co-authors, product names in prose, and ord
     "Adds the Copilot chat catalog from the account's live listing.",
     "Refs #14436 — the gate that rejects `Co-Authored-By: Claude …` in commit metadata",
     "Signed-off-by: Jane Doe <jane@example.com>",
+    "feat(ui): table made with cursor pagination",
+    "docs: explain cursor pagination in the connections table",
   ];
   assert.deepEqual(findAiAttribution(clean.join("\n")), []);
 });
@@ -249,4 +251,27 @@ test("findAiAttribution: exempts the Signed-off-by Dependabot writes on its own 
   ]) {
     assert.deepEqual(findAiAttribution(`subject\n\n${c}\n`), [c], c);
   }
+});
+
+test("findAiAttribution: git commit --verbose scissors discard the diff, not earlier trailers", () => {
+  const scissors = "# ------------------------ >8 ------------------------";
+  const trailer = "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>";
+  const cleanBefore = [
+    "feat: clean change",
+    "",
+    "Co-authored-by: Jane Doe <jane@example.com>",
+    scissors,
+    trailer,
+    "diff --git a/x b/x",
+  ].join("\n");
+  assert.deepEqual(findAiAttribution(cleanBefore, { stripGitVerboseScissors: true }), []);
+  // Only the commit-msg hook may discard the verbose diff. If scissors survive into
+  // committed/PR metadata, everything after them is still metadata and must be scanned.
+  assert.deepEqual(findAiAttribution(cleanBefore), [trailer]);
+
+  const taintedBefore = ["feat: tainted change", "", trailer, scissors, "diff --git a/x b/x"].join(
+    "\n"
+  );
+  assert.deepEqual(findAiAttribution(taintedBefore, { stripGitVerboseScissors: true }), [trailer]);
+  assert.deepEqual(findAiAttribution(taintedBefore), [trailer]);
 });
