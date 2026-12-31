@@ -301,6 +301,70 @@ describe("Provider service catalog", () => {
     }
   );
 
+  it.each([false, true])(
+    "matches a synced OCR root with its alias prefix (nested: %s)",
+    async (nested) => {
+      const root = "ali/fixture-ocr";
+      const qualifiedId = nested ? `alibaba/${root}` : root;
+      const target = nested ? root : "fixture-ocr";
+      let hidden = false;
+      const patches: unknown[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string, init?: RequestInit) => {
+          if (init?.method === "PATCH") {
+            const patch = JSON.parse(String(init.body));
+            patches.push(patch);
+            hidden = patch.isHidden;
+            return Response.json({});
+          }
+          if (url.includes("includeHidden")) {
+            const row = (id: string, modelId: string, hidden: boolean) => ({
+              id,
+              type: "ocr",
+              hidden,
+              visibility: { modality: "ocr", targets: [{ provider: "alibaba", modelId }] },
+            });
+            const models = [row(qualifiedId, target, hidden)];
+            if (nested) models.unshift(row(root, "fixture-ocr", false));
+            return Response.json({ catalog: { alibaba: { models } } });
+          }
+          // A scoped read can still have the old row when management reports it hidden.
+          return Response.json({
+            data: [{ id: root, qualifiedId, owned_by: "alibaba", type: "ocr" }],
+          });
+        })
+      );
+      await act(async () => {
+        render(
+          props({
+            providerId: "alibaba",
+            providerAlias: "ali",
+            providerDisplayAlias: "ali",
+            providerStorageAlias: "alibaba",
+            connections: [{ provider: "alibaba" }],
+            models: [],
+          })
+        );
+      });
+      for (const action of ["hide", "show"]) {
+        const button = document.querySelector<HTMLButtonElement>(
+          `button[aria-label="${action}Model ${qualifiedId}"]`
+        );
+        expect(button).not.toBeNull();
+        expect(document.querySelectorAll("section code")).toHaveLength(1);
+        await act(async () => button!.click());
+      }
+      expect(patches).toEqual(
+        [true, false].map((isHidden) => ({
+          isHidden,
+          modality: "ocr",
+          modelIds: [target],
+        }))
+      );
+    }
+  );
+
   it("restores one video row across the canonical and registered alias prefixes", async () => {
     const id = "happyhorse-1.1-i2v";
     const models = ["alibaba", "ali"].map((provider) => ({

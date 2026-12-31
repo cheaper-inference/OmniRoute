@@ -33,14 +33,14 @@ function indexVisibility(
     PROVIDER_ID_TO_ALIAS[provider],
     getVideoProvider(provider)?.alias,
   ]);
+  function bareId(value: string, owner?: string) {
+    const slash = value.indexOf("/");
+    const prefix = value.slice(0, slash);
+    return slash > 0 && (prefix === owner || prefixes.has(prefix)) ? value.slice(slash + 1) : value;
+  }
   const index = new Map<string, { id: string; row: CatalogModelRow }>();
   for (const row of rows) {
-    const slash = row.id.indexOf("/");
-    const prefix = row.id.slice(0, slash);
-    const id =
-      slash > 0 && (prefix === row.providerId || prefixes.has(prefix))
-        ? row.id.slice(slash + 1)
-        : row.id;
+    const id = bareId(row.id, row.providerId);
     const key = `${serviceKind(row)}:${id}`;
     const previous = index.get(key)?.row;
     if (!previous || (previous.hidden && !row.hidden)) {
@@ -56,22 +56,28 @@ function indexVisibility(
       index.set(key, { id, row: { ...previous, visibility: { ...previous.visibility, targets } } });
     }
   }
-  return index;
+  return { index, bareId };
 }
 
 // Management metadata may restore a hidden row, but never supply a visible
 // model missing from the provider-scoped catalog or turn a service into chat.
 function mergeVisibility(
   models: ProviderModel[],
-  byValue: ReturnType<typeof indexVisibility>
+  { index, bareId }: ReturnType<typeof indexVisibility>
 ): ManagedService[] {
   const result: ManagedService[] = models.map((model) => {
-    const key = `${serviceKind(model)}:${model.id}`;
-    const management = byValue.get(key)?.row;
-    byValue.delete(key);
-    return management ? { ...model, management } : model;
+    // Prefer a literal nested ID. A synced root may still carry its own
+    // provider prefix, even when its qualified listing uses just one copy.
+    const kind = serviceKind(model);
+    const exact = `${kind}:${model.id}`;
+    const key = index.has(exact) ? exact : `${kind}:${bareId(model.id, model.owned_by)}`;
+    const match = index.get(key);
+    if (!match) return model;
+    index.delete(key);
+    const id = model.qualifiedId === model.id ? match.id : model.id;
+    return { ...model, id, management: match.row };
   });
-  for (const { id, row } of byValue.values()) {
+  for (const { id, row } of index.values()) {
     if (!row.hidden) continue;
     result.push({
       id,
