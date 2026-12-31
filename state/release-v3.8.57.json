@@ -74,7 +74,7 @@
         "labeledAt": "2026-12-31T15:31:58Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-31T15:44:22.123Z",
     "attempts": 0,
     "bisect": null,
@@ -176,7 +176,8 @@
         "Gate / CI",
         "Unit Tests (16/16)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -263,23 +264,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T22:56:30.030Z",
-      "type": "checks-green",
-      "batchId": "b254",
-      "prs": [
-        25024,
-        24948,
-        25099,
-        25096,
-        24985,
-        25098,
-        25039,
-        25103
-      ],
-      "sha": "ef185c4ae3d592fabb9f2fb03e386805bedb3291",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52857328849"
-    },
     {
       "at": "2026-12-30T22:57:25.161Z",
       "type": "land-blessed",
@@ -3897,9 +3881,33 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52997670757"
+    },
+    {
+      "at": "2026-12-31T16:42:31.877Z",
+      "type": "checks-green",
+      "batchId": "b304",
+      "prs": [
+        25021,
+        25023,
+        25026,
+        25029,
+        25031,
+        25032,
+        25033,
+        25034,
+        24797
+      ],
+      "sha": "557f87ae7682ad3e45ea3709f13bdc445537dcdb",
+      "detail": "green after re-running Gate / CI, Unit Tests (16/16) (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53001697921"
     }
   ],
-  "updatedAt": "2026-12-31T16:16:55.636Z",
+  "updatedAt": "2026-12-31T16:43:17.828Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -4150,5 +4158,9 @@
       "startedAt": "2026-12-31T16:16:48.757Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-31T16:43:17.827Z"
+  }
 }
