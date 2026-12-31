@@ -156,6 +156,22 @@ test("a string input that the call log cut is not continued from the partial cop
   assert.deepEqual(sent, []);
 });
 
+test("a string input cut to less than the length of the mark is not continued either", async () => {
+  const previous = process.env.CHAT_LOG_TEXT_LIMIT;
+  try {
+    // 24 keeps "\n[...truncated 69976 cha", 10 keeps "\n[...trunc" and 1 keeps only the line break.
+    for (const limit of ["24", "10", "1"]) {
+      process.env.CHAT_LOG_TEXT_LIMIT = limit;
+      const { status, sent } = await continueLogged({ body: { input: "x".repeat(70_000) } });
+      assert.equal(status, 400, `limit ${limit}`);
+      assert.deepEqual(sent, [], `limit ${limit}`);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.CHAT_LOG_TEXT_LIMIT;
+    else process.env.CHAT_LOG_TEXT_LIMIT = previous;
+  }
+});
+
 test("the opt-in continuation store continues a long string input in full", async () => {
   process.env.RESPONSES_CONTINUATION_STORE_ENABLED = "true";
   try {
