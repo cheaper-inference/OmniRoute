@@ -58,6 +58,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "budget_allowance_exceeded",
   "budget_exceeded",
   "budget_pool_exceeded",
+  "budget_unavailable",
   "budget_unpriced_usage",
   "capability_mismatch",
   "cf_mitigated_challenge",

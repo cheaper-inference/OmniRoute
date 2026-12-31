@@ -1012,6 +1012,41 @@ test("H3 blocks a dead proxy pool before claiming or billing unless bypassed", a
   assert.deepEqual(seen, [null, "https://active-relay.test", null]);
 });
 
+test("H3 re-check refuses a budget store failure before claiming or billing", async (t) => {
+  const { upsertBudgetRule } = await import("../../src/lib/db/budgetRules.ts");
+  const { sqliteBudgetCounterStore } = await import("../../src/lib/db/budgetCounters.ts");
+  const caller = await h.seedApiKey({ noLog: true, allowedConnections: [cnId] });
+  upsertBudgetRule(
+    { scopeType: "key", scopeId: caller.id, kind: "per_member", period: "monthly", amountUsd: 10 },
+    null
+  );
+  const previous = process.env.BUDGET_RULES_ERROR_POLICY;
+  process.env.BUDGET_RULES_ERROR_POLICY = "fail_closed";
+  t.after(() => {
+    if (previous === undefined) delete process.env.BUDGET_RULES_ERROR_POLICY;
+    else process.env.BUDGET_RULES_ERROR_POLICY = previous;
+  });
+  const read = sqliteBudgetCounterStore.read.bind(sqliteBudgetCounterStore);
+  let reads = 0;
+  t.mock.method(sqliteBudgetCounterStore, "read", (counter: Parameters<typeof read>[0]) => {
+    if (counter.subjectId === caller.id && ++reads > 1) {
+      throw new Error("synthetic private store detail");
+    }
+    return read(counter);
+  });
+  const claims = h3Claims();
+  const receiptCount = receipts().length;
+  const response = await post({ model: cn, prompt }, "images/generations", caller.key);
+  assert.equal(reads, 2, "the route preflight passed and the H3 re-check failed");
+  assert.equal(response.status, 503);
+  const payload = await response.json();
+  assert.equal(payload.error.code, "budget_unavailable");
+  assert.doesNotMatch(payload.error.message, /private store detail/);
+  assert.equal(requests.length, 0);
+  assert.deepEqual(h3Claims(), claims);
+  assert.equal(receipts().length, receiptCount);
+});
+
 test("a failed edit combo lookup cannot fall through to a paid H3 request", async (t) => {
   const { routingConfigRepositories } =
     await import("../../src/lib/db/repositories/routingConfigRepositories.ts");
