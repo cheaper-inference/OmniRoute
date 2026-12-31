@@ -278,6 +278,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/playground/simulate-route/route.ts": 1,
     "src/app/api/provider-nodes/[id]/route.ts": 1,
     "src/app/api/providers/[id]/chatgpt-web-codex-doctor/route.ts": 1,
+    // #25132: a manual Cursor renewal counts the Cursor connections, because a single one keeps
+    // following the login on this host. The list is only counted: no selection or dispatch (class C).
+    "src/app/api/providers/[id]/refresh-cursor/route.ts": 1,
     "src/app/api/providers/[id]/refresh-token/route.ts": 1,
     // #15130 / #21499: the connection test re-reads the row uncached before/during/after
     // the probe so an operator disable, ban, or active exclusive lease is honored — state
@@ -425,6 +428,8 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // token. A state read, not connection selection or dispatch, class C (4 -> 5).
     "src/lib/tokenHealthCheck.ts": 5,
     "src/lib/tokenHealthCheckCopilot.ts": 1,
+    // #25132: the scheduled Cursor renewal counts the connections the same way (class C).
+    "src/lib/tokenHealthCheckCursor.ts": 1,
     // Selective provider-account transfer: one read of every connection to build the
     // catalog, the export selection and the import match set. Read-only state, no dispatch.
     "src/lib/transfer/providerTransfer.ts": 1,
