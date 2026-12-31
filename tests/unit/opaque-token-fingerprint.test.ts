@@ -8,6 +8,7 @@ import { opaqueTokenFingerprint } from "../../open-sse/utils/opaqueTokenFingerpr
 import { hashClaudeCredential } from "../../open-sse/services/claudeUsageCooldown.ts";
 import { scopeHandoffSessionId } from "../../open-sse/services/combo/handoffSessionScope.ts";
 import { stableSessionUuid } from "../../open-sse/utils/stableSessionUuid.ts";
+import { applyMistralAffinity } from "../../open-sse/executors/default/mistralAffinity.ts";
 
 // Vectors computed once with node:crypto so the test never has to hash a
 // secret-looking value itself (which would re-create the CodeQL sink in tests/).
@@ -123,6 +124,10 @@ const MIGRATED_FILES = [
   "open-sse/services/combo/sessionStickiness.ts",
   // The short suffix of a namespaced tool name that exceeds the Chat length limit.
   "open-sse/translator/request/openai-responses/namespaceFlatten.ts",
+  // The confirmation code of `omniroute fork`: one of the hashed values is the launch API key.
+  "bin/cli/fork/git.ts",
+  // Mistral `x-affinity`: a fingerprint of the connection and the client's session id.
+  "open-sse/executors/default/mistralAffinity.ts",
 ];
 
 test("migrated call sites import the helper instead of hashing inline", () => {
@@ -146,6 +151,10 @@ test("fal idempotency keys and Codex auto-spend keys are derived through the hel
   const fal = readFileSync(path.join(root, "src/lib/db/fal.ts"), "utf8");
   assert.ok(fal.includes("opaqueTokenFingerprint(`${owner}:${idempotencyKey}`)"));
   assert.ok(!/createHash\("sha256"\)\.update\(`\$\{owner\}:\$\{idempotencyKey\}`\)/.test(fal));
+  // catalogCache.ts keeps createHmac for the credential digest; the permission digest moves.
+  const catalog = readFileSync(path.join(root, "src/app/api/v1/models/catalogCache.ts"), "utf8");
+  assert.ok(catalog.includes("perm-${opaqueTokenFingerprint("));
+  assert.ok(!/createHash\(/.test(catalog));
   const credits = readFileSync(path.join(root, "src/lib/usage/codexResetCredits.ts"), "utf8");
   assert.ok(!/createHash\(|createHmac\(/.test(credits));
   assert.ok(credits.includes("opaqueTokenFingerprint(`auto-spend:"));
@@ -166,6 +175,14 @@ test("the GLM and ZCode session UUID keeps the value it had before the helper", 
     ),
     "338e6e54-f488-48c6-a0bc-09998e1c2f7f"
   );
+});
+
+test("the Mistral x-affinity keeps the value it had before the helper", () => {
+  // Computed with the inline sha256 the file used before: a new value would lose the cached prefix
+  // of every open conversation.
+  const headers: Record<string, string> = {};
+  applyMistralAffinity(headers, { "x-session-id": "sess-fixture-1" }, { messages: [] }, "conn-1");
+  assert.equal(headers["x-affinity"], "965bda755fe492d02209c2e5adcc7354");
 });
 
 test("Rosebud job ids go through the helper; only the artifact checksum keeps createHash", () => {

@@ -192,6 +192,24 @@ describe("sampleResourceSignals", () => {
     assert.equal(signals.psi?.psiSource, "cgroup");
   });
 
+  it("keeps cgroup pressure when the host pressure read rejects", async () => {
+    const signals = await sampleResourceSignals({
+      fs: {
+        readText: async (filePath) => {
+          if (filePath === "/proc/pressure/memory") throw new Error("unavailable");
+          if (filePath === "/sys/fs/cgroup/memory.current") return "1024";
+          if (filePath === "/sys/fs/cgroup/memory.pressure") {
+            return "some avg10=2.50 avg60=1.00 avg300=0.10 total=9\nfull avg10=0.25 avg60=0.10 avg300=0.01 total=1\n";
+          }
+          return null;
+        },
+      },
+    });
+    assert.equal(signals.psi?.psiSource, "cgroup");
+    assert.equal(signals.psi?.someAvg10, 2.5);
+    assert.equal(signals.psi?.fullAvg10, 0.25);
+  });
+
   it("falls back to /proc/pressure/memory when the cgroup pressure file is absent", async () => {
     const fs = mapFs([
       ["/proc/self/cgroup", "0::/slice/service\n"],

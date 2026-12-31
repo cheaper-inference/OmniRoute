@@ -74,6 +74,16 @@ test("exports a snapshot as newline-delimited log records", async (t) => {
   );
 });
 
+test("replaces a previous export with only matching snapshot records", async (t) => {
+  const { dataDir } = prepare(t, Response.json(rows));
+  const filename = join(dataDir, "filtered.ndjson");
+  writeFileSync(filename, "old export\n", "utf8");
+
+  assert.equal(await runIsolatedLogsCommand({ export: filename, status: "5" }), 0);
+
+  assert.equal(readFileSync(filename, "utf8"), JSON.stringify(rows[1]) + "\n");
+});
+
 test("creates an empty export file for an empty snapshot", async (t) => {
   const { dataDir } = prepare(t, Response.json([]));
   const filename = join(dataDir, "empty.ndjson");

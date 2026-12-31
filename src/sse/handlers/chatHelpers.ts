@@ -12,6 +12,7 @@ import {
   withModalityBridgeResponseHeaders,
   type ModalityBridgeResponseHeaders,
 } from "@/lib/guardrails/modalityBridge/bridgeResponseHeaders";
+import { isOpencodeGoPlanLimitExemptForModel } from "@omniroute/open-sse/config/opencodeGoFreeModels.ts";
 import {
   clearAccountError,
   markAccountUnavailable,
@@ -27,8 +28,9 @@ import {
   prepareBuiltinAutoComboInputs,
 } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
 import * as log from "../utils/logger";
-import { updateProviderCredentials } from "../services/tokenRefresh";
+import { saveCredentialsForRequest } from "../services/tokenRefresh";
 import { detectFormatFromEndpoint } from "@omniroute/open-sse/services/provider.ts";
+import { noteUpstreamAnswer } from "./chat/claudeLimitHeaders.ts";
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat.ts";
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
@@ -97,11 +99,13 @@ import { resolveUseUpstream429BreakerHints } from "../../shared/utils/providerHi
 import { resolveProviderId } from "../../shared/constants/providers";
 import { classifyProviderProbeResult } from "./providerProbeClassification";
 import { markProviderProbeResponse } from "../../shared/utils/providerProbeResult";
+import { markLocalModelPolicyResponse } from "../../shared/utils/resolvedModelAccess";
 import {
   isAutoRequestResolvedCapabilitiesEnabled,
   isFeatureFlagEnabled,
 } from "../../shared/utils/featureFlags";
 
+import { isProxyPathFailure } from "./chatPredicates";
 import { noteProxyOutcome } from "./proxyOutcomeMemory";
 import { logProxyJournal } from "./proxyJournal";
 import type { AttemptJournalEntry } from "./proxyJournal";
@@ -477,8 +481,8 @@ export async function checkPipelineGates(
     failureThreshold: providerProfile.failureThreshold ?? providerProfile.circuitBreakerThreshold,
     degradationThreshold: providerProfile.degradationThreshold,
     resetTimeout: providerProfile.resetTimeoutMs ?? providerProfile.circuitBreakerReset,
-    // A local stream lifecycle error never reached the provider.
-    isFailure: (e) => !isLocalStreamLifecycleError(e),
+    // A local stream error or a dead proxy never reached the provider.
+    isFailure: (e) => !isProxyPathFailure(e) && !isLocalStreamLifecycleError(e),
     onStateChange: (name: string, from: string, to: string) =>
       log.info("CIRCUIT", `${name}: ${from} → ${to}`),
     ...(useHints429
@@ -604,6 +608,7 @@ export async function executeChatWithBreaker({
   comboStrategy,
   isCombo,
   isVirtualAutoCombo = false,
+  comboNoLog = false,
   comboStepId,
   comboExecutionKey,
   extendedContext,
@@ -614,6 +619,7 @@ export async function executeChatWithBreaker({
   providerProfile,
   cachedSettings,
   skipUpstreamRetry = false,
+  skipSameUrl429Retry = false,
   accountFailoverAvailable = false,
   trafficType = "production",
   correlationId = null,
@@ -705,10 +711,12 @@ export async function executeChatWithBreaker({
       comboStrategy,
       isCombo,
       isVirtualAutoCombo,
+      comboNoLog,
       comboStepId,
       comboExecutionKey,
       cachedSettings,
       skipUpstreamRetry,
+      skipSameUrl429Retry,
       accountFailoverAvailable,
       trafficType: normalizedTrafficType,
       correlationId,
@@ -736,7 +744,7 @@ export async function executeChatWithBreaker({
         // An in-pipeline account rotation rewrites refreshedCredentials: the tokens just
         // refreshed belong to that account, not to the one selected first.
         const servedId = refreshedCredentials?.connectionId || credentials.connectionId;
-        await updateProviderCredentials(
+        await saveCredentialsForRequest(
           servedId,
           {
             accessToken: newCreds.accessToken,
@@ -751,7 +759,16 @@ export async function executeChatWithBreaker({
             isActive: newCreds.isActive,
           },
           undefined,
-          provider
+          provider,
+          // A renewed ChatGPT Web login carries the stored login the request opened: the write
+          // applies only while the connection still holds it, in the same transaction.
+          newCreds.expectedApiKey !== undefined ||
+            newCreds.expectedProviderSpecificData !== undefined
+            ? {
+                expectedApiKey: newCreds.expectedApiKey,
+                expectedProviderSpecificData: newCreds.expectedProviderSpecificData,
+              }
+            : undefined
         );
       },
       onRequestSuccess: async () => {
@@ -766,7 +783,15 @@ export async function executeChatWithBreaker({
         if (served.connectionId) {
           clearRequestRejectedStreak(served.connectionId, model);
         }
-        await clearAccountError(served.connectionId, served);
+        const servedRateLimitedUntil =
+          typeof served.rateLimitedUntil === "string" ? Date.parse(served.rateLimitedUntil) : NaN;
+        const preserveOpencodeGoPlanLimit =
+          Number.isFinite(servedRateLimitedUntil) &&
+          servedRateLimitedUntil > Date.now() &&
+          isOpencodeGoPlanLimitExemptForModel(served, provider, model);
+        if (!preserveOpencodeGoPlanLimit) {
+          await clearAccountError(served.connectionId, served);
+        }
         await clearAntigravityVerificationUrl(
           provider,
           served.connectionId,
@@ -871,7 +896,11 @@ export async function executeChatWithBreaker({
         runWithProxyContext(proxyInfo?.proxy || null, () =>
           invokeChatCoreWithContext(persistentMeta, coreParams)
         )
-      ).then((result) => markCredentialRefreshRejected(result, credentialRefreshRejected));
+      ).then((result) => {
+        const connectionId = refreshedCredentials?.connectionId || credentials.connectionId;
+        noteUpstreamAnswer({ provider, connectionId, apiKeyInfo, isCombo }, result);
+        return markCredentialRefreshRejected(result, credentialRefreshRejected);
+      });
 
     const tlsTrackingIdentity = {
       provider,
@@ -1097,14 +1126,15 @@ export function handleNoCredentials(
       `[${provider}] ${count} connection(s) exist but are excluded by ` +
       `${describeConnectionRestriction(credentials.connectionRestrictionSources)} — review the connection routing constraints in the dashboard`;
     log.warn("AUTH", message);
-    // The refusal is decided here, before any upstream call — tagging the body
-    // with this public code lets the combo executor classify it request-scoped
-    // (REQUEST_SCOPED_UPSTREAM_ERROR_CODES, the quota_share_blocked #17132
-    // channel). A bare 403 feeds the global model lockout (403 is in
-    // modelLockoutSettings.errorCodes), so one request from a
-    // connection-restricted key parks the (provider, connection, model) lane
-    // for every OTHER key until the cooldown expires.
-    return errorResponse(HTTP_STATUS.FORBIDDEN, message, { code: "blocked_by_key_policy" });
+    // The refusal is decided here, before any upstream call. The code is for the
+    // caller; the local marker is what the combo executor trusts, because a
+    // provider can send the same code. An unmarked 403 feeds the global model
+    // lockout (403 is in modelLockoutSettings.errorCodes), so one request from a
+    // connection-restricted key would park the (provider, connection, model)
+    // lane for every OTHER key until the cooldown expires.
+    return markLocalModelPolicyResponse(
+      errorResponse(HTTP_STATUS.FORBIDDEN, message, { code: "blocked_by_key_policy" })
+    );
   }
   if (!excludeConnectionId) {
     // Ported from upstream decolua/9router#336 (Ibrahim Ryan): surface as 404

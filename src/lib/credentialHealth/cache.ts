@@ -8,6 +8,7 @@
  * Tracks testStatus, lastError, lastTested per connectionId with
  * configurable TTL. Auto-expiry on read for stale entries.
  */
+import { PLAN_NOT_ACCEPTED } from "@omniroute/open-sse/services/planHarnessRefusal.ts";
 import { redactSecrets } from "@/shared/utils/logRedaction";
 import { resolveRegisteredFeatureFlag } from "@/shared/utils/featureFlagResolverBridge";
 
@@ -95,6 +96,8 @@ export const INVALID_CREDENTIAL_DIAGNOSES: ReadonlySet<string> = new Set([
   "reauth_required",
   "account_deactivated",
   "auth_required",
+  // The key is good, but its plan is refused on every request.
+  PLAN_NOT_ACCEPTED,
 ]);
 
 /**

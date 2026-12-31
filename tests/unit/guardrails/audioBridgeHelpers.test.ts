@@ -382,7 +382,10 @@ test("an audio that cannot be downloaded is not asked for again", async () => {
   assert.deepEqual([accounts, downloads], [[], 1]);
 });
 
-test("the transcribers share the time of one call", async () => {
+test("the transcribers share the time of one call", async (t) => {
+  // A timer can fire up to 1 ms before the clock shows its time, so the clock stands still here.
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now);
   const { result, accounts } = await transcribeRemote(
     (_attempt, signal) =>
       new Promise((_resolve, reject) => {
@@ -393,4 +396,19 @@ test("the transcribers share the time of one call", async () => {
 
   assert.equal((result as Error).message, "Audio transcription timed out");
   assert.deepEqual(accounts, ["account-1"]);
+});
+
+test("the next transcriber gets only the time the first one left", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+  const { result, accounts } = await transcribeRemote(
+    async (attempt, signal) => {
+      t.mock.timers.tick(attempt === 1 ? 40 : 10);
+      signal.throwIfAborted();
+      return attempt === 1 ? new Response(null, { status: 500 }) : Response.json({ text: "late" });
+    },
+    { timeoutMs: 50 }
+  );
+
+  assert.equal((result as Error).message, "Audio transcription timed out");
+  assert.deepEqual(accounts, ["account-1", "account-2"]);
 });

@@ -23,12 +23,19 @@ import {
 
 // ── State (globalThis singleton) ──────────────────────────────────────────
 
+type WildcardListener = (event: DashboardEventName, payload: unknown) => void;
+
+interface ListenerMap {
+  get<E extends DashboardEventName>(event: E): Set<DashboardEventListener<E>> | undefined;
+  set<E extends DashboardEventName>(event: E, listeners: Set<DashboardEventListener<E>>): void;
+}
+
 declare global {
   var __omnirouteEventBus:
     | {
         initialized: boolean;
-        listeners: Map<DashboardEventName, Set<Function>>;
-        wildcardListeners: Set<Function>;
+        listeners: ListenerMap;
+        wildcardListeners: Set<WildcardListener>;
         history: Array<{ event: DashboardEventName; payload: unknown; timestamp: number }>;
         maxHistory: number;
         emitCount: number;
@@ -91,7 +98,7 @@ export function emit<E extends DashboardEventName>(event: E, payload: DashboardE
     for (const listener of eventListeners) {
       try {
         listener(payload);
-      } catch (err) {
+      } catch (err: unknown) {
         console.error(`[EventBus] Error in listener for ${event}:`, err);
       }
     }
@@ -101,7 +108,7 @@ export function emit<E extends DashboardEventName>(event: E, payload: DashboardE
   for (const listener of state.wildcardListeners) {
     try {
       listener(event, payload);
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(`[EventBus] Error in wildcard listener for ${event}:`, err);
     }
   }
@@ -116,13 +123,15 @@ export function on<E extends DashboardEventName>(
   listener: DashboardEventListener<E>
 ): () => void {
   const state = getBusState();
-  if (!state.listeners.has(event)) {
-    state.listeners.set(event, new Set());
+  let listeners = state.listeners.get(event);
+  if (!listeners) {
+    listeners = new Set<DashboardEventListener<E>>();
+    state.listeners.set(event, listeners);
   }
-  state.listeners.get(event)!.add(listener as Function);
+  listeners.add(listener);
 
   return () => {
-    state.listeners.get(event)?.delete(listener as Function);
+    state.listeners.get(event)?.delete(listener);
   };
 }
 
@@ -130,7 +139,7 @@ export function on<E extends DashboardEventName>(
  * Subscribe to ALL events (wildcard).
  * Returns an unsubscribe function.
  */
-export function onAny(listener: (event: DashboardEventName, payload: unknown) => void): () => void {
+export function onAny(listener: WildcardListener): () => void {
   const state = getBusState();
   state.wildcardListeners.add(listener);
   return () => {

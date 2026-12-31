@@ -13,6 +13,9 @@ import {
 import { basename, dirname, extname } from "node:path";
 import { getCliToken, CLI_TOKEN_HEADER } from "./utils/cliToken.mjs";
 import { noticeOnce, typedConnection } from "./connection.mjs";
+import { t } from "./i18n.mjs";
+import { longWaitDispatcher } from "./utils/longWaitDispatcher.mjs";
+import { httpTimeoutFromEnv } from "./utils/timeoutMs.mjs";
 import {
   contextCredentialForRequest,
   resolveActiveContext,
@@ -39,7 +42,13 @@ export const RETRY_DEFAULTS = Object.freeze({
 });
 
 const NON_RETRYABLE_ON_MUTATION = new Set([409, 422, 429]);
+// The server, or a proxy in front of it, may have finished the write before answering these.
+const AMBIGUOUS_ON_MUTATION = new Set([408, 502, 504]);
+// A later 425 or 503 may follow the work: a combo answers 503 after it has tried its models.
+const WRITE_REPLAY_WINDOW_MS = 30_000;
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+// Node's fetch gives up after this long without response headers, whatever timeout is set here.
+const NODE_HEADERS_TIMEOUT_MS = 300_000;
 
 /**
  * The context somebody asked for: the caller, or whoever typed --context. Commander copies
@@ -299,18 +308,25 @@ export function computeBackoff(attempt, retryAfterHeader, defaults = RETRY_DEFAU
   return Math.max(0, exp + jitter);
 }
 
-export function shouldRetryStatus(status, method, opts = {}) {
+/** `waitedMs` is the time from sending this try to its answer. */
+export function shouldRetryStatus(status, method, opts = {}, waitedMs = 0) {
   if (opts.retry === false) return false;
   const list = opts.retryableStatuses || RETRY_DEFAULTS.retryableStatuses;
   if (!list.includes(status)) return false;
   if (MUTATING_METHODS.has(method) && NON_RETRYABLE_ON_MUTATION.has(status)) {
     return status === 429 ? Boolean(opts.retryMutationsOn429) : false;
   }
-  return true;
+  if (!isUnsafeToReplay(method, opts)) return true;
+  return !AMBIGUOUS_ON_MUTATION.has(status) && waitedMs < WRITE_REPLAY_WINDOW_MS;
 }
 
-export function shouldRetryError(err, opts = {}) {
-  if (opts.retry === false) return false;
+/** `opts.replaySafe` marks a write that can be sent twice, such as a login poll. */
+function isUnsafeToReplay(method, opts) {
+  return MUTATING_METHODS.has(method) && !opts.replaySafe;
+}
+
+export function shouldRetryError(err, opts = {}, method = "GET") {
+  if (opts.retry === false || isUnsafeToReplay(method, opts)) return false;
   const codes = opts.retryableErrorCodes || RETRY_DEFAULTS.retryableErrorCodes;
   if (err?.code && codes.includes(err.code)) return true;
   if (err?.name === "AbortError" || /timeout|abort/i.test(err?.message || "")) return true;
@@ -371,6 +387,9 @@ function timeoutReason() {
 // `signal` (opts.signal) lets a caller cancel the request; it combines with the
 // per-attempt timeout when both are set.
 function fetchOnce(url, init, timeoutMs, signal) {
+  if (!timeoutMs || timeoutMs >= NODE_HEADERS_TIMEOUT_MS) {
+    init = { ...init, dispatcher: longWaitDispatcher() };
+  }
   if (!timeoutMs) return fetch(url, signal ? { ...init, signal } : init);
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(timeoutReason()), timeoutMs);
@@ -391,17 +410,18 @@ export async function apiFetch(path, opts = {}) {
   // redirect must never turn the loopback machine credential into an outbound
   // secret, so fail redirects whenever this header is present.
   const redirect = headers.has(CLI_TOKEN_HEADER) ? "error" : opts.redirect;
-  const timeout =
-    opts.timeout ?? (Number.parseInt(process.env.OMNIROUTE_HTTP_TIMEOUT_MS || "", 10) || 30000);
+  const timeout = opts.timeout ?? httpTimeoutFromEnv() ?? 30000;
   const maxAttempts = opts.retry === false ? 1 : (opts.retryMax ?? RETRY_DEFAULTS.maxAttempts);
   const verbose = opts.verbose ?? process.env.OMNIROUTE_VERBOSE === "1";
 
   let lastErr;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
+      const sentAt = performance.now();
       const res = await fetchOnce(url, { method, headers, body, redirect }, timeout, opts.signal);
       if (res.ok) return enrichResponse(res, opts);
-      if (attempt < maxAttempts && shouldRetryStatus(res.status, method, opts)) {
+      const waitedMs = performance.now() - sentAt;
+      if (attempt < maxAttempts && shouldRetryStatus(res.status, method, opts, waitedMs)) {
         const delay = computeBackoff(attempt, res.headers.get("retry-after"));
         if (verbose) {
           process.stderr.write(
@@ -415,7 +435,7 @@ export async function apiFetch(path, opts = {}) {
     } catch (err) {
       lastErr = err;
       // A caller that aborted its own signal wants the request stopped, not retried.
-      if (attempt < maxAttempts && !opts.signal?.aborted && shouldRetryError(err, opts)) {
+      if (attempt < maxAttempts && !opts.signal?.aborted && shouldRetryError(err, opts, method)) {
         const delay = computeBackoff(attempt, null);
         if (verbose) {
           process.stderr.write(
@@ -425,10 +445,17 @@ export async function apiFetch(path, opts = {}) {
         await sleep(delay);
         continue;
       }
+      if (err?.name === "AbortError" && !opts.signal?.aborted) throw timeoutError(method, timeout);
       throw normalizeNetworkError(err);
     }
   }
   throw normalizeNetworkError(lastErr);
+}
+
+/** Only the per-attempt timer aborts a request that its caller did not cancel. */
+function timeoutError(method, ms) {
+  const key = MUTATING_METHODS.has(method) ? "common.timeoutWrite" : "common.timeout";
+  return new ApiError(t(key, { ms }), { code: "ETIMEDOUT", exitCode: 124 });
 }
 
 function enrichResponse(res, opts) {

@@ -53,16 +53,16 @@ import {
 // importers (tests). Host imports it back for registration below.
 export { openaiToOpenAIResponsesRequest } from "./openai-responses/toResponses.ts";
 
-// Codex sends the initial task to a new thread as an output without a matching call.
-// A regular create_thread result (e.g. a thread ID) must still use normal tool pairing.
+// Codex delivers some prompts (new thread, handoff, automation) as an output without a matching call.
+// A regular result of the same tool (e.g. a thread ID) must still use normal tool pairing.
 function isThreadHandoff(item: JsonRecord, name: string, output: string): boolean {
   if (toString(item.call_id).trim() || !output?.trim()) return false;
   if (name === "send_message_to_thread") return true;
+  const fromCodexApp = item.namespace === "codex_app" || item.namespace === "codex_tui";
   return (
-    name === "create_thread" &&
-    (item.namespace === "codex_app" || item.namespace === "codex_tui") &&
-    output.trimStart().startsWith("<codex_delegation>") &&
-    output.trimEnd().endsWith("</codex_delegation>")
+    ((fromCodexApp && ["create_thread", "handoff_thread", "automation_update"].includes(name)) ||
+      (item.namespace === "cloud_threads" && name === "send_message")) &&
+    /^<(codex_delegation|heartbeat)>[\s\S]*<\/\1>$/.test(output.trim())
   );
 }
 
@@ -1329,7 +1329,7 @@ export function openaiResponsesToOpenAIRequest(
   delete result.context_management;
   delete result.prompt;
 
-  mergeHistoricalToolIdentities(namespaceToolIdentityMap, rawInputItems, tools);
+  mergeHistoricalToolIdentities(namespaceToolIdentityMap, rawInputItems, tools, result.tools);
   if (namespaceToolIdentityMap.size > 0) {
     // chatCore extracts and deletes these transient side channels before dispatch.
     // Non-enumerability keeps internal request metadata off the upstream wire.

@@ -192,7 +192,8 @@ computed from the whole input, and drops blob ids and unchanged context. Dispatc
   hunk with no changed line), truncated sections or trailing text. The same applies
   when the summary exceeds `maxLinesPerResult` / `maxCharsPerResult` (after the intensity scaling of
   `effectiveMaxLines`, which never goes below one line, so a `maxLinesPerResult` of `0` is a
-  one-line budget here exactly as on the legacy path) or is not smaller in tokens.
+  one-line budget here; on the legacy path it cuts any output longer than one line but keeps the
+  full head and tail) or is not smaller in tokens.
 - Analysis ceiling: input over 512 KiB, 8,192 lines or 16 KiB (UTF-8 bytes) on one line skips the parser and uses
   the legacy RTK; the rule `rtk:structural:over-budget` is recorded so the incidence can be measured.
 - A project or global filter that matches the command, any explicitly enabled filter, or the matched
@@ -555,6 +556,13 @@ Both the **head** and **tail** of each section are preserved; middle content is 
 truncation kicks in. Severity lines and lines matching a filter's `preserve.*Patterns` are kept
 outside those slices, and the `[rtk:truncated N lines]` marker is recounted after the char pass,
 so the number in the text always matches what is missing.
+
+When `maxLinesPerResult` is `1` or more and the scaled budget is too small for the full head and
+tail, the final cap shrinks both in proportion until they fit, marker line included. Severity lines
+still come on top, so an output with many of them can be longer than the budget. This line step
+always leaves the first and the last line, so its smallest result is three lines; the character
+limit can still cut further. `0` keeps the full head and tail, and a filter's own `headLines` /
+`tailLines` are never shrunk.
 
 ### What Stays vs. What Gets Cut
 

@@ -846,8 +846,11 @@ env > default, read once per request), `handleChat` opens one vault per client
 request (`src/lib/pii/requestTokenVaultScope.ts`) and passes it to the pre-call
 pass as `GuardrailContext.tokenVault`. The masker then writes surrogate tokens
 such as `<<PII_EMAIL_QWERTYUI_1>>` instead of `[EMAIL_REDACTED]`, for built-in,
-validated (GDPR/POPIA) and custom rules alike. The nonce is 8 random uppercase
+validated (GDPR/POPIA) and custom rules alike. By default the nonce is 8 random uppercase
 letters per request, and the same value gets the same token within the request.
+Deterministic mode requires a usable `PII_TOKEN_SECRET`. After trimming, it must
+contain at least 16 characters and two distinct characters. Otherwise the vault
+uses a random nonce. See the caching note below.
 Only the masker mints: the prompt-injection guard and `/api/guardrails/test` run
 without a vault and keep the placeholders.
 
@@ -858,19 +861,29 @@ without a vault and keep the placeholders.
   with a recomputed `Content-Length`. Content and reasoning text and tool-call
   arguments are restored. Error bodies (4xx/5xx) keep the tokens.
 - Failures stay private: if minting fails or the vault refuses a value (1000
-  entries, 256 characters per value, 64 KB in total), the placeholder is written
+  entries, 256 UTF-8 bytes per value, 64 KiB in total), the placeholder is written
   instead; a token the vault cannot resolve, or a restore that fails, stays
   literal and only a count is logged. The vault holds no timers and no global
   state; it is cleared when the response stream ends, is cancelled or errors.
-- When a request minted tokens, memory extraction, the idempotency save and both
-  semantic-cache writes are skipped, because no later request could resolve
-  those tokens. In call logs the provider request and response carry tokens; the
+- Requests that mint tokens skip memory extraction, the idempotency save and
+  both semantic-cache writes.
+  In call logs the provider request and response carry tokens; the
   logged client request body is still the raw client input, as with plain
   redaction.
-- Tokens use a per-request random nonce, so the prompt prefix changes on every
-  turn: provider-side prompt caching does not hit for masked turns, and a token
-  that comes back in a later turn (for example via `previous_response_id`)
-  belongs to an old request and stays literal.
+- With the default random nonce, the prompt prefix changes on every turn, so
+  provider-side prompt caching does not hit for masked turns, and a token that
+  comes back in a later turn (for example via `previous_response_id`) belongs to
+  an old request and stays literal.
+- With `PII_TOKEN_MODE=deterministic` and a usable secret, the same value and
+  label can produce the same surrogate across requests. A stable prefix can
+  improve provider-side prompt caching. The trade-off is linkability
+  inside `PII_TOKEN_SCOPE` (default `global`): the upstream can tell that two
+  requests contain the same value, though not what the value is. The secret is a
+  PII key — anyone holding it can confirm a guessed value against logged
+  surrogates — so store and rotate it accordingly. `PII_TOKEN_SCOPE` is a static
+  deployment setting shared by all principals in the process, not a per-request
+  isolation boundary. Different scopes require separate deployment configurations.
+  Use random mode when cross-request linkability is not acceptable.
 
 #### Per-type selection, custom patterns and detection counters
 
@@ -992,6 +1005,46 @@ prompt text — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 characters) in
 last 8 KB before the pattern loop. This caps regex CPU/GC on multi-hundred-KB
 payloads (cf. #3932, #4041).
 
+#### Semantic classifier for weak signals (`injectionClassifier.ts`)
+
+Opt-in: nothing below happens while `OMNIROUTE_INJECTION_CLASSIFIER_URL` is unset.
+The local rules catch known phrasings, and a paraphrase can get past them. With the
+URL set, a prompt that the rules found only weakly suspicious is sent to that HTTP
+service, and a high answer adds a detection of its own.
+
+| Env var                                     | Default   | Effect                                           |
+| ------------------------------------------- | --------- | ------------------------------------------------ |
+| `OMNIROUTE_INJECTION_CLASSIFIER_URL`        | _(unset)_ | Address of the service. Unset means off.         |
+| `OMNIROUTE_INJECTION_CLASSIFIER_GRAY_MIN`   | `0.2`     | Lowest local score that is sent.                 |
+| `OMNIROUTE_INJECTION_CLASSIFIER_GRAY_MAX`   | `0.9`     | Highest local score that is sent.                |
+| `OMNIROUTE_INJECTION_CLASSIFIER_TIMEOUT_MS` | `1500`    | How long one call may take before it is dropped. |
+
+- **What is sent.** The local rules run first; a prompt they block is never sent. The
+  local score is the highest severity they found: `0` for none, `0.33` for `low`, `0.67`
+  for `medium`, `1` for `high`. With the default band only `low` and `medium` hits are
+  sent. Set `OMNIROUTE_INJECTION_CLASSIFIER_GRAY_MIN` to `0` to send prompts with no local
+  hit too. A band that is out of order or outside 0 to 1 is replaced by the default one.
+- **The call.** `POST {"text": "<prompt text>"}`, answered with `{"risk": <0 to 1>}`. The
+  text is the one the rules scanned, within the scan bound above, with the credential
+  patterns masked even when credential redaction is off. The exact values are masked there
+  only while credential redaction is on. Nothing else is masked at this step, so the service
+  sees the rest of the prompt.
+- **What an answer does.** A risk of `0.5` or more adds a `semantic_classifier` detection.
+  It is `high` next to a local hit, so in `block` mode the two together reject the request.
+  With no local hit it is `medium`, which the default threshold does not block; a
+  threshold of `medium` or `low` does.
+- **When the service fails.** A timeout, a redirect, an error status or a malformed answer
+  adds nothing, and the decision stays the one of the local rules. There is no retry. After
+  3 failures in a row the calls stop for 30 seconds, then one call probes the service.
+- **Cache.** Answers are kept in memory for 5 minutes, up to 5,000, under a hash of the text
+  that ignores case and spacing. Failures are not kept.
+- **Where it runs.** Only in the `prompt-injection` guardrail of the registry.
+  `evaluatePromptInjection()` and the injection-guard middleware never call it.
+- **The address is trusted.** Private addresses are accepted, so a service on the same host
+  or network works.
+
+Regression guard: `tests/unit/injection-semantic-classifier.test.ts`.
+
 ### Credential Masker (`credentialMasker.ts`)
 
 Runs on **both** stages, last in the default chain (priority `95`). Redacts
@@ -1025,6 +1078,15 @@ to the upstream provider or back to the client.
   `[REDACTED:secret]`. The value needs 12 or more characters, so prose such as
   `password: required` stays readable; a value that starts with `$` or `%` (a
   variable reference) is left alone.
+- **Exact values (opt-in, off by default).** Secrets with no recognisable shape (a passphrase, an
+  internal token) can be listed in the `credentialExactValues` setting, one per line, 10 to 200
+  characters each, at most 50. Each exact, case-sensitive occurrence becomes
+  `[REDACTED:exact_value]`, on requests, responses and streams (a value split across SSE chunks is
+  held back until it can be judged). A value split between the answer and the reasoning text is not
+  joined. A value that covers only part of a credential from the catalog, or crosses one end of it,
+  is masked together with it, under one label. The list is stored encrypted with the other encrypted
+  settings, is never returned by `GET`/`PATCH /api/settings`, and its audit
+  diff entry is redacted. It does nothing while the list is empty or credential redaction is off.
 - The guardrail rewrites (`modifiedPayload` / `modifiedResponse`) and annotates
   (`meta.credentialsRedacted`, `meta.count`). It blocks in one case only: a payload nested
   deeper than 64 levels cannot be checked for credentials, so it is refused rather than
@@ -1398,6 +1460,7 @@ Environment variables read by the built-in guardrails:
 | `INJECTION_GUARD_MODE`                | `prompt-injection`         | Mode for the injection guard; also a DB feature flag that **overrides** the env vars (DB > ENV).                 |
 | `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Minimum severity that `MODE=block` rejects: `high` (default), `medium`, or `low`.                                |
 | `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | Legacy alias for `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                              |
+| `OMNIROUTE_INJECTION_CLASSIFIER_URL`  | `prompt-injection`         | Opt-in classifier service for weak local signals. See the `injectionClassifier.ts` section above.                |
 | `PII_REDACTION_ENABLED`               | `pii-masker`               | When `true`, request PII is redacted (independent of injection mode).                                            |
 | `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | With `PII_REDACTION_ENABLED`, mint reversible tokens and restore them in 2xx responses.                          |
 | `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (downstream)  | Controls response-side masker behavior.                                                                          |

@@ -2,6 +2,7 @@ import { isAstraRequest, validateAstraRequest } from "./codex/astraPolicy.ts";
 import { scopeCodexServiceTierDefault } from "../config/codexServiceTierModels.ts";
 import { getCodexRequestDefaults } from "@/lib/providers/requestDefaults";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
 import { copyCodexRequestForMutation } from "./codex/requestCopy.ts";
 import {
   parsePersistentModeIntent,
@@ -42,6 +43,7 @@ import {
   CODEX_CLI_RS_ORIGINATOR,
   getCodexUserAgent,
   normalizeCodexSessionId,
+  prepareCodexInferenceVersion,
   resolveCodexAdvertisedVersion,
 } from "../config/codexClient.ts";
 import type { KeyHealth } from "../services/apiKeyRotator.ts";
@@ -51,6 +53,7 @@ import {
   applyCodexOriginalIdentityHeaders,
   type CodexClientIdentity,
   getCodexClientSessionId,
+  isCodexIdentityWithheld,
   withCodexFingerprintCredentials,
 } from "../config/codexIdentity.ts";
 import { getAccessToken } from "../services/tokenRefresh.ts";
@@ -499,7 +502,12 @@ function toCodexResponseFailedEvent(parsed: Record<string, unknown>): Record<str
   const statusCode =
     explicitStatus ??
     safety?.status ??
-    (looksLikeQuotaOrRateLimit(code, type, message) ? 429 : null);
+    // A full context window is the request's fault: Codex compacts on this code, not on a 502.
+    (code === "context_length_exceeded"
+      ? 400
+      : looksLikeQuotaOrRateLimit(code, type, message)
+        ? 429
+        : null);
   const error: Record<string, unknown> = {
     ...projectCodexPublicError({ status: statusCode, code, type, message }),
   };
@@ -1006,6 +1014,12 @@ export class CodexExecutor extends BaseExecutor {
       nextInput.credentials?.providerSpecificData
     );
 
+    await prepareCodexInferenceVersion(
+      safeOutboundFetch,
+      nextInput.clientHeaders,
+      nextInput.signal
+    );
+
     if (!isCodexResponsesWebSocketRequired(nextInput.model, nextInput.credentials)) {
       const replay = await recoverCodexReasoningReplayRejection(
         await super.execute(nextInput),
@@ -1390,6 +1404,7 @@ export class CodexExecutor extends BaseExecutor {
     // conversation on an account to the backend as one session. Converged identity below
     // still owns this header when fingerprint convergence is enabled.
     // Without a client session, applyCodexCacheSessionHeader() fills it after the transform.
+    // It also replaces a session id that a client without an envelope must not send.
     const requestSessionId = this.getClientRequestSessionId(credentials, clientHeaders, body);
     if (requestSessionId) {
       headers["session_id"] = requestSessionId;
@@ -1408,6 +1423,29 @@ export class CodexExecutor extends BaseExecutor {
       headers["x-codex-turn-state"] = turnStateEcho;
     }
 
+    return headers;
+  }
+
+  /**
+   * Headers for the Responses WebSocket bridge. A client that is not Codex gets no identity
+   * envelope there, so its session headers for the prompt cache are built as on HTTP.
+   */
+  buildBridgeHeaders(
+    credentials: ProviderCredentials,
+    client: { clientHeaders: Record<string, string>; body: unknown; transformedBody: unknown }
+  ): Record<string, string> {
+    if (!isCodexIdentityWithheld(credentials.providerSpecificData)) {
+      return this.buildHeaders(credentials, true);
+    }
+    const headers = this.buildHeaders(
+      credentials,
+      true,
+      client.clientHeaders,
+      undefined,
+      undefined,
+      client.body
+    );
+    applyCodexCacheSessionHeader(headers, client.transformedBody, credentials);
     return headers;
   }
 

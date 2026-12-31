@@ -24,7 +24,9 @@ export async function withTimeout<T>(
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timeoutId = setTimeout(() => {
-      const error: any = new Error(`${label} timed out after ${timeoutMs}ms`);
+      const error: Error & { timeoutMs?: number } = new Error(
+        `${label} timed out after ${timeoutMs}ms`
+      );
       error.name = "TimeoutError";
       error.timeoutMs = timeoutMs;
       reject(error);

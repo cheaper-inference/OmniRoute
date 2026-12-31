@@ -6,6 +6,7 @@ import { qoderProvider } from "../config/providers/registry/qoder/index.ts";
 import { buildQoderCliNotFoundHint } from "./qoderCliResolve";
 import { isQoderAcpTransportEnabled, runQoderAcpPrompt, type QoderAcpModel } from "./qoderCliAcp";
 import { runWithQoderCliSlot, spawnQoderCli, type QoderCliRunResult } from "./qoderCliSpawn";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 export { getQoderCliCommand } from "./qoderCliResolve"; // #6263 public entry point
 export type { QoderCliRunResult } from "./qoderCliSpawn";
 
@@ -36,6 +37,8 @@ type QoderCliRunOptions = {
   command?: string | null;
   signal?: AbortSignal | null;
   timeoutMs?: number;
+  /** Per-connection overrides (qoderCliTransport) read ahead of the env default. */
+  providerSpecificData?: JsonRecord | null;
 };
 
 /** Token counts from the `usage` block of a print result (Claude Code result-envelope names). */
@@ -106,7 +109,7 @@ function ensureQoderCliConfigDir(): string {
  * process result; use {@link parseQoderCliResult} to extract the reply text.
  */
 export async function runQoderCli(options: QoderCliRunOptions): Promise<QoderCliRunResult> {
-  if (isQoderAcpTransportEnabled()) {
+  if (isQoderAcpTransportEnabled(options.providerSpecificData)) {
     const configDir = ensureQoderCliConfigDir();
     return runWithQoderCliSlot(options.signal, () =>
       runQoderAcpPrompt({
@@ -139,6 +142,10 @@ export async function runQoderCli(options: QoderCliRunOptions): Promise<QoderCli
     "",
     "--config-dir",
     configDir,
+    // Opt-in: an older qodercli may not know the option, so it is not sent by default.
+    ...(isRegisteredFeatureFlagEnabled("QODER_CLI_NO_SESSION_PERSISTENCE")
+      ? ["--no-session-persistence"]
+      : []),
   ];
   return spawnQoderCli({
     args,

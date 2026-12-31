@@ -21,6 +21,20 @@ const CODE_MODE_OVERRIDES = {
   experimental_supported_tools: [],
 };
 
+/** A combo name can contain a slash, so only the listing tells it from a provider's model. */
+const isComboRow = (model: CatalogModelInput) =>
+  !!model && typeof model === "object" && model.owned_by === "combo";
+
+/** Code Mode and multi-agent as Codex's own models have them; `use_responses_lite` stays off. */
+function codeModeFields(entries: CodexCatalogEntry[]) {
+  const model = entries
+    .filter((e) => e.tool_mode === "code_mode_only")
+    .sort((a, b) => priorityOf(a) - priorityOf(b))[0];
+  return model
+    ? { tool_mode: model.tool_mode, multi_agent_version: model.multi_agent_version ?? null }
+    : {};
+}
+
 const EFFORT_ORDER = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
 
 const DEFAULT_EFFORT_DESCRIPTIONS: Record<string, string> = {
@@ -76,8 +90,29 @@ const isCodexProviderModel = (id: string) => {
   return slash > 0 && resolveProviderId(id.slice(0, slash)) === "codex";
 };
 
+// Input modalities Codex's own picker uses; anything else in a routed model's list is ignored.
+const CODEX_MODALITIES = ["text", "image"];
+
+const knownModalities = (value: unknown): string[] =>
+  Array.isArray(value)
+    ? [
+        ...new Set(
+          value.filter((v): v is string => typeof v === "string" && CODEX_MODALITIES.includes(v))
+        ),
+      ]
+    : [];
+
+const isCatalogMetadataEnabled = () =>
+  /^(1|true|yes|on)$/i.test(process.env.OMNIROUTE_CODEX_CATALOG_METADATA?.trim() ?? "");
+
+/** Replace the inherited input modalities with the routed model's own (opt-in). */
+const applyRoutedModalities = (entry: CodexCatalogEntry, modalities: string[]) => {
+  if (!isCatalogMetadataEnabled() || modalities.length === 0) return;
+  if (Array.isArray(entry.input_modalities)) entry.input_modalities = modalities;
+};
+
 const normalizeModel = (model: CatalogModelInput) => {
-  if (typeof model === "string") return { id: model.trim(), contextLength: null };
+  if (typeof model === "string") return { id: model.trim(), contextLength: null, modalities: [] };
   if (model && typeof model === "object" && typeof model.id === "string") {
     const contextLength =
       typeof model.context_length === "number" &&
@@ -85,7 +120,11 @@ const normalizeModel = (model: CatalogModelInput) => {
       model.context_length > 0
         ? model.context_length
         : null;
-    return { id: model.id.trim(), contextLength };
+    return {
+      id: model.id.trim(),
+      contextLength,
+      modalities: knownModalities(model.input_modalities),
+    };
   }
   return null;
 };
@@ -105,12 +144,13 @@ function catalogTemplate(
 
 function applyCatalogProfile(
   choice: NonNullable<ReturnType<typeof catalogTemplate>>,
-  model: { id: string; contextLength: number | null },
+  model: { id: string; contextLength: number | null; modalities: string[] },
   raw: CatalogModelInput,
   override?: CodexContextWindowOverride
 ) {
   const { entry, matched, isAstra } = choice;
   const source = typeof raw === "object" ? raw : null;
+  if (!matched) applyRoutedModalities(entry, model.modalities);
   if (!isAstra)
     return applyModelCapabilities(entry, matched, model.contextLength, source, override);
   applyAstraEfforts(entry, source);
@@ -247,17 +287,22 @@ function applyAstraContext(
  * Each OmniRoute model clones the bundled entry whose slug matches the part after the
  * last "/" (`cx/gpt-5.5` ← `gpt-5.5`), else a default template. Bundled entries are
  * kept but hidden so Codex's internal slugs still resolve.
+ *
+ * Other providers' models get plain shell tools, unless `isCodeModeModel` says that the operator
+ * opted the model in to Code Mode and multi-agent (#24227).
  */
 export function buildCodexModelCatalog(
   bundledCatalog: unknown,
   models: CatalogModelInput[],
-  contextWindowOverride?: CodexContextWindowOverride
+  contextWindowOverride?: CodexContextWindowOverride,
+  isCodeModeModel: (id: string, isCombo: boolean) => boolean = () => false
 ): CodexModelCatalog {
   const rawBundled = (bundledCatalog as { models?: unknown } | null)?.models;
   const bundled = (Array.isArray(rawBundled) ? rawBundled : []).filter(isValidEntry);
   const defaultTemplate = pickDefaultTemplate(bundled);
   if (!defaultTemplate) return { models: [] };
 
+  const codeMode = codeModeFields(bundled);
   const bySlug = new Map(bundled.map((e) => [e.slug, e]));
   const listedEntries: CodexCatalogEntry[] = [];
   const seen = new Set<string>();
@@ -284,6 +329,9 @@ export function buildCodexModelCatalog(
     entry.availability_nux = null;
 
     applyCatalogProfile(choice, model, raw, contextWindowOverride);
+    if (!isCodexProviderModel(model.id) && isCodeModeModel(model.id, isComboRow(raw))) {
+      Object.assign(entry, codeMode);
+    }
 
     listedEntries.push(entry);
   }
@@ -317,10 +365,13 @@ function applyModelCapabilities(
     Object.assign(entry, structuredClone(CODE_MODE_OVERRIDES));
     applyModelEfforts(entry, source);
   }
-  // Service tiers only apply to the matched bundled models.
+  // Service tiers and compaction hashes only apply to matched bundled models.
+  // Inheriting a fallback template's comp_hash triggers inline compaction in
+  // Codex CLI when switching between Codex models and unmatched ones (#25040).
   if (!matched) {
     entry.service_tiers = [];
     entry.additional_speed_tiers = [];
+    delete entry.comp_hash;
   }
 
   const defaultWindow = matched ? null : modelContextLength;
@@ -339,6 +390,8 @@ type CatalogListEntry = {
   context_window?: unknown;
   max_context_window?: unknown;
   capabilities?: { effort_tiers?: unknown };
+  /** Optional metadata, applied only with OMNIROUTE_CODEX_CATALOG_METADATA on. */
+  input_modalities?: unknown;
   additional_speed_tiers?: unknown;
   service_tiers?: unknown;
 };
@@ -391,9 +444,11 @@ export function readCatalogChatModels(
       return m;
     }
     const base: CatalogListEntry = { id: m.id, context_length: m.context_length };
+    if (isComboRow(m)) base.owned_by = m.owned_by;
     if (Array.isArray(m.capabilities?.effort_tiers)) {
       base.capabilities = { effort_tiers: m.capabilities.effort_tiers };
     }
+    if (Array.isArray(m.input_modalities)) base.input_modalities = m.input_modalities;
     return base;
   });
 }

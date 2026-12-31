@@ -12,14 +12,9 @@
 
 import type { ProviderTier, TierConfig } from "@omniroute/open-sse/services/tierTypes";
 
-const VALID_TIERS = new Set<ProviderTier>(["free", "cheap", "premium"]);
-
 /** Normalize a stored override tier into the dropdown value ("" = unset/auto). */
 export function normalizeTierValue(raw: unknown): ProviderTier | "" {
-  if (typeof raw === "string" && VALID_TIERS.has(raw as ProviderTier)) {
-    return raw as ProviderTier;
-  }
-  return "";
+  return raw === "free" || raw === "cheap" || raw === "premium" ? raw : "";
 }
 
 /** Fetch the current provider-tier override for `provider`, or "" when unset. */

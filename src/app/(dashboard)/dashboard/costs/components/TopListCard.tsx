@@ -1,15 +1,5 @@
 import Card from "@/shared/components/Card";
-
-/** USD currency formatter (2 fraction digits). Lives here — not in
- * CostOverviewTab, which imports this card — to keep the graph acyclic. */
-export function createCurrencyFormatter(locale: string) {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
+import { createCurrencyFormatter } from "../createCurrencyFormatter";
 
 export interface TopListCardProps {
   title: string;
