@@ -112,6 +112,20 @@ test("an assigned proxy that is switched off: no provider call, the known list a
   assert.match(String(body.warning), /assigned proxy unavailable/i);
 });
 
+test("PROXY_FAIL_OPEN=true: with its proxy switched off the provider is called, as for chat", async () => {
+  process.env.PROXY_FAIL_OPEN = "true";
+  try {
+    const id = await connection("proxy-off-fail-open");
+    await assignSwitchedOffProxy(id);
+    const { calls, status, body } = await fetchModels(id);
+    assert.ok(calls > 0, "the provider was called");
+    assert.equal(status, 200);
+    assert.equal(body.source, "api");
+  } finally {
+    delete process.env.PROXY_FAIL_OPEN;
+  }
+});
+
 // The model sync refuses a failed discovery. It must not import a built-in list as a fresh one.
 for (const provider of ["bedrock", "kiro", "reka"]) {
   test(`${provider}: with its proxy switched off the built-in list is marked as a fallback`, async () => {
