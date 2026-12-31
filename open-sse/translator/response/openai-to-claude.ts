@@ -794,15 +794,15 @@ export function openaiToClaudeResponse(chunk, state) {
       if (toolInfo) {
         // Capture a late-arriving id or name (streamed after the initial chunk).
         adoptToolCallIdentity(toolInfo, tc, incomingName, state.toolSchemas);
-        if (!toolInfo.awaitingIdentity) ensureToolBlockIndex(state, toolInfo, results);
 
         // Emit content_block_start once we have a name. If arguments arrive before
         // any name was ever seen, start the block anyway with the (empty) name so
-        // the input_json_delta stays well-formed.
+        // the input_json_delta stays well-formed. The block index is taken here, not
+        // when the id arrives: clients store blocks in start order and match deltas by index.
         if (
           !toolInfo.startEmitted &&
           !toolInfo.awaitingIdentity &&
-          (toolInfo.name || tc.function?.arguments != null || toolInfo.argBuffer)
+          (toolInfo.name || tc.function?.arguments || toolInfo.argBuffer)
         ) {
           emitToolUseStart(state, toolInfo, results);
         }
