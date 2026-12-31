@@ -7,6 +7,7 @@ import fs from "fs";
 import { createHash, randomUUID } from "crypto";
 import {
   getDbInstance,
+  resetDbInstance,
   DbRestoreInProgressError,
   swapDbFileForRestore,
   isBuildPhase,
@@ -664,11 +665,14 @@ export async function replaceDbFile(sourcePath: string, sqliteFile: string) {
       // On Windows, the file handle may be released asynchronously after close.
       await sleep(500);
 
-      // Recheck after the main handle and local auxiliary users have closed, as
-      // a peer could have opened the WAL while we were making the safety copy.
-      // This is not a lock across the rename: the SQLite probe must close first.
-      if (liveDriver !== "sql.js" && fs.existsSync(sqliteFile)) {
-        assertDbFileReplaceable(sqliteFile, null, liveDriver !== undefined);
+      // A handle registered outside the swap guard during the Windows wait
+      // belongs to this process. Drain it before testing for an external peer.
+      const reopenedHere = getExistingDbInstance();
+      if (reopenedHere) resetDbInstance();
+      // A peer could have used the WAL during the safety copy. This check is not
+      // a lock across the rename: the SQLite probe must close before replacement.
+      if ((liveDriver ?? reopenedHere?.driver) !== "sql.js" && fs.existsSync(sqliteFile)) {
+        assertDbFileReplaceable(sqliteFile, null, Boolean(liveDriver ?? reopenedHere));
       }
 
       // Remove sidecars to avoid stale frame replay. The atomic rename leaves either the
