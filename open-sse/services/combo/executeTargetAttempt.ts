@@ -923,7 +923,11 @@ export async function executeTargetAttempt(
     // the live dashboard leaves the target spinning forever and, for a pooled target,
     // never learns which account failed.
     const ordinaryFailureConnectionId = selectedConnectionIdOf(result) || target.connectionId;
-    emit("combo.target.failed", {
+    // A hedge loser superseded by a sibling (599 `hedge_cancelled`) is not a failure —
+    // the sibling that won already resolved this execution — but it still needs a
+    // settlement event so the live graph does not leave the target attempting forever.
+    const hedgeCancelled = isHedgeCancelledSentinel(result.status, structuredError);
+    emit(hedgeCancelled ? "combo.target.cancelled" : "combo.target.failed", {
       comboName: deps.combo.name,
       targetIndex: i,
       provider,

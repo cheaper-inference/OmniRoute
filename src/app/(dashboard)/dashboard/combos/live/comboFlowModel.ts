@@ -81,7 +81,7 @@ export interface ComboEventInput {
   targetIndex: number;
   provider: string;
   model: string;
-  type: "attempt" | "succeeded" | "failed";
+  type: "attempt" | "succeeded" | "failed" | "cancelled";
   strategy?: string;
   latencyMs?: number;
   error?: string;
@@ -159,17 +159,23 @@ export function reduceComboEvent(run: ComboRunModel | null, ev: ComboEventInput)
       };
     }
 
-    case "failed": {
+    case "failed":
+    case "cancelled": {
+      // A cancelled target was superseded (hedge loser): settle it as skipped, not as
+      // an error — but still settle it, or the graph shows it attempting forever.
+      const cancelled = ev.type === "cancelled";
+      const state = (cancelled ? "skipped" : "failed") as TargetState;
+      const failKind = cancelled ? undefined : classifyFailKind(ev.error);
       if (!run) {
-        // Defensive: failed without a prior run — create a minimal one
+        // Defensive: outcome without a prior run — create a minimal one
         const target: TargetNodeModel = {
           targetIndex: ev.targetIndex,
           provider: ev.provider,
           model: ev.model,
-          state: "failed",
+          state,
           latencyMs: ev.latencyMs,
           error: ev.error,
-          failKind: classifyFailKind(ev.error),
+          failKind,
           connectionId: ev.connectionId ?? null,
         };
         return {
@@ -185,10 +191,10 @@ export function reduceComboEvent(run: ComboRunModel | null, ev: ComboEventInput)
         t.targetIndex === ev.targetIndex
           ? {
               ...t,
-              state: "failed" as TargetState,
+              state,
               latencyMs: ev.latencyMs,
               error: ev.error,
-              failKind: classifyFailKind(ev.error),
+              failKind,
               connectionId: ev.connectionId ?? t.connectionId,
             }
           : t

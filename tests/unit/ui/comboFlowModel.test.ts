@@ -234,6 +234,14 @@ describe("reduceComboEvent — ordering", () => {
     );
   });
 
+  it("settles a cancelled target as skipped and keeps its account", () => {
+    let run = reduceComboEvent(null, { ...mkAttempt(0), connectionId: "conn-a" });
+    run = reduceComboEvent(run, { ...mkFailed(0, "hedge_cancelled"), type: "cancelled" as never });
+
+    assert.equal(run.targets[0].state, "skipped");
+    assert.equal(run.targets[0].connectionId, "conn-a");
+  });
+
   it("keeps the latest connectionId on outcome events that omit it", () => {
     let run = reduceComboEvent(null, { ...mkAttempt(0), connectionId: "conn-a" });
     run = reduceComboEvent(run, mkFailed(0, "upstream rate limit exceeded"));

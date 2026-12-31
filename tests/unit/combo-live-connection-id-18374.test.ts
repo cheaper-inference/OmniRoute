@@ -58,7 +58,7 @@ async function runAndCapture(
   body?: Record<string, unknown>
 ) {
   const seen: Record<string, Array<{ connectionId?: string; error?: string }>> = {};
-  const offs = (["attempt", "succeeded", "failed"] as const).map((kind) =>
+  const offs = (["attempt", "succeeded", "failed", "cancelled"] as const).map((kind) =>
     eventBus.on(`combo.target.${kind}`, (payload: { connectionId?: string; error?: string }) => {
       (seen[kind] ??= []).push(payload);
     })
@@ -203,7 +203,28 @@ test("round-robin: an agentic-stall failure carries the account that stalled", a
   }
 });
 
-test("WS frame mapping keeps connectionId on all three event kinds", () => {
+test("priority: a hedge-cancelled attempt settles as cancelled, never as failed", async () => {
+  // A hedge loser superseded by a sibling is not a failure (#599 sentinel): the live
+  // graph must settle the target as cancelled/skipped, not paint it as an error.
+  const combo = comboOf("priority", "conn-hedged");
+  const seen = await runAndCapture(combo, () =>
+    json(599, { error: { code: "hedge_cancelled", message: "superseded by a sibling" } })
+  );
+
+  assert.equal(
+    seen.failed?.length ?? 0,
+    0,
+    "a hedge-cancelled attempt must never be published as a target failure"
+  );
+  assert.equal(
+    seen.cancelled?.length,
+    1,
+    "the cancelled target still needs a settlement event so it does not spin forever"
+  );
+  assert.equal(seen.cancelled?.[0]?.connectionId, "conn-hedged");
+});
+
+test("WS frame mapping keeps connectionId on all four event kinds", () => {
   const data = {
     comboName: "c",
     targetIndex: 0,
@@ -218,6 +239,7 @@ test("WS frame mapping keeps connectionId on all three event kinds", () => {
     ["combo.target.attempt", "attempt"],
     ["combo.target.succeeded", "succeeded"],
     ["combo.target.failed", "failed"],
+    ["combo.target.cancelled", "cancelled"],
   ] as const) {
     const mapped = toLiveComboEvent({ channel: "combo", event, data, timestamp: 7 } as never);
     assert.equal(mapped?.type, type);
