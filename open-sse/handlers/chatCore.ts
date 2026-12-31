@@ -61,11 +61,7 @@ import {
   buildDefaultAllowClaudeMessage,
   applyClaudeClassifierReasoningDefault,
 } from "./chatCore/claudeClassifierCompat.ts";
-import {
-  enforceFinalOutputTokenBudget,
-  isUnsupportedCacheWarmPing,
-  requiredOutputHeadroom,
-} from "./chatCore/finalOutputBudget.ts";
+import { gateFinalOutput, requiredOutputHeadroom } from "./chatCore/finalOutputBudget.ts";
 import { withResilienceActionsContext } from "./chatCore/resilienceAttemptContext.ts";
 import { notePreviousResponseResumed } from "./chatCore/resumedResilienceNotes.ts";
 import { runStreamingResponse } from "./chatCore/streamingResponse.ts";
@@ -2747,19 +2743,10 @@ async function handleChatCoreInner({
   const modelOutputCap = toPositiveInteger(
     dotHooshModel?.outputTokenLimit ?? getExplicitModelOutputCap({ provider, model: effectiveModel })
   );
-  // Targets that always stream upstream (and the Claude Code bridge) count as streaming here.
-  const warmPingStreams =
-    stream || providerRequiresStreaming || usesClaudeBridge(provider, targetFormat, credentials);
-  if (isUnsupportedCacheWarmPing(body, sourceFormat, targetFormat, warmPingStreams)) {
-    finalizePendingRow();
-    return createErrorResult(
-      HTTP_STATUS.BAD_REQUEST,
-      "max_tokens must be at least 1 for this target; 0 (cache warm-up) needs a Claude target and a non-streaming request"
-    );
-  }
+  const isClaudeCodeCompatible = usesClaudeBridge(provider, targetFormat, credentials);
   // enforceOutputTokenBudget against the concrete target + the reject / adjusted-fields logs:
   // extracted to chatCore/finalOutputBudget.ts (chatCore slice 2).
-  const outputBudget = enforceFinalOutputTokenBudget({
+  const outputBudget = gateFinalOutput({
     body: body as Record<string, unknown>,
     finalEstimatedInputTokens,
     finalContextLimit: contextLimitEnforced ? finalContextLimit : null,
@@ -2770,7 +2757,7 @@ async function handleChatCoreInner({
     effectiveModel,
     sourceFormat,
     targetFormat,
-    stream,
+    stream: stream || isClaudeCodeCompatible || providerRequiresStreaming,
     log,
   });
   if (outputBudget.ok === false) {
@@ -2779,8 +2766,8 @@ async function handleChatCoreInner({
       HTTP_STATUS.BAD_REQUEST,
       outputBudget.message,
       null,
-      "context_length_exceeded",
-      "invalid_request_error"
+      outputBudget.code,
+      outputBudget.type
     );
   }
   body = outputBudget.body;
@@ -2809,7 +2796,6 @@ async function handleChatCoreInner({
   }
 
   const isClaudePassthrough = sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE;
-  const isClaudeCodeCompatible = usesClaudeBridge(provider, targetFormat, credentials);
   // The client chose reasoning_effort, the Claude translator may lower it: say so in a response header.
   // kimi-coding sends the effort as asked (applyKimiCodingThinking) and the Claude Code bridge maps
   // it on its own (claudeCodeCompatible.ts), so on those paths the header would report a wrong value.

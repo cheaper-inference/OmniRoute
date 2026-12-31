@@ -188,7 +188,7 @@ function keepsZeroMaxTokens(sourceFormat: string, targetFormat: string, stream?:
 }
 
 /** A Messages warm-up ping that this target cannot run: without the 0 it would buy a full answer. */
-export function isUnsupportedCacheWarmPing(
+function isUnsupportedCacheWarmPing(
   body: Record<string, unknown>,
   sourceFormat: string,
   targetFormat: string,
@@ -226,7 +226,7 @@ export function enforceFinalOutputTokenBudget({
   effectiveModel: string;
   sourceFormat: string;
   targetFormat: string;
-  /** Client-facing stream flag; only an explicit `false` lets a Claude `max_tokens: 0` through. */
+  /** Only an explicit `false` lets a Claude `max_tokens: 0` through. */
   stream?: boolean;
   log?: LoggerLike;
 }):
@@ -286,4 +286,30 @@ export function enforceFinalOutputTokenBudget({
     body: outputBudget.body,
     availableOutputTokens: outputBudget.availableOutputTokens,
   };
+}
+
+/**
+ * The gate the chat handler runs before translation: refuse a cache-warm ping that this target
+ * cannot run, then apply the final token budget. Pass `stream: true` when the client or the
+ * upstream call streams: targets that always stream upstream, and the Claude Code bridge, count
+ * as streaming here.
+ */
+export function gateFinalOutput(
+  options: Parameters<typeof enforceFinalOutputTokenBudget>[0]
+):
+  | { ok: false; message: string; code?: string; type?: string }
+  | { ok: true; body: Record<string, unknown>; availableOutputTokens: number } {
+  const { body, sourceFormat, targetFormat, stream } = options;
+  if (isUnsupportedCacheWarmPing(body, sourceFormat, targetFormat, stream)) {
+    return {
+      ok: false,
+      message:
+        "max_tokens must be at least 1 for this target; 0 (cache warm-up) needs a Claude target and a non-streaming request",
+    };
+  }
+  const budget = enforceFinalOutputTokenBudget(options);
+  if (budget.ok === false) {
+    return { ...budget, code: "context_length_exceeded", type: "invalid_request_error" };
+  }
+  return budget;
 }

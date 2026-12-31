@@ -7,7 +7,10 @@ import { createProviderConnection } from "../../src/lib/db/providers.ts";
 import { POST as postMessages } from "../../src/app/api/v1/messages/route.ts";
 import { POST as postChat } from "../../src/app/api/v1/chat/completions/route.ts";
 import { handleChatCore } from "../../open-sse/handlers/chatCore.ts";
-import { enforceFinalOutputTokenBudget } from "../../open-sse/handlers/chatCore/finalOutputBudget.ts";
+import {
+  enforceFinalOutputTokenBudget,
+  gateFinalOutput,
+} from "../../open-sse/handlers/chatCore/finalOutputBudget.ts";
 import { enforceOutputTokenBudget } from "../../open-sse/handlers/chatCore/outputTokenBudget.ts";
 import { isContextOverflowText } from "../../open-sse/services/accountFallback.ts";
 import { handleComboChat } from "../../open-sse/services/combo.ts";
@@ -85,6 +88,34 @@ test("a negative max_tokens is removed on the Claude non-stream path", () => {
 
 test("a positive max_tokens is unchanged on the Claude non-stream path", () => {
   assert.equal(finalBudget({}, 512).max_tokens, 512);
+});
+
+test("the gate refuses a cache-warm ping without an overflow code, and an oversized prompt with one", () => {
+  const request = {
+    ...finalBase,
+    body: { model: "m", max_tokens: 0 },
+    sourceFormat: "claude",
+    targetFormat: "claude",
+  };
+  const ping = gateFinalOutput({ ...request, stream: true });
+  assert.equal(ping.ok, false);
+  if (ping.ok === false) {
+    assert.match(ping.message, /cache warm-up/);
+    assert.equal(ping.code, undefined);
+    assert.equal(ping.type, undefined);
+  }
+  const oversized = gateFinalOutput({
+    ...request,
+    finalEstimatedInputTokens: 300_000,
+    stream: false,
+  });
+  assert.equal(oversized.ok, false);
+  if (oversized.ok === false) {
+    assert.equal(oversized.code, "context_length_exceeded");
+    assert.equal(oversized.type, "invalid_request_error");
+  }
+  const accepted = gateFinalOutput({ ...request, stream: false });
+  assert.equal(accepted.ok === true && accepted.body.max_tokens, 0);
 });
 
 test.after(async () => {
