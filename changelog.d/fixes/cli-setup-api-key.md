@@ -1,1 +1,1 @@
-- **fix(cli):** `setup-cline`, `setup-gemini`, `setup-kilo`, `setup-qwen`, `setup-roo`, `setup-whycodes` and `setup-5dive` now use an API key: `--api-key`, the one saved in the context, or `OMNIROUTE_API_KEY`
+- **fix(cli):** The setup commands for Cline, Gemini, Kilo, Qwen, Roo, WhyCodes and 5dive now give the tool an API key, never the access token of a context. If you ran one after `omniroute connect`, run it again, then revoke the old token with `omniroute tokens revoke` and connect again.
