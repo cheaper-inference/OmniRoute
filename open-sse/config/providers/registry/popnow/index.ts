@@ -22,7 +22,6 @@ export const popnowProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry(
     {
       id: "anthropic/claude-sonnet-5.5/chat",
       name: "Claude Sonnet 5.5",
-      toolCalling: true,
       supportsVision: true,
       contextLength: 1000000,
       maxOutputTokens: 128000,
@@ -30,7 +29,6 @@ export const popnowProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry(
     {
       id: "anthropic/claude-opus-5.5/chat",
       name: "Claude Opus 5.5",
-      toolCalling: true,
       supportsVision: true,
       contextLength: 1000000,
       maxOutputTokens: 128000,
@@ -38,7 +36,6 @@ export const popnowProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry(
     {
       id: "openai/gpt-6.1-sol/chat",
       name: "GPT-6.1 Sol",
-      toolCalling: true,
       supportsVision: true,
       contextLength: 1050000,
       maxOutputTokens: 128000,
@@ -46,7 +43,6 @@ export const popnowProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry(
     {
       id: "google/gemini-4-argon/chat",
       name: "Gemini 4 Argon",
-      toolCalling: true,
       supportsVision: true,
       contextLength: 1048576,
       maxOutputTokens: 65536,
@@ -54,7 +50,6 @@ export const popnowProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry(
     {
       id: "deepseek/v4-pro/chat",
       name: "DeepSeek V4 Pro",
-      toolCalling: true,
       supportsVision: false,
       contextLength: 1048576,
       maxOutputTokens: 393216,
@@ -62,7 +57,6 @@ export const popnowProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry(
     {
       id: "deepseek/v4.1-flash/chat",
       name: "DeepSeek V4.1 Flash",
-      toolCalling: true,
       supportsVision: false,
       contextLength: 1048576,
       maxOutputTokens: 131072,
@@ -70,7 +64,6 @@ export const popnowProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry(
     {
       id: "deepseek/v4-flash/chat",
       name: "DeepSeek V4 Flash",
-      toolCalling: true,
       supportsVision: false,
       contextLength: 1048576,
       maxOutputTokens: 65536,
@@ -78,7 +71,6 @@ export const popnowProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry(
     {
       id: "moonshot/kimi-k3.1-pro/chat",
       name: "Kimi K3.1 Pro",
-      toolCalling: true,
       supportsVision: true,
       contextLength: 262144,
       maxOutputTokens: 65536,
@@ -86,10 +78,9 @@ export const popnowProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry(
     {
       id: "moonshot/kimi-k3/chat",
       name: "Kimi K3",
-      toolCalling: true,
       supportsVision: true,
       contextLength: 262144,
       maxOutputTokens: 65536,
     },
-  ].map((model) => ({ ...model, requiresProviderPrefix: true })),
+  ].map((model) => ({ ...model, toolCalling: true, requiresProviderPrefix: true })),
 });

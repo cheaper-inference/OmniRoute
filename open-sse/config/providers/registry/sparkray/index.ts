@@ -21,7 +21,6 @@ export const sparkrayProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntr
     {
       id: "anthropic/claude-sonnet-5.6/chat",
       name: "Claude Sonnet 5.6",
-      toolCalling: true,
       supportsVision: true,
       contextLength: 1000000,
       maxOutputTokens: 128000,
@@ -29,7 +28,6 @@ export const sparkrayProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntr
     {
       id: "anthropic/claude-opus-5.6/chat",
       name: "Claude Opus 5.6",
-      toolCalling: true,
       supportsVision: true,
       contextLength: 1000000,
       maxOutputTokens: 128000,
@@ -37,7 +35,6 @@ export const sparkrayProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntr
     {
       id: "anthropic/claude-haiku-5.5/chat",
       name: "Claude Haiku 5.5",
-      toolCalling: true,
       supportsVision: true,
       contextLength: 1000000,
       maxOutputTokens: 64000,
@@ -45,7 +42,6 @@ export const sparkrayProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntr
     {
       id: "openai/gpt-6.3-astra/chat",
       name: "GPT 6.3 Astra",
-      toolCalling: true,
       supportsVision: true,
       contextLength: 1050000,
       maxOutputTokens: 128000,
@@ -53,7 +49,6 @@ export const sparkrayProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntr
     {
       id: "openai/gpt-6.2-sol/chat",
       name: "GPT 6.2 Sol",
-      toolCalling: true,
       supportsVision: true,
       contextLength: 1050000,
       maxOutputTokens: 128000,
@@ -61,7 +56,6 @@ export const sparkrayProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntr
     {
       id: "google/gemini-4-neon/chat",
       name: "Gemini 4 Neon",
-      toolCalling: true,
       supportsVision: true,
       contextLength: 1048576,
       maxOutputTokens: 65536,
@@ -69,7 +63,6 @@ export const sparkrayProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntr
     {
       id: "deepseek/v4-pro/chat",
       name: "DeepSeek V4 Pro",
-      toolCalling: true,
       supportsVision: false,
       contextLength: 1048576,
       maxOutputTokens: 384000,
@@ -77,7 +70,6 @@ export const sparkrayProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntr
     {
       id: "deepseek/v4.1-flash/chat",
       name: "DeepSeek V4.1 Flash",
-      toolCalling: true,
       supportsVision: false,
       contextLength: 1048576,
       maxOutputTokens: 384000,
@@ -85,7 +77,6 @@ export const sparkrayProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntr
     {
       id: "zai/glm-5.4/chat",
       name: "GLM 5.4",
-      toolCalling: true,
       supportsVision: true,
       contextLength: 1000000,
       maxOutputTokens: 131072,
@@ -93,10 +84,9 @@ export const sparkrayProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntr
     {
       id: "xai/grok-4.7/chat",
       name: "Grok 4.7",
-      toolCalling: true,
       supportsVision: true,
       contextLength: 500000,
       maxOutputTokens: 225000,
     },
-  ].map((model) => ({ ...model, requiresProviderPrefix: true })),
+  ].map((model) => ({ ...model, toolCalling: true, requiresProviderPrefix: true })),
 });
