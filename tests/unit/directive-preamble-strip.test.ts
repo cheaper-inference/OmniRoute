@@ -38,6 +38,20 @@ test("flushes matched prefix as real content when stream diverges from directive
   assert.equal(strip("x"), "Respond ONLY in the samx"); // diverges at 'x'
 });
 
+test("does not duplicate matched characters when diverging mid-chunk", () => {
+  // Single chunk sharing a prefix with the directive (e.g. initial letter 'R')
+  const single = createDirectivePreambleStripper(DIRECTIVE);
+  assert.equal(single("Right, let us check."), "Right, let us check.");
+  assert.equal(single.flush(), "");
+
+  // Multi-chunk stream matching across a chunk boundary before diverging mid-chunk
+  const multi = createDirectivePreambleStripper(DIRECTIVE);
+  assert.equal(multi("Respond"), "");
+  assert.equal(multi(" ONLY at first"), "Respond ONLY at first");
+  assert.equal(multi(" — continued"), " — continued");
+  assert.equal(multi.flush(), "");
+});
+
 test("passes content through untouched when it never matches the directive", () => {
   const strip = createDirectivePreambleStripper(DIRECTIVE);
   assert.equal(strip("안녕하세요. 일반적인 응답입니다."), "안녕하세요. 일반적인 응답입니다.");
