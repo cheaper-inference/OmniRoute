@@ -343,11 +343,28 @@ function lookupVendorRetiredEntry(modelId: string): VendorRetiredEntry | null {
   return entries.get(lower) ?? entries.get(lower.slice(lower.lastIndexOf("/") + 1)) ?? null;
 }
 
-/** Drop auto-combo candidates whose model id the vendor has retired (#11625). */
-export function rejectRetiredAutoComboCandidates<T extends { model: string }>(
-  candidates: readonly T[]
+/**
+ * Drop auto-combo candidates whose model id the vendor has retired (#11625), and those past their
+ * shutdown date, which the request would be refused for. `baseUrlsOf` lists the endpoints that can
+ * serve a candidate: the vendor's date does not bind another server. `sentModelOf` gives the model
+ * the request would carry, after the user's aliases. When only shut down models are left they stay,
+ * so the client still reads which model to use instead.
+ */
+export function rejectRetiredAutoComboCandidates<T extends { model: string; provider: string }>(
+  candidates: readonly T[],
+  baseUrlsOf: (candidate: T) => readonly unknown[] = () => [],
+  sentModelOf: (candidate: T) => string = (candidate) => candidate.model
 ): T[] {
-  return candidates.filter((candidate) => !isVendorRetiredId(candidate.model));
+  const kept = candidates.filter((candidate) => !isVendorRetiredId(candidate.model));
+  const running = kept.filter((candidate) => {
+    const baseUrls = baseUrlsOf(candidate);
+    const model = sentModelOf(candidate);
+    return (baseUrls.length > 0 ? baseUrls : [undefined]).some(
+      (baseUrl) =>
+        getModelLifecycleDecision(candidate.provider, model, undefined, baseUrl).action !== "reject"
+    );
+  });
+  return running.length > 0 ? running : kept;
 }
 
 function decisionFromSnapshot(provider: string, model: string): ModelLifecycleDecision {

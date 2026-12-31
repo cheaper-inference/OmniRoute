@@ -78,6 +78,7 @@ import { assembleStreamingResponseHeaders } from "./streamingResponseHeaders.ts"
 import { storeStreamingSemanticCacheResponse } from "./streamingSemanticCacheStore.ts";
 import { recordFinalInputCalibration } from "./contextEstimation.ts";
 import { emitStreamingRoutingEvent } from "./streamingRoutingEvent.ts";
+import { routingTraceContext } from "./routingTraceContext.ts";
 import { recordStreamingUsageStats } from "./streamingUsageStats.ts";
 import { resolveSessionTurn } from "./agentContext.ts";
 import { maybeSyncClaudeExtraUsageState } from "./telemetryHelpers.ts";
@@ -213,6 +214,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         undefined,
         pendingRequestOwner ?? pendingRequestId
       ));
+  const routingTrace = routingTraceContext(clientRawRequest?.headers, correlationId);
   let providerResponse, finalBody, effectiveServiceTier;
   providerResponse = deps.providerResponse;
   finalBody = deps.finalBody;
@@ -291,6 +293,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         shouldArmEmptyStreamContentProbe(provider)
           ? 1000
           : undefined,
+      // #23854: a refusal behind response.created is still a 429 that another account can take.
+      // The wait ends at the first event with output. The empty-turn retry below does not arm
+      // it: it reads the refusal itself and moves on to the next account.
+      planRefusalProbeMs: 1000,
     }));
   // A stall is an upstream issue, not an account fault — the executor loop
   // already ended at headers, so this bounded retry is the only recovery left.
@@ -353,6 +359,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     persistFailureUsage(failureResponse.status, streamReadiness.code, undefined, billingModel);
     emitFamilyFallbackFailureEvent(model, {
       requestId: traceId || pendingRequestId || "unknown",
+      ...routingTrace,
       provider,
       model: billingModel,
       strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
@@ -686,6 +693,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     // after it lands, so OTel spans carry gen_ai.usage.cost.
     emitStreamingRoutingEvent({
       requestId: traceId || pendingRequestId || "unknown",
+      ...routingTrace,
       provider,
       model: billingModel,
       isCombo,

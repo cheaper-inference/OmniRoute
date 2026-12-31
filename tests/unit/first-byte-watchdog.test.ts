@@ -141,3 +141,30 @@ test("Responses first-byte timeout defaults to 15s, accepts 0, ignores garbage",
   assert.equal(getResponsesFirstByteTimeoutMs({ RESPONSES_FIRST_BYTE_TIMEOUT_MS: "250" }), 250);
   assert.equal(getResponsesFirstByteTimeoutMs({ RESPONSES_FIRST_BYTE_TIMEOUT_MS: "abc" }), 15_000);
 });
+
+test("the guarded stream forwards the original cancellation reason after replay", async () => {
+  const reason = { kind: "client disconnected" };
+  let received: unknown;
+  const source = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode("first"));
+    },
+    cancel(value: unknown) {
+      received = value;
+    },
+  });
+  const guarded = await guardFirstByte(new Response(source), { ...OPTIONS, timeoutMs: 200 });
+  assert.ok(guarded.body);
+  const reader = guarded.body.getReader();
+  assert.deepEqual((await reader.read()).value, encoder.encode("first"));
+  await reader.cancel(reason);
+  assert.equal(received, reason);
+});
+
+test("a non-Error abort reason becomes an AbortError before the first byte", async () => {
+  const signal = AbortSignal.abort("disconnected");
+  await assert.rejects(
+    guardFirstByte(new Response(neverYieldingBody()), { ...OPTIONS, timeoutMs: 200, signal }),
+    { name: "AbortError" }
+  );
+});

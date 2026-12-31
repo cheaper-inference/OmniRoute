@@ -503,21 +503,21 @@ function operatorOverridesThinking(body: JsonRecord, cfg: Partial<ThinkingBudget
 }
 
 /**
- * A level the Gemini target accepts stays a level unless the operator overrides it.
+ * A level that the target or the translator reads stays a level unless the operator overrides it.
  * Gemini Web gets the same exemption when its levels are on (#22415).
  * Gated on operatorOverridesThinking so AUTO/CUSTOM modes and forcing rules
  * still run their normal path below (AUTO strips in the switch, CUSTOM rewrites).
  */
-function normalizeUnlessNativeGeminiLevel(
+function normalizeUnlessGeminiLevelIsRead(
   body: JsonRecord,
   cfg: Partial<ThinkingBudgetConfig>,
   model: string | undefined,
-  isGeminiWeb: boolean
+  isGeminiWeb: boolean,
+  geminiToOpenAI: boolean | undefined
 ) {
   if (!operatorOverridesThinking(body, cfg)) {
-    if (isGeminiWeb || (model && explicitNativeGeminiLevel(body, nativeGeminiLevels(model)))) {
-      return body;
-    }
+    if (isGeminiWeb || geminiToOpenAI) return body;
+    if (model && explicitNativeGeminiLevel(body, nativeGeminiLevels(model))) return body;
   }
   return normalizeThinkingLevel(body);
 }
@@ -548,6 +548,7 @@ function selectsGeminiWebLevel(model: string, provider?: string): boolean {
  * @param {string} [nativeGeminiModel] - Model id when the target reads a native Gemini level
  * @param {string} [routedProvider] - Provider the request is routed to ("" when unknown)
  * @param {boolean} [claudeToClaude] - Claude-format body sent to a Claude-format target
+ * @param {boolean} [geminiToOpenAI] - Gemini-format body that goes through gemini-to-openai
  * @returns {object} Modified body
  */
 export function applyThinkingBudget(
@@ -555,7 +556,8 @@ export function applyThinkingBudget(
   config: Partial<ThinkingBudgetConfig> | null = null,
   nativeGeminiModel?: string,
   routedProvider?: string,
-  claudeToClaude = false
+  claudeToClaude = false,
+  geminiToOpenAI?: boolean
 ) {
   const cfg = config || getConfig();
   if (!body || typeof body !== "object") return body;
@@ -572,7 +574,13 @@ export function applyThinkingBudget(
     return stripThinkingConfig(body);
   }
 
-  let processed = normalizeUnlessNativeGeminiLevel(bodyRecord, cfg, nativeGeminiModel, isGeminiWeb);
+  let processed = normalizeUnlessGeminiLevelIsRead(
+    bodyRecord,
+    cfg,
+    nativeGeminiModel,
+    isGeminiWeb,
+    geminiToOpenAI
+  );
 
   // Web selection must reflect request or operator intent, not the Claude -thinking default.
   if (!isGeminiWeb) processed = ensureThinkingConfig(processed);

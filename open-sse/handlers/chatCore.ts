@@ -76,6 +76,7 @@ import {
   getHeaderValueCaseInsensitive,
   resolveCompressionHeader,
   resolveNoLogEnabled,
+  isGlobalNoLogEnabled,
 } from "./chatCore/headers.ts";
 
 import {
@@ -324,6 +325,7 @@ import {
 } from "./chatCore/agentContext.ts";
 import {
   getModelCompatOverrides,
+  getModelNoLog,
   getModelNormalizeToolCallId,
   getModelPreserveOpenAIDeveloperRole,
 } from "@/lib/db/models";
@@ -390,6 +392,7 @@ import {
   shouldDeferAntigravityQuotaStateToCaller,
 } from "../services/accountFallback.ts";
 import { resolveRetryAfterHeaderMaxMs } from "../services/upstreamRetryAfter.ts";
+import { isRenewingWindow429, statedWindowWait } from "./chatCore/renewingWindow429.ts";
 import {
   getIdempotencyWindowMs,
   saveIdempotencyWithConfiguredWindow,
@@ -731,6 +734,7 @@ async function handleChatCoreInner({
 }) {
   await yieldToEventLoop();
   delete (body as Record<string, unknown>)._omniroutePreviousResponseResumed;
+  delete (body as Record<string, unknown>)._omniroutePreviousResponsePassthrough;
   // A combo-forwarded reasoning draft reaches the upstream only: handled like a no-log request.
   const upstreamOnlyBody = takeUpstreamOnlyMarker(body);
   const {
@@ -851,22 +855,33 @@ async function handleChatCoreInner({
   ): EffectiveServiceTier | null => resolveReportedServiceTierFor(provider, payload, maxDepth);
   let upstreamHttpSelection: HttpAttemptSelection | null = null;
   let providerResponse;
-  // Existing API-key and per-request opt-outs, plus the combo-level opt-out.
-  // A body marked as upstream-only (e.g. a combo-forwarded reasoning draft) is
-  // always treated as no-log. Resolved before agent-context extraction so a
-  // combo-only no-log request also drops prompt-derived project/branch fields
-  // from usage attribution.
-  // What the client or the operator asked for. An upstream-only draft is left out: its session
-  // turn holds the client's own prompt and the reply it received, never the draft.
-  const contentNoLog =
-    resolveNoLogEnabled(apiKeyInfo, clientRawRequest?.headers ?? null) || comboNoLog;
-  const noLogEnabled = upstreamOnlyBody || contentNoLog;
-  const agentContext = resolveUsageAgentContext(
-    body,
-    clientRawRequest?.headers,
-    apiKeyInfo,
-    noLogEnabled
-  );
+  // Monotonic OR: request > key > combo > model > connection > global.
+  // Resolved early for failure-usage/idempotency checks, then recomputed after
+  // model finalization with sourceFormat. `contentNoLog` excludes upstream-only drafts.
+  const settingsForNoLog = cachedSettings ?? (await getCachedSettings());
+  let contentNoLog = false;
+  let noLogEnabled = false;
+  let agentContext: ReturnType<typeof resolveUsageAgentContext> | null = null;
+  const resolveNoLogDecision = (formatForModelNoLog?: string | null) => {
+    contentNoLog =
+      resolveNoLogEnabled({
+        headers: clientRawRequest?.headers ?? null,
+        apiKeyInfo,
+        modelNoLog: getModelNoLog(provider || "", model || "", formatForModelNoLog),
+        connectionNoLog:
+          (credentials?.providerSpecificData as Record<string, unknown> | null | undefined)
+            ?.noLog === true,
+        globalNoLog: isGlobalNoLogEnabled(settingsForNoLog),
+      }) || comboNoLog;
+    noLogEnabled = upstreamOnlyBody || contentNoLog;
+    agentContext = resolveUsageAgentContext(
+      body,
+      clientRawRequest?.headers,
+      apiKeyInfo,
+      noLogEnabled
+    );
+  };
+  resolveNoLogDecision(undefined);
   // `omniroute launch` session tag (olx_ bearer) unless an explicit x-omniroute-session-id
   // header is present; null for every other request, so their session_tag is unchanged.
   const launchSessionTag = resolveLaunchSessionTag(clientRawRequest?.headers, apiKeyInfo);
@@ -1189,6 +1204,10 @@ async function handleChatCoreInner({
   // upstream never returns response headers.
   // Use credentials.connectionId as a fallback so that requests without an
   // explicit session-level connectionId still register in the pendingRequests map.
+  // Model is now final (post background-redirect, Copilot auto, lifecycle):
+  // resolve the tiered no-log decision against the routed model and sourceFormat
+  // and rebuild the agent context with it, before detailedLoggingEnabled consumes it.
+  resolveNoLogDecision(sourceFormat);
   const pendingConnId = connectionId || credentials?.connectionId || null;
   const pendingRequestId =
     trackPendingRequest(model, provider, pendingConnId, true, {
@@ -3968,6 +3987,16 @@ async function handleChatCoreInner({
               console.warn(
                 `[provider] Node ${errorConnectionId} free quota exhausted (${statusCode}) for ${targetModel} -- ${lockNote}, connection stays active`
               );
+            } else if (isRenewingWindow429(statusCode, message, provider)) {
+              await updateProviderConnection(errorConnectionId, {
+                lastErrorType: errorType,
+                lastError: persistentMessage,
+                errorCode: statusCode,
+                ...statedWindowWait(retryAfterMs, isConnectionCoolingDisabled(errorConnectionId)),
+              });
+              console.warn(
+                `[provider] Node ${errorConnectionId} usage window reached (429) -- connection not parked`
+              );
             } else if (
               statusCode === 400 &&
               isAnthropicCreditProvider(provider) &&
@@ -4255,6 +4284,7 @@ async function handleChatCoreInner({
       contextEditingEnabled,
       contextLimit,
       copilotCompatibleReasoning,
+      correlationId,
       createErrorResult,
       credentials,
       currentModel,

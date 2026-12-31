@@ -224,7 +224,7 @@ for (const accountStrategy of [
       createComboCredentialPreflight(new Map(), false, () => {});
     assert.equal(evaluateComboCredentials(checked, MODEL, undefined, true), true);
     const kept = takeComboPreselectedCredentials(MODEL) as typeof checked;
-    assert.equal(canReusePreselectedChatCredentials(kept, MODEL, {}), false);
+    assert.equal(await canReusePreselectedChatCredentials(kept, MODEL, {}), false);
 
     assert.equal((await choose(false)).connectionId, checked.connectionId);
     assert.equal((await choose(false)).connectionId, first.connectionId);
@@ -241,7 +241,7 @@ test("expiry-first: an availability check does not record a use", async () => {
   });
   assert.ok(checked?.connectionId);
   assert.ok(!(await lastUsedAt(checked.connectionId)));
-  assert.equal(canReusePreselectedChatCredentials(checked, MODEL, {}), false);
+  assert.equal(await canReusePreselectedChatCredentials(checked, MODEL, {}), false);
 
   const sent = await getProviderCredentials(PROVIDER);
   assert.equal(sent?.connectionId, checked.connectionId);
@@ -258,7 +258,7 @@ test("a strategy that records nothing still reuses the account that was checked"
   const checked = await getProviderCredentials(PROVIDER, null, null, null, {
     affinityReadOnly: true,
   });
-  assert.equal(canReusePreselectedChatCredentials(checked, MODEL, {}), true);
+  assert.equal(await canReusePreselectedChatCredentials(checked, MODEL, {}), true);
 });
 
 /**
