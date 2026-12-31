@@ -7,6 +7,7 @@ const { openaiToClaudeResponse } =
 type ClaudeEvent = {
   type: string;
   delta?: { type?: string; text?: string };
+  content_block?: { type?: string; input?: unknown };
 };
 
 function run(chunks: string[]): ClaudeEvent[] {
@@ -62,4 +63,49 @@ test("an unclosed <tool_call> in prose is released as text when the stream ends"
   const prose = "Wrap the JSON in <tool_call> tags, for example <tool_call>{ and so on";
   const events = run([prose]);
   assert.equal(textOf(events), prose);
+});
+
+test("a code span with a split tag head arrives in the order it was sent", () => {
+  const events = run(["Use `Vec", "<", "i", "32", ">` here."]);
+  assert.equal(textOf(events), "Use `Vec<i32>` here.");
+});
+
+test("a held markdown token is flushed before a held tag head when the stream ends", () => {
+  const events = run(["Use `Vec", "<i"]);
+  assert.equal(textOf(events), "Use `Vec<i");
+});
+
+const callOf = (events: ClaudeEvent[]) =>
+  events.find((e) => e.content_block?.type === "tool_use")?.content_block;
+
+test("a call sent in pieces right after a held markdown token is still a call", () => {
+  const json = '{"name":"read_file","arguments":{"path":"a.txt"}}';
+  const events = run(["Reading **", "<tool_call>", json, "</tool_call>"]);
+  assert.equal(textOf(events), "Reading **");
+  assert.deepEqual(callOf(events)?.input, { path: "a.txt" });
+});
+
+test("a closing envelope tag stays hidden after a held markdown token", () => {
+  const head = '**<function_calls><invoke name="X">';
+  const tail = "</invoke></function_calls>";
+  assert.equal(textOf(run([head + tail])), "**");
+  assert.equal(textOf(run([head, tail])), "**");
+});
+
+test("a long open <tool_call> is not read again for every chunk", (t) => {
+  const part = "x".repeat(40);
+  const chunks = [
+    '<tool_call>{"name":"write_file","arguments":{"content":"',
+    ...Array<string>(500).fill(part),
+    '"}}</tool_call>',
+  ];
+  const nativeMatch = String.prototype.match;
+  let charsSearched = 0;
+  t.mock.method(String.prototype, "match", function (this: string, pattern: RegExp) {
+    charsSearched += this.length;
+    return nativeMatch.call(this, pattern);
+  });
+  assert.deepEqual(callOf(run(chunks))?.input, { content: part.repeat(500) });
+  // One read of the whole call when it closes. Reading it for every chunk takes 500 times more.
+  assert.ok(charsSearched < chunks.join("").length * 10, `${charsSearched} characters searched`);
 });

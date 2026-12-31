@@ -266,6 +266,12 @@
     "saveError": "Could not save the service mode. Please try again."
   },
   "common": {
+    "apiKeyBanReason": {
+      "unknown": "No reason recorded",
+      "prompt_injection": "Suspected prompt injection",
+      "compromised_key": "Suspected key compromise",
+      "policy_violation": "Policy violation"
+    },
     "usageEvidence": {
       "utcRollupDates": "Older usage summaries are grouped by UTC date.",
       "compressedTokens": "{count} tokens compressed",
@@ -1369,7 +1375,7 @@
   "featureFlagProxyHealthBlockedResetsStreakDescription": "In the proxy health sweep, let a probe the target refused (401/403/429: the proxy relayed, the destination refused this egress IP) reset the consecutive-failure streak of the proxy, like a served probe. Off by default: a refusal stays neutral and keeps the streak. A 5xx stays inconclusive either way, and a refusal never removes, disables or re-activates a proxy.",
   "featureFlagBatchAndFileAutoCleanupEnabledDescription": "Let the automatic cleanup sweep delete terminal (completed/failed/cancelled/expired) Batch API jobs older than OMNIROUTE_BATCH_RETENTION_DAYS, along with their per-line checkpoints, and clear the BLOB content of uploaded files past their own expires_at. Off by default: every existing install keeps this data exactly as before until an operator opts in. The operator-triggered DELETE /api/v1/batches/delete-completed route is unaffected either way -- it is a separate, unconditional public API contract.",
   "featureFlagXaiOauthLiveModelDiscoveryDescription": "Fetch the live xAI model catalog for xai-oauth connections from https://api.x.ai/v1/models using the OAuth bearer token, instead of the frozen static seed. Off by default: xai-oauth keeps serving the static seed unchanged. On any resolution error, discovery falls back to the seed.",
-  "featureFlagDbHealthcheckStartupDeferredEnabledDescription": "Run the startup database integrity/health check after the server starts accepting requests instead of blocking startup until it completes. Off by default: startup blocks on the check exactly like before this change, so a corrupt database is still caught before the first request is served.",
+  "featureFlagDbHealthcheckStartupDeferredEnabledDescription": "Run the startup database integrity/health check after the server starts accepting requests instead of blocking startup until it completes. Off by default: a database under 128 MiB is checked before the first request is served. Databases of 128 MiB or more are always checked after startup, in a child process, because the scan can block the server for minutes.",
   "featureFlagCatalogMirrorRefinementsEnabledDescription": "Refine the claude/ discovery and functional-gateway mirrors on /v1/models. Off by default: both mirror passes behave exactly as before. On: claude/ discovery mirrors also cover listed reasoning-effort variants (-low/-medium/-high/-xhigh), skip built-in auto/* ids the request path cannot materialize and skip an alias already listed; functional-gateway mirrors skip combos and OmniRoute-synthesized ids (claude/, no-think/), take the owner from owned_by, never use the owner as its own gateway, skip gateways disabled in blockedProviders and models outside a gateway's authoritative live catalog.",
   "featureFlagOpencodePublishedCatalogRoutingEnabledDescription": "Let OpenCode Zen and OpenCode Go models without an explicit registry endpoint take their request surface (Responses for @ai-sdk/openai, Messages for @ai-sdk/anthropic) from the published models.opencode.ai catalog, read in the background every 6 h. Off by default: the endpoint comes from the registry heuristics exactly as before and the catalog is never fetched.",
   "featureFlagOpencodeV2ClientFingerprintEnabledDescription": "Send the OpenCode v2 CLI client fingerprint on OpenCode Zen/Go requests: the opencode/latest/<2.x>/cli User-Agent and x-opencode-client cli, and on free-tier requests the v2 session headers, the v2 CLI read/shell tool schemas and no tool_choice \"none\". Off by default: every OpenCode request keeps the current identity, headers and body unchanged.",
@@ -2371,6 +2377,10 @@
     "readinessStep4": "Send a test request",
     "readinessContinue": "Continue setup",
     "readinessDismiss": "Dismiss for now",
+    "apiKeyBanTitle": "{count, plural, one {# banned API key} other {# banned API keys}}",
+    "apiKeyBanEntry": "{name} · {reason}",
+    "apiKeyBanMore": "{count, plural, one {# more banned key} other {# more banned keys}}",
+    "apiKeyBanManage": "Manage API keys",
     "unpricedUsageTitle": "{count, plural, one {# model} other {# models}} with recent usage but no configured price",
     "unpricedUsageFailClosed": "{keys, plural, one {# API key with a usage limit} other {# API keys with a usage limit}} used these models in the last 8 days. While that usage is inside a key's daily or weekly window, the key is treated as over quota and its requests are blocked (UNPRICED_USAGE_BUDGET_POLICY=fail_closed).",
     "unpricedUsageCountAsZero": "This usage counts as $0 toward per-key usage limits (UNPRICED_USAGE_BUDGET_POLICY=count_as_zero).",
@@ -3004,6 +3014,8 @@
     "apiManagerTimezonePlaceholder": "America/Sao_Paulo",
     "noLogPayloadPrivacy": "No-Log Payload Privacy",
     "bannedStatus": "Banned Status",
+    "banReasonLabel": "Ban reason (optional)",
+    "banReasonKeepCurrent": "Leave reason unchanged",
     "managementApiAccess": "Management API Access",
     "expirationDate": "Expiration Date",
     "keyExpiryPresetPlusDays": "+{days} days",
@@ -5273,7 +5285,7 @@
     "jevTestSummaryFootnote": "Target rows below are independent health probes. Live Jev admission is recorded on the decision trace for a real chat request.",
     "jev": "Jev",
     "jevDesc": "You rank providers; TypeSafe Jev decides which of those entries run for each request. Failover among admitted targets keeps your order.",
-    "jevPrivacyNote": "Order is who you trust. TypeSafe Jev chooses which of these models run for each request. The latest user message is sent to TypeSafe for that decision. Store a TypeSafe API key under Providers. Continuations with a live session pin skip Jev and stay on the pinned model. Off until the COMBO_JEV_STRATEGY_ENABLED feature flag is on: until then Jev combos make no TypeSafe call and keep your order.",
+    "jevPrivacyNote": "Order is who you trust. TypeSafe Jev chooses which of these models run for each request. The latest user message is sent to TypeSafe for that decision; on a web search or web fetch route, the search query or the page URL is sent instead. Store a TypeSafe API key under Providers. Continuations with a live session pin skip Jev and stay on the pinned model. Off until the COMBO_JEV_STRATEGY_ENABLED feature flag is on: until then Jev combos make no TypeSafe call and keep your order.",
     "jevInstructionsLabel": "Routing instructions (optional)",
     "jevInstructionsHint": "Tell Jev when to choose each model in this combo by capability, cost, or speed. TypeSafe receives this text for routing decisions. Leave it blank to use the default instructions.",
     "endpointBehaviorTitle": "Endpoint behavior",
@@ -6219,6 +6231,7 @@
     "failedToLoad": "Failed to load health data: {error}",
     "retry": "Retry",
     "allOperational": "All systems operational",
+    "detailsNeedSignIn": "Sign in to see detailed health. If login is off, turn on Require login in Settings → Security first.",
     "issuesDetected": "System issues detected",
     "healthVerdictReady": "OmniRoute is ready",
     "healthVerdictActionRequired": "Action required to restore full operation",
@@ -7255,6 +7268,8 @@
     "maxOutputTokenOverrideInvalid": "Max output tokens override must be a positive whole number of tokens",
     "visionCapableLabel": "Vision capable",
     "visionCapableHint": "Manually flag this model as vision-capable when the provider's discovery metadata doesn't report an image input modality (common for self-hosted/local backends).",
+    "thinkingCapableLabel": "Thinking capable",
+    "thinkingCapableHint": "Manually flag this model as a reasoning model when its id and the provider's discovery metadata don't say so (common for self-hosted backends). Off by default; a marked model is sent reasoning parameters, so only mark a model that accepts them.",
     "compatDefaultsTitle": "Advanced request defaults",
     "compatDefaultsHint": "Leave fields blank to inherit defaults. Explicit client settings take precedence.",
     "compatDefaultsInherit": "Inherited",
@@ -7758,6 +7773,8 @@
     "huggingfaceBillToLabel": "Hugging Face Bill-To Account",
     "commandCodeZdrLabel": "Require Zero Data Retention (ZDR)",
     "commandCodeZdrHint": "Sends x-cmd-zdr: 1 with every request made with this API key. Models without a ZDR upstream may be unavailable.",
+    "loggingToggle": "Logging",
+    "loggingDescription": "When off, request and response message content is never stored in call logs. Metadata (timestamp, model, provider, status, duration, token counts, errors) is still recorded.",
     "databricksBaseUrlHint": "Serving endpoints URL of your workspace, ending in /serving-endpoints. OmniRoute adds /chat/completions.",
     "defaultThinkingStrengthHint": "Used when a request does not specify reasoning effort.",
     "defaultThinkingStrengthLabel": "Default thinking strength",
@@ -8788,6 +8805,8 @@
     "debugToggle": "Enable Debug Mode",
     "logToolSourcesToggle": "Log Tool Sources",
     "logToolSourcesDescription": "Emit a diagnostic log line per request summarizing tool count and MCP/hosted/client source breakdown.",
+    "loggingToggle": "Logging",
+    "loggingDescription": "When on, call logs keep the request and response bodies. When off, logs keep only the timestamp, model, provider, status, duration, token counts and errors. The message content is not stored in call logs.",
     "homePinProviderQuotaToHome": "Pin Information to Home Page",
     "homePinnedSectionsDesc": "Choose which sections to pin to the top of the Home page.",
     "homeProviderQuotaLimits": "Provider Quota Limits",
@@ -9993,6 +10012,8 @@
     "purgeDetailedLogsFailed": "Failed to purge detailed logs",
     "vacuumCompleted": "VACUUM completed",
     "vacuumFailed": "VACUUM failed",
+    "confirmVacuumLargeDesc": "This database is large, so the VACUUM can take several minutes. Until it ends, writes to the database fail: usage and logs from that time are not saved, and settings cannot be changed. Requests keep working, but an account whose token expires meanwhile cannot be used until it ends. Run it in a quiet period.",
+    "confirmVacuumRun": "Run VACUUM",
     "jsonExportFailed": "JSON export failed",
     "invalidJsonFileType": "Invalid file type. Only .json files are allowed.",
     "legacyJsonImportSuccess": "Legacy JSON imported successfully!",
@@ -10022,6 +10043,7 @@
     "mediaStoreMaxMbHint": "Total size of stored generated media. The oldest files go first. The env MEDIA_STORE_MAX_MB wins when it is set. Default 2048.",
     "saveRetentionSettings": "Save retention settings",
     "storageAutoVacuumMode": "Auto Vacuum Mode",
+    "storageAutoVacuumPending": "{configured} is saved, but the database file still uses {live}. It is applied the next time a full VACUUM runs. On a large database, start it with the Manual VACUUM button.",
     "storageScheduledVacuum": "Scheduled Vacuum",
     "storageVacuumHour": "Vacuum Hour (0-23)",
     "storagePageSize": "Page Size (bytes)",
@@ -16280,6 +16302,18 @@
       "RESPONSES_PASSTHROUGH_DROP_COMMENTARY": {
         "description": "Remove internal commentary-phase output items from Responses API passthrough streams before forwarding them to clients. Disable this flag to receive raw upstream commentary."
       },
+      "RESPONSES_ITEM_REFERENCE_RESOLVE": {
+        "label": "Responses: Resolve item_reference",
+        "description": "Keep the output items served on the Responses API for 7 days (1000 per API key, 64 KiB each) and expand a later input item_reference to the stored item, for the key that received it. The AI SDK sends earlier output this way by default. An unknown, expired, other-key or oversized id is dropped and logged. Items are stored whatever the call-log setting says, without its redaction. With auto-cleanup off they stay until Purge Call Logs or key deletion. Encrypted reasoning, no-log keys and requests without an API key are not stored or expanded. Off by default: nothing is stored and every item_reference is dropped."
+      },
+      "RESPONSES_PREVIOUS_ID_PASSTHROUGH_ENABLED": {
+        "label": "Responses: Pass unresolved ids upstream",
+        "description": "When a previous_response_id is in no local store, send the request, with the id kept, to an active connection that stores Responses state upstream (openaiStoreEnabled) and that the API key may use. The provider resolves the id for its own account, so OmniRoute cannot tell which API key created that response. The request still fails with previous_response_not_found when no such connection can be selected. Off by default: every id that OmniRoute cannot resolve fails with previous_response_not_found, as before."
+      },
+      "RESPONSES_CONTINUATION_STORE_ENABLED": {
+        "label": "Responses: Continuation store",
+        "description": "Keep the conversation text of each Responses reply (the request input and the output items, without encrypted reasoning) for 7 days, up to 200 per API key and 1 MiB each, so a later request with previous_response_id can be rebuilt without turning call logging on. It stores conversation text in the database whatever the call-log setting says, without the redaction of call logs. With auto-cleanup off the text stays until Purge Call Logs or key deletion. No-log keys and requests without an API key are not stored. Off by default: nothing is stored and a previous_response_id is resolved from call logs as before."
+      },
       "OMNIROUTE_MCP_ENFORCE_SCOPES": {
         "description": "Enforce scope restrictions for MCP tool access."
       },
@@ -16424,6 +16458,10 @@
       "OPENCODE_TRANSIENT_FAILOVER_BACKOFF": {
         "label": "OpenCode Transient Failover Backoff",
         "description": "For the OpenCode multi-account rotation, pause before dispatching to the next account once two consecutive attempts failed with a transient upstream error (5xx or an empty 400 rejection). The pause starts at 1.5s, doubles per further consecutive failure, is capped at 6s per pause and 10s per request, is skipped when the client disconnects, and the failed response body is released before waiting. Off by default: failover stays immediate."
+      },
+      "GEMINI_SIGNATURE_SENTINEL_ENABLED": {
+        "label": "Gemini: Replay Tool Calls With The Signature Sentinel",
+        "description": "On the direct Gemini API path (not Vertex, not Antigravity), send a historical tool call that has no stored thought signature as a native functionCall carrying Google's documented `skip_thought_signature_validator` sentinel on the first call of each model turn, with its result as a native functionResponse. Gemini CLI, opencode and the Vercel AI SDK do the same when they have no signature. Off by default: such a call is dropped and its result is sent as context text. A real stored signature always wins, and `ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS=0` also switches the sentinel off here."
       },
       "FLUSH_EMPTY_RETRY_ENABLED": {
         "label": "Flush Empty Turn Retry",
@@ -16623,7 +16661,7 @@
       },
       "DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED": {
         "label": "DB Health Check: Defer Startup Scan",
-        "description": "Run the startup DB integrity/health check after the server starts accepting requests (via setImmediate) instead of blocking startup until it completes. Off by default: startup blocks on the check exactly like before #13717, so a corrupt database is still caught before the first request is served. On: startup returns immediately and the check (now bounded/paged and, for a real file-backed DB, isolated in a cancellable child process) runs right after."
+        "description": "Run the startup DB integrity/health check after the server starts accepting requests (via setImmediate) instead of blocking startup until it completes. Off by default: a database under 128 MiB is checked before the first request is served. Databases of 128 MiB or more are always checked after startup, in a child process, because the scan can block the server for minutes. On: every database is checked that way."
       },
       "OPENCODE_PUBLISHED_CATALOG_ROUTING_ENABLED": {
         "label": "OpenCode Published Catalog Routing",
@@ -16684,6 +16722,10 @@
       "ZCODE_PROMPT_CACHE_MARKERS": {
         "label": "GLM Anthropic Transport: Prompt-Cache Markers",
         "description": "Add prompt-cache markers (cache_control ephemeral, 5m, no ttl field) to requests sent to the glm provider's Z.ai Anthropic endpoint: the last system block, the last tool, the second-to-last user turn and the last assistant turn, at most four. ZCode sends the same kind of markers to that endpoint. Off by default: every marker is removed from glm Anthropic requests, as before. The cache hit rate at Z.ai is not confirmed yet."
+      },
+      "KIMI_CODING_PROMPT_CACHE_MARKERS": {
+        "label": "Kimi Coding: Prompt-Cache Markers",
+        "description": "Add prompt-cache markers (cache_control ephemeral, 5m, no ttl field) to Claude Messages requests sent to the kimi-coding and kimi-coding-apikey providers: the last system block, the last tool and the last message block, as Kimi Code's own Anthropic client does. Off by default: every marker is removed from these requests, as before. The cache hit rate at Kimi is not confirmed yet."
       },
       "CACHE_WRITE_USAGE_ALIAS": {
         "label": "Usage: Cache-Write Alias",
@@ -16748,6 +16790,22 @@
       "VERTEX_ROUTING_HEADER_FORWARD_ENABLED": {
         "label": "Vertex: Forward Routing Headers",
         "description": "Forward the client's X-Vertex-AI-LLM-Request-Type and X-Vertex-AI-LLM-Shared-Request-Type headers to Vertex AI calls (Gemini CLI sends them in Vertex mode). They choose the dedicated or flex request tier, which changes how Vertex bills the call. Only a plain token value (letters, digits, dot, dash, underscore, up to 64 characters) is forwarded. Off by default: the headers are not forwarded and the upstream header set is unchanged."
+      },
+      "OPENAI_FORMAT_EXPLICIT_CACHE_MARKERS_ENABLED": {
+        "label": "Explicit Cache Markers For OpenAI-Format Targets",
+        "description": "For Bedrock, OpenRouter anthropic/* models and Xiaomi MiMo, which cache only up to explicit cache_control markers, add ephemeral markers to a request that carries none: the last system message, the second-to-last user turn and the last assistant turn with text. Bedrock turns them into Converse cache points. Off by default: no marker is added and requests are unchanged. A body that already has a marker, and a connection with cache.supportsPromptCaching false or cacheControlPassthrough strip, are never changed. DashScope (alibaba, alibaba-cn, qwen-cloud) is not covered; it has its own flag."
+      },
+      "OLLAMA_NATIVE_CHAT_ENABLED": {
+        "label": "Ollama: Native Chat API",
+        "description": "Send ollama-local chat requests to Ollama's native /api/chat instead of its OpenAI-compatible /v1/chat/completions, so options.num_ctx is honoured. The value comes from the client's options.num_ctx, else from the model's known context limit (CONTEXT_LENGTH_OLLAMA_LOCAL, a per-model override or the discovered window); with neither, Ollama keeps its own default. Text, tools, tool history and base64 images are mapped; a request that uses anything else (a remote image URL, tool_choice other than auto, response_format, reasoning effort) stays on /v1/chat/completions. Off by default: Ollama's /v1 endpoint ignores num_ctx and truncates a long prompt without an error."
+      },
+      "CURSOR_PREFIX_STABLE_FLATTEN": {
+        "label": "Cursor: Prefix-Stable History Layout",
+        "description": "Make the Cursor prompt of call N a byte prefix of call N+1, so a growing conversation only appends. The first user message stays plain text, exactly as in a single-message request today, and every later message keeps its User, Assistant and Tool label. Today the first message gets a User label once a second message exists, which changes the start of the prompt. The trailing output-constraints block (response_format, max_tokens, stop) is still appended last, so a request that sets one is not a prefix of the next. Off by default: that first message is labeled once the conversation has more than one."
+      },
+      "KIRO_REPLAY_SENT_TURNS": {
+        "label": "Kiro: Replay Sent Turns",
+        "description": "Keep earlier turns of a Kiro conversation byte-identical between calls. OmniRoute adds a clock line and, for adaptive-thinking models, a thinking directive to the newest user turn, and the client never resends them, so the next call rebuilds that turn without them. With the flag on, OmniRoute remembers those lines in memory only (200 conversations, one hour, least recently used first; lost on restart) and puts them back when the turn returns as history. It keeps the lines and a digest of the turn, not its text. Off by default: history is rebuilt without them."
       },
       "CLAUDE_REAUTH_IDENTITY_ENABLED": {
         "description": "Keep Claude logins separate when the account UUID or organization differs. Off by default: re-auth updates the named connection."

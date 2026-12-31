@@ -31,6 +31,7 @@
  */
 
 import type { SqliteAdapter } from "./adapters/types";
+import { isBusyError } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { getDbInstance } from "./core";
 import { requestFullVacuum } from "./vacuumScheduler";
 
@@ -105,16 +106,6 @@ function readPragmaNumber(db: SqliteAdapter, pragma: string): number {
 function pauseBetweenBatches(lastBatchMs: number): Promise<void> {
   const delay = Math.min(INCREMENTAL_VACUUM_MAX_PAUSE_MS, Math.max(0, lastBatchMs));
   return new Promise((resolve) => setTimeout(resolve, delay));
-}
-
-function isBusyError(err: unknown): boolean {
-  const details = err as { code?: unknown; errcode?: unknown; message?: unknown } | null;
-  const code = details?.code ?? details?.errcode;
-  // better-sqlite3 / bun:sqlite expose the symbolic code; node:sqlite exposes the numeric one.
-  if (typeof code === "string" && /^SQLITE_(BUSY|LOCKED)/.test(code)) return true;
-  if (code === 5 || code === 6) return true; // SQLITE_BUSY / SQLITE_LOCKED
-  const message = err instanceof Error ? err.message : String(details?.message ?? err);
-  return /database is locked|SQLITE_BUSY|SQLITE_LOCKED/i.test(message);
 }
 
 function checkpointQuietly(db: SqliteAdapter, mode: "PASSIVE"): void {

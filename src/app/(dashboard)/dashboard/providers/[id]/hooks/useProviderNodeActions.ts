@@ -1,5 +1,10 @@
 // Phase 1t.4 extraction — Issue #3501
 // Encapsulates handleUpdateNode and handleUpdateConnection async handlers.
+import type { z } from "zod";
+import type {
+  updateProviderNodeSchema,
+  updateProviderConnectionSchema,
+} from "@/shared/validation/schemas/provider";
 import { readFetchErrorMessage } from "@/shared/utils/fetchError";
 import type { ProviderMessageTranslator } from "../providerPageHelpers";
 
@@ -7,7 +12,7 @@ interface UseProviderNodeActionsParams {
   providerId: string;
   fetchConnections: () => Promise<void>;
   selectedConnection: { id: string } | null;
-  setProviderNode: (node: any) => void;
+  setProviderNode: (node: Record<string, unknown> | null) => void;
   setShowEditNodeModal: (open: boolean) => void;
   setShowEditModal: (open: boolean) => void;
   t: ProviderMessageTranslator;
@@ -22,7 +27,7 @@ export function useProviderNodeActions({
   setShowEditModal,
   t,
 }: UseProviderNodeActionsParams) {
-  const handleUpdateNode = async (formData: any) => {
+  const handleUpdateNode = async (formData: Partial<z.input<typeof updateProviderNodeSchema>>) => {
     const res = await fetch(`/api/provider-nodes/${providerId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -42,7 +47,9 @@ export function useProviderNodeActions({
     }
   };
 
-  const handleUpdateConnection = async (formData: any) => {
+  const handleUpdateConnection = async (
+    formData: z.input<typeof updateProviderConnectionSchema>
+  ) => {
     try {
       const res = await fetch(`/api/providers/${selectedConnection?.id}`, {
         method: "PUT",

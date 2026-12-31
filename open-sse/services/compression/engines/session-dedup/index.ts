@@ -36,6 +36,7 @@ import crypto from "node:crypto";
 import { createCompressionStats } from "../../stats.ts";
 import { runFuzzyPass } from "./fuzzy.ts";
 import { callerSupportsCcrRetrieve } from "../ccr/protocolInstruction.ts";
+import { isResponsesToolTurnMessage } from "../../bodyAdapter.ts";
 import type {
   CompressionEngine,
   CompressionEngineApplyOptions,
@@ -390,8 +391,12 @@ function applyTextSlots(
  * - OpenAI Chat Completions: non-empty `tool_calls` array
  * - Legacy OpenAI: non-null object `function_call`
  * - Anthropic Messages: `content` array containing a `tool_use` or `server_tool_use` block
+ * - OpenAI Responses: the body adapter marked it, because the call is a separate `input[]` item
  */
 function hasAssistantToolCalls(msg: MessageLike): boolean {
+  if (isResponsesToolTurnMessage(msg)) {
+    return true;
+  }
   if (Array.isArray(msg["tool_calls"]) && msg["tool_calls"].length > 0) {
     return true;
   }

@@ -1,0 +1,1 @@
+- **fix(translator):** A Chat request that sends `image_url` as a plain string now keeps the image on Gemini models. Before, the image was dropped without an error. ([#24985](https://github.com/cheaper-inference/OmniRoute/pull/24985)) — thanks @serenity-X

@@ -1,0 +1,1 @@
+- **fix(deps):** update `js-yaml` 4 to 4.3.3 in the desktop app and in the development tools (GHSA-2xrw-5p2q-h55j) ([#25135](https://github.com/cheaper-inference/OmniRoute/pull/25135))

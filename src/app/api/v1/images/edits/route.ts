@@ -847,6 +847,7 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
   const strictAgnesCombo = scoped.targets.some((target) => target.parsed.provider === "agnes");
   const quotaOnlyFallback = orderedTargets.some((target) => target.parsed.provider === "agnes");
   const run = await runImageComboTargets(orderedTargets, {
+    signal: ctx.request.signal,
     quotaOnlyFallback,
     resolveProvider: (target) => ({ provider: target.credKey, model: target.parsed.model }),
     requestedImageCount: resolveRequestedImageCount(ctx.options?.n),

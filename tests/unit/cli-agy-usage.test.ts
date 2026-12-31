@@ -175,7 +175,8 @@ test("usage agy help and unsupported output do not run the native CLI", posix, (
 
 test("usage agy terminates a stalled quota process within the CLI timeout", posix, (t) => {
   const { calls, run } = fixture(t, "slow");
-  const result = run("usage", "agy", "--timeout", "100");
+  // The deadline includes the start of the native CLI, which can take more than 100 ms.
+  const result = run("usage", "agy", "--timeout", "2000");
   assert.equal(result.status, 124, result.stderr);
   assert.match(result.stderr, /Antigravity quota lookup timed out/);
   assert.equal(readFileSync(calls, "utf8"), "usage||http://operator-proxy.test:8080||\n");

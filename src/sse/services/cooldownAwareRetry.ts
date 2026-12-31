@@ -299,21 +299,35 @@ export function describeCooldownRetryDecline(
   }
 }
 
+/** How far a wait may run past its own length while the clock has not passed the deadline. */
+const MAX_WAIT_OVERRUN_MS = 250;
+
+/**
+ * Waits until the clock is past `retryAfter`, or for `waitMs` when there is no deadline.
+ * Past, not on it: a model lock still holds on its last millisecond, and a request that picks
+ * its account at that moment spends a retry without calling the provider.
+ * @returns false when the client disconnected
+ */
 export async function waitForCooldownAwareRetry(
   waitMs: number,
   signal?: AbortSignal | null,
   retryAfter?: string | null
 ): Promise<boolean> {
   if (signal?.aborted) return false;
-  if (!Number.isFinite(waitMs) || waitMs <= 0) return signal?.aborted !== true;
+  if (!Number.isFinite(waitMs)) return true;
 
-  const retryAtMs = retryAfter ? Date.parse(retryAfter) : null;
+  const retryAtMs = retryAfter ? Date.parse(retryAfter) : NaN;
+  const msUntilPast = () => (Number.isNaN(retryAtMs) ? 0 : retryAtMs + 1 - Date.now());
+  const firstWaitMs = Math.max(waitMs, msUntilPast());
+  if (firstWaitMs <= 0) return true;
+
+  const latestEnd = performance.now() + firstWaitMs + MAX_WAIT_OVERRUN_MS;
   return await new Promise((resolve) => {
     let settled = false;
     let timeoutId: ReturnType<typeof setTimeout> | null;
     const onTimeout = () => {
       if (settled) return;
-      const remainingMs = retryAtMs === null ? 0 : retryAtMs - Date.now();
+      const remainingMs = Math.min(msUntilPast(), latestEnd - performance.now());
       if (remainingMs > 0) {
         // A timer can fire before the wall-clock deadline persisted for the account.
         timeoutId = setTimeout(onTimeout, remainingMs);
@@ -326,7 +340,7 @@ export async function waitForCooldownAwareRetry(
       timeoutId = null;
       resolve(true);
     };
-    timeoutId = setTimeout(onTimeout, waitMs);
+    timeoutId = setTimeout(onTimeout, firstWaitMs);
 
     const onAbort = () => {
       if (settled) return;
