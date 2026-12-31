@@ -3,72 +3,37 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b283",
+    "batchId": "b284",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b283-68ffbdf8cef5",
-    "candidateSha": "68ffbdf8cef58add905e0d658106eb9261169541",
-    "baseSha": "7c4a4c15f185d39e819ffb7491068aa43a3f927b",
-    "treeSha": "5551ee48a610a0e53d660641508341c3b5ab7ab6",
+    "candidateRef": "omni-queue/release-v3.8.57/b284-08d873f12b58",
+    "candidateSha": "08d873f12b58644915edc7e6e74d92e65526c7ce",
+    "baseSha": "68ffbdf8cef58add905e0d658106eb9261169541",
+    "treeSha": "3f8695d3427d87298391b997d701123048187992",
     "prs": [
       {
-        "n": 24912,
-        "head": "4544d0c90def6afadd5d9926d86221eba09c75c6",
-        "title": "refactor: simplify payload size checks without serializing request bodies",
+        "n": 24917,
+        "head": "40e89316c54b3be29c309fa686cf7c950cd77fdb",
+        "title": "refactor: keep SSE progress and heartbeat frames distinct",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-31T08:48:21Z"
+        "labeledAt": "2026-12-31T09:03:36Z"
       },
       {
-        "n": 24915,
-        "head": "4490463701314fb3564a314f1bd14a6561977d07",
-        "title": "refactor: check DeepSeek stream records and completion boundaries",
+        "n": 24920,
+        "head": "7dc927fa110a1fda24142f845febadeb13f47149",
+        "title": "refactor: narrow Kimi K3.1 request values and test explicit effort precedence",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-31T08:48:46Z"
+        "labeledAt": "2026-12-31T09:04:02Z"
       },
       {
-        "n": 24916,
-        "head": "8e3e272134ec26f3d0a80033c15e10e80ee38589",
-        "title": "refactor: share DashScope text catalogs and check model classification",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T08:49:10Z"
-      },
-      {
-        "n": 24911,
-        "head": "cd0a9744d7c8b5d25a2362fbaa1918ca770ccfb0",
-        "title": "refactor: check nested thinking budgets before and after Cloud Code filtering",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T08:49:36Z"
-      },
-      {
-        "n": 24954,
-        "head": "e7dac45f0d4642701b982d0356c947a5f6066b9f",
-        "title": "test: type quota request records and check workspace headers",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:00:50Z"
-      },
-      {
-        "n": 24955,
-        "head": "e309b2d002f54d3c1bbeec9c4f66801e9a8f16ac",
-        "title": "test: check Perplexity follow-up instructions and search options with typed payloads",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:01:16Z"
-      },
-      {
-        "n": 24965,
-        "head": "8518d453b113bc39ba7b5655eeb691bf2de8d3b7",
-        "title": "test: cover adaptive compression budget boundaries in the dashboard and planner",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:01:43Z"
-      },
-      {
-        "n": 24967,
-        "head": "75566ec2c805e5d02ea09c94f34d7e01e6b792bc",
-        "title": "test: check provider unions and input preservation in model catalog tests",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:02:11Z"
+        "n": 23930,
+        "head": "ebcce58435a95df36120d61f16a2170090c9e4df",
+        "title": "fix(sse): keep max_tokens 0 on non-streaming Claude Messages requests",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T09:05:23Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T09:03:16.387Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T09:19:35.852Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "32f639d9055f6b768514cfe455342b93c71d1e73",
@@ -156,11 +121,73 @@
         "title": "refactor: preserve client tool spelling across Claude name restoration",
         "author": "JxnLexn",
         "labeledAt": "2026-12-31T08:48:01Z"
+      },
+      {
+        "n": 24912,
+        "head": "4544d0c90def6afadd5d9926d86221eba09c75c6",
+        "title": "refactor: simplify payload size checks without serializing request bodies",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T08:48:21Z"
+      },
+      {
+        "n": 24915,
+        "head": "4490463701314fb3564a314f1bd14a6561977d07",
+        "title": "refactor: check DeepSeek stream records and completion boundaries",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T08:48:46Z"
+      },
+      {
+        "n": 24916,
+        "head": "8e3e272134ec26f3d0a80033c15e10e80ee38589",
+        "title": "refactor: share DashScope text catalogs and check model classification",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T08:49:10Z"
+      },
+      {
+        "n": 24911,
+        "head": "cd0a9744d7c8b5d25a2362fbaa1918ca770ccfb0",
+        "title": "refactor: check nested thinking budgets before and after Cloud Code filtering",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T08:49:36Z"
+      },
+      {
+        "n": 24954,
+        "head": "e7dac45f0d4642701b982d0356c947a5f6066b9f",
+        "title": "test: type quota request records and check workspace headers",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:00:50Z"
+      },
+      {
+        "n": 24955,
+        "head": "e309b2d002f54d3c1bbeec9c4f66801e9a8f16ac",
+        "title": "test: check Perplexity follow-up instructions and search options with typed payloads",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:01:16Z"
+      },
+      {
+        "n": 24965,
+        "head": "8518d453b113bc39ba7b5655eeb691bf2de8d3b7",
+        "title": "test: cover adaptive compression budget boundaries in the dashboard and planner",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:01:43Z"
+      },
+      {
+        "n": 24967,
+        "head": "75566ec2c805e5d02ea09c94f34d7e01e6b792bc",
+        "title": "test: check provider unions and input preservation in model catalog tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:02:11Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "68ffbdf8cef58add905e0d658106eb9261169541",
+      "ref": "omni-queue/release-v3.8.57/b283-68ffbdf8cef5",
+      "status": "green",
+      "startedAt": "2026-12-31T09:03:16.387Z",
+      "signatures": []
+    },
     {
       "baseSha": "7c4a4c15f185d39e819ffb7491068aa43a3f927b",
       "ref": "omni-queue/release-v3.8.57/b282-7c4a4c15f185",
@@ -223,73 +250,21 @@
       "status": "green",
       "startedAt": "2026-12-31T06:21:40.048Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9766d86567a8b70ada74aa36d99bcdb18d777f7e",
-      "ref": "omni-queue/release-v3.8.57/b273-9766d86567a8",
-      "status": "green",
-      "startedAt": "2026-12-31T06:21:30.276Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 284,
-    "ciRuns": 287,
-    "landedPrs": 1232,
-    "landedBatches": 244,
+    "batchSeq": 285,
+    "ciRuns": 288,
+    "landedPrs": 1240,
+    "landedBatches": 245,
     "redBatches": 33,
     "bisections": 5,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T16:17:30.577Z",
-      "type": "landed",
-      "batchId": "b232",
-      "prs": [
-        22743,
-        21505,
-        21365
-      ],
-      "sha": "b1f7b59099ffe16fc734d1595bb8a5c364f17904",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52789555185"
-    },
-    {
-      "at": "2026-12-30T16:18:32.989Z",
-      "type": "batch-started",
-      "batchId": "b234",
-      "prs": [
-        22836
-      ],
-      "sha": "fc2b81bd8c997f0e99f437c2e4d956b4d9b67045",
-      "detail": "1 PR(s) on 8b52a225d3d5; window 12; stacked on b233, compared with a538420529a5",
-      "labeledAt": {
-        "22836": "2026-12-30T16:16:36Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52789555185"
-    },
-    {
-      "at": "2026-12-30T16:47:07.135Z",
-      "type": "checks-green",
-      "batchId": "b233",
-      "prs": [
-        24256,
-        24783,
-        24782,
-        21819,
-        20653,
-        22739,
-        25047,
-        20984
-      ],
-      "sha": "8b52a225d3d5119992e0157edeff59a04fef1610",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52795012288"
-    },
     {
       "at": "2026-12-30T16:47:56.305Z",
       "type": "land-blessed",
@@ -3709,9 +3684,62 @@
       ],
       "sha": "68ffbdf8cef58add905e0d658106eb9261169541",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52940015800"
+    },
+    {
+      "at": "2026-12-31T09:31:27.776Z",
+      "type": "land-blessed",
+      "batchId": "b283",
+      "prs": [
+        24912,
+        24915,
+        24916,
+        24911,
+        24954,
+        24955,
+        24965,
+        24967
+      ],
+      "sha": "68ffbdf8cef58add905e0d658106eb9261169541",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52940015800"
+    },
+    {
+      "at": "2026-12-31T09:31:30.714Z",
+      "type": "landed",
+      "batchId": "b283",
+      "prs": [
+        24912,
+        24915,
+        24916,
+        24911,
+        24954,
+        24955,
+        24965,
+        24967
+      ],
+      "sha": "68ffbdf8cef58add905e0d658106eb9261169541",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52940015800"
+    },
+    {
+      "at": "2026-12-31T09:32:50.749Z",
+      "type": "batch-started",
+      "batchId": "b285",
+      "prs": [
+        25116,
+        25161
+      ],
+      "sha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
+      "detail": "2 PR(s) on 08d873f12b58; window 12; stacked on b284, compared with 32f639d9055f",
+      "labeledAt": {
+        "25116": "2026-12-31T09:21:01Z",
+        "25161": "2026-12-31T09:24:24Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52940015800"
     }
   ],
-  "updatedAt": "2026-12-31T09:31:25.876Z",
+  "updatedAt": "2026-12-31T09:32:52.059Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3722,36 +3750,29 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T09:18:35.972Z",
+  "lastFullReadAt": "2026-12-31T09:31:50.519Z",
   "stack": [
     {
-      "batchId": "b284",
-      "candidateRef": "omni-queue/release-v3.8.57/b284-08d873f12b58",
-      "candidateSha": "08d873f12b58644915edc7e6e74d92e65526c7ce",
-      "baseSha": "68ffbdf8cef58add905e0d658106eb9261169541",
+      "batchId": "b285",
+      "candidateRef": "omni-queue/release-v3.8.57/b285-241d62ae4d81",
+      "candidateSha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
+      "baseSha": "08d873f12b58644915edc7e6e74d92e65526c7ce",
       "compareSha": "32f639d9055f6b768514cfe455342b93c71d1e73",
-      "treeSha": "3f8695d3427d87298391b997d701123048187992",
+      "treeSha": "fac1458367d28afc3b432605fcf5890cdb052359",
       "prs": [
         {
-          "n": 24917,
-          "head": "40e89316c54b3be29c309fa686cf7c950cd77fdb",
-          "title": "refactor: keep SSE progress and heartbeat frames distinct",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:03:36Z"
-        },
-        {
-          "n": 24920,
-          "head": "7dc927fa110a1fda24142f845febadeb13f47149",
-          "title": "refactor: narrow Kimi K3.1 request values and test explicit effort precedence",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:04:02Z"
-        },
-        {
-          "n": 23930,
-          "head": "ebcce58435a95df36120d61f16a2170090c9e4df",
-          "title": "fix(sse): keep max_tokens 0 on non-streaming Claude Messages requests",
+          "n": 25116,
+          "head": "7f7116eb106be457588449ff37574e0a9ab4c466",
+          "title": "fix(resilience): a Command Code limit on one model rests that model only",
           "author": "serenity-X",
-          "labeledAt": "2026-12-31T09:05:23Z"
+          "labeledAt": "2026-12-31T09:21:01Z"
+        },
+        {
+          "n": 25161,
+          "head": "6581b4194e587076d5f4f1087ca82cbe810bc356",
+          "title": "refactor(sse): derive session and image digests through the shared helper",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T09:24:24Z"
         }
       ],
       "chainPrs": [
@@ -3894,14 +3915,31 @@
           "title": "test: check provider unions and input preservation in model catalog tests",
           "author": "JxnLexn",
           "labeledAt": "2026-12-31T09:02:11Z"
+        },
+        {
+          "n": 24917,
+          "head": "40e89316c54b3be29c309fa686cf7c950cd77fdb",
+          "title": "refactor: keep SSE progress and heartbeat frames distinct",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:03:36Z"
+        },
+        {
+          "n": 24920,
+          "head": "7dc927fa110a1fda24142f845febadeb13f47149",
+          "title": "refactor: narrow Kimi K3.1 request values and test explicit effort precedence",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:04:02Z"
+        },
+        {
+          "n": 23930,
+          "head": "ebcce58435a95df36120d61f16a2170090c9e4df",
+          "title": "fix(sse): keep max_tokens 0 on non-streaming Claude Messages requests",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T09:05:23Z"
         }
       ],
-      "startedAt": "2026-12-31T09:19:35.852Z",
+      "startedAt": "2026-12-31T09:32:45.730Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T09:31:25.876Z"
-  }
+  ]
 }
