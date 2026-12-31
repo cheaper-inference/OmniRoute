@@ -894,7 +894,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
 
   streamTimingOriginOffsetMs = Date.now() - startTime;
   const responseProviderUrl =
-    providerResponse.url || providerRequestCapture.latest?.()?.url || providerUrl;
+    providerResponse.url || providerRequestCapture?.latest?.()?.url || providerUrl;
   if (needsResponsesTranslation) {
     // Provider returns openai-responses, translate to openai (Chat Completions) that clients expect
     log?.debug?.("STREAM", `Responses translation mode: openai-responses → openai`);
