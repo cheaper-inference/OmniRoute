@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { existsSync, lstatSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { opaqueTokenFingerprint } from "../../../open-sse/utils/opaqueTokenFingerprint.ts";
 import { buildSafeCliLaunchEnv } from "../launch-env.mjs";
 
 export class ForkError extends Error {
@@ -15,7 +15,7 @@ export function check(condition: unknown, code: string): asserts condition {
 }
 
 export function digest(value: unknown) {
-  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  return opaqueTokenFingerprint(JSON.stringify(value));
 }
 
 export function safeName(value: string) {

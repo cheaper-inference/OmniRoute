@@ -71,7 +71,6 @@ import {
 } from "@/lib/db/readCache";
 import {
   getProviderConnections,
-  updateProviderConnection,
   getProviderConnectionById,
   isCurrentApiKeyFailure,
   isCurrentModelRefusal,
@@ -204,6 +203,7 @@ import {
   isRequestLargerThanRateLimit,
 } from "@omniroute/open-sse/services/accountFallback/perModelFailureScope.ts";
 import { isChatGPTSubscriptionSharingQuota } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
+import { withDailyQuotaReset } from "@omniroute/open-sse/services/dailyQuotaResetHeader.ts";
 import { postOutputFailureReachesLockout } from "@omniroute/open-sse/services/accountFallback/postOutputFailureStreak.ts";
 import { isOpencodeFreeTierRefusalForProvider } from "@omniroute/open-sse/executors/opencodeGeoBlock.ts";
 import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencodeFreeTierSkip.ts";
@@ -265,8 +265,13 @@ import {
   getCodexChildCooldown,
   isCodexChildUnavailable,
   isCodexTextQuotaPreflightCooldown,
-  persistCodexChildCooldown,
 } from "@omniroute/open-sse/services/codexAccount/index.ts";
+import { skipDuringVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
+import {
+  persistCodexChildCooldown,
+  saveNowOrAfterVacuum,
+  updateProviderConnection,
+} from "./accountStateWrites";
 import {
   getProviderById,
   resolveProviderId,
@@ -3284,7 +3289,7 @@ export async function markAccountUnavailable(
     /** Caller is the combo engine — it records its own model-level lockouts. */
     isCombo?: boolean;
     headers?: Headers | Record<string, string> | null;
-    /** Raw upstream headers. Read by the Claude quota-scope decision only, never by retry hints. */
+    /** Raw upstream headers: Claude quota scope and the reset of a daily-quota 429, no other hint. */
     quotaScopeHeaders?: Headers | Record<string, string> | null;
     correlationId?: string | null;
     streamOutputEmitted?: boolean;
@@ -3427,15 +3432,17 @@ export async function markAccountUnavailable(
     ) {
       const { handleProjectRouteFailure } =
         await import("@omniroute/open-sse/handlers/chatCore/projectRouteFailure.ts");
-      await handleProjectRouteFailure({
-        provider,
-        connectionId,
-        statusCode: status,
-        persistentMessage: "Antigravity account verification required",
-        message: errorText,
-        upstreamErrorBody: options.upstreamErrorBody,
-        targetModel: model ?? "",
-      });
+      await saveNowOrAfterVacuum(() =>
+        handleProjectRouteFailure({
+          provider,
+          connectionId,
+          statusCode: status,
+          persistentMessage: "Antigravity account verification required",
+          message: errorText,
+          upstreamErrorBody: options.upstreamErrorBody,
+          targetModel: model ?? "",
+        })
+      );
       return { shouldFallback: true, cooldownMs: 0 };
     }
 
@@ -3711,7 +3718,7 @@ export async function markAccountUnavailable(
       backoffLevel,
       model,
       provider,
-      options.headers ?? null,
+      withDailyQuotaReset(options.headers, options.quotaScopeHeaders, { status, errorText }),
       effectiveProviderProfile,
       options.structuredError && {
         ...options.structuredError,
@@ -4040,12 +4047,16 @@ export async function markAccountUnavailable(
       isAlibabaFreeQuotaExhaustedError(errorText) &&
       getAlibabaBillingMode(connProviderSpecificData) === "free"
     ) {
-      const drain = mergeFencedAccountRoutingData(connectionId, (current) => {
-        if (getAlibabaBillingMode(current) !== "free") return null;
-        return {
-          alibabaFreeDrainedModels: [...new Set([...getAlibabaFreeDrainedModels(current), model])],
-        };
-      });
+      const drain = skipDuringVacuum(() =>
+        mergeFencedAccountRoutingData(connectionId, (current) => {
+          if (getAlibabaBillingMode(current) !== "free") return null;
+          return {
+            alibabaFreeDrainedModels: [
+              ...new Set([...getAlibabaFreeDrainedModels(current), model]),
+            ],
+          };
+        })
+      );
       if (drain !== "written") return { shouldFallback: true, cooldownMs: 0 };
       await updateProviderConnection(connectionId, {
         lastErrorType: "free_quota_exhausted",

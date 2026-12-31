@@ -760,7 +760,7 @@ export function getPresetCostModelRows(
         MAX(is_aggregated) as isAggregated,
         ${UNIFIED_COST_TOKEN_SUMS}
       FROM ${presetUnifiedSource} AS _pu
-      GROUP BY DATE(timestamp), LOWER(model), LOWER(provider), serviceTier
+      GROUP BY DATE(timestamp), LOWER(model), LOWER(provider), serviceTier, is_aggregated
     `
     )
     .all(params) as PresetCostModelRow[];

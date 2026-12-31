@@ -309,6 +309,22 @@ Two common pitfalls:
 
 See [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) and [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) for the original confusion this documents.
 
+### Confirmed-overload fallback for priority chat combos
+
+Set `config.fallbackOnlyOnConfirmedOverload` to `true` on a priority combo with exactly two
+explicit `kind: "model"` steps. The setting is off by default and changes nothing on other
+combos. It applies when calling that top-level chat combo directly, not to expanded nested
+combo references, other endpoint routes, or global combo defaults.
+
+The second step is eligible only after a structured `provider_overloaded` rejection from
+OpenAI-compatible JSON or an SSE error before output. HTTP status alone, missing credentials,
+policy and budget errors, and errors after content, reasoning or a tool call do not qualify.
+A short bounded probe treats unknown formats as ineligible. This combo has no global fallback or
+speculative dispatch. Both legs still run the normal authorization, connection selection and
+request policy checks, so a rate-limited account hands over to the next account of the same model.
+A confirmed overload ends its leg at once, without trying the other accounts. The second model
+gets the original messages, without a universal handoff note or summary.
+
 ### Pick a combo from the prompt
 
 With `PROMPT_TAG_ROUTING_ENABLED` on (it is off by default), a `[tag]` at the start of a user message names the combo that answers. The client keeps one model selected, and the person switches combos while typing:

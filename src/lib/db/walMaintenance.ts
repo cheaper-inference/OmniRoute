@@ -2,6 +2,7 @@ import fs from "fs";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
 import { isNextBuildPhase } from "../buildPhase";
 import type { SqliteAdapter } from "./adapters/types";
+import { isDbFileInUse } from "./dbFileUsers";
 import { registerDbStateResetter } from "./stateReset";
 
 /**
@@ -245,6 +246,29 @@ export function formatWalGuardWarning(
   );
 }
 
+/** Restart a WAL that is above the size guard, and warn about its size either way. */
+export function runWalGuard(
+  db: SqliteAdapter,
+  walBytes: number,
+  guardMaxBytes: number,
+  context: WalCheckpointContext
+): void {
+  // RESTART cannot finish while a health check, VACUUM or read worker has the file open. It would
+  // only block the event loop for the whole busy_timeout.
+  if (isDbFileInUse()) {
+    console.warn(
+      `[DB] WAL file above guard: retainedFileMb=${formatWalMb(walBytes)} guardMb=${formatWalMb(guardMaxBytes)}; ` +
+        "wal_checkpoint(RESTART) skipped while a health check, VACUUM or read has the file open"
+    );
+    return;
+  }
+  // Never TRUNCATE a live WAL: rewriting the shared wal-index under handles that
+  // hold it mapped can SIGBUS the process (issue #13973). RESTART checkpoints
+  // the WAL and starts a new one without changing the mapped file geometry.
+  const restart = runCheckpointNow(db, "RESTART", context);
+  console.warn(formatWalGuardWarning(walBytes, guardMaxBytes, restart));
+}
+
 export function logCheckpointOutcome(
   outcome: WalCheckpointOutcome,
   mode: WalCheckpointMode,
@@ -320,15 +344,11 @@ function startWalPassiveScheduler(
       // hear about, and a busy tick must not hide it.
       const guardMaxBytes = getWalGuardMaxBytes(env);
       if (walBeforeBytes != null && walBeforeBytes > guardMaxBytes) {
-        // Never TRUNCATE a live WAL: rewriting the shared wal-index under handles that
-        // hold it mapped can SIGBUS the process (issue #13973). RESTART checkpoints
-        // the WAL and starts a new one without changing the mapped file geometry.
-        const restart = runCheckpointNow(db, "RESTART", {
+        runWalGuard(db, walBeforeBytes, guardMaxBytes, {
           sqliteFile,
           isCloud,
           isBuildPhase: isNextBuildPhase(),
         });
-        console.warn(formatWalGuardWarning(walBeforeBytes, guardMaxBytes, restart));
       }
       if (stats.busy) {
         // Passive ticks carry the busy telemetry now that no TRUNCATE tick is left to
