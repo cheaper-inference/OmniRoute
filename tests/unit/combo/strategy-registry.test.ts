@@ -52,9 +52,11 @@ const QUOTA_SCORED_MODEL_ORDER_PRESERVING = [
  * `(strategy, trait)` pairs deliberately changed after the refactor. `LEGACY_DECISIONS`
  * stays the verbatim pre-refactor record; each pair here is pinned by a dedicated test.
  */
-const INTENTIONAL_DIVERGENCES = new Set(
-  QUOTA_SCORED_MODEL_ORDER_PRESERVING.map((s) => `${s}.promptCacheAffinityScope`)
-);
+const INTENTIONAL_DIVERGENCES = new Set([
+  ...QUOTA_SCORED_MODEL_ORDER_PRESERVING.map((s) => `${s}.promptCacheAffinityScope`),
+  // The quota rank is a model choice: a session pin may not lift a lower-ranked model.
+  "reset-aware.stickinessRespectsModelDeck",
+]);
 
 /**
  * Pre-refactor decision for each trait, keyed by trait name. Each predicate is the
@@ -113,7 +115,9 @@ const LEGACY_DECISIONS: { [K in keyof StrategyTraits]: (s: string) => StrategyTr
   // runtimeUnits.ts / comboAttemptLoop.ts / executeTargetGates.ts protected priority target
   honorsFallbackOnlyTargets: (s) => s === "priority",
   // targetResolution.ts applySessionStickiness respectDeclaredOrder (#15241)
-  stickinessRespectsDeclaredOrder: (s) => s === "priority",
+  stickinessRespectsDeclaredOrder: (s) => ["priority", "fill-first", "cost-optimized"].includes(s),
+  // sessionStickiness.ts passes respectModelDeck; a deck must not repeat a model for a session
+  stickinessRespectsModelDeck: (s) => s === "strict-random" || s === "auto",
   // targetResolution.ts preScreenTargets
   preScreensTargets: (s) => s === "priority",
   // targetResolution.ts modelOrderPreservingStrategies (#8370); round-robin joined it in #20191
@@ -243,4 +247,10 @@ test("quota-scored strategies keep prompt-cache affinity inside each model", () 
       strategy
     );
   }
+});
+
+test("reset-aware keeps session stickiness inside the quota-ranked model", () => {
+  // A conversation that rode out a quota exhaustion on the fallback must return to the
+  // ranked model once it recovers: its pin may only reorder accounts inside that model.
+  assert.equal(getStrategyTraits("reset-aware").stickinessRespectsModelDeck, true);
 });

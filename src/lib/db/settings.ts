@@ -5,7 +5,6 @@ import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.t
 
 import { getDbInstance } from "./core";
 import { backupDbFile, backupDbFileAwaited } from "./backup";
-import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
 import {
   getProxyRefusalSeq,
   hasProxyRefusals,
@@ -33,13 +32,15 @@ import {
   oidcRevalidationIntervalMs,
 } from "@/shared/utils/oidcSession";
 import { syncRotatingEgressExemptions } from "./proxies/rotatingEgress";
+import { isProxyRegistryStatusAlive } from "./proxies/guards";
 import { isEgressBucketedLockScope } from "@omniroute/open-sse/config/providerErrorRules.ts";
-import { getComboModelProvider as getComboEntryProvider } from "@/lib/combos/steps";
+import { comboCoversProvider } from "./proxies/comboScope";
 import {
   normalizeRequestBodyLimitMb,
   requestBodyLimitMbFromEnv,
 } from "@/shared/constants/bodySize";
 import { DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE } from "@/shared/constants/responsesPreviousResponseId";
+import { resolveUnsavedRetrySettings } from "@/lib/resilience/settings/cooldownWaitEnv";
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
 import { isInsecureDefaultPassword } from "@/shared/constants/insecureDefaultPasswords";
 import { type JsonRecord, toRecord } from "./settings/shared";
@@ -72,6 +73,8 @@ const ENCRYPTED_SETTING_KEYS: ReadonlySet<string> = new Set([
   "skillsmpApiKey",
   "cliproxyapi_api_key",
   "ngrokAuthToken",
+  // Operator exact-value denylist for the credential masker: secrets, so encrypted at rest.
+  "credentialExactValues",
 ]);
 
 type ProxyValue = JsonRecord | string | null;
@@ -217,8 +220,7 @@ export async function getSettings() {
     // #13917: operator-configurable ceiling for POST /api/settings/proxies/bulk-import.
     // Resolved through resolveProxyBulkImportLimit at both enforcement points.
     proxyBulkImportLimit: PROXY_BULK_IMPORT_LIMIT_DEFAULT,
-    requestRetry: 3,
-    maxRetryIntervalSec: 30,
+    ...resolveUnsavedRetrySettings(), // requestRetry, maxRetryIntervalSec
     antigravitySignatureCacheMode: "enabled",
     // Null means inherit ANTIGRAVITY_CREDITS. Keep it distinct from a saved "off".
     antigravityCreditsMode: null,
@@ -306,6 +308,13 @@ export async function getSettings() {
     // Opt-in diagnostic: when true, the chat handler emits a `log.debug("TOOLS", …)`
     // line per request summarizing tool count + MCP/hosted/client source breakdown.
     logToolSources: false,
+    // Global call-log payload retention switch. Default `true` preserves the
+    // existing behaviour (log payloads); `false` withholds request/response
+    // message content on EVERY request (metadata — timestamp, model, provider,
+    // status, duration, token counts, sanitized error — is still recorded).
+    // Read by isGlobalNoLogEnabled (open-sse/handlers/chatCore/headers.ts) for chat and by
+    // isCallLogContentOff (callLogContentSwitch.ts) for every other route.
+    loggingEnabled: true,
     // LOCAL_ONLY manage-scope bypass policy defaults (T-011 / spec §Data Model).
     // Preserves PR #2473 behaviour on migration — the bypass starts ENABLED
     // for `/api/mcp/` so existing manage-scope Bearer clients keep working.
@@ -329,6 +338,9 @@ export async function getSettings() {
     // (`:free` suffix, zero-price pricing, or FREE_MODEL_BUDGETS membership). Default
     // false preserves prior behaviour; opt-in only.
     hidePaidModels: false,
+    // Opt-in, default off: leave the Codex models with a fixed reasoning level
+    // (`<model>-high`) out of the lists when the model without the level is listed too.
+    codexHideForcedReasoningModels: false,
     // Opt-in, default off: same shape as hidePaidModels above, but requires a
     // live hard-stop-guaranteed quota check for non-keyless free candidates.
     // See open-sse/services/autoCombo/strictZeroCostFilter.ts.
@@ -386,6 +398,10 @@ export async function getSettings() {
     },
     // #8848: opt-in per-connection Claude proactive warmup (empty = off for everyone).
     claudeWarmup: { connections: {} },
+    // Opt-in dashboard toasts for low quota windows and reset credits about to expire.
+    // Consumes nothing: while on, the Usage page lists a Codex account's banked credits
+    // hourly (a read) for their expiry. Off by default so nobody gets paged until they ask.
+    codexQuotaAlerts: { enabled: false },
     // Operator-set CLI client-version overrides for the Claude Code / Codex
     // identity presets (open-sse/config/cliVersions.ts). Empty record = no
     // override: resolution falls back to the env var, then the captured pin.
@@ -585,24 +601,6 @@ export async function isCloudEnabled() {
 // ──────────────── Proxy Config ────────────────
 
 const DEFAULT_PROXY_CONFIG: ProxyConfig = { global: null, providers: {}, combos: {}, keys: {} };
-const ALIAS_TO_PROVIDER_ID = Object.entries(PROVIDER_ID_TO_ALIAS).reduce(
-  (acc, [providerId, alias]) => {
-    if (alias) acc[alias] = providerId;
-    acc[providerId] = providerId;
-    return acc;
-  },
-  {} as Record<string, string>
-);
-
-function resolveProviderAliasOrId(providerOrAlias: string): string {
-  if (typeof providerOrAlias !== "string") return providerOrAlias;
-  return ALIAS_TO_PROVIDER_ID[providerOrAlias] || providerOrAlias;
-}
-
-function getComboModelProvider(modelEntry: unknown): string | null {
-  const providerOrAlias = getComboEntryProvider(modelEntry);
-  return providerOrAlias ? canonicalKimiProvider(resolveProviderAliasOrId(providerOrAlias)) : null;
-}
 
 function migrateProxyEntry(value: unknown): JsonRecord | null {
   if (!value) return null;
@@ -770,27 +768,145 @@ function isCachedPoolMemberDue(
   );
 }
 
-/** Resolve the connection's proxy and reject when an unavailable assignment blocks direct egress. */
-export async function resolveAssignedConnectionProxy(connectionId: string): Promise<ProxyValue> {
-  const { proxy } = await resolveProxyForConnection(connectionId);
-  if (!proxy && hasBlockingProxyAssignment(connectionId)) {
+export type AssignedProxyDecision = Pick<ProxyResolutionResult, "proxy" | "directBy">;
+
+/** Preserve explicit direct policy as distinct from the absence of an assigned proxy. */
+export async function resolveAssignedConnectionProxyDecision(
+  connectionId: string,
+  apiKeyId?: string,
+  comboId?: string | null
+): Promise<AssignedProxyDecision> {
+  const strict = comboId !== undefined || Boolean(apiKeyId);
+  const resolution = await resolveProxyForConnection(connectionId, apiKeyId, undefined, {
+    strictPerKeyProxy: strict,
+    comboId,
+  });
+  const { proxy } = resolution;
+  const directBy =
+    "directBy" in resolution &&
+    (resolution.directBy === "global-disabled" || resolution.directBy === "connection-disabled")
+      ? resolution.directBy
+      : undefined;
+  if (
+    !proxy &&
+    (!strict || !directBy) &&
+    hasBlockingProxyAssignment(connectionId, undefined, comboId, strict)
+  ) {
     throw new Error("The assigned proxy is unavailable");
   }
-  return proxy;
+  return { proxy, directBy };
+}
+
+/** Keep the existing proxy-only API for callers that don't need the egress decision. */
+export async function resolveAssignedConnectionProxy(
+  connectionId: string,
+  apiKeyId?: string,
+  comboId?: string | null
+): Promise<ProxyValue> {
+  return (await resolveAssignedConnectionProxyDecision(connectionId, apiKeyId, comboId)).proxy;
+}
+
+/** In strict assigned-proxy mode, an enabled key binding is required, not a preference. */
+function resolveApiKeyProxy(
+  db: ReturnType<typeof getDbInstance>,
+  apiKeyId: string,
+  strict: boolean
+): ProxyResolutionResult | null {
+  try {
+    const apiKeyRow = db.prepare("SELECT proxy_id FROM api_keys WHERE id = ?").get(apiKeyId) as
+      { proxy_id?: string | null } | undefined;
+    if (strict && !apiKeyRow) throw new Error("Missing API key");
+    if (!apiKeyRow?.proxy_id) return null;
+    const proxyRow = db
+      .prepare(
+        "SELECT p.type, p.host, p.port, p.username, p.password, p.family, p.status FROM proxy_registry p WHERE p.id = ?"
+      )
+      .get(apiKeyRow.proxy_id) as
+      | {
+          type: string;
+          host: string;
+          port: number;
+          username: string;
+          password: string;
+          family?: string;
+          status?: string | null;
+        }
+      | undefined;
+    if (strict && (!proxyRow || !isProxyRegistryStatusAlive(proxyRow.status))) {
+      throw new Error("Unavailable API key proxy");
+    }
+    if (!proxyRow) return null;
+    return {
+      proxy: {
+        type: proxyRow.type,
+        host: proxyRow.host,
+        port: proxyRow.port,
+        username: proxyRow.username,
+        password: decryptSecretColumn(proxyRow.password) ?? "",
+        family: typeof proxyRow.family === "string" ? proxyRow.family : "auto",
+      },
+      level: "apiKey",
+      levelId: apiKeyId,
+      source: "api_key",
+    };
+  } catch {
+    if (strict) throw new Error("The assigned API key proxy is unavailable");
+    return null;
+  }
+}
+
+/** Strictly selected registry tiers cannot degrade to a lower-priority egress. */
+async function resolveScopedRegistryProxy(
+  db: ReturnType<typeof getDbInstance>,
+  scope: "account" | "provider" | "combo" | "global",
+  scopeId: string | null,
+  sessionKey: string | null,
+  strict: boolean
+) {
+  const registry = await resolveProxyForScopeFromRegistry(scope, scopeId, { sessionKey });
+  if (registry?.proxy || !strict) return registry;
+  const assignment = db
+    .prepare(
+      "SELECT 1 FROM proxy_assignments WHERE scope = ? AND (? = 'global' OR scope_id = ?) LIMIT 1"
+    )
+    .get(scope, scope, scopeId);
+  if (assignment) throw new Error("The assigned proxy pool is unavailable");
+  return registry;
+}
+
+/** Resolve a selected combo's registry/legacy egress without degrading a dead assignment. */
+async function resolveRequestedComboProxy(
+  db: ReturnType<typeof getDbInstance>,
+  comboId: string,
+  combos: ProxyConfig["combos"],
+  sessionKey: string | null
+): Promise<ProxyResolutionResult | null> {
+  const registry = await resolveScopedRegistryProxy(db, "combo", comboId, sessionKey, true);
+  if (registry?.proxy) return registry;
+  if (combos?.[comboId]) {
+    return { proxy: withFamilyDefault(combos[comboId]), level: "combo", levelId: comboId };
+  }
+  return null;
 }
 
 export async function resolveProxyForConnection(
   connectionId: string,
   apiKeyId?: string,
   providerId?: string,
-  options?: { sessionKey?: string | null }
+  options?: { sessionKey?: string | null; strictPerKeyProxy?: boolean; comboId?: string | null }
 ) {
   const sessionKey = options?.sessionKey ?? null;
-  const cacheKey = providerId
+  const strictAssigned = options?.strictPerKeyProxy === true;
+  const strictPerKeyProxy = Boolean(apiKeyId) && strictAssigned;
+  const scopedCombo = options?.comboId !== undefined;
+  const legacyCacheKey = providerId
     ? `${connectionId}:${apiKeyId || ""}:${providerId}`
     : apiKeyId
       ? `${connectionId}:${apiKeyId}`
       : connectionId;
+  const cacheKey = scopedCombo
+    ? JSON.stringify(["scoped-combo", connectionId, apiKeyId, providerId, options?.comboId])
+    : legacyCacheKey;
   const stamp: ProxyResolutionStamp = {
     generation: getProxyConfigGeneration(),
     registryGeneration: getProxyRegistryGeneration(),
@@ -798,7 +914,11 @@ export async function resolveProxyForConnection(
   };
   const db = getDbInstance();
   syncRotatingEgressExemptions();
-  const cached = getCachedProxyResolution<ProxyResolutionResult>(cacheKey, stamp);
+  // Required key bindings must be read fresh after a key edit.
+  const cached =
+    strictAssigned || scopedCombo
+      ? undefined
+      : getCachedProxyResolution<ProxyResolutionResult>(cacheKey, stamp);
   if (
     cached &&
     cached.generation === stamp.generation &&
@@ -820,7 +940,8 @@ export async function resolveProxyForConnection(
       globalProxyEnabled = JSON.parse(proxyEnabledRow.value) !== false;
     }
   } catch {
-    // Default to true on read error
+    if (strictAssigned) throw new Error("The global proxy policy is unavailable");
+    // Default to true on read error for legacy callers.
   }
 
   if (!globalProxyEnabled) {
@@ -845,6 +966,7 @@ export async function resolveProxyForConnection(
       "SELECT provider, proxy_enabled, per_key_proxy_enabled FROM provider_connections WHERE id = ?"
     )
     .get(connectionId);
+  if (!row && strictAssigned) throw new Error("The connection proxy policy is unavailable");
   if (row) {
     connectionRecord = toRecord(row);
     connectionProvider =
@@ -881,7 +1003,10 @@ export async function resolveProxyForConnection(
       globalPerKeyProxyEnabled = JSON.parse(perKeyRow.value) !== false;
     }
   } catch {
-    // Default to false on read error
+    if (strictPerKeyProxy && connectionPerKeyProxyEnabled) {
+      throw new Error("The API key proxy policy is unavailable");
+    }
+    // Default to false on read error for legacy callers.
   }
 
   const config = await getProxyConfig();
@@ -894,52 +1019,22 @@ export async function resolveProxyForConnection(
     const perKeyEnabled = globalPerKeyProxyEnabled && connectionPerKeyProxyEnabled;
 
     if (perKeyEnabled) {
-      try {
-        const apiKeyRow = db.prepare("SELECT proxy_id FROM api_keys WHERE id = ?").get(apiKeyId) as
-          { proxy_id?: string | null } | undefined;
-        if (apiKeyRow?.proxy_id) {
-          const proxyRow = db
-            .prepare(
-              "SELECT p.type, p.host, p.port, p.username, p.password, p.family FROM proxy_registry p WHERE p.id = ?"
-            )
-            .get(apiKeyRow.proxy_id) as
-            | {
-                type: string;
-                host: string;
-                port: number;
-                username: string;
-                password: string;
-                family?: string;
-              }
-            | undefined;
-          if (proxyRow) {
-            const result = {
-              proxy: {
-                type: proxyRow.type,
-                host: proxyRow.host,
-                port: proxyRow.port,
-                username: proxyRow.username,
-                password: decryptSecretColumn(proxyRow.password) ?? "",
-                family: typeof proxyRow.family === "string" ? proxyRow.family : "auto",
-              },
-              level: "apiKey" as const,
-              levelId: apiKeyId,
-              source: "api_key" as const,
-            };
-            cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
-            return result;
-          }
-        }
-      } catch {
-        // Fall through to existing resolution
+      const result = resolveApiKeyProxy(db, apiKeyId, strictPerKeyProxy);
+      if (result) {
+        cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
+        return result;
       }
     }
   }
 
   // Step 3: Account-level registry
-  const registryAccount = await resolveProxyForScopeFromRegistry("account", connectionId, {
+  const registryAccount = await resolveScopedRegistryProxy(
+    db,
+    "account",
+    connectionId,
     sessionKey,
-  });
+    strictAssigned
+  );
   if (registryAccount?.proxy) {
     cacheProxyResolution(cacheKey, stamp, registryAccount, getProxyRegistryGeneration());
     return registryAccount;
@@ -960,10 +1055,12 @@ export async function resolveProxyForConnection(
   if (connectionRecord) {
     // Step 6: Provider-level registry (only if proxy_enabled)
     if (connectionProvider && connectionProxyEnabled) {
-      const registryProvider = await resolveProxyForScopeFromRegistry(
+      const registryProvider = await resolveScopedRegistryProxy(
+        db,
         "provider",
         connectionProvider,
-        { sessionKey }
+        sessionKey,
+        strictAssigned
       );
       if (registryProvider?.proxy) {
         cacheProxyResolution(cacheKey, stamp, registryProvider, getProxyRegistryGeneration());
@@ -978,6 +1075,15 @@ export async function resolveProxyForConnection(
     // registry write path and this read path had diverged, leaving combo-level
     // proxy assignment completely inert). Fall back to the legacy in-memory
     // combos map for any pre-existing legacy data.
+    if (scopedCombo) {
+      const requested = options?.comboId
+        ? await resolveRequestedComboProxy(db, options.comboId, config.combos, sessionKey)
+        : null;
+      if (requested) {
+        cacheProxyResolution(cacheKey, stamp, requested, getProxyRegistryGeneration());
+        return requested;
+      }
+    }
     if (connectionProvider && connectionProxyEnabled) {
       const combos = db.prepare("SELECT id, data FROM combos").all();
       for (const comboRow of combos) {
@@ -985,18 +1091,15 @@ export async function resolveProxyForConnection(
         const comboId = typeof comboRecord.id === "string" ? comboRecord.id : null;
         if (!comboId) continue;
         try {
-          const comboRaw = typeof comboRecord.data === "string" ? comboRecord.data : null;
-          if (!comboRaw) continue;
-          const combo = toRecord(JSON.parse(comboRaw));
-          const comboModels = Array.isArray(combo.models) ? combo.models : [];
-          const usesProvider = comboModels.some(
-            (entry) => getComboModelProvider(entry) === connectionProvider
-          );
-          if (!usesProvider) continue;
+          if (!comboCoversProvider(comboRecord.data, connectionProvider)) continue;
 
-          const registryCombo = await resolveProxyForScopeFromRegistry("combo", comboId, {
+          const registryCombo = await resolveScopedRegistryProxy(
+            db,
+            "combo",
+            comboId,
             sessionKey,
-          });
+            strictAssigned
+          );
           if (registryCombo?.proxy) {
             cacheProxyResolution(cacheKey, stamp, registryCombo, getProxyRegistryGeneration());
             return registryCombo;
@@ -1011,8 +1114,9 @@ export async function resolveProxyForConnection(
             cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
             return result;
           }
-        } catch {
-          // Ignore malformed combo records during proxy resolution.
+        } catch (error) {
+          if (strictAssigned) throw error;
+          // Ignore malformed combo records during legacy proxy resolution.
         }
       }
     }
@@ -1043,7 +1147,13 @@ export async function resolveProxyForConnection(
   }
 
   // Step 9: Global registry
-  const registryGlobal = await resolveProxyForScopeFromRegistry("global", null, { sessionKey });
+  const registryGlobal = await resolveScopedRegistryProxy(
+    db,
+    "global",
+    null,
+    sessionKey,
+    strictAssigned
+  );
   if (registryGlobal?.proxy) {
     cacheProxyResolution(cacheKey, stamp, registryGlobal, getProxyRegistryGeneration());
     return registryGlobal;
@@ -1055,6 +1165,9 @@ export async function resolveProxyForConnection(
     cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
     return result;
   }
+
+  // Strict assigned scopes never discover an unrelated registry/marketplace proxy.
+  if (strictAssigned) return { proxy: null, level: "direct", levelId: null };
 
   // Step 11: Auto-selection fallback (only when global proxy is enabled)
   try {
@@ -1128,6 +1241,7 @@ export {
   type PricingSourceMap,
   getPricing,
   getPricingWithSources,
+  getUpstreamPricing,
   getPricingForModel,
   updatePricing,
   resetPricing,

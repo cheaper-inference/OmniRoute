@@ -385,6 +385,39 @@ test("custom node connect error before sending falls back to a sibling connectio
   assert.equal(result.status, 200, result.text);
 });
 
+// Simulate the OS error of a powered-off LAN host at the fetch boundary; the fallback
+// remains a real loopback server and the real combo handler must dispatch to it.
+for (const stream of [false, true]) {
+  test(`combo: an unreachable custom host falls over to a healthy target (stream=${stream})`, async () => {
+    const originalFetch = globalThis.fetch;
+    let offlineAttempts = 0;
+    globalThis.fetch = async (input, init) => {
+      const headers = new Headers(
+        init?.headers ?? (input instanceof Request ? input.headers : undefined)
+      );
+      if (headers.get("authorization") === "Bearer sk-target-a") {
+        offlineAttempts++;
+        throw new TypeError("fetch failed", {
+          cause: Object.assign(new Error("connect EHOSTUNREACH 192.0.2.1:8080"), {
+            code: "EHOSTUNREACH",
+            syscall: "connect",
+          }),
+        });
+      }
+      return originalFetch(input, init);
+    };
+    try {
+      const result = await runCombo(ok, stream);
+      assert.ok(offlineAttempts > 0, "offline target was never attempted");
+      assert.deepEqual(result.posts, ["sk-target-b"], "only the healthy target receives a request");
+      assert.equal(result.status, 200, result.text);
+      assert.match(result.text, /fixture response/);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+}
+
 test("custom node socket reset fails over to a sibling connection", async () => {
   const result = await runWithSibling(resetAfterRequestBody);
   assert.deepEqual(
@@ -760,6 +793,16 @@ test("combo: an empty streamed 524 stays final", async () => {
 test("combo: a streamed 504 with an error page stays final", async () => {
   const result = await runCombo(gatewayTimeout(504, GATEWAY_ERROR_PAGE), true);
   assert.deepEqual(result.posts, ["sk-target-a"], `must not be resent: ${result.posts}`);
+  assert.equal(result.status, 504, result.text);
+});
+
+test("combo: a custom target 504 whose message matches a wreq pre-send stage is not resent", async () => {
+  const result = await runCombo(json(504, { error: { message: "client error (Connect)" } }));
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a"],
+    `an upstream timeout message must not be treated as pre-send: ${result.posts}`
+  );
   assert.equal(result.status, 504, result.text);
 });
 

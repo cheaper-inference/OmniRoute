@@ -181,8 +181,14 @@ export async function resolvePricingRow(provider: string, model: string) {
   return null;
 }
 
-function getGpt6FastMultiplier(modelKey: string, compactModelKey: string): number {
-  return modelKey === "gpt-6.1-terra" || compactModelKey === "gpt61terra" ? 2 : 2.5;
+/**
+ * GPT-6 Fast multiplier (the id without hyphens), or null for another model. 6.1 Terra, 6.2 and
+ * 6.3 are 2x, the other GPT-6 ids 2.5x.
+ * https://learn.chatgpt.com/docs/pricing, "Speed multipliers"
+ */
+function getGpt6FastMultiplier(compactModelKey: string): number | null {
+  if (/^gpt6(?:\.1terra|\.2sol|\.2astra|\.3astra)$/.test(compactModelKey)) return 2;
+  return /^gpt6(?:\.1)?(?:astra|sol|terra|luna)$/.test(compactModelKey) ? 2.5 : null;
 }
 
 export function getCodexFastCostMultiplier(
@@ -206,14 +212,8 @@ export function getCodexFastCostMultiplier(
     splitCodexReasoningSuffix(normalizeModelName(String(model || "")).toLowerCase()).baseModel
   );
   const compactModelKey = modelKey.replace(/-/g, "");
-  // GPT-6 family members share one Fast tier, with the Terra exception.
-  // https://learn.chatgpt.com/docs/pricing#token-rates
-  if (
-    /^gpt-6(?:\.1)?-(?:astra|sol|terra|luna)$/.test(modelKey) ||
-    /^gpt6(?:\.1)?(?:astra|sol|terra|luna)$/.test(compactModelKey)
-  ) {
-    return getGpt6FastMultiplier(modelKey, compactModelKey);
-  }
+  const gpt6 = getGpt6FastMultiplier(compactModelKey);
+  if (gpt6) return gpt6;
   if (
     /^gpt-5\.6-(?:sol|terra|luna)$/.test(modelKey) ||
     /^gpt5\.6(?:sol|terra|luna)$/.test(compactModelKey)
@@ -223,6 +223,20 @@ export function getCodexFastCostMultiplier(
   if (modelKey === "gpt-5.5" || compactModelKey === "gpt5.5") return 2.5;
   if (modelKey === "gpt-5.4" || compactModelKey === "gpt5.4") return 2;
   return 1;
+}
+
+/**
+ * Claude fast mode, stored as the priority tier: twice the standard price on each model that has
+ * it. https://platform.claude.com/docs/en/about-claude/pricing#fast-mode-pricing
+ */
+function getClaudeFastCostMultiplier(options: CostCalculationOptions): number {
+  const fast =
+    ["anthropic", "claude", "cc"].includes(normalizeServiceTier(options.provider)) &&
+    normalizeServiceTier(options.serviceTier) === "priority" &&
+    /^claude-(?:opus-5(?:[-.]5)?|(?:fable|mythos)-5[-.]2)(?:$|-(?!\d{1,2}\b))/.test(
+      normalizeModelName(String(options.model ?? ""))
+    );
+  return fast ? 2 : 1;
 }
 
 /**
@@ -374,7 +388,8 @@ export function computeCostFromPricing(
   if (cacheCreationTokens > 0) cost += cacheCreationTokens * (cacheCreationPrice / 1_000_000);
   cost += oneHourCacheWritePremium(rates, tokens, cacheCreationTokens, cacheCreationPrice, options);
 
-  return cost * getCodexFastCostMultiplier(options.provider, options.model, options.serviceTier);
+  const codex = getCodexFastCostMultiplier(options.provider, options.model, options.serviceTier);
+  return cost * codex * getClaudeFastCostMultiplier(options);
 }
 
 /**

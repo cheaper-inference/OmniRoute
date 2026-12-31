@@ -91,6 +91,23 @@ export function hasPayloadPaidEvidence(entry: unknown): boolean {
   return explicitlyPaid || (pricing !== null && hasPositivePrice(pricing));
 }
 
+/**
+ * Strict zero-price evidence for priced-payload imports (e.g. Vercel AI Gateway).
+ * Requires usable numeric `input`/`prompt` AND `output`/`completion` prices that are
+ * both exactly zero. An `isFree` flag or a `free` tag alone is NOT sufficient here:
+ * an unpriced entry must never be imported as free. Callers pair this with the
+ * {@link hasPayloadPaidEvidence} veto.
+ */
+export function hasPayloadZeroPriceEvidence(entry: unknown): boolean {
+  const record = asRecord(entry);
+  if (!record) return false;
+  const pricing = asRecord(record.pricing);
+  if (!pricing) return false;
+  const input = firstPrice(pricing, ["input", "prompt"]);
+  const output = firstPrice(pricing, ["output", "completion"]);
+  return input === 0 && output === 0;
+}
+
 export function hasPayloadFreeEvidence(entry: unknown): boolean {
   const record = asRecord(entry);
   if (!record || hasPayloadPaidEvidence(record)) return false;

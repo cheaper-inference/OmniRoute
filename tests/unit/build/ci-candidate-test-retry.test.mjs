@@ -85,11 +85,12 @@ test("the Vitest job has no retry: its own --retry repeats a test in the same wo
   // state of the first attempt, and a real defect would land green.
   const job = jobs["test-vitest"];
   const junit = " -- --reporter=default --reporter=junit --outputFile.junit=trunk-junit/";
+  const lcov = ' --coverage.enabled="$VITEST_LCOV" --coverage.reporter=lcovonly';
   assert.deepEqual(
     job.steps.map((step) => step.run).filter((run) => run?.includes("npm run test:vitest")),
     [
-      "npm run test:vitest" + junit + "vitest-mcp.xml",
-      "npm run test:vitest:ui" + junit + "vitest-ui.xml",
+      "npm run test:vitest" + junit + "vitest-mcp.xml" + lcov,
+      "npm run test:vitest:ui" + junit + "vitest-ui.xml" + lcov,
     ]
   );
   assert.ok(!/--retry|RETRY_ARGS/.test(JSON.stringify(job)));

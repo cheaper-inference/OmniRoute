@@ -108,6 +108,8 @@ v3 fayli `news.json` dagi ayni IDlar va faollashtirish holatini saqlashi shart (
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Ma’lumotlarni sinxronlash ALOHIDA ravishda yoqiladi — maxfiylik va’dasi
 
 Sinxronlashni yoqish holati `radar_settings.opt_in` (`src/lib/db/radar.ts`,

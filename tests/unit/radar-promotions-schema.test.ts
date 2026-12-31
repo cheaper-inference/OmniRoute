@@ -13,12 +13,11 @@ import {
   parseRadarPromotionsFeed,
 } from "../../src/lib/radar/promotionsSchema.ts";
 
+import activeCases from "../fixtures/radar-promotions-active-cases.json" with { type: "json" };
+import canonical from "../fixtures/radar-promotions-canonical.json" with { type: "json" };
+
 const canonicalBytes = readFileSync(
   new URL("../fixtures/radar-promotions-canonical.json", import.meta.url)
-);
-const canonical = JSON.parse(canonicalBytes.toString("utf8"));
-const activeCases = JSON.parse(
-  readFileSync(new URL("../fixtures/radar-promotions-active-cases.json", import.meta.url), "utf8")
 );
 const now = new Date(activeCases.now);
 
@@ -157,7 +156,7 @@ test("the active sum matches the server cases including unverified case J", () =
 test("unknown and missing verification become false without affecting the sum", () => {
   const { feed, dropped } = parseFeed({
     ...canonical,
-    promotions: activeCases.promotions.map((promotion: Record<string, unknown>) => ({
+    promotions: activeCases.promotions.map((promotion) => ({
       ...promotion,
       verified: promotion.id === "j" ? undefined : "future-status",
     })),

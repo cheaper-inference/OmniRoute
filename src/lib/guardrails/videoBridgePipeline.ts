@@ -63,6 +63,7 @@ import {
   safeGetCacheEntry,
   safeSetCacheEntry,
   videoBridgeAbortError,
+  waitForVideoBridgePromise,
 } from "./videoBridgeResultCache";
 import {
   callVisionModel as defaultCallVisionModel,
@@ -114,26 +115,6 @@ function safeTranscriptFingerprint(value: unknown): string {
   } catch {
     return "invalid-transcript";
   }
-}
-
-function waitForVideoBridgePromise<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
-  if (signal.aborted) return Promise.reject(videoBridgeAbortError());
-  return new Promise<T>((resolve, reject) => {
-    let completed = false;
-    const finish = (callback: () => void): void => {
-      if (completed) return;
-      completed = true;
-      signal.removeEventListener("abort", onAbort);
-      callback();
-    };
-    const onAbort = (): void => finish(() => reject(videoBridgeAbortError()));
-    signal.addEventListener("abort", onAbort, { once: true });
-    if (signal.aborted) onAbort();
-    promise.then(
-      (value) => finish(() => resolve(value)),
-      (error: unknown) => finish(() => reject(error))
-    );
-  });
 }
 
 // v5 (#11652): the normalized transcript contract changed (provenance trust
@@ -429,6 +410,8 @@ interface DescribeWithVisionModelDeps {
     config: VisionModelConfig,
     apiKey?: string
   ) => Promise<string>;
+  /** Who sent the video, for every frame describe. */
+  visionCaller?: VisionModelConfig["caller"];
   /** GHSA-3w2r: the caller API key's scope, applied to every frame describe. */
   visionKeyScope?: VisionModelConfig["keyScope"];
 }
@@ -487,6 +470,7 @@ async function describeWithVisionModel(
         signal,
         timeoutMs: runtime.timeoutMs,
         fetchImpl: undiciFetch as unknown as typeof fetch,
+        caller: deps.visionCaller,
         ...(deps.visionKeyScope ? { keyScope: deps.visionKeyScope } : {}),
       });
       successfulModels.add(producerModel);
@@ -522,6 +506,8 @@ export interface ProcessVideoPartDeps {
     config: VisionModelConfig,
     apiKey?: string
   ) => Promise<string>;
+  /** Who sent the video, for every frame describe. */
+  visionCaller?: VisionModelConfig["caller"];
   /** GHSA-3w2r: the caller API key's scope, applied to every frame describe. */
   visionKeyScope?: VisionModelConfig["keyScope"];
 }
@@ -683,6 +669,7 @@ export async function processVideoPart(
               broker: deps.broker,
               transcription: deps.transcription,
               callVisionModel: deps.callVisionModel,
+              visionCaller: deps.visionCaller,
               visionKeyScope: deps.visionKeyScope,
             }
           );

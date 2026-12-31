@@ -106,6 +106,8 @@ Zastavica funkcije `RADAR_ENABLED` privzeto prikaže zaslone Radar
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Sinhronizacija podatkov je LOČENA možnost — obljuba glede zasebnosti
 
 Možnost privolitve v sinhronizacijo je shranjena v `radar_settings.opt_in` (`src/lib/db/radar.ts`,

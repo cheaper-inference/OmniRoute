@@ -4,12 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Toggle } from "@/shared/components";
 
-type FlagEntry = { key: string; effectiveValue: string };
-
 const CODEX_KEY = "OMNIROUTE_AUTO_SYNC_CODEX_PROFILES";
 const CLAUDE_KEY = "OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES";
 
-function isOn(value: string | undefined): boolean {
+type FlagEntry = { key?: unknown; effectiveValue?: unknown };
+
+function isOn(value: unknown): boolean {
   return value === "true" || value === "1" || value === "yes" || value === "on";
 }
 
@@ -37,7 +37,7 @@ export default function CliProfileAutoSyncToggles() {
       setCodexOn(isOn(flags.find((f) => f.key === CODEX_KEY)?.effectiveValue));
       setClaudeOn(isOn(flags.find((f) => f.key === CLAUDE_KEY)?.effectiveValue));
       setError(null);
-    } catch (err) {
+    } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t("profileSyncLoadFailed"));
     } finally {
       setLoading(false);
@@ -64,7 +64,7 @@ export default function CliProfileAutoSyncToggles() {
           body: JSON.stringify({ key, value: next ? "true" : "false" }),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      } catch (err) {
+      } catch (err: unknown) {
         apply(previous); // revert on failure
         setError(err instanceof Error ? err.message : t("failedSave"));
       } finally {

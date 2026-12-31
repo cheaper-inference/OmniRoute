@@ -151,7 +151,7 @@ test(
 test(
   "sql.js persist() fsyncs the containing directory after rename, and backup() logs a post-rename fsync failure as SqlJsPostRenameDurabilityError instead of rejecting (#21277)",
   { skip: process.platform === "win32" },
-  async () => {
+  async (t) => {
     const { SqlJsPostRenameDurabilityError } =
       await import("../../src/lib/db/adapters/sqljsAdapter");
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-sqljs-dirfsync-"));
@@ -192,6 +192,9 @@ test(
       }) as typeof fs.fsyncSync;
 
       adapter = await openAdapter(sqliteFile);
+      // Each write schedules a save 100 ms later. If the copy in backup() outlasts it, that save
+      // retries the failed directory fsync too early and the counts below are off by one.
+      t.mock.timers.enable({ apis: ["setTimeout"] });
       adapter.exec("CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)");
       adapter.exec("INSERT INTO t (v) VALUES ('first')");
       adapter.checkpoint();

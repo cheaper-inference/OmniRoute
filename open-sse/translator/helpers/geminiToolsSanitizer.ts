@@ -260,6 +260,46 @@ export function buildGeminiTools(
   let googleSearchTool: GeminiTool | null = null;
   const schemaOptions = { budget: options.schemaBudget ?? createSchemaBudget(), location: "tools" };
 
+  function hasToolName(
+    fn: Record<string, unknown>
+  ): fn is Record<string, unknown> & { name: string } {
+    return typeof fn.name === "string" && fn.name.trim().length > 0;
+  }
+
+  function addDeclaration(
+    fn: Record<string, unknown> & { name: string },
+    schemaKey: "parameters" | "input_schema"
+  ) {
+    const sanitizedName = sanitizeGeminiToolName(fn.name, options);
+    if (seenToolNames.has(sanitizedName)) return;
+    seenToolNames.add(sanitizedName);
+    functionDeclarations.push({
+      name: sanitizedName,
+      description: typeof fn.description === "string" ? fn.description : "",
+      parameters: cleanJSONSchemaForAntigravity(
+        toGeminiParametersSchema(fn[schemaKey]),
+        schemaOptions
+      ),
+    });
+  }
+
+  function collectDeclarations(rawTool: Record<string, unknown>) {
+    if (Array.isArray(rawTool.functionDeclarations)) {
+      for (const fn of rawTool.functionDeclarations) {
+        if (isRecord(fn) && hasToolName(fn)) addDeclaration(fn, "parameters");
+      }
+      return;
+    }
+    if (hasToolName(rawTool)) {
+      addDeclaration(rawTool, "input_schema");
+      return;
+    }
+    if (rawTool.type === "function" && isRecord(rawTool.function)) {
+      const fn = rawTool.function;
+      if (hasToolName(fn)) addDeclaration(fn, "parameters");
+    }
+  }
+
   for (const rawTool of tools) {
     if (!isRecord(rawTool)) {
       continue;
@@ -271,62 +311,7 @@ export function buildGeminiTools(
       continue;
     }
 
-    if (Array.isArray(rawTool.functionDeclarations)) {
-      for (const fn of rawTool.functionDeclarations) {
-        if (!isRecord(fn) || typeof fn.name !== "string" || !fn.name.trim()) {
-          continue;
-        }
-
-        const sanitizedName = sanitizeGeminiToolName(fn.name, options);
-        if (seenToolNames.has(sanitizedName)) continue;
-        seenToolNames.add(sanitizedName);
-        functionDeclarations.push({
-          name: sanitizedName,
-          description: typeof fn.description === "string" ? fn.description : "",
-          parameters: cleanJSONSchemaForAntigravity(
-            toGeminiParametersSchema(fn.parameters),
-            schemaOptions
-          ),
-        });
-      }
-      continue;
-    }
-
-    if (typeof rawTool.name === "string" && rawTool.name.trim()) {
-      const sanitizedName = sanitizeGeminiToolName(rawTool.name, options);
-      if (!seenToolNames.has(sanitizedName)) {
-        seenToolNames.add(sanitizedName);
-        functionDeclarations.push({
-          name: sanitizedName,
-          description: typeof rawTool.description === "string" ? rawTool.description : "",
-          parameters: cleanJSONSchemaForAntigravity(
-            toGeminiParametersSchema(rawTool.input_schema),
-            schemaOptions
-          ),
-        });
-      }
-      continue;
-    }
-
-    if (rawTool.type === "function" && isRecord(rawTool.function)) {
-      const fn = rawTool.function;
-      if (typeof fn.name !== "string" || !fn.name.trim()) {
-        continue;
-      }
-
-      const sanitizedName = sanitizeGeminiToolName(fn.name, options);
-      if (!seenToolNames.has(sanitizedName)) {
-        seenToolNames.add(sanitizedName);
-        functionDeclarations.push({
-          name: sanitizedName,
-          description: typeof fn.description === "string" ? fn.description : "",
-          parameters: cleanJSONSchemaForAntigravity(
-            toGeminiParametersSchema(fn.parameters),
-            schemaOptions
-          ),
-        });
-      }
-    }
+    collectDeclarations(rawTool);
   }
 
   return assembleGeminiTools(functionDeclarations, googleSearchTool);

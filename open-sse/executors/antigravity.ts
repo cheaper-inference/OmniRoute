@@ -55,7 +55,7 @@ import { buildGeminiTools } from "../translator/helpers/geminiToolsSanitizer.ts"
 import { sanitizeGeminiPartFunctionResponse } from "../translator/request/openai-to-gemini/helpers.ts";
 import { modelIdRejectsForcedToolChoice } from "../utils/toolChoice.ts";
 import { logger } from "../utils/logger.ts";
-import { readErrorBodyText } from "../utils/error.ts";
+import { buildErrorBody, readErrorBodyText } from "../utils/error.ts";
 import {
   type AntigravityCollectedStream,
   processAntigravitySSEText,
@@ -1426,6 +1426,7 @@ export class AntigravityExecutor extends BaseExecutor {
       };
       const partialLine = { value: "" };
       let timedOut = false;
+      let readError: string | null = null;
       const timeout = AbortSignal.timeout(SSE_COLLECT_TIMEOUT_MS);
       try {
         while (true) {
@@ -1451,6 +1452,7 @@ export class AntigravityExecutor extends BaseExecutor {
       } catch (err) {
         const msg = err?.message || String(err);
         timedOut = msg.includes("timed out");
+        if (!signal?.aborted) readError = msg;
         log?.warn?.("SSE_COLLECT", `Error collecting SSE stream: ${msg}`);
         // Cancel the stream to prevent locking the socket in Undici pool
         try {
@@ -1467,6 +1469,20 @@ export class AntigravityExecutor extends BaseExecutor {
       processAntigravitySSEText(decoder.decode(), partialLine, collected, logger);
       flushAntigravitySSEText(partialLine, collected, logger);
 
+      // A limit is only reported as a cut answer, so it cannot move the request elsewhere.
+      // A tool call arrives whole in one event, so a cut after it keeps the answer.
+      const { code, status, message } = collected.upstreamError ?? {};
+      const limited = code === 429 || status === "RESOURCE_EXHAUSTED";
+      const failure =
+        collected.ended || timedOut || limited || collected.toolCalls.length > 0
+          ? null
+          : collected.upstreamError
+            ? String(message || "error event")
+            : readError;
+      if (!collected.ended && collected.textContent && collected.toolCalls.length === 0) {
+        collected.finishReason = "length";
+      }
+
       const result = {
         id: `chatcmpl-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`,
         object: "chat.completion",
@@ -1480,9 +1496,21 @@ export class AntigravityExecutor extends BaseExecutor {
                 ? {
                     role: "assistant",
                     content: collected.textContent || null,
+                    ...(collected.reasoningContent && {
+                      reasoning_content: collected.reasoningContent,
+                    }),
                     tool_calls: collected.toolCalls,
                   }
-                : { role: "assistant", content: collected.textContent },
+                : {
+                    role: "assistant",
+                    content: collected.textContent,
+                    // Thoughts with no answer (often a stream cut while thinking) stay an empty
+                    // turn, so the caller reports it and a combo tries its next target.
+                    ...(collected.textContent &&
+                      collected.reasoningContent && {
+                        reasoning_content: collected.reasoningContent,
+                      }),
+                  },
             finish_reason: timedOut
               ? "length"
               : collected.toolCalls.length > 0
@@ -1495,10 +1523,11 @@ export class AntigravityExecutor extends BaseExecutor {
         ...(collected.remainingCredits && { _remainingCredits: collected.remainingCredits }),
       };
 
-      const syntheticStatus = timedOut ? 504 : response.status;
-      const syntheticResponse = new Response(JSON.stringify(result), {
+      const syntheticStatus = timedOut ? 504 : failure ? 502 : response.status;
+      const body = failure ? buildErrorBody(502, `Antigravity answer cut: ${failure}`) : result;
+      const syntheticResponse = new Response(JSON.stringify(body), {
         status: syntheticStatus,
-        statusText: timedOut ? "Gateway Timeout" : response.statusText,
+        statusText: timedOut ? "Gateway Timeout" : failure ? "Bad Gateway" : response.statusText,
         headers: [["Content-Type", "application/json"]],
       });
 

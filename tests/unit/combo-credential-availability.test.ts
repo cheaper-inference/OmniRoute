@@ -59,3 +59,38 @@ test("healthy credentials remain available and legacy availability reasons remai
   assert.equal(modelAvailabilitySkipReason(false), "availability");
   assert.equal(modelAvailabilitySkipReason("model_not_in_catalog"), "model_not_in_catalog");
 });
+
+test("only a verified preflight quota verdict is marked exhausted", () => {
+  assert.deepEqual(
+    getComboCredentialAvailability({ allRateLimited: true, quotaExhausted: true }, NOW),
+    { available: false, reason: "quota_exhausted" }
+  );
+  assert.deepEqual(
+    getComboCredentialAvailability(
+      { allRateLimited: true, quotaExhausted: true, retryAfter: FUTURE },
+      NOW
+    ),
+    { available: false, reason: "quota_exhausted", retryAfterMs: 5000 }
+  );
+  assert.deepEqual(
+    getComboCredentialAvailability(
+      { allRateLimited: true, lastErrorCode: 429, retryAfter: FUTURE },
+      NOW
+    ),
+    { available: false, reason: "connection_cooldown", retryAfterMs: 5000 }
+  );
+});
+
+test("a confirmed quota verdict from a cached snapshot keeps its recovery flag", () => {
+  const exhausted = { allRateLimited: true, quotaExhausted: true, cachedQuotaExhausted: true };
+  assert.deepEqual(getComboCredentialAvailability({ ...exhausted, retryAfter: FUTURE }, NOW), {
+    available: false,
+    reason: "quota_exhausted",
+    retryAfterMs: 5000,
+    cachedQuotaExhausted: true,
+  });
+  assert.deepEqual(getComboCredentialAvailability(exhausted, NOW), {
+    available: false,
+    reason: "quota_exhausted",
+  });
+});

@@ -1,4 +1,5 @@
 import { readUsageEvidence } from "./usageEvidence.ts";
+import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 /** Provider-reported cache-write tiers. TTL request hints are deliberately not inputs. */
 export type CacheWriteStatus = "reported" | "partial" | "unknown" | "inconsistent" | "invalid";
 export interface CacheWriteUsage {
@@ -173,4 +174,19 @@ export function storedCacheWriteUsage(
     },
     cache_creation_tier_status: status,
   });
+}
+
+export const CACHE_WRITE_USAGE_ALIAS_FLAG = "CACHE_WRITE_USAGE_ALIAS";
+
+/**
+ * Opt-in (CACHE_WRITE_USAGE_ALIAS): copy the written count to the OpenRouter-style
+ * `cache_write_tokens` inside a usage details object, in place. The count and prompt_tokens stay.
+ */
+export function applyCacheWriteAlias<T extends JsonRecord>(
+  details: T,
+  written: unknown = details.cache_creation_tokens
+): T {
+  if (typeof written !== "number" || details.cache_write_tokens !== undefined) return details;
+  if (!isRegisteredFeatureFlagEnabled(CACHE_WRITE_USAGE_ALIAS_FLAG)) return details;
+  return Object.assign(details, { cache_write_tokens: written });
 }

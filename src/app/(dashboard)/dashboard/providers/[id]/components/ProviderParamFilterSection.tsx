@@ -16,6 +16,7 @@ import { Button, Card, Checkbox, Input } from "@/shared/components";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { useNotificationStore } from "@/store/notificationStore";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface ProviderParamFilterSectionProps {
   providerId: string;
@@ -46,10 +47,12 @@ function formatCommaList(arr: string[]): string {
 
 async function fetchParamFilterConfig(providerId: string): Promise<ParamFilterConfig> {
   const res = await fetch(`/api/providers/${providerId}/param-filters`);
+  await throwOnErrorResponse(res);
   const data = await res.json();
   return {
     block: Array.isArray(data.block) ? data.block : [],
     allow: Array.isArray(data.allow) ? data.allow : [],
+    models: data.models,
     autoLearn: typeof data.autoLearn === "boolean" ? data.autoLearn : false,
   };
 }
@@ -57,7 +60,7 @@ async function fetchParamFilterConfig(providerId: string): Promise<ParamFilterCo
 async function throwOnErrorResponse(res: Response): Promise<void> {
   if (res.ok) return;
   const errData = await res.json().catch(() => ({}));
-  throw new Error(errData.error || `HTTP ${res.status}`);
+  throw new Error(extractApiErrorMessage(errData, `HTTP ${res.status}`));
 }
 
 async function putParamFilterConfig(providerId: string, body: ParamFilterConfig): Promise<void> {
@@ -109,10 +112,13 @@ function useDirtySetter<T>(setValue: (value: T) => void, setDirty: (value: boole
 }
 
 function useProviderParamFilterConfig(providerId: string, t: Translate) {
-  const notify = useNotificationStore();
+  // Only the action. The whole store changes with every notice, and the load below runs again
+  // whenever `notify` changes, which would replace what the person typed.
+  const notify = useNotificationStore((state) => state.addNotification);
   const [, setConfig] = useState<ParamFilterConfig>({ block: [], allow: [], autoLearn: false });
-  // Loading is derived: true until a load attempt for the CURRENT provider
-  // settles — this also re-shows the skeleton when providerId changes.
+  // Loading is derived: true until the filters of the CURRENT provider are read, which also
+  // re-shows the skeleton when providerId changes. After a failed read it stays, because saving
+  // an empty form would replace the stored filters.
   const [loadedProviderId, setLoadedProviderId] = useState<string | null>(null);
   const loading = loadedProviderId !== providerId;
   const [saving, setSaving] = useState(false);
@@ -136,10 +142,10 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
         setBlockTextState(formatCommaList(outcome.config.block));
         setAllowTextState(formatCommaList(outcome.config.allow));
         setAutoLearnState(outcome.config.autoLearn);
+        setLoadedProviderId(providerId);
       } else {
-        notify.notify(t("paramFiltersLoadError", { error: outcome.error }), "error");
+        notify({ type: "error", message: t("paramFiltersLoadError", { error: outcome.error }) });
       }
-      setLoadedProviderId(providerId);
     };
     void run();
   }, [providerId, notify, t]);
@@ -147,17 +153,21 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
   const handleSave = useCallback(async () => {
     setSaving(true);
     try {
+      // The filters of each model are not on this form, and the route replaces everything. They are
+      // read again because a refused request can teach one while the page is open.
+      const { models } = await fetchParamFilterConfig(providerId);
       const body: ParamFilterConfig = {
         block: parseCommaList(blockText),
         allow: parseCommaList(allowText),
+        models,
         autoLearn,
       };
       await putParamFilterConfig(providerId, body);
       setConfig(body);
       setDirty(false);
-      notify.notify(t("paramFiltersSaveSuccess"), "success");
+      notify({ type: "success", message: t("paramFiltersSaveSuccess") });
     } catch (err) {
-      notify.notify(t("paramFiltersSaveError", { error: errorMessage(err) }), "error");
+      notify({ type: "error", message: t("paramFiltersSaveError", { error: errorMessage(err) }) });
     } finally {
       setSaving(false);
     }
@@ -172,9 +182,9 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
       setAllowTextState("");
       setAutoLearnState(false);
       setDirty(false);
-      notify.notify(t("paramFiltersResetSuccess"), "success");
+      notify({ type: "success", message: t("paramFiltersResetSuccess") });
     } catch (err) {
-      notify.notify(t("paramFiltersResetError", { error: errorMessage(err) }), "error");
+      notify({ type: "error", message: t("paramFiltersResetError", { error: errorMessage(err) }) });
     } finally {
       setSaving(false);
     }

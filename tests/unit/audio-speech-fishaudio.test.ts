@@ -1,17 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod";
 
 const { handleAudioSpeech } = await import("../../open-sse/handlers/audioSpeech.ts");
 
+const speechError = z.object({ error: z.object({ message: z.string() }) });
+
 test("handleAudioSpeech maps Fish S2.1 free model and validated provider options", async () => {
   const originalFetch = globalThis.fetch;
-  let captured;
+  let captured: RequestInit | undefined;
 
-  globalThis.fetch = async (_url, options = {}) => {
-    captured = {
-      headers: options.headers,
-      body: JSON.parse(String(options.body || "{}")),
-    };
+  globalThis.fetch = async (_url: unknown, options?: RequestInit) => {
+    captured = options;
     return new Response(new Uint8Array([7, 8, 9]), {
       status: 200,
       headers: { "content-type": "audio/mpeg" },
@@ -48,9 +48,12 @@ test("handleAudioSpeech maps Fish S2.1 free model and validated provider options
       credentials: { apiKey: "fk" },
     });
 
-    assert.equal(captured.headers.Authorization, "Bearer fk");
-    assert.equal(captured.headers.model, "s2.1-pro-free");
-    assert.deepEqual(captured.body, {
+    assert.ok(typeof captured?.body === "string", "expected a serialized Fish Audio request");
+    const headers = new Headers(captured.headers);
+    assert.equal(headers.get("Authorization"), "Bearer fk");
+    assert.equal(headers.get("model"), "s2.1-pro-free");
+    const body: unknown = JSON.parse(captured.body);
+    assert.deepEqual(body, {
       text: "Привіт",
       format: "mp3",
       reference_id: "ref-123",
@@ -94,7 +97,7 @@ test("handleAudioSpeech surfaces sanitized Fish Audio upstream errors (not a raw
       },
       credentials: { apiKey: "fk" },
     });
-    const payload = (await response.json()) as { error: { message: string } };
+    const payload = speechError.parse(await response.json());
 
     assert.equal(response.status, 400);
     assert.equal(payload.error.message, "invalid reference_id");
@@ -112,12 +115,11 @@ test("handleAudioSpeech requires credentials for Fish Audio", async () => {
     },
     credentials: null,
   });
-  const payload = (await response.json()) as { error: { message: string } };
+  const payload = speechError.parse(await response.json());
 
   assert.equal(response.status, 401);
   assert.equal(payload.error.message, "No credentials for speech provider: fishaudio");
 });
-
 
 test("handleAudioSpeech rejects invalid Fish provider options before fetch", async () => {
   const originalFetch = globalThis.fetch;
@@ -136,7 +138,7 @@ test("handleAudioSpeech rejects invalid Fish provider options before fetch", asy
       },
       credentials: { apiKey: "fk" },
     });
-    const payload = (await response.json()) as { error: { message: string } };
+    const payload = speechError.parse(await response.json());
 
     assert.equal(response.status, 400);
     assert.match(payload.error.message, /temperature must be <= 1/);
@@ -155,7 +157,7 @@ test("handleAudioSpeech explains that inline Fish references need MessagePack", 
     },
     credentials: { apiKey: "fk" },
   });
-  const payload = (await response.json()) as { error: { message: string } };
+  const payload = speechError.parse(await response.json());
 
   assert.equal(response.status, 400);
   assert.match(payload.error.message, /Fish Audio MessagePack/);

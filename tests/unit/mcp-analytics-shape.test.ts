@@ -69,6 +69,21 @@ describe("analytics shape readers", () => {
     assert.ok(Math.abs(metrics.successRate - 0.9845) < 0.001);
   });
 
+  it("skips malformed rows while retaining valid provider metrics", () => {
+    const row = { provider: "demo", requests: 4, avgLatencyMs: 125, successRatePct: "75" };
+    const byModel = [null, 1, "demo", [row], false, row];
+    assert.deepEqual(readProviderMetrics({ byModel }, "demo"), {
+      requestCount: 4,
+      avgLatencyMs: 125,
+      successRate: 0.75,
+    });
+    assert.deepEqual(readProviderMetrics({ byModel: row }, "demo"), {
+      requestCount: 0,
+      avgLatencyMs: 0,
+      successRate: 0,
+    });
+  });
+
   it("returns zeros for a provider with no rows", () => {
     const metrics = readProviderMetrics(ANALYTICS, "openai");
     assert.equal(metrics.requestCount, 0);

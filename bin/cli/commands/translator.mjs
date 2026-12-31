@@ -1,15 +1,21 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { apiFetch, getBaseUrl } from "../api.mjs";
+import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 
 const FORMATS = ["openai", "anthropic", "gemini", "cohere"];
 
-function authHeaders(opts) {
-  const h = { accept: "application/json" };
-  if (opts.apiKey) h["Authorization"] = `Bearer ${opts.apiKey}`;
-  return h;
-}
+const historySchema = [
+  { key: "timestamp", header: "Time", formatter: (v) => new Date(v).toLocaleString() },
+  { key: "provider", header: "Provider" },
+  { key: "model", header: "Model" },
+  { key: "sourceFormat", header: "From" },
+  { key: "targetFormat", header: "To" },
+  { key: "statusCode", header: "Status" },
+  { key: "latency", header: "Latency", formatter: (v) => `${v}ms` },
+  { key: "endpoint", header: "Endpoint" },
+];
 
 export function registerTranslator(program) {
   const tr = program
@@ -87,13 +93,13 @@ export function registerTranslator(program) {
     .requiredOption("--from <f>", t("translator.from"))
     .requiredOption("--to <f>", t("translator.to"))
     .requiredOption("--file <path>", t("translator.file"))
-    .action(async (opts, cmd) => {
-      const globalOpts = cmd.optsWithGlobals();
+    .action(async (opts) => {
       const body = JSON.parse(readFileSync(opts.file, "utf8"));
-      const res = await fetch(`${getBaseUrl(globalOpts)}/api/translator/transform-stream`, {
+      const res = await apiFetch("/api/translator/transform-stream", {
         method: "POST",
-        headers: { ...authHeaders(globalOpts), "Content-Type": "application/json" },
-        body: JSON.stringify({ from: opts.from, to: opts.to, payload: body }),
+        body: { from: opts.from, to: opts.to, payload: body },
+        retry: false,
+        timeout: 0,
       });
       if (!res.ok) {
         process.stderr.write(`HTTP ${res.status}\n`);
@@ -118,7 +124,7 @@ export function registerTranslator(program) {
     });
 
   tr.command("history")
-    .option("--limit <n>", t("translator.history.limit"), parseInt, 50)
+    .option("--limit <n>", t("translator.history.limit"), parsePositiveInt, 50)
     .action(async (opts, cmd) => {
       const res = await apiFetch(`/api/translator/history?limit=${opts.limit}`);
       if (!res.ok) {
@@ -126,6 +132,6 @@ export function registerTranslator(program) {
         process.exit(1);
       }
       const data = await res.json();
-      emit(data.items ?? data, cmd.optsWithGlobals());
+      emit(data.items ?? data, cmd.optsWithGlobals(), historySchema, data.events);
     });
 }

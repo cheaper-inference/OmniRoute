@@ -316,7 +316,7 @@ Singleton SQLite databáza (`getDbInstance()` v `core.ts`, WAL žurnálovanie).*
 
 Moduly domény (každý vlastní jednu alebo viac tabuliek): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts` `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts` `reasoningCache.ts` `quotaSnapshots.ts` `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts` `stats.ts` `syncTokens.ts`, `tierConfig.ts`, , `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` obsahuje 168 verzií `.sql` súborov (idempotentných, transakčných) a spúšťa ho `migrationRunner.ts` pri zavádzaní systému.
+`migrations/` obsahuje 281 verzií `.sql` súborov (idempotentných, transakčných) a spúšťa ho `migrationRunner.ts` pri zavádzaní systému.
 
 Tabuľky vytvorené počas migrácií (celkom 123):
 

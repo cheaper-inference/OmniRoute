@@ -40,6 +40,12 @@ import {
   readCortecsRerankUsd,
 } from "@omniroute/open-sse/utils/cortecsRerankUsd.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
+import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop";
+import {
+  getCallLogRequestTypeContext,
+  INTERNAL_REQUEST_TYPE_COMBO_TEST,
+  runWithCallLogRequestType,
+} from "@/lib/usage/callLogRequestTypeContext";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { CORS_HEADERS } from "@omniroute/open-sse/utils/cors.ts";
 import { deriveRerankProviderForChatProvider } from "@omniroute/open-sse/config/rerankRegistry.ts";
@@ -85,7 +91,7 @@ async function postHandler(request, _context) {
   const body = validation.data;
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact-bare" });
+  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact" });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection (direct and per combo target) stays inside
   // the key's connection scope, the same scope chat applies.
@@ -145,7 +151,10 @@ export async function handleValidatedRerankRequestBody(
   const modelStr = body.model;
   const requestedModel = meta.requestedModel ?? modelStr;
 
-  if (!modelStr.includes("/")) {
+  // A combo target that contains "/" is a `provider/model`: dispatch it as-is, so a combo
+  // named after its own target cannot call itself forever.
+  const isComboTarget = Boolean(meta.comboName);
+  if (!isComboTarget || !modelStr.includes("/")) {
     try {
       const combo = await getComboByName(modelStr);
       if (combo) {
@@ -181,7 +190,9 @@ export async function handleValidatedRerankRequestBody(
         });
       }
     } catch (err) {
+      // The key policy may have admitted this name as a combo, so never dispatch it directly.
       log.error("RERANK", `Combo resolution failed for ${modelStr}: ${err}`);
+      return errorResponse(HTTP_STATUS.SERVER_ERROR, "Failed to resolve combo");
     }
   }
 
@@ -399,6 +410,7 @@ export async function handleValidatedRerankRequestBody(
           saveCallLog({
             method: "POST",
             path: "/v1/rerank",
+            requestType: "rerank",
             status: res.status,
             model: body.model,
             provider: prefix,
@@ -454,6 +466,7 @@ export async function handleValidatedRerankRequestBody(
         saveCallLog({
           method: "POST",
           path: "/v1/rerank",
+          requestType: "rerank",
           status: 200,
           model: body.model,
           provider: prefix,
@@ -497,6 +510,7 @@ export async function handleValidatedRerankRequestBody(
         saveCallLog({
           method: "POST",
           path: "/v1/rerank",
+          requestType: "rerank",
           status: 500,
           model: body.model,
           provider: prefix,
@@ -520,4 +534,14 @@ export async function handleValidatedRerankRequestBody(
   );
 }
 
-export const POST = withInjectionGuard(postHandler);
+const guardedPostHandler = withInjectionGuard(postHandler);
+
+export function POST(request, context?) {
+  const internalMark = trustedInternalTestMark(request.headers);
+  if (internalMark === "combo-health-check" && !getCallLogRequestTypeContext()) {
+    return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_COMBO_TEST, () =>
+      guardedPostHandler(request, context)
+    );
+  }
+  return guardedPostHandler(request, context);
+}

@@ -1,3 +1,4 @@
+import { redactCredentials } from "@/lib/guardrails/credentialMasker";
 import { PII_STORED, sanitizePII } from "@/lib/piiSanitizer";
 import { isClaudeCodeClassifierRequest } from "./claudeClassifierCompat.ts";
 import { isNoMemoryRequested } from "./headers.ts";
@@ -181,6 +182,20 @@ export function shouldExtractMemory(input: {
 }
 
 /**
+ * Memory stores the reply as the client gets it. Both callers pass the body from before the
+ * response masks (non-streaming: ahead of the post-call guardrails and of the tool results;
+ * streaming: upstream of the SSE transforms), so apply the masks here to the extracted text
+ * only: the caller's response object stays untouched.
+ */
+function storedReplyText(
+  responseBody: Record<string, unknown> | null | undefined,
+  maskReplyCredentials: boolean | undefined
+): string {
+  const text = extractMemoryTextFromResponse(responseBody ?? null);
+  return sanitizePII(maskReplyCredentials ? redactCredentials(text).text : text, PII_STORED).text;
+}
+
+/**
  * Runs the full request+response Memory-extraction gate shared by
  * chatCore.ts's non-streaming and streaming completion paths (#12150 P1b fix
  * round 1). Extracted so this wiring — not just the pure `shouldExtractMemory`
@@ -201,6 +216,8 @@ export function runMemoryExtractionGate(input: {
   videoBridgeObserved: boolean;
   /** Reversible PII vault minted tokens for this request: they would be stored dead. */
   piiTokensMinted?: boolean;
+  /** The client's reply has credential redaction: the stored text gets it too. */
+  maskReplyCredentials?: boolean;
   pipelineSessionId: string;
   requestBody: Record<string, unknown> | null | undefined;
   responseBody: Record<string, unknown> | null | undefined;
@@ -212,6 +229,7 @@ export function runMemoryExtractionGate(input: {
     memorySettings,
     videoBridgeObserved,
     piiTokensMinted,
+    maskReplyCredentials,
     pipelineSessionId,
     requestBody,
     responseBody,
@@ -243,15 +261,7 @@ export function runMemoryExtractionGate(input: {
     extractFacts(requestMemoryText, memoryOwnerId, pipelineSessionId);
   }
 
-  // Both callers pass the response from before PII response sanitization (non-streaming:
-  // ahead of the post-call guardrails; streaming: upstream of the PII SSE transform), so
-  // apply the same sanitizer here. It is a no-op while PII_RESPONSE_SANITIZATION is off,
-  // and it works on the extracted text so the caller's response object stays untouched.
-  const responseMemoryText = sanitizePII(
-    extractMemoryTextFromResponse(responseBody ?? null),
-    false,
-    PII_STORED
-  ).text;
+  const responseMemoryText = storedReplyText(responseBody, maskReplyCredentials);
   if (responseMemoryText) {
     extractFacts(responseMemoryText, memoryOwnerId, pipelineSessionId);
   }

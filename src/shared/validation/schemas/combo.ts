@@ -17,8 +17,9 @@ import {
 import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 import {
   COMBO_ENDPOINTS,
-  COMBO_NON_CHAT_STRATEGIES,
+  isAllowedCapabilityRouteStrategy,
 } from "@omniroute/open-sse/config/comboEndpoints.ts";
+import { resolveRegisteredFeatureFlag } from "@/shared/utils/featureFlagResolverBridge";
 import { OPENAI_SERVICE_TIER_VALUES } from "@omniroute/open-sse/config/serviceTier.ts";
 import { jevInstructionsSchema } from "@omniroute/open-sse/services/combo/jevInstructions.ts";
 import { decisionRoutingConfigSchema } from "@omniroute/open-sse/services/decision/schema.ts";
@@ -205,9 +206,9 @@ export const comboRuntimeConfigSchema = z
     // falls back to the global `settings.stickyRoundRobinLimit` so the existing
     // knob still controls the default. 0 clamps to 1 (no batching) upstream.
     stickyRoundRobinLimit: z.coerce.number().int().min(0).max(1000).optional(),
-    // #6168: opt-out for per-conversation session stickiness. When true, round-robin
-    // and random/weighted/priority combos rotate freely instead of pinning a whole
-    // conversation to one connection by the first-message hash. Per-combo `config`
+    // #6168: opt-out for per-conversation session stickiness. When true, a combo does
+    // not pin a conversation to the account that served it (keyed by the request's session
+    // identity, or the first message when there is none). Per-combo `config`
     // wins over the global `settings.disableSessionStickiness` fallback. Default false
     // preserves the #3825 prompt-cache/504 fix.
     disableSessionStickiness: z.boolean().optional(),
@@ -222,6 +223,10 @@ export const comboRuntimeConfigSchema = z
     // #11134: shared per-request attempt budget. Bounds mirror
     // MAX_GLOBAL_ATTEMPTS_HARD_CAP (200) in comboPredicates.ts.
     maxGlobalAttempts: z.coerce.number().int().min(1).max(200).optional(),
+    // Opt-in call budget: over `budgetCalls` requests per `budgetWindowMs`, the combo is
+    // withheld and the request runs on its first target only. Both unset = no budget.
+    budgetCalls: z.coerce.number().int().min(1).max(1_000_000).optional(),
+    budgetWindowMs: z.coerce.number().int().min(1000).max(86_400_000).optional(),
     nestedComboMode: z.enum(["flatten", "execute"]).optional(),
     trackMetrics: z.boolean().optional(),
     reasoningTokenBufferEnabled: z.boolean().optional(),
@@ -241,6 +246,8 @@ export const comboRuntimeConfigSchema = z
     compressionMode: compressionModeSchema.optional(),
     comboCooldownWaitEnabled: z.boolean().optional(),
     failoverBeforeRetry: z.boolean().optional(),
+    fallbackOnlyOnConfirmedOverload: z.boolean().optional(),
+    trackStreamReadinessInCircuitBreaker: z.boolean().optional(),
     maxSetRetries: z.coerce.number().int().min(0).max(10).optional(),
     setRetryDelayMs: z.coerce.number().int().min(0).max(60000).optional(),
     zeroLatencyOptimizationsEnabled: z.boolean().optional(),
@@ -351,6 +358,9 @@ export const comboRuntimeConfigSchema = z
       })
       .strict()
       .optional(),
+    // Withhold request/response message content from call logs for this combo.
+    // Absent or false preserves the current logging behaviour.
+    noLog: z.boolean().optional(),
     // Context window requirements for combo target filtering and sorting.
     // minContextWindow: filters out models with context windows below this threshold.
     // maxContextWindow: filters out models with context windows above this threshold.
@@ -444,11 +454,12 @@ export const comboCapabilityRoutesSchema = z
   })
   .strict()
   .superRefine((routes, ctx) => {
-    const supported = new Set<string>(COMBO_NON_CHAT_STRATEGIES);
+    const jevEnabled = resolveRegisteredFeatureFlag("COMBO_JEV_STRATEGY_ENABLED", false);
     for (const endpoint of COMBO_ENDPOINTS) {
       if (endpoint === "chat") continue;
       const route = routes[endpoint];
-      if (route && !supported.has(route.strategy)) {
+      rejectConfirmedOverloadDefault(route?.config, [endpoint, "config"], ctx);
+      if (route && !isAllowedCapabilityRouteStrategy(endpoint, route.strategy, { jevEnabled })) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: `Strategy ${route.strategy} is not supported for ${endpoint}`,
@@ -485,6 +496,46 @@ export function requiresQuotaOnlyComboRefExecute(value: QuotaOnlyComboRefState):
     hasProtectedComboRef === true &&
     value.config?.nestedComboMode !== "execute"
   );
+}
+
+function isConfirmedOverloadPlan({ strategy, models }: QuotaOnlyComboRefState): boolean {
+  return (
+    (strategy === undefined || strategy === "priority") &&
+    (models === undefined ||
+      (models.length === 2 &&
+        models.every((step) => typeof step === "object" && step.kind === "model")))
+  );
+}
+
+function validateConfirmedOverloadPlan(
+  value: QuotaOnlyComboRefState & { routes?: { chat?: QuotaOnlyComboRefState } | null },
+  ctx: z.RefinementCtx
+) {
+  // routes.chat mirrors the top-level chat plan, and an update may send only the mirror.
+  const invalid = [value, value.routes?.chat].some(
+    (plan) =>
+      plan?.config?.fallbackOnlyOnConfirmedOverload === true && !isConfirmedOverloadPlan(plan)
+  );
+  if (!invalid) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message:
+      "Confirmed-overload fallback requires two explicit model targets in a priority chat plan.",
+    path: ["config", "fallbackOnlyOnConfirmedOverload"],
+  });
+}
+
+function rejectConfirmedOverloadDefault(
+  config: { fallbackOnlyOnConfirmedOverload?: boolean } | undefined,
+  path: string[],
+  ctx: z.RefinementCtx
+) {
+  if (config?.fallbackOnlyOnConfirmedOverload === undefined) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: "fallbackOnlyOnConfirmedOverload is only supported in a combo's own config.",
+    path: [...path, "fallbackOnlyOnConfirmedOverload"],
+  });
 }
 
 function validateQuotaOnlyComboRefs(value: QuotaOnlyComboRefState, ctx: z.RefinementCtx): void {
@@ -560,6 +611,7 @@ export const createComboSchema = z
       });
     }
     validateQuotaOnlyComboRefs(value, ctx);
+    validateConfirmedOverloadPlan(value, ctx);
   });
 
 /** Refuse a per-combo option where it would be stored without any effect. */
@@ -598,6 +650,7 @@ export const updateComboDefaultsSchema = z
       });
     }
     rejectZeroOutputHeadroomDefault(value.comboDefaults, ["comboDefaults"], ctx);
+    rejectConfirmedOverloadDefault(value.comboDefaults, ["comboDefaults"], ctx);
 
     for (const [providerId, config] of Object.entries(value.providerOverrides || {})) {
       if (config?.compositeTiers) {
@@ -608,6 +661,7 @@ export const updateComboDefaultsSchema = z
         });
       }
       rejectZeroOutputHeadroomDefault(config, ["providerOverrides", providerId], ctx);
+      rejectConfirmedOverloadDefault(config, ["providerOverrides", providerId], ctx);
     }
   });
 
@@ -654,6 +708,7 @@ export const updateComboSchema = z
       .nullable(),
   })
   .superRefine((value, ctx) => {
+    validateConfirmedOverloadPlan(value, ctx);
     if (
       value.models !== undefined &&
       value.models.length === 0 &&

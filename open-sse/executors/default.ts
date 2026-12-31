@@ -67,6 +67,7 @@ import {
   normalizeGigachatChatUrl,
 } from "@/lib/providers/validation/urlHelpers";
 import { forwardOpencodeClientHeaders } from "../utils/opencodeHeaders.ts";
+import { applyOpenRouterResponseCacheHeaders } from "./default/openrouterCacheHeaders.ts";
 import { floorMuseOutputTokens } from "./default/museCode.ts";
 import { defaultPerplexityAgentMaxOutputTokens } from "./default/perplexityAgentDefaults.ts";
 import { resolveZaiUrl, usesZaiStandardApi } from "./default/zaiFormatOverride.ts";
@@ -78,6 +79,7 @@ import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { applyDashScopeRequestShape } from "./default/dashscopeRequest.ts";
+import { addJsonSchemaPrompt } from "../utils/jsonSchemaPrompt.ts";
 import {
   AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH,
   OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH,
@@ -86,6 +88,7 @@ import {
 } from "./default/openaiToolCallIds.ts";
 import { normalizeOpenAIBodyToolSchemas } from "../services/toolSchemaSanitizer.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
+import { applyMistralAffinity } from "./default/mistralAffinity.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
 import { resolveAlibabaProviderBaseUrl } from "@/shared/constants/alibabaProviderRegions";
@@ -196,6 +199,13 @@ const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string
   // `reasoning_details`; `reasoning_content` is accepted, so only the rejected field is removed.
   meldport: ["reasoning_details"],
 };
+
+/**
+ * Anthropic cache-warm ping: the zero is the request, not an undersized budget to repair.
+ * A missing `stream` means non-streaming in the Messages API.
+ */
+const isCacheWarmRequest = (body: Record<string, unknown>) =>
+  body.max_tokens === 0 && body.stream !== true;
 
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
@@ -388,6 +398,7 @@ export class DefaultExecutor extends BaseExecutor {
       case "modal":
       case "reka":
       case "vllm":
+      case "rapid-mlx":
       case "lemonade":
       case "llamafile":
       case "triton":
@@ -514,13 +525,6 @@ export class DefaultExecutor extends BaseExecutor {
       case "gigachat":
         headers["Authorization"] = `Bearer ${credentials.accessToken || effectiveKey}`;
         break;
-      case "clarifai": {
-        const clarifaiToken = effectiveKey || credentials.accessToken;
-        if (clarifaiToken) {
-          headers["Authorization"] = `Key ${clarifaiToken}`;
-        }
-        break;
-      }
       case "azure-ai":
         if (effectiveKey || credentials.accessToken) {
           headers["api-key"] = effectiveKey || credentials.accessToken;
@@ -683,11 +687,15 @@ export class DefaultExecutor extends BaseExecutor {
     }
 
     headers["Accept"] = stream ? "text/event-stream" : "application/json";
+    if (this.provider === "mistral") {
+      applyMistralAffinity(headers, clientHeaders, body, credentials?.connectionId);
+    }
 
     // Client attribution first; operator custom headers below still win.
     if (clientHeaders) {
       forwardOpencodeClientHeaders(headers, clientHeaders, { forwardUserAgent: false });
     }
+    if (this.provider === "openrouter") applyOpenRouterResponseCacheHeaders(headers, clientHeaders);
     const isCompatibleProvider =
       this.provider?.startsWith?.("openai-compatible-") ||
       this.provider?.startsWith?.("anthropic-compatible-");
@@ -738,9 +746,14 @@ export class DefaultExecutor extends BaseExecutor {
    * DeepSeek V4 Flash rejects it with HTTP 400 `Invalid input: response_format`,
    * verified live 2026-08-15 — same class as #9992's opencode fix). Gated so
    * providers with native Structured Output support keep the native
-   * `json_schema` path.
+   * `json_schema` path. A connection whose upstream does support native
+   * `json_schema` (and may reject `json_object`) opts out per connection via
+   * `providerSpecificData.nativeJsonSchema: true`.
    */
-  applyJsonSchemaFallback<T>(body: T): T {
+  applyJsonSchemaFallback<T>(
+    body: T,
+    credentials?: { providerSpecificData?: Record<string, unknown> | null } | null
+  ): T {
     const provider = this.provider ?? "";
     const isOpenAiCompatible = provider.startsWith("openai-compatible-");
     const isDeepSeek = provider === "deepseek";
@@ -752,6 +765,10 @@ export class DefaultExecutor extends BaseExecutor {
     const rf = record.response_format as
       { type?: string; json_schema?: { schema?: unknown } } | undefined;
     if (!rf) return body;
+    // The opt-out covers json_schema only; text/json_object keep their provider handling
+    // (kilocode still has to drop a json_object it would reject).
+    if (rf.type === "json_schema" && credentials?.providerSpecificData?.nativeJsonSchema === true)
+      return body;
 
     // openai-compatible-* accept json_object natively; only json_schema needs downgrading there.
     // kilocode rejects BOTH forms, so it strips below. Non-JSON formats (text/unknown/malformed)
@@ -767,25 +784,7 @@ export class DefaultExecutor extends BaseExecutor {
     const schema = rf.type === "json_schema" ? rf.json_schema?.schema : undefined;
     if (rf.type === "json_schema" && !schema && !isDeepSeek) return body;
 
-    const schemaJson = schema ? JSON.stringify(schema, null, 2) : null;
-    const prompt =
-      schemaJson !== null
-        ? `You must respond with valid JSON that strictly follows this JSON schema:\n\`\`\`json\n${schemaJson}\n\`\`\`\nRespond ONLY with the JSON object, no other text and no markdown code fences.`
-        : "You must respond with valid JSON only (a single JSON object), no other text and no markdown code fences.";
-
-    const messages: Array<Record<string, unknown>> = Array.isArray(record.messages)
-      ? (record.messages as Array<Record<string, unknown>>).map((m) => ({ ...m }))
-      : [];
-    const sys = messages.find((m) => m.role === "system");
-    if (sys) {
-      if (typeof sys.content === "string") {
-        sys.content = `${sys.content}\n\n${prompt}`;
-      } else if (Array.isArray(sys.content)) {
-        sys.content = [...sys.content, { type: "text", text: `\n\n${prompt}` }];
-      }
-    } else {
-      messages.unshift({ role: "system", content: prompt });
-    }
+    const messages = addJsonSchemaPrompt(record.messages, schema);
 
     // kilocode's DeepSeek rejects ANY response_format (verified live 2026-08-15:
     // both json_schema AND json_object 400 with `param: response_format`) — strip
@@ -861,7 +860,7 @@ export class DefaultExecutor extends BaseExecutor {
       withDefaults = ensureToolMessageNames(withDefaults as Record<string, unknown>);
     }
 
-    withDefaults = this.applyJsonSchemaFallback(withDefaults);
+    withDefaults = this.applyJsonSchemaFallback(withDefaults, credentials);
     withDefaults = this.defaultResponsesTextFormat(withDefaults, credentials);
     if (this.provider === "perplexity-agent") {
       withDefaults = defaultPerplexityAgentMaxOutputTokens(withDefaults);
@@ -1017,12 +1016,13 @@ export class DefaultExecutor extends BaseExecutor {
         withDefaults = withoutStreamOptions;
       }
 
-      // #1961: Map max_tokens -> max_completion_tokens for recent OpenAI models
+      // #1961: Map max_tokens -> max_completion_tokens for recent OpenAI models, and for Moondream,
+      // which only documents the new name.
       if (targetFormat === "openai") {
-        const isRecentOpenAI = /^(?:openai\/)?(?:o1|o3|o4|gpt-(?:[5-9]|1\d)(?:[._-]|$))/i.test(
-          model
-        );
-        if (isRecentOpenAI && withDefaults && typeof withDefaults === "object") {
+        const usesNewLimitName =
+          this.provider === "moondream" ||
+          /^(?:openai\/)?(?:o1|o3|o4|gpt-(?:[5-9]|1\d)(?:[._-]|$))/i.test(model);
+        if (usesNewLimitName && withDefaults && typeof withDefaults === "object") {
           const defaultsRecord = withDefaults as Record<string, unknown>;
           if ("max_tokens" in defaultsRecord) {
             defaultsRecord.max_completion_tokens = defaultsRecord.max_tokens;
@@ -1136,6 +1136,7 @@ export class DefaultExecutor extends BaseExecutor {
     const entry = getRegistryEntry(this.provider);
     const modelEntry = entry?.models?.find((m) => m.id === outboundModel);
     if (!modelEntry?.supportsReasoning) return body;
+    if (entry?.format === "claude" && isCacheWarmRequest(body)) return body;
 
     const extraBody = body.extra_body as Record<string, unknown> | undefined;
     const thinking = extraBody?.thinking as Record<string, unknown> | undefined;

@@ -22,8 +22,10 @@
  *   - Never touch multipart content parts other than `type: "text"`.
  *   - Only dedup blocks ≥ minBlockChars (default 80 chars) AND ≥ MIN_BLOCK_LINES lines.
  *   - First occurrence is ALWAYS kept intact; only later identical occurrences are replaced.
- *   - Never rewrite the current turn (messages after the last assistant message): the
- *     model must see what it just read or was just sent. It is deduped on a later turn.
+ *   - Never rewrite the current turn (messages after the last assistant message, plus
+ *     any active user message whose turn is still in progress across intermediate
+ *     assistant tool calls): the model must see what it just read or was just sent.
+ *     Completed history and earlier tool results are still deduped on later steps.
  *
  * Reconstruction:
  *   Replace every `[dedup:ref sha=XXXXXXXX]` marker with the original block text
@@ -34,6 +36,7 @@ import crypto from "node:crypto";
 import { createCompressionStats } from "../../stats.ts";
 import { runFuzzyPass } from "./fuzzy.ts";
 import { callerSupportsCcrRetrieve } from "../ccr/protocolInstruction.ts";
+import { isResponsesToolTurnMessage } from "../../bodyAdapter.ts";
 import type {
   CompressionEngine,
   CompressionEngineApplyOptions,
@@ -193,39 +196,13 @@ function dedupeWithinMessage(
   return { deduped: result, changed };
 }
 
-/**
- * Runs two-pass dedup over an ordered list of (msgIdx, text) pairs.
- * Returns the replaced texts for duplicate messages, a reverse map, and a count.
- */
-function dedupMessageTexts(
-  msgTexts: Array<{ msgIdx: number; messageIndex: number; text: string }>,
-  minBlockChars: number,
-  currentTurnStart: number
-): {
-  deduped: Map<number, string>;
-  dedupCount: number;
-} {
-  const deduped = new Map<number, string>();
-  let dedupCount = 0;
+type BlockOwner = { ownerMsgIdx: number; block: string };
 
-  // Single-message case: apply intra-message dedup.
-  if (msgTexts.length === 1) {
-    const { text, msgIdx, messageIndex } = msgTexts[0];
-    if (messageIndex >= currentTurnStart) {
-      return { deduped, dedupCount };
-    }
-    const { deduped: dedupedText, changed } = dedupeWithinMessage(text, minBlockChars);
-    if (changed) {
-      deduped.set(msgIdx, dedupedText);
-      dedupCount++;
-    }
-    return { deduped, dedupCount };
-  }
-
-  // Multi-message case: apply cross-turn dedup.
-  // Pass 1: for each message, extract suffix blocks and record first ownership.
-  // `firstSeen`: sha → { ownerMsgIdx, block }
-  const firstSeen = new Map<string, { ownerMsgIdx: number; block: string }>();
+function indexFirstOwners(
+  msgTexts: Array<{ msgIdx: number; text: string }>,
+  minBlockChars: number
+): Map<string, BlockOwner> {
+  const firstSeen = new Map<string, BlockOwner>();
 
   for (const { msgIdx, text } of msgTexts) {
     const lines = text.split("\n");
@@ -237,52 +214,73 @@ function dedupMessageTexts(
       }
     }
   }
+  return firstSeen;
+}
 
-  // Pass 2: for each message, find blocks that were FIRST seen in an earlier message.
+function replaceLongestSharedSuffix(
+  text: string,
+  msgIdx: number,
+  minBlockChars: number,
+  firstSeen: ReadonlyMap<string, BlockOwner>
+): string | null {
+  // Increasing start lines yield strictly shorter suffixes, so the first match wins.
+  for (const { block } of findSuffixBlocks(text.split("\n"), minBlockChars)) {
+    const sha = hashBlock(block);
+    const owner = firstSeen.get(sha);
+    // Verify the exact text as well as the hash before referencing an earlier block.
+    if (!owner || owner.ownerMsgIdx >= msgIdx || owner.block !== block) continue;
+
+    const idx = text.indexOf(block);
+    if (idx !== -1) {
+      return text.slice(0, idx) + `[dedup:ref sha=${sha}]` + text.slice(idx + block.length);
+    }
+  }
+  return null;
+}
+
+/**
+ * Runs two-pass dedup over an ordered list of (msgIdx, text) pairs.
+ * Returns the replaced texts for duplicate messages, a reverse map, and a count.
+ */
+function dedupMessageTexts(
+  msgTexts: IndexedTextSlot[],
+  minBlockChars: number,
+  currentTurnStart: number,
+  protectedIndices: ReadonlySet<number>
+): {
+  deduped: Map<number, string>;
+  dedupCount: number;
+} {
+  const deduped = new Map<number, string>();
+  let dedupCount = 0;
+  // A protected user message can also carry tool results (a client may add a reminder
+  // next to them). Only its own text is protected; an older result is still deduped.
+  const isLive = ({ messageIndex, fromToolResult }: IndexedTextSlot): boolean =>
+    messageIndex >= currentTurnStart || (protectedIndices.has(messageIndex) && !fromToolResult);
+
+  // Single-message case: apply intra-message dedup.
+  if (msgTexts.length === 1) {
+    if (isLive(msgTexts[0])) return { deduped, dedupCount };
+    const { text, msgIdx } = msgTexts[0];
+    const { deduped: dedupedText, changed } = dedupeWithinMessage(text, minBlockChars);
+    if (changed) {
+      deduped.set(msgIdx, dedupedText);
+      dedupCount++;
+    }
+    return { deduped, dedupCount };
+  }
+
+  const firstSeen = indexFirstOwners(msgTexts, minBlockChars);
+
   // The current turn is never rewritten: a re-read tool result replaced by a marker
   // reads to the model as a lost read, and it reads the file again another way.
-  for (const { msgIdx, messageIndex, text } of msgTexts) {
-    if (messageIndex >= currentTurnStart) continue;
-    const lines = text.split("\n");
-    const blocks = findSuffixBlocks(lines, minBlockChars);
-
-    // Collect blocks that are duplicates (owned by an earlier message).
-    const dupBlocks: Array<{ block: string; sha: string }> = [];
-    for (const { block } of blocks) {
-      const sha = hashBlock(block);
-      const owner = firstSeen.get(sha);
-      // owner.block === block guards against a (now astronomically unlikely) hash
-      // collision substituting a marker that would reference the wrong block.
-      if (owner && owner.ownerMsgIdx < msgIdx && owner.block === block) {
-        dupBlocks.push({ block, sha });
-      }
-    }
-
-    if (dupBlocks.length === 0) continue;
-
-    // Sort longest-first to prefer replacing the longest matching block.
-    dupBlocks.sort((a, b) => b.block.length - a.block.length);
-
-    let result = text;
-    let changed = false;
-    const replaced = new Set<string>(); // avoid double-replacing overlapping blocks
-
-    for (const { block, sha } of dupBlocks) {
-      // Skip if this block is a suffix of a block already replaced (overlap guard).
-      if ([...replaced].some((r) => r.includes(block))) continue;
-
-      const idx = result.indexOf(block);
-      if (idx !== -1) {
-        const marker = `[dedup:ref sha=${sha}]`;
-        result = result.slice(0, idx) + marker + result.slice(idx + block.length);
-        changed = true;
-        replaced.add(block);
-        // Only replace once per block per message pass.
-        break;
-      }
-    }
-
-    if (changed) {
+  // Likewise, the active user message stays intact while the assistant is still
+  // acting on it through intermediate tool calls.
+  for (const slot of msgTexts) {
+    if (isLive(slot)) continue;
+    const { msgIdx, text } = slot;
+    const result = replaceLongestSharedSuffix(text, msgIdx, minBlockChars, firstSeen);
+    if (result !== null) {
       deduped.set(msgIdx, result);
       dedupCount++;
     }
@@ -299,32 +297,35 @@ type MessageLike = {
   [key: string]: unknown;
 };
 
+type TextSlot = { text: string; fromToolResult: boolean };
+type IndexedTextSlot = TextSlot & { msgIdx: number; messageIndex: number };
+
 /**
  * Text-bearing slots in a message: string content, top-level text parts, and
  * Anthropic `tool_result` content (a string or inner text blocks).
  */
-function collectTextSlots(msg: MessageLike): string[] {
-  if (typeof msg.content === "string") return [msg.content];
+function collectTextSlots(msg: MessageLike): TextSlot[] {
+  if (typeof msg.content === "string") return [{ text: msg.content, fromToolResult: false }];
   if (!Array.isArray(msg.content)) return [];
-  const texts: string[] = [];
+  const slots: TextSlot[] = [];
   for (const part of msg.content) {
     if (part["type"] === "text" && typeof part["text"] === "string") {
-      texts.push(part["text"]);
+      slots.push({ text: part["text"], fromToolResult: false });
       continue;
     }
     if (part["type"] !== "tool_result") continue;
     const inner = part["content"];
     if (typeof inner === "string") {
-      texts.push(inner);
+      slots.push({ text: inner, fromToolResult: true });
     } else if (Array.isArray(inner)) {
       for (const block of inner) {
         if (block["type"] === "text" && typeof block["text"] === "string") {
-          texts.push(block["text"]);
+          slots.push({ text: block["text"], fromToolResult: true });
         }
       }
     }
   }
-  return texts;
+  return slots;
 }
 
 /**
@@ -385,8 +386,57 @@ function applyTextSlots(
 }
 
 /**
- * Calculates the start index of the current turn (messages after the last assistant message).
- * If no assistant message is present, returns 0 (the entire conversation is the current turn).
+ * Returns true when an assistant message carries tool/function calls, meaning
+ * the assistant is still mid-turn rather than closing the turn with a final reply:
+ * - OpenAI Chat Completions: non-empty `tool_calls` array
+ * - Legacy OpenAI: non-null object `function_call`
+ * - Anthropic Messages: `content` array containing a `tool_use` or `server_tool_use` block
+ * - OpenAI Responses: the body adapter marked it, because the call is a separate `input[]` item
+ */
+function hasAssistantToolCalls(msg: MessageLike): boolean {
+  if (isResponsesToolTurnMessage(msg)) {
+    return true;
+  }
+  if (Array.isArray(msg["tool_calls"]) && msg["tool_calls"].length > 0) {
+    return true;
+  }
+  const fnCall = msg["function_call"];
+  if (typeof fnCall === "object" && fnCall !== null) {
+    return true;
+  }
+  if (Array.isArray(msg.content)) {
+    for (const part of msg.content) {
+      if (
+        part !== null &&
+        typeof part === "object" &&
+        (part["type"] === "tool_use" || part["type"] === "server_tool_use")
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Returns true when a message is a user-authored turn message rather than a
+ * pure Anthropic `tool_result` wrapper (`role: "user"` containing only
+ * `tool_result` blocks).
+ */
+function isUserTurnMessage(msg: MessageLike): boolean {
+  if (msg.role !== "user") return false;
+  if (!Array.isArray(msg.content)) return true;
+  if (msg.content.length === 0) return false;
+  return msg.content.some(
+    (part) => part === null || typeof part !== "object" || part["type"] !== "tool_result"
+  );
+}
+
+/**
+ * Calculates the start index of the current step (messages after the last assistant
+ * message). Completed tool results before a subsequent assistant tool call remain
+ * eligible for deduplication while the latest observations stay intact.
+ * If no assistant message is present, returns 0 (the entire conversation is live).
  */
 function calculateCurrentTurnStart(messages: MessageLike[]): number {
   for (let i = messages.length - 1; i >= 0; i--) {
@@ -398,16 +448,41 @@ function calculateCurrentTurnStart(messages: MessageLike[]): number {
 }
 
 /**
+ * Returns indices of user-authored messages that belong to an in-progress turn
+ * (i.e., after the last completed assistant message without tool calls) even when
+ * intermediate assistant tool calls follow them. Their text must stay intact until a
+ * final assistant reply closes the turn; a `tool_result` in the same message need not.
+ */
+function calculateProtectedUserIndices(
+  messages: MessageLike[],
+  currentTurnStart: number
+): ReadonlySet<number> {
+  const protectedIndices = new Set<number>();
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const msg = messages[i];
+    if (!msg) continue;
+    if (msg.role === "assistant" && !hasAssistantToolCalls(msg)) {
+      break;
+    }
+    if (i < currentTurnStart && isUserTurnMessage(msg)) {
+      protectedIndices.add(i);
+    }
+  }
+  return protectedIndices;
+}
+
+/**
  * Process messages: collect text content, run two-pass dedup, apply results.
  */
 function processMessages(
   messages: MessageLike[],
   minBlockChars: number,
-  currentTurnStart: number
+  currentTurnStart: number,
+  protectedIndices: ReadonlySet<number>
 ): { messages: MessageLike[]; dedupCount: number } {
   // Collect (msgIdx, text) for non-system messages, including Anthropic tool_result text.
   // For multipart, index each text-bearing slot separately.
-  const msgTexts: Array<{ msgIdx: number; messageIndex: number; text: string }> = [];
+  const msgTexts: IndexedTextSlot[] = [];
 
   for (let i = 0; i < messages.length; i++) {
     const msg = messages[i];
@@ -415,7 +490,7 @@ function processMessages(
     const slots = collectTextSlots(msg);
     for (let s = 0; s < slots.length; s++) {
       // Composite key: i * 100000 + s + 1 (stride leaves room for 100k slots).
-      msgTexts.push({ msgIdx: i * 100000 + s + 1, messageIndex: i, text: slots[s] });
+      msgTexts.push({ ...slots[s], msgIdx: i * 100000 + s + 1, messageIndex: i });
     }
   }
 
@@ -423,7 +498,12 @@ function processMessages(
     return { messages, dedupCount: 0 };
   }
 
-  const { deduped, dedupCount } = dedupMessageTexts(msgTexts, minBlockChars, currentTurnStart);
+  const { deduped, dedupCount } = dedupMessageTexts(
+    msgTexts,
+    minBlockChars,
+    currentTurnStart,
+    protectedIndices
+  );
 
   if (dedupCount === 0) {
     return { messages, dedupCount: 0 };
@@ -533,12 +613,17 @@ export const sessionDedupEngine: CompressionEngine = {
     }
 
     const currentTurnStart = calculateCurrentTurnStart(messages as MessageLike[]);
+    const protectedUserIndices = calculateProtectedUserIndices(
+      messages as MessageLike[],
+      currentTurnStart
+    );
 
     const start = performance.now();
     const { messages: exactMessages, dedupCount } = processMessages(
       messages as MessageLike[],
       minBlockChars,
-      currentTurnStart
+      currentTurnStart,
+      protectedUserIndices
     );
 
     const { messages: finalMessages, fuzzyCount } = runFuzzyPass(
@@ -547,7 +632,8 @@ export const sessionDedupEngine: CompressionEngine = {
       minBlockChars,
       options?.principalId,
       callerSupportsCcrRetrieve(body),
-      currentTurnStart
+      currentTurnStart,
+      protectedUserIndices
     );
 
     if (dedupCount + fuzzyCount === 0) {

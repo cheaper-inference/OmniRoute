@@ -215,6 +215,8 @@ Ko‘p uchraydigan ikkita muammo:
 
 Ushbu hujjatdagi dastlabki chalkashlik haqida [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) va [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) ga qarang.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Qanday ishlaydi (saqlangan Auto-Combo’lar)
 
 Auto-Combo Engine provayder/model nomzodlarini **16 ta e’lon qilingan
@@ -605,6 +607,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Avtomatik router strategiyalari
 

@@ -119,3 +119,14 @@ test("parseToolCallsFromText keeps parsing <tool> and <tool_call ...> blocks and
     );
   }
 });
+
+test("findTagBlocks scans case-insensitively without consuming the caller's regex state", () => {
+  const opening = /<x>/i;
+  const closing = /<\/x>/gi;
+  closing.lastIndex = 12;
+  assert.deepEqual(findTagBlocks("<X>a</X> <x></x>", opening, closing), [
+    { start: 0, end: 8, inner: "a" },
+    { start: 9, end: 16, inner: "" },
+  ]);
+  assert.equal(closing.lastIndex, 12);
+});

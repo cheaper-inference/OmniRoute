@@ -3738,13 +3738,13 @@
       "codex": "OpenAI Codex CLI",
       "grok-build": "xAI Grok Build TUI coding agent na may suporta sa custom provider",
       "droid": "AI Assistant ng Factory Droid",
-      "openclaw": "Buksan ang Claw AI Assistant",
+      "openclaw": "AI Assistant ng Open Claw",
       "openclaude": "CLI ng OpenClaude coding agent na may suporta sa provider na compatible sa OpenAI",
       "cline": "CLI ng Cline AI Coding Assistant",
       "kilo": "CLI ng Kilo Code AI Assistant",
       "qwen": "Qwen Code CLI",
       "cursor": "Cursor AI Code Editor",
-      "continue": "Ipagpatuloy ang AI Assistant",
+      "continue": "AI Assistant ng Continue",
       "opencode": "Ahente sa pag-code ng OpenCode AI (Terminal)",
       "kiro": "Amazon Kiro — IDE na pinapagana ng AI",
       "windsurf": "Windsurf AI Code Editor",
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "I-install ang OpenCode",
-            "desc": "I-install sa pamamagitan ng npm: npm i-install -g @opencode/cli@pinakabago"
+            "desc": "I-install sa pamamagitan ng npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "Susi ng API"
@@ -3885,9 +3885,9 @@
           }
         },
         "notes": {
-          "0": "Ang Oh My Pi ay nagbabasa ng mga custom na OpenAI-compatible na provider mula sa ~/. idinaragdag omp/agent/models.yml. OmniRoute ang sarili nito bilang isang provider na may mga auto-discovery — model na awtomatikong lumalabas sa /model menu ng omp.",
+          "0": "Binabasa ng Oh My Pi ang mga custom na OpenAI-compatible na provider mula sa ~/.omp/agent/models.yml. Idinaragdag ng OmniRoute ang sarili nito bilang provider na may auto-discovery — awtomatikong lumalabas ang mga model sa /model menu ng omp.",
           "1": "Mga config path: ~/.omp/agent/models.yml (mga tagapagbigay) at ~/.omp/agent/config.yml (mga tungkulin ng modelo).",
-          "2": "Sinasalamin ng tagapili ng /modelo ng omp OmniRoute's /v1/models one-to-one (kasama ang mga combos at image/free-tier catalog). Paliitin ito gamit ang `omp models find PATTERN` o i-pin ang mga tungkulin na may `omniroute setup-omp --role ROLE=MODEL_ID`."
+          "2": "Sinasalamin ng tagapili ng /model ng omp OmniRoute's /v1/models one-to-one (kasama ang mga combos at image/free-tier catalog). Paliitin ito gamit ang `omp models find PATTERN` o i-pin ang mga tungkulin na may `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -4063,8 +4063,8 @@
     "copilotToolCalling": "Pagtawag sa Tool",
     "copilotPasteInto": "Idikit sa:",
     "copilotReloadInstruction": "Pagkatapos ay i-reload ang VS Code at i-set ang API key sa input prompt.",
-    "wireApiChatCompletions": "Mga Pagkumpleto ng Chat (/chat/pagkumpleto)",
-    "wireApiResponses": "Responses API (/mga tugon)",
+    "wireApiChatCompletions": "Mga Pagkumpleto ng Chat (/chat/completions)",
+    "wireApiResponses": "Responses API (/responses)",
     "codexModelCatalog": "Ipakita ang mga model ng OmniRoute sa /model picker ng Codex",
     "codexModelCatalogHint": "Isinusulat ang ~/.codex/omniroute-models.json mula sa sariling katalogo ng model ng naka-install na Codex (mga 60 KB bawat model). Ilapat muli pagkatapos i-upgrade ang Codex.",
     "codexCatalogWarning": "Hindi na-update ang /model picker ng Codex: hindi nabasa ng OmniRoute ang katalogo ng model ng naka-install na Codex.",
@@ -12592,7 +12592,7 @@
     "type": "Uri",
     "troubleshootingModelRouting": "Kung nabigo ang kliyente sa pagruruta ng modelo, gumamit ng tahasang provider/modelo (halimbawa: gh/gpt-5.1-codex).",
     "troubleshootingAmbiguousModels": "Kung nakatanggap ka ng hindi malinaw na mga error sa modelo, pumili ng prefix ng provider sa halip na isang hubad na ID ng modelo.",
-    "troubleshootingCodexFamily": "Para sa mga modelo ng pamilya ng GitHub Codex, panatilihing gh/codex-model ang modelo; awtomatikong pinipili /tugon ng router.",
+    "troubleshootingCodexFamily": "Para sa mga modelo ng pamilya ng GitHub Codex, panatilihing gh/codex-model ang modelo; awtomatikong pinipili ng router ang /responses.",
     "troubleshootingTestConnection": "Gamitin ang Dashboard > Mga Provider > Subukan ang Koneksyon bago subukan mula sa mga IDE o external na kliyente.",
     "troubleshootingCircuitBreaker": "Kung ipinapakita ng provider na bukas ang circuit breaker, hintayin ang cooldown o tingnan ang page ng Health para sa mga detalye.",
     "troubleshootingOAuth": "Para sa mga provider ng OAuth, muling i-authenticate kung mag-e-expire ang mga token. Suriin ang tagapagpahiwatig ng katayuan ng provider card.",
@@ -17843,7 +17843,7 @@
     "dismissAriaLabel": "Isara"
   },
   "featureFlagOmnirouteDisableThinkingLevelVariantsDescription": "Huwag paganahin ang pagbuo ng mga variant ng antas ng pag-iisip (hal. -low, -medium, -high) sa katalogong /v1/models.",
-  "featureFlagAgentSessionMessagesEnabledDescription": "Kunin ang mga pinasimpleng pag-uusap (prompt ng user, tugon ng assistant, tinatawag na mga tool) para sa mga session ng coding-agent at ilantad ang mga ito sa pamamagitan ng GET /v1/me/sessions/{id}/mensahe sa may-ari ng session. Naka-off bilang default: hindi nakukuha ang mga pagliko maliban kung naka-enable ang flag na ito. Hindi kailanman nakuha para sa noLog API key.",
+  "featureFlagAgentSessionMessagesEnabledDescription": "Kunin ang mga pinasimpleng pag-uusap (prompt ng user, tugon ng assistant, tinatawag na mga tool) para sa mga session ng coding-agent at ilantad ang mga ito sa pamamagitan ng GET /v1/me/sessions/{id}/messages sa may-ari ng session. Naka-off bilang default: hindi nakukuha ang mga pagliko maliban kung naka-enable ang flag na ito. Hindi kailanman nakuha para sa noLog API key.",
   "featureFlagStreamLengthContinuationEnabledDescription": "Kapag ang nag-iisang piniling stream ng Mga Pagkumpleto ng Chat na naihatid na ng text ay nagtatapos sa upstream na finish_reason ng haba, hawakan ang terminal na iyon at gumawa ng ONE ng karagdagang kahilingan sa parehong koneksyon ng provider, na na-prefill ng naihatid na text, para magpatuloy ang sagot. Ang dagdag na kahilingan ay may hangganan: hindi hihigit sa 2048 dagdag na output token, 30 segundo at 64 KiB ng mga naka-hold na frame. Ang kliyente ay tumatanggap pa rin ng isang terminal at isang [DONE], at ang paggamit na natatanggap nito ay nagdaragdag ng parehong mga pagpapatupad (ang dagdag ay nagkakahalaga muli ng isang buong prompt). Ang limitasyon na itinakda mismo ng kliyente (max_tokens, max_completion_tokens, max_output_tokens) ay hindi kailanman pinalawig: kapag ito ay naubos, o ang natitira nito ay hindi alam, walang karagdagang kahilingan. Ang mga pagliko sa mga tool na tawag, pagtanggi, maraming mga pagpipilian, audio o isang naka-link na session ay hindi kailanman itutuloy. Kung nabigo ang extension, natigil, o hindi nag-echo sa dulo ng naihatid na text, ang orihinal na haba ng terminal ay hindi nababago. Naka-off bilang default: kapag naka-off ang flag, ang mga frame ng stream ay byte-for-byte na hindi nagbabago at walang karagdagang kahilingang ginawa.",
   "featureFlagComboReasoningHoldbackEnabledDescription": "Hayaang ibalik ng isang sunud-sunod na combo ang pangangatuwiran ng target ng streaming na Mga Pagkumpleto ng Chat hanggang sa dumating ang unang token ng sagot nito, sa halip na isagawa ang stream sa sandaling magsimula ang pangangatwiran. Ang mga combo lang na nag-opt in sa `retainReasoningBeforeAnswer: true` sa sarili nilang config ang apektado; hinding-hindi ito ibibigay ng mga default na combo sa buong mundo. Habang may hawak, hindi hihigit sa 64 KiB ang pinananatili at ang natitirang unang-output na badyet ng target ay nalalapat pa rin. Kung ang target ay pinutol o nag-time out sa panahon ng pangangatwiran, ang combo ay lilipat sa susunod na target nito. Ang hawak na text ng pangangatwiran ay ipinapasa sa target na iyon, na sinipi bilang hindi pinagkakatiwalaang data sa isang nangungunang mensahe ng system, kapag ang provider ng target ay nakalista sa `reasoningCheckpointProviders` ng combo ; kung hindi, matatanggap ng susunod na target ang orihinal na kahilingan. Ang pinirmahan, naka-encrypt o nakatagong pangangatwiran ay hindi kailanman ipapasa. Mga kahilingan sa isang pagpipilian na walang mga tool, kasaysayan ng tool o isang nakatali na session lamang. Naka-off bilang default: kapag naka-off ang flag, o walang combo opt-in, naaabot ng pangangatwiran ang kliyente sa sandaling dumating ito.",
   "featureFlagComboStreamCheckpointEnabledDescription": "Hayaang ipagpatuloy ng isang sunud-sunod na combo ang isang streaming na Mga Pagkumpleto ng Chat na sumagot sa susunod nitong target kapag naputol ang stream pagkatapos na maabot na ng output ang kliyente, sa halip na tapusin ang stream sa pagkabigo. Ang mga combo lang na nag-opt in sa `resumeStreamFromCheckpoint: true` sa sarili nilang config ang apektado, at ang mga provider lang na nakalista sa `reasoningCheckpointProviders` ng combo ang maaaring pumalit; ang mga default na combo sa buong mundo ay hindi rin nagbibigay. Ang teksto at payak na pangangatwiran na naihatid na (hindi hihigit sa 64 KiB) ay sinipi sa kapalit bilang hindi pinagkakatiwalaang data kasama ng isang eksaktong anchor na dapat itong umalingawngaw; natatanggap lamang ng kliyente ang sumusunod sa anchor, sa parehong pagkakakilanlan ng stream, at ang kapalit ay binabasa nang buo (hindi hihigit sa 64 KiB, 30 s) at sinusuri bago ipadala ang alinman sa mga ito. Kung walang nakalistang target, hindi tumutugma ang echo, nabigo ang pagpapalit o hindi kumpleto ang checkpoint, pinapanatili ng kliyente ang natanggap na nito at nakukuha ang orihinal na kabiguan. Mga kahilingan sa isang pagpipilian na walang mga tool, kasaysayan ng tool o isang nakatali na session lamang. Bagama't nalalapat ito sa isang kahilingan, ang parehong target na pagpapatuloy pagkatapos ng pagputol ay magbubunga dito. Naka-off bilang default: kapag naka-off ang flag, o walang combo opt-in, isang cut ang magtatapos sa stream tulad ng dati.",

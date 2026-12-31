@@ -12,10 +12,15 @@ import {
 } from "node:fs";
 import { basename, dirname, extname } from "node:path";
 import { getCliToken, CLI_TOKEN_HEADER } from "./utils/cliToken.mjs";
+import { noticeOnce, typedConnection } from "./connection.mjs";
+import { t } from "./i18n.mjs";
+import { longWaitDispatcher } from "./utils/longWaitDispatcher.mjs";
+import { httpTimeoutFromEnv } from "./utils/timeoutMs.mjs";
 import {
   contextCredentialForRequest,
   resolveActiveContext,
   resolveActiveContextAsync,
+  UnknownContextError,
 } from "./contexts.mjs";
 
 export { isContextOrigin } from "./contexts.mjs";
@@ -37,20 +42,42 @@ export const RETRY_DEFAULTS = Object.freeze({
 });
 
 const NON_RETRYABLE_ON_MUTATION = new Set([409, 422, 429]);
+// The server, or a proxy in front of it, may have finished the write before answering these.
+const AMBIGUOUS_ON_MUTATION = new Set([408, 502, 504]);
+// A later 425 or 503 may follow the work: a combo answers 503 after it has tried its models.
+const WRITE_REPLAY_WINDOW_MS = 30_000;
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+// Node's fetch gives up after this long without response headers, whatever timeout is set here.
+const NODE_HEADERS_TIMEOUT_MS = 300_000;
 
+/**
+ * The context somebody asked for: the caller, or whoever typed --context. Commander copies
+ * OMNIROUTE_CONTEXT into the options, so an equal value does not come from the caller.
+ */
+function callerContext(opts) {
+  return opts.context && opts.context !== process.env.OMNIROUTE_CONTEXT ? opts.context : undefined;
+}
+
+/**
+ * The server a request goes to. What the caller passes wins, then what was typed (--base-url, then
+ * --context), then the environment, then the context in use.
+ */
 export function getBaseUrl(opts = {}) {
-  if (opts.baseUrl) return stripTrailingSlash(opts.baseUrl);
+  if (opts.baseUrl) return serverRoot(opts.baseUrl);
+  const typed = typedConnection();
+  if (typed.baseUrl && !callerContext(opts)) return serverRoot(typed.baseUrl);
+  const context = callerContext(opts) ?? typed.context;
   const envUrl = process.env.OMNIROUTE_BASE_URL;
-  if (envUrl) return stripTrailingSlash(envUrl);
+  if (envUrl && !context) return serverRoot(envUrl);
 
   // Resolve from the active context (canonical store + legacy profile fallback).
   // This is what makes "remote mode" work: `omniroute contexts use <remote>`
   // routes every command at the remote server's baseUrl.
   try {
-    const ctx = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
-    if (ctx?.baseUrl) return stripTrailingSlash(ctx.baseUrl);
-  } catch {
+    const ctx = resolveActiveContext(context ?? process.env.OMNIROUTE_CONTEXT);
+    if (ctx?.baseUrl) return serverRoot(ctx.baseUrl);
+  } catch (err) {
+    if (err instanceof UnknownContextError) throw err;
     // Config read failures are not fatal — fall through to default.
   }
 
@@ -59,15 +86,91 @@ export function getBaseUrl(opts = {}) {
 }
 
 function stripTrailingSlash(value) {
-  const s = String(value);
+  // On Windows, `set PORT=3000 && omniroute ...` leaves a space after the port.
+  const s = String(value).trim();
   let end = s.length;
   while (end > 0 && s.charCodeAt(end - 1) === 47) end--;
   return end === s.length ? s : s.slice(0, end);
 }
 
+/** The address without a slash at the end and without /v1, which the settings of other tools have. */
+function serverRoot(value) {
+  const url = stripTrailingSlash(value);
+  return url.endsWith("/v1") ? url.slice(0, -3) : url;
+}
+
 function resolveUrl(path, opts) {
   if (/^https?:\/\//i.test(path)) return path;
   return `${getBaseUrl(opts)}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+function parsePort(value, fallback) {
+  const port = parseInt(value, 10);
+  return port > 0 && port <= 65535 ? String(port) : fallback;
+}
+
+/** The ports this machine's server can be on, from the same variables as `omniroute serve`. */
+export function localServerPorts() {
+  const { PORT, DASHBOARD_PORT, API_PORT } = process.env;
+  const port = parsePort(PORT, "20128");
+  return [...new Set([port, parsePort(DASHBOARD_PORT, port), parsePort(API_PORT, port)])];
+}
+
+/** This machine's server, even when the environment or the current context names another one. */
+export function localServerUrl() {
+  try {
+    if (isLocalServer()) return serverAddress();
+  } catch {
+    // A target that cannot be read does not change where this machine's server is.
+  }
+  return `http://localhost:${localServerPorts()[0]}`;
+}
+
+/** Takes out the credentials that a URL in the text can carry. A password can have any character. */
+function withoutCredentials(text) {
+  const [scheme] = /^.*?https?:\/\//i.exec(text) ?? [""];
+  return scheme + text.slice(Math.max(scheme.length, text.lastIndexOf("@") + 1));
+}
+
+/** The target's address, for messages. */
+export function serverAddress(opts = {}) {
+  return withoutCredentials(getBaseUrl(opts));
+}
+
+/**
+ * False only when nothing accepts the connection: a server that fails, takes too long or breaks the
+ * connection is on. Even an old Windows, which takes about 2 seconds, refuses before the timeout.
+ * It sends no key, because a key that a request cannot carry says nothing about the server.
+ */
+export async function isServerRunning(opts = {}) {
+  // The origin leaves out a password, which fetch() does not accept in a URL.
+  const { origin } = new URL(getBaseUrl(opts));
+  const signal = AbortSignal.timeout(3000);
+  try {
+    await fetch(`${origin}/api/health`, { signal, redirect: "manual" });
+    return true;
+  } catch ({ code, cause }) {
+    // A name such as localhost has one error for each of its addresses. ECONNRESET comes from a
+    // program that accepted the connection and broke it.
+    const errors = cause?.errors ?? [cause];
+    const refused = errors.every((e) => e?.syscall === "connect" && e.code !== "ECONNRESET");
+    // Bun gives no cause, only a code. In older versions it was ConnectionRefused.
+    const refusedInBun = code === "ECONNREFUSED" || code === "ConnectionRefused";
+    // fetch() never calls a "bad port", such as 6000.
+    return !refused && !refusedInBun && cause?.message !== "bad port";
+  }
+}
+
+/**
+ * True when the command targets the server of this machine. Only then may it continue on this
+ * machine's database. A loopback address on any other port can be a tunnel to another server, so
+ * it is not local.
+ */
+export function isLocalServer(opts = {}) {
+  const baseUrl = getBaseUrl(opts);
+  if (!isLoopbackUrl(baseUrl)) return false;
+  const { port, protocol } = new URL(baseUrl);
+  return localServerPorts().includes(port || (protocol === "https:" ? "443" : "80"));
 }
 
 /** The machine-derived token is valid only for the local loopback server. */
@@ -92,12 +195,17 @@ function isJsonSerializableBody(body) {
   return true;
 }
 
-export async function buildHeaders(opts) {
-  const headers = new Headers(opts.headers || {});
-  if (!headers.has("accept")) headers.set("accept", "application/json");
-  if (opts.body != null && !headers.has("content-type") && isJsonSerializableBody(opts.body)) {
-    headers.set("content-type", "application/json");
-  }
+/** Says which server a command is about to change, unless it is the server of this machine. */
+export function announceServer(baseUrl = getBaseUrl()) {
+  if (!isLocalServer({ baseUrl })) noticeOnce(`Server: ${serverAddress({ baseUrl })}`);
+}
+
+/**
+ * The key a request to `destinationUrl` carries, or null. Commands that hand the address and the
+ * key to a terminal screen use it too, so that the screen signs in like any other command. With
+ * `inferenceOnly`, the access token of a context, which /v1 does not take, is left out.
+ */
+export async function resolveCredential(opts = {}, destinationUrl = getBaseUrl(opts)) {
   // Auth precedence: explicit key → active-context credential → ambient env key.
   //
   // The active context's scoped token MUST win over the ambient OMNIROUTE_API_KEY:
@@ -109,29 +217,45 @@ export async function buildHeaders(opts) {
   // the local inference key and fail with "Invalid management token" — defeating
   // remote mode. So an opts.apiKey that merely mirrors the ambient env var is
   // treated as ambient (a fallback), NOT as an explicit override; only a DISTINCT
-  // key — a real `--api-key <x>` flag or a command-supplied token like
-  // `connect --key` — counts as explicit and wins. Within a context the scoped
+  // key — a command-supplied token like `connect --key` — counts as explicit and
+  // wins. A typed --api-key is always explicit, but only for the chosen server: an
+  // absolute URL to somewhere else does not get it. Within a context the scoped
   // accessToken wins over the legacy apiKey.
   //
   // A context credential belongs to the server it was issued by, so it is only
   // attached when the request goes to that context's own origin. A --base-url,
   // OMNIROUTE_BASE_URL or absolute URL that points somewhere else (including
   // `connect` probing a new server) falls through to the explicit/ambient key.
-  const destinationUrl = opts.destinationUrl ?? getBaseUrl(opts);
   const ambientKey = process.env.OMNIROUTE_API_KEY || null;
-  const explicitKey = opts.apiKey && opts.apiKey !== ambientKey ? opts.apiKey : null;
-  let auth = explicitKey;
-  if (!auth) {
-    try {
-      const ctx = await resolveActiveContextAsync(opts.context ?? process.env.OMNIROUTE_CONTEXT);
-      auth = contextCredentialForRequest(ctx, destinationUrl) || null;
-    } catch {
-      // No context credential available — fall through to the ambient fallback.
-    }
+  const typed = typedConnection();
+  if (opts.apiKey && opts.apiKey !== ambientKey && opts.apiKey !== typed.apiKey) return opts.apiKey;
+  if (typed.apiKey) {
+    const chosenServer = { baseUrl: getBaseUrl(opts), apiKey: typed.apiKey };
+    const typedKey = contextCredentialForRequest(chosenServer, destinationUrl);
+    if (typedKey) return typedKey;
   }
-  if (!auth) auth = opts.apiKey || ambientKey || null;
+  try {
+    const name = callerContext(opts) ?? typed.context ?? process.env.OMNIROUTE_CONTEXT;
+    const { accessToken, ...ctx } = await resolveActiveContextAsync(name);
+    if (!opts.inferenceOnly) ctx.accessToken = accessToken;
+    const credential = contextCredentialForRequest(ctx, destinationUrl);
+    if (credential) return credential;
+  } catch {
+    // No context credential available — fall through to the ambient fallback.
+  }
+  return ambientKey;
+}
+
+export async function buildHeaders(opts) {
+  const headers = new Headers(opts.headers || {});
+  if (!headers.has("accept")) headers.set("accept", "application/json");
+  if (opts.body != null && !headers.has("content-type") && isJsonSerializableBody(opts.body)) {
+    headers.set("content-type", "application/json");
+  }
+  const destinationUrl = opts.destinationUrl ?? getBaseUrl(opts);
+  const auth = await resolveCredential(opts, destinationUrl);
   if (auth && !headers.has("authorization")) {
-    headers.set("authorization", `Bearer ${auth}`);
+    setCredential(headers, "authorization", `Bearer ${auth}`, "the API key");
   }
   // Inject the machine-derived credential only for an explicit local loopback
   // destination. Remote contexts and absolute remote URLs use scoped access
@@ -141,13 +265,22 @@ export async function buildHeaders(opts) {
   } else {
     const cliToken = opts.cliToken ?? process.env.OMNIROUTE_CLI_TOKEN ?? (await getCliToken());
     if (cliToken && !headers.has(CLI_TOKEN_HEADER)) {
-      headers.set(CLI_TOKEN_HEADER, cliToken);
+      setCredential(headers, CLI_TOKEN_HEADER, cliToken, "OMNIROUTE_CLI_TOKEN");
     }
   }
   if (opts.idempotencyKey && !headers.has("idempotency-key")) {
     headers.set("idempotency-key", opts.idempotencyKey);
   }
   return headers;
+}
+
+/** The error of Headers.set() shows the value, so a credential needs one of its own. */
+function setCredential(headers, header, value, name) {
+  try {
+    headers.set(header, value);
+  } catch {
+    throw new Error(`${name} has a line break or another character that cannot be sent`);
+  }
 }
 
 function serializeBody(body, headers) {
@@ -175,18 +308,25 @@ export function computeBackoff(attempt, retryAfterHeader, defaults = RETRY_DEFAU
   return Math.max(0, exp + jitter);
 }
 
-export function shouldRetryStatus(status, method, opts = {}) {
+/** `waitedMs` is the time from sending this try to its answer. */
+export function shouldRetryStatus(status, method, opts = {}, waitedMs = 0) {
   if (opts.retry === false) return false;
   const list = opts.retryableStatuses || RETRY_DEFAULTS.retryableStatuses;
   if (!list.includes(status)) return false;
   if (MUTATING_METHODS.has(method) && NON_RETRYABLE_ON_MUTATION.has(status)) {
     return status === 429 ? Boolean(opts.retryMutationsOn429) : false;
   }
-  return true;
+  if (!isUnsafeToReplay(method, opts)) return true;
+  return !AMBIGUOUS_ON_MUTATION.has(status) && waitedMs < WRITE_REPLAY_WINDOW_MS;
 }
 
-export function shouldRetryError(err, opts = {}) {
-  if (opts.retry === false) return false;
+/** `opts.replaySafe` marks a write that can be sent twice, such as a login poll. */
+function isUnsafeToReplay(method, opts) {
+  return MUTATING_METHODS.has(method) && !opts.replaySafe;
+}
+
+export function shouldRetryError(err, opts = {}, method = "GET") {
+  if (opts.retry === false || isUnsafeToReplay(method, opts)) return false;
   const codes = opts.retryableErrorCodes || RETRY_DEFAULTS.retryableErrorCodes;
   if (err?.code && codes.includes(err.code)) return true;
   if (err?.name === "AbortError" || /timeout|abort/i.test(err?.message || "")) return true;
@@ -238,12 +378,21 @@ async function readResponseBody(res) {
   }
 }
 
+/** Its code tells a timeout from a request that the caller stopped, which has the same name. */
+function timeoutReason() {
+  const error = new Error("This operation was aborted");
+  return Object.assign(error, { name: "AbortError", code: "ETIMEDOUT" });
+}
+
 // `signal` (opts.signal) lets a caller cancel the request; it combines with the
 // per-attempt timeout when both are set.
 function fetchOnce(url, init, timeoutMs, signal) {
+  if (!timeoutMs || timeoutMs >= NODE_HEADERS_TIMEOUT_MS) {
+    init = { ...init, dispatcher: longWaitDispatcher() };
+  }
   if (!timeoutMs) return fetch(url, signal ? { ...init, signal } : init);
   const ac = new AbortController();
-  const t = setTimeout(() => ac.abort(), timeoutMs);
+  const t = setTimeout(() => ac.abort(timeoutReason()), timeoutMs);
   const merged = { ...init, signal: signal ? AbortSignal.any([signal, ac.signal]) : ac.signal };
   return fetch(url, merged).finally(() => clearTimeout(t));
 }
@@ -251,23 +400,28 @@ function fetchOnce(url, init, timeoutMs, signal) {
 export async function apiFetch(path, opts = {}) {
   const method = String(opts.method || "GET").toUpperCase();
   const url = resolveUrl(path, opts);
+  // Asking a model is a POST too, but it changes nothing there.
+  if (MUTATING_METHODS.has(method) && !/^(\/api)?\/v1\/(chat|responses)\b/.test(path)) {
+    announceServer(url === path ? new URL(url).origin : getBaseUrl(opts));
+  }
   const headers = await buildHeaders({ ...opts, destinationUrl: url });
   const body = serializeBody(opts.body, headers);
   // Undici preserves custom headers across cross-origin redirects. A local server
   // redirect must never turn the loopback machine credential into an outbound
   // secret, so fail redirects whenever this header is present.
   const redirect = headers.has(CLI_TOKEN_HEADER) ? "error" : opts.redirect;
-  const timeout =
-    opts.timeout ?? (Number.parseInt(process.env.OMNIROUTE_HTTP_TIMEOUT_MS || "", 10) || 30000);
+  const timeout = opts.timeout ?? httpTimeoutFromEnv() ?? 30000;
   const maxAttempts = opts.retry === false ? 1 : (opts.retryMax ?? RETRY_DEFAULTS.maxAttempts);
   const verbose = opts.verbose ?? process.env.OMNIROUTE_VERBOSE === "1";
 
   let lastErr;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
+      const sentAt = performance.now();
       const res = await fetchOnce(url, { method, headers, body, redirect }, timeout, opts.signal);
       if (res.ok) return enrichResponse(res, opts);
-      if (attempt < maxAttempts && shouldRetryStatus(res.status, method, opts)) {
+      const waitedMs = performance.now() - sentAt;
+      if (attempt < maxAttempts && shouldRetryStatus(res.status, method, opts, waitedMs)) {
         const delay = computeBackoff(attempt, res.headers.get("retry-after"));
         if (verbose) {
           process.stderr.write(
@@ -281,7 +435,7 @@ export async function apiFetch(path, opts = {}) {
     } catch (err) {
       lastErr = err;
       // A caller that aborted its own signal wants the request stopped, not retried.
-      if (attempt < maxAttempts && !opts.signal?.aborted && shouldRetryError(err, opts)) {
+      if (attempt < maxAttempts && !opts.signal?.aborted && shouldRetryError(err, opts, method)) {
         const delay = computeBackoff(attempt, null);
         if (verbose) {
           process.stderr.write(
@@ -291,10 +445,17 @@ export async function apiFetch(path, opts = {}) {
         await sleep(delay);
         continue;
       }
+      if (err?.name === "AbortError" && !opts.signal?.aborted) throw timeoutError(method, timeout);
       throw normalizeNetworkError(err);
     }
   }
   throw normalizeNetworkError(lastErr);
+}
+
+/** Only the per-attempt timer aborts a request that its caller did not cancel. */
+function timeoutError(method, ms) {
+  const key = MUTATING_METHODS.has(method) ? "common.timeoutWrite" : "common.timeout";
+  return new ApiError(t(key, { ms }), { code: "ETIMEDOUT", exitCode: 124 });
 }
 
 function enrichResponse(res, opts) {
@@ -325,9 +486,13 @@ function extractErrorMessage(payload, status) {
 
 function normalizeNetworkError(err) {
   if (err instanceof ApiError) return err;
-  const code = err?.code || (err?.name === "AbortError" ? "ETIMEDOUT" : undefined);
+  const code = err?.code;
   const exitCode = code === "ETIMEDOUT" ? 124 : 1;
-  return new ApiError(err?.message || "network error", { code, exitCode });
+  // fetch() only says "fetch failed". The reason is in the cause, which has one error for each
+  // address of a name such as localhost.
+  const cause = err?.cause?.errors?.at(-1) ?? err?.cause;
+  const message = [err?.message || "network error", cause?.message].filter(Boolean).join(": ");
+  return new ApiError(withoutCredentials(message), { code, exitCode });
 }
 
 /** Parse a `--body` CLI arg: `@path` reads JSON from disk, else literal JSON. */
@@ -673,7 +838,8 @@ export async function isServerUp(opts = {}) {
       acceptNotOk: true,
     });
     return res.ok || res.status < 500;
-  } catch {
+  } catch (err) {
+    if (err instanceof UnknownContextError) throw err;
     return false;
   }
 }

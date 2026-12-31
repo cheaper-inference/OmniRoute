@@ -36,6 +36,7 @@ import {
   GEMINI_WEB_ARGON_MODEL,
   isGeminiWebArgonEnabled,
 } from "../../config/providers/registry/gemini/web/index.ts";
+import type { GeminiWebThinkingLevel } from "./capabilities.ts";
 import { isGeminiSignedOutInPage, toInPageExpression } from "./domReply.ts";
 
 /** Reasons `selectGeminiUiMode`/`selectGeminiModel` can fail closed. */
@@ -64,6 +65,20 @@ export interface GeminiWebModeDescriptor {
    * path is used instead of the toggle/indicator selectors above.
    */
   readonly menuSublabel?: string;
+  /**
+   * Other exact labels the current Gemini interface uses for the same menu
+   * option (#22589). The interface now renders the codenames without the
+   * numbered prefix ("Neon", "Carbon") where older builds rendered "4 Neon",
+   * "4 Carbon". Helium is a different model from Hydrogen, never an alias of it.
+   * Matched exactly (whitespace-normalized, case-insensitive) — never as a
+   * substring or prefix of another option.
+   */
+  readonly menuAliases?: readonly string[];
+  /**
+   * The menu rows to search when the option is not a model (#22415). Such a row may have no
+   * test id of its own, so it is clicked by its position among these rows.
+   */
+  readonly menuRows?: string;
 }
 
 /**
@@ -72,9 +87,11 @@ export interface GeminiWebModeDescriptor {
  *   gem-menu-item[role="menuitemradio"][data-test-id^="bard-mode-option-"]
  *     title (localized, e.g. "Ajuda no dia a dia") + sublabel ("4 Hydrogen")
  *     aria-checked="true" on the active option
- *     data-test-id contains "upsell" when the tier does not include it (locked)
- * The menu also lists a reasoning-level group whose items have no
- * `bard-mode-option-` id, so they never match.
+ *     data-test-id contains "upsell" or aria-disabled="true" when locked
+ * The current Gemini interface (#22589) lists "Auto", "Helium", "Neon" and
+ * "Carbon". "Neon" and "Carbon" are the older "4 Neon" and "4 Carbon", and
+ * `menuAliases` matches either label. "Helium" is not the older "4 Hydrogen":
+ * it is a different model with its own id.
  */
 export const GEMINI_WEB_MODE_MENU_BUTTON = '[data-test-id="bard-mode-menu-button"]';
 const GEMINI_WEB_MODE_OPTION = '[role="menuitemradio"][data-test-id^="bard-mode-option-"]';
@@ -90,15 +107,32 @@ const GEMINI_WEB_MODE_OPTION = '[role="menuitemradio"][data-test-id^="bard-mode-
 export const GEMINI_WEB_MODEL_MODES: Readonly<Record<string, GeminiWebModeDescriptor>> = {
   // Sublabels (not localized): "4 Hydrogen", "4 Hydrogen Thinking" and "3.1 Pro" are the
   // ones PGSCOM saw on a live account (#20842, 2026-11-20, Spanish UI); "4 Neon" and
-  // "4 Carbon" come from the #21116 account (pt-BR). A mode the menu lacks fails closed.
+  // "4 Carbon" come from the #21116 account (pt-BR). The current interface (#22589,
+  // 2026-12) renders the codenames without the "4 " prefix ("Neon", "Helium", "Carbon")
+  // and adds "Auto"; the aliases keep an advertised model selectable on either build.
+  // A mode the menu lacks or locks still fails closed.
   "gemini-3.1-pro": { id: "gemini-3.1-pro", menuSublabel: "3.1 Pro" },
-  "gemini-4-hydrogen": { id: "gemini-4-hydrogen", menuSublabel: "4 Hydrogen" },
+  "gemini-auto": { id: "gemini-auto", menuSublabel: "Auto" },
+  "gemini-4-helium": {
+    id: "gemini-4-helium",
+    menuSublabel: "Helium",
+    menuAliases: ["4 Helium", "Heli"],
+  },
+  "gemini-4-hydrogen": {
+    id: "gemini-4-hydrogen",
+    menuSublabel: "4 Hydrogen",
+    menuAliases: ["Hydrogen"],
+  },
   "gemini-4-hydrogen-thinking": {
     id: "gemini-4-hydrogen-thinking",
     menuSublabel: "4 Hydrogen Thinking",
   },
-  "gemini-4-neon": { id: "gemini-4-neon", menuSublabel: "4 Neon" },
-  "gemini-4-carbon": { id: "gemini-4-carbon", menuSublabel: "4 Carbon" },
+  "gemini-4-neon": { id: "gemini-4-neon", menuSublabel: "4 Neon", menuAliases: ["Neon"] },
+  "gemini-4-carbon": {
+    id: "gemini-4-carbon",
+    menuSublabel: "4 Carbon",
+    menuAliases: ["Carbon"],
+  },
   "gemini-4-argon": {
     id: "gemini-4-argon",
 
@@ -125,6 +159,39 @@ export const GEMINI_WEB_MODEL_MODES: Readonly<Record<string, GeminiWebModeDescri
     activeIndicatorSelector:
       '[data-test-id="bard-mode-menu-button"] .mode-title, [data-test-id="bard-mode-menu-button"]',
     expectedIndicatorPattern: /flash.*\blite\b/i,
+  },
+};
+
+/**
+ * Thinking levels (#22415). Google documents Low/Medium/High where the chosen model offers
+ * them, and the mode menu lists them in a group of their own. The group was seen without
+ * `bard-mode-option-` ids (#21116), so a level row is found by its exact label among all the
+ * menu's radio rows and clicked by its position. The labels are localized; the spellings for
+ * en, pt-BR and es have not been checked against a live account, so the levels sit behind
+ * OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED and an unmatched label fails closed.
+ */
+const GEMINI_WEB_MENU_ROWS = '[role="menuitemradio"]';
+
+export const GEMINI_WEB_THINKING_LEVEL_MODES: Readonly<
+  Record<GeminiWebThinkingLevel, GeminiWebModeDescriptor>
+> = {
+  low: {
+    id: "thinking-level-low",
+    menuRows: GEMINI_WEB_MENU_ROWS,
+    menuSublabel: "Low",
+    menuAliases: ["Baixo", "Bajo"],
+  },
+  medium: {
+    id: "thinking-level-medium",
+    menuRows: GEMINI_WEB_MENU_ROWS,
+    menuSublabel: "Medium",
+    menuAliases: ["Médio", "Medio"],
+  },
+  high: {
+    id: "thinking-level-high",
+    menuRows: GEMINI_WEB_MENU_ROWS,
+    menuSublabel: "High",
+    menuAliases: ["Alto"],
   },
 };
 
@@ -164,39 +231,82 @@ interface GeminiMenuOptionState {
   testId: string;
   checked: boolean;
   locked: boolean;
+  position?: number;
 }
 
-/** Runs in the page: find the open mode menu's option whose sublabel matches `sublabel` (whitespace-normalized). */
+/**
+ * Runs in the page: find the open mode menu's option whose sublabel (or exact
+ * alias) matches. Labels are compared exactly after collapsing whitespace and
+ * lowercasing — never as a token or prefix, so "4 Hydrogen" can neither match
+ * "4 Hydrogen Thinking" nor "Neon" match "Neon Medium".
+ */
 export function findMenuOptionInPage(args: {
   selector: string;
   sublabel: string;
+  aliases?: readonly string[];
+  withPosition?: boolean;
 }): GeminiMenuOptionState | null {
-  const normalize = (text: string | null) => (text || "").replace(/\s+/g, " ").trim();
-  const expected = normalize(args.sublabel);
-  const options = Array.from(document.querySelectorAll(args.selector));
-  for (const opt of options) {
-    const leaves = Array.from(opt.querySelectorAll("*")).filter((e) => e.children.length === 0);
-    if (!leaves.some((e) => normalize(e.textContent) === expected)) continue;
+  const normalize = (text: string | null | undefined) =>
+    (text || "").replace(/\s+/g, " ").trim().toLowerCase();
+  const wantedLabels = new Set(
+    [args.sublabel, ...(args.aliases || [])].map((label) => normalize(label))
+  );
+  const matchesLabel = (opt: Element): boolean => {
+    // Compare each complete leaf label (or a childless option) — never a direct
+    // text node or line fragment — so "Neon <span>Thinking</span>" and
+    // "4 Hydrogen" followed by "Thinking" on another line cannot match the shorter alias.
+    const leaves =
+      opt.children.length === 0
+        ? [opt]
+        : Array.from(opt.querySelectorAll("*")).filter((el) => el.children.length === 0);
+    return leaves.some((leaf) => {
+      const leafEl = leaf as HTMLElement;
+      const text = typeof leafEl.innerText === "string" ? leafEl.innerText : leafEl.textContent;
+      return wantedLabels.has(normalize(text));
+    });
+  };
+  for (const [position, opt] of Array.from(document.querySelectorAll(args.selector)).entries()) {
+    if (!matchesLabel(opt)) continue;
     const testId = opt.getAttribute("data-test-id") || "";
     return {
       testId,
       checked: opt.getAttribute("aria-checked") === "true",
       locked: /upsell/i.test(testId) || opt.getAttribute("aria-disabled") === "true",
+      ...(args.withPosition ? { position } : {}),
     };
   }
   return null;
 }
 
+function menuOptionLookupArgs(descriptor: GeminiWebModeDescriptor) {
+  return {
+    selector: descriptor.menuRows || GEMINI_WEB_MODE_OPTION,
+    sublabel: descriptor.menuSublabel || "",
+    ...(descriptor.menuAliases?.length ? { aliases: descriptor.menuAliases } : {}),
+    ...(descriptor.menuRows ? { withPosition: true } : {}),
+  };
+}
+
+function menuOptionClickTarget(
+  descriptor: GeminiWebModeDescriptor,
+  option: GeminiMenuOptionState
+): string {
+  if (!descriptor.menuRows) return `[data-test-id="${option.testId}"]`;
+  return `${descriptor.menuRows} >> nth=${option.position}`;
+}
+
 async function readMenuOption(
   page: GeminiAutomationPage,
-  sublabel: string,
+  descriptor: GeminiWebModeDescriptor,
   timeoutMs: number
 ): Promise<GeminiMenuOptionState | null> {
+  if (!descriptor.menuSublabel) return null;
+  const args = menuOptionLookupArgs(descriptor);
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
-    const state = (await page.evaluate!(
-      toInPageExpression(findMenuOptionInPage, { selector: GEMINI_WEB_MODE_OPTION, sublabel })
-    ).catch(() => null)) as GeminiMenuOptionState | null;
+    const state = (await page.evaluate!(toInPageExpression(findMenuOptionInPage, args)).catch(
+      () => null
+    )) as GeminiMenuOptionState | null;
     if (state) return state;
     await page.waitForTimeout?.(200);
   }
@@ -236,7 +346,7 @@ export async function selectGeminiMenuMode(
   if (!button) return { confirmed: false, reason: "control_not_found", descriptor };
 
   await page.click(GEMINI_WEB_MODE_MENU_BUTTON, { timeout: timeoutMs });
-  let option = await readMenuOption(page, sublabel, timeoutMs);
+  let option = await readMenuOption(page, descriptor, timeoutMs);
   // The signed-out "Sign in" item only exists inside the open menu (live, 2026-11-25),
   // and there the Gemini 4 options are aria-disabled, which would read as mode_locked.
   if (await isMenuSignedOut(page)) {
@@ -252,10 +362,10 @@ export async function selectGeminiMenuMode(
     return { confirmed: false, reason: "mode_locked", descriptor };
   }
   if (!option.checked) {
-    await page.click(`[data-test-id="${option.testId}"]`, { timeout: timeoutMs });
+    await page.click(menuOptionClickTarget(descriptor, option), { timeout: timeoutMs });
     await page.waitForTimeout?.(500);
     await page.click(GEMINI_WEB_MODE_MENU_BUTTON, { timeout: timeoutMs });
-    option = await readMenuOption(page, sublabel, timeoutMs);
+    option = await readMenuOption(page, descriptor, timeoutMs);
   }
   await closeMenu();
   if (!option?.checked) return { confirmed: false, reason: "indicator_mismatch", descriptor };
@@ -274,8 +384,14 @@ export async function isGeminiMenuModeReplaced(
   modelId: string,
   timeoutMs = 3000
 ): Promise<boolean> {
-  const sublabel = GEMINI_WEB_MODEL_MODES[modelId]?.menuSublabel;
-  if (!sublabel || typeof page.evaluate !== "function" || typeof page.click !== "function") {
+  const descriptor = GEMINI_WEB_MODEL_MODES[modelId];
+  const sublabel = descriptor?.menuSublabel;
+  if (
+    !descriptor ||
+    !sublabel ||
+    typeof page.evaluate !== "function" ||
+    typeof page.click !== "function"
+  ) {
     return false;
   }
   try {
@@ -284,7 +400,7 @@ export async function isGeminiMenuModeReplaced(
       .catch(() => null);
     if (!button) return false;
     await page.click(GEMINI_WEB_MODE_MENU_BUTTON, { timeout: timeoutMs });
-    const option = await readMenuOption(page, sublabel, timeoutMs);
+    const option = await readMenuOption(page, descriptor, timeoutMs);
     await page.keyboard?.press("Escape").catch(() => {});
     return option !== null && !option.checked;
   } catch {
@@ -375,12 +491,35 @@ export async function selectGeminiModel(
   return selectGeminiUiMode(page, descriptor, timeoutMs);
 }
 
+/** Thinking-level path (#22415): the model-menu flow, on the row of the requested level. */
+export async function selectGeminiThinkingLevel(
+  page: GeminiAutomationPage,
+  level: GeminiWebThinkingLevel,
+  timeoutMs?: number
+): Promise<GeminiModeSelectionResult> {
+  return selectGeminiMenuMode(page, GEMINI_WEB_THINKING_LEVEL_MODES[level], timeoutMs);
+}
+
 /** Select + verify the Extended Thinking control (#13381 follow-up). */
 export async function selectGeminiExtendedThinking(
   page: GeminiAutomationPage,
   timeoutMs?: number
 ): Promise<GeminiModeSelectionResult> {
   return selectGeminiUiMode(page, GEMINI_WEB_EXTENDED_THINKING_MODE, timeoutMs);
+}
+
+/** Select what the request asked for, with the name the error message gives it. */
+export async function selectGeminiThinking(
+  page: GeminiAutomationPage,
+  request: { kind: "extended" } | { kind: "level"; level: GeminiWebThinkingLevel }
+): Promise<{ label: string; selection: GeminiModeSelectionResult }> {
+  if (request.kind === "extended") {
+    return { label: "Extended Thinking", selection: await selectGeminiExtendedThinking(page) };
+  }
+  return {
+    label: `${request.level} thinking level`,
+    selection: await selectGeminiThinkingLevel(page, request.level),
+  };
 }
 
 const REASON_DETAIL: Record<GeminiModeSelectionFailureReason, string> = {

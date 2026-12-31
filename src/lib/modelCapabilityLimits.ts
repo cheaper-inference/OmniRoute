@@ -16,6 +16,7 @@ type ModelLimitField = "contextWindow" | "maxInputTokens" | "maxOutputTokens";
 /**
  * Which rule supplied each resolved limit:
  * - `override:context` / `override:max_input` / `override:max_output` — persisted override
+ * - `custom:<provider>/<model>` — token limit set on a custom model
  * - `observed:<provider>/<model>` — output ceiling measured on the live upstream
  *   (`OBSERVED_OUTPUT_CEILINGS`); the account/plan cap wins over optimistic catalog data
  * - `static-authoritative:<provider>/<model>` — static authoritative context table
@@ -31,6 +32,7 @@ type LimitSourceKind =
   | "override:context"
   | "override:max_input"
   | "override:max_output"
+  | "custom"
   | "observed"
   | "static-authoritative"
   | "synced"
@@ -59,6 +61,8 @@ interface LimitSourceRows {
   authoritativeContextWindow: number | null;
   /** Output ceiling measured on the live upstream; a hard account/plan cap. */
   observedMaxOutputTokens?: number | null;
+  /** Limits set on a custom model: they win over every built-in and synced source. */
+  custom?: { input: number | null; output: number | null };
 }
 
 function pickFirst(candidates: readonly LimitCandidate[]): PickedLimit {
@@ -76,13 +80,18 @@ export function pickContextWindow(
   rows: LimitSourceRows,
   persistedContextWindow: number | null
 ): PickedLimit {
-  return pickFirst([
+  const window = pickFirst([
     [persistedContextWindow, "override:context"],
     [rows.authoritativeContextWindow, "static-authoritative"],
     [rows.synced?.limit_context, "synced"],
     [registryNumber(rows.registryModel?.contextLength), "registry"],
     [rows.spec?.contextWindow, "spec"],
   ]);
+  // The custom number is an input limit. It raises a smaller window, but it never shrinks one
+  // or stands in for an unknown one: the answer's share of the window would come out of it.
+  const input = rows.custom?.input ?? null;
+  const raises = input !== null && window.value !== null && input > window.value;
+  return raises && persistedContextWindow === null ? { value: input, kind: "custom" } : window;
 }
 
 /**
@@ -102,6 +111,7 @@ export function pickMaxInputTokens(
   const candidate = pickFirst([
     [maxInputOverride, "override:max_input"],
     [persistedContextWindow, "override:context"],
+    [rows.custom?.input, "custom"],
     [registryNumber(rows.registryModel?.maxInputTokens), "registry"],
     [rows.authoritativeContextWindow, "static-authoritative"],
     [rows.synced?.limit_input, "synced"],
@@ -122,6 +132,7 @@ export function pickMaxOutputTokens(
     // A measured upstream ceiling is the account's real limit: an optimistic
     // catalog/synced value above it only buys truncated replies.
     [rows.observedMaxOutputTokens, "observed"],
+    [rows.custom?.output, "custom"],
     [rows.synced?.limit_output, "synced"],
     [registryNumber(rows.registryModel?.maxOutputTokens), "registry"],
     [rows.spec?.maxOutputTokens, "spec"],
@@ -141,8 +152,8 @@ function formatLimitSource(kind: LimitSourceKind, identity: LimitSourceIdentity)
   const resolvedId = identity.model ?? identity.rawModel ?? "";
   const qualify = (modelId: string) =>
     identity.provider ? `${identity.provider}/${modelId}` : modelId;
-  // The authoritative and observed tables are always consulted with the variant's own id.
-  if (kind === "static-authoritative" || kind === "observed") {
+  // Custom rows and the authoritative and observed tables use the variant's own id.
+  if (kind === "static-authoritative" || kind === "observed" || kind === "custom") {
     return `${kind}:${qualify(resolvedId)}`;
   }
   const rowModelId = identity.effortBaseModelId ?? resolvedId;

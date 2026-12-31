@@ -67,3 +67,9 @@ test("pickFirstNonEmptyString returns first trimmed non-empty string", () => {
   assert.equal(S.pickFirstNonEmptyString(null, 3, "  ", " hi "), "hi");
   assert.equal(S.pickFirstNonEmptyString(null, 1), undefined);
 });
+
+test("display labels preserve acronyms, mixed case and versions alongside normalized words", () => {
+  assert.equal(S.toDisplayLabel("CoPilot_API--requests_v2"), "API Requests v2");
+  assert.equal(S.toDisplayLabel("GitHub  PRO+_credits"), "GitHub Pro+ Credits");
+  assert.equal(S.toDisplayLabel("copilot__- "), "");
+});

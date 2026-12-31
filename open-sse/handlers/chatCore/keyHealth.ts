@@ -34,6 +34,7 @@ import {
 } from "../../services/apiKeyRotator.ts";
 import { isModelUnavailableError } from "../../services/modelFamilyFallback.ts";
 import { hasPerModelQuota } from "../../services/accountFallback.ts";
+import { isHetznerModelDenial } from "../../services/accountFallback/modelScopedAccessDenial.ts";
 import { getRegisteredConnectionStore } from "../../utils/registeredConnectionStore.ts";
 import {
   apiKeyDispatchWatermark,
@@ -93,6 +94,14 @@ export function isModelCapabilityFailure(status: number, failureDetail: string):
   // Model-family fallback already owns these phrases. Use a model-capable status for
   // classification because some aggregators misreport the same model rejection as 401.
   return isModelUnavailableError(status === 401 ? 403 : status, normalizedDetail);
+}
+
+/** The upstream refused the model, so the answer says nothing about the key. */
+function isModelRefusal(status: number, failureDetail: string, provider: string): boolean {
+  return (
+    isModelCapabilityFailure(status, failureDetail) ||
+    isHetznerModelDenial(provider, status, failureDetail)
+  );
 }
 
 function isCredentialFailure(status: number, failureDetail: string): boolean {
@@ -275,7 +284,7 @@ function dispatchedVerdict(
 ): Parameters<typeof applyKeyHealthVerdict>[1] | undefined {
   if (status === 401 || status === 403) {
     // Preserve the release model-capability veto, including structured type/code.
-    if (isModelCapabilityFailure(status, failureDetail)) return undefined;
+    if (isModelRefusal(status, failureDetail, provider)) return undefined;
     const wording = dispatchScopeWording(failureDetail);
     if (!TARGET_SCOPED_REJECTION.test(wording) && isCredentialFailure(status, wording))
       return "failure";
