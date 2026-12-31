@@ -255,7 +255,12 @@ test(
 
     clock += 1;
     t.mock.timers.tick(1);
-    const response = await pending;
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(observation.done, false, "a model lock still holds on its last millisecond");
+
+    clock += 1;
+    t.mock.timers.tick(1);
+    const response = await bounded(pending, "the request did not resume after its deadline");
     const body = (await response.json()) as unknown as {
       choices: Array<{ message: { content: string } }>;
       error: { message: string };

@@ -55,7 +55,13 @@ function EmptyDonutCard({ title, message }: { title: string; message: string }) 
 
 // ── AccountDonut ───────────────────────────────────────────────────────────
 
-export function AccountDonut({ byAccount }) {
+type DonutRows<Row> = readonly Row[] | null | undefined;
+
+export function AccountDonut({
+  byAccount,
+}: {
+  byAccount: DonutRows<{ account: string; totalTokens: number }>;
+}) {
   const t = useTranslations("analytics");
   const data = useMemo<MetricDonutDatum[]>(
     () =>
@@ -76,7 +82,15 @@ export function AccountDonut({ byAccount }) {
 
 // ── ApiKeyDonut ────────────────────────────────────────────────────────────
 
-export function ApiKeyDonut({ byApiKey }) {
+export function ApiKeyDonut({
+  byApiKey,
+}: {
+  byApiKey: DonutRows<{
+    apiKeyName?: string | null;
+    apiKeyId?: string | null;
+    totalTokens: number;
+  }>;
+}) {
   const t = useTranslations("analytics");
   const data = useMemo<MetricDonutDatum[]>(
     () =>
@@ -97,7 +111,11 @@ export function ApiKeyDonut({ byApiKey }) {
 
 // ── ProviderCostDonut ──────────────────────────────────────────────────────
 
-export function ProviderCostDonut({ byProvider }) {
+export function ProviderCostDonut({
+  byProvider,
+}: {
+  byProvider: DonutRows<{ provider: string; cost: number }>;
+}) {
   const t = useTranslations("analytics");
   const locale = useLocale();
   const data = useMemo<MetricDonutDatum[]>(

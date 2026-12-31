@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { stableHash } from "./stableHash";
 
 export const NEWS_JSON_URL =
   "https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main/news.json";
@@ -279,15 +280,6 @@ export async function fetchNewsPayload(
     if (signal?.aborted) return null;
   }
   return fetchLegacyNewsPayload(fetchNews, signal);
-}
-
-function stableHash(value: string): string {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < value.length; index += 1) {
-    hash ^= value.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
 function normalizeLegacyNews(payload: unknown): NewsFeedItem[] {

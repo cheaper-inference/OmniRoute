@@ -8,6 +8,7 @@ import {
   deleteImportedCustomModels,
   deleteSyncedAvailableModelsForProvider,
   getSyncedAvailableModelsForConnection,
+  type SyncedAvailableModel,
 } from "@/lib/db/models";
 import { selectModelsForImport } from "@/shared/utils/freeModels";
 import { resolveEffectiveAvailableModels } from "@/shared/utils/modelListResolution";
@@ -697,7 +698,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       );
     }
 
-    const allFetchedModels = Array.isArray(modelsData.models)
+    // The models route kept the stored catalog over a short live list. Its `models` omits the
+    // version-gated rows, so importing them would delete what the route just kept.
+    const keptSyncedModels =
+      asRecord(modelsData.discovery).storedCatalogKept === true
+        ? await getSyncedAvailableModelsForConnection(logProvider, id)
+        : undefined;
+    const listedModels = Array.isArray(modelsData.models)
       ? modelsData.models
           .map((model) => {
             const record = asRecord(model);
@@ -709,6 +716,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           })
           .filter((model): model is JsonRecord & { id: string } => typeof model.id === "string")
       : [];
+    const allFetchedModels: Array<SyncedAvailableModel | (JsonRecord & { id: string })> =
+      keptSyncedModels ?? listedModels;
     const importFreeOnly = Boolean(
       (connection.providerSpecificData as Record<string, unknown> | undefined)?.importFreeModelsOnly
     );
@@ -734,6 +743,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         mode,
         previousSyncedAvailableModels: previousSyncedAvailableModelsForConnection,
         baseUrl: asRecord(connection.providerSpecificData).baseUrl,
+        keptSyncedModels,
       })
     );
 
@@ -919,6 +929,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       ...diagnostics,
       ...(modelsData.intentional === true ? { intentional: true } : {}),
       ...(modelWarning ? { warning: modelWarning } : {}),
+      // Not a refresh: discovery kept the stored catalog (see the models route).
+      ...(keptSyncedModels ? { storedCatalogKept: true } : {}),
       addedModelIds,
       prefixOnlyModelIds: selectPrefixOnlyModelIds(logProvider, addedModelIds),
       removedModelIds: modelIdsMissingFrom(catalogAfter, catalogBefore),

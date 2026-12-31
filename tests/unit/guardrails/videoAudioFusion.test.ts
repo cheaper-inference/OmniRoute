@@ -131,3 +131,39 @@ test("rejects when both sides fail and removes exact duplicate observations", as
     /fusion failed/i
   );
 });
+
+for (const source of ["audio", "video"] as const) {
+  test(`only an Error carrying the abort marker counts as an aborted ${source} track`, async () => {
+    const other = source === "audio" ? "video" : "audio";
+    for (const [reason, expected] of [
+      [new Error("FUSION_ABORTED"), "ABORTED"],
+      ["FUSION_ABORTED", "FAILED"],
+      [{ message: "FUSION_ABORTED" }, "FAILED"],
+      [null, "FAILED"],
+    ] as const) {
+      const result = await fuseVideoAndAudio({
+        audio: async () => track("audio", "spoken", 1),
+        video: async () => track("video", "scene", 0),
+        [source]: () => Promise.reject(reason),
+        timeoutMs: 1000,
+      });
+      assert.deepEqual(result.failures, { [source]: expected });
+      assert.deepEqual(
+        result.observations.map((item) => item.source),
+        [other]
+      );
+      assert.equal(result.partial, true);
+    }
+  });
+}
+
+test("invalid timing drops the entire track and preserves the other track", async () => {
+  const valid = track("video", "scene", 0).observations[0];
+  const result = await fuseVideoAndAudio({
+    audio: async () => track("audio", " spoken ", 1),
+    video: async () => ({ observations: Object.freeze([valid, { ...valid, endSeconds: 0 }]) }),
+    timeoutMs: 1000,
+  });
+  assert.deepEqual(result.failures, { video: "INVALID" });
+  assert.deepEqual(result.observations, track("audio", "spoken", 1).observations);
+});

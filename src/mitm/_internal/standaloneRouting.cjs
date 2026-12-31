@@ -112,8 +112,12 @@ function resolveMappedOverride(model, agentId, deps) {
   if (!model) return null;
 
   const config = getAgentRouteConfig(agentId);
-  const saved = savedMappings(config.aliasKey, deps.getSqliteDb);
-  const copy = new Map(Object.entries(readAliasMappings(config, deps)));
+  const rows = readAgentRows(config.aliasKey, deps);
+  // Claude Code uses the Kiro mappings when it has none. Remember its own ones too, so that a failed
+  // read before its first chat is not taken for a card without mappings.
+  if (agentId === "kiro") readAgentRows("claude-code", deps);
+  const saved = new Map(rows.saved.map((row) => [row.source_model, row.target_model]));
+  const copy = new Map(Object.entries(parseAliasMappings(rows.copy, config, deps)));
   // The Kiro card used to be the only one that worked for Claude Code. It still applies while the
   // Claude Code card has no mapping at all.
   const hasTarget = saved.size || [...copy.values()].some((alias) => alias.model);
@@ -125,33 +129,62 @@ function resolveMappedOverride(model, agentId, deps) {
   return target ? { ...alias, model: target } : alias;
 }
 
-// Without the rows that have no target yet: the setup wizard saves the models it detects that way.
-function savedMappings(agentId, getSqliteDb) {
+function tryRead(read) {
   try {
-    const rows = getSqliteDb()
-      ?.prepare("SELECT source_model, target_model FROM agent_bridge_mappings WHERE agent_id = ?")
-      .all(agentId)
-      .filter((row) => row.target_model.trim());
-    return new Map(rows?.map((row) => [row.source_model, row.target_model]));
+    return read();
   } catch {
-    // A database from before migration 080 has no such table.
-    return new Map();
+    return undefined;
   }
 }
 
-function readAliasMappings(config, deps) {
-  const { fs, dbFile, getSqliteDb, aliasConfigShim } = deps;
+// What the database has for one agent: `copy`, its "mitmAlias" value ("" when it has none), and
+// `saved`, its rows from the Agent Bridge screen. Each one is undefined when it could not be read.
+function queryAgentRows(agentId, getSqliteDb) {
+  const db = tryRead(getSqliteDb);
+  if (!db) return {};
+  const copy = tryRead(() => {
+    const row = db
+      .prepare("SELECT value FROM key_value WHERE namespace = 'mitmAlias' AND key = ?")
+      .get(agentId);
+    return row?.value ?? "";
+  });
+  const saved = tryRead(() => {
+    const table = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE name = 'agent_bridge_mappings'")
+      .get();
+    // A database from before migration 080 has no such table. A file without the other one either
+    // is not a database yet, and says nothing about the mappings.
+    if (!table) return copy === undefined ? undefined : [];
+    const rows = db
+      .prepare("SELECT source_model, target_model FROM agent_bridge_mappings WHERE agent_id = ?")
+      .all(agentId);
+    // Without the rows that have no target yet: the setup wizard saves the models it detects that way.
+    return rows.filter((row) => row.target_model.trim());
+  });
+  return { saved, copy };
+}
 
+let failureReported = false;
+
+// While the database cannot be read (a restore is replacing it, for example), these are the rows of
+// the last good read: `lastMappings` keeps them for each agent. Rows that are gone in a good read
+// were deleted by the user.
+function readAgentRows(agentId, { getSqliteDb, lastMappings }) {
+  const { saved, copy } = queryAgentRows(agentId, getSqliteDb);
+  const last = lastMappings?.get(agentId);
+  if (saved && copy !== undefined) {
+    failureReported = false;
+    lastMappings?.set(agentId, { saved, copy });
+  } else if (last && !failureReported) {
+    failureReported = true;
+    console.warn("[MITM] Could not read the saved model mappings. Using the last ones read.");
+  }
+  return { saved: saved ?? last?.saved ?? [], copy: copy ?? last?.copy ?? "" };
+}
+
+function parseAliasMappings(copy, config, { fs, dbFile, aliasConfigShim }) {
   try {
-    const db = getSqliteDb();
-    if (db) {
-      const row = db
-        .prepare("SELECT value FROM key_value WHERE namespace = 'mitmAlias' AND key = ?")
-        .get(config.aliasKey);
-      if (row) {
-        return aliasConfigShim.normalizeAliasMappings(JSON.parse(row.value));
-      }
-    }
+    if (copy) return aliasConfigShim.normalizeAliasMappings(JSON.parse(copy));
   } catch {
     // Fall through to JSON fallback.
   }

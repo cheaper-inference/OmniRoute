@@ -196,3 +196,18 @@ test("GPT-6 Sol and Luna Codex pricing and Fast multiplier match the credit rate
     }
   }
 });
+
+// https://learn.chatgpt.com/docs/pricing, table "Speed multipliers": Fast is 2x.
+test("GPT-6.2 and GPT-6.3 are costed at 2x in the Fast tier", () => {
+  for (const model of ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra"]) {
+    for (const tier of ["fast", "priority"]) {
+      assert.equal(getCodexFastCostMultiplier("codex", model, tier), 2, `${model} ${tier}`);
+      assert.equal(
+        getCodexFastCostMultiplier("cx", `cx/${model}-high`, tier),
+        2,
+        `${model} ${tier}`
+      );
+    }
+    assert.equal(getCodexFastCostMultiplier("codex", model, "default"), 1, model);
+  }
+});

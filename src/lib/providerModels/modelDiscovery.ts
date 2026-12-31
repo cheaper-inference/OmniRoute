@@ -1,7 +1,11 @@
 import { readAstraMetadata } from "@/shared/services/codexModelMetadata";
 import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
 import { z } from "zod";
-import { declaredInputModalities } from "./inputModalities";
+import {
+  declaredInputModalities,
+  hasNewImageInputDeclaration,
+  normalizeInputModality,
+} from "./inputModalities";
 import {
   getSyncedAvailableModelsForConnection,
   replaceSyncedAvailableModelsForConnection,
@@ -71,7 +75,8 @@ function labelsIncludeVision(value: unknown): boolean {
  * Handles the common upstream shapes: an explicit `supportsVision` flag, the
  * OpenRouter `architecture.input_modalities` array and string `architecture.modality`
  * ("text+image->text" — the input side is everything before "->"), a top-level
- * `input_modalities` array, and (#13918) Lemonade Server's `labels[]` array.
+ * `input_modalities` array, nested `modalities.input` (including image MIME
+ * types), and (#13918) Lemonade Server's `labels[]` array.
  * Returns false when the upstream exposes no modality info.
  */
 export function detectVisionInput(record: JsonRecord): boolean {
@@ -83,6 +88,9 @@ export function detectVisionInput(record: JsonRecord): boolean {
   const architecture = asRecord(record.architecture);
   if (modalitiesIncludeImage(architecture.input_modalities)) return true;
   if (modalitiesIncludeImage(record.input_modalities)) return true;
+  // New shapes (including OpenCode Go's nested MIME inputs) must use the
+  // validated, highest-priority declaration, not a lower or malformed list.
+  if (hasNewImageInputDeclaration(record)) return true;
 
   const modality = toNonEmptyString(architecture.modality) || toNonEmptyString(record.modality);
   if (modality) {
@@ -101,7 +109,15 @@ function getDiscoveredModelVision(record: JsonRecord, providerId?: string): bool
   if (isOpenAICompatibleProvider(providerId)) {
     const architecture = asRecord(record.architecture);
     const modalities = architectureInputModalitiesSchema.safeParse(architecture.input_modalities);
-    if (modalities.success) return modalitiesIncludeImage(modalities.data);
+    if (modalities.success) {
+      // Preserve the existing authoritative architecture verdict. Newly
+      // recognized MIME types must additionally agree with the winning list.
+      return (
+        modalitiesIncludeImage(modalities.data) ||
+        (modalities.data.some((entry) => normalizeInputModality(entry) === "image") &&
+          declaredInputModalities(record)?.includes("image") === true)
+      );
+    }
     if (typeof record.supportsVision === "boolean") return record.supportsVision;
   }
   return detectVisionInput(record) ? true : undefined;

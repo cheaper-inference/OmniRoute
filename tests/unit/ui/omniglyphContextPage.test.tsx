@@ -370,7 +370,7 @@ describe("OmniglyphContextPage when the settings GET fails", () => {
 
       expect(puts, "a save before any GET succeeds overwrites the stored engines").toEqual([]);
       expect(container.querySelector('[data-testid="omniglyph-profile-select"]')).toBeNull();
-      expect(container.textContent).toContain("Failed To Load");
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain("Failed To Load");
       expect(retryButton(container), "the load error offers a retry").toBeTruthy();
     }
   );
@@ -378,7 +378,7 @@ describe("OmniglyphContextPage when the settings GET fails", () => {
   it("shows a retry that loads the stored settings before the controls return", async () => {
     const puts = failFirstSettingsGet("a 500");
     const container = await mountPage();
-    expect(container.textContent).toContain("Failed To Load");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Failed To Load");
 
     // The retried GET stays open, and the controls stay out until it answers.
     let release!: () => Promise<void>;

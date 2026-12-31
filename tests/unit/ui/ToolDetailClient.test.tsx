@@ -123,12 +123,19 @@ vi.mock("@/shared/constants/cliTools", () => ({
 // Stub model constants
 vi.mock("@/shared/constants/models", () => ({
   PROVIDER_ID_TO_ALIAS: {},
-  getModelsByProviderId: () => [],
+  getModelsByProviderId: (provider: string) =>
+    provider === "catalog-provider" ? [{ id: "shared", name: "Shared" }] : [],
 }));
 
 // Stub specialized cards — render a testid so we can identify which was rendered
 vi.mock("../../../src/app/(dashboard)/dashboard/cli-code/components/index", () => ({
-  ClaudeToolCard: ({ hasActiveProviders, availableModels }: any) => (
+  ClaudeToolCard: ({
+    hasActiveProviders,
+    availableModels,
+  }: {
+    hasActiveProviders: boolean;
+    availableModels: readonly unknown[];
+  }) => (
     <div
       data-testid="ClaudeToolCard"
       data-has-active-providers={String(hasActiveProviders)}
@@ -217,6 +224,36 @@ describe("ToolDetailClient", () => {
     const container = renderDetail("custom", "code");
     await act(async () => {});
     expect(container.querySelector("[data-testid='CustomCliCard']")).not.toBeNull();
+  });
+
+  it("keeps the first active connection for a shared registry model", async () => {
+    mockFetch.mockImplementation(async (input: RequestInfo | URL) => ({
+      ok: true,
+      json: async (): Promise<unknown> =>
+        String(input) === "/api/providers"
+          ? {
+              connections: [
+                { provider: "catalog-provider", name: "Disabled", isActive: false },
+                { provider: "catalog-provider", name: "First", isActive: true },
+                { provider: "catalog-provider", name: "Second", isActive: true },
+              ],
+            }
+          : { keys: [], data: [], cloudEnabled: false },
+    }));
+
+    const container = renderDetail("claude", "code");
+    await act(async () => {});
+    const card = container.querySelector("[data-testid='ClaudeToolCard']");
+    expect(JSON.parse(card?.getAttribute("data-available-models") || "[]")).toEqual([
+      {
+        value: "catalog-provider/shared",
+        label: "catalog-provider/shared",
+        provider: "catalog-provider",
+        alias: "catalog-provider",
+        connectionName: "First",
+        modelId: "shared",
+      },
+    ]);
   });
 
   it("keeps Apply available for an active dynamic compatible provider", async () => {

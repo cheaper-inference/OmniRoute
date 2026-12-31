@@ -13,10 +13,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import os from "node:os";
 import { printHeading, printInfo, printSuccess, printError, createPrompt } from "../io.mjs";
-import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
-import { writePrivateFileAtomic } from "../private-file.mjs";
+import { resolveActiveContext } from "../contexts.mjs";
 import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
+import { toolApiKey, writeToolKeyFile } from "../utils/toolApiKey.mjs";
 import { mergeVscodeSettings, resolveVscodeSettingsPath } from "../utils/vscodeSettings.mjs";
 
 /** Ensure the URL ends with /v1 (Kilo appends /chat/completions to it). */
@@ -37,17 +37,7 @@ export function resolveKiloTarget(opts = {}) {
     }
     if (!root) root = `http://localhost:${Number(opts.port ?? process.env.PORT ?? 20128) || 20128}`;
   }
-  let apiKey = opts.apiKey ?? opts["api-key"];
-  if (!apiKey) {
-    try {
-      const c = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
-      apiKey = contextCredentialFor(c, root);
-    } catch {
-      /* none */
-    }
-  }
-  if (!apiKey) apiKey = process.env.OMNIROUTE_API_KEY || "";
-  return { baseUrl: ensureV1(root), apiKey };
+  return { baseUrl: ensureV1(root), apiKey: toolApiKey(opts, root) };
 }
 
 /** Merge the OmniRoute openai-compatible provider into Kilo's CLI auth.json. */
@@ -173,10 +163,10 @@ export async function runSetupKiloCommand(opts = {}) {
       `\n── [dry-run] ${vscodePath} ── ${vscodeExists ? "(would merge kilocode.* keys)" : "(skipped — file absent)"}`
     );
   } else {
-    writePrivateFileAtomic(authPath, JSON.stringify(auth, null, 2) + "\n");
+    writeToolKeyFile(authPath, JSON.stringify(auth, null, 2) + "\n");
     printSuccess(`Wrote ${authPath}`);
     if (vscodeSettings) {
-      writePrivateFileAtomic(vscodePath, vscodeSettings);
+      writeToolKeyFile(vscodePath, vscodeSettings);
       printSuccess(`Updated ${vscodePath} (kilocode.customProvider + defaultModel)`);
     } else {
       printInfo(`Skipped VS Code settings (${vscodePath} not found).`);

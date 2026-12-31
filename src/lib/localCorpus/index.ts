@@ -324,6 +324,56 @@ export class LocalCorpusIndex {
     let skippedFiles = 0;
     let truncated = false;
 
+    const skipFile = (): null => {
+      skippedFiles++;
+      return null;
+    };
+
+    const selectFile = (directory: string, entry: import("node:fs").Dirent) => {
+      if (entry.isSymbolicLink()) return skipFile();
+
+      const absolutePath = path.join(directory, entry.name);
+      const relativePath = path.relative(root, absolutePath);
+      if (!relativePath || hasDeniedSegment(relativePath)) return skipFile();
+
+      if (entry.isDirectory()) {
+        directories.push(absolutePath);
+        return null;
+      }
+      if (!entry.isFile() || !isAllowedExtension(entry.name, this.limits.allowedExtensions))
+        return skipFile();
+
+      if (candidates.length >= this.limits.maxFiles) {
+        truncated = true;
+        return skipFile();
+      }
+
+      return { absolutePath, relativePath };
+    };
+
+    const recordFile = (
+      file: Pick<CorpusCandidate, "absolutePath" | "relativePath">,
+      stat: import("node:fs").Stats
+    ): void => {
+      if (stat.size > this.limits.maxFileBytes) {
+        skippedFiles++;
+        return;
+      }
+      if (indexedBytes + stat.size > this.limits.maxTotalBytes) {
+        truncated = true;
+        skippedFiles++;
+        return;
+      }
+
+      indexedBytes += stat.size;
+      candidates.push({
+        absolutePath: file.absolutePath,
+        relativePath: normalizeRelativePath(file.relativePath),
+        bytes: stat.size,
+        mtimeMs: stat.mtimeMs,
+      });
+    };
+
     while (directories.length > 0) {
       const directory = directories.pop();
       if (!directory) break;
@@ -338,57 +388,17 @@ export class LocalCorpusIndex {
       entries.sort((left, right) => left.name.localeCompare(right.name));
 
       for (const entry of entries) {
-        if (entry.isSymbolicLink()) {
-          skippedFiles++;
-          continue;
-        }
-
-        const absolutePath = path.join(directory, entry.name);
-        const relativePath = path.relative(root, absolutePath);
-        if (!relativePath || hasDeniedSegment(relativePath)) {
-          skippedFiles++;
-          continue;
-        }
-
-        if (entry.isDirectory()) {
-          directories.push(absolutePath);
-          continue;
-        }
-        if (!entry.isFile() || !isAllowedExtension(entry.name, this.limits.allowedExtensions)) {
-          skippedFiles++;
-          continue;
-        }
-
-        if (candidates.length >= this.limits.maxFiles) {
-          truncated = true;
-          skippedFiles++;
-          continue;
-        }
+        const file = selectFile(directory, entry);
+        if (!file) continue;
 
         let stat;
         try {
-          stat = await fs.stat(absolutePath);
+          stat = await fs.stat(file.absolutePath);
         } catch {
           skippedFiles++;
           continue;
         }
-        if (stat.size > this.limits.maxFileBytes) {
-          skippedFiles++;
-          continue;
-        }
-        if (indexedBytes + stat.size > this.limits.maxTotalBytes) {
-          truncated = true;
-          skippedFiles++;
-          continue;
-        }
-
-        indexedBytes += stat.size;
-        candidates.push({
-          absolutePath,
-          relativePath: normalizeRelativePath(relativePath),
-          bytes: stat.size,
-          mtimeMs: stat.mtimeMs,
-        });
+        recordFile(file, stat);
       }
     }
 

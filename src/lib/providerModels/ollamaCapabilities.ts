@@ -32,12 +32,20 @@ function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
 }
 
-export function buildOllamaShowUrl(openAiBaseUrl: string): string {
+function ollamaRootUrl(openAiBaseUrl: string): string {
   let base = openAiBaseUrl.trim();
   while (base.endsWith("/")) base = base.slice(0, -1);
   base = base.replace(/\/(?:chat\/completions|completions|embeddings|images\/generations)$/i, "");
   if (base.endsWith("/v1")) base = base.slice(0, -3);
-  return `${base}/api/show`;
+  return base;
+}
+
+export function buildOllamaShowUrl(openAiBaseUrl: string): string {
+  return `${ollamaRootUrl(openAiBaseUrl)}/api/show`;
+}
+
+export function buildOllamaChatUrl(openAiBaseUrl: string): string {
+  return `${ollamaRootUrl(openAiBaseUrl)}/api/chat`;
 }
 
 function readOllamaArchitectureContextLength(showResponse: unknown): number | undefined {

@@ -138,13 +138,20 @@ export default function ToolDetailClient({ toolId, category }: ToolDetailClientP
 
   const getAllAvailableModels = useCallback(() => {
     const activeProviders = getActiveProviders();
-    const models: any[] = [];
+    const models: Array<{
+      value: string;
+      label: string;
+      provider: unknown;
+      alias: unknown;
+      connectionName: unknown;
+      modelId: string;
+    }> = [];
     const seenModels = new Set<string>();
 
     activeProviders.forEach((conn) => {
       const alias = PROVIDER_ID_TO_ALIAS[conn.provider] || conn.provider;
       const providerModels = getModelsByProviderId(conn.provider);
-      providerModels.forEach((m: any) => {
+      providerModels.forEach((m) => {
         const modelValue = `${alias}/${m.id}`;
         if (!seenModels.has(modelValue)) {
           seenModels.add(modelValue);

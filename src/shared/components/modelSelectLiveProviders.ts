@@ -16,11 +16,11 @@ function isCustomCompatibleProvider(providerId: string): boolean {
 /**
  * Discover models for registered providers with empty catalogs, for Nous Research
  * with its static fallback, and for Command Code alongside its static catalog.
- * The picker only renders alias and custom rows for passthrough providers.
+ * Hengpan also discovers its key-scoped catalog alongside passthrough aliases.
  */
 function isLiveCatalogProvider(providerId: string): boolean {
   const uiEntry = (AI_PROVIDERS as Record<string, { passthroughModels?: boolean }>)[providerId];
-  if (!uiEntry || uiEntry.passthroughModels) return false;
+  if (!uiEntry || (uiEntry.passthroughModels && providerId !== "hengpan")) return false;
   const entry = getRegistryEntry(providerId);
   if (!entry) return false;
   if (providerId === "nous-research") return true;
