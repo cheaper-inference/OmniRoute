@@ -107,9 +107,22 @@ test("every text of the Cache Health tab follows the language", async (t) => {
 });
 
 test("the empty window of the Cache Health tab follows the language", async (t) => {
-  summary = { ...SUMMARY, verdict: "no-data", byModel: [] };
+  summary = { ...SUMMARY, totalCalls: 0, verdict: "no-data", byModel: [] };
   show(t, marked(en.analytics));
   await screen.findByText(/No calls with cache accounting/);
+  assert.deepEqual(untranslated(), []);
+});
+
+test("a window with only incomplete measurements follows the language", async (t) => {
+  const incomplete = { cacheWriteUnreportedCalls: 3, unclassifiedCalls: 3, writeReadRatio: null };
+  summary = {
+    ...SUMMARY,
+    ...incomplete,
+    verdict: "no-data",
+    byModel: [{ ...SUMMARY.byModel[0], ...incomplete }],
+  };
+  show(t, marked(en.analytics));
+  await screen.findByText("claude-opus-4");
   assert.deepEqual(untranslated(), []);
 });
 

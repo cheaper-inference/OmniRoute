@@ -50,6 +50,12 @@ test("definite rejections, failover-only failures and withheld outcomes are clas
     { status: 502, error: "[502]: fetch failed (cause: ECONNREFUSED: connect ECONNREFUSED x)" },
     { status: 502, originalError: transportError("ENOTFOUND") },
     { status: 502, errorCode: "ECONNREFUSED" },
+    { status: 502, errorCode: "EHOSTUNREACH" },
+    { status: 502, originalError: transportError("EHOSTUNREACH") },
+    {
+      status: 502,
+      error: "[502]: fetch failed (cause: EHOSTUNREACH: connect EHOSTUNREACH 192.0.2.1:8080)",
+    },
   ];
   for (const result of definite) {
     assert.equal(isDefiniteCustomNodeRejection(result), true, JSON.stringify(result));
@@ -336,6 +342,7 @@ test("PROXY_FETCH_NO_REPLAY resends only a transport error raised before sending
   assert.equal(requestHasNonReplayableBody(url, marked), false, "a string body stays buffered");
   assert.equal(canResendAfterTransportError(url, marked, transportError("ECONNREFUSED")), true);
   assert.equal(canResendAfterTransportError(url, marked, transportError("ENOTFOUND")), true);
+  assert.equal(canResendAfterTransportError(url, marked, transportError("EHOSTUNREACH")), true);
   assert.equal(canResendAfterTransportError(url, marked, transportError("ECONNRESET")), false);
   assert.equal(canResendAfterTransportError(url, marked, transportError("UND_ERR_SOCKET")), false);
   assert.equal(canResendAfterTransportError(url, marked, transportError("ETIMEDOUT")), false);

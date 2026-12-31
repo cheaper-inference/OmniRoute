@@ -20,6 +20,7 @@ export { buildMultipartBody } from "../utils/audioMultipart.ts";
  */
 
 import {
+  AUDIO_TRANSCRIPTION_PROVIDERS,
   getTranscriptionProvider,
   parseTranscriptionModel,
   type AudioProvider,
@@ -33,6 +34,10 @@ import {
   GEMINI_LIVE_MAX_INPUT_BYTES,
   geminiLiveTranscribe,
 } from "../executors/geminiLiveTranscribe.ts";
+import {
+  handleGeminiTranscription,
+  isGeminiTranscribeModel,
+} from "../executors/geminiTranscribe.ts";
 import { errorResponse } from "../utils/error.ts";
 import {
   ASSIGNED_PROXY_UNAVAILABLE,
@@ -52,6 +57,7 @@ import {
 import { handleGrokTranscription } from "./grokMedia.ts";
 import { handleCodexTranscription, type RunCodexTranscription } from "./codexTranscription.ts";
 import { handleSyntxTranscription } from "./syntxAudio.ts";
+import { TRANSCRIPTION_FORMAT_ADAPTERS } from "./audioProviderAdapters.ts";
 import {
   hasTranscriptionInput,
   resolveTranscriptionFileOrResponse,
@@ -1165,7 +1171,7 @@ export async function handleAudioTranscription({
   if (!providerConfig) {
     return errorResponse(
       400,
-      `No transcription provider found for model "${model}". Available: openai, openrouter, groq, deepgram, assemblyai, nvidia, huggingface, qwen, gladia, rev-ai, speechmatics, gemini`
+      `No transcription provider found for model "${model}". Available: ${Object.keys(AUDIO_TRANSCRIPTION_PROVIDERS).join(", ")}`
     );
   }
 
@@ -1225,6 +1231,15 @@ async function transcribeAudio(
     return handleMiniMaxTranscription(providerConfig, file, modelId, token, formData, signal);
   }
   if (providerConfig.format === "gemini-live") {
+    if (isGeminiTranscribeModel(modelId)) {
+      return handleGeminiTranscription(credentials ?? {}, {
+        model: modelId,
+        file,
+        contentType: resolveAudioContentType(file),
+        language: optionalFormString(formData, "language"),
+        signal,
+      });
+    }
     return handleGeminiLiveTranscription(
       providerConfig,
       file,
@@ -1322,6 +1337,11 @@ async function transcribeAudio(
       file: file as Blob & { name?: string },
       credentials,
     });
+  }
+
+  const adapter = TRANSCRIPTION_FORMAT_ADAPTERS.get(providerConfig.format);
+  if (adapter) {
+    return adapter({ providerConfig, file, formData, modelId, token, credentials, signal });
   }
 
   // Default: OpenAI/Groq/Qwen3-compatible multipart proxy

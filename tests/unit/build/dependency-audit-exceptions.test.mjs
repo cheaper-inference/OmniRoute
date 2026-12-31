@@ -303,3 +303,41 @@ test("the committed exceptions do not set aside a glob advisory in the Electron 
     []
   );
 });
+
+test("the committed tar exception covers the four tar advisories of 2026-12-29 (#21921)", () => {
+  // One unlisted advisory makes the whole tar record count again, with the severity of the listed
+  // ones (high), so audit:deps fails on every non-PR run.
+  const published = [
+    advisory("GHSA-5vw7-xqq4-x9hg", "moderate"),
+    advisory("GHSA-2h56-6pjq-xv8m", "low"),
+    advisory("GHSA-9pfw-68pj-348w", "low"),
+    advisory("GHSA-hjrx-998g-jwmr", "low"),
+  ];
+  const report = npmAuditReport();
+  report.vulnerabilities.tar.via.push(...published);
+  const { exceptions } = loadDependencyExceptions();
+  const { applicable } = resolveApplicableExceptions(exceptions, devLock(), WITHIN);
+  const { counts, excepted } = applyExceptionsToNpmAudit(report, applicable);
+  assert.deepEqual(excepted, ["node-gyp", "tar"]);
+  assert.equal(counts.high, 0);
+});
+
+test("the committed tar exception covers the tar 7 advisories of 2026-12-30 (#21921)", () => {
+  // Published after the four above. Same effect: one unlisted advisory cancels the whole record.
+  const published = [
+    advisory("GHSA-5mp5-f8vr-fwgg", "moderate"),
+    advisory("GHSA-8282-h5g3-523j", "moderate"),
+    advisory("GHSA-844h-fxvq-x544", "moderate"),
+    advisory("GHSA-fv35-hr65-fh5c", "moderate"),
+    advisory("GHSA-p4w4-63wp-74wq", "moderate"),
+    advisory("GHSA-q375-c72j-q2hj", "low"),
+    advisory("GHSA-qm2x-gh7j-rqqf", "moderate"),
+  ];
+  const report = npmAuditReport();
+  report.vulnerabilities.tar.via.push(...published);
+  const { exceptions } = loadDependencyExceptions();
+  const { applicable } = resolveApplicableExceptions(exceptions, devLock(), WITHIN);
+  const { counts, excepted } = applyExceptionsToNpmAudit(report, applicable);
+  assert.deepEqual(excepted, ["node-gyp", "tar"]);
+  assert.equal(counts.high, 0);
+});

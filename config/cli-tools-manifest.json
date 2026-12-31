@@ -5,6 +5,7 @@
     "primaryConfigPaths": {
       "aider": [".aider.conf.yml"],
       "amp": [],
+      "atomcode": ["config.toml"],
       "claude": [".claude/settings.json"],
       "cline": [".cline/data/globalState.json"],
       "codewhale": [".codewhale/config.toml"],
@@ -83,6 +84,26 @@
         "providerAlias": "aider"
       }
     },
+    "agy": {
+      "displayName": "Antigravity CLI",
+      "aliases": [],
+      "binaries": ["agy"],
+      "surfaces": {
+        "catalog": false,
+        "detect": false,
+        "run": false,
+        "configure": false,
+        "generate": false,
+        "launch": false
+      },
+      "agentBackend": {
+        "mode": "acp",
+        "binary": "agy",
+        "versionArgs": ["--version"],
+        "spawnArgs": ["acp"],
+        "providerAlias": "agy"
+      }
+    },
     "amazon-q": {
       "displayName": "Amazon Q Developer",
       "aliases": [],
@@ -123,6 +144,19 @@
       "surfaces": {
         "catalog": true,
         "detect": false,
+        "run": false,
+        "configure": false,
+        "generate": false,
+        "launch": false
+      }
+    },
+    "atomcode": {
+      "displayName": "AtomCode",
+      "aliases": [],
+      "binaries": ["atomcode"],
+      "surfaces": {
+        "catalog": true,
+        "detect": true,
         "run": false,
         "configure": false,
         "generate": false,

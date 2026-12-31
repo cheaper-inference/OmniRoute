@@ -108,6 +108,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const nativeCodexThreadRef = useRef<string>(crypto.randomUUID());
+  const composingRef = useRef(false);
 
   useEffect(() => {
     return () => stopPersistentTaskPolling(persistentPollRef);
@@ -474,8 +475,9 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
     streamMetrics.reset();
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
+      if (composingRef.current || e.nativeEvent.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       void handleSend();
     }
@@ -610,6 +612,12 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
         <Textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          onCompositionStart={() => {
+            composingRef.current = true;
+          }}
+          onCompositionEnd={() => {
+            composingRef.current = false;
+          }}
           onKeyDown={handleKeyDown}
           placeholder={t("typeMessageWithShortcut")}
           rows={1}

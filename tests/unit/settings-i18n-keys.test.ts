@@ -5,8 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const require = createRequire(import.meta.url);
-const en = require("../../src/i18n/messages/en.json");
-const zhCn = require("../../src/i18n/messages/zh-CN.json");
+const en: unknown = require("../../src/i18n/messages/en.json");
+const zhCn: unknown = require("../../src/i18n/messages/zh-CN.json");
 const { SIDEBAR_SECTIONS, getSectionItems } =
   await import("../../src/shared/constants/sidebarVisibility.ts");
 
@@ -118,14 +118,19 @@ const sourceScanSkipDirs = new Set([
   "node_modules",
 ]);
 
-function lookupMessage(messages, dottedKey) {
+function listMessageFiles(dir: string) {
+  const files: string[] = fs.readdirSync(dir);
+  return files.filter((file) => file.endsWith(".json"));
+}
+
+function isMessageObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
+function lookupMessage(messages: unknown, segments: readonly string[]) {
   let cursor = messages;
-  for (const segment of dottedKey.split(".")) {
-    if (
-      !cursor ||
-      typeof cursor !== "object" ||
-      !Object.prototype.hasOwnProperty.call(cursor, segment)
-    ) {
+  for (const segment of segments) {
+    if (!isMessageObject(cursor) || !Object.hasOwn(cursor, segment)) {
       return undefined;
     }
     cursor = cursor[segment];
@@ -133,18 +138,18 @@ function lookupMessage(messages, dottedKey) {
   return cursor;
 }
 
-function stripSourceComments(source) {
+function stripSourceComments(source: string) {
   return source.replace(
     /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*)/g,
     (match) => (match.startsWith("//") || match.startsWith("/*") ? " ".repeat(match.length) : match)
   );
 }
 
-function escapeRegExp(value) {
+function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function walkSourceFiles(dir, files = []) {
+function walkSourceFiles(dir: string, files: string[] = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (sourceScanSkipDirs.has(entry.name)) continue;
     const absolute = path.join(dir, entry.name);
@@ -159,14 +164,14 @@ function walkSourceFiles(dir, files = []) {
 
 function collectMissingEnglishDirectTranslationKeys() {
   const srcDir = path.resolve(process.cwd(), "src");
-  const missing = [];
+  const missing: string[] = [];
 
   for (const file of walkSourceFiles(srcDir)) {
     const raw = fs.readFileSync(file, "utf8");
     if (!raw.includes("useTranslations") && !raw.includes("getTranslations")) continue;
 
     const source = stripSourceComments(raw);
-    const bindings = [];
+    const bindings: { varName: string; namespace: string; position: number }[] = [];
     const bindingPattern =
       /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:await\s+)?(?:useTranslations|getTranslations)\s*\(\s*(?:["']([^"']*)["'])?\s*\)/g;
     for (const match of source.matchAll(bindingPattern)) {
@@ -196,19 +201,16 @@ function collectMissingEnglishDirectTranslationKeys() {
 
       const key = match[3].replace(/\\(['"\\])/g, "$1");
       const fullKey = binding.namespace ? `${binding.namespace}.${key}` : key;
-      if (typeof lookupMessage(en, fullKey) === "string") continue;
+      if (typeof lookupMessage(en, fullKey.split(".")) === "string") continue;
       // A dynamically-built key — t("effort." + rule.effortMode) — reaches us as the
       // literal prefix with its trailing dot, so it never resolves to a string. Accept
       // it when the prefix resolves to a namespace that actually holds messages; a
       // prefix that does not exist at all still fails, which is what this guards.
       if (fullKey.endsWith(".")) {
-        const namespace = lookupMessage(en, fullKey.slice(0, -1));
+        const namespace = lookupMessage(en, fullKey.slice(0, -1).split("."));
         const holdsMessages =
-          namespace !== null &&
-          typeof namespace === "object" &&
-          Object.values(namespace as Record<string, unknown>).some(
-            (value) => typeof value === "string"
-          );
+          isMessageObject(namespace) &&
+          Object.values(namespace).some((value) => typeof value === "string");
         if (holdsMessages) continue;
       }
 
@@ -235,8 +237,16 @@ const resilienceTabPortugueseFragments = [
 
 test("settings translations include LKGP and maintenance keys in English and Simplified Chinese", () => {
   for (const key of requiredSettingsKeys) {
-    assert.equal(typeof en.settings?.[key], "string", `en.settings.${key} should exist`);
-    assert.equal(typeof zhCn.settings?.[key], "string", `zh-CN.settings.${key} should exist`);
+    assert.equal(
+      typeof lookupMessage(en, ["settings", key]),
+      "string",
+      `en.settings.${key} should exist`
+    );
+    assert.equal(
+      typeof lookupMessage(zhCn, ["settings", key]),
+      "string",
+      `zh-CN.settings.${key} should exist`
+    );
   }
 });
 
@@ -250,31 +260,39 @@ test("English sidebar translations include every configured sidebar item", () =>
   );
 
   for (const key of sidebarKeys) {
-    assert.equal(typeof en.sidebar?.[key], "string", `en.sidebar.${key} should exist`);
+    assert.equal(
+      typeof lookupMessage(en, ["sidebar", key]),
+      "string",
+      `en.sidebar.${key} should exist`
+    );
   }
 });
 
 test("all locales include the proxy sidebar label", () => {
   const messagesDir = path.resolve(process.cwd(), "src/i18n/messages");
-  const messageFiles = fs.readdirSync(messagesDir).filter((file) => file.endsWith(".json"));
+  const messageFiles = listMessageFiles(messagesDir);
 
   for (const file of messageFiles) {
-    const messages = require(path.join(messagesDir, file));
+    const messages: unknown = require(path.join(messagesDir, file));
 
-    assert.equal(typeof messages.sidebar?.proxy, "string", `${file}: sidebar.proxy should exist`);
+    assert.equal(
+      typeof lookupMessage(messages, ["sidebar", "proxy"]),
+      "string",
+      `${file}: sidebar.proxy should exist`
+    );
   }
 });
 
 test("all locales include request body limit settings labels", () => {
   const messagesDir = path.resolve(process.cwd(), "src/i18n/messages");
-  const messageFiles = fs.readdirSync(messagesDir).filter((file) => file.endsWith(".json"));
+  const messageFiles = listMessageFiles(messagesDir);
 
   for (const file of messageFiles) {
-    const messages = require(path.join(messagesDir, file));
+    const messages: unknown = require(path.join(messagesDir, file));
 
     for (const key of requestBodyLimitSettingsKeys) {
       assert.equal(
-        typeof messages.settings?.[key],
+        typeof lookupMessage(messages, ["settings", key]),
         "string",
         `${file}: settings.${key} should exist`
       );
@@ -284,14 +302,14 @@ test("all locales include request body limit settings labels", () => {
 
 test("all locales include proxy page tab labels", () => {
   const messagesDir = path.resolve(process.cwd(), "src/i18n/messages");
-  const messageFiles = fs.readdirSync(messagesDir).filter((file) => file.endsWith(".json"));
+  const messageFiles = listMessageFiles(messagesDir);
 
   for (const file of messageFiles) {
-    const messages = require(path.join(messagesDir, file));
+    const messages: unknown = require(path.join(messagesDir, file));
 
     for (const key of proxyPageSettingsKeys) {
       assert.equal(
-        typeof messages.settings?.[key],
+        typeof lookupMessage(messages, ["settings", key]),
         "string",
         `${file}: settings.${key} should exist`
       );
@@ -301,14 +319,14 @@ test("all locales include proxy page tab labels", () => {
 
 test("all locales include translated resilience tab labels", () => {
   const messagesDir = path.resolve(process.cwd(), "src/i18n/messages");
-  const messageFiles = fs.readdirSync(messagesDir).filter((file) => file.endsWith(".json"));
+  const messageFiles = listMessageFiles(messagesDir);
 
   for (const file of messageFiles) {
-    const messages = require(path.join(messagesDir, file));
+    const messages: unknown = require(path.join(messagesDir, file));
 
     for (const key of resilienceTabSettingsKeys) {
-      const value = messages.settings?.[key];
-      assert.equal(typeof value, "string", `${file}: settings.${key} should exist`);
+      const value = lookupMessage(messages, ["settings", key]);
+      assert.ok(typeof value === "string", `${file}: settings.${key} should exist`);
       assert.ok(value.length > 0, `${file}: settings.${key} should not be empty`);
       assert.ok(!value.startsWith("__MISSING__:"), `${file}: settings.${key} should be translated`);
     }
@@ -317,8 +335,9 @@ test("all locales include translated resilience tab labels", () => {
 
 test("English includes quota-share resilience labels", () => {
   for (const [key, expected] of Object.entries(quotaShareResilienceSettingsMessages)) {
-    assert.equal(en.settings?.[key], expected, `en.settings.${key} should render correctly`);
-    assert.ok(!en.settings[key].startsWith("__MISSING__:"), `en.settings.${key} is not a marker`);
+    const value = lookupMessage(en, ["settings", key]);
+    assert.equal(value, expected, `en.settings.${key} should render correctly`);
+    assert.ok(!value.startsWith("__MISSING__:"), `en.settings.${key} is not a marker`);
   }
 });
 

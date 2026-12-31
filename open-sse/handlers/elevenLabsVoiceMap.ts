@@ -10,26 +10,33 @@
  * See #10589.
  */
 
-// OpenAI TTS stock voice names -> real ElevenLabs voice_id (premade voices, widely
-// available across ElevenLabs accounts/plans).
+// Do not map a name to one of ElevenLabs' Default voices: they expire on December 31, 2026, and
+// accounts created since March 2026 never had them. The replacements ElevenLabs lists are Voice
+// Library voices, which need a paid plan over the API.
+// https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices
+// Every ID below is a Legacy voice: ElevenLabs removed those voices, and its API routes each old ID
+// to the voice that replaced it.
+
+// OpenAI TTS stock voice names -> real ElevenLabs voice_id.
 const OPENAI_VOICE_TO_ELEVENLABS_ID: Record<string, string> = {
   alloy: "21m00Tcm4TlvDq8ikWAM", // Rachel
-  echo: "pNInz6obpgDQGcFmaJgB", // Adam
-  fable: "nPczCjzI2devNBz1zQrb", // Brian
+  echo: "ErXwobaYiN019PkySvjV", // Antoni
+  fable: "ErXwobaYiN019PkySvjV", // Antoni
   onyx: "ErXwobaYiN019PkySvjV", // Antoni
-  nova: "EXAVITQu4vr4xnSDxMaL", // Bella
+  nova: "ThT5KcBeYPX3keUQqHPh", // Dorothy
   shimmer: "ThT5KcBeYPX3keUQqHPh", // Dorothy
 };
 
 // A handful of well-known ElevenLabs display names -> voice_id, matched case-insensitively,
 // so a request like `voice: "Rachel"` (a real display name but not a raw voice_id) resolves
-// instead of 404-ing upstream.
+// instead of 404-ing upstream. Adam, Brian and Bella were Default voices, so those names now use
+// the closest voice kept above.
 const ELEVENLABS_DISPLAY_NAME_TO_ID: Record<string, string> = {
   rachel: "21m00Tcm4TlvDq8ikWAM",
-  adam: "pNInz6obpgDQGcFmaJgB",
-  brian: "nPczCjzI2devNBz1zQrb",
+  adam: "ErXwobaYiN019PkySvjV", // Antoni
+  brian: "ErXwobaYiN019PkySvjV", // Antoni
   antoni: "ErXwobaYiN019PkySvjV",
-  bella: "EXAVITQu4vr4xnSDxMaL",
+  bella: "ThT5KcBeYPX3keUQqHPh", // Dorothy
   dorothy: "ThT5KcBeYPX3keUQqHPh",
 };
 

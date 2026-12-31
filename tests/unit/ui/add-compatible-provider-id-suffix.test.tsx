@@ -53,7 +53,8 @@ function inputByLabel(el: Element, label: string): HTMLInputElement {
 }
 
 function setInputValue(input: HTMLInputElement, value: string) {
-  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!;
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
+  if (!setter) throw new Error("Missing input value setter");
   act(() => {
     setter.call(input, value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -68,14 +69,23 @@ async function waitFor(fn: () => boolean, timeoutMs = 2000) {
   }
 }
 
+const fetchMock = vi.fn<typeof fetch>();
+
+async function submittedBody() {
+  await waitFor(() => fetchMock.mock.calls.length > 0);
+  const [url, init] = fetchMock.mock.calls[0];
+  expect(String(url)).toBe("/api/provider-nodes");
+  if (typeof init?.body !== "string") throw new Error("Expected a JSON request body");
+  const body: unknown = JSON.parse(init.body);
+  if (!body || typeof body !== "object" || Array.isArray(body))
+    throw new Error("Expected a provider object");
+  return body;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(() =>
-      Promise.resolve({ ok: true, json: () => Promise.resolve({ node: {} }) } as Response)
-    )
-  );
+  fetchMock.mockImplementation(async () => Response.json({ node: {} }));
+  vi.stubGlobal("fetch", fetchMock);
 });
 
 afterEach(() => {
@@ -87,6 +97,12 @@ afterEach(() => {
 });
 
 describe("AddCompatibleProviderModal — provider ID suffix", () => {
+  function getDialog(el: Element) {
+    const modal = el.querySelector('[role="dialog"]');
+    if (!modal) throw new Error("Missing provider dialog");
+    return modal;
+  }
+
   function fillRequired(modal: Element) {
     setInputValue(inputByLabel(modal, "nameLabel"), "My Node");
     setInputValue(inputByLabel(modal, "prefixLabel"), "mynode");
@@ -95,51 +111,37 @@ describe("AddCompatibleProviderModal — provider ID suffix", () => {
   function clickAdd(modal: Element) {
     const buttons = Array.from(modal.querySelectorAll<HTMLButtonElement>("button"));
     const addBtn = buttons.find((b) => b.textContent === "add");
-    act(() => addBtn!.click());
+    if (!addBtn) throw new Error("Missing add button");
+    act(() => addBtn.click());
   }
 
   it("sends the trimmed suffix as providerIdSuffix", async () => {
     const { el } = render({});
-    const modal = el.querySelector('[role="dialog"]')!;
+    const modal = getDialog(el);
     fillRequired(modal);
     setInputValue(inputByLabel(modal, "providerIdSuffixLabel"), "  team-gw  ");
 
     clickAdd(modal);
-    await waitFor(() => (fetch as ReturnType<typeof vi.fn>).mock.calls.length > 0);
-
-    const call = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(String(call[0])).toBe("/api/provider-nodes");
-    const body = JSON.parse(String(call[1].body));
-    expect(body.providerIdSuffix).toBe("team-gw");
+    expect(await submittedBody()).toHaveProperty("providerIdSuffix", "team-gw");
   });
 
   it("omits providerIdSuffix when left blank (server keeps the UUID)", async () => {
     const { el } = render({ mode: "anthropic" });
-    const modal = el.querySelector('[role="dialog"]')!;
+    const modal = getDialog(el);
     fillRequired(modal);
     setInputValue(inputByLabel(modal, "providerIdSuffixLabel"), "   ");
 
     clickAdd(modal);
-    await waitFor(() => (fetch as ReturnType<typeof vi.fn>).mock.calls.length > 0);
-
-    const body = JSON.parse(String((fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body));
-    expect("providerIdSuffix" in body).toBe(false);
+    expect("providerIdSuffix" in (await submittedBody())).toBe(false);
   });
 
   it("shows the localized conflict message on 409", async () => {
     const onCreated = vi.fn();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() =>
-        Promise.resolve({
-          ok: false,
-          status: 409,
-          json: () => Promise.resolve({ error: { message: "Provider node ID already exists" } }),
-        } as Response)
-      )
+    fetchMock.mockImplementation(async () =>
+      Response.json({ error: { message: "Provider node ID already exists" } }, { status: 409 })
     );
     const { el } = render({ onCreated });
-    const modal = el.querySelector('[role="dialog"]')!;
+    const modal = getDialog(el);
     fillRequired(modal);
     setInputValue(inputByLabel(modal, "providerIdSuffixLabel"), "shared");
 

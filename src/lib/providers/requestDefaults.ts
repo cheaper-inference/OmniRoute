@@ -193,6 +193,11 @@ function normalizeNestedSubObjects(
   }
 }
 
+/**
+ * Return a sanitized copy of a connection's `providerSpecificData` for storage: malformed
+ * request-default fields and non-boolean flags such as `nativeJsonSchema` are dropped, and an
+ * empty record yields `undefined`.
+ */
 export function normalizeProviderSpecificData(
   provider: string | null | undefined,
   value: unknown
@@ -232,6 +237,28 @@ export function normalizeProviderSpecificData(
     if (normalized.codexPromptCacheKeyScope === null) delete normalized.codexPromptCacheKeyScope;
   }
 
+  // Per-connection transport selectors: the edit modal sends an explicit `null`
+  // to go back to "default / inherit env", because PUT /api/providers/[id] merges
+  // { ...existing, ...incoming } and an omitted key would keep the old value.
+  if ("codexTransport" in normalized) {
+    const raw = normalized.codexTransport;
+    const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+    if (value === "http" || value === "websocket" || value === "app-server") {
+      normalized.codexTransport = value;
+    } else {
+      delete normalized.codexTransport;
+    }
+  }
+  if ("qoderCliTransport" in normalized) {
+    const raw = normalized.qoderCliTransport;
+    const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+    if (value === "print" || value === "acp") {
+      normalized.qoderCliTransport = value;
+    } else {
+      delete normalized.qoderCliTransport;
+    }
+  }
+
   // Hugging Face Bill-To account (X-HF-Bill-To header source): the edit modal
   // sends explicit `null` to clear a previously-saved value (the PUT route
   // merges { ...existing, ...incoming }, so omitting the key would keep it).
@@ -249,6 +276,10 @@ export function normalizeProviderSpecificData(
     typeof normalized.preserveEncryptedReasoning !== "boolean"
   ) {
     delete normalized.preserveEncryptedReasoning;
+  }
+
+  if ("nativeJsonSchema" in normalized && typeof normalized.nativeJsonSchema !== "boolean") {
+    delete normalized.nativeJsonSchema;
   }
 
   if ("blockExtraUsage" in normalized && typeof normalized.blockExtraUsage !== "boolean") {

@@ -49,12 +49,13 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   // hosting large, volatile OSS catalogs. The sweep confirmed each exposes a live
   // `<baseUrl>/v1/models` endpoint (200 public or 401/403 = exists + keyed), so live
   // fetch keeps the catalog fresh; the registry seed remains the offline fallback.
-  "crof",
   "featherless-ai",
   "ovhcloud",
   "sambanova",
   "orcarouter",
   "nodecode",
+  "fluence",
+  "hopscotch",
   "unorouter",
   "uncloseai",
   "opencode-go",
@@ -148,6 +149,8 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   // AIGROW is an OpenAI-compatible API-key gateway whose live catalog is served
   // from its /v1/models endpoint; the registry seed stays empty.
   "aigrow",
+  // Hengpan's /gateway/v1/models returns the models available to the supplied key.
+  "hengpan",
   // ParalonCloud — GET https://paraloncloud.com/v1/models is key-gated; the registry
   // seed is only the offline fallback.
   "paraloncloud",

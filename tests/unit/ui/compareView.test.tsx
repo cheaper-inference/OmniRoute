@@ -23,15 +23,15 @@ function setInputValue(input: HTMLInputElement, value: string) {
 }
 
 beforeEach(() => {
-  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string, init: any) => {
+    vi.fn(async (url: string, init: { body: string }) => {
       if (url.includes("/compression/preview")) {
-        const body = JSON.parse(init.body);
+        const body: { engineId: string } = JSON.parse(init.body);
         return {
           ok: true,
           json: async () => ({
@@ -47,14 +47,14 @@ beforeEach(() => {
             preservedBlocks: [],
             ruleRemovals: [],
           }),
-        } as any;
+        };
       }
       if (url.includes("/compression/compare/verify")) {
-        const body = JSON.parse(init.body);
+        const body: { items: { id: string }[] } = JSON.parse(init.body);
         return {
           ok: true,
           json: async () => ({
-            results: body.items.map((it: any) => ({
+            results: body.items.map((it) => ({
               id: it.id,
               verdict: "same",
               usdCost: 0.001,
@@ -63,7 +63,7 @@ beforeEach(() => {
             totalUsd: 0.001 * body.items.length,
             capped: false,
           }),
-        } as any;
+        };
       }
       // /compression/compare
       return {
@@ -84,7 +84,7 @@ beforeEach(() => {
             },
           ],
         }),
-      } as any;
+      };
     })
   );
 });
@@ -92,6 +92,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   document.body.innerHTML = "";
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 

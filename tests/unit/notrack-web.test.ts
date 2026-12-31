@@ -195,8 +195,8 @@ test("notrack-web: strips leading 'Cookie:' prefix before parsing", async () => 
   }
 });
 
-test("notrack-web: forwards raw pasted cookie when named cookies are missing", async () => {
-  const raw = "foo=bar; baz=qux";
+test("notrack-web: forwards raw pasted cookie when a named cookie is missing", async () => {
+  const raw = "uid=abc-123; foo=bar; baz=qux";
   const mock = mockFetchOnce(200, sseChunks([{ type: "message", content: "ok", turn: 1 }]));
   try {
     const exec = new NotrackWebExecutor();

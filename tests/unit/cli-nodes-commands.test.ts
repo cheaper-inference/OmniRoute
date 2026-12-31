@@ -28,7 +28,7 @@ test("nodes add with --base-url correctly parses and sends baseUrl in body", asy
       capturedBody = typeof opts.body === "string" ? JSON.parse(opts.body) : opts.body;
     }
     return Promise.resolve(
-      makeResp({ id: "node-1", provider: "openai", baseUrl: "http://127.0.0.1:11434" })
+      makeResp({ node: { id: "node-1", baseUrl: "http://127.0.0.1:11434" } }, 201)
     );
   }) as any;
 
@@ -51,7 +51,7 @@ test("nodes add with --base-url correctly parses and sends baseUrl in body", asy
     capturedUrl.endsWith("/api/provider-nodes"),
     `expected /api/provider-nodes, got ${capturedUrl}`
   );
-  assert.equal(capturedBody?.provider, "ollama-local");
+  assert.equal(capturedBody?.prefix, "ollama-local");
   assert.equal(capturedBody?.baseUrl, "http://127.0.0.1:11434");
 });
 
@@ -99,7 +99,7 @@ test("nodes add with --name matching subcommand name correctly parses --base-url
       capturedBody = typeof opts.body === "string" ? JSON.parse(opts.body) : opts.body;
     }
     return Promise.resolve(
-      makeResp({ id: "node-1", provider: "openai", baseUrl: "http://127.0.0.1:11434" })
+      makeResp({ node: { id: "node-1", baseUrl: "http://127.0.0.1:11434" } }, 201)
     );
   }) as any;
 
@@ -138,7 +138,12 @@ test("nodes update with --base-url correctly parses and sends baseUrl in body wi
     if (opts?.body) {
       capturedBody = typeof opts.body === "string" ? JSON.parse(opts.body) : opts.body;
     }
-    return Promise.resolve(makeResp({ id: "node-1", baseUrl: "http://127.0.0.1:11435" }));
+    return Promise.resolve(
+      makeResp({
+        nodes: [{ id: "node-1", name: "Node", prefix: "node" }],
+        node: { id: "node-1", name: "Node", prefix: "node", baseUrl: "http://127.0.0.1:11435" },
+      })
+    );
   }) as any;
 
   try {

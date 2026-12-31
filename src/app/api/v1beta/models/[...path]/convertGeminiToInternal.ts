@@ -43,10 +43,8 @@ import {
   geminiFunctionParameters,
   geminiResponseSchema,
 } from "@omniroute/open-sse/translator/helpers/geminiFunctionParameters.ts";
-import {
-  effortFromGeminiThinkingBudget,
-  effortFromGeminiThinkingLevel,
-} from "@omniroute/open-sse/translator/helpers/geminiThinkingEffort.ts";
+import { geminiMediaToOpenAI } from "@omniroute/open-sse/translator/helpers/mediaContentParts.ts";
+import { effortFromGeminiThinkingConfig } from "@omniroute/open-sse/translator/helpers/geminiThinkingEffort.ts";
 
 interface GeminiFunctionCall {
   name?: string;
@@ -94,15 +92,8 @@ interface GeminiGenerateBody extends Pick<
   safetySettings?: unknown;
 }
 
-interface GeminiThinkingConfig {
-  thinkingLevel?: unknown;
-  thinking_level?: unknown;
-  thinkingBudget?: unknown;
-  thinking_budget?: unknown;
-}
-
-type InternalContentPart =
-  { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
+/** A text part, or one of the media parts that `geminiMediaToOpenAI()` returns. */
+type InternalContentPart = Record<string, unknown>;
 
 interface InternalMessage {
   role: string;
@@ -170,15 +161,10 @@ function httpFileUrl(part: GeminiPart): string | undefined {
  * positive budget is bucketed into an effort tier; an explicit thinkingLevel wins.
  */
 function applyThinkingConfig(result: InternalChatBody, geminiBody: GeminiGenerateBody): void {
-  // generationConfig comes from v1betaGeminiGenerateSchema, whose catchall types
-  // thinkingConfig as unknown: narrow it here before reading the fields.
   const generationConfig = geminiBody.generationConfig;
-  const config = (generationConfig?.thinkingConfig ?? generationConfig?.thinking_config) as
-    GeminiThinkingConfig | undefined;
-  if (!config || typeof config !== "object") return;
-  const effort =
-    effortFromGeminiThinkingLevel(config.thinkingLevel ?? config.thinking_level) ??
-    effortFromGeminiThinkingBudget(config.thinkingBudget ?? config.thinking_budget);
+  const effort = effortFromGeminiThinkingConfig(
+    generationConfig?.thinkingConfig ?? generationConfig?.thinking_config
+  );
   if (effort) result.reasoning_effort = effort;
 }
 
@@ -188,7 +174,7 @@ function applyThinkingConfig(result: InternalChatBody, geminiBody: GeminiGenerat
  * `functionResponse` parts become `tool` messages; `functionCall` parts become
  * an assistant message carrying `tool_calls`; otherwise a plain text message.
  * A model turn's `thought: true` text becomes `reasoning_content`.
- * In a non-model content, `inlineData` parts become `image_url` data URLs, as in
+ * In a non-model content, `inlineData` parts become image, audio, video or file parts, as in
  * the Gemini translator. Returns `null` when the content has nothing to contribute.
  */
 function convertContent(
@@ -234,10 +220,8 @@ function convertContent(
       { mimeType?: string; mime_type?: string; data?: unknown } | undefined;
     if (inlineData && typeof inlineData.data === "string") {
       const mimeType = inlineData.mimeType || inlineData.mime_type || "image/png";
-      contentParts.push({
-        type: "image_url",
-        image_url: { url: `data:${mimeType};base64,${inlineData.data}` },
-      });
+      const media = geminiMediaToOpenAI({ inlineData: { mimeType, data: inlineData.data } });
+      if (media) contentParts.push(media);
     }
     const fileUrl = acceptsInlineData ? httpFileUrl(part) : undefined;
     if (fileUrl) contentParts.push({ type: "image_url", image_url: { url: fileUrl } });
@@ -257,7 +241,7 @@ function convertContent(
   }
 
   const text = textSegments.join("\n");
-  const hasInlineData = contentParts.some((part) => part.type === "image_url");
+  const hasInlineData = contentParts.some((part) => part.type !== "text");
   const reasoningField = reasoning ? { reasoning_content: reasoning } : {};
 
   if (toolCalls.length > 0) {

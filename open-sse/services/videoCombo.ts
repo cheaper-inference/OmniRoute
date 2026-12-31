@@ -30,6 +30,7 @@ import { handleVideoGeneration } from "@omniroute/open-sse/handlers/videoGenerat
 import {
   isMediaGenerationFailure,
   promptRequiredResponse,
+  resolveMediaBillingDuration,
   successfulMediaGenerationResponse,
 } from "@/app/api/v1/_shared/mediaGenerationRoute";
 import type { MediaGenerationResultLike } from "@/app/api/v1/_shared/mediaGenerationRoute";
@@ -135,6 +136,7 @@ export async function executeVideoCombo(
   let lastError: { status: number; error: string } | null = null;
   let terminalError: { status: number; error: string } | null = null;
   let fallbackCount = 0;
+  let stopFallback = false;
 
   const runTarget = async (modelStr: string, resolved: VideoModelTarget): Promise<void> => {
     try {
@@ -286,6 +288,11 @@ export async function executeVideoCombo(
           : "Video generation failed";
       const failure = { status, error: `[${targetProvider}] ${error}` };
       lastError = failure;
+      if ("stopFallback" in result && result.stopFallback === true) {
+        terminalError = failure;
+        stopFallback = true;
+        return;
+      }
 
       // Terminal failures (400 bad model, 401 missing key, 403 banned) are the
       // most actionable signal when every target fails — keep one aside so it
@@ -323,17 +330,17 @@ export async function executeVideoCombo(
   });
   for (const { modelStr, resolved } of orderedTargets) {
     await runTarget(modelStr, resolved);
-    if (selectedResult) break;
+    if (selectedResult || stopFallback) break;
   }
 
   if (selectedResult) {
     return successfulMediaGenerationResponse({
-      result: { data: selectedResult.data },
+      result: { data: selectedResult.data, costUsd: selectedResult.costUsd },
       billingMode: "video",
       provider: selectedProvider,
       model: selectedModel,
       startTime,
-      duration: body.duration,
+      duration: resolveMediaBillingDuration(selectedResult, body.duration),
       strategy,
       fallbackAttempts: selectedFallbackCount,
       apiKeyId: auth.policy?.apiKeyInfo?.id,

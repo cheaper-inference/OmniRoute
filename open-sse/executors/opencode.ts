@@ -32,6 +32,7 @@ import {
 import {
   clientSuppliedOpencodeSession,
   forwardOpencodeClientHeaders,
+  isOpencodeCaller,
   resolveOpencodeCliDefaults,
 } from "../utils/opencodeHeaders.ts";
 import { projectOpencodeSessionBody } from "../utils/opencodeSessionIdentity.ts";
@@ -1618,6 +1619,8 @@ export class OpencodeExecutor extends BaseExecutor {
     );
 
     this._clientSession = clientSuppliedOpencodeSession(clientHeaders, body);
+    const context = currentRequestContext();
+    if (context) context.callerIsOpencode = isOpencodeCaller(clientHeaders);
     if (clientHeaders || cliDefaults) {
       forwardOpencodeClientHeaders(headers, clientHeaders ?? {}, {
         synthesizeRequestId: true,
@@ -1727,7 +1730,8 @@ export class OpencodeExecutor extends BaseExecutor {
       model,
       this._clientSession,
       body as object,
-      isOpencodeV2ClientFingerprintEnabled()
+      isOpencodeV2ClientFingerprintEnabled(),
+      currentRequestContext()?.callerIsOpencode
     );
     modifiedBody = prepared.body;
     // #22460: opencode-go's chat surface rejects replayed assistant `reasoning_details`

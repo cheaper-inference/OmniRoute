@@ -21,6 +21,17 @@ interface InternalMemoryEntry {
   normalizedEmbedding?: number[];
 }
 
+function matchesStoreFilter(entry: CacheEntry, filter: StoreFilter): boolean {
+  if (filter.model && entry.model !== filter.model) return false;
+  if (filter.provider && entry.provider !== filter.provider) return false;
+  // An omitted filter accepts all partitions. Null selects unkeyed entries only.
+  if (filter.apiKeyId !== undefined && entry.apiKeyId !== (filter.apiKeyId ?? undefined))
+    return false;
+  if (filter.cacheKey !== undefined && entry.cacheKey !== (filter.cacheKey ?? undefined))
+    return false;
+  return true;
+}
+
 export class MemoryVectorStore implements IVectorStore {
   private readonly maxEntries: number;
   private readonly entries = new Map<string, InternalMemoryEntry>();
@@ -131,19 +142,7 @@ export class MemoryVectorStore implements IVectorStore {
         continue;
       }
 
-      // Metadata filter checks
-      if (filter.model && item.entry.model !== filter.model) continue;
-      if (filter.provider && item.entry.provider !== filter.provider) continue;
-
-      // Partition key isolation: null means must have NO key, string means exact match
-      if (filter.apiKeyId !== undefined) {
-        const expected = filter.apiKeyId === null ? undefined : filter.apiKeyId;
-        if (item.entry.apiKeyId !== expected) continue;
-      }
-      if (filter.cacheKey !== undefined) {
-        const expected = filter.cacheKey === null ? undefined : filter.cacheKey;
-        if (item.entry.cacheKey !== expected) continue;
-      }
+      if (!matchesStoreFilter(item.entry, filter)) continue;
 
       if (!item.normalizedEmbedding || item.normalizedEmbedding.length !== queryNorm.length) {
         continue;
