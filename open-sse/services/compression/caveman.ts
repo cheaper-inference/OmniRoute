@@ -192,7 +192,7 @@ function applyRule(text: string, { pattern, replacement, category }: CavemanRule
   }
   return text.replace(pattern, (...args) => {
     const match: string = args[0];
-    const offset: number = args.find((arg) => typeof arg === "number");
+    const offset = args.find((arg): arg is number => typeof arg === "number") ?? 0;
     if (!safeAfterNegation && followsNegation(text, offset)) return match;
     return typeof replacement === "function"
       ? replacement(match, ...args.slice(1, -2))
