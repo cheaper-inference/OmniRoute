@@ -3,58 +3,30 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b275",
+    "batchId": "b276",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b275-d8e37ac570fe",
-    "candidateSha": "d8e37ac570fe725bd8096282f6c403ea0a6ca571",
-    "baseSha": "6148de3b91cf4e9e89b76588e3222521550ab390",
-    "treeSha": "9fdf3bdbd5b153da47174cb18952bd6c6b09b84b",
+    "candidateRef": "omni-queue/release-v3.8.57/b276-250d8fbfe5f6",
+    "candidateSha": "250d8fbfe5f6977e5c340bf762c33fdcd59bda79",
+    "baseSha": "d8e37ac570fe725bd8096282f6c403ea0a6ca571",
+    "treeSha": "4fe0acb3743f1623619fb32f93773f8712385e79",
     "prs": [
       {
-        "n": 24788,
-        "head": "ad770cb8af41c62d9316e6c3fe1aa7e61d5582df",
-        "title": "refactor: check provider dashboard translations and stale combo badges",
+        "n": 24833,
+        "head": "7f3be7f1e85d37bf9160ef082d23e74bcedb6ccb",
+        "title": "refactor: clarify local token estimates for chat and Responses requests",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-31T06:31:14Z"
+        "labeledAt": "2026-12-31T06:51:15Z"
       },
       {
-        "n": 24802,
-        "head": "86c87d0549b6852ddaec3b91299e9b6ed8884d56",
-        "title": "refactor: type analytics chart rows and UI fixtures",
+        "n": 24830,
+        "head": "9014817cd2430f0c4fe25153a3750dfe740c0db7",
+        "title": "refactor: type provider settings updates and surface save failures",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-31T06:31:39Z"
-      },
-      {
-        "n": 24810,
-        "head": "4ce40cd66227969088f8a5aeb2a986cca06f7d02",
-        "title": "refactor: narrow webhook delivery and test request errors",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T06:32:03Z"
-      },
-      {
-        "n": 24931,
-        "head": "1edbd1c129613f5eb1bdfcfbdcbc9efebe5454f1",
-        "title": "test: share a typed locale lookup across onboarding and extra usage tests",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T06:32:28Z"
-      },
-      {
-        "n": 24806,
-        "head": "adceae3bda8e3cb6297478baa1a286f42267fe98",
-        "title": "refactor: keep display labels aligned with account identity priorities",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T06:35:08Z"
-      },
-      {
-        "n": 24935,
-        "head": "7befed616d34a30a33b8c3f599d742ec40ffcbd4",
-        "title": "test: narrow speech request and response values in provider tests",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T06:36:39Z"
+        "labeledAt": "2026-12-31T06:51:44Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T06:52:02.067Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T06:53:54.473Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "8ef4e292d8ae991f47f374271a40b36024d27af1",
@@ -156,11 +128,59 @@
         "title": "fix(db): run a full VACUUM in a child process",
         "author": "b3nw",
         "labeledAt": "2026-12-31T06:17:03Z"
+      },
+      {
+        "n": 24788,
+        "head": "ad770cb8af41c62d9316e6c3fe1aa7e61d5582df",
+        "title": "refactor: check provider dashboard translations and stale combo badges",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:31:14Z"
+      },
+      {
+        "n": 24802,
+        "head": "86c87d0549b6852ddaec3b91299e9b6ed8884d56",
+        "title": "refactor: type analytics chart rows and UI fixtures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:31:39Z"
+      },
+      {
+        "n": 24810,
+        "head": "4ce40cd66227969088f8a5aeb2a986cca06f7d02",
+        "title": "refactor: narrow webhook delivery and test request errors",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:32:03Z"
+      },
+      {
+        "n": 24931,
+        "head": "1edbd1c129613f5eb1bdfcfbdcbc9efebe5454f1",
+        "title": "test: share a typed locale lookup across onboarding and extra usage tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:32:28Z"
+      },
+      {
+        "n": 24806,
+        "head": "adceae3bda8e3cb6297478baa1a286f42267fe98",
+        "title": "refactor: keep display labels aligned with account identity priorities",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:35:08Z"
+      },
+      {
+        "n": 24935,
+        "head": "7befed616d34a30a33b8c3f599d742ec40ffcbd4",
+        "title": "test: narrow speech request and response values in provider tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:36:39Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "d8e37ac570fe725bd8096282f6c403ea0a6ca571",
+      "ref": "omni-queue/release-v3.8.57/b275-d8e37ac570fe",
+      "status": "green",
+      "startedAt": "2026-12-31T06:52:02.067Z",
+      "signatures": []
+    },
     {
       "baseSha": "6148de3b91cf4e9e89b76588e3222521550ab390",
       "ref": "omni-queue/release-v3.8.57/b274-6148de3b91cf",
@@ -223,105 +243,21 @@
       "status": "green",
       "startedAt": "2026-12-31T04:00:13.254Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9611ff4227cbd45b5cfec1420caa92c43294daec",
-      "ref": "omni-queue/release-v3.8.57/b265-9611ff4227cb",
-      "status": "green",
-      "startedAt": "2026-12-31T04:00:04.136Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 276,
-    "ciRuns": 279,
-    "landedPrs": 1193,
-    "landedBatches": 236,
+    "batchSeq": 277,
+    "ciRuns": 280,
+    "landedPrs": 1199,
+    "landedBatches": 237,
     "redBatches": 33,
     "bisections": 5,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T13:27:30.151Z",
-      "type": "batch-started",
-      "batchId": "b225",
-      "prs": [
-        23007,
-        22253,
-        22346,
-        24611,
-        22699,
-        19306,
-        21135,
-        23208,
-        22175,
-        23157,
-        24780,
-        23169
-      ],
-      "sha": "d34528147657224643408a0d99e123e577ee1ece",
-      "detail": "12 PR(s) on e3d130526c58; window 12",
-      "labeledAt": {
-        "19306": "2026-12-30T13:26:07Z",
-        "21135": "2026-12-30T13:26:07Z",
-        "22175": "2026-12-30T13:26:08Z",
-        "22253": "2026-12-30T13:26:02Z",
-        "22346": "2026-12-30T13:26:02Z",
-        "22699": "2026-12-30T13:26:05Z",
-        "23007": "2026-12-30T13:26:00Z",
-        "23157": "2026-12-30T13:26:08Z",
-        "23169": "2026-12-30T13:26:10Z",
-        "23208": "2026-12-30T13:26:07Z",
-        "24611": "2026-12-30T13:26:04Z",
-        "24780": "2026-12-30T13:26:09Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52759474215"
-    },
-    {
-      "at": "2026-12-30T13:27:39.303Z",
-      "type": "batch-started",
-      "batchId": "b226",
-      "prs": [
-        24338,
-        20236
-      ],
-      "sha": "5c644286fbacc309903386ba407275822be77dde",
-      "detail": "2 PR(s) on d34528147657; window 12; stacked on b225, compared with e3d130526c58",
-      "labeledAt": {
-        "20236": "2026-12-30T13:26:13Z",
-        "24338": "2026-12-30T13:26:11Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52759474215"
-    },
-    {
-      "at": "2026-12-30T13:56:58.627Z",
-      "type": "checks-green",
-      "batchId": "b225",
-      "prs": [
-        23007,
-        22253,
-        22346,
-        24611,
-        22699,
-        19306,
-        21135,
-        23208,
-        22175,
-        23157,
-        24780,
-        23169
-      ],
-      "sha": "d34528147657224643408a0d99e123e577ee1ece",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52764585884"
-    },
     {
       "at": "2026-12-30T13:57:57.424Z",
       "type": "land-blessed",
@@ -3649,9 +3585,74 @@
       ],
       "sha": "d8e37ac570fe725bd8096282f6c403ea0a6ca571",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52922617417"
+    },
+    {
+      "at": "2026-12-31T07:21:28.171Z",
+      "type": "land-blessed",
+      "batchId": "b275",
+      "prs": [
+        24788,
+        24802,
+        24810,
+        24931,
+        24806,
+        24935
+      ],
+      "sha": "d8e37ac570fe725bd8096282f6c403ea0a6ca571",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52922617417"
+    },
+    {
+      "at": "2026-12-31T07:21:31.649Z",
+      "type": "landed",
+      "batchId": "b275",
+      "prs": [
+        24788,
+        24802,
+        24810,
+        24931,
+        24806,
+        24935
+      ],
+      "sha": "d8e37ac570fe725bd8096282f6c403ea0a6ca571",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52922617417"
+    },
+    {
+      "at": "2026-12-31T07:22:58.877Z",
+      "type": "batch-started",
+      "batchId": "b277",
+      "prs": [
+        24823,
+        24822,
+        24821,
+        24829,
+        24837,
+        24839,
+        24786,
+        24834,
+        24785,
+        24860
+      ],
+      "sha": "76e0269867df12ff372a7c7a475d40f92d1b5e1d",
+      "detail": "10 PR(s) on 250d8fbfe5f6; window 12; stacked on b276, compared with 8ef4e292d8ae",
+      "labeledAt": {
+        "24785": "2026-12-31T07:18:32Z",
+        "24786": "2026-12-31T07:17:45Z",
+        "24821": "2026-12-31T06:54:07Z",
+        "24822": "2026-12-31T06:53:38Z",
+        "24823": "2026-12-31T06:52:58Z",
+        "24829": "2026-12-31T06:56:54Z",
+        "24834": "2026-12-31T07:18:09Z",
+        "24837": "2026-12-31T07:16:56Z",
+        "24839": "2026-12-31T07:17:20Z",
+        "24860": "2026-12-31T07:19:28Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52922617417"
     }
   ],
-  "updatedAt": "2026-12-31T07:21:26.217Z",
+  "updatedAt": "2026-12-31T07:23:00.338Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3662,29 +3663,85 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T06:53:05.868Z",
+  "lastFullReadAt": "2026-12-31T07:21:47.756Z",
   "stack": [
     {
-      "batchId": "b276",
-      "candidateRef": "omni-queue/release-v3.8.57/b276-250d8fbfe5f6",
-      "candidateSha": "250d8fbfe5f6977e5c340bf762c33fdcd59bda79",
-      "baseSha": "d8e37ac570fe725bd8096282f6c403ea0a6ca571",
+      "batchId": "b277",
+      "candidateRef": "omni-queue/release-v3.8.57/b277-76e0269867df",
+      "candidateSha": "76e0269867df12ff372a7c7a475d40f92d1b5e1d",
+      "baseSha": "250d8fbfe5f6977e5c340bf762c33fdcd59bda79",
       "compareSha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
-      "treeSha": "4fe0acb3743f1623619fb32f93773f8712385e79",
+      "treeSha": "ce423fbc95dd7223a2132a27e5c65bad0ba079ca",
       "prs": [
         {
-          "n": 24833,
-          "head": "7f3be7f1e85d37bf9160ef082d23e74bcedb6ccb",
-          "title": "refactor: clarify local token estimates for chat and Responses requests",
+          "n": 24823,
+          "head": "d6ad246ba6ca7571d08297634b22c2ac0bf173a6",
+          "title": "refactor: clarify batch list updates and type batch records",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T06:51:15Z"
+          "labeledAt": "2026-12-31T06:52:58Z"
         },
         {
-          "n": 24830,
-          "head": "9014817cd2430f0c4fe25153a3750dfe740c0db7",
-          "title": "refactor: type provider settings updates and surface save failures",
+          "n": 24822,
+          "head": "eba16e74cb5a595a9a6830e88d7499b8e101cb82",
+          "title": "refactor: distinguish polling failures from cancellation in the dashboard",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T06:51:44Z"
+          "labeledAt": "2026-12-31T06:53:38Z"
+        },
+        {
+          "n": 24821,
+          "head": "b175caca21bf6cd4e6af727d7de981c259883ce1",
+          "title": "refactor: clarify retry delay and model lockout settings",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:54:07Z"
+        },
+        {
+          "n": 24829,
+          "head": "b66618d0d35da503719e632d9e7ada5b9ca8927e",
+          "title": "refactor: simplify local embedding and cache handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:56:54Z"
+        },
+        {
+          "n": 24837,
+          "head": "0b19f2901ee71372247afe4a944f79a49632882e",
+          "title": "refactor: narrow provider configuration form inputs and errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:16:56Z"
+        },
+        {
+          "n": 24839,
+          "head": "381c12f7ec86937a56b76831a33f1f5d36800c05",
+          "title": "refactor: type CLI configuration labels and model options",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:17:20Z"
+        },
+        {
+          "n": 24786,
+          "head": "9b963efb4636ebb586fa29a1a49f6fef2b5cb14f",
+          "title": "refactor: share message compression adapters and result handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:17:45Z"
+        },
+        {
+          "n": 24834,
+          "head": "0fdcc6ee8b5075db935a30330a5b996e7f0bd842",
+          "title": "refactor: share compression settings load errors and clarify form updates",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:18:09Z"
+        },
+        {
+          "n": 24785,
+          "head": "47064206500b69069c834c9decf7f21798679866",
+          "title": "refactor: share compression query options across MCP and retrieval routes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:18:32Z"
+        },
+        {
+          "n": 24860,
+          "head": "60178bcc5e2b6b665309fe50b02ef2f7f2ea48a3",
+          "title": "refactor: keep quality report internals private",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:19:28Z"
         }
       ],
       "chainPrs": [
@@ -3827,14 +3884,24 @@
           "title": "test: narrow speech request and response values in provider tests",
           "author": "JxnLexn",
           "labeledAt": "2026-12-31T06:36:39Z"
+        },
+        {
+          "n": 24833,
+          "head": "7f3be7f1e85d37bf9160ef082d23e74bcedb6ccb",
+          "title": "refactor: clarify local token estimates for chat and Responses requests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:51:15Z"
+        },
+        {
+          "n": 24830,
+          "head": "9014817cd2430f0c4fe25153a3750dfe740c0db7",
+          "title": "refactor: type provider settings updates and surface save failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:51:44Z"
         }
       ],
-      "startedAt": "2026-12-31T06:53:54.473Z",
+      "startedAt": "2026-12-31T07:22:52.901Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T07:21:26.217Z"
-  }
+  ]
 }
