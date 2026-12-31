@@ -213,14 +213,7 @@ export function openAIChunkToGeminiChunk(
     return parsed.usage ? null : { candidates: [] };
   }
 
-  const candidates: GeminiCandidate[] = [];
-  const indexes = resolveChoiceIndexes(parsed.choices);
-  for (const [position, choice] of parsed.choices.entries()) {
-    if (!choice) continue;
-    const index = indexes?.[position] ?? choice.index ?? position;
-    const candidate = choiceToGeminiCandidate(choice, index, state);
-    if (candidate) candidates.push(candidate);
-  }
+  const candidates = choicesToGeminiCandidates(parsed.choices, state);
   if (!candidates.length) return null;
 
   const out: GeminiStreamChunk = { candidates };
@@ -229,6 +222,21 @@ export function openAIChunkToGeminiChunk(
     out.modelVersion = parsed.model || fallbackModel;
   }
   return out;
+}
+
+function choicesToGeminiCandidates(
+  choices: OpenAIChoice[],
+  state?: GeminiToolCallState
+): GeminiCandidate[] {
+  const candidates: GeminiCandidate[] = [];
+  const indexes = resolveChoiceIndexes(choices);
+  for (const [position, choice] of choices.entries()) {
+    if (!choice) continue;
+    const index = indexes?.[position] ?? choice.index ?? position;
+    const candidate = choiceToGeminiCandidate(choice, index, state);
+    if (candidate) candidates.push(candidate);
+  }
+  return candidates;
 }
 
 function choiceToGeminiCandidate(
