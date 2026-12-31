@@ -670,8 +670,8 @@ export function openaiToClaudeResponse(chunk, state) {
         stopThinkingBlock(state, results);
       }
 
-      // Rehydrate any Markdown boundary suffix buffered from the previous chunk
-      // before searching for XML tool calls, so the prefix is not lost.
+      // Take the Markdown token held from the previous chunk. It is older than any text the tag
+      // scanners hold, so it goes back in front of their output and never through them.
       const bufferedPrefix = state._markdownBuffer || "";
       state._markdownBuffer = "";
 
@@ -709,10 +709,7 @@ export function openaiToClaudeResponse(chunk, state) {
       );
 
       // Check for XML <invoke> blocks that some models emit instead of JSON tool_calls
-      const { cleaned, toolCalls: xmlToolCalls } = extractXmlInvokeBlocks(
-        bufferedPrefix + dotsContent,
-        state
-      );
+      const { cleaned, toolCalls: xmlToolCalls } = extractXmlInvokeBlocks(dotsContent, state);
 
       // Accumulate extracted tool calls for emission at finish. DSML, Dots, and XML
       // invoke tool calls share the same pending queue and finish emission.
@@ -733,7 +730,7 @@ export function openaiToClaudeResponse(chunk, state) {
         fenceClosingRun,
         lineIndent,
       } = splitMarkdownBoundary(
-        cleaned,
+        bufferedPrefix + cleaned,
         state._markdownCodeSpanRun || 0,
         state._markdownTrailingBackslash === true,
         state._markdownFenceRun || 0,
@@ -882,6 +879,8 @@ export function openaiToClaudeResponse(chunk, state) {
     // Release whatever is still held before the terminal blocks are emitted.
     // The same goes for an unclosed <invoke>/<tool_call> tag and the DSML/Dots holdback:
     // no further chunk can complete them, so they were prose and must reach the client.
+    // The markdown hold is older than all of them, so it goes first.
+    flushMarkdownBuffer(state, results);
     const flushedPreamble =
       (state._directiveStripper?.flush?.() ?? "") +
       (state._systemPreambleStripper?.flush?.() ?? "") +
