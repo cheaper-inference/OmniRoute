@@ -165,6 +165,8 @@ distribution (p50/p90/p99/max of cache-write tokens), warm/cold/rewrite/uncached
 call counts, the "heavy write" outlier share (10x the window median, floored at
 1024 tokens — Anthropic's cache-creation minimum), and a per-model breakdown.
 Only successful (`status = 200`) calls with a non-null cache column are counted.
+A call that reported only one of the two counters stays in the totals, but the
+ratio and the verdict leave it out.
 
 
 ```bash

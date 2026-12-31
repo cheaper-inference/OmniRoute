@@ -1,3 +1,4 @@
+import { retryAfterVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { sqliteBudgetCounterStore } from "@/lib/db/budgetCounters";
 import { getUnpricedUsageBudgetPolicy } from "@/shared/utils/featureFlags";
 import { createLogger } from "@/shared/utils/logger";
@@ -132,6 +133,8 @@ export function recordBudgetRuleSpend(
 ): void {
   if (!apiKeyId || !Number.isFinite(amountUsd) || amountUsd <= 0) return;
   const nowMs = (deps.now ?? Date.now)();
+  const failed = (error: unknown) =>
+    logErrorRateLimited("budget spend recording failed", error, nowMs);
   try {
     const plan = resolveBudgetPlan(apiKeyId, nowMs);
     const keys: CounterKey[] = keyCounters(apiKeyId, plan.trackedPeriods, nowMs);
@@ -144,9 +147,11 @@ export function recordBudgetRuleSpend(
       });
     }
     if (keys.length === 0) return;
-    (deps.store ?? sqliteBudgetCounterStore).add(keys, amountUsd);
+    const store = deps.store ?? sqliteBudgetCounterStore;
+    // Spend from a VACUUM still counts toward the limit once it ends.
+    void retryAfterVacuum(() => store.add(keys, amountUsd)).catch(failed);
   } catch (error) {
-    logErrorRateLimited("budget spend recording failed", error, nowMs);
+    failed(error);
   }
 }
 

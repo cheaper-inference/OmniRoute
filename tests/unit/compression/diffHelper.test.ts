@@ -43,3 +43,55 @@ describe("compression preview diff", () => {
     assert.match(preview.validationWarnings.join("\n"), /Preview diff omitted/);
   });
 });
+
+describe("compression preview boundaries", () => {
+  it("keeps both heatmaps aligned with the original after inserting a replacement", () => {
+    for (const mode of ["universal", "ultra"] as const) {
+      const preview = buildCompressionPreviewDiff(
+        "alpha beta gamma",
+        "alpha delta gamma",
+        null,
+        {},
+        mode
+      );
+      assert.deepEqual(
+        preview.heatmap?.tokens.map(({ text, kept }) => [text, kept]),
+        [
+          ["alpha", true],
+          [" ", true],
+          ["beta", false],
+          [" ", true],
+          ["gamma", true],
+        ]
+      );
+    }
+  });
+
+  it("preserves compressor diagnostics when validation succeeds after fallback", () => {
+    const preview = buildCompressionPreviewDiff("alpha", "alpha", {
+      originalTokens: 1,
+      compressedTokens: 1,
+      savingsPercent: 0,
+      techniquesUsed: [],
+      mode: "standard",
+      timestamp: 0,
+      fallbackApplied: true,
+      validationErrors: ["original restored"],
+    });
+    assert.equal(preview.fallbackApplied, true);
+    assert.equal(preview.fallbackReason, "compression-fallback");
+    assert.deepEqual(preview.validationErrors, ["original restored"]);
+  });
+
+  it("retains the full addition for empty input with the preview limit disabled", () => {
+    const preview = buildCompressionPreviewDiff(
+      "",
+      "added text",
+      null,
+      { maxTokenProduct: 0 },
+      "universal"
+    );
+    assert.deepEqual(preview.segments, [{ type: "added", text: "added text" }]);
+    assert.deepEqual(preview.heatmap, { mode: "universal", tokens: [] });
+  });
+});

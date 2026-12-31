@@ -7,6 +7,7 @@ import {
   geminiModelRejectsThinkingConfig,
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
+import { capNonStreamingOutput } from "../helpers/geminiNonStreamingOutput.ts";
 import { inferMediaMimeTypeFromUrl } from "../helpers/mediaMime.ts";
 import {
   isGeminiTrailingModelTurnRejectingModel,
@@ -260,6 +261,12 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
     if (maxOutputTokens !== null) {
       result.generationConfig.maxOutputTokens = maxOutputTokens;
     }
+    capNonStreamingOutput(result.generationConfig, {
+      model,
+      stream,
+      limit: getModelSpec(model)?.maxOutputTokensNonStreaming,
+      requested: body.max_tokens,
+    });
   }
   // A null stop (how many clients serialize "no stop") is dropped rather than sent as
   // `stopSequences: [null]`, which Gemini rejects with a 400 (as in openai-to-gemini.ts).

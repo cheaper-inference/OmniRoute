@@ -344,7 +344,7 @@ monitoring work and will false-positive under load, restarting your only pod.
 
 ### Why liveness is TCP by default
 
-`better-sqlite3` is synchronous. A large checkpoint or a `VACUUM` blocks the
+`better-sqlite3` is synchronous. A large WAL checkpoint blocks the
 event loop for as long as it runs — minutes on a multi-hundred-MB database on
 network storage — and every HTTP handler stops answering while the process is
 perfectly healthy. `/livez` is no exception: it shares the loop.

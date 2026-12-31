@@ -46,9 +46,12 @@ try {
   raw.prepare(
     "INSERT INTO quota_snapshots (provider, connection_id, window_key, remaining_percentage, is_exhausted, created_at) VALUES (?, ?, ?, ?, ?, ?)"
   ).run('openai', 'missing-connection-id', 'monthly', 75, 0, new Date().toISOString());
+  if (process.env.OMNIROUTE_TEST_LARGE === '1') {
+    raw.exec('CREATE TABLE filler (data BLOB); INSERT INTO filler VALUES (zeroblob(128 * 1024 * 1024))');
+  }
   raw.close();
 
-  if (process.env.OMNIROUTE_TEST_DEFERRED === '1') {
+  if (process.env.OMNIROUTE_TEST_DEFERRED === '1' || process.env.OMNIROUTE_TEST_LARGE === '1') {
     // Deferred: getDbInstance() must schedule the check via setImmediate and
     // return BEFORE it runs, rather than run it inline. Whether the
     // scheduled check goes on to repair the row is a separate concern (it
@@ -93,7 +96,63 @@ try {
 }
 `;
 
-function runCase(deferred: "0" | "1") {
+// The periodic timer is off in a test process, so it needs a subprocess too. The row breaks after
+// startup: only the timer's own check, in the child, can repair it.
+const PERIODIC_SCRIPT = `
+import assert from 'node:assert/strict';
+const core = await import(process.env.OMNI_CORE_TS_PATH);
+try {
+  const db = core.getDbInstance();
+  const mainScans = [];
+  const pragma = db.pragma;
+  db.pragma = (sql, options) => {
+    if (/quick_check/.test(sql)) mainScans.push(sql);
+    return pragma.call(db, sql, options);
+  };
+  const lines = [];
+  const log = console.log;
+  console.log = (...args) => { lines.push(args.join(' ')); log(...args); };
+  console.warn = console.log;
+  db.prepare(
+    "INSERT INTO quota_snapshots (provider, connection_id, window_key, remaining_percentage, is_exhausted, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+  ).run('openai', 'missing-connection-id', 'monthly', 75, 0, new Date().toISOString());
+  const count = db.prepare('SELECT COUNT(*) AS n FROM quota_snapshots');
+  const deadline = Date.now() + 30000;
+  while (count.get().n > 0 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+  assert.equal(count.get().n, 0, 'the periodic check must repair the row');
+  assert.deepEqual(mainScans, [], 'the periodic scan must not run on the event loop');
+  assert.ok(lines.some((line) => line.includes('Health check started (with quick_check')));
+} finally {
+  await core.shutdownDbInstance();
+}
+`;
+
+// sql.js has no child process to move the scan to, so deferring it would only make the server
+// freeze later, while it is already taking requests.
+const LARGE_SQLJS_SCRIPT = `
+import assert from 'node:assert/strict';
+const core = await import(process.env.OMNI_CORE_TS_PATH);
+try {
+  const seed = core.getDbInstance();
+  seed.prepare(
+    "INSERT INTO quota_snapshots (provider, connection_id, window_key, remaining_percentage, is_exhausted, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+  ).run('openai', 'missing-connection-id', 'monthly', 75, 0, new Date().toISOString());
+  seed.exec('CREATE TABLE filler (data BLOB); INSERT INTO filler VALUES (zeroblob(128 * 1024 * 1024))');
+  core.resetDbInstance();
+
+  process.env.OMNIROUTE_PACK_BOOT_SMOKE = '1';
+  process.env.OMNIROUTE_PACK_BOOT_FORCE_SQLJS = '1';
+  await core.ensureDbInitialized();
+  const db = core.getDbInstance();
+  assert.equal(db.driver, 'sql.js');
+  const countNow = db.prepare('SELECT COUNT(*) AS n FROM quota_snapshots').get().n;
+  assert.equal(countNow, 0, 'a sql.js database must be checked before the first request');
+} finally {
+  await core.shutdownDbInstance();
+}
+`;
+
+function runCase(deferred: "0" | "1", env: NodeJS.ProcessEnv = {}, script = SCRIPT) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "db-health-startup-deferred-"));
   // The probe script needs to `import 'better-sqlite3'` — a bare specifier
   // resolved by walking up from the script's own directory for a
@@ -101,7 +160,7 @@ function runCase(deferred: "0" | "1") {
   fs.mkdirSync(path.join(process.cwd(), "_artifacts"), { recursive: true });
   const scratchDir = fs.mkdtempSync(path.join(process.cwd(), "_artifacts", "db-health-deferred-"));
   const scriptFile = path.join(scratchDir, "probe.mjs");
-  fs.writeFileSync(scriptFile, SCRIPT);
+  fs.writeFileSync(scriptFile, script);
   try {
     const child = spawnSync(process.execPath, ["--import", "tsx/esm", scriptFile], {
       cwd: process.cwd(),
@@ -123,6 +182,7 @@ function runCase(deferred: "0" | "1") {
         APP_LOG_TO_FILE: "false",
         DISABLE_SQLITE_AUTO_BACKUP: "true",
         OMNIROUTE_TEST_DEFERRED: deferred,
+        ...env,
         OMNI_CORE_TS_PATH: path.join(process.cwd(), "src/lib/db/core.ts"),
       },
       encoding: "utf8",
@@ -141,4 +201,20 @@ test("startup health check blocks getDbInstance() by default (DB_HEALTHCHECK_STA
 
 test("startup health check is deferred past getDbInstance() when DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED is on", () => {
   runCase("1");
+});
+
+test("startup health check of a large database is deferred with the flag off", () => {
+  runCase("0", { OMNIROUTE_TEST_LARGE: "1" });
+});
+
+test("startup health check of a large sql.js database still blocks getDbInstance()", () => {
+  runCase("0", {}, LARGE_SQLJS_SCRIPT);
+});
+
+test("OMNIROUTE_SKIP_DB_HEALTHCHECK still leaves a small database's logical repair at startup", () => {
+  runCase("0", { OMNIROUTE_SKIP_DB_HEALTHCHECK: "1" });
+});
+
+test("the periodic timer repairs through a full check in the child process", () => {
+  runCase("0", { OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS: "500" }, PERIODIC_SCRIPT);
 });

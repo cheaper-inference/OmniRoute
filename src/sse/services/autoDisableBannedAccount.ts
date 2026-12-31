@@ -5,10 +5,10 @@
  * Scope (all vs subscription) lives in shared/utils/autoDisableBanned.ts.
  */
 
-import { updateProviderConnection } from "@/lib/db/providers";
 import { readBanAutoDisablePolicy } from "@/shared/utils/banAutoDisablePolicy";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import * as log from "../utils/logger";
+import { updateProviderConnection } from "./accountStateWrites";
 
 /** Deactivate a connection after a permanent ban when settings and scope allow it. */
 export async function maybeAutoDisableBannedAccount(input: {

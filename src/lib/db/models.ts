@@ -23,6 +23,11 @@ import { getModelAliases } from "./models/aliases";
 import { type JsonRecord, getKeyValue } from "./models/shared";
 import { createCatalogRowMemo } from "./models/catalogRowMemo";
 import {
+  applyOperatorThinkingMark,
+  hasOperatorThinkingMark,
+  operatorThinkingMark,
+} from "./models/customVisionOverride";
+import {
   normalizeSyncedAvailableModels,
   type SyncedAvailableModel,
   type SyncedAvailableModelInput,
@@ -93,6 +98,7 @@ export {
   type ConnectionAdmissionRef,
 } from "./models/freeOnlyAdmission";
 export {
+  getCustomModelThinkingFlag,
   getCustomModelVisionOverride,
   listCustomModelVisionOverrides,
   buildCustomModelVisionOverrides,
@@ -240,6 +246,7 @@ export async function addCustomModel(
     supportedInputTypes?: string[];
     modelType?: "chat" | "embedding" | "image" | "rerank";
     endpointCapabilitySource?: "declared" | "inferred" | "defaulted" | "operator";
+    supportsThinking?: boolean;
   }
 ) {
   const db = getDbInstance();
@@ -277,6 +284,7 @@ export async function addCustomModel(
       ? { supportedInputTypes: extraMeta.supportedInputTypes }
       : {}),
     ...(typeof extraMeta?.modelType === "string" ? { modelType: extraMeta.modelType } : {}),
+    ...operatorThinkingMark(extraMeta?.supportsThinking === true),
   };
   models.push(model);
   db.prepare(
@@ -386,6 +394,8 @@ export async function replaceCustomModels(
         : (prev as any)?.supportsThinking != null
           ? { supportsThinking: (prev as any).supportsThinking }
           : {}),
+      // The operator's own mark outlives an import that says otherwise.
+      ...operatorThinkingMark(hasOperatorThinkingMark(prev)),
       // Preserve existing compat flags
       ...(prev && (prev as any).normalizeToolCallId !== undefined
         ? { normalizeToolCallId: (prev as any).normalizeToolCallId }
@@ -501,6 +511,13 @@ export async function getSyncedAvailableModelsForConnection(
   providerId: string,
   connectionId: string
 ): Promise<SyncedAvailableModel[]> {
+  return readSyncedAvailableModelsForConnection(providerId, connectionId);
+}
+
+function readSyncedAvailableModelsForConnection(
+  providerId: string,
+  connectionId: string
+): SyncedAvailableModel[] {
   const db = getDbInstance();
   const key = `${providerId}:${connectionId}`;
   const row = db
@@ -745,6 +762,32 @@ export async function replaceSyncedAvailableModelsForConnection(
   notifyQuotaCombosForProvider(providerId);
   // Return the full unioned list for the provider
   return getSyncedAvailableModels(providerId);
+}
+
+/**
+ * Remove models from the stored list of one connection and return how many it removed.
+ *
+ * A cleanup learned nothing from the provider, so it keeps the sync time: a renewed time makes an
+ * expired catalog authoritative again. It reads the current rows in the same transaction as the
+ * write, so a catalog that another refresh stored in the meantime is not replaced by an old copy.
+ */
+export async function removeSyncedAvailableModelsForConnection(
+  providerId: string,
+  connectionId: string,
+  modelIds: Iterable<string>
+): Promise<number> {
+  const remove = new Set(modelIds);
+  const key = `${providerId}:${connectionId}`;
+  const removed = withCodexConnectionWrite(connectionId, () => {
+    const current = readSyncedAvailableModelsForConnection(providerId, connectionId);
+    const kept = current.filter((model) => !remove.has(model.id));
+    if (kept.length === current.length) return 0;
+    persistCanonicalSyncedAvailableModels(key, kept, normalizeSyncedAvailableModels);
+    return current.length - kept.length;
+  });
+  if (removed === null) throw new StaleCodexOperationError();
+  if (removed > 0) notifyQuotaCombosForProvider(providerId);
+  return removed;
 }
 
 /**
@@ -1064,6 +1107,10 @@ export async function updateCustomModel(
   // #1904: manual vision-capability override — `null` clears back to the
   // id-based heuristic in getCustomVisionCapabilityFields().
   applyTriStateBooleanOverride(next, updates, "supportsVision");
+  // Opt-in mark: only `true` is stored; `false` and `null` both take it back (never an inert false).
+  if (Object.prototype.hasOwnProperty.call(updates, "supportsThinking")) {
+    applyOperatorThinkingMark(next, updates.supportsThinking === true);
+  }
   applyTriStateBooleanOverride(next, updates, "isFree");
   // Per-model call-log payload retention — `null` clears back to logging-ON.
   applyTriStateBooleanOverride(next, updates, "noLog");

@@ -1,9 +1,16 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Card from "@/shared/components/Card";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
 import Toggle from "@/shared/components/Toggle";
+import Select from "@/shared/components/Select";
+import {
+  API_KEY_BAN_REASONS,
+  parseApiKeyBanReason,
+  type ApiKeyBanReason,
+} from "@/shared/constants/apiKeyBanReasons";
 
 import { useTranslations } from "next-intl";
 import { Checkbox, CheckboxGroup } from "@omniroute/ui-kit/checkbox";
@@ -28,6 +35,7 @@ interface GeneralTabProps {
   setName: (name: string) => void;
   setIsActive: (isActive: boolean) => void;
   setIsBanned: (isBanned: boolean) => void;
+  setBanReason: (banReason: ApiKeyBanReason | null) => void;
   setExpiresAt: (expiresAt: string) => void;
   setManageEnabled: (enabled: boolean) => void;
   setMcpPermission: (field: McpToggleField, enabled: boolean) => void;
@@ -114,8 +122,34 @@ function KeyActiveToggle({ formState, setIsActive }: GeneralSectionProps<"setIsA
   );
 }
 
-function BanToggle({ formState, setIsBanned }: GeneralSectionProps<"setIsBanned">) {
+/**
+ * The server records a ban reason only from a signed-in session and refuses the whole save when one
+ * comes without it. With the login turned off nobody is signed in, so the field stays hidden and the
+ * ban itself can still be saved.
+ */
+function useSignedInSession(): boolean {
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    const request = new AbortController();
+    fetch("/api/settings/require-login", { cache: "no-store", signal: request.signal })
+      .then((response) => response.json())
+      .then((state) => setSignedIn(state?.authenticated === true))
+      .catch(() => setSignedIn(false));
+    return () => request.abort();
+  }, []);
+
+  return signedIn;
+}
+
+function BanToggle({
+  formState,
+  setIsBanned,
+  setBanReason,
+}: GeneralSectionProps<"setIsBanned" | "setBanReason">) {
   const t = useTranslations("apiManager");
+  const common = useTranslations("common");
+  const signedIn = useSignedInSession();
 
   return (
     <div className="flex items-start justify-between gap-3 p-4 rounded-lg border border-error/20 bg-error/5">
@@ -125,6 +159,20 @@ function BanToggle({ formState, setIsBanned }: GeneralSectionProps<"setIsBanned"
         <p className="text-xs text-error">
           Immediately revoke all access. Used for suspected abuse or compromised keys.
         </p>
+        {formState.isBanned && signedIn && (
+          <Select
+            className="mt-2"
+            label={t("banReasonLabel")}
+            placeholder={t("banReasonKeepCurrent")}
+            placeholderDisabled={false}
+            value={formState.banReason ?? ""}
+            options={API_KEY_BAN_REASONS.map((reason) => ({
+              value: reason,
+              label: common(`apiKeyBanReason.${reason}`),
+            }))}
+            onChange={(event) => setBanReason(parseApiKeyBanReason(event.target.value))}
+          />
+        )}
       </div>
       <Toggle
         size="sm"
@@ -348,6 +396,7 @@ export default function GeneralTab({
   setName,
   setIsActive,
   setIsBanned,
+  setBanReason,
   setExpiresAt,
   setManageEnabled,
   setMcpPermission,
@@ -369,7 +418,7 @@ export default function GeneralTab({
 
       <ExclusiveLeaseNotice apiKey={apiKey} />
       <KeyActiveToggle formState={formState} setIsActive={setIsActive} />
-      <BanToggle formState={formState} setIsBanned={setIsBanned} />
+      <BanToggle formState={formState} setIsBanned={setIsBanned} setBanReason={setBanReason} />
       <ExpirationDateField formState={formState} setExpiresAt={setExpiresAt} />
       <ManagementAccessToggle formState={formState} setManageEnabled={setManageEnabled} />
       <McpPermissionControls

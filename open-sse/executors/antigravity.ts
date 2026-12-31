@@ -1496,9 +1496,21 @@ export class AntigravityExecutor extends BaseExecutor {
                 ? {
                     role: "assistant",
                     content: collected.textContent || null,
+                    ...(collected.reasoningContent && {
+                      reasoning_content: collected.reasoningContent,
+                    }),
                     tool_calls: collected.toolCalls,
                   }
-                : { role: "assistant", content: collected.textContent },
+                : {
+                    role: "assistant",
+                    content: collected.textContent,
+                    // Thoughts with no answer (often a stream cut while thinking) stay an empty
+                    // turn, so the caller reports it and a combo tries its next target.
+                    ...(collected.textContent &&
+                      collected.reasoningContent && {
+                        reasoning_content: collected.reasoningContent,
+                      }),
+                  },
             finish_reason: timedOut
               ? "length"
               : collected.toolCalls.length > 0

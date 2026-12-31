@@ -87,6 +87,7 @@ import { createBareSseErrorBuffer } from "./bareSseError.ts";
 import { createBareErrorGuard } from "./bareErrorGuard.ts";
 import { createStreamFailureAborter, clearIdleTimerOnError } from "./streamFailureBoundary.ts";
 import { buildStreamFailureSnapshot } from "./streamFailureSnapshot.ts";
+import { partialReplyBody } from "./streamPartialReply.ts";
 import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughFinish.ts";
 import { createPassthroughEof, mergeClaudePassthroughUsage } from "./streamPassthroughEof.ts";
 import { createReasoningStreamObserver } from "./responsesReasoningObservation.ts";
@@ -4249,6 +4250,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             const err = state.upstreamError;
             const publicErrorMessage = buildErrorBody(err.status, err.message).error.message;
             err.streamSnapshot ??= buildStreamFailureSnapshot(providerPayloadCollector);
+            Object.assign(err, { partialReply: partialReplyBody(state) });
             abortStreamFailure(controller, err, publicErrorMessage, {
               notifyComplete: true,
               preserveQueuedChunks: true,

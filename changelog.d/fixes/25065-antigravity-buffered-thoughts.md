@@ -1,0 +1,1 @@
+- **fix(antigravity):** a non-stream chat request to Antigravity, or to another Gemini-family provider that answers with a stream, returns the thought parts as `message.reasoning_content`. Before, they were dropped. ([#25065](https://github.com/cheaper-inference/OmniRoute/pull/25065)) — thanks @serenity-X
