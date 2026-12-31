@@ -3,7 +3,6 @@ import { getDbInstance } from "@/lib/db/core";
 import { backupDbFile } from "@/lib/db/backup";
 import { ReservedSystemApiKeyImportError } from "@/lib/db/jsonMigration/apiKeysImport";
 import { clearApiKeyCaches } from "@/lib/db/apiKeys";
-import { clearBudgetCache } from "@/domain/costRules";
 import { invalidateDbCache } from "@/lib/db/readCache";
 import {
   CREDENTIAL_IMPORT_FORBIDDEN_MESSAGE,
@@ -144,7 +143,6 @@ export async function POST(request: Request) {
     const counts = runJsonMigration(db, data);
     clearApiKeyCaches();
     invalidateDbCache();
-    clearBudgetCache();
 
     // Re-hydrate the in-memory Global System Prompt config — the migration writes it to
     // the DB but the in-memory state would stay stale until a restart otherwise (#2470).

@@ -23,16 +23,15 @@ import {
   saveBudget,
   saveBudgetResetLog,
   saveBudgetUnpricedPeriodStart,
+  updateBudgetRuntime,
 } from "../lib/db/domainState";
 import {
   discardSpendBatchEntries,
   resetSpendBatchWriterForTests,
   spendBatchWriter,
 } from "@/lib/spend/batchWriter";
-import { registerDbStateResetter } from "@/lib/db/stateReset";
 import { recordLedgerFromCost } from "@/lib/usage/costLedgerRecorder";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
-import { getProcessStore } from "@/shared/utils/processSingleton";
 import { recordUnpricedKeyQuotaUsage } from "@/domain/keyQuota";
 import { recordBudgetRuleSpend, recordBudgetRuleUnpriced } from "@/lib/budget/enforce";
 import { isFlatRateProvider } from "@/lib/usage/flatRateProviders";
@@ -134,11 +133,6 @@ export interface BudgetVerdict {
   blockedUntil?: number;
 }
 
-interface SyncBudgetScheduleOptions {
-  logReset?: boolean;
-  persist?: boolean;
-}
-
 interface BudgetSummary {
   dailyTotal: number;
   monthlyTotal: number;
@@ -161,21 +155,6 @@ interface BudgetSummary {
 }
 
 const VALID_RESET_INTERVALS = new Set<BudgetResetInterval>(["daily", "weekly", "monthly"]);
-
-const budgets = getProcessStore("costRules.budgets", () => {
-  const cache = new Map<string, NormalizedBudgetConfig>();
-  registerDbStateResetter(() => cache.clear());
-  return cache;
-});
-
-/**
- * Forget the cached budgets so the next read comes from the database. Called
- * when the database is replaced or its budget rows are rewritten outside
- * setBudget (restore, import).
- */
-export function clearBudgetCache(): void {
-  budgets.clear();
-}
 
 function toNumber(value: unknown, fallback = 0): number {
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -415,68 +394,48 @@ function emitBudgetWarning(
   );
 }
 
-function syncBudgetSchedule(
-  apiKeyId: string,
-  config: BudgetConfig,
-  now = Date.now(),
-  options: SyncBudgetScheduleOptions = {}
-): NormalizedBudgetConfig {
-  const normalized = normalizeBudgetConfig(config);
-  const window = getBudgetWindow(normalized.resetInterval, normalized.resetTime, now);
+function applyBudgetWindow(budget: NormalizedBudgetConfig, window: BudgetWindow) {
   const resetRolled =
-    normalized.lastBudgetResetAt !== null && window.periodStartAt > normalized.lastBudgetResetAt;
+    budget.lastBudgetResetAt !== null && window.periodStartAt > budget.lastBudgetResetAt;
+  return {
+    ...budget,
+    budgetResetAt: window.nextResetAt,
+    lastBudgetResetAt: window.periodStartAt,
+    warningEmittedAt: resetRolled ? null : budget.warningEmittedAt,
+    warningPeriodStart: resetRolled ? null : budget.warningPeriodStart,
+  };
+}
 
-  if (resetRolled && options.logReset !== false) {
-    const previousSpend = getBudgetWindowRangeTotal(
-      apiKeyId,
-      normalized.lastBudgetResetAt as number,
-      window.periodStartAt
-    );
-    try {
+function syncBudgetSchedule(apiKeyId: string, config: NormalizedBudgetConfig, now = Date.now()) {
+  const budget = normalizeBudgetConfig(config);
+  const window = getBudgetWindow(budget.resetInterval, budget.resetTime, now);
+  const updated = applyBudgetWindow(budget, window);
+  if (
+    budget.lastBudgetResetAt === window.periodStartAt &&
+    budget.budgetResetAt === window.nextResetAt
+  ) {
+    return { budget: updated, advanced: false };
+  }
+
+  const previousStart = budget.lastBudgetResetAt;
+  let persisted = false;
+  try {
+    persisted = updateBudgetRuntime(apiKeyId, config, updated);
+    if (persisted && previousStart !== null && window.periodStartAt > previousStart) {
       saveBudgetResetLog({
         apiKeyId,
-        resetInterval: normalized.resetInterval,
-        previousSpend,
+        resetInterval: budget.resetInterval,
+        previousSpend: getBudgetWindowRangeTotal(apiKeyId, previousStart, window.periodStartAt),
         resetAt: window.periodStartAt,
         nextResetAt: window.nextResetAt,
         periodStart: window.periodStartAt,
         periodEnd: window.nextResetAt,
       });
-    } catch {
-      // Non-fatal: budget logic still proceeds even if logging fails.
     }
+  } catch {
+    // Non-fatal: the check can still use the window derived from the budget it read.
   }
-
-  const updated: NormalizedBudgetConfig = {
-    ...normalized,
-    budgetResetAt: window.nextResetAt,
-    lastBudgetResetAt: window.periodStartAt,
-    warningEmittedAt: resetRolled ? null : normalized.warningEmittedAt,
-    warningPeriodStart: resetRolled ? null : normalized.warningPeriodStart,
-  };
-
-  const changed =
-    normalized.budgetResetAt !== updated.budgetResetAt ||
-    normalized.lastBudgetResetAt !== updated.lastBudgetResetAt ||
-    normalized.warningEmittedAt !== updated.warningEmittedAt ||
-    normalized.warningPeriodStart !== updated.warningPeriodStart ||
-    normalized.dailyLimitUsd !== updated.dailyLimitUsd ||
-    normalized.weeklyLimitUsd !== updated.weeklyLimitUsd ||
-    normalized.monthlyLimitUsd !== updated.monthlyLimitUsd ||
-    normalized.warningThreshold !== updated.warningThreshold ||
-    normalized.resetInterval !== updated.resetInterval ||
-    normalized.resetTime !== updated.resetTime;
-
-  if (changed && options.persist !== false) {
-    try {
-      saveBudget(apiKeyId, updated);
-    } catch {
-      // Non-critical: in-memory cache still works.
-    }
-  }
-
-  budgets.set(apiKeyId, updated);
-  return updated;
+  return { budget: updated, advanced: persisted && previousStart !== window.periodStartAt };
 }
 
 /**
@@ -486,10 +445,16 @@ function syncBudgetSchedule(
  * @param {BudgetConfig} config
  */
 export function setBudget(apiKeyId: string, config: BudgetConfig) {
+  const normalized = normalizeBudgetConfig(config);
+  const budget = applyBudgetWindow(
+    normalized,
+    getBudgetWindow(normalized.resetInterval, normalized.resetTime)
+  );
+  saveBudget(apiKeyId, budget);
   // Saving the budget is an operator decision about it: like the warning state,
   // a period closed by unpriced usage starts over.
   clearUnpricedPeriodStart(apiKeyId);
-  return syncBudgetSchedule(apiKeyId, config, Date.now(), { logReset: false, persist: true });
+  return budget;
 }
 
 /**
@@ -499,21 +464,13 @@ export function setBudget(apiKeyId: string, config: BudgetConfig) {
  * @returns {NormalizedBudgetConfig | null}
  */
 export function getBudget(apiKeyId: string): NormalizedBudgetConfig | null {
-  const cached = budgets.get(apiKeyId);
-  if (cached) {
-    return syncBudgetSchedule(apiKeyId, cached);
-  }
-
   try {
-    const fromDb = loadBudget(apiKeyId) as BudgetConfig | null;
-    if (fromDb) {
-      return syncBudgetSchedule(apiKeyId, fromDb);
-    }
+    const fromDb = loadBudget(apiKeyId);
+    return fromDb ? syncBudgetSchedule(apiKeyId, fromDb).budget : null;
   } catch {
     // DB may not be ready.
+    return null;
   }
-
-  return null;
 }
 
 /**
@@ -522,7 +479,6 @@ export function getBudget(apiKeyId: string): NormalizedBudgetConfig | null {
  * @param {string} apiKeyId
  */
 export function deleteBudget(apiKeyId: string) {
-  budgets.delete(apiKeyId);
   discardSpendBatchEntries(apiKeyId);
   try {
     dbDeleteBudget(apiKeyId);
@@ -688,8 +644,7 @@ export function syncAllBudgetSchedules(now = Date.now()) {
     const allBudgets = loadAllBudgets();
     for (const [apiKeyId, budget] of Object.entries(allBudgets)) {
       processed += 1;
-      const synced = syncBudgetSchedule(apiKeyId, budget, now, { logReset: true, persist: true });
-      if (budget.lastBudgetResetAt !== synced.lastBudgetResetAt) {
+      if (syncBudgetSchedule(apiKeyId, budget, now).advanced) {
         resetCount += 1;
       }
     }
@@ -741,16 +696,10 @@ export function checkBudget(apiKeyId: string, additionalCost = 0): BudgetVerdict
       warningEmittedAt: Date.now(),
       warningPeriodStart: window.periodStartAt,
     };
-    budgets.set(apiKeyId, updatedBudget);
     try {
-      saveBudget(apiKeyId, updatedBudget);
-      emitBudgetWarning(
-        apiKeyId,
-        updatedBudget,
-        projectedTotal,
-        activeLimitUsd,
-        window.nextResetAt
-      );
+      if (updateBudgetRuntime(apiKeyId, budget, updatedBudget)) {
+        emitBudgetWarning(apiKeyId, budget, projectedTotal, activeLimitUsd, window.nextResetAt);
+      }
     } catch {
       // Non-critical.
     }
@@ -889,7 +838,6 @@ export function getCostSummary(apiKeyId: string): BudgetSummary {
  * Clear all cost data (for testing).
  */
 export function resetCostData() {
-  budgets.clear();
   resetSpendBatchWriterForTests();
   try {
     deleteAllCostData();
