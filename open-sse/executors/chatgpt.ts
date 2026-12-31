@@ -125,6 +125,12 @@ function moveInstructionsAfterTools(request: Record<string, unknown>): Record<st
   return { ...moved, input: [...input.slice(0, toolCount), ...moved.input] };
 }
 
+/** A rejected token needs a new login instead: the end of the VACUUM would not renew it. */
+function throwIfVacuumHoldsLogin(credentials: ProviderCredentials): void {
+  if (isRejectedRefreshToken("chatgpt", credentials.refreshToken, credentials)) return;
+  throwIfVacuumBlocksRefresh();
+}
+
 export class ChatGptExecutor extends BaseExecutor {
   constructor() {
     super("chatgpt", PROVIDERS.chatgpt);
@@ -197,9 +203,7 @@ export class ChatGptExecutor extends BaseExecutor {
         return errorResponse(503, "ChatGPT session refresh is temporarily unavailable.");
       }
       if (!updated?.accessToken) {
-        // A rejected token needs a new login: the end of the VACUUM would not renew it.
-        if (!isRejectedRefreshToken("chatgpt", credentials.refreshToken, credentials))
-          throwIfVacuumBlocksRefresh();
+        throwIfVacuumHoldsLogin(credentials);
         return errorResponse(401, "ChatGPT session could not be refreshed. Sign in again.");
       }
       credentials = { ...credentials, ...updated };
