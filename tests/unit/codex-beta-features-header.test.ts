@@ -2,30 +2,59 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { CodexExecutor } from "../../open-sse/executors/codex.ts";
-import {
-  buildCodexBetaFeaturesHeader,
-  CODEX_REMOTE_COMPACTION_V2,
-} from "../../open-sse/executors/codex/betaFeatures.ts";
 
 const CREDENTIALS = { accessToken: "synthetic-codex-token" };
+const MESSAGE = { type: "message", role: "user", content: [{ type: "input_text", text: "hello" }] };
+const COMPACTION_BODY = { input: [MESSAGE, { type: "compaction_trigger" }] };
 
-test("codex buildHeaders always advertises remote_compaction_v2", () => {
-  const headers = new CodexExecutor().buildHeaders(CREDENTIALS, true, null);
-  assert.equal(headers["x-codex-beta-features"], CODEX_REMOTE_COMPACTION_V2);
+test("codex buildHeaders adds no beta feature the client did not send", () => {
+  for (const clientHeaders of [
+    null,
+    { "user-agent": "some-chat-client/1.0" },
+    { "x-codex-beta-features": "" },
+    { "x-codex-beta-features": 42 as unknown as string },
+  ] as Array<Record<string, string> | null>) {
+    for (const body of [undefined, { input: "hello" }, { input: [null, MESSAGE] }]) {
+      const headers = new CodexExecutor().buildHeaders(
+        CREDENTIALS,
+        true,
+        clientHeaders,
+        undefined,
+        undefined,
+        body
+      );
+      assert.equal(Object.hasOwn(headers, "x-codex-beta-features"), false);
+    }
+  }
 });
 
-test("codex buildHeaders forwards the client's beta feature list and merges remote_compaction_v2", () => {
+test("codex buildHeaders advertises remote_compaction_v2 on a request that asks for compaction", () => {
+  for (const [clientHeaders, expected] of [
+    [null, "remote_compaction_v2"],
+    [{ "x-codex-beta-features": "async_compaction" }, "async_compaction,remote_compaction_v2"],
+    [{ "x-codex-beta-features": "remote_compaction_v2" }, "remote_compaction_v2"],
+  ] as Array<[Record<string, string> | null, string]>) {
+    const headers = new CodexExecutor().buildHeaders(
+      CREDENTIALS,
+      true,
+      clientHeaders,
+      undefined,
+      undefined,
+      COMPACTION_BODY
+    );
+    assert.equal(headers["x-codex-beta-features"], expected);
+  }
+});
+
+test("codex buildHeaders forwards the client's beta feature list", () => {
   const headers = new CodexExecutor().buildHeaders(CREDENTIALS, true, {
     "X-Codex-Beta-Features": "async_compaction, custom_feature",
     "x-codex-beta-features": "async_compaction, another_feature",
   });
-  assert.equal(
-    headers["x-codex-beta-features"],
-    "async_compaction,custom_feature,another_feature,remote_compaction_v2"
-  );
+  assert.equal(headers["x-codex-beta-features"], "async_compaction,custom_feature,another_feature");
 });
 
-test("codex buildHeaders does not duplicate remote_compaction_v2 or forward malformed feature keys", () => {
+test("codex buildHeaders drops duplicate and malformed feature keys", () => {
   const headers = new CodexExecutor().buildHeaders(CREDENTIALS, true, {
     "x-codex-beta-features": "remote_compaction_v2, bad key, remote_compaction_v2",
     "X-Codex-Beta-Features": "other,\r\ninvalid",
@@ -42,10 +71,7 @@ test("codex buildBridgeHeaders preserves caller feature keys on both identity br
   const client = { clientHeaders, body: {}, transformedBody: {} };
 
   const identityHeaders = executor.buildBridgeHeaders(CREDENTIALS, client);
-  assert.equal(
-    identityHeaders["x-codex-beta-features"],
-    "async_compaction,custom_feature,remote_compaction_v2"
-  );
+  assert.equal(identityHeaders["x-codex-beta-features"], "async_compaction,custom_feature");
   // Passing client headers into the beta helper must not alter the identity branch's session headers.
   assert.equal(identityHeaders.session_id, undefined);
 
@@ -65,19 +91,18 @@ test("codex buildBridgeHeaders preserves caller feature keys on both identity br
     },
   };
   const withheldHeaders = executor.buildBridgeHeaders(withheldCredentials, client);
-  assert.equal(
-    withheldHeaders["x-codex-beta-features"],
-    "async_compaction,custom_feature,remote_compaction_v2"
-  );
-});
+  assert.equal(withheldHeaders["x-codex-beta-features"], "async_compaction,custom_feature");
 
-test("buildCodexBetaFeaturesHeader ignores missing and non-string header values", () => {
-  assert.equal(buildCodexBetaFeaturesHeader(undefined), CODEX_REMOTE_COMPACTION_V2);
-  assert.equal(buildCodexBetaFeaturesHeader(null), CODEX_REMOTE_COMPACTION_V2);
-  assert.equal(
-    buildCodexBetaFeaturesHeader({ "x-codex-beta-features": 42 as unknown as string }),
-    CODEX_REMOTE_COMPACTION_V2
-  );
+  const plainClient = { clientHeaders: {}, body: {}, transformedBody: {} };
+  for (const credentials of [CREDENTIALS, withheldCredentials]) {
+    const headers = executor.buildBridgeHeaders(credentials, plainClient);
+    assert.equal(Object.hasOwn(headers, "x-codex-beta-features"), false);
+    const compactionHeaders = executor.buildBridgeHeaders(credentials, {
+      ...plainClient,
+      body: COMPACTION_BODY,
+    });
+    assert.equal(compactionHeaders["x-codex-beta-features"], "remote_compaction_v2");
+  }
 });
 
 test("codex execute supplies the missing native compaction beta and keeps the trigger last", async () => {
@@ -107,7 +132,7 @@ test("codex execute supplies the missing native compaction beta and keeps the tr
     globalThis.fetch = originalFetch;
   }
 
-  assert.equal(headers["x-codex-beta-features"], CODEX_REMOTE_COMPACTION_V2);
+  assert.equal(headers["x-codex-beta-features"], "remote_compaction_v2");
   assert.ok(Array.isArray(body.input));
   assert.deepEqual(body.input.at(-1), { type: "compaction_trigger" });
 });
