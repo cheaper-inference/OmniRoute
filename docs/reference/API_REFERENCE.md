@@ -992,8 +992,9 @@ link and deletes it after 24 hours. To avoid the upload, send a link on the gene
 
 KIE closed the Quality and Fast tiers of Veo 3.1 on 2026-12-09. Use `kie/veo/veo-3-1-lite`, with or
 without a photo. It takes a `duration` of 4, 6 or 8 seconds, and `resolution`, `enable_translation`
-and `watermark` in `input`. A request that still names `kie/veo/veo-3-1` or
-`kie/veo/veo-3-1-fast` gets a 400 error, and a combo skips that target.
+and `watermark` in `input`. A direct request that still names `kie/veo/veo-3-1` or
+`kie/veo/veo-3-1-fast` gets a 400 error that names the replacement. A video combo moves on to its
+next target, and answers 400 when it has no other.
 
 > **Rerank provider nodes:** `POST /v1/rerank` also routes to OpenAI-compatible provider nodes
 > (oMLX, vLLM, Infinity, TEI behind a gateway, …) addressed as `<node-prefix>/<model>`. Loopback
