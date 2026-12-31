@@ -53,6 +53,8 @@ import { getAllCustomModels } from "@/lib/db/models";
 import { safeResolveProxy } from "@/sse/handlers/chatHelpers";
 import { resolveImageRouteModel } from "@/lib/images/imageRouteModel";
 import { retiredProviderResponse } from "@/app/api/v1/_shared/retiredProvider";
+import { isMinimaxH3 } from "@omniroute/open-sse/handlers/imageGeneration/providers/minimaxH3Request.ts";
+import { serveMinimaxH3 } from "@/lib/images/minimaxH3Route";
 import { preferCodexNativeImageModel } from "@/lib/images/codexNativeImageModel";
 import {
   isMicrosoftDesignerWebProviderRetiredError,
@@ -253,6 +255,17 @@ async function postHandler(request, _context) {
 
   // Parse model to get provider
   let { provider, model: requestedModel } = parseImageModel(body.model);
+  if (isMinimaxH3(provider, requestedModel)) {
+    return serveMinimaxH3({
+      request,
+      provider,
+      model: requestedModel,
+      operation: "generations",
+      body,
+      startTime,
+      scope: { policy, allowedConnections },
+    });
+  }
   let isCustomModel = false;
   let syncedEndpointRoute: LocalSyncedEndpointRoute | null = null;
 
