@@ -85,9 +85,18 @@ const AI_FOOTER_RE =
 /**
  * "Made with <tool>" is attribution only when the tool is the object of the phrase,
  * not when a technical term follows it ("table made with cursor pagination").
+ * Version suffixes ("Made with GPT-4") and decorations — a trailing URL, emoji or
+ * parenthesis — keep the tool as the object, so they still count; only a lowercase
+ * ASCII word continuing the sentence (a common noun, as in prose) clears the match.
+ * Closing quotes or brackets are skipped before that check, so prose that merely
+ * quotes the phrase to discuss it ("Made with Cursor" footers, say) stays clean
+ * while a quoted standalone footer is still attribution. The lookahead-capture
+ * (?=(…))\\1 keeps the tool name atomic: without it the optional version group can
+ * retreat ("GPT-4" → "GPT") to an earlier position where the clearing check no
+ * longer sees the prose continuation, and the mention would be flagged anyway.
  */
 const AI_MADE_WITH_RE =
-  /\bmade\s+with\s+(?:claude(?:\s+code)?|chatgpt|gpt|copilot|codex|gemini|cursor(?:\s+(?:ai|editor|ide))?|devin|aider|windsurf)(?=\s*(?:$|[.,;:!?)\]]))/i;
+  /\bmade\s+with\s+(?=(claude(?:\s+code)?|chatgpt|gpt(?:-?\d+(?:\.\d+)*)?|copilot|codex|gemini|cursor(?:\s+(?:ai|editor|ide))?|devin|aider|windsurf))\1(?!["'”’)\]]*[\s\-–—][a-z])/i;
 
 /** `git commit -v` appends a diff below this scissors line; it is not commit metadata. */
 const GIT_VERBOSE_SCISSORS_RE = /^#?\s*-{24} >8 -{24}$/;
@@ -95,7 +104,18 @@ const GIT_VERBOSE_SCISSORS_RE = /^#?\s*-{24} >8 -{24}$/;
 function stripGitVerboseScissors(text) {
   const lines = text.split(/\r?\n/);
   const scissors = lines.findIndex((line) => GIT_VERBOSE_SCISSORS_RE.test(line.trim()));
-  return scissors === -1 ? text : lines.slice(0, scissors).join("\n");
+  if (scissors === -1) return text;
+  // Strip only what git itself will truncate: in verbose mode git writes the scissors
+  // followed by hint comment lines and the uncommented staged diff. A literal scissors
+  // line typed into `-m` or the editor is RETAINED in the commit (cleanup=whitespace),
+  // so everything below it stays commit metadata and must be scanned.
+  const firstPayload = lines
+    .slice(scissors + 1)
+    .find((line) => line.trim() && !line.trim().startsWith("#"));
+  if (firstPayload && firstPayload.trimStart().startsWith("diff --git ")) {
+    return lines.slice(0, scissors).join("\n");
+  }
+  return text;
 }
 
 /**
