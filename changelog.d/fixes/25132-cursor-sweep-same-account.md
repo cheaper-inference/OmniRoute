@@ -1,0 +1,1 @@
+- **Cursor:** the renewal now takes a newer login from this host only when it belongs to the account of the connection. Before, a connection could get the token of another account. ([#25132](https://github.com/cheaper-inference/OmniRoute/pull/25132))
