@@ -1,0 +1,1 @@
+- **Fallback:** Anthropic's `prompt is too long` answer now starts the move to a sibling model with a larger window, as other overflow wordings do. ([#25139](https://github.com/cheaper-inference/OmniRoute/pull/25139))
