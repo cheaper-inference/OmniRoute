@@ -22,9 +22,10 @@
  * resetAt), the same wallet shape TokenRouter/AgentRouter use. A zero balance is
  * an unfunded wallet, not an auth failure.
  *
- * A browser-ish User-Agent is sent unconditionally as insurance against
- * Cloudflare UA-based blocks (error 1010 — seen live on the sibling host
- * runcomputer.id). Live-probed 2026-12-31: this endpoint currently returns
+ * A browser-shaped Mozilla/5.0 User-Agent (same style as the other usage
+ * fetchers, e.g. cursor.ts / zedHosted.ts) is sent unconditionally as insurance
+ * against Cloudflare UA-based blocks (error 1010 — seen live on the sibling
+ * host runcomputer.id). Live-probed 2026-12-31: this endpoint currently returns
  * the documented 401 JSON envelope for both browser and bare fetcher UAs.
  */
 
@@ -34,7 +35,8 @@ import { type UsageQuota } from "./quota.ts";
 
 const BALANCE_URL = "https://www.runcrate.ai/api/v1/billing/balance";
 const FETCH_TIMEOUT_MS = 10_000;
-const USER_AGENT = "OmniRoute/1.0 (+https://omniroute.online)";
+const USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
 const AUTH_MESSAGE = "Runcrate connected. The API key was rejected — reconnect or rotate the key.";
 const CLOUDFLARE_MESSAGE =
   "Runcrate blocked the request at Cloudflare (error 1010), likely User-Agent based.";

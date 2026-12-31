@@ -96,8 +96,10 @@ describe("Runcrate usage", () => {
     // The balance endpoint is on the infrastructure host, not api.runcrate.ai.
     assert.equal(seen[0].url, "https://www.runcrate.ai/api/v1/billing/balance");
     assert.equal(seen[0].auth, "Bearer rc_live_test");
-    // Browser-ish UA is sent unconditionally (Cloudflare blocks bare fetchers).
-    assert.ok(seen[0].ua && seen[0].ua.includes("OmniRoute/1.0"), String(seen[0].ua));
+    // Browser-shaped UA (Mozilla/5.0, repo precedent) is sent unconditionally
+    // because Cloudflare blocks bare fetchers with error 1010.
+    assert.ok(seen[0].ua?.startsWith("Mozilla/5.0 ("), String(seen[0].ua));
+    assert.ok(seen[0].ua?.includes("Chrome/149.0.0.0"), String(seen[0].ua));
 
     assert.ok(r.quotas?.balance, `expected balance quota, got: ${JSON.stringify(r)}`);
     assert.equal(r.quotas!.balance!.remaining, 42.5);
