@@ -257,20 +257,24 @@ test("#25084 resolveChatCoreTargetFormat routes Foundry GPT-5.6+/GPT-6* to Respo
   }
 });
 
-test("#25084 resolveReasoningTransport treats Azure providers as opaque only on responses input", () => {
+test("#25084 resolveReasoningTransport treats Azure providers as opaque only for Responses targets", () => {
   for (const provider of ["azure-ai", "azure-openai", "azure"]) {
-    assert.equal(resolveReasoningTransport(provider, false, "responses"), "opaque", provider);
-    assert.equal(resolveReasoningTransport(provider, false, "chat"), "plaintext", provider);
+    assert.equal(
+      resolveReasoningTransport(provider, false, FORMATS.OPENAI_RESPONSES),
+      "opaque",
+      provider
+    );
+    assert.equal(resolveReasoningTransport(provider, false, FORMATS.OPENAI), "plaintext", provider);
     assert.equal(resolveReasoningTransport(provider), "plaintext", `${provider} default`);
     assert.equal(
-      resolveReasoningTransport(provider, true, "chat"),
+      resolveReasoningTransport(provider, true, FORMATS.OPENAI),
       "opaque",
       `${provider} preserveEncryptedReasoning`
     );
   }
 });
 
-test("#25084 applyReasoningInputPolicy strips plaintext reasoning on responses and keeps it on chat for Azure", () => {
+test("#25084 applyReasoningInputPolicy strips plaintext reasoning for Responses targets and keeps it for Chat targets on Azure", () => {
   for (const provider of ["azure-ai", "azure-openai"]) {
     const responsesStoreFalse: Record<string, unknown> = {
       store: false,
@@ -295,6 +299,7 @@ test("#25084 applyReasoningInputPolicy strips plaintext reasoning on responses a
 
     applyReasoningInputPolicy(responsesStoreFalse, "responses", {
       provider,
+      targetFormat: FORMATS.OPENAI_RESPONSES,
       onIncompatibleReasoning: "drop",
     });
 
@@ -316,6 +321,7 @@ test("#25084 applyReasoningInputPolicy strips plaintext reasoning on responses a
 
     applyReasoningInputPolicy(responsesWithoutStoreFalse, "responses", {
       provider,
+      targetFormat: FORMATS.OPENAI_RESPONSES,
       onIncompatibleReasoning: "drop",
     });
 
@@ -330,6 +336,31 @@ test("#25084 applyReasoningInputPolicy strips plaintext reasoning on responses a
       );
     }
 
+    const responsesToChatTarget: Record<string, unknown> = {
+      input: [
+        {
+          type: "reasoning",
+          content: [{ type: "reasoning_text", text: "keep for deepseek chat upstream" }],
+          summary: [],
+        },
+      ],
+    };
+
+    applyReasoningInputPolicy(responsesToChatTarget, "responses", {
+      provider,
+      targetFormat: FORMATS.OPENAI,
+      onIncompatibleReasoning: "drop",
+    });
+
+    const keptReasoning = (responsesToChatTarget.input as Array<Record<string, unknown>>).find(
+      (item) => item.type === "reasoning"
+    );
+    assert.deepEqual(
+      keptReasoning?.content,
+      [{ type: "reasoning_text", text: "keep for deepseek chat upstream" }],
+      `${provider} Responses input targeting Chat Completions must preserve plaintext reasoning_text`
+    );
+
     const chatBody: Record<string, unknown> = {
       messages: [
         { role: "user", content: "Solve 2+2" },
@@ -342,7 +373,7 @@ test("#25084 applyReasoningInputPolicy strips plaintext reasoning on responses a
       ],
     };
 
-    applyReasoningInputPolicy(chatBody, "chat", { provider });
+    applyReasoningInputPolicy(chatBody, "chat", { provider, targetFormat: FORMATS.OPENAI });
 
     const assistant = (chatBody.messages as Array<Record<string, unknown>>)[1];
     assert.equal(
@@ -482,4 +513,127 @@ test("#25084 handleChatCore keeps classic Azure URL deployment of gpt-6.3-astra 
     undefined,
     "applyAzureParamRules strips reasoning_effort when tools are present on Chat Completions"
   );
+});
+
+async function invokeAzureAiResponses({
+  model,
+  baseUrl,
+  input,
+  store,
+}: {
+  model: string;
+  baseUrl: string;
+  input: Array<Record<string, unknown>>;
+  store?: boolean;
+}): Promise<CapturedRequest & { result: Awaited<ReturnType<typeof handleChatCore>> }> {
+  const captured: CapturedRequest = { url: null, body: null };
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    captured.url = String(url);
+    captured.body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null;
+    return /\/responses(?:\?|$)/.test(captured.url) ? responsesReply() : chatReply();
+  }) as typeof fetch;
+
+  const body: Record<string, unknown> = {
+    model,
+    input,
+    stream: false,
+    ...(store !== undefined ? { store } : {}),
+  };
+
+  try {
+    const result = await handleChatCore({
+      body,
+      modelInfo: { provider: "azure-ai", model, extendedContext: false },
+      credentials: {
+        ["api" + "Key"]: "test-azure-key",
+        providerSpecificData: { baseUrl },
+      },
+      log: noopLog(),
+      clientRawRequest: {
+        endpoint: "/v1/responses",
+        body,
+        headers: new Headers({ accept: "application/json" }),
+      },
+      connectionId: null,
+      apiKeyInfo: null,
+      userAgent: "unit-test",
+      isCombo: false,
+      comboStrategy: null,
+      onCredentialsRefreshed: null,
+      onRequestSuccess: null,
+    });
+    return { ...captured, result };
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+test("#25084 handleChatCore preserves plaintext reasoning_content for Responses clients targeting Foundry DeepSeek and Kimi", async () => {
+  for (const model of ["DeepSeek-V4.1-Flash-1017", "Kimi-K3.1-Pro"]) {
+    const { url, body, result } = await invokeAzureAiResponses({
+      model,
+      baseUrl: FOUNDRY_URL,
+      input: [
+        { type: "message", role: "user", content: [{ type: "input_text", text: "Check time" }] },
+        {
+          type: "reasoning",
+          content: [{ type: "reasoning_text", text: "Thinking before calling tool." }],
+          summary: [],
+        },
+        { type: "function_call", call_id: "call_1", name: "get_time", arguments: "{}" },
+        { type: "function_call_output", call_id: "call_1", output: "12:00" },
+        {
+          type: "message",
+          role: "user",
+          content: [{ type: "input_text", text: "What did it say?" }],
+        },
+      ],
+    });
+
+    assert.equal(url, `${FOUNDRY_URL}/chat/completions`, `${model} must use /chat/completions`);
+    assert.equal(result.success, true);
+    assert.ok(body);
+    assert.ok(Array.isArray(body.messages));
+    const assistant = (body.messages as Array<Record<string, unknown>>).find(
+      (m) => m.role === "assistant"
+    );
+    assert.equal(
+      assistant?.reasoning_content,
+      "Thinking before calling tool.",
+      `${model} must retain plaintext reasoning_content when called by a Responses client`
+    );
+  }
+});
+
+test("#25084 handleChatCore strips plaintext reasoning_text for Responses clients targeting Foundry gpt-6.3-astra", async () => {
+  const { url, body, result } = await invokeAzureAiResponses({
+    model: "gpt-6.3-astra",
+    baseUrl: FOUNDRY_URL,
+    store: false,
+    input: [
+      { type: "message", role: "user", content: [{ type: "input_text", text: "Check time" }] },
+      {
+        type: "reasoning",
+        content: [{ type: "reasoning_text", text: "Plaintext that /responses rejects" }],
+        summary: [],
+      },
+      {
+        type: "reasoning",
+        encrypted_content: "enc_opaque_blob",
+        summary: [],
+      },
+      { type: "message", role: "user", content: [{ type: "input_text", text: "Continue" }] },
+    ],
+  });
+
+  assert.equal(url, `${FOUNDRY_URL}/responses`);
+  assert.equal(result.success, true);
+  assert.ok(body);
+  assert.ok(Array.isArray(body.input));
+  const reasoningItems = (body.input as Array<Record<string, unknown>>).filter(
+    (item) => item.type === "reasoning"
+  );
+  assert.equal(reasoningItems.length, 1);
+  assert.equal(reasoningItems[0].encrypted_content, "enc_opaque_blob");
+  assert.equal(reasoningItems[0].content, undefined);
 });

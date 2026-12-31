@@ -125,6 +125,25 @@ export function resolveChatCoreTargetFormat(opts: TargetFormatOptions): ChatCore
   return { ...configured, targetFormat: FORMATS.OPENAI_RESPONSES, automaticOpenAIResponses: true };
 }
 
+// Classic Azure endpoints (*.openai.azure.com and *.cognitiveservices.azure.com without /v1)
+// only serve /openai/deployments/<model>/chat/completions, never /responses (#25084).
+function resolveClassicAzureFallbackTargetFormat(
+  provider: string,
+  targetFormat: string,
+  providerSpecificData: unknown
+): string {
+  if (provider !== "azure-ai" || targetFormat !== FORMATS.OPENAI_RESPONSES) {
+    return targetFormat;
+  }
+  const azureBaseUrl =
+    providerSpecificData && typeof providerSpecificData === "object"
+      ? (providerSpecificData as { baseUrl?: unknown }).baseUrl
+      : null;
+  return typeof azureBaseUrl === "string" && detectAzureUrlFormat(azureBaseUrl) === "classic"
+    ? FORMATS.OPENAI
+    : targetFormat;
+}
+
 function resolveConfiguredTargetFormat(opts: TargetFormatOptions) {
   const {
     provider,
@@ -187,20 +206,11 @@ function resolveConfiguredTargetFormat(opts: TargetFormatOptions) {
     targetFormat = FORMATS.OPENAI_RESPONSES;
   }
   if (targetFormat === FORMATS.OPENAI_RESPONSE) targetFormat = FORMATS.OPENAI_RESPONSES;
-  // Classic Azure endpoints (*.openai.azure.com and *.cognitiveservices.azure.com without /v1)
-  // only serve /openai/deployments/<model>/chat/completions, never /responses (#25084).
-  const azureBaseUrl =
-    provider === "azure-ai" && providerSpecificData && typeof providerSpecificData === "object"
-      ? (providerSpecificData as { baseUrl?: unknown }).baseUrl
-      : null;
-  if (
-    provider === "azure-ai" &&
-    targetFormat === FORMATS.OPENAI_RESPONSES &&
-    typeof azureBaseUrl === "string" &&
-    detectAzureUrlFormat(azureBaseUrl) === "classic"
-  ) {
-    targetFormat = FORMATS.OPENAI;
-  }
+  targetFormat = resolveClassicAzureFallbackTargetFormat(
+    provider,
+    targetFormat,
+    providerSpecificData
+  );
   // Kimi Code speaks Responses only when the connection saved that choice; the executor reads the
   // same answer, so the translator and the executor cannot disagree.
   if (

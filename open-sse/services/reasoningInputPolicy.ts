@@ -30,6 +30,7 @@ export interface ReasoningStateInspection {
 
 export interface ReasoningInputPolicyOptions {
   provider?: string | null;
+  targetFormat?: string | null;
   preserveEncryptedReasoning?: boolean;
   preserveWebSearchCalls?: boolean;
   onIncompatibleReasoning?: "reject" | "drop";
@@ -40,10 +41,15 @@ export interface ReasoningInputPolicyResult {
 }
 const AZURE_RESPONSES_OPAQUE_PROVIDERS = new Set(["azure-ai", "azure-openai", "azure"]);
 
+function isResponsesTargetFormat(targetFormat: string | null | undefined): boolean {
+  const normalized = typeof targetFormat === "string" ? targetFormat.trim().toLowerCase() : "";
+  return normalized === "openai-responses" || normalized === "openai-response";
+}
+
 export function resolveReasoningTransport(
   provider: string | null | undefined,
   preserveEncryptedReasoning = false,
-  inputFormat?: ReasoningInputFormat
+  targetFormat?: string | null
 ): ReasoningTransport {
   const normalized = typeof provider === "string" ? provider.trim().toLowerCase() : "";
   const transport = REASONING_TRANSPORTS.get(normalized);
@@ -51,8 +57,9 @@ export function resolveReasoningTransport(
   // #25084: Azure AI Foundry / Azure OpenAI connections serve both OpenAI GPT-5.6+/GPT-6*
   // models on /responses (which reject plaintext reasoning_text content with maxItems: 0) and
   // non-OpenAI models like DeepSeek/Kimi on /chat/completions (which require plaintext
-  // reasoning_content replay). Treat Azure providers as opaque only on Responses input.
-  if (inputFormat === "responses" && AZURE_RESPONSES_OPAQUE_PROVIDERS.has(normalized)) {
+  // reasoning_content replay). Select opaque transport from the upstream target format so
+  // Responses clients targeting Chat Completions models retain plaintext reasoning.
+  if (isResponsesTargetFormat(targetFormat) && AZURE_RESPONSES_OPAQUE_PROVIDERS.has(normalized)) {
     return "opaque";
   }
   // #12128: Generic Responses-protocol endpoints (e.g. openai-compatible-responses-*,
@@ -392,7 +399,7 @@ export function applyReasoningInputPolicy(
   const transport = resolveReasoningTransport(
     options.provider,
     options.preserveEncryptedReasoning,
-    inputFormat
+    options.targetFormat
   );
   const inspection =
     inputFormat === "responses"
