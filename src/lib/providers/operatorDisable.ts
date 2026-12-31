@@ -30,17 +30,22 @@ export const AUTO_DISABLED_AT_KEY = "autoDisabledAt";
 
 /**
  * Set when the permanent-ban auto-disable (autoDisableBannedAccount) switched a
- * connection off, cleared when it is switched back on. A connection carrying it
- * is never retested by the credential-health sweep: probing an account the
- * upstream banned risks escalating the ban. Stamped whether or not the retest
- * flag is on, so turning the flag on later cannot pick up an earlier ban.
+ * connection off, or when the upstream refused the account and the operator's
+ * setting left it switched on (#21725). Cleared when it is switched back on. The
+ * credential-health sweep never retests such a connection: probing an account the
+ * upstream banned risks escalating the ban, and a passing credential test does not
+ * prove that the upstream lifted it. Stamped whether or not the retest flag is on,
+ * so turning the flag on later cannot pick up an earlier ban.
  */
 export const BAN_DISABLED_AT_KEY = "banDisabledAt";
 
 export interface AutomaticDisableMarkerOptions {
   /** Stamp AUTO_DISABLED_AT_KEY on an automatic switch-off (the #16190 retest flag). */
   stampAutomatic?: boolean;
-  /** The switch-off is the permanent-ban auto-disable: stamp BAN_DISABLED_AT_KEY instead. */
+  /**
+   * The write records a permanent ban: stamp BAN_DISABLED_AT_KEY instead, also when it
+   * leaves the switch as it is.
+   */
   permanentBan?: boolean;
 }
 
@@ -79,13 +84,26 @@ export function applyOperatorActivationIntent(
   return psd;
 }
 
+function withoutDisableMarkers(providerSpecificData: unknown): unknown {
+  if (
+    !hasMarker(providerSpecificData, AUTO_DISABLED_AT_KEY) &&
+    !hasMarker(providerSpecificData, BAN_DISABLED_AT_KEY)
+  ) {
+    return providerSpecificData;
+  }
+  const psd = asRecord(providerSpecificData);
+  delete psd[AUTO_DISABLED_AT_KEY];
+  delete psd[BAN_DISABLED_AT_KEY];
+  return psd;
+}
+
 /**
  * Returns the providerSpecificData to persist for an `isActive` write on an
  * existing connection.
  *
  * - Switching it on clears the automatic and permanent-ban markers.
- * - A permanent-ban switch-off (`permanentBan`) stamps BAN_DISABLED_AT_KEY and
- *   drops any automatic marker, so the row is never retested.
+ * - A permanent ban (`permanentBan`), with or without a switch-off, stamps
+ *   BAN_DISABLED_AT_KEY and drops any automatic marker, so the row is never retested.
  * - Any other switch-off of an active connection without the operator marker is
  *   an automatic disable and stamps AUTO_DISABLED_AT_KEY, but only when
  *   `stampAutomatic` is set (the CREDENTIAL_HEALTH_RETEST_AUTO_DISABLED flag).
@@ -100,22 +118,11 @@ export function applyAutomaticDisableMarker(
   now: string = new Date().toISOString(),
   options: AutomaticDisableMarkerOptions = {}
 ): unknown {
-  if (typeof isActive !== "boolean") return providerSpecificData;
+  if (typeof isActive !== "boolean" && !options.permanentBan) return providerSpecificData;
   if (providerSpecificData != null && typeof providerSpecificData !== "object") {
     return providerSpecificData;
   }
-  if (isActive) {
-    if (
-      !hasMarker(providerSpecificData, AUTO_DISABLED_AT_KEY) &&
-      !hasMarker(providerSpecificData, BAN_DISABLED_AT_KEY)
-    ) {
-      return providerSpecificData;
-    }
-    const psd = asRecord(providerSpecificData);
-    delete psd[AUTO_DISABLED_AT_KEY];
-    delete psd[BAN_DISABLED_AT_KEY];
-    return psd;
-  }
+  if (isActive) return withoutDisableMarkers(providerSpecificData);
   if (options.permanentBan) {
     const psd = asRecord(providerSpecificData);
     delete psd[AUTO_DISABLED_AT_KEY];
@@ -142,7 +149,7 @@ export function keepDisableMarkers(existing: unknown, next: unknown): JsonRecord
   return kept;
 }
 
-/** True when the permanent-ban auto-disable switched the connection off. */
+/** True when a permanent ban was recorded and nobody has switched the connection on since. */
 export function isBanDisabled(connection: { providerSpecificData?: unknown }): boolean {
   return hasMarker(connection.providerSpecificData, BAN_DISABLED_AT_KEY);
 }
