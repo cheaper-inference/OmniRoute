@@ -304,6 +304,22 @@ test("a PR opened by a shared account credits the person who wrote it", () => {
   assert.equal(addCredit("- x (#1)", ["keakreleasebot", "ekeane"]), "- x (#1) — thanks @ekeane");
 });
 
+test("an automation account gets no credit, and people in its PRs keep theirs", () => {
+  const rows = [
+    {
+      authorName: "Some Agent",
+      authorEmail: "7+CavoruBot@users.noreply.github.com",
+      prAuthor: "CavoruBot",
+    },
+    { authorName: "CavoruBot", authorEmail: "agent@example.com", prAuthor: "CavoruBot" },
+    { authorName: "Dana", authorEmail: "dana@example.com", prAuthor: "CavoruBot" },
+    { authorName: "diegosouzapw", prAuthor: "CavoruBot" },
+  ];
+  assert.deepEqual(rankAuthors(rows).counts, { Dana: 1, diegosouzapw: 1 });
+  assert.equal(addCredit("- x (#1)", ["CavoruBot"]), "- x (#1)");
+  assert.equal(addCredit("- x (#1)", ["CavoruBot", "alice"]), "- x (#1) — thanks @alice");
+});
+
 // merge-ff (omni-queue) keeps every contributor commit; a squash leaves one per PR.
 const queueRow = (pr: number, authorName: string, prAuthor: string) => ({
   authorName,
