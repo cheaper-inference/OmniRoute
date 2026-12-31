@@ -1,5 +1,6 @@
 import { getBaseUrl, resolveCredential } from "../api.mjs";
 import { t } from "../i18n.mjs";
+import { answerTimeout, MODEL_ANSWER_TIMEOUT_MS } from "../answerTimeout.mjs";
 
 export function registerRepl(program) {
   program
@@ -14,6 +15,7 @@ export function registerRepl(program) {
       const baseUrl = getBaseUrl(globalOpts);
       const apiKey = await resolveCredential({ ...globalOpts, inferenceOnly: true });
       const { runRepl } = await import("../tui/Repl.jsx");
-      await runRepl({ ...opts, baseUrl, apiKey });
+      const timeout = answerTimeout(cmd, MODEL_ANSWER_TIMEOUT_MS);
+      await runRepl({ ...opts, baseUrl, apiKey, timeout });
     });
 }

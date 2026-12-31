@@ -150,6 +150,14 @@ test("OpenAI sanitizer: dots markup in content becomes tool_calls", () => {
   assert.deepEqual(JSON.parse(message.tool_calls[0].function.arguments), { city: "Boston" });
 });
 
+test("OpenAI sanitizer: only line breaks around dots markup leave no content", () => {
+  const clean = sanitizeOpenAIResponse({
+    choices: [{ index: 0, message: { role: "assistant", content: `\n${INVOKE_BLOCK}\n` } }],
+  }) as { choices: Array<{ message: { content: unknown; tool_calls: unknown[] } }> };
+  assert.equal(clean.choices[0].message.content, null);
+  assert.equal(clean.choices[0].message.tool_calls.length, 1);
+});
+
 test("OpenAI sanitizer: dots blocks are scrubbed from reasoning fields", () => {
   const sanitized = sanitizeOpenAIResponse({
     id: "chatcmpl-dots",

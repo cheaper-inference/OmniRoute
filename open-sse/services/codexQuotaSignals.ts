@@ -38,8 +38,11 @@ const finiteNumber = z.preprocess(
 const percentage = finiteNumber.pipe(z.number().min(0).max(100));
 const duration = finiteNumber.pipe(z.number().int().positive().max(MAX_WINDOW_SECONDS));
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
 function record(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
 }
 function read(value: JsonRecord, snake: string, camel: string): unknown {
   return value[snake] ?? value[camel];
@@ -189,7 +192,8 @@ export function parseCodexUsageSignal(
     return signal(read(data, "rate_limit", "rateLimit"), scope, "codex", "usage", now);
   const additional = read(data, "additional_rate_limits", "additionalRateLimits");
   if (!Array.isArray(additional)) return null;
-  for (const value of additional) {
+  const meters: unknown[] = additional;
+  for (const value of meters) {
     const entry = record(value);
     const descriptors = [
       "limit_id",

@@ -19,27 +19,18 @@ export function getNotionToken(): string | null {
   }
 }
 
+/** Replaces the stored token. Throws when the write fails, so nobody reports it as saved. */
 export function setNotionToken(token: string): void {
-  try {
-    const db = getDbInstance();
-    db.prepare(
-      "INSERT OR IGNORE INTO key_value (namespace, key, value) VALUES (?, ?, ?)"
-    ).run(NOTION_NAMESPACE, NOTION_TOKEN_KEY, JSON.stringify(token));
-  } catch {
-    // Non-fatal — token still works in-memory if persistence fails.
-  }
+  getDbInstance()
+    .prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)")
+    .run(NOTION_NAMESPACE, NOTION_TOKEN_KEY, JSON.stringify(token));
 }
 
+/** Throws when the delete fails, so nobody reports it as removed. */
 export function clearNotionToken(): void {
-  try {
-    const db = getDbInstance();
-    db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?").run(
-      NOTION_NAMESPACE,
-      NOTION_TOKEN_KEY
-    );
-  } catch {
-    // Non-fatal.
-  }
+  getDbInstance()
+    .prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?")
+    .run(NOTION_NAMESPACE, NOTION_TOKEN_KEY);
 }
 
 export function getNotionConfig(): { token: string | null; connected: boolean } {

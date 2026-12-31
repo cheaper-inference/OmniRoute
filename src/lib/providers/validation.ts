@@ -360,6 +360,7 @@ async function dispatchProviderValidation({
     vidu: validateViduProvider,
     varosity: validateVarosityProvider,
     laya: validateLayaProvider,
+    "coze-cn": validateOcrWithoutKeyProbe,
     "fastgpt-cloud": validateOcrWithoutKeyProbe,
     iask: validateIaskProvider,
     akashml: validateAkashmlProvider,
@@ -439,8 +440,12 @@ async function dispatchProviderValidation({
       validateImageProviderApiKey({ provider: "stability-ai", apiKey, providerSpecificData }),
     "black-forest-labs": ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "black-forest-labs", apiKey, providerSpecificData }),
+    pixelrouter: ({ apiKey }: { apiKey: string }) =>
+      validateImageProviderApiKey({ provider: "pixelrouter", apiKey }),
     wavespeed: ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "wavespeed", apiKey, providerSpecificData }),
+    imagineart: ({ apiKey, providerSpecificData }: any) =>
+      validateImageProviderApiKey({ provider: "imagineart", apiKey, providerSpecificData }),
     recraft: ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "recraft", apiKey, providerSpecificData }),
     topaz: ({ apiKey, providerSpecificData }: any) =>

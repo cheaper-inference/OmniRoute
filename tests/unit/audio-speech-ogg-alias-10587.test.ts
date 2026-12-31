@@ -1,9 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { normalizeSpeechResponseFormat, handleAudioSpeech } = await import(
-  "../../open-sse/handlers/audioSpeech.ts"
-);
+const { normalizeSpeechResponseFormat, handleAudioSpeech } =
+  await import("../../open-sse/handlers/audioSpeech.ts");
 
 test("normalizeSpeechResponseFormat aliases ogg to opus (#10587)", () => {
   assert.equal(normalizeSpeechResponseFormat("ogg"), "opus");
@@ -15,8 +14,8 @@ test("normalizeSpeechResponseFormat aliases ogg to opus (#10587)", () => {
 
 test("OpenAI-compat speech path remaps ogg to opus before upstream", async () => {
   const originalFetch = globalThis.fetch;
-  let captured;
-  globalThis.fetch = async (_url, options = {}) => {
+  let captured: unknown;
+  globalThis.fetch = async (_url: Parameters<typeof fetch>[0], options: RequestInit = {}) => {
     captured = JSON.parse(String(options.body || "{}"));
     return new Response(new Uint8Array([1, 2, 3]), {
       status: 200,
@@ -34,6 +33,9 @@ test("OpenAI-compat speech path remaps ogg to opus before upstream", async () =>
       credentials: { apiKey: "openai-key" },
     });
     assert.equal(response.status, 200);
+    assert.ok(captured && typeof captured === "object");
+    assert.ok("response_format" in captured);
+    assert.ok("model" in captured);
     assert.equal(captured.response_format, "opus");
     assert.equal(captured.model, "tts-1");
   } finally {

@@ -6,16 +6,16 @@ const { createSseHeartbeatTransform, HEARTBEAT_SHAPES, shapeForClientFormat } =
 
 const STREAM_TS_STRIP_RE = /^event:\s*keepalive\b/i;
 
-function decodeChunk(value) {
+function decodeChunk(value: string | Uint8Array | undefined) {
   return typeof value === "string" ? value : new TextDecoder().decode(value);
 }
 
-async function readWithTimeout(reader, timeoutMs = 250) {
+async function readWithTimeout(reader: ReadableStreamDefaultReader<Uint8Array>, timeoutMs = 250) {
   let timeout;
   try {
     return await Promise.race([
       reader.read(),
-      new Promise((_, reject) => {
+      new Promise<never>((_, reject) => {
         timeout = setTimeout(
           () => reject(new Error("Timed out waiting for SSE heartbeat")),
           timeoutMs

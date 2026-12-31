@@ -26,6 +26,29 @@ export type PostTranslationCompressionState<TBody> = {
   compressionAnalyticsWritePromise: Promise<void> | null;
 };
 
+function prepareCompressionInput(source: Record<string, unknown>) {
+  const transientFields = new Map<string, unknown>();
+  // Tool-name ledgers (_namespaceToolIdentityMap #9780, _toolNameMap) are attached
+  // NON-enumerable so they never reach the JSON wire body — the spread below copies
+  // enumerable keys only, so both the compressor input and the restore loop miss
+  // them. Collect them here by name and re-attach them non-enumerably after the
+  // transform, or a successful compression silently drops tool-name restore.
+  const sideChannels = Object.getOwnPropertyNames(source).filter(
+    (key) => key.startsWith("_") && source[key] instanceof Map
+  );
+  const postInput = { ...source };
+  for (const [key, value] of Object.entries(postInput)) {
+    // Translators keep response-side aliases in Maps under private keys. They
+    // are not JSON request fields and would otherwise be stringified to `{}`
+    // by the OmniGlyph library wrapper; restore them after the wire transform.
+    if (key.startsWith("_") && value instanceof Map) {
+      transientFields.set(key, value);
+      delete postInput[key];
+    }
+  }
+  return { postInput, sideChannels, transientFields };
+}
+
 export async function applyPostTranslationCompression<TBody>(
   state: PostTranslationCompressionState<TBody>,
   {
@@ -50,26 +73,8 @@ export async function applyPostTranslationCompression<TBody>(
     log?: LoggerLike;
   }
 ): Promise<void> {
-  const transientFields = new Map<string, unknown>();
   const source = state.translatedBody as Record<string, unknown>;
-  // Tool-name ledgers (_namespaceToolIdentityMap #9780, _toolNameMap) are attached
-  // NON-enumerable so they never reach the JSON wire body — the spread below copies
-  // enumerable keys only, so both the compressor input and the restore loop miss
-  // them. Collect them here by name and re-attach them non-enumerably after the
-  // transform, or a successful compression silently drops tool-name restore.
-  const sideChannels = Object.getOwnPropertyNames(source).filter(
-    (key) => key.startsWith("_") && source[key] instanceof Map
-  );
-  const postInput = { ...source };
-  for (const [key, value] of Object.entries(postInput)) {
-    // Translators keep response-side aliases in Maps under private keys. They
-    // are not JSON request fields and would otherwise be stringified to `{}`
-    // by the OmniGlyph library wrapper; restore them after the wire transform.
-    if (key.startsWith("_") && value instanceof Map) {
-      transientFields.set(key, value);
-      delete postInput[key];
-    }
-  }
+  const { postInput, sideChannels, transientFields } = prepareCompressionInput(source);
   try {
     const [{ formatCompressionAnnotation }, { trackCompressionStats }] = await Promise.all([
       import("../../services/compression/strategySelector.ts"),

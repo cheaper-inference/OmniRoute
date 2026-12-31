@@ -462,7 +462,7 @@ function createClient(config: OtlpHttpConfig) {
           ok: true,
           detail: `OTLP/HTTP status ${status}`,
         };
-      } catch (error) {
+      } catch (error: unknown) {
         // post() emits only exporter-owned messages, never collector response text.
         return { ok: false, detail: safeExportError(error) };
       }

@@ -16,11 +16,18 @@ export type FalReceipt = {
 };
 export type FalSubmission = FalReceipt & { draft?: FalDraft };
 
+function isList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !isList(value);
+}
+
 export function parseFalEditor(text: string): { value: FalInput; valid: true } | { valid: false } {
   try {
     const value: unknown = JSON.parse(text);
-    if (value && typeof value === "object" && !Array.isArray(value))
-      return { valid: true, value: value as FalInput };
+    if (isRecord(value)) return { valid: true, value };
   } catch {
     // Keep the original editor text available for correction.
   }
@@ -28,8 +35,8 @@ export function parseFalEditor(text: string): { value: FalInput; valid: true } |
 }
 
 function stable(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
-  if (value && typeof value === "object")
+  if (isList(value)) return `[${value.map(stable).join(",")}]`;
+  if (isRecord(value))
     return `{${Object.entries(value)
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([k, v]) => `${JSON.stringify(k)}:${stable(v)}`)
@@ -60,10 +67,10 @@ export function subscribeFalReceipts(listener: () => void) {
 export function readFalReceipts(snapshot = falReceiptSnapshot()): FalReceipt[] {
   try {
     const value: unknown = JSON.parse(snapshot);
-    if (!Array.isArray(value)) return [];
+    if (!isList(value)) return [];
     return value.filter(
       (r): r is FalReceipt =>
-        r &&
+        isRecord(r) &&
         typeof r.key === "string" &&
         typeof r.fingerprint === "string" &&
         typeof r.endpoint === "string" &&

@@ -1,5 +1,17 @@
 import type { RegistryEntry } from "../../shared.ts";
 
+function claude128kOutputCapabilities() {
+  return {
+    toolCalling: true,
+    supportsReasoning: true,
+    supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
+    supportsXHighEffort: true,
+    supportsVision: true,
+    contextLength: 1000000,
+    maxOutputTokens: 128000,
+  };
+}
+
 export const bedrockProvider: RegistryEntry = {
   id: "bedrock",
   alias: "bedrock",
@@ -12,36 +24,18 @@ export const bedrockProvider: RegistryEntry = {
     {
       id: "anthropic.claude-fable-5-2",
       name: "Claude Fable 5.2 (Bedrock)",
-      toolCalling: true,
-      supportsReasoning: true,
-      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
-      supportsXHighEffort: true,
-      supportsVision: true,
-      contextLength: 1000000,
-      maxOutputTokens: 128000,
+      ...claude128kOutputCapabilities(),
       unsupportedParams: ["temperature", "top_p", "top_k"],
     },
     {
       id: "anthropic.claude-fable-5-1",
       name: "Claude Fable 5.1 (Bedrock)",
-      toolCalling: true,
-      supportsReasoning: true,
-      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
-      supportsXHighEffort: true,
-      supportsVision: true,
-      contextLength: 1000000,
-      maxOutputTokens: 128000,
+      ...claude128kOutputCapabilities(),
     },
     {
       id: "anthropic.claude-opus-5-5",
       name: "Claude Opus 5.5 (Bedrock)",
-      toolCalling: true,
-      supportsReasoning: true,
-      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
-      supportsXHighEffort: true,
-      supportsVision: true,
-      contextLength: 1000000,
-      maxOutputTokens: 128000,
+      ...claude128kOutputCapabilities(),
       unsupportedParams: ["temperature", "top_p", "top_k"],
     },
     {

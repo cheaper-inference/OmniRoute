@@ -61,7 +61,8 @@ import {
   type CostRange,
 } from "./costExplorerParams";
 import { ApiKeyUsageLimitCard } from "./components/ApiKeyUsageLimitCard";
-import { TopListCard, createCurrencyFormatter } from "./components/TopListCard";
+import { createCurrencyFormatter } from "./createCurrencyFormatter";
+import { TopListCard } from "./components/TopListCard";
 import { useApiKeyUsageLimits } from "./useApiKeyUsageLimits";
 
 interface UsageAnalyticsSummary {

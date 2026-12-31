@@ -1,3 +1,4 @@
+import { isMinimaxSpentWindow, MINIMAX_API_PROVIDERS } from "../services/quotaTextCooldowns.ts";
 import { parseDetailedRetryHintFromJsonBody } from "../services/retryAfterJson.ts";
 import { readErrorBodyText } from "../utils/error.ts";
 
@@ -40,13 +41,20 @@ export async function readRateLimitRetryHintMs(response: Response): Promise<numb
 }
 
 /**
- * True when a 429 tells us to wait longer than the intra-URL retry window, so
- * the same-account retry should be skipped and the response handed back to the
- * caller (account rotation / model lockout honors the hint from there).
+ * True when a 429 tells us to wait longer than the intra-URL retry window, or names a
+ * spent plan window, so the same-account retry should be skipped and the response handed
+ * back to the caller (account rotation / model lockout honors the hint from there).
  */
-export async function shouldSkipIntraRetryFor429(response: Response): Promise<boolean> {
+export async function shouldSkipIntraRetryFor429(
+  response: Response,
+  provider?: string | null
+): Promise<boolean> {
   const hintMs = await readRateLimitRetryHintMs(response);
-  return hintMs !== null && hintMs > INTRA_RETRY_MAX_HINT_MS;
+  if (hintMs !== null) return hintMs > INTRA_RETRY_MAX_HINT_MS;
+  // Only for MiniMax: a second read of a stalled body would delay every other provider.
+  if (!MINIMAX_API_PROVIDERS.has(provider ?? "")) return false;
+  const text = await readErrorBodyText(response.clone()).catch(() => "");
+  return isMinimaxSpentWindow(provider, text);
 }
 
 /**

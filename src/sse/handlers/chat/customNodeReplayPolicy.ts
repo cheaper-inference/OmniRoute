@@ -22,7 +22,8 @@
  * | 5xx other than 504 with an upstream error body or headers,       | yes (normal)      |
  * |   including 522/524 with an error body or a non-streaming answer |                   |
  * | connect/DNS failure before any byte was sent (ECONNREFUSED,      | yes (normal)      |
- * |   ENOTFOUND, EAI_AGAIN, ENETUNREACH, UND_ERR_CONNECT_TIMEOUT)    |                   |
+ * |   ENOTFOUND, EAI_AGAIN, ENETUNREACH, EHOSTUNREACH,               |                   |
+ * |   UND_ERR_CONNECT_TIMEOUT)                                     |                   |
  * | 5xx answered by the node with no usable answer (empty body), or  | next key / target |
  * |   a connection dropped before any response arrived               | (same connection  |
  * |                                                                  |  never replayed)  |
@@ -48,12 +49,13 @@ const CUSTOM_OPENAI_COMPATIBLE_PREFIX = "openai-compatible-";
 // formatProviderError renders a transport failure as "... (cause: <CODE>: ...)"; the
 // streaming leg keeps only that message, not the original error object.
 const PRE_SEND_CAUSE_PATTERN =
-  /\(cause: (?:ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ENETUNREACH|UND_ERR_CONNECT_TIMEOUT)\b/;
+  /\(cause: (?:ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|UND_ERR_CONNECT_TIMEOUT)\b/;
 const PRE_SEND_ERROR_CODES = new Set([
   "ECONNREFUSED",
   "ENOTFOUND",
   "EAI_AGAIN",
   "ENETUNREACH",
+  "EHOSTUNREACH",
   "UND_ERR_CONNECT_TIMEOUT",
 ]);
 

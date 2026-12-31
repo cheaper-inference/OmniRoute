@@ -22,6 +22,8 @@ export interface RequestContext {
   reselectPoolMember?: () => Promise<unknown>;
   /** Set once the free-tier egress probe ran for this request (one probe per request). */
   freeTierEgressProbed?: boolean;
+  /** The client itself is OpenCode, by the User-Agent it sent. */
+  callerIsOpencode?: boolean;
 }
 
 const store = new AsyncLocalStorage<RequestContext>();

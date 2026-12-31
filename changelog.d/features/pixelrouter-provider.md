@@ -1,0 +1,1 @@
+- **feat(providers):** add optional Pixel Router image and video generation with Auto model selection, per-output USD caps and sandbox samples. A combo moves on when Pixel Router refuses a request or confirms a failed job, and stops when a paid job may already be running ([#23354](https://github.com/cheaper-inference/OmniRoute/pull/23354)) — thanks @blovett80

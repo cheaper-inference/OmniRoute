@@ -69,7 +69,7 @@ describe("estimateCompressionTokens", () => {
         },
       ],
     };
-    const before = JSON.parse(JSON.stringify(body));
+    const before = structuredClone(body);
     const estimate = estimateCompressionTokens(body);
     assert.ok(estimate > 0);
     assert.deepEqual(body, before, "input body must stay untouched");

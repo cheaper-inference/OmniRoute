@@ -31,13 +31,24 @@ function insertUsage(
   provider: string,
   tokensIn: number,
   tokensOut: number,
-  timestamp: string
+  timestamp: string,
+  breakdown: { cacheRead?: number; cacheCreation?: number; reasoning?: number } = {}
 ) {
   const db = core.getDbInstance();
   db.prepare(
-    `INSERT INTO usage_history (provider, connection_id, tokens_input, tokens_output, timestamp)
-     VALUES (?, ?, ?, ?, ?)`
-  ).run(provider, connectionId, tokensIn, tokensOut, timestamp);
+    `INSERT INTO usage_history (provider, connection_id, tokens_input, tokens_output,
+       tokens_cache_read, tokens_cache_creation, tokens_reasoning, timestamp)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    provider,
+    connectionId,
+    tokensIn,
+    tokensOut,
+    breakdown.cacheRead ?? 0,
+    breakdown.cacheCreation ?? 0,
+    breakdown.reasoning ?? 0,
+    timestamp
+  );
 }
 
 describe("xiaomi-mimo self-tracked quota", () => {
@@ -75,6 +86,37 @@ describe("xiaomi-mimo self-tracked quota", () => {
 
   it("returns 0 for an unknown connection (fail-open, no bleed)", () => {
     assert.equal(getMonthlyProviderTokensForConnection("xiaomi-mimo", "conn-none"), 0);
+  });
+
+  it("counts cached and reasoning tokens once, as part of input and output", () => {
+    const now = new Date().toISOString();
+    insertUsage("conn-cache", "xiaomi-mimo", 500, 200, now, {
+      cacheRead: 300,
+      cacheCreation: 100,
+      reasoning: 40,
+    });
+    assert.equal(getMonthlyProviderTokensForConnection("xiaomi-mimo", "conn-cache"), 700);
+  });
+
+  it("adds reasoning a provider reports apart from output, request by request", () => {
+    const now = new Date().toISOString();
+    // 40 reasoning tokens cannot be part of 4 output tokens.
+    insertUsage("conn-apart", "xiaomi-mimo", 100, 4, now, { reasoning: 40 });
+    insertUsage("conn-apart", "xiaomi-mimo", 100, 60, now, { reasoning: 50 });
+    assert.equal(getMonthlyProviderTokensForConnection("xiaomi-mimo", "conn-apart"), 304);
+  });
+
+  it("a month of cached traffic at half the plan is not shown as exhausted", async () => {
+    // 21,000 requests of 100k input (95k from cache) and 1k output (400 reasoning).
+    insertUsage("conn-half", "xiaomi-mimo", 2_100_000_000, 21_000_000, new Date().toISOString(), {
+      cacheRead: 1_995_000_000,
+      reasoning: 8_400_000,
+    });
+    const r = (await getXiaomiMimoUsage("conn-half")) as {
+      quotas?: { monthly?: { used: number; remainingPercentage?: number } };
+    };
+    assert.equal(r.quotas?.monthly?.used, 2_121_000_000);
+    assert.equal(Math.round(r.quotas?.monthly?.remainingPercentage ?? 0), 48);
   });
 
   it("getXiaomiMimoUsage returns a monthly quota against the 4.1B limit", async () => {

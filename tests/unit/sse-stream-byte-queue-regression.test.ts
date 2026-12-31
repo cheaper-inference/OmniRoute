@@ -22,3 +22,20 @@ test("SSE queue strategies pair applies the same byte budget to both sides", () 
   }
   assert.notEqual(writable, readable);
 });
+
+test("SSE backpressure counts only the queued views of a shared buffer", async () => {
+  const bytes = new Uint8Array(32);
+  const [, readable] = createByteLengthQueueStrategies(8);
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      start(controller) {
+        controller.enqueue(bytes.subarray(4, 7));
+        assert.equal(controller.desiredSize, 5);
+        controller.enqueue(bytes.subarray(7, 12));
+        assert.equal(controller.desiredSize, 0);
+      },
+    },
+    readable
+  );
+  await stream.cancel();
+});
