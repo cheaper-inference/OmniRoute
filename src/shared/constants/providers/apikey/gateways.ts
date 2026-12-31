@@ -873,6 +873,19 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an API key at https://platform.hopscotchlabs.ai/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.hopscotchlabs.ai/v1. Model ids are provider/model, for example z-ai/glm-5.3.",
   },
+  builditomi: {
+    id: "builditomi",
+    serviceKinds: ["llm"],
+    alias: "builditomi",
+    name: "BuildItOmi",
+    icon: "router",
+    color: "#2563EB",
+    textIcon: "BI",
+    passthroughModels: true,
+    website: "https://arka.builditomi.com",
+    apiHint:
+      "Create an API key at https://arka.builditomi.com/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.builditomi.com/v1 (model arka-1.3-max).",
+  },
   popnow: {
     id: "popnow",
     serviceKinds: ["llm"],

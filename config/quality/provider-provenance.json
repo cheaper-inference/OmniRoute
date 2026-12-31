@@ -2426,6 +2426,14 @@
       "sourceUrl": "https://nodehelix.io/api/v1/openapi.json",
       "checkedAt": "2026-12-19",
       "checkedExcerpt": "Public surface of the NodeHelix AI Gateway. Chat follows the OpenAI Chat Completions format, so OpenAI client libraries work by changing the base URL and the API key."
+    },
+    {
+      "providerId": "builditomi",
+      "addedOn": "2027-01-01",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://arka.builditomi.com/docs",
+      "checkedAt": "2027-01-01",
+      "checkedExcerpt": "Arka 1.3 Max, made by BuildItOmi, through a chat-completions API: model arka-1.3-max at https://api.builditomi.com/v1"
     }
   ],
   "contributorPending": [
@@ -16041,6 +16049,87 @@
           "source": "official-doc",
           "sourceUrl": "https://nodehelix.io/pricing.json",
           "checkedAt": "2026-12-19"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "builditomi": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://builditomi.com/terms",
+          "checkedAt": "2027-01-01"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://arka.builditomi.com/docs",
+          "checkedAt": "2027-01-01"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.builditomi.com/v1/models",
+          "checkedAt": "2027-01-01"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://arka.builditomi.com/docs",
+          "checkedAt": "2027-01-01"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "arka-1.3-max",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.builditomi.com/v1/models",
+          "checkedAt": "2027-01-01"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "arka-1.3-max",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://arka.builditomi.com/docs",
+          "checkedAt": "2027-01-01"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "arka-1.3-max",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://arka.builditomi.com/docs",
+          "checkedAt": "2027-01-01"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "arka-1.3-max",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://arka.builditomi.com/docs",
+          "checkedAt": "2027-01-01"
         }
       ],
       "historicalGaps": []

@@ -1426,6 +1426,29 @@
       "stream": "https://api.bluesminds.com/v1/chat/completions"
     }
   },
+  "builditomi": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.builditomi.com/v1/chat/completions",
+      "stream": "https://api.builditomi.com/v1/chat/completions"
+    }
+  },
   "byteplus": {
     "format": "openai",
     "headers": {
