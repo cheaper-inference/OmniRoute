@@ -55,7 +55,7 @@ for (const [name, message] of [
 
     const lock = getModelLockoutInfo("alibaba", String(conn.id), "qwen3-max");
     const rest = lock?.remainingMs ?? 0;
-    assert.ok(rest <= 70_000, `model rests ${rest} ms (${lock?.reason})`);
+    assert.ok(rest > 0 && rest <= 70_000, `model rests ${rest} ms (${lock?.reason})`);
     assert.equal(isAccountQuotaExhausted(String(conn.id)), false, "no quota park on the account");
   });
 }

@@ -2575,7 +2575,10 @@ export function checkFallbackError(
   if (status === HTTP_STATUS.RATE_LIMITED && isTypedAccountCap(structuredError, provider, errorStr))
     return typedAccountCapResult();
   const isRateLimitStatus = status === HTTP_STATUS.RATE_LIMITED;
-  const preserveQuota429 = shouldPreserveQuotaSignals(provider, errorText);
+  // The DashScope throttle takes the plain 429 path below, where the operator's error rules apply.
+  const preserveQuota429 =
+    shouldPreserveQuotaSignals(provider, errorText) &&
+    !isDashScopeTokenThrottle(provider, errorStr, structuredError?.code);
   const shouldUseQuotaSignal = !isRateLimitStatus || preserveQuota429;
 
   // Check error message FIRST - specific patterns take priority over status codes
@@ -2690,9 +2693,6 @@ export function checkFallbackError(
         quotaResetHintMs: cooldownMs,
       };
     }
-
-    if (status === 429 && isDashScopeTokenThrottle(provider, errorStr, structuredError?.code))
-      return buildRetryableFallback(RateLimitReason.RATE_LIMIT_EXCEEDED);
 
     // Gemini-specific check — MUST run before isCreditsExhausted/
     // isDailyQuotaExhausted/the generic text classifier below: Gemini's free-

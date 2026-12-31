@@ -127,8 +127,16 @@ export function isFreeQuotaExhausted403(
 
 // DashScope words its per-minute token throttle like a billing error:
 // https://www.alibabacloud.com/help/en/model-studio/error-code
-const DASHSCOPE_PROVIDERS = new Set(["alibaba", "qwen-cloud"]);
-const DASHSCOPE_TOKEN_LIMIT_LINK = /exceeded your current quota[\s\S]*error-code#token-limit/i;
+const DASHSCOPE_PROVIDERS = new Set(["alibaba", "alibaba-cn", "qwen-cloud"]);
+const DASHSCOPE_THROTTLE_TEXT = /exceeded your current quota|allocated quota exceeded/i;
+// A spent free quota has the same code, and a spent Coding Plan window is worded alike: not throttles.
+const DASHSCOPE_SPENT_ALLOWANCE = /\b(?:free|hour|week|month) allocated quota exceeded/i;
+
+/** The throttle sentence with the token limit link after it. Two searches keep it linear. */
+function hasDashScopeTokenLimitLink(text: string): boolean {
+  const at = text.search(/exceeded your current quota/i);
+  return at >= 0 && /error-code#token-limit/i.test(text.slice(at));
+}
 
 /** A 429 throttle that opens again within the minute. It is not spent credit. */
 export function isDashScopeTokenThrottle(
@@ -137,12 +145,12 @@ export function isDashScopeTokenThrottle(
   code?: unknown
 ): boolean {
   const text = `${String(code ?? "")} ${errorText}`;
-  if (/Throttling\.AllocationQuota/i.test(text) || DASHSCOPE_TOKEN_LIMIT_LINK.test(text))
-    return true;
+  if (DASHSCOPE_SPENT_ALLOWANCE.test(text)) return false;
+  if (/Throttling\.AllocationQuota/i.test(text) || hasDashScopeTokenLimitLink(text)) return true;
   // Plan products (coding plan, token plan) bill in windows, so the code alone says nothing there.
   return (
     DASHSCOPE_PROVIDERS.has(provider || "") &&
     /\binsufficient_quota\b/.test(text) &&
-    /exceeded your current quota/i.test(text)
+    DASHSCOPE_THROTTLE_TEXT.test(text)
   );
 }
