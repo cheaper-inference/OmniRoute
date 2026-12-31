@@ -43,13 +43,13 @@ function readResetAt(value: unknown): string | null {
 }
 
 function readTokenPass(data: Record<string, unknown>): TokenPassRead {
-  if (!Object.prototype.hasOwnProperty.call(data, "token_pass") || data.token_pass === null) {
+  if (!Object.hasOwn(data, "token_pass") || data.token_pass === null) {
     return { remaining: null, resetAt: null, unknown: false };
   }
   const pass = toRecord(data.token_pass);
   if (!Object.keys(pass).length) return { remaining: null, resetAt: null, unknown: true };
   const resetAt = readResetAt(pass.resets_at);
-  if (!Object.prototype.hasOwnProperty.call(pass, "remaining") || pass.remaining === null) {
+  if (!Object.hasOwn(pass, "remaining") || pass.remaining === null) {
     return { remaining: null, resetAt, unknown: true };
   }
   const remaining = parseUsd(pass.remaining);
@@ -141,7 +141,7 @@ export async function getVercelAiGatewayUsage(apiKey: string) {
       return { message: `Vercel AI Gateway credits API error (${response.status})` };
     }
     return shapeCredits(data, response.status);
-  } catch (error) {
+  } catch (error: unknown) {
     return {
       message: `Vercel AI Gateway error: ${sanitizeErrorMessage(
         error instanceof Error ? error.message : String(error)
