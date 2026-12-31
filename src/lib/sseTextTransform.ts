@@ -23,6 +23,15 @@ const FIXED_CATEGORY_MAP: Record<string, FieldCategory> = {
   partial_json: "partialJson",
 };
 
+// A chunk carries the refusal of the model next to its `content`. It is text for the reader, but
+// it leaves in its own field. Under any other parent (a tool argument) the name means other data.
+const REFUSAL_PARENTS = new Set(["delta", "message"]);
+
+function fixedCategory(key: string, parentKey: string): FieldCategory | undefined {
+  if (key === "refusal" && REFUSAL_PARENTS.has(parentKey)) return "refusal";
+  return FIXED_CATEGORY_MAP[key];
+}
+
 // System/protocol metadata keys that must never be routed through the PII processor or
 // buffer, no matter which JSON shape they appear in. Shared by the real-time sanitizeObject
 // pass (below) and streamingPiiTransform.ts's onFlush generic-fallback branch — the two
@@ -283,8 +292,9 @@ export function classifyField(
   parentKey = "",
   location: EnvelopeLocation = "payload"
 ): FieldCategory | null {
-  if (FIXED_CATEGORY_MAP[key]) {
-    return FIXED_CATEGORY_MAP[key];
+  const fixed = fixedCategory(key, parentKey);
+  if (fixed) {
+    return fixed;
   }
   if (
     parentKey === "reasoning_details" &&

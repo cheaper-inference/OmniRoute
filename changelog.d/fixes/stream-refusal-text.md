@@ -1,0 +1,1 @@
+- **fix(sse):** with the reversible value vault on, a refusal in a Chat Completions stream now shows the original values instead of placeholders.

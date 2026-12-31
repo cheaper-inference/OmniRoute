@@ -355,6 +355,7 @@ function createChoiceBufferStore(maxBufferedChoices: number): ChoiceBufferStore 
       content: "",
       reasoning: "",
       reasoning_content: "",
+      refusal: "",
       toolArgs: "",
       partialJson: "",
     };
@@ -370,6 +371,7 @@ function createChoiceBufferStore(maxBufferedChoices: number): ChoiceBufferStore 
         buf.content = "";
         buf.reasoning = "";
         buf.reasoning_content = "";
+        buf.refusal = "";
         buf.toolArgs = "";
         buf.partialJson = "";
       }

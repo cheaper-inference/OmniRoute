@@ -119,6 +119,7 @@ function emptyTextBuffers(): TextBuffers {
     content: "",
     reasoning: "",
     reasoning_content: "",
+    refusal: "",
     toolArgs: "",
     partialJson: "",
   };
@@ -437,6 +438,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
       buffers.content = "";
       buffers.reasoning = "";
       buffers.reasoning_content = "";
+      buffers.refusal = "";
       buffers.toolArgs = "";
       buffers.partialJson = "";
     }
