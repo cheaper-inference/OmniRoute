@@ -319,8 +319,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 277,
-    "ciRuns": 280,
+    "batchSeq": 278,
+    "ciRuns": 281,
     "landedPrs": 1201,
     "landedBatches": 238,
     "redBatches": 33,
@@ -328,17 +328,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T14:03:36.936Z",
-      "type": "checks-green",
-      "batchId": "b226",
-      "prs": [
-        24338,
-        20236
-      ],
-      "sha": "5c644286fbacc309903386ba407275822be77dde",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52765708133"
-    },
     {
       "at": "2026-12-30T14:04:12.794Z",
       "type": "land-blessed",
@@ -3695,9 +3684,25 @@
       ],
       "sha": "250d8fbfe5f6977e5c340bf762c33fdcd59bda79",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52922799317"
+    },
+    {
+      "at": "2026-12-31T07:31:18.016Z",
+      "type": "batch-started",
+      "batchId": "b278",
+      "prs": [
+        24836
+      ],
+      "sha": "0f0a2ce49f58bc5bef13fbdafc3ea7e50e636fcc",
+      "detail": "1 PR(s) on 76e0269867df; window 12; stacked on b277, compared with 8ef4e292d8ae",
+      "labeledAt": {
+        "24836": "2026-12-31T07:29:43Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52923807946"
     }
   ],
-  "updatedAt": "2026-12-31T07:24:17.071Z",
+  "updatedAt": "2026-12-31T07:31:19.732Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3708,5 +3713,252 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T07:24:05.519Z"
+  "lastFullReadAt": "2026-12-31T07:30:24.329Z",
+  "stack": [
+    {
+      "batchId": "b278",
+      "candidateRef": "omni-queue/release-v3.8.57/b278-0f0a2ce49f58",
+      "candidateSha": "0f0a2ce49f58bc5bef13fbdafc3ea7e50e636fcc",
+      "baseSha": "76e0269867df12ff372a7c7a475d40f92d1b5e1d",
+      "compareSha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
+      "treeSha": "8fdafda7aaf433ab8608d41e187f0c0b79947c74",
+      "prs": [
+        {
+          "n": 24836,
+          "head": "8b72b95d58616c21c119d06af3d4a2e627ebf1d1",
+          "title": "refactor: normalize Gemini tool schema shapes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:29:43Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24876,
+          "head": "7794bf24c5d901abe1587d0725637f6f7c79ed61",
+          "title": "test: test dashboard notice dismissal across reloads and storage changes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T05:49:40Z"
+        },
+        {
+          "n": 24896,
+          "head": "ae082f2a4731f3b76983ccfd20ad034c89bc3909",
+          "title": "test: test dashboard fallback text when translations are unavailable",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T05:50:06Z"
+        },
+        {
+          "n": 24886,
+          "head": "407be0430cd46bc57407bf854412236725f745f5",
+          "title": "test: check DeepSeek tool call shapes in parser tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T05:50:32Z"
+        },
+        {
+          "n": 24895,
+          "head": "6eb02a3a677f13081d46473f5f3f04fc2c114d3c",
+          "title": "test: validate CLI log responses before inspecting entries",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T05:50:58Z"
+        },
+        {
+          "n": 24902,
+          "head": "e6f128c0e2a21e37f8fbd627b78d08083c75b33d",
+          "title": "test: check table selection when filters clear and rows refresh",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T05:51:25Z"
+        },
+        {
+          "n": 24880,
+          "head": "104fb2ffb3a3cc32cccac03871e58fc048644203",
+          "title": "test: validate JSON reports in quality check tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T05:51:53Z"
+        },
+        {
+          "n": 25127,
+          "head": "ba3fd879682e89e399b4480baf94a29e73462051",
+          "title": "fix(providers): fetch models through the proxy of the connection",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T05:56:04Z"
+        },
+        {
+          "n": 24906,
+          "head": "cd4dd43b3dd26639ebd7235f048a0d7c621d165f",
+          "title": "test: check Fast and Flex labels across service tier displays",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:06:10Z"
+        },
+        {
+          "n": 24908,
+          "head": "e6ef8c4d3b344a12f185991ca9292ba7384c8e0e",
+          "title": "test: keep dashboard preferences usable when browser storage fails",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:09:44Z"
+        },
+        {
+          "n": 24929,
+          "head": "39e2c47d097008178852ac1cabf09e3e024185a1",
+          "title": "test: validate locale JSON before checking placeholders and ICU messages",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:10:13Z"
+        },
+        {
+          "n": 24907,
+          "head": "5910d46aedc3b7b745875cb288eddb6507c2842a",
+          "title": "test: check when model filters need fresh capability evidence",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:11:11Z"
+        },
+        {
+          "n": 24919,
+          "head": "59f465b61826b0d45f6d0eb8e7cb227e6331ca2d",
+          "title": "test: keep SSE byte and connection budgets effective for slow readers",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:11:42Z"
+        },
+        {
+          "n": 24913,
+          "head": "79c243a5e43e18ce8c1f478cb31cf6383281ae4f",
+          "title": "test: check Retry-After dates and rounding at the reset boundary",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:12:14Z"
+        },
+        {
+          "n": 24543,
+          "head": "7d98d5d68f65cf55d7eb7035582ca021deb98a6b",
+          "title": "fix(db): run a full VACUUM in a child process",
+          "author": "b3nw",
+          "labeledAt": "2026-12-31T06:17:03Z"
+        },
+        {
+          "n": 24788,
+          "head": "ad770cb8af41c62d9316e6c3fe1aa7e61d5582df",
+          "title": "refactor: check provider dashboard translations and stale combo badges",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:31:14Z"
+        },
+        {
+          "n": 24802,
+          "head": "86c87d0549b6852ddaec3b91299e9b6ed8884d56",
+          "title": "refactor: type analytics chart rows and UI fixtures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:31:39Z"
+        },
+        {
+          "n": 24810,
+          "head": "4ce40cd66227969088f8a5aeb2a986cca06f7d02",
+          "title": "refactor: narrow webhook delivery and test request errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:32:03Z"
+        },
+        {
+          "n": 24931,
+          "head": "1edbd1c129613f5eb1bdfcfbdcbc9efebe5454f1",
+          "title": "test: share a typed locale lookup across onboarding and extra usage tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:32:28Z"
+        },
+        {
+          "n": 24806,
+          "head": "adceae3bda8e3cb6297478baa1a286f42267fe98",
+          "title": "refactor: keep display labels aligned with account identity priorities",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:35:08Z"
+        },
+        {
+          "n": 24935,
+          "head": "7befed616d34a30a33b8c3f599d742ec40ffcbd4",
+          "title": "test: narrow speech request and response values in provider tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:36:39Z"
+        },
+        {
+          "n": 24833,
+          "head": "7f3be7f1e85d37bf9160ef082d23e74bcedb6ccb",
+          "title": "refactor: clarify local token estimates for chat and Responses requests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:51:15Z"
+        },
+        {
+          "n": 24830,
+          "head": "9014817cd2430f0c4fe25153a3750dfe740c0db7",
+          "title": "refactor: type provider settings updates and surface save failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:51:44Z"
+        },
+        {
+          "n": 24823,
+          "head": "d6ad246ba6ca7571d08297634b22c2ac0bf173a6",
+          "title": "refactor: clarify batch list updates and type batch records",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:52:58Z"
+        },
+        {
+          "n": 24822,
+          "head": "eba16e74cb5a595a9a6830e88d7499b8e101cb82",
+          "title": "refactor: distinguish polling failures from cancellation in the dashboard",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:53:38Z"
+        },
+        {
+          "n": 24821,
+          "head": "b175caca21bf6cd4e6af727d7de981c259883ce1",
+          "title": "refactor: clarify retry delay and model lockout settings",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:54:07Z"
+        },
+        {
+          "n": 24829,
+          "head": "b66618d0d35da503719e632d9e7ada5b9ca8927e",
+          "title": "refactor: simplify local embedding and cache handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:56:54Z"
+        },
+        {
+          "n": 24837,
+          "head": "0b19f2901ee71372247afe4a944f79a49632882e",
+          "title": "refactor: narrow provider configuration form inputs and errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:16:56Z"
+        },
+        {
+          "n": 24839,
+          "head": "381c12f7ec86937a56b76831a33f1f5d36800c05",
+          "title": "refactor: type CLI configuration labels and model options",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:17:20Z"
+        },
+        {
+          "n": 24786,
+          "head": "9b963efb4636ebb586fa29a1a49f6fef2b5cb14f",
+          "title": "refactor: share message compression adapters and result handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:17:45Z"
+        },
+        {
+          "n": 24834,
+          "head": "0fdcc6ee8b5075db935a30330a5b996e7f0bd842",
+          "title": "refactor: share compression settings load errors and clarify form updates",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:18:09Z"
+        },
+        {
+          "n": 24785,
+          "head": "47064206500b69069c834c9decf7f21798679866",
+          "title": "refactor: share compression query options across MCP and retrieval routes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:18:32Z"
+        },
+        {
+          "n": 24860,
+          "head": "60178bcc5e2b6b665309fe50b02ef2f7f2ea48a3",
+          "title": "refactor: keep quality report internals private",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:19:28Z"
+        }
+      ],
+      "startedAt": "2026-12-31T07:31:14.198Z",
+      "status": "testing"
+    }
+  ]
 }
