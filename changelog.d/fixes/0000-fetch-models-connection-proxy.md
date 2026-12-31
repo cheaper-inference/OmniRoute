@@ -1,1 +1,0 @@
-- **Providers:** "Fetch models" now uses the proxy of the connection, like chat. When the assigned proxy is switched off, the provider is not called and the known model list is shown with a warning.
