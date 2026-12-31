@@ -3,346 +3,111 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b272",
+    "batchId": "b273",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b272-8ef4e292d8ae",
-    "candidateSha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
-    "baseSha": "687137d617bec3d177c477e0feec35c5d853890f",
-    "treeSha": "3f0334e418d1c7c11853d00b482f51f5c71d2822",
+    "candidateRef": "omni-queue/release-v3.8.57/b273-9766d86567a8",
+    "candidateSha": "9766d86567a8b70ada74aa36d99bcdb18d777f7e",
+    "baseSha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
+    "treeSha": "42f93eed02e7e8580c7ad0490eed7a3f031fa9d7",
     "prs": [
       {
-        "n": 25147,
-        "head": "aa1ce6754689fe6dc86f140f2f7ee5c8e88273fa",
-        "title": "fix(ci): keep the nightly Node compatibility run to Node failures",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T05:41:52Z"
+        "n": 24876,
+        "head": "7794bf24c5d901abe1587d0725637f6f7c79ed61",
+        "title": "test: test dashboard notice dismissal across reloads and storage changes",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T05:49:40Z"
+      },
+      {
+        "n": 24896,
+        "head": "ae082f2a4731f3b76983ccfd20ad034c89bc3909",
+        "title": "test: test dashboard fallback text when translations are unavailable",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T05:50:06Z"
+      },
+      {
+        "n": 24886,
+        "head": "407be0430cd46bc57407bf854412236725f745f5",
+        "title": "test: check DeepSeek tool call shapes in parser tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T05:50:32Z"
+      },
+      {
+        "n": 24895,
+        "head": "6eb02a3a677f13081d46473f5f3f04fc2c114d3c",
+        "title": "test: validate CLI log responses before inspecting entries",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T05:50:58Z"
+      },
+      {
+        "n": 24902,
+        "head": "e6f128c0e2a21e37f8fbd627b78d08083c75b33d",
+        "title": "test: check table selection when filters clear and rows refresh",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T05:51:25Z"
+      },
+      {
+        "n": 24880,
+        "head": "104fb2ffb3a3cc32cccac03871e58fc048644203",
+        "title": "test: validate JSON reports in quality check tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T05:51:53Z"
+      },
+      {
+        "n": 25127,
+        "head": "ba3fd879682e89e399b4480baf94a29e73462051",
+        "title": "fix(providers): fetch models through the proxy of the connection",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T05:56:04Z"
+      },
+      {
+        "n": 24906,
+        "head": "cd4dd43b3dd26639ebd7235f048a0d7c621d165f",
+        "title": "test: check Fast and Flex labels across service tier displays",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:06:10Z"
+      },
+      {
+        "n": 24908,
+        "head": "e6ef8c4d3b344a12f185991ca9292ba7384c8e0e",
+        "title": "test: keep dashboard preferences usable when browser storage fails",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:09:44Z"
+      },
+      {
+        "n": 24929,
+        "head": "39e2c47d097008178852ac1cabf09e3e024185a1",
+        "title": "test: validate locale JSON before checking placeholders and ICU messages",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:10:13Z"
+      },
+      {
+        "n": 24907,
+        "head": "5910d46aedc3b7b745875cb288eddb6507c2842a",
+        "title": "test: check when model filters need fresh capability evidence",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:11:11Z"
+      },
+      {
+        "n": 24919,
+        "head": "59f465b61826b0d45f6d0eb8e7cb227e6331ca2d",
+        "title": "test: keep SSE byte and connection budgets effective for slow readers",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:11:42Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T05:49:58.570Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T06:21:30.276Z",
     "attempts": 0,
-    "bisect": null,
-    "stackBase": "bee5fabeb8ee0abf84f675e8cdb3f7b346423b13",
-    "chainPrs": [
-      {
-        "n": 25124,
-        "head": "15688da3ca885b94f56cba320d91ed971f937204",
-        "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.57",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T03:33:19Z"
-      },
-      {
-        "n": 24768,
-        "head": "fd1e1a99daf864a06360dc86ba20261819949ff4",
-        "title": "fix(combo): fail over custom nodes when host is unreachable",
-        "author": "martinbalfanz",
-        "labeledAt": "2026-12-31T03:33:22Z"
-      },
-      {
-        "n": 25065,
-        "head": "23f5e6ec7191bd01ba5bab6d3f0937bccf24e539",
-        "title": "fix(antigravity): return thought parts as reasoning_content on a non-stream reply",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T03:33:25Z"
-      },
-      {
-        "n": 25069,
-        "head": "73c1444b914a641ff59e9d75e3e98b5ff3d774cf",
-        "title": "fix(translator): keep the tool name after an empty arguments fragment",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T03:33:28Z"
-      },
-      {
-        "n": 25074,
-        "head": "f5c4f49a167e4871a02dfedd211e21973032c413",
-        "title": "fix(translator): keep a tool input that arrives whole at the start of the block",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T03:33:32Z"
-      },
-      {
-        "n": 25068,
-        "head": "71140375eaac1c006df5f32c7ac63a5c559a7c4a",
-        "title": "fix(translator): keep streamed text in order around a split tag head",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T03:33:35Z"
-      },
-      {
-        "n": 25067,
-        "head": "8500d61395d766785b0b21aeb5f7b5f30ad4d5a8",
-        "title": "fix(sse): keep the partial reply of a cut stream in the call log",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T03:33:39Z"
-      },
-      {
-        "n": 25093,
-        "head": "7c459e5e787701ee2df2d42b656bebc760930252",
-        "title": "fix(azure-ai): route Foundry GPT-5.6+/GPT-6* via /responses and strip plaintext reasoning on Responses replay",
-        "author": "wucm667",
-        "labeledAt": "2026-12-31T03:50:34Z"
-      },
-      {
-        "n": 25100,
-        "head": "803be5b45127c052a20e0bdd102bec6d8dc38d55",
-        "title": "fix(memory): memory stores the reply as the client gets it",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T03:50:55Z"
-      },
-      {
-        "n": 25090,
-        "head": "1af33997b7c34b7830d69c56e96c720e37011dbb",
-        "title": "fix(sse): report a Responses stream cut inside a tool call as an error to Claude clients",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T03:51:59Z"
-      },
-      {
-        "n": 24795,
-        "head": "9ef5cb0ad99e9fb7053076e6759472a68ca3d069",
-        "title": "test: cover recovery observers for buffered and streaming responses",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T03:52:23Z"
-      },
-      {
-        "n": 24809,
-        "head": "7ee30fb32a0585c844c2101ce5745b2d5e5f5baf",
-        "title": "test: check dashboard flow edges and visual states",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T03:52:45Z"
-      },
-      {
-        "n": 24542,
-        "head": "ea80069a6ba005cb1d887e87ad2933f9c0b95a2d",
-        "title": "fix(db): keep the integrity scan of a large database off the event loop",
-        "author": "b3nw",
-        "labeledAt": "2026-12-31T04:01:23Z"
-      },
-      {
-        "n": 25097,
-        "head": "c897b4b4d749d19c8a674ed2f6ebc89fcb686af1",
-        "title": "fix(compression): send a compressed Codex WebSocket turn once, not twice",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T04:03:36Z"
-      },
-      {
-        "n": 24811,
-        "head": "2bc90d5e200d389378ab4dde690a6f7a4e0f85c5",
-        "title": "test: cover streaming response boundaries and model echoes",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T04:04:12Z"
-      },
-      {
-        "n": 24835,
-        "head": "94b7fc65919ab851ceccfec0b58088d2f20acdf0",
-        "title": "test: type compression studio request and error fixtures",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T04:04:33Z"
-      },
-      {
-        "n": 24842,
-        "head": "3143e258f950c2c812e5db9c46b4d61af67025d1",
-        "title": "test: narrow system prompt payloads in regression tests",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T04:04:55Z"
-      },
-      {
-        "n": 25095,
-        "head": "748bb25c32f7c735301d269dded53e427279f494",
-        "title": "fix(resilience): honor X-RateLimit-Reset on a daily-quota 429 in chat",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T04:07:00Z"
-      },
-      {
-        "n": 24798,
-        "head": "608c7789bdd56ce16c927cd30070fd8ae26ae79b",
-        "title": "test: check music provider lookup and generation responses",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T04:13:41Z"
-      },
-      {
-        "n": 25101,
-        "head": "533b550ef5b3c8d2d6329723613e791245067bc0",
-        "title": "fix(compression): keep the current user message in session dedup on the Responses API",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T04:25:54Z"
-      },
-      {
-        "n": 21085,
-        "head": "debfb1ac9464bcecc41c1b66cb480986ca9c4cf9",
-        "title": "feat(dashboard): show API key bans and reason categories on Home",
-        "author": "same7soliman",
-        "labeledAt": "2026-12-31T04:33:14Z"
-      },
-      {
-        "n": 25135,
-        "head": "a698b2cdf80c7870b349faed937ec8a8feaf241b",
-        "title": "fix(deps): update js-yaml 4 to 4.3.3 in the root and Electron lockfiles",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T04:46:48Z"
-      },
-      {
-        "n": 25115,
-        "head": "2769f35f88984bb2330cd3a0a888cf61335554ec",
-        "title": "fix(combo): an image request with tools skips targets that cannot call tools",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T04:47:42Z"
-      },
-      {
-        "n": 25137,
-        "head": "59e2c08b35abfb013628441e56db14f29c76a9e0",
-        "title": "fix(gemini): cap Gemini 4 Carbon output at 32,768 without streaming",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T04:48:43Z"
-      },
-      {
-        "n": 25131,
-        "head": "0234d4e0861bd74bf4d57911fe08e1e57f7d8135",
-        "title": "refactor: fork and Mistral fingerprints go through the shared helper",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T04:51:18Z"
-      },
-      {
-        "n": 25104,
-        "head": "a1624d053144925e5d8b6c85bc2d5180eed47607",
-        "title": "fix(api-keys): Responses WebSocket turns count on the key's limits",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T04:51:39Z"
-      },
-      {
-        "n": 25107,
-        "head": "b4b038e6a677485d0be8de940d7c0bd1ba799b05",
-        "title": "fix(translator): Chat custom tools reach Gemini and keep their history",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T04:52:08Z"
-      },
-      {
-        "n": 25108,
-        "head": "df609ff35e29b43133ac9c2858dfe27d7e2e6593",
-        "title": "fix(translator): send a file_url document to Claude",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T04:52:37Z"
-      },
-      {
-        "n": 25094,
-        "head": "85bd7515289b2b046cbefa1a9284adf1b5616e0b",
-        "title": "fix(claude): keep the effort of a later system turn when it is moved into system",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T04:53:02Z"
-      },
-      {
-        "n": 25109,
-        "head": "a20f384700a65e001f2de188a0b5c061055803f6",
-        "title": "fix(search): resolve /v1/alpha/search providers via autoSearchCandidates",
-        "author": "wucm667",
-        "labeledAt": "2026-12-31T04:53:27Z"
-      },
-      {
-        "n": 24844,
-        "head": "72fedb17cfd8cfc7eed53f210062dbdd6f779f8f",
-        "title": "test: check compression preview requests and heatmap results",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T04:55:11Z"
-      },
-      {
-        "n": 24845,
-        "head": "1bf86da4cbfe76ae71b1026427e1f9b70d167804",
-        "title": "test: cover provider usage labels and reset display inputs",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T04:55:30Z"
-      },
-      {
-        "n": 24846,
-        "head": "b98427e4d75cddc6179708d5412fe1916799b58f",
-        "title": "test: validate model list and catalog output in CLI tests",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T04:55:48Z"
-      },
-      {
-        "n": 24849,
-        "head": "69b077786e8d1ec4be85e69432433783bf6a7b19",
-        "title": "test: check CLI settings before reading saved configuration",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T04:56:05Z"
-      },
-      {
-        "n": 24858,
-        "head": "abb0f6db8f0b4f3d7b340dd032389300d2590998",
-        "title": "test: check provider icon and fallback color selection",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T04:56:22Z"
-      },
-      {
-        "n": 24875,
-        "head": "5c883745f996567adc15688ac21a65573dfeed13",
-        "title": "test: cover CLI binary discovery and native file checks",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T04:56:41Z"
-      },
-      {
-        "n": 23913,
-        "head": "ab107c9649201e9067e2a1ccd515faae4ead83cf",
-        "title": "feat(sse): add opt-in fallback on confirmed upstream overload",
-        "author": "tiangao88",
-        "labeledAt": "2026-12-31T04:57:33Z"
-      },
-      {
-        "n": 25110,
-        "head": "0b9757b7196670831b420236440cb562ec911747",
-        "title": "fix(usage): keep archived usage visible after retention changes",
-        "author": "tiangao88",
-        "labeledAt": "2026-12-31T04:59:51Z"
-      },
-      {
-        "n": 24773,
-        "head": "a8513aeab3a018bebfc219f0eceac38b64bcd8a9",
-        "title": "fix(cli): wait for slow models in chat, repl and eval run",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T05:00:17Z"
-      },
-      {
-        "n": 20687,
-        "head": "ac821cd531be530c1d3dcb98d8bea458cbab5801",
-        "title": "feat(providers): opt-in \"Thinking capable\" flag for custom models",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T05:10:33Z"
-      },
-      {
-        "n": 22853,
-        "head": "3efb6c5b2ce017d1e4ca7b28d21b7cc3a5aff3eb",
-        "title": "fix(providers): keep version-gated Codex models in the stored catalog",
-        "author": "lanjak",
-        "labeledAt": "2026-12-31T05:16:06Z"
-      },
-      {
-        "n": 25140,
-        "head": "7baefcd467c5117d297da2c486ef3f3b49a06c17",
-        "title": "fix(ci): remove the Android SDK only when a unit shard is short of disk",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T05:18:14Z"
-      },
-      {
-        "n": 25125,
-        "head": "e609f9a45a8f1461c9139f936e55a8e32110fdc4",
-        "title": "fix(images): an image call fails when its proxy cannot be resolved",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T05:24:46Z"
-      },
-      {
-        "n": 25120,
-        "head": "fb19d38133e255007d40ed4df4ea780372d589d4",
-        "title": "fix(vllm): fit output and thinking budget into a compatible node's window",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T05:26:27Z"
-      },
-      {
-        "n": 24083,
-        "head": "a7168ea6df7acd947b3a8d3e4b27df0c6b91e3c1",
-        "title": "fix(sse): gate context-1m beta on client negotiation to avoid Pro credit-gate 429",
-        "author": "nifengxiaofei",
-        "labeledAt": "2026-12-31T05:36:43Z"
-      }
-    ],
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
+      "ref": "omni-queue/release-v3.8.57/b272-8ef4e292d8ae",
+      "status": "green",
+      "startedAt": "2026-12-31T05:49:58.570Z",
+      "signatures": []
+    },
     {
       "baseSha": "687137d617bec3d177c477e0feec35c5d853890f",
       "ref": "omni-queue/release-v3.8.57/b271-687137d617be",
@@ -405,75 +170,21 @@
       "status": "green",
       "startedAt": "2026-12-31T02:46:37.655Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e0042cd98851a82a5e0a55d0301ce47d72d9ebf4",
-      "ref": "omni-queue/release-v3.8.57/b260-e0042cd98851",
-      "status": "green",
-      "startedAt": "2026-12-31T02:39:15.123Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 272,
-    "ciRuns": 275,
-    "landedPrs": 1178,
-    "landedBatches": 233,
+    "batchSeq": 274,
+    "ciRuns": 277,
+    "landedPrs": 1179,
+    "landedBatches": 234,
     "redBatches": 33,
     "bisections": 5,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T01:35:46.324Z",
-      "type": "checks-green",
-      "batchId": "b222",
-      "prs": [
-        22529
-      ],
-      "sha": "21bf25c331b4bf53229404cc59e594d4954bfe8f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52655756430"
-    },
-    {
-      "at": "2026-12-30T01:36:19.423Z",
-      "type": "land-blessed",
-      "batchId": "b222",
-      "prs": [
-        22529
-      ],
-      "sha": "21bf25c331b4bf53229404cc59e594d4954bfe8f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52655756430"
-    },
-    {
-      "at": "2026-12-30T01:36:23.705Z",
-      "type": "landed",
-      "batchId": "b222",
-      "prs": [
-        22529
-      ],
-      "sha": "21bf25c331b4bf53229404cc59e594d4954bfe8f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52655756430"
-    },
-    {
-      "at": "2026-12-30T10:48:09.040Z",
-      "type": "batch-started",
-      "batchId": "b223",
-      "prs": [
-        24947
-      ],
-      "sha": "d040e123cc82a48c2cb5de0ca1453598e9216851",
-      "detail": "1 PR(s) on 21bf25c331b4; lane base-repair",
-      "labeledAt": {
-        "24947": "2026-12-30T10:47:21Z"
-      },
-      "kind": "root",
-      "lane": "base-repair",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52733963951"
-    },
     {
       "at": "2026-12-30T11:14:31.129Z",
       "type": "checks-red",
@@ -3766,9 +3477,86 @@
       ],
       "sha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52914891905"
+    },
+    {
+      "at": "2026-12-31T06:20:37.434Z",
+      "type": "land-blessed",
+      "batchId": "b272",
+      "prs": [
+        25147
+      ],
+      "sha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52914891905"
+    },
+    {
+      "at": "2026-12-31T06:20:41.305Z",
+      "type": "landed",
+      "batchId": "b272",
+      "prs": [
+        25147
+      ],
+      "sha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52914891905"
+    },
+    {
+      "at": "2026-12-31T06:21:35.677Z",
+      "type": "batch-started",
+      "batchId": "b273",
+      "prs": [
+        24876,
+        24896,
+        24886,
+        24895,
+        24902,
+        24880,
+        25127,
+        24906,
+        24908,
+        24929,
+        24907,
+        24919
+      ],
+      "sha": "9766d86567a8b70ada74aa36d99bcdb18d777f7e",
+      "detail": "12 PR(s) on 8ef4e292d8ae; window 12",
+      "labeledAt": {
+        "24876": "2026-12-31T05:49:40Z",
+        "24880": "2026-12-31T05:51:53Z",
+        "24886": "2026-12-31T05:50:32Z",
+        "24895": "2026-12-31T05:50:58Z",
+        "24896": "2026-12-31T05:50:06Z",
+        "24902": "2026-12-31T05:51:25Z",
+        "24906": "2026-12-31T06:06:10Z",
+        "24907": "2026-12-31T06:11:11Z",
+        "24908": "2026-12-31T06:09:44Z",
+        "24919": "2026-12-31T06:11:42Z",
+        "24929": "2026-12-31T06:10:13Z",
+        "25127": "2026-12-31T05:56:04Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52914891905"
+    },
+    {
+      "at": "2026-12-31T06:21:46.033Z",
+      "type": "batch-started",
+      "batchId": "b274",
+      "prs": [
+        24913,
+        24543
+      ],
+      "sha": "6148de3b91cf4e9e89b76588e3222521550ab390",
+      "detail": "2 PR(s) on 9766d86567a8; window 12; stacked on b273, compared with 8ef4e292d8ae",
+      "labeledAt": {
+        "24543": "2026-12-31T06:17:03Z",
+        "24913": "2026-12-31T06:12:14Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52914891905"
     }
   ],
-  "updatedAt": "2026-12-31T06:20:35.135Z",
+  "updatedAt": "2026-12-31T06:21:47.601Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3779,9 +3567,118 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T06:12:52.587Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T06:20:35.135Z"
-  }
+  "stack": [
+    {
+      "batchId": "b274",
+      "candidateRef": "omni-queue/release-v3.8.57/b274-6148de3b91cf",
+      "candidateSha": "6148de3b91cf4e9e89b76588e3222521550ab390",
+      "baseSha": "9766d86567a8b70ada74aa36d99bcdb18d777f7e",
+      "compareSha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
+      "treeSha": "292c08ded83652cdc55333dbf00914bf1881edd8",
+      "prs": [
+        {
+          "n": 24913,
+          "head": "79c243a5e43e18ce8c1f478cb31cf6383281ae4f",
+          "title": "test: check Retry-After dates and rounding at the reset boundary",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:12:14Z"
+        },
+        {
+          "n": 24543,
+          "head": "7d98d5d68f65cf55d7eb7035582ca021deb98a6b",
+          "title": "fix(db): run a full VACUUM in a child process",
+          "author": "b3nw",
+          "labeledAt": "2026-12-31T06:17:03Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24876,
+          "head": "7794bf24c5d901abe1587d0725637f6f7c79ed61",
+          "title": "test: test dashboard notice dismissal across reloads and storage changes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T05:49:40Z"
+        },
+        {
+          "n": 24896,
+          "head": "ae082f2a4731f3b76983ccfd20ad034c89bc3909",
+          "title": "test: test dashboard fallback text when translations are unavailable",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T05:50:06Z"
+        },
+        {
+          "n": 24886,
+          "head": "407be0430cd46bc57407bf854412236725f745f5",
+          "title": "test: check DeepSeek tool call shapes in parser tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T05:50:32Z"
+        },
+        {
+          "n": 24895,
+          "head": "6eb02a3a677f13081d46473f5f3f04fc2c114d3c",
+          "title": "test: validate CLI log responses before inspecting entries",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T05:50:58Z"
+        },
+        {
+          "n": 24902,
+          "head": "e6f128c0e2a21e37f8fbd627b78d08083c75b33d",
+          "title": "test: check table selection when filters clear and rows refresh",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T05:51:25Z"
+        },
+        {
+          "n": 24880,
+          "head": "104fb2ffb3a3cc32cccac03871e58fc048644203",
+          "title": "test: validate JSON reports in quality check tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T05:51:53Z"
+        },
+        {
+          "n": 25127,
+          "head": "ba3fd879682e89e399b4480baf94a29e73462051",
+          "title": "fix(providers): fetch models through the proxy of the connection",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T05:56:04Z"
+        },
+        {
+          "n": 24906,
+          "head": "cd4dd43b3dd26639ebd7235f048a0d7c621d165f",
+          "title": "test: check Fast and Flex labels across service tier displays",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:06:10Z"
+        },
+        {
+          "n": 24908,
+          "head": "e6ef8c4d3b344a12f185991ca9292ba7384c8e0e",
+          "title": "test: keep dashboard preferences usable when browser storage fails",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:09:44Z"
+        },
+        {
+          "n": 24929,
+          "head": "39e2c47d097008178852ac1cabf09e3e024185a1",
+          "title": "test: validate locale JSON before checking placeholders and ICU messages",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:10:13Z"
+        },
+        {
+          "n": 24907,
+          "head": "5910d46aedc3b7b745875cb288eddb6507c2842a",
+          "title": "test: check when model filters need fresh capability evidence",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:11:11Z"
+        },
+        {
+          "n": 24919,
+          "head": "59f465b61826b0d45f6d0eb8e7cb227e6331ca2d",
+          "title": "test: keep SSE byte and connection budgets effective for slow readers",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:11:42Z"
+        }
+      ],
+      "startedAt": "2026-12-31T06:21:40.048Z",
+      "status": "testing"
+    }
+  ]
 }
