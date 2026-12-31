@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-boot-cleanup-bg-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -46,6 +47,19 @@ function daysAgo(n: number): string {
   return new Date(Date.now() - n * DAY_MS).toISOString().slice(0, 10);
 }
 
+async function waitForBootCleanup(done: Promise<void>): Promise<void> {
+  // The unref'd production timer does not keep the test process alive.
+  const timeoutController = new AbortController();
+  const timeout = delay(15_000, undefined, { signal: timeoutController.signal }).then(() => {
+    assert.fail("boot cleanup did not settle");
+  });
+  try {
+    await Promise.race([done, timeout]);
+  } finally {
+    timeoutController.abort();
+  }
+}
+
 function resetDb() {
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -76,7 +90,7 @@ test("scheduleBootLogCleanup defers the pass and returns control to boot", async
   order.push("after-schedule");
   assert.deepEqual(order, ["after-schedule"], "cleanup must not run before boot gets control");
 
-  await handle.done;
+  await waitForBootCleanup(handle.done);
   assert.deepEqual(order, ["after-schedule", "cleanup"]);
 });
 
@@ -109,7 +123,7 @@ test("the event loop keeps turning while the background cleanup waits", async ()
   assert.equal(ticked, true, "timers must run while the cleanup is in flight");
 
   release();
-  await handle.done;
+  await waitForBootCleanup(handle.done);
 });
 
 test("background cleanup failures are logged instead of becoming unhandled rejections", async () => {
@@ -122,7 +136,7 @@ test("background cleanup failures are logged instead of becoming unhandled rejec
     log: () => {},
     warn: (line) => warnings.push(line),
   });
-  await handle.done;
+  await waitForBootCleanup(handle.done);
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /disk full/);
 });
@@ -144,7 +158,7 @@ test("a throwing warn callback cannot escape a detached cleanup failure", async 
         throw new Error("logger unavailable");
       },
     });
-    await handle.done;
+    await waitForBootCleanup(handle.done);
     await new Promise<void>((resolve) => setTimeout(resolve, 10));
     assert.deepEqual(unhandled, []);
   } finally {
@@ -164,7 +178,7 @@ test("cancelling before the timer fires prevents the pass from starting", async 
     warn: () => {},
   });
   handle.cancel();
-  await handle.done;
+  await waitForBootCleanup(handle.done);
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
   assert.equal(ran, false);
 });
@@ -222,8 +236,6 @@ test("scheduled post-startup pass still clears the backlog and logs progress per
   console.log = (...args: unknown[]) => {
     logs.push(args.map((arg) => (typeof arg === "string" ? arg : JSON.stringify(arg))).join(" "));
   };
-  // The startup timer is unref'd so it does not hold a real process open.
-  const keepAlive = setTimeout(() => {}, 10_000);
   try {
     const handle = compliance.scheduleBootLogCleanup({ delayMs: 0 });
     assert.equal(
@@ -231,9 +243,8 @@ test("scheduled post-startup pass still clears the backlog and logs progress per
       seeded,
       "rows must still be present when the boot function returns"
     );
-    await handle.done;
+    await waitForBootCleanup(handle.done);
   } finally {
-    clearTimeout(keepAlive);
     console.log = originalLog;
   }
 
