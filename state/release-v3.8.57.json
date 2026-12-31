@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 258,
-    "ciRuns": 261,
+    "batchSeq": 259,
+    "ciRuns": 262,
     "landedPrs": 1098,
     "landedBatches": 221,
     "redBatches": 32,
@@ -108,22 +108,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T21:26:53.300Z",
-      "type": "land-blessed",
-      "batchId": "b208",
-      "prs": [
-        24726,
-        23780,
-        24612,
-        24728,
-        24190,
-        24731
-      ],
-      "sha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52617202644"
-    },
     {
       "at": "2026-12-29T21:26:56.928Z",
       "type": "landed",
@@ -3415,8 +3399,82 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52883865463"
+    },
+    {
+      "at": "2026-12-31T02:15:50.972Z",
+      "type": "batch-started",
+      "batchId": "b259",
+      "prs": [
+        24766,
+        24616,
+        25018,
+        25019
+      ],
+      "sha": "205894c643941d86507f2199e27c4a001953c4ee",
+      "detail": "4 PR(s) on 5ec534269961; window 12; stacked on b258, compared with 26d9ccce81f8",
+      "labeledAt": {
+        "24616": "2026-12-31T02:08:29Z",
+        "24766": "2026-12-31T02:08:04Z",
+        "25018": "2026-12-31T02:13:56Z",
+        "25019": "2026-12-31T02:14:18Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52884667016"
     }
   ],
-  "updatedAt": "2026-12-31T02:08:40.946Z",
-  "batchWindow": 12
+  "updatedAt": "2026-12-31T02:15:52.616Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-31T02:14:45.767Z",
+  "stack": [
+    {
+      "batchId": "b259",
+      "candidateRef": "omni-queue/release-v3.8.57/b259-205894c64394",
+      "candidateSha": "205894c643941d86507f2199e27c4a001953c4ee",
+      "baseSha": "5ec5342699613e24a56511ba89ef9cc9cf2c81eb",
+      "compareSha": "26d9ccce81f8e266d867040e1b50c1f1c7324429",
+      "treeSha": "1de5520115d35bbf6ca82e37b810afbc11cac52b",
+      "prs": [
+        {
+          "n": 24766,
+          "head": "b6c2234abc15a0312b8084585f5b8c9f8c8fd43a",
+          "title": "fix(db): release the MCP audit and Agent Bridge connections on a restore",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T02:08:04Z"
+        },
+        {
+          "n": 24616,
+          "head": "60b9fb562bf9bee4000bb12be85e4638c45d51b0",
+          "title": "fix(sse): avoid duplicating matched prefix on mid-chunk directive divergence",
+          "author": "xqnode",
+          "labeledAt": "2026-12-31T02:08:29Z"
+        },
+        {
+          "n": 25018,
+          "head": "9e8a7a0042012299a92d1b54b67a39479d5c2b40",
+          "title": "test: type native binary fixtures and check architecture mismatch before loading",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T02:13:56Z"
+        },
+        {
+          "n": 25019,
+          "head": "008b5162d73b411ec120555e1b896c29b01a0882",
+          "title": "test: validate manifest and lockfile entries in Playwright tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T02:14:18Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20330,
+          "head": "dd956cba0db2669faa8a3cef5ab85309348dd2d7",
+          "title": "feat(api): add no-log toggles at global, connection, and per-model levels",
+          "author": "adivekar-utexas",
+          "labeledAt": "2026-12-31T02:07:38Z"
+        }
+      ],
+      "startedAt": "2026-12-31T02:15:46.321Z",
+      "status": "testing"
+    }
+  ]
 }
