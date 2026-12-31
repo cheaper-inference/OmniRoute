@@ -1491,7 +1491,7 @@ export class BaseExecutor {
               // on top of the shape-derived set so deferred-tool requests are not
               // rejected; selectBetaFlags still gates thinking/effort per #3415.
               "anthropic-beta": mergeClientAnthropicBeta(
-                selectBetaFlags(tb, null, clientAnthropicBeta),
+                selectBetaFlags(tb, null, clientAnthropicBeta, extendedContext),
                 clientAnthropicBeta,
                 undefined,
                 // Gate the client-negotiated context-1m beta on the RESOLVED target:

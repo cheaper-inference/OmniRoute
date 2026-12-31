@@ -427,7 +427,9 @@ export function selectBetaFlags(
   // requested produced malformed opus tool_use streams (#3415). When this is a
   // non-empty string we respect it and do NOT force those betas. For opaque clients
   // (no header — the OAuth identity cloak) the full set is retained unchanged.
-  clientBeta?: string | null
+  clientBeta?: string | null,
+  // A combo step marked `[1m]` asks for the long context on the client's behalf.
+  extendedContext = false
 ): string {
   const b = body || {};
   const clientBetaSet =
@@ -452,7 +454,8 @@ export function selectBetaFlags(
   // accounts (429 "Usage credits are required for long context requests."). When a
   // real Claude Code client negotiated its own anthropic-beta, only emit context-1m
   // if the client actually requested it. Opaque clients keep the full set.
-  const allowContext1m = clientBetaSet === null || clientBetaSet.has("context-1m-2025-08-07");
+  const allowContext1m =
+    extendedContext || clientBetaSet === null || clientBetaSet.has("context-1m-2025-08-07");
   const hasSystem =
     !!b.system &&
     (typeof b.system === "string" || (Array.isArray(b.system) && b.system.length > 0));
