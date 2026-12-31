@@ -211,6 +211,7 @@ import {
   isAntigravityMissingProjectError,
   isProviderBreakerFailureStatus,
   isProxyPathFailure,
+  isRefreshHeldByVacuum,
   resolveStreamReadinessClassificationError,
 } from "./chatPredicates";
 import { markAntigravityMissingCloudCodeProject } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
@@ -2349,6 +2350,7 @@ async function handleSingleModelChat(
     let lastError = requestRetryLastError;
     let lastStatus = requestRetryLastStatus;
     let lastCooldownMs = requestRetryLastCooldownMs;
+    let heldByVacuum: Response | null = null; // Keeps its mark, or a combo would wait here again.
     let preselectedCredentials = initialPreselectedCredentials;
     initialPreselectedCredentials = null;
 
@@ -2528,6 +2530,7 @@ async function handleSingleModelChat(
           return withRoutingTelemetry(revokedCredentialFailoverBlockedResponse(provider), null);
         }
 
+        if (heldByVacuum) return withRoutingTelemetry(heldByVacuum, null);
         const breakerFailureStatus = Number(lastStatus);
         // lastError is a string here — check for the proxy_unreachable tag embedded by
         // tagProxyUnreachable (proxyFetch.ts) and OmniRoute's own queue timeouts. Both mean
@@ -3352,16 +3355,13 @@ async function handleSingleModelChat(
       }
 
       if (isAccountLocalCapRefusal(result)) {
-        // A local cap (concurrency, requests per day) is not an upstream quota failure. Prefer
-        // another account when possible; pinned combo steps fall through to combo orchestration.
+        // Not an upstream failure: prefer another account; pinned combo steps fall through.
         if (noInRequestFallback) {
           return withRoutingTelemetry(result.response, credentials?.connectionId);
         }
 
-        log.warn(
-          "AUTH",
-          `Account ${accountId}... at a local concurrency or daily cap, trying fallback account`
-        );
+        log.warn("AUTH", `Account ${accountId}... held back locally, trying another account`);
+        if (isRefreshHeldByVacuum(result)) heldByVacuum = result.response;
         noteAccountFallback("capacity", credentials.connectionId);
         excludedConnectionIds.add(credentials.connectionId);
         lastError = result.error;

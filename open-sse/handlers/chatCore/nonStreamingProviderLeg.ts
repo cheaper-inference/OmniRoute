@@ -46,6 +46,8 @@ import {
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import { getRetryAfterMs, getSafeErrorMetadata } from "./streamErrorResult.ts";
+import { markTrustedLocalRateLimitResponse } from "../../services/rateLimitManager/errors.ts";
+import { isRefreshNotStartedError } from "../../services/tokenRefresh/refreshNotStarted.ts";
 import { applyTransportReplayPolicy } from "../../utils/noReplayResponse.ts";
 import {
   MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
@@ -716,14 +718,18 @@ export async function runNonStreamingProviderLeg(
       model: currentModel,
     });
     const circuitOpen = failureStatus === 503 && code === "TLS_CIRCUIT_OPEN";
+    const refreshNotStarted = isRefreshNotStartedError(error);
     const errorResult = legError(
       failureStatus,
       failureMessage,
       error,
       circuitOpen ? getRetryAfterMs(error) : null,
-      requestScopedTimeout || preResponseTimeout || circuitOpen ? code : undefined,
+      requestScopedTimeout || preResponseTimeout || circuitOpen || refreshNotStarted
+        ? code
+        : undefined,
       timeoutType
     );
+    if (refreshNotStarted) markTrustedLocalRateLimitResponse(errorResult.response, error);
     // A thrown local execution error is ours, not the upstream's: brand the envelope so the
     // combo's crash-storm breaker can tell it apart from an upstream 5xx of the same text.
     if (isLocalExecutionFailureError(error))

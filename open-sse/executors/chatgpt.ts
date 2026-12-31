@@ -10,6 +10,7 @@ import { PROVIDERS } from "../config/constants.ts";
 import { hasChatGptPlanScope } from "../config/chatgpt.ts";
 import { sanitizeCodexWebSearchAction } from "../services/responsesInputSanitizer.ts";
 import { getAccessToken, runWithOnPersist } from "../services/tokenRefresh.ts";
+import { throwIfVacuumBlocksRefresh } from "../services/tokenRefresh/refreshNotStarted.ts";
 import { errorResponse } from "../utils/error.ts";
 import { deriveCodexConversationCacheKey } from "./codex/promptCacheKey.ts";
 
@@ -178,8 +179,9 @@ export class ChatGptExecutor extends BaseExecutor {
     // Re-check the granted scope after rotation; a refresh can narrow permissions.
     let credentials = input.credentials;
     if (this.needsRefresh(credentials)) {
+      let updated: Awaited<ReturnType<typeof getAccessToken>>;
       try {
-        const updated = await runWithOnPersist(
+        updated = await runWithOnPersist(
           input.onCredentialsRefreshed
             ? async (patch) => {
                 await input.onCredentialsRefreshed!(patch);
@@ -187,12 +189,14 @@ export class ChatGptExecutor extends BaseExecutor {
             : null,
           () => this.refreshCredentials(credentials, input.log || null)
         );
-        if (!updated || !updated.accessToken)
-          return errorResponse(401, "ChatGPT session could not be refreshed. Sign in again.");
-        credentials = { ...credentials, ...updated };
       } catch {
         return errorResponse(503, "ChatGPT session refresh is temporarily unavailable.");
       }
+      if (!updated?.accessToken) {
+        throwIfVacuumBlocksRefresh();
+        return errorResponse(401, "ChatGPT session could not be refreshed. Sign in again.");
+      }
+      credentials = { ...credentials, ...updated };
     }
     if (!hasChatGptPlanScope(credentials.providerSpecificData?.scopes))
       return errorResponse(

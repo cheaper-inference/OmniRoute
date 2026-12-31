@@ -1,0 +1,1 @@
+- **fix(resilience):** while the database is being compacted, a request whose sign-in has expired moves to another account or to the next model of the combo. If there is none, it answers 503 and asks to try again in a minute. The account stays active.
