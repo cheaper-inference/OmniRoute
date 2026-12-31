@@ -37,6 +37,8 @@ type LoggerLike = {
 
 type Verdict = ReturnType<typeof judgeBufferedTurn>;
 
+type Timeouts = { timeoutMs: number; maxTimeoutMs: number };
+
 export interface EmptyTurnRetryDeps {
   automaticOpenAIResponses?: boolean;
   upstreamHttpSelection?: HttpAttemptSelection | null;
@@ -51,6 +53,8 @@ export interface EmptyTurnRetryDeps {
   isAborted: () => boolean;
   timeoutMs: number;
   maxTimeoutMs: number;
+  /** Window for the connection currently in `credentials`; called after each swap. */
+  resolveTimeouts?: () => Timeouts;
   maxRetries?: number;
   translatedBody: unknown;
   /** The body already captured for the original request; returned unchanged when no retry is adopted. */
@@ -98,17 +102,18 @@ export async function runEmptyTurnRetryLoop(
   let upstreamHttpSelection = deps.upstreamHttpSelection ?? null;
   let finalBody: unknown = deps.finalBody;
   let adopted = false;
+  let timeouts: Timeouts = { timeoutMs: deps.timeoutMs, maxTimeoutMs: deps.maxTimeoutMs };
   const spentAccounts = new Set<unknown>();
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const read = await readBoundedResponseOutcome(
       providerResponse,
       FLUSH_EMPTY_RETRY_MAX_BYTES,
-      deps.timeoutMs,
+      timeouts.timeoutMs,
       {
         targetFormat: deps.targetFormat,
         sourceFormat: FORMATS.OPENAI,
-        maxTotalMs: deps.maxTimeoutMs,
+        maxTotalMs: timeouts.maxTimeoutMs,
       }
     );
     const verdict: Verdict =
@@ -139,6 +144,7 @@ export async function runEmptyTurnRetryLoop(
     providerResponse = adoptedRetry.response;
     upstreamHttpSelection = adoptedRetry.upstreamHttpSelection ?? null;
     finalBody = adoptedRetry.body;
+    timeouts = adoptedRetry.timeouts;
     adopted = true;
   }
 
@@ -199,6 +205,7 @@ interface AdoptedRetry {
   upstreamHttpSelection?: HttpAttemptSelection | null;
   response: Response;
   body: unknown;
+  timeouts: Timeouts;
 }
 
 async function attemptRetry(
@@ -312,10 +319,14 @@ async function runRetryRequest(deps: EmptyTurnRetryDeps): Promise<AdoptedRetry |
     provider: deps.provider,
     model: deps.model,
   });
+  const timeouts = deps.resolveTimeouts?.() ?? {
+    timeoutMs: deps.timeoutMs,
+    maxTimeoutMs: deps.maxTimeoutMs,
+  };
   const ready = prepared.ok
     ? await ensureStreamReadiness(prepared, {
-        timeoutMs: deps.timeoutMs,
-        maxTimeoutMs: deps.maxTimeoutMs,
+        timeoutMs: timeouts.timeoutMs,
+        maxTimeoutMs: timeouts.maxTimeoutMs,
         provider: deps.provider,
         model: deps.model,
         log: deps.log,
@@ -333,6 +344,7 @@ async function runRetryRequest(deps: EmptyTurnRetryDeps): Promise<AdoptedRetry |
   return {
     response: inheritModelAvailabilityEvidence(retryResponse, preparedStream),
     body,
+    timeouts,
     upstreamHttpSelection:
       (retryResult as { upstreamHttpSelection?: HttpAttemptSelection | null })
         ?.upstreamHttpSelection ?? null,

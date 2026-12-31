@@ -365,10 +365,13 @@ function applyModelCapabilities(
     Object.assign(entry, structuredClone(CODE_MODE_OVERRIDES));
     applyModelEfforts(entry, source);
   }
-  // Service tiers only apply to the matched bundled models.
+  // Service tiers and compaction hashes only apply to matched bundled models.
+  // Inheriting a fallback template's comp_hash triggers inline compaction in
+  // Codex CLI when switching between Codex models and unmatched ones (#25040).
   if (!matched) {
     entry.service_tiers = [];
     entry.additional_speed_tiers = [];
+    delete entry.comp_hash;
   }
 
   const defaultWindow = matched ? null : modelContextLength;

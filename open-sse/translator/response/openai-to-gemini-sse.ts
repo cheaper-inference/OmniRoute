@@ -158,10 +158,10 @@ export function resolveToolCallIndex(
   return tc.id && accum[latest].id && tc.id !== accum[latest].id ? latest + 1 : latest;
 }
 
-/** Parse tool-call arguments; null when the JSON is cut off or invalid (no arguments means `{}`). */
-function parseToolArguments(raw: string | undefined): Record<string, unknown> | null {
+/** Parse tool-call arguments; null when the JSON is cut off or invalid (blank or `null` means `{}`). */
+export function parseToolArguments(raw: string | undefined): Record<string, unknown> | null {
   try {
-    return JSON.parse(raw || "{}") as Record<string, unknown>;
+    return (JSON.parse(raw?.trim() || "{}") ?? {}) as Record<string, unknown>;
   } catch {
     return null;
   }

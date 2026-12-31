@@ -51,7 +51,11 @@ import {
   isDisableThinkingLevelVariantsEnabled,
   isCatalogMirrorRefinementsEnabled,
 } from "@/shared/utils/featureFlags";
-import { maybeOmitCatalogModelName, withCatalogDisplayName } from "./catalogHelpers";
+import {
+  maybeOmitCatalogModelName,
+  withCatalogDisplayName,
+  withListReasoningLevels,
+} from "./catalogHelpers";
 import { labelCatalogModelNames } from "./catalogProviderLabel";
 import { applyCatalogPage, catalogJsonResponse, parseCatalogPage } from "./catalogPagination";
 import {
@@ -643,7 +647,7 @@ export async function finalizeCatalogResponse(
   // A launch session whose view has `serve.shape: "codex"` gets this envelope without any
   // codex header; an openai-shape view never gains it from the view.
   const page = parseCatalogPage(request);
-  const paged = applyCatalogPage(orderedModels, page);
+  const paged = applyCatalogPage(withListReasoningLevels(orderedModels), page);
   const responseBody: Record<string, unknown> = {
     object: "list",
     data: paged.models,

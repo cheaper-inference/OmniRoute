@@ -540,6 +540,40 @@ caller with narrow key scopes from the mandatory check.
 
 ---
 
+## Tool annotations
+
+`tools/list` tells the client how each tool behaves, using the annotations of the MCP specification. A client can use them to decide when to ask for confirmation. The table is `MCP_TOOL_ANNOTATIONS` in `open-sse/mcp-server/toolAnnotations.ts`, and each entry was set by reading the tool's handler.
+
+| Annotation              | Meaning in OmniRoute                                                                                                               |
+| :---------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| `readOnlyHint: true`    | The tool only looks something up. Usage counters and audit rows may still be written, and some lookups can spend quota or credits. |
+| `readOnlyHint: false`   | The tool saves or changes something, or runs a model, a skill or a paid generation.                                                |
+| `destructiveHint: true` | The tool deletes data that OmniRoute cannot bring back, such as `omniroute_memory_clear`.                                          |
+| `openWorldHint: false`  | The tool reads OmniRoute's own state only. The lookups that reach another service announce it as `true`.                           |
+
+A tool that changes something and carries no `destructiveHint` should be treated as destructive, which is the default in the specification.
+
+`readOnlyHint: true` says that a tool changes nothing. It does not say that the result is public: memory, notes and local files can hold private text. If your client also uses web tools, consider keeping the confirmation for those lookups.
+
+It does not say that the call is free either. Four lookups can spend quota or credits:
+
+- `omniroute_web_search` and `omniroute_x_search` send the query to a search provider.
+- `omniroute_web_fetch` sends the address to a page-fetching provider.
+- `omniroute_memory_search` can send the query to the remote embedding provider or the rerank model set in the memory settings.
+
+To approve that cost each time, keep the confirmation for these four in your client.
+
+Two lookups count how often their results are used:
+
+- `omniroute_memory_search` counts the use of each memory it returns. With `MEMORY_TYPED_DECAY_ENABLED` on (it is off by default), that postpones the memory's removal.
+- `omniroute_ccr_retrieve` counts each retrieval, and a block retrieved often is left uncompressed in later requests.
+
+The `skill_*` tools come from the skills you install, so OmniRoute announces no annotations for them.
+
+Annotations are hints for the client. Scopes, auditing, rate limits and budgets are enforced by the server in the same way with or without them.
+
+---
+
 ## Description Compression
 
 MCP tool, prompt, and resource registries can compress descriptions at registration/list time to reduce the metadata footprint exposed to clients (and therefore the prompt context cost). The implementation lives in `open-sse/mcp-server/descriptionCompressor.ts` and is wired into the MCP server via `compressMcpRegistryMetadata` inside `createMcpServer()`.

@@ -52,14 +52,17 @@ import {
   lateRefreshTokenExpectedFor,
   noteLateRefreshTokenWritten,
 } from "@omniroute/open-sse/services/tokenRefresh/lateWrite.ts";
+import { clearsRefreshTokenOnUnrecoverable } from "@omniroute/open-sse/services/refreshTokenPreservation.ts";
 import {
   notifyCoolingOptOutEnabled,
   registerCoolingOptOutResolver,
 } from "@omniroute/open-sse/services/coolingOptOut.ts";
+import { registerRpdStore } from "@omniroute/open-sse/services/rateLimitManager/rpdStore.ts";
 import { applyAutomaticDisableMarker, keepDisableMarkers } from "@/lib/providers/operatorDisable";
 import { isRetestAutoDisabledEnabled } from "@/lib/credentialHealth/retestAutoDisabledFlag";
 import { ensureProviderSpecificDataSecretsEncrypted } from "./providers/migrations";
 import { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
+import { rpdCounterStore } from "./rpdCounters";
 
 import { readNewConnectionProxyDefault } from "./newConnectionProxy.mjs";
 import {
@@ -1304,6 +1307,17 @@ function storedRefreshTokenDiffers(
       refreshToken: existingCamel.refreshToken as string | null | undefined,
     }).refreshToken ?? null;
   if (wanted.every((token) => token === current)) return false;
+  // A refresh that lost the race for a single-use token clears it and marks the row expired.
+  // That is not a newer login, so the winner's tokens must still be saved. Only the health check
+  // clears it, with source "oauth" and only for some providers. In any other case an empty token
+  // is a newer sign-in that has none, so the write is skipped.
+  if (
+    current === null &&
+    existingCamel.testStatus === "expired" &&
+    existingCamel.lastErrorSource === "oauth" &&
+    clearsRefreshTokenOnUnrecoverable(existingCamel.provider)
+  )
+    return false;
   console.warn(
     "[Providers] skipped a connection write: the stored refresh token changed since the write was computed",
     { connectionId: id }
@@ -1489,6 +1503,7 @@ export {
 // one connection by id and patches its providerSpecificData gets both functions
 // from this registration instead (open-sse/utils/registeredConnectionStore.ts).
 registerCoolingOptOutResolver(isConnectionCoolingDisabled);
+registerRpdStore(rpdCounterStore);
 
 registerConnectionStore({
   getProviderConnectionById,

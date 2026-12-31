@@ -1223,6 +1223,51 @@ test("v1 image edit POST rotates to the next Codex account after an upstream 401
   assert.equal(body.data[0].b64_json, "ZWRpdGVk");
 });
 
+test("v1 image edit POST reports the quota of the Codex account that served the edit", async () => {
+  const failing = await seedConnection("codex", { apiKey: "expired-edit-key", priority: 1 });
+  const serving = await seedConnection("codex", { apiKey: "healthy-edit-key", priority: 2 });
+  for (const { id } of [failing, serving]) {
+    await providersDb.updateProviderConnection(id, { lastError: "earlier failure" });
+  }
+  const adminKey = await apiKeysDb.createApiKey("quota-admin", "machine-quota", ["admin"]);
+  const plainKey = await apiKeysDb.createApiKey("quota-plain", "machine-quota", []);
+  const quota = (used: string) => ({ "x-codex-5h-usage": used, "x-codex-5h-limit": "80" });
+  globalThis.fetch = async (_url, options: RequestInit = {}) => {
+    if (new Headers(options.headers).get("authorization") === "Bearer expired-edit-key") {
+      return Response.json(
+        { error: { message: "expired access token" } },
+        { status: 401, headers: quota("80") }
+      );
+    }
+    const item = { type: "image_generation_call", status: "completed", result: "ZWRpdGVk" };
+    return new Response(
+      `event: response.output_item.done\ndata: ${JSON.stringify({ type: "response.output_item.done", item })}\n\n`,
+      { status: 200, headers: quota("32") }
+    );
+  };
+  const edit = (key: string) =>
+    imageEditRoute.POST(
+      new Request("http://localhost/api/v1/images/edits", {
+        method: "POST",
+        headers: { authorization: `Bearer ${key}`, "x-omniroute-codex-quota-telemetry": "1" },
+        body: createCodexEditForm("make the cup blue"),
+      })
+    );
+
+  const response = await edit(adminKey.key);
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.equal(response.headers.get("x-omniroute-codex-5h-remaining"), "60");
+  // The success belongs to the second account, so only its earlier failure is cleared.
+  const lastErrorOf = async (id: string) =>
+    (await providersDb.getProviderConnectionById(id))?.lastError ?? null;
+  assert.equal(await lastErrorOf(serving.id), null);
+  assert.equal(await lastErrorOf(failing.id), "earlier failure");
+
+  const withoutAdmin = await edit(plainKey.key);
+  assert.equal(withoutAdmin.status, 200, await withoutAdmin.clone().text());
+  assert.equal(withoutAdmin.headers.has("x-omniroute-codex-5h-remaining"), false);
+});
+
 test("v1 image edit POST refreshes an expired Codex OAuth token before dispatch", async () => {
   const connection = await seedConnection("codex", {
     authType: "oauth",

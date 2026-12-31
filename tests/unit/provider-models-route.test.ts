@@ -1409,7 +1409,7 @@ test("provider models route discovers active DataRobot gateway models from the c
   });
 
   globalThis.fetch = async (url, init = {}) => {
-    assert.equal(String(url), "https://app.datarobot.com/genai/llmgw/catalog/");
+    assert.equal(String(url), "https://app.datarobot.com/api/v2/genai/llmgw/catalog/?limit=100");
     assert.equal(init.method, "GET");
     assert.equal(init.headers.Authorization, "Bearer dr-key");
 
@@ -1440,6 +1440,25 @@ test("provider models route discovers active DataRobot gateway models from the c
       owned_by: "datarobot",
     },
   ]);
+});
+
+test("importing the DataRobot gateway catalog keeps deployment models callable", async () => {
+  const { getModelInfo } = await import("../../src/sse/services/model.ts");
+  const gateway = await seedConnection("datarobot", { apiKey: "dr-key" });
+  await seedConnection("datarobot", {
+    apiKey: "dr-deploy-key",
+    providerSpecificData: { baseUrl: "https://app.datarobot.com/api/v2/deployments/abc123" },
+  });
+  globalThis.fetch = async () =>
+    Response.json({ data: [{ model: "azure/gpt-5-2025-08-07", isActive: true }], next: null });
+
+  assert.equal((await callRoute(gateway.id, "?refresh=true")).status, 200);
+  assert.equal((await modelsDb.getSyncedAvailableModels("datarobot")).length, 1);
+  for (const model of ["azure/gpt-5-2025-08-07", "datarobot-deployed-llm"]) {
+    const info = await getModelInfo(`datarobot/${model}`);
+    assert.equal(info.provider, "datarobot", model);
+    assert.equal(info.model, model);
+  }
 });
 
 test("provider models route discovers Azure AI Foundry deployments through the v1 models endpoint", async () => {

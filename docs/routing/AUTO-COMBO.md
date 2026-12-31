@@ -307,6 +307,28 @@ Two common pitfalls:
 
 See [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) and [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) for the original confusion this documents.
 
+### Pick a combo from the prompt
+
+With `PROMPT_TAG_ROUTING_ENABLED` on (it is off by default), a `[tag]` at the start of a user message names the combo that answers. The client keeps one model selected, and the person switches combos while typing:
+
+```json
+{
+  "model": "coding-fast",
+  "messages": [{ "role": "user", "content": "[audit-pro] review the patch" }]
+}
+```
+
+This request goes to the `audit-pro` combo, and the provider receives `review the patch`.
+
+- The tag is the combo name, with or without `combo/`. Upper and lower case count only when two combos have the same name otherwise.
+- The newest tag holds until another one is typed. The client has to send the whole conversation, as agent clients do.
+- A tag that names no combo is plain text: `[see the docs]` stays in the prompt. So does the name of an inactive combo, of a combo with no chat models, or of one the API key may not use.
+- The request has to ask for a combo or an `auto` route. A concrete model always wins, also when a model→combo mapping sends it to a combo.
+- A pinned API key, `X-Route-Model`, a pre-request hook, task or web-search routing and a reasoning rule keep their choice.
+- A message that is only a tag still picks the combo, but keeps its text, because some providers refuse an empty message.
+
+Anyone who can write the prompt can pick any combo the API key may use. Limit the combos of the key when other people write the prompts.
+
 ## How It Works (Persisted Auto-Combos)
 
 The Auto-Combo Engine dynamically scores provider/model candidates using **16 declared

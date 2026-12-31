@@ -25,6 +25,7 @@ import { NOTRACK_DISPATCH_URL } from "./notrack-web/constants.ts";
 import {
   buildNotrackCookie,
   isEncryptedCredentialBlob,
+  NOTRACK_COOKIE_REQUIRED,
   resolveNotrackCookieSource,
 } from "./notrack-web/cookie.ts";
 import {
@@ -41,6 +42,7 @@ import type { DispatchPayload, NotrackExecuteResult, OpenAIMessage } from "./not
 
 interface PreparedNotrackRequest {
   cookie: string;
+  missingCookies: string[];
   userInput: string;
   useTools: boolean;
   dispatchPayload: DispatchPayload;
@@ -75,6 +77,7 @@ export class NotrackWebExecutor extends BaseExecutor {
     const dispatchPayload = buildDispatchPayload(userInput, bodyObj);
     return {
       cookie: cookie.cookie,
+      missingCookies: cookie.missing,
       userInput,
       useTools,
       dispatchPayload,
@@ -84,7 +87,7 @@ export class NotrackWebExecutor extends BaseExecutor {
 
   private resolveCookie(
     credentials: ExecuteInput["credentials"]
-  ): { cookie: string } | { error: NotrackExecuteResult } {
+  ): { cookie: string; missing: string[] } | { error: NotrackExecuteResult } {
     const rawCookieSource = resolveNotrackCookieSource(credentials);
     if (isEncryptedCredentialBlob(rawCookieSource)) {
       return {
@@ -95,18 +98,9 @@ export class NotrackWebExecutor extends BaseExecutor {
         ),
       };
     }
-    const { cookie, hasSession } = buildNotrackCookie(rawCookieSource);
-    if (!hasSession) {
-      return {
-        error: notrackErrorResponse(
-          401,
-          "Notrack requires a session cookie. Log in to notrack.ai, open " +
-            "DevTools → Network → any /api request → Request Headers → Cookie, " +
-            "and paste the full Cookie header (it must contain uid, si_usr_id, and si_ses_id)."
-        ),
-      };
-    }
-    return { cookie };
+    const { cookie, hasSession, missing } = buildNotrackCookie(rawCookieSource);
+    if (!hasSession) return { error: notrackErrorResponse(401, NOTRACK_COOKIE_REQUIRED) };
+    return { cookie, missing };
   }
 
   private async dispatch(
@@ -126,7 +120,9 @@ export class NotrackWebExecutor extends BaseExecutor {
       });
       if (!upstreamResponse.ok) {
         const text = await upstreamResponse.text().catch(() => "");
-        return { error: mapUpstreamHttpError(upstreamResponse.status, text) };
+        return {
+          error: mapUpstreamHttpError(upstreamResponse.status, text, prepared.missingCookies),
+        };
       }
       if (!upstreamResponse.body) {
         return { error: notrackErrorResponse(502, "Notrack returned empty response body") };
