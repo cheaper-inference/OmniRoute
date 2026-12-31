@@ -626,7 +626,7 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
   // Sweep 2026-06-19: codestral-2405 retired 2025-06-16 (Mistral official docs) — dropped
   // from the menu; old refs auto-forward via the codestral-2405 deprecation alias.
   codestral: buildModels(["codestral-2508", "codestral-latest"]),
-  upstage: buildModels(["solar-pro3", "solar-mini"]),
+  upstage: buildModels(["solar-pro-4", "solar-pro-4-contributor", "solar-mini-4-5"]),
   maritalk: buildModels(["sabia-4", "sabia-4-thinking", "sabiazinho-4"]),
   "xiaomi-mimo": [
     { id: "mimo-v2.5-pro", name: "MiMo-V2.5-Pro", contextLength: 1048576, maxOutputTokens: 131072 },
