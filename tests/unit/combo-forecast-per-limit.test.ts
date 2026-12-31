@@ -34,10 +34,10 @@ type Reading = {
 const session = (reading: Reading) => ({ ...reading, window: "session (5h)" });
 const weekly = (reading: Reading) => ({ ...reading, window: "weekly (7d)" });
 
-/** The forecast of one Claude target after `readings`, over the last 24 hours. */
-async function forecast(
+/** The forecast of a combo with one Claude target per account, over the last 24 hours. */
+async function forecastCombo(
   readings: ReturnType<typeof session>[],
-  { horizon = "7d" as const, account = "acc-1" as string | null } = {}
+  accounts: (string | null)[] = ["acc-1"]
 ) {
   const db = core.getDbInstance();
   db.prepare("DELETE FROM quota_snapshots").run();
@@ -60,22 +60,28 @@ async function forecast(
   const combo = await combosDb.createCombo({
     name: `limits-${Math.random().toString(36).slice(2)}`,
     strategy: "priority",
-    models: [
-      {
-        kind: "model",
-        providerId: "claude",
-        model: "claude/claude-sonnet-5",
-        ...(account ? { connectionId: account } : {}),
-      },
-    ],
+    models: accounts.map((account) => ({
+      kind: "model",
+      providerId: "claude",
+      model: "claude/claude-sonnet-5",
+      ...(account ? { connectionId: account } : {}),
+    })),
   });
   const response = await buildComboForecastResponse({
     range: "24h",
-    horizon,
+    horizon: "7d",
     comboId: String(combo.id),
     now: NOW,
   });
-  const [{ quotaRisk, targets }] = response.combos;
+  return response.combos[0];
+}
+
+/** The forecast of the only target. */
+async function forecast(
+  readings: ReturnType<typeof session>[],
+  { account = "acc-1" as string | null } = {}
+) {
+  const { quotaRisk, targets } = await forecastCombo(readings, [account]);
   assert.equal(quotaRisk.level, targets[0].quota.risk);
   return targets[0].quota;
 }
@@ -172,6 +178,83 @@ test("an exhausted limit counts even when another one was read later", async () 
   ]);
   assert.equal(quota.remainingPct, 0);
   assert.equal(quota.risk, "critical");
+});
+
+test("of two critical limits, the one that runs out first is shown", async () => {
+  const quota = await forecast([
+    weekly({ hours: -20, remaining: 90 }),
+    session({ hours: -19, remaining: 50 }),
+    weekly({ hours: -2, remaining: 60 }),
+    session({ hours: -1, remaining: 10 }),
+  ]);
+  assert.equal(quota.remainingPct, 10);
+  assert.equal(quota.timeToExhaustDays, 0.3);
+});
+
+test("a used-up limit comes before one that will run out", async () => {
+  const quota = await forecast([
+    session({ hours: -20, remaining: 50 }),
+    weekly({ hours: -3, remaining: 0, exhausted: true }),
+    session({ hours: -1, remaining: 10 }),
+  ]);
+  assert.equal(quota.remainingPct, 0);
+  assert.equal(quota.risk, "critical");
+});
+
+test("a higher risk comes first, whatever the days left", async () => {
+  const quota = await forecast([
+    session({ hours: -20, remaining: 50 }),
+    weekly({ hours: -3, remaining: 5, exhausted: true }),
+    session({ hours: -1, remaining: 45 }),
+  ]);
+  assert.equal(quota.remainingPct, 5);
+  assert.equal(quota.risk, "critical");
+});
+
+test("of two critical accounts, the combo names the one that runs out first", async () => {
+  const { quotaRisk, targets } = await forecastCombo(
+    [
+      weekly({ hours: -20, remaining: 90, account: "acc-1" }),
+      weekly({ hours: -19, remaining: 50, account: "acc-2" }),
+      weekly({ hours: -2, remaining: 60, account: "acc-1" }),
+      weekly({ hours: -1, remaining: 10, account: "acc-2" }),
+    ],
+    ["acc-1", "acc-2"]
+  );
+  assert.equal(quotaRisk.timeToExhaustDays, 0.3);
+  assert.equal(quotaRisk.worstTargetExecutionKey, targets[1].executionKey);
+});
+
+test("a limit that was not used up keeps its last reading after the reset", async () => {
+  const quota = await forecast([weekly({ hours: -5, remaining: 70, resetsIn: -1 })]);
+  assert.equal(quota.remainingPct, 70);
+});
+
+test("a used-up limit is no risk once its reset has passed", async () => {
+  const renewed = [
+    { hours: -5, remaining: 0, resetsIn: -1, exhausted: true },
+    { hours: -5, remaining: 0, resetsIn: -1 },
+    { hours: -5, remaining: 4, resetsIn: -1, exhausted: true },
+  ];
+  for (const reading of renewed) {
+    const quota = await forecast([
+      weekly(reading),
+      session({ hours: -1, remaining: 80, resetsIn: 3 }),
+    ]);
+    assert.equal(quota.remainingPct, 80);
+    assert.equal(quota.risk, "low");
+    assert.equal((await forecast([weekly(reading)])).risk, "unknown");
+  }
+});
+
+test("a limit that will be almost used up at its reset is still a high risk", async () => {
+  const quota = await forecast([
+    session({ hours: -3, remaining: 20, resetsIn: 3 }),
+    session({ hours: -1, remaining: 8, resetsIn: 3 }),
+  ]);
+  assert.equal(quota.projectedRemainingPct, 6.5);
+  assert.equal(quota.timeToExhaustDays, null);
+  assert.equal(quota.risk, "high");
 });
 
 test("a limit the provider no longer reports is left out", async () => {

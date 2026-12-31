@@ -141,6 +141,19 @@ function rankRisk(level: ComboForecastRiskLevel): number {
   return { critical: 4, high: 3, medium: 2, low: 1, unknown: 0 }[level];
 }
 
+/** Higher risk first, then the one that runs out sooner, then the one with less left. */
+function isMoreUrgent(
+  left: ComboForecastTarget["quota"],
+  right: ComboForecastTarget["quota"]
+): boolean {
+  const rankDiff = rankRisk(left.risk) - rankRisk(right.risk);
+  if (rankDiff !== 0) return rankDiff > 0;
+  const daysLeft = (quota: ComboForecastTarget["quota"]) =>
+    quota.remainingPct === 0 ? 0 : (quota.timeToExhaustDays ?? Infinity);
+  if (daysLeft(left) !== daysLeft(right)) return daysLeft(left) < daysLeft(right);
+  return (left.projectedRemainingPct ?? 101) < (right.projectedRemainingPct ?? 101);
+}
+
 /** Readings of one limit of one account, oldest first. */
 function groupByQuotaWindow(snapshots: QuotaSnapshotRow[]): QuotaSnapshotRow[][] {
   const ordered = [...snapshots].sort((left, right) =>
@@ -188,13 +201,9 @@ function buildQuotaForecast(
     };
   }
 
-  return forecasts.reduce((tightest, forecast) => {
-    const rankDiff = rankRisk(forecast.risk) - rankRisk(tightest.risk);
-    if (rankDiff !== 0) return rankDiff > 0 ? forecast : tightest;
-    return (forecast.projectedRemainingPct ?? 101) < (tightest.projectedRemainingPct ?? 101)
-      ? forecast
-      : tightest;
-  });
+  return forecasts.reduce((tightest, forecast) =>
+    isMoreUrgent(forecast, tightest) ? forecast : tightest
+  );
 }
 
 function buildQuotaWindowForecast(
@@ -205,9 +214,13 @@ function buildQuotaWindowForecast(
 ): ComboForecastTarget["quota"] {
   const readings = rows.map(latestRemaining).filter((value): value is number => value !== null);
   const latest = rows[rows.length - 1] as unknown as QuotaSnapshotView;
-  const exhausted = latest.isExhausted === 1;
+  const resetInDays = daysFromMs(Date.parse(latest.nextResetAt ?? "") - now);
+  // Used up, but the reset has passed since: the limit is renewed and not read again yet.
+  const usedUp = latest.isExhausted === 1 || latestRemaining(rows[rows.length - 1]) === 0;
+  const renewed = usedUp && resetInDays < 0;
+  const exhausted = latest.isExhausted === 1 && !renewed;
 
-  if (readings.length === 0) {
+  if (readings.length === 0 || renewed) {
     return {
       scope: "provider",
       remainingPct: null,
@@ -226,7 +239,6 @@ function buildQuotaWindowForecast(
   const depletionPctPerDay = used / rangeDays;
 
   // The limit is full again after its reset, so today's rest only has to last until then.
-  const resetInDays = daysFromMs(Date.parse(latest.nextResetAt ?? "") - now);
   const resetsWithinHorizon = resetInDays > 0 && resetInDays < horizonDays;
   const projectionDays = resetsWithinHorizon ? resetInDays : horizonDays;
   const projectedRemainingPct = Math.max(0, lastRemaining - depletionPctPerDay * projectionDays);
@@ -276,14 +288,9 @@ function summarizeQuotaRisk(targets: ComboForecastTarget[]): ComboForecastQuotaR
     };
   }
 
-  const worst = knownTargets.reduce((currentWorst, target) => {
-    const currentRank = rankRisk(currentWorst.quota.risk);
-    const nextRank = rankRisk(target.quota.risk);
-    if (nextRank !== currentRank) return nextRank > currentRank ? target : currentWorst;
-    const currentRemaining = currentWorst.quota.projectedRemainingPct ?? 101;
-    const nextRemaining = target.quota.projectedRemainingPct ?? 101;
-    return nextRemaining < currentRemaining ? target : currentWorst;
-  }, knownTargets[0]);
+  const worst = knownTargets.reduce((currentWorst, target) =>
+    isMoreUrgent(target.quota, currentWorst.quota) ? target : currentWorst
+  );
 
   return {
     level: worst.quota.risk,
