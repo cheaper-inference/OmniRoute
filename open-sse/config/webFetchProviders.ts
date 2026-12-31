@@ -8,11 +8,13 @@ export const WEB_FETCH_PROVIDERS = Object.freeze([
   "context7",
   "nimble-search",
   "parallel-search",
+  "contextdev-search",
   "keenable-search",
   "deepseek-search",
   "aimlapi",
   "outcrawl",
   "fastcrw",
+  "epochal-search",
 ] as const);
 
 export type WebFetchProviderId = (typeof WEB_FETCH_PROVIDERS)[number];
@@ -41,6 +43,7 @@ export const WEB_FETCH_FREE_QUOTA: Readonly<Record<WebFetchProviderId, WebFetchF
   "nimble-search": { monthly: 0, unit: "requests" },
   "parallel-search": { monthly: 0, unit: "credits" },
   // Search and Fetch share the organization's allowance. https://docs.keenable.ai/credits
+  "contextdev-search": { monthly: 0, unit: "credits" },
   "keenable-search": { monthly: 100_000, unit: "requests", sharedWithSearch: true },
   // Billed per call from the account balance; no free allowance.
   // https://api-docs.deepseek.com/guides/search/#billing
@@ -52,6 +55,9 @@ export const WEB_FETCH_FREE_QUOTA: Readonly<Record<WebFetchProviderId, WebFetchF
   // The 1,000 free credits are granted once per account, not monthly, and shared with search.
   // https://docs.fastcrw.com/credit-costs/
   fastcrw: { monthly: 0, unit: "credits", sharedWithSearch: true },
+  // $10/mo trial credit is shared and dollar-denominated; fetches bill $1/1k from credit.
+  // https://docs.epochal.com/docs/get-started/pricing
+  "epochal-search": { monthly: 0, unit: "requests" },
 };
 
 /** Monthly fetch allowances per unit. A balance shared with search is already counted there. */

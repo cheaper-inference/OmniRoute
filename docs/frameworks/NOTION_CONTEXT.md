@@ -61,8 +61,9 @@ curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
 All three methods require dashboard authentication (`isAuthenticated`). On `POST`,
-OmniRoute saves the token and immediately runs a 1-result test search; if Notion
-returns an error object the token is cleared and the call fails with `400`.
+OmniRoute first runs a 1-result test search with the new token. If Notion refuses it, or
+cannot be reached, the call fails with `400` and the token already saved stays in place.
+A valid token then replaces the saved one; if it cannot be stored, the call fails with `500`.
 
 ## MCP tools (6)
 

@@ -36,6 +36,7 @@ import {
   GEMINI_WEB_ARGON_MODEL,
   isGeminiWebArgonEnabled,
 } from "../../config/providers/registry/gemini/web/index.ts";
+import type { GeminiWebThinkingLevel } from "./capabilities.ts";
 import { isGeminiSignedOutInPage, toInPageExpression } from "./domReply.ts";
 
 /** Reasons `selectGeminiUiMode`/`selectGeminiModel` can fail closed. */
@@ -73,6 +74,11 @@ export interface GeminiWebModeDescriptor {
    * substring or prefix of another option.
    */
   readonly menuAliases?: readonly string[];
+  /**
+   * The menu rows to search when the option is not a model (#22415). Such a row may have no
+   * test id of its own, so it is clicked by its position among these rows.
+   */
+  readonly menuRows?: string;
 }
 
 /**
@@ -156,6 +162,39 @@ export const GEMINI_WEB_MODEL_MODES: Readonly<Record<string, GeminiWebModeDescri
   },
 };
 
+/**
+ * Thinking levels (#22415). Google documents Low/Medium/High where the chosen model offers
+ * them, and the mode menu lists them in a group of their own. The group was seen without
+ * `bard-mode-option-` ids (#21116), so a level row is found by its exact label among all the
+ * menu's radio rows and clicked by its position. The labels are localized; the spellings for
+ * en, pt-BR and es have not been checked against a live account, so the levels sit behind
+ * OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED and an unmatched label fails closed.
+ */
+const GEMINI_WEB_MENU_ROWS = '[role="menuitemradio"]';
+
+export const GEMINI_WEB_THINKING_LEVEL_MODES: Readonly<
+  Record<GeminiWebThinkingLevel, GeminiWebModeDescriptor>
+> = {
+  low: {
+    id: "thinking-level-low",
+    menuRows: GEMINI_WEB_MENU_ROWS,
+    menuSublabel: "Low",
+    menuAliases: ["Baixo", "Bajo"],
+  },
+  medium: {
+    id: "thinking-level-medium",
+    menuRows: GEMINI_WEB_MENU_ROWS,
+    menuSublabel: "Medium",
+    menuAliases: ["Médio", "Medio"],
+  },
+  high: {
+    id: "thinking-level-high",
+    menuRows: GEMINI_WEB_MENU_ROWS,
+    menuSublabel: "High",
+    menuAliases: ["Alto"],
+  },
+};
+
 /** The Extended Thinking control (#13381 follow-up, 2026-09-11) — account-dependent, not a model. */
 export const GEMINI_WEB_EXTENDED_THINKING_MODE: GeminiWebModeDescriptor = {
   id: "extended-thinking",
@@ -192,6 +231,7 @@ interface GeminiMenuOptionState {
   testId: string;
   checked: boolean;
   locked: boolean;
+  position?: number;
 }
 
 /**
@@ -204,6 +244,7 @@ export function findMenuOptionInPage(args: {
   selector: string;
   sublabel: string;
   aliases?: readonly string[];
+  withPosition?: boolean;
 }): GeminiMenuOptionState | null {
   const normalize = (text: string | null | undefined) =>
     (text || "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -224,13 +265,14 @@ export function findMenuOptionInPage(args: {
       return wantedLabels.has(normalize(text));
     });
   };
-  for (const opt of Array.from(document.querySelectorAll(args.selector))) {
+  for (const [position, opt] of Array.from(document.querySelectorAll(args.selector)).entries()) {
     if (!matchesLabel(opt)) continue;
     const testId = opt.getAttribute("data-test-id") || "";
     return {
       testId,
       checked: opt.getAttribute("aria-checked") === "true",
       locked: /upsell/i.test(testId) || opt.getAttribute("aria-disabled") === "true",
+      ...(args.withPosition ? { position } : {}),
     };
   }
   return null;
@@ -238,10 +280,19 @@ export function findMenuOptionInPage(args: {
 
 function menuOptionLookupArgs(descriptor: GeminiWebModeDescriptor) {
   return {
-    selector: GEMINI_WEB_MODE_OPTION,
+    selector: descriptor.menuRows || GEMINI_WEB_MODE_OPTION,
     sublabel: descriptor.menuSublabel || "",
     ...(descriptor.menuAliases?.length ? { aliases: descriptor.menuAliases } : {}),
+    ...(descriptor.menuRows ? { withPosition: true } : {}),
   };
+}
+
+function menuOptionClickTarget(
+  descriptor: GeminiWebModeDescriptor,
+  option: GeminiMenuOptionState
+): string {
+  if (!descriptor.menuRows) return `[data-test-id="${option.testId}"]`;
+  return `${descriptor.menuRows} >> nth=${option.position}`;
 }
 
 async function readMenuOption(
@@ -311,7 +362,7 @@ export async function selectGeminiMenuMode(
     return { confirmed: false, reason: "mode_locked", descriptor };
   }
   if (!option.checked) {
-    await page.click(`[data-test-id="${option.testId}"]`, { timeout: timeoutMs });
+    await page.click(menuOptionClickTarget(descriptor, option), { timeout: timeoutMs });
     await page.waitForTimeout?.(500);
     await page.click(GEMINI_WEB_MODE_MENU_BUTTON, { timeout: timeoutMs });
     option = await readMenuOption(page, descriptor, timeoutMs);
@@ -440,12 +491,35 @@ export async function selectGeminiModel(
   return selectGeminiUiMode(page, descriptor, timeoutMs);
 }
 
+/** Thinking-level path (#22415): the model-menu flow, on the row of the requested level. */
+export async function selectGeminiThinkingLevel(
+  page: GeminiAutomationPage,
+  level: GeminiWebThinkingLevel,
+  timeoutMs?: number
+): Promise<GeminiModeSelectionResult> {
+  return selectGeminiMenuMode(page, GEMINI_WEB_THINKING_LEVEL_MODES[level], timeoutMs);
+}
+
 /** Select + verify the Extended Thinking control (#13381 follow-up). */
 export async function selectGeminiExtendedThinking(
   page: GeminiAutomationPage,
   timeoutMs?: number
 ): Promise<GeminiModeSelectionResult> {
   return selectGeminiUiMode(page, GEMINI_WEB_EXTENDED_THINKING_MODE, timeoutMs);
+}
+
+/** Select what the request asked for, with the name the error message gives it. */
+export async function selectGeminiThinking(
+  page: GeminiAutomationPage,
+  request: { kind: "extended" } | { kind: "level"; level: GeminiWebThinkingLevel }
+): Promise<{ label: string; selection: GeminiModeSelectionResult }> {
+  if (request.kind === "extended") {
+    return { label: "Extended Thinking", selection: await selectGeminiExtendedThinking(page) };
+  }
+  return {
+    label: `${request.level} thinking level`,
+    selection: await selectGeminiThinkingLevel(page, request.level),
+  };
 }
 
 const REASON_DETAIL: Record<GeminiModeSelectionFailureReason, string> = {

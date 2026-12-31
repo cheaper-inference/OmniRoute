@@ -37,11 +37,12 @@ test("forwardDashboardEventToLiveWs POSTs event+payload+timestamp as JSON to the
   delete process.env.LIVE_WS_PORT;
   let capturedUrl: string | undefined;
   let capturedInit: RequestInit | undefined;
-  globalThis.fetch = (async (url: string, init: RequestInit) => {
+  globalThis.fetch = async (url: unknown, init?: RequestInit) => {
+    assert.ok(typeof url === "string");
     capturedUrl = url;
     capturedInit = init;
     return new Response("ok", { status: 200 });
-  }) as typeof fetch;
+  };
 
   const before = Date.now();
   await forwardDashboardEventToLiveWs("my-event", { foo: "bar" });
@@ -49,17 +50,20 @@ test("forwardDashboardEventToLiveWs POSTs event+payload+timestamp as JSON to the
 
   // Default port is 20132 when LIVE_WS_PORT is unset.
   assert.equal(capturedUrl, "http://127.0.0.1:20132/__omniroute_event");
-  assert.equal(capturedInit?.method, "POST");
-  assert.equal(
-    (capturedInit?.headers as Record<string, string>)["content-type"],
-    "application/json"
-  );
-  assert.ok(capturedInit?.signal, "an AbortSignal is attached for the 1.5s timeout");
+  assert.ok(capturedInit);
+  assert.equal(capturedInit.method, "POST");
+  const headers = capturedInit.headers;
+  assert.ok(headers && "content-type" in headers);
+  assert.equal(headers["content-type"], "application/json");
+  assert.ok(capturedInit.signal, "an AbortSignal is attached for the 1.5s timeout");
 
-  const parsed = JSON.parse(capturedInit?.body as string);
+  assert.ok(typeof capturedInit.body === "string");
+  const parsed: unknown = JSON.parse(capturedInit.body);
+  assert.ok(parsed !== null && typeof parsed === "object");
+  assert.ok("event" in parsed && "payload" in parsed && "timestamp" in parsed);
   assert.equal(parsed.event, "my-event");
   assert.deepEqual(parsed.payload, { foo: "bar" });
-  assert.equal(typeof parsed.timestamp, "number");
+  assert.ok(typeof parsed.timestamp === "number");
   assert.ok(
     parsed.timestamp >= before && parsed.timestamp <= after,
     "timestamp is Date.now() captured at call time"
@@ -69,10 +73,11 @@ test("forwardDashboardEventToLiveWs POSTs event+payload+timestamp as JSON to the
 test("forwardDashboardEventToLiveWs honors LIVE_WS_PORT override", async () => {
   process.env.LIVE_WS_PORT = "31337";
   let capturedUrl: string | undefined;
-  globalThis.fetch = (async (url: string) => {
+  globalThis.fetch = async (url: unknown) => {
+    assert.ok(typeof url === "string");
     capturedUrl = url;
     return new Response("ok", { status: 200 });
-  }) as typeof fetch;
+  };
 
   await forwardDashboardEventToLiveWs("e", null);
 
@@ -80,9 +85,9 @@ test("forwardDashboardEventToLiveWs honors LIVE_WS_PORT override", async () => {
 });
 
 test("forwardDashboardEventToLiveWs swallows fetch rejection and still resolves", async () => {
-  globalThis.fetch = (async () => {
+  globalThis.fetch = async () => {
     throw new Error("sidecar down");
-  }) as typeof fetch;
+  };
 
   // Must not throw — best-effort sidecar bridge; the catch swallows.
   await assert.doesNotReject(forwardDashboardEventToLiveWs("e", { a: 1 }));
@@ -92,10 +97,10 @@ test("forwardDashboardEventToLiveWs swallows fetch rejection and still resolves"
 
 test("maybeSyncClaudeExtraUsageState returns early when connectionId is falsy (no fetch)", async () => {
   let fetchCalled = false;
-  globalThis.fetch = (async () => {
+  globalThis.fetch = async () => {
     fetchCalled = true;
     return new Response("", { status: 200 });
-  }) as typeof fetch;
+  };
 
   await maybeSyncClaudeExtraUsageState({
     provider: "claude",
@@ -109,10 +114,10 @@ test("maybeSyncClaudeExtraUsageState returns early when connectionId is falsy (n
 
 test("maybeSyncClaudeExtraUsageState returns early for non-claude provider (block disabled)", async () => {
   let fetchCalled = false;
-  globalThis.fetch = (async () => {
+  globalThis.fetch = async () => {
     fetchCalled = true;
     return new Response("", { status: 200 });
-  }) as typeof fetch;
+  };
 
   await maybeSyncClaudeExtraUsageState({
     provider: "openai",
@@ -126,10 +131,10 @@ test("maybeSyncClaudeExtraUsageState returns early for non-claude provider (bloc
 
 test("maybeSyncClaudeExtraUsageState returns early for claude with blockExtraUsage:false", async () => {
   let fetchCalled = false;
-  globalThis.fetch = (async () => {
+  globalThis.fetch = async () => {
     fetchCalled = true;
     return new Response("", { status: 200 });
-  }) as typeof fetch;
+  };
 
   await maybeSyncClaudeExtraUsageState({
     provider: "claude",

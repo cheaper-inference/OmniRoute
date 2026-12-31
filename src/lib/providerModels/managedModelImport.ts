@@ -251,6 +251,9 @@ function getCompatPatchFromCustomModel(model: JsonRecord): ModelCompatPatch | nu
   if (typeof model.preserveOpenAIDeveloperRole === "boolean") {
     patch.preserveOpenAIDeveloperRole = model.preserveOpenAIDeveloperRole;
   }
+  if (typeof model.preserveVideoUrl === "boolean") {
+    patch.preserveVideoUrl = model.preserveVideoUrl;
+  }
   if (typeof model.isHidden === "boolean") {
     patch.isHidden = model.isHidden;
   }

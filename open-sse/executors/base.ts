@@ -1774,7 +1774,9 @@ export class BaseExecutor {
           method: "POST",
           headers: finalHeaders,
           body: bodyString,
-          ...(nonReplayableRequest ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
+          ...(nonReplayableRequest || getRegistryEntry(this.provider)?.billsPerRequest
+            ? { [PROXY_FETCH_NO_REPLAY]: true }
+            : {}),
         };
 
         // OpenRouter `:free`-variant local window (#6842): record every dispatch
@@ -2088,7 +2090,7 @@ export class BaseExecutor {
           response.status === HTTP_STATUS.RATE_LIMITED &&
           (retryAttemptsByUrl[urlIndex] ?? 0) < BaseExecutor.RETRY_CONFIG.maxAttempts &&
           !upstreamDeclinesRetry(response) &&
-          !(await shouldSkipIntraRetryFor429(response))
+          !(await shouldSkipIntraRetryFor429(response, this.provider))
         ) {
           retryAttemptsByUrl[urlIndex] = (retryAttemptsByUrl[urlIndex] ?? 0) + 1;
           const attempt = retryAttemptsByUrl[urlIndex];

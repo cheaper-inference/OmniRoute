@@ -60,6 +60,7 @@ export async function persistAntigravityPreflightFamilyLock(params: {
     connectionId: params.connectionId,
     model: params.model,
     rateLimitedUntil: params.unavailableUntil,
+    source: "quota_preflight",
   });
 }
 

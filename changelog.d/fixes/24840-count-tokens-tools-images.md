@@ -1,0 +1,1 @@
+- fix(api): the local token count of /v1/messages/count_tokens includes tool definitions and images ([#24840](https://github.com/cheaper-inference/OmniRoute/pull/24840)) — thanks @serenity-X

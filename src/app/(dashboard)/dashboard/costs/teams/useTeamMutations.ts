@@ -15,7 +15,9 @@ interface Options {
   select: (id: string, replace?: boolean) => void;
 }
 
-type Perform = (url: string, method: string, body?: unknown) => Promise<boolean>;
+type TeamWrite =
+  [method: "DELETE"] | [method: "PUT", body: { apiKeyId: string; expectedTeamId: string | null }];
+type Perform = (url: string, ...write: TeamWrite) => Promise<boolean>;
 
 function runConfirmation(perform: Perform, operation: Confirmation): Promise<boolean> {
   const url = `/api/teams/${operation.team.id}`;
@@ -42,13 +44,13 @@ function writeTeam(target: Team | null, payload: TeamPayload) {
 /** Pending flag + error key shared by every write; `withWrite` runs one write end to end. */
 function useWriteState() {
   const [pending, setPending] = useState(false);
-  const [mutationError, setMutationError] = useState("");
+  const [mutationError, setMutationError] = useState<ReturnType<typeof errorKey> | "">("");
   async function withWrite<T>(work: () => Promise<T>, fallback: T): Promise<T> {
     setPending(true);
     setMutationError("");
     try {
       return await work();
-    } catch (error) {
+    } catch (error: unknown) {
       setMutationError(errorKey(error));
       return fallback;
     } finally {
@@ -95,7 +97,7 @@ export function useTeamMutations({ detail, reloadReads, select }: Options) {
     setMutationError("");
     await reloadReads();
   }
-  async function perform(url: string, method: string, body?: unknown): Promise<boolean> {
+  async function perform(url: string, ...[method, body]: TeamWrite): Promise<boolean> {
     if (pending) return false;
     return withWrite(async () => {
       await readJson(url, {

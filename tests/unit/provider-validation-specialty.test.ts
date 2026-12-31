@@ -1529,7 +1529,7 @@ test("specialty validator accepts DataRobot gateway and deployment credentials",
   globalThis.fetch = async (url, init = {}) => {
     const target = String(url);
 
-    if (target === "https://app.datarobot.com/genai/llmgw/catalog/") {
+    if (target === "https://app.datarobot.com/api/v2/genai/llmgw/catalog/") {
       assert.equal((init.headers as Record<string, string>).Authorization, "Bearer dr-key");
       return new Response(
         JSON.stringify({
@@ -1572,7 +1572,7 @@ test("specialty validator rejects invalid DataRobot credentials", async () => {
   globalThis.fetch = async (url) => {
     const target = String(url);
 
-    if (target === "https://app.datarobot.com/genai/llmgw/catalog/") {
+    if (target === "https://app.datarobot.com/api/v2/genai/llmgw/catalog/") {
       return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 });
     }
 
@@ -2194,7 +2194,7 @@ test("validateCommandCodeProvider rejects auth failures and provider outages", a
   });
 });
 
-test("validateCommandCodeProvider falls back to /alpha/generate when /provider/v1 returns 403 (Go plan)", async () => {
+test("validateCommandCodeProvider falls back to /alpha/generate when /provider/v1 returns 403 (plan without API access)", async () => {
   const calls: Array<{
     url: string;
     headers: Record<string, string>;
@@ -2212,7 +2212,7 @@ test("validateCommandCodeProvider falls back to /alpha/generate when /provider/v
       return new Response(
         JSON.stringify({
           error: {
-            message: "Your Go plan doesn't include API access.",
+            message: "Your plan doesn't include API access.",
             type: "permission_error",
             code: "upgrade_required",
           },

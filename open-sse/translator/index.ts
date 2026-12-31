@@ -1,5 +1,5 @@
 import { FORMATS } from "./formats.ts";
-import { stripRuleEffortFieldsForChat } from "./helpers/reasoningRuleFields.ts";
+import { keepRuleEffort, stripRuleEffortFieldsForChat } from "./helpers/reasoningRuleFields.ts";
 import { mapChatResponseFormatToResponsesText } from "./request/openai-responses/toResponses.ts";
 import {
   ensureToolCallIds,
@@ -17,6 +17,7 @@ import { raiseResponsesOutputFloor } from "../utils/responsesOutputFloor.ts";
 import { foldResponsesOutputLimit } from "./helpers/outputLimitFields.ts";
 import { flattenRequestToolsInPlace } from "./helpers/responsesToolFlatten.ts";
 import { normalizeToolSchemaTypes } from "./helpers/toolSchemaTypeNormalizer.ts";
+import { addExplicitCacheMarkers } from "./helpers/explicitCacheMarkers.ts";
 import {
   providerHonorsOpenAIFormatCacheControl,
   providerAcceptsPromptCacheBreakpoint,
@@ -71,6 +72,7 @@ import {
 import { applyReasoningInputPolicy } from "../services/reasoningInputPolicy.ts";
 import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization";
 import { hoistSystemDirectiveEffort } from "./request/claude-to-openai.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { defaultImageDetail } from "../handlers/chatCore/opencodeImageDetail.ts";
 
 bootstrapTranslatorRegistry();
@@ -516,7 +518,8 @@ export function translateRequest(
     null,
     readsNativeGeminiLevel ? normalizedModel : undefined,
     normalizedProvider,
-    sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE
+    sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE,
+    sourceFormat === FORMATS.GEMINI && !readsNativeGeminiLevel
   );
   // Explicit reasoning-routing policies are final. The marker is internal and is
   // consumed here before any provider translation can see it.
@@ -546,6 +549,10 @@ export function translateRequest(
     interleavedField: resolvedCapabilities?.interleavedField ?? null,
   };
   const isReasoner = requiresReasoningReplay(replayRequirements);
+  // Opt-in: Qoder's HTTP route takes the client's assistant reasoning_content as history.
+  // Only the field is kept; the replay pass (cache lookups, placeholders) stays off.
+  const keepClientReasoning =
+    normalizedProvider === "qoder" && isRegisteredFeatureFlagEnabled("QODER_REASONING_PASSTHROUGH");
   const requiresExplicitReasoningReplay = requiresReasoningReplay({
     ...replayRequirements,
     allowLegacyFallback: false,
@@ -696,7 +703,8 @@ export function translateRequest(
                   ...(isGlmFamilyUpstream ? { _ensureUserTurn: true } : {}),
                 }
               : credentials;
-          result = toOpenAI(model, result, stream, step1Credentials);
+          const converted = toOpenAI(model, result, stream, step1Credentials);
+          result = keepRuleEffort(converted as Record<string, unknown>, result, sourceFormat, rule);
           // Responses creates messages after the initial role pass; normalize before
           // Gemini targets consume the pivot and discard unsupported developer turns.
           if (
@@ -846,13 +854,13 @@ export function translateRequest(
       preserveCacheControl: preserveOpenAICacheControl,
       preservePromptCacheBreakpoint: providerAcceptsPromptCacheBreakpoint(provider),
       // #4849 regression guard: keep client reasoning_content for replay providers.
-      preserveReasoningContent: isReasoner,
+      preserveReasoningContent: isReasoner || keepClientReasoning,
       keepReasoningOnlyTurns: isReasoner && acceptsReasoningOnlyTurns(normalizedProvider),
       // Per-provider/model preserveVideoUrl flag from compat overrides.
       // Falls back to true for moonshot/kimi when unset (legacy behavior).
       // gemini-web uploads video parts itself (open-sse/executors/gemini-web/attachments.ts).
       preserveVideoUrl:
-        getModelPreserveVideoUrl(normalizedProvider, normalizedModel) ??
+        getModelPreserveVideoUrl(normalizedProvider, normalizedModel, sourceFormat) ??
         (normalizedProvider === "moonshot" ||
           normalizedProvider === "kimi" ||
           normalizedProvider === "cheaperinference" ||
@@ -866,6 +874,7 @@ export function translateRequest(
     if (preserveOpenAICacheControl && normalizedProvider === "openrouter") {
       enforceCacheControlBlockLimit(result);
     }
+    result = addExplicitCacheMarkers(result, body, provider, model, connectionCacheOverride);
   }
 
   // Final step: prepare request for Claude format endpoints
@@ -897,6 +906,7 @@ export function translateRequest(
     // #12128: Sanitize reasoning input items for Responses targets (strip plaintext content for opaque backends)
     applyReasoningInputPolicy(result as Record<string, unknown>, "responses", {
       provider,
+      targetFormat,
       preserveEncryptedReasoning:
         (credentials as { providerSpecificData?: { preserveEncryptedReasoning?: boolean } } | null)
           ?.providerSpecificData?.preserveEncryptedReasoning === true,
@@ -1109,7 +1119,7 @@ export function translateRequest(
       for (const field of OPENAI_INCOMPATIBLE_ECHO_FIELDS) {
         if (field === "cache_control" && keepMessageCacheControl) continue;
         if (msg[field] !== undefined) {
-          delete msg[field];
+          if (!(keepClientReasoning && field === "reasoning_content")) delete msg[field];
         }
       }
     }

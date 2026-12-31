@@ -9,7 +9,7 @@ import {
   isNativeBinaryCompatible,
 } from "../../scripts/build/native-binary-compat.mjs";
 
-function makeElfBinary(machine) {
+function makeElfBinary(machine: number) {
   const buffer = Buffer.alloc(64);
   buffer[0] = 0x7f;
   buffer[1] = 0x45;
@@ -21,14 +21,14 @@ function makeElfBinary(machine) {
   return buffer;
 }
 
-function makeMachBinary(cpuType) {
+function makeMachBinary(cpuType: number) {
   const buffer = Buffer.alloc(32);
   buffer.writeUInt32BE(0xcffaedfe, 0);
   buffer.writeUInt32LE(cpuType, 4);
   return buffer;
 }
 
-function makePeBinary(machine) {
+function makePeBinary(machine: number) {
   const buffer = Buffer.alloc(160);
   buffer[0] = 0x4d;
   buffer[1] = 0x5a;
@@ -62,7 +62,7 @@ describe("detectNativeBinaryTarget", () => {
 });
 
 describe("isNativeBinaryCompatible", () => {
-  function withTempBinary(buffer, callback) {
+  function withTempBinary(buffer: Buffer, callback: (binaryPath: string) => void) {
     const dir = mkdtempSync(join(tmpdir(), "omniroute-native-"));
     const file = join(dir, "better_sqlite3.node");
     writeFileSync(file, buffer);
@@ -99,6 +99,21 @@ describe("isNativeBinaryCompatible", () => {
         }),
         false
       );
+    });
+  });
+
+  it("rejects a Linux x64 binary on Linux arm64 before calling dlopen", () => {
+    withTempBinary(makeElfBinary(62), (binaryPath) => {
+      let attempted = false;
+      const compatible = isNativeBinaryCompatible(binaryPath, {
+        runtimePlatform: "linux",
+        runtimeArch: "arm64",
+        dlopen() {
+          attempted = true;
+        },
+      });
+      assert.equal(compatible, false);
+      assert.equal(attempted, false);
     });
   });
 

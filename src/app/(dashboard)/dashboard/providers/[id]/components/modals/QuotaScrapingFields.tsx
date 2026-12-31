@@ -9,14 +9,16 @@ import { providerText, type ProviderMessageTranslator } from "../../providerPage
 import {
   assignQuotaScrapingProviderData,
   EMPTY_QUOTA_SCRAPING_FIELDS,
+  MUSE_CODE_PROVIDERS,
   QWEN_TOKEN_PLAN_PROVIDERS,
+  storedQuotaScrapingFields,
   VOLCENGINE_PLAN_PROVIDERS,
   XIAOMI_MIMO_PROVIDERS,
   type QuotaScrapingFieldValues,
 } from "./quotaScrapingFieldValues";
 
 // Re-exported so existing importers (modals, tests) keep their current paths.
-export { assignQuotaScrapingProviderData, EMPTY_QUOTA_SCRAPING_FIELDS };
+export { assignQuotaScrapingProviderData, EMPTY_QUOTA_SCRAPING_FIELDS, storedQuotaScrapingFields };
 export type { QuotaScrapingFieldValues };
 
 type QuotaScrapingFieldsProps = {
@@ -29,6 +31,7 @@ type QuotaScrapingFieldsProps = {
 
 export default function QuotaScrapingFields(props: QuotaScrapingFieldsProps) {
   if (props.provider === "zed-hosted") return <ZedHostedBillingPortalField {...props} />;
+  if (MUSE_CODE_PROVIDERS.has(props.provider ?? "")) return <MuseConsoleSessionFields {...props} />;
   if (MISTRAL_PROVIDERS.has(props.provider ?? "")) return <MistralPayAsYouGoField {...props} />;
   return <ConsoleSessionQuotaFields {...props} />;
 }
@@ -84,6 +87,53 @@ function MistralPayAsYouGoField({ values, onChange, t }: QuotaScrapingFieldsProp
           "allowMistralPayAsYouGoDescription",
           "Costs money. This connection keeps serving after the included budget is used up. Pay-as-you-go must also be on in your Mistral account, or Mistral refuses the requests."
         )}
+      />
+    </Card.Section>
+  );
+}
+
+/** Muse Code quota lives behind the dev.meta.ai console: a session cookie plus an optional team id. */
+function MuseConsoleSessionFields({
+  values,
+  onChange,
+  t,
+  editMode = false,
+}: QuotaScrapingFieldsProps) {
+  return (
+    <Card.Section className="flex flex-col gap-3">
+      <Input
+        label={providerText(t, "museConsoleSessionLabel", "Muse Code console session")}
+        name="museConsoleSession"
+        type="password"
+        value={values.museConsoleSession}
+        onChange={(e) => onChange({ museConsoleSession: e.target.value })}
+        placeholder="llama_dev_sess=..."
+        hint={providerText(
+          t,
+          "museConsoleSessionHint",
+          (editMode ? "Leave blank to keep the stored session. " : "") +
+            "Required for live 5h/weekly quota — the inference key cannot read it. " +
+            "How to get it: log in to the Muse developer console, open DevTools > Application > Cookies > dev.meta.ai > llama_dev_sess, " +
+            "then copy the cookie VALUE (not the whole Cookie header). It is sensitive and expires in about a year."
+        )}
+        autoComplete="off"
+        spellCheck={false}
+        autoCapitalize="off"
+      />
+      <Input
+        label={providerText(t, "museTeamIdLabel", "Muse Code team id (optional)")}
+        name="museTeamId"
+        value={values.museTeamId}
+        onChange={(e) => onChange({ museTeamId: e.target.value })}
+        placeholder="team-..."
+        hint={providerText(
+          t,
+          "museTeamIdHint",
+          "Optional. Set it only if the console quota is team-scoped. Clear the field to remove a saved id."
+        )}
+        autoComplete="off"
+        spellCheck={false}
+        autoCapitalize="off"
       />
     </Card.Section>
   );

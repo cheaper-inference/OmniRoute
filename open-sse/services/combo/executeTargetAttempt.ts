@@ -73,6 +73,7 @@ import {
   isHedgeCancelledSentinel,
   isAccountSemaphoreCapacityFailure,
   isLocalQueueCapacityErrorBody,
+  isSelfInflictedComboFailure,
   isLocalProcessPressureResponse,
   toRecordedTarget,
   resolveDelayMs,
@@ -91,6 +92,7 @@ import { buildBudgetExhaustedResponse } from "./budgetExhaustion.ts";
 import { noteQuotaShareRefusal } from "./quotaShareRefusal.ts";
 import { advanceNativeCodexTurnGeneration, pinNativeCodexTurn } from "./nativeCodexTurnPin.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
+import { recordCrashFailure } from "../crashStormBreaker.ts";
 import { recordProviderCooldown } from "../providerCooldownTracker.ts";
 import {
   validateResponseQuality,
@@ -128,7 +130,10 @@ import type { ExecuteTargetResult, ExecuteTargetAttemptOptions } from "./attempt
 import { readAttemptFailure, resolveAttemptRetryAfter } from "./attemptFailure.ts";
 import type { ResponseValidationConfig } from "./responseValidation.ts";
 import { resolveComboDailyReset } from "./comboDailyResetClock.ts";
-import type { ProtectedPriorityStopCause } from "./protectedPriorityStopStatus.ts";
+import {
+  isCrashStormBreakerEnabled,
+  type ProtectedPriorityStopCause,
+} from "./protectedPriorityStopStatus.ts";
 import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
 import { dispatchHeldReasoning } from "./reasoningHoldbackAttempt.ts";
@@ -142,6 +147,7 @@ import {
 } from "./emptyContentRetry.ts";
 import { isEmptyStreamSiblingRecoveryEnabled } from "../streamRecovery.ts";
 import { waitForCooldownAwareRetry } from "../../../src/sse/services/cooldownAwareRetry.ts";
+import { recordToolRejection, recordToolServed } from "./toolRejectionTracker.ts";
 import { isVertexSharedCapacityResponse } from "../vertexSharedCapacity.ts";
 
 /**
@@ -188,6 +194,9 @@ export async function executeTargetAttempt(
   let emptyTurnConnectionId: string | null = null;
   const preContentTransportRecovery =
     deps.clientRequestedStream && deps.resilienceSettings.streamRecovery.enabled === true;
+  // Crash-storm breaker (opt-in): one sample per target, so same-target retries never
+  // count twice. Set on the target's first qualifying failure, whichever retry it was.
+  let crashSampleRecorded = false;
   // Retry loop for transient errors
   for (let retry = 0; retry <= deps.maxRetries; retry++) {
     // Fix #1681: Bail out immediately if the client has disconnected
@@ -872,10 +881,12 @@ export async function executeTargetAttempt(
         });
       }
 
+      recordToolServed(target, deps.body as Record<string, unknown>);
       return { ok: true, response: result };
     }
 
     const failure = await readAttemptFailure(result, { log: deps.log, modelStr });
+    if (result.status === 400) recordToolRejection(target, deps.body as Record<string, unknown>);
     const { errorText, errorBody, structuredError } = failure;
     // Return the original verdict before retry hints, health or affinity mutations.
     // The attempt loop treats this as fatal and cancels already-running hedges.
@@ -883,6 +894,18 @@ export async function executeTargetAttempt(
       return { ok: false, response: result };
     }
     const retryAfter = resolveAttemptRetryAfter(failure);
+
+    // Crash-storm breaker feed (opt-in): recurring same-signature self-inflicted
+    // failures on one provider trip the pre-dispatch crash_storm gate. Provenance is
+    // the Response brand, never the text (see isSelfInflictedComboFailure).
+    if (
+      !crashSampleRecorded &&
+      isCrashStormBreakerEnabled() &&
+      isSelfInflictedComboFailure(result)
+    ) {
+      crashSampleRecorded = true;
+      recordCrashFailure(provider, errorText, result.status);
+    }
 
     // Track earliest retryAfter
     if (
@@ -1104,6 +1127,7 @@ export async function executeTargetAttempt(
         exhaustedProviders: state.exhaustedProviders,
         exhaustedConnections: state.exhaustedConnections,
         transientRateLimitedProviders: state.transientRateLimitedProviders,
+        opencodeGoPlanLimitedConnections: state.opencodeGoPlanLimitedConnections,
       },
       log: deps.log,
       tag: "COMBO",
@@ -1127,7 +1151,11 @@ export async function executeTargetAttempt(
     // Record the durable exhaustion so the next set retry skips the same
     // provider or connection instead of replaying a dead call.
     if (durableExhaustion) {
-      if (durableExhaustion.scope === "connection") {
+      if (durableExhaustion.scope === "opencode_go_plan_limit") {
+        (state.durableOpencodeGoPlanLimitedConnections ??= new Set()).add(
+          `${durableExhaustion.provider}:${durableExhaustion.connectionId}`
+        );
+      } else if (durableExhaustion.scope === "connection") {
         (state.durableExhaustedConnections ??= new Set()).add(
           `${durableExhaustion.provider}:${durableExhaustion.connectionId}`
         );
