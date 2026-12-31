@@ -26,18 +26,26 @@ export const TERMINAL_STREAM_EVENT_TYPES = new Set([
   "response.canceled",
 ]);
 
+export function isTerminalStreamEventType(value: unknown): value is string {
+  return typeof value === "string" && TERMINAL_STREAM_EVENT_TYPES.has(value);
+}
+
 /** True for a parsed upstream payload that ends its turn: `[DONE]`, a finish reason or a terminal event. */
-export function isTerminalStreamPayload(payload: unknown): boolean {
+export function isTerminalStreamPayload(
+  payload: unknown,
+  requireFinishReasonString = false
+): boolean {
   const record = asRecord(payload);
   if (record.done === true) return true;
-  if (typeof record.type === "string" && TERMINAL_STREAM_EVENT_TYPES.has(record.type)) return true;
+  if (isTerminalStreamEventType(record.type)) return true;
   const finished = (list: unknown, key: string) =>
     Array.isArray(list) &&
     list.some((entry) => {
-      const value = asRecord(entry)[key];
+      const reason = asRecord(entry)[key];
+      if (requireFinishReasonString) return typeof reason === "string" && !!reason.trim();
       // An empty-string finish_reason is "not finished" (#16701), so it must not mark the
       // turn terminal — some gateways send `finish_reason: ""` on every chunk.
-      return value != null && value !== "";
+      return reason != null && reason !== "";
     });
   return finished(record.choices, "finish_reason") || finished(record.candidates, "finishReason");
 }

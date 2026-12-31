@@ -43,6 +43,8 @@ import * as kimiSearch from "./search/kimiSearch.ts";
 import * as parallelSearch from "./search/parallelSearch.ts";
 import * as deepseekSearch from "./search/deepseekSearch.ts";
 import * as keenableSearch from "./search/keenableSearch.ts";
+import * as tinyfishSearch from "./search/tinyfishSearch.ts";
+import * as contextdev from "./search/contextdevSearch.ts";
 import * as desearchSearch from "./search/desearchSearch.ts";
 import * as serpsearchSearch from "./search/serpsearchSearch.ts";
 import * as outcrawlSearch from "./search/outcrawlSearch.ts";
@@ -828,6 +830,8 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   "parallel-search": parallelSearch.buildParallelSearchRequest,
   "deepseek-search": deepseekSearch.buildDeepSeekSearchRequest,
   "keenable-search": keenableSearch.buildKeenableSearchRequest,
+  tinyfish: tinyfishSearch.buildTinyFishSearchRequest,
+  "contextdev-search": contextdev.buildContextdevSearchRequest,
   [DESEARCH_SEARCH_PROVIDER_ID]: desearchSearch.buildDesearchSearchRequest,
   [AIMLAPI_SEARCH_PROVIDER_ID]: buildAimlapiSearchRequest,
   "serpsearch-search": serpsearchSearch.buildSerpsearchSearchRequest,
@@ -1366,7 +1370,8 @@ async function tryZaiMCPProvider(
   startTime: number,
   globalStartTime: number,
   globalTimeoutMs: number,
-  log?: any
+  log?: any,
+  connectionId?: string
 ): Promise<SearchHandlerResult> {
   const { query, searchType, maxResults } = params;
 
@@ -1374,6 +1379,14 @@ async function tryZaiMCPProvider(
   const timeout = Math.min(config.timeoutMs, Math.max(remainingGlobal, 1000));
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
+  const callLogFields = {
+    method: config.method,
+    path: "/v1/search",
+    model: config.id,
+    provider: config.id,
+    connectionId: connectionId || null,
+    requestType: "search",
+  };
 
   try {
     const normalized = await zaiSearchExecute({
@@ -1390,13 +1403,9 @@ async function tryZaiMCPProvider(
     const usage = { queries_used: 1, search_cost_usd: config.costPerQuery };
 
     saveCallLog({
-      method: config.method,
-      path: "/v1/search",
+      ...callLogFields,
       status: 200,
-      model: config.id,
-      provider: config.id,
       duration,
-      requestType: "search",
       costUsd: usage.search_cost_usd,
       tokens: { prompt_tokens: 0, completion_tokens: 0 },
       requestBody: { query: query.slice(0, 200), search_type: searchType, max_results: maxResults },
@@ -1430,13 +1439,9 @@ async function tryZaiMCPProvider(
     }
 
     saveCallLog({
-      method: config.method,
-      path: "/v1/search",
+      ...callLogFields,
       status: isTimeout ? 504 : 502,
-      model: config.id,
-      provider: config.id,
       duration: Date.now() - startTime,
-      requestType: "search",
       error: err.message,
       requestBody: { query: query.slice(0, 200), search_type: searchType, max_results: maxResults },
     }).catch(() => {
@@ -1492,6 +1497,9 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   // Keenable cannot express exclusions or several includes upstream; it filters its results.
   "keenable-search": (data, _query, _searchType, domainFilter) =>
     keenableSearch.normalizeKeenableSearchResponse(data, makeResult, domainFilter),
+  tinyfish: (data) => tinyfishSearch.normalizeTinyFishSearchResponse(data, makeResult),
+  "contextdev-search": (data, _query, _type, domainFilter) =>
+    contextdev.normalizeContextdevSearchResponse(data, makeResult, domainFilter),
   [DESEARCH_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
     desearchSearch.normalizeDesearchSearchResponse(data, makeResult, domainFilter),
   [AIMLAPI_SEARCH_PROVIDER_ID]: (data) => normalizeAimlapiSearchResponse(data, makeResult),
@@ -1995,7 +2003,8 @@ async function tryProvider(
       startTime,
       globalStartTime,
       globalTimeoutMs,
-      log
+      log,
+      connectionId
     );
   }
 

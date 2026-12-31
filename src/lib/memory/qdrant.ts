@@ -305,7 +305,7 @@ async function embedText(cfg: QdrantConfig, text: string): Promise<number[]> {
   return vec as number[];
 }
 
-export async function upsertSemanticMemoryPoint(input: {
+export interface SemanticMemoryPointInput {
   id: string;
   apiKeyId: string;
   sessionId: string;
@@ -314,7 +314,11 @@ export async function upsertSemanticMemoryPoint(input: {
   metadata: JsonRecord;
   createdAt: string;
   expiresAt: string | null;
-}): Promise<{ ok: boolean; latencyMs: number; error?: string }> {
+}
+
+export async function upsertSemanticMemoryPoint(
+  input: SemanticMemoryPointInput
+): Promise<{ ok: boolean; latencyMs: number; error?: string }> {
   const cfg = await getQdrantConfig();
   if (!cfg.enabled || !cfg.host) return { ok: false, latencyMs: 0, error: "not_configured" };
 
@@ -365,6 +369,88 @@ export async function upsertSemanticMemoryPoint(input: {
       return { ok: false, latencyMs, error: text.slice(0, 300) || `HTTP ${res.status}` };
     }
     return { ok: true, latencyMs };
+  } catch (err) {
+    return {
+      ok: false,
+      latencyMs: Date.now() - start,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+async function drainResponseBody(res: Response): Promise<void> {
+  try {
+    await res.body?.cancel();
+  } catch {
+    // best-effort cancel to release the underlying HTTP connection
+  }
+}
+
+/** The stored fields an edit can change without touching the vector. */
+function editablePayload(input: SemanticMemoryPointInput): JsonRecord {
+  return {
+    apiKeyId: input.apiKeyId || "",
+    sessionId: input.sessionId || "",
+    key: input.key || "",
+    content: input.content || "",
+    metadata: input.metadata || {},
+    expiresAtUnix: input.expiresAt ? Math.floor(new Date(input.expiresAt).getTime() / 1000) : null,
+  };
+}
+
+/**
+ * Re-sync an updated memory to Qdrant.
+ * When the embedded text (`key`/`content`) changed, re-embeds via `upsertSemanticMemoryPoint`.
+ * Otherwise updates payload fields (notably `apiKeyId` used by retrieval filters) in place,
+ * falling back to a full upsert only if the point or collection does not exist yet (404).
+ */
+export async function syncSemanticMemoryPoint(
+  input: SemanticMemoryPointInput,
+  options: { reembed?: boolean } = {}
+): Promise<{ ok: boolean; latencyMs: number; mode?: "payload" | "upsert"; error?: string }> {
+  const cfg = await getQdrantConfig();
+  if (!cfg.enabled || !cfg.host) return { ok: false, latencyMs: 0, error: "not_configured" };
+
+  if (options.reembed) {
+    const res = await upsertSemanticMemoryPoint(input);
+    return { ...res, ...(res.ok ? { mode: "upsert" as const } : {}) };
+  }
+
+  const start = Date.now();
+  const collectionPath = `/collections/${encodeURIComponent(cfg.collection)}`;
+  try {
+    const existingRes = await qdrantFetch(
+      cfg,
+      `${collectionPath}/points/${encodeURIComponent(input.id)}`,
+      { method: "GET" }
+    );
+    if (existingRes.status === 404) {
+      await drainResponseBody(existingRes);
+      const res = await upsertSemanticMemoryPoint(input);
+      return { ...res, ...(res.ok ? { mode: "upsert" as const } : {}) };
+    }
+    if (!existingRes.ok) {
+      const text = await existingRes.text().catch(() => "");
+      return {
+        ok: false,
+        latencyMs: Date.now() - start,
+        error: text.slice(0, 300) || `HTTP ${existingRes.status}`,
+      };
+    }
+    await drainResponseBody(existingRes);
+
+    const payloadRes = await qdrantFetch(cfg, `${collectionPath}/points/payload?wait=true`, {
+      method: "POST",
+      body: JSON.stringify({ payload: editablePayload(input), points: [input.id] }),
+    });
+
+    const latencyMs = Date.now() - start;
+    if (!payloadRes.ok) {
+      const text = await payloadRes.text().catch(() => "");
+      return { ok: false, latencyMs, error: text.slice(0, 300) || `HTTP ${payloadRes.status}` };
+    }
+    await drainResponseBody(payloadRes);
+    return { ok: true, latencyMs, mode: "payload" };
   } catch (err) {
     return {
       ok: false,

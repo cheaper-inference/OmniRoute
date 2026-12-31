@@ -1,0 +1,1 @@
+- **fix(gemini):** a Gemini 4 Carbon answer cut at Google's 32,768-token limit for non-streaming requests is reported as cut, not as finished. These requests now ask for at most 32,768 output tokens instead of 65,536, and a higher limit sent by the client is lowered and logged. Streaming requests keep 65,536 ([#25137](https://github.com/cheaper-inference/OmniRoute/pull/25137))

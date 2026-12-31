@@ -10,7 +10,7 @@ import {
 import { PROVIDERS } from "../config/constants.ts";
 import { getRegistryEntry } from "../config/providerRegistry.ts";
 import { v4 as uuidv4 } from "uuid";
-import { refreshKiroToken } from "../services/tokenRefresh.ts";
+import { getAccessToken, getActiveOnPersist, runWithOnPersist } from "../services/tokenRefresh.ts";
 import {
   isExternalIdpAuthMethod,
   KIRO_EXTERNAL_IDP_TOKEN_TYPE_HEADER,
@@ -807,10 +807,7 @@ export class KiroExecutor extends BaseExecutor {
           buffer.push(chunk);
 
           // Parse events from buffer
-          let iterations = 0;
-          const maxIterations = 1000;
-          while (buffer.length >= 16 && iterations < maxIterations) {
-            iterations++;
+          while (buffer.length >= 16) {
             const totalLength = buffer.peekUint32BE(0);
 
             if (!totalLength || totalLength < 16 || totalLength > buffer.length) break;
@@ -1235,10 +1232,6 @@ export class KiroExecutor extends BaseExecutor {
               }
             }
           }
-
-          if (iterations >= maxIterations) {
-            console.warn("[Kiro] Max iterations reached in event parsing");
-          }
         },
 
         flush(controller) {
@@ -1336,34 +1329,33 @@ export class KiroExecutor extends BaseExecutor {
     if (credentials.providerSpecificData?.authMethod === "api_key") return null;
     if (!credentials.refreshToken) return null;
 
-    try {
-      // Use centralized refreshKiroToken function (handles both AWS SSO OIDC and Social Auth)
-      const result = await refreshKiroToken(
-        credentials.refreshToken,
-        credentials.providerSpecificData,
-        log
-      );
-
-      if (!result || result.error) return result;
-
-      // If client was re-registered (expired/invalid clientId/clientSecret after DB import,
-      // TTL expiry, or browser conflict), update providerSpecificData with new credentials (#2524).
-      if (result._newClientId) {
-        const updatedPsd = {
+    // If client was re-registered (expired/invalid clientId/clientSecret after DB import,
+    // TTL expiry, or browser conflict), update providerSpecificData with new credentials (#2524).
+    const withNewClient = (result) => {
+      if (!result?._newClientId) return result;
+      return {
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        expiresIn: result.expiresIn,
+        providerSpecificData: {
           ...(credentials.providerSpecificData || {}),
           clientId: result._newClientId,
           clientSecret: result._newClientSecret,
           clientSecretExpiresAt: result._newClientSecretExpiresAt,
-        };
-        return {
-          accessToken: result.accessToken,
-          refreshToken: result.refreshToken,
-          expiresIn: result.expiresIn,
-          providerSpecificData: updatedPsd,
-        };
-      }
+        },
+      };
+    };
 
-      return result;
+    try {
+      // The shared path holds one refresh per login: the refresh token works only once.
+      // It saves the tokens itself, so the save gets the re-registered client too.
+      const persist = getActiveOnPersist();
+      const result = await runWithOnPersist(
+        persist && ((tokens) => persist(withNewClient(tokens))),
+        () => getAccessToken(this.provider, credentials, log)
+      );
+
+      return withNewClient(result);
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));
       log?.error?.("TOKEN", `Kiro refresh error: ${err.message}`);

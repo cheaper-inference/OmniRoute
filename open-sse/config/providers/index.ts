@@ -249,6 +249,7 @@ import { arceeAiProvider } from "./registry/arcee-ai/index.ts";
 import { deepinfraProvider } from "./registry/deepinfra/index.ts";
 import { flexaiProvider } from "./registry/flexai/index.ts";
 import { fastrunProvider } from "./registry/fastrun/index.ts";
+import { flatkeyProvider } from "./registry/flatkey/index.ts";
 import { agyProvider } from "./registry/agy/index.ts";
 import { agnesProvider } from "./registry/agnes/index.ts";
 import { aihordeProvider } from "./registry/aihorde/index.ts";
@@ -377,6 +378,7 @@ import { greenptProvider } from "./registry/greenpt/index.ts";
 import { ainetcafeProvider } from "./registry/ainetcafe/index.ts";
 import { evrenProvider } from "./registry/evren/index.ts";
 import { cheapaimodelProvider } from "./registry/cheapaimodel/index.ts";
+import { hengpanProvider } from "./registry/hengpan/index.ts";
 import { obscurifyProvider } from "./registry/obscurify/index.ts";
 import { onomeoProvider } from "./registry/onomeo/index.ts";
 import { eurouterProvider } from "./registry/eurouter/index.ts";
@@ -423,6 +425,7 @@ import { inf_codeProvider } from "./registry/inf-code/index.ts";
 import { atlaraProvider } from "./registry/atlara/index.ts";
 import { nodecodeProvider } from "./registry/nodecode/index.ts";
 import { fluenceProvider } from "./registry/fluence/index.ts";
+import { hopscotchProvider } from "./registry/hopscotch/index.ts";
 import { paraloncloudProvider } from "./registry/paraloncloud/index.ts";
 import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
 import { trustedrouterProvider } from "./registry/trustedrouter/index.ts";
@@ -589,6 +592,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   deepinfra: deepinfraProvider,
   flexai: flexaiProvider,
   fastrun: fastrunProvider,
+  flatkey: flatkeyProvider,
   agy: agyProvider,
   agnes: agnesProvider,
   "agnes-cn": agnes_cnProvider,
@@ -824,6 +828,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   ainetcafe: ainetcafeProvider,
   evren: evrenProvider,
   cheapaimodel: cheapaimodelProvider,
+  hengpan: hengpanProvider,
   obscurify: obscurifyProvider,
   onomeo: onomeoProvider,
   eurouter: eurouterProvider,
@@ -890,4 +895,5 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "fastgpt-cloud": fastgptCloudProvider,
   akashml: akashmlProvider,
   iask: iaskProvider,
+  hopscotch: hopscotchProvider,
 };
