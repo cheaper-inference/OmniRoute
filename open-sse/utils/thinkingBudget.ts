@@ -5,9 +5,13 @@
  * different providers nest inside the request body.
  */
 
+function isConfigObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
 export function hasActiveClaudeThinking(body: Record<string, unknown>): boolean {
-  const thinking = body.thinking as Record<string, unknown> | undefined;
-  return thinking?.type === "enabled" || thinking?.type === "adaptive";
+  const thinking = body.thinking;
+  return isConfigObject(thinking) && (thinking.type === "enabled" || thinking.type === "adaptive");
 }
 
 /**
@@ -19,19 +23,18 @@ export function hasActiveClaudeThinking(body: Record<string, unknown>): boolean 
  * field — a request without thinking config is never mutated.
  */
 export function collectThinkingConfigs(body: unknown): Array<Record<string, unknown>> {
-  if (!body || typeof body !== "object") return [];
-  const root = body as Record<string, unknown>;
+  if (!isConfigObject(body)) return [];
   const configs: Array<Record<string, unknown>> = [];
-  const envelopes: unknown[] = [
-    root.generationConfig,
-    (root.request as Record<string, unknown> | undefined)?.generationConfig,
+  const { generationConfig, request } = body;
+  const envelopes = [
+    generationConfig,
+    isConfigObject(request) ? request.generationConfig : undefined,
   ];
-  for (const env of envelopes) {
-    if (!env || typeof env !== "object") continue;
-    const tc = (env as Record<string, unknown>).thinkingConfig;
-    if (tc && typeof tc === "object") {
-      const tcr = tc as Record<string, unknown>;
-      if ("thinkingBudget" in tcr || "thinking_budget" in tcr) configs.push(tcr);
+  for (const envelope of envelopes) {
+    if (!isConfigObject(envelope)) continue;
+    const config = envelope.thinkingConfig;
+    if (isConfigObject(config) && ("thinkingBudget" in config || "thinking_budget" in config)) {
+      configs.push(config);
     }
   }
   return configs;

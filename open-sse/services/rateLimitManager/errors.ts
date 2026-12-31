@@ -3,6 +3,8 @@ export const RATE_LIMIT_QUEUE_FULL_CODE = "RATE_LIMIT_QUEUE_FULL";
 export const RATE_LIMIT_QUEUE_WEDGED_CODE = "RATE_LIMIT_QUEUE_WEDGED";
 export const RATE_LIMIT_RPD_EXCEEDED_CODE = "RATE_LIMIT_RPD_EXCEEDED";
 export const LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE = "RATE_LIMIT_QUEUE_TIMEOUT";
+/** The account's token expired and a VACUUM kept it from being renewed: nothing refused it. */
+export const CREDENTIAL_REFRESH_NOT_STARTED_CODE = "CREDENTIAL_REFRESH_NOT_STARTED";
 
 export type LocalRateLimitErrorCode =
   | typeof RATE_LIMIT_EXECUTION_TIMEOUT_CODE
@@ -11,7 +13,9 @@ export type LocalRateLimitErrorCode =
   | typeof RATE_LIMIT_RPD_EXCEEDED_CODE;
 
 export type TrustedLocalRateLimitErrorCode =
-  LocalRateLimitErrorCode | typeof LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE;
+  | LocalRateLimitErrorCode
+  | typeof LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE
+  | typeof CREDENTIAL_REFRESH_NOT_STARTED_CODE;
 
 export interface TrustedLocalRateLimitFailure {
   code: TrustedLocalRateLimitErrorCode;
@@ -30,6 +34,7 @@ function getStatusForCode(code: TrustedLocalRateLimitErrorCode): 429 | 503 | 504
       return 504;
     case RATE_LIMIT_QUEUE_WEDGED_CODE:
     case LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE:
+    case CREDENTIAL_REFRESH_NOT_STARTED_CODE:
       return 503;
   }
 }

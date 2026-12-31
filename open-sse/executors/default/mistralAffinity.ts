@@ -3,7 +3,7 @@
 // client's own value; with none, derive one from the session identity OmniRoute already reads
 // (session headers, then the request body). The derived value is a hash that includes the
 // connection, so two accounts never share one. No session identity -> no header.
-import { createHash } from "node:crypto";
+import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 import { resolveOpencodeSessionIdentity } from "../../utils/opencodeSessionIdentity.ts";
 
 const AFFINITY_HEADER = "x-affinity";
@@ -50,8 +50,7 @@ export function applyMistralAffinity(
   const session =
     client[MISTRAL_BODY_SESSION_HEADER] || resolveOpencodeSessionIdentity(client, body);
   if (!session) return;
-  headers[AFFINITY_HEADER] = createHash("sha256")
-    .update(`mistral:${connectionId ?? ""}:${session}`)
-    .digest("hex")
-    .slice(0, 32);
+  headers[AFFINITY_HEADER] = opaqueTokenFingerprint(`mistral:${connectionId ?? ""}:${session}`, {
+    length: 32,
+  });
 }

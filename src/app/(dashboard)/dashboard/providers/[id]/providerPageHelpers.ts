@@ -105,6 +105,10 @@ export type CompatModelRow = {
   /** #1904: manual vision-capability override for custom models whose upstream
    * discovery metadata doesn't self-report an image input modality. */
   supportsVision?: boolean;
+  /** Opt-in manual thinking-capable flag for custom models (self-hosted reasoning backends). */
+  supportsThinking?: boolean;
+  /** "operator" when the flag above was set by hand; discovery stores the flag without it. */
+  thinkingCapabilitySource?: string;
   isFree?: boolean;
 };
 

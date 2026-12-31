@@ -2,6 +2,7 @@
 
 import Icon from "@/shared/components/Icon";
 
+import { NODE_SIGNATURE_SNIPPET } from "../webhookSignatureSnippets";
 import { HmacRecipeBlock } from "./shared/HmacRecipeBlock";
 
 interface HowItWorksSidebarProps {
@@ -40,7 +41,7 @@ export function HowItWorksSidebar({ t, showCustomNote }: HowItWorksSidebarProps)
             title={t("howItWorks.hmacRecipeTitle")}
             copyLabel={t("copy")}
             copiedLabel={t("copied")}
-            code={t("howItWorks.hmacRecipe")}
+            code={NODE_SIGNATURE_SNIPPET}
           />
         </div>
       )}

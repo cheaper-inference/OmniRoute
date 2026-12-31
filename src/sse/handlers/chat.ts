@@ -7,7 +7,7 @@ import { resolveCodexAdvertisedVersion } from "@omniroute/open-sse/config/codexC
 import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
 import * as agFailover from "./chat/antigravityAccountFailover.ts";
 import { randomUUID } from "crypto";
-import { resolveChatRequestBody } from "./requestBody";
+import { isAcceptedMaxTokens, resolveChatRequestBody } from "./requestBody";
 import { createComboCredentialPreflight } from "./chat/comboCredentialPreflight.ts";
 import {
   comboDispatchConnectionOptions,
@@ -63,6 +63,7 @@ import {
 import { estimateTokens } from "@omniroute/open-sse/services/contextManager.ts";
 import { getCodexPlanType } from "@omniroute/open-sse/services/codexPlanEligibility.ts";
 import { getCombo } from "../services/model";
+import { continuationInput } from "@omniroute/open-sse/utils/responsesContinuationInput.ts";
 import {
   expandItemReferences,
   findStoredResponse,
@@ -90,6 +91,7 @@ import {
 import { applyNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { resolveCcDiscoveryAliasStrip } from "@/lib/ccDiscoveryAliasResolve";
 import { handleComboChat, shouldSkipConnDisable } from "@omniroute/open-sse/services/combo.ts";
+import * as comboFallback from "./chat/comboFallback.ts";
 import "./chat/syncedModelsReader";
 import type { ComboLike, SingleModelTarget } from "@omniroute/open-sse/services/combo/types.ts";
 import { mergeAbortSignals } from "@omniroute/open-sse/executors/base.ts";
@@ -105,7 +107,6 @@ import { resolveComboConfig } from "@omniroute/open-sse/services/comboConfig.ts"
 import { injectHandoffIntoBody } from "@omniroute/open-sse/services/contextHandoff.ts";
 import { runWithTransientBackendRetry } from "@omniroute/open-sse/services/transientBackendRetry.ts";
 import { isClaudeEmptyStreamPreflightEnabled } from "@omniroute/open-sse/services/streamRecovery.ts";
-import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
 import {
   HTTP_STATUS,
   ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
@@ -166,7 +167,11 @@ import {
   settleAgentGuardCombo,
 } from "./chat/agentGuardGate.ts";
 import * as resolvedPolicy from "./chat/resolvedModelPolicy.ts";
-import { recordGateRejection, recordNoCredentialsRejection } from "./quotaParkedSkipUsage";
+import {
+  recordComboRejection,
+  recordGateRejection,
+  recordNoCredentialsRejection,
+} from "./quotaParkedSkipUsage";
 import { getCombos } from "@/lib/db/combos";
 import { resolveModelLockoutSettings } from "@/lib/resilience/modelLockoutSettings";
 import {
@@ -223,6 +228,7 @@ import {
   markCustomNodeResponsePolicies,
 } from "./chat/responsePolicies.ts";
 import { createFailoverOnlyTracker } from "./chat/failoverOnlyResponse.ts";
+import { createVacuumHolds } from "./chat/vacuumHolds.ts";
 import { readSpentClaudeAccount } from "./chat/spentClaudeAccount.ts";
 import { isCustomOpenAICompatibleProvider } from "./chat/customNodeReplayPolicy.ts";
 import { resolveProviderId } from "@/shared/constants/providers";
@@ -248,7 +254,6 @@ import { describeCallLimits, readImageRouting } from "./chat/autoRouteImages.ts"
 import { dispatchWithProviderFailover } from "./chat/providerFailover.ts";
 import { applyPromptTagRoute } from "./chat/promptTagRoute.ts";
 import { resolveTaskAwareRoute } from "./chat/taskAwareRoute.ts";
-import { getComboFailureLogError } from "./comboFailureLogging";
 import { logAdmissionRejection, logHandlerRejection, rejectPayload } from "./admissionRejectionLog";
 
 // Pipeline integration — wired modules
@@ -535,7 +540,7 @@ async function handleAdmittedChat(
   } catch {
     log.warn("CHAT", "Invalid JSON body");
     return logHandlerRejection(errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body"), {
-      path: new URL(request.url).pathname,
+      request,
       model: "-",
       requestBody: null,
       apiKeyId: null,
@@ -567,7 +572,7 @@ async function handleAdmittedChat(
     const normalized = normalizeChatPrompt(body);
     if (normalized instanceof Response) {
       return logHandlerRejection(normalized, {
-        path: new URL(request.url).pathname,
+        request,
         model: typeof body?.model === "string" && body.model ? body.model : "-",
         requestBody: body,
         apiKeyId: null,
@@ -594,7 +599,7 @@ async function handleAdmittedChat(
   if ("messages" in msgBody && !Array.isArray(msgBody.messages)) {
     log.warn("CHAT", "Rejecting request with non-array messages");
     return logHandlerRejection(errorResponse(HTTP_STATUS.BAD_REQUEST, "messages: Expected array"), {
-      path: new URL(request.url).pathname,
+      request,
       model: typeof body?.model === "string" && body.model ? body.model : "-",
       requestBody: body ?? null,
       apiKeyId: null,
@@ -607,7 +612,7 @@ async function handleAdmittedChat(
     return logHandlerRejection(
       errorResponse(HTTP_STATUS.BAD_REQUEST, "messages: at least one message is required"),
       {
-        path: new URL(request.url).pathname,
+        request,
         model: typeof body?.model === "string" && body.model ? body.model : "-",
         requestBody: body ?? null,
         apiKeyId: null,
@@ -627,7 +632,7 @@ async function handleAdmittedChat(
     return logHandlerRejection(
       errorResponse(HTTP_STATUS.BAD_REQUEST, "messages: Expected array of objects"),
       {
-        path: new URL(request.url).pathname,
+        request,
         model: typeof body?.model === "string" && body.model ? body.model : "-",
         requestBody: body ?? null,
         apiKeyId: null,
@@ -641,7 +646,7 @@ async function handleAdmittedChat(
     return logHandlerRejection(
       errorResponse(HTTP_STATUS.BAD_REQUEST, "messages: Expected array, received undefined"),
       {
-        path: new URL(request.url).pathname,
+        request,
         model: typeof body?.model === "string" && body.model ? body.model : "-",
         requestBody: body ?? null,
         apiKeyId: null,
@@ -670,7 +675,7 @@ async function handleAdmittedChat(
         `model: Expected string, received ${Array.isArray(rawModel) ? "array" : typeof rawModel}`
       ),
       {
-        path: new URL(request.url).pathname,
+        request,
         model: "-",
         requestBody: body ?? null,
         apiKeyId: null,
@@ -712,7 +717,7 @@ async function handleAdmittedChat(
       }
     }
     if (b.max_tokens !== undefined) {
-      if (typeof b.max_tokens !== "number" || !Number.isInteger(b.max_tokens) || b.max_tokens < 1) {
+      if (!isAcceptedMaxTokens(b, sourceFormat)) {
         return badParam("max_tokens", "must be a positive integer");
       }
     }
@@ -831,7 +836,7 @@ async function handleAdmittedChat(
   if (!modelStr) {
     log.warn("CHAT", "Missing model");
     return logHandlerRejection(errorResponse(HTTP_STATUS.BAD_REQUEST, "Missing model"), {
-      path: new URL(request.url).pathname,
+      request,
       model: "-",
       requestBody: body ?? null,
       apiKeyId: null,
@@ -847,7 +852,7 @@ async function handleAdmittedChat(
     return logHandlerRejection(
       errorResponse(HTTP_STATUS.BAD_REQUEST, specialtyRejection.errorMessage),
       {
-        path: specialtyPathname,
+        request,
         model: modelStr,
         requestBody: body ?? null,
         apiKeyId: null,
@@ -862,7 +867,7 @@ async function handleAdmittedChat(
   const endpointMismatch = await getChatEndpointMismatch(modelStr);
   if (endpointMismatch) {
     return logHandlerRejection(errorResponse(HTTP_STATUS.BAD_REQUEST, endpointMismatch), {
-      path: new URL(request.url).pathname,
+      request,
       model: modelStr,
       requestBody: body ?? null,
       apiKeyId: null,
@@ -901,7 +906,7 @@ async function handleAdmittedChat(
       `API key policy rejected: ${modelStr} (key=${policy.apiKeyInfo?.id || "unknown"})`
     );
     return logHandlerRejection(policy.rejection, {
-      path: new URL(request.url).pathname,
+      request,
       model: modelStr,
       requestBody: body ?? null,
       apiKeyId: policy.apiKeyInfo?.id ?? null,
@@ -979,9 +984,7 @@ async function handleAdmittedChat(
       if ("rejection" in passed) return passed.rejection;
       body = passed.body;
     } else {
-      const deltaInput = Array.isArray((body as { input?: unknown }).input)
-        ? (body as { input: unknown[] }).input
-        : [];
+      const deltaInput = continuationInput(body.input) ?? [];
       body = { ...body, input: withStoredHistory(deltaInput, stored) };
       delete (body as { previous_response_id?: unknown }).previous_response_id;
       // resume flag for the attempt store in handleChatCore (inherited downstream via body).
@@ -1002,7 +1005,7 @@ async function handleAdmittedChat(
   );
   if (admissionRejection) {
     void logAdmissionRejection(admissionRejection, {
-      path: new URL(request.url).pathname,
+      request,
       model: typeof body?.model === "string" && body.model ? body.model : "-",
       requestBody: body ?? null,
       apiKeyId: apiKeyInfo?.id ?? null,
@@ -1014,16 +1017,15 @@ async function handleAdmittedChat(
   clientRawRequest = chatAdmission.resolveClientRawAfterAdmission(clientRawRequest, () =>
     deferredClientRawBody.withClientBody((b) => buildClientRawRequest(request, b, signal))
   );
-  // Sibling of clientRawRequest.body, not a replacement: .body stays the raw
-  // pre-reconstruction client bytes (see captureDeferredClientRawBody), while
-  // this is the `input` actually dispatched with -- after the
-  // previous_response_id reconstruction above ran, when it applies. A future
-  // continuation lookup against THIS response must resolve from this field,
-  // not the raw one. See the logClientRawRequest doc comment in requestLogger.ts.
-  if (clientRawRequest && Array.isArray((body as { input?: unknown }).input)) {
-    (clientRawRequest as { effectiveInput?: unknown }).effectiveInput = (
-      body as { input: unknown[] }
-    ).input;
+  // Local reconstruction removes the id. A remaining id needs the upstream's
+  // history: never save this delta as complete input. Keep .body untouched.
+  if (
+    clientRawRequest &&
+    typeof body.previous_response_id !== "string" &&
+    (sourceFormat === FORMATS.OPENAI_RESPONSES || Array.isArray(body.input))
+  ) {
+    const effectiveInput = continuationInput(body.input);
+    if (effectiveInput) clientRawRequest.effectiveInput = effectiveInput;
   }
 
   // Guardrail pre-call pipeline — prompt injection, PII masking, and future custom rules.
@@ -1055,7 +1057,7 @@ async function handleAdmittedChat(
         preCallGuardrails.message || "Request rejected: suspicious content detected"
       ),
       {
-        path: new URL(request.url).pathname,
+        request,
         model: modelStr,
         requestBody: body ?? null,
         apiKeyId: apiKeyInfo?.id ?? null,
@@ -1178,7 +1180,7 @@ async function handleAdmittedChat(
   // Short-circuit if a hook returned a direct response
   if (hookResponse) {
     return logHandlerRejection(errorResponse(hookResponse.status, hookResponse.body as any), {
-      path: new URL(request.url).pathname,
+      request,
       model: modelStr,
       requestBody: body ?? null,
       apiKeyId: apiKeyInfo?.id ?? null,
@@ -1251,6 +1253,7 @@ async function handleAdmittedChat(
   let { combo } = comboRouting;
   if (combo) {
     const { comboPolicyName, isVirtualAutoCombo } = comboRouting;
+    const confirmedOverloadOnly = comboFallback.usesConfirmedOverloadFallback(combo);
     if (reasoningDecision) {
       const filtered = filterReasoningCombo(combo, reasoningDecision);
       if (filtered instanceof Response) return filtered;
@@ -1440,7 +1443,7 @@ async function handleAdmittedChat(
     const comboStalledConnections: ComboStalledConnections = new Map();
     // Accounts the opt-in revokedCredentialFailover setting closed for this combo request.
     const revokedCredentialFailoverGuard = createRevokedCredentialFailoverGuard();
-    let response = await (handleComboChat as any)({
+    let response = await comboFallback.dispatchComboWithOverloadFallback(handleComboChat, {
       body,
       combo,
       ...comboCompression,
@@ -1462,7 +1465,7 @@ async function handleAdmittedChat(
           ComboAvailabilityTarget & {
             stepId?: string | null;
             emptyTurnConnectionId?: string | null;
-            failoverBeforeRetry?: boolean;
+            failoverBeforeRetry?: unknown;
             effectiveComboStrategy?: string | null;
             modelAbortSignal?: AbortSignal | null;
             fallbackAttempts?: number;
@@ -1497,7 +1500,7 @@ async function handleAdmittedChat(
             emptyTurnConnectionId: target?.emptyTurnConnectionId ?? null,
             comboStepId: target?.stepId || null,
             comboExecutionKey: target?.executionKey || target?.stepId || null,
-            skipUpstreamRetry: target?.failoverBeforeRetry ?? false,
+            skipUpstreamRetry: (target?.failoverBeforeRetry ?? false) as boolean,
             ...comboTargetSelectionOptions(target),
             ignoreCachedQuotaExhaustion: target?.ignoreCachedQuotaExhaustion === true,
             preselectedCredentials: takeComboPreselectedCredentials(m, target),
@@ -1533,7 +1536,7 @@ async function handleAdmittedChat(
           true
         ).then(async (res: Response) => {
           // Auto-promote the winning combo model to position #1 (opt-in flag).
-          if (res?.ok)
+          if (res?.ok && !confirmedOverloadOnly)
             await promoteSuccessfulComboModel(
               combo,
               m,
@@ -1562,21 +1565,14 @@ async function handleAdmittedChat(
     }
     comboPreselectedCredentials.clear();
 
-    // ── Global Fallback Provider (#689) ────────────────────────────────────
-    // If combo exhausted all models, try the global fallback before giving up. A local pressure
-    // shed did not exhaust anything: the fallback would only be shed again, with retries.
-    // A capacity refusal without an actual foreground dispatch must not escape the pool.
-    if (
-      !response.ok &&
-      [502, 503].includes(response.status) &&
-      (!pinnedSessionAdmissionBlocked ||
-        foregroundDispatches.some((sink) => sink.upstreamDispatchedAt != null)) &&
-      !isMarkedLocalProcessPressureResponse(response) &&
-      !isNoReplayResponse(response) &&
-      typeof (settings as any)?.globalFallbackModel === "string" &&
-      (settings as any).globalFallbackModel.trim()
-    ) {
-      const fallbackModel = (settings as any).globalFallbackModel.trim();
+    const fallbackModel = comboFallback.resolveGlobalComboFallbackModel({
+      response,
+      settings,
+      confirmedOverloadOnly,
+      pinnedSessionAdmissionBlocked,
+      foregroundDispatches,
+    });
+    if (fallbackModel) {
       log.info(
         "GLOBAL_FALLBACK",
         `Combo "${combo.name}" exhausted — attempting global fallback: ${fallbackModel}`
@@ -1639,20 +1635,14 @@ async function handleAdmittedChat(
     // Records BOTH a call_logs row (dashboard/logs) AND a usage_history row attributed to the api key
     // (success:false) so gate/breaker-rejected traffic is counted per key — support-mesh 2026-07-08.
     if (!response.ok) {
-      try {
-        const { recordRejectedRequestUsage, resolveRejectedComboProvider, comboRejectionFields } =
-          await import("./rejectedRequestUsage");
-        await recordRejectedRequestUsage({
-          status: response.status,
-          model: body?.model || resolvedModelStr,
-          provider: resolveRejectedComboProvider(body?.model || resolvedModelStr, combo.name),
-          error: await getComboFailureLogError(response, combo.name),
-          ...comboRejectionFields(combo, apiKeyInfo, clientRawRequest),
-          correlationId: reqId,
-          sessionTag: conversationId,
-          startTime: telemetry?.startTime,
-        });
-      } catch {}
+      await recordComboRejection(response, combo, {
+        body,
+        modelStr: resolvedModelStr,
+        clientRawRequest,
+        apiKeyInfo,
+        runtimeOptions: { correlationId: reqId, conversationId },
+        telemetry,
+      });
     }
     return withModalityBridgeHeader(
       withConversationId(
@@ -2345,8 +2335,9 @@ async function handleSingleModelChat(
     stickyPreferredConnectionId: runtimeOptions.stickyPreferredConnectionId,
   });
 
+  const vacuumHolds = createVacuumHolds();
   requestAttemptLoop: while (true) {
-    const excludedConnectionIds = new Set<string>(agy.on ? agy.attempted : []);
+    const excludedConnectionIds = vacuumHolds.exclusions(agy.on ? agy.attempted : []);
     // Empty unless revokedCredentialFailover closed accounts earlier in this request.
     const revokedBlockedIds = await excludeRevokedConnections(
       revokedFailover,
@@ -2534,6 +2525,7 @@ async function handleSingleModelChat(
           return withRoutingTelemetry(revokedCredentialFailoverBlockedResponse(provider), null);
         }
 
+        if (vacuumHolds.response) return withRoutingTelemetry(vacuumHolds.response, null);
         const breakerFailureStatus = Number(lastStatus);
         // lastError is a string here — check for the proxy_unreachable tag embedded by
         // tagProxyUnreachable (proxyFetch.ts) and OmniRoute's own queue timeouts. Both mean
@@ -3036,6 +3028,8 @@ async function handleSingleModelChat(
       if (isNoReplayResponse(result.response)) {
         return withSelectedConnectionHeader(result.response, credentials.connectionId);
       }
+      if (comboFallback.shouldReturnConfirmedOverload(result.status))
+        return withRoutingTelemetry(result.response, credentials.connectionId);
 
       // Failover-only: another key or combo target may serve it; this connection is not replayed.
       failoverOnly.track(result.response, servedConnectionId, withRoutingTelemetry);
@@ -3356,16 +3350,13 @@ async function handleSingleModelChat(
       }
 
       if (isAccountLocalCapRefusal(result)) {
-        // A local cap (concurrency, requests per day) is not an upstream quota failure. Prefer
-        // another account when possible; pinned combo steps fall through to combo orchestration.
+        // Not an upstream failure: prefer another account; pinned combo steps fall through.
         if (noInRequestFallback) {
           return withRoutingTelemetry(result.response, credentials?.connectionId);
         }
 
-        log.warn(
-          "AUTH",
-          `Account ${accountId}... at a local concurrency or daily cap, trying fallback account`
-        );
+        log.warn("AUTH", `Account ${accountId}... held back locally, trying another account`);
+        vacuumHolds.note(credentials.connectionId, result);
         noteAccountFallback("capacity", credentials.connectionId);
         excludedConnectionIds.add(credentials.connectionId);
         lastError = result.error;
@@ -3526,9 +3517,9 @@ async function handleSingleModelChat(
 
       if (!dailyQuotaExhausted && !isRefusalReplay) {
         await maybeMarkChatAccountExhaustedFrom429({
+          ...result, // status and upstreamErrorBody; the fields below win
           connectionId: servedConnectionId,
           provider,
-          status: result.status,
           errorText: errorStr,
           model,
           passthroughModels: credentials.providerSpecificData?.passthroughModels,

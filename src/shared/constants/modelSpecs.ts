@@ -15,6 +15,9 @@ export type GeminiThinkingLevel = "minimal" | "low" | "medium" | "high" | "xhigh
 export interface ModelSpec {
   maxInputTokens?: number;
   maxOutputTokens?: number;
+  // Output limit of one non-streaming call, for a model whose upstream allows less there than
+  // when streaming. Unset means `maxOutputTokens` applies to both.
+  maxOutputTokensNonStreaming?: number;
   contextWindow?: number;
   defaultThinkingBudget?: number;
   thinkingBudgetCap?: number;
@@ -451,8 +454,11 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
   },
 
   // ── Gemini 4 Carbon ─────────────────────────────────────────────
+  // 65,536 output tokens when streaming, 32,768 on a non-streaming REST call:
+  // https://ai.google.dev/gemini-api/docs/long-decode?generate-content=true#default-output-limits
   "gemini-4-carbon": {
     maxOutputTokens: 65536,
+    maxOutputTokensNonStreaming: 32768,
     contextWindow: 1048576,
     defaultThinkingBudget: 8192,
     thinkingBudgetCap: 24576,

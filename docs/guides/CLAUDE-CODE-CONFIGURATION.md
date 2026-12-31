@@ -19,7 +19,7 @@ See [Fork a chat or start a separate Git worktree](./CLAUDE-WORKTREES.md) for lo
 omniroute launch
 
 # Against a remote OmniRoute (after `omniroute connect <host>`, this is automatic)
-omniroute launch --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+omniroute launch --remote http://192.168.0.15:20128 --api-key sk-xxx
 
 # Generate per-model profiles, then launch one
 omniroute setup-claude            # writes ~/.claude/profiles/<name>/settings.json
@@ -292,7 +292,7 @@ changes your active/default Claude config, auth, or the `~/.claude/settings.json
 omniroute setup-claude
 
 # Remote VPS (bakes the VPS URL into every profile)
-omniroute setup-claude --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+omniroute setup-claude --remote http://192.168.0.15:20128 --api-key sk-xxx
 
 # Only some providers
 omniroute setup-claude --only glm,kimi

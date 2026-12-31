@@ -397,10 +397,11 @@ test("alpha search attributes each successful query in a batch", async (t) => {
   const key = await createApiKey("Alpha search key", "test");
   const { POST } = await import("@/app/api/v1/alpha/search/route");
   const endpoint = "/v1/alpha/search";
-  const upstream = t.mock.method(
-    globalThis,
-    "fetch",
-    () => new Response("<html></html>", { headers: { "Content-Type": "text/html" } })
+  const upstream = t.mock.method(globalThis, "fetch", () =>
+    Response.json({
+      success: true,
+      data: { web: [{ title: "Cube", url: "https://example.com", description: "A cube" }] },
+    })
   );
   const response = await POST(
     request(endpoint, { commands: { search_query: [{ q: "cube" }, { q: "sphere" }] } }, key.key)
@@ -411,8 +412,8 @@ test("alpha search attributes each successful query in a batch", async (t) => {
     rowsForKey(key.id),
     Array.from({ length: 2 }, () => ({
       api_key_name: "Alpha search key",
-      provider: "duckduckgo-free",
-      cost_usd: 0,
+      provider: "firecrawl",
+      cost_usd: 0.002,
     }))
   );
   assert.equal(await waitForCallLogSaves(5_000), true);

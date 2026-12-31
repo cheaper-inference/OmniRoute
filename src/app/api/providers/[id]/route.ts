@@ -538,6 +538,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
           ? undefined
           : getDisabledMediaKinds(rawIncomingPsd),
       mediaServiceChange: mediaService,
+      liftRefusal: testStatus !== undefined,
     });
 
     // A new key starts with a clean quota state: the old key's exhausted snapshot must not pause

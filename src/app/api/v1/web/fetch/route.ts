@@ -75,6 +75,7 @@ const QUOTA_STATUS_PROVIDERS = new Set<WebFetchProviderId>([
   "firecrawl",
   "tavily-search",
   "tinyfish",
+  "olostep-search",
   "outcrawl",
   "fastcrw",
 ]);
@@ -129,11 +130,15 @@ function isRetryableWebFetchStatus(providerId: WebFetchProviderId, status?: numb
   return false;
 }
 
-/** Markdown-only providers; the pool never sends them another format. */
+/** Providers that reject some formats; the pool never sends them one they do not return. */
+const PROVIDER_FORMATS: Partial<Record<WebFetchProviderId, readonly WebFetchFormat[]>> = {
+  "deepseek-search": ["markdown"],
+  "olostep-search": ["markdown", "html"],
+  "epochal-search": ["markdown"],
+};
+
 function supportsWebFetchFormat(providerId: WebFetchProviderId, format: WebFetchFormat): boolean {
-  return (
-    (providerId !== "deepseek-search" && providerId !== "epochal-search") || format === "markdown"
-  );
+  return PROVIDER_FORMATS[providerId]?.includes(format) ?? true;
 }
 
 /** Find the next untried, non-rate-limited, credentialed provider in pool order. */

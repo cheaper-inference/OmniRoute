@@ -1,4 +1,5 @@
 import { getDbInstance } from "./core";
+import { decryptSecretColumn, encryptSecretColumn } from "./secretColumns";
 
 const NOTION_NAMESPACE = "notion";
 const NOTION_TOKEN_KEY = "integration_token";
@@ -13,7 +14,7 @@ export function getNotionToken(): string | null {
     const row = db
       .prepare("SELECT value FROM key_value WHERE namespace = ? AND key = ?")
       .get(NOTION_NAMESPACE, NOTION_TOKEN_KEY) as KeyValueRow | undefined;
-    return typeof row?.value === "string" ? JSON.parse(row.value) : null;
+    return typeof row?.value === "string" ? decryptSecretColumn(JSON.parse(row.value)) : null;
   } catch {
     return null;
   }
@@ -23,7 +24,7 @@ export function getNotionToken(): string | null {
 export function setNotionToken(token: string): void {
   getDbInstance()
     .prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)")
-    .run(NOTION_NAMESPACE, NOTION_TOKEN_KEY, JSON.stringify(token));
+    .run(NOTION_NAMESPACE, NOTION_TOKEN_KEY, JSON.stringify(encryptSecretColumn(token)));
 }
 
 /** Throws when the delete fails, so nobody reports it as removed. */

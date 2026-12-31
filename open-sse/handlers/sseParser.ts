@@ -338,9 +338,11 @@ function accumulateChoice(acc: ChoiceAcc, choice) {
 
 function buildChoiceMessage(acc: ChoiceAcc) {
   const joinedReasoning = acc.reasoningParts.join("").trim();
+  const text = acc.contentParts.join("");
   const message: Record<string, unknown> = {
     role: "assistant",
-    content: acc.contentParts.join("").trim(),
+    // Indent and final newline are part of the reply. Whitespace alone stays an empty reply.
+    content: text.trim() ? text : "",
   };
   if (acc.refusalParts.length > 0) message.refusal = acc.refusalParts.join("");
   if (joinedReasoning) message.reasoning_content = joinedReasoning;

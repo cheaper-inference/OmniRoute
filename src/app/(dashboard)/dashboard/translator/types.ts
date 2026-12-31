@@ -15,7 +15,7 @@ export type AdvancedSlug = "rawjson" | "pipeline" | "streamtransform" | "testben
 // Parsed deep-link state from the query string (useTranslateDeepLink hook).
 export interface TranslateDeepLink {
   tab: TranslatorTab;
-  mode: TranslateMode;
+  mode: TranslateMode | null; // null = the link names no mode, so the page picks its default
   advanced: AdvancedSlug | null; // null = none open
 }
 

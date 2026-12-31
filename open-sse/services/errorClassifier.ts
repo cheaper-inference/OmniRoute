@@ -168,6 +168,7 @@ export const CONTEXT_OVERFLOW_SIGNALS = [
   "too many tokens",
   "context length",
   "messages exceed",
+  "prompt is too long",
 ];
 
 const CONTEXT_OVERFLOW_REGEX = new RegExp(CONTEXT_OVERFLOW_SIGNALS.join("|"), "i");

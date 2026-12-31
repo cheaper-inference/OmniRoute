@@ -1,7 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { getKieCallbackUrl, getKieTaskId } from "../../open-sse/utils/kieTask.ts";
+import {
+  getKieCallbackUrl,
+  getKieTaskId,
+  parseKieResultJson,
+  normalizeKieTaskState,
+  getKieErrorStatus,
+  getKieErrorMessage,
+} from "../../open-sse/utils/kieTask.ts";
 
 // getKieTaskId replaces the expression `createData?.data?.taskId || createData?.taskId`
 // that image/video/music generation each duplicated. Every arm below is one the three
@@ -70,4 +77,47 @@ test("getKieCallbackUrl falls back for blank, absent and non-object bodies", () 
     if (previous === undefined) delete process.env.KIE_CALLBACK_URL;
     else process.env.KIE_CALLBACK_URL = previous;
   }
+});
+test("result objects survive both decoded and serialized envelopes", () => {
+  const result = { items: [{ duration: 12 }] };
+  for (const resultJson of [result, JSON.stringify(result)]) {
+    assert.deepEqual(parseKieResultJson({ data: { resultJson } }), result);
+  }
+});
+
+test("malformed results and non-object JSON yield an empty result", () => {
+  for (const resultJson of ["{", "null", "[1]", [], false]) {
+    assert.deepEqual(parseKieResultJson({ data: { resultJson } }), {});
+  }
+  assert.deepEqual(parseKieResultJson(null), {});
+});
+
+test("task status takes precedence over state, flags and the response message", () => {
+  assert.equal(
+    normalizeKieTaskState({ data: { status: "running", state: "completed" } }),
+    "pending"
+  );
+  assert.equal(normalizeKieTaskState({ data: { state: "finished", successFlag: 2 } }), "success");
+  assert.equal(normalizeKieTaskState({ data: { successFlag: 0 }, msg: "success" }), "pending");
+  assert.equal(normalizeKieTaskState({ msg: "all_success" }), "success");
+  assert.equal(normalizeKieTaskState(null), "pending");
+});
+
+test("numeric completion flags and provider-specific failures map to terminal states", () => {
+  assert.equal(normalizeKieTaskState({ data: { successFlag: 1 } }), "success");
+  for (const successFlag of [2, 3])
+    assert.equal(normalizeKieTaskState({ data: { successFlag } }), "failed");
+  for (const status of ["generate_audio_failed", "stream_error", "failed"])
+    assert.equal(normalizeKieTaskState({ data: { status } }), "failed");
+});
+
+test("invalid error statuses and empty messages preserve the caller fallback", () => {
+  assert.equal(getKieErrorStatus({ status: "429" }), 429);
+  for (const status of [0, -1, Infinity, "bad"])
+    assert.equal(getKieErrorStatus({ status }, 503), 503);
+  assert.equal(getKieErrorStatus(null), 502);
+  for (const error of [new Error("busy"), { message: "busy" }, "busy"])
+    assert.equal(getKieErrorMessage(error, "fallback"), "busy");
+  for (const error of [new Error(""), { message: 42 }, "", null])
+    assert.equal(getKieErrorMessage(error, "fallback"), "fallback");
 });
