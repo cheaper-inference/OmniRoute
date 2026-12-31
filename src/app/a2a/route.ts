@@ -14,7 +14,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
-import { getTaskManager } from "@/lib/a2a/taskManager";
+import { getTaskManager, type A2ATask } from "@/lib/a2a/taskManager";
 import { logRoutingDecision } from "@/lib/a2a/routingLogger";
 import { resolveA2AComboAttribution } from "@/lib/a2a/resolveComboAttribution";
 import { createA2AStream, SSE_HEADERS } from "@/lib/a2a/streaming";
@@ -50,11 +50,15 @@ const SKILL_HANDLERS: ReadonlyMap<string, A2ASkillHandler> = new Map(
 const V1_METHOD_ALIASES: Record<string, string> = {
   SendMessage: "message/send",
   SendStreamingMessage: "message/stream",
+  GetTask: "tasks/get",
+  CancelTask: "tasks/cancel",
 };
 
 /** Map a v0.3 task state to the v1.0 TASK_STATE_* enum string. */
 function toV1State(state: string): string {
   const s = state.toUpperCase();
+  // The 1.0 enum spells it with one L.
+  if (s === "CANCELLED") return "TASK_STATE_CANCELED";
   return s.startsWith("TASK_STATE_") ? s : `TASK_STATE_${s}`;
 }
 
@@ -92,6 +96,24 @@ function buildV1Task(
   };
   if (typeof contextId === "string" && contextId) v1Task.contextId = contextId;
   return v1Task;
+}
+
+/**
+ * The v1.0 Task that GetTask and CancelTask return. A finished task has the shape SendMessage
+ * gives it; a failed one says why in `status.message`; any other carries only its state.
+ */
+function storedTaskToV1(task: A2ATask): Record<string, unknown> {
+  if (task.state === "completed") return buildV1Task(task, task);
+  const reason = task.state === "failed" ? task.events.at(-1)?.message : undefined;
+  return {
+    id: task.id,
+    status: {
+      state: toV1State(task.state),
+      ...(reason
+        ? { message: { role: "ROLE_AGENT", parts: [{ text: reason, mediaType: "text/plain" }] } }
+        : {}),
+    },
+  };
 }
 
 /**
@@ -374,7 +396,7 @@ export async function POST(req: NextRequest) {
       const task = tm.getTask(taskId, callerOwner);
       if (!task) return jsonRpcError(id, -32601, `Task not found: ${taskId}`);
 
-      return jsonRpcResult(id, { task });
+      return jsonRpcResult(id, isV1Method ? storedTaskToV1(task) : { task });
     }
 
     // ── tasks/cancel ──────────────────────────────────────
@@ -384,7 +406,10 @@ export async function POST(req: NextRequest) {
 
       try {
         const task = tm.cancelTask(taskId, callerOwner);
-        return jsonRpcResult(id, { task: { id: task.id, state: task.state } });
+        return jsonRpcResult(
+          id,
+          isV1Method ? storedTaskToV1(task) : { task: { id: task.id, state: task.state } }
+        );
       } catch (err) {
         return jsonRpcError(
           id,

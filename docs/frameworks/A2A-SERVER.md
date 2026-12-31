@@ -143,7 +143,8 @@ curl -X POST http://localhost:20128/a2a \
 ```
 
 Called as `SendMessage`, the same request answers
-`{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`.
+`{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. An A2A 1.0 client then
+follows the task with `GetTask` and stops it with `CancelTask`.
 
 A task lives 5 minutes: one still running when its TTL expires is marked `failed`. The
 `smart-routing` skill also bounds its upstream call, 30 s by default; set
@@ -187,6 +188,10 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
+The A2A 1.0 name is `GetTask`, with the task in `params.id`. Its result is the task itself, without a
+`task` wrapper: the state is in `status.state` (`TASK_STATE_COMPLETED`), the text of a completed task
+is in `artifacts` and in `status.message`, and a failed task says why in `status.message`.
+
 ### `tasks/cancel` — Cancel a Task
 
 ```bash
@@ -195,6 +200,9 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+The A2A 1.0 name is `CancelTask`. It returns the task the way `GetTask` does, with the state
+`TASK_STATE_CANCELED`.
 
 ---
 
