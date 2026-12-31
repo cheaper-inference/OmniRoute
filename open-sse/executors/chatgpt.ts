@@ -9,7 +9,11 @@ import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiRespons
 import { PROVIDERS } from "../config/constants.ts";
 import { hasChatGptPlanScope } from "../config/chatgpt.ts";
 import { sanitizeCodexWebSearchAction } from "../services/responsesInputSanitizer.ts";
-import { getAccessToken, runWithOnPersist } from "../services/tokenRefresh.ts";
+import {
+  getAccessToken,
+  isRejectedRefreshToken,
+  runWithOnPersist,
+} from "../services/tokenRefresh.ts";
 import { throwIfVacuumBlocksRefresh } from "../services/tokenRefresh/refreshNotStarted.ts";
 import { errorResponse } from "../utils/error.ts";
 import { deriveCodexConversationCacheKey } from "./codex/promptCacheKey.ts";
@@ -193,7 +197,9 @@ export class ChatGptExecutor extends BaseExecutor {
         return errorResponse(503, "ChatGPT session refresh is temporarily unavailable.");
       }
       if (!updated?.accessToken) {
-        throwIfVacuumBlocksRefresh();
+        // A rejected token needs a new login: the end of the VACUUM would not renew it.
+        if (!isRejectedRefreshToken("chatgpt", credentials.refreshToken, credentials))
+          throwIfVacuumBlocksRefresh();
         return errorResponse(401, "ChatGPT session could not be refreshed. Sign in again.");
       }
       credentials = { ...credentials, ...updated };

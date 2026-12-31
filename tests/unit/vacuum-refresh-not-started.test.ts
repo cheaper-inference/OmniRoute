@@ -12,6 +12,11 @@ const providers = await import("../../src/lib/db/providers.ts");
 const models = await import("../../src/lib/db/models.ts");
 const { getCircuitBreaker } = await import("../../src/shared/utils/circuitBreaker.ts");
 const { isModelLocked } = await import("../../open-sse/services/accountFallback.ts");
+const { createVacuumHolds } = await import("../../src/sse/handlers/chat/vacuumHolds.ts");
+const { markTrustedLocalRateLimitResponse } =
+  await import("../../open-sse/services/rateLimitManager/errors.ts");
+const { refreshNotStartedError } =
+  await import("../../open-sse/services/tokenRefresh/refreshNotStarted.ts");
 
 const PROVIDERS: [provider: string, model: string, data?: Record<string, unknown>][] = [
   ["claude", "claude-sonnet-5"],
@@ -53,14 +58,19 @@ function upstream(refused: string[]) {
   return sent;
 }
 
-async function seedExpired(provider: string, model: string, data: Record<string, unknown> = {}) {
+async function seedExpired(
+  provider: string,
+  model: string,
+  data: Record<string, unknown> = {},
+  refreshToken = `refresh-${provider}`
+) {
   const account = await providers.createProviderConnection({
     provider,
     authType: "oauth",
     name: provider,
     email: `${provider}@example.test`,
     accessToken: `expired-${provider}`,
-    refreshToken: `refresh-${provider}`,
+    refreshToken,
     expiresAt: new Date(Date.now() - 60_000).toISOString(),
     isActive: true,
     testStatus: "active",
@@ -146,6 +156,18 @@ for (const [provider, model, startsAt, call] of SECOND_REFRESH) {
   });
 }
 
+test("chatgpt: a refresh that the provider rejected is a 401 even if the VACUUM starts meanwhile", async () => {
+  const id = await seedExpired(...PROVIDERS[5], "refresh-revoked");
+  globalThis.fetch = (async () => {
+    startEndlessVacuum();
+    return Response.json({ error: "invalid_grant" }, { status: 400 });
+  }) as typeof fetch;
+  const reply = await ask("chatgpt/gpt-5.5");
+  assert.equal(reply.status, 401, reply.text);
+  assert.match(reply.text, /Sign in again/);
+  assert.equal((await providers.getProviderConnectionById(id))?.testStatus, "expired");
+});
+
 test("another account answers", async () => {
   const id = await seedExpired("claude", "claude-sonnet-5");
   await h.seedConnection("claude", { name: "key", apiKey: "sk-good", priority: 2 });
@@ -167,6 +189,42 @@ test("the only other account fails: the answer is still to try again", async () 
   assert.equal(reply.status, 503, reply.text);
   assert.match(reply.text, /compacting its database/);
   await assertUntouched(id, "claude", "claude-sonnet-5");
+});
+
+test("after the cooldown of the other account, the held one is not tried again", async () => {
+  const id = await seedExpired("claude", "claude-sonnet-5");
+  await h.seedConnection("claude", {
+    name: "key",
+    apiKey: "sk-good",
+    priority: 2,
+    rateLimitedUntil: new Date(Date.now() + 1500).toISOString(),
+  });
+  await h.settingsDb.updateSettings({ fallbackStrategy: "fill-first" });
+  const sent = upstream(["expired-claude"]);
+  startEndlessVacuum();
+  const reply = await ask("claude/claude-sonnet-5");
+  assert.equal(reply.status, 200, reply.text);
+  assert.deepEqual(
+    sent.map((request) => request.includes("expired-claude")),
+    [true, false]
+  );
+  await assertUntouched(id, "claude", "claude-sonnet-5");
+});
+
+test("an account is held only while the VACUUM runs", () => {
+  const holds = createVacuumHolds();
+  const response = markTrustedLocalRateLimitResponse(
+    new Response(null, { status: 503 }),
+    refreshNotStartedError()
+  );
+  startEndlessVacuum();
+  holds.note("refused", { response: new Response(null, { status: 503 }) });
+  holds.note("held", { response });
+  assert.deepEqual([...holds.exclusions(["other"])], ["other", "held"]);
+  assert.equal(holds.response, response);
+  globalThis.__omnirouteDbVacuum = undefined;
+  assert.deepEqual([...holds.exclusions(["other"])], ["other"]);
+  assert.equal(holds.response, null);
 });
 
 test("a combo moves to its next model", async () => {

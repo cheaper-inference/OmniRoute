@@ -19,7 +19,7 @@ export function refreshNotStartedError(): Error {
 
 /** For callers that only get `null` when a refresh did not run. */
 export function throwIfVacuumBlocksRefresh(): void {
-  if (getActiveVacuum()) throw refreshNotStartedError();
+  if (getActiveVacuum() !== null) throw refreshNotStartedError();
 }
 
 export function isRefreshNotStartedError(error: unknown): boolean {

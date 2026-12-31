@@ -211,7 +211,6 @@ import {
   isAntigravityMissingProjectError,
   isProviderBreakerFailureStatus,
   isProxyPathFailure,
-  isRefreshHeldByVacuum,
   resolveStreamReadinessClassificationError,
 } from "./chatPredicates";
 import { markAntigravityMissingCloudCodeProject } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
@@ -224,6 +223,7 @@ import {
   markCustomNodeResponsePolicies,
 } from "./chat/responsePolicies.ts";
 import { createFailoverOnlyTracker } from "./chat/failoverOnlyResponse.ts";
+import { createVacuumHolds } from "./chat/vacuumHolds.ts";
 import { readSpentClaudeAccount } from "./chat/spentClaudeAccount.ts";
 import { isCustomOpenAICompatibleProvider } from "./chat/customNodeReplayPolicy.ts";
 import { resolveProviderId } from "@/shared/constants/providers";
@@ -2340,8 +2340,9 @@ async function handleSingleModelChat(
     stickyPreferredConnectionId: runtimeOptions.stickyPreferredConnectionId,
   });
 
+  const vacuumHolds = createVacuumHolds();
   requestAttemptLoop: while (true) {
-    const excludedConnectionIds = new Set<string>(agy.on ? agy.attempted : []);
+    const excludedConnectionIds = vacuumHolds.exclusions(agy.on ? agy.attempted : []);
     // Empty unless revokedCredentialFailover closed accounts earlier in this request.
     const revokedBlockedIds = await excludeRevokedConnections(
       revokedFailover,
@@ -2350,7 +2351,6 @@ async function handleSingleModelChat(
     let lastError = requestRetryLastError;
     let lastStatus = requestRetryLastStatus;
     let lastCooldownMs = requestRetryLastCooldownMs;
-    let heldByVacuum: Response | null = null; // Keeps its mark, or a combo would wait here again.
     let preselectedCredentials = initialPreselectedCredentials;
     initialPreselectedCredentials = null;
 
@@ -2530,7 +2530,7 @@ async function handleSingleModelChat(
           return withRoutingTelemetry(revokedCredentialFailoverBlockedResponse(provider), null);
         }
 
-        if (heldByVacuum) return withRoutingTelemetry(heldByVacuum, null);
+        if (vacuumHolds.response) return withRoutingTelemetry(vacuumHolds.response, null);
         const breakerFailureStatus = Number(lastStatus);
         // lastError is a string here — check for the proxy_unreachable tag embedded by
         // tagProxyUnreachable (proxyFetch.ts) and OmniRoute's own queue timeouts. Both mean
@@ -3361,7 +3361,7 @@ async function handleSingleModelChat(
         }
 
         log.warn("AUTH", `Account ${accountId}... held back locally, trying another account`);
-        if (isRefreshHeldByVacuum(result)) heldByVacuum = result.response;
+        vacuumHolds.note(credentials.connectionId, result);
         noteAccountFallback("capacity", credentials.connectionId);
         excludedConnectionIds.add(credentials.connectionId);
         lastError = result.error;

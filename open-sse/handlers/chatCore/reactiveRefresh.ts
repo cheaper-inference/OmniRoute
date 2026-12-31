@@ -1,4 +1,5 @@
 import {
+  isRejectedRefreshToken,
   refreshWithRetry,
   runWithCasGuard,
   runWithOnPersist,
@@ -24,7 +25,7 @@ export function runReactiveRefresh({
   signal,
 }: {
   executor: { refreshCredentials: (credentials: unknown, log: unknown) => Promise<unknown> };
-  credentials: unknown;
+  credentials: { apiKey?: unknown; providerSpecificData?: Record<string, unknown> } | null;
   persist: Parameters<typeof runWithOnPersist>[0];
   connectionId: string;
   attemptedRefreshToken: string | null;
@@ -58,8 +59,9 @@ export function runReactiveRefresh({
         failureThreshold: breaker.failureThreshold,
         cooldownMs: breaker.cooldownMs,
         signal,
-        throwIfNotStarted:
-          Boolean(attemptedRefreshToken) || !(credentials as { apiKey?: unknown } | null)?.apiKey,
+        throwIfNotStarted: attemptedRefreshToken
+          ? !isRejectedRefreshToken(provider, attemptedRefreshToken, credentials ?? {})
+          : !credentials?.apiKey,
       }
     ),
     signal
