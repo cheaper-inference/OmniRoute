@@ -35,6 +35,12 @@ export const freebuffProvider: RegistryEntry = {
       contextLength: 131_072,
     },
     {
+      id: "mimo/mimo-v2.5",
+      name: "MiMo v2.5",
+      supportsReasoning: true,
+      contextLength: 131_072,
+    },
+    {
       id: "z-ai/glm-5.2",
       name: "GLM 5.2",
       supportsReasoning: true,

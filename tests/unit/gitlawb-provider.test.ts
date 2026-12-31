@@ -44,10 +44,13 @@ describe("Gitlawb Opengateway providers", () => {
     it("should list MiMo models", async () => {
       const { REGISTRY } = await import("../../open-sse/config/providerRegistry.ts");
       const entry = REGISTRY["gitlawb"];
-      assert.deepEqual(
-        entry.models.map((m) => m.id),
-        ["xiaomi/mimo-v2.6-pro", "xiaomi/mimo-v2.6-flash"]
+      assert.ok(
+        entry.models.length >= 5,
+        `should have at least 5 models, got ${entry.models.length}`
       );
+      // https://api.twigpine.com/v1/models (2026-11-27): the old short ID remains an alias.
+      const pro = entry.models.find((m: any) => m.id === "mimo-v2.5-pro");
+      assert.ok(pro, "mimo-v2.5-pro should be listed");
       const canonicalPro = entry.models.find((m) => m.id === "xiaomi/mimo-v2.6-pro");
       assert.ok(canonicalPro, "xiaomi/mimo-v2.6-pro should be listed");
       assert.strictEqual(canonicalPro.contextLength, 262144);

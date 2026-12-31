@@ -8,6 +8,7 @@
  */
 
 import { hasKnownProviderModel } from "./model.ts";
+import { resolveProviderAlias } from "./providerAlias.ts";
 
 // ── Built-in Deprecation Aliases ────────────────────────────────────────────
 // These are known renames/retirements across providers.
@@ -86,6 +87,48 @@ const BUILT_IN_ALIASES: Record<string, string> = {
   "agnes-1.5-flash": "agnes-3.0-flash",
 };
 
+// ── Names retired by some providers only ─────────────────────────────────────
+// The table above applies to every provider that does not list the id. These names need a
+// narrower rule: MiMo V2.5 has open weights, so a self-hosted server can still serve it, and
+// Gitlawb and Freebuff still accept the old name. Only the providers below dropped it.
+// Do not move these to modelCanonicalization.ts: a model hidden under its old name (by the user
+// or by the health check) would hide the successor too.
+const MIMO_V2_5_SUCCESSORS: Record<string, string> = {
+  "mimo-v2.5-pro": "mimo-v2.6-pro",
+  "mimo-v2.5": "mimo-v2.6-flash",
+};
+
+const RETIRED_BY_PROVIDER: Record<string, Record<string, string>> = {
+  "xiaomi-mimo": MIMO_V2_5_SUCCESSORS,
+  "xiaomi-mimo-token-plan": MIMO_V2_5_SUCCESSORS,
+  apmix: MIMO_V2_5_SUCCESSORS,
+  nan: { "mimo-v2.5": "mimo-v2.6-flash" },
+  "opencode-go": {
+    ...MIMO_V2_5_SUCCESSORS,
+    // Go lists no effort levels for MiMo V2.6, so both old variants use the plain model.
+    "mimo-v2.5-high": "mimo-v2.6-flash",
+    "mimo-v2.5-max": "mimo-v2.6-flash",
+  },
+  novita: { "xiaomimimo/mimo-v2.5-pro": "xiaomimimo/mimo-v2.6-pro" },
+  deepinfra: {
+    "XiaomiMiMo/MiMo-V2.5-Pro": "XiaomiMiMo/MiMo-V2.6-Pro",
+    "XiaomiMiMo/MiMo-V2.5": "XiaomiMiMo/MiMo-V2.6-Flash",
+  },
+  huggingchat: { "XiaomiMiMo/MiMo-V2.5-Pro": "XiaomiMiMo/MiMo-V2.6-Pro-RL" },
+  clinepass: {
+    "cline-pass/mimo-v2.5-pro": "cline-pass/mimo-v2.6-pro",
+    "cline-pass/mimo-v2.5": "cline-pass/mimo-v2.6-flash",
+  },
+  // Upstage names these replacements in its model history (both retired on 2026-10-30).
+  upstage: { "solar-pro3": "solar-pro-4", "solar-mini": "solar-mini-4-5" },
+};
+
+function retiredModelSuccessor(modelId: string, provider?: string | null): string | null {
+  const providerId = resolveProviderAlias(provider);
+  const retired = providerId ? RETIRED_BY_PROVIDER[providerId] : undefined;
+  return retired && Object.hasOwn(retired, modelId) ? retired[modelId] : null;
+}
+
 // ── Custom Aliases (persisted via Settings API) ─────────────────────────────
 //
 // Backed by globalThis so the singleton store is shared across the SEPARATE webpack
@@ -149,6 +192,9 @@ export function resolveModelAlias(modelId: string, provider?: string | null): st
   // explicit instruction, so it applies even when the provider serves the source id.
   const custom = customAliases();
   if (custom[modelId]) return custom[modelId];
+
+  const successor = retiredModelSuccessor(modelId, provider);
+  if (successor) return successor;
 
   if (!BUILT_IN_ALIASES[modelId]) return modelId;
 

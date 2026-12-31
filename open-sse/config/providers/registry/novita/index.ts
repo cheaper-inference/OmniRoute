@@ -152,6 +152,7 @@ export const novitaProvider: RegistryEntry = {
     {
       id: "xiaomimimo/mimo-v2.6-pro",
       name: "MiMo V2.6 Pro",
+      aliases: ["xiaomimimo/mimo-v2.5-pro"],
       supportsReasoning: true,
       contextLength: 1048576,
       maxOutputTokens: 131072,

@@ -525,12 +525,14 @@ export const opencode_goProvider: RegistryEntry = {
     {
       id: "mimo-v2.6-flash",
       name: "MiMo V2.6 Flash",
+      aliases: ["mimo-v2.5", "mimo-v2.5-high", "mimo-v2.5-max"],
       contextLength: 1048576,
       maxOutputTokens: 131072,
     },
     {
       id: "mimo-v2.6-pro",
       name: "MiMo V2.6 Pro",
+      aliases: ["mimo-v2.5-pro"],
       contextLength: 1048576,
       maxOutputTokens: 131072,
     },
