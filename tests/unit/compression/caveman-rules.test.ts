@@ -5,6 +5,7 @@ import {
   getRulesForContext,
   getRuleByName,
 } from "../../../open-sse/services/compression/cavemanRules.ts";
+import { applyRulesToText } from "../../../open-sse/services/compression/caveman.ts";
 
 describe("cavemanRules", () => {
   it("should have 29+ rules", () => {
@@ -70,6 +71,8 @@ describe("cavemanRules", () => {
 
   it("has no hedging rule: cutting a doubt states it as a fact", () => {
     assert.equal(getRuleByName("hedging"), undefined);
+    const input = "It seems like this works";
+    assert.equal(applyRulesToText(input, getRulesForContext("all")).text, input);
   });
 
   it("verbose_instructions compresses", () => {

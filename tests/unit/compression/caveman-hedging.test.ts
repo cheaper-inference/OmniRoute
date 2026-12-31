@@ -7,6 +7,8 @@ describe("hedging and context condensation rules", () => {
   it("should keep hedging phrases, which carry the writer's doubt", () => {
     const input = "It seems like this function is working correctly";
     assert.equal(applyRulesToText(input, getRulesForContext("all")).text, input);
+    const guess = "This is probably safe";
+    assert.equal(applyRulesToText(guess, getRulesForContext("all")).text, guess);
   });
 
   it("should convert explanatory prefix to shorter form", () => {
