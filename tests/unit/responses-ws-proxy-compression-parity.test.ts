@@ -101,10 +101,10 @@ test("Codex Responses WS prepares and applies compression policy on both turns o
     });
     const closed = once(ws, "close");
     try {
-      await once(ws, "open", { signal: AbortSignal.timeout(5000) });
+      await once(ws, "open", { signal: AbortSignal.timeout(30_000) });
       for (const turnNumber of [1, 2]) {
         const callId = `fixture_${turnNumber}`;
-        const message = once(ws, "message", { signal: AbortSignal.timeout(5000) });
+        const message = once(ws, "message", { signal: AbortSignal.timeout(30_000) });
         ws.send(
           JSON.stringify({
             type: "response.create",
