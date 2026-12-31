@@ -47,6 +47,16 @@ test("with the switch off, rotation keeps rows older than the retention", () => 
   assert.deepEqual(ids(), ["old-0", "old-1", "old-2"]);
 });
 
+// A backup import can store these. The start-up pass and the 6-hour pass read them as off.
+for (const stored of [null, 0]) {
+  test(`with the switch stored as ${stored}, rotation keeps rows older than the retention`, () => {
+    seedOldRows(3);
+    updateDatabaseSettings({ retention: { autoCleanupEnabled: stored as unknown as boolean } });
+    rotateCallLogs();
+    assert.deepEqual(ids(), ["old-0", "old-1", "old-2"]);
+  });
+}
+
 test("with the switch off, the row-count limit still applies", () => {
   seedOldRows(3);
   updateDatabaseSettings({ retention: { autoCleanupEnabled: false } });

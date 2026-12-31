@@ -1,4 +1,8 @@
-import { getPersistedCallLogRetentionDays, getUserDatabaseSettings } from "../db/databaseSettings";
+import {
+  getPersistedCallLogRetentionDays,
+  getUserDatabaseSettings,
+  isAutoCleanupEnabled,
+} from "../db/databaseSettings";
 import { getCallLogRetentionDays, getCallLogRetentionDaysOverride } from "../logEnv";
 
 /**
@@ -22,7 +26,7 @@ export function resolveCallLogRetentionDays(): number {
 /** The clean-up switch stops deletion by age only; the row and size limits stay active. */
 export function deletesCallLogsByAge(): boolean {
   try {
-    return getUserDatabaseSettings().retention.autoCleanupEnabled !== false;
+    return isAutoCleanupEnabled(getUserDatabaseSettings().retention);
   } catch {
     // Settings not readable (very early startup): keep the previous behaviour.
     return true;
