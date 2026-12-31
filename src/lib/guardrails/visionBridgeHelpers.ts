@@ -199,10 +199,10 @@ export type RequestContentPart =
  * Shapes `replaceImageParts` knows how to splice: content parts whose `type`
  * is `image_url`, `image`, or `input_image` — at top level or nested (inside
  * a container part such as a tool_result's content array; nested hits are
- * spliced by walking `MediaPart.path`). Everything else the detector reports
- * (`data_uri_string`, `image_indicator`) is combo-filter material only —
- * extracting it would desync the positional description consumption in
- * visionBridge (descriptions would shift onto the wrong images).
+ * spliced by walking `MediaPart.path`). A message whose whole text is one
+ * base64 image is replaced too. Any other `data_uri_string` and every
+ * `image_indicator` remain combo-filter material only — extracting them
+ * would desync the positional description consumption in visionBridge.
  */
 const REPLACEABLE_IMAGE_SHAPES: ReadonlySet<MediaPart["shape"]> = new Set([
   "image_url",
@@ -210,6 +210,38 @@ const REPLACEABLE_IMAGE_SHAPES: ReadonlySet<MediaPart["shape"]> = new Set([
   "image_source_url",
   "input_image",
 ]);
+
+/** The whole text is one base64 image. Text before or after an image stays text. */
+const WHOLE_IMAGE_DATA_URI = /^data:image\/[a-z0-9.+-]{1,64};base64,[a-z0-9+/_-]+={0,2}\s{0,8}$/i;
+
+function isReplaceableImagePart(part: MediaPart): boolean {
+  if (part.kind !== "image") return false;
+  if (REPLACEABLE_IMAGE_SHAPES.has(part.shape)) return true;
+  return part.shape === "data_uri_string" && !part.nested && isImageText(part.ref);
+}
+
+/** Text that is an image and nothing else. */
+export function isImageText(text: string): boolean {
+  return WHOLE_IMAGE_DATA_URI.test(text);
+}
+
+/** The image came as text: no part of the message holds it as an image. */
+export function isTextImage(messages: RequestMessage[], part: ImagePart): boolean {
+  const content = messages[part.messageIndex]?.content;
+  return typeof content === "string" || typeof content?.[part.partIndex] === "string";
+}
+
+/**
+ * The shared detector skips string content, and its other readers rely on that.
+ * Read a string here as a message with a single content part.
+ */
+function detectReplaceableImages(messages: RequestMessage[] | undefined): MediaPart[] {
+  if (!Array.isArray(messages)) return [];
+  const readable = messages.map((message) =>
+    typeof message?.content === "string" ? { ...message, content: [message.content] } : message
+  );
+  return detectMediaParts(readable).filter(isReplaceableImagePart);
+}
 
 export function extractImageParts(messages: RequestMessage[]): ImagePart[] {
   // Delegates to the unified detector (open-sse/utils/mediaParts.ts) so the
@@ -221,16 +253,14 @@ export function extractImageParts(messages: RequestMessage[]): ImagePart[] {
   // same order, or the positional descriptions shift onto the wrong images.
   // Nested hits carry `path` so the splice can walk the container; top-level
   // hits rely on messageIndex/partIndex alone.
-  return detectMediaParts(messages)
-    .filter((p) => p.kind === "image" && REPLACEABLE_IMAGE_SHAPES.has(p.shape))
-    .map((p) => ({
-      messageIndex: p.messageIndex,
-      partIndex: p.partIndex,
-      imageUrl: p.ref,
-      imageType:
-        p.shape === "image_base64" ? "image" : p.shape === "image_source_url" ? "url" : "image_url",
-      ...(p.nested ? { path: p.path } : {}),
-    }));
+  return detectReplaceableImages(messages).map((p) => ({
+    messageIndex: p.messageIndex,
+    partIndex: p.partIndex,
+    imageUrl: p.shape === "data_uri_string" ? p.ref.trimEnd() : p.ref,
+    imageType:
+      p.shape === "image_base64" ? "image" : p.shape === "image_source_url" ? "url" : "image_url",
+    ...(p.nested ? { path: p.path } : {}),
+  }));
 }
 
 // Undici fetch with a browser-ish User-Agent: Wikimedia (and other CDNs)
@@ -262,7 +292,9 @@ export async function ensureBase64ImagesForClaudeWire(
   // `path` (extractImageParts emits them); this loop only handles top-level
   // image_url/image parts, so skip nested hits to keep the index map aligned
   // (a nested hit interleaved with top-level hits would desync the map).
-  const parts = extractImageParts(body.messages as RequestMessage[]).filter((p) => !p.path);
+  // An image held as plain text is not one of those parts either.
+  const messages = body.messages as RequestMessage[];
+  const parts = extractImageParts(messages).filter((p) => !p.path && !isTextImage(messages, p));
   if (parts.length === 0) return body;
 
   const resolved = await Promise.all(
@@ -1096,9 +1128,7 @@ export function replaceImageParts(
   // replaceable — extractImageParts allowlists it, and every extracted part
   // needs a matching splice here.
   const replacementTextType: "text" | "input_text" = usesResponsesInput ? "input_text" : "text";
-  const mediaParts = detectMediaParts(requestMessages).filter(
-    (p) => p.kind === "image" && REPLACEABLE_IMAGE_SHAPES.has(p.shape)
-  );
+  const mediaParts = detectReplaceableImages(requestMessages);
 
   let descriptionIndex = 0;
   for (const part of mediaParts) {
@@ -1110,27 +1140,33 @@ export function replaceImageParts(
       continue;
     }
 
-    const message = requestMessages[part.messageIndex];
-    if (!message || !Array.isArray(message.content)) continue;
-
-    const path = part.path;
-    if (!path || path.length === 0) {
-      // Top-level part: swap the content slot itself with a text part.
-      (message.content as unknown[])[part.partIndex] = {
-        type: replacementTextType,
-        text: description,
-      };
-    } else {
-      // Nested hit: walk the container part to the media object and splice it.
-      const container = message.content[part.partIndex] as Record<string, unknown>;
-      replaceObjectAtPath(container, path, {
-        type: replacementTextType,
-        text: description,
-      });
-    }
+    replaceImageWithText(requestMessages[part.messageIndex], part, {
+      type: replacementTextType,
+      text: description,
+    });
   }
 
   return result;
+}
+
+function replaceImageWithText(
+  message: RequestMessage | undefined,
+  part: MediaPart,
+  replacement: { type: "text" | "input_text"; text: string }
+): void {
+  if (typeof message?.content === "string") {
+    message.content = replacement.text;
+    return;
+  }
+  if (!Array.isArray(message?.content)) return;
+  if (part.path.length === 0) {
+    // Top-level part: swap the content slot itself with a text part.
+    message.content[part.partIndex] = replacement;
+    return;
+  }
+  // Nested hit: walk the container part to the media object and splice it.
+  const container = message.content[part.partIndex] as Record<string, unknown>;
+  replaceObjectAtPath(container, part.path, replacement);
 }
 
 function replaceObjectAtPath(

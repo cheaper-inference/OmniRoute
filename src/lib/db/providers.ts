@@ -18,6 +18,7 @@ import {
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
 import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
+import { retryAfterVacuum, skipDuringVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { getDbInstance, rowToCamel, cleanNulls } from "./core";
 import { backupDbFile } from "./backup";
 import { encryptConnectionFields, decryptConnectionFields } from "./encryption";
@@ -1140,7 +1141,7 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   validateProbeState?: (current: JsonRecord | null) => void;
   disabledMediaKinds?: ConnectionMediaKind[];
   mediaServiceChange?: MediaServiceChange;
-  /** #16190: this isActive:false write is the permanent-ban auto-disable (never retested). */
+  /** #16190, #21725: this write records a permanent ban, so the health sweep never retests it. */
   permanentBan?: boolean;
   /** Stage/status of the auth failure behind a write that may park the account as expired. */
   authFailure?: ConnectionAuthFailureContext;
@@ -1154,6 +1155,8 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   relogin?: boolean;
   /** Token renewals, even failed ones, and late successes: keep a stored Kimi Coding refusal. */
   keepRefusal?: boolean;
+  /** An operator's edit or a new sign-in: may bring back a refused account that stayed on. */
+  liftRefusal?: boolean;
   /**
    * Apply the write only while providerSpecificData still holds this exact
    * (decrypted) value. The comparison runs inside the same transaction as the
@@ -1239,7 +1242,7 @@ function buildMergedConnectionUpdate(
   // #16190: with CREDENTIAL_HEALTH_RETEST_AUTO_DISABLED on, an automated switch-off is
   // marked so the health sweep can retest it; a permanent-ban switch-off is always marked
   // so that sweep never retests it, whenever the flag is turned on.
-  if (typeof data.isActive === "boolean") {
+  if (typeof data.isActive === "boolean" || opts?.permanentBan) {
     merged.providerSpecificData = applyAutomaticDisableMarker(
       merged.providerSpecificData,
       existingCamel.isActive,
@@ -1392,6 +1395,11 @@ export function isCurrentModelRefusal(id: string): boolean {
   return isCurrentApiKeyFailure(id, "model");
 }
 
+/** A new credential may already have replaced the stored one at the provider: it must be saved. */
+function hasNewCredential(data: JsonRecord): boolean {
+  return Boolean(data.refreshToken || data.accessToken || data.apiKey);
+}
+
 export async function updateProviderConnection(
   id: string,
   data: JsonRecord,
@@ -1409,7 +1417,7 @@ export async function updateProviderConnection(
   // and then write the consumed refresh token back over its replacement.
   // Version checks, read/merge and write share one lock. A newer failure may
   // arrive during validation; it must survive even when a valid token rotates.
-  const applied = db.transaction(() => {
+  const write = db.transaction(() => {
     const existing = db.prepare("SELECT * FROM provider_connections WHERE id = ?").get(id);
     if (!existing) {
       opts?.validateProbeState?.(null);
@@ -1441,7 +1449,8 @@ export async function updateProviderConnection(
     const wasOptedOut = hasCoolingOptOut(existingCamel.providerSpecificData);
     const isOptedOut = hasCoolingOptOut(merged.providerSpecificData);
     return { existing, existingCamel, merged, committedFence, wasOptedOut, isOptedOut };
-  })();
+  });
+  const applied = hasNewCredential(data) ? await retryAfterVacuum(write) : write();
   if (!applied) return null;
   noteLateRefreshTokenWritten(id, data.refreshToken);
   const { existing, existingCamel, merged, committedFence } = applied;
@@ -1540,18 +1549,22 @@ export async function touchConnectionLastUsed(
   if (!id) return;
   const db = getDbInstance() as unknown as DbLike;
   const now = new Date().toISOString();
-  db.prepare(
-    `UPDATE provider_connections SET
+  skipDuringVacuum(() =>
+    db
+      .prepare(
+        `UPDATE provider_connections SET
       last_used_at = @lastUsedAt,
       consecutive_use_count = @consecutiveUseCount,
       updated_at = @updatedAt
     WHERE id = @id`
-  ).run({
-    lastUsedAt: now,
-    consecutiveUseCount,
-    updatedAt: now,
-    id,
-  });
+      )
+      .run({
+        lastUsedAt: now,
+        consecutiveUseCount,
+        updatedAt: now,
+        id,
+      })
+  );
 }
 
 /**
@@ -1603,7 +1616,7 @@ export async function resetConnectionBackoff(id: string): Promise<void> {
       last_error_source = NULL,
       error_code = NULL,
       updated_at = @updatedAt
-    WHERE id = @id`
+    WHERE id = @id AND backoff_level > 0`
   ).run({
     updatedAt: now,
     id,

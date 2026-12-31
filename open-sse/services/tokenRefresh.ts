@@ -19,6 +19,7 @@ import { getCodexAuthIdentityHeaders } from "../config/codexClient.ts";
 import { runCommittedWithProxyContext } from "../utils/proxyFetch.ts";
 import { sanitizeErrorMessage } from "../utils/errorSanitization.ts";
 import { serializeRefresh, rotationGroupFor } from "./refreshSerializer.ts";
+import { getActiveVacuum, waitForVacuum } from "../utils/activeVacuum.ts";
 import { parseTokenExpiryMs } from "@/lib/tokenHealthCheckExpiry";
 import { preservesRefreshTokenOnUnrecoverable } from "./refreshTokenPreservation.ts";
 import {
@@ -827,6 +828,16 @@ async function _getAccessTokenWithStalenessCheck(
   proxyConfig,
   onLateResult
 ) {
+  // A refresh can consume the stored token, and a VACUUM blocks saving its replacement. Wait before
+  // taking the lane, so that a timeout leaves no refresh behind to run later. Half of the mutex
+  // bound leaves time for the refresh itself.
+  if (!(await waitForVacuum(refreshMutexMaxMs / 2))) {
+    log?.warn?.(
+      "TOKEN_REFRESH",
+      `Refresh for ${provider} not started: a database VACUUM is running`
+    );
+    return null;
+  }
   return serializeRefresh(
     provider,
     () => _refreshWithFreshCredentials(provider, credentials, log, proxyConfig),
@@ -1006,6 +1017,10 @@ async function _refreshWithFreshCredentials(provider, credentials, log, proxyCon
   const rejectedKey = getRefreshCacheKey(identity, credentials.refreshToken);
   const skipped = skipRejectedRefresh(rejectedKey, provider, log);
   if (skipped) return skipped;
+
+  // A VACUUM that started while this refresh was queued: the refresh before it may have used the
+  // stored token without being able to save the new one.
+  if (getActiveVacuum()) return null;
 
   const oldRefreshToken = credentials.refreshToken;
   const result = await observeRefreshOutcome(

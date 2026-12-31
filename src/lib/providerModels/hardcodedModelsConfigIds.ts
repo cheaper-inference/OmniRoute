@@ -49,6 +49,7 @@ export const HARDCODED_MODELS_CONFIG_IDS: ReadonlySet<string> = new Set([
   "perplexity",
   "qwen-cloud",
   "qwen-cloud-token-plan",
+  "sidehop",
   "synthetic",
   "telnyx",
   "thebai",

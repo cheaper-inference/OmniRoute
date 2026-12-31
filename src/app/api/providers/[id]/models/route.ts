@@ -40,7 +40,10 @@ import {
 import { mergeModelsWithCustomPrecedence } from "@/lib/providers/modelMetadataPrecedence";
 import { addModelsSuffix } from "@/lib/providers/validation/urlHelpers";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
-import { resolveProxyForProvider } from "@/lib/db/proxies";
+import {
+  goesDirectWithoutProxy,
+  resolveGuardedProxyConfig,
+} from "@/lib/tokenHealthCheckProxyGuard";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import {
   SAFE_OUTBOUND_FETCH_PRESETS,
@@ -331,8 +334,9 @@ export async function GET(
     const isDotHoosh = provider === "dothoosh";
     if (provider === "chatgpt") return buildChatGptModelsResponse(connection, excludeHidden);
 
-    // Resolve proxy for this provider (provider-level → global → direct)
-    const proxy = await resolveProxyForProvider(provider);
+    // Same proxy as the chat calls of this connection (connection → provider → global → direct).
+    const { proxyConfig: proxy, blocked } = await resolveGuardedProxyConfig(id, provider);
+    const proxyBlocked = blocked && !goesDirectWithoutProxy();
 
     // #6247 — user-added custom models live in key_value namespace
     // `customModels`. Merge them with explicit custom metadata taking precedence
@@ -661,6 +665,20 @@ export async function GET(
         })
       );
     };
+
+    // The assigned proxy is off or dead: never call the provider without it.
+    if (proxyBlocked) {
+      return (
+        maybeReturnCachedDiscovery() ??
+        maybeReturnAutoFetchDisabled() ??
+        buildDiscoveryFallbackResponse({
+          cacheWarning: "Assigned proxy unavailable — using cached catalog",
+          localWarning: "Assigned proxy unavailable — using local catalog",
+          failure: { code: "NETWORK_ERROR" },
+        }) ??
+        errorResponse(503, "The assigned proxy is unavailable")
+      );
+    }
 
     if (isQwenworkProvider(provider)) {
       const catalog = await getQwenworkCatalog(

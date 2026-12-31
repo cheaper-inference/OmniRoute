@@ -5,12 +5,10 @@
  * Scope (all vs subscription) lives in shared/utils/autoDisableBanned.ts.
  */
 
-import { getCachedSettings } from "@/lib/db/readCache";
-import { updateProviderConnection } from "@/lib/db/providers";
-import { resolveProviderId, WEB_COOKIE_PROVIDERS } from "@/shared/constants/providers";
-import { shouldAutoDisableBannedConnection } from "@/shared/utils/autoDisableBanned";
+import { readBanAutoDisablePolicy } from "@/shared/utils/banAutoDisablePolicy";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import * as log from "../utils/logger";
+import { updateProviderConnection } from "./accountStateWrites";
 
 /** Deactivate a connection after a permanent ban when settings and scope allow it. */
 export async function maybeAutoDisableBannedAccount(input: {
@@ -31,21 +29,15 @@ export async function maybeAutoDisableBannedAccount(input: {
     return;
   }
   try {
-    const settings = await getCachedSettings();
-    const scope = settings.autoDisableBannedScope;
-    if (
-      !shouldAutoDisableBannedConnection({
-        enabled: Boolean(settings.autoDisableBannedAccounts),
-        scope,
-        authType: input.authType,
-        providerId: resolveProviderId(input.provider || input.connectionProvider || ""),
-        webCookieProviderIds: WEB_COOKIE_PROVIDERS,
-      })
-    ) {
-      if (settings.autoDisableBannedAccounts) {
+    const { enabled, scope, switchOff } = await readBanAutoDisablePolicy({
+      provider: input.provider || input.connectionProvider,
+      authType: input.authType,
+    });
+    if (!switchOff) {
+      if (enabled) {
         log.info(
           "AUTH",
-          `Skipped auto-disable for ${input.connectionId.slice(0, 8)} — permanent ban recorded, scope=${scope || "all"} authType=${input.authType || "unknown"}`
+          `Skipped auto-disable for ${input.connectionId.slice(0, 8)} — permanent ban recorded, scope=${scope} authType=${input.authType || "unknown"}`
         );
       }
       return;
@@ -55,7 +47,7 @@ export async function maybeAutoDisableBannedAccount(input: {
     await updateProviderConnection(input.connectionId, { isActive: false }, { permanentBan: true });
     log.info(
       "AUTH",
-      `Auto-disabled ${input.connectionId.slice(0, 8)} — permanent ban detected (autoDisableBannedAccounts=true, scope=${settings.autoDisableBannedScope || "all"})`
+      `Auto-disabled ${input.connectionId.slice(0, 8)} — permanent ban detected (autoDisableBannedAccounts=true, scope=${scope})`
     );
   } catch (error) {
     log.info("AUTH", `Auto-disable check failed (non-fatal): ${error}`);

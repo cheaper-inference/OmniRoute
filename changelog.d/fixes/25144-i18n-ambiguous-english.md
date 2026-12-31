@@ -1,0 +1,1 @@
+- **fix(i18n):** reword short English texts of the CLI and the dashboard that translations often got wrong. Commands and option values are now set apart from the sentence, and words with two meanings, such as "checkout", "branch" and "strip", have a clearer wording. ([#25144](https://github.com/cheaper-inference/OmniRoute/pull/25144))

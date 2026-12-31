@@ -53,6 +53,8 @@ import { getAllCustomModels } from "@/lib/db/models";
 import { safeResolveProxy } from "@/sse/handlers/chatHelpers";
 import { resolveImageRouteModel } from "@/lib/images/imageRouteModel";
 import { retiredProviderResponse } from "@/app/api/v1/_shared/retiredProvider";
+import { isMinimaxH3 } from "@omniroute/open-sse/handlers/imageGeneration/providers/minimaxH3Request.ts";
+import { serveMinimaxH3 } from "@/lib/images/minimaxH3Route";
 import { preferCodexNativeImageModel } from "@/lib/images/codexNativeImageModel";
 import {
   isMicrosoftDesignerWebProviderRetiredError,
@@ -78,7 +80,7 @@ import {
   runImageRequestWithAccounting,
 } from "@/lib/usage/imageRequestAccounting";
 import { executeImageWithCredentialFallback } from "@/sse/services/imageCredentialRetry";
-import { updateProviderCredentials } from "@/sse/services/tokenRefresh";
+import { saveCredentialsForRequest } from "@/sse/services/tokenRefresh";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
 import {
@@ -253,6 +255,17 @@ async function postHandler(request, _context) {
 
   // Parse model to get provider
   let { provider, model: requestedModel } = parseImageModel(body.model);
+  if (isMinimaxH3(provider, requestedModel)) {
+    return serveMinimaxH3({
+      request,
+      provider,
+      model: requestedModel,
+      operation: "generations",
+      body,
+      startTime,
+      scope: { policy, allowedConnections },
+    });
+  }
   let isCustomModel = false;
   let syncedEndpointRoute: LocalSyncedEndpointRoute | null = null;
 
@@ -537,7 +550,7 @@ async function postHandler(request, _context) {
               // Providers that refresh OAuth credentials mid-request persist them like chat does.
               onCredentialsRefreshed: attemptCredentials?.connectionId
                 ? async (next: Record<string, unknown>) => {
-                    await updateProviderCredentials(attemptCredentials.connectionId, {
+                    await saveCredentialsForRequest(attemptCredentials.connectionId, {
                       accessToken: next.accessToken,
                       refreshToken: next.refreshToken,
                       expiresIn: next.expiresIn,

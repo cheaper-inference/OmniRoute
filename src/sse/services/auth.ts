@@ -71,7 +71,6 @@ import {
 } from "@/lib/db/readCache";
 import {
   getProviderConnections,
-  updateProviderConnection,
   getProviderConnectionById,
   isCurrentApiKeyFailure,
   isCurrentModelRefusal,
@@ -266,8 +265,13 @@ import {
   getCodexChildCooldown,
   isCodexChildUnavailable,
   isCodexTextQuotaPreflightCooldown,
-  persistCodexChildCooldown,
 } from "@omniroute/open-sse/services/codexAccount/index.ts";
+import { skipDuringVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
+import {
+  persistCodexChildCooldown,
+  saveNowOrAfterVacuum,
+  updateProviderConnection,
+} from "./accountStateWrites";
 import {
   getProviderById,
   resolveProviderId,
@@ -335,6 +339,7 @@ import {
   getNextFromDeckSync,
   planNextFromDeckSync,
 } from "@/shared/utils/shuffleDeck";
+import { readBanAutoDisablePolicy } from "@/shared/utils/banAutoDisablePolicy";
 import { getProbeConnectionId, shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import {
   applyExclusiveConnectionLeasePolicy,
@@ -342,6 +347,7 @@ import {
   mutateExclusiveConnectionLease,
 } from "./exclusiveConnectionLeasePolicy";
 import { readHeaderValue, type AuthRequestHeaders } from "./headerReader.ts";
+import { readModelRateLimit } from "@omniroute/open-sse/services/accountFallback/commandCodeModelLimit.ts";
 import { isRequestScopedServerFailure } from "./syntheticEmptyStream.ts";
 import { getM365ReasoningCapSiblings } from "@omniroute/open-sse/services/m365ErrorPolicy.ts";
 import {
@@ -3257,6 +3263,18 @@ function resolveUpstreamResetMs(fallback: {
   return fallback.quotaResetHintMs ?? null;
 }
 
+/** A stated model reset, unless a transport header asks for a longer wait. */
+function longestStatedWaitMs(
+  statedMs: number,
+  fallback: Parameters<typeof resolveUpstreamResetMs>[0] & {
+    retryHintSource?: Parameters<typeof upstreamResetDateIsAuthoritative>[0];
+  },
+  provider: string
+): number {
+  const trusted = upstreamResetDateIsAuthoritative(fallback.retryHintSource, provider);
+  return trusted ? Math.max(statedMs, resolveUpstreamResetMs(fallback) ?? 0) : statedMs;
+}
+
 /** Record provider/account health failures while keeping upload-admission errors request-scoped. */
 /**
  * #20266: whether another codex account can take a refused request over. The ChatGPT-account
@@ -3375,10 +3393,13 @@ export async function markAccountUnavailable(
     if (provider === "codex" && !mayWriteCodexConnection(connectionId))
       return { shouldFallback: true, cooldownMs: 0 };
     const backoffLevel = conn?.backoffLevel || 0;
+    // Command Code: a 429 that names its model rests that model only, for the stated time.
+    const modelLimit = readModelRateLimit(provider, status, options.upstreamErrorBody);
 
-    // #22504: explicit CodeBuddy/Tencent account restriction (11140) disables only
-    // this failing connection (no timed auto-resume) and halts sibling/combo fallback
-    // immediately so unaffected sibling accounts are never touched.
+    // #22504: explicit CodeBuddy/Tencent account restriction (11140) parks only this
+    // failing connection (no timed auto-resume; switched off when the operator's setting
+    // says so) and halts sibling/combo fallback immediately so unaffected sibling
+    // accounts are never touched.
     if (
       shouldAbortFallbackOnCodeBuddyRestriction(
         provider,
@@ -3395,16 +3416,24 @@ export async function markAccountUnavailable(
         ))
     ) {
       if (!(await shouldIsolateProbeFailures()) && (!conn || !isTerminalConnectionStatus(conn))) {
-        await updateProviderConnection(connectionId, {
-          testStatus: "banned",
-          isActive: false,
-          rateLimitedUntil: null,
-          backoffLevel: 0,
-          lastErrorType: "account_restricted",
-          lastError: sanitizeErrorMessage(errorText) || "Provider account restricted (11140)",
-          lastErrorAt: new Date().toISOString(),
-          errorCode: status,
+        const { switchOff } = await readBanAutoDisablePolicy({
+          provider,
+          authType: conn?.authType,
         });
+        await updateProviderConnection(
+          connectionId,
+          {
+            testStatus: "banned",
+            ...(switchOff ? { isActive: false } : {}),
+            rateLimitedUntil: null,
+            backoffLevel: 0,
+            lastErrorType: "account_restricted",
+            lastError: sanitizeErrorMessage(errorText) || "Provider account restricted (11140)",
+            lastErrorAt: new Date().toISOString(),
+            errorCode: status,
+          },
+          { permanentBan: !switchOff }
+        );
       }
       log.warn(
         "AUTH",
@@ -3428,15 +3457,17 @@ export async function markAccountUnavailable(
     ) {
       const { handleProjectRouteFailure } =
         await import("@omniroute/open-sse/handlers/chatCore/projectRouteFailure.ts");
-      await handleProjectRouteFailure({
-        provider,
-        connectionId,
-        statusCode: status,
-        persistentMessage: "Antigravity account verification required",
-        message: errorText,
-        upstreamErrorBody: options.upstreamErrorBody,
-        targetModel: model ?? "",
-      });
+      await saveNowOrAfterVacuum(() =>
+        handleProjectRouteFailure({
+          provider,
+          connectionId,
+          statusCode: status,
+          persistentMessage: "Antigravity account verification required",
+          message: errorText,
+          upstreamErrorBody: options.upstreamErrorBody,
+          targetModel: model ?? "",
+        })
+      );
       return { shouldFallback: true, cooldownMs: 0 };
     }
 
@@ -3519,7 +3550,8 @@ export async function markAccountUnavailable(
     const existingCooldownMs = conn?.rateLimitedUntil
       ? cooldownUntilMs(conn.rateLimitedUntil)
       : NaN;
-    if (Number.isFinite(existingCooldownMs) && existingCooldownMs > Date.now()) {
+    // A model limit is recorded on the model, so a running account cooldown must not drop it.
+    if (!modelLimit && Number.isFinite(existingCooldownMs) && existingCooldownMs > Date.now()) {
       // A cooldown only grows: a real upstream reset longer than the stored one (a 5 h quota 429
       // racing a 5 s transient mark) moves the end out. Backoff level and error fields stay.
       const longer =
@@ -4041,12 +4073,16 @@ export async function markAccountUnavailable(
       isAlibabaFreeQuotaExhaustedError(errorText) &&
       getAlibabaBillingMode(connProviderSpecificData) === "free"
     ) {
-      const drain = mergeFencedAccountRoutingData(connectionId, (current) => {
-        if (getAlibabaBillingMode(current) !== "free") return null;
-        return {
-          alibabaFreeDrainedModels: [...new Set([...getAlibabaFreeDrainedModels(current), model])],
-        };
-      });
+      const drain = skipDuringVacuum(() =>
+        mergeFencedAccountRoutingData(connectionId, (current) => {
+          if (getAlibabaBillingMode(current) !== "free") return null;
+          return {
+            alibabaFreeDrainedModels: [
+              ...new Set([...getAlibabaFreeDrainedModels(current), model]),
+            ],
+          };
+        })
+      );
       if (drain !== "written") return { shouldFallback: true, cooldownMs: 0 };
       await updateProviderConnection(connectionId, {
         lastErrorType: "free_quota_exhausted",
@@ -4128,7 +4164,8 @@ export async function markAccountUnavailable(
         errorText,
         options.structuredError ?? null
       ) ||
-        isModelScopedClaudeQuota) &&
+        isModelScopedClaudeQuota ||
+        modelLimit) &&
       provider &&
       provider !== "codex" &&
       model &&
@@ -4187,11 +4224,13 @@ export async function markAccountUnavailable(
       const fallbackCooldownMs = fallbackResult.cooldownMs ?? null;
       const upstreamCooldownMs = hasClaudeScopedReset
         ? claudeQuotaScope.cooldownMs
-        : (resolveUpstreamResetMs(fallbackResult) ??
-          (isModelScopedClaudeQuota ? fallbackCooldownMs : null) ??
-          (isMinimaxSpentWindow(provider, errorText)
-            ? (getMinimaxWindowCooldownMs(connectionId) ?? fallbackCooldownMs)
-            : null));
+        : modelLimit?.resetMs
+          ? longestStatedWaitMs(modelLimit.resetMs, fallbackResult, provider)
+          : (resolveUpstreamResetMs(fallbackResult) ??
+            (isModelScopedClaudeQuota ? fallbackCooldownMs : null) ??
+            (isMinimaxSpentWindow(provider, errorText)
+              ? (getMinimaxWindowCooldownMs(connectionId) ?? fallbackCooldownMs)
+              : null));
       const exactCooldownMs = options.isAvalancheRisk
         ? resolveAvalancheCooldownMs(options.avalancheCooldownMs, upstreamCooldownMs)
         : upstreamCooldownMs;
@@ -4222,7 +4261,8 @@ export async function markAccountUnavailable(
           exactCooldownIsUpstreamReset:
             exactCooldownMs === upstreamCooldownMs &&
             (upstreamResetDateIsAuthoritative(fallbackResult.retryHintSource, provider) ||
-              hasClaudeScopedReset),
+              hasClaudeScopedReset ||
+              Boolean(modelLimit?.resetMs)),
         }
       );
       // Update last error for observability (without changing terminal status)

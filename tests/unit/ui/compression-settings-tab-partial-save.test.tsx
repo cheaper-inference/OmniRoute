@@ -547,8 +547,8 @@ describe("CompressionSettingsTab when the settings GET fails", () => {
 
       // The defaults would report every compression layer as off.
       expect(screen.queryByText("tokenSaverTitle")).toBeNull();
-      expect(screen.getByText(/failedToLoad/)).toBeTruthy();
-      expect(screen.getByText("retry")).toBeTruthy();
+      expect(screen.getByRole("alert").textContent).toBe("compressionTitle: failedToLoad");
+      expect(screen.getByRole("button", { name: "retry" })).toBeTruthy();
     }
   );
 

@@ -558,3 +558,23 @@ test("legacy unowned marks (bare id array) are still restorable by any connectio
   assert.deepEqual(result.restored, ["old-model"]);
   assert.equal(marks.getHealthCheckHiddenModelIds(provider).size, 0);
 });
+
+test("a banned connection that stays switched on is not health-checked (#21725)", async () => {
+  const providers = await import("../../src/lib/db/providers.ts");
+  const create = (name: string) =>
+    providers.createProviderConnection({
+      provider: "openai",
+      authType: "apikey",
+      name,
+      apiKey: `sk-test-${name}`,
+      providerSpecificData: { autoHealthCheck: true },
+    });
+  const banned = await create("banned-on");
+  const healthy = await create("healthy-on");
+  await providers.updateProviderConnection(String(banned.id), { testStatus: "banned" });
+
+  const ids = (await scheduler.getHealthCheckConnections()).map((c) => c.id);
+
+  assert.ok(ids.includes(healthy.id as string));
+  assert.equal(ids.includes(banned.id as string), false);
+});

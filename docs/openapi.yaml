@@ -2033,8 +2033,15 @@ paths:
     post:
       tags: [Images]
       summary: Generate images
+      description: >-
+        MiniMax H3 submits one batch of 1–10 images. Prefix MiniMax-H3-Image or
+        MiniMax-H3-Image-Highspeed with minimax/ or minimax-cn/. Prompt enhancement
+        runs within generation. Disable retries even after a timeout or disconnect.
       security:
         - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/H3IdempotencyKey"
+        - $ref: "#/components/parameters/H3RequestId"
       requestBody:
         required: true
         content:
@@ -2052,14 +2059,55 @@ paths:
                   default: 1
                 size:
                   type: string
-                  default: 1024x1024
+                  description: >-
+                    The usual default is 1024x1024. For H3, omit to let MiniMax
+                    choose or supply dimensions without aspect_ratio or area.
+                disable_prompt_enhanced:
+                  type: boolean
+                  description: For H3 generation only. True requires explicit dimensions or a fixed aspect_ratio.
+                aspect_ratio:
+                  type: string
+                  description: H3 accepts auto or a ratio such as 3:2.
+                area:
+                  type: string
+                  description: H3 accepts 1K, 2K or 4K.
+                response_format:
+                  type: string
+                  description: H3 defaults to url. Use b64_json for non-streaming Base64.
+                stream:
+                  type: boolean
+                  description: H3 streaming requires URL output.
+            examples:
+              MiniMaxH3:
+                value:
+                  model: minimax/MiniMax-H3-Image
+                  prompt: A mountain lake at dawn
+                  n: 2
+                  size: 1536x1024
       responses:
         "200":
           description: >-
             Generated images. Success responses carry the `X-OmniRoute-*`
             cost-telemetry headers (see `POST /api/v1/chat/completions`); image
             cost is computed per image when pricing is available, otherwise `0`
-            (fail-open).
+            (fail-open). H3 reports an unknown cost status when unpriced. An H3
+            batch preserves each position in data, including per-image errors.
+            Only successful images count toward the billed quantity.
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                MiniMaxH3Partial:
+                  $ref: "#/components/examples/H3PartialBatch"
+            text/event-stream:
+              schema:
+                type: string
+                description: H3 image_generation partials carry image_index. Read through image_generation.completed or error.
+        "409":
+          description: An H3 submission identifier has already been used by this caller.
+        "503":
+          description: For H3, image_submission_unavailable means the reservation failed before dispatch. On Windows, reservations require native SQLite.
 
   /api/v1/providers/{provider}/images/generations:
     post:
@@ -18147,9 +18195,62 @@ paths:
       tags:
         - V1 Images
       summary: "POST images › edits"
+      description: >-
+        MiniMax H3 accepts 1–16 reference images per request (64 MiB maximum).
+        Supply public URLs, image data URLs or mm_file references in JSON, or
+        upload files under image or image[]. H3 edits do not support masks
+        or disable_prompt_enhanced. Use URL output for streaming and disable retries.
+      parameters:
+        - $ref: "#/components/parameters/H3IdempotencyKey"
+        - $ref: "#/components/parameters/H3RequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              MiniMaxH3:
+                value:
+                  model: minimax-cn/MiniMax-H3-Image-Highspeed
+                  prompt: Change the light to dawn
+                  images:
+                    - image_url: "mm_file://abc-123"
+                  n: 2
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                model:
+                  type: string
+                prompt:
+                  type: string
+                image:
+                  type: string
+                  format: binary
+                "image[]":
+                  type: array
+                  items:
+                    type: string
+                    format: binary
       responses:
         "200":
-          description: OK
+          description: Edited images. H3 preserves per-image errors in the original batch order.
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                MiniMaxH3Partial:
+                  $ref: "#/components/examples/H3PartialBatch"
+            text/event-stream:
+              schema:
+                type: string
+                description: H3 image_edit partials carry image_index. Read through image_edit.completed or error.
+        "409":
+          description: An H3 submission identifier has already been used by this caller.
+        "503":
+          description: For H3, image_submission_unavailable means the reservation failed before dispatch. On Windows, reservations require native SQLite.
   /api/v1/images/upscale:
     get:
       tags:
@@ -19699,6 +19800,7 @@ paths:
                       outcrawl,
                       fastcrw,
                       epochal-search,
+                      olostep-search,
                     ]
                 format:
                   type: string
@@ -20487,6 +20589,18 @@ components:
       description: Dashboard management session cookie (auth_token) for protected management routes. Distinct from Bearer Access Tokens and API keys. See docs/guides/MANAGEMENT-AUTH.md.
 
   parameters:
+    H3IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: Optional H3 duplicate check. Use a unique value per operation, retained as a fingerprint for 24 hours.
+      schema:
+        type: string
+    H3RequestId:
+      name: X-Request-Id
+      in: header
+      description: For H3, reusing this identifier within 24 hours also triggers HTTP 409 independently of Idempotency-Key.
+      schema:
+        type: string
     ResourceId:
       name: id
       in: path
@@ -20647,6 +20761,22 @@ components:
         enum: [asc, desc]
         default: desc
 
+  examples:
+    H3PartialBatch:
+      summary: MiniMax H3 batch with one successful image and one failed image
+      value:
+        created: 1792308678
+        request_id: "trace-123"
+        output_format: jpeg
+        data:
+          - url: "https://cdn.example.org/one.jpg"
+            size: 1536x1024
+            revised_prompt: Morning light over a mountain lake
+          - error:
+              code: "1027"
+              message: output image failed content safety check
+        usage:
+          generated_images: 1
   responses:
     Unauthorized:
       description: Missing or invalid API key
