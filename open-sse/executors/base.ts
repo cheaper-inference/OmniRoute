@@ -49,6 +49,7 @@ import {
 } from "../services/openrouterFreeWindow.ts";
 import { gateOutboundRequest } from "../services/wafRateLimit.ts";
 import { readErrorBodyText } from "../utils/error.ts";
+import { observeConfirmedOverload } from "../utils/confirmedOverloadFallback.ts";
 import { redactUrlQuerySecrets } from "../utils/errorSanitization.ts";
 import {
   createClientAbortError,
@@ -406,7 +407,7 @@ export class BaseExecutor {
     init: RequestInit,
     credentials: ProviderCredentials
   ): Promise<Response> {
-    return dispatchGuarded(this.provider, url, init, credentials);
+    return observeConfirmedOverload(() => dispatchGuarded(this.provider, url, init, credentials));
   }
 
   getProvider() {
@@ -1497,7 +1498,7 @@ export class BaseExecutor {
               // on top of the shape-derived set so deferred-tool requests are not
               // rejected; selectBetaFlags still gates thinking/effort per #3415.
               "anthropic-beta": mergeClientAnthropicBeta(
-                selectBetaFlags(tb, null, clientAnthropicBeta),
+                selectBetaFlags(tb, null, clientAnthropicBeta, extendedContext),
                 clientAnthropicBeta,
                 undefined,
                 // Gate the client-negotiated context-1m beta on the RESOLVED target:
@@ -2089,7 +2090,7 @@ export class BaseExecutor {
           response.status === HTTP_STATUS.RATE_LIMITED &&
           (retryAttemptsByUrl[urlIndex] ?? 0) < BaseExecutor.RETRY_CONFIG.maxAttempts &&
           !upstreamDeclinesRetry(response) &&
-          !(await shouldSkipIntraRetryFor429(response))
+          !(await shouldSkipIntraRetryFor429(response, this.provider))
         ) {
           retryAttemptsByUrl[urlIndex] = (retryAttemptsByUrl[urlIndex] ?? 0) + 1;
           const attempt = retryAttemptsByUrl[urlIndex];

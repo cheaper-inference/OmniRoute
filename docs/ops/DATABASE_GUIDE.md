@@ -570,6 +570,14 @@ The response is the `DbHealthCheckResult` produced by `runDbHealthCheck()`
 
 The same payload is returned by the `omniroute_db_health_check` MCP tool.
 
+The check also runs at startup and, by default, every 6 hours.
+`OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS` changes the interval; `0` turns the periodic check off.
+Except at startup on a database under 128 MiB, it runs in a child process and is stopped after 30
+minutes. The `sql.js` fallback and in-memory databases have no child process: there the check blocks
+the server and has no time limit. A `sql.js` database of any size is checked before the first request,
+unless `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED` is on. The log shows the start, database size,
+duration and any issue found. A backup restore is refused while a check is running.
+
 Run `PRAGMA integrity_check` to detect corruption:
 
 ```bash

@@ -147,8 +147,8 @@ async function computeAnalyticsResponse(
       }
     }
 
-    // Raw-data cutoff: must match cleanupUsageHistory's rollup/delete boundary —
-    // retention.usageHistory (src/lib/db/cleanup.ts), NOT aggregation.rawDataRetentionDays.
+    // Use cleanup's retention cutoff to resolve unmarked overlaps, not to decide
+    // whether persisted archives exist in the requested window.
     const dbSettings = getUserDatabaseSettings();
     const rawRetentionDays = getEffectiveUsageHistoryRetentionDays(
       dbSettings.retention?.usageHistory ?? 30
@@ -400,12 +400,14 @@ async function computeAnalyticsResponse(
     const allModels = new Set<string>();
 
     const dailyCostByDate = new Map<string, number>();
+    const rawCostDates = new Set<string>();
     let costReportedTotal = 0;
     let costEstimatedTotal = 0;
     let costUnknownTotal = 0;
     for (const row of dailyCostRows) {
       const date = toStringValue(row.date);
       if (!date) continue;
+      if (!row.isAggregated) rawCostDates.add(date);
 
       // Calculate costs, keeping the provider-reported, catalog-priced and
       // unknown-provenance (archived rollup) parts apart so the summary can say
@@ -598,7 +600,7 @@ async function computeAnalyticsResponse(
       currentApiKeyNames,
       apiKeyRowCost,
       // Summaries keep no API key, so a day that only they cover has no per-key cost to show.
-      dailyTrend.map((row) => toStringValue(row.date)).filter((date) => date >= rawCutoffDate)
+      [...rawCostDates]
     );
 
     const serviceTierMap = new Map<

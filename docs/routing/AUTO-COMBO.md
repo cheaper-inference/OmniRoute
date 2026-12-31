@@ -23,7 +23,7 @@ No combo creation is required. Use `auto` or an `auto/` variant directly in your
 | `auto`              | Eligible provider models, LKGP strategy and balanced weights                                                                           |
 | `auto/coding`       | Quality-first weights for coding tasks                                                                                                 |
 | `auto/fast`         | Favors lower latency and healthy providers                                                                                             |
-| `auto/cheap`        | Cost-saver weights: favors lower catalog prices; keeps LKGP stickiness, not a strict cheapest-first sort                               |
+| `auto/cheap`        | Cost-saver weights: scores the models of the last known good provider; price weighs most, but it is not a strict cheapest-first sort   |
 | `auto/subscription` | Plan-included quota only, verified live; an empty pool returns HTTP 503, never a billed fallback                                       |
 | `auto/thrifty`      | subscription → keyless → free → cheap → premium, one rung at a time; can bill                                                          |
 | `auto/offline`      | Favors quota availability and provider health (`offline-friendly` pack); not offline inference — requests still go to remote providers |
@@ -32,7 +32,9 @@ No combo creation is required. Use `auto` or an `auto/` variant directly in your
 | `auto/chaos`        | Parallel panel with one model per provider, up to five by default, returning one answer                                                |
 
 The weight variants retain LKGP stickiness, so `fast` and `cheap` express preferences rather
-than guaranteeing the lowest latency or price on every request. `auto/chaos` makes multiple
+than guaranteeing the lowest latency or price on every request. Within the last known good
+provider, only the routes that weigh price most score the models; the others use the first one in
+the pool. `auto/chaos` makes multiple
 upstream calls. `auto/thrifty` may use paid capacity; returning to plan quota depends on
 renewed eligibility and the connection cooldown, not just the reset time. See
 [Subscription-first routing](./SUBSCRIPTION_LADDER.md).
@@ -307,6 +309,22 @@ Two common pitfalls:
 
 See [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) and [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) for the original confusion this documents.
 
+### Confirmed-overload fallback for priority chat combos
+
+Set `config.fallbackOnlyOnConfirmedOverload` to `true` on a priority combo with exactly two
+explicit `kind: "model"` steps. The setting is off by default and changes nothing on other
+combos. It applies when calling that top-level chat combo directly, not to expanded nested
+combo references, other endpoint routes, or global combo defaults.
+
+The second step is eligible only after a structured `provider_overloaded` rejection from
+OpenAI-compatible JSON or an SSE error before output. HTTP status alone, missing credentials,
+policy and budget errors, and errors after content, reasoning or a tool call do not qualify.
+A short bounded probe treats unknown formats as ineligible. This combo has no global fallback or
+speculative dispatch. Both legs still run the normal authorization, connection selection and
+request policy checks, so a rate-limited account hands over to the next account of the same model.
+A confirmed overload ends its leg at once, without trying the other accounts. The second model
+gets the original messages, without a universal handoff note or summary.
+
 ### Pick a combo from the prompt
 
 With `PROMPT_TAG_ROUTING_ENABLED` on (it is off by default), a `[tag]` at the start of a user message names the combo that answers. The client keeps one model selected, and the person switches combos while typing:
@@ -478,7 +496,7 @@ OmniRoute's combo engine supports **22 routing strategies** (declared in `src/sh
 | `cache-optimized`   | Prefer the eligible connection likely to hold the prompt prefix in cache (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                      |
 | `fusion` 🧬         | Fan out to a panel of models in parallel, then synthesize one answer via a judge (see below)                                                                                                                                                                                                                                            |
 | `pipeline`          | Run targets sequentially, threading each step's output into the next step's input; only the final answer is returned (#6396)                                                                                                                                                                                                            |
-| `jev`               | User-ranked preference list; TypeSafe Jev admits which entries run for this request. Winner first, other admitted targets keep your order. Opt-in and paid: called only when `COMBO_JEV_STRATEGY_ENABLED` is on (default off); each call sends a bounded excerpt to api.typesafe.ai. Falls back to your order when unavailable (#15276) |
+| `jev`               | User-ranked preference list; Jev admits which entries run for this request. Winner first, the rest keep your order. Paid: called only when `COMBO_JEV_STRATEGY_ENABLED` is on (default off); each call sends a bounded excerpt, or the search query or page URL, to api.typesafe.ai. Falls back to your order when unavailable (#15276) |
 
 ⭐ = New in v3.8.0 · 🧬 = New in v3.8.36
 
@@ -486,8 +504,15 @@ The `jev` strategy makes paid TypeSafe calls only when `COMBO_JEV_STRATEGY_ENABL
 A stored TypeSafe key alone does not enable it. With the flag off, the combo keeps the
 operator's order without making that call (`open-sse/services/combo/jevAsk.ts`). When OmniRoute
 finds no user text to send, the combo also keeps that order without a call. It reads only
-`messages`, `input` and `prompt`, so this covers a search, a page fetch, a rerank, an embeddings
-request whose `input` is a list, and an image in a conversation with no text.
+`messages`, `input` and `prompt`, so this covers a rerank, an embeddings request whose `input` is
+a list, an image in a conversation with no text, and a search or a page fetch in a combo that
+chose `jev` only for chat.
+
+A combo can also choose `jev` for its `search` or `web-fetch` route. That route sends the search
+query or the page URL to api.typesafe.ai, never the results or the page text. The URL goes without
+its userinfo, its fragment and the query parameters that are not on the allowlist in
+`open-sse/services/combo/jevWebCapabilities.ts`; its path is sent as it is. The provider that Jev
+picks runs first, and every other target stays in your order as fallback.
 
 ### Priority order and request compatibility
 
@@ -1028,6 +1053,11 @@ Tries the **last known good provider** (if set) first, then falls back to the
 `rules` strategy. Useful for session stickiness — the same provider handles
 follow-up requests in a conversation.
 
+When price has the largest weight (the `cost-saver` pack, or custom weights that do the same), it
+scores the models of that provider and picks the best one. Speed counts only once every one of those
+models has a measured latency. A conversation stays on its current model unless another one clearly
+wins. With any other weights, it picks the first model in the pool.
+
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
   readonly name = "lkgp";
@@ -1043,6 +1073,17 @@ class LKGPStrategyImpl implements RouterStrategy {
         (c) => c.provider === context.lastKnownGoodProvider && c.circuitBreakerState !== "OPEN"
       );
       if (candidates.length > 0) {
+        if (weighsPriceMost(context.weights)) {
+          const guessed = candidates.some((c) => c.latencyAssumed);
+          const scored = getStrategy("score").select(candidates, {
+            ...context,
+            weights: guessed
+              ? { ...context.weights, latencyInv: 0, stability: 0 }
+              : context.weights,
+            explorationRate: 0,
+          });
+          return { ...scored, strategy: this.name /* ... */ };
+        }
         return { provider: candidates[0].provider /* ... */ };
       }
     }

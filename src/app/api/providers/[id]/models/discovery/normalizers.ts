@@ -383,6 +383,22 @@ function pickPricingEvidence(item: Record<string, unknown>): Record<string, unkn
   return picked;
 }
 
+// The model limits that the sync extractor reads. Only a positive finite number is a limit.
+function pickTokenLimits(item: Record<string, unknown>): Record<string, unknown> {
+  // An image, video or audio model may report the cap of one prompt here (Poe: 150 to 2000). As a
+  // chat window it would refuse a conversation that reaches the provider today.
+  const outputs = modelStringList.safeParse(
+    item.output_modalities ?? asRecord(item.architecture).output_modalities
+  ).data;
+  if (outputs?.length && !outputs.some((output) => output.toLowerCase() === "text")) return {};
+  const picked: Record<string, unknown> = {};
+  for (const key of ["context_length", "max_model_len", "max_output_tokens"] as const) {
+    const value = item[key];
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) picked[key] = value;
+  }
+  return picked;
+}
+
 const modelStringList = z.array(z.string().trim().min(1)).max(100);
 const nousEndpointsByModality = new Map([
   ["text", "chat"],
@@ -462,6 +478,7 @@ export function normalizeOpenAiLikeModelsResponse(
         ...(requiresLiveFreeEvidence(fallbackOwner) || hasPayloadPaidEvidence(item)
           ? pickPricingEvidence(item)
           : {}),
+        ...pickTokenLimits(item),
         id,
         name,
         owned_by: ownedBy,

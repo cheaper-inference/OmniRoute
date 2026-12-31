@@ -719,6 +719,16 @@ const MEDIA_INPUT_LABELS: Record<string, string> = {
   file: "file",
 };
 
+/** What the pool lacks: tool calling, or a target that also accepts the media of the request. */
+function describeMissingTools(rejected: Array<{ reasons: string[] }>): string {
+  const missingMedia = rejected
+    .filter((entry) => !entry.reasons.includes("tools"))
+    .flatMap((entry) => entry.reasons)
+    .find((reason) => reason === "vision" || reason in MEDIA_INPUT_LABELS);
+  if (!missingMedia) return "tool calling";
+  return `both tool calling and ${MEDIA_INPUT_LABELS[missingMedia] ?? "image"} input`;
+}
+
 /**
  * Summarize a capability-filter exhaustion for a 400-class combo error (#8488).
  * Returns null when the empty pool is not attributable to hard requirements.
@@ -753,7 +763,7 @@ export function describeCapabilityFilterExhaustion(
   const name = comboName && comboName.trim().length > 0 ? comboName : "this combo";
   let message: string;
   if (primary === "tools") {
-    message = `No target in combo ${name} supports tool calling; request carried ${toolCount} tools`;
+    message = `No target in combo ${name} supports ${describeMissingTools(rejected)}; request carried ${toolCount} tools`;
   } else if (primary === "vision") {
     message = `No target in combo ${name} accepts image input: every target is explicitly marked non-vision for this image request`;
   } else if (primary === "output_tokens") {
@@ -1011,13 +1021,16 @@ function filterTargetsWithCompatibilityDetails(
 
     // #8332: vision is never safe to guess — never resurrect vision-rejected targets.
     if (hasMediaRequirements(requirements)) {
+      // A target without tool calling cannot serve a tool request, image or not.
       const visionSafe = targets.filter(
-        (target) => !isVisionIncompatibleTarget(target, requirements)
+        (target) =>
+          !isVisionIncompatibleTarget(target, requirements) &&
+          (failOpen || !targetReasons.get(target)?.includes("tools"))
       );
       if (visionSafe.length === 0) {
         log.warn(
           "COMBO",
-          `${label}: all ${targets.length} targets lack confirmed vision; failing closed (#8488)`
+          `${label}: none of ${targets.length} targets has confirmed vision (and tool calling, if asked); failing closed (#8488)`
         );
         return [];
       }

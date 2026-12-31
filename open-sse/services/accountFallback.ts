@@ -2806,6 +2806,8 @@ export function checkFallbackError(
             cooldownMs,
             reason: RateLimitReason.QUOTA_EXHAUSTED,
             dailyQuotaExhausted: true,
+            // A model lockout waits for the header reset too, still bounded by the operator's cap.
+            ...(tzMs == null && headerMs !== undefined && { quotaResetHintMs: cooldownMs }),
           };
         }
       }
