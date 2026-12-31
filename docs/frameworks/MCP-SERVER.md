@@ -399,7 +399,9 @@ and the key lacks `manage` or `admin`, including requests made over loopback. In
 remaining flows, the global flag controls whether `evaluateToolScopes` checks the catalog.
 HTTP/SSE binds the Bearer key's `api_keys.scopes` to `authInfo` independently of that flag
 (see [Per-key HTTP scope binding](#per-key-http-scope-binding-7895)).
-When no key scopes resolve, the granted set falls through to MCP `_meta` (honored only
+An API key with an empty scope list counts as a key with no scopes: every scoped tool is
+denied until the key gets the scopes it needs.
+When no API key resolves, the granted set falls through to MCP `_meta` (honored only
 for HTTP/SSE callers, inside an HTTP auth context; a stdio caller's `_meta` is ignored
 because the client controls it and it carries no per-caller identity), then
 `OMNIROUTE_MCP_SCOPES`.
