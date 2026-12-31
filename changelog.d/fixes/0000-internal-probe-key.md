@@ -1,1 +1,0 @@
-- **fix(api-keys):** the key that an internal probe uses (combo test, cloud sync check) is now the most recently used key when no management key and no allow-all key exist. Before, the last-use date was read as a number, so every key scored the same and the first key won. That key often had a model allowlist that refused the probe.
