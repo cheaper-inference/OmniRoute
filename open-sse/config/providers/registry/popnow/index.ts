@@ -1,4 +1,5 @@
 import type { RegistryEntry } from "../../shared.ts";
+import { buildOpenAiCompatibleRegistryEntry } from "../../shared.ts";
 
 /**
  * PopNow — Unified OpenAI-compatible AI API (https://popnow.ai).
@@ -11,14 +12,10 @@ import type { RegistryEntry } from "../../shared.ts";
  * (verified 2026-12-27) — the seed below is the offline fallback when live
  * discovery fails.
  */
-export const popnowProvider: RegistryEntry = {
+export const popnowProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry({
   id: "popnow",
   alias: "popnow",
-  format: "openai",
-  executor: "default",
   baseUrl: "https://api.popnow.ai/v1/chat/completions",
-  authType: "apikey",
-  authHeader: "bearer",
   defaultContextLength: 128000,
   passthroughModels: true,
   models: [
@@ -95,4 +92,4 @@ export const popnowProvider: RegistryEntry = {
       maxOutputTokens: 65536,
     },
   ].map((model) => ({ ...model, requiresProviderPrefix: true })),
-};
+});

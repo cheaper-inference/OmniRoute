@@ -365,7 +365,7 @@ async function callProvider(p: ExecuteProviderFetchParams): Promise<ProviderFetc
       if (costTrusted) {
         recordReportedErrorCost(costContext?.apiKeyId, config.id, errorText, log);
       }
-      logCall({
+      void logCall({
         status: response.status,
         duration: Date.now() - startTime,
         error: reason.slice(0, 500),

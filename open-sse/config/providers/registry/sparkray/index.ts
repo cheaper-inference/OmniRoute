@@ -1,4 +1,5 @@
 import type { RegistryEntry } from "../../shared.ts";
+import { buildOpenAiCompatibleRegistryEntry } from "../../shared.ts";
 
 /**
  * SparkRay — Unified OpenAI-compatible AI API (https://sparkray.ai).
@@ -10,14 +11,10 @@ import type { RegistryEntry } from "../../shared.ts";
  * `GET https://api.sparkray.ai/v1/models` (verified 2026-12-26) — the seed
  * below is the offline fallback when the live fetch fails.
  */
-export const sparkrayProvider: RegistryEntry = {
+export const sparkrayProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry({
   id: "sparkray",
   alias: "sparkray",
-  format: "openai",
-  executor: "default",
   baseUrl: "https://api.sparkray.ai/v1/chat/completions",
-  authType: "apikey",
-  authHeader: "bearer",
   defaultContextLength: 128000,
   passthroughModels: true,
   models: [
@@ -102,4 +99,4 @@ export const sparkrayProvider: RegistryEntry = {
       maxOutputTokens: 225000,
     },
   ].map((model) => ({ ...model, requiresProviderPrefix: true })),
-};
+});
