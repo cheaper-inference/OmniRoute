@@ -211,6 +211,16 @@ test("a higher risk comes first, whatever the days left", async () => {
   assert.equal(quota.risk, "critical");
 });
 
+test("a limit used beyond 100% has 0% left and comes before one that still has some", async () => {
+  const quota = await forecast([
+    weekly({ hours: -20, remaining: 90 }),
+    session({ hours: -2, remaining: -10, exhausted: true }),
+    weekly({ hours: -1, remaining: 10 }),
+  ]);
+  assert.equal(quota.remainingPct, 0);
+  assert.equal(quota.risk, "critical");
+});
+
 test("of two critical accounts, the combo names the one that runs out first", async () => {
   const { quotaRisk, targets } = await forecastCombo(
     [

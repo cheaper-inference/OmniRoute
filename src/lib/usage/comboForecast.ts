@@ -128,9 +128,12 @@ async function attachCosts(rows: ComboForecastUsageRow[]): Promise<CostedUsageRo
   return costed;
 }
 
+/** What is left in percent. A provider can report more used than the limit: that is 0% left. */
 function latestRemaining(snapshot: QuotaSnapshotRow): number | null {
   const view = snapshot as unknown as QuotaSnapshotView;
-  return typeof view.remainingPercentage === "number" ? view.remainingPercentage : null;
+  return typeof view.remainingPercentage === "number"
+    ? Math.max(0, view.remainingPercentage)
+    : null;
 }
 
 function snapshotTime(snapshot: QuotaSnapshotRow): string {
@@ -152,6 +155,13 @@ function isMoreUrgent(
     quota.remainingPct === 0 ? 0 : (quota.timeToExhaustDays ?? Infinity);
   if (daysLeft(left) !== daysLeft(right)) return daysLeft(left) < daysLeft(right);
   return (left.projectedRemainingPct ?? 101) < (right.projectedRemainingPct ?? 101);
+}
+
+function rateQuotaRisk(projectedRemainingPct: number, fastUse: boolean): ComboForecastRiskLevel {
+  if (projectedRemainingPct <= 0) return "critical";
+  if (projectedRemainingPct < 10) return "high";
+  if (projectedRemainingPct < 25 || fastUse) return "medium";
+  return "low";
 }
 
 /** Readings of one limit of one account, oldest first. */
@@ -246,16 +256,7 @@ function buildQuotaWindowForecast(
   const timeToExhaustDays =
     daysLeft !== null && resetInDays > 0 && daysLeft > resetInDays ? null : daysLeft;
 
-  let risk: ComboForecastRiskLevel = "low";
-  if (exhausted || projectedRemainingPct <= 0) risk = "critical";
-  else if (
-    (timeToExhaustDays !== null && timeToExhaustDays <= horizonDays) ||
-    projectedRemainingPct < 10
-  ) {
-    risk = "high";
-  } else if (projectedRemainingPct < 25 || (depletionPctPerDay >= 5 && !resetsWithinHorizon)) {
-    risk = "medium";
-  }
+  const fastUse = depletionPctPerDay >= 5 && !resetsWithinHorizon;
 
   return {
     scope: "provider",
@@ -263,7 +264,7 @@ function buildQuotaWindowForecast(
     depletionPctPerDay: roundNumber(depletionPctPerDay, 2),
     projectedRemainingPct: roundNumber(projectedRemainingPct, 1),
     timeToExhaustDays: timeToExhaustDays === null ? null : roundNumber(timeToExhaustDays, 1),
-    risk,
+    risk: exhausted ? "critical" : rateQuotaRisk(projectedRemainingPct, fastUse),
   };
 }
 
