@@ -144,6 +144,17 @@ function resolveClassicAzureFallbackTargetFormat(
     : targetFormat;
 }
 
+/**
+ * Azure AI Foundry (#25084): the model family picks Responses only when nobody chose a protocol. One
+ * saved for the model, or `apiType: "chat"` on the connection, wins.
+ */
+function resolveModelTargetFormat(alias: string, opts: TargetFormatOptions): string | null {
+  const connection = opts.providerSpecificData as { apiType?: unknown } | null | undefined;
+  const chosen = Boolean(opts.customModelTargetFormat) || connection?.apiType === "chat";
+  if (opts.provider === "azure-ai" && chosen) return null;
+  return getModelTargetFormat(alias, opts.resolvedModel);
+}
+
 function resolveConfiguredTargetFormat(opts: TargetFormatOptions) {
   const {
     provider,
@@ -156,7 +167,7 @@ function resolveConfiguredTargetFormat(opts: TargetFormatOptions) {
     nativeOpenAICompatibleResponsesPassthrough = false,
   } = opts;
   const alias = PROVIDER_ID_TO_ALIAS[provider] || provider;
-  const modelTargetFormat = getModelTargetFormat(alias, resolvedModel);
+  const modelTargetFormat = resolveModelTargetFormat(alias, opts);
   const explicitConnectionTargetFormat = (
     providerSpecificData as { targetFormat?: unknown } | null | undefined
   )?.targetFormat;
