@@ -484,7 +484,7 @@ PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
 OmniRoute does not set `journal_size_limit`. A checkpoint moves WAL frames into the main file, but the WAL file keeps its
-largest allocated size. The `OMNIROUTE_WAL_GUARD_MAX_MB` guard only warns and runs `wal_checkpoint(RESTART)`; it is not a disk-size cap.
+largest allocated size. The `OMNIROUTE_WAL_GUARD_MAX_MB` guard only warns and runs `wal_checkpoint(RESTART)`, which it skips while a health check, `VACUUM` or read worker has the file open; it is not a disk-size cap.
 
 ### Indexes
 
@@ -521,6 +521,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 ```
 
 Run monthly during low-traffic windows. (WAL mode reduces the need, but doesn't eliminate it.)
+
+The server also runs `VACUUM` itself, on the Storage page schedule or from its button
+(`src/lib/db/vacuumScheduler.ts`). A full `VACUUM` runs in a child process, so requests and
+`/healthz` keep working, but SQLite holds the write lock until it ends: **writes fail in the
+meantime**, including usage history, request logs and settings. Because of that:
+
+- Refreshed credentials, token limit usage, budget spend and the cooldown or last error of an
+  account are saved when the `VACUUM` ends. Until then a limit does not count that usage, and an
+  account that refused one request can be tried again by the next.
+- The per-key USD limits read the usage history. Its writes are retried for about 30 seconds and
+  then dropped, so most usage from a longer `VACUUM` never counts toward them.
+- The last use of an account or API key, the session affinity pin and the model a combo used in a
+  session are not saved, so round-robin can pick the same account again.
+- After a `401` a request waits up to 30 seconds for the `VACUUM` before it tries the next account.
+- A request that holds an exclusive connection lease fails, because the lease cannot be checked.
+- OAuth refreshes are held back during a `VACUUM`, because some providers accept each refresh token
+  only once and the new one could not be saved. An account whose access token expires meanwhile
+  cannot be used until the `VACUUM` ends.
+- A `VACUUM` is stopped after 24 hours. SQLite then discards the partial rebuild.
+- On a database of 128 MiB or more the schedule never starts a full `VACUUM`. It logs a warning
+  and leaves the request pending. Start it from the Storage page in a quiet window, or run it
+  offline with the server stopped, which loses no writes. The page asks for confirmation first.
+- A database that is already `auto_vacuum = INCREMENTAL`, with no other mode saved, needs no full
+  `VACUUM`; the schedule reclaims a bounded batch of pages at any size.
+- Saving a different `auto_vacuum` mode does not rebuild the file. The change is recorded and
+  applied by the next full `VACUUM`; until then the Storage page shows the mode the file still
+  uses. To convert a large database offline:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- A new page size is applied on save only below 128 MiB.
+
+Allow free disk space of about twice the database size, for SQLite's temporary copy and the WAL.
 
 ---
 
@@ -576,7 +611,8 @@ Except at startup on a database under 128 MiB, it runs in a child process and is
 minutes. The `sql.js` fallback and in-memory databases have no child process: there the check blocks
 the server and has no time limit. A `sql.js` database of any size is checked before the first request,
 unless `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED` is on. The log shows the start, database size,
-duration and any issue found. A backup restore is refused while a check is running.
+duration and any issue found. A backup restore is refused while a check
+or a `VACUUM` is running.
 
 Run `PRAGMA integrity_check` to detect corruption:
 

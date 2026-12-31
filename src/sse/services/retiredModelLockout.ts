@@ -13,7 +13,7 @@ import {
   isModelPermanentlyUnavailable,
   lockExactModel,
 } from "@omniroute/open-sse/services/accountFallback.ts";
-import { updateProviderConnection } from "@/lib/db/providers";
+import { updateProviderConnection } from "./accountStateWrites";
 
 export const RETIRED_MODEL_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 

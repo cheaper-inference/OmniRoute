@@ -5,6 +5,7 @@ import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
 import { registerCredentialRefresher } from "@omniroute/open-sse/utils/registeredCredentialRefresher.ts";
 import { registerCodexRefreshPersistence } from "@omniroute/open-sse/services/codexAccount/refreshPersistence.ts";
+import { getActiveVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import {
   getProviderConnectionById,
   updateProviderConnection,
@@ -425,6 +426,17 @@ export async function updateProviderCredentials(
   }
 }
 
+/**
+ * Save credentials from the request path. During a VACUUM the save ends after it: a request must not
+ * wait for that.
+ */
+export async function saveCredentialsForRequest(
+  ...args: Parameters<typeof updateProviderCredentials>
+): Promise<void> {
+  const saved = updateProviderCredentials(...args);
+  if (!getActiveVacuum()) await saved;
+}
+
 // A transient Muse remint failure says nothing about the credential: keep it, as a null refresh does.
 function keepsMuseCredentialsAfterRefreshError(provider: string, error: unknown) {
   return provider === "muse-code" && isTransientRefreshError(error);
@@ -561,6 +573,12 @@ async function refreshExpiringCopilotToken(
   }
 }
 
+/** During a VACUUM a new token cannot be saved, so the current one is used while it is valid. */
+function expiresSoon(expiresAt: number, now: number, refreshLead: number): boolean {
+  if (expiresAt > now && getActiveVacuum()) return false;
+  return expiresAt - now < refreshLead;
+}
+
 async function checkAndRefreshTokenInner(provider: string, credentials: any, force: boolean) {
   let resultFence = getCodexOperationFence(String(credentials.connectionId || ""));
   const adoptCommittedRefresh = (result: object): boolean => {
@@ -582,7 +600,7 @@ async function checkAndRefreshTokenInner(provider: string, credentials: any, for
     const now = Date.now();
     const refreshLead = _getRefreshLeadMs(provider, updatedCredentials.providerSpecificData);
 
-    if (force || expiresAt - now < refreshLead) {
+    if (force || expiresSoon(expiresAt, now, refreshLead)) {
       log.info(
         "TOKEN_REFRESH",
         force ? "Refreshing rejected token" : "Token expiring soon, refreshing proactively",

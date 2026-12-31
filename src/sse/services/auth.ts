@@ -71,7 +71,6 @@ import {
 } from "@/lib/db/readCache";
 import {
   getProviderConnections,
-  updateProviderConnection,
   getProviderConnectionById,
   isCurrentApiKeyFailure,
   isCurrentModelRefusal,
@@ -266,8 +265,13 @@ import {
   getCodexChildCooldown,
   isCodexChildUnavailable,
   isCodexTextQuotaPreflightCooldown,
-  persistCodexChildCooldown,
 } from "@omniroute/open-sse/services/codexAccount/index.ts";
+import { skipDuringVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
+import {
+  persistCodexChildCooldown,
+  saveNowOrAfterVacuum,
+  updateProviderConnection,
+} from "./accountStateWrites";
 import {
   getProviderById,
   resolveProviderId,
@@ -3428,15 +3432,17 @@ export async function markAccountUnavailable(
     ) {
       const { handleProjectRouteFailure } =
         await import("@omniroute/open-sse/handlers/chatCore/projectRouteFailure.ts");
-      await handleProjectRouteFailure({
-        provider,
-        connectionId,
-        statusCode: status,
-        persistentMessage: "Antigravity account verification required",
-        message: errorText,
-        upstreamErrorBody: options.upstreamErrorBody,
-        targetModel: model ?? "",
-      });
+      await saveNowOrAfterVacuum(() =>
+        handleProjectRouteFailure({
+          provider,
+          connectionId,
+          statusCode: status,
+          persistentMessage: "Antigravity account verification required",
+          message: errorText,
+          upstreamErrorBody: options.upstreamErrorBody,
+          targetModel: model ?? "",
+        })
+      );
       return { shouldFallback: true, cooldownMs: 0 };
     }
 
@@ -4041,12 +4047,16 @@ export async function markAccountUnavailable(
       isAlibabaFreeQuotaExhaustedError(errorText) &&
       getAlibabaBillingMode(connProviderSpecificData) === "free"
     ) {
-      const drain = mergeFencedAccountRoutingData(connectionId, (current) => {
-        if (getAlibabaBillingMode(current) !== "free") return null;
-        return {
-          alibabaFreeDrainedModels: [...new Set([...getAlibabaFreeDrainedModels(current), model])],
-        };
-      });
+      const drain = skipDuringVacuum(() =>
+        mergeFencedAccountRoutingData(connectionId, (current) => {
+          if (getAlibabaBillingMode(current) !== "free") return null;
+          return {
+            alibabaFreeDrainedModels: [
+              ...new Set([...getAlibabaFreeDrainedModels(current), model]),
+            ],
+          };
+        })
+      );
       if (drain !== "written") return { shouldFallback: true, cooldownMs: 0 };
       await updateProviderConnection(connectionId, {
         lastErrorType: "free_quota_exhausted",

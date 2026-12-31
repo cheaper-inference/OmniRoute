@@ -78,7 +78,7 @@ import {
   runImageRequestWithAccounting,
 } from "@/lib/usage/imageRequestAccounting";
 import { executeImageWithCredentialFallback } from "@/sse/services/imageCredentialRetry";
-import { updateProviderCredentials } from "@/sse/services/tokenRefresh";
+import { saveCredentialsForRequest } from "@/sse/services/tokenRefresh";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
 import {
@@ -537,7 +537,7 @@ async function postHandler(request, _context) {
               // Providers that refresh OAuth credentials mid-request persist them like chat does.
               onCredentialsRefreshed: attemptCredentials?.connectionId
                 ? async (next: Record<string, unknown>) => {
-                    await updateProviderCredentials(attemptCredentials.connectionId, {
+                    await saveCredentialsForRequest(attemptCredentials.connectionId, {
                       accessToken: next.accessToken,
                       refreshToken: next.refreshToken,
                       expiresIn: next.expiresIn,

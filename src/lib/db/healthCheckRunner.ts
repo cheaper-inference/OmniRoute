@@ -3,9 +3,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fork } from "node:child_process";
 import type { DbHealthCheckResult, PagerCorruptionNote } from "./healthCheck";
+import type { AutoVacuumMode } from "./optimizationSettings";
 
-/** The scan reads the whole file: minutes on a large database or a slow disk. */
+/** Both jobs read the whole file: minutes on a large database or a slow disk. */
 export const DB_WORKER_TIMEOUT_MS = 30 * 60_000;
+/** Stopping a VACUUM throws its work away after writes have failed for all that time. */
+const VACUUM_TIMEOUT_MS = 24 * 60 * 60_000;
 
 export interface DbHealthJob {
   filePath: string;
@@ -14,6 +17,16 @@ export interface DbHealthJob {
   backupDir: string;
   pagerCorruption: PagerCorruptionNote | null;
 }
+
+export interface DbVacuumJob {
+  vacuum: true;
+  filePath: string;
+  /** Mode to convert the file to, or null to keep the current one. */
+  autoVacuum: AutoVacuumMode | null;
+}
+
+/** `error` is a SQLite code only: messages can carry paths. */
+export type DbVacuumReply = { vacuumed: true } | { vacuumed: false; error: string };
 
 /**
  * `skipIntegrityCheck` (#13149): a caller may waive the integrity scan — the dashboard
@@ -139,16 +152,21 @@ function isHealthResult(value: unknown): value is DbHealthCheckResult {
   );
 }
 
-export async function runDbHealthInChild(
-  job: DbHealthJob,
-  options: {
-    workerFile?: string;
-    execArgv?: string[];
-    timeoutMs?: number;
-    signal?: AbortSignal;
-  } = {}
-): Promise<DbHealthCheckResult> {
-  if (options.signal?.aborted) throw new Error("Database health check cancelled");
+interface DbWorkerOptions {
+  workerFile?: string;
+  execArgv?: string[];
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
+/** Fork the worker for one job. `accept` returns the result, or throws to fail the job. */
+async function runDbWorker<T>(
+  label: string,
+  job: DbHealthJob | DbVacuumJob,
+  accept: (message: unknown) => T,
+  options: DbWorkerOptions
+): Promise<T> {
+  if (options.signal?.aborted) throw new Error(`${label} cancelled`);
   const resolved = options.workerFile
     ? { workerFile: options.workerFile, execArgv: options.execArgv ?? [] }
     : resolveDbHealthWorker();
@@ -157,36 +175,61 @@ export async function runDbHealthInChild(
       execArgv: resolved.execArgv,
       stdio: ["ignore", "ignore", "ignore", "ipc"],
     });
-    let result: DbHealthCheckResult | null = null;
+    let result: { value: T } | null = null;
     let failure: Error | null = null;
     const cancel = () => {
-      failure = new Error("Database health check cancelled");
+      failure = new Error(`${label} cancelled`);
       child.kill("SIGKILL");
     };
     options.signal?.addEventListener("abort", cancel, { once: true });
     if (options.signal?.aborted) cancel();
     const timer = setTimeout(() => {
-      failure = new Error("Database health worker timed out");
+      failure = new Error(`${label} worker timed out`);
       child.kill("SIGKILL");
     }, options.timeoutMs ?? DB_WORKER_TIMEOUT_MS);
     child.on("message", (message: unknown) => {
-      if (isHealthResult(message) && message.autoRepair === job.autoRepair) result = message;
-      else failure = new Error("Database health worker failed");
+      try {
+        result = { value: accept(message) };
+      } catch (error) {
+        failure = error as Error;
+      }
     });
     child.on("error", () => {
-      failure = new Error("Database health worker failed to start");
+      failure = new Error(`${label} worker failed to start`);
     });
     child.once("close", (code) => {
       clearTimeout(timer);
       options.signal?.removeEventListener("abort", cancel);
-      if (!failure && code === 0 && result) resolve(result);
-      else reject(failure ?? new Error("Database health worker exited without a result"));
+      if (!failure && code === 0 && result) resolve(result.value);
+      else reject(failure ?? new Error(`${label} worker exited without a result`));
     });
     child.send(job, (error) => {
       if (error) {
-        failure = new Error("Database health worker communication failed");
+        failure = new Error(`${label} worker communication failed`);
         child.kill("SIGKILL");
       }
     });
   });
+}
+
+export function runDbHealthInChild(
+  job: DbHealthJob,
+  options: DbWorkerOptions = {}
+): Promise<DbHealthCheckResult> {
+  const accept = (message: unknown) => {
+    if (isHealthResult(message) && message.autoRepair === job.autoRepair) return message;
+    throw new Error("Database health worker failed");
+  };
+  return runDbWorker("Database health check", job, accept, options);
+}
+
+export async function runDbVacuumInChild(
+  job: DbVacuumJob,
+  options: DbWorkerOptions = {}
+): Promise<void> {
+  const accept = (message: unknown) => {
+    const reply = message as DbVacuumReply;
+    if (reply.vacuumed === false) throw new Error(`VACUUM failed: ${reply.error}`);
+  };
+  await runDbWorker("VACUUM", job, accept, { timeoutMs: VACUUM_TIMEOUT_MS, ...options });
 }

@@ -101,6 +101,7 @@ import {
   modelSupportsContext1mBeta,
 } from "../services/claudeCodeCompatible.ts";
 import { getClaudeCodeCompatibleRequestDefaults } from "@/lib/providers/requestDefaults";
+import { getActiveVacuum } from "../utils/activeVacuum.ts";
 import { parseTokenExpiryMs } from "@/lib/tokenHealthCheckExpiry";
 import {
   cloakThirdPartyToolNames,
@@ -866,8 +867,8 @@ export class BaseExecutor {
 
     // Probe-origin dispatches must not consume a refresh-token rotation —
     // routing state untouched; the reactive 401/403 path is probe-guarded
-    // in chatCore (#9817).
-    if (!isProbeContext() && this.needsRefresh(credentials)) {
+    // in chatCore (#9817). A VACUUM blocks saving the new token, so the current one is used then.
+    if (!isProbeContext() && !getActiveVacuum() && this.needsRefresh(credentials)) {
       // Outside the refresh catch below, which would swallow the rejection.
       input.validationDispatch?.reject();
       try {

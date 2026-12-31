@@ -16,6 +16,7 @@ import {
   getProviderConnectionById,
   updateProviderConnection,
 } from "@/lib/db/providers";
+import { getActiveVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { getSettings } from "@/lib/db/settings";
 import { resolveGuardedProxyConfig } from "@/lib/tokenHealthCheckProxyGuard";
@@ -618,7 +619,8 @@ export async function getRefreshRecoveryUpdate(connectionId: string) {
 }
 
 export async function checkConnection(conn: any) {
-  if (!conn?.id) return;
+  // The check saves its result and any new token, and a VACUUM blocks writes: the next sweep retries.
+  if (!conn?.id || getActiveVacuum()) return;
 
   const latestConnection = (await getCachedProviderConnectionById(conn.id)) || conn;
   conn = latestConnection;
