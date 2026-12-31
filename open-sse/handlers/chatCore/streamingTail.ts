@@ -98,7 +98,10 @@ import {
   shouldArmEmptyStreamContentProbe,
 } from "../../services/streamRecovery.ts";
 import { getProviderCredentials } from "@/sse/services/auth";
-import { resolveCredentialGate } from "@/lib/streamingCredentialTransform";
+import {
+  isCredentialTransformEnabled,
+  resolveCredentialGate,
+} from "@/lib/streamingCredentialTransform";
 import {
   runWithCodexResponseFence,
   inheritCodexResponseFence,
@@ -223,6 +226,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // Set once the per-request masking gates resolve, before any stream bytes flow. Starts true so a
   // completion that somehow lands earlier is never cached unmasked.
   let streamMaskingActive = true;
+  // Same rule for Memory: redaction on until the gate says otherwise.
+  let streamCredentialsMasked = true;
   let onClientDisconnectFinalize = null;
   let turnExecutionHandedOffToStream = false;
 
@@ -785,6 +790,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         memorySettings,
         videoBridgeObserved,
         piiTokensMinted,
+        maskReplyCredentials: streamCredentialsMasked,
         pipelineSessionId,
         requestBody: body as Record<string, unknown>,
         responseBody: (streamResponseBody ?? null) as Record<string, unknown> | null,
@@ -1003,6 +1009,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     body: deps.body,
     headers: deps.clientRawRequest?.headers,
   });
+  streamCredentialsMasked = isCredentialTransformEnabled(credentialGate);
   streamMaskingActive = isStreamMaskingActive({
     createPiiTransform,
     credentialRedactionEnabled: credentialGate.credentialRedactionEnabled,

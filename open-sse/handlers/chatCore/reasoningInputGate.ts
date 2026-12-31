@@ -17,6 +17,7 @@ import { FORMATS } from "../../translator/formats.ts";
 export function isReasoningContinuationIncompatible({
   body,
   sourceFormat,
+  targetFormat,
   provider,
   credentials,
   reasoningTransportFallback,
@@ -27,6 +28,7 @@ export function isReasoningContinuationIncompatible({
 }: {
   body: unknown;
   sourceFormat: string;
+  targetFormat?: string | null;
   provider: string;
   credentials:
     { providerSpecificData?: { preserveEncryptedReasoning?: unknown } } | null | undefined;
@@ -48,6 +50,7 @@ export function isReasoningContinuationIncompatible({
       reasoningInputFormat,
       {
         provider,
+        targetFormat,
         preserveEncryptedReasoning:
           credentials?.providerSpecificData?.preserveEncryptedReasoning === true,
         onIncompatibleReasoning: resolveIncompatibleReasoningAction({

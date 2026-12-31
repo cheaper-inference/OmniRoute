@@ -71,6 +71,8 @@
 - [`GET /api/providers/health-matrix`](#get-apiprovidershealth-matrix)
 - [`POST /api/providers/import`](#post-apiprovidersimport)
 - [`GET /api/providers/openrouter-stats`](#get-apiprovidersopenrouter-stats)
+- [`GET /api/providers/quarantine`](#get-apiprovidersquarantine)
+- [`POST /api/providers/quarantine`](#post-apiprovidersquarantine)
 - [`GET /api/providers/quota-windows`](#get-apiprovidersquota-windows)
 - [`POST /api/providers/volcengine-plan/connect`](#post-apiprovidersvolcengine-planconnect)
 - [`POST /api/providers/volcengine-plan/connect/{sessionId}/cancel`](#post-apiprovidersvolcengine-planconnectsessionidcancel)
@@ -806,6 +808,26 @@ GET providers › openrouter stats
 ```bash
 curl http://localhost:20128/api/providers/openrouter-stats \
   -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### GET /api/providers/quarantine
+
+Read the quarantine status of a provider connection
+
+```bash
+curl http://localhost:20128/api/providers/quarantine \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### POST /api/providers/quarantine
+
+Hold or release connections at one provider origin
+
+```bash
+curl -X POST http://localhost:20128/api/providers/quarantine \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}'
 ```
 
 ### GET /api/providers/quota-windows

@@ -12,6 +12,7 @@
  * model id) and `targetFormat`.
  */
 
+import { detectAzureUrlFormat } from "../../config/azureAi.ts";
 import { PROVIDER_ID_TO_ALIAS, getModelTargetFormat } from "../../config/providerModels.ts";
 import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import { resolveAlternateFormat } from "../../config/providers/alternateFormats.ts";
@@ -124,6 +125,36 @@ export function resolveChatCoreTargetFormat(opts: TargetFormatOptions): ChatCore
   return { ...configured, targetFormat: FORMATS.OPENAI_RESPONSES, automaticOpenAIResponses: true };
 }
 
+// Classic Azure endpoints (*.openai.azure.com and *.cognitiveservices.azure.com without /v1)
+// only serve /openai/deployments/<model>/chat/completions, never /responses (#25084).
+function resolveClassicAzureFallbackTargetFormat(
+  provider: string,
+  targetFormat: string,
+  providerSpecificData: unknown
+): string {
+  if (provider !== "azure-ai" || targetFormat !== FORMATS.OPENAI_RESPONSES) {
+    return targetFormat;
+  }
+  const azureBaseUrl =
+    providerSpecificData && typeof providerSpecificData === "object"
+      ? (providerSpecificData as { baseUrl?: unknown }).baseUrl
+      : null;
+  return typeof azureBaseUrl === "string" && detectAzureUrlFormat(azureBaseUrl) === "classic"
+    ? FORMATS.OPENAI
+    : targetFormat;
+}
+
+/**
+ * Azure AI Foundry (#25084): the model family picks Responses only when nobody chose a protocol. One
+ * saved for the model, or `apiType: "chat"` on the connection, wins.
+ */
+function resolveModelTargetFormat(alias: string, opts: TargetFormatOptions): string | null {
+  const connection = opts.providerSpecificData as { apiType?: unknown } | null | undefined;
+  const chosen = Boolean(opts.customModelTargetFormat) || connection?.apiType === "chat";
+  if (opts.provider === "azure-ai" && chosen) return null;
+  return getModelTargetFormat(alias, opts.resolvedModel);
+}
+
 function resolveConfiguredTargetFormat(opts: TargetFormatOptions) {
   const {
     provider,
@@ -136,7 +167,7 @@ function resolveConfiguredTargetFormat(opts: TargetFormatOptions) {
     nativeOpenAICompatibleResponsesPassthrough = false,
   } = opts;
   const alias = PROVIDER_ID_TO_ALIAS[provider] || provider;
-  const modelTargetFormat = getModelTargetFormat(alias, resolvedModel);
+  const modelTargetFormat = resolveModelTargetFormat(alias, opts);
   const explicitConnectionTargetFormat = (
     providerSpecificData as { targetFormat?: unknown } | null | undefined
   )?.targetFormat;
@@ -186,6 +217,11 @@ function resolveConfiguredTargetFormat(opts: TargetFormatOptions) {
     targetFormat = FORMATS.OPENAI_RESPONSES;
   }
   if (targetFormat === FORMATS.OPENAI_RESPONSE) targetFormat = FORMATS.OPENAI_RESPONSES;
+  targetFormat = resolveClassicAzureFallbackTargetFormat(
+    provider,
+    targetFormat,
+    providerSpecificData
+  );
   // Kimi Code speaks Responses only when the connection saved that choice; the executor reads the
   // same answer, so the translator and the executor cannot disagree.
   if (
