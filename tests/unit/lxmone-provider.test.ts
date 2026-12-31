@@ -5,7 +5,11 @@ import test from "node:test";
 import "../_setup/isolateDataDir.ts";
 import { FREE_MODEL_BUDGETS } from "../../open-sse/config/freeModelCatalog.ts";
 import { FREE_TIER_BUDGETS } from "../../open-sse/config/freeTierCatalog.ts";
-import { IMAGE_PROVIDERS, parseImageModel } from "../../open-sse/config/imageRegistry.ts";
+import {
+  IMAGE_PROVIDERS,
+  getImageModelEntry,
+  parseImageModel,
+} from "../../open-sse/config/imageRegistry.ts";
 import { getRegistryMediaKinds } from "../../open-sse/config/mediaServiceKinds.ts";
 import { getProviderModels } from "../../open-sse/config/providerModels.ts";
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
@@ -17,6 +21,7 @@ import { handleImageGeneration } from "../../open-sse/handlers/imageGeneration.t
 import { getModelInfoCore, parseModel } from "../../open-sse/services/model.ts";
 import { ALIAS_TO_PROVIDER_ID } from "../../open-sse/services/providerAlias.ts";
 import { deriveConfigFromRegistryModelsUrl } from "../../src/app/api/providers/[id]/models/discoveryConfig.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { providerEnvApiKeyName } from "../../src/lib/providers/envApiKey.ts";
 import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { computeCostFromPricing } from "../../src/lib/usage/costCalculator.ts";
@@ -83,6 +88,10 @@ const CHAT_MODELS = [
 ] as const;
 
 const IMAGE_MODEL_IDS = ["seedream-5.5", "gpt-image-2.6", "nano-banana-3"] as const;
+
+test.after(() => {
+  resetDbInstance();
+});
 
 test("lxmone is registered as an opt-in OpenAI-compatible API-key gateway", () => {
   const catalogEntry = (APIKEY_PROVIDERS as Record<string, unknown>).lxmone as
@@ -210,6 +219,11 @@ test("lxmone registers live OpenAI-compatible image models last without hijackin
       provider: "lxmone",
       model: id,
     });
+    assert.deepEqual(
+      getImageModelEntry(`lxmone/${id}`)?.inputModalities,
+      ["text"],
+      `${id} must truthfully advertise text-only input for the generic OpenAI image path`
+    );
     const chatIds = new Set(lxmoneProvider.models.map((m) => m.id));
     assert.equal(chatIds.has(id), false, `${id} must stay out of the chat registry`);
   }
