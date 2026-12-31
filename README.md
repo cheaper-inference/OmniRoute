@@ -2129,11 +2129,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
 
 ### Releasing a New Version
 
-```bash
-# Create a release — npm publish happens automatically
-VERSION=x.y.z
-gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
-```
+Follow the [Release Checklist](docs/ops/RELEASE_CHECKLIST.md#tagging--release) to generate the
+release body and changelog attachment from the finalized tag. Publishing a GitHub Release then
+triggers the npm publish workflow.
 
 <br/>
 

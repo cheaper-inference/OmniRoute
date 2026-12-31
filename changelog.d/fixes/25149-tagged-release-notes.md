@@ -1,0 +1,1 @@
+- **fix(release):** Render GitHub release statistics and the complete changelog attachment from the same finalized tag to prevent contributor-count drift (#25149).
