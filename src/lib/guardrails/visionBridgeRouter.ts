@@ -12,6 +12,7 @@ import {
   hasUsableCredentialsForModel,
   getUsableConnectionsForModel,
   isBlockedNoAuthProvider,
+  isUnavailableLocalCliProvider,
 } from "./visionBridgeCredentials";
 import {
   isVisionBridgeForcedModel,
@@ -124,7 +125,8 @@ function sameSelectionChecks(a: VisionBridgeRouterDeps, b: VisionBridgeRouterDep
     a.hasUsableCredentials === b.hasUsableCredentials &&
     a.getActiveSyncedCatalog === b.getActiveSyncedCatalog &&
     a.isModelLocked === b.isModelLocked &&
-    a.isBlockedNoAuthProvider === b.isBlockedNoAuthProvider
+    a.isBlockedNoAuthProvider === b.isBlockedNoAuthProvider &&
+    a.isUnavailableLocalCliProvider === b.isUnavailableLocalCliProvider
   );
 }
 
@@ -235,6 +237,12 @@ export interface VisionBridgeRouterDeps {
    * `hasUsableCredentials`: `node:test` has no supported ESM module-mocking.
    */
   isBlockedNoAuthProvider?: (provider: string) => Promise<boolean>;
+  /**
+   * Host-availability check for binary-gated local-CLI providers (`zcode`,
+   * `auggie`), defaulting to `isUnavailableLocalCliProvider`. Injectable for
+   * deterministic unit tests.
+   */
+  isUnavailableLocalCliProvider?: (provider: string) => boolean;
 }
 
 export interface VisionModelCatalog {
@@ -365,6 +373,9 @@ async function cachedModelRemainsAvailable(
   const isBlockedNoAuth = deps.isBlockedNoAuthProvider ?? isBlockedNoAuthProvider;
   if (await isBlockedNoAuth(providerAlias)) return false;
 
+  const isUnavailableLocalCli = deps.isUnavailableLocalCliProvider ?? isUnavailableLocalCliProvider;
+  if (isUnavailableLocalCli(providerAlias)) return false;
+
   if (!(await isModelUsableGivenLockouts(providerAlias, modelId, deps))) return false;
 
   const catalog = await readActiveCatalog(providerAlias, deps);
@@ -387,6 +398,7 @@ async function getVisionCapableModels(
 ): Promise<VisionModelCandidate[]> {
   const checkCreds = deps.hasUsableCredentials ?? hasUsableCredentialsForModel;
   const isBlockedNoAuth = deps.isBlockedNoAuthProvider ?? isBlockedNoAuthProvider;
+  const isUnavailableLocalCli = deps.isUnavailableLocalCliProvider ?? isUnavailableLocalCliProvider;
   let describerConnected = false;
   const candidatesByProvider = await Promise.all(
     Object.entries(PROVIDER_MODELS).map(async ([providerAlias, models]) => {
@@ -395,6 +407,9 @@ async function getVisionCapableModels(
       // path, so it can never serve the describe call. Skip it before the
       // per-model fan-out — no credential lookups, no candidates.
       if (await isBlockedNoAuth(providerAlias)) return [];
+      // Skip binary-gated local-CLI providers (e.g. zcode/auggie) when their
+      // binary/runtime is not installed on this host (#18753, #25171).
+      if (isUnavailableLocalCli(providerAlias)) return [];
       const visionModels = models.filter((model) => {
         if (!model?.id) return false;
         const fullModelId = `${providerAlias}/${model.id}`;
@@ -439,7 +454,7 @@ async function getVisionCapableModels(
       ).filter((model): model is (typeof availableModels)[number] => model !== null);
       if (usableModels.length === 0) return [];
 
-      const connected = purpose !== "describe" || (await hasStoredConnection(providerAlias));
+      const connected = await hasStoredConnection(providerAlias);
 
       return usableModels.map((model): VisionModelCandidate => {
         const fullModelId = `${providerAlias}/${model.id}`;
@@ -471,10 +486,14 @@ async function getVisionCapableModels(
     })
   );
 
-  // With a preferred describer's provider connected, the image stays with the providers the
-  // operator set up, also while that provider cannot take the call.
+  // With a preferred describer's provider connected, or any provider the operator
+  // explicitly connected, keep the image on operator-configured providers instead
+  // of hijacking it to an unconnected synthetic no-auth provider (e.g. zcode/cxa).
   const candidates = candidatesByProvider.flat();
-  return describerConnected ? candidates.filter((candidate) => candidate.connected) : candidates;
+  const hasConnectedCandidate = candidates.some((candidate) => candidate.connected);
+  return describerConnected || hasConnectedCandidate
+    ? candidates.filter((candidate) => candidate.connected)
+    : candidates;
 }
 
 /**
@@ -661,6 +680,7 @@ export async function getBestVisionModel(
     getActiveSyncedCatalog: deps.getActiveSyncedCatalog,
     isModelLocked: deps.isModelLocked,
     isBlockedNoAuthProvider: deps.isBlockedNoAuthProvider,
+    isUnavailableLocalCliProvider: deps.isUnavailableLocalCliProvider,
   };
   const positive = selectionCache;
   const negative = noCandidateCache;

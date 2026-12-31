@@ -1320,16 +1320,19 @@ export function getResolvedModelCapabilities(
           vision.synced,
           vision.capability
         );
-  // #17289: WorkBuddy's DeepSeek Flash endpoint was observed to accept image_url
-  // (unlike other gateways serving the same upstream id). Provider-scoped, not a
-  // global DeepSeek name heuristic, and only applied while the verdict is still
+  // #17289 / #25171: provider-scoped DeepSeek V4.1 Flash vision evidence for
+  // gateways verified to accept image_url without globalizing a DeepSeek name
+  // heuristic to unverified gateways. Only applied while the verdict is still
   // unknown: an explicit operator override, synced denial or registry value wins.
+  const hasProviderScopedDeepseekFlashVision =
+    (resolved.provider === "workbuddy" &&
+      /^(?:global:|cn:)?deepseek-v4\.1-flash$/i.test(resolved.model ?? "")) ||
+    (resolved.provider === "vercel-ai-gateway" &&
+      /^deepseek\/deepseek-v4\.1-flash(?:-(?:1017|1214))?(?:-(?:fast|ultrafast))?$/i.test(
+        resolved.model ?? ""
+      ));
   const effectiveSupportsVision =
-    supportsVision === null &&
-    resolved.provider === "workbuddy" &&
-    /^(?:global:|cn:)?deepseek-v4\.1-flash$/i.test(resolved.model ?? "")
-      ? true
-      : supportsVision;
+    supportsVision === null && hasProviderScopedDeepseekFlashVision ? true : supportsVision;
   const supportsAudio =
     textOnlyTransport ||
     !ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", "audio")
@@ -1361,7 +1364,7 @@ export function getResolvedModelCapabilities(
     inputDeclarations,
     modalitiesInput,
     modalitiesOutput,
-    supportsVision,
+    supportsVision: effectiveSupportsVision,
   });
 
   // #8250: when resolve promoted vision over a contradictory attachment=false,
@@ -1370,7 +1373,7 @@ export function getResolvedModelCapabilities(
     ? getBooleanCapabilityOverride(resolved, "attachment", snapshot)
     : null;
   let attachment = textOnlyTransport ? false : (attachmentOverride ?? synced?.attachment ?? null);
-  if (supportsVision === true && attachment === false && attachmentOverride === null) {
+  if (effectiveSupportsVision === true && attachment === false && attachmentOverride === null) {
     attachment = true;
   }
 
