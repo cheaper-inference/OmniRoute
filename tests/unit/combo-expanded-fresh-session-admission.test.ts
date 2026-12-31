@@ -967,6 +967,111 @@ test("a shorthand combo keeps a session on the account that served it", async ()
   assert.deepEqual(dispatched, [b.token, b.token, a.token]);
 });
 
+async function createSessionPinnedToB(name: string) {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount(`${name}-a`, 1, null);
+  const b = await seedAccount(`${name}-b`, 2, null);
+  await combosDb.createCombo({
+    name,
+    models: ["openai/gpt-4.1"],
+    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+  });
+  const releaseA = await occupy(a, HARD_CAP);
+  try {
+    const dispatched = stubOpenAI();
+    const first = await chat(name, `${name}-session`);
+    assert.equal(first.status, 200, await first.text());
+    assert.deepEqual(dispatched, [b.token], "B serves the first turn while A is full");
+  } finally {
+    releaseA();
+  }
+  return { a, b, turn: () => chat(name, `${name}-session`) };
+}
+
+test("#23360: a session whose account is full moves to a free sibling and stays there", async () => {
+  const { a, b, turn } = await createSessionPinnedToB("full-pin");
+  const dispatched = stubOpenAI();
+
+  const pinned = await turn();
+  assert.equal(pinned.status, 200, await pinned.text());
+  assert.deepEqual(dispatched, [b.token], "with a free slot on both, the session keeps B");
+
+  const releaseB = await occupy(b, HARD_CAP);
+  const pending = turn();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const waited = new Promise<"waited">((resolve) => {
+      timer = setTimeout(() => resolve("waited"), 5_000);
+    });
+    const outcome = await Promise.race([pending, waited]);
+    assert.notEqual(outcome, "waited", "the request must not wait for B while A has a free slot");
+    assert.deepEqual(dispatched, [b.token, a.token]);
+  } finally {
+    clearTimeout(timer);
+    releaseB();
+    await pending;
+  }
+
+  const next = await turn();
+  assert.equal(next.status, 200, await next.text());
+  assert.deepEqual(dispatched, [b.token, a.token, a.token], "the session now belongs to A");
+});
+
+test("#23360: a session waits for its own account when every account is full", async () => {
+  const { a, b, turn } = await createSessionPinnedToB("all-full-pin");
+  const dispatched = stubOpenAI();
+  const releaseA = await occupy(a, HARD_CAP);
+  const releaseB = await occupy(b, HARD_CAP);
+  let pending: Promise<Response> | undefined;
+  try {
+    pending = turn();
+    const waited = await Promise.race([
+      pending.then(() => false),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 500)),
+    ]);
+    assert.equal(waited, true, "nothing can serve the request yet");
+    assert.deepEqual(dispatched, []);
+  } finally {
+    releaseB();
+    const response = await pending;
+    releaseA();
+    assert.equal(response?.status, 200, await response?.text());
+  }
+  assert.deepEqual(dispatched, [b.token]);
+});
+
+test("#23360: round-robin alternates the capped accounts of a combo step", async () => {
+  const a = await seedAccount("rr-capped-a", 1, null);
+  const b = await seedAccount("rr-capped-b", 2, null);
+  // Without session affinity the account is chosen before its slot is reserved, with it after.
+  for (const [strategy, sessionAffinityTtlMs] of [
+    ["random", 0],
+    ["priority", 0],
+    ["priority", 60_000],
+  ] as const) {
+    const name = `rr-capped-${strategy}-${sessionAffinityTtlMs}`;
+    await combosDb.createCombo({
+      name,
+      strategy,
+      models: ["openai/gpt-4.1"],
+      config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+    });
+    await settingsDb.updateSettings({
+      sessionAffinityTtlMs,
+      providerStrategies: {
+        openai: { fallbackStrategy: "round-robin", stickyRoundRobinLimit: 1 },
+      },
+    });
+    const dispatched = stubOpenAI();
+    for (let i = 0; i < 4; i++) {
+      const response = await chat(name, `${name}-${i}`);
+      assert.equal(response.status, 200, await response.text());
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    assert.deepEqual(dispatched, [a.token, b.token, a.token, b.token], name);
+  }
+});
+
 function stubOpenAIFailing(failingToken: string): string[] {
   const dispatched: string[] = [];
   globalThis.fetch = async (_input, init) => {

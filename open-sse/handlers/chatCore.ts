@@ -3,6 +3,7 @@ import type {
   HttpAttemptRejectionSlot,
 } from "../utils/providerHttpAttempts.ts";
 import { finalizeTranslatedRequest } from "./chatCore/translatedRequestFinalize.ts";
+import { fitNodeOutputBudget } from "./chatCore/nodeOutputBudget.ts";
 import { isPassiveCodex, adoptPassiveCodex } from "../services/tokenRefresh/passiveCodex.ts";
 import { isAntigravityRequestRefusal } from "../services/antigravity429Guard.ts";
 import { learnToolLimitFromError } from "../services/toolLimitDetector.ts";
@@ -1671,6 +1672,7 @@ async function handleChatCoreInner({
     isReasoningContinuationIncompatible({
       body,
       sourceFormat,
+      targetFormat,
       provider,
       credentials,
       reasoningTransportFallback,
@@ -2612,7 +2614,8 @@ async function handleChatCoreInner({
   const requiredHeadroom =
     protectLiveZonePrefix && contextLimitEnforced && !contextWindowChecksDisabled && body
       ? requiredOutputHeadroom(
-          body as Record<string, unknown>, sourceFormat, targetFormat, effectiveModel, provider
+          body as Record<string, unknown>, sourceFormat, targetFormat, effectiveModel, provider,
+          finalContextLimit
         )
       : 0;
   // Unsourced limits (contextLimitEnforced false) get no headroom, so the ceiling stays
@@ -3207,8 +3210,9 @@ async function handleChatCoreInner({
       log,
     });
   }
-  translatedBody = finalizedRequest.translatedBody;
-  const { requestToolIdentityMap, toolNameMap } = finalizedRequest;
+  const room = outputBudget.availableOutputTokens;
+  const { translatedBody: fittableBody, requestToolIdentityMap, toolNameMap } = finalizedRequest;
+  translatedBody = fitNodeOutputBudget(fittableBody, provider, targetFormat, room, log);
 
   // Strip unsupported parameters for reasoning models (o1, o3, etc.) and any
   // provider that can't accept them at all (e.g. AI Horde's raw completion

@@ -82,6 +82,8 @@ Manage provider connections, API keys, OAuth flows, and connection tests via the
 - [`GET /api/providers/health-matrix`](references/endpoints.md#get-apiprovidershealth-matrix)
 - [`POST /api/providers/import`](references/endpoints.md#post-apiprovidersimport)
 - [`GET /api/providers/openrouter-stats`](references/endpoints.md#get-apiprovidersopenrouter-stats)
+- [`GET /api/providers/quarantine`](references/endpoints.md#get-apiprovidersquarantine)
+- [`POST /api/providers/quarantine`](references/endpoints.md#post-apiprovidersquarantine)
 - [`GET /api/providers/quota-windows`](references/endpoints.md#get-apiprovidersquota-windows)
 - [`POST /api/providers/volcengine-plan/connect`](references/endpoints.md#post-apiprovidersvolcengine-planconnect)
 - [`POST /api/providers/volcengine-plan/connect/{sessionId}/cancel`](references/endpoints.md#post-apiprovidersvolcengine-planconnectsessionidcancel)

@@ -1156,7 +1156,11 @@ Filtering precedes credential selection and dispatch, and never edits the saved 
 Non-chat capability routes support `priority`, `fill-first`, `round-robin`, `weighted`,
 `random`, `strict-random`, `least-used`, and `p2c`. Chat-only synthesis strategies such as
 `fusion`, `pipeline`, and `context-relay` are rejected on non-chat routes rather than being
-silently applied to search or generated media.
+silently applied to search or generated media. The `search` and `web-fetch` routes also accept
+`jev` while `COMBO_JEV_STRATEGY_ENABLED` is on (default off). A route saved with `jev` sends the
+search query or the page URL to api.typesafe.ai to pick the provider; a combo that uses `jev` only
+for chat does not (see [Auto-Combo](../routing/AUTO-COMBO.md)). With the flag off, a create or
+update request that includes such a route is refused.
 The existing combo engine handles ordered fallback, including upstream quota failures,
 and retains step IDs, account pins, per-step account allowlists, nested references,
 caller connection/quota scopes and combo access policy. Results retain their native

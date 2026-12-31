@@ -159,7 +159,7 @@ export function parseCustomJsonForm(
   let requestTemplate: unknown;
   try {
     requestTemplate = templateOf(form);
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof FormProblem) return { error: error.problem };
     throw error;
   }
@@ -192,7 +192,7 @@ export function switchCustomJsonTemplateMode(
     let template: JsonRecord = { ...CUSTOM_JSON_DEFAULT_REQUEST_TEMPLATE };
     try {
       template = buildFieldsTemplate(form.extraFields);
-    } catch (error) {
+    } catch (error: unknown) {
       if (error instanceof FormProblem) return { form, error: error.problem };
       throw error;
     }

@@ -404,6 +404,31 @@ test("legacy POST /api/keys keeps its contract and is not cacheable", async () =
   assert.deepEqual(body.allowedCombos, ["combo/*"]);
 });
 
+test("a banned key with a recorded reason can still be saved as a template", async () => {
+  const source = await apiKeysDb.createApiKey("Banned source", "machine-1");
+  await apiKeysDb.updateApiKeyPermissions(source.id, {
+    isBanned: true,
+    banReason: "compromised_key",
+  });
+
+  const saved = await templatesRoute.POST(
+    await post("/api/key-templates", {
+      name: "From banned key",
+      fromKeyId: source.id,
+      acknowledge: ["KEY_BANNED"],
+    })
+  );
+  const body = await saved.text();
+  assert.equal(saved.status, 201, body);
+  const { template, warnings } = JSON.parse(body) as TemplateWriteResponse;
+  assert.deepEqual(
+    warnings.map((warning) => warning.code),
+    ["KEY_BANNED"]
+  );
+  assert.equal(template.policy.key.isBanned, false);
+  assert.ok(!body.includes("compromised_key"), "the reason stays with the key it was recorded for");
+});
+
 test("save-from-key stores the same snapshot that was authorized before a source change", async () => {
   const created = await keysRoute.POST(await post("/api/keys", { name: "Captured source" }));
   assert.equal(created.status, 201);

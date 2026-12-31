@@ -375,10 +375,11 @@ const OPENAI_NON_CHAT_MODEL = /(?:audio|realtime|transcribe|tts|image|search)/i;
 function uncataloguedIdTargetFormat(alias: string, bareModelId: string): string | null {
   const baseFormat = effortBaseTargetFormat(alias, bareModelId);
   if (baseFormat) return baseFormat;
-  // #22705: new GPT-6 and GPT-5.6+ chat ids can sync before their catalog rows land.
-  // OpenAI rejects tools with reasoning effort on Chat Completions for these families.
+  // #22705, #25084: new GPT-6 and GPT-5.6+ chat ids can sync before their catalog rows land,
+  // and Azure AI Foundry passthrough deployments carry no static catalog. OpenAI and Azure AI
+  // Foundry reject tools with reasoning effort on Chat Completions for these families.
   if (
-    alias === "openai" &&
+    (alias === "openai" || alias === "azure-ai") &&
     OPENAI_RESPONSES_FAMILY.test(bareModelId) &&
     !OPENAI_NON_CHAT_MODEL.test(bareModelId)
   ) {

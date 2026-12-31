@@ -25,6 +25,11 @@ export default function ResilienceConnectionsClient() {
   return localOnly ? <LocalOnlyNotice /> : <ResilienceConnectionsPoller />;
 }
 
+function classifyPollFailure(error: unknown, timedOut: boolean) {
+  if ((error as { name?: unknown } | null)?.name !== "AbortError") return "network";
+  return timedOut ? "timeout" : "cancelled";
+}
+
 function ResilienceConnectionsPoller() {
   const t = useTranslations("resilienceConnections");
   const tc = useTranslations("common");
@@ -78,18 +83,12 @@ function ResilienceConnectionsPoller() {
       setLoading(false);
       setPollError(false); // clear error on successful fetch
     } catch (err) {
-      if (err?.name === "AbortError") {
-        // works across browsers, undici, and test mocks
-        if (timedOut) {
-          // Timeout: surface as error (not user-initiated cancel)
-          setPollError(true);
-          setLoading(false);
-        }
-        return;
-      }
-      // Network error: surface as error state
+      const failure = classifyPollFailure(err, timedOut);
+      // Ignore superseded polls. Timeouts share the network error UI but stay silent.
+      if (failure === "cancelled") return;
       setPollError(true);
       setLoading(false);
+      if (failure === "timeout") return;
       console.warn(
         "[ResilienceConnectionsClient] fetch error:",
         err instanceof Error ? err.message : String(err)

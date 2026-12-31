@@ -8,6 +8,33 @@ export function estimateStructureTokens(value: unknown, limit: number): TokenEst
   let visited = 0;
   const maxNodes = 10_000;
   const stack: Array<{ value: unknown; depth: number }> = [{ value, depth: 0 }];
+
+  // Return a terminal estimate only when a bound stops traversal.
+  function pushChildren(value: object, depth: number): TokenEstimate | null {
+    const remainingNodes = maxNodes - visited - stack.length;
+    if (Array.isArray(value)) {
+      if (value.length > remainingNodes) return { tokens, exhausted: true };
+      for (let index = value.length - 1; index >= 0; index -= 1) {
+        stack.push({ value: value[index], depth: depth + 1 });
+      }
+      return null;
+    }
+
+    let children = 0;
+    for (const key in value) {
+      if (!Object.hasOwn(value, key)) continue;
+      children += 1;
+      if (children > remainingNodes) return { tokens, exhausted: true };
+      tokens += conservativeStringTokens(key, limit - tokens);
+      if (tokens >= limit) return { tokens: limit, exhausted: false };
+      stack.push({
+        value: (value as Record<string, unknown>)[key],
+        depth: depth + 1,
+      });
+    }
+    return null;
+  }
+
   while (stack.length > 0 && tokens < limit && visited < maxNodes) {
     const current = stack.pop();
     if (!current) break;
@@ -19,27 +46,8 @@ export function estimateStructureTokens(value: unknown, limit: number): TokenEst
     if (!current.value || typeof current.value !== "object") continue;
     if (current.depth >= 12) return { tokens, exhausted: true };
 
-    const remainingNodes = maxNodes - visited - stack.length;
-    if (Array.isArray(current.value)) {
-      if (current.value.length > remainingNodes) return { tokens, exhausted: true };
-      for (let index = current.value.length - 1; index >= 0; index -= 1) {
-        stack.push({ value: current.value[index], depth: current.depth + 1 });
-      }
-      continue;
-    }
-
-    let children = 0;
-    for (const key in current.value) {
-      if (!Object.hasOwn(current.value, key)) continue;
-      children += 1;
-      if (children > remainingNodes) return { tokens, exhausted: true };
-      tokens += conservativeStringTokens(key, limit - tokens);
-      if (tokens >= limit) return { tokens: limit, exhausted: false };
-      stack.push({
-        value: (current.value as Record<string, unknown>)[key],
-        depth: current.depth + 1,
-      });
-    }
+    const terminal = pushChildren(current.value, current.depth);
+    if (terminal) return terminal;
   }
   return { tokens, exhausted: stack.length > 0 && tokens < limit };
 }
