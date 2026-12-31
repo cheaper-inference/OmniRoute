@@ -3,13 +3,111 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b259",
+    "batchId": "b260",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b259-205894c64394",
-    "candidateSha": "205894c643941d86507f2199e27c4a001953c4ee",
-    "baseSha": "5ec5342699613e24a56511ba89ef9cc9cf2c81eb",
-    "treeSha": "1de5520115d35bbf6ca82e37b810afbc11cac52b",
+    "candidateRef": "omni-queue/release-v3.8.57/b260-e0042cd98851",
+    "candidateSha": "e0042cd98851a82a5e0a55d0301ce47d72d9ebf4",
+    "baseSha": "205894c643941d86507f2199e27c4a001953c4ee",
+    "treeSha": "0511dcd82146b2bd03ee4f59fa6b4e46df63705c",
     "prs": [
+      {
+        "n": 25020,
+        "head": "d407e762ab149d9b7b6f47a597f4c3a87c1f8970",
+        "title": "test: validate JSON entries in plugin logger tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:14:43Z"
+      },
+      {
+        "n": 25022,
+        "head": "3e18010dd8d79db0b4f020d5e8bfd6a2efe1006a",
+        "title": "test: type provider modal requests and conflict responses in tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:15:06Z"
+      },
+      {
+        "n": 25028,
+        "head": "e28e965bb957a36a68bed722dcb6c08532ff73aa",
+        "title": "test: type CLI list mocks and verify skills output",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:15:27Z"
+      },
+      {
+        "n": 25010,
+        "head": "74c4c4c3d3770300e3fb3864cdfb24977fc83580",
+        "title": "refactor: type dashboard event listeners and failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:15:48Z"
+      },
+      {
+        "n": 25012,
+        "head": "9c0cd6a3108a01fe5f0288b6013c0fceef054c5f",
+        "title": "refactor: remove unused system metrics error inspection",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:16:07Z"
+      },
+      {
+        "n": 25013,
+        "head": "6e36671ae85a84d23c405fd05092f5bd86f30eb7",
+        "title": "refactor: type idempotency cache entries and save parameters",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:16:25Z"
+      },
+      {
+        "n": 25015,
+        "head": "9e5d0967f98a2be5ac6e0e2d893d9309b1476440",
+        "title": "refactor: narrow MCP analytics rows with a shared record guard",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:16:44Z"
+      },
+      {
+        "n": 25027,
+        "head": "1a30cfc5d0e3276857648f7512bb9131903d76bf",
+        "title": "refactor: type provider error and relative time helpers",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:17:00Z"
+      },
+      {
+        "n": 25030,
+        "head": "fe1c4c9dc67321d9c6ac460f76ff3c954964044a",
+        "title": "refactor: type theme provider children as React nodes",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:17:17Z"
+      },
+      {
+        "n": 25035,
+        "head": "1d83a96fe89476fc64793b81e2eb1a2db4ef4948",
+        "title": "refactor: narrow mixed content parts in readable compaction",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:17:34Z"
+      },
+      {
+        "n": 25036,
+        "head": "a60cfbd5ca772a9970cfd772c4fa8344a1a8cc22",
+        "title": "refactor: preserve prototype types in JSON hash serialization",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:17:51Z"
+      },
+      {
+        "n": 25037,
+        "head": "fe56bcdb1e9648a82f20f4da7881be3dc129cc80",
+        "title": "refactor: type the reasoning tag parser state and nullable deltas",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:18:10Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-31T02:39:15.123Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "26d9ccce81f8e266d867040e1b50c1f1c7324429",
+    "chainPrs": [
+      {
+        "n": 20330,
+        "head": "dd956cba0db2669faa8a3cef5ab85309348dd2d7",
+        "title": "feat(api): add no-log toggles at global, connection, and per-model levels",
+        "author": "adivekar-utexas",
+        "labeledAt": "2026-12-31T02:07:38Z"
+      },
       {
         "n": 24766,
         "head": "b6c2234abc15a0312b8084585f5b8c9f8c8fd43a",
@@ -38,24 +136,16 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-31T02:14:18Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T02:15:46.321Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "26d9ccce81f8e266d867040e1b50c1f1c7324429",
-    "chainPrs": [
-      {
-        "n": 20330,
-        "head": "dd956cba0db2669faa8a3cef5ab85309348dd2d7",
-        "title": "feat(api): add no-log toggles at global, connection, and per-model levels",
-        "author": "adivekar-utexas",
-        "labeledAt": "2026-12-31T02:07:38Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "205894c643941d86507f2199e27c4a001953c4ee",
+      "ref": "omni-queue/release-v3.8.57/b259-205894c64394",
+      "status": "green",
+      "startedAt": "2026-12-31T02:15:46.321Z",
+      "signatures": []
+    },
     {
       "baseSha": "5ec5342699613e24a56511ba89ef9cc9cf2c81eb",
       "ref": "omni-queue/release-v3.8.57/b258-5ec534269961",
@@ -118,109 +208,21 @@
       "status": "green",
       "startedAt": "2026-12-30T21:07:46.450Z",
       "signatures": []
-    },
-    {
-      "baseSha": "710a8b3ad3dd98880c4e294d4c1a67fb2ad3bc8c",
-      "ref": "omni-queue/release-v3.8.57/b249-710a8b3ad3dd",
-      "status": "green",
-      "startedAt": "2026-12-30T20:39:05.846Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 260,
-    "ciRuns": 263,
-    "landedPrs": 1099,
-    "landedBatches": 222,
+    "batchSeq": 261,
+    "ciRuns": 264,
+    "landedPrs": 1103,
+    "landedBatches": 223,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T21:39:38.617Z",
-      "type": "batch-started",
-      "batchId": "b211",
-      "prs": [
-        24717,
-        24718,
-        24719,
-        24720,
-        24732,
-        24733,
-        24734,
-        24735,
-        24736,
-        24737,
-        24738,
-        24740
-      ],
-      "sha": "cbbc450ded22ccfa762631841afd35c2371a1ee3",
-      "detail": "12 PR(s) on 1a9cfafdce76; window 12; stacked on b210, compared with e094a34ad774",
-      "labeledAt": {
-        "24717": "2026-12-29T21:12:21Z",
-        "24718": "2026-12-29T21:12:35Z",
-        "24719": "2026-12-29T21:12:50Z",
-        "24720": "2026-12-29T21:13:05Z",
-        "24732": "2026-12-29T21:13:20Z",
-        "24733": "2026-12-29T21:13:35Z",
-        "24734": "2026-12-29T21:13:50Z",
-        "24735": "2026-12-29T21:14:05Z",
-        "24736": "2026-12-29T21:14:21Z",
-        "24737": "2026-12-29T21:14:38Z",
-        "24738": "2026-12-29T21:14:54Z",
-        "24740": "2026-12-29T21:15:07Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52619168275"
-    },
-    {
-      "at": "2026-12-29T21:58:27.012Z",
-      "type": "checks-green",
-      "batchId": "b210",
-      "prs": [
-        24739,
-        24706,
-        24707,
-        24708,
-        24709,
-        24710,
-        24711,
-        24712,
-        24713,
-        24714,
-        24715,
-        24716
-      ],
-      "sha": "1a9cfafdce765c896eb54d157339a244abad2ab2",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52622550165"
-    },
-    {
-      "at": "2026-12-29T21:59:36.731Z",
-      "type": "land-blessed",
-      "batchId": "b210",
-      "prs": [
-        24739,
-        24706,
-        24707,
-        24708,
-        24709,
-        24710,
-        24711,
-        24712,
-        24713,
-        24714,
-        24715,
-        24716
-      ],
-      "sha": "1a9cfafdce765c896eb54d157339a244abad2ab2",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52622550165"
-    },
     {
       "at": "2026-12-29T21:59:39.063Z",
       "type": "landed",
@@ -3451,20 +3453,161 @@
       ],
       "sha": "205894c643941d86507f2199e27c4a001953c4ee",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52888540425"
+    },
+    {
+      "at": "2026-12-31T02:45:28.383Z",
+      "type": "land-blessed",
+      "batchId": "b259",
+      "prs": [
+        24766,
+        24616,
+        25018,
+        25019
+      ],
+      "sha": "205894c643941d86507f2199e27c4a001953c4ee",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52888540425"
+    },
+    {
+      "at": "2026-12-31T02:45:31.599Z",
+      "type": "landed",
+      "batchId": "b259",
+      "prs": [
+        24766,
+        24616,
+        25018,
+        25019
+      ],
+      "sha": "205894c643941d86507f2199e27c4a001953c4ee",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52888540425"
+    },
+    {
+      "at": "2026-12-31T02:46:42.903Z",
+      "type": "batch-started",
+      "batchId": "b261",
+      "prs": [
+        25038,
+        25085,
+        25086,
+        25088,
+        24784,
+        25078,
+        24998
+      ],
+      "sha": "1f106a242043833f59d6d24660d56925129c5193",
+      "detail": "7 PR(s) on e0042cd98851; window 12; stacked on b260, compared with 26d9ccce81f8",
+      "labeledAt": {
+        "24784": "2026-12-31T02:36:08Z",
+        "24998": "2026-12-31T02:43:38Z",
+        "25038": "2026-12-31T02:18:33Z",
+        "25078": "2026-12-31T02:40:53Z",
+        "25085": "2026-12-31T02:18:54Z",
+        "25086": "2026-12-31T02:19:14Z",
+        "25088": "2026-12-31T02:19:34Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52888540425"
     }
   ],
-  "updatedAt": "2026-12-31T02:45:26.415Z",
+  "updatedAt": "2026-12-31T02:46:44.293Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-31T02:38:03.518Z",
+  "lastFullReadAt": "2026-12-31T02:45:42.886Z",
   "stack": [
     {
-      "batchId": "b260",
-      "candidateRef": "omni-queue/release-v3.8.57/b260-e0042cd98851",
-      "candidateSha": "e0042cd98851a82a5e0a55d0301ce47d72d9ebf4",
-      "baseSha": "205894c643941d86507f2199e27c4a001953c4ee",
+      "batchId": "b261",
+      "candidateRef": "omni-queue/release-v3.8.57/b261-1f106a242043",
+      "candidateSha": "1f106a242043833f59d6d24660d56925129c5193",
+      "baseSha": "e0042cd98851a82a5e0a55d0301ce47d72d9ebf4",
       "compareSha": "26d9ccce81f8e266d867040e1b50c1f1c7324429",
-      "treeSha": "0511dcd82146b2bd03ee4f59fa6b4e46df63705c",
+      "treeSha": "d5b49cbb03398a8d0537f051d5ee88f6a11510cc",
       "prs": [
+        {
+          "n": 25038,
+          "head": "0cec59e04a68c6076eee208d709e06b048d1b91c",
+          "title": "refactor: narrow header readers and nested goal commands",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T02:18:33Z"
+        },
+        {
+          "n": 25085,
+          "head": "28b7a067000a3812e4f7ca5bc353e1a3ee47bf06",
+          "title": "refactor: handle empty upscale factor lists before reading defaults",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T02:18:54Z"
+        },
+        {
+          "n": 25086,
+          "head": "d02a96f580ea4d02299f5e99b8def7c8e93716cd",
+          "title": "refactor: type the context sizes for Cursor Grok variants",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T02:19:14Z"
+        },
+        {
+          "n": 25088,
+          "head": "7cf99b4116023504090f49c86597ca2d90ffdf0e",
+          "title": "refactor: narrow first-byte timeout and cancellation errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T02:19:34Z"
+        },
+        {
+          "n": 24784,
+          "head": "a0d8cd66ddcdce85bf0cca2eba539144265800aa",
+          "title": "fix(command-code): a Claude model on the CLI fallback answers streams and Claude clients",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T02:36:08Z"
+        },
+        {
+          "n": 25078,
+          "head": "15c415e5fdffe0852b8370e088373652eda001f3",
+          "title": "fix(translator): compaction summaries reach OpenAI and Gemini targets",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T02:40:53Z"
+        },
+        {
+          "n": 24998,
+          "head": "3fa7030226d642ba876afc30384045d280407dd7",
+          "title": "fix(models): a model sync keeps the limits an OpenAI-style provider reports",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T02:43:38Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20330,
+          "head": "dd956cba0db2669faa8a3cef5ab85309348dd2d7",
+          "title": "feat(api): add no-log toggles at global, connection, and per-model levels",
+          "author": "adivekar-utexas",
+          "labeledAt": "2026-12-31T02:07:38Z"
+        },
+        {
+          "n": 24766,
+          "head": "b6c2234abc15a0312b8084585f5b8c9f8c8fd43a",
+          "title": "fix(db): release the MCP audit and Agent Bridge connections on a restore",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T02:08:04Z"
+        },
+        {
+          "n": 24616,
+          "head": "60b9fb562bf9bee4000bb12be85e4638c45d51b0",
+          "title": "fix(sse): avoid duplicating matched prefix on mid-chunk directive divergence",
+          "author": "xqnode",
+          "labeledAt": "2026-12-31T02:08:29Z"
+        },
+        {
+          "n": 25018,
+          "head": "9e8a7a0042012299a92d1b54b67a39479d5c2b40",
+          "title": "test: type native binary fixtures and check architecture mismatch before loading",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T02:13:56Z"
+        },
+        {
+          "n": 25019,
+          "head": "008b5162d73b411ec120555e1b896c29b01a0882",
+          "title": "test: validate manifest and lockfile entries in Playwright tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T02:14:18Z"
+        },
         {
           "n": 25020,
           "head": "d407e762ab149d9b7b6f47a597f4c3a87c1f8970",
@@ -3550,49 +3693,8 @@
           "labeledAt": "2026-12-31T02:18:10Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 20330,
-          "head": "dd956cba0db2669faa8a3cef5ab85309348dd2d7",
-          "title": "feat(api): add no-log toggles at global, connection, and per-model levels",
-          "author": "adivekar-utexas",
-          "labeledAt": "2026-12-31T02:07:38Z"
-        },
-        {
-          "n": 24766,
-          "head": "b6c2234abc15a0312b8084585f5b8c9f8c8fd43a",
-          "title": "fix(db): release the MCP audit and Agent Bridge connections on a restore",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T02:08:04Z"
-        },
-        {
-          "n": 24616,
-          "head": "60b9fb562bf9bee4000bb12be85e4638c45d51b0",
-          "title": "fix(sse): avoid duplicating matched prefix on mid-chunk directive divergence",
-          "author": "xqnode",
-          "labeledAt": "2026-12-31T02:08:29Z"
-        },
-        {
-          "n": 25018,
-          "head": "9e8a7a0042012299a92d1b54b67a39479d5c2b40",
-          "title": "test: type native binary fixtures and check architecture mismatch before loading",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T02:13:56Z"
-        },
-        {
-          "n": 25019,
-          "head": "008b5162d73b411ec120555e1b896c29b01a0882",
-          "title": "test: validate manifest and lockfile entries in Playwright tests",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T02:14:18Z"
-        }
-      ],
-      "startedAt": "2026-12-31T02:39:15.123Z",
+      "startedAt": "2026-12-31T02:46:37.655Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T02:45:26.414Z"
-  }
+  ]
 }
