@@ -6,6 +6,7 @@ const {
   extractThinkTags,
   processStreamingThinkDelta,
   flushThinkBuffer,
+  flushThink,
   containsOrMayEndWithThinkOpenTag,
   applyThinkTag,
 } = await import("../../open-sse/utils/thinkTagParser.ts");
@@ -139,4 +140,18 @@ test("flushThinkBuffer returns remaining content or reasoning based on parser st
     reasoningDelta: null,
     contentDelta: null,
   });
+});
+
+test("flushThink emits a partial closing tag as reasoning only once", () => {
+  const ctx = { enabled: true, active: false, insideThink: false, buffer: "", model: "demo" };
+  const delta = { content: "<think>plan</think" };
+  assert.equal(applyThinkTag(ctx, delta), true);
+  assert.deepEqual(delta, { content: "", reasoning_content: "plan" });
+  const result = flushThink(ctx, "resp_demo", "plan", "answer");
+  assert.ok(result);
+  assert.equal(result.reasoning, "plan</think");
+  assert.equal(result.content, "answer");
+  assert.equal(result.syntheticChunk.model, "demo");
+  assert.equal(result.addedLength, 7);
+  assert.equal(flushThink(ctx, "resp_demo", result.reasoning, result.content), null);
 });

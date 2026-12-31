@@ -220,6 +220,7 @@ export function LlmChatCard({
   const nativeCodexThreadRef = useRef<string>(crypto.randomUUID());
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const composingRef = useRef(false);
 
   const firstModel = models[0]?.id ?? "";
   const effectiveModel = model || firstModel || initialModel || "";
@@ -400,6 +401,7 @@ export function LlmChatCard({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
+      if (composingRef.current || e.nativeEvent.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       void handleSend();
     }
@@ -599,6 +601,12 @@ export function LlmChatCard({
           ref={textareaRef}
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          onCompositionStart={() => {
+            composingRef.current = true;
+          }}
+          onCompositionEnd={() => {
+            composingRef.current = false;
+          }}
           onKeyDown={handleKeyDown}
           rows={1}
           aria-label={t("messageInputAria")}

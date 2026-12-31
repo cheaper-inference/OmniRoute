@@ -1,7 +1,11 @@
 import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
 import { buildGeminiUsageMetadata } from "./geminiUsageMetadata.ts";
-import { resolveToolCallIndex } from "./openai-to-gemini-sse.ts";
+import {
+  OPENAI_TO_GEMINI_FINISH_REASON,
+  parseToolArguments,
+  resolveToolCallIndex,
+} from "./openai-to-gemini-sse.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
 import { getReadableReasoningValue } from "../../utils/reasoningFields.ts";
 
@@ -59,25 +63,17 @@ function collectDeltaParts(
   return parts;
 }
 
+/** Returns true when a call was dropped because its arguments are cut off or invalid. */
 function flushToolCalls(state: ToolCallState, parts: AntigravityCandidate["content"]["parts"]) {
-  const indices = Object.keys(state._toolCallAccum);
-  for (const idx of indices) {
-    const accum = state._toolCallAccum[idx];
-    let args = {};
-    try {
-      args = JSON.parse(accum.arguments);
-    } catch {
-      // Preserve the existing empty argument object for incomplete JSON.
-    }
-    parts.push({
-      functionCall: {
-        name: accum.name,
-        args,
-      },
-    });
+  let malformedCall = false;
+  for (const { name, arguments: raw } of Object.values(state._toolCallAccum)) {
+    const args = parseToolArguments(raw);
+    if (args) parts.push({ functionCall: { name, args } });
+    else malformedCall = true;
   }
   // A repeated finish chunk must not emit the same calls again.
   state._toolCallAccum = {};
+  return malformedCall;
 }
 
 // Convert OpenAI SSE chunk to Antigravity SSE format
@@ -99,8 +95,9 @@ export function openaiToAntigravityResponse(chunk, state) {
   if (!state._modelVersion) state._modelVersion = chunk.model || "";
 
   const parts = collectDeltaParts(delta, state);
+  let malformedCall = false;
   if (finishReason) {
-    flushToolCalls(state, parts);
+    malformedCall = flushToolCalls(state, parts);
     if (parts.length === 0) parts.push({ text: "" });
   } else if (parts.length === 0) {
     return null;
@@ -112,13 +109,9 @@ export function openaiToAntigravityResponse(chunk, state) {
   // Finish reason mapping
   if (finishReason) {
     state._finishSent = true;
-    const reasonMap = {
-      stop: "STOP",
-      length: "MAX_TOKENS",
-      tool_calls: "STOP",
-      content_filter: "SAFETY",
-    };
-    candidate.finishReason = reasonMap[finishReason] || "STOP";
+    candidate.finishReason = malformedCall
+      ? "MALFORMED_FUNCTION_CALL"
+      : (OPENAI_TO_GEMINI_FINISH_REASON[finishReason] ?? "STOP");
   }
 
   // Build response

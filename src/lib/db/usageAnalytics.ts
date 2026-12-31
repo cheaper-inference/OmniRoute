@@ -16,6 +16,7 @@ import { queryByDisplayDate } from "./usageAnalytics/displayDate";
 import type { AnalyticsParams } from "./usageAnalytics/sources";
 
 export { buildUnifiedSource, buildPresetUnifiedSource } from "./usageAnalytics/sources";
+export { buildRawBillingFilterWhere } from "./usageAnalytics/billingFilterSql";
 export { materializeAnalyticsRollup } from "./usageAnalytics/rollup";
 export type { AnalyticsRollup } from "./usageAnalytics/rollup";
 export type {
@@ -759,7 +760,7 @@ export function getPresetCostModelRows(
         MAX(is_aggregated) as isAggregated,
         ${UNIFIED_COST_TOKEN_SUMS}
       FROM ${presetUnifiedSource} AS _pu
-      GROUP BY DATE(timestamp), LOWER(model), LOWER(provider), serviceTier
+      GROUP BY DATE(timestamp), LOWER(model), LOWER(provider), serviceTier, is_aggregated
     `
     )
     .all(params) as PresetCostModelRow[];

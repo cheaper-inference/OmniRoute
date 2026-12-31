@@ -1,0 +1,1 @@
+- **chore(sse):** Move the quota headroom of the account score, the last-used account pick and the credentials of keyless providers out of `auth.ts` into their own modules, with no behavior change, so in-flight pull requests fit under the file-size ceiling. (#25047)

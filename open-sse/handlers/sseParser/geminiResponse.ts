@@ -39,6 +39,8 @@ type AccumulatedToolCall = {
 /** Mutable accumulator threaded through one SSE payload's worth of parsing. */
 type GeminiSSEAccumulator = {
   textContent: string;
+  /** Joined `thought: true` parts, returned as `reasoning_content`. */
+  reasoningContent: string;
   finishReason: string;
   sawFinishReason: boolean;
   usage: UsageSnapshot | null;
@@ -121,7 +123,11 @@ function applyCandidatePart(part: Record<string, unknown>, acc: GeminiSSEAccumul
     return;
   }
 
-  if (typeof part.text !== "string" || part.thought === true) return;
+  if (typeof part.text !== "string") return;
+  if (part.thought === true) {
+    acc.reasoningContent += part.text;
+    return;
+  }
 
   const textualToolCall = tryParseTextualToolCall(part.text);
   if (textualToolCall) {
@@ -320,6 +326,7 @@ function buildChatCompletionFromAccumulator(
     role: "assistant",
     content: acc.textContent || null,
   };
+  if (acc.reasoningContent) message.reasoning_content = acc.reasoningContent;
 
   let finishReason = acc.finishReason;
   if (acc.toolCalls.length > 0) {
@@ -371,6 +378,7 @@ export function parseSSEToGeminiResponse(
   const lines = String(rawSSE || "").split("\n");
   const acc: GeminiSSEAccumulator = {
     textContent: "",
+    reasoningContent: "",
     finishReason: "stop",
     sawFinishReason: false,
     usage: null,

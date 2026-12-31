@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ccrQueryOptions } from "../../services/compression/engines/ccr/queryOptions.ts";
 import type { McpToolDefinition } from "./toolDefinition.ts";
 
 const ccrHash = z
@@ -69,12 +70,7 @@ export const ccrStoreTool: McpToolDefinition<typeof ccrStoreInput, typeof ccrSto
 
 export const ccrRetrieveInput = z.object({
   hash: ccrHash,
-  mode: z.enum(["full", "head", "tail", "lines", "grep", "stats"]).optional(),
-  n: z.number().int().positive().max(10_000).optional(),
-  start: z.number().int().positive().optional(),
-  end: z.number().int().positive().optional(),
-  pattern: z.string().max(512).optional(),
-  unique: z.boolean().optional(),
+  ...ccrQueryOptions(),
 });
 
 export const ccrRetrieveOutput = z.union([

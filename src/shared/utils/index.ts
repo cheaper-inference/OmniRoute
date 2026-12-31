@@ -15,7 +15,7 @@ export const generateId = uuidv4;
  * @param {string} lastError - Error message
  * @returns {string|null} Error code or null
  */
-export function getErrorCode(lastError) {
+export function getErrorCode(lastError: string | null | undefined): string | null {
   if (!lastError) return null;
   const match = lastError.match(/\b([45]\d{2})\b/);
   return match ? match[1] : "ERR";
@@ -26,7 +26,7 @@ export function getErrorCode(lastError) {
  * @param {string} isoDate - ISO date string
  * @returns {string} Relative time
  */
-export function getRelativeTime(isoDate) {
+export function getRelativeTime(isoDate: string | null | undefined): string {
   if (!isoDate) return "";
   const diff = Date.now() - new Date(isoDate).getTime();
   const mins = Math.floor(diff / 60000);
