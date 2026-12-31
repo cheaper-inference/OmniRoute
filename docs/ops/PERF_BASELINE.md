@@ -127,12 +127,18 @@ npm run bench:chat-local -- --layers handler,http-route --runs 5 --warmup 1 --ou
 ```
 
 Options: `--layers` (`handler`, `http-route`, or `handler,http-route`; default both),
-`--runs` (1..100 per scenario, default 5), `--warmup` (0..20 untimed warmup rounds, default 1),
-`--out` (optional JSON file path, written with mode 0600; the report is also printed to
-stdout as JSON). Exit code is `0` only when all semantic self-checks pass and
-`cleanup.ok` is `true`; `1` on a failed self-check, an initialization or runtime error
-(`fatalError` is recorded and the report is still written before cleanup), or a failed
-cleanup check; `2` on invalid arguments. Timing values are never a pass/fail threshold.
+`--runs` (1..100 per scenario, default 5), `--warmup` (0..20 untimed warmup rounds,
+default 1), `--out` (optional JSON file path, written with mode 0600). The script
+writes only the JSON report to stdout and sends runtime diagnostics from DB and
+route initialization to stderr (using `process.exitCode` and awaiting the stream
+write callback so piped stdout is fully drained before exit); run
+`npm run --silent bench:chat-local` for pure JSON on stdout (plain `npm run` prints its own banner). Numeric operands must be
+non-blank: empty strings, whitespace-only values, or missing operands are rejected
+with exit code `2` before benchmark setup, whereas explicit `--warmup 0` is valid.
+Exit code is `0` only when all self-checks pass and `cleanup.ok` is `true`; `1` on a
+failed self-check, a failed or timed-out log persistence drain, an initialization
+or runtime error (`fatalError` is recorded), or a failed cleanup check; `2` on bad
+arguments. Timing values are never a pass/fail threshold.
 
 How this differs from the other entries:
 
@@ -163,13 +169,21 @@ What is hermetic, cleanup coverage, and local measurement settings:
   inner `DATA_DIR`). Setup and measurement run inside a `try` block and cleanup runs
   afterwards regardless of where setup or measurement failed, even when the failure
   happens before any listening port is bound.
-- `executeCleanup` runs independent steps, each with its own error handling so one
-  failure never skips the others: close the loopback bridge server, close the upstream
-  server, call harness `cleanup()`, remove the outer and inner temp directories, stop
-  the GC observer, restore `globalThis.fetch` and restore every environment variable
-  the script touched. The five booleans in `cleanup` are `outerDataDirRemoved`,
-  `innerDataDirRemoved`, `envRestored`, `fetchRestored` and `ok` (`ok` requires all four
-  state booleans to be `true`).
+- `executeCleanup` runs independent steps in their own error handlers so one failure
+  never skips the rest: close the bridge and upstream servers, call harness cleanup
+  if harness init completed, close a partially opened DB handle if harness init
+  rejected, remove this run's temp directories, stop the GC observer, restore
+  `process.stdout.write` (redirected to stderr during the benchmark) and
+  `globalThis.fetch`, and restore tracked environment variables including
+  `API_KEY_SECRET` (saved before harness setup). Partial-init directory cleanup
+  is ownership-scoped: only real directories (not symlinks) matching this run's
+  unique harness prefix created after a pre-init snapshot are removed, never
+  pre-existing directories. `cleanup` reports these fields: outerDataDirRemoved,
+  innerDataDirRemoved, extraOwnedTempDirsRemoved, unremovedOwnedTempDirCount,
+  partialResourcesClosed, envRestored, fetchRestored, stdoutWriteRestored and ok.
+  `ok` requires unremovedOwnedTempDirCount to be 0 and
+  Every other boolean field in cleanup is also true.
+
 - The upstream is a local HTTP server on loopback that always returns the same small
   non-streaming JSON completion. A loopback-only wrapper around `globalThis.fetch` throws
   on and records any non-loopback URL; `nonLoopbackAttempts` must be `0`.
@@ -210,13 +224,18 @@ Semantic self-checks (any failure makes `ok` false and exits `1`):
   failing combo target can fail over to the next target so several upstream calls occur.
   Non-2xx status, invalid or unexpected content, non-`"stop"` or missing `finish_reason`,
   or an upstream window count other than 1 all set sample `ok` to `false`.
-- **Log switch evidence** (`logSwitchOk`): for each `(layer, fixture)` pair the script
-  reads maximum `rowid` from `call_logs` before `off`, between `off` and `on` (after
-  draining pending log saves) and after `on`. `log: off` must insert exactly one row
-  (`totalRows` = 1) with `has_pipeline_details` = 0 and `log: on` must insert exactly
-  one row (`totalRows` = 1) with `has_pipeline_details` = 1. Both requests must also
-  pass completion validation (`responseOk` is `true`). `log: off` still writes a basic
-  `call_logs` row; `has_pipeline_details` is the column that changes on this switch.
+- **Log switch evidence** (`logSwitchOk`): pending call-log saves are drained
+  before the first watermark (so the positive-control row cannot land in the
+  first log-off window) and after each `off` and `on` request. Each drain
+  requires persistence wait completion (`true`); a timed-out drain fails
+  the run (`fatalError` recorded) rather than reading the next watermark.
+  The script reads maximum `rowid` from `call_logs` before `off`, between
+  `off` and `on`, and after `on`. `log: off` must insert exactly one row
+  (`totalRows` = 1) with `has_pipeline_details` = 0, and `log: on` must insert
+  exactly one row (`totalRows` = 1) with `has_pipeline_details` = 1. Both
+  requests must pass completion validation (`responseOk` true). `log: off`
+  still writes a basic `call_logs` row; `has_pipeline_details` changes.
+
 - **Outbound body equivalence** (`outboundByteEquivalent`): each request records indices
   `upStart` and `upEnd` in the upstream stand-in call list around its call, and hashes
   come from slicing that real list with `slice(upStart, upEnd)`. Each `outboundPairs`
@@ -262,12 +281,15 @@ Measurement limitations (also in `limitations`):
   host and confirm `okCount` first.
 - `cpuUserMs` and `cpuSystemMs` come from `process.cpuUsage()` deltas for this Node
   process only and exclude other processes on the machine.
-- `gcCount` and `gcDurationMs` come from a `PerformanceObserver` (`gc`) channel. Each
-  window synchronously drains buffered records with `observer.takeRecords()` before
-  closing the window (and once more when stopping the observer during cleanup) so
-  records queued before `t1` are not dropped by callback delivery timing. Entries are
-  matched by `startTime` in `[t0, t1]`: a GC triggered by request N whose collection
-  starts after `t1` is counted in whichever window contains its `startTime`.
+- `gcCount` and `gcDurationMs` come from a `PerformanceObserver` (`gc`) channel.
+  Original sample intervals `[t0, t1]` are never extended after a request ends.
+  Because Node may deliver GC observer entries on a later event-loop turn even
+  after a synchronous drain, aggregation runs after all timed samples finish
+  and observer delivery settles (50 ms timer plus one `setImmediate` turn).
+  Each recorded entry is then attributed by its original `startTime` to the
+  `[t0, t1]` window containing it. Entries outside all original windows are
+  not assigned to any sample, and no window is widened to capture them.
+
 - Memory fields use `process.memoryUsage()`, not OS `ru_maxrss` / OS `maxrss`.
   `heapBeforeBytes` and `heapAfterBytes` are `heapUsed` snapshots before and after the
   awaited request (`netHeapBytes` is their difference, not retained heap).
@@ -282,10 +304,10 @@ Measurement limitations (also in `limitations`):
 Tests for this benchmark (two separate commands with different test counts):
 
 ```bash
-# Benchmark test file alone: 17 tests (17 pass expected).
+# Benchmark test file alone: 24 tests (24 pass expected).
 node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-concurrency=1 --test-reporter=tap tests/unit/local-chat-entry-bench.test.ts
 
-# Benchmark file plus 7 related suites (106 tests; 0 fail expected).
+# Benchmark file plus 7 related suites (113 tests; 0 fail expected).
 node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-concurrency=1 --test-reporter=tap \
 tests/unit/local-chat-entry-bench.test.ts  tests/unit/lts-baseline.test.ts  tests/unit/lts-baseline-stream-ttft.test.ts  tests/unit/heap-benchmark-corpus.test.ts  tests/unit/chat-build-client-raw-request.test.ts  tests/unit/request-logger-bounded-clone.test.ts  tests/unit/stream-request-body-size-mark-7045.test.ts  tests/unit/schema-coercion.test.ts
 ```

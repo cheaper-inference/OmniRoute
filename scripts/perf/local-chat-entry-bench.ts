@@ -49,6 +49,9 @@ export type Options = {
 export type UpstreamCallRecord = { sha256: string; bytes: number };
 
 function parseIntArg(raw: string | undefined, flag: string, min: number, max: number): number {
+  if (typeof raw !== "string" || raw.trim() === "") {
+    throw new Error(`${flag} requires a non-empty integer operand in [${min}, ${max}]`);
+  }
   const value = Number(raw);
   if (!Number.isInteger(value) || value < min || value > max) {
     throw new Error(`${flag} must be an integer in [${min}, ${max}], got ${raw}`);
@@ -394,8 +397,40 @@ export function resolveSampleOutcome(
 
 type GcEntry = { startTime: number; duration: number };
 
+export type GcWindow = { t0: number; t1: number };
+export type GcSampleStats = { gcCount: number; gcDurationMs: number };
+
+/**
+ * Attribute GC entries to the exact [t0, t1] window containing their startTime.
+ * Intervals are never widened; entries outside every window are not counted in
+ * per-sample stats (they remain visible to PerformanceObserver only).
+ */
+export function attributeGcWindows(
+  entries: Array<{ startTime: number; duration: number }>,
+  windows: GcWindow[]
+): GcSampleStats[] {
+  const sums = windows.map(() => ({ gcCount: 0, gcDurationMs: 0 }));
+  if (!Array.isArray(entries)) return sums;
+  for (const e of entries) {
+    if (!e || typeof e.startTime !== "number" || !Number.isFinite(e.startTime)) continue;
+    for (let i = 0; i < windows.length; i++) {
+      const w = windows[i];
+      if (!w) continue;
+      if (e.startTime >= w.t0 && e.startTime <= w.t1) {
+        sums[i].gcCount += 1;
+        sums[i].gcDurationMs +=
+          typeof e.duration === "number" && Number.isFinite(e.duration) ? e.duration : 0;
+        break;
+      }
+    }
+  }
+  for (const s of sums) s.gcDurationMs = round3(s.gcDurationMs);
+  return sums;
+}
+
 function createGcTracker() {
   const entries: GcEntry[] = [];
+  let stopped = false;
   const pushAll = (list: PerformanceEntryList) => {
     for (const e of list) entries.push({ startTime: e.startTime, duration: e.duration });
   };
@@ -407,17 +442,13 @@ function createGcTracker() {
     pushAll(observer.takeRecords());
   };
   return {
-    takeWindow(t0: number, t1: number) {
-      drain();
-      const inWin = entries.filter((e) => e.startTime >= t0 && e.startTime <= t1);
-      return {
-        gcCount: inWin.length,
-        gcDurationMs: round3(inWin.reduce((a, e) => a + e.duration, 0)),
-      };
-    },
     stop() {
-      drain();
-      observer.disconnect();
+      if (!stopped) {
+        drain();
+        observer.disconnect();
+        stopped = true;
+      }
+      return entries.slice();
     },
   };
 }
@@ -472,6 +503,66 @@ async function closeServer(server: http.Server | null): Promise<void> {
   });
 }
 
+/**
+ * Find ONLY directories created by THIS run's harness prefix in tmpRoot after
+ * beforeNames was captured. Refuses symlinks, non-directories, and nested paths.
+ */
+export function findOwnedHarnessTempDirs(
+  tmpRoot: string,
+  harnessPrefix: string,
+  beforeNames: Set<string>,
+  listEntries?: () => string[]
+): string[] {
+  if (!tmpRoot || !harnessPrefix) return [];
+  let names: string[];
+  try {
+    names = listEntries ? listEntries() : fs.readdirSync(tmpRoot);
+  } catch {
+    return [];
+  }
+  const wantedPrefix = `omniroute-${harnessPrefix}-`;
+  const rootResolved = path.resolve(tmpRoot);
+  const found: string[] = [];
+  for (const name of names) {
+    if (typeof name !== "string" || !name.startsWith(wantedPrefix)) continue;
+    if (beforeNames.has(name)) continue;
+    const full = path.join(rootResolved, name);
+    if (path.resolve(path.dirname(full)) !== rootResolved) continue;
+    try {
+      const st = fs.lstatSync(full);
+      if (!st.isDirectory() || st.isSymbolicLink()) continue;
+    } catch {
+      continue;
+    }
+    found.push(full);
+  }
+  return found.sort();
+}
+
+/**
+ * Drain pending call-log saves and verify they completed. A failed/timeout
+ * drain (waitForCallLogSaves returning false) throws so callers never read a
+ * watermark while background persistence may still land later.
+ */
+export async function drainPendingCallLogSaves(
+  waitForSaves: (timeoutMs: number) => Promise<boolean>,
+  timeoutMs = 10_000,
+  settleMs = 150
+): Promise<{ drained: true }> {
+  const first = await waitForSaves(timeoutMs);
+  if (first !== true) {
+    throw new Error("call log persistence drain did not complete before watermark");
+  }
+  if (settleMs > 0) {
+    await new Promise((r) => setTimeout(r, settleMs));
+  }
+  const second = await waitForSaves(timeoutMs);
+  if (second !== true) {
+    throw new Error("call log persistence became pending again during settle delay");
+  }
+  return { drained: true };
+}
+
 type CleanupContext = {
   bridgeServer: http.Server | null;
   upstreamServer: http.Server | null;
@@ -481,6 +572,9 @@ type CleanupContext = {
   previousFetch: typeof fetch;
   previousEnv: Map<string, string | undefined>;
   stopGc: (() => void) | null;
+  extraOwnedTempDirs?: string[];
+  closePartialResources?: (() => Promise<unknown> | unknown) | null;
+  previousStdoutWrite?: typeof process.stdout.write;
 };
 
 /**
@@ -489,6 +583,7 @@ type CleanupContext = {
  * directory removal, globalThis.fetch restoration, or environment restoration.
  */
 export async function executeCleanup(ctx: CleanupContext) {
+  const extraDirs = Array.isArray(ctx.extraOwnedTempDirs) ? ctx.extraOwnedTempDirs : [];
   try {
     await closeServer(ctx.bridgeServer);
   } catch {
@@ -506,7 +601,15 @@ export async function executeCleanup(ctx: CleanupContext) {
       /* continue */
     }
   }
-  for (const dir of [ctx.outerDataDir, ctx.innerDataDir]) {
+  let partialResourcesClosed = true;
+  if (ctx.closePartialResources) {
+    try {
+      await ctx.closePartialResources();
+    } catch {
+      partialResourcesClosed = false;
+    }
+  }
+  for (const dir of [...extraDirs, ctx.innerDataDir, ctx.outerDataDir]) {
     if (!dir) continue;
     try {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -522,6 +625,13 @@ export async function executeCleanup(ctx: CleanupContext) {
     }
   }
   globalThis.fetch = ctx.previousFetch;
+  if (ctx.previousStdoutWrite) {
+    try {
+      process.stdout.write = ctx.previousStdoutWrite;
+    } catch {
+      /* checked below */
+    }
+  }
   for (const [k, v] of ctx.previousEnv) {
     try {
       if (v === undefined) delete process.env[k];
@@ -540,12 +650,29 @@ export async function executeCleanup(ctx: CleanupContext) {
   const outerDataDirRemoved = ctx.outerDataDir ? !fs.existsSync(ctx.outerDataDir) : true;
   const innerDataDirRemoved = ctx.innerDataDir ? !fs.existsSync(ctx.innerDataDir) : true;
   const fetchRestored = globalThis.fetch === ctx.previousFetch;
+  const unremovedOwnedTempDirCount = extraDirs.filter((d) => fs.existsSync(d)).length;
+  const extraOwnedTempDirsRemoved = unremovedOwnedTempDirCount === 0;
+  const stdoutWriteRestored = ctx.previousStdoutWrite
+    ? process.stdout.write === ctx.previousStdoutWrite
+    : true;
+  const partialOk =
+    extraOwnedTempDirsRemoved &&
+    partialResourcesClosed &&
+    outerDataDirRemoved &&
+    innerDataDirRemoved &&
+    envRestored &&
+    fetchRestored &&
+    stdoutWriteRestored;
   return {
     outerDataDirRemoved,
     innerDataDirRemoved,
+    extraOwnedTempDirsRemoved,
+    unremovedOwnedTempDirCount,
+    partialResourcesClosed,
     envRestored,
     fetchRestored,
-    ok: outerDataDirRemoved && innerDataDirRemoved && envRestored && fetchRestored,
+    stdoutWriteRestored,
+    ok: partialOk,
   };
 }
 
@@ -588,6 +715,7 @@ export async function runBench(options: Options) {
     "JWT_SECRET",
     "DASHBOARD_PASSWORD",
     "INITIAL_PASSWORD",
+    "API_KEY_SECRET",
   ];
   for (const k of trackedEnvKeys) previousEnv.set(k, process.env[k]);
 
@@ -597,6 +725,14 @@ export async function runBench(options: Options) {
   let upstreamServer: http.Server | null = null;
   let pipelineHarness: PipelineHarness | null = null;
   let gc: ReturnType<typeof createGcTracker> | null = null;
+  const previousStdoutWrite = process.stdout.write;
+  const harnessPrefix = `local-chat-bench-${process.pid}-${Date.now()}`;
+  const extraOwnedTempDirs: string[] = [];
+  let closePartialResources: (() => Promise<unknown>) | null = null;
+  const timedWindows: Array<{ sample: Sample; t0: number; t1: number }> = [];
+  let gcStopped = false;
+  // Reserve stdout for the JSON report; diagnostics from DB and route init go to stderr.
+  process.stdout.write = process.stderr.write.bind(process.stderr);
 
   const upstreamBodies: UpstreamCallRecord[] = [];
   const nonLoopbackHosts: string[] = [];
@@ -708,7 +844,19 @@ export async function runBench(options: Options) {
 
     const { createChatPipelineHarness } =
       await import("../../tests/integration/_chatPipelineHarness.ts");
-    const h = await createChatPipelineHarness("local-chat-bench");
+    const pr2BeforeNames = new Set(fs.readdirSync(os.tmpdir()));
+    let h: PipelineHarness;
+    try {
+      h = await createChatPipelineHarness(harnessPrefix);
+    } catch (harnessErr) {
+      const leftover = findOwnedHarnessTempDirs(os.tmpdir(), harnessPrefix, pr2BeforeNames);
+      extraOwnedTempDirs.push(...leftover);
+      closePartialResources = async () => {
+        const core = await import("../../src/lib/db/core.ts");
+        core.resetDbInstance();
+      };
+      throw harnessErr;
+    }
     pipelineHarness = h;
     innerDataDir = h.TEST_DATA_DIR;
 
@@ -864,13 +1012,13 @@ export async function runBench(options: Options) {
         (db.prepare("SELECT COALESCE(MAX(rowid), 0) AS m FROM call_logs").get() as { m: number }).m
       );
     const drainLogs = async () => {
-      await h.callLogsDb.waitForCallLogSaves(10_000);
-      await new Promise((r) => setTimeout(r, 150));
+      await drainPendingCallLogSaves((ms) => h.callLogsDb.waitForCallLogSaves(ms), 10_000, 150);
     };
 
     try {
       for (const layer of options.layers) {
         for (const fixtureName of Object.keys(fixtures)) {
+          await drainLogs();
           const offStartRowid = maxRowid();
           const offRes = await send(layer, fixtureName, "off");
           await drainLogs();
@@ -962,9 +1110,8 @@ export async function runBench(options: Options) {
       const c1 = process.cpuUsage(c0);
       const sampled = sampler.stop();
       const m1 = process.memoryUsage();
-      const gcWin = gc!.takeWindow(t0, t1);
       const outcome = resolveSampleOutcome(r, thrown);
-      return {
+      const sample: Sample = {
         ...outcome,
         round,
         upstreamCalls: r ? r.upstreamCalls : null,
@@ -974,14 +1121,16 @@ export async function runBench(options: Options) {
         wallMs: round3(t1 - t0),
         cpuUserMs: round3(c1.user / 1000),
         cpuSystemMs: round3(c1.system / 1000),
-        gcCount: gcWin.gcCount,
-        gcDurationMs: gcWin.gcDurationMs,
+        gcCount: 0,
+        gcDurationMs: 0,
         heapBeforeBytes: m0.heapUsed,
         heapAfterBytes: m1.heapUsed,
         netHeapBytes: m1.heapUsed - m0.heapUsed,
         peakSampledHeapBytes: Math.max(sampled.peakBytes, m0.heapUsed, m1.heapUsed),
         peakSampledRssBytes: Math.max(sampled.peakRss, m0.rss, m1.rss),
       };
+      timedWindows.push({ sample, t0, t1 });
+      return sample;
     };
 
     const samplesByScenario = new Map<string, Sample[]>();
@@ -994,6 +1143,26 @@ export async function runBench(options: Options) {
     }
     await drainLogs();
     process.env.ENABLE_REQUEST_LOGS = "false";
+
+    // Late GC observer callbacks deliver on later event-loop turns; their
+    // entries still carry startTime inside the original sample window. Allow
+    // those deliveries to arrive AFTER timing stopped, then attribute by
+    // original [t0, t1] boundaries without extending any measured interval.
+    await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => setImmediate(r));
+    const gcFinalEntries = gc ? gc.stop() : [];
+    const gcFinalStats = attributeGcWindows(
+      gcFinalEntries,
+      timedWindows.map((w) => ({ t0: w.t0, t1: w.t1 }))
+    );
+    for (let i = 0; i < timedWindows.length; i++) {
+      const w = timedWindows[i];
+      const s = gcFinalStats[i];
+      if (w && s) {
+        w.sample.gcCount = s.gcCount;
+        w.sample.gcDurationMs = s.gcDurationMs;
+      }
+    }
 
     for (const sc of scenarios) {
       const samples = samplesByScenario.get(sc.key)!;
@@ -1031,7 +1200,14 @@ export async function runBench(options: Options) {
     innerDataDir,
     previousFetch,
     previousEnv,
-    stopGc: gc ? () => gc!.stop() : null,
+    stopGc: gc
+      ? () => {
+          gc!.stop();
+        }
+      : null,
+    extraOwnedTempDirs,
+    closePartialResources,
+    previousStdoutWrite,
   });
 
   const selfCheck = {
@@ -1101,7 +1277,7 @@ export async function runBench(options: Options) {
       wallMs:
         "wall-clock client time per request; percentiles computed over successful samples only (small n -> p95 equals max); failed samples remain in samples and failures and force ok=false",
       cpu: "process.cpuUsage() delta for this Node process only; excludes upstream subprocesses (none here) and other host processes",
-      gc: "PerformanceObserver gc entries drained synchronously via takeRecords() before window aggregation, selected by startTime in [t0, t1]; a GC triggered by request N may start after t1 or be delivered during request N+1 and be counted there",
+      gc: "Performance metrics are read from PerformanceObserver gc entries AFTER all timed windows complete and late observer callbacks have settled; entries are attributed by startTime to the original [t0, t1] window that contains it (timing intervals are never extended, and an entry outside all original windows is not assigned to any sample)",
       memory:
         "heapBeforeBytes/heapAfterBytes are process heapUsed snapshots before/after the awaited request (not process maxRSS); peakSampledHeapBytes and peakSampledRssBytes are max of 2ms-interval timer samples plus pre/post samples and can miss spikes between samples; RSS is whole-process (shared libs, stacks, native buffers) and is never summed per request; netHeapBytes is not retained heap",
       allocationBytes: "NOT_RUN (exact allocation bytes are not measured per request)",
@@ -1120,20 +1296,29 @@ function isMainModule(): boolean {
   }
 }
 
-if (isMainModule()) {
+async function mainCli(): Promise<void> {
   let options: Options;
   try {
     options = parseArgs(process.argv.slice(2));
   } catch (e) {
-    process.stderr.write(`[local-chat-bench] ${(e as Error).message}\n`);
-    process.exit(2);
+    process.exitCode = 2;
+    await new Promise<void>((resolve) => {
+      process.stderr.write(`[local-chat-bench] ${(e as Error).message}\n`, () => resolve());
+    });
+    return;
   }
   const report = await runBench(options);
-  const json = JSON.stringify(report, null, 2);
+  const json = JSON.stringify(report, null, 2) + "\n";
   if (options.out) {
     fs.mkdirSync(path.dirname(path.resolve(options.out)), { recursive: true });
-    fs.writeFileSync(options.out, json + "\n", { encoding: "utf8", mode: 0o600 });
+    fs.writeFileSync(options.out, json, { encoding: "utf8", mode: 0o600 });
   }
-  process.stdout.write(json + "\n");
-  process.exit(report.ok ? 0 : 1);
+  process.exitCode = report.ok ? 0 : 1;
+  await new Promise<void>((resolve) => {
+    process.stdout.write(json, () => resolve());
+  });
+}
+
+if (isMainModule()) {
+  await mainCli();
 }

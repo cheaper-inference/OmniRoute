@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import * as bench from "../../scripts/perf/local-chat-entry-bench.ts";
 
 type Sample = bench.Sample;
@@ -76,6 +76,13 @@ test("parseArgs defaults and validation", () => {
   assert.throws(() => bench.parseArgs(["--layers", "nope"]), /unknown layer/);
   assert.throws(() => bench.parseArgs(["--layers", ""]), /at least one/);
   assert.throws(() => bench.parseArgs(["--unknown"]), /unknown argument/);
+  assert.equal(bench.parseArgs(["--warmup", "0"]).warmup, 0);
+  assert.equal(bench.parseArgs(["--warmup", " 0 "]).warmup, 0);
+  assert.throws(() => bench.parseArgs(["--runs", ""]), /non-empty/);
+  assert.throws(() => bench.parseArgs(["--runs", "   "]), /non-empty/);
+  assert.throws(() => bench.parseArgs(["--warmup", ""]), /non-empty/);
+  assert.throws(() => bench.parseArgs(["--warmup", " \t\n "]), /non-empty/);
+  assert.throws(() => bench.parseArgs(["--warmup"]), /non-empty/);
 });
 
 test("fixtures are deterministic, non-streaming and small", () => {
@@ -512,6 +519,151 @@ test("executeCleanup removes dirs, restores env and fetch, and survives throwing
   assert.equal(nullCleanup.ok, true);
 });
 
+test("attributeGcWindows attributes late-arriving GC entries to original window only", () => {
+  const windows = [
+    { t0: 100, t1: 110 },
+    { t0: 120, t1: 130 },
+  ];
+  const entries = [
+    { startTime: 105, duration: 2.5 },
+    { startTime: 125, duration: 1.5 },
+    { startTime: 114, duration: 9 },
+    { startTime: 99.9, duration: 7 },
+    { startTime: 130.1, duration: 4 },
+  ];
+  const res = bench.attributeGcWindows(entries, windows);
+  assert.deepEqual(res, [
+    { gcCount: 1, gcDurationMs: 2.5 },
+    { gcCount: 1, gcDurationMs: 1.5 },
+  ]);
+  assert.deepEqual(bench.attributeGcWindows([], windows), [
+    { gcCount: 0, gcDurationMs: 0 },
+    { gcCount: 0, gcDurationMs: 0 },
+  ]);
+});
+
+test("drainPendingCallLogSaves fails run path when any drain check returns false", async () => {
+  const okRes = await bench.drainPendingCallLogSaves(async () => true, 1000, 0);
+  assert.deepEqual(okRes, { drained: true });
+  await assert.rejects(
+    bench.drainPendingCallLogSaves(async () => false, 10, 0),
+    /did not complete/
+  );
+  let calls = 0;
+  await assert.rejects(
+    bench.drainPendingCallLogSaves(
+      async () => {
+        calls += 1;
+        return calls === 1;
+      },
+      10,
+      5
+    ),
+    /became pending again/
+  );
+  await assert.rejects(
+    bench.drainPendingCallLogSaves(
+      async () => {
+        throw new Error("synthetic saver error");
+      },
+      10,
+      0
+    ),
+    /synthetic saver error/
+  );
+});
+
+test("findOwnedHarnessTempDirs selects only fresh own-prefix real dirs", () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "bench-owned-pure-"));
+  try {
+    const prefix = "bench-test-1";
+    const oldOwn = path.join(base, "omniroute-" + prefix + "-preexist");
+    fs.mkdirSync(oldOwn);
+    const before = new Set(["omniroute-" + prefix + "-preexist"]);
+    const freshOwn = fs.mkdtempSync(path.join(base, "omniroute-" + prefix + "-"));
+    const otherOwn = fs.mkdtempSync(path.join(base, "omniroute-other-run-"));
+    const symlinkPath = path.join(base, "omniroute-" + prefix + "-link");
+    fs.symlinkSync(otherOwn, symlinkPath, "dir");
+    const found = bench.findOwnedHarnessTempDirs(base, prefix, before);
+    assert.deepEqual(found, [freshOwn]);
+    assert.deepEqual(bench.findOwnedHarnessTempDirs(base, "", before), []);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("executeCleanup cleans only owned partial-init temp dirs and reports residue honestly", async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "bench-partial-clean-"));
+  const ownedDir = path.join(base, "owned-partial");
+  const foreignDir = path.join(base, "foreign-not-owned");
+  const outerDir = path.join(base, "outer");
+  fs.mkdirSync(ownedDir);
+  fs.mkdirSync(foreignDir);
+  fs.mkdirSync(outerDir);
+  fs.writeFileSync(path.join(ownedDir, "partial.sqlite"), "partial");
+  const realPrevSecret = process.env.API_KEY_SECRET;
+  const prevEnv = new Map<string, string | undefined>([["API_KEY_SECRET", undefined]]);
+  process.env.API_KEY_SECRET = "synthetic-partial-init-secret";
+  try {
+    const okRes = await bench.executeCleanup({
+      bridgeServer: null,
+      upstreamServer: null,
+      harnessCleanup: null,
+      outerDataDir: outerDir,
+      innerDataDir: null,
+      previousFetch: globalThis.fetch,
+      previousEnv: prevEnv,
+      stopGc: null,
+      extraOwnedTempDirs: [ownedDir],
+      closePartialResources: async () => {},
+    });
+    assert.equal(okRes.extraOwnedTempDirsRemoved, true);
+    assert.equal(okRes.unremovedOwnedTempDirCount, 0);
+    assert.equal(okRes.partialResourcesClosed, true);
+    assert.equal(okRes.envRestored, true);
+    assert.equal(okRes.stdoutWriteRestored, true);
+    assert.equal(Object.prototype.hasOwnProperty.call(process.env, "API_KEY_SECRET"), false);
+    assert.equal(okRes.ok, true);
+    assert.equal(fs.existsSync(ownedDir), false);
+    assert.equal(fs.existsSync(foreignDir), true, "non-owned dirs must never be removed");
+
+    const roParent = path.join(base, "ro-parent");
+    fs.mkdirSync(roParent);
+    const stuckDir = path.join(roParent, "stuck-owned");
+    fs.mkdirSync(stuckDir);
+    fs.chmodSync(roParent, 0o555);
+    try {
+      const failRes = await bench.executeCleanup({
+        bridgeServer: null,
+        upstreamServer: null,
+        harnessCleanup: null,
+        outerDataDir: null,
+        innerDataDir: null,
+        previousFetch: globalThis.fetch,
+        previousEnv: prevEnv,
+        stopGc: null,
+        extraOwnedTempDirs: [stuckDir],
+        closePartialResources: async () => {
+          throw new Error("synthetic db close failure");
+        },
+      });
+      assert.equal(failRes.partialResourcesClosed, false);
+      if (process.getuid && process.getuid() !== 0) {
+        assert.equal(failRes.extraOwnedTempDirsRemoved, false);
+        assert.equal(failRes.unremovedOwnedTempDirCount, 1);
+        assert.equal(failRes.ok, false);
+      }
+      fs.chmodSync(roParent, 0o755);
+    } finally {
+      fs.chmodSync(roParent, 0o755);
+    }
+  } finally {
+    if (realPrevSecret === undefined) delete process.env.API_KEY_SECRET;
+    else process.env.API_KEY_SECRET = realPrevSecret;
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
 function writeWrapper(outDir: string, source: string): string {
   const file = path.join(outDir, "wrapper.mjs");
   fs.writeFileSync(file, source, "utf8");
@@ -688,6 +840,11 @@ process.on("exit", () => {
       assert.equal(report.selfCheck.warmupOk, false);
       assert.equal(report.selfCheck.allSamplesSucceeded, false);
       assert.equal(report.selfCheck.nonLoopbackAttempts, 0);
+      assert.equal(
+        report.selfCheck.outboundPairs.length,
+        6,
+        "negative run must preserve all 6 pairs"
+      );
       for (const p of report.selfCheck.outboundPairs) {
         assert.equal(p.ok, false, JSON.stringify(p));
         assert.equal(p.offHashes.length, p.offCount);
@@ -707,10 +864,12 @@ process.on("exit", () => {
         }
       }
 
+      assert.equal(report.scenarios.length, 12, "negative run must preserve all 12 scenarios");
       for (const sc of report.scenarios) {
         assert.equal(sc.ok, false);
         assert.equal(sc.summary.okCount, 0);
         assert.equal(sc.summary.failedCount, sc.expectedSamples);
+        assert.equal(sc.samples.length, sc.expectedSamples);
         assert.equal(sc.summary.allOk, false);
         assert.equal(sc.summary.wallMs, null, "failed samples must not produce ok latency stats");
         assert.equal(sc.summary.failures.length, sc.expectedSamples);
@@ -782,6 +941,138 @@ http.createServer = (...args) => {
       assert.equal(report.cleanup.envRestored, true);
       assert.equal(report.cleanup.fetchRestored, true);
       assert.equal(report.cleanup.ok, true);
+    } finally {
+      fs.rmSync(outDir, { recursive: true, force: true });
+    }
+  }
+);
+
+test("CLI rejects blank or missing numeric operands with exit 2 and empty stdout", () => {
+  const badCases: string[][] = [
+    ["--warmup", ""],
+    ["--warmup", "   "],
+    ["--warmup", "\t\n "],
+    ["--runs", ""],
+    ["--runs", "   "],
+    ["--runs"],
+    ["--warmup"],
+  ];
+  for (const extraArgs of badCases) {
+    const args = ["--import", "tsx/esm", SCRIPT_PATH].concat(extraArgs);
+    const res = spawnSync(process.execPath, args, {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+      timeout: 30_000,
+    });
+    assert.equal(res.status, 2, JSON.stringify(extraArgs) + " stderr=" + res.stderr.slice(0, 200));
+    assert.equal(res.stdout, "");
+  }
+});
+
+test(
+  "direct script stdout is pure parseable JSON, matches --out byte for byte, and writes completely before exit",
+  { timeout: 180_000 },
+  () => {
+    const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "local-chat-bench-out-"));
+    const outFile = path.join(outDir, "report.json");
+    try {
+      const args = [
+        "--import",
+        "tsx/esm",
+        SCRIPT_PATH,
+        "--layers",
+        "handler",
+        "--runs",
+        "1",
+        "--warmup",
+        "0",
+        "--out",
+        outFile,
+      ];
+      const res = spawnSync(process.execPath, args, {
+        cwd: REPO_ROOT,
+        encoding: "utf8",
+        maxBuffer: 32 * 1024 * 1024,
+        timeout: 150_000,
+        env: {
+          ...process.env,
+          DISABLE_SQLITE_AUTO_BACKUP: "true",
+          APP_LOG_TO_FILE: "false",
+        },
+      });
+      assert.equal(res.status, 0, "stderr tail=" + res.stderr.slice(-800));
+      const outText = fs.readFileSync(outFile, "utf8");
+      assert.equal(
+        res.stdout,
+        outText,
+        "stdout and --out must be byte-identical from the same run"
+      );
+      assert.ok(res.stdout.endsWith("}\n"), "stdout must end with complete JSON newline");
+      assert.equal(res.stdout.includes("[DB]"), false);
+      assert.equal(res.stdout.includes("Translators initialized"), false);
+      assert.equal(fs.statSync(outFile).mode & 0o777, 0o600);
+      const parsed = JSON.parse(res.stdout);
+      assert.equal(parsed.ok, true);
+      assert.equal(parsed.scenarios.length, 6);
+    } finally {
+      fs.rmSync(outDir, { recursive: true, force: true });
+    }
+  }
+);
+
+test(
+  "runBench restores API_KEY_SECRET (absent and synthetic present) and stdout handle",
+  { timeout: 180_000 },
+  () => {
+    const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "local-chat-bench-env-"));
+    const wrapper = String.raw`
+const origWrite = process.stdout.write;
+const origDataDir = process.env.DATA_DIR;
+const mod = await import(${JSON.stringify(pathToFileURL(SCRIPT_PATH).href)});
+const r = await mod.runBench({ runs: 1, warmup: 0, layers: ["handler"], out: null });
+const restored = Object.prototype.hasOwnProperty.call(process.env, "API_KEY_SECRET")
+  ? process.env.API_KEY_SECRET
+  : undefined;
+process.stdout.write("RESULT_JSON:" + JSON.stringify({
+  hasKeyAfter: Object.prototype.hasOwnProperty.call(process.env, "API_KEY_SECRET"),
+  keyMatchesSentinel: restored === "SYNTHETIC_TEST_SENTINEL_ONLY_67890",
+  stdoutRestored: process.stdout.write === origWrite,
+  dataDirRestored: (process.env.DATA_DIR === undefined && origDataDir === undefined) || process.env.DATA_DIR === origDataDir,
+  ok: r.ok,
+  cleanup: r.cleanup,
+}) + "\n");
+`;
+    try {
+      const wrapPath = writeWrapper(outDir, wrapper);
+      for (const mode of ["absent", "present"] as const) {
+        const env: NodeJS.ProcessEnv = {
+          ...process.env,
+          DISABLE_SQLITE_AUTO_BACKUP: "true",
+          APP_LOG_TO_FILE: "false",
+        };
+        delete env.API_KEY_SECRET;
+        if (mode === "present") env.API_KEY_SECRET = "SYNTHETIC_TEST_SENTINEL_ONLY_67890";
+        const child = spawnSync(process.execPath, ["--import", "tsx/esm", "--import", wrapPath], {
+          cwd: REPO_ROOT,
+          encoding: "utf8",
+          maxBuffer: 32 * 1024 * 1024,
+          timeout: 120_000,
+          env,
+        });
+        assert.equal(child.status, 0, mode + " stderr=" + child.stderr.slice(-800));
+        const m = child.stdout.match(/RESULT_JSON:(\{.*\})/);
+        assert.ok(m, mode + " wrapper output missing: " + child.stdout.slice(-500));
+        const data = JSON.parse(m[1]);
+        assert.equal(data.hasKeyAfter, mode === "present", mode + " hasKeyAfter mismatch");
+        assert.equal(data.keyMatchesSentinel, mode === "present", mode + " sentinel mismatch");
+        assert.equal(data.stdoutRestored, true);
+        assert.equal(data.dataDirRestored, true);
+        assert.equal(data.ok, true, mode + " cleanup=" + JSON.stringify(data.cleanup));
+        assert.equal(data.cleanup.envRestored, true);
+        assert.equal(data.cleanup.ok, true);
+        assert.equal(child.stdout.includes("SYNTHETIC_TEST_SENTINEL_ONLY_67890"), false);
+        assert.equal(child.stderr.includes("SYNTHETIC_TEST_SENTINEL_ONLY_67890"), false);
+      }
     } finally {
       fs.rmSync(outDir, { recursive: true, force: true });
     }
