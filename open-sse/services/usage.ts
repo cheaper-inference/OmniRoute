@@ -56,6 +56,7 @@ import { getOpenrouterUsage } from "./usage/openrouter.ts";
 import { getOpenAiCompatibleUsage } from "./usage/openaiCompatible.ts";
 import { getSensenovaUsage } from "./sensenovaQuotaFetcher.ts";
 import { isSensenovaQuotaConnection } from "./usage/sensenovaTokenPlan.ts";
+import { getUmansUsage, isUmansQuotaConnection } from "./usage/umans.ts";
 import { getLlmgatewayUsage } from "./usage/llmgateway.ts";
 import { getLyceumUsage } from "./usage/lyceum.ts";
 import { getOllamaCloudUsage } from "./opencodeOllamaUsage.ts";
@@ -187,6 +188,12 @@ export async function getUsageForProvider(
     typeof provider === "string" &&
     (provider.startsWith("openai-compatible-") || provider.startsWith("anthropic-compatible-"))
   ) {
+    if (
+      !providerSpecificData?.quotaEndpoint &&
+      isUmansQuotaConnection({ provider, providerSpecificData })
+    ) {
+      return await getUmansUsage(apiKey);
+    }
     return await getOpenAiCompatibleUsage(apiKey, providerSpecificData);
   }
 
@@ -381,7 +388,7 @@ export async function getUsageForProvider(
       // USD credit from the operator-pasted Orb billing portal link; display-only.
       return await getZedHostedUsage(id || "", providerSpecificData);
     case "muse-code":
-      // Muse Code has no usage/balance API. Return persisted subscription metadata.
+      // Live dev.meta.ai console quota when configured; persisted subscription metadata otherwise.
       return await getMuseUsage(accessToken, providerSpecificData, id || "");
     default:
       return { message: `Usage API not implemented for ${provider}` };

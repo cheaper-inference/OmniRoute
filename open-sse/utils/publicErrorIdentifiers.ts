@@ -278,6 +278,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "rate_limit_queue_timeout",
   "rate_limit_queue_wedged",
   "rate_limit_reached",
+  "rate_limit_rpd_exceeded",
   "rate_limited",
   "reached_limit",
   "read_failed",

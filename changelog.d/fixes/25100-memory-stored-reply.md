@@ -1,0 +1,1 @@
+- **Memory:** Memory stores the reply as the client gets it, without the tool results that OmniRoute adds to it. ([#25100](https://github.com/cheaper-inference/OmniRoute/pull/25100)) — thanks @serenity-X

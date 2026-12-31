@@ -22,3 +22,11 @@ export async function resolveGuardedProxyConfig(
   }
   return { proxyConfig, blocked: false };
 }
+
+/**
+ * `PROXY_FAIL_OPEN=true`: a call whose assigned proxy is unavailable goes direct, the rule chat
+ * applies in `decideProxyResolutionFailure` (src/sse/handlers/chatHelpers.ts).
+ */
+export function goesDirectWithoutProxy(): boolean {
+  return (process.env.PROXY_FAIL_OPEN ?? "").trim().toLowerCase() === "true";
+}

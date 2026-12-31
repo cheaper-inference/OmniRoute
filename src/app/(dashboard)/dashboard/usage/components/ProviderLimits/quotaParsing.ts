@@ -147,10 +147,31 @@ function normalizeQuotaEntry(name: string, quota: any = {}, extras: any = {}) {
   };
 }
 
-function parseGeneric(data: any) {
-  const quotas = quotaEntries(data).map(([name, quota]) =>
-    normalizeQuotaEntry(name, quota, typeof quota?.unit === "string" ? { unit: quota.unit } : {})
+function parseGenericCurrencyQuota(name: string, quota: any) {
+  const remaining = Number(quota?.remaining ?? 0);
+  const safeRemaining = Number.isFinite(remaining) ? remaining : 0;
+  const remainingPercentage =
+    safePercentage(quota?.remainingPercentage) ?? (safeRemaining > 0 ? 100 : 0);
+  return buildCreditsQuota(name, safeRemaining, remainingPercentage, {
+    currency: quota.currency,
+    ...(quota?.displayName ? { displayName: String(quota.displayName) } : {}),
+    ...(quota?.resetAt ? { resetAt: quota.resetAt } : {}),
+  });
+}
+
+function parseGenericEntry([name, quota]: [string, any]) {
+  if (typeof quota?.currency === "string" && quota.currency && !(Number(quota?.total) > 0)) {
+    return parseGenericCurrencyQuota(name, quota);
+  }
+  return normalizeQuotaEntry(
+    name,
+    quota,
+    typeof quota?.unit === "string" ? { unit: quota.unit } : {}
   );
+}
+
+function parseGeneric(data: any) {
+  const quotas = quotaEntries(data).map(parseGenericEntry);
   const bankedResetCredits = Number(data?.bankedResetCredits);
   if (Number.isFinite(bankedResetCredits) && bankedResetCredits >= 0) {
     quotas.push(buildBankedResetCreditsQuota(bankedResetCredits));

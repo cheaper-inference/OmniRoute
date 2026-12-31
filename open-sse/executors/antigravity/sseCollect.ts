@@ -10,6 +10,8 @@ import {
 
 export type AntigravityCollectedStream = {
   textContent: string;
+  /** Joined `thought: true` parts, returned as `reasoning_content`. */
+  reasoningContent?: string;
   finishReason: string;
   toolCalls: Array<{
     id: string;
@@ -21,6 +23,9 @@ export type AntigravityCollectedStream = {
   remainingCredits: Array<{ creditType: string; creditAmount: string }> | null;
   pendingThoughtSignature?: string | null;
   signatureNamespace?: string | null;
+  /** A `finishReason`, or `[DONE]` with no error event before it, arrived: the answer is complete. */
+  ended?: boolean;
+  upstreamError?: { code?: unknown; status?: unknown; message?: unknown };
 };
 
 // Both run once per SSE data line / per text part (processAntigravitySSEPayload),
@@ -83,6 +88,7 @@ export function processAntigravitySSEPayload(
   collected: AntigravityCollectedStream,
   log?: { debug?: (scope: string, message: string) => void }
 ) {
+  if (payload === "[DONE]" && !collected.upstreamError) collected.ended = true;
   if (!payload || payload === "[DONE]") return;
   try {
     const parsed = JSON.parse(payload);
@@ -96,6 +102,9 @@ export function processAntigravitySSEPayload(
       collected.textContent += markdown;
     }
     const candidate = parsed?.response?.candidates?.[0];
+    if (candidate?.finishReason) collected.ended = true;
+    const errorFrame = parsed?.response?.error || parsed?.error;
+    if (errorFrame) collected.upstreamError = errorFrame;
     if (candidate?.content?.parts) {
       for (const part of candidate.content.parts) {
         const partThoughtSig =
@@ -134,6 +143,10 @@ export function processAntigravitySSEPayload(
             collected.pendingThoughtSignature = null;
           }
           collected.finishReason = "tool_calls";
+          continue;
+        }
+        if (typeof part.text === "string" && part.thought === true) {
+          collected.reasoningContent = (collected.reasoningContent ?? "") + part.text;
           continue;
         }
         if (typeof part.text === "string" && !part.thought) {

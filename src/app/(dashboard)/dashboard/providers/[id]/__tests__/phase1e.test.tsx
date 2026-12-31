@@ -15,6 +15,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   buildCompatMap,
   isModelHiddenFn,
+  resolveModelNoLogOverride,
   getDisplayModelAlias,
   effectiveNormalizeForProtocol,
   effectivePreserveForProtocol,
@@ -91,6 +92,22 @@ describe("providerPageHelpers — model-compat pure functions", () => {
     const overrideMap = buildCompatMap([{ id: "gpt-5-mini", isHidden: true }]);
 
     expect(isModelHiddenFn("gpt-5-mini", customMap, overrideMap)).toBe(true);
+  });
+
+  it("resolveModelNoLogOverride prefers custom rows (including explicit false) over compat overrides", () => {
+    const customMap = buildCompatMap([
+      { id: "custom-off", noLog: true },
+      { id: "custom-on", noLog: false },
+    ]);
+    const overrideMap = buildCompatMap([
+      { id: "custom-on", noLog: true },
+      { id: "catalog-off", noLog: true },
+    ]);
+
+    expect(resolveModelNoLogOverride("custom-off", customMap, overrideMap)).toBe(true);
+    expect(resolveModelNoLogOverride("custom-on", customMap, overrideMap)).toBe(false);
+    expect(resolveModelNoLogOverride("catalog-off", customMap, overrideMap)).toBe(true);
+    expect(resolveModelNoLogOverride("unset", customMap, overrideMap)).toBeUndefined();
   });
 
   it("getDisplayModelAlias ignores provider-scoped identity aliases", () => {

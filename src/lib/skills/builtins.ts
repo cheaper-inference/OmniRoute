@@ -1,5 +1,6 @@
 import { SkillHandler } from "./types";
 import { executeWebSearch } from "@/lib/search/executeWebSearch";
+import { getApiKeyById } from "@/lib/db/apiKeys";
 import { executeWebFetch } from "./webFetchExecution";
 import { resolveDataDir } from "@/lib/dataPaths";
 import { isStoreEdition } from "@/lib/env/storeEdition";
@@ -418,6 +419,12 @@ export const builtinSkills: Record<string, SkillHandler> = {
       provider,
       ruleProvider: context.provider ?? null,
       ruleModel: context.model ?? null,
+      // Without a chat request the context names the skill owner. That can be a placeholder
+      // ("mcp", "system") instead of a key, and then there is no key limit to apply.
+      apiKeyId:
+        context.requestApiKeyId === undefined
+          ? ((await getApiKeyById(context.apiKeyId))?.id ?? null)
+          : context.requestApiKeyId,
     });
     return {
       success: true,
