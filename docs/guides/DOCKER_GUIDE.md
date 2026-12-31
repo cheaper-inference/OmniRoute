@@ -760,11 +760,11 @@ The service removes the request before pulling so a failed run does not loop. Wi
 
 Stock Docker / Kubernetes OmniRoute is **one Node process + one SQLite writer**. High availability is **not supported** on that topology.
 
-| Constraint                            | Consequence                                                                                                                                                                                                                                                                                             |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Single writer                         | Do **not** run multiple replicas against the same SQLite file. That corrupts the DB.                                                                                                                                                                                                                    |
-| Recreate / restart / HEALTHCHECK kill | **Full outage** of in-flight SSE, dashboard sessions, and in-memory state. Every connected client drops. New requests during the empty-endpoint window get a reverse-proxy **`502 Bad Gateway: Unknown error`**, not OmniRoute JSON — clients cannot distinguish this from a provider failure (#11015). |
-| Same event loop as `/healthz`         | A busy catalog or compression tick can delay probes; a short timeout then restarts the **only** replica.                                                                                                                                                                                                |
+| Constraint                    | Consequence                                                                                                                                                                                                                                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Single replica                | Do **not** scale stock deployments by pointing replicas at one SQLite file. SQLite serializes writes, but OmniRoute's process-local limits and caches are not coordinated, and restoring a database can leave another process writing to the old file.                                                  |
+| Recreate / restart            | **Full outage** of in-flight SSE, dashboard sessions, and in-memory state. Every connected client drops. New requests during the empty-endpoint window get a reverse-proxy **`502 Bad Gateway: Unknown error`**, not OmniRoute JSON — clients cannot distinguish this from a provider failure (#11015). |
+| Same event loop as `/healthz` | A busy catalog or compression tick can delay probes. In Kubernetes, a short liveness timeout can cause the kubelet to restart the **only** replica.                                                                                                                                                     |
 
 **Probe matrix** (see also [Kubernetes probe recommendations](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations)):
 
@@ -774,7 +774,7 @@ Stock Docker / Kubernetes OmniRoute is **one Node process + one SQLite writer**.
 | Readiness     | HTTP `GET /healthz`                                      | Tight timeouts that treat event-loop busy as dead |
 | Deep / humans | `/api/monitoring/health`                                 | Automated kubelet liveness                        |
 
-**Upgrades:** expect every session to drop. Drain clients if you can; there is no rolling update on default SQLite. Compose `restart: unless-stopped` plus Docker `HEALTHCHECK` will also replace the only process when the container is Unhealthy — same blast radius.
+**Upgrades:** expect every session to drop. Drain clients if you can; there is no rolling update on default SQLite. Docker restart policies restart a container that exits. A `HEALTHCHECK` reporting `unhealthy` does not by itself restart a running container.
 
 Ready-made manifests and a Helm chart live in `deploy/kubernetes/` and
 `deploy/helm/omniroute/` — see the
@@ -810,6 +810,75 @@ spec:
 `preStop` sleep lets kube drop Service endpoints before SIGTERM so **new** traffic stops hitting the dying process. In-flight `/v1/responses` SSE is drained up to `SHUTDOWN_TIMEOUT_MS` (default 30s) via heavyweight admission leases (#11015). New requests that still reach the process get `503` + `Retry-After: 5`. The Recreate empty-endpoint gap until the replacement is Ready remains a hard outage — that is the SQLite topology, not a probe misconfig.
 
 External Postgres / multi-writer HA is **not** a documented stock path. If you need HA, keep a single replica or run a topology the project has tested and documented separately. The Postgres/MySQL work lives in [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Until that ships, the only supported way to multiply **large** `/v1/responses` capacity is N independent processes (next section), not `replicas > 1` on one volume.
+
+## Same-host active/standby example
+
+The [Compose example](../../contrib/docker-active-standby/compose.yaml) is an
+**optional, experimental** example for **new model requests** when the active
+OmniRoute process exits or cannot be reached. Shared-database operation is still
+under [discussion](https://github.com/cheaper-inference/OmniRoute/issues/17952);
+the stock recommendation remains one replica per database. Both containers use
+one local named volume and the same image and secrets. Allow enough RAM for both
+processes. The example does not protect against host, disk, or nginx failure.
+Never put the volume on NFS or share it across hosts; use independent data
+directories for separate hosts.
+
+Use a new stack or a tested copy of existing data, not a second stack pointed at a
+live volume. In `contrib/docker-active-standby/` create a permission-restricted
+`.env` with `INITIAL_PASSWORD`, `JWT_SECRET`, `API_KEY_SECRET` and
+`STORAGE_ENCRYPTION_KEY` (see [environment reference](../reference/ENVIRONMENT.md)).
+If starting from an existing database, keep its original secrets, including the
+storage encryption key. Run `docker compose up -d --wait`. Compose starts the
+active process first and waits for its Docker health check before starting the
+standby. nginx listens only on loopback on the Docker host: HTTP and WebSocket
+upgrades on `20128`, and the active dashboard's `/live` on `20132`. Keep these
+listeners private; if publishing them, put authenticated TLS ingress in front.
+
+- **Routing:** nginx tries the standby on a connection failure for the model
+  paths listed in its configuration. It tries the active again after the short
+  failure window. The dashboard, live events, and configuration writes stay
+  on the active. An HTTP `502` or `503` **returned by OmniRoute** is passed back
+  to the client, not used to switch instances.
+- **No replay:** nginx does not replay a model POST already sent to the active.
+  The request can fail even if the provider already did the work. An in-flight
+  SSE response or WebSocket session breaks if its process dies; it cannot move
+  to the standby.
+- **Not a writer lock:** failover can overlap active requests or background
+  work already in progress. Do not rely on process-local concurrency caps or
+  immediate visibility of policy changes across both processes. The standby
+  disables the background, token-health and credential-health schedulers gated
+  by its flags; it still writes data when it serves requests. Passive refresh
+  applies only to Codex credentials, not other OAuth providers. Codex access
+  tokens may expire while the active is down.
+- **Hang detection:** the example does not restart a wedged process automatically.
+  A connected but unresponsive active may not be marked failed until the proxy
+  read timeout (10 minutes between reads); subsequent requests can then use the
+  standby during the failure window. Monitor the active directly, not via nginx.
+  For sustained **critical resource pressure** while the app can still run its
+  checks, set `OMNIROUTE_PRESSURE_SELF_RESTART=true` in the active service's
+  environment. It is off by default; when enabled the default duration is 120
+  seconds (`OMNIROUTE_PRESSURE_SELF_RESTART_AFTER_MS`). OmniRoute then exits and
+  Docker can restart it. This is not a watchdog for a wedged process or a
+  response to every overload `503`.
+
+### Maintain the example
+
+Plan downtime for upgrades and database maintenance. Pause new model traffic
+and let active requests drain. Stop the standby with
+`docker compose stop omniroute-standby` before restoring or importing a backup.
+This is required even if the active accepts the operation without checking for
+another process. After the restore/import succeeds and the active is healthy,
+start the standby with `docker compose up -d --wait omniroute-standby`.
+After a budget change on the active, run
+`docker compose restart omniroute-standby` before relying on that change during
+failover; the standby otherwise may keep the old budget in memory.
+
+For an upgrade, stop the standby, back up the database, and set `OMNIROUTE_IMAGE`
+to the desired version in `.env`. Recreate and check the active alone with
+`docker compose up -d --wait --no-deps omniroute-active`. Only after that succeeds,
+run `docker compose up -d --wait omniroute-standby` with the same `.env`. Resume
+traffic after both are healthy. Do not run different versions on the shared
+volume as part of a rolling upgrade.
 
 ## Scale-out: N independent processes
 
