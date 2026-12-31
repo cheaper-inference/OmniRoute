@@ -4,7 +4,7 @@
  * Since #10265 the executor posts to the documented /provider/v1/chat/completions
  * endpoint, which speaks the standard OpenAI chat.completions format. User image
  * content (OpenAI `image_url` parts and Anthropic Messages-style source blocks)
- * passes through unchanged on /provider/v1 — while the 403/404 `/alpha/generate`
+ * passes through unchanged on /provider/v1 — while the 403/404 `/v1/generate`
  * CLI fallback converts multimodal parts for vision-capable models (covered in
  * `command-code-vision-22620.test.ts`). These tests pin /provider/v1 passthrough
  * plus the #10809 wire-model normalization.

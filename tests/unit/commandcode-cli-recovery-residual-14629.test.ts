@@ -45,7 +45,7 @@ type FetchCall = { url: string; body: JsonRecord; headers: Headers; signal: Abor
 type Reply = { path: string; status: number; body: string; contentType?: string };
 const ORIGIN = "https://api.commandcode.ai";
 const CHAT_PATH = "/provider/v1/chat/completions";
-const CLI_PATH = "/alpha/generate";
+const CLI_PATH = "/v1/generate";
 const MODEL = "command-code/meituan/LongCat-2.0";
 const ENUM_ERROR = JSON.stringify({
   error: {

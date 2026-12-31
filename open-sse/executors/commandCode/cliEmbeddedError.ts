@@ -1,4 +1,4 @@
-// Embedded-error peek for the /alpha/generate CLI fallback.
+// Embedded-error peek for the /v1/generate CLI fallback.
 //
 // Command Code's NDJSON endpoint can answer HTTP 200 and then send
 // {"type":"error","error":{"type":"server_error","statusCode":503,...}} as its
@@ -142,7 +142,7 @@ async function readPeekChunk(
 }
 
 /**
- * Peek the leading NDJSON frames of a 200 /alpha/generate response. Returns a
+ * Peek the leading NDJSON frames of a 200 /v1/generate response. Returns a
  * synthetic error Response when an `error` event comes before any content, or
  * a replayed Response (same bytes, same reader) for the converters otherwise.
  */

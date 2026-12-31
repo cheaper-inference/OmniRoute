@@ -32,7 +32,7 @@ async function ask(stream: boolean) {
   globalThis.fetch = async (url) => {
     const { pathname } = new URL(String(url));
     paths.push(pathname);
-    if (pathname === "/alpha/generate") {
+    if (pathname === "/v1/generate") {
       return new Response(cliStream, { headers: { "Content-Type": "text/event-stream" } });
     }
     return Response.json({ error: { message: "upgrade_required" } }, { status: 403 });
@@ -50,7 +50,7 @@ async function ask(stream: boolean) {
     })
   );
   const text = await response.text();
-  assert.ok(paths.includes("/alpha/generate"), `fallback not used: ${paths.join(", ")}`);
+  assert.ok(paths.includes("/v1/generate"), `fallback not used: ${paths.join(", ")}`);
   return { status: response.status, text };
 }
 
@@ -82,7 +82,7 @@ test("a non-stream Claude request on the CLI fallback gets a Claude message", as
 
 test("a non-stream Chat request on the fallback of a Claude model keeps its reply", async () => {
   globalThis.fetch = async (url) =>
-    new URL(String(url)).pathname === "/alpha/generate"
+    new URL(String(url)).pathname === "/v1/generate"
       ? new Response(cliStream, { headers: { "Content-Type": "text/event-stream" } })
       : Response.json({ error: { message: "upgrade_required" } }, { status: 403 });
 
@@ -107,7 +107,7 @@ test("a non-stream Chat request on the fallback of a Claude model keeps its repl
 
 test("a streamed Chat request on the fallback of a Claude model gets the reply", async () => {
   globalThis.fetch = async (url) =>
-    new URL(String(url)).pathname === "/alpha/generate"
+    new URL(String(url)).pathname === "/v1/generate"
       ? new Response(cliStream, { headers: { "Content-Type": "text/event-stream" } })
       : Response.json({ error: { message: "upgrade_required" } }, { status: 403 });
 
@@ -144,7 +144,7 @@ const TOOL_EVENTS: CliEvent[] = [
 /** The Messages endpoint refuses; `cli` answers as the CLI endpoint. */
 function refuseThenAnswer(cli: () => Response) {
   globalThis.fetch = async (url) =>
-    new URL(String(url)).pathname === "/alpha/generate"
+    new URL(String(url)).pathname === "/v1/generate"
       ? cli()
       : Response.json({ error: { message: "upgrade_required" } }, { status: 403 });
 }

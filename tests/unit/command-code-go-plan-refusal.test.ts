@@ -73,7 +73,7 @@ function stubEndpoints(
   globalThis.fetch = async (url) => {
     const { pathname } = new URL(String(url));
     paths.push(pathname);
-    return pathname === "/alpha/generate" ? second() : first();
+    return pathname === "/v1/generate" ? second() : first();
   };
   return paths;
 }
@@ -143,12 +143,12 @@ for (const [name, message] of OTHER_REFUSALS) {
 
     const chatPaths = stubEndpoints(() => refusal(message), cliAnswer);
     assert.equal((await chat()).status, 200);
-    assert.deepEqual(chatPaths, ["/provider/v1/chat/completions", "/alpha/generate"]);
+    assert.deepEqual(chatPaths, ["/provider/v1/chat/completions", "/v1/generate"]);
 
     const keyPaths = stubEndpoints(() => refusal(message), cliAnswer);
     const result = await validateCommandCodeProvider({ apiKey: "cc_test_key" });
     assert.equal(result.valid, true);
-    assert.deepEqual(keyPaths, ["/provider/v1/chat/completions", "/alpha/generate"]);
+    assert.deepEqual(keyPaths, ["/provider/v1/chat/completions", "/v1/generate"]);
   });
 }
 
@@ -161,17 +161,17 @@ test("a 403 body over the size cap is not read and keeps the second attempt", as
     });
   const paths = stubEndpoints(overCap, cliAnswer);
   assert.equal((await chat()).status, 200);
-  assert.deepEqual(paths, ["/provider/v1/chat/completions", "/alpha/generate"]);
+  assert.deepEqual(paths, ["/provider/v1/chat/completions", "/v1/generate"]);
 
   const keyPaths = stubEndpoints(overCap, cliAnswer);
   assert.equal((await validateCommandCodeProvider({ apiKey: "cc_test_key" })).valid, true);
-  assert.deepEqual(keyPaths, ["/provider/v1/chat/completions", "/alpha/generate"]);
+  assert.deepEqual(keyPaths, ["/provider/v1/chat/completions", "/v1/generate"]);
 });
 
 test("a 403 body that never ends does not hold the chat", { timeout: 30_000 }, async (t) => {
   const paths = stubEndpoints(await stalledRefusal(t), cliAnswer);
   assert.equal((await chat()).status, 200);
-  assert.deepEqual(paths, ["/provider/v1/chat/completions", "/alpha/generate"]);
+  assert.deepEqual(paths, ["/provider/v1/chat/completions", "/v1/generate"]);
 });
 
 test("a 403 body that never ends does not hold the key test", { timeout: 30_000 }, async (t) => {
@@ -181,13 +181,13 @@ test("a 403 body that never ends does not hold the key test", { timeout: 30_000 
     valid: false,
     error: "Invalid API key",
   });
-  assert.deepEqual(paths, ["/provider/v1/chat/completions", "/alpha/generate"]);
+  assert.deepEqual(paths, ["/provider/v1/chat/completions", "/v1/generate"]);
 });
 
 test("a 404 keeps the second attempt even when its text names the Go plan", async () => {
   const paths = stubEndpoints(() => new Response(NO_API_ACCESS, { status: 404 }), cliAnswer);
   assert.equal((await chat()).status, 200);
-  assert.deepEqual(paths, ["/provider/v1/chat/completions", "/alpha/generate"]);
+  assert.deepEqual(paths, ["/provider/v1/chat/completions", "/v1/generate"]);
 });
 
 test("key test names the Go plan when only the CLI endpoint refuses it", async () => {

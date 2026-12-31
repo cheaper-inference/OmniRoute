@@ -19,7 +19,7 @@ const HOUR_MS = 60 * 60 * 1000;
 // What each endpoint answers to a Go plan key.
 const REFUSALS: Record<string, string> = {
   [PROVIDER_ENDPOINT]: "Your Go plan doesn't include API access. Upgrade to Provider or higher.",
-  "/alpha/generate":
+  "/v1/generate":
     "This method is not allowed. The $1 Go plan can only be used in the Command Code harness: the Command Code CLI, the desktop app and the VS Code extension.",
 };
 

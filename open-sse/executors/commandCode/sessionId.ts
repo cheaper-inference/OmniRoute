@@ -1,5 +1,5 @@
 /**
- * Conversation-stable session identity for Command Code's `/alpha/generate` CLI endpoint.
+ * Conversation-stable session identity for Command Code's `/v1/generate` CLI endpoint.
  *
  * The upstream prompt cache is keyed on the session the client sends — the `x-session-id`
  * header plus the envelope `threadId`. The official CLI mints one v4 UUID per conversation and
