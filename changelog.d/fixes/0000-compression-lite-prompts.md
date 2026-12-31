@@ -1,1 +1,0 @@
-- Lite compression keeps system messages that share a prefix but give different instructions. Cutting a long tool result or shortening an old user message no longer splits an emoji in two.
