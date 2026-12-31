@@ -1,0 +1,1 @@
+- **fix(dashboard):** the webhook signature examples are now code you can copy and run in Node.js, Python and Bash, and they compare the full `sha256=` value OmniRoute sends in `X-Webhook-Signature` ([#25188](https://github.com/cheaper-inference/OmniRoute/pull/25188))

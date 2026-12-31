@@ -87,6 +87,7 @@ import { createBareSseErrorBuffer } from "./bareSseError.ts";
 import { createBareErrorGuard } from "./bareErrorGuard.ts";
 import { createStreamFailureAborter, clearIdleTimerOnError } from "./streamFailureBoundary.ts";
 import { buildStreamFailureSnapshot } from "./streamFailureSnapshot.ts";
+import { partialReplyBody } from "./streamPartialReply.ts";
 import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughFinish.ts";
 import { createPassthroughEof, mergeClaudePassthroughUsage } from "./streamPassthroughEof.ts";
 import { createReasoningStreamObserver } from "./responsesReasoningObservation.ts";
@@ -103,6 +104,7 @@ import {
   mergeNativeToolCalls,
   noteChoiceFinishes,
   summaryTextTailMarker,
+  toolCallsFromClaudeSummary,
   trackClaudeNativeToolCall,
   type StreamToolCall as ToolCall,
 } from "./streamSummaryHelpers.ts";
@@ -142,6 +144,7 @@ import { collectClaudeDelta, collectToolUseName, withToolUseNames } from "./stre
 import { createStreamTiming, registerStreamTiming, type StreamTiming } from "./streamTiming.ts";
 import { trackStreamPartialUsage } from "./streamPartialUsage.ts";
 import { buildUsageOnlyChunk } from "./usageOnlyChunk.ts";
+import { chunkProviderStamp } from "./chatChunkProvider.ts";
 import { createSSEOutputSink } from "./sseOutputSink.ts";
 import { normalizeArrayContentChunk } from "./arrayContentDelta.ts";
 import { createDeepSeekDsmlNormalizer } from "./deepseekDsmlStream.ts";
@@ -153,6 +156,7 @@ import {
 } from "./streamTerminalHelpers.ts";
 import { restoreResponsesToolNames } from "../translator/helpers/responsesToolNameRestore.ts";
 import { withBuyerCostMicro, type StreamCompletePayload } from "./streamCompletePayload.ts";
+import { createUpstreamTerminalObserver } from "./upstreamTerminalObserver.ts";
 import { readBuyerCostMicro, registerStreamBuyerCost } from "./buyerCostMicro.ts";
 
 function isLateOutputProbeEnabled(): boolean {
@@ -311,26 +315,6 @@ type TranslateState = ReturnType<typeof initState> & {
   /** openai-to-claude: finish chunk parked until a usage chunk arrives or the stream ends. */
   pendingClaudeFinishChoice?: unknown;
 };
-
-/** Calls of a Claude client summary, as chat tool calls: the exact calls the client received. */
-function toolCallsFromClaudeSummary(summary: unknown): ToolCall[] {
-  const content = asRecord(summary).content;
-  const calls: ToolCall[] = [];
-  for (const block of Array.isArray(content) ? content : []) {
-    const b = asRecord(block);
-    if (b.type !== "tool_use") continue;
-    calls.push({
-      id: typeof b.id === "string" ? b.id : null,
-      index: calls.length,
-      type: "function",
-      function: {
-        name: typeof b.name === "string" ? b.name : "",
-        arguments: typeof b.input === "string" ? b.input : JSON.stringify(b.input ?? {}),
-      },
-    });
-  }
-  return calls;
-}
 
 function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
@@ -1220,6 +1204,9 @@ export function createSSEStream(options: StreamOptions = {}) {
         }
       : null;
 
+  // CHAT_CHUNK_PROVIDER_FIELD: decided once per stream, so every chunk of one response agrees.
+  const withProvider = chunkProviderStamp(mode === STREAM_MODE.TRANSLATE, sourceFormat, provider);
+
   // Tracks whether any valuable chunk was forwarded; empty at flush => retryable 502 (#9268)
   let forwardedValuableChunk = false;
 
@@ -1255,6 +1242,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   const nativeClaudeUsage = createNativeClaudeUsageTracker(body);
   const nativeContent = createGeneratedContentTracker();
   const observedContentLength = () => nativeContent.getLength();
+  const upstreamTerminal = createUpstreamTerminalObserver();
   // Log metadata only: the payload (and so the client wire) is left as it was.
   const observeBuyerCostMicro = (payload: unknown) => {
     const reportedCost = readBuyerCostMicro(payload);
@@ -1264,6 +1252,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   const observeProviderPayload = (payload: unknown) => {
     reportedChatTotal = updateReportedChatTotal(payload, providerWireFormat, reportedChatTotal);
     timing.observeProviderOutput(payload);
+    upstreamTerminal.observe(payload, providerWireFormat);
     observeBuyerCostMicro(payload);
     nativeClaudeUsage.observe(payload);
     nativeContent.observe(payload);
@@ -1432,6 +1421,10 @@ export function createSSEStream(options: StreamOptions = {}) {
   const holdClaudeStop = guardClaude && clientExpectsClaudeStream;
   let lastTextEndedWithCr = false;
   const encoder = new TextEncoder();
+  const emitLine = (controller: TransformStreamDefaultController<Uint8Array>, output: string) => {
+    reqLogger?.appendConvertedChunk?.(output);
+    forward(controller, encoder.encode(output));
+  };
 
   // Idle timeout state — closes stream if provider stops sending data
   const streamIdleTimeoutMs = resolveStreamIdleTimeoutMs(provider);
@@ -1759,6 +1752,7 @@ export function createSSEStream(options: StreamOptions = {}) {
       updateClaudeEmptyResponseLifecycle(claudeEmptyResponseLifecycle, itemSanitized);
     }
 
+    itemSanitized = withProvider(itemSanitized);
     const output = formatSSE(itemSanitized, sourceFormat);
     collectToolUseName(clientToolUseNames, itemSanitized);
     clientPayloadCollector.push(itemSanitized);
@@ -3448,6 +3442,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 }
               },
               pushProviderPayload: observeProviderPayload,
+              noteProviderDone: upstreamTerminal.noteDone,
               pushClientPayload: (payload: unknown) => clientPayloadCollector.push(payload),
               sanitizeUsagePayload: tailEof.tap(usageGuard.sanitizePassthrough, noteTailPayload),
               setPassthroughResponsesId: (value: string) => {
@@ -3775,8 +3770,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 });
                 flushOutput = `data: ${JSON.stringify(syntheticChunk)}\n\n`;
               }
-              reqLogger?.appendConvertedChunk?.(flushOutput);
-              forward(controller, encoder.encode(flushOutput));
+              emitLine(controller, flushOutput);
               passthroughAccumulatedContent = appendBoundedText(
                 passthroughAccumulatedContent,
                 passthroughBufferedTextualToolCallContent
@@ -3792,8 +3786,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               passthroughAccumulatedContent = thinkFlush.content;
               totalContentLength += thinkFlush.addedLength;
               clientPayloadCollector.push(thinkFlush.syntheticChunk);
-              reqLogger?.appendConvertedChunk?.(thinkFlush.flushOutput);
-              forward(controller, encoder.encode(thinkFlush.flushOutput));
+              emitLine(controller, thinkFlush.flushOutput);
             }
 
             const sawEnd = passthroughSawTerminalEvent || passthroughSawFinishReason;
@@ -3827,9 +3820,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                   {},
                   passthroughHasToolCalls ? "tool_calls" : "stop"
                 );
-                const finishOutput = `data: ${JSON.stringify(syntheticFinishChunk)}\n\n`;
-                reqLogger?.appendConvertedChunk?.(finishOutput);
-                forward(controller, encoder.encode(finishOutput));
+                emitLine(controller, `data: ${JSON.stringify(syntheticFinishChunk)}\n\n`);
                 clientPayloadCollector.push(syntheticFinishChunk);
               }
               // #12151: upstream never reported usage — emit the estimate as a
@@ -3848,9 +3839,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                   model,
                   timing.withTps(filterUsageForFormat(usage, sourceFormat || FORMATS.OPENAI))
                 );
-                const usageOutput = `data: ${JSON.stringify(usageOnlyChunk)}\n\n`;
-                reqLogger?.appendConvertedChunk?.(usageOutput);
-                forward(controller, encoder.encode(usageOutput));
+                emitLine(controller, `data: ${JSON.stringify(usageOnlyChunk)}\n\n`);
                 clientPayloadCollector.push(usageOnlyChunk);
                 passthroughForwardedUsage = true;
               }
@@ -3858,9 +3847,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               doneSent = true;
               if (shouldEmitDoneTerminator) {
                 clientPayloadCollector.push({ done: true });
-                const doneOutput = "data: [DONE]\n\n";
-                reqLogger?.appendConvertedChunk?.(doneOutput);
-                forward(controller, encoder.encode(doneOutput));
+                emitLine(controller, "data: [DONE]\n\n");
               }
             }
             // Notify caller for call log persistence (include full response body with accumulated content)
@@ -3957,6 +3944,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 outcomeRecorded = true;
                 onComplete({
                   status: 200,
+                  upstreamTerminalObserved: upstreamTerminal.wasObserved(),
                   usage,
                   cacheEvidence: usage?.cache_evidence as StreamCompletePayload["cacheEvidence"],
                   responseBody,
@@ -4042,6 +4030,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               pushProviderPayload: (payload) => {
                 observeProviderPayload(payload);
               },
+              noteProviderDone: upstreamTerminal.noteDone,
               accumulateContent: (parsed) => {
                 // Snapshot-only: the base flush never mirrored reasoning aliases into the
                 // payload, and translating here must keep the client events unchanged.
@@ -4090,9 +4079,9 @@ export function createSSEStream(options: StreamOptions = {}) {
             const parsed = parseSSELine(buffer.trim());
             clovaEventNames?.tag(buffer.trim(), parsed);
             if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
-            if (
+            if (parsed && markUpstreamDone(parsed, state)) upstreamTerminal.noteDone();
+            else if (
               parsed &&
-              !markUpstreamDone(parsed, state) &&
               (targetFormat !== FORMATS.OPENAI_RESPONSES ||
                 !isDuplicateResponsesSequence(parsed.sequence_number)) &&
               !(shouldDropResponsesCommentary && dropCommentary(parsed)) &&
@@ -4261,6 +4250,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             const err = state.upstreamError;
             const publicErrorMessage = buildErrorBody(err.status, err.message).error.message;
             err.streamSnapshot ??= buildStreamFailureSnapshot(providerPayloadCollector);
+            Object.assign(err, { partialReply: partialReplyBody(state) });
             abortStreamFailure(controller, err, publicErrorMessage, {
               notifyComplete: true,
               preserveQueuedChunks: true,
@@ -4290,23 +4280,21 @@ export function createSSEStream(options: StreamOptions = {}) {
             // Upstream stayed silent on usage: send the estimate as the canonical
             // trailing usage-only chunk before [DONE], like the passthrough flush.
             if (!translateForwardedUsage && hasValidUsage(state?.usage)) {
-              const usageOnlyChunk = buildUsageOnlyChunk(
-                (state as unknown as Record<string, unknown>)?.chatId,
-                model,
-                timing.withTps(filterUsageForFormat(state.usage, sourceFormat))
+              const usageOnlyChunk = withProvider(
+                buildUsageOnlyChunk(
+                  (state as unknown as Record<string, unknown>)?.chatId,
+                  model,
+                  timing.withTps(filterUsageForFormat(state.usage, sourceFormat))
+                )
               );
-              const usageOutput = `data: ${JSON.stringify(usageOnlyChunk)}\n\n`;
-              reqLogger?.appendConvertedChunk?.(usageOutput);
-              forward(controller, encoder.encode(usageOutput));
+              emitLine(controller, `data: ${JSON.stringify(usageOnlyChunk)}\n\n`);
               clientPayloadCollector.push(usageOnlyChunk);
             }
             await emitFinalSseMetadata(controller, state?.usage as Record<string, unknown> | null);
             doneSent = true;
             if (shouldEmitDoneTerminator) {
               clientPayloadCollector.push({ done: true });
-              const doneOutput = "data: [DONE]\n\n";
-              reqLogger?.appendConvertedChunk?.(doneOutput);
-              forward(controller, encoder.encode(doneOutput));
+              emitLine(controller, "data: [DONE]\n\n");
             }
           }
 
@@ -4420,6 +4408,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               outcomeRecorded = true;
               onComplete({
                 status: 200,
+                upstreamTerminalObserved: upstreamTerminal.wasObserved(),
                 usage: accountingUsage,
                 cacheEvidence: state?.cacheEvidence,
                 responseBody,

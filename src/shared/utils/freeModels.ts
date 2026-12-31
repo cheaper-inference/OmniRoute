@@ -8,7 +8,11 @@ import {
   resolveProviderId,
 } from "@/shared/constants/providers";
 import { globToRegex } from "@/shared/utils/globPattern";
-import { hasPayloadFreeEvidence, hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
+import {
+  hasPayloadFreeEvidence,
+  hasPayloadPaidEvidence,
+  hasPayloadZeroPriceEvidence,
+} from "@/shared/utils/payloadFreeEvidence";
 import { AI_MODELS } from "@/shared/constants/models";
 
 /**
@@ -78,7 +82,8 @@ function isLiveEvidenceImportOnlyProvider(provider: string | undefined | null): 
 export function requiresLiveFreeEvidence(provider: string): boolean {
   return (
     (LIVE_EVIDENCE_ONLY_PROVIDERS as readonly string[]).includes(provider) ||
-    isLiveEvidenceImportOnlyProvider(provider)
+    isLiveEvidenceImportOnlyProvider(provider) ||
+    isPricedPayloadImportProvider(provider)
   );
 }
 
@@ -285,12 +290,30 @@ export function isCompatibleFreeImportProvider(provider: string | undefined | nu
   );
 }
 
+/**
+ * Providers whose live `/models` payload carries per-model price data (`pricing.input` /
+ * `pricing.output`). They have no documented free tier, so they are NOT in
+ * `PROVIDERS_WITH_FREE_MODELS` (no free-tier routing or auto-combo effect); only the
+ * "import only free models" option applies, judged by payload price evidence alone.
+ */
+const PRICED_PAYLOAD_IMPORT_PROVIDERS: ReadonlySet<string> = new Set(["vercel-ai-gateway"]);
+
+/** Whether the provider's own model list carries prices the free-only import can trust. */
+export function isPricedPayloadImportProvider(provider: string | undefined | null): boolean {
+  if (typeof provider !== "string") return false;
+  return (
+    PRICED_PAYLOAD_IMPORT_PROVIDERS.has(provider) ||
+    PRICED_PAYLOAD_IMPORT_PROVIDERS.has(resolveProviderId(provider))
+  );
+}
+
 /** Whether the "import only free models" connection option applies to this provider. */
 export function providerSupportsFreeOnlyImport(provider: string | undefined | null): boolean {
   return (
     providerHasFreeModels(provider) ||
     isCompatibleFreeImportProvider(provider) ||
-    isLiveEvidenceImportOnlyProvider(provider)
+    isLiveEvidenceImportOnlyProvider(provider) ||
+    isPricedPayloadImportProvider(provider)
   );
 }
 
@@ -314,6 +337,16 @@ export function isFreeForCompatibleImport(model: FreeModelCandidate): boolean {
 }
 
 /**
+ * Import-time free verdict for a priced-payload provider (e.g. Vercel AI Gateway): stricter
+ * than {@link isFreeForCompatibleImport}. Only numeric zero input AND output prices count;
+ * a `free` tag or `isFree` flag on an unpriced entry is not enough, and any paid signal vetoes.
+ */
+export function isFreeForPricedPayloadImport(model: FreeModelCandidate): boolean {
+  if (typeof model.tier === "string" && model.tier.trim().toLowerCase() === "paid") return false;
+  return hasPayloadZeroPriceEvidence(model) && !hasPayloadPaidEvidence(model);
+}
+
+/**
  * Decide which fetched models to import. When `importFreeOnly` is false the list
  * passes through unchanged. When true, only free models are kept. Compatible nodes are
  * judged by their payload evidence only; enabling their import option does not grant
@@ -327,10 +360,14 @@ export function selectModelsForImport<T extends FreeModelCandidate>(
   if (!importFreeOnly) {
     return { models: fetchedModels, freeFilterEmpty: false };
   }
-  const isFree =
-    isCompatibleFreeImportProvider(provider) || isLiveEvidenceImportOnlyProvider(provider)
-      ? isFreeForCompatibleImport
-      : (m: T) => isFreeModel(provider, m);
+  let isFree: (m: T) => boolean;
+  if (isCompatibleFreeImportProvider(provider) || isLiveEvidenceImportOnlyProvider(provider)) {
+    isFree = isFreeForCompatibleImport;
+  } else if (isPricedPayloadImportProvider(provider)) {
+    isFree = isFreeForPricedPayloadImport;
+  } else {
+    isFree = (m: T) => isFreeModel(provider, m);
+  }
   const models = fetchedModels.filter((m) => isFree(m));
   const freeFilterEmpty = fetchedModels.length > 0 && models.length === 0;
   return { models, freeFilterEmpty };

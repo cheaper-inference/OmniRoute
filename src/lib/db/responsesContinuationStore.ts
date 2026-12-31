@@ -32,6 +32,7 @@
  */
 
 import { isDeepStrictEqual } from "node:util";
+import { storedContinuationInput } from "@omniroute/open-sse/utils/responsesContinuationInput.ts";
 import { getDbInstance } from "./core";
 import { readCallArtifact } from "../usage/callLogArtifacts";
 import { isEncryptedReasoningOmissionMarker } from "../logPayloads";
@@ -116,11 +117,7 @@ function extractContinuationState(
   // system/user message, rejected by the upstream provider). effectiveInput
   // is captured AFTER reconstruction runs (chat.ts) and is what this function
   // must chain off so a multi-hop continuation stays accurate.
-  const input = Array.isArray(clientRawRequest?.effectiveInput)
-    ? clientRawRequest.effectiveInput
-    : isPlainRecord(clientRawRequest?.body)
-      ? clientRawRequest.body.input
-      : undefined;
+  const input = storedContinuationInput(clientRawRequest);
   // A streaming clientResponse is clientPayloadCollector.build()'s output, which
   // always nests the caller's summary under `.summary` (see
   // createStructuredSSECollector in streamPayloadCollector.ts) -- a non-streaming

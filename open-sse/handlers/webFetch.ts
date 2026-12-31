@@ -32,8 +32,10 @@ import { nimbleFetch } from "../executors/nimble-fetch.ts";
 import { anysearchFetch } from "../executors/anysearch-fetch.ts";
 import { parallelFetch } from "../executors/parallel-fetch.ts";
 import { deepseekFetch } from "../executors/deepseek-fetch.ts";
+import { contextdevFetch } from "../executors/contextdev-fetch.ts";
 import { keenableFetch } from "../executors/keenable-fetch.ts";
 import { aimlapiFetch } from "../executors/aimlapi-fetch.ts";
+import { olostepFetch } from "../executors/olostep-fetch.ts";
 import { outcrawlFetch } from "../executors/outcrawl-fetch.ts";
 import { fastcrwFetch } from "../executors/fastcrw-fetch.ts";
 import { epochalFetch } from "../executors/epochal-fetch.ts";
@@ -83,7 +85,7 @@ export interface WebFetchCredentials {
  * All repo consumers go through TypeScript, which is the threat model here.
  */
 export const EXPLICIT_ONLY_WEB_FETCH_PROVIDERS: ReadonlySet<WebFetchProviderId> =
-  new Set<WebFetchProviderId>(["context7", "aimlapi"]);
+  new Set<WebFetchProviderId>(["context7", "contextdev-search", "aimlapi"]);
 
 /**
  * Providers whose upstream serves a usable anonymous tier, so an explicit
@@ -92,7 +94,7 @@ export const EXPLICIT_ONLY_WEB_FETCH_PROVIDERS: ReadonlySet<WebFetchProviderId> 
  * Compile-time protection only (see the note above on ReadonlySet).
  */
 export const ANONYMOUS_CAPABLE_WEB_FETCH_PROVIDERS: ReadonlySet<WebFetchProviderId> =
-  new Set<WebFetchProviderId>(["context7", "keenable-search"]);
+  new Set<WebFetchProviderId>(["context7", "contextdev-search", "keenable-search"]);
 
 async function handleWebFetchWithProxy(
   req: WebFetchRequest,
@@ -210,6 +212,25 @@ async function handleWebFetch(
       case "keenable-search":
         // Keenable fetch is markdown-only; keenableFetch rejects other formats with 400.
         return await keenableFetch({
+          url: req.url,
+          format,
+          includeMetadata,
+          credentials,
+        });
+
+      case "contextdev-search":
+        return await contextdevFetch({
+          url: req.url,
+          format,
+          includeMetadata,
+          credentials,
+          depth: req.depth ?? 0,
+          waitForSelector: req.wait_for_selector,
+        });
+
+      case "olostep-search":
+        // Olostep Scrape returns markdown or html; olostepFetch rejects other formats with 400.
+        return await olostepFetch({
           url: req.url,
           format,
           includeMetadata,

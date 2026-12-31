@@ -1,0 +1,1 @@
+- **fix(usage):** Keep cache counters that a provider did not report out of the Cache Health verdict and write/read ratio, and say how many calls were left out ([#25059](https://github.com/cheaper-inference/OmniRoute/pull/25059), from [#22280](https://github.com/cheaper-inference/OmniRoute/pull/22280)) — thanks @KiaroSama

@@ -505,7 +505,7 @@
   },
   "open-sse/translator/request/claude-to-gemini.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
+      "count": 1
     }
   },
   "open-sse/translator/request/openai-to-claude.ts": {
@@ -1045,7 +1045,7 @@
   },
   "src/lib/db/apiKeys.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 2
     }
   },
   "src/lib/db/comboForecast.ts": {
@@ -1140,7 +1140,7 @@
   },
   "src/lib/guardrails/promptInjection.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/guardrails/visionBridgeHelpers.ts": {

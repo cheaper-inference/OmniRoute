@@ -84,3 +84,27 @@ test("anysearchFetch works keyless (anonymous tier) and maps envelope failures",
     globalThis.fetch = originalFetch;
   }
 });
+
+test("AnySearch accepts flat responses and distinguishes quota errors from invalid requests", async (t) => {
+  const request = {
+    url: "https://example.com",
+    format: "markdown" as const,
+    includeMetadata: true,
+    credentials: {},
+  };
+  const responses = [
+    { title: "Flat", content: "body", data: [] },
+    { code: 1, error_code: "quota_exceeded", message: "invalid" },
+    { code: 2, message: "invalid" },
+  ];
+  t.mock.method(globalThis, "fetch", async () => Response.json(responses.shift()));
+  const flat = await anysearchFetch(request);
+  assert.ok(flat.success);
+  assert.equal(flat.data.content, "body");
+  assert.equal(flat.data.metadata?.title, "Flat");
+  for (const status of [402, 422]) {
+    const result = await anysearchFetch(request);
+    assert.equal(result.success, false);
+    if (result.success === false) assert.equal(result.status, status);
+  }
+});

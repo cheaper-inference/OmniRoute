@@ -59,6 +59,7 @@ test("surface: evals module runtime exports", () => {
         "buildEvalTargetOptions",
         "getEvalTargetLabel",
         "normalizeEvalTarget",
+        "readEvalCaseReply",
         "runEvalSuiteAgainstTarget",
       ],
       builtinSuites: [

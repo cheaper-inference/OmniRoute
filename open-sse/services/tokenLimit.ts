@@ -6,6 +6,7 @@
  */
 import { REGISTRY } from "../config/providerRegistry.ts";
 import {
+  getCustomModelInputLimit,
   getModelContextLimit,
   type ModelCapabilityResolutionSnapshot,
 } from "./modelCapabilities.ts";
@@ -108,6 +109,23 @@ function resolveModelNameHintLimit(lowerModel: string): TokenLimitResolution | n
   return null;
 }
 
+/** Steps 3 to 5: the limits that do not come from the model's own data. */
+function resolveDefaultLimit(provider: string, model: string | null): TokenLimitResolution {
+  // 3. Check registry for provider default
+  const registryDefault = resolveRegistryDefaultLimit(provider, model);
+  if (registryDefault) return registryDefault;
+
+  // 4. Check if model name hints at a known limit
+  if (model) {
+    const hint = resolveModelNameHintLimit(model.toLowerCase());
+    if (hint) return hint;
+  }
+
+  // 5. Fallback to DEFAULT_LIMITS or default
+  if (DEFAULT_LIMITS[provider]) return { limit: DEFAULT_LIMITS[provider], specific: true };
+  return { limit: DEFAULT_LIMITS.default, specific: false };
+}
+
 /**
  * Same chain as getTokenLimit, but also reports whether the limit came from
  * a provider/model-specific source (env override, synced DB, registry,
@@ -129,17 +147,13 @@ export function resolveTokenLimit(
     if (dbLimit && dbLimit > 0) return { limit: dbLimit, specific: true };
   }
 
-  // 3. Check registry for provider default
-  const registryDefault = resolveRegistryDefaultLimit(provider, model);
-  if (registryDefault) return registryDefault;
-
-  // 4. Check if model name hints at a known limit
-  if (model) {
-    const hint = resolveModelNameHintLimit(model.toLowerCase());
-    if (hint) return hint;
-  }
-
-  // 5. Fallback to DEFAULT_LIMITS or default
-  if (DEFAULT_LIMITS[provider]) return { limit: DEFAULT_LIMITS[provider], specific: true };
-  return { limit: DEFAULT_LIMITS.default, specific: false };
+  const fallback = resolveDefaultLimit(provider, model);
+  const customInput = model ? getCustomModelInputLimit({ provider, model }, snapshot) : null;
+  if (customInput === null) return fallback;
+  // The input limit of a custom model raises a smaller default. Without a sourced window the
+  // total stays unknown, and the input gate enforces the custom number on its own.
+  const limit = Math.max(fallback.limit, customInput);
+  return fallback.specific
+    ? { limit, specific: true }
+    : { limit, specific: false, placeholder: true };
 }

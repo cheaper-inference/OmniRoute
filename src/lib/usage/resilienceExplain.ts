@@ -3,7 +3,10 @@ import pino from "pino";
 import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import { getProviderConnections } from "@/lib/db/providers";
 import { getCircuitBreaker } from "@/shared/utils/circuitBreaker";
-import { getModelLockoutInfo } from "@omniroute/open-sse/services/accountFallback.ts";
+import {
+  cooldownUntilMs,
+  getModelLockoutInfo,
+} from "@omniroute/open-sse/services/accountFallback.ts";
 import {
   createCodexAccountPool,
   inspectCodexAccount,
@@ -72,7 +75,7 @@ function normalizeStatus(value: unknown): string {
 
 function retryAfter(until: string | null | undefined, now: number): number | null {
   if (!until) return null;
-  const timestamp = new Date(until).getTime();
+  const timestamp = cooldownUntilMs(until);
   if (!Number.isFinite(timestamp)) return null;
   return Math.max(0, timestamp - now);
 }

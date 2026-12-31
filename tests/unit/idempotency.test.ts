@@ -58,6 +58,12 @@ describe("Idempotency Layer", () => {
       assert.deepEqual(result, { response, status: 200 });
     });
 
+    it("replaces the cached response and status together for the same key", () => {
+      saveIdempotency("replace", { pending: true }, 202);
+      saveIdempotency("replace", { pending: false }, 200);
+      assert.deepEqual(checkIdempotency("replace"), { response: { pending: false }, status: 200 });
+    });
+
     it("returns null after expiry", async () => {
       const response = { choices: [] };
       saveIdempotency("key-2", response, 200, 50); // 50ms window

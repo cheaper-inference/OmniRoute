@@ -28,9 +28,14 @@ import { HTTP_STATUS } from "../config/constants.ts";
 import { applyAntigravityClientProfileHeaders } from "../services/antigravityClientProfile.ts";
 import { getAntigravityEnvelopeUserAgent } from "../services/antigravityIdentity.ts";
 import { kieExecutor } from "../executors/kie.ts";
+import { resolveKieImageFields } from "./kieMedia/image.ts";
 import { mapImageSize } from "../translator/image/sizeMapper.ts";
 import { getCodexClientVersion, getCodexUserAgent } from "../config/codexClient.ts";
 import { isCodexFreePlan } from "../executors/codex/tools.ts";
+import {
+  parseCodexImageQuotaSnapshot,
+  type CodexImageQuotaSnapshot,
+} from "../services/codexImageQuotaTelemetry.ts";
 import { sleep } from "../utils/sleep.ts";
 import { clampPollIntervalMs, clampPollTimeoutMs } from "../utils/pollBounds.ts";
 import { clampPollBody } from "../utils/pollOptions.ts";
@@ -94,7 +99,9 @@ import { handleMuseImageGeneration } from "./imageGeneration/providers/museImage
 import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image.ts";
 import { handleGeminiAiImageGeneration } from "./imageGeneration/providers/geminiAiStudio.ts";
 import { handleBlackForestLabsImageGeneration } from "./imageGeneration/providers/blackForestLabs.ts";
+import { generatePixelRouter } from "./mediaGeneration/pixelrouter.ts";
 import { handleWavespeedImageGeneration } from "./imageGeneration/providers/wavespeed.ts";
+import { handleImagineArtImageGeneration } from "./imageGeneration/providers/imagineart.ts";
 import { handleQoderImageGeneration } from "./imageGeneration/providers/qoder.ts";
 import {
   fanOutSingleImageCalls,
@@ -113,6 +120,8 @@ import {
   nativeOpenAIEditCount,
 } from "./imageGeneration/openAIEditMultipart.ts";
 import { prepareImageGenerationOptions } from "./imageGeneration/generationOptions.ts";
+import { isMinimaxH3 } from "./imageGeneration/providers/minimaxH3Request.ts";
+import { requestMinimaxH3 } from "./imageGeneration/providers/minimaxH3.ts";
 import type { ImageEditControls } from "./imageGeneration/editControls.ts";
 import {
   extractImageInputs,
@@ -172,6 +181,8 @@ interface KieImageOptions {
     error: (scope: string, message: string) => void;
   } | null;
   signal?: AbortSignal | null;
+  /** Public route written to the call log; image edits share this handler. */
+  logPath?: string;
 }
 
 // KIE Market catalog ids are namespaced for OmniRoute's catalog
@@ -482,6 +493,20 @@ export async function handleImageGeneration({
     };
   }
 
+  // H3 accepts a native batch of up to ten images, including partial successes.
+  if (isMinimaxH3(provider, model)) {
+    return requestMinimaxH3({
+      provider,
+      model,
+      operation: "generations",
+      body,
+      credentials,
+      signal,
+    });
+  }
+  if (provider === "minimax-cn" || (provider === "minimax" && /^minimax-h3/i.test(model))) {
+    return { success: false, status: 400, error: "Unsupported MiniMax image model" };
+  }
   if (provider === "openrouter") {
     const routing = await applyOpenRouterRouting(body, "image");
     if ("error" in routing) return { success: false, ...routing };
@@ -721,8 +746,63 @@ export async function handleImageGeneration({
     });
   }
 
+  if (providerConfig.format === "pixelrouter-image") {
+    const startTime = Date.now();
+    const result = await generatePixelRouter({ type: "image", model, body, credentials, signal });
+    const record = { provider, model, startTime };
+    if ("error" in result) {
+      return {
+        ...saveImageErrorResult({
+          ...record,
+          status: result.status,
+          error: result.error,
+          metadataError: result.error,
+          retryable: false,
+        }),
+        ...(result.stopFallback && { stopFallback: true }),
+      };
+    }
+    // Keep the original deadline through base64 delivery. Downloads never get the API key.
+    try {
+      const images = await normalizeProviderImagePayload(
+        { url: result.url },
+        body,
+        log,
+        "url",
+        result.deliverySignal
+      );
+      result.deliverySignal.throwIfAborted();
+      if (images.length) {
+        return {
+          ...saveImageSuccessResult({ ...record, metadataOnly: true, images }),
+          costUsd: result.costUsd,
+        };
+      }
+    } catch {
+      // The receipt already confirms a completed job, even when delivery fails.
+    }
+    const status = signal?.aborted ? 499 : result.deliverySignal.aborted ? 504 : 502;
+    const error = "Pixel Router image unavailable. Check activity before retrying.";
+    return {
+      ...saveImageErrorResult({ ...record, status, error, metadataError: error, retryable: false }),
+      stopFallback: true,
+    };
+  }
+
   if (providerConfig.format === "wavespeed-image") {
     return handleWavespeedImageGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+    });
+  }
+
+  if (providerConfig.format === "imagineart-image") {
+    return handleImagineArtImageGeneration({
       model,
       provider,
       providerConfig,
@@ -866,6 +946,7 @@ export async function handleImageGeneration({
       credentials,
       log,
       signal,
+      logPath,
     });
   }
 
@@ -1067,8 +1148,10 @@ async function handleKieImageGeneration({
   credentials,
   log,
   signal,
+  logPath = "/v1/images/generations",
 }: KieImageOptions) {
   const startTime = Date.now();
+  const record = { provider, model, startTime, path: logPath };
   const token = credentials?.apiKey || credentials?.accessToken;
   const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 300000);
   const pollIntervalMs = clampPollIntervalMs(body.poll_interval_ms, 2500);
@@ -1077,10 +1160,8 @@ async function handleKieImageGeneration({
 
   if (!token) {
     return saveImageErrorResult({
-      provider,
-      model,
+      ...record,
       status: 401,
-      startTime,
       error: "KIE API key is required",
     });
   }
@@ -1091,7 +1172,10 @@ async function handleKieImageGeneration({
   const isFluxKontext = Boolean(modelEntry?.kieFluxKontextModel);
   const isMarket = !isFluxKontext && (modelEntry?.isMarket || model.includes("/"));
 
-  const { imageUrl } = extractImageInputs(body);
+  const media = await resolveKieImageFields({ model, body, token, signal });
+  if ("error" in media) {
+    return saveImageErrorResult({ ...record, status: media.status, error: media.error });
+  }
   let baseUrl = "";
   let payload: Record<string, unknown> = {};
 
@@ -1102,31 +1186,22 @@ async function handleKieImageGeneration({
       prompt,
       aspectRatio: mapImageSize(size),
       model: modelEntry.kieFluxKontextModel,
-      ...(imageUrl ? { inputImage: imageUrl } : {}),
+      ...media.fields,
     };
   } else if (isMarket) {
     // Unified Market API endpoint
     baseUrl = `${providerConfig.baseUrl.replace(/\/$/, "")}/api/v1/jobs/createTask`;
-    const input: Record<string, unknown> = {
-      prompt,
-      aspect_ratio: mapImageSize(size),
-    };
-    if (imageUrl) {
-      input.image_url = imageUrl;
-    }
     payload = {
       model: resolveKieMarketUpstreamModelId(model),
-      input,
+      input: { ...media.fields, prompt, aspect_ratio: mapImageSize(size) },
     };
   } else {
     // Legacy/Direct endpoint: the model id becomes a path segment, so only a registry model qualifies.
     const legacyUrl = kieLegacyImageEndpoint(modelEntry, providerConfig.baseUrl);
     if (!legacyUrl) {
       return saveImageErrorResult({
-        provider,
-        model,
+        ...record,
         status: 400,
-        startTime,
         error: "Unknown KIE image model",
       });
     }
@@ -1173,10 +1248,8 @@ async function handleKieImageGeneration({
         log.error("IMAGE", `KIE createTask failed: ${JSON.stringify(createData)}`);
       }
       return saveImageErrorResult({
-        provider,
-        model,
+        ...record,
         status: 502,
-        startTime,
         error: errorMessage,
         requestBody: payload,
       });
@@ -1210,21 +1283,19 @@ async function handleKieImageGeneration({
       const images = kieUrls.map((url: string) => ({ url, revised_prompt: prompt }));
 
       return saveImageSuccessResult({
-        provider,
-        model,
-        startTime,
+        ...record,
         requestBody: payload,
         responseBody: { images_count: images.length },
         images,
       });
     }
 
-    const record = isJsonObject(recordData) ? recordData : {};
-    const recordDataBody = isJsonObject(record.data) ? record.data : {};
+    const taskRecord = isJsonObject(recordData) ? recordData : {};
+    const recordDataBody = isJsonObject(taskRecord.data) ? taskRecord.data : {};
     const errorMessage =
       recordDataBody.errorMessage ||
       recordDataBody.failMsg ||
-      record.msg ||
+      taskRecord.msg ||
       "KIE image task failed";
 
     if (log) {
@@ -1232,19 +1303,15 @@ async function handleKieImageGeneration({
     }
 
     return saveImageErrorResult({
-      provider,
-      model,
+      ...record,
       status: 502,
-      startTime,
       error: String(errorMessage),
       requestBody: payload,
     });
   } catch (err: unknown) {
     return saveImageErrorResult({
-      provider,
-      model,
+      ...record,
       status: getKieErrorStatus(err, 502),
-      startTime,
       error: `Image provider error: ${getKieErrorMessage(err, "KIE image generation failed")}`,
     });
   }
@@ -2699,6 +2766,7 @@ async function handleCodexImageGeneration({
     | {
         ok: true;
         items: ReturnType<typeof extractImageGenerationCalls>;
+        quotaSnapshot: CodexImageQuotaSnapshot | null;
         toolUsage: ReturnType<typeof extractImageGenToolUsage>;
       };
   const fetchOneImage = async (): Promise<HostedImageOutcome> => {
@@ -2753,6 +2821,9 @@ async function handleCodexImageGeneration({
       };
     }
 
+    // Avoid falsely attributing one quota snapshot to several parallel image POSTs.
+    const quotaSnapshot =
+      requestedCount === 1 ? parseCodexImageQuotaSnapshot(response.headers, model) : null;
     const items = extractImageGenerationCalls(rawSSE);
     const toolUsage = extractImageGenToolUsage(rawSSE);
     if (items.length === 0) {
@@ -2772,7 +2843,7 @@ async function handleCodexImageGeneration({
       };
     }
 
-    return { ok: true as const, items, toolUsage };
+    return { ok: true as const, items, quotaSnapshot, toolUsage };
   };
 
   const imageResults = await Promise.all(
@@ -2783,10 +2854,12 @@ async function handleCodexImageGeneration({
   if (failure) return saveImageErrorResult(failure);
 
   const collected: Array<{ b64_json: string; revised_prompt?: string }> = [];
+  let responseQuota: CodexImageQuotaSnapshot | null = null;
   const usageTotals = { input_tokens: 0, output_tokens: 0 };
   let sawToolUsage = false;
   for (const imageResult of imageResults) {
     if (!imageResult.ok) continue;
+    if (requestedCount === 1) responseQuota = imageResult.quotaSnapshot;
     if (imageResult.toolUsage) {
       sawToolUsage = true;
       usageTotals.input_tokens += Number(imageResult.toolUsage.input_tokens) || 0;
@@ -2824,6 +2897,7 @@ async function handleCodexImageGeneration({
       ...(sawToolUsage ? { usage: usageTotals } : {}),
     },
     images: data,
+    telemetry: responseQuota ? { codexQuota: responseQuota } : null,
     path: logPath,
   });
 }
@@ -2849,7 +2923,11 @@ function selectHostedImageBatchFailure(
 }
 
 type CodexImageEditResult =
-  | { success: true; data: { created: number; data: Array<Record<string, unknown>> } }
+  | {
+      success: true;
+      data: { created: number; data: Array<Record<string, unknown>> };
+      telemetry?: { codexQuota?: CodexImageQuotaSnapshot };
+    }
   | {
       success: false;
       status: number;

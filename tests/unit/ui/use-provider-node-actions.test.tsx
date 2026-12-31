@@ -16,7 +16,7 @@ function response(ok: boolean, body: unknown): Response {
   } as Response;
 }
 
-describe("useProviderNodeActions.handleUpdateNode", () => {
+describe("useProviderNodeActions", () => {
   let root: Root | null = null;
   let container: HTMLDivElement | null = null;
   let captured: Hook | null = null;
@@ -62,6 +62,38 @@ describe("useProviderNodeActions.handleUpdateNode", () => {
     });
     return params;
   }
+
+  it("forwards a connection update and closes only its own modal after refresh", async () => {
+    const request = vi.fn(async () => Response.json({}));
+    vi.stubGlobal("fetch", request);
+    const setShowEditModal = vi.fn();
+    const params = await renderHook({
+      setShowEditModal,
+      selectedConnection: { id: "connection-2" },
+    });
+    const update = { name: "Updated", priority: 2, defaultModel: null };
+    await expect(captured!.handleUpdateConnection(update)).resolves.toBeNull();
+    expect(request).toHaveBeenCalledWith("/api/providers/connection-2", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(update),
+    });
+    expect(params.fetchConnections).toHaveBeenCalledBefore(setShowEditModal);
+    expect(params.setShowEditModal).toHaveBeenCalledWith(false);
+    expect(params.setShowEditNodeModal).not.toHaveBeenCalled();
+  });
+
+  it("keeps the connection form open and returns a nested server message on rejection", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ error: { message: "Invalid priority" } }, { status: 400 })
+    );
+    const params = await renderHook({ selectedConnection: { id: "connection-2" } });
+    await expect(captured!.handleUpdateConnection({ priority: 0 })).resolves.toBe(
+      "Invalid priority"
+    );
+    expect(params.fetchConnections).not.toHaveBeenCalled();
+    expect(params.setShowEditModal).not.toHaveBeenCalled();
+  });
 
   it("throws the server message and keeps the modal open when PUT fails", async () => {
     vi.stubGlobal(

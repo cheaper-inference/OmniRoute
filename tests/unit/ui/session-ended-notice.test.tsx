@@ -4,19 +4,31 @@
 // failed on its own. The shell now says it once. The guard's answer and the login state come from
 // the real pipeline and the real route, so a change in either one shows up here.
 import { useState } from "react";
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createManagementSessionToken } from "../../helpers/managementSession";
 import { type Handler, fill, mount, press, sessionEnded } from "../../helpers/refusedRequests";
 
-const { blank } = vi.hoisted(() => ({ blank: () => ({ default: () => null }) }));
-vi.unmock("next-intl");
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/dashboard",
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+const { blank, route } = vi.hoisted(() => ({
+  blank: () => ({ default: () => null }),
+  route: { path: "/dashboard", changed: () => {} },
 }));
+vi.unmock("next-intl");
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react");
+  const listeners = new Set<() => void>();
+  route.changed = () => listeners.forEach((listener) => listener());
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
+  return {
+    usePathname: () => useSyncExternalStore(subscribe, () => route.path),
+    useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+    useSearchParams: () => new URLSearchParams(),
+  };
+});
 vi.mock("@/shared/components/Sidebar", () => ({
   default: () => null,
   useSidebarSide: () => "left",
@@ -72,8 +84,38 @@ async function save(result: string) {
   await new Promise((done) => setTimeout(done, 20));
 }
 
+/** Follows a link inside the dashboard, which keeps the shell on the screen. */
+function goTo(path: string) {
+  act(() => {
+    window.history.replaceState(null, "", path);
+    route.path = path;
+    route.changed();
+  });
+}
+
+const timesAsked = () => requested.filter((url) => url === "/api/settings/require-login").length;
+
+/** Holds the next answer about the login state, which says what was true when it was asked. */
+function holdLoginState(authenticated: boolean): () => void {
+  let release = () => {};
+  const released = new Promise<void>((done) => (release = done));
+  readLoginState = async () => {
+    readLoginState = loginState.GET;
+    await released;
+    return Response.json({ authenticated, requireLogin: true, hasPassword: true });
+  };
+  return release;
+}
+
+/** Waits for every answer to arrive and to reach the screen. */
+async function settle() {
+  await vi.waitFor(() => expect(pending).toBe(0));
+  await act(() => new Promise((done) => setTimeout(done, 20)));
+}
+
 beforeEach(async () => {
   signedIn = false;
+  route.path = "/dashboard";
   answer = sessionEnded;
   readLoginState = loginState.GET;
   requested.length = 0;
@@ -204,6 +246,69 @@ it("says nothing in the first-run wizard, which opens without a session", async 
   window.history.replaceState(null, "", "/dashboard/onboarding");
   openDashboard();
   await save("Authentication required");
+
+  expect(screen.queryByText(NOTICE)).toBeNull();
+});
+
+it("says it when the session ends while an earlier refusal is still being checked", async () => {
+  const release = holdLoginState(true);
+  openDashboard();
+  press("Save");
+  await vi.waitFor(() => expect(timesAsked()).toBe(1));
+  press("Save");
+  await vi.waitFor(() =>
+    expect(requested.filter((url) => url.endsWith("/database"))).toHaveLength(2)
+  );
+  await new Promise((done) => setTimeout(done, 20));
+  release();
+  await settle();
+
+  screen.getByText(NOTICE);
+  expect(timesAsked()).toBe(2);
+});
+
+it("leaves the screen in the first-run wizard and waits for a new refusal after it", async () => {
+  openDashboard();
+  await save("Authentication required");
+  screen.getByText(NOTICE);
+
+  goTo("/dashboard/onboarding");
+  expect(screen.queryByText(NOTICE)).toBeNull();
+
+  // The wizard may have signed the person in, so the old answer does not come back.
+  goTo("/dashboard");
+  expect(screen.queryByText(NOTICE)).toBeNull();
+  await save("Authentication required");
+  screen.getByText(NOTICE);
+});
+
+it("does not come back with an answer from before the person signed in again", async () => {
+  openDashboard();
+  await save("Authentication required");
+  const release = holdLoginState(false);
+  press("Save");
+  await vi.waitFor(() => expect(timesAsked()).toBe(2));
+
+  signedIn = true;
+  fireEvent.focus(window);
+  await vi.waitFor(() => expect(screen.queryByText(NOTICE)).toBeNull());
+  release();
+  await settle();
+
+  expect(screen.queryByText(NOTICE)).toBeNull();
+});
+
+it("does not appear when the person signed in again before the first answer arrived", async () => {
+  const release = holdLoginState(false);
+  openDashboard();
+  press("Save");
+  await vi.waitFor(() => expect(timesAsked()).toBe(1));
+
+  signedIn = true;
+  fireEvent.focus(window);
+  await new Promise((done) => setTimeout(done, 50));
+  release();
+  await settle();
 
   expect(screen.queryByText(NOTICE)).toBeNull();
 });

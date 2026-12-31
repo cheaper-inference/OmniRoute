@@ -1,6 +1,7 @@
 import { rosebudProvider } from "./registry/rosebud/index.ts";
 import type { RegistryEntry } from "./shared.ts";
 import { unorouterProvider } from "./registry/unorouter/index.ts";
+import { crowllmProvider } from "./registry/crowllm/index.ts";
 
 import { aimlapiProvider } from "./registry/aimlapi/index.ts";
 import { byteplusProvider } from "./registry/byteplus/index.ts";
@@ -79,6 +80,7 @@ import { gonkaBrokerProvider } from "./registry/gonka-broker/index.ts";
 import { moarkProvider } from "./registry/moark/index.ts";
 import { munitoProvider } from "./registry/munito/index.ts";
 import { experientialLabsProvider } from "./registry/experiential-labs/index.ts";
+import { openKodoProvider } from "./registry/openkodo/index.ts";
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
 import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
 import { rewindProvider } from "./registry/rewind/index.ts";
@@ -249,6 +251,7 @@ import { arceeAiProvider } from "./registry/arcee-ai/index.ts";
 import { deepinfraProvider } from "./registry/deepinfra/index.ts";
 import { flexaiProvider } from "./registry/flexai/index.ts";
 import { fastrunProvider } from "./registry/fastrun/index.ts";
+import { flatkeyProvider } from "./registry/flatkey/index.ts";
 import { agyProvider } from "./registry/agy/index.ts";
 import { agnesProvider } from "./registry/agnes/index.ts";
 import { aihordeProvider } from "./registry/aihorde/index.ts";
@@ -377,6 +380,7 @@ import { greenptProvider } from "./registry/greenpt/index.ts";
 import { ainetcafeProvider } from "./registry/ainetcafe/index.ts";
 import { evrenProvider } from "./registry/evren/index.ts";
 import { cheapaimodelProvider } from "./registry/cheapaimodel/index.ts";
+import { hengpanProvider } from "./registry/hengpan/index.ts";
 import { obscurifyProvider } from "./registry/obscurify/index.ts";
 import { onomeoProvider } from "./registry/onomeo/index.ts";
 import { eurouterProvider } from "./registry/eurouter/index.ts";
@@ -423,6 +427,8 @@ import { inf_codeProvider } from "./registry/inf-code/index.ts";
 import { atlaraProvider } from "./registry/atlara/index.ts";
 import { nodecodeProvider } from "./registry/nodecode/index.ts";
 import { fluenceProvider } from "./registry/fluence/index.ts";
+import { hopscotchProvider } from "./registry/hopscotch/index.ts";
+import { scenepondProvider } from "./registry/scenepond/index.ts";
 import { paraloncloudProvider } from "./registry/paraloncloud/index.ts";
 import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
 import { trustedrouterProvider } from "./registry/trustedrouter/index.ts";
@@ -432,10 +438,12 @@ import { subqProvider } from "./registry/subq/index.ts";
 import { naceProvider } from "./registry/nace/index.ts";
 import { llmtrProvider } from "./registry/llmtr/index.ts";
 import { martllmProvider } from "./registry/martllm/index.ts";
+import { voightProvider } from "./registry/voight/index.ts";
 import { lunomiProvider } from "./registry/lunomi/index.ts";
 import { modapiProvider } from "./registry/modapi/index.ts";
 import { scaledownProvider } from "./registry/scaledown/index.ts";
 import { iteracomputeProvider } from "./registry/iteracompute/index.ts";
+import { sparkrayProvider } from "./registry/sparkray/index.ts";
 import { bf16Provider } from "./registry/bf16/index.ts";
 import { euJevProvider } from "./registry/eu-jev/index.ts";
 import { aisenseapiProvider } from "./registry/aisenseapi/index.ts";
@@ -443,6 +451,10 @@ import { cozeCnProvider } from "./registry/coze-cn/index.ts";
 import { fastgptCloudProvider } from "./registry/fastgpt-cloud/index.ts";
 import { akashmlProvider } from "./registry/akashml/index.ts";
 import { iaskProvider } from "./registry/iask/index.ts";
+import { sidehopProvider } from "./registry/sidehop/index.ts";
+import { ainestraProvider } from "./registry/ainestra/index.ts";
+import { popnowProvider } from "./registry/popnow/index.ts";
+import { nodehelixProvider } from "./registry/nodehelix/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
   aimlapi: aimlapiProvider,
@@ -589,6 +601,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   deepinfra: deepinfraProvider,
   flexai: flexaiProvider,
   fastrun: fastrunProvider,
+  flatkey: flatkeyProvider,
   agy: agyProvider,
   agnes: agnesProvider,
   "agnes-cn": agnes_cnProvider,
@@ -755,6 +768,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   moark: moarkProvider,
   munito: munitoProvider,
   "experiential-labs": experientialLabsProvider,
+  openkodo: openKodoProvider,
   crazyrouter: crazyrouterProvider,
   dreamprompting: dreampromptingProvider,
   rewind: rewindProvider,
@@ -808,6 +822,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "muse-code": muse_codeProvider,
   "zylo-api": zyloApiProvider,
   unorouter: unorouterProvider,
+  crowllm: crowllmProvider,
   "naga-ac": naga_acProvider,
   chatanywhere: chatanywhereProvider,
   poolside: poolsideProvider,
@@ -824,6 +839,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   ainetcafe: ainetcafeProvider,
   evren: evrenProvider,
   cheapaimodel: cheapaimodelProvider,
+  hengpan: hengpanProvider,
   obscurify: obscurifyProvider,
   onomeo: onomeoProvider,
   eurouter: eurouterProvider,
@@ -876,12 +892,14 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   nace: naceProvider,
   llmtr: llmtrProvider,
   martllm: martllmProvider,
+  voight: voightProvider,
   lunomi: lunomiProvider,
   modapi: modapiProvider,
   scaledown: scaledownProvider,
   iteracompute: iteracomputeProvider,
   nodecode: nodecodeProvider,
   fluence: fluenceProvider,
+  sparkray: sparkrayProvider,
   bf16: bf16Provider,
   atlara: atlaraProvider,
   "eu-jev": euJevProvider,
@@ -890,4 +908,10 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "fastgpt-cloud": fastgptCloudProvider,
   akashml: akashmlProvider,
   iask: iaskProvider,
+  hopscotch: hopscotchProvider,
+  scenepond: scenepondProvider,
+  sidehop: sidehopProvider,
+  ainestra: ainestraProvider,
+  popnow: popnowProvider,
+  nodehelix: nodehelixProvider,
 };

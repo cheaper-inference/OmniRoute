@@ -27,11 +27,13 @@ import {
   storedCacheWriteUsage,
 } from "@omniroute/open-sse/utils/cacheWriteUsage.ts";
 import { estimateApiEquivalentCacheWrite } from "./cacheWriteEstimate";
+import { readReasoningEffort } from "./reasoningEffort";
 import { failPendingCallLogDetail, publishPendingCallLogDetail } from "../db/callLogDetails";
 import { applyNodePrefix, resolveProviderDisplay } from "./callLogDisplay";
 export { applyNodePrefix, resolveProviderDisplay } from "./callLogDisplay";
 import { dashboardDetailIo, resolveCallLogDetail } from "./callLogDetailResolver";
 import { shouldPersistToDisk } from "./migrations";
+import { recordRequestMetrics } from "@/lib/metrics/prometheus";
 import { markRequestPersistedById, updateRequestTokensById } from "./usageHistory";
 import { getCallLogApiKeyContext } from "./callLogApiKeyContext";
 import { getCallLogRequestTypeContext } from "./callLogRequestTypeContext";
@@ -59,6 +61,7 @@ import {
   resolveUsageProvenance,
 } from "./callContentProvenance";
 import { isNoLog } from "../compliance/noLog";
+import { isCallLogContentOff } from "../db/callLogContentSwitch";
 import {
   parseStoredPayload,
   protectErrorPayloadForLogAsync,
@@ -453,12 +456,26 @@ function mapQuotaMetadata(row: CallLogSummaryRow) {
   };
 }
 
+function mapRequestSummary(value: string | null): unknown {
+  const summary = value ? parseStoredPayload(value) : null;
+  if (
+    !summary ||
+    typeof summary !== "object" ||
+    !Object.hasOwn(summary, "reasoningEffortAnswerObserved")
+  ) {
+    return summary;
+  }
+  const visible = { ...(summary as JsonRecord) };
+  delete visible.reasoningEffortAnswerObserved;
+  return Object.keys(visible).length > 0 ? visible : null;
+}
+
 function mapSummaryRow(row: CallLogSummaryRow) {
   const detailState = normalizeDetailState(row.detail_state);
   const provider = row.provider;
   const nodeName = row.provider_node_name ?? null;
   const nodePrefix = row.provider_node_prefix ?? null;
-  const requestSummary = row.request_summary ? parseStoredPayload(row.request_summary) : null;
+  const requestSummary = mapRequestSummary(row.request_summary);
   const upstreamHttp = parseUpstreamHttp(
     requestSummary && typeof requestSummary === "object"
       ? (requestSummary as Record<string, unknown>).upstreamHttp
@@ -625,7 +642,11 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   const connectionId = metadataOnly
     ? (entry.connectionId ?? contextConnectionId ?? null)
     : entry.connectionId || contextConnectionId || null;
-  const noLogEnabled = Boolean(entry.noLog) || (apiKeyId ? isNoLog(apiKeyId) : false);
+  // Metadata-only rows carry no content, so they skip the switch reads.
+  const noLogEnabled =
+    Boolean(entry.noLog) ||
+    (apiKeyId ? isNoLog(apiKeyId) : false) ||
+    (!metadataOnly && isCallLogContentOff({ ...entry, connectionId }));
 
   const responseStatus = Number(entry.status);
   const failedResponse = Number.isFinite(responseStatus) && responseStatus >= 400;
@@ -716,24 +737,15 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
       ? 1
       : null;
   const reasoningDurationMs = reasoningObservation.source === "encrypted" ? streamDurationMs : null;
-  const readEffortValue = (body: unknown): string | null => {
-    if (body === null || typeof body !== "object" || Array.isArray(body)) return null;
-    const record = body as Record<string, unknown>;
-    const direct = record.reasoning_effort;
-    if (typeof direct === "string" && direct.trim().length > 0) return direct;
-    const nested = record.reasoning;
-    if (nested !== null && typeof nested === "object" && !Array.isArray(nested)) {
-      const effort = (nested as Record<string, unknown>).effort;
-      if (typeof effort === "string" && effort.trim().length > 0) return effort;
-    }
-    return null;
-  };
-  const reasoningEffortRequested =
-    reasoningObservation.source === "encrypted"
-      ? readEffortValue(entry.clientRequestBody ?? entry.requestBody)
-      : null;
-  const reasoningEffortUpstream =
-    reasoningObservation.source === "encrypted" ? readEffortValue(entry.upstreamRequestBody) : null;
+  const expandedEffortLogging =
+    !metadataOnly && !noLogEnabled && process.env.OMNIROUTE_LOG_ALL_REASONING_EFFORT === "true";
+  const recordEffort = reasoningObservation.source === "encrypted" || expandedEffortLogging;
+  const reasoningEffortRequested = recordEffort
+    ? readReasoningEffort(entry.clientRequestBody ?? entry.requestBody, expandedEffortLogging)
+    : null;
+  const reasoningEffortUpstream = recordEffort
+    ? readReasoningEffort(entry.upstreamRequestBody, expandedEffortLogging)
+    : null;
   const errorType = toStoredErrorType(
     classifyCallLogError(entry.status, entry.error, entry.provider)
   );
@@ -871,10 +883,22 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
 
   const legacySummary = buildRequestSummary(logEntry.requestType, protectedRequestBody);
   const upstreamHttp = parseUpstreamHttp(entry.upstreamHttp);
+  const reasoningEffortAnswerObserved =
+    expandedEffortLogging &&
+    reasoningEncrypted !== 1 &&
+    reasoningEffortRequested?.toLowerCase() === "none" &&
+    isSuccess &&
+    !entry.error &&
+    (entry.upstreamTerminalObserved === true ||
+      (entry.upstreamTerminalObserved === undefined && entry.responseBody?._streamed !== true));
   const requestSummary = noLogEnabled
     ? null
-    : upstreamHttp
-      ? JSON.stringify({ ...(legacySummary ? JSON.parse(legacySummary) : {}), upstreamHttp })
+    : upstreamHttp || reasoningEffortAnswerObserved
+      ? JSON.stringify({
+          ...(legacySummary ? JSON.parse(legacySummary) : {}),
+          ...(upstreamHttp ? { upstreamHttp } : {}),
+          ...(reasoningEffortAnswerObserved ? { reasoningEffortAnswerObserved: true } : {}),
+        })
       : legacySummary;
   const detailExpected =
     !metadataOnly &&
@@ -1052,6 +1076,9 @@ function observeMediaCallLog(entry: { path?: string; status: number; requestType
 }
 
 export function saveCallLog(entry: any, metadataOnly = false): Promise<void> {
+  // Opt-in Prometheus metrics (OMNIROUTE_PROMETHEUS_METRICS): one observation per logged call,
+  // never for the extra upstream-attempt rows, whatever the disk setting is.
+  if (!metadataOnly) recordRequestMetrics(entry);
   // Usage is also needed by the live dashboard when disk history is disabled.
   if (!metadataOnly && entry?.tokens && typeof entry.tokens === "object") {
     updateRequestTokensById(entry.pendingRequestId ?? entry.id, {

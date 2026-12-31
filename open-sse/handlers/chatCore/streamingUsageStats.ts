@@ -75,9 +75,12 @@ function persistStreamingUsageRow(usage: object, ctx: RecordStreamingUsageStatsC
   });
 }
 
-function recordStreamingBillableTokens(
+export function recordStreamingBillableTokens(
   usage: object | null,
-  ctx: RecordStreamingUsageStatsContext
+  ctx: Pick<
+    RecordStreamingUsageStatsContext,
+    "apiKeyInfo" | "provider" | "model" | "streamStatus" | "startTime" | "billFailedModelUsage"
+  >
 ): void {
   if (!ctx.apiKeyInfo?.id) return;
   try {

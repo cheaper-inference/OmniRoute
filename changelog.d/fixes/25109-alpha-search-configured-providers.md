@@ -1,0 +1,1 @@
+- **fix(search):** Web search in Codex (`POST /v1/alpha/search`) now uses the SearXNG or the search provider you connected, in the order of the settings. Before, almost every setup went straight to DuckDuckGo. If your provider fails, DuckDuckGo still answers. ([#25109](https://github.com/cheaper-inference/OmniRoute/pull/25109)) — thanks @wucm667

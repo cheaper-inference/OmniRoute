@@ -6,10 +6,6 @@ import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
 const harness = await createChatPipelineHarness("cline-task-id-propagation");
 const { buildRequest, cleanup, handleChat, seedConnection } = harness;
 
-function plainHeaders(headers: HeadersInit | undefined): Record<string, string> {
-  return Object.fromEntries(new Headers(headers).entries());
-}
-
 function upstreamStream(text: string): Response {
   return new Response(
     [
@@ -32,10 +28,10 @@ test.after(async () => {
 
 test("full chat pipeline omits absent task ids and preserves inbound ids", async () => {
   await seedConnection("clinepass", { apiKey: "sk-clinepass-repro" });
-  const upstreamHeaders: Record<string, string>[] = [];
+  const upstreamHeaders: Headers[] = [];
 
-  globalThis.fetch = async (_url, init = {}) => {
-    upstreamHeaders.push(plainHeaders(init.headers));
+  globalThis.fetch = async (_url: RequestInfo | URL, init: RequestInit = {}) => {
+    upstreamHeaders.push(new Headers(init.headers));
     return upstreamStream("ok");
   };
 
@@ -59,9 +55,9 @@ test("full chat pipeline omits absent task ids and preserves inbound ids", async
   await send({ "X-Task-ID": "client-task-123" });
 
   assert.equal(upstreamHeaders.length, 3);
-  assert.equal(upstreamHeaders[0]["x-client-type"], "omniroute");
-  assert.equal(upstreamHeaders[1]["x-client-type"], "omniroute");
-  assert.ok(!("x-task-id" in upstreamHeaders[0]));
-  assert.ok(!("x-task-id" in upstreamHeaders[1]));
-  assert.equal(upstreamHeaders[2]["x-task-id"], "client-task-123");
+  assert.equal(upstreamHeaders[0].get("x-client-type"), "omniroute");
+  assert.equal(upstreamHeaders[1].get("x-client-type"), "omniroute");
+  assert.equal(upstreamHeaders[0].has("x-task-id"), false);
+  assert.equal(upstreamHeaders[1].has("x-task-id"), false);
+  assert.equal(upstreamHeaders[2].get("x-task-id"), "client-task-123");
 });

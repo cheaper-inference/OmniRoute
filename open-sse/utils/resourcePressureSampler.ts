@@ -281,7 +281,7 @@ export async function sampleResourceSignals(
   // even if this container is idle. Prefer this unit's cgroup PSI; fall back
   // to the host file only when the cgroup sample is missing or unparseable
   // (bare metal, cgroup v1, or a stub filesystem).
-  const hostPsi = await readText("/proc/pressure/memory").catch(() => null);
+  const hostPsi = await readText("/proc/pressure/memory").catch<null>(() => null);
   const psiWinner = firstParseablePsi(cgroupFiles.pressure, hostPsi);
   const parsedPsi = psiWinner ? parsePsi(psiWinner.text) : null;
 

@@ -1,8 +1,13 @@
 /** Public variants supplied in #15366's Cursor model catalog. */
-export const GROK_47_CONTEXTS = { "256k": 256_000, "500k": 500_000 } as const;
+const GROK_47_CONTEXT_IDS = ["256k", "500k"] as const;
+export type Grok47Context = (typeof GROK_47_CONTEXT_IDS)[number];
+
+export const GROK_47_CONTEXTS = {
+  "256k": 256_000,
+  "500k": 500_000,
+} as const satisfies Record<Grok47Context, number>;
 export const GROK_47_EFFORTS = ["low", "medium", "high", "xhigh"] as const;
 
-export type Grok47Context = keyof typeof GROK_47_CONTEXTS;
 export type Grok47Effort = (typeof GROK_47_EFFORTS)[number];
 
 export function cursorGrok47Variant(context: Grok47Context, effort: Grok47Effort, fast: boolean) {
@@ -15,11 +20,10 @@ export function cursorGrok47Variant(context: Grok47Context, effort: Grok47Effort
   };
 }
 
-export const CURSOR_GROK_47_MODELS = (Object.keys(GROK_47_CONTEXTS) as Grok47Context[]).flatMap(
-  (context) =>
-    GROK_47_EFFORTS.flatMap((effort) =>
-      [false, true].map((fast) => cursorGrok47Variant(context, effort, fast))
-    )
+export const CURSOR_GROK_47_MODELS = GROK_47_CONTEXT_IDS.flatMap((context) =>
+  GROK_47_EFFORTS.flatMap((effort) =>
+    [false, true].map((fast) => cursorGrok47Variant(context, effort, fast))
+  )
 );
 
 /** Synthetic context ids are decoded before exact live-id passthrough. */

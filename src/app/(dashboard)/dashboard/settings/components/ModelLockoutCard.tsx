@@ -87,6 +87,53 @@ function playNotifyChime(contextRef: { current: AudioContext | null }): void {
   }
 }
 
+function readLockoutSettings(
+  raw: Record<string, unknown> | undefined,
+  fallback: ModelLockoutSettings
+): ModelLockoutSettings {
+  return {
+    enabled: typeof raw?.enabled === "boolean" ? raw.enabled : fallback.enabled,
+    errorCodes: Array.isArray(raw?.errorCodes)
+      ? [...(raw.errorCodes as number[])].sort((a, b) => a - b)
+      : [...fallback.errorCodes].sort((a, b) => a - b),
+    baseCooldownMs:
+      typeof raw?.baseCooldownMs === "number" ? raw.baseCooldownMs : fallback.baseCooldownMs,
+    maxCooldownMs:
+      typeof raw?.maxCooldownMs === "number" ? raw.maxCooldownMs : fallback.maxCooldownMs,
+    maxBackoffSteps:
+      typeof raw?.maxBackoffSteps === "number" ? raw.maxBackoffSteps : fallback.maxBackoffSteps,
+    useExponentialBackoff:
+      typeof raw?.useExponentialBackoff === "boolean"
+        ? raw.useExponentialBackoff
+        : fallback.useExponentialBackoff,
+  };
+}
+
+function lockoutSaveMessage(
+  error: { issues?: unknown; details?: unknown; message?: string } | undefined,
+  status: number,
+  t: ReturnType<typeof useTranslations<"settings">>
+): string {
+  const issues = error?.issues ?? error?.details;
+  if (Array.isArray(issues) && issues.length > 0) {
+    const fieldLabels: Record<string, string> = {
+      "modelLockout.baseCooldownMs": t("modelLockoutBaseCooldown"),
+      "modelLockout.maxCooldownMs": t("modelLockoutMaxCooldown"),
+      "modelLockout.maxBackoffSteps": t("modelLockoutMaxBackoffSteps"),
+      "modelLockout.errorCodes": t("modelLockoutErrorCodes"),
+    };
+    const msg = issues
+      .map(
+        (d: { path?: (string | number)[]; message?: string }) =>
+          `${fieldLabels[String(d.path?.[0])] || String(d.path?.[0] || "")}: ${d.message}`
+      )
+      .filter(Boolean)
+      .join("\n");
+    if (msg) return msg;
+  }
+  return error?.message || `HTTP ${status}`;
+}
+
 export default function ModelLockoutCard() {
   const t = useTranslations("settings");
   const tc = useTranslations("common");
@@ -127,25 +174,7 @@ export default function ModelLockoutCard() {
         const raw = (json as Record<string, unknown>).modelLockout as
           Record<string, unknown> | undefined;
 
-        const parsed: ModelLockoutSettings = {
-          enabled: typeof raw?.enabled === "boolean" ? raw.enabled : DEFAULTS.enabled,
-          errorCodes: Array.isArray(raw?.errorCodes)
-            ? [...(raw.errorCodes as number[])].sort((a, b) => a - b)
-            : [...DEFAULTS.errorCodes].sort((a, b) => a - b),
-          baseCooldownMs:
-            typeof raw?.baseCooldownMs === "number" ? raw.baseCooldownMs : DEFAULTS.baseCooldownMs,
-          maxCooldownMs:
-            typeof raw?.maxCooldownMs === "number" ? raw.maxCooldownMs : DEFAULTS.maxCooldownMs,
-          maxBackoffSteps:
-            typeof raw?.maxBackoffSteps === "number"
-              ? raw.maxBackoffSteps
-              : DEFAULTS.maxBackoffSteps,
-          useExponentialBackoff:
-            typeof raw?.useExponentialBackoff === "boolean"
-              ? raw.useExponentialBackoff
-              : DEFAULTS.useExponentialBackoff,
-        };
-
+        const parsed = readLockoutSettings(raw, DEFAULTS);
         setData(parsed);
         setDraft(parsed);
         setErrorCodesInput("");
@@ -196,50 +225,12 @@ export default function ModelLockoutCard() {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => null);
-        const issues = err?.error?.issues ?? err?.error?.details;
-        if (Array.isArray(issues) && issues.length > 0) {
-          const fieldLabels: Record<string, string> = {
-            "modelLockout.baseCooldownMs": t("modelLockoutBaseCooldown"),
-            "modelLockout.maxCooldownMs": t("modelLockoutMaxCooldown"),
-            "modelLockout.maxBackoffSteps": t("modelLockoutMaxBackoffSteps"),
-            "modelLockout.errorCodes": t("modelLockoutErrorCodes"),
-          };
-          const msg = issues
-            .map(
-              (d: { path?: (string | number)[]; message?: string }) =>
-                `${fieldLabels[String(d.path?.[0])] || String(d.path?.[0] || "")}: ${d.message}`
-            )
-            .filter(Boolean)
-            .join("\n");
-          if (msg) throw new Error(msg);
-        }
-        throw new Error(err?.error?.message || `HTTP ${res.status}`);
+        throw new Error(lockoutSaveMessage(err?.error, res.status, t));
       }
       const json = await res.json();
       const raw = (json as Record<string, unknown>).modelLockout as
         Record<string, unknown> | undefined;
-      if (raw) {
-        setData({
-          enabled: typeof raw.enabled === "boolean" ? raw.enabled : saveDraft.enabled,
-          errorCodes: Array.isArray(raw.errorCodes)
-            ? [...(raw.errorCodes as number[])].sort((a, b) => a - b)
-            : [...saveDraft.errorCodes].sort((a, b) => a - b),
-          baseCooldownMs:
-            typeof raw.baseCooldownMs === "number" ? raw.baseCooldownMs : saveDraft.baseCooldownMs,
-          maxCooldownMs:
-            typeof raw.maxCooldownMs === "number" ? raw.maxCooldownMs : saveDraft.maxCooldownMs,
-          maxBackoffSteps:
-            typeof raw.maxBackoffSteps === "number"
-              ? raw.maxBackoffSteps
-              : saveDraft.maxBackoffSteps,
-          useExponentialBackoff:
-            typeof raw.useExponentialBackoff === "boolean"
-              ? raw.useExponentialBackoff
-              : saveDraft.useExponentialBackoff,
-        });
-      } else {
-        setData(saveDraft);
-      }
+      setData(raw ? readLockoutSettings(raw, saveDraft) : saveDraft);
       setErrorCodesInput("");
       notify.success(t("savedSuccessfully"));
     } catch (error) {

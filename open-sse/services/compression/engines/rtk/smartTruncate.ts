@@ -4,6 +4,11 @@ export interface SmartTruncateOptions {
   preserveHead?: number;
   preserveTail?: number;
   priorityPatterns?: RegExp[];
+  /**
+   * Shrink `preserveHead` / `preserveTail` until both fit `maxLines`. Off by default: a filter
+   * declares its own slices, and most of them ask for more than the halved "aggressive" budget.
+   */
+  fitSlicesToMaxLines?: boolean;
 }
 
 /**
@@ -53,8 +58,6 @@ function truncate(
     return { text, truncated: false, droppedLines: 0 };
   }
 
-  const preserveHead = Math.max(0, Math.floor(options.preserveHead ?? 20));
-  const preserveTail = Math.max(0, Math.floor(options.preserveTail ?? 20));
   // A priority pattern that matches most lines (e.g. shell-grep's summaryPatterns, which match
   // every grep line) would put the whole result in `selected` and report 0 dropped lines while
   // the char pass below actually cut the middle out. Same half-the-lines rule that pass uses.
@@ -66,6 +69,7 @@ function truncate(
   const sourceLineCount = lines.length;
   let droppedLines = 0;
   let result: string;
+  let requestedLineCount = 0;
 
   // Multi-file results are elided PER FILE. Truncating the concatenation as one blob keeps the
   // head and tail of the whole thing, which is the first file and the last file — every file in
@@ -89,12 +93,61 @@ function truncate(
     result = parts.map((part) => part.text).join("\n");
     droppedLines = parts.reduce((sum, part) => sum + part.droppedLines, 0);
   } else {
-    ({ result, droppedLines } = selectLines(lines, preserveHead, preserveTail, priorityPatterns));
+    ({ result, droppedLines, requestedLineCount } = selectWithinBudget(
+      lines,
+      options,
+      overLineLimit ? maxLines : 0,
+      priorityPatterns
+    ));
   }
   if (maxChars > 0 && result.length > maxChars) {
-    return truncateByChars(result, maxChars, priorityPatterns, sourceLineCount, droppedLines);
+    return truncateByChars(
+      result,
+      maxChars,
+      priorityPatterns,
+      sourceLineCount,
+      droppedLines,
+      requestedLineCount
+    );
   }
   return { text: result, truncated: true, droppedLines };
+}
+
+/**
+ * Share the line budget, marker line included, between the head and the tail in proportion to
+ * what the caller asked for. Each requested end keeps at least one line, so a budget of one or
+ * two lines still shows how the output starts and how it ends.
+ */
+function fitSlices(head: number, tail: number, maxLines: number): [number, number] {
+  const minHead = Math.min(head, 1);
+  const minTail = Math.min(tail, 1);
+  const budget = Math.max(minHead + minTail, maxLines - 1);
+  if (head + tail <= budget) return [head, tail];
+  const share = Math.floor((head / (head + tail)) * budget);
+  const fittedHead = Math.min(Math.max(share, minHead), budget - minTail);
+  return [fittedHead, budget - fittedHead];
+}
+
+/** `lineBudget` is 0 when the line limit did not bind: there is nothing to fit then. */
+function selectWithinBudget(
+  lines: string[],
+  options: SmartTruncateOptions,
+  lineBudget: number,
+  priorityPatterns: RegExp[]
+) {
+  const head = Math.max(0, Math.floor(options.preserveHead ?? 20));
+  const tail = Math.max(0, Math.floor(options.preserveTail ?? 20));
+  const fit = options.fitSlicesToMaxLines === true && lineBudget > 0;
+  const [fittedHead, fittedTail] = fit ? fitSlices(head, tail, lineBudget) : [head, tail];
+  const selection = selectLines(lines, fittedHead, fittedTail, priorityPatterns);
+  // The char pass ignores a pattern that matches more than half of the lines it receives. Smaller
+  // slices would turn a handful of diagnostics into that majority and drop them all, so that rule
+  // keeps counting against the slices the caller asked for.
+  const requested =
+    fittedHead === head && fittedTail === tail
+      ? selection
+      : selectLines(lines, head, tail, priorityPatterns);
+  return { ...selection, requestedLineCount: requested.lineCount };
 }
 
 function selectLines(
@@ -125,23 +178,29 @@ function selectLines(
     ...selected.slice(head.length),
   ].join("\n");
 
-  return { result, droppedLines };
+  return { result, droppedLines, lineCount: selected.length + 1 };
 }
 
-function rankPatterns(lines: string[], priorityPatterns: RegExp[]) {
+function rankPatterns(lines: string[], priorityPatterns: RegExp[], requestedLineCount: number) {
+  const lineCount = Math.max(lines.length, requestedLineCount);
   const ranked: Array<{ pattern: RegExp; hits: number }> = [];
   for (const pattern of priorityPatterns) {
     let hits = 0;
     for (const line of lines) if (pattern.test(line)) hits += 1;
-    if (hits > 0 && hits * 2 <= lines.length) ranked.push({ pattern, hits });
+    if (hits > 0 && hits * 2 <= lineCount) ranked.push({ pattern, hits });
   }
   ranked.sort((a, b) => a.hits - b.hits);
 
   return ranked;
 }
 
-function reservePriorityLines(lines: string[], priorityPatterns: RegExp[], budget: number) {
-  const ranked = rankPatterns(lines, priorityPatterns);
+function reservePriorityLines(
+  lines: string[],
+  priorityPatterns: RegExp[],
+  budget: number,
+  requestedLineCount: number
+) {
+  const ranked = rankPatterns(lines, priorityPatterns, requestedLineCount);
   const forcedCap = Math.floor(budget / 2);
   const seen = new Set<string>();
   const forced: string[] = [];
@@ -166,7 +225,8 @@ function truncateByChars(
   maxChars: number,
   priorityPatterns: RegExp[],
   sourceLineCount: number,
-  droppedLines: number
+  droppedLines: number,
+  requestedLineCount: number
 ) {
   const marker = "\n[rtk:truncated by chars]\n";
   const budget = Math.max(0, maxChars - marker.length);
@@ -185,7 +245,12 @@ function truncateByChars(
   // the budget with the first lines and still cut the markers further down.
   const lines = result.split(/\r?\n/);
 
-  const { forced, forcedLength } = reservePriorityLines(lines, priorityPatterns, budget);
+  const { forced, forcedLength } = reservePriorityLines(
+    lines,
+    priorityPatterns,
+    budget,
+    requestedLineCount
+  );
   const rest = Math.max(0, budget - forcedLength);
   const headChars = Math.ceil(rest * 0.55);
   const tailChars = Math.max(0, rest - headChars);

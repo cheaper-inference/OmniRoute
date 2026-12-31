@@ -76,8 +76,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "codebuddy-intl",
   "cbai",
   "openrouter",
-  // Muse Code subscription has no usage API; registered so the generic fetcher
-  // returns persisted subscription metadata instead of "not implemented".
+  // Muse Code reads live quota from the dev.meta.ai console when a cookie is
+  // configured; falls back to persisted subscription metadata otherwise.
   "muse-code",
   // LLM Gateway DevPass allowance (GET /v1/key → monthly + weekly premium)
   "llmgateway",
@@ -112,6 +112,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "volcengine-coding-plan",
   // Command Code credits + 5h/weekly windows (GET /alpha/billing/credits)
   "command-code",
+  // OpenKodo plan allowance + 5h/7d windows (GET /api/plugin/usage)
+  "openkodo",
   "conol-web",
   "cnl",
   "synthetic",
