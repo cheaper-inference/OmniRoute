@@ -12,6 +12,7 @@ import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_CONNECTION_STATUSES } 
 import { NOAUTH_PROVIDERS, OAUTH_PROVIDERS, APIKEY_PROVIDERS } from "@/shared/constants/providers";
 import { providerHasFreeModels } from "@/shared/utils/freeModels";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry";
+import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
 import { listModelIntelligence } from "./db/modelIntelligence";
 import { getProviderConnections } from "./db/providers";
 import { getProviderUsageSince, type ProviderUsageRow } from "./db/callLogStats";
@@ -397,7 +398,7 @@ function classifyConnection(conn: ConnectionState, now: number): ProviderHealthS
   const status = (conn.testStatus || "").trim().toLowerCase();
   if (TERMINAL_CONNECTION_STATUSES.has(status)) return "down";
   if (conn.rateLimitedUntil) {
-    const until = new Date(conn.rateLimitedUntil).getTime();
+    const until = cooldownUntilMs(conn.rateLimitedUntil);
     if (Number.isFinite(until) && until > now) return "degraded";
   }
   return "healthy";

@@ -19,6 +19,7 @@
  */
 import { logger } from "@omniroute/open-sse/utils/logger.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
 import { getProviderConnectionById } from "@/lib/db/providers";
 import {
   claimCodexWakeupRun,
@@ -160,7 +161,7 @@ function rejectConnection(connection: WakeupConnection | null): CodexWakeupPingR
 }
 
 function isCoolingDown(connection: WakeupConnection): boolean {
-  const untilMs = connection.rateLimitedUntil ? Date.parse(connection.rateLimitedUntil) : NaN;
+  const untilMs = cooldownUntilMs(connection.rateLimitedUntil);
   return Number.isFinite(untilMs) && untilMs > Date.now();
 }
 
