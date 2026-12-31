@@ -288,13 +288,22 @@ function getToolCallKey(acc: ChoiceAcc, toolCall: Record<string, unknown>) {
   return key;
 }
 
+const isPlaceholder = (args: unknown) =>
+  !!args && typeof args === "object" && Object.keys(args).length === 0;
+
 // Some relays send a complete object (#14786). Use the latest such value only
 // when there are no string fragments, so a placeholder {} cannot corrupt them.
 function bufferedToolArguments(current: string | object, incoming: unknown): string | object {
   if (typeof incoming === "string" && incoming)
     return appendToolCallArgumentDelta(current, incoming);
   if (typeof current === "string" && current) return current;
-  return incoming && typeof incoming === "object" ? incoming : current;
+  if (!incoming || typeof incoming !== "object") return current;
+  return current && isPlaceholder(incoming) ? current : incoming;
+}
+
+/** A cut stream may have lost the real arguments of a placeholder: leave them unfinished. */
+function toolArgumentsText(args: string | object, streamCut: boolean): string {
+  return streamCut && isPlaceholder(args) ? "" : appendToolCallArgumentDelta("", args);
 }
 
 function mergeToolCallFragment(existing: AccumulatedToolCall, tc) {
@@ -384,7 +393,7 @@ function buildChoice(acc: ChoiceAcc, index: number, hasDoneMarker: boolean) {
       function: {
         ...tc.function,
         name: tc.function?.name || "unknown",
-        arguments: appendToolCallArgumentDelta("", tc.function.arguments),
+        arguments: toolArgumentsText(tc.function.arguments, streamCut),
       },
     }));
   // #18460 follow-up — a cut stream must not present a half-written call as executable.
