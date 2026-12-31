@@ -3,13 +3,104 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b260",
+    "batchId": "b261",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b260-e0042cd98851",
-    "candidateSha": "e0042cd98851a82a5e0a55d0301ce47d72d9ebf4",
-    "baseSha": "205894c643941d86507f2199e27c4a001953c4ee",
-    "treeSha": "0511dcd82146b2bd03ee4f59fa6b4e46df63705c",
+    "candidateRef": "omni-queue/release-v3.8.57/b261-1f106a242043",
+    "candidateSha": "1f106a242043833f59d6d24660d56925129c5193",
+    "baseSha": "e0042cd98851a82a5e0a55d0301ce47d72d9ebf4",
+    "treeSha": "d5b49cbb03398a8d0537f051d5ee88f6a11510cc",
     "prs": [
+      {
+        "n": 25038,
+        "head": "0cec59e04a68c6076eee208d709e06b048d1b91c",
+        "title": "refactor: narrow header readers and nested goal commands",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:18:33Z"
+      },
+      {
+        "n": 25085,
+        "head": "28b7a067000a3812e4f7ca5bc353e1a3ee47bf06",
+        "title": "refactor: handle empty upscale factor lists before reading defaults",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:18:54Z"
+      },
+      {
+        "n": 25086,
+        "head": "d02a96f580ea4d02299f5e99b8def7c8e93716cd",
+        "title": "refactor: type the context sizes for Cursor Grok variants",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:19:14Z"
+      },
+      {
+        "n": 25088,
+        "head": "7cf99b4116023504090f49c86597ca2d90ffdf0e",
+        "title": "refactor: narrow first-byte timeout and cancellation errors",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:19:34Z"
+      },
+      {
+        "n": 24784,
+        "head": "a0d8cd66ddcdce85bf0cca2eba539144265800aa",
+        "title": "fix(command-code): a Claude model on the CLI fallback answers streams and Claude clients",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T02:36:08Z"
+      },
+      {
+        "n": 25078,
+        "head": "15c415e5fdffe0852b8370e088373652eda001f3",
+        "title": "fix(translator): compaction summaries reach OpenAI and Gemini targets",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T02:40:53Z"
+      },
+      {
+        "n": 24998,
+        "head": "3fa7030226d642ba876afc30384045d280407dd7",
+        "title": "fix(models): a model sync keeps the limits an OpenAI-style provider reports",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T02:43:38Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-31T02:46:37.655Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "26d9ccce81f8e266d867040e1b50c1f1c7324429",
+    "chainPrs": [
+      {
+        "n": 20330,
+        "head": "dd956cba0db2669faa8a3cef5ab85309348dd2d7",
+        "title": "feat(api): add no-log toggles at global, connection, and per-model levels",
+        "author": "adivekar-utexas",
+        "labeledAt": "2026-12-31T02:07:38Z"
+      },
+      {
+        "n": 24766,
+        "head": "b6c2234abc15a0312b8084585f5b8c9f8c8fd43a",
+        "title": "fix(db): release the MCP audit and Agent Bridge connections on a restore",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T02:08:04Z"
+      },
+      {
+        "n": 24616,
+        "head": "60b9fb562bf9bee4000bb12be85e4638c45d51b0",
+        "title": "fix(sse): avoid duplicating matched prefix on mid-chunk directive divergence",
+        "author": "xqnode",
+        "labeledAt": "2026-12-31T02:08:29Z"
+      },
+      {
+        "n": 25018,
+        "head": "9e8a7a0042012299a92d1b54b67a39479d5c2b40",
+        "title": "test: type native binary fixtures and check architecture mismatch before loading",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:13:56Z"
+      },
+      {
+        "n": 25019,
+        "head": "008b5162d73b411ec120555e1b896c29b01a0882",
+        "title": "test: validate manifest and lockfile entries in Playwright tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T02:14:18Z"
+      },
       {
         "n": 25020,
         "head": "d407e762ab149d9b7b6f47a597f4c3a87c1f8970",
@@ -94,52 +185,16 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-31T02:18:10Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T02:39:15.123Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "26d9ccce81f8e266d867040e1b50c1f1c7324429",
-    "chainPrs": [
-      {
-        "n": 20330,
-        "head": "dd956cba0db2669faa8a3cef5ab85309348dd2d7",
-        "title": "feat(api): add no-log toggles at global, connection, and per-model levels",
-        "author": "adivekar-utexas",
-        "labeledAt": "2026-12-31T02:07:38Z"
-      },
-      {
-        "n": 24766,
-        "head": "b6c2234abc15a0312b8084585f5b8c9f8c8fd43a",
-        "title": "fix(db): release the MCP audit and Agent Bridge connections on a restore",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T02:08:04Z"
-      },
-      {
-        "n": 24616,
-        "head": "60b9fb562bf9bee4000bb12be85e4638c45d51b0",
-        "title": "fix(sse): avoid duplicating matched prefix on mid-chunk directive divergence",
-        "author": "xqnode",
-        "labeledAt": "2026-12-31T02:08:29Z"
-      },
-      {
-        "n": 25018,
-        "head": "9e8a7a0042012299a92d1b54b67a39479d5c2b40",
-        "title": "test: type native binary fixtures and check architecture mismatch before loading",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T02:13:56Z"
-      },
-      {
-        "n": 25019,
-        "head": "008b5162d73b411ec120555e1b896c29b01a0882",
-        "title": "test: validate manifest and lockfile entries in Playwright tests",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T02:14:18Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "e0042cd98851a82a5e0a55d0301ce47d72d9ebf4",
+      "ref": "omni-queue/release-v3.8.57/b260-e0042cd98851",
+      "status": "green",
+      "startedAt": "2026-12-31T02:39:15.123Z",
+      "signatures": []
+    },
     {
       "baseSha": "205894c643941d86507f2199e27c4a001953c4ee",
       "ref": "omni-queue/release-v3.8.57/b259-205894c64394",
@@ -202,92 +257,21 @@
       "status": "green",
       "startedAt": "2026-12-30T21:18:59.813Z",
       "signatures": []
-    },
-    {
-      "baseSha": "dd99c9306d168fba08ac7a0a15d703ee49d06e61",
-      "ref": "omni-queue/release-v3.8.57/b250-dd99c9306d16",
-      "status": "green",
-      "startedAt": "2026-12-30T21:07:46.450Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 261,
-    "ciRuns": 264,
-    "landedPrs": 1103,
-    "landedBatches": 223,
+    "batchSeq": 262,
+    "ciRuns": 265,
+    "landedPrs": 1115,
+    "landedBatches": 224,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T22:08:56.185Z",
-      "type": "checks-green",
-      "batchId": "b211",
-      "prs": [
-        24717,
-        24718,
-        24719,
-        24720,
-        24732,
-        24733,
-        24734,
-        24735,
-        24736,
-        24737,
-        24738,
-        24740
-      ],
-      "sha": "cbbc450ded22ccfa762631841afd35c2371a1ee3",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52624351257"
-    },
-    {
-      "at": "2026-12-29T22:09:44.812Z",
-      "type": "land-blessed",
-      "batchId": "b211",
-      "prs": [
-        24717,
-        24718,
-        24719,
-        24720,
-        24732,
-        24733,
-        24734,
-        24735,
-        24736,
-        24737,
-        24738,
-        24740
-      ],
-      "sha": "cbbc450ded22ccfa762631841afd35c2371a1ee3",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52624351257"
-    },
-    {
-      "at": "2026-12-29T22:09:48.014Z",
-      "type": "landed",
-      "batchId": "b211",
-      "prs": [
-        24717,
-        24718,
-        24719,
-        24720,
-        24732,
-        24733,
-        24734,
-        24735,
-        24736,
-        24737,
-        24738,
-        24740
-      ],
-      "sha": "cbbc450ded22ccfa762631841afd35c2371a1ee3",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52624351257"
-    },
     {
       "at": "2026-12-29T22:10:58.301Z",
       "type": "batch-started",
@@ -3509,68 +3493,184 @@
       ],
       "sha": "e0042cd98851a82a5e0a55d0301ce47d72d9ebf4",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52891542002"
+    },
+    {
+      "at": "2026-12-31T03:09:36.915Z",
+      "type": "land-blessed",
+      "batchId": "b260",
+      "prs": [
+        25020,
+        25022,
+        25028,
+        25010,
+        25012,
+        25013,
+        25015,
+        25027,
+        25030,
+        25035,
+        25036,
+        25037
+      ],
+      "sha": "e0042cd98851a82a5e0a55d0301ce47d72d9ebf4",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52891542002"
+    },
+    {
+      "at": "2026-12-31T03:09:40.768Z",
+      "type": "landed",
+      "batchId": "b260",
+      "prs": [
+        25020,
+        25022,
+        25028,
+        25010,
+        25012,
+        25013,
+        25015,
+        25027,
+        25030,
+        25035,
+        25036,
+        25037
+      ],
+      "sha": "e0042cd98851a82a5e0a55d0301ce47d72d9ebf4",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52891542002"
+    },
+    {
+      "at": "2026-12-31T03:11:28.769Z",
+      "type": "batch-started",
+      "batchId": "b262",
+      "prs": [
+        24957,
+        24763,
+        24770,
+        23360,
+        24968,
+        25089,
+        24752,
+        25113,
+        25087,
+        23930,
+        23762,
+        24095
+      ],
+      "sha": "4f507acad0813379708f8d457607167991918452",
+      "detail": "12 PR(s) on 1f106a242043; window 12; stacked on b261, compared with 26d9ccce81f8",
+      "labeledAt": {
+        "23360": "2026-12-31T02:57:15Z",
+        "23762": "2026-12-31T03:05:55Z",
+        "23930": "2026-12-31T03:05:16Z",
+        "24095": "2026-12-31T03:08:38Z",
+        "24752": "2026-12-31T03:01:59Z",
+        "24763": "2026-12-31T02:51:48Z",
+        "24770": "2026-12-31T02:54:30Z",
+        "24957": "2026-12-31T02:47:32Z",
+        "24968": "2026-12-31T02:58:04Z",
+        "25087": "2026-12-31T03:03:10Z",
+        "25089": "2026-12-31T03:00:14Z",
+        "25113": "2026-12-31T03:02:28Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52891542002"
     }
   ],
-  "updatedAt": "2026-12-31T03:09:34.608Z",
+  "updatedAt": "2026-12-31T03:11:30.318Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-31T02:45:42.886Z",
+  "lastFullReadAt": "2026-12-31T03:10:13.127Z",
   "stack": [
     {
-      "batchId": "b261",
-      "candidateRef": "omni-queue/release-v3.8.57/b261-1f106a242043",
-      "candidateSha": "1f106a242043833f59d6d24660d56925129c5193",
-      "baseSha": "e0042cd98851a82a5e0a55d0301ce47d72d9ebf4",
+      "batchId": "b262",
+      "candidateRef": "omni-queue/release-v3.8.57/b262-4f507acad081",
+      "candidateSha": "4f507acad0813379708f8d457607167991918452",
+      "baseSha": "1f106a242043833f59d6d24660d56925129c5193",
       "compareSha": "26d9ccce81f8e266d867040e1b50c1f1c7324429",
-      "treeSha": "d5b49cbb03398a8d0537f051d5ee88f6a11510cc",
+      "treeSha": "c2f7cc8891a4a38c8b31f6e968aac7f1e507e22e",
       "prs": [
         {
-          "n": 25038,
-          "head": "0cec59e04a68c6076eee208d709e06b048d1b91c",
-          "title": "refactor: narrow header readers and nested goal commands",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T02:18:33Z"
-        },
-        {
-          "n": 25085,
-          "head": "28b7a067000a3812e4f7ca5bc353e1a3ee47bf06",
-          "title": "refactor: handle empty upscale factor lists before reading defaults",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T02:18:54Z"
-        },
-        {
-          "n": 25086,
-          "head": "d02a96f580ea4d02299f5e99b8def7c8e93716cd",
-          "title": "refactor: type the context sizes for Cursor Grok variants",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T02:19:14Z"
-        },
-        {
-          "n": 25088,
-          "head": "7cf99b4116023504090f49c86597ca2d90ffdf0e",
-          "title": "refactor: narrow first-byte timeout and cancellation errors",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T02:19:34Z"
-        },
-        {
-          "n": 24784,
-          "head": "a0d8cd66ddcdce85bf0cca2eba539144265800aa",
-          "title": "fix(command-code): a Claude model on the CLI fallback answers streams and Claude clients",
+          "n": 24957,
+          "head": "a10eaa4142935ef7090b715d1ed38f6bc4414d52",
+          "title": "fix(minimax): a spent plan window is not asked again and again",
           "author": "serenity-X",
-          "labeledAt": "2026-12-31T02:36:08Z"
+          "labeledAt": "2026-12-31T02:47:32Z"
         },
         {
-          "n": 25078,
-          "head": "15c415e5fdffe0852b8370e088373652eda001f3",
-          "title": "fix(translator): compaction summaries reach OpenAI and Gemini targets",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T02:40:53Z"
+          "n": 24763,
+          "head": "59ad6032c05f5a4de7df8f68b1c27b837b89cb74",
+          "title": "fix(db): wait for the log export and the cleanup snapshot before a restore",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T02:51:48Z"
         },
         {
-          "n": 24998,
-          "head": "3fa7030226d642ba876afc30384045d280407dd7",
-          "title": "fix(models): a model sync keeps the limits an OpenAI-style provider reports",
+          "n": 24770,
+          "head": "3ec2ddbe7add30637981df7ccc77b918f4641f35",
+          "title": "fix(sse): try another ChatGPT account when the plan limit opens the stream",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T02:54:30Z"
+        },
+        {
+          "n": 23360,
+          "head": "dc21060083c6f61060cd18fc430a6a3156f0c986",
+          "title": "feat(combos): support concurrency spillover across ordered strategies",
+          "author": "insoln",
+          "labeledAt": "2026-12-31T02:57:15Z"
+        },
+        {
+          "n": 24968,
+          "head": "b09cbe925634ba3152dc41064bf11f50f10eea81",
+          "title": "fix(compression): fit RTK head/tail slices to the line budget",
+          "author": "xyvara",
+          "labeledAt": "2026-12-31T02:58:04Z"
+        },
+        {
+          "n": 25089,
+          "head": "13e37e022af9e06bb8b61036866ec6cac6900eb9",
+          "title": "feat(routing): add offline TypeSafe shadow recommendations",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T03:00:14Z"
+        },
+        {
+          "n": 24752,
+          "head": "86929b5b9e40682ccc857f3f0f8618a00fbed681",
+          "title": "fix(routing): score candidates within the remembered LKGP provider",
+          "author": "wucm667",
+          "labeledAt": "2026-12-31T03:01:59Z"
+        },
+        {
+          "n": 25113,
+          "head": "a749033d6644868e4778be4f25847a2a97fd3ef1",
+          "title": "fix(codex): keep context_length_exceeded on the WebSocket transport",
           "author": "serenity-X",
-          "labeledAt": "2026-12-31T02:43:38Z"
+          "labeledAt": "2026-12-31T03:02:28Z"
+        },
+        {
+          "n": 25087,
+          "head": "b9f721053a2efcfaccc986f05b4f9d494ed80507",
+          "title": "fix(streaming): an image-only answer is not treated as empty",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T03:03:10Z"
+        },
+        {
+          "n": 23930,
+          "head": "3e9ffae1c94ca67a08f007a84d790e306989f68c",
+          "title": "fix(sse): keep max_tokens 0 on non-streaming Claude Messages requests",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T03:05:16Z"
+        },
+        {
+          "n": 23762,
+          "head": "f99eaad3d05c21c27ff4b3b40f3129f1a00a89ac",
+          "title": "fix(dashboard): show the liveness verdict instead of crashing when health detail needs a session",
+          "author": "krzemienski",
+          "labeledAt": "2026-12-31T03:05:55Z"
+        },
+        {
+          "n": 24095,
+          "head": "a254448f5544639f802e9aaa1a7aa9844423e669",
+          "title": "feat(routing): allow Jev strategy on search and web-fetch routes",
+          "author": "IatomicreactorI",
+          "labeledAt": "2026-12-31T03:08:38Z"
         }
       ],
       "chainPrs": [
@@ -3692,14 +3792,59 @@
           "title": "refactor: type the reasoning tag parser state and nullable deltas",
           "author": "JxnLexn",
           "labeledAt": "2026-12-31T02:18:10Z"
+        },
+        {
+          "n": 25038,
+          "head": "0cec59e04a68c6076eee208d709e06b048d1b91c",
+          "title": "refactor: narrow header readers and nested goal commands",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T02:18:33Z"
+        },
+        {
+          "n": 25085,
+          "head": "28b7a067000a3812e4f7ca5bc353e1a3ee47bf06",
+          "title": "refactor: handle empty upscale factor lists before reading defaults",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T02:18:54Z"
+        },
+        {
+          "n": 25086,
+          "head": "d02a96f580ea4d02299f5e99b8def7c8e93716cd",
+          "title": "refactor: type the context sizes for Cursor Grok variants",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T02:19:14Z"
+        },
+        {
+          "n": 25088,
+          "head": "7cf99b4116023504090f49c86597ca2d90ffdf0e",
+          "title": "refactor: narrow first-byte timeout and cancellation errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T02:19:34Z"
+        },
+        {
+          "n": 24784,
+          "head": "a0d8cd66ddcdce85bf0cca2eba539144265800aa",
+          "title": "fix(command-code): a Claude model on the CLI fallback answers streams and Claude clients",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T02:36:08Z"
+        },
+        {
+          "n": 25078,
+          "head": "15c415e5fdffe0852b8370e088373652eda001f3",
+          "title": "fix(translator): compaction summaries reach OpenAI and Gemini targets",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T02:40:53Z"
+        },
+        {
+          "n": 24998,
+          "head": "3fa7030226d642ba876afc30384045d280407dd7",
+          "title": "fix(models): a model sync keeps the limits an OpenAI-style provider reports",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T02:43:38Z"
         }
       ],
-      "startedAt": "2026-12-31T02:46:37.655Z",
+      "startedAt": "2026-12-31T03:11:19.202Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T03:09:34.607Z"
-  }
+  ]
 }
