@@ -25,6 +25,7 @@ import {
   buildServiceCatalog,
   filterServices,
   type ServiceCatalog,
+  type ServiceRow,
 } from "../../providerServiceCatalog";
 import ServiceModelGroups from "./ServiceModelGroups";
 import { isModelFreeForProviderPage } from "../providerModelFreeFilter";
@@ -177,10 +178,13 @@ function getCatalogChatModels(
   const chatModels = models.filter(services.isChat);
   if (syncedCatalogAuthoritative || !allowModelImport) return chatModels;
 
-  // Keep local metadata for imported models and add only missing published variants.
+  // Keep local metadata for imported models and add only missing published models. A published
+  // reasoning level of a listed model is not one more model to list or to test.
   const known = new Set(models.map((model) => model.id));
+  const withoutLevels = visibleCodexModels([...models, ...services.chat], true);
+  const listed = new Set(withoutLevels.map((model) => model.id));
   for (const model of services.chat) {
-    if (known.has(model.id)) continue;
+    if (known.has(model.id) || !listed.has(model.id)) continue;
     known.add(model.id);
     chatModels.push({ id: model.id, name: model.name, source: "system" });
   }
@@ -676,6 +680,81 @@ export default function ProviderModelsSection({
     .filter((m) => !m.isHidden)
     .map((m) => ({ modelId: m.id, fullModel: `${providerDisplayAlias}/${m.id}` }));
 
+  const renderModel = (
+    model: (typeof modelsWithVisibility)[number],
+    onToggleHidden?: (modelId: string, hidden: boolean) => Promise<void>
+  ) => (
+    <ModelRow
+      key={model.id}
+      model={{
+        ...model,
+        noLog: resolveModelNoLogOverride(model.id, customModelMap, compatOverrideMap),
+      }}
+      endpointInfo={(() => {
+        const discovered = syncedAvailableModels.find((row) => row.id === model.id);
+        const operator = modelMeta.customModels.find((row) => row.id === model.id);
+        // Endpoint metadata and its provenance travel together: taking them
+        // from different rows reports a discovered list under a registry
+        // row's (absent) provenance, which is how a declared Mistral card
+        // still rendered as "Assumed". The operator row wins outright; then
+        // the discovered row; the registry row only when it declares a list.
+        const endpointSource = operator?.supportedEndpoints?.length
+          ? operator
+          : discovered?.supportedEndpoints?.length
+            ? discovered
+            : model.supportedEndpoints?.length
+              ? model
+              : undefined;
+        return {
+          supportedEndpoints: endpointSource?.supportedEndpoints,
+          endpointCapabilitySource: endpointSource?.endpointCapabilitySource,
+          discoveredEndpoints: discovered?.supportedEndpoints,
+          resettable: Boolean(discovered && operator?.endpointCapabilitySource === "operator"),
+          onChanged: fetchProviderModelMeta,
+          adapterStatuses: modelMeta.endpointAdapters ?? {},
+        };
+      })()}
+      fullModel={`${providerDisplayAlias}/${model.id}`}
+      provider={providerId}
+      alias={aliasByModelId[model.id]}
+      combos={comboUsage?.[model.id]}
+      copied={copied}
+      onCopy={onCopy}
+      onSetAlias={(a) => onSetAlias(model.id, a, providerDisplayAlias)}
+      onDeleteAlias={
+        aliasByModelId[model.id] ? () => onDeleteAlias(aliasByModelId[model.id]) : undefined
+      }
+      t={t}
+      showDeveloperToggle
+      effectiveModelNormalize={effectiveModelNormalize}
+      effectiveModelPreserveDeveloper={effectiveModelPreserveDeveloper}
+      getUpstreamHeadersRecord={(p) => getUpstreamHeadersRecordForModel(model.id, p)}
+      saveModelCompatFlags={saveModelCompatFlags}
+      compatDisabled={compatSavingModelId === model.id}
+      onToggleHidden={onToggleHidden}
+      togglingHidden={togglingModelId === model.id}
+      onTestModel={onTestModel}
+      testStatus={modelTestStatus[model.id] || null}
+      testingModel={testingModelId === model.id}
+      contextWindowOverride={contextOverrides[model.id] ?? null}
+      onSaveContextWindowOverride={saveContextWindowOverride}
+      savingContextOverride={savingContextModelId === model.id}
+      visionOverride={catalogVisionOverrides[model.id]}
+      onSaveVisionOverride={visionOverrides.save}
+      savingVisionOverride={visionOverrides.savingModelId !== null}
+    />
+  );
+  const toggleHidden = (modelId: string, hidden: boolean) =>
+    handleToggleModelHidden(providerId, modelId, hidden);
+  const renderServiceModel = (row: ServiceRow) => {
+    const model = models.find(({ id }) => id === row.id);
+    if (!model || services.isChat(model)) return null;
+    // The group's own button hides the service, so its row does not offer the chat flag.
+    const isHidden = row.management?.hidden ?? effectiveModelHidden(row.id);
+    const toggle = row.management?.visibility ? undefined : toggleHidden;
+    return renderModel({ ...model, isHidden, isFree: row.isFree }, toggle);
+  };
+
   return (
     <div>
       {importButton}
@@ -733,86 +812,20 @@ export default function ProviderModelsSection({
           chatCount={displayModels.length}
           copied={copied}
           onCopy={onCopy}
+          renderModel={renderServiceModel}
           t={t}
-        />
-        <AutoGrid>
-          {displayModels.map((model) => {
-            return (
-              <ModelRow
-                key={model.id}
-                model={{
-                  ...model,
-                  noLog: resolveModelNoLogOverride(model.id, customModelMap, compatOverrideMap),
-                }}
-                endpointInfo={(() => {
-                  const discovered = syncedAvailableModels.find((row) => row.id === model.id);
-                  const operator = modelMeta.customModels.find((row) => row.id === model.id);
-                  // Endpoint metadata and its provenance travel together: taking them
-                  // from different rows reports a discovered list under a registry
-                  // row's (absent) provenance, which is how a declared Mistral card
-                  // still rendered as "Assumed". The operator row wins outright; then
-                  // the discovered row; the registry row only when it declares a list.
-                  const endpointSource = operator?.supportedEndpoints?.length
-                    ? operator
-                    : discovered?.supportedEndpoints?.length
-                      ? discovered
-                      : model.supportedEndpoints?.length
-                        ? model
-                        : undefined;
-                  return {
-                    supportedEndpoints: endpointSource?.supportedEndpoints,
-                    endpointCapabilitySource: endpointSource?.endpointCapabilitySource,
-                    discoveredEndpoints: discovered?.supportedEndpoints,
-                    resettable: Boolean(
-                      discovered && operator?.endpointCapabilitySource === "operator"
-                    ),
-                    onChanged: fetchProviderModelMeta,
-                    adapterStatuses: modelMeta.endpointAdapters ?? {},
-                  };
-                })()}
-                fullModel={`${providerDisplayAlias}/${model.id}`}
-                provider={providerId}
-                alias={aliasByModelId[model.id]}
-                combos={comboUsage?.[model.id]}
-                copied={copied}
-                onCopy={onCopy}
-                onSetAlias={(a) => onSetAlias(model.id, a, providerDisplayAlias)}
-                onDeleteAlias={
-                  aliasByModelId[model.id]
-                    ? () => onDeleteAlias(aliasByModelId[model.id])
-                    : undefined
-                }
-                t={t}
-                showDeveloperToggle
-                effectiveModelNormalize={effectiveModelNormalize}
-                effectiveModelPreserveDeveloper={effectiveModelPreserveDeveloper}
-                getUpstreamHeadersRecord={(p) => getUpstreamHeadersRecordForModel(model.id, p)}
-                saveModelCompatFlags={saveModelCompatFlags}
-                compatDisabled={compatSavingModelId === model.id}
-                onToggleHidden={(modelId, hidden) =>
-                  handleToggleModelHidden(providerId, modelId, hidden)
-                }
-                togglingHidden={togglingModelId === model.id}
-                onTestModel={onTestModel}
-                testStatus={modelTestStatus[model.id] || null}
-                testingModel={testingModelId === model.id}
-                contextWindowOverride={contextOverrides[model.id] ?? null}
-                onSaveContextWindowOverride={saveContextWindowOverride}
-                savingContextOverride={savingContextModelId === model.id}
-                visionOverride={catalogVisionOverrides[model.id]}
-                onSaveVisionOverride={visionOverrides.save}
-                savingVisionOverride={visionOverrides.savingModelId !== null}
-              />
-            );
-          })}
-          {filteredModels.length + serviceRows.length === 0 && modelFilter && (
-            <p className="col-span-full text-sm text-text-muted py-2">
-              {providerText(t, "noModelsMatch", `No models match "${modelFilter}"`, {
-                filter: modelFilter,
-              })}
-            </p>
-          )}
-        </AutoGrid>
+        >
+          <AutoGrid>
+            {displayModels.map((model) => renderModel(model, toggleHidden))}
+            {filteredModels.length + serviceRows.length === 0 && modelFilter && (
+              <p className="col-span-full text-sm text-text-muted py-2">
+                {providerText(t, "noModelsMatch", `No models match "${modelFilter}"`, {
+                  filter: modelFilter,
+                })}
+              </p>
+            )}
+          </AutoGrid>
+        </ServiceModelGroups>
       </div>
     </div>
   );

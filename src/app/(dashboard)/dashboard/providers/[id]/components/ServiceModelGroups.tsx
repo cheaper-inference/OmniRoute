@@ -1,11 +1,13 @@
 "use client";
 
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { buttonVariants } from "@omniroute/ui-kit/button";
 import { AutoGrid, Button } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
+import { cn } from "@/shared/utils/cn";
 import { resolvePlaygroundKinds } from "./playgroundKinds";
 import {
   serviceKinds,
@@ -37,6 +39,10 @@ type Props = {
   chatCount: number;
   copied?: string | null;
   onCopy: (value: string, key: string) => void;
+  /** The page's own row for a model it manages, with the alias, test and limit controls. */
+  renderModel?: (row: ServiceRow) => ReactNode;
+  /** The chat list, which comes before the services. */
+  children?: ReactNode;
   t: (key: string) => string;
 };
 
@@ -65,42 +71,73 @@ function ServiceVisibilityButton({
   );
 }
 
-function ServiceModelGrid({
-  rows,
+type ServiceModelProps = Pick<Props, "copied" | "onCopy" | "controls" | "renderModel" | "t"> & {
+  copyLabel: string;
+};
+
+function ServiceModel({
+  row,
   copied,
   onCopy,
   copyLabel,
   controls,
+  renderModel,
   t,
-}: Pick<Props, "rows" | "copied" | "onCopy" | "controls" | "t"> & { copyLabel: string }) {
+}: ServiceModelProps & { row: ServiceRow }) {
+  const [open, setOpen] = useState(false);
+  const { id, value, management } = row;
+  const settings = renderModel?.(row);
+  return (
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-2 rounded-lg border border-border px-3 py-2",
+        open && settings && "col-span-full"
+      )}
+    >
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <code className="min-w-0 flex-1 break-all font-mono text-xs leading-5">{value}</code>
+        {settings && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            tone="muted"
+            icon="tune"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            title={t("advancedSettings")}
+            aria-label={`${t("advancedSettings")} ${value}`}
+          />
+        )}
+        {controls && management?.visibility && (
+          <ServiceVisibilityButton
+            controls={controls}
+            management={management}
+            value={value}
+            t={t}
+          />
+        )}
+        {!management?.hidden && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            tone="muted"
+            icon={copied === `model-${id}` ? "check" : "content_copy"}
+            onClick={() => onCopy(value, `model-${id}`)}
+            title={copyLabel}
+            aria-label={`${copyLabel} ${id}`}
+          />
+        )}
+      </div>
+      {open && settings}
+    </div>
+  );
+}
+
+function ServiceModelGrid({ rows, ...props }: ServiceModelProps & Pick<Props, "rows">) {
   return (
     <AutoGrid>
-      {rows.map(({ id, value, management }) => (
-        <div
-          key={value}
-          className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
-        >
-          <code className="min-w-0 flex-1 break-all font-mono text-xs leading-5">{value}</code>
-          {controls && management?.visibility && (
-            <ServiceVisibilityButton
-              controls={controls}
-              management={management}
-              value={value}
-              t={t}
-            />
-          )}
-          {!management?.hidden && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              tone="muted"
-              icon={copied === `model-${id}` ? "check" : "content_copy"}
-              onClick={() => onCopy(value, `model-${id}`)}
-              title={copyLabel}
-              aria-label={`${copyLabel} ${id}`}
-            />
-          )}
-        </div>
+      {rows.map((row) => (
+        <ServiceModel key={row.value} row={row} {...props} />
       ))}
     </AutoGrid>
   );
@@ -133,12 +170,23 @@ export default function ServiceModelGroups({
   chatCount,
   copied,
   onCopy,
+  renderModel,
+  children,
   t,
 }: Props) {
   const label = useServiceLabel(t);
-  if (!rows.length) return null;
+  if (!rows.length && !children) return null;
+  // The chat list keeps its place in the tree, so an open row stays open when the services load.
   return (
-    <div className="mb-3 flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
+      {rows.length > 0 && chatCount > 0 && (
+        <h3 className="ci-heading flex items-center gap-2" data-size="sm">
+          <Icon name="chat" size={16} />
+          {t("chatModels")}
+          <span className="text-xs text-text-muted">{chatCount}</span>
+        </h3>
+      )}
+      {children}
       {serviceKinds.map((kind) => {
         const items = rows.filter((row) => row.kind === kind);
         if (!items.length) return null;
@@ -173,27 +221,20 @@ export default function ServiceModelGroups({
               rows={items}
               copied={copied}
               onCopy={onCopy}
+              renderModel={renderModel}
               copyLabel={t(web ? "copyServiceId" : "copyModel")}
             />
           </section>
         );
       })}
-      <p className="text-xs text-text-muted">
-        {t(
-          rows.every((row) => row.kind === "webSearch" || row.kind === "webFetch")
-            ? "webServicesHint"
-            : "serviceModelsHint"
-        )}
-      </p>
-      {chatCount > 0 && (
-        <h3
-          className="ci-heading flex items-center gap-2 border-t border-border pt-4"
-          data-size="sm"
-        >
-          <Icon name="chat" size={16} />
-          {t("chatModels")}
-          <span className="text-xs text-text-muted">{chatCount}</span>
-        </h3>
+      {rows.length > 0 && (
+        <p className="text-xs text-text-muted">
+          {t(
+            rows.every((row) => row.kind === "webSearch" || row.kind === "webFetch")
+              ? "webServicesHint"
+              : "serviceModelsHint"
+          )}
+        </p>
       )}
     </div>
   );
