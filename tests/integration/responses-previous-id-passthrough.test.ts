@@ -108,6 +108,29 @@ for (const input of ["and Spain?", [userTurn("and Spain?")]]) {
   });
 }
 
+test("a string first turn and two string follow-ups stay in local history exactly once", async (t) => {
+  const store = "RESPONSES_CONTINUATION_STORE_ENABLED";
+  flagsDb.setFeatureFlagOverride(store, "true");
+  t.after(() => flagsDb.removeFeatureFlagOverride(store));
+  await seedConnection("codex", { name: "stateless" });
+  const key = await seedApiKey();
+  const questions = ["capital of Spain?", "and Italy?", "and France?"];
+  const history: string[] = [];
+  let previousId: string | undefined;
+  for (const [i, input] of questions.entries()) {
+    const result = await post(key.key, { input, previous_response_id: previousId });
+    assert.equal(result.status, 200, result.text);
+    previousId = JSON.parse(result.text).id;
+    assert.ok(previousId);
+    assert.equal(calls.length, i + 1);
+    assert.equal(calls[i].body.previous_response_id, undefined);
+    const sent = JSON.stringify(calls[i].body.input);
+    history.push(input);
+    assert.deepEqual(sent.match(/capital of Spain\?|and Italy\?|and France\?|Madrid\./g), history);
+    history.push("Madrid.");
+  }
+});
+
 test("off by default: an unresolved id fails as before, even with an opted-in connection", async () => {
   flagsDb.removeFeatureFlagOverride(FLAG);
   await seedConnection("codex", {
