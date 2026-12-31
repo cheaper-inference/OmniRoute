@@ -3,23 +3,100 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b268",
+    "batchId": "b269",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b268-3c4dcc92f839",
-    "candidateSha": "3c4dcc92f839c16ec5c106d0697c1b7887eaf62c",
-    "baseSha": "6e4d12226eb67f162e494a78f6802f75e83892ce",
-    "treeSha": "105551d7fff7f41967cbb275e1aaf530a8e1c33c",
+    "candidateRef": "omni-queue/release-v3.8.57/b269-65efbe017264",
+    "candidateSha": "65efbe0172642124050e9e6575da24734f6714ee",
+    "baseSha": "3c4dcc92f839c16ec5c106d0697c1b7887eaf62c",
+    "treeSha": "468d3dd6958d78e2dea25a3c83388d3f99292af3",
     "prs": [
       {
-        "n": 21085,
-        "head": "debfb1ac9464bcecc41c1b66cb480986ca9c4cf9",
-        "title": "feat(dashboard): show API key bans and reason categories on Home",
-        "author": "same7soliman",
-        "labeledAt": "2026-12-31T04:33:14Z"
+        "n": 25135,
+        "head": "a698b2cdf80c7870b349faed937ec8a8feaf241b",
+        "title": "fix(deps): update js-yaml 4 to 4.3.3 in the root and Electron lockfiles",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T04:46:48Z"
+      },
+      {
+        "n": 25115,
+        "head": "2769f35f88984bb2330cd3a0a888cf61335554ec",
+        "title": "fix(combo): an image request with tools skips targets that cannot call tools",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T04:47:42Z"
+      },
+      {
+        "n": 25137,
+        "head": "59e2c08b35abfb013628441e56db14f29c76a9e0",
+        "title": "fix(gemini): cap Gemini 4 Carbon output at 32,768 without streaming",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T04:48:43Z"
+      },
+      {
+        "n": 25131,
+        "head": "0234d4e0861bd74bf4d57911fe08e1e57f7d8135",
+        "title": "refactor: fork and Mistral fingerprints go through the shared helper",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T04:51:18Z"
+      },
+      {
+        "n": 25104,
+        "head": "a1624d053144925e5d8b6c85bc2d5180eed47607",
+        "title": "fix(api-keys): Responses WebSocket turns count on the key's limits",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T04:51:39Z"
+      },
+      {
+        "n": 25107,
+        "head": "b4b038e6a677485d0be8de940d7c0bd1ba799b05",
+        "title": "fix(translator): Chat custom tools reach Gemini and keep their history",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T04:52:08Z"
+      },
+      {
+        "n": 25108,
+        "head": "df609ff35e29b43133ac9c2858dfe27d7e2e6593",
+        "title": "fix(translator): send a file_url document to Claude",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T04:52:37Z"
+      },
+      {
+        "n": 25094,
+        "head": "85bd7515289b2b046cbefa1a9284adf1b5616e0b",
+        "title": "fix(claude): keep the effort of a later system turn when it is moved into system",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T04:53:02Z"
+      },
+      {
+        "n": 25109,
+        "head": "a20f384700a65e001f2de188a0b5c061055803f6",
+        "title": "fix(search): resolve /v1/alpha/search providers via autoSearchCandidates",
+        "author": "wucm667",
+        "labeledAt": "2026-12-31T04:53:27Z"
+      },
+      {
+        "n": 24844,
+        "head": "72fedb17cfd8cfc7eed53f210062dbdd6f779f8f",
+        "title": "test: check compression preview requests and heatmap results",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T04:55:11Z"
+      },
+      {
+        "n": 24845,
+        "head": "1bf86da4cbfe76ae71b1026427e1f9b70d167804",
+        "title": "test: cover provider usage labels and reset display inputs",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T04:55:30Z"
+      },
+      {
+        "n": 24846,
+        "head": "b98427e4d75cddc6179708d5412fe1916799b58f",
+        "title": "test: validate model list and catalog output in CLI tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T04:55:48Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T04:34:52.068Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T05:06:27.594Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "bee5fabeb8ee0abf84f675e8cdb3f7b346423b13",
@@ -163,11 +240,24 @@
         "title": "fix(compression): keep the current user message in session dedup on the Responses API",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-31T04:25:54Z"
+      },
+      {
+        "n": 21085,
+        "head": "debfb1ac9464bcecc41c1b66cb480986ca9c4cf9",
+        "title": "feat(dashboard): show API key bans and reason categories on Home",
+        "author": "same7soliman",
+        "labeledAt": "2026-12-31T04:33:14Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "3c4dcc92f839c16ec5c106d0697c1b7887eaf62c",
+      "ref": "omni-queue/release-v3.8.57/b268-3c4dcc92f839",
+      "status": "green",
+      "startedAt": "2026-12-31T04:34:52.068Z",
+      "signatures": []
+    },
     {
       "baseSha": "6e4d12226eb67f162e494a78f6802f75e83892ce",
       "ref": "omni-queue/release-v3.8.57/b267-6e4d12226eb6",
@@ -230,89 +320,21 @@
       "status": "green",
       "startedAt": "2026-12-30T23:39:15.534Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6417cd539887d5fa11822c88b96a242b37add76b",
-      "ref": "omni-queue/release-v3.8.57/b256-6417cd539887",
-      "status": "green",
-      "startedAt": "2026-12-30T23:06:43.663Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 269,
-    "ciRuns": 272,
-    "landedPrs": 1153,
-    "landedBatches": 229,
+    "batchSeq": 270,
+    "ciRuns": 273,
+    "landedPrs": 1154,
+    "landedBatches": 230,
     "redBatches": 33,
     "bisections": 5,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T00:32:36.670Z",
-      "type": "checks-green",
-      "batchId": "b218",
-      "prs": [
-        20378,
-        20379,
-        18673,
-        19713,
-        21501,
-        19764,
-        22517,
-        22858,
-        19689,
-        20374,
-        24035
-      ],
-      "sha": "b8bf49fbe77fd790092b67809971c95ac2fb6520",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52646602348"
-    },
-    {
-      "at": "2026-12-30T00:33:31.272Z",
-      "type": "land-blessed",
-      "batchId": "b218",
-      "prs": [
-        20378,
-        20379,
-        18673,
-        19713,
-        21501,
-        19764,
-        22517,
-        22858,
-        19689,
-        20374,
-        24035
-      ],
-      "sha": "b8bf49fbe77fd790092b67809971c95ac2fb6520",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52646602348"
-    },
-    {
-      "at": "2026-12-30T00:33:34.865Z",
-      "type": "landed",
-      "batchId": "b218",
-      "prs": [
-        20378,
-        20379,
-        18673,
-        19713,
-        21501,
-        19764,
-        22517,
-        22858,
-        19689,
-        20374,
-        24035
-      ],
-      "sha": "b8bf49fbe77fd790092b67809971c95ac2fb6520",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52646602348"
-    },
     {
       "at": "2026-12-30T00:35:04.853Z",
       "type": "batch-started",
@@ -3571,9 +3593,56 @@
       ],
       "sha": "3c4dcc92f839c16ec5c106d0697c1b7887eaf62c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52905923742"
+    },
+    {
+      "at": "2026-12-31T05:07:31.306Z",
+      "type": "land-blessed",
+      "batchId": "b268",
+      "prs": [
+        21085
+      ],
+      "sha": "3c4dcc92f839c16ec5c106d0697c1b7887eaf62c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52905923742"
+    },
+    {
+      "at": "2026-12-31T05:07:33.536Z",
+      "type": "landed",
+      "batchId": "b268",
+      "prs": [
+        21085
+      ],
+      "sha": "3c4dcc92f839c16ec5c106d0697c1b7887eaf62c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52905923742"
+    },
+    {
+      "at": "2026-12-31T05:08:40.101Z",
+      "type": "batch-started",
+      "batchId": "b270",
+      "prs": [
+        24849,
+        24858,
+        24875,
+        23913,
+        25110,
+        24773
+      ],
+      "sha": "90f2c2d23eca96ec14f72ed9731e3b0ed5d01183",
+      "detail": "6 PR(s) on 65efbe017264; window 12; stacked on b269, compared with bee5fabeb8ee",
+      "labeledAt": {
+        "23913": "2026-12-31T04:57:33Z",
+        "24773": "2026-12-31T05:00:17Z",
+        "24849": "2026-12-31T04:56:05Z",
+        "24858": "2026-12-31T04:56:22Z",
+        "24875": "2026-12-31T04:56:41Z",
+        "25110": "2026-12-31T04:59:51Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52905923742"
     }
   ],
-  "updatedAt": "2026-12-31T05:07:29.173Z",
+  "updatedAt": "2026-12-31T05:08:41.483Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3584,99 +3653,57 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T05:05:25.790Z",
+  "lastFullReadAt": "2026-12-31T05:07:38.150Z",
   "stack": [
     {
-      "batchId": "b269",
-      "candidateRef": "omni-queue/release-v3.8.57/b269-65efbe017264",
-      "candidateSha": "65efbe0172642124050e9e6575da24734f6714ee",
-      "baseSha": "3c4dcc92f839c16ec5c106d0697c1b7887eaf62c",
+      "batchId": "b270",
+      "candidateRef": "omni-queue/release-v3.8.57/b270-90f2c2d23eca",
+      "candidateSha": "90f2c2d23eca96ec14f72ed9731e3b0ed5d01183",
+      "baseSha": "65efbe0172642124050e9e6575da24734f6714ee",
       "compareSha": "bee5fabeb8ee0abf84f675e8cdb3f7b346423b13",
-      "treeSha": "468d3dd6958d78e2dea25a3c83388d3f99292af3",
+      "treeSha": "953e98168070ac10240336d7799a1087d1d460dc",
       "prs": [
         {
-          "n": 25135,
-          "head": "a698b2cdf80c7870b349faed937ec8a8feaf241b",
-          "title": "fix(deps): update js-yaml 4 to 4.3.3 in the root and Electron lockfiles",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T04:46:48Z"
-        },
-        {
-          "n": 25115,
-          "head": "2769f35f88984bb2330cd3a0a888cf61335554ec",
-          "title": "fix(combo): an image request with tools skips targets that cannot call tools",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T04:47:42Z"
-        },
-        {
-          "n": 25137,
-          "head": "59e2c08b35abfb013628441e56db14f29c76a9e0",
-          "title": "fix(gemini): cap Gemini 4 Carbon output at 32,768 without streaming",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T04:48:43Z"
-        },
-        {
-          "n": 25131,
-          "head": "0234d4e0861bd74bf4d57911fe08e1e57f7d8135",
-          "title": "refactor: fork and Mistral fingerprints go through the shared helper",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T04:51:18Z"
-        },
-        {
-          "n": 25104,
-          "head": "a1624d053144925e5d8b6c85bc2d5180eed47607",
-          "title": "fix(api-keys): Responses WebSocket turns count on the key's limits",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T04:51:39Z"
-        },
-        {
-          "n": 25107,
-          "head": "b4b038e6a677485d0be8de940d7c0bd1ba799b05",
-          "title": "fix(translator): Chat custom tools reach Gemini and keep their history",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T04:52:08Z"
-        },
-        {
-          "n": 25108,
-          "head": "df609ff35e29b43133ac9c2858dfe27d7e2e6593",
-          "title": "fix(translator): send a file_url document to Claude",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T04:52:37Z"
-        },
-        {
-          "n": 25094,
-          "head": "85bd7515289b2b046cbefa1a9284adf1b5616e0b",
-          "title": "fix(claude): keep the effort of a later system turn when it is moved into system",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T04:53:02Z"
-        },
-        {
-          "n": 25109,
-          "head": "a20f384700a65e001f2de188a0b5c061055803f6",
-          "title": "fix(search): resolve /v1/alpha/search providers via autoSearchCandidates",
-          "author": "wucm667",
-          "labeledAt": "2026-12-31T04:53:27Z"
-        },
-        {
-          "n": 24844,
-          "head": "72fedb17cfd8cfc7eed53f210062dbdd6f779f8f",
-          "title": "test: check compression preview requests and heatmap results",
+          "n": 24849,
+          "head": "69b077786e8d1ec4be85e69432433783bf6a7b19",
+          "title": "test: check CLI settings before reading saved configuration",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T04:55:11Z"
+          "labeledAt": "2026-12-31T04:56:05Z"
         },
         {
-          "n": 24845,
-          "head": "1bf86da4cbfe76ae71b1026427e1f9b70d167804",
-          "title": "test: cover provider usage labels and reset display inputs",
+          "n": 24858,
+          "head": "abb0f6db8f0b4f3d7b340dd032389300d2590998",
+          "title": "test: check provider icon and fallback color selection",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T04:55:30Z"
+          "labeledAt": "2026-12-31T04:56:22Z"
         },
         {
-          "n": 24846,
-          "head": "b98427e4d75cddc6179708d5412fe1916799b58f",
-          "title": "test: validate model list and catalog output in CLI tests",
+          "n": 24875,
+          "head": "5c883745f996567adc15688ac21a65573dfeed13",
+          "title": "test: cover CLI binary discovery and native file checks",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T04:55:48Z"
+          "labeledAt": "2026-12-31T04:56:41Z"
+        },
+        {
+          "n": 23913,
+          "head": "ab107c9649201e9067e2a1ccd515faae4ead83cf",
+          "title": "feat(sse): add opt-in fallback on confirmed upstream overload",
+          "author": "tiangao88",
+          "labeledAt": "2026-12-31T04:57:33Z"
+        },
+        {
+          "n": 25110,
+          "head": "0b9757b7196670831b420236440cb562ec911747",
+          "title": "fix(usage): keep archived usage visible after retention changes",
+          "author": "tiangao88",
+          "labeledAt": "2026-12-31T04:59:51Z"
+        },
+        {
+          "n": 24773,
+          "head": "a8513aeab3a018bebfc219f0eceac38b64bcd8a9",
+          "title": "fix(cli): wait for slow models in chat, repl and eval run",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T05:00:17Z"
         }
       ],
       "chainPrs": [
@@ -3826,14 +3853,94 @@
           "title": "feat(dashboard): show API key bans and reason categories on Home",
           "author": "same7soliman",
           "labeledAt": "2026-12-31T04:33:14Z"
+        },
+        {
+          "n": 25135,
+          "head": "a698b2cdf80c7870b349faed937ec8a8feaf241b",
+          "title": "fix(deps): update js-yaml 4 to 4.3.3 in the root and Electron lockfiles",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T04:46:48Z"
+        },
+        {
+          "n": 25115,
+          "head": "2769f35f88984bb2330cd3a0a888cf61335554ec",
+          "title": "fix(combo): an image request with tools skips targets that cannot call tools",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T04:47:42Z"
+        },
+        {
+          "n": 25137,
+          "head": "59e2c08b35abfb013628441e56db14f29c76a9e0",
+          "title": "fix(gemini): cap Gemini 4 Carbon output at 32,768 without streaming",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T04:48:43Z"
+        },
+        {
+          "n": 25131,
+          "head": "0234d4e0861bd74bf4d57911fe08e1e57f7d8135",
+          "title": "refactor: fork and Mistral fingerprints go through the shared helper",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T04:51:18Z"
+        },
+        {
+          "n": 25104,
+          "head": "a1624d053144925e5d8b6c85bc2d5180eed47607",
+          "title": "fix(api-keys): Responses WebSocket turns count on the key's limits",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T04:51:39Z"
+        },
+        {
+          "n": 25107,
+          "head": "b4b038e6a677485d0be8de940d7c0bd1ba799b05",
+          "title": "fix(translator): Chat custom tools reach Gemini and keep their history",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T04:52:08Z"
+        },
+        {
+          "n": 25108,
+          "head": "df609ff35e29b43133ac9c2858dfe27d7e2e6593",
+          "title": "fix(translator): send a file_url document to Claude",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T04:52:37Z"
+        },
+        {
+          "n": 25094,
+          "head": "85bd7515289b2b046cbefa1a9284adf1b5616e0b",
+          "title": "fix(claude): keep the effort of a later system turn when it is moved into system",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T04:53:02Z"
+        },
+        {
+          "n": 25109,
+          "head": "a20f384700a65e001f2de188a0b5c061055803f6",
+          "title": "fix(search): resolve /v1/alpha/search providers via autoSearchCandidates",
+          "author": "wucm667",
+          "labeledAt": "2026-12-31T04:53:27Z"
+        },
+        {
+          "n": 24844,
+          "head": "72fedb17cfd8cfc7eed53f210062dbdd6f779f8f",
+          "title": "test: check compression preview requests and heatmap results",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T04:55:11Z"
+        },
+        {
+          "n": 24845,
+          "head": "1bf86da4cbfe76ae71b1026427e1f9b70d167804",
+          "title": "test: cover provider usage labels and reset display inputs",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T04:55:30Z"
+        },
+        {
+          "n": 24846,
+          "head": "b98427e4d75cddc6179708d5412fe1916799b58f",
+          "title": "test: validate model list and catalog output in CLI tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T04:55:48Z"
         }
       ],
-      "startedAt": "2026-12-31T05:06:27.594Z",
+      "startedAt": "2026-12-31T05:08:35.350Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T05:07:29.173Z"
-  }
+  ]
 }
