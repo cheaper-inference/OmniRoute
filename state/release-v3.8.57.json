@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 308,
-    "ciRuns": 311,
+    "batchSeq": 309,
+    "ciRuns": 312,
     "landedPrs": 1383,
     "landedBatches": 268,
     "redBatches": 36,
@@ -108,28 +108,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-31T02:15:50.972Z",
-      "type": "batch-started",
-      "batchId": "b259",
-      "prs": [
-        24766,
-        24616,
-        25018,
-        25019
-      ],
-      "sha": "205894c643941d86507f2199e27c4a001953c4ee",
-      "detail": "4 PR(s) on 5ec534269961; window 12; stacked on b258, compared with 26d9ccce81f8",
-      "labeledAt": {
-        "24616": "2026-12-31T02:08:29Z",
-        "24766": "2026-12-31T02:08:04Z",
-        "25018": "2026-12-31T02:13:56Z",
-        "25019": "2026-12-31T02:14:18Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52884667016"
-    },
     {
       "at": "2026-12-31T02:37:30.172Z",
       "type": "checks-green",
@@ -3798,9 +3776,29 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53054981981"
+    },
+    {
+      "at": "2026-12-31T23:53:10.115Z",
+      "type": "batch-started",
+      "batchId": "b309",
+      "prs": [
+        25191,
+        24103,
+        25203
+      ],
+      "sha": "6736b91ddc1e4a4ae63ab9d28295152ff7c9a0c4",
+      "detail": "3 PR(s) on 88d2ef9ef41f; window 12; stacked on b308, compared with 914284a9e350",
+      "labeledAt": {
+        "24103": "2026-12-31T23:51:47Z",
+        "25191": "2026-12-31T23:49:24Z",
+        "25203": "2026-12-31T23:52:06Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53058094162"
     }
   ],
-  "updatedAt": "2026-12-31T23:46:30.347Z",
+  "updatedAt": "2026-12-31T23:53:11.880Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3811,5 +3809,49 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T23:46:26.858Z"
+  "lastFullReadAt": "2026-12-31T23:52:22.018Z",
+  "stack": [
+    {
+      "batchId": "b309",
+      "candidateRef": "omni-queue/release-v3.8.57/b309-6736b91ddc1e",
+      "candidateSha": "6736b91ddc1e4a4ae63ab9d28295152ff7c9a0c4",
+      "baseSha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
+      "compareSha": "914284a9e350c65901e4188a3ae0289f63f77ae1",
+      "treeSha": "2d89eb6c61c1561ae793ab4f5d76d1cc85f82578",
+      "prs": [
+        {
+          "n": 25191,
+          "head": "1c1dba2957b3568ad38ee53f51d5eaadb551029b",
+          "title": "fix(usage): honor usage-history retention during startup cleanup",
+          "author": "tiangao88",
+          "labeledAt": "2026-12-31T23:49:24Z"
+        },
+        {
+          "n": 24103,
+          "head": "f8ac550aa78c5e2adbf092a13b5e51b576cde364",
+          "title": "feat(search): add upAPI web search provider",
+          "author": "AminDhouib",
+          "labeledAt": "2026-12-31T23:51:47Z"
+        },
+        {
+          "n": 25203,
+          "head": "1234f2aaaeca70a80adec70bf126cc67db647af5",
+          "title": "fix(sse): preserve Gemini candidates and isolate streamed tool calls by choice",
+          "author": "JennyMa11",
+          "labeledAt": "2026-12-31T23:52:06Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25118,
+          "head": "9d5e1fb27814be6812cc796d284f9d458b82cacb",
+          "title": "fix(memory): add abortable Qdrant sync and bounded reconciliation",
+          "author": "starry-cpu",
+          "labeledAt": "2026-12-31T23:23:42Z"
+        }
+      ],
+      "startedAt": "2026-12-31T23:53:03.677Z",
+      "status": "testing"
+    }
+  ]
 }
