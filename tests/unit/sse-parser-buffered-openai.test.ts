@@ -100,6 +100,43 @@ test("a delta written as two data: fields of one event is joined before JSON.par
   assert.equal(result?.choices?.[0]?.message?.content, "HELLO");
 });
 
+test("buffered tool calls keep object arguments from the first delta as JSON text", () => {
+  const args = { city: "Paris", units: ["C", "F"] };
+  const raw = toolFrame(
+    { index: 0, id: "a", function: { name: "weather", arguments: args } },
+    "tool_calls"
+  );
+  assert.equal(
+    parse(raw)?.choices[0].message.tool_calls?.[0].function.arguments,
+    JSON.stringify(args)
+  );
+});
+
+for (const initial of ["", {}]) {
+  test(`buffered tool calls keep object arguments after ${JSON.stringify(initial)}`, () => {
+    const args = { query: "rain", limit: 2 };
+    const raw =
+      toolFrame({ index: 0, id: "a", function: { name: "search", arguments: initial } }) +
+      toolFrame({ index: 0, function: { arguments: args } }, "tool_calls");
+    assert.equal(
+      parse(raw)?.choices[0].message.tool_calls?.[0].function.arguments,
+      JSON.stringify(args)
+    );
+  });
+}
+
+test("object placeholders do not change the streamed JSON fragments", () => {
+  const raw =
+    toolFrame({ index: 0, id: "a", function: { name: "search", arguments: {} } }) +
+    toolFrame({ index: 0, function: { arguments: '{"query":' } }) +
+    toolFrame({ index: 0, function: { arguments: {} } }) +
+    toolFrame({ index: 0, function: { arguments: '"rain"}' } }, "tool_calls");
+  assert.equal(
+    parse(raw)?.choices[0].message.tool_calls?.[0].function.arguments,
+    '{"query":"rain"}'
+  );
+});
+
 test("two tool calls that reuse index 0 with distinct ids stay two calls", () => {
   const raw =
     toolFrame({ index: 0, id: "a", type: "function", function: { name: "f", arguments: "{}" } }) +
