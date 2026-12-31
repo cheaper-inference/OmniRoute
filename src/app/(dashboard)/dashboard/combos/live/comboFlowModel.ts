@@ -135,13 +135,12 @@ export function reduceComboEvent(run: ComboRunModel | null, ev: ComboEventInput)
         ? new Map(run.targets.map((t) => [t.targetIndex, t]))
         : new Map<number, TargetNodeModel>();
 
-      const existingTarget = existingTargets.get(ev.targetIndex);
       const updatedTarget: TargetNodeModel = {
         targetIndex: ev.targetIndex,
         provider: ev.provider,
         model: ev.model,
         state: "attempting",
-        connectionId: ev.connectionId ?? existingTarget?.connectionId ?? null,
+        connectionId: ev.connectionId ?? null,
       };
 
       existingTargets.set(ev.targetIndex, updatedTarget);

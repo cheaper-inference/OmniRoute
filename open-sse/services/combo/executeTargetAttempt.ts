@@ -107,6 +107,7 @@ import {
   recordTruncatedStreamAttempt,
 } from "./truncatedStreamFailover.ts";
 import { isAgenticStallComboAttempt, recordAgenticStallAttempt } from "./agenticStallFailover.ts";
+import { selectedConnectionIdOf } from "./rrDashboardEvents.ts";
 import {
   isQuotaExhaustionFailure,
   recordQuotaExhaustionClassification,
@@ -530,6 +531,26 @@ export async function executeTargetAttempt(
             tag: "COMBO",
           }
         );
+        // Build the terminal envelope once so quota accounting observes the same
+        // structured failure the client would receive. Quality validation used
+        // to flatten a masked-billing 402 into an unstructured generic body.
+        const qualityTerminal = qualityValidationFailure(quality);
+        const qualityTerminalFailure = await readAttemptFailure(qualityTerminal.response, {
+          log: deps.log,
+          modelStr,
+        });
+        const qualityQuotaExhausted =
+          chatGptQuotaFailure ||
+          isQuotaExhaustionFailure(qualityTerminalFailure, provider, rawModel, profile);
+        recordQuotaExhaustionClassification(qualityTerminal.response, qualityQuotaExhausted);
+        if (
+          qualityQuotaExhausted &&
+          (qualityTerminal.response.status === 402 || qualityTerminal.response.status === 403) &&
+          effectiveConnectionId &&
+          provider
+        ) {
+          markAccountExhaustedFromCredits(effectiveConnectionId, provider);
+        }
         state.lastError = `Upstream response failed quality validation: ${quality.reason}`;
         state.lastStatus = qualityFailure.status;
         // #10314: record quality failures as a FIRST-CLASS per-target outcome
@@ -549,7 +570,7 @@ export async function executeTargetAttempt(
           provider &&
           rawModel &&
           !qualityFailure.requestScoped &&
-          !chatGptQuotaFailure &&
+          !qualityQuotaExhausted &&
           !(emptyStreamSiblingRecovery && quality.upstreamFailure?.emptyContent)
         ) {
           const mlSettings = resolveModelLockoutSettings(deps.settings);
@@ -578,10 +599,10 @@ export async function executeTargetAttempt(
           latencyMs: Date.now() - deps.startTime,
           ...(effectiveConnectionId ? { connectionId: effectiveConnectionId } : {}),
         });
-        state.observeFailure(chatGptQuotaFailure, target.executionKey);
+        state.observeFailure(qualityQuotaExhausted, target.executionKey);
         // #17049: an in-stream provider safety stop is terminal — no same-target retry,
         // family sibling, or next target may replace it.
-        if (isProviderSafetyStreamFailure(quality)) return qualityValidationFailure(quality);
+        if (isProviderSafetyStreamFailure(quality)) return qualityTerminal;
         if (
           handlePreContentStreamRetryUnlessQuota(
             quality,
@@ -601,7 +622,7 @@ export async function executeTargetAttempt(
           isContentPolicyRefusal(quality.upstreamFailure) &&
           isContentPolicyRefusalComboStopEnabled()
         )
-          return qualityValidationFailure(quality);
+          return qualityTerminal;
         familyTried.add(modelStr);
         // No quality-family hop for the bounded cached-quota recovery attempt.
         const familyNext =
@@ -626,7 +647,7 @@ export async function executeTargetAttempt(
         const metOnlyQuota = state.targetFailureTrust.get(
           target.executionKey
         )?.allObservedFailuresQuota;
-        return protectedPriorityTarget && !metOnlyQuota ? qualityValidationFailure(quality) : null;
+        return protectedPriorityTarget && !metOnlyQuota ? qualityTerminal : null;
       }
 
       // #13954 (opt-in): a quality-valid 200 that narrates instead of calling the next tool.
@@ -891,6 +912,27 @@ export async function executeTargetAttempt(
       return { ok: true, response: result };
     }
 
+    const failure = await readAttemptFailure(result, { log: deps.log, modelStr });
+    if (result.status === 400) recordToolRejection(target, deps.body as Record<string, unknown>);
+    const { errorText, errorBody, structuredError } = failure;
+
+    // #18374 follow-up: a non-OK response is a failed attempt on this target whether
+    // the loop retries it in place, fails over, or returns it terminally — publish it
+    // per occurrence, mirroring the quality-failure emitter above (a retried target
+    // emits a fresh combo.target.attempt on the next iteration). Without this event
+    // the live dashboard leaves the target spinning forever and, for a pooled target,
+    // never learns which account failed.
+    const ordinaryFailureConnectionId = selectedConnectionIdOf(result) || target.connectionId;
+    emit("combo.target.failed", {
+      comboName: deps.combo.name,
+      targetIndex: i,
+      provider,
+      model: modelStr,
+      error: errorText || String(result.status),
+      latencyMs: Date.now() - deps.startTime,
+      ...(ordinaryFailureConnectionId ? { connectionId: ordinaryFailureConnectionId } : {}),
+    });
+
     // Let the opt-in caller decide whether to try its second target, without
     // applying shared connection cooldowns or rewriting the 503 verdict.
     if (result.status === 503 && currentAttemptConfirmedOverload()) {
@@ -905,9 +947,6 @@ export async function executeTargetAttempt(
       return { ok: false, response: result };
     }
 
-    const failure = await readAttemptFailure(result, { log: deps.log, modelStr });
-    if (result.status === 400) recordToolRejection(target, deps.body as Record<string, unknown>);
-    const { errorText, errorBody, structuredError } = failure;
     // Return the original verdict before retry hints, health or affinity mutations.
     // The attempt loop treats this as fatal and cancels already-running hedges.
     if (isLocalProcessPressureResponse(result, errorBody)) {

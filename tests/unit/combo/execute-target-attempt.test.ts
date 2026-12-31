@@ -14,6 +14,7 @@ import type {
 import type { ResolvedComboTarget } from "../../../open-sse/services/combo/types.ts";
 import {
   __clearForTests as clearQuotaCache,
+  isQuotaRefusalMarked,
   setQuotaCache,
 } from "../../../src/domain/quotaCache.ts";
 import {
@@ -267,6 +268,73 @@ test("quality-rejected 200 calls releaseStickyPinOnFailure and records kind qual
     true
   );
   assert.equal(result, null);
+});
+
+test("quality-masked billing failure marks the connection credit-exhausted", async () => {
+  const { executeTargetAttempt } =
+    await import("../../../open-sse/services/combo/executeTargetAttempt.ts");
+  clearQuotaCache();
+  const connectionId = "pollinations-masked-credits";
+  const observed: unknown[][] = [];
+  const target = modelTarget({
+    provider: "pollinations",
+    modelStr: "pollinations/community-model",
+    connectionId,
+  });
+  const deps = baseDeps({
+    maxRetries: 0,
+    clientRequestedStream: false,
+    handleSingleModelWithTimeout: async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content:
+                  "The account behind this API key doesn't have enough credits. Please top up to continue.",
+              },
+              finish_reason: "stop",
+            },
+          ],
+        }),
+        {
+          status: 200,
+          headers: {
+            "content-type": "application/json",
+            "x-omniroute-selected-connection-id": connectionId,
+          },
+        }
+      ),
+  });
+  const state = emptyState({
+    orderedTargets: [target],
+    abortControllers: new Map([[0, new AbortController()]]),
+    observeFailure(...args) {
+      observed.push(args);
+    },
+  });
+
+  const result = await executeTargetAttempt({
+    index: 0,
+    state,
+    deps,
+    targetForAttempt: target,
+    profile: {},
+    protectedPriorityTarget: false,
+  });
+
+  assert.equal(result, null, "the masked target still fails over inside this request");
+  assert.deepEqual(
+    observed,
+    [[true, target.executionKey]],
+    "the quality terminal must count as quota exhaustion"
+  );
+  assert.equal(
+    isQuotaRefusalMarked(connectionId),
+    true,
+    "the connection must stay out of later quota-weighted draws"
+  );
 });
 
 test("injection: missing releaseStickyPinOnFailure forwarding goes red on quality fail", async () => {

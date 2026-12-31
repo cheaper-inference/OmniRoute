@@ -365,7 +365,7 @@ test("#20528 control: billing phrasing WITH upstream-reported usage is returned,
 });
 
 test("#20528 control: long prose opening with a billing phrase outgrows the hold and stays valid", async () => {
-  // The suspect window is bounded (MASKED_STREAM_NOTICE_MAX = 512): a real
+  // The suspect window is bounded (MASKED_BILLING_NOTICE_MAX = 512): a real
   // answer that mentions "enough credits" and keeps going must release the
   // deferral once the assembled prefix outgrows the billing-notice window.
   const longProse =

@@ -1139,7 +1139,11 @@ export async function handleRoundRobinCombo({
               })
             ) {
               log.warn("COMBO-RR", `${modelStr} ${AGENTIC_STALL_COMBO_REASON}`);
-              rrEvents.failed(AGENTIC_STALL_COMBO_REASON, Date.now() - startTime);
+              rrEvents.failed(
+                AGENTIC_STALL_COMBO_REASON,
+                Date.now() - startTime,
+                selectedConnectionIdOf(result)
+              );
               recordComboRequest(combo.name, modelStr, {
                 success: false,
                 latencyMs: Date.now() - startTime,

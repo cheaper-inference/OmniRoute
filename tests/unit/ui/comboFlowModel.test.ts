@@ -218,6 +218,28 @@ describe("reduceComboEvent — ordering", () => {
     assert.equal(run.targets.length, 1);
     assert.equal(run.targets[0].state, "attempting");
   });
+
+  it("drops a stale connectionId when a new attempt for the same target omits it", () => {
+    let run = reduceComboEvent(null, { ...mkAttempt(0), connectionId: "conn-a" });
+    run = reduceComboEvent(run, mkFailed(0, "upstream rate limit exceeded"));
+
+    assert.equal(run.targets[0].connectionId, "conn-a", "outcomes retain the failed account");
+
+    run = reduceComboEvent(run, mkAttempt(0));
+
+    assert.equal(
+      run.targets[0].connectionId,
+      null,
+      "a fresh attempt must not relabel the new account with the previous connection"
+    );
+  });
+
+  it("keeps the latest connectionId on outcome events that omit it", () => {
+    let run = reduceComboEvent(null, { ...mkAttempt(0), connectionId: "conn-a" });
+    run = reduceComboEvent(run, mkFailed(0, "upstream rate limit exceeded"));
+
+    assert.equal(run.targets[0].connectionId, "conn-a");
+  });
 });
 
 describe("reduceComboEvent — comboName key", () => {
