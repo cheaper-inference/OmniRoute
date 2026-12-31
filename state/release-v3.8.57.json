@@ -3,93 +3,30 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b305",
+    "batchId": "b306",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b305-49aefdf92ca3",
-    "candidateSha": "49aefdf92ca347b8ce2673f66d44435549099a16",
-    "baseSha": "557f87ae7682ad3e45ea3709f13bdc445537dcdb",
-    "treeSha": "751013c127166ac2f5117e2ded5d10fcba97ef38",
+    "candidateRef": "omni-queue/release-v3.8.57/b306-79e9a5a90963",
+    "candidateSha": "79e9a5a909634cb151c1f92c224b7f2d8e24c0d1",
+    "baseSha": "49aefdf92ca347b8ce2673f66d44435549099a16",
+    "treeSha": "964a0cfa7dbf4f2e56628181268b2244b76b67a0",
     "prs": [
       {
-        "n": 24893,
-        "head": "e112e56c607b5c408ec678e2373d47ac0ca1c0fd",
-        "title": "refactor: simplify retry delay handling for upstream rate limits",
+        "n": 24869,
+        "head": "d3e8e9b82af822bb9ebcd0ebd9d6a7a18f64c0e4",
+        "title": "refactor: simplify request and response validation for image upscaling",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-31T16:03:01Z"
+        "labeledAt": "2026-12-31T16:24:01Z"
       },
       {
-        "n": 24897,
-        "head": "69de245fb3a2ef685ecc0dbdd9f1568954ddf7e9",
-        "title": "refactor: narrow untrusted values in the custom JSON provider",
+        "n": 25025,
+        "head": "afda4ec61eaeef0575e1d26e7c42a46c94e107f6",
+        "title": "refactor: validate relay token responses before rendering",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-31T16:03:21Z"
-      },
-      {
-        "n": 24899,
-        "head": "a89c0afb4e587f32f430c7faf8eabae4c170b878",
-        "title": "refactor: simplify Perplexity Web answer and error handling",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T16:03:38Z"
-      },
-      {
-        "n": 24904,
-        "head": "a1dfc38b85703e0bca8ee26da709cbcb90152d9f",
-        "title": "refactor: validate speech usage before recording media costs",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T16:03:57Z"
-      },
-      {
-        "n": 24901,
-        "head": "27a2b5afdde355fdd92f20c1e328f79b032935b7",
-        "title": "refactor: type the request and status captured for each provider dispatch",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T16:05:02Z"
-      },
-      {
-        "n": 24959,
-        "head": "47fb5f1e099b875ba4b109a774718962e182f9b2",
-        "title": "refactor: type provider selection and override values in chaos settings",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T16:09:46Z"
-      },
-      {
-        "n": 24962,
-        "head": "96e31166ab06f183d8073228eb9b4fa994c74e4f",
-        "title": "refactor: validate model entries before discovery and ranking",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T16:10:55Z"
-      },
-      {
-        "n": 24966,
-        "head": "62c46ff5fec88cfce96a1a2cadb9250ce2624042",
-        "title": "refactor: simplify combo probe responses and narrow step snapshots",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T16:11:18Z"
-      },
-      {
-        "n": 24951,
-        "head": "3121d163df7545c458538e0e9e1131cc2e815ac5",
-        "title": "refactor: clarify UC and Segmind video response handling",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T16:12:15Z"
-      },
-      {
-        "n": 24956,
-        "head": "2f22997e565b59db3a89ed5b140102c2e50d387a",
-        "title": "refactor: validate skill installation and execution payloads before use",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T16:12:32Z"
-      },
-      {
-        "n": 24960,
-        "head": "68fb16f0212568da7638638a4177d6385fb6516c",
-        "title": "refactor: narrow usage fields in streamed responses",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T16:12:51Z"
+        "labeledAt": "2026-12-31T16:37:12Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T16:16:48.757Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T16:44:40.015Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "f9a886ee0dd337000a0815d14a6957a993046835",
@@ -240,11 +177,94 @@
         "title": "refactor: share Gemini function call translation and check result pairing",
         "author": "JxnLexn",
         "labeledAt": "2026-12-31T15:31:58Z"
+      },
+      {
+        "n": 24893,
+        "head": "e112e56c607b5c408ec678e2373d47ac0ca1c0fd",
+        "title": "refactor: simplify retry delay handling for upstream rate limits",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T16:03:01Z"
+      },
+      {
+        "n": 24897,
+        "head": "69de245fb3a2ef685ecc0dbdd9f1568954ddf7e9",
+        "title": "refactor: narrow untrusted values in the custom JSON provider",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T16:03:21Z"
+      },
+      {
+        "n": 24899,
+        "head": "a89c0afb4e587f32f430c7faf8eabae4c170b878",
+        "title": "refactor: simplify Perplexity Web answer and error handling",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T16:03:38Z"
+      },
+      {
+        "n": 24904,
+        "head": "a1dfc38b85703e0bca8ee26da709cbcb90152d9f",
+        "title": "refactor: validate speech usage before recording media costs",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T16:03:57Z"
+      },
+      {
+        "n": 24901,
+        "head": "27a2b5afdde355fdd92f20c1e328f79b032935b7",
+        "title": "refactor: type the request and status captured for each provider dispatch",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T16:05:02Z"
+      },
+      {
+        "n": 24959,
+        "head": "47fb5f1e099b875ba4b109a774718962e182f9b2",
+        "title": "refactor: type provider selection and override values in chaos settings",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T16:09:46Z"
+      },
+      {
+        "n": 24962,
+        "head": "96e31166ab06f183d8073228eb9b4fa994c74e4f",
+        "title": "refactor: validate model entries before discovery and ranking",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T16:10:55Z"
+      },
+      {
+        "n": 24966,
+        "head": "62c46ff5fec88cfce96a1a2cadb9250ce2624042",
+        "title": "refactor: simplify combo probe responses and narrow step snapshots",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T16:11:18Z"
+      },
+      {
+        "n": 24951,
+        "head": "3121d163df7545c458538e0e9e1131cc2e815ac5",
+        "title": "refactor: clarify UC and Segmind video response handling",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T16:12:15Z"
+      },
+      {
+        "n": 24956,
+        "head": "2f22997e565b59db3a89ed5b140102c2e50d387a",
+        "title": "refactor: validate skill installation and execution payloads before use",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T16:12:32Z"
+      },
+      {
+        "n": 24960,
+        "head": "68fb16f0212568da7638638a4177d6385fb6516c",
+        "title": "refactor: narrow usage fields in streamed responses",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T16:12:51Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "49aefdf92ca347b8ce2673f66d44435549099a16",
+      "ref": "omni-queue/release-v3.8.57/b305-49aefdf92ca3",
+      "status": "green",
+      "startedAt": "2026-12-31T16:16:48.757Z",
+      "signatures": []
+    },
     {
       "baseSha": "557f87ae7682ad3e45ea3709f13bdc445537dcdb",
       "ref": "omni-queue/release-v3.8.57/b304-557f87ae7682",
@@ -307,65 +327,21 @@
       "status": "green",
       "startedAt": "2026-12-31T13:27:09.054Z",
       "signatures": []
-    },
-    {
-      "baseSha": "bf49ea6b1b14af6226a1739d07235c9433dddde8",
-      "ref": "omni-queue/release-v3.8.57/b295-bf49ea6b1b14",
-      "status": "green",
-      "startedAt": "2026-12-31T13:18:42.064Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 306,
-    "ciRuns": 309,
-    "landedPrs": 1366,
-    "landedBatches": 265,
+    "batchSeq": 307,
+    "ciRuns": 310,
+    "landedPrs": 1377,
+    "landedBatches": 266,
     "redBatches": 36,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T23:06:19.152Z",
-      "type": "landed",
-      "batchId": "b255",
-      "prs": [
-        24791,
-        22903
-      ],
-      "sha": "f4081b6cb6ef14728424861d41a331b25ea4200e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52858714213"
-    },
-    {
-      "at": "2026-12-30T23:06:47.532Z",
-      "type": "batch-started",
-      "batchId": "b256",
-      "prs": [
-        24921
-      ],
-      "sha": "6417cd539887d5fa11822c88b96a242b37add76b",
-      "detail": "1 PR(s) on f4081b6cb6ef; window 12",
-      "labeledAt": {
-        "24921": "2026-12-30T23:00:53Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52858714213"
-    },
-    {
-      "at": "2026-12-30T23:35:12.316Z",
-      "type": "checks-green",
-      "batchId": "b256",
-      "prs": [
-        24921
-      ],
-      "sha": "6417cd539887d5fa11822c88b96a242b37add76b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52863062988"
-    },
     {
       "at": "2026-12-30T23:35:39.343Z",
       "type": "land-blessed",
@@ -3987,9 +3963,72 @@
       ],
       "sha": "49aefdf92ca347b8ce2673f66d44435549099a16",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53002139250"
+    },
+    {
+      "at": "2026-12-31T16:47:00.760Z",
+      "type": "land-blessed",
+      "batchId": "b305",
+      "prs": [
+        24893,
+        24897,
+        24899,
+        24904,
+        24901,
+        24959,
+        24962,
+        24966,
+        24951,
+        24956,
+        24960
+      ],
+      "sha": "49aefdf92ca347b8ce2673f66d44435549099a16",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53002139250"
+    },
+    {
+      "at": "2026-12-31T16:47:05.001Z",
+      "type": "landed",
+      "batchId": "b305",
+      "prs": [
+        24893,
+        24897,
+        24899,
+        24904,
+        24901,
+        24959,
+        24962,
+        24966,
+        24951,
+        24956,
+        24960
+      ],
+      "sha": "49aefdf92ca347b8ce2673f66d44435549099a16",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53002139250"
+    },
+    {
+      "at": "2026-12-31T16:48:41.942Z",
+      "type": "batch-started",
+      "batchId": "b307",
+      "prs": [
+        25006,
+        24970,
+        24993,
+        25003
+      ],
+      "sha": "914284a9e350c65901e4188a3ae0289f63f77ae1",
+      "detail": "4 PR(s) on 79e9a5a90963; window 12; stacked on b306, compared with f9a886ee0dd3",
+      "labeledAt": {
+        "24970": "2026-12-31T16:45:03Z",
+        "24993": "2026-12-31T16:45:21Z",
+        "25003": "2026-12-31T16:46:26Z",
+        "25006": "2026-12-31T16:44:04Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53002139250"
     }
   ],
-  "updatedAt": "2026-12-31T16:46:58.715Z",
+  "updatedAt": "2026-12-31T16:48:43.390Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -4000,29 +4039,43 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T16:43:44.934Z",
+  "lastFullReadAt": "2026-12-31T16:47:33.466Z",
   "stack": [
     {
-      "batchId": "b306",
-      "candidateRef": "omni-queue/release-v3.8.57/b306-79e9a5a90963",
-      "candidateSha": "79e9a5a909634cb151c1f92c224b7f2d8e24c0d1",
-      "baseSha": "49aefdf92ca347b8ce2673f66d44435549099a16",
+      "batchId": "b307",
+      "candidateRef": "omni-queue/release-v3.8.57/b307-914284a9e350",
+      "candidateSha": "914284a9e350c65901e4188a3ae0289f63f77ae1",
+      "baseSha": "79e9a5a909634cb151c1f92c224b7f2d8e24c0d1",
       "compareSha": "f9a886ee0dd337000a0815d14a6957a993046835",
-      "treeSha": "964a0cfa7dbf4f2e56628181268b2244b76b67a0",
+      "treeSha": "8d8ac92563ea17dc1ca4db53867a363131be626a",
       "prs": [
         {
-          "n": 24869,
-          "head": "d3e8e9b82af822bb9ebcd0ebd9d6a7a18f64c0e4",
-          "title": "refactor: simplify request and response validation for image upscaling",
+          "n": 25006,
+          "head": "2d8c948227bccc7402bb21c856b44b64c75f73cf",
+          "title": "refactor: narrow Firefly and Devin model discovery failures",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T16:24:01Z"
+          "labeledAt": "2026-12-31T16:44:04Z"
         },
         {
-          "n": 25025,
-          "head": "afda4ec61eaeef0575e1d26e7c42a46c94e107f6",
-          "title": "refactor: validate relay token responses before rendering",
+          "n": 24970,
+          "head": "cc13b2be2640d2f7c40fa7054dee6c048e339855",
+          "title": "refactor: type shared callback registrations in the streaming runtime",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T16:37:12Z"
+          "labeledAt": "2026-12-31T16:45:03Z"
+        },
+        {
+          "n": 24993,
+          "head": "73871ea40586fedebdc1597dc5dfbaacbb6fb87f",
+          "title": "test: cover update error message fallback and lock detail limits",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T16:45:21Z"
+        },
+        {
+          "n": 25003,
+          "head": "1437ef6cb9dafd9412c636eb48a8ea0ade72b9ca",
+          "title": "refactor: type cloud model alias input and failures as unknown",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T16:46:26Z"
         }
       ],
       "chainPrs": [
@@ -4249,14 +4302,24 @@
           "title": "refactor: narrow usage fields in streamed responses",
           "author": "JxnLexn",
           "labeledAt": "2026-12-31T16:12:51Z"
+        },
+        {
+          "n": 24869,
+          "head": "d3e8e9b82af822bb9ebcd0ebd9d6a7a18f64c0e4",
+          "title": "refactor: simplify request and response validation for image upscaling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T16:24:01Z"
+        },
+        {
+          "n": 25025,
+          "head": "afda4ec61eaeef0575e1d26e7c42a46c94e107f6",
+          "title": "refactor: validate relay token responses before rendering",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T16:37:12Z"
         }
       ],
-      "startedAt": "2026-12-31T16:44:40.015Z",
+      "startedAt": "2026-12-31T16:48:36.674Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T16:46:58.715Z"
-  }
+  ]
 }
