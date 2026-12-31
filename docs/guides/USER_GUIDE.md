@@ -251,6 +251,11 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 You can reorder combo cards directly in **Dashboard → Combos** by dragging the handle on each card. The order is stored in SQLite and restored on reload.
 
+For a combo with no Chat targets, its card shows the number of targets configured for
+each non-empty capability route. Edit opens on Chat if it has targets, or on the first
+configured capability otherwise. In Guided mode, the Steps stage shows the selected
+route's targets; switching capabilities from Steps keeps that stage open.
+
 ### Find a provider, model, or account
 
 In Create or Edit Combo, the step-by-step Provider, Model, Account, and combo-reference
@@ -375,7 +380,7 @@ Model: cc/claude-opus-4-7
 ### Global npm install (Recommended)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 
 # Create config directory
 mkdir -p ~/.omniroute
@@ -769,6 +774,18 @@ or that is not `http` or `https`, fails the request instead of falling back to `
 The endpoint applies to API keys only. A Claude OAuth token (`sk-ant-oat…`) on this connection
 keeps Anthropic's own endpoint. Setup tokens belong on the Claude Code provider, see
 [Claude Code with a `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
+### Amazon Bedrock guardrails
+
+To apply a Bedrock guardrail to every chat request of a connection, put these keys in its
+`providerSpecificData` (for example via `PUT /api/providers/{id}`). The dashboard has no field
+for them:
+
+- `guardrailIdentifier`: the guardrail ID or ARN. Without it, no guardrail is sent.
+- `guardrailVersion`: the version to use. The default is `DRAFT`.
+- `guardrailTrace`: `enabled`, `disabled` or `enabled_full`. It is optional.
+
+The guardrail covers chat, with or without streaming. It does not cover embeddings.
 
 ### Custom OpenAI-Compatible Providers
 
@@ -1256,6 +1273,7 @@ through OpenRouter if only OpenRouter has a key.
 - `qwen/`
 - `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
 - `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` (every model except `tts-ai/kokoro` needs a `voice` in the request)
 
 Supported audio formats for transcription: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. TTS output formats depend on the provider (mp3, wav, opus, pcm, mulaw).
 

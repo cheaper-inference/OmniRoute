@@ -139,9 +139,7 @@ describe("synthesizeOpenAiSseFromJson (#3089)", () => {
             message: {
               role: "assistant",
               reasoning: "client-readable reasoning string",
-              reasoning_details: [
-                { type: "reasoning.text", text: "details thinking trace" },
-              ],
+              reasoning_details: [{ type: "reasoning.text", text: "details thinking trace" }],
               content: "final text",
             },
           },
@@ -215,4 +213,15 @@ describe("synthesizeOpenAiSseFromJson (#3089)", () => {
     assert.equal(synthesizeOpenAiSseFromJson('{"choices":[]}'), "");
     assert.equal(synthesizeOpenAiSseFromJson("[]"), "");
   });
+});
+
+test("invalid choices are skipped without renumbering valid SSE choices", () => {
+  const convert = (choices: unknown[]) => synthesizeOpenAiSseFromJson(JSON.stringify({ choices }));
+  const invalid = [null, false, "ignored"];
+  const first = { message: { content: "first" }, finish_reason: "stop" };
+  const second = { index: 8, message: { content: "second" }, finish_reason: "stop" };
+  assert.equal(convert(invalid), "");
+  const output = convert([...invalid, first, second]);
+  assert.equal(output, convert([{ ...first, index: 3 }, second]));
+  assert.equal(parseDataChunks(output).at(-1), "[DONE]");
 });

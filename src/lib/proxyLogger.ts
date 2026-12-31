@@ -148,7 +148,7 @@ function loadFromDb() {
     if (proxyLogs.length > 0) {
       console.log(`[proxyLogger] Loaded ${proxyLogs.length} proxy logs from SQLite`);
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.warn(
       "[proxyLogger] Failed to load from DB:",
       sanitizeErrorMessage(err) || "Proxy log hydration failed"
@@ -430,7 +430,7 @@ export function flushProxyLogsSync() {
   try {
     db = getDbInstance();
     writeProxyBatchIsolatingBadRows(batch, db);
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (!db || !isWriteLockError(err)) {
       logProxyBatchFailure(err);
       return;
@@ -581,7 +581,7 @@ export function clearProxyLogs() {
     try {
       const db = getDbInstance();
       db.prepare("DELETE FROM proxy_logs").run();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn(
         "[proxyLogger] Failed to clear DB:",
         sanitizeErrorMessage(err) || "Proxy log cleanup failed"

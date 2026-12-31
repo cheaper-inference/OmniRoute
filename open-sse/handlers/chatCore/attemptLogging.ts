@@ -27,6 +27,7 @@ import type { RequestCompletedPayload, RequestFailedPayload } from "@/lib/events
 import { saveCallLog, saveUpstreamHttpAttempt } from "@/lib/usageDb";
 import { captureReasoningSnapshotMeta } from "@/lib/usage/callLogs";
 import { projectOutboundRequestShape } from "@/lib/usage/outboundRequestShape";
+import { saveServedResponses } from "@/lib/db/responsesServedStores";
 import type { VideoBridgeLogRedactionEntry } from "@/lib/guardrails/videoBridge";
 import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
 import { FORMATS } from "../../translator/formats.ts";
@@ -293,6 +294,7 @@ export type PersistAttemptLogsArgs = {
   buyerCostMicro?: number | null;
   upstreamHttpSelection?: HttpAttemptSelection | null;
   status: number;
+  upstreamTerminalObserved?: boolean;
   tokens?: unknown;
   usageEstimated?: boolean | null;
   responseBody?: unknown;
@@ -745,6 +747,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     method: "POST",
     path: clientRawRequest?.endpoint || "/v1/chat/completions",
     status,
+    upstreamTerminalObserved: args.upstreamTerminalObserved,
     model,
     requestedModel,
     provider,
@@ -826,6 +829,21 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
         : args.buyerCostMicro,
     addedWaitCause: addedWait?.cause ?? null,
   }).catch(() => {});
+
+  // Opt-in (RESPONSES_ITEM_REFERENCE_RESOLVE): keep the served output items for this key so a
+  // later item_reference can be expanded. Never for no-log keys or observed video turns.
+  if (
+    status === 200 &&
+    !noLogEnabled &&
+    !videoContentRemoved &&
+    sourceFormat === FORMATS.OPENAI_RESPONSES
+  ) {
+    // Opt-in (RESPONSES_ITEM_REFERENCE_RESOLVE and RESPONSES_CONTINUATION_STORE_ENABLED): keep what
+    // a later item_reference or previous_response_id needs, whatever the call-log setting says.
+    // `effectiveInput` is the input as dispatched (history rebuilt).
+    const raw = clientRawRequest as { effectiveInput?: unknown; body?: { input?: unknown } } | null;
+    saveServedResponses(apiKeyInfo?.id, raw?.effectiveInput ?? raw?.body?.input, clientResponse);
+  }
 
   // Emit the terminal request-lifecycle event to the live dashboard bus. `request.started`
   // is emitted in chatCore with this same `traceId`; without a matching completed/failed the

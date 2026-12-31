@@ -32,7 +32,7 @@ export function createCompletionDrain(
             if (done) break;
           }
           controller.handleComplete();
-        } catch (error) {
+        } catch (error: unknown) {
           controller.handleError(error);
         } finally {
           clearTimeout(timeout);

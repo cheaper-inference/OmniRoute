@@ -108,3 +108,38 @@ test("buildModelSubNodes caps the visible models and folds the rest into a +N no
   // Every sub-node id is unique, so ReactFlow never collapses two models into one.
   assert.equal(new Set(nodes.map((n) => n.id)).size, nodes.length);
 });
+
+test("model edges point outward on every side of the provider ring, including wrapped angles", () => {
+  for (const [angle, sourceHandle, targetHandle] of [
+    [0, "s-right", "left"],
+    [Math.PI / 2, "s-bottom", "top"],
+    [-Math.PI, "s-left", "right"],
+    [(3 * Math.PI) / 2, "s-top", "bottom"],
+    [-Math.PI / 2 - 0.1, "s-top", "bottom"],
+  ] as const) {
+    const { edges } = buildModelSubNodes(
+      { ...OPENAI, angle },
+      [{ model: "single", active: false }],
+      ORBIT,
+      Math.PI / 4
+    );
+    assert.equal(edges[0].sourceHandle, sourceHandle, String(angle));
+    assert.equal(edges[0].targetHandle, targetHandle, String(angle));
+  }
+});
+
+test("a narrow fan keeps the overflow marker attached to an inactive outer edge", () => {
+  const models = Array.from({ length: MAX_TOPOLOGY_MODEL_SUBNODES + 1 }, (_, index) => ({
+    model: "item-" + index,
+    active: true,
+  }));
+  const { nodes, edges } = buildModelSubNodes({ ...OPENAI, angle: Math.PI }, models, ORBIT, 0.1);
+  const marker = nodes.find((node) => node.data.overflow);
+  assert.ok(marker);
+  assert.equal(marker.data.label, "+1");
+  const edge = edges.find((item) => item.target === marker.id);
+  assert.ok(edge);
+  assert.equal(edge.animated, false);
+  assert.equal(edge.source, OPENAI.nodeId);
+  assert.ok(edges.every((item) => item.sourceHandle === "s-left" && item.targetHandle === "right"));
+});

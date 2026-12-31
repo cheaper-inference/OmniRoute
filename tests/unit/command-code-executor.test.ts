@@ -613,7 +613,9 @@ test("Command Code executor routes and translates with the same normalized wire 
 
   for (const [model, expectedWireModel, expectedUrl] of cases) {
     const calls = captureFetch({});
-    await (await getExecutor("command-code")).execute({
+    await (
+      await getExecutor("command-code")
+    ).execute({
       model,
       stream: false,
       credentials: { apiKey: "cc_test_key" },
@@ -859,7 +861,7 @@ test("Command Code stream preserves the upstream OpenAI usage chunk (passthrough
   assert.ok(text.includes("data: [DONE]"));
 });
 
-test("Command Code executor falls back to /alpha/generate on 403 (e.g. Go plan without Provider API access) for streaming", async () => {
+test("Command Code executor falls back to /alpha/generate on 403 (e.g. a plan without Provider API access) for streaming", async () => {
   const calls: Array<{
     url: string;
     headers: Record<string, string>;
@@ -878,7 +880,7 @@ test("Command Code executor falls back to /alpha/generate on 403 (e.g. Go plan w
         JSON.stringify({
           error: {
             message:
-              "Your Go plan doesn't include API access. Upgrade to Provider or higher at https://commandcode.ai/billing to use these endpoints.",
+              "Your plan doesn't include API access. Upgrade to Provider or higher at https://commandcode.ai/billing to use these endpoints.",
             type: "permission_error",
             code: "upgrade_required",
           },

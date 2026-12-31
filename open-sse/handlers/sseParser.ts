@@ -1,8 +1,12 @@
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
-import { classifyChoicelessErrorFrame } from "../utils/streamErrorFormat.ts";
+import {
+  classifyChoicelessErrorFrame,
+  projectStreamFailureEvent,
+} from "../utils/streamErrorFormat.ts";
 import { isIncompleteFinishReason } from "../utils/finishReason.ts";
 import { claudeServerToolUseSchema } from "../utils/claudeServerToolUse.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { pickResponsesSnapshot } from "./sseParser/responsesSnapshot.ts";
 import {
   TRUNCATED_STREAM_CLAUDE_STOP_REASON,
@@ -72,9 +76,13 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
 
     // A chunk with content (choices) is not an error-only chunk — defer to the
     // normal content parsers so the valid-SSE path is never short-circuited.
-    if (Array.isArray(record.choices)) continue;
+    // An empty list has no content: such a chunk can be an error frame.
+    const { choices } = record;
+    if (Array.isArray(choices) && (choices.length > 0 || !projectStreamFailureEvent(record)))
+      continue;
 
-    const err = record.error;
+    // Antigravity wraps its frames: `{"response":{"error":{...}}}`.
+    const err = record.error ?? (record.response as Record<string, unknown> | null)?.error;
     if (err == null) {
       // Gateways also fail without an `error` key: `{"statusCode":429,...}` on HTTP 200.
       const frame = classifyChoicelessErrorFrame(record);
@@ -88,7 +96,7 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
       message = err;
     } else if (typeof err === "object" && !Array.isArray(err)) {
       const errRecord = err as Record<string, unknown>;
-      if (typeof errRecord.message === "string") {
+      if (typeof errRecord.message === "string" && errRecord.message.trim()) {
         message = errRecord.message;
       } else {
         message = JSON.stringify(err);
@@ -453,6 +461,7 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
   let stopReason = "end_turn";
   let stopSequence = null;
   let safeguardResults: unknown = null;
+  let stopDetails: unknown = null;
   let sawClaudeEvent = false;
   let sawClaudeTerminal = false;
   const closedBlockIndexes = new Set<number>();
@@ -598,6 +607,7 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       stopSequence =
         typeof delta.stop_sequence === "string" ? String(delta.stop_sequence) : stopSequence;
       safeguardResults = delta.safeguard_results ?? safeguardResults;
+      stopDetails = delta.stop_details ?? stopDetails;
       mergeUsage(payload.usage);
       continue;
     }
@@ -683,6 +693,11 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       stop_reason: stopReason,
       ...(stopSequence ? { stop_sequence: stopSequence } : {}),
       ...(safeguardResults != null ? { safeguard_results: safeguardResults } : {}),
+      // Read by translateNonStreamingResponse; without the flag the body stays as it was.
+      ...(stopDetails != null &&
+      isRegisteredFeatureFlagEnabled("CLAUDE_REFUSAL_EXPLANATION_ENABLED")
+        ? { stop_details: stopDetails }
+        : {}),
       ...(Object.keys(usage).length > 0 ? { usage } : {}),
     },
     streamCut

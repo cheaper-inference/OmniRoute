@@ -32,7 +32,7 @@ async function validateCatalogApiKey(apiKey: string): Promise<boolean> {
  * install exposed on the network — public IP, LAN, or a Docker bridge gateway,
  * which is deliberately NOT loopback (#14296) — keeps requiring a credential.
  */
-async function hasNoCredentialSurface(settings: Record<string, any>): Promise<boolean> {
+async function hasNoCredentialSurface(settings: Record<string, unknown>): Promise<boolean> {
   if (hasConfiguredPassword(settings) || hasConfiguredOidc(settings)) return false;
   if (process.env.INITIAL_PASSWORD) return false;
   try {
@@ -46,7 +46,7 @@ async function hasNoCredentialSurface(settings: Record<string, any>): Promise<bo
 
 export async function getModelCatalogAuthRejection(
   request: Request,
-  settings: Record<string, any>,
+  settings: Record<string, unknown>,
   headers: Record<string, string>
 ): Promise<Response | null> {
   const authRequired = await isAuthRequired(request);
@@ -125,6 +125,19 @@ export function isCodexModelCatalogClient(request: Request): boolean {
   if (originator.startsWith("codex")) return true;
   const userAgent = headers.get("user-agent")?.toLowerCase() ?? "";
   return userAgent.startsWith("codex");
+}
+
+/**
+ * Whether the Codex catalog refresh gets the empty `models` array. Codex 0.174+ takes a decodable
+ * `models` array from a custom provider as its whole catalog, so an empty one leaves it without
+ * model metadata; without the key it keeps its bundled list. A ChatGPT login still needs the array.
+ */
+export function wantsEmptyCodexModels(request: Request): boolean {
+  if (!isCodexModelCatalogClient(request)) return false;
+  if (request.headers.has("chatgpt-account-id")) return true;
+  const version = new URL(request.url).searchParams.get("client_version") ?? "";
+  const [major, minor] = version.split(".").map(Number);
+  return !(major > 0 || minor >= 174);
 }
 
 /**

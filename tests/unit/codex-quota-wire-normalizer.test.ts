@@ -201,3 +201,25 @@ test("explicit boolean allowance stays separate from unknown quota windows", () 
   assert.deepEqual(result?.windows, []);
   assert.equal(parseCodexUsageSignal({ rate_limit: { allowed: "false" } }, null, now), null);
 });
+
+test("Spark usage skips malformed additional entries before the matching meter", () => {
+  const meter = { limitId: "codex_bengalfox", rateLimit: { primaryWindow: window } };
+  const arrayEntry = Object.assign([], { ...meter, rateLimit: { allowed: false } });
+  const result = parseCodexUsageSignal(
+    { additionalRateLimits: [null, 42, "spark", arrayEntry, { limitId: "other" }, meter] },
+    sparkModel,
+    now
+  );
+  assert.ok(result);
+  assert.equal(result.scope, "spark");
+  assert.equal(result.limitId, meter.limitId);
+  assert.equal(result.windows[0].percentUsed, 0.99);
+  assert.equal(result.limitReached, null);
+});
+
+test("Spark usage requires a list even for a single matching meter", () => {
+  const meter = { limit_id: "codex_bengalfox", rate_limit: { primary_window: window } };
+  assert.equal(parseCodexUsageSignal({ additional_rate_limits: meter }, sparkModel, now), null);
+  const result = parseCodexUsageSignal({ additional_rate_limits: [meter] }, sparkModel, now);
+  assert.equal(result?.windows[0].usedPercent, 99);
+});

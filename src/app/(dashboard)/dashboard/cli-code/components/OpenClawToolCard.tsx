@@ -25,9 +25,10 @@ const defaultKeyId = (selectedId, apiKeys) =>
  * after a status fetch resolves: mirror the primary model into the form and
  * re-select the API key whose masked value matches the stored one.
  */
-function initOpenclawFormFromSettings(data, apiKeys, onSelectModel, onSelectKeyId) {
+function initOpenclawFormFromSettings(data, apiKeys, onSelectModel, onSelectKeyId, onSelectApi) {
   const provider = data.settings?.models?.providers?.["omniroute"];
   if (!provider) return;
+  if (provider.api === "anthropic-messages") onSelectApi(provider.api);
 
   const primaryModel = data.settings?.agents?.defaults?.model?.primary;
   if (primaryModel) onSelectModel(primaryModel.replace("omniroute/", ""));
@@ -69,6 +70,12 @@ export default function OpenClawToolCard({
   const [modelAliases, setModelAliases] = useState({});
   const [showManualConfigModal, setShowManualConfigModal] = useState(false);
   const [customBaseUrl, setCustomBaseUrl] = useState("");
+  // Opt-in (OPENCLAW_CARD_API_VARIANT_ENABLED): the selector exists only while the flag is on.
+  const [apiVariantEnabled, setApiVariantEnabled] = useState(false);
+  const [selectedApi, setSelectedApi] = useState("openai-completions");
+  // The route writes anthropic-messages for Claude models only, so the card offers it on the same terms.
+  const isClaudeModel = /claude/i.test(selectedModel);
+  const effectiveApi = isClaudeModel ? selectedApi : "openai-completions";
   const hasInitializedModel = useRef(false);
   // Backups state
   const [backups, setBackups] = useState([]);
@@ -98,6 +105,17 @@ export default function OpenClawToolCard({
   // during render instead of synced through an effect
   // (react-hooks/set-state-in-effect).
   const effectiveApiKeyId = defaultKeyId(selectedApiKeyId, apiKeys);
+
+  const fetchApiVariantFlag = useCallback(async () => {
+    try {
+      const res = await fetch("/api/settings/feature-flags");
+      const data = res.ok ? await res.json() : null;
+      const flag = data?.flags?.find((f) => f.key === "OPENCLAW_CARD_API_VARIANT_ENABLED");
+      setApiVariantEnabled(["true", "1", "yes"].includes(flag?.effectiveValue ?? ""));
+    } catch {
+      setApiVariantEnabled(false);
+    }
+  }, []);
 
   const fetchModelAliases = useCallback(async () => {
     try {
@@ -131,7 +149,13 @@ export default function OpenClawToolCard({
       // no setState runs synchronously inside an effect body).
       if (data?.installed && !hasInitializedModel.current) {
         hasInitializedModel.current = true;
-        initOpenclawFormFromSettings(data, apiKeys, setSelectedModel, setSelectedApiKeyId);
+        initOpenclawFormFromSettings(
+          data,
+          apiKeys,
+          setSelectedModel,
+          setSelectedApiKeyId,
+          setSelectedApi
+        );
       }
     } catch (error) {
       setOpenclawStatus({ installed: false, error: error.message });
@@ -145,9 +169,21 @@ export default function OpenClawToolCard({
     // Load in an async continuation so every setState happens after an await
     // (react-hooks/set-state-in-effect: no synchronous setState in effect bodies).
     void (async () => {
-      await Promise.all([checkOpenclawStatus(), fetchModelAliases(), fetchBackups()]);
+      await Promise.all([
+        checkOpenclawStatus(),
+        fetchModelAliases(),
+        fetchBackups(),
+        fetchApiVariantFlag(),
+      ]);
     })();
-  }, [isExpanded, openclawStatus, checkOpenclawStatus, fetchModelAliases, fetchBackups]);
+  }, [
+    isExpanded,
+    openclawStatus,
+    checkOpenclawStatus,
+    fetchModelAliases,
+    fetchBackups,
+    fetchApiVariantFlag,
+  ]);
 
   const getEffectiveBaseUrl = () => {
     const url = customBaseUrl || baseUrl;
@@ -175,6 +211,7 @@ export default function OpenClawToolCard({
           apiKey: !cloudEnabled ? "sk_omniroute" : null,
           keyId: selectedKeyId,
           model: selectedModel,
+          ...(apiVariantEnabled && effectiveApi !== "openai-completions" && { api: effectiveApi }),
         }),
       });
       const data = await res.json();
@@ -206,6 +243,7 @@ export default function OpenClawToolCard({
         setMessage({ type: "success", text: t("settingsReset") });
         setSelectedModel("");
         setSelectedApiKeyId("");
+        setSelectedApi("openai-completions");
         checkOpenclawStatus();
       } else {
         setMessage({
@@ -449,6 +487,27 @@ export default function OpenClawToolCard({
                     </span>
                   )}
                 </div>
+
+                {apiVariantEnabled && (
+                  <div className="flex items-center gap-2">
+                    <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
+                      {t("openclawApiVariant")}
+                    </span>
+                    <Icon name="arrow_forward" size={14} className="text-text-muted" />
+                    <Select
+                      value={effectiveApi}
+                      onChange={(e) => setSelectedApi(e.target.value)}
+                      aria-label={t("openclawApiVariant")}
+                      className="min-w-0 w-auto flex-1"
+                      nativeSize="xs"
+                    >
+                      <option value="openai-completions">openai-completions</option>
+                      <option value="anthropic-messages" disabled={!isClaudeModel}>
+                        anthropic-messages
+                      </option>
+                    </Select>
+                  </div>
+                )}
 
                 {/* Model */}
                 <div className="flex items-center gap-2">

@@ -26,9 +26,11 @@ import {
   getDisplayModelAlias,
   providerText,
   recordTestAllOutcome,
+  resolveModelNoLogOverride,
   type TestAllTally,
   testAllSummaryMessages,
   evaluateTestAllEntry,
+  getProviderModelTestId,
   buildPassthroughTestBody,
   shouldSwitchToVisibleFilter,
   type CompatModelRow,
@@ -64,6 +66,7 @@ export interface PassthroughModelsSectionProps {
   availableModels?: CompatModelRow[];
   syncedCatalogAuthoritative?: boolean;
   customModels?: CompatModelRow[];
+  modelCompatOverrides?: Array<CompatModelRow & { id: string }>;
   endpointAdapters?: Record<string, "available" | "unavailable" | "unknown">;
   description: string;
   inputLabel: string;
@@ -91,6 +94,8 @@ export interface PassthroughModelsSectionProps {
   testingModelId?: string | null;
   providerId: string;
   connectionId: string;
+  modelTestProviderId?: string;
+  modelTestAccountError?: string;
   /** Controlled from the outer component so both sections share one checkbox (#3610). */
   autoHideFailed?: boolean;
   onAutoHideFailedChange?: (v: boolean) => void;
@@ -113,6 +118,7 @@ export default function PassthroughModelsSection({
   availableModels = [],
   syncedCatalogAuthoritative = false,
   customModels = [],
+  modelCompatOverrides,
   endpointAdapters = {},
   description,
   inputLabel,
@@ -139,6 +145,8 @@ export default function PassthroughModelsSection({
   testingModelId,
   providerId,
   connectionId,
+  modelTestProviderId = providerId,
+  modelTestAccountError,
   // Bug #3610 fix 1: use the prop value when provided; fall back to local state only
   // when the outer component does not pass the prop (backward-compat / standalone use).
   autoHideFailed: autoHideFailedProp,
@@ -159,6 +167,10 @@ export default function PassthroughModelsSection({
   const notify = useNotificationStore();
   const strictFreeBadge = useStrictFreeBadge();
   const customModelMap = useMemo(() => buildCompatMap(customModels), [customModels]);
+  const compatOverrideMap = useMemo(
+    () => buildCompatMap(modelCompatOverrides),
+    [modelCompatOverrides]
+  );
 
   const handleTestAll = async () => {
     const modelsToTest = filteredModels.filter((m) => !m.isHidden);
@@ -173,6 +185,12 @@ export default function PassthroughModelsSection({
     let hiddenCount = 0;
 
     for (const model of modelsToTest) {
+      const testModelId = getProviderModelTestId(
+        model.modelId,
+        model.modelId,
+        providerId,
+        modelTestProviderId
+      );
       try {
         const result: {
           results?: Record<
@@ -191,15 +209,15 @@ export default function PassthroughModelsSection({
           // Bug #3610 fix 2: pass autoHideFailed so the server persists the hide
           body: JSON.stringify(
             buildPassthroughTestBody({
-              providerId,
+              providerId: modelTestProviderId,
               connectionId,
-              modelId: model.modelId,
+              modelId: testModelId,
               autoHideFailed,
             })
           ),
         }).then((r) => r.json());
 
-        const entry = result.results?.[model.modelId];
+        const entry = result.results?.[testModelId];
         const outcome = evaluateTestAllEntry(entry, autoHideFailed);
         recordTestAllOutcome(tally, outcome, entry?.error);
         // A skipped probe never ran — neither healthy nor broken, so no status icon.
@@ -233,6 +251,8 @@ export default function PassthroughModelsSection({
     setTestProgress(null);
   };
 
+  const testAll = modelTestAccountError ? () => notify.error(modelTestAccountError) : handleTestAll;
+
   const outputOverrides = useModelOutputOverrides(providerId, t);
   const visionOverrides = useModelVisionOverrides(providerId, t, onModelsChanged);
   const { contextOverrides, savingContextModelId, saveContextWindowOverride } =
@@ -258,6 +278,7 @@ export default function PassthroughModelsSection({
       source: string;
       isFree: boolean;
       isHidden: boolean;
+      noLog?: boolean;
       supportsVision?: boolean;
     }> = [];
     const seenModelIds = new Set<string>();
@@ -292,6 +313,7 @@ export default function PassthroughModelsSection({
           { strict: strictFreeBadge }
         ),
         isHidden: isModelHidden(model.id),
+        noLog: resolveModelNoLogOverride(model.id, customModelMap, compatOverrideMap, model.noLog),
         supportsVision: model.supportsVision,
       });
       seenModelIds.add(model.id);
@@ -336,6 +358,7 @@ export default function PassthroughModelsSection({
           { strict: strictFreeBadge }
         ),
         isHidden: isModelHidden(modelId),
+        noLog: resolveModelNoLogOverride(modelId, customModelMap, compatOverrideMap),
         supportsVision: customModel?.supportsVision,
       });
       seenModelIds.add(modelId);
@@ -352,6 +375,7 @@ export default function PassthroughModelsSection({
     syncedCatalogAuthoritative,
     catalogModels,
     customModelMap,
+    compatOverrideMap,
     customModels,
     isModelHidden,
     providerAlias,
@@ -457,7 +481,7 @@ export default function PassthroughModelsSection({
             }
             selectAllDisabled={bulkTogglePending || filteredModels.length === 0}
             deselectAllDisabled={bulkTogglePending || filteredModels.length === 0}
-            onTestAll={handleTestAll}
+            onTestAll={testAll}
             testingAll={testingAll}
             visibilityFilter={visibilityFilter}
             onVisibilityFilterChange={setVisibilityFilter}
@@ -470,7 +494,7 @@ export default function PassthroughModelsSection({
           />
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             {displayModels.map(
-              ({ modelId, fullModel, alias, isHidden, source, isFree, supportsVision }) => {
+              ({ modelId, fullModel, alias, isHidden, noLog, source, isFree, supportsVision }) => {
                 const discovered = availableModels.find((row) => row.id === modelId);
                 const selected = customModelMap.get(modelId);
                 const catalog = catalogModels.find((row) => row.id === modelId);
@@ -513,6 +537,7 @@ export default function PassthroughModelsSection({
                     source={source}
                     isFree={isFree}
                     isHidden={isHidden}
+                    noLog={noLog}
                     combos={comboUsage?.[modelId]}
                     copied={copied}
                     onCopy={onCopy}

@@ -400,10 +400,13 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     authType: "apikey",
     authHeader: "x-goog-api-key",
     format: "gemini-live",
-    // Only Live-capable models run over BidiGenerateContent; other Gemini models
-    // tagged audio-transcriptions keep having no adapter (#16929).
+    // Live models run over BidiGenerateContent, gemini-transcribe-1 over generateContent;
+    // other Gemini models tagged audio-transcriptions keep having no adapter (#16929).
     modelScoped: true,
-    models: [{ id: "gemini-3.5-transcribe-live", name: "Gemini 3.5 Transcribe Live" }],
+    models: [
+      { id: "gemini-3.5-transcribe-live", name: "Gemini 3.5 Transcribe Live" },
+      { id: "gemini-transcribe-1", name: "Gemini Transcribe 1" },
+    ],
   },
   "minimax-cn": {
     id: "minimax-cn",
@@ -1154,6 +1157,22 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     // The voice picks the model, and WaveNet has the largest free quota.
     defaultVoice: "en-US-Wavenet-D",
     models: [{ id: "cloud-text-to-speech", name: "Cloud Text-to-Speech" }],
+  },
+  "tts-ai": {
+    id: "tts-ai",
+    baseUrl: "https://api.tts.ai/v1/tts/",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "tts-ai-tts",
+    supportedFormats: ["mp3", "wav", "flac", "ogg"],
+    // A Kokoro voice. The other models have voices of their own.
+    defaultVoice: "af_bella",
+    models: [
+      { id: "kokoro", name: "Kokoro" },
+      { id: "piper", name: "Piper" },
+      { id: "vits", name: "VITS" },
+      { id: "melotts", name: "MeloTTS" },
+    ],
   },
 };
 
