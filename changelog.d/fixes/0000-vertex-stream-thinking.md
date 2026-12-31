@@ -1,1 +1,0 @@
-- **fix(vertex):** a streaming request to a Claude model on Vertex keeps the signature of each thinking block and the `redacted_thinking` blocks. Before, both were dropped, so a client could not send them back on the next turn.
