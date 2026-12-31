@@ -8,7 +8,6 @@ const MODEL_TO_AGENT: Record<string, string> = {
   "deepseek/deepseek-v4-pro": "base2-free-deepseek",
   "openai/gpt-5.6-luna": "base2-free-luna",
   "minimax/minimax-m3": "base2-free-minimax-m3",
-  "mimo/mimo-v2.5": "base2-free-mimo",
   "z-ai/glm-5.2": "base2-free-glm",
   "crof/kimi-k3-eco": "base2-free-kimi-k3-eco",
   "anthropic/claude-fable-5": "base2-free-fable",

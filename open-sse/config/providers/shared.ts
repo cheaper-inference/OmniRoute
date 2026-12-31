@@ -483,8 +483,8 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "Qwen/Qwen3.6-35B-A3B",
     "Qwen/Qwen3.5-397B-A17B",
     "Qwen/Qwen3.5-122B-A10B",
-    "XiaomiMiMo/MiMo-V2.5-Pro",
-    "XiaomiMiMo/MiMo-V2.5",
+    "XiaomiMiMo/MiMo-V2.6-Pro",
+    "XiaomiMiMo/MiMo-V2.6-Flash",
   ]),
   "vercel-ai-gateway": buildModels([
     "openai/gpt-4.1",
@@ -629,8 +629,13 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
   upstage: buildModels(["solar-pro-4", "solar-pro-4-contributor", "solar-mini-4-5"]),
   maritalk: buildModels(["sabia-4", "sabia-4-thinking", "sabiazinho-4"]),
   "xiaomi-mimo": [
-    { id: "mimo-v2.5-pro", name: "MiMo-V2.5-Pro", contextLength: 1048576, maxOutputTokens: 131072 },
-    { id: "mimo-v2.5", name: "MiMo-V2.5", contextLength: 1048576, maxOutputTokens: 131072 },
+    { id: "mimo-v2.6-pro", name: "MiMo-V2.6-Pro", contextLength: 1048576, maxOutputTokens: 131072 },
+    {
+      id: "mimo-v2.6-flash",
+      name: "MiMo-V2.6-Flash",
+      contextLength: 1048576,
+      maxOutputTokens: 131072,
+    },
   ],
   "xiaomi-mimo-token-plan": [
     { id: "mimo-v2.6-pro", name: "MiMo-V2.6-Pro", contextLength: 1048576, maxOutputTokens: 131072 },
@@ -640,8 +645,6 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
       contextLength: 1048576,
       maxOutputTokens: 131072,
     },
-    { id: "mimo-v2.5-pro", name: "MiMo-V2.5-Pro", contextLength: 1048576, maxOutputTokens: 131072 },
-    { id: "mimo-v2.5", name: "MiMo-V2.5", contextLength: 1048576, maxOutputTokens: 131072 },
   ],
   "inference-net": buildModels([
     "meta-llama/Llama-3.3-70B-Instruct",
@@ -691,8 +694,8 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
       "glm-5-turbo",
       "kimi-k2.7-code",
       "kimi-k3",
-      "mimo-v2.5-pro",
-      "mimo-v2.5",
+      "mimo-v2.6-pro",
+      "mimo-v2.6-flash",
       "hy4-preview",
       "composer-2.5-fast",
     ]),

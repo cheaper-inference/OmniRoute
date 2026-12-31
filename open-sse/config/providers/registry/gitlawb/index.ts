@@ -12,7 +12,6 @@ export const gitlawbProvider: RegistryEntry = {
   modelsUrl: "https://api.twigpine.com/v1/models",
   authType: "apikey",
   authHeader: "bearer",
-  // The public listing documents the MiMo V2.5 aliases for existing configurations.
   models: [
     { id: GITLAWB_MIMO_PRO_ID, name: "MiMo V2.6 Pro", contextLength: 262144, toolCalling: true },
     {
@@ -21,9 +20,5 @@ export const gitlawbProvider: RegistryEntry = {
       contextLength: 262144,
       toolCalling: true,
     },
-    { id: "xiaomi/mimo-v2.5-pro", name: "MiMo V2.6 Pro (V2.5 alias)" },
-    { id: "mimo-v2.5-pro", name: "MiMo V2.6 Pro (legacy alias)" },
-    { id: "xiaomi/mimo-v2.5", name: "MiMo V2.6 Flash (V2.5 alias)" },
-    { id: "mimo-v2.5", name: "MiMo V2.6 Flash (legacy alias)" },
   ],
 };
