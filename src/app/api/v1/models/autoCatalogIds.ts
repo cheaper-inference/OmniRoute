@@ -3,6 +3,7 @@ import {
   AUTO_SUFFIX_VARIANTS,
   AUTO_TEMPLATE_VARIANTS,
   createBuiltinAutoCombo,
+  yieldsToSavedCombo,
 } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
 import { VALID_VARIANTS } from "@omniroute/open-sse/services/autoCombo/autoPrefix";
 import {
@@ -10,6 +11,7 @@ import {
   createVirtualAutoComboFromPrepared,
   type PreparedVirtualAutoComboInputs,
 } from "@omniroute/open-sse/services/autoCombo/virtualFactory";
+import { storedAutoComboNames } from "@/lib/combos/storedAutoCombo";
 
 /**
  * Ids the `/v1/models` catalog advertises for the built-in auto combos.
@@ -21,8 +23,11 @@ import {
  *
  * `auto/` is intentionally absent: it is a non-canonical alias of `auto`,
  * still routable when sent explicitly, but never emitted as a catalog id.
+ * An id that a saved combo answers for is absent too: the combo has its own row.
  */
-export function getAdvertisedAutoIds(): string[] {
+export function getAdvertisedAutoIds(
+  savedCombos: readonly { name?: unknown; models?: unknown }[] = []
+): string[] {
   const ids = new Set<string>([
     ...Object.keys(AUTO_TEMPLATE_VARIANTS),
     ...AUTO_SUFFIX_VARIANTS,
@@ -33,7 +38,13 @@ export function getAdvertisedAutoIds(): string[] {
     const id = `auto/${variant}`;
     if (!ids.has(id)) ids.add(id);
   }
-  return [...ids];
+  const savedNames = new Set(
+    savedCombos
+      .filter(({ models }) => Array.isArray(models) && models.length > 0)
+      .map(({ name }) => String(name).toLowerCase())
+  );
+  const isSaved = (id: string) => storedAutoComboNames(id).some((name) => savedNames.has(name));
+  return [...ids].filter((id) => !yieldsToSavedCombo(id) || !isSaved(id));
 }
 
 /**

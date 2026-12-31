@@ -29,6 +29,8 @@ type AskedRoute = {
   policyModel: string;
   /** For an alias, the name those rules know it by. */
   alias?: string;
+  /** The built-in router built the combo. */
+  isBuiltIn: boolean;
   /** Nobody can serve the route, and nothing else may take its place. */
   isEmpty: boolean;
   body?: unknown;
@@ -101,9 +103,9 @@ function rejectResolvedCombo(
   asked: AskedRoute
 ): Response | null {
   if (!combo) return null;
-  const { modelStr, policyModel } = asked;
+  const { modelStr, policyModel: model, isBuiltIn } = asked;
   const name = asked.alias ?? combo.name;
-  const denied = validateResolvedAutoComboAccess(request, apiKeyInfo, policyModel, name);
+  const denied = validateResolvedAutoComboAccess(request, apiKeyInfo, model, name, isBuiltIn);
   if (denied || !asked.isEmpty) return denied;
   return logHandlerRejection(emptyAutoRouteResponse(modelStr, combo, { adviseRetry: true }), {
     request,
@@ -161,6 +163,7 @@ export async function resolveChatCombo(
   const rejection = rejectResolvedCombo(request, apiKeyInfo, combo, {
     modelStr,
     policyModel: modelStr,
+    isBuiltIn: isVirtualAutoCombo,
     isEmpty: isVirtualAutoCombo && isEmptyClosedRoute(combo),
     body: routing.body,
     correlationId,
@@ -226,6 +229,7 @@ export function aliasedAutoRouteResolver(
       modelStr,
       policyModel: alias.route,
       alias: plainAlias(alias.name),
+      isBuiltIn: true,
       isEmpty: isEmptyClosedRoute(combo) || (keepsItsName && !combo.models?.length),
       body: asked.body,
       correlationId: options.correlationId,
@@ -248,7 +252,13 @@ export function getRedirectComboPolicy(
     : model;
   const name = isAlias ? plainAlias(combo.name) : combo.name;
   return {
-    rejection: validateResolvedAutoComboAccess(request, apiKeyInfo, autoModel, name),
+    rejection: validateResolvedAutoComboAccess(
+      request,
+      apiKeyInfo,
+      autoModel,
+      name,
+      isVirtualAutoCombo
+    ),
     isStoredAutoCombo: isReservedModel && !isVirtualAutoCombo,
   };
 }
