@@ -10,6 +10,7 @@ import {
   isMinimaxH3,
   type H3Input,
 } from "@omniroute/open-sse/handlers/imageGeneration/providers/minimaxH3Request.ts";
+import { saveImageErrorResult } from "@omniroute/open-sse/handlers/imageResult.ts";
 import { checkTokenLimits } from "@omniroute/open-sse/services/tokenLimitCounter.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { runCommittedWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
@@ -22,6 +23,10 @@ import { isModelAllowedForKeyInfo } from "@/lib/db/apiKeys";
 import { claimImageSubmission } from "@/lib/db/imageSubmission";
 import { hasBlockingProxyAssignment } from "@/lib/db/proxies";
 import { resolveProxyForConnection } from "@/lib/db/settings";
+import {
+  runWithCallLogApiKeyContext,
+  toCallLogApiKeyContext,
+} from "@/lib/usage/callLogApiKeyContext";
 import {
   imageRequestBill,
   runImageRequestWithAccounting,
@@ -174,11 +179,35 @@ async function submit(input: RouteInput, account: z.infer<typeof selectedAccount
   );
 }
 
+/**
+ * A refused or cut job may still cost quota upstream, so the request log must show it.
+ * Refusals before dispatch (duplicate id, failed reservation) carry no submission state.
+ */
+function logFailure(
+  { provider, model, operation, startTime, scope }: RouteInput,
+  account: z.infer<typeof selectedAccount>,
+  failure: H3Failure
+) {
+  if (!failure.submissionState) return;
+  runWithCallLogApiKeyContext(toCallLogApiKeyContext(scope.policy.apiKeyInfo, account), () =>
+    saveImageErrorResult({
+      provider,
+      model,
+      status: failure.status,
+      startTime,
+      error: failure.error,
+      metadataError: failure.error,
+      path: `/v1/images/${operation}`,
+    })
+  );
+}
+
 function streamResponse(
   result: H3Stream,
   headers: Headers,
   requestId: string,
-  settle: (images: H3Success, completed: boolean) => Promise<number | null>
+  settle: (images: H3Success, completed: boolean) => Promise<number | null>,
+  onFailure: (failure: H3Failure) => void
 ) {
   headers.set("content-type", "text/event-stream; charset=utf-8");
   headers.set("x-accel-buffering", "no");
@@ -186,8 +215,10 @@ function streamResponse(
   headers.set("x-omniroute-request-id", requestId);
   // Settlement runs once, even when downstream cancellation skips flush.
   const settled = result.settlement
-    .then(({ billable, completed }) => {
+    .then(async ({ billable, completed }) => {
       if (billable) return settle(billable, completed);
+      const outcome = await result.done;
+      if (outcome.success === false) onFailure(outcome);
     })
     .catch(() => {
       console.error("[MiniMax H3] Image stream did not finalize");
@@ -245,10 +276,15 @@ export async function serveMinimaxH3(input: RouteInput): Promise<Response> {
   try {
     const result = await submit(input, account);
     if (result.success === false) {
+      logFailure(input, account, result);
       return rejectRetry(result.status, result.error, result.code, result.body);
     }
     const headers = new Headers({ "cache-control": "no-store", "x-should-retry": "false" });
-    if ("stream" in result) return streamResponse(result, headers, requestId, settle);
+    if ("stream" in result) {
+      return streamResponse(result, headers, requestId, settle, (failure) =>
+        logFailure(input, account, failure)
+      );
+    }
     const costUsd = await settle(result, true);
     attachOmniRouteMetaHeaders(headers, {
       provider,
