@@ -5,6 +5,7 @@ type MessageLike = {
   [DEVELOPER_ROLE_NORMALIZED]?: boolean;
   [KIRO_TOOL_RESULT_PATH]?: KiroToolResultPath;
   [GEMINI_TOOL_RESULT_INDEX]?: number;
+  [RESPONSES_TOOL_TURN]?: boolean;
   [key: string]: unknown;
 };
 
@@ -31,6 +32,42 @@ export function isResponsesToolOutputMessage(message: unknown): boolean {
   if (!isRecord(message)) return false;
   const m = message as CodexMessageLike;
   return m.role === "tool" && m[CODEX_RESPONSE_ITEM_META] !== undefined;
+}
+
+// Set on an assistant message whose Responses turn went on to use a tool. The call itself has no
+// text and is not mapped, so without this the sentence before it reads as a final reply (#24779).
+const RESPONSES_TOOL_TURN = Symbol("responsesToolTurn");
+const RESPONSES_TOOL_CALL_TYPES = new Set([
+  "function_call",
+  "custom_tool_call",
+  "local_shell_call",
+  "apply_patch_call",
+  "tool_search_call",
+  "tool_search", // tool_search_output
+  "tool_search_result",
+]);
+
+/** True for an assistant message from a Responses `input[]` that is followed by a tool call. */
+export function isResponsesToolTurnMessage(message: unknown): boolean {
+  return isRecord(message) && (message as MessageLike)[RESPONSES_TOOL_TURN] === true;
+}
+
+/**
+ * Mark the assistant messages just before a tool call, or before the output of an earlier one,
+ * back to `turnStart`. A user message with only an image link is not mapped, so it is not in
+ * `messages` to stop at.
+ */
+function markResponsesToolTurn(
+  messages: MessageLike[],
+  item: ResponsesItem,
+  turnStart: number
+): void {
+  if (typeof item.type !== "string") return;
+  if (!RESPONSES_TOOL_CALL_TYPES.has(item.type.replace(/_output$/, ""))) return;
+  for (let i = messages.length - 1; i >= turnStart && messages[i].role === "assistant"; i--) {
+    if (messages[i][RESPONSES_TOOL_TURN]) return; // the ones before it are marked too
+    messages[i][RESPONSES_TOOL_TURN] = true;
+  }
 }
 
 type ResponsesItem = {
@@ -75,6 +112,7 @@ export interface CompressionMessageSymbolMeta {
   inputIndex?: number;
   developerRoleNormalized?: boolean;
   kiroToolResultPath?: KiroToolResultPath;
+  responsesToolTurn?: boolean;
 }
 
 function readMessageSymbolMeta(message: unknown): CompressionMessageSymbolMeta | null {
@@ -91,6 +129,7 @@ function readMessageSymbolMeta(message: unknown): CompressionMessageSymbolMeta |
     ...(inputIndex !== undefined ? { inputIndex } : {}),
     ...(developerRoleNormalized ? { developerRoleNormalized } : {}),
     ...(kiroToolResultPath ? { kiroToolResultPath } : {}),
+    ...(isResponsesToolTurnMessage(message) ? { responsesToolTurn: true } : {}),
   };
 }
 
@@ -121,6 +160,7 @@ export function applyCompressionMessageSymbols(
     if (entry.inputIndex !== undefined) target[COMPRESSION_INPUT_INDEX] = entry.inputIndex;
     if (entry.developerRoleNormalized) target[DEVELOPER_ROLE_NORMALIZED] = true;
     if (entry.kiroToolResultPath) target[KIRO_TOOL_RESULT_PATH] = entry.kiroToolResultPath;
+    if (entry.responsesToolTurn) target[RESPONSES_TOOL_TURN] = true;
   }
 }
 
@@ -458,10 +498,13 @@ export function adaptBodyForCompression(
     : [{ type: "message", role: "user", content: body.input }];
   const mappings: Array<{ index: number; item: ResponsesItem }> = [];
   const messages: MessageLike[] = [];
+  let turnStart = 0;
 
   inputItems.forEach((item, index) => {
     if (!isRecord(item)) return;
+    markResponsesToolTurn(messages, item, turnStart);
     const message = responsesItemToMessage(item);
+    if (message?.role === "user") turnStart = messages.length;
     if (!message || !hasCompressibleContent(message)) return;
     mappings.push({ index, item: item as ResponsesItem });
     messages.push({ ...message, [COMPRESSION_INPUT_INDEX]: index });
