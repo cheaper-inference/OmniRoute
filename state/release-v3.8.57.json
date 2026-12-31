@@ -3,86 +3,30 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b286",
+    "batchId": "b287",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b286-7257b4e9c478",
-    "candidateSha": "7257b4e9c4788b80a110b69a45b689c14f82c16e",
-    "baseSha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
-    "treeSha": "f846fb66ed3e08879d769741fee0fc535a43072c",
+    "candidateRef": "omni-queue/release-v3.8.57/b287-ec19831e532c",
+    "candidateSha": "ec19831e532c4aa7071c4c0b1b03314c4125ef81",
+    "baseSha": "7257b4e9c4788b80a110b69a45b689c14f82c16e",
+    "treeSha": "6de35f4bf164300528bbc98226c3ab9bd57fd48f",
     "prs": [
       {
-        "n": 24971,
-        "head": "efca2852ce2e6afc0362c990495eee335fa337ac",
-        "title": "test: cover mixed and frozen Claude advisor tool lists",
+        "n": 24979,
+        "head": "5d93ce10c5ae268a4037f331b5d44bc021936db5",
+        "title": "test: cover incomplete Cost Explorer breakdowns",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:33:29Z"
+        "labeledAt": "2026-12-31T09:48:59Z"
       },
       {
-        "n": 24972,
-        "head": "8bc0558a274b68d6fff6bbb47feb52d1cada47dc",
-        "title": "test: cover model alias collisions for empty and sparse paths",
+        "n": 24981,
+        "head": "b5d0d51ad38b53351727bdc189b02b4d45fe9d00",
+        "title": "test: cover Kie result parsing and task state precedence",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:33:51Z"
-      },
-      {
-        "n": 24974,
-        "head": "f209715e15709a01d4fc64565032be6d1d01425f",
-        "title": "test: cover empty and malformed assistant prefill tails",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:34:16Z"
-      },
-      {
-        "n": 24975,
-        "head": "731b53239197c3ecd3f325947fa0aa2b2b474646",
-        "title": "test: cover mixed combo sorting and ranking failures",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:34:37Z"
-      },
-      {
-        "n": 24976,
-        "head": "1c8886e25e8b987248ff6d55cd48f83a3a60bf40",
-        "title": "test: cover incomplete and plain text tool previews",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:35:08Z"
-      },
-      {
-        "n": 24978,
-        "head": "069440258573dca309bb4467fbe950e715a27687",
-        "title": "test: distinguish missing and invalid Antigravity credit overrides",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:35:30Z"
-      },
-      {
-        "n": 24980,
-        "head": "263d646a33e3cc6594e5189a5fe825a1a8793cce",
-        "title": "test: cover nested GitHub issue export comments and fallback fields",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:45:15Z"
-      },
-      {
-        "n": 24982,
-        "head": "bcf7932b866f7b237621fcb18c064dcceb6723ad",
-        "title": "test: cover link rendering in mixed and incomplete messages",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:45:40Z"
-      },
-      {
-        "n": 24983,
-        "head": "49a30890b598a677a54b93910f9ee8473ae06a52",
-        "title": "test: cover media retention boundaries and temporary files",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:46:01Z"
-      },
-      {
-        "n": 24984,
-        "head": "b2e4cc35c986cb80488f103bd273cda3ccbceacb",
-        "title": "test: cover missing provider node ids and exact match precedence",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-31T09:46:22Z"
+        "labeledAt": "2026-12-31T09:49:18Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T09:50:15.561Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T10:03:33.222Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "32f639d9055f6b768514cfe455342b93c71d1e73",
@@ -261,23 +205,87 @@
         "title": "refactor(sse): derive session and image digests through the shared helper",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-31T09:24:24Z"
+      },
+      {
+        "n": 24971,
+        "head": "efca2852ce2e6afc0362c990495eee335fa337ac",
+        "title": "test: cover mixed and frozen Claude advisor tool lists",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:33:29Z"
+      },
+      {
+        "n": 24972,
+        "head": "8bc0558a274b68d6fff6bbb47feb52d1cada47dc",
+        "title": "test: cover model alias collisions for empty and sparse paths",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:33:51Z"
+      },
+      {
+        "n": 24974,
+        "head": "f209715e15709a01d4fc64565032be6d1d01425f",
+        "title": "test: cover empty and malformed assistant prefill tails",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:34:16Z"
+      },
+      {
+        "n": 24975,
+        "head": "731b53239197c3ecd3f325947fa0aa2b2b474646",
+        "title": "test: cover mixed combo sorting and ranking failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:34:37Z"
+      },
+      {
+        "n": 24976,
+        "head": "1c8886e25e8b987248ff6d55cd48f83a3a60bf40",
+        "title": "test: cover incomplete and plain text tool previews",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:35:08Z"
+      },
+      {
+        "n": 24978,
+        "head": "069440258573dca309bb4467fbe950e715a27687",
+        "title": "test: distinguish missing and invalid Antigravity credit overrides",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:35:30Z"
+      },
+      {
+        "n": 24980,
+        "head": "263d646a33e3cc6594e5189a5fe825a1a8793cce",
+        "title": "test: cover nested GitHub issue export comments and fallback fields",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:45:15Z"
+      },
+      {
+        "n": 24982,
+        "head": "bcf7932b866f7b237621fcb18c064dcceb6723ad",
+        "title": "test: cover link rendering in mixed and incomplete messages",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:45:40Z"
+      },
+      {
+        "n": 24983,
+        "head": "49a30890b598a677a54b93910f9ee8473ae06a52",
+        "title": "test: cover media retention boundaries and temporary files",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:46:01Z"
+      },
+      {
+        "n": 24984,
+        "head": "b2e4cc35c986cb80488f103bd273cda3ccbceacb",
+        "title": "test: cover missing provider node ids and exact match precedence",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T09:46:22Z"
       }
-    ],
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.57/b286-7257b4e9c478",
-      "requestedAt": "2026-12-31T10:15:56.799Z",
-      "afterMs": 1798712132000,
-      "runIds": [
-        52942804206
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (14/16)"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "7257b4e9c4788b80a110b69a45b689c14f82c16e",
+      "ref": "omni-queue/release-v3.8.57/b286-7257b4e9c478",
+      "status": "green",
+      "startedAt": "2026-12-31T09:50:15.561Z",
+      "signatures": []
+    },
     {
       "baseSha": "241d62ae4d816939f9b7ebaddd7227e9e1f7f96e",
       "ref": "omni-queue/release-v3.8.57/b285-241d62ae4d81",
@@ -340,13 +348,6 @@
       "status": "green",
       "startedAt": "2026-12-31T07:22:52.901Z",
       "signatures": []
-    },
-    {
-      "baseSha": "250d8fbfe5f6977e5c340bf762c33fdcd59bda79",
-      "ref": "omni-queue/release-v3.8.57/b276-250d8fbfe5f6",
-      "status": "green",
-      "startedAt": "2026-12-31T06:53:54.473Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -355,34 +356,13 @@
   "counters": {
     "batchSeq": 287,
     "ciRuns": 290,
-    "landedPrs": 1245,
-    "landedBatches": 247,
+    "landedPrs": 1255,
+    "landedBatches": 248,
     "redBatches": 34,
     "bisections": 5,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T17:22:39.049Z",
-      "type": "checks-green",
-      "batchId": "b236",
-      "prs": [
-        24099
-      ],
-      "sha": "2331ae46696a2148d5bcac7ccbb5e7fb83b68d6e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52801394550"
-    },
-    {
-      "at": "2026-12-30T17:23:10.761Z",
-      "type": "land-blessed",
-      "batchId": "b236",
-      "prs": [
-        24099
-      ],
-      "sha": "2331ae46696a2148d5bcac7ccbb5e7fb83b68d6e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52801394550"
-    },
     {
       "at": "2026-12-30T17:23:14.223Z",
       "type": "landed",
@@ -3821,9 +3801,48 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52949880361"
+    },
+    {
+      "at": "2026-12-31T10:42:16.511Z",
+      "type": "land-blessed",
+      "batchId": "b286",
+      "prs": [
+        24971,
+        24972,
+        24974,
+        24975,
+        24976,
+        24978,
+        24980,
+        24982,
+        24983,
+        24984
+      ],
+      "sha": "7257b4e9c4788b80a110b69a45b689c14f82c16e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52949880361"
+    },
+    {
+      "at": "2026-12-31T10:42:19.611Z",
+      "type": "landed",
+      "batchId": "b286",
+      "prs": [
+        24971,
+        24972,
+        24974,
+        24975,
+        24976,
+        24978,
+        24980,
+        24982,
+        24983,
+        24984
+      ],
+      "sha": "7257b4e9c4788b80a110b69a45b689c14f82c16e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52949880361"
     }
   ],
-  "updatedAt": "2026-12-31T10:42:14.264Z",
+  "updatedAt": "2026-12-31T10:42:59.404Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3834,284 +3853,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T10:02:31.286Z",
-  "stack": [
-    {
-      "batchId": "b287",
-      "candidateRef": "omni-queue/release-v3.8.57/b287-ec19831e532c",
-      "candidateSha": "ec19831e532c4aa7071c4c0b1b03314c4125ef81",
-      "baseSha": "7257b4e9c4788b80a110b69a45b689c14f82c16e",
-      "compareSha": "32f639d9055f6b768514cfe455342b93c71d1e73",
-      "treeSha": "6de35f4bf164300528bbc98226c3ab9bd57fd48f",
-      "prs": [
-        {
-          "n": 24979,
-          "head": "5d93ce10c5ae268a4037f331b5d44bc021936db5",
-          "title": "test: cover incomplete Cost Explorer breakdowns",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:48:59Z"
-        },
-        {
-          "n": 24981,
-          "head": "b5d0d51ad38b53351727bdc189b02b4d45fe9d00",
-          "title": "test: cover Kie result parsing and task state precedence",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:49:18Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 24862,
-          "head": "5c816b9ffdbc878beb92602e9352292f10d5597d",
-          "title": "refactor: remove explicit any from search dashboard controls",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:01:20Z"
-        },
-        {
-          "n": 24873,
-          "head": "ee0521939bf3db084818096ce301ec516b75be80",
-          "title": "refactor: remove unused file imports from CLI export commands",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:02:08Z"
-        },
-        {
-          "n": 24866,
-          "head": "4153a4e56ab55836612f2b653db09046fcec63d9",
-          "title": "refactor: type routing inputs in the domain layer",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:02:37Z"
-        },
-        {
-          "n": 24885,
-          "head": "bfd13d5df33979bd26948be8e17877e303b61a5c",
-          "title": "refactor: check media attachment metadata and transport support",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:13:32Z"
-        },
-        {
-          "n": 24881,
-          "head": "330974c356942738940b55a2dc0213b9affb0a2f",
-          "title": "refactor: narrow video bridge frame and observation lists",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:13:50Z"
-        },
-        {
-          "n": 24889,
-          "head": "7bf36c254d2f5a554ae405275a26523b8ed31eed",
-          "title": "refactor: validate Gemini inline image inputs and response parts",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:14:57Z"
-        },
-        {
-          "n": 24888,
-          "head": "54f306a89c8df68da1324299a29ca2161ecb5fd0",
-          "title": "refactor: simplify resource pressure tracking and type the host memory fallback",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:15:37Z"
-        },
-        {
-          "n": 24900,
-          "head": "e1e5f8bdd16d660462af5da12a3ae810b86fe797",
-          "title": "refactor: narrow Claude content deltas during stream reconstruction",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:15:59Z"
-        },
-        {
-          "n": 24884,
-          "head": "527c35999c766d354d775c01ff5dd445cf385724",
-          "title": "refactor: narrow JSON values when parsing and validating tool arguments",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:16:18Z"
-        },
-        {
-          "n": 25123,
-          "head": "c42594923dbd42d0e5ca8b47583bf7dad7dbd5c9",
-          "title": "fix(opencode): a request fails when all account proxies fail",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T08:28:36Z"
-        },
-        {
-          "n": 24905,
-          "head": "febfa9b2c8fa48c6ec74dc21786b67a3de643ae4",
-          "title": "refactor: simplify CLOVA tool call translation in both directions",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:47:45Z"
-        },
-        {
-          "n": 24910,
-          "head": "098f463c0b3e0fee55722462641f018e2dface8c",
-          "title": "refactor: preserve client tool spelling across Claude name restoration",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:48:01Z"
-        },
-        {
-          "n": 24912,
-          "head": "4544d0c90def6afadd5d9926d86221eba09c75c6",
-          "title": "refactor: simplify payload size checks without serializing request bodies",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:48:21Z"
-        },
-        {
-          "n": 24915,
-          "head": "4490463701314fb3564a314f1bd14a6561977d07",
-          "title": "refactor: check DeepSeek stream records and completion boundaries",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:48:46Z"
-        },
-        {
-          "n": 24916,
-          "head": "8e3e272134ec26f3d0a80033c15e10e80ee38589",
-          "title": "refactor: share DashScope text catalogs and check model classification",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:49:10Z"
-        },
-        {
-          "n": 24911,
-          "head": "cd0a9744d7c8b5d25a2362fbaa1918ca770ccfb0",
-          "title": "refactor: check nested thinking budgets before and after Cloud Code filtering",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:49:36Z"
-        },
-        {
-          "n": 24954,
-          "head": "e7dac45f0d4642701b982d0356c947a5f6066b9f",
-          "title": "test: type quota request records and check workspace headers",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:00:50Z"
-        },
-        {
-          "n": 24955,
-          "head": "e309b2d002f54d3c1bbeec9c4f66801e9a8f16ac",
-          "title": "test: check Perplexity follow-up instructions and search options with typed payloads",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:01:16Z"
-        },
-        {
-          "n": 24965,
-          "head": "8518d453b113bc39ba7b5655eeb691bf2de8d3b7",
-          "title": "test: cover adaptive compression budget boundaries in the dashboard and planner",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:01:43Z"
-        },
-        {
-          "n": 24967,
-          "head": "75566ec2c805e5d02ea09c94f34d7e01e6b792bc",
-          "title": "test: check provider unions and input preservation in model catalog tests",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:02:11Z"
-        },
-        {
-          "n": 24917,
-          "head": "40e89316c54b3be29c309fa686cf7c950cd77fdb",
-          "title": "refactor: keep SSE progress and heartbeat frames distinct",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:03:36Z"
-        },
-        {
-          "n": 24920,
-          "head": "7dc927fa110a1fda24142f845febadeb13f47149",
-          "title": "refactor: narrow Kimi K3.1 request values and test explicit effort precedence",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:04:02Z"
-        },
-        {
-          "n": 23930,
-          "head": "ebcce58435a95df36120d61f16a2170090c9e4df",
-          "title": "fix(sse): keep max_tokens 0 on non-streaming Claude Messages requests",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T09:05:23Z"
-        },
-        {
-          "n": 25116,
-          "head": "7f7116eb106be457588449ff37574e0a9ab4c466",
-          "title": "fix(resilience): a Command Code limit on one model rests that model only",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T09:21:01Z"
-        },
-        {
-          "n": 25161,
-          "head": "6581b4194e587076d5f4f1087ca82cbe810bc356",
-          "title": "refactor(sse): derive session and image digests through the shared helper",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T09:24:24Z"
-        },
-        {
-          "n": 24971,
-          "head": "efca2852ce2e6afc0362c990495eee335fa337ac",
-          "title": "test: cover mixed and frozen Claude advisor tool lists",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:33:29Z"
-        },
-        {
-          "n": 24972,
-          "head": "8bc0558a274b68d6fff6bbb47feb52d1cada47dc",
-          "title": "test: cover model alias collisions for empty and sparse paths",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:33:51Z"
-        },
-        {
-          "n": 24974,
-          "head": "f209715e15709a01d4fc64565032be6d1d01425f",
-          "title": "test: cover empty and malformed assistant prefill tails",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:34:16Z"
-        },
-        {
-          "n": 24975,
-          "head": "731b53239197c3ecd3f325947fa0aa2b2b474646",
-          "title": "test: cover mixed combo sorting and ranking failures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:34:37Z"
-        },
-        {
-          "n": 24976,
-          "head": "1c8886e25e8b987248ff6d55cd48f83a3a60bf40",
-          "title": "test: cover incomplete and plain text tool previews",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:35:08Z"
-        },
-        {
-          "n": 24978,
-          "head": "069440258573dca309bb4467fbe950e715a27687",
-          "title": "test: distinguish missing and invalid Antigravity credit overrides",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:35:30Z"
-        },
-        {
-          "n": 24980,
-          "head": "263d646a33e3cc6594e5189a5fe825a1a8793cce",
-          "title": "test: cover nested GitHub issue export comments and fallback fields",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:45:15Z"
-        },
-        {
-          "n": 24982,
-          "head": "bcf7932b866f7b237621fcb18c064dcceb6723ad",
-          "title": "test: cover link rendering in mixed and incomplete messages",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:45:40Z"
-        },
-        {
-          "n": 24983,
-          "head": "49a30890b598a677a54b93910f9ee8473ae06a52",
-          "title": "test: cover media retention boundaries and temporary files",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:46:01Z"
-        },
-        {
-          "n": 24984,
-          "head": "b2e4cc35c986cb80488f103bd273cda3ccbceacb",
-          "title": "test: cover missing provider node ids and exact match precedence",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T09:46:22Z"
-        }
-      ],
-      "startedAt": "2026-12-31T10:03:33.222Z",
-      "status": "red"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T10:42:14.264Z"
-  }
+  "lastFullReadAt": "2026-12-31T10:02:31.286Z"
 }
