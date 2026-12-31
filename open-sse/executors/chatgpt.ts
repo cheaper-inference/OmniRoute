@@ -120,6 +120,22 @@ function moveInstructionsAfterTools(request: Record<string, unknown>): Record<st
   return { ...moved, input: [...input.slice(0, toolCount), ...moved.input] };
 }
 
+/**
+ * A 401 expires the account, so it needs a refusal of the session. A token endpoint outage is not
+ * one. Neither is `null` while a refresh token is stored: that refresh ran out of time.
+ */
+function refreshFailureResponse(
+  failure: { error?: string; status?: unknown } | null,
+  hasRefreshToken: boolean
+): Response {
+  const temporary = failure
+    ? failure.error === "temporary_refresh_error" && Number(failure.status) >= 500
+    : hasRefreshToken;
+  return temporary
+    ? errorResponse(503, "ChatGPT session refresh is temporarily unavailable.")
+    : errorResponse(401, "ChatGPT session could not be refreshed. Sign in again.");
+}
+
 export class ChatGptExecutor extends BaseExecutor {
   constructor() {
     super("chatgpt", PROVIDERS.chatgpt);
@@ -188,7 +204,7 @@ export class ChatGptExecutor extends BaseExecutor {
           () => this.refreshCredentials(credentials, input.log || null)
         );
         if (!updated || !updated.accessToken)
-          return errorResponse(401, "ChatGPT session could not be refreshed. Sign in again.");
+          return refreshFailureResponse(updated, Boolean(credentials.refreshToken));
         credentials = { ...credentials, ...updated };
       } catch {
         return errorResponse(503, "ChatGPT session refresh is temporarily unavailable.");
