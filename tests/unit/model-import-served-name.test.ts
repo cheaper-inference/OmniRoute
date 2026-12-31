@@ -153,6 +153,47 @@ test("the same name stays with OpenAI once OpenAI is connected", async () => {
   assert.deepEqual(report.prefixOnlyModelIds, [UNCONNECTED_ID]);
 });
 
+test("the same name stays with a connected Codex that serves it while OpenAI is not connected", async () => {
+  await connect("codex");
+
+  const report = await importModels(GATEWAY, [UNCONNECTED_ID]);
+
+  assert.equal((await getModelInfoCore(OPENAI_NAME, {})).provider, "codex");
+  assert.deepEqual(report.prefixOnlyModelIds, [UNCONNECTED_ID]);
+});
+
+test("an import reads the stored catalogs the same number of times for few and for many models", async () => {
+  /** Runs an import next to a gateway that lists every one of its models; counts catalog reads. */
+  async function readsForImportOf(count: number, unansweredIds: string[] = []): Promise<number> {
+    core.resetDbInstance();
+    fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+    const served = Array.from({ length: count }, (_, index) => `import-served-name-${index}`);
+    const listing = [...served, ...unansweredIds];
+    await importModels(OLDER_GATEWAY, listing);
+
+    const db = core.getDbInstance();
+    const prepare = db.prepare;
+    let reads = 0;
+    db.prepare = (sql: string) => {
+      if (sql.includes("syncedAvailableModels")) reads += 1;
+      return prepare.call(db, sql);
+    };
+    try {
+      const report = await importModels(GATEWAY, listing);
+      assert.deepEqual(sorted(report.prefixOnlyModelIds), sorted(served));
+    } finally {
+      db.prepare = prepare;
+    }
+    return reads;
+  }
+
+  // OpenAI has no connection here, so a request for one of its names reaches no provider.
+  const efforts = ["low", "medium", "high", "xhigh", "max"].map((it) => `${OPENAI_NAME}-${it}`);
+  const many = await readsForImportOf(60, [OPENAI_NAME, ...efforts]);
+  assert.equal(many, await readsForImportOf(3, [OPENAI_NAME]));
+});
+
 test("a bare alias would move a served name to the gateway, and without it the vendor keeps it", async () => {
   await connect(VENDOR);
   await importModels(GATEWAY, LISTING);
