@@ -129,6 +129,7 @@ Cursor, Cline, and compatible MCP client setup.
 | `omniroute_web_search`          | `execute:search`      | Web search through the configured search providers. Not X/Twitter.                                                             |
 | `omniroute_x_search`            | `execute:search`      | Search X through xAI/SuperGrok, or choose `xquik-search` for Xquik API results. Requires credentials for the selected backend. |
 | `omniroute_web_fetch`           | `execute:search`      | Fetch web content through the configured fetch providers                                                                       |
+| `omniroute_web_map`             | `execute:search`      | Discover and map URLs on a website through the Firecrawl map gateway (`/v1/web/map`)                                           |
 
 ## Advanced Tools (14) — Phase 2
 
@@ -450,7 +451,7 @@ Each tool requires specific scopes:
 | `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                       |
 | `read:models`         | `list_models_catalog`                                                                                                                                                        |
 | `execute:completions` | `route_request`, `test_combo`                                                                                                                                                |
-| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                        |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`, `web_map`                                                                                                                             |
 | `generate:images`     | `generate_image`, `edit_image`                                                                                                                                               |
 | `write:budget`        | `set_budget_guard`                                                                                                                                                           |
 | `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                  |
