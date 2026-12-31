@@ -1,0 +1,1 @@
+- Proxy and relay connections: a second request to an HTTP/1.1 upstream no longer waits until the stream before it ends. ([#25121](https://github.com/cheaper-inference/OmniRoute/pull/25121))
