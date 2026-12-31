@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod";
+
 import { encodeSkillToolName } from "../../src/lib/skills/injection.ts";
 
 import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
@@ -36,6 +38,23 @@ test.after(async () => {
   await harness.cleanup();
 });
 
+const providerRequest = z.object({
+  messages: z.array(z.object({ role: z.string(), tool_call_id: z.string().optional() })),
+});
+const chatResponse = z.object({
+  choices: z.array(
+    z.object({ finish_reason: z.string(), message: z.object({ content: z.string() }) })
+  ),
+  tool_results: z.unknown().optional(),
+});
+const messagesResponse = z.object({
+  type: z.string(),
+  role: z.string(),
+  stop_reason: z.string(),
+  content: z.array(z.object({ text: z.string() })),
+  tool_results: z.unknown().optional(),
+});
+
 async function enableSkills() {
   await settingsDb.updateSettings({ skillsEnabled: true });
 }
@@ -50,7 +69,7 @@ async function registerSkill({
   mode,
   tags,
   installCount,
-}) {
+}: Omit<Parameters<typeof skillRegistry.register>[0], "schema">) {
   return skillRegistry.register({
     apiKeyId,
     name,
@@ -93,10 +112,10 @@ test("server-owned tool loop completes end-to-end for OpenAI without returning t
   const prevFlag = process.env.SERVER_OWNED_TOOL_LOOP_ENABLED;
   process.env.SERVER_OWNED_TOOL_LOOP_ENABLED = "true";
 
-  const fetchCalls: Array<{ url: string; body: Record<string, unknown> }> = [];
-  globalThis.fetch = async (input, init) => {
-    const bodyStr = typeof init?.body === "string" ? init.body : "{}";
-    const body = JSON.parse(bodyStr);
+  const fetchCalls: Array<{ url: string; body: z.infer<typeof providerRequest> }> = [];
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    assert.ok(typeof init?.body === "string");
+    const body = providerRequest.parse(JSON.parse(init.body));
     fetchCalls.push({ url: String(input), body });
 
     if (fetchCalls.length === 1) {
@@ -123,7 +142,7 @@ test("server-owned tool loop completes end-to-end for OpenAI without returning t
     );
 
     assert.equal(response.status, 200);
-    const json = (await response.json()) as Record<string, unknown>;
+    const json = chatResponse.parse(await response.json());
 
     assert.equal(fetchCalls.length, 2, "should have dispatched 2 provider legs");
     assert.equal(
@@ -164,7 +183,6 @@ test("server-owned tool loop follow-up failure propagates error cleanly", async 
     callCount++;
     if (callCount === 1) {
       return buildOpenAIToolCallResponse({
-        callId: "call_weather_fail_1",
         toolName: encodeSkillToolName("lookupWeather", "1.0.0"),
         argumentsObject: { location: "Tokyo" },
       });
@@ -211,10 +229,10 @@ test("server-owned tool loop completes end-to-end for Claude messages client wit
   const prevFlag = process.env.SERVER_OWNED_TOOL_LOOP_ENABLED;
   process.env.SERVER_OWNED_TOOL_LOOP_ENABLED = "true";
 
-  const fetchCalls: Array<{ url: string; body: Record<string, unknown> }> = [];
-  globalThis.fetch = async (input, init) => {
-    const bodyStr = typeof init?.body === "string" ? init.body : "{}";
-    const body = JSON.parse(bodyStr);
+  const fetchCalls: Array<{ url: string; body: z.infer<typeof providerRequest> }> = [];
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    assert.ok(typeof init?.body === "string");
+    const body = providerRequest.parse(JSON.parse(init.body));
     fetchCalls.push({ url: String(input), body });
 
     if (fetchCalls.length === 1) {
@@ -245,7 +263,7 @@ test("server-owned tool loop completes end-to-end for Claude messages client wit
     );
 
     assert.equal(response.status, 200);
-    const json = (await response.json()) as Record<string, unknown>;
+    const json = messagesResponse.parse(await response.json());
 
     assert.equal(fetchCalls.length, 2, "should have dispatched 2 provider legs");
     assert.equal(json.type, "message");

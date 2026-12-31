@@ -34,14 +34,20 @@ export const NATIVE_FINISH_ERROR_REASONS: ReadonlySet<string> = new Set([
 
 type ChunkLike = { id?: unknown; choices?: unknown } | null | undefined;
 
+function isChoiceList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 /**
  * The upstream failure carried by a raw chunk's `native_finish_reason`, or null
  * when the chunk carries none (or a non-error value such as "stop").
  */
 export function nativeFinishFailure(rawChunk: ChunkLike): StreamFailurePayload | null {
   const choices = rawChunk?.choices;
-  const first = Array.isArray(choices) ? (choices[0] as Record<string, unknown> | null) : null;
-  const reason = first?.native_finish_reason;
+  if (!isChoiceList(choices)) return null;
+  const first = choices[0];
+  if (!first || typeof first !== "object" || !("native_finish_reason" in first)) return null;
+  const reason = first.native_finish_reason;
   if (typeof reason !== "string" || !NATIVE_FINISH_ERROR_REASONS.has(reason)) return null;
   return {
     status: HTTP_STATUS.BAD_GATEWAY,

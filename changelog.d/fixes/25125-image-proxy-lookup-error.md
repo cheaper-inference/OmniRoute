@@ -1,0 +1,1 @@
+- **Images:** `/v1/images/generations` and `/v1/images/upscale` now fail, like chat, when the proxy of the connection cannot be resolved or the assigned proxy is switched off. Before, the call was sent without the proxy. `PROXY_FAIL_OPEN=true` keeps the direct send. ([#25125](https://github.com/cheaper-inference/OmniRoute/pull/25125) — thanks @serenity-X)

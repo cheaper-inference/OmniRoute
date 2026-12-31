@@ -1,7 +1,8 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { SortableTableHead } from "@omniroute/ui-kit/data-table-shell";
+import { Disclosure, DisclosureContent, DisclosureTrigger } from "@omniroute/ui-kit/disclosure";
 import { ModelIdentity } from "@omniroute/ui-kit/model-identity";
 import {
   Table,
@@ -31,6 +32,117 @@ function formatCount(value: number): string {
 
 function formatOptionalCount(value: number | undefined): string {
   return typeof value === "number" ? formatCount(value) : "—";
+}
+
+const ATTACHMENT_BYTE_LIMITS = [
+  ["max_image_bytes", "adapterImageSizeLimit"],
+  ["max_file_bytes", "adapterFileSizeLimit"],
+  ["max_total_attachment_bytes", "adapterTotalAttachmentSizeLimit"],
+  ["max_non_video_file_bytes", "adapterNonVideoSizeLimit"],
+  ["max_video_bytes", "adapterVideoSizeLimit"],
+] as const;
+
+const BINARY_BYTE_UNITS = [
+  { divisor: 1024 ** 3, label: "GiB" },
+  { divisor: 1024 ** 2, label: "MiB" },
+  { divisor: 1024, label: "KiB" },
+];
+
+function formatAttachmentBytes(bytes: number, format: ReturnType<typeof useFormatter>): string {
+  const unit = BINARY_BYTE_UNITS.find(({ divisor }) => bytes % divisor === 0);
+  return unit
+    ? `${format.number(bytes / unit.divisor)} ${unit.label}`
+    : `${format.number(bytes)} B`;
+}
+
+function ModelAttachmentLimits({
+  limits,
+  modelName,
+}: {
+  limits: Record<string, unknown>;
+  modelName: string;
+}) {
+  const t = useTranslations("modelCatalog");
+  const format = useFormatter();
+  const byteLimits = ATTACHMENT_BYTE_LIMITS.flatMap(([field, label]) => {
+    const bytes = limits[field];
+    if (typeof bytes !== "number" || !Number.isSafeInteger(bytes) || bytes <= 0) return [];
+    return [{ label, size: formatAttachmentBytes(bytes, format) }];
+  });
+  const duration = limits.max_total_video_seconds;
+  const mimeTypes = Array.isArray(limits.video_duration_limit_mime_types)
+    ? limits.video_duration_limit_mime_types.filter(
+        (value): value is string => typeof value === "string" && value.startsWith("video/")
+      )
+    : [];
+  const videoDuration =
+    typeof duration === "number" &&
+    Number.isFinite(duration) &&
+    duration > 0 &&
+    mimeTypes.length > 0
+      ? t("adapterVideoDurationLimit", {
+          seconds: duration,
+          formats: format.list(mimeTypes, { type: "unit" }),
+        })
+      : null;
+
+  if (byteLimits.length === 0 && videoDuration === null) return null;
+
+  return (
+    <Disclosure className="mt-1 max-w-xs whitespace-normal">
+      <DisclosureTrigger
+        aria-label={t("adapterAttachmentDetailsForModel", { name: modelName })}
+        className="min-h-11 w-fit px-0"
+      >
+        {t("adapterAttachmentDetails")}
+      </DisclosureTrigger>
+      <DisclosureContent>
+        <ul className="space-y-1 break-words text-sm text-text-muted">
+          {byteLimits.map(({ label, size }) => (
+            <li key={label}>{t(label, { size })}</li>
+          ))}
+          {videoDuration && <li>{videoDuration}</li>}
+        </ul>
+      </DisclosureContent>
+    </Disclosure>
+  );
+}
+
+function ModelContextCell({ model }: { model: CatalogModelRow }) {
+  const t = useTranslations("modelCatalog");
+  const promptCharacters = model.adapter_limits?.max_prepared_prompt_characters;
+  const attachments = model.adapter_limits?.max_attachments;
+  const attachmentScope = model.adapter_limits?.attachment_scope;
+  const attachmentLabel =
+    attachmentScope === "last_user_message"
+      ? "adapterAttachmentLimit"
+      : attachmentScope === "request_history"
+        ? "adapterHistoryAttachmentLimit"
+        : null;
+
+  return (
+    <TableCell className="align-top tabular-nums text-text-main">
+      {formatOptionalCount(model.context_length)}
+      {typeof promptCharacters === "number" && (
+        <span className="block whitespace-normal text-xs text-text-muted">
+          {t("adapterPromptLimit", { count: promptCharacters })}
+        </span>
+      )}
+      {typeof attachments === "number" && attachmentLabel && (
+        <span className="block whitespace-normal text-xs text-text-muted">
+          {t(attachmentLabel, { count: attachments })}
+        </span>
+      )}
+      {model.account_context_window === null && (
+        <span className="block whitespace-normal text-xs text-text-muted">
+          {t("accountContextUnknown")}
+        </span>
+      )}
+      {model.adapter_limits && (
+        <ModelAttachmentLimits limits={model.adapter_limits} modelName={model.name} />
+      )}
+    </TableCell>
+  );
 }
 
 function humanize(value: string): string {
@@ -379,9 +491,7 @@ function ModelCatalogTableRow({
       </TableCell>
       <ModelTypeCell model={model} />
       <ModelCapabilitiesCell capabilities={capabilities} />
-      <TableCell className="align-top tabular-nums text-text-main">
-        {formatOptionalCount(model.context_length)}
-      </TableCell>
+      <ModelContextCell model={model} />
       <TableCell className="align-top tabular-nums text-text-main">
         {formatOptionalCount(model.max_output_tokens)}
       </TableCell>

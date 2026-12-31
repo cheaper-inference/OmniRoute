@@ -114,8 +114,12 @@ const P = await import("../../src/shared/constants/providers.ts");
 // (404 → 399).
 // EU-Jev, AI SENSE, FastGPT Cloud, iAsk and AkashML (apikey/coverage-w12.ts) (399 → 404).
 // Coze China (apikey/coverage-w12.ts) (404 → 405).
-// LLM Bridge adds one API-key inference host (405 → 406).
-const APIKEY_PROVIDER_COUNT = 406;
+// Fluence adds one API-key gateway (405 → 406).
+// Atlara adds one apikey/gateways entry (406 → 407).
+// Hengpan AI Gateway, Hopscotch, Flatkey and Pixel Router add one entry each (407 → 411).
+// ImagineArt adds one apikey/specialty-media entry (411 → 412).
+// LLM Bridge adds one API-key inference host (412 → 413).
+const APIKEY_PROVIDER_COUNT = 413;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -156,6 +160,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["trustedrouter", "APIKEY_PROVIDERS_TRUSTEDROUTER"],
     ["flexai", "APIKEY_PROVIDERS_FLEXAI"],
     ["fastrun", "APIKEY_PROVIDERS_FASTRUN"],
+    ["flatkey", "APIKEY_PROVIDERS_FLATKEY"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
     ["inference-hosts", "APIKEY_PROVIDERS_INFERENCE"],
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],

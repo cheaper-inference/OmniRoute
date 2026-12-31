@@ -110,12 +110,40 @@ export function createModelSearch(
   };
 }
 
+/** `/pattern/` or `/pattern/flags` (case-insensitive by default); null when the text is not a valid one. */
+function parseRegexQuery(query: string): RegExp | null {
+  const m = /^\/(.+)\/([a-z]*)$/i.exec(query.trim());
+  if (!m) return null;
+  try {
+    return new RegExp(m[1], m[2] || "i");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The words of the query, in any order, as `createModelSearch` reads them. Two operators on top:
+ * `/regex/` matches a regular expression against each field as written, and a `!term` word
+ * excludes models that contain `term` (`claude !haiku`). Any other query, including `-pro`,
+ * is read as plain words.
+ */
 export function matchesModelCatalogQuery(query: string, target: ModelCatalogTarget): boolean {
-  return createModelSearch(query)([
+  const fields = [
     target.modelId,
     target.modelName,
     target.alias,
     target.provider,
     getModelCatalogSourceSearchText(target.source),
-  ]);
+  ];
+  const regex = parseRegexQuery(query);
+  if (regex) {
+    // The original text, not a lowercased copy: explicit flags without `i` are case-sensitive.
+    return fields.some((value) => typeof value === "string" && regex.test(value.trim()));
+  }
+
+  const words = query.trim().split(/\s+/);
+  const isExclusion = (word: string) => word.length > 1 && word.startsWith("!");
+  const found = (text: string) => createModelSearch(text)(fields);
+  if (words.filter(isExclusion).some((word) => found(word.slice(1)))) return false;
+  return found(words.filter((word) => !isExclusion(word)).join(" "));
 }

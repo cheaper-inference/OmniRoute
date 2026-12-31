@@ -31,7 +31,7 @@ export async function POST(): Promise<Response> {
     const result = await stopHeadroomProxy({ port });
     const status = result.stopped ? 200 : 409;
     return Response.json(result, { status });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponse({
       status: 500,
       message: sanitizeErrorMessage(error),

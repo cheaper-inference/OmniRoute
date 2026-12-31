@@ -1,10 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { z } from "zod";
 
 import { buildPlaywrightArgs } from "../../scripts/dev/run-playwright-tests.mjs";
 
-const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+const manifest = z.object({
+  scripts: z.object({ "test:e2e": z.string() }),
+  dependencies: z.object({ playwright: z.string(), "playwright-core": z.string() }),
+  devDependencies: z.object({ "@playwright/test": z.string() }),
+});
+const pkg = manifest.parse(JSON.parse(fs.readFileSync("package.json", "utf8")));
 
 test("npm run test:e2e passes no spec glob of its own, so a caller's spec list wins", () => {
   assert.equal(pkg.scripts["test:e2e"], "node scripts/dev/run-playwright-tests.mjs");
@@ -30,7 +36,15 @@ test("@playwright/test is pinned to the runtime playwright version (one Playwrig
   assert.equal(pkg.dependencies["playwright-core"], runtime);
   assert.equal(pkg.devDependencies["@playwright/test"], runtime);
 
-  const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+  const lockedPackage = z.object({ version: z.string() });
+  const lockfile = z.object({
+    packages: z.object({
+      "node_modules/@playwright/test": lockedPackage,
+      "node_modules/playwright": lockedPackage,
+      "node_modules/@playwright/test/node_modules/playwright": z.unknown().optional(),
+    }),
+  });
+  const lock = lockfile.parse(JSON.parse(fs.readFileSync("package-lock.json", "utf8")));
   assert.equal(lock.packages["node_modules/@playwright/test"].version, runtime);
   assert.equal(lock.packages["node_modules/playwright"].version, runtime);
   assert.equal(lock.packages["node_modules/@playwright/test/node_modules/playwright"], undefined);

@@ -1,0 +1,1 @@
+- **fix(batches):** cancelling a batch that waits for a rate limit stops it within a second. It went on calling the provider for up to 24 hours, and no other batch could start in that time. ([#24928](https://github.com/cheaper-inference/OmniRoute/pull/24928)) — thanks @Kelpy2004

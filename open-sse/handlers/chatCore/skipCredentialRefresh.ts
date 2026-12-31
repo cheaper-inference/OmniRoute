@@ -9,6 +9,15 @@ import {
   isAnthropicOAuthProvider,
   isAnthropicRequestNotAllowed,
 } from "../../services/errorClassifier.ts";
+import { isCloudCodeModelNotAvailable } from "../../services/accountFallback/modelScopedAccessDenial.ts";
+
+/** A refusal of the content or of the model: a new token does not change it. */
+function refusesTheRequest(provider: string, status: number, bodyText: string | null): boolean {
+  return (
+    (bodyText !== null && isProviderSafetyRefusalBody(status, bodyText)) ||
+    isCloudCodeModelNotAvailable(provider, status, bodyText)
+  );
+}
 
 /**
  * True when a 401/403 from `provider` cannot be cured by refreshing credentials.
@@ -31,7 +40,7 @@ export async function shouldSkipCredentialRefresh(
   if (isNoAuthProviderKey(provider)) return true;
   if (!provider) return false;
   const bodyText = await readResponseTextWithinCap(response.clone()).catch(() => null); // an unreadable or over-cap body cannot carry a safety code; keep the refresh
-  if (bodyText !== null && isProviderSafetyRefusalBody(response.status, bodyText)) return true;
+  if (refusesTheRequest(provider, response.status, bodyText)) return true;
   if (isCodeBuddyRefreshUseless(provider, response.status, bodyText)) return true;
   if (provider.toLowerCase() === "muse-code" && isMusePolicyRefusal(response.status, bodyText))
     return true;
