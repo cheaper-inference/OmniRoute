@@ -3448,6 +3448,8 @@ export function createSSEStream(options: StreamOptions = {}) {
               noteProviderDone: upstreamTerminal.noteDone,
               pushClientPayload: (payload: unknown) => clientPayloadCollector.push(payload),
               sanitizeUsagePayload: tailEof.tap(usageGuard.sanitizePassthrough, noteTailPayload),
+              normalizeResponsesUsage: (payload: unknown) =>
+                normalizeNativeUsage(payload, responsesCost),
               setPassthroughResponsesId: (value: string) => {
                 passthroughResponsesId = value;
               },

@@ -1,10 +1,29 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
-import { runNonStreamingProviderLeg } from "../../open-sse/handlers/chatCore/nonStreamingProviderLeg.ts";
-import { maybeWrapForcedNonStreamingResponsesJson } from "../../open-sse/handlers/chatCore/responsesJsonToSse.ts";
-import { createSSEStream } from "../../open-sse/utils/stream.ts";
-import { FORMATS } from "../../open-sse/translator/formats.ts";
-import { baseInput, makeExecutorResult } from "./_helpers/nonStreamingProviderLegFixtures.ts";
+
+const testDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-responses-cost-"));
+const originalDataDir = process.env.DATA_DIR;
+process.env.DATA_DIR = testDataDir;
+
+const { runNonStreamingProviderLeg } =
+  await import("../../open-sse/handlers/chatCore/nonStreamingProviderLeg.ts");
+const { maybeWrapForcedNonStreamingResponsesJson } =
+  await import("../../open-sse/handlers/chatCore/responsesJsonToSse.ts");
+const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
+const { FORMATS } = await import("../../open-sse/translator/formats.ts");
+const { baseInput, makeExecutorResult } =
+  await import("./_helpers/nonStreamingProviderLegFixtures.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+
+test.after(() => {
+  resetDbInstance();
+  if (originalDataDir === undefined) delete process.env.DATA_DIR;
+  else process.env.DATA_DIR = originalDataDir;
+  fs.rmSync(testDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
 
 type Usage = Record<string, unknown>;
 const MODEL = "test/model";
@@ -90,8 +109,10 @@ function chatSse(fixture: Fixture, extra: Usage, terminate = true) {
   ].join("");
 }
 
-function nativeSse(fixture: Fixture, extra: Usage, terminate = true) {
-  return sseEvent({ type: "response.completed", response: nativeJson(fixture, extra) }, terminate);
+function nativeSse(fixture: Fixture, extra: Usage, suffix: string) {
+  return (
+    sseEvent({ type: "response.completed", response: nativeJson(fixture, extra) }, false) + suffix
+  );
 }
 
 function dataFrames(sse: string) {
@@ -217,14 +238,14 @@ test("native Responses JSON and SSE retain IDs and report the correct USD, inclu
     assertTokens(response, fixture);
     assert.equal(response.usage_metadata?.amount, fixture.amount);
     assert.equal(response.usage.currency, "USD");
-    const { wire } = await convertStream(nativeSse(fixture, extra, fixture === FIXTURES[0]), {
-      native: true,
-    });
-    const snapshot = completed(wire);
-    assert.equal(snapshot.id, response.id);
-    assertTokens(snapshot, fixture);
-    assert.equal(snapshot.usage_metadata?.amount, fixture.amount);
-    assert.equal(snapshot.usage.currency, "USD");
+    for (const suffix of ["", "\n", "\n\n"]) {
+      const { wire } = await convertStream(nativeSse(fixture, extra, suffix), { native: true });
+      const snapshot = completed(wire);
+      assert.equal(snapshot.id, response.id);
+      assertTokens(snapshot, fixture);
+      assert.equal(snapshot.usage_metadata?.amount, fixture.amount, `${suffix.length} trailing LF`);
+      assert.equal(snapshot.usage.currency, "USD", `${suffix.length} trailing LF`);
+    }
   }
 });
 
