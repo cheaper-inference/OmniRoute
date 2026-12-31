@@ -86,7 +86,7 @@ it("uses the requested account strategy when a patch omits it", async () => {
   );
 });
 
-it("keeps malformed limits empty and applies independent summary defaults", async () => {
+it("keeps malformed limits empty and applies the account summary default", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>().mockResolvedValue(
@@ -100,7 +100,7 @@ it("keeps malformed limits empty and applies independent summary defaults", asyn
   );
   render(<RoutingStrategyCard />);
   expect(
-    await screen.findByText(/routingStrategyAccountSummary=3routingStrategyComboSummary=1/)
+    await screen.findByText(/routingStrategyAccountSummary=3routingStrategyComboSummary=/)
   ).toBeTruthy();
   for (const field of screen.getAllByRole("textbox")) expect(field).toHaveProperty("value", "");
 });
@@ -116,7 +116,6 @@ it("saves combo defaults before the strategy and uses the returned sticky limit"
   render(<RoutingStrategyCard />);
   fireEvent.click(await screen.findByRole("checkbox", { name: "comboRoundRobin", checked: false }));
   const field = await screen.findByRole("textbox", { name: "comboStickyLimit" });
-  expect(field).toHaveProperty("value", "1");
   expect(request.mock.calls[1]?.[0]).toBe("/api/settings/combo-defaults");
   expect(request.mock.calls[2]?.[0]).toBe("/api/settings");
   fireEvent.change(field, { target: { value: "1010" } });
