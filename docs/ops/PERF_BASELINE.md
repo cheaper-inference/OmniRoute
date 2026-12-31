@@ -201,13 +201,15 @@ Semantic self-checks (any failure makes `ok` false and exits `1`):
   completion JSON. Its record is `selfCheck.positiveControl` with fields `status`,
   `upstreamCalls`, `upstreamSha256`, `completionContent`, `bodyPreview` and `ok`.
 - **Completion JSON**: the body must parse as a JSON object with a non-empty `choices`
-  array where `choices[0].message.content` is a string containing `"ok"` and
-  `choices[0].finish_reason` is a non-empty string. HTTP 2xx status alone never passes.
+  array where `choices[0].message.content` equals the expected text exactly (`"ok"` by
+  default, or the explicit `expectedContent` argument) and `choices[0].finish_reason`
+  equals `"stop"`. Prefix/suffix text around `"ok"`, `finish_reason` values such as
+  `"length"` and missing `finish_reason` all fail. HTTP 2xx status alone never passes.
   On the real entry, an upstream HTTP 200 payload without usable choices is normalized
   into a gateway error (observed HTTP 502 with code `upstream_empty_response`), and a
   failing combo target can fail over to the next target so several upstream calls occur.
-  Non-2xx status, invalid or missing content, or an upstream window count other than 1
-  all set sample `ok` to `false`.
+  Non-2xx status, invalid or unexpected content, non-`"stop"` or missing `finish_reason`,
+  or an upstream window count other than 1 all set sample `ok` to `false`.
 - **Log switch evidence** (`logSwitchOk`): for each `(layer, fixture)` pair the script
   reads maximum `rowid` from `call_logs` before `off`, between `off` and `on` (after
   draining pending log saves) and after `on`. `log: off` must insert exactly one row
@@ -231,7 +233,8 @@ Semantic self-checks (any failure makes `ok` false and exits `1`):
   `expectedSamples` with `failedCount` 0. Percentiles in `summary.wallMs` and
   `summary.cpuTotalMs` are computed over successful samples only, so failed samples are
   kept in `samples` and every failed sample is listed in `summary.failures` with `round`,
-  `status`, `upstreamCalls`, `error` and `responsePreview` (never truncated to 5).
+  `status`, `upstreamCalls`, `finishReason`, `error` and `responsePreview` (never
+  truncated to 5).
 
 Raw JSON format (`schemaVersion` is 2):
 
@@ -244,10 +247,13 @@ Raw JSON format (`schemaVersion` is 2):
   (`"exception"` when the fetch threw), `wallMs` and `cpuTotalMs` (`n`, `min`, `p50`,
   `p95`, `max` over successful samples, `null` when no sample succeeded), `gcCallsTotal`,
   `gcDurationMsTotal` and `failures`. Each `samples[]` entry has `round`, `ok`, `status`,
-  `upstreamCalls`, `upstreamSha256`, `completionContent`, `wallMs`, `cpuUserMs`,
-  `cpuSystemMs`, `gcCount`, `gcDurationMs`, `heapBeforeBytes`, `heapAfterBytes`,
-  `netHeapBytes`, `peakSampledHeapBytes`, `peakSampledRssBytes`, and `error` /
-  `responsePreview` when `ok` is false.
+  `upstreamCalls`, `upstreamSha256`, `completionContent`, `finishReason`, `wallMs`,
+  `cpuUserMs`, `cpuSystemMs`, `gcCount`, `gcDurationMs`, `heapBeforeBytes`,
+  `heapAfterBytes`, `netHeapBytes`, `peakSampledHeapBytes`, `peakSampledRssBytes`, and
+  `error` / `responsePreview` when `ok` is false. `completionContent` and `finishReason`
+  are the parsed `choices[0].message.content` and `choices[0].finish_reason` (`null`
+  when absent), so `finish_reason` values like `"length"` are directly verifiable on
+  raw samples.
 
 Measurement limitations (also in `limitations`):
 
@@ -276,10 +282,10 @@ Measurement limitations (also in `limitations`):
 Tests for this benchmark (two separate commands with different test counts):
 
 ```bash
-# Benchmark test file alone: 16 tests (16 pass expected).
+# Benchmark test file alone: 17 tests (17 pass expected).
 node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-concurrency=1 --test-reporter=tap tests/unit/local-chat-entry-bench.test.ts
 
-# Benchmark file plus 7 related suites (105 tests on base 2587fbeb; 0 fail expected).
+# Benchmark file plus 7 related suites (106 tests; 0 fail expected).
 node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-concurrency=1 --test-reporter=tap \
 tests/unit/local-chat-entry-bench.test.ts  tests/unit/lts-baseline.test.ts  tests/unit/lts-baseline-stream-ttft.test.ts  tests/unit/heap-benchmark-corpus.test.ts  tests/unit/chat-build-client-raw-request.test.ts  tests/unit/request-logger-bounded-clone.test.ts  tests/unit/stream-request-body-size-mark-7045.test.ts  tests/unit/schema-coercion.test.ts
 ```

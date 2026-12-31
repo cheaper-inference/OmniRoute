@@ -158,6 +158,7 @@ export type Sample = {
   upstreamCalls: number | null;
   upstreamSha256: string | null;
   completionContent: string | null;
+  finishReason: string | null;
   wallMs: number;
   cpuUserMs: number;
   cpuSystemMs: number;
@@ -195,6 +196,7 @@ export function summarizeSamples(samples: Sample[]) {
       round: s.round,
       status: s.status,
       upstreamCalls: s.upstreamCalls,
+      finishReason: s.finishReason,
       error: s.error ?? null,
       responsePreview: s.responsePreview ?? null,
     })),
@@ -280,37 +282,59 @@ export function evaluateOutboundPair(
 export function validateCompletionPayload(
   rawText: string,
   expectedContent = UPSTREAM_EXPECTED_CONTENT
-): { ok: boolean; reason: string | null; content: string | null } {
+): {
+  ok: boolean;
+  reason: string | null;
+  content: string | null;
+  finishReason: string | null;
+} {
+  const empty = { content: null, finishReason: null };
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawText);
   } catch {
-    return { ok: false, reason: "response body is not valid JSON", content: null };
+    return { ok: false, reason: "response body is not valid JSON", ...empty };
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return { ok: false, reason: "response JSON is not an object", content: null };
+    return { ok: false, reason: "response JSON is not an object", ...empty };
   }
   const choices = (parsed as { choices?: unknown }).choices;
   if (!Array.isArray(choices) || choices.length === 0) {
-    return { ok: false, reason: "response JSON has no non-empty choices array", content: null };
+    return { ok: false, reason: "response JSON has no non-empty choices array", ...empty };
   }
   const choice0 = choices[0] as { message?: unknown; finish_reason?: unknown } | null;
+  const rawFinish = choice0 && typeof choice0 === "object" ? choice0.finish_reason : undefined;
+  const finishReason = typeof rawFinish === "string" ? rawFinish : null;
   const msg = choice0 && typeof choice0 === "object" ? choice0.message : null;
   const content =
     msg && typeof msg === "object" && typeof (msg as { content?: unknown }).content === "string"
       ? (msg as { content: string }).content
       : null;
   if (content === null) {
-    return { ok: false, reason: "choices[0].message.content is not a string", content: null };
+    return {
+      ok: false,
+      reason: "choices[0].message.content is not a string",
+      content: null,
+      finishReason,
+    };
   }
-  if (!content.includes(expectedContent)) {
-    return { ok: false, reason: `content lacks expected text "${expectedContent}"`, content };
+  if (content !== expectedContent) {
+    return {
+      ok: false,
+      reason: `content does not equal expected text "${expectedContent}"`,
+      content,
+      finishReason,
+    };
   }
-  const finishReason = choice0 && typeof choice0 === "object" ? choice0.finish_reason : undefined;
-  if (typeof finishReason !== "string" || finishReason.length === 0) {
-    return { ok: false, reason: "choices[0].finish_reason is missing or empty", content };
+  if (finishReason !== "stop") {
+    return {
+      ok: false,
+      reason: `expected finish_reason "stop" but got ${finishReason === null ? "non-string or missing" : `"${finishReason}"`}`,
+      content,
+      finishReason,
+    };
   }
-  return { ok: true, reason: null, content };
+  return { ok: true, reason: null, content, finishReason };
 }
 
 export function evaluateWarmupEvidence(results: Array<{ ok: boolean }>, expectedCount: number) {
@@ -347,6 +371,7 @@ export function evaluateRequestOutcome(
     upstreamCalls: win.count,
     upstreamSha256: win.hashes.length === 1 && win.hashes[0] ? win.hashes[0] : null,
     completionContent: comp.content,
+    finishReason: comp.finishReason,
     error: ok ? undefined : reasons.join("; "),
     responsePreview: ok ? undefined : rawText.slice(0, 200),
   };
@@ -945,6 +970,7 @@ export async function runBench(options: Options) {
         upstreamCalls: r ? r.upstreamCalls : null,
         upstreamSha256: r ? r.upstreamSha256 : null,
         completionContent: r ? r.completionContent : null,
+        finishReason: r ? r.finishReason : null,
         wallMs: round3(t1 - t0),
         cpuUserMs: round3(c1.user / 1000),
         cpuSystemMs: round3(c1.system / 1000),

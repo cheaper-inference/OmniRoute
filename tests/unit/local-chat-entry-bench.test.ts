@@ -21,6 +21,7 @@ function sample(partial: Partial<Sample>): Sample {
     upstreamCalls: 1,
     upstreamSha256: "a".repeat(64),
     completionContent: "ok",
+    finishReason: "stop",
     wallMs: 50,
     cpuUserMs: 20,
     cpuSystemMs: 5,
@@ -204,7 +205,7 @@ test("validateCompletionPayload accepts normal completion and rejects HTTP 200 n
     JSON.stringify({
       choices: [{ message: { role: "assistant", content: "answer is 42" }, finish_reason: "stop" }],
     }),
-    "42"
+    "answer is 42"
   );
   assert.equal(customOk.ok, true);
 
@@ -241,6 +242,77 @@ test("validateCompletionPayload accepts normal completion and rejects HTTP 200 n
   assert.equal(noFinishReason.ok, false);
 });
 
+test("completion finish_reason must be stop and content must match exactly, with finishReason on samples", () => {
+  const withFinish = (finish: unknown, content = "ok") => {
+    const choice: Record<string, unknown> = { message: { role: "assistant", content } };
+    if (finish !== undefined) choice.finish_reason = finish;
+    return JSON.stringify({ choices: [choice] });
+  };
+
+  const good = bench.validateCompletionPayload(withFinish("stop"));
+  assert.equal(good.ok, true);
+  assert.equal(good.finishReason, "stop");
+  assert.equal(good.content, "ok");
+
+  // Same content but non-stop terminal reason must fail.
+  const lengthRes = bench.validateCompletionPayload(withFinish("length"));
+  assert.equal(lengthRes.ok, false);
+  assert.equal(lengthRes.finishReason, "length");
+  assert.match(String(lengthRes.reason), /finish_reason "stop"/);
+
+  // Same content without finish_reason (or null) must fail.
+  const missingFinish = bench.validateCompletionPayload(withFinish(undefined));
+  assert.equal(missingFinish.ok, false);
+  assert.equal(missingFinish.finishReason, null);
+  const nullFinish = bench.validateCompletionPayload(withFinish(null));
+  assert.equal(nullFinish.ok, false);
+  assert.equal(nullFinish.finishReason, null);
+
+  // Substring matches around "ok" must fail exact-content equality.
+  for (const text of ["ok extra", "prefix ok", "OK", " ok"]) {
+    const r = bench.validateCompletionPayload(withFinish("stop", text));
+    assert.equal(r.ok, false, `unexpected pass for content ${JSON.stringify(text)}`);
+    assert.equal(r.content, text);
+    assert.equal(r.finishReason, "stop");
+  }
+
+  // Explicit expectedContent parameter also requires exact equality.
+  assert.equal(
+    bench.validateCompletionPayload(withFinish("stop", "answer is 42"), "answer is 42").ok,
+    true
+  );
+  assert.equal(
+    bench.validateCompletionPayload(withFinish("stop", "answer is 42."), "answer is 42").ok,
+    false
+  );
+
+  // Request outcome and raw samples expose finishReason for verification.
+  const lengthOutcome = bench.evaluateRequestOutcome(200, withFinish("length"), [rec("a")]);
+  assert.equal(lengthOutcome.ok, false);
+  assert.equal(lengthOutcome.finishReason, "length");
+  assert.equal(lengthOutcome.completionContent, "ok");
+  assert.ok(String(lengthOutcome.error).includes("finish_reason"));
+
+  const stopOutcome = bench.evaluateRequestOutcome(200, withFinish("stop"), [rec("a")]);
+  assert.equal(stopOutcome.ok, true);
+  assert.equal(stopOutcome.finishReason, "stop");
+
+  const s = bench.summarizeSamples([
+    sample({ round: 0 }),
+    sample({
+      round: 1,
+      ok: false,
+      status: 200,
+      finishReason: lengthOutcome.finishReason,
+      completionContent: lengthOutcome.completionContent,
+      error: lengthOutcome.error,
+    }),
+  ]);
+  assert.equal(s.okCount, 1);
+  assert.equal(s.failedCount, 1);
+  assert.equal(s.failures[0].finishReason, "length");
+});
+
 test("evaluateRequestOutcome requires status 2xx, valid completion content and exactly 1 upstream hash", () => {
   const goodBody = goodBodyText();
   const badBody = JSON.stringify({
@@ -253,12 +325,13 @@ test("evaluateRequestOutcome requires status 2xx, valid completion content and e
   assert.equal(pass.ok, true);
   assert.equal(pass.upstreamCalls, 1);
   assert.equal(pass.completionContent, "ok");
+  assert.equal(pass.finishReason, "stop");
   assert.equal(pass.error, undefined);
 
   // HTTP 200 alone is never sufficient: bad completion content fails.
   const badContent = bench.evaluateRequestOutcome(200, badBody, [rec("a")]);
   assert.equal(badContent.ok, false);
-  assert.match(String(badContent.error), /content lacks expected text/);
+  assert.match(String(badContent.error), /content does not equal expected text/);
   assert.ok(badContent.responsePreview?.includes("unexpected text"));
 
   // HTTP 200 with empty choices / non-JSON also fails.
@@ -280,13 +353,14 @@ test("resolveSampleOutcome never upgrades a failed send verdict into a passing s
     upstreamCalls: 1,
     upstreamSha256: "a".repeat(64),
     completionContent: null,
-    error: 'content lacks expected text "ok"',
+    finishReason: null,
+    error: 'content does not equal expected text "ok"',
     responsePreview: '{"bad":true}',
   };
   const out = bench.resolveSampleOutcome(failedSend, null);
   assert.equal(out.ok, false);
   assert.equal(out.status, 200);
-  assert.ok(out.error?.includes("content lacks expected text"));
+  assert.ok(out.error?.includes("content does not equal expected text"));
   assert.equal(out.responsePreview, '{"bad":true}');
 
   const okSend = { ...failedSend, ok: true, error: undefined, responsePreview: undefined };
