@@ -3,13 +3,41 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b308",
+    "batchId": "b309",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b308-88d2ef9ef41f",
-    "candidateSha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
-    "baseSha": "914284a9e350c65901e4188a3ae0289f63f77ae1",
-    "treeSha": "5ebb7ffdfbffbadb43e8eb817174f034097f9e97",
+    "candidateRef": "omni-queue/release-v3.8.57/b309-6736b91ddc1e",
+    "candidateSha": "6736b91ddc1e4a4ae63ab9d28295152ff7c9a0c4",
+    "baseSha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
+    "treeSha": "2d89eb6c61c1561ae793ab4f5d76d1cc85f82578",
     "prs": [
+      {
+        "n": 25191,
+        "head": "1c1dba2957b3568ad38ee53f51d5eaadb551029b",
+        "title": "fix(usage): honor usage-history retention during startup cleanup",
+        "author": "tiangao88",
+        "labeledAt": "2026-12-31T23:49:24Z"
+      },
+      {
+        "n": 24103,
+        "head": "f8ac550aa78c5e2adbf092a13b5e51b576cde364",
+        "title": "feat(search): add upAPI web search provider",
+        "author": "AminDhouib",
+        "labeledAt": "2026-12-31T23:51:47Z"
+      },
+      {
+        "n": 25203,
+        "head": "1234f2aaaeca70a80adec70bf126cc67db647af5",
+        "title": "fix(sse): preserve Gemini candidates and isolate streamed tool calls by choice",
+        "author": "JennyMa11",
+        "labeledAt": "2026-12-31T23:52:06Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-31T23:53:03.677Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "914284a9e350c65901e4188a3ae0289f63f77ae1",
+    "chainPrs": [
       {
         "n": 25118,
         "head": "9d5e1fb27814be6812cc796d284f9d458b82cacb",
@@ -17,14 +45,16 @@
         "author": "starry-cpu",
         "labeledAt": "2026-12-31T23:23:42Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T23:24:26.933Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
+      "ref": "omni-queue/release-v3.8.57/b308-88d2ef9ef41f",
+      "status": "green",
+      "startedAt": "2026-12-31T23:24:26.933Z",
+      "signatures": []
+    },
     {
       "baseSha": "914284a9e350c65901e4188a3ae0289f63f77ae1",
       "ref": "omni-queue/release-v3.8.57/b307-914284a9e350",
@@ -87,87 +117,21 @@
       "status": "green",
       "startedAt": "2026-12-31T14:22:22.817Z",
       "signatures": []
-    },
-    {
-      "baseSha": "ffec17f4837309667ac6721753fe0420e4a5f8a8",
-      "ref": "omni-queue/release-v3.8.57/b298-ffec17f48373",
-      "status": "green",
-      "startedAt": "2026-12-31T13:58:23.629Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 309,
-    "ciRuns": 312,
-    "landedPrs": 1383,
-    "landedBatches": 268,
+    "batchSeq": 310,
+    "ciRuns": 313,
+    "landedPrs": 1384,
+    "landedBatches": 269,
     "redBatches": 36,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-31T02:37:55.455Z",
-      "type": "land-blessed",
-      "batchId": "b258",
-      "prs": [
-        20330
-      ],
-      "sha": "5ec5342699613e24a56511ba89ef9cc9cf2c81eb",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52887641294"
-    },
-    {
-      "at": "2026-12-31T02:37:58.650Z",
-      "type": "landed",
-      "batchId": "b258",
-      "prs": [
-        20330
-      ],
-      "sha": "5ec5342699613e24a56511ba89ef9cc9cf2c81eb",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52887641294"
-    },
-    {
-      "at": "2026-12-31T02:39:20.074Z",
-      "type": "batch-started",
-      "batchId": "b260",
-      "prs": [
-        25020,
-        25022,
-        25028,
-        25010,
-        25012,
-        25013,
-        25015,
-        25027,
-        25030,
-        25035,
-        25036,
-        25037
-      ],
-      "sha": "e0042cd98851a82a5e0a55d0301ce47d72d9ebf4",
-      "detail": "12 PR(s) on 205894c64394; window 12; stacked on b259, compared with 26d9ccce81f8",
-      "labeledAt": {
-        "25010": "2026-12-31T02:15:48Z",
-        "25012": "2026-12-31T02:16:07Z",
-        "25013": "2026-12-31T02:16:25Z",
-        "25015": "2026-12-31T02:16:44Z",
-        "25020": "2026-12-31T02:14:43Z",
-        "25022": "2026-12-31T02:15:06Z",
-        "25027": "2026-12-31T02:17:00Z",
-        "25028": "2026-12-31T02:15:27Z",
-        "25030": "2026-12-31T02:17:17Z",
-        "25035": "2026-12-31T02:17:34Z",
-        "25036": "2026-12-31T02:17:51Z",
-        "25037": "2026-12-31T02:18:10Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52887641294"
-    },
     {
       "at": "2026-12-31T02:44:59.088Z",
       "type": "checks-green",
@@ -3797,9 +3761,46 @@
       ],
       "sha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53058160690"
+    },
+    {
+      "at": "2026-12-31T23:53:52.576Z",
+      "type": "land-blessed",
+      "batchId": "b308",
+      "prs": [
+        25118
+      ],
+      "sha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53058160690"
+    },
+    {
+      "at": "2026-12-31T23:53:56.041Z",
+      "type": "landed",
+      "batchId": "b308",
+      "prs": [
+        25118
+      ],
+      "sha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53058160690"
+    },
+    {
+      "at": "2026-12-31T23:54:37.561Z",
+      "type": "batch-started",
+      "batchId": "b310",
+      "prs": [
+        25198
+      ],
+      "sha": "a1005b0fa6ad27f0cc5fc33151db4b3970bd82bb",
+      "detail": "1 PR(s) on 6736b91ddc1e; window 12; stacked on b309, compared with 914284a9e350",
+      "labeledAt": {
+        "25198": "2026-12-31T23:52:24Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53058160690"
     }
   ],
-  "updatedAt": "2026-12-31T23:53:50.614Z",
+  "updatedAt": "2026-12-31T23:54:38.913Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3810,16 +3811,32 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T23:52:22.018Z",
+  "lastFullReadAt": "2026-12-31T23:53:59.646Z",
   "stack": [
     {
-      "batchId": "b309",
-      "candidateRef": "omni-queue/release-v3.8.57/b309-6736b91ddc1e",
-      "candidateSha": "6736b91ddc1e4a4ae63ab9d28295152ff7c9a0c4",
-      "baseSha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
+      "batchId": "b310",
+      "candidateRef": "omni-queue/release-v3.8.57/b310-a1005b0fa6ad",
+      "candidateSha": "a1005b0fa6ad27f0cc5fc33151db4b3970bd82bb",
+      "baseSha": "6736b91ddc1e4a4ae63ab9d28295152ff7c9a0c4",
       "compareSha": "914284a9e350c65901e4188a3ae0289f63f77ae1",
-      "treeSha": "2d89eb6c61c1561ae793ab4f5d76d1cc85f82578",
+      "treeSha": "acaefb219595ada8bdd5d460e7176fd76f63d4d6",
       "prs": [
+        {
+          "n": 25198,
+          "head": "c130c3b52b70a2cbf0e47b38ef6e17f9ded92a8f",
+          "title": "fix(aihorde): send /v1/responses content as a plain string",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T23:52:24Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25118,
+          "head": "9d5e1fb27814be6812cc796d284f9d458b82cacb",
+          "title": "fix(memory): add abortable Qdrant sync and bounded reconciliation",
+          "author": "starry-cpu",
+          "labeledAt": "2026-12-31T23:23:42Z"
+        },
         {
           "n": 25191,
           "head": "1c1dba2957b3568ad38ee53f51d5eaadb551029b",
@@ -3842,21 +3859,8 @@
           "labeledAt": "2026-12-31T23:52:06Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 25118,
-          "head": "9d5e1fb27814be6812cc796d284f9d458b82cacb",
-          "title": "fix(memory): add abortable Qdrant sync and bounded reconciliation",
-          "author": "starry-cpu",
-          "labeledAt": "2026-12-31T23:23:42Z"
-        }
-      ],
-      "startedAt": "2026-12-31T23:53:03.677Z",
+      "startedAt": "2026-12-31T23:54:32.782Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T23:53:50.614Z"
-  }
+  ]
 }
