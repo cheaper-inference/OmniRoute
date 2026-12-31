@@ -4279,7 +4279,8 @@ paths:
         of letting caller fields override the persisted destination. For relays,
         rejects unusable local tokens early and runs a direct target-free
         challenge check (`x-omniroute-relay-check`) on Cloudflare 401/403
-        responses to surface `authStatus`.
+        responses to surface `authStatus`. A successful connection may have no
+        usable address. `country` is present only when the echo service returns it.
       requestBody:
         required: true
         content:
@@ -4305,7 +4306,23 @@ paths:
                         - type: integer
       responses:
         "200":
-          description: Test result (includes `authStatus` on relay credential/access failures)
+          description: >-
+            Connectivity and optional exit observation (includes `authStatus` on relay
+            credential/access failures)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  latencyMs: { type: number }
+                  publicIp: { type: [string, "null"], description: Observed IPv4 or IPv6 address }
+                  country: { type: string, pattern: "^[A-Z]{2}$" }
+                  observedAt: { type: string, format: date-time }
+                  error: { type: string }
+                  authStatus:
+                    type: string
+                    enum: [missing, undecryptable, rejected, unknown, accepted]
         "404":
           description: Saved proxyId not found
 
@@ -15821,7 +15838,11 @@ paths:
     post:
       tags:
         - Settings
-      summary: "POST settings › proxies › auto test"
+      summary: Test the selected proxies
+      description: >-
+        Each live result can include the observed publicIp, two-letter country and
+        observedAt timestamp from a separate echo through that proxy. Missing
+        location data does not change reachability or trigger removal.
       responses:
         "200":
           description: OK

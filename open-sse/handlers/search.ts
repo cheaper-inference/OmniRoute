@@ -43,6 +43,7 @@ import * as kimiSearch from "./search/kimiSearch.ts";
 import * as parallelSearch from "./search/parallelSearch.ts";
 import * as deepseekSearch from "./search/deepseekSearch.ts";
 import * as keenableSearch from "./search/keenableSearch.ts";
+import * as tinyfishSearch from "./search/tinyfishSearch.ts";
 import * as contextdev from "./search/contextdevSearch.ts";
 import * as desearchSearch from "./search/desearchSearch.ts";
 import * as serpsearchSearch from "./search/serpsearchSearch.ts";
@@ -831,6 +832,7 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   "parallel-search": parallelSearch.buildParallelSearchRequest,
   "deepseek-search": deepseekSearch.buildDeepSeekSearchRequest,
   "keenable-search": keenableSearch.buildKeenableSearchRequest,
+  tinyfish: tinyfishSearch.buildTinyFishSearchRequest,
   "contextdev-search": contextdev.buildContextdevSearchRequest,
   [DESEARCH_SEARCH_PROVIDER_ID]: desearchSearch.buildDesearchSearchRequest,
   [OLOSTEP_SEARCH_PROVIDER_ID]: olostepSearch.buildOlostepSearchRequest,
@@ -1497,6 +1499,7 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   // Keenable cannot express exclusions or several includes upstream; it filters its results.
   "keenable-search": (data, _query, _searchType, domainFilter) =>
     keenableSearch.normalizeKeenableSearchResponse(data, makeResult, domainFilter),
+  tinyfish: (data) => tinyfishSearch.normalizeTinyFishSearchResponse(data, makeResult),
   "contextdev-search": (data, _query, _type, domainFilter) =>
     contextdev.normalizeContextdevSearchResponse(data, makeResult, domainFilter),
   [DESEARCH_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>

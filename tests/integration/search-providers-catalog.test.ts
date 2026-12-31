@@ -54,8 +54,8 @@ const route = await import("../../src/app/api/search/providers/route.ts");
 // parallel-search, kimi-search, keenable-search, codex-search, aimlapi-search,
 // desearch-search (#22502), serpsearch-search, outcrawl, wikipedia-search,
 // serpbase-search, fastcrw, apiserpent-search, dataforseo-search, mojeek-search, epochal-search,
-// contextdev-search, olostep-search.
-const EXPECTED_SEARCH_COUNT = 38;
+// contextdev-search, olostep-search, tinyfish.
+const EXPECTED_SEARCH_COUNT = 39;
 const EXPECTED_FETCH_COUNT = 15;
 const EXPECTED_TOTAL = EXPECTED_SEARCH_COUNT + EXPECTED_FETCH_COUNT;
 
