@@ -10,11 +10,7 @@ export function injectedMemoryRefs(memories: Memory[]): MemoryRef[] {
     .map(({ id, updatedAt }) => ({ id, updated: updatedAt.getTime() }));
 }
 
-export function memoriesCurrent(
-  owner: string,
-  refs: MemoryRef[],
-  audit?: { missing: number }
-): boolean {
+export function memoriesCurrent(owner: string, refs: MemoryRef[]): boolean {
   if (!refs.length) return true;
   // Read only the revisions in this snapshot, bypassing the per-ID object cache.
   // New memories for this owner must not invalidate an otherwise stable prefix.
@@ -28,7 +24,6 @@ export function memoriesCurrent(
       )
       .all(owner, ...refs.map((ref) => ref.id)) as { id: string; updated_at: string }[];
     const versions = new Map(rows.map((row) => [row.id, Date.parse(row.updated_at)]));
-    if (audit) audit.missing = refs.filter((r) => !versions.has(r.id)).length;
     return refs.every(({ id, updated }) => versions.get(id) === updated);
   } catch {
     // If the store cannot verify the snapshot, run the normal injector instead.

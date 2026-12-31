@@ -424,7 +424,6 @@ export const compressionSettingsUpdateSchema = z
     headroom: headroomConfigSchema.optional(),
     sessionDedup: sessionDedupConfigSchema.optional(),
     ccr: ccrConfigSchema.optional(),
-    grevCachingEnabled: z.boolean().optional(),
     contextRollover: contextRolloverConfigSchema.optional(),
     contextBudget: contextBudgetConfigSchema.optional(),
     contextEditing: contextEditingConfigSchema.optional(),

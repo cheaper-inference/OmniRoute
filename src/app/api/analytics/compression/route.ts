@@ -10,7 +10,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 export const dynamic = "force-dynamic";
 import { getCompressionAnalyticsSummary } from "@/lib/db/compressionAnalytics";
-import { readRolloverReport } from "@/lib/db/rolloverReport";
 import { getContextTokenBreakdown } from "@/lib/db/contextTokenAnalytics";
 import { createErrorResponse } from "@/lib/api/errorResponse";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
@@ -36,12 +35,6 @@ export async function GET(req: Request) {
     const sinceParam = url.searchParams.get("since") ?? "24h";
     const validSince = ["24h", "7d", "30d", "all"].includes(sinceParam) ? sinceParam : "24h";
 
-    if (url.searchParams.get("view") === "rollover") {
-      return NextResponse.json(
-        { samples: readRolloverReport(validSince) },
-        { headers: { "Cache-Control": "private, no-store" } }
-      );
-    }
     const summary = getCompressionAnalyticsSummary(validSince === "all" ? undefined : validSince);
 
     return NextResponse.json(summary);

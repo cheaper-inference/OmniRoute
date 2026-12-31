@@ -73,14 +73,6 @@ const OMNI_PROXY_ITEMS: readonly SidebarItemDefinition[] = [
     icon: "account_tree",
   },
   {
-    id: "grevcaching",
-    href: "/dashboard/grevcaching",
-    i18nKey: "grevCaching",
-    labelFallback: "GrevCaching",
-    subtitleFallback: "Context rollover and direct answers",
-    icon: "layers",
-  },
-  {
     id: "quota",
     href: "/dashboard/quota",
     i18nKey: "providerQuota",

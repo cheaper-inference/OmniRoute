@@ -9,7 +9,6 @@ import Icon from "@/shared/components/Icon";
 import { UsageAnalytics, CardSkeleton } from "@/shared/components";
 import EvalsTab from "../usage/components/EvalsTab";
 import CacheHealthTab from "./CacheHealthTab";
-import CompressionAnalyticsTab from "./CompressionAnalyticsTab";
 import ComboHealthTab from "./ComboHealthTab";
 import ProviderUtilizationTab from "./ProviderUtilizationTab";
 import RouteExplainabilityTab from "./RouteExplainabilityTab";
@@ -17,14 +16,7 @@ import SearchAnalyticsTab from "./SearchAnalyticsTab";
 import DiversityScoreCard from "./components/DiversityScoreCard";
 
 type AnalyticsTab =
-  | "overview"
-  | "evals"
-  | "search"
-  | "utilization"
-  | "combo-health"
-  | "cache-health"
-  | "compression"
-  | "route-trace";
+  "overview" | "evals" | "search" | "utilization" | "combo-health" | "cache-health" | "route-trace";
 
 const ANALYTICS_TABS: Array<{
   id: AnalyticsTab;
@@ -48,12 +40,6 @@ const ANALYTICS_TABS: Array<{
     label: "Cache Health",
     icon: "database",
   },
-  {
-    id: "compression",
-    labelKey: "compressionAnalyticsTitle",
-    label: "Compression",
-    icon: "compress",
-  },
   { id: "route-trace", labelKey: "routeTrace", label: "Route Trace", icon: "alt_route" },
 ];
 
@@ -72,8 +58,7 @@ function normalizeTab(tab: string | null): AnalyticsTab {
     tab === "search" ||
     tab === "utilization" ||
     tab === "combo-health" ||
-    tab === "cache-health" ||
-    tab === "compression"
+    tab === "cache-health"
   ) {
     return tab;
   }
@@ -131,7 +116,6 @@ function AnalyticsPageContent() {
           {activeTab === "utilization" ? <ProviderUtilizationTab /> : null}
           {activeTab === "combo-health" ? <ComboHealthTab /> : null}
           {activeTab === "cache-health" ? <CacheHealthTab /> : null}
-          {activeTab === "compression" ? <CompressionAnalyticsTab /> : null}
           {activeTab === "route-trace" ? (
             <RouteExplainabilityTab initialRequestId={initialRequestId} />
           ) : null}

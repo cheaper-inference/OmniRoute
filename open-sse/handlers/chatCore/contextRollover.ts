@@ -1,4 +1,3 @@
-import { workingContext, type WorkingContext } from "./workingContext.ts";
 /**
  * chatCore context rollover (opt-in, default off).
  *
@@ -62,12 +61,7 @@ export function resolveContextRolloverActivation(input: {
   body: Record<string, unknown> | null | undefined;
   gatewayCapable: boolean;
 }): boolean {
-  if (
-    input.settings?.grevCachingEnabled === false ||
-    !input.settings?.enabled ||
-    input.compressionExcluded ||
-    !input.apiKeyCompressionEnabled
-  )
+  if (!input.settings?.enabled || input.compressionExcluded || !input.apiKeyCompressionEnabled)
     return false;
   if (input.compressionHeader?.trim().toLowerCase() === "off") return false;
   if (!input.body || !input.gatewayCapable) return false;
@@ -96,7 +90,6 @@ type RolloverInput = {
     remember?: (tokens: number) => void
   ) => boolean;
   session?: string;
-  work?: WorkingContext;
   provider: string | null | undefined;
   model: string | null | undefined;
   principalId: string | undefined;
@@ -119,7 +112,7 @@ function archiveOptions(input: RolloverInput) {
         input.requireArchive && input.principalId
           ? (candidate: Record<string, unknown>, archived: boolean) =>
               estimateCalibratedFinalInputTokens(
-                project(input.work, candidate, archived),
+                archived ? withRetrievalTool(candidate) : candidate,
                 input.provider,
                 input.model
               )
@@ -194,40 +187,14 @@ async function finishPrompt(
   return { body, changed, archiveStats, currentPromptStats };
 }
 
-function project(
-  work: WorkingContext | undefined,
-  candidate: Record<string, unknown>,
-  archived: boolean
-) {
-  const projected = work ? work.project(candidate) : candidate;
-  return archived ? withRetrievalTool(projected) : projected;
-}
-type GatewayInput = Parameters<typeof applyContextRollover>[0] & {
-  principalId: string;
-  inputCap: number | null;
-  focus?: { memorySlot?: unknown; refreshed?: boolean; missing?: number };
-  estimateTokens: (value: unknown) => number;
-};
-function startWorkingContext(input: GatewayInput) {
-  const work =
-    input.focus &&
-    input.session &&
-    input.provider === "llama-cpp" &&
-    input.model &&
-    input.modelContextLimit
-      ? workingContext(input.body, {
-          ...input.focus,
-          session: input.session,
-          principal: input.principalId,
-          model: input.model,
-          provider: input.provider,
-          limit: input.modelContextLimit,
-        })
-      : undefined;
-  return work;
-}
 /** Use the same net input allowance for the trigger, tail and any private continuation. */
-export async function prepareGatewayRollover(input: GatewayInput) {
+export async function prepareGatewayRollover(
+  input: Parameters<typeof applyContextRollover>[0] & {
+    principalId: string;
+    inputCap: number | null;
+    estimateTokens: (value: unknown) => number;
+  }
+) {
   const budget = rolloverInputBudget(
     input.modelContextLimit,
     input.requestMaxTokens,
@@ -245,11 +212,8 @@ export async function prepareGatewayRollover(input: GatewayInput) {
   const ceiling = Math.ceil((budget * (input.config.triggerPercent - 5)) / 100);
   let stopped: string | undefined;
   let recordCut: ((tokens: number) => void) | undefined;
-  const work = startWorkingContext(input);
   const probe = await applyContextRollover({
     ...input,
-    work,
-    body: work?.clean ?? input.body,
     modelContextLimit: budget,
     requestMaxTokens: null,
     requireArchive: true,
@@ -259,7 +223,7 @@ export async function prepareGatewayRollover(input: GatewayInput) {
         typeof projected === "number"
           ? projected
           : estimateCalibratedFinalInputTokens(
-              project(work, projected, true),
+              withRetrievalTool(projected),
               input.provider,
               input.model
             );
@@ -282,28 +246,17 @@ export async function prepareGatewayRollover(input: GatewayInput) {
     },
   });
   const attached =
-    (probe.archiveStats || work) &&
-    attachRetrieval(
-      input.body,
-      work ? work.project(probe.body, true) : probe.body,
-      input.principalId,
-      budget,
-      input.estimateTokens,
-      work
-    );
+    probe.archiveStats &&
+    attachRetrieval(input.body, probe.body, input.principalId, budget, input.estimateTokens);
   if (!attached) return { rollover: undefined, trigger, reason: "gateway-ready" };
-  attached.state.trigger = trigger;
   attached.state.stopReason = stopped;
   attached.state.recordCut = recordCut;
   attached.state.measureWire = (candidate) =>
     estimateCalibratedFinalInputTokens(candidate, input.provider, input.model);
   return {
-    direct: probe.archiveStats ? undefined : attached,
-    rollover: probe.archiveStats
-      ? { ...probe, body: attached.body, state: attached.state }
-      : undefined,
+    rollover: { ...probe, body: attached.body, state: attached.state },
     trigger,
-    reason: probe.archiveStats ? "archived" : "gateway-ready",
+    reason: "archived",
   };
 }
 

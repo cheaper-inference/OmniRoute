@@ -873,8 +873,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       effectiveModel,
       calibrationEstimatedInputTokens,
       usage,
-      // A CCR receipt sums multiple prompts. Never train the single-prompt estimator on it.
-      toolLoopUsage != null || (deps.gatewayRetrieval?.attempts > 0 || deps.gatewayRetrieval?.rounds > 0)
+      toolLoopUsage != null
     );
     const cacheUsageLogMeta = buildCacheUsageLogMeta(
       usage,
@@ -1235,7 +1234,6 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       recordSuccessUsage();
     }
 
-    deps.finishRollover?.(responseBody, usage, null, false, toolLoopRan);
     // Durable Memory only learns from a reply the client receives: a guardrail-blocked (400) or
     // malformed (502) reply returned above never reaches this point.
     // #12150 P1b surface 3 (fix round 1): a video-bridge-observed request's

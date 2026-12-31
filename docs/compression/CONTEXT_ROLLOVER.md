@@ -6,18 +6,15 @@ title: "Context rollover"
 
 Context rollover replaces older exchanges with ordered references when a chat approaches its input limit. Recent turns stay in the prompt. OmniRoute retrieves original passages on demand, without a client-side retrieval tool.
 
-Private retrieval and goal calls share a limit of three continuation rounds per request. A provider that rejects a named goal call with HTTP 400 or 422 can also receive one retry with automatic tool choice. Allow for extra latency and provider charges.
+**Automatic retrieval can make up to three extra upstream calls per request.** Allow for extra latency and provider charges when enabling it.
 
 ## Enable rollover
 
-Rollover is off by default. In **Compression Settings**, enable compression and **GrevCaching**. Open **GrevCaching** in the dashboard, select **Enable rollover** and apply the settings. Use an authenticated OpenAI-compatible Chat Completions route with tool support.
-
-For API configuration, merge these fields into the compression settings.
+Rollover is off by default. Merge these fields into the compression settings for an authenticated OpenAI-compatible Chat Completions route with tool support.
 
 ```json
 {
   "enabled": true,
-  "grevCachingEnabled": true,
   "contextRollover": {
     "enabled": true,
     "triggerPercent": 90,
@@ -26,8 +23,6 @@ For API configuration, merge these fields into the compression settings.
   }
 }
 ```
-
-Turning GrevCaching off stops new measurements, goal handling and rollover. Previous reports and settings remain. For KV tracking alone, leave GrevCaching on with rollover off. If the master setting is absent, it follows the existing rollover setting.
 
 For each routed model, OmniRoute subtracts reserved output from the context limit and applies any lower input cap. With 90,000 input tokens available, the settings above trigger rollover at 81,000 tokens. If the prior active conversation contains 25,000 tokens, the retention target is 2,500 tokens. The incoming turn and older references are outside that calculation. The cutoff moves back to the start of a user turn so questions and tool results stay together.
 
@@ -44,23 +39,6 @@ For eligible OpenAI chat requests with a stable session ID, OmniRoute reuses the
 Before reusing the prefix, OmniRoute checks the IDs and update times of the memories it injected. If one was edited, deleted or expired, the next request rebuilds the prefix. Adding an unrelated memory leaves the prefix unchanged. Changes to the opening messages, client tools, memory settings or skill list can also rebuild it.
 
 Deleting a saved memory removes it from automatic injection. It does not erase text the client includes in the conversation history.
-
-## Goals and memory across rollover
-
-On eligible llama-cpp chats, the gateway gives the model a private `context_objective` tool. The model can register a multi-turn task, update progress and close a finished goal. The gateway keeps the committed goal and original user wording fixed. Use `/cancel 2` to clear goal 2 or `/cancel` to clear all goals in the chat.
-
-At rollover the gateway places the active goals and latest progress near the live turn. Progress updates wait for the next rollover before changing the pinned text. Injected memory stays separate from archived exchanges. A memory change can cause a KV reread from its insertion point.
-
-Below 128,000 tokens the chat can hold one goal. Larger windows accept as many goals as fit. Goals, original requests and notes together get up to 1.25% of the window. Injected memories keep their own normal limits. These goals are local to the gateway process and expire after an hour of inactivity.
-
-## Reading the dashboard
-
-- **Effective window** adds the estimated token savings from the current archive to the model limit. The model still receives only the references, recent messages and any retrieved passages.
-- **KV reuse** weighs each turn by the number of comparable tokens. When rollover rebuilds the prompt, uncached tokens in that replacement count as rereads.
-- **CCR delivery** measures whether requested passages reached the model. Verify answer accuracy separately.
-- **Goals** shows a count and, for larger windows, an estimated capacity based on goal size. Goal text stays out of the report.
-
-The management dashboard reads the latest 4,096 local measurements from `rollover_samples`. The migration creates this table automatically. Samples contain counts, timing, model identifiers, status and a scoped chat fingerprint. No-log requests skip reporting.
 
 ## Retrieval and limits
 
