@@ -1,1 +1,0 @@
-- **fix(chat):** compressed request bodies are now decoded at most 4 at a time; the others wait their turn. A burst of large compressed bodies no longer grows all of its decoded output at the same moment. No request is refused because of this limit.
