@@ -234,6 +234,16 @@ export function applyOperatorThinkingMark(row: Record<string, unknown>, marked: 
   }
 }
 
+/** This provider's rows, or null when none carries the mark: the usual case, which skips the parse. */
+function readRowsWithThinkingMark(providerId: string): unknown {
+  const { value } = getKeyValue(
+    getDbInstance()
+      .prepare("SELECT value FROM key_value WHERE namespace = 'customModels' AND key = ?")
+      .get(providerId)
+  );
+  return value?.includes('"thinkingCapabilitySource"') ? JSON.parse(value) : null;
+}
+
 /**
  * Explicit custom-model "Thinking capable" flag, opt-in: true only when this provider's own
  * `customModels` row for the id (case-insensitive) carries the operator's mark. Reads the
@@ -247,22 +257,13 @@ export function getCustomModelThinkingFlag(
   if (!providerId || !modelId) return false;
   try {
     // A supplied snapshot is the whole truth (a provider missing from it has no custom rows): no DB read.
-    const stored = rows
-      ? rows[providerId]
-      : JSON.parse(
-          getKeyValue(
-            getDbInstance()
-              .prepare("SELECT value FROM key_value WHERE namespace = 'customModels' AND key = ?")
-              .get(providerId)
-          ).value ?? "null"
-        );
-    return (
-      Array.isArray(stored) &&
-      stored.some(
-        (row) =>
-          typeof row?.id === "string" && idsEqual(row.id, modelId) && hasOperatorThinkingMark(row)
-      )
+    const stored = rows ? rows[providerId] : readRowsWithThinkingMark(providerId);
+    if (!Array.isArray(stored)) return false;
+    const matches = stored.filter(
+      (row) => typeof row?.id === "string" && idsEqual(row.id, modelId)
     );
+    // An exact id decides before one that differs only by case, as it does at dispatch.
+    return hasOperatorThinkingMark(matches.find((row) => row.id === modelId) ?? matches[0]);
   } catch {
     return false;
   }

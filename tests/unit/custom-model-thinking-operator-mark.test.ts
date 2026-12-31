@@ -91,6 +91,17 @@ test("a later import does not erase the operator's mark", async () => {
   assert.equal(resolved(node, "imported-r1"), true);
 });
 
+test("an exact id decides before one that differs only by case", async () => {
+  await models.replaceCustomModels(node, [
+    { id: "Case-R1", source: "manual" },
+    { id: "case-r1", source: "manual" },
+  ]);
+  assert.equal((await put("Case-R1", true)).status, 200);
+
+  assert.equal(resolved(node, "Case-R1"), true);
+  assert.equal(resolved(node, "case-r1"), null);
+});
+
 test("the mark is found when the model is addressed by the node's own prefix", async () => {
   await importRow("vendor/marked-r1", false);
   assert.equal((await put("vendor/marked-r1", true)).status, 200);
