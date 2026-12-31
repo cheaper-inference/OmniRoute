@@ -3,6 +3,10 @@ import { catalogStringResponse } from "@/app/api/v1/models/catalogPagination";
 import { getProviderNodeById } from "@/lib/db/providers/nodes";
 import { getServiceModels } from "@/lib/db/serviceModels";
 import { isServiceBackendPluginId } from "@/lib/services/serviceBackends";
+import { AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
+import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
+import { DASHBOARD_SESSION_COOKIE } from "@/shared/utils/dashboardSessionToken";
+import { extractApiKeyCandidates } from "@/sse/services/clientApiKeyResolver";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { getSpeechProviderForConnection } from "@omniroute/open-sse/config/audioRegistry";
 import { getProviderById, getProviderByAlias } from "@/shared/constants/providers";
@@ -12,6 +16,25 @@ import { stripStaleEncodingHeaders } from "@omniroute/open-sse/utils/upstreamRes
 // Object field, not a live ESM binding: tests replace `load` so a planted
 // upstream response reaches GET. Production leaves it pointing at the catalog.
 export const unifiedModels = { load: fetchUnifiedModels };
+
+const keyHeaders = ["Authorization", "X-API-Key", "X-Goog-API-Key"];
+
+// Public lists stay combos-only. A provider picker needs the routable models,
+// but a client credential takes precedence over a browser session.
+async function isDashboardPicker(request: Request, provider: string) {
+  const { headers } = request;
+  const kind = headers.get(AUTHZ_HEADER_AUTH_KIND);
+  if (kind && kind !== "dashboard_session") return false;
+  if (keyHeaders.some((name) => headers.has(name)) || extractApiKeyCandidates(request).length)
+    return false;
+  // Other public routes, including Muse Code, reuse this handler.
+  if (new URL(request.url).pathname !== `/api/v1/providers/${encodeURIComponent(provider)}/models`)
+    return false;
+  const cookies = headers.get("cookie")?.split(";");
+  if (!cookies?.some((part) => part.trim().startsWith(`${DASHBOARD_SESSION_COOKIE}=`)))
+    return false;
+  return isDashboardSessionAuthenticated(request);
+}
 
 /**
  * Handle CORS preflight
@@ -31,7 +54,11 @@ export async function OPTIONS() {
  */
 export async function GET(request: Request, { params }: { params: Promise<{ provider: string }> }) {
   const { provider: rawProvider } = await params;
-  const speechOnly = new URL(request.url).searchParams.get("subtype") === "speech";
+  const query = new URL(request.url).searchParams;
+  const speechOnly = query.get("subtype") === "speech";
+  // A chat model and a dedicated service can share a bare ID. Only the
+  // dashboard's grouped view needs both rows; preserve the original API shape.
+  const services = !speechOnly && query.get("view") === "services";
   if (isServiceBackendPluginId(rawProvider)) {
     const models = getServiceModels(rawProvider).filter(
       (model) => model.available !== false && (!speechOnly || model.subtype === "speech")
@@ -88,7 +115,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
     }
   }
 
-  const response = await unifiedModels.load(request);
+  const picker = services || speechOnly;
+  const response = await unifiedModels.load(
+    request,
+    {},
+    {
+      providerServices: picker,
+      ignoreExposeCombosOnly: picker && (await isDashboardPicker(request, rawProvider)),
+    }
+  );
   const payload = (await response
     .clone()
     .json()
@@ -98,7 +133,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
     return response;
   }
 
-  const speechProvider = speechOnly ? getSpeechProviderForConnection(providerId) : undefined;
+  const speechProvider = picker ? getSpeechProviderForConnection(providerId) : undefined;
   const speechPrefix = speechProvider && `${speechProvider.id}/`;
   const toUnprefixedModelId = (model: Record<string, any>) => {
     const root = typeof model.root === "string" && model.root.trim().length > 0 ? model.root : null;
@@ -106,7 +141,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
 
     const id = typeof model.id === "string" ? model.id : "";
     if (!id) return id;
-    if (speechPrefix && id.startsWith(speechPrefix)) return id.slice(speechPrefix.length);
+    if (speechPrefix && model.subtype === "speech" && id.startsWith(speechPrefix))
+      return id.slice(speechPrefix.length);
     if (id.startsWith(`${providerAlias}/`)) return id.slice(providerAlias.length + 1);
     if (id.startsWith(`${providerId}/`)) return id.slice(providerId.length + 1);
     if (compatiblePrefix && id.startsWith(`${compatiblePrefix}/`)) {
@@ -117,22 +153,23 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
 
   const acceptedOwners = new Set([providerId, providerAlias]);
   if (compatiblePrefix) acceptedOwners.add(compatiblePrefix);
-  if (speechProvider) acceptedOwners.add(speechProvider.id);
-  const filtered = payload.data.filter(
-    (model) =>
-      typeof model?.owned_by === "string" &&
-      acceptedOwners.has(model.owned_by) &&
-      (!speechOnly || (model.type === "audio" && model.subtype === "speech"))
-  );
+  const filtered = payload.data.filter((model) => {
+    if (typeof model?.owned_by !== "string") return false;
+    const speech = model.type === "audio" && model.subtype === "speech";
+    if (speechOnly && !speech) return false;
+    return acceptedOwners.has(model.owned_by) || (speech && model.owned_by === speechProvider?.id);
+  });
   const deduped = new Map<string, Record<string, any>>();
 
   for (const model of filtered) {
     const unprefixedId = toUnprefixedModelId(model);
     if (!unprefixedId) continue;
-    if (deduped.has(unprefixedId)) continue;
-    deduped.set(unprefixedId, {
+    const key = services ? JSON.stringify([model.type, model.subtype, unprefixedId]) : unprefixedId;
+    if (deduped.has(key)) continue;
+    deduped.set(key, {
       ...model,
       id: unprefixedId,
+      ...(services ? { qualifiedId: model.object === "service" ? unprefixedId : model.id } : {}),
       ...(speechOnly ? { qualifiedId: speechPrefix ? speechPrefix + unprefixedId : model.id } : {}),
       parent: null,
     });
@@ -146,6 +183,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
   // length is computed from these exact bytes instead of left to the runtime
   // (#17196).
   const headers = stripStaleEncodingHeaders(response.headers);
+  if (picker) {
+    headers.set("cache-control", "private, no-store");
+    headers.append("vary", ["Cookie", ...keyHeaders].join(", "));
+  }
 
   return catalogStringResponse(
     JSON.stringify({
