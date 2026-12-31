@@ -105,7 +105,7 @@ test("user overlay dir under DATA_DIR overrides and extends bundled packs (#1567
     assert.equal(rules.find((r) => r.name === "es_pleasantries")?.pattern.source, "ZZZ");
     assert.ok(rules.some((r) => r.name === "es_custom_user_rule"));
     assert.ok(
-      rules.some((r) => r.name === "es_hedging"),
+      rules.some((r) => r.name === "es_polite_framing"),
       "bundled rules are kept"
     );
   } finally {

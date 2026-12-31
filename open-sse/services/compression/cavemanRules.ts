@@ -45,15 +45,6 @@ const CAVEMAN_RULES: CavemanRule[] = [
     minIntensity: "lite",
   },
   {
-    name: "hedging",
-    pattern:
-      /\b(?:it seems like|it appears that|I think that|I believe that|probably|possibly|maybe it)\b\s*/gi,
-    replacement: "",
-    context: "all",
-    category: "filler",
-    minIntensity: "lite",
-  },
-  {
     name: "verbose_instructions",
     pattern:
       /\b(?:provide a detailed explanation of|give me a comprehensive explanation of|write an in-depth explanation of|create a thorough explanation of|provide a detailed|give me a comprehensive|write an in-depth|create a thorough|explain in detail)\b/gi,
@@ -144,7 +135,7 @@ const CAVEMAN_RULES: CavemanRule[] = [
   },
   {
     name: "qualifier_removal",
-    pattern: /\b(?:a bit|a little|somewhat|kind of|sort of)\b\s*/gi,
+    pattern: /\b(?:a bit|a little|somewhat)\b\s*/gi,
     replacement: "",
     context: "all",
     category: "filler",
@@ -163,12 +154,9 @@ const CAVEMAN_RULES: CavemanRule[] = [
   },
   {
     name: "explanatory_prefix",
-    pattern:
-      /\b(?:The function appears to be handling|The code seems to|The class is|This module is)\b/gi,
+    pattern: /\b(?:The class is|This module is)\b/gi,
     replacement: (match: string): string => {
       const map: Record<string, string> = {
-        "the function appears to be handling": "Function:",
-        "the code seems to": "Code:",
         "the class is": "Class:",
         "this module is": "Module:",
       };

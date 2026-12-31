@@ -19,14 +19,6 @@
       "minIntensity": "lite"
     },
     {
-      "name": "id_hedging",
-      "pattern": "\\b(?:sepertinya|tampaknya|mungkin|rasanya|kiranya|kurang\\s+lebih|bisa\\s+jadi|seolah-olah|seolah|kelihatannya)\\b\\s*",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "lite"
-    },
-    {
       "name": "id_verbose_instructions",
       "pattern": "\\b(?:berikan\\s+penjelasan\\s+rinci\\s+tentang|berikan\\s+penjelasan\\s+detail\\s+tentang|jelaskan\\s+secara\\s+rinci|jelaskan\\s+secara\\s+detail|tuliskan\\s+secara\\s+lengkap|secara\\s+mendetail|secara\\s+mendalam|secara\\s+rinci|secara\\s+detail)\\b\\s*",
       "replacement": "jelaskan ",
@@ -70,14 +62,6 @@
       "minIntensity": "lite"
     },
     {
-      "name": "id_verbose_requests",
-      "pattern": "\\b(?:saya\\s+penasaran\\s+apakah|apakah\\s+memungkinkan\\s+untuk|apakah\\s+bisa|apakah\\s+mungkin)\\b\\s*",
-      "replacement": "",
-      "context": "user",
-      "category": "filler",
-      "minIntensity": "lite"
-    },
-    {
       "name": "id_self_reference",
       "pattern": "^(?:saya|gw|gua|gue|aku|kita|ane)\\s+(?:sedang|lagi|masih)(?:\\s+(?:mencoba\\s+untuk|mengerjakan))?\\b\\s*",
       "replacement": "",
@@ -87,7 +71,7 @@
     },
     {
       "name": "id_qualifier_removal",
-      "pattern": "\\b(?:sedikit|agak|terkadang|kadang-kadang|kadang|semacam)\\b\\s*",
+      "pattern": "\\b(?:sedikit|agak|terkadang|kadang-kadang|kadang)\\b\\s*",
       "replacement": "",
       "context": "all",
       "category": "filler",
@@ -96,14 +80,6 @@
     {
       "name": "id_softeners",
       "pattern": "\\b(?:jika\\s+memungkinkan|kalau\\s+bisa|kalau\\s+sempat|bila\\s+berkenan|sekadar\\s+bertanya)\\b[,.!?\\s]*",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "lite"
-    },
-    {
-      "name": "id_uncertainty_fillers",
-      "pattern": "\\b(?:saya\\s+rasa|saya\\s+kira|kurang\\s+lebih|kira-kira|kira\\s+kira)\\b\\s*",
       "replacement": "",
       "context": "all",
       "category": "filler",
@@ -119,7 +95,7 @@
     },
     {
       "name": "id_discourse_fillers",
-      "pattern": "\\b(?:kebetulan|sekadar|sekedar|sejujurnya|secara\\s+pribadi|rupanya|pada\\s+intinya|intinya|singkat\\s+kata|omong-omong|ngomong-ngomong|btw|fyi|asalkan|asal)\\b\\s*",
+      "pattern": "\\b(?:kebetulan|sekadar|sekedar|sejujurnya|secara\\s+pribadi|pada\\s+intinya|intinya|singkat\\s+kata|omong-omong|ngomong-ngomong|btw|fyi|asalkan|asal)\\b\\s*",
       "replacement": "",
       "context": "all",
       "category": "filler",

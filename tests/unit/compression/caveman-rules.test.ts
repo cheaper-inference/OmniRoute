@@ -68,14 +68,8 @@ describe("cavemanRules", () => {
     );
   });
 
-  it("hedging removes 'it seems like'", () => {
-    const rule = getRuleByName("hedging");
-    assert.ok(rule);
-    const result = "It seems like this works".replace(rule.pattern, rule.replacement);
-    assert.ok(
-      !result.toLowerCase().includes("it seems like"),
-      `Expected hedging removed, got: ${result}`
-    );
+  it("has no hedging rule: cutting a doubt states it as a fact", () => {
+    assert.equal(getRuleByName("hedging"), undefined);
   });
 
   it("verbose_instructions compresses", () => {

@@ -58,9 +58,10 @@ path (no `allow-lossy`, `engine:lite` or named-combo opt-in) runs lite with
 
 Inspired by [Caveman](https://github.com/JuliusBrussee/caveman) — removes filler words and verbose phrasing while preserving meaning:
 
-- Removes filler words ("please", "I think", "basically", "actually")
+- Removes filler words ("please", "basically", "actually")
 - Condenses verbose phrases ("in order to" → "to", "as a result of" → "because")
-- Strips polite hedging ("Would you mind...", "If you could possibly...")
+- Strips polite framing ("I was wondering if you could...", "Would it be possible to...")
+- Keeps words of doubt ("probably", "I think that"), because cutting them states a guess as a fact
 - 30+ regex rules tuned for coding prompts
 
 **Best for:** Daily coding workflows, cost-conscious teams.
