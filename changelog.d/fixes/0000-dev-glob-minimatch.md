@@ -1,0 +1,1 @@
+- **fix(deps):** the development tools use `glob` and `minimatch` versions without the advisories published in December. Nothing in the installed package changes.
