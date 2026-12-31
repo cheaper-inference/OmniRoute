@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
 import { extractWsTokenFromRequest } from "@/lib/ws/handshake";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { bookResponsesWsTurn } from "./turnLimits";
 
 const CODEX_RESPONSES_WS_URL = "wss://chatgpt.com/backend-api/codex/responses";
 type JsonRecord = Record<string, unknown>;
@@ -72,6 +73,13 @@ function getServiceTier(requestBody: JsonRecord): string | null {
   return toStringOrNull(requestBody.service_tier) || toStringOrNull(requestBody.serviceTier);
 }
 
+/** The tier sent to the provider: a key or an account can set another one than the client asked. */
+function getSentServiceTier(body: JsonRecord): string | null {
+  return getServiceTier(
+    isRecord(body.providerRequest) ? body.providerRequest : getResponseCreateBody(body)
+  );
+}
+
 function getAuthRequest(body: JsonRecord): Request {
   const requestUrl = typeof body.requestUrl === "string" ? body.requestUrl : "/api/v1/responses";
   const headers = isRecord(body.headers) ? body.headers : {};
@@ -104,6 +112,7 @@ type ResponsesWsHistoryContext = {
   firstOutputMs: number | null;
   provider: string;
   model: string;
+  serviceTier: string | null;
   requestedModel: string | null;
   connectionId: string | null;
   apiKeyId: string | null;
@@ -176,6 +185,7 @@ async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistory
     firstOutputMs,
     provider,
     model,
+    serviceTier: getSentServiceTier(body),
     requestedModel,
     connectionId,
     apiKeyId: metadata?.id || null,
@@ -230,7 +240,7 @@ function buildUsageEntry(context: ResponsesWsHistoryContext): JsonRecord {
     apiKeyId: context.apiKeyId,
     apiKeyName: context.apiKeyName,
     tokens: context.usage,
-    serviceTier: getServiceTier(context.requestBody),
+    serviceTier: context.serviceTier,
     status: String(context.status),
     success: context.success,
     latencyMs: context.durationMs,
@@ -252,6 +262,7 @@ export async function persistResponsesWsCallHistory(body: JsonRecord) {
   // The proxy sends each turn once. The timestamp is the turn's start, so two requests can share
   // every field the repeat check compares.
   await saveRequestUsage(buildUsageEntry(context), { deduplicate: false });
+  bookResponsesWsTurn(context);
   logProxyEvent({
     status: context.success ? "success" : "error",
     level: "direct",
