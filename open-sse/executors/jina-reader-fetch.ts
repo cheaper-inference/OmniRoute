@@ -23,6 +23,30 @@ interface JinaReaderFetchOptions {
   credentials: WebFetchCredentials;
 }
 
+function parseReaderData(
+  json: Record<string, unknown>,
+  format: WebFetchFormat,
+  includeMetadata: boolean
+) {
+  const responseData = (json.data as Record<string, unknown> | null) ?? {};
+  const content = String(responseData.content ?? responseData.text ?? "");
+
+  let metadata: { title: string | null; description: string | null } | null = null;
+  if (includeMetadata) {
+    metadata = {
+      title: responseData.title != null ? String(responseData.title) : null,
+      description: responseData.description != null ? String(responseData.description) : null,
+    };
+  }
+
+  let links: string[] = [];
+  if (format === "links") {
+    const rawLinks = responseData.links;
+    links = Array.isArray(rawLinks) ? rawLinks.map((l) => String(l)) : [];
+  }
+  return { content, links, metadata };
+}
+
 /**
  * Execute a Jina Reader fetch request.
  * Jina Reader uses a URL-based approach: GET https://r.jina.ai/<url>
@@ -71,38 +95,16 @@ export async function jinaReaderFetch(opts: JinaReaderFetchOptions): Promise<Web
 
     // Jina Reader returns JSON with data.content or plain text
     const contentType = response.headers.get("content-type") ?? "";
-    let content = "";
-    let links: string[] = [];
-    let metadata: { title: string | null; description: string | null } | null = null;
-
-    if (contentType.includes("application/json")) {
-      const json = (await response.json()) as Record<string, unknown>;
-      const responseData = (json.data as Record<string, unknown> | null) ?? {};
-      content = String(responseData.content ?? responseData.text ?? "");
-
-      if (includeMetadata) {
-        metadata = {
-          title: responseData.title != null ? String(responseData.title) : null,
-          description: responseData.description != null ? String(responseData.description) : null,
-        };
-      }
-
-      if (format === "links") {
-        const rawLinks = responseData.links;
-        links = Array.isArray(rawLinks) ? rawLinks.map((l) => String(l)) : [];
-      }
-    } else {
-      content = await response.text();
-    }
+    const payload = contentType.includes("application/json")
+      ? parseReaderData((await response.json()) as Record<string, unknown>, format, includeMetadata)
+      : { content: await response.text(), links: [], metadata: null };
 
     return {
       success: true,
       data: {
         provider: "jina-reader",
         url,
-        content,
-        links,
-        metadata,
+        ...payload,
         screenshot_url: null,
       },
     };
