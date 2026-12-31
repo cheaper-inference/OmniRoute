@@ -24,11 +24,9 @@ const FIXED_CATEGORY_MAP: Record<string, FieldCategory> = {
 };
 
 // A chunk carries the refusal of the model next to its `content`. It is text for the reader, but
-// it leaves in its own field. Under any other parent (a tool argument) the name means other data.
-const REFUSAL_PARENTS = new Set(["delta", "message"]);
-
-function fixedCategory(key: string, parentKey: string): FieldCategory | undefined {
-  if (key === "refusal" && REFUSAL_PARENTS.has(parentKey)) return "refusal";
+// it leaves in its own field. Anywhere else (a tool argument) the name means other data.
+function fixedCategory(key: string, location: EnvelopeLocation): FieldCategory | undefined {
+  if (key === "refusal" && location === "reply") return "refusal";
   return FIXED_CATEGORY_MAP[key];
 }
 
@@ -99,10 +97,12 @@ export const METADATA_KEYS = new Set([
  * - `"message"` | `"response"` | `"x_groq"`: direct top-level envelope containers that
  *   legitimately own a metering `usage` object (Claude `message_start.message`, Responses
  *   `response.completed.response`, Groq `x_groq`).
- * - `"payload"`: anywhere deeper (e.g. `choices[]`, Claude `content_block.input`,
+ * - `"choice"` | `"reply"`: a Chat Completions `choices[]` entry, and its `delta` or `message`.
+ * - `"payload"`: anywhere deeper (e.g. Claude `content_block.input`,
  *   Gemini `candidates[].content.parts[].functionCall.args`, tool outputs, user data).
  */
-export type EnvelopeLocation = "root" | "message" | "response" | "x_groq" | "payload";
+export type EnvelopeLocation =
+  "root" | "message" | "response" | "x_groq" | "choice" | "reply" | "payload";
 
 const ENVELOPE_USAGE_CONTAINERS = new Set<EnvelopeLocation>(["message", "response", "x_groq"]);
 
@@ -116,6 +116,8 @@ export function nextEnvelopeLocation(
   if (location === "root" && (key === "message" || key === "response" || key === "x_groq")) {
     return key;
   }
+  if (location === "root" && key === "choices") return "choice";
+  if (location === "choice" && (key === "delta" || key === "message")) return "reply";
   return "payload";
 }
 
@@ -292,7 +294,7 @@ export function classifyField(
   parentKey = "",
   location: EnvelopeLocation = "payload"
 ): FieldCategory | null {
-  const fixed = fixedCategory(key, parentKey);
+  const fixed = fixedCategory(key, location);
   if (fixed) {
     return fixed;
   }
@@ -647,7 +649,7 @@ function carriesReasoning(detail: unknown): boolean {
 }
 
 function channelOf(key: string, value: unknown): FieldCategory | null {
-  if (typeof value === "string") return value ? classifyField(key, "delta") : null;
+  if (typeof value === "string") return value ? classifyField(key, "delta", "reply") : null;
   if (key === "function_call") return startsToolCall({ function: value }) ? "toolArgs" : null;
   if (!Array.isArray(value)) return null;
   if (key === "tool_calls") return value.some(startsToolCall) ? "toolArgs" : null;

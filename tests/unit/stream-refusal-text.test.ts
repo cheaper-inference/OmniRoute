@@ -61,8 +61,9 @@ const textOf = (output: string, field: string) =>
     .join("");
 
 test("a refusal is text of its own, apart from the answer", () => {
-  assert.equal(classifyField("refusal", "delta"), "refusal");
-  assert.equal(classifyField("content", "delta"), "content");
+  assert.equal(classifyField("refusal", "delta", "reply"), "refusal");
+  assert.equal(classifyField("refusal", "delta"), null);
+  assert.equal(classifyField("content", "delta", "reply"), "content");
 });
 
 test("a refusal in one piece gets the original value back", async () => {
@@ -104,7 +105,11 @@ test("a refusal that ends in the start of a token keeps that end, in the refusal
 
 test("a tool argument named refusal is not the refusal of the model", async () => {
   const { vault } = vaultWithToken();
-  const args = { refusal: "polite", choice: 1 };
+  const args = {
+    refusal: "polite",
+    message: { refusal: "polite" },
+    choices: [{ delta: { refusal: "polite" } }],
+  };
   const frame = (parts: unknown[], finishReason?: string) =>
     "data: " +
     JSON.stringify({
