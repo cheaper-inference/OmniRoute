@@ -3,37 +3,23 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b297",
+    "batchId": "b298",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b297-d08f832a3e48",
-    "candidateSha": "d08f832a3e48e90809010f7e5c30ae7413a28f28",
-    "baseSha": "f07614bc5a080aee45e7b177d11fad8eb1044b86",
-    "treeSha": "06389084000cd9ca1ffff1307a10c3a32177c10d",
+    "candidateRef": "omni-queue/release-v3.8.57/b298-ffec17f48373",
+    "candidateSha": "ffec17f4837309667ac6721753fe0420e4a5f8a8",
+    "baseSha": "d08f832a3e48e90809010f7e5c30ae7413a28f28",
+    "treeSha": "62bd04dba62789a489662fdd9c81301c548b4e19",
     "prs": [
       {
-        "n": 24778,
-        "head": "18e73d8e5a7ab11209ad32c3b254923bb23085cc",
-        "title": "fix(sse): stop asking a ChatGPT account whose plan is spent",
+        "n": 25196,
+        "head": "c868e4052e656a610f8784ea62ffd0e9bff6c7c7",
+        "title": "chore(release): credit people instead of shared accounts in the changelog",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-31T13:30:41Z"
-      },
-      {
-        "n": 25156,
-        "head": "2c64aa605eddacdb75f4789baaf6708dedb70b02",
-        "title": "fix(session): clear API-key membership during lazy TTL eviction",
-        "author": "mike-zentarisystems",
-        "labeledAt": "2026-12-31T13:33:32Z"
-      },
-      {
-        "n": 25179,
-        "head": "055df083d7d628f8cfc9a223553aee63775dd57f",
-        "title": "fix(api-keys): pick the most recently used key for an internal probe",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-31T13:46:13Z"
+        "labeledAt": "2026-12-31T13:51:49Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T13:51:43.967Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T13:58:23.629Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "70501aa8ad71c2141d086889963fc1410843cf06",
@@ -121,11 +107,38 @@
         "title": "fix(vertex): keep thinking signatures and redacted thinking in a streamed Claude reply",
         "author": "serenity-X",
         "labeledAt": "2026-12-31T13:25:27Z"
+      },
+      {
+        "n": 24778,
+        "head": "18e73d8e5a7ab11209ad32c3b254923bb23085cc",
+        "title": "fix(sse): stop asking a ChatGPT account whose plan is spent",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-31T13:30:41Z"
+      },
+      {
+        "n": 25156,
+        "head": "2c64aa605eddacdb75f4789baaf6708dedb70b02",
+        "title": "fix(session): clear API-key membership during lazy TTL eviction",
+        "author": "mike-zentarisystems",
+        "labeledAt": "2026-12-31T13:33:32Z"
+      },
+      {
+        "n": 25179,
+        "head": "055df083d7d628f8cfc9a223553aee63775dd57f",
+        "title": "fix(api-keys): pick the most recently used key for an internal probe",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T13:46:13Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "d08f832a3e48e90809010f7e5c30ae7413a28f28",
+      "ref": "omni-queue/release-v3.8.57/b297-d08f832a3e48",
+      "status": "green",
+      "startedAt": "2026-12-31T13:51:43.967Z",
+      "signatures": []
+    },
     {
       "baseSha": "f07614bc5a080aee45e7b177d11fad8eb1044b86",
       "ref": "omni-queue/release-v3.8.57/b296-f07614bc5a08",
@@ -188,73 +201,21 @@
       "status": "green",
       "startedAt": "2026-12-31T10:43:49.077Z",
       "signatures": []
-    },
-    {
-      "baseSha": "7257b4e9c4788b80a110b69a45b689c14f82c16e",
-      "ref": "omni-queue/release-v3.8.57/b286-7257b4e9c478",
-      "status": "green",
-      "startedAt": "2026-12-31T09:50:15.561Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 298,
-    "ciRuns": 301,
-    "landedPrs": 1315,
-    "landedBatches": 257,
+    "batchSeq": 299,
+    "ciRuns": 302,
+    "landedPrs": 1318,
+    "landedBatches": 258,
     "redBatches": 35,
     "bisections": 6,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T20:32:48.097Z",
-      "type": "batch-started",
-      "batchId": "b248",
-      "prs": [
-        24898,
-        24934,
-        24878,
-        25079,
-        22849
-      ],
-      "sha": "5092d771399e4d782e2260ac70d90335fdea9405",
-      "detail": "5 PR(s) on 38c0355c9090; window 12; stacked on b247, compared with 167813ebcf5a",
-      "labeledAt": {
-        "22849": "2026-12-30T20:21:20Z",
-        "24878": "2026-12-30T20:14:51Z",
-        "24898": "2026-12-30T20:07:14Z",
-        "24934": "2026-12-30T20:09:56Z",
-        "25079": "2026-12-30T20:16:50Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52834094225"
-    },
-    {
-      "at": "2026-12-30T20:37:24.024Z",
-      "type": "checks-green",
-      "batchId": "b247",
-      "prs": [
-        25077
-      ],
-      "sha": "38c0355c909033e2ad96932582dca76d47a0296e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52835138583"
-    },
-    {
-      "at": "2026-12-30T20:38:03.231Z",
-      "type": "land-blessed",
-      "batchId": "b247",
-      "prs": [
-        25077
-      ],
-      "sha": "38c0355c909033e2ad96932582dca76d47a0296e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52835138583"
-    },
     {
       "at": "2026-12-30T20:38:06.206Z",
       "type": "landed",
@@ -3767,9 +3728,72 @@
       ],
       "sha": "d08f832a3e48e90809010f7e5c30ae7413a28f28",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52980578990"
+    },
+    {
+      "at": "2026-12-31T14:20:58.113Z",
+      "type": "land-blessed",
+      "batchId": "b297",
+      "prs": [
+        24778,
+        25156,
+        25179
+      ],
+      "sha": "d08f832a3e48e90809010f7e5c30ae7413a28f28",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52980578990"
+    },
+    {
+      "at": "2026-12-31T14:21:01.531Z",
+      "type": "landed",
+      "batchId": "b297",
+      "prs": [
+        24778,
+        25156,
+        25179
+      ],
+      "sha": "d08f832a3e48e90809010f7e5c30ae7413a28f28",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52980578990"
+    },
+    {
+      "at": "2026-12-31T14:22:29.383Z",
+      "type": "batch-started",
+      "batchId": "b299",
+      "prs": [
+        24794,
+        24193,
+        25143,
+        24817,
+        25187,
+        24847,
+        24854,
+        24891,
+        24192,
+        24789,
+        24790,
+        24787
+      ],
+      "sha": "3e7164eff2442cd68cbb4fc76477f40d4cffd1a5",
+      "detail": "12 PR(s) on ffec17f48373; window 12; stacked on b298, compared with 70501aa8ad71",
+      "labeledAt": {
+        "24192": "2026-12-31T14:06:51Z",
+        "24193": "2026-12-31T14:00:59Z",
+        "24787": "2026-12-31T14:14:39Z",
+        "24789": "2026-12-31T14:12:06Z",
+        "24790": "2026-12-31T14:12:56Z",
+        "24794": "2026-12-31T14:00:26Z",
+        "24817": "2026-12-31T14:02:52Z",
+        "24847": "2026-12-31T14:04:52Z",
+        "24854": "2026-12-31T14:05:12Z",
+        "24891": "2026-12-31T14:05:33Z",
+        "25143": "2026-12-31T14:02:30Z",
+        "25187": "2026-12-31T14:03:34Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52980578990"
     }
   ],
-  "updatedAt": "2026-12-31T14:20:55.956Z",
+  "updatedAt": "2026-12-31T14:22:30.621Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3780,22 +3804,99 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T13:57:48.272Z",
+  "lastFullReadAt": "2026-12-31T14:21:10.935Z",
   "stack": [
     {
-      "batchId": "b298",
-      "candidateRef": "omni-queue/release-v3.8.57/b298-ffec17f48373",
-      "candidateSha": "ffec17f4837309667ac6721753fe0420e4a5f8a8",
-      "baseSha": "d08f832a3e48e90809010f7e5c30ae7413a28f28",
+      "batchId": "b299",
+      "candidateRef": "omni-queue/release-v3.8.57/b299-3e7164eff244",
+      "candidateSha": "3e7164eff2442cd68cbb4fc76477f40d4cffd1a5",
+      "baseSha": "ffec17f4837309667ac6721753fe0420e4a5f8a8",
       "compareSha": "70501aa8ad71c2141d086889963fc1410843cf06",
-      "treeSha": "62bd04dba62789a489662fdd9c81301c548b4e19",
+      "treeSha": "338e806341ed05436c8c78e4c770666326fa0578",
       "prs": [
         {
-          "n": 25196,
-          "head": "c868e4052e656a610f8784ea62ffd0e9bff6c7c7",
-          "title": "chore(release): credit people instead of shared accounts in the changelog",
+          "n": 24794,
+          "head": "8675207219a22e8e139522e08b24fa885dcedbda",
+          "title": "refactor: clarify Notion retry and settings failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:00:26Z"
+        },
+        {
+          "n": 24193,
+          "head": "152b1fb5557a98d55fc8831bd400c18447a2f5a4",
+          "title": "feat(mcp): add omniroute_web_map tool for /v1/web/map",
+          "author": "lepkov",
+          "labeledAt": "2026-12-31T14:00:59Z"
+        },
+        {
+          "n": 25143,
+          "head": "03796b77b0ab237e0640305a5c1254d60c6a93fd",
+          "title": "fix(providers): keep bare names off models another connected provider serves",
+          "author": "nifengxiaofei",
+          "labeledAt": "2026-12-31T14:02:30Z"
+        },
+        {
+          "n": 24817,
+          "head": "06aeead08ca56e0f5add41d0661378c5ff7c06d5",
+          "title": "refactor: simplify HuggingChat response handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:02:52Z"
+        },
+        {
+          "n": 25187,
+          "head": "efd4f98d57fce6a1a3dfe729fd277ed36d2d5c2c",
+          "title": "fix(dashboard): show which proxy field was refused inside the dialog",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-31T13:51:49Z"
+          "labeledAt": "2026-12-31T14:03:34Z"
+        },
+        {
+          "n": 24847,
+          "head": "3ab8b088e25c65784c4a4d9d56f8af6aea6db20a",
+          "title": "test: validate CLI execution results in launch and run tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:04:52Z"
+        },
+        {
+          "n": 24854,
+          "head": "ee5dc0433cadffa3df7645e4c8a3f7bb2747fb3e",
+          "title": "test: validate CLI OAuth flow fixtures and recorded requests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:05:12Z"
+        },
+        {
+          "n": 24891,
+          "head": "0e171ccc5c878eaa24ca413a642c3f51e05046f3",
+          "title": "test: check generated CLI settings and their redacted preview",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:05:33Z"
+        },
+        {
+          "n": 24192,
+          "head": "ad72084c8eeca9b64c8f6ca8240b2d52e1994184",
+          "title": "fix(web-fetch): use Firecrawl v2 /v2/scrape for self-hosted URLs",
+          "author": "lepkov",
+          "labeledAt": "2026-12-31T14:06:51Z"
+        },
+        {
+          "n": 24789,
+          "head": "557ed17cefe82bd6dc15b794c3d624baf2137841",
+          "title": "refactor: handle transcription failures and cover Cloudflare response frames",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:12:06Z"
+        },
+        {
+          "n": 24790,
+          "head": "f722fb15f70b5279522a410c33b52608e735da9d",
+          "title": "refactor: simplify Docker update eligibility checks",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:12:56Z"
+        },
+        {
+          "n": 24787,
+          "head": "179dadf83f72a67a397f8ffe5274e5a8dd1a8857",
+          "title": "refactor: narrow proxy subscription mirror entries and selector failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T14:14:39Z"
         }
       ],
       "chainPrs": [
@@ -3903,14 +4004,17 @@
           "title": "fix(api-keys): pick the most recently used key for an internal probe",
           "author": "serenity-X",
           "labeledAt": "2026-12-31T13:46:13Z"
+        },
+        {
+          "n": 25196,
+          "head": "c868e4052e656a610f8784ea62ffd0e9bff6c7c7",
+          "title": "chore(release): credit people instead of shared accounts in the changelog",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-31T13:51:49Z"
         }
       ],
-      "startedAt": "2026-12-31T13:58:23.629Z",
+      "startedAt": "2026-12-31T14:22:22.817Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T14:20:55.956Z"
-  }
+  ]
 }
