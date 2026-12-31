@@ -2,7 +2,7 @@
  * Integration tests for GET /api/search/providers — extended catalog (F4).
  *
  * Tests:
- * - Returns 49 items total (36 search + 13 fetch providers).
+ * - Returns all search and fetch providers.
  * - Each item carries the correct `kind` field.
  * - Status reflects actual DB credential state:
  *   - "configured"  when an active, non-rate-limited connection exists.
@@ -48,14 +48,15 @@ const route = await import("../../src/app/api/search/providers/route.ts");
 // Constants
 // ---------------------------------------------------------------------------
 
-// 36 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
+// 38 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
 // firecrawl, google-pse, linkup, searchapi, youcom, searxng, ollama, zai, jina-search,
 // anysearch-search, context7 (#11140), duckduckgo-free, x-search, xquik-search,
 // parallel-search, kimi-search, keenable-search, codex-search, aimlapi-search,
 // desearch-search (#22502), serpsearch-search, outcrawl, wikipedia-search,
-// serpbase-search, fastcrw, apiserpent-search, dataforseo-search, mojeek-search, epochal-search.
-const EXPECTED_SEARCH_COUNT = 36;
-const EXPECTED_FETCH_COUNT = 13;
+// serpbase-search, fastcrw, apiserpent-search, dataforseo-search, mojeek-search, epochal-search,
+// contextdev-search, tinyfish.
+const EXPECTED_SEARCH_COUNT = 38;
+const EXPECTED_FETCH_COUNT = 14;
 const EXPECTED_TOTAL = EXPECTED_SEARCH_COUNT + EXPECTED_FETCH_COUNT;
 
 // ---------------------------------------------------------------------------
@@ -141,7 +142,7 @@ test("search-providers-catalog: returns 401 for unauthenticated requests when au
   assert.ok(!bodyStr.includes(" at /"), "error body must not contain stack trace");
 });
 
-test("search-providers-catalog: returns 49 providers (36 search + 13 fetch)", async () => {
+test("search-providers-catalog: returns all search and fetch providers", async () => {
   const req = await buildAuthRequest();
   const res = await route.GET(req);
 
@@ -211,6 +212,7 @@ test("search-providers-catalog: marks the search providers that answer with no c
   const keyless = providers.filter((p: { keyless?: boolean }) => p.keyless);
   assert.deepEqual(keyless.map((p: { id: string }) => p.id).toSorted(), [
     "context7",
+    "contextdev-search",
     "duckduckgo-free",
     "keenable-search",
     "wikipedia-search",
@@ -318,6 +320,9 @@ test("search-providers-catalog: fetch providers have correct metadata", async ()
   const epochal = fetchProviders.find((p: { id: string }) => p.id === "epochal-search");
   assert.equal(epochal?.name, "Epochal Fetch");
   assert.deepEqual(epochal?.fetchFormats, ["markdown"]);
+
+  const contextdev = fetchProviders.find((p: { id: string }) => p.id === "contextdev-search");
+  assert.deepEqual(contextdev?.fetchFormats, ["markdown", "html", "links", "screenshot"]);
 
   const firecrawl = fetchProviders.find((p: { id: string }) => p.id === "firecrawl");
   assert.equal(firecrawl.name, "Firecrawl");

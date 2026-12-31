@@ -7,6 +7,9 @@ export const SCRUBBED_SYSTEM_API_KEY_MARKER = "scrubbed-system-key:";
 
 const EXPORT_COPY_TIMEOUT_MS = 15 * 60_000;
 
+/** The message the export copy worker receives. */
+export type ExportCopyJob = { filePath: string; marker: string; dropHistory: boolean };
+
 /**
  * One export copy worker per server process. The worker can hold a full staged
  * copy for up to 15 minutes and runs VACUUM, so overlapping exports would double
@@ -66,13 +69,19 @@ function resolveExportCopyWorker(): { workerFile: string; execArgv: string[] } {
 }
 
 /** Never stream or fall back to the unsanitized copy on worker failure. Wait for close
- * so the route can safely delete the temporary directory, including on Windows. */
+ * so the route can safely delete the temporary directory, including on Windows.
+ * `dropHistory` also empties `usage_history` and `call_logs` in the copy (#20418). */
 export async function scrubSystemApiKeySecretsInCopy(
   filePath: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  options?: { dropHistory?: boolean }
 ): Promise<void> {
   signal?.throwIfAborted();
-  const stagedCopy = path.resolve(filePath);
+  const job: ExportCopyJob = {
+    filePath: path.resolve(filePath),
+    marker: SCRUBBED_SYSTEM_API_KEY_MARKER,
+    dropHistory: options?.dropHistory === true,
+  };
   const { workerFile, execArgv } = resolveExportCopyWorker();
   // The child changes cwd to load tsx, but relative WASM overrides belong to the server cwd.
   const wasm = process.env.OMNIROUTE_SQLJS_WASM_PATH?.trim();
@@ -140,7 +149,7 @@ export async function scrubSystemApiKeySecretsInCopy(
     signal?.addEventListener("abort", onAbort, { once: true });
     if (signal?.aborted) onAbort();
     else
-      child.send({ filePath: stagedCopy, marker: SCRUBBED_SYSTEM_API_KEY_MARKER }, (error) => {
+      child.send(job, (error) => {
         if (error) stop("worker channel closed");
       });
   });

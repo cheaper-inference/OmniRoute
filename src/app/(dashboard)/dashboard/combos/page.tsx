@@ -148,6 +148,7 @@ import {
 import { toDecisionPreviewModels } from "@/lib/combos/decisionModelDraft";
 import { getComboStepTarget } from "@/lib/combos/steps";
 import {
+  countComboStepAllowedAccounts,
   findComboStepConnectionLabel,
   formatComboStepAccountLabel,
   resolveComboStepAccountState,
@@ -846,8 +847,8 @@ function listProviderConnectionIds(builderProviders, builderProvider) {
 }
 
 /**
- * `prefix · <account state>` for a step, or null when the step pins nothing and
- * its scope is not dead (the caller keeps its own "dynamic account" wording).
+ * `prefix · <account state>` for a step, or null when the step neither pins an
+ * account nor restricts them (the caller keeps its own "dynamic account" wording).
  * Shared by the model and provider-wildcard branches so the two never drift.
  */
 function formatComboStepWithAccount(
@@ -868,11 +869,13 @@ function formatComboStepWithAccount(
   );
 
   const accountState = resolveComboStepAccountState(step, liveConnectionIds);
-  if (!connectionId && accountState !== "unroutable") return null;
+  const allowedCount = countComboStepAllowedAccounts(step, liveConnectionIds);
+  if (!connectionId && accountState !== "unroutable" && allowedCount === 0) return null;
 
   return `${prefix} · ${formatComboStepAccountLabel(accountState, {
     connectionId,
     connectionLabel,
+    allowedCount,
   })}`;
 }
 

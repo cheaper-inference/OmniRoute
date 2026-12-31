@@ -67,6 +67,7 @@ import {
   normalizeGigachatChatUrl,
 } from "@/lib/providers/validation/urlHelpers";
 import { forwardOpencodeClientHeaders } from "../utils/opencodeHeaders.ts";
+import { applyOpenRouterResponseCacheHeaders } from "./default/openrouterCacheHeaders.ts";
 import { floorMuseOutputTokens } from "./default/museCode.ts";
 import { defaultPerplexityAgentMaxOutputTokens } from "./default/perplexityAgentDefaults.ts";
 import { resolveZaiUrl, usesZaiStandardApi } from "./default/zaiFormatOverride.ts";
@@ -87,6 +88,7 @@ import {
 } from "./default/openaiToolCallIds.ts";
 import { normalizeOpenAIBodyToolSchemas } from "../services/toolSchemaSanitizer.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
+import { applyMistralAffinity } from "./default/mistralAffinity.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
 import { resolveAlibabaProviderBaseUrl } from "@/shared/constants/alibabaProviderRegions";
@@ -389,6 +391,7 @@ export class DefaultExecutor extends BaseExecutor {
       case "modal":
       case "reka":
       case "vllm":
+      case "rapid-mlx":
       case "lemonade":
       case "llamafile":
       case "triton":
@@ -677,11 +680,15 @@ export class DefaultExecutor extends BaseExecutor {
     }
 
     headers["Accept"] = stream ? "text/event-stream" : "application/json";
+    if (this.provider === "mistral") {
+      applyMistralAffinity(headers, clientHeaders, body, credentials?.connectionId);
+    }
 
     // Client attribution first; operator custom headers below still win.
     if (clientHeaders) {
       forwardOpencodeClientHeaders(headers, clientHeaders, { forwardUserAgent: false });
     }
+    if (this.provider === "openrouter") applyOpenRouterResponseCacheHeaders(headers, clientHeaders);
     const isCompatibleProvider =
       this.provider?.startsWith?.("openai-compatible-") ||
       this.provider?.startsWith?.("anthropic-compatible-");

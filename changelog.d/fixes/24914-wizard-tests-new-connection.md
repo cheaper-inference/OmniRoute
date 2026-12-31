@@ -1,0 +1,1 @@
+- **fix(dashboard):** the last step of the setup wizard now tests the provider you just added, not the first one in the list ([#24914](https://github.com/cheaper-inference/OmniRoute/pull/24914)) — thanks @serenity-X

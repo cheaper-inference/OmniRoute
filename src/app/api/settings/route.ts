@@ -208,6 +208,7 @@ export async function GET(request: Request) {
       [SESSIONS_VALID_AFTER_SETTING]: _sessionsValidAfter,
       [OIDC_SESSIONS_VALID_AFTER_SETTING]: _oidcSessionsValidAfter,
       [REVOKED_SESSIONS_SETTING]: _revokedSessions,
+      credentialExactValues: _exactValues,
       ...safeSettings
     } = settings;
 
@@ -805,6 +806,7 @@ export async function PATCH(request: Request) {
       // A JSON import can store an unknown setting named `ignoredKeys`. Only this request's
       // dropped keys may fill the response field.
       ignoredKeys: _storedIgnoredKeys,
+      credentialExactValues: _exactValues,
       ...safeSettings
     } = settings;
     const settingsRevision = await getSettingsRevision();
