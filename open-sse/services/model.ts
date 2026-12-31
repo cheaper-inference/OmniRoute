@@ -168,7 +168,15 @@ export const CODEX_NATIVE_UNPREFIXED_MODELS = new Set([
   "gpt-5.3-codex-spark",
 ]);
 
+/**
+ * The connections a request may use when its API key is limited to some; null when it may
+ * use any. Provider inference then counts a provider as connected only through one of them,
+ * so the key gets the same answer as if no other connection existed.
+ */
+export type AllowedConnections = readonly string[] | null;
+
 interface ProviderConnectionLike {
+  id?: unknown;
   provider?: unknown;
   isActive?: unknown;
   is_active?: unknown;
@@ -403,11 +411,13 @@ function getProviderIdFromConnection(connection: unknown) {
   return resolveProviderAlias(record.provider);
 }
 
-async function getActiveProviderSet() {
+async function getActiveProviderSet(allowedConnections: AllowedConnections = null) {
   try {
     const { getCachedProviderConnections } = await import("@/lib/db/readCache");
-    const conns = (await getCachedProviderConnections()) as unknown[];
+    const conns = (await getCachedProviderConnections()) as ProviderConnectionLike[];
+    const usable = allowedConnections ? new Set(allowedConnections) : null;
     const providers = conns
+      .filter((connection) => !usable || usable.has(String(connection?.id)))
       .map(getProviderIdFromConnection)
       .filter((provider): provider is string => Boolean(provider));
     return new Set(providers);
@@ -731,14 +741,24 @@ function parseAliasTarget(target: string): ResolvedModelTarget | null {
   return { model: normalizedTarget };
 }
 
-async function resolveModelByProviderInference(modelId: string, extendedContext: boolean) {
+async function resolveModelByProviderInference(
+  modelId: string,
+  extendedContext: boolean,
+  allowedConnections: AllowedConnections = null
+) {
   const inferenceModelId = splitCodexGptReasoningSelector(modelId)?.baseModel ?? modelId;
-  const [activeProviders, activeSyncedProviders, preferClaudeCodeForUnprefixedClaudeModels] =
+  const [activeProviders, listingProviders, preferClaudeCodeForUnprefixedClaudeModels] =
     await Promise.all([
-      getActiveProviderSet(),
+      getActiveProviderSet(allowedConnections),
       getActiveSyncedProvidersForModel(modelId),
       getPreferClaudeCodeForUnprefixedClaudeModels(),
     ]);
+  // A provider the key has no connection for is not connected for this request: it neither
+  // lists the model through its synced catalog nor counts as active in the choices below.
+  const activeSyncedProviders =
+    allowedConnections && activeProviders
+      ? listingProviders.filter((provider) => activeProviders.has(provider))
+      : listingProviders;
 
   // Codex-native bare ids prefer the ChatGPT subscription, but the preference is only
   // allowed to PREEMPT another provider when a codex connection is actually active.
@@ -989,10 +1009,14 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
  * Get full model info (parse or resolve)
  * @param {string} modelStr - Model string
  * @param {object|function} aliasesOrGetter - Aliases object or async function to get aliases
+ * @param {string[]|null} allowedConnections - The connections a key limited to some may use.
+ *   Only provider inference reads it: a `provider/model` id and a model alias name their
+ *   provider themselves.
  */
 export async function getModelInfoCore(
   modelStr: string,
-  aliasesOrGetter: ModelAliasMap | (() => Promise<ModelAliasMap>) | null
+  aliasesOrGetter: ModelAliasMap | (() => Promise<ModelAliasMap>) | null,
+  allowedConnections: AllowedConnections = null
 ) {
   const parsed = parseModel(modelStr);
   const { extendedContext } = parsed;
@@ -1048,7 +1072,11 @@ export async function getModelInfoCore(
     };
   }
   if (resolved?.model) {
-    return await resolveModelByProviderInference(resolved.model, extendedContext);
+    return await resolveModelByProviderInference(
+      resolved.model,
+      extendedContext,
+      allowedConnections
+    );
   }
 
   // T13: Try wildcard alias (glob patterns like "claude-sonnet-*" → "anthropic/claude-sonnet-4-...")
@@ -1080,5 +1108,9 @@ export async function getModelInfoCore(
   if (!normalizedModelId) {
     return { provider: null, model: null, extendedContext };
   }
-  return await resolveModelByProviderInference(normalizedModelId, extendedContext);
+  return await resolveModelByProviderInference(
+    normalizedModelId,
+    extendedContext,
+    allowedConnections
+  );
 }

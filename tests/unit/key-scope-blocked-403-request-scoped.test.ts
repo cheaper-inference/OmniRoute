@@ -47,7 +47,8 @@ const CHAT_SENTINEL = {
   connectionRestrictionSources: ["api_key_allowlist"],
 };
 
-test("keyScopeBlockedResponse tags the refusal with the public blocked_by_key_policy code", async () => {
+test("keyScopeBlockedResponse tags the refusal with the public blocked_by_key_policy code", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
   const response = keyScopeBlockedResponse("ctyun", {
     blockedByKeyPolicy: true,
     blockedCount: 2,
@@ -58,9 +59,13 @@ test("keyScopeBlockedResponse tags the refusal with the public blocked_by_key_po
   // The #13832 caller guidance stays intact — only the structured code is new.
   assert.match(body.error?.message ?? "", /excluded by/);
   assert.match(body.error?.message ?? "", /dashboard/);
+  // #25145: the provider and how many connections it has go to the server log only.
+  assert.doesNotMatch(body.error?.message ?? "", /ctyun|\d+ connection/);
+  const logged = warn.mock.calls.map((call) => String(call.arguments[0])).join("\n");
+  assert.match(logged, /\[ctyun\] 2 connection\(s\) exist but are excluded/);
 });
 
-test("handleNoCredentials sentinel branch tags the same public code (message unchanged)", async () => {
+test("handleNoCredentials sentinel branch tags the same public code and names no provider", async () => {
   const response = handleNoCredentials(
     CHAT_SENTINEL,
     null,
@@ -74,7 +79,8 @@ test("handleNoCredentials sentinel branch tags the same public code (message unc
   assert.equal(response.status, HTTP_STATUS.FORBIDDEN);
   const body = (await response.json()) as { error?: { message?: string; code?: string } };
   assert.equal(body.error?.code, "blocked_by_key_policy");
-  assert.match(body.error?.message ?? "", /3 connection\(s\)/);
+  // #25145: the reason stays, the provider and its connection count do not.
+  assert.doesNotMatch(body.error?.message ?? "", /nvidia|\d+ connection/);
   assert.match(body.error?.message ?? "", /allowlist|quota scope/i);
 });
 

@@ -19,6 +19,8 @@
  * - An alternate is authorized as if inference had picked it: the dispatch's own
  *   resolved-model gate, the bare id as request context, no combo grant. A
  *   target the key does not admit is skipped before any upstream call.
+ * - A key limited to some connections fails over among the providers of those
+ *   connections only, the same set its first choice is made from.
  */
 
 import {
@@ -29,6 +31,7 @@ import {
 import { classifyProviderFailure } from "@/lib/resilience/failureClassification";
 import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
 import { getModelInfo } from "../../services/model";
+import { resolveKeyAccounts, type RouteKey } from "../autoRouting";
 import * as log from "../../utils/logger";
 import { isProviderBoundResponse } from "./providerBoundResponse.ts";
 import { createVisibleResolvedModelGate } from "./resolvedModelPolicy.ts";
@@ -67,7 +70,12 @@ async function admittedAlternates(opts: {
   request: Request | null | undefined;
   limit: number;
 }): Promise<string[]> {
-  const info = (await getModelInfo(opts.modelStr).catch(() => null)) as {
+  // The same choice the dispatch makes: a key limited to some connections only gets the
+  // providers of those connections as alternates.
+  const keyAccounts = opts.apiKeyInfo
+    ? await resolveKeyAccounts(opts.apiKeyInfo as RouteKey)
+    : null;
+  const info = (await getModelInfo(opts.modelStr, keyAccounts).catch(() => null)) as {
     failoverTargets?: unknown;
   } | null;
   const targets = Array.isArray(info?.failoverTargets)
