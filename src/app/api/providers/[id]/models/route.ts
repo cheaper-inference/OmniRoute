@@ -153,6 +153,7 @@ import { ensureCursorAutoCatalogEntry } from "@/lib/providerModels/cursorAutoCat
 import { resolveCursorBearerToken } from "@omniroute/open-sse/services/cursorApiKeyAuth.ts";
 import { resolveCopilotDiscoveryToken } from "@/lib/providerModels/copilotDiscoveryToken";
 import { toDiscoveryCatalogModel } from "./discovery/catalogModels";
+import { fetchDataRobotCatalogModels } from "./discovery/datarobot";
 import {
   type JsonRecord,
   asRecord,
@@ -170,7 +171,6 @@ import {
 } from "./discovery/helpers";
 import {
   fetchAntigravityDiscoveryModelsCached,
-  normalizeDataRobotCatalogResponse,
   normalizeOpenAiLikeModelsResponse,
   normalizeSapModelsResponse,
   normalizeAzureModelsResponse,
@@ -458,7 +458,10 @@ export async function GET(
       usesCuratedModelsOnly || isDotHoosh || (refresh && provider === "lmarena");
     let providerSyncedModels: ReturnType<typeof toDiscoveryCatalogModel>[] | null = null;
     try {
-      const allSynced = readsRegistry ? [] : await getSyncedAvailableModels(provider);
+      // Hengpan's model access depends on the key, so another connection's
+      // synced catalog cannot be used as this connection's fallback.
+      const allSynced =
+        readsRegistry || provider === "hengpan" ? [] : await getSyncedAvailableModels(provider);
       const selectableSynced = filterModelsForRoute(provider, allSynced, chatOnly, ownBaseUrl);
       if (selectableSynced.length > 0) {
         providerSyncedModels = selectableSynced.map((model) => toDiscoveryCatalogModel(model));
@@ -1248,15 +1251,17 @@ export async function GET(
         return NextResponse.json({ error: "Invalid DataRobot base URL" }, { status: 400 });
       }
 
-      let response: Response;
+      let catalog: Awaited<ReturnType<typeof fetchDataRobotCatalogModels>>;
       try {
-        response = await safeOutboundFetch(catalogUrl, {
-          ...SAFE_OUTBOUND_FETCH_PRESETS.modelsDiscovery,
-          guard: getProviderOutboundGuard(),
-          proxyConfig: proxy,
-          method: "GET",
-          headers: buildOptionalBearerHeaders(token),
-        });
+        catalog = await fetchDataRobotCatalogModels(catalogUrl, (pageUrl) =>
+          safeOutboundFetch(pageUrl, {
+            ...SAFE_OUTBOUND_FETCH_PRESETS.modelsDiscovery,
+            guard: getProviderOutboundGuard(),
+            proxyConfig: proxy,
+            method: "GET",
+            headers: buildOptionalBearerHeaders(token),
+          })
+        );
       } catch (error) {
         const fallback = buildDiscoveryErrorFallbackResponse(error, {
           cacheWarning: "DataRobot catalog unavailable — using cached catalog",
@@ -1266,22 +1271,21 @@ export async function GET(
         throw error;
       }
 
-      if (!response.ok) {
+      if (catalog.failedStatus) {
         const fallback = buildDiscoveryFallbackResponse({
-          cacheWarning: `Catalog probe failed (${response.status}) — using cached catalog`,
-          localWarning: `Catalog probe failed (${response.status}) — using local catalog`,
-          failure: { status: response.status },
+          cacheWarning: `Catalog probe failed (${catalog.failedStatus}) — using cached catalog`,
+          localWarning: `Catalog probe failed (${catalog.failedStatus}) — using local catalog`,
+          failure: { status: catalog.failedStatus },
         });
         if (fallback) return fallback;
         return NextResponse.json(
-          { error: `Failed to fetch models: ${response.status}` },
-          { status: response.status }
+          { error: `Failed to fetch models: ${catalog.failedStatus}` },
+          { status: catalog.failedStatus }
         );
       }
 
-      const models = normalizeDataRobotCatalogResponse(await response.json());
       return buildApiDiscoveryResponse(
-        models.map((model) => ({
+        catalog.models.map((model) => ({
           ...model,
           owned_by: "datarobot",
         }))

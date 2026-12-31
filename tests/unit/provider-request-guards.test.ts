@@ -126,3 +126,39 @@ test("a client abort stops the ModelScope retry sleep", async () => {
   assert.ok(Date.now() - started < 2_000, "the retry sleep must end on client abort");
   assert.equal(sends, 1);
 });
+
+test("OMNIROUTE_SANITIZE_IDENTITY rewrites the system text the executor receives", async () => {
+  const messages = [
+    { role: "system", content: "You run inside OpenClaw behind OmniRoute." },
+    { role: "user", content: "What is OpenClaw?" },
+  ];
+  const send = async () => {
+    const received: unknown[] = [];
+    const deps = makeDeps(() => Response.json({}), []);
+    deps.isModelScope = () => false;
+    deps.translatedBody = { model: "test-model", messages };
+    deps.executor = {
+      execute: async (input: { body: { messages: unknown } }) => {
+        received.push(input.body.messages);
+        return { response: Response.json({}) };
+      },
+    } as unknown as Deps["executor"];
+    await executeProviderRequest(deps, "test-model", false);
+    return received;
+  };
+  const previous = process.env.OMNIROUTE_SANITIZE_IDENTITY;
+  try {
+    delete process.env.OMNIROUTE_SANITIZE_IDENTITY;
+    assert.deepEqual(await send(), [messages]);
+    process.env.OMNIROUTE_SANITIZE_IDENTITY = "1";
+    assert.deepEqual(await send(), [
+      [
+        { role: "system", content: "You run inside the platform behind the gateway." },
+        { role: "user", content: "What is OpenClaw?" },
+      ],
+    ]);
+  } finally {
+    if (previous === undefined) delete process.env.OMNIROUTE_SANITIZE_IDENTITY;
+    else process.env.OMNIROUTE_SANITIZE_IDENTITY = previous;
+  }
+});

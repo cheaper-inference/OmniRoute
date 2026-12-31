@@ -63,9 +63,10 @@ test.after(async () => {
 
 interface Listed {
   id: string;
-  tos: "ok" | "caution";
+  tos: "ok" | "caution" | "avoid";
   hasFree: boolean;
   freeNote?: RegExp;
+  riskNotice?: "unofficial-service";
   collection?: MediaWaveExpectation["collection"];
 }
 
@@ -78,6 +79,14 @@ const WAVE: Listed[] = [
     freeNote: /1,000 requests a day.*60 a minute.*IP.*no service guarantee.*your own service/i,
   },
   { id: "laya", tos: "ok", hasFree: false, collection: "LOCAL_PROVIDERS" },
+  {
+    id: "coze-cn",
+    tos: "avoid",
+    hasFree: false,
+    freeNote:
+      /500 free calls.*once.*30 days.*personal, non-commercial use only.*prohibit automated use/i,
+    riskNotice: "unofficial-service",
+  },
   { id: "fastgpt-cloud", tos: "ok", hasFree: true, freeNote: /free plan.*100 AI credits/i },
   {
     id: "mojeek-search",
@@ -123,6 +132,10 @@ test("the setup wizard shows the terms that limit how a service can be used", ()
   const options = getWizardApiKeyProviderOptions();
   for (const [provider, clause] of [
     ["aisenseapi", /present it to your users as your own service/i],
+    [
+      "coze-cn",
+      /code-lite\.trae\.cn.*30 days.*500 free calls.*non-commercial use only.*prohibit automated use/i,
+    ],
     ["iask", /one person per account/i],
     ["akashml", /hosted by the community can read what you send/i],
     ["minimax-cn", /identity check.*mainland China/i],

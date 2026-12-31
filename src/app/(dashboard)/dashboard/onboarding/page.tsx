@@ -85,6 +85,8 @@ export default function OnboardingWizard() {
   const [providerUrl, setProviderUrl] = useState("");
   const [providerKey, setProviderKey] = useState("");
   const [providerName, setProviderName] = useState("");
+  // The connection added in this run. The test step tests it, not whichever is listed first.
+  const [addedConnectionId, setAddedConnectionId] = useState("");
 
   // Test step state
   const [testStatus, setTestStatus] = useState("idle"); // idle, testing, success, error
@@ -251,6 +253,10 @@ export default function OnboardingWizard() {
         setErrorMessage(extractApiErrorMessage(data, t("failedAddProvider")));
         return;
       }
+      const created = await res.json().catch(() => ({}));
+      setAddedConnectionId(created.connection?.id ?? "");
+      // A result from before this add is about another connection.
+      setTestStatus("idle");
       handleNext();
     } catch {
       setErrorMessage(t("connectionError"));
@@ -264,13 +270,14 @@ export default function OnboardingWizard() {
       const res = await fetch("/api/providers");
       if (!res.ok) throw new Error("Failed to fetch");
       const data = await res.json();
-      const conn = data.connections?.[0];
-      if (!conn) {
+      // Nothing added here (the step was skipped): test the first stored connection.
+      const connectionId = addedConnectionId || data.connections?.[0]?.id;
+      if (!connectionId) {
         setTestStatus("error");
         setTestMessage(t("noProviderFound"));
         return;
       }
-      const testRes = await fetch(`/api/providers/${conn.id}/test`, { method: "POST" });
+      const testRes = await fetch(`/api/providers/${connectionId}/test`, { method: "POST" });
       const result = await testRes.json().catch(() => ({}));
       // The test answers 200 whenever it ran: a rejected key comes back as valid:false, and a
       // probe that could not check the key as skipped:true. Only a verified key is a success.

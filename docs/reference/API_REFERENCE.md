@@ -906,6 +906,26 @@ POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
+**Reuse a Leonardo result without uploading it again.** Copy `data[0].omniroute_image_ref`
+from a successful Leonardo generation or edit, then send it to `POST /v1/images/edits` in
+JSON or as a multipart `image_ref` field:
+
+```json
+{
+  "model": "leonardo/phoenix",
+  "prompt": "Make the apple green",
+  "image_ref": "leonardo:<opaque reference from the previous response>"
+}
+```
+
+Use the same API key created in OmniRoute and a Leonardo model, not a combo name.
+Anonymous requests and shared deployment keys do not receive reusable references. A reference works
+only on the original Leonardo connection while that connection is still eligible and the
+image is still available. Do not send an image, URL or mask with it. If the reference stops
+working, retry with a file you still have or generate a new image. This skips the upload, not
+Leonardo's generation charge. Responses still include `b64_json`; neither a Leonardo job ID
+nor a CDN URL can be substituted for `image_ref`.
+
 > **Rerank provider nodes:** `POST /v1/rerank` also routes to OpenAI-compatible provider nodes
 > (oMLX, vLLM, Infinity, TEI behind a gateway, …) addressed as `<node-prefix>/<model>`. Loopback
 > nodes (`localhost`, `127.0.0.1`, `172.16.0.0/12`) are always eligible, and so are hostnames the
@@ -990,7 +1010,7 @@ POST /v1/responses {
   "model": "openai/<model>",
   "input": "...",
   "persistent_mode": true,
-  "background": true
+  "stream": true
 }
 ```
 
@@ -1001,11 +1021,15 @@ deadline. `reasoning.effort: "persistent"` works only on the Codex app-server. A
 `reasoning.effort`, `truncation` or `conversation` in the same request returns 400, and so does a
 provider that does not support the mode.
 
-To follow a response by its id, create it with `background: true` and without streaming. On the Codex
-app-server this also requires Persistent mode. Streamed responses are not tracked, so these routes
-return 404 for them. On OpenAI, use a connection with the default base URL and a catalog model that
-supports the Responses API: a request that OmniRoute has to send through Chat Completions loses
-`background` and completes in the original call.
+Keep the request streaming. Without streaming, `background: true` fails with 502 on an OpenAI
+connection, on a custom Responses endpoint and on a Persistent turn of the Codex app-server, because
+OmniRoute rejects the unfinished response the provider returns. The provider keeps working on it, so a
+retry can start, and bill, a second task. Codex OAuth connections and requests that OmniRoute sends
+through Chat Completions ignore `background` and complete in the original call.
+
+The routes below follow a running response by its id. No request gives you that id in time yet: a
+non-streaming background request fails as described above, and streamed responses are not tracked, so
+their ids return 404.
 
 - `GET /v1/responses/{id}` returns its current status. The output of a Codex app-server turn is
   available only while the OmniRoute process that started it still holds the turn, for up to 24 hours
@@ -1231,6 +1255,18 @@ Keenable Fetch (`keenable-search`) also returns Markdown only (any other `format
 `provider: "keenable-search"` request with no connection uses Keenable's keyless endpoint
 (per-IP rate limits). A configured key only lifts those limits; auto-select uses Keenable
 only when a key is configured.
+
+Epochal Fetch (`epochal-search`, same API key as Epochal Search) returns Markdown only (any
+other `format` is a `400`) and caps content at OmniRoute's 100,000-character fetch cap
+(upstream allows `max_characters` up to 1,000,000). It sends `Cache-Control: max-age=0,
+stale-if-error=0` so it requests a fresh live read with no stale-cache fallback; a failed
+live read comes back as `status: "error"` (unbilled upstream) and maps to `502`. It reports
+the final URL after redirects (`final_url`, validated as HTTP(S)) as `url`. In auto-select,
+`402` and `429` (and account-level `403` types `spend_limit_reached`/`organization_suspended`,
+remapped to `402`) fall through to the next fetch provider; explicit `provider` requests
+never fall back in the pool, and URL blocks (`403 url_not_allowed`) do not. Epochal Search
+costs $5/1k up to 10 results plus $1/1k per returned result above 10 (`includedResults: 10`,
+`extraResultCost: 0.001`, `maxMaxResults: 20`, `defaultMaxResults: 5`).
 
 | Method | Path            | Description                                               |
 | ------ | --------------- | --------------------------------------------------------- |
@@ -1727,7 +1763,7 @@ and the precedence chains in `src/lib/modelCapabilityLimits.ts`.
 | `rateLimits`                                | array of `{ limit, window }` (positive integers, up to 50) or `null` | `null` clears the limits                                                                                                                                                                                                                           |
 | `accessSchedule`                            | schedule object or `null`                                            | `null` clears the schedule                                                                                                                                                                                                                         |
 | `scopes`                                    | array of strings, up to 32                                           |                                                                                                                                                                                                                                                    |
-| `allowedEndpoints`                          | array of strings, up to 20                                           |                                                                                                                                                                                                                                                    |
+| `allowedEndpoints`                          | array of strings, up to 20                                           | Endpoint categories; an empty list allows all. A category covers every path to its operations: `embeddings` includes `/v1/providers/{provider}/embeddings`, `/v1/classify` and `/v1/segment`; `search` includes `/v1/alpha/search`.                |
 | `streamDefaultMode`                         | `legacy` \| `json`                                                   |                                                                                                                                                                                                                                                    |
 | `cacheDefaultMode`                          | `legacy` \| `bypass`                                                 | See [Per-key cache bypass](#per-key-cache-bypass)                                                                                                                                                                                                  |
 | `compressionEnabled`                        | boolean                                                              |                                                                                                                                                                                                                                                    |
@@ -2085,6 +2121,11 @@ are forwarded. Limits: uploads above 25 MiB or decoded audio longer than 10 minu
 `413`; a conversion that runs longer than 60 s is killed and answers `504`. The API key is sent
 in the `x-goog-api-key` header only, never in the WebSocket URL.
 
+**Gemini Transcribe (`gemini/gemini-transcribe-1`):** the upload is sent as is in one
+`generateContent` request (requires a Gemini API key, no `ffmpeg`), and the answer is
+`{ "text": "..." }`. The optional `language` form field is forwarded as a language hint; `prompt`,
+timestamps and `verbose_json` are not supported. Uploads above 25 MiB answer `413`.
+
 ---
 
 ## Ollama Compatibility
@@ -2397,6 +2438,7 @@ Persistent conversational/factual memory store, scoped per API key / session.
 | GET    | `/api/memory`        | List memories — `?apiKeyId=`, `?type=`, `?sessionId=`, `?q=`, with `offset/limit` or `page/limit` pagination |
 | POST   | `/api/memory`        | Create memory — body validated by Zod: `{content, key, type?, sessionId?, apiKeyId?, metadata?, expiresAt?}` |
 | GET    | `/api/memory/[id]`   | Retrieve one memory                                                                                          |
+| PUT    | `/api/memory/[id]`   | Update `type`, `key`, `content`, `metadata` or `apiKeyId`; 409 `MEMORY_KEY_CONFLICT` on a duplicate name     |
 | DELETE | `/api/memory/[id]`   | Delete a memory                                                                                              |
 | GET    | `/api/memory/health` | Memory subsystem health (DB connectivity, embeddings backend, vector index status)                           |
 

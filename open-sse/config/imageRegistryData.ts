@@ -735,6 +735,21 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     supportedSizes: ["512x512", "768x768", "1024x1024", "1024x1536", "1536x1024"],
   },
 
+  // Distinct Auto ids keep image and video entries separate in the combined catalog.
+  pixelrouter: {
+    id: "pixelrouter",
+    baseUrl: "https://pixelrouter.ai/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "pixelrouter-image",
+    models: [
+      { id: "auto-image", name: "Auto Image (Pixel Router)" },
+      { id: "bytedance/seedream-5-5", name: "Seedream 5.5 (Pixel Router)" },
+      { id: "google/nano-banana-3", name: "Nano Banana 3 (Pixel Router)" },
+    ],
+    supportedSizes: ["1024x1024", "1792x1024", "1024x1792"],
+  },
+
   // WaveSpeedAI async prediction API: the model id is the submit path (POST /api/v3/<model id>),
   // results are polled from /api/v3/predictions/<id>/result. Any model id of the account can be
   // addressed as wavespeed/<model id>; the entries below are the catalog defaults.
@@ -753,6 +768,19 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
       { id: "bytedance/seedream-v5.0-pro", name: "Seedream 5.0 Pro (WaveSpeedAI)" },
       { id: "google/nano-banana-pro/text-to-image", name: "Nano Banana Pro (WaveSpeedAI)" },
     ],
+    supportedSizes: ["1024x1024", "1792x1024", "1024x1792", "1536x1024", "1024x1536"],
+  },
+
+  // ImagineArt async generation API: POST /v1/image/generate { model, input }, results
+  // polled from /v1/generations/<id>/status. Any image model id of the account can be
+  // addressed as imagineart/<model id>; the entry below is the catalog default.
+  imagineart: {
+    id: "imagineart",
+    baseUrl: "https://api.imagine.art/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "imagineart-image",
+    models: [{ id: "imagineart-2.0", name: "ImagineArt 2.0" }],
     supportedSizes: ["1024x1024", "1792x1024", "1024x1792", "1536x1024", "1024x1536"],
   },
   nanogpt: {

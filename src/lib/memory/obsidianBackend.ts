@@ -162,7 +162,12 @@ export class ObsidianBackend implements MemoryBackend {
     }
 
     // Update frontmatter fields
+    let hasApiKeyLine = false;
     const lines = newFrontmatter.split("\n").map((line) => {
+      if (updates.apiKeyId !== undefined && line.startsWith("apiKeyId:")) {
+        hasApiKeyLine = true;
+        return `apiKeyId: ${updates.apiKeyId}`;
+      }
       if (updates.type !== undefined && line.startsWith("type:")) return `type: ${updates.type}`;
       if (updates.key !== undefined && line.startsWith("key:")) return `key: ${updates.key}`;
       if (updates.metadata !== undefined && line.startsWith("metadata:"))
@@ -171,6 +176,9 @@ export class ObsidianBackend implements MemoryBackend {
         return `expiresAt: ${updates.expiresAt?.toISOString() || "null"}`;
       return line;
     });
+    if (updates.apiKeyId !== undefined && !hasApiKeyLine) {
+      lines.push(`apiKeyId: ${updates.apiKeyId}`);
+    }
 
     newFrontmatter = lines.join("\n");
     newFrontmatter = newFrontmatter.replace(

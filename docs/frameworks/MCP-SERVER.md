@@ -130,21 +130,24 @@ Cursor, Cline, and compatible MCP client setup.
 | `omniroute_x_search`            | `execute:search`      | Search X through xAI/SuperGrok, or choose `xquik-search` for Xquik API results. Requires credentials for the selected backend. |
 | `omniroute_web_fetch`           | `execute:search`      | Fetch web content through the configured fetch providers                                                                       |
 
-## Advanced Tools (11) — Phase 2
+## Advanced Tools (14) — Phase 2
 
-| Tool                               | Scopes                               | Description                                                                               |
-| :--------------------------------- | :----------------------------------- | :---------------------------------------------------------------------------------------- |
-| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Dry-run routing simulation with fallback tree                                             |
-| `omniroute_set_budget_guard`       | `write:budget`                       | Session budget with degrade/block/alert action                                            |
-| `omniroute_set_routing_strategy`   | `write:combos`                       | Update combo strategy at runtime (priority/weighted/auto/etc.)                            |
-| `omniroute_set_resilience_profile` | `write:resilience`                   | Apply `aggressive` / `balanced` / `conservative` resilience preset                        |
-| `omniroute_test_combo`             | `execute:completions`, `read:combos` | Live test of every provider in a combo using a real upstream call                         |
-| `omniroute_get_provider_metrics`   | `read:health`                        | Per-provider metrics with p50/p95/p99 latency and circuit breaker state                   |
-| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Recommend combo by task type with budget/latency constraints                              |
-| `omniroute_explain_route`          | `read:health`, `read:usage`          | Explain why a request was routed to a provider (scoring factors + fallbacks)              |
-| `omniroute_get_session_snapshot`   | `read:usage`                         | Full session snapshot: cost, tokens, top models/providers, errors, budget guard           |
-| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Diagnose (and optionally auto-repair) database drift like broken combo refs / orphan rows |
-| `omniroute_sync_pricing`           | `pricing:write`                      | Sync pricing data from external sources (LiteLLM); supports `dryRun`                      |
+| Tool                               | Scopes                               | Description                                                                                              |
+| :--------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------- |
+| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Dry-run routing simulation with fallback tree                                                            |
+| `omniroute_set_budget_guard`       | `write:budget`                       | Session budget with degrade/block/alert action                                                           |
+| `omniroute_set_routing_strategy`   | `write:combos`                       | Update combo strategy at runtime (priority/weighted/auto/etc.)                                           |
+| `omniroute_set_resilience_profile` | `write:resilience`                   | Apply `aggressive` / `balanced` / `conservative` resilience preset                                       |
+| `omniroute_test_combo`             | `execute:completions`, `read:combos` | Live test of every provider in a combo using a real upstream call                                        |
+| `omniroute_get_provider_metrics`   | `read:health`                        | Per-provider metrics with p50/p95/p99 latency and circuit breaker state                                  |
+| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Recommend combo by task type with budget/latency constraints                                             |
+| `omniroute_explain_route`          | `read:health`, `read:usage`          | Explain why a request was routed to a provider (scoring factors + fallbacks)                             |
+| `omniroute_get_session_snapshot`   | `read:usage`                         | Full session snapshot: cost, tokens, top models/providers, errors, budget guard                          |
+| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Diagnose (and optionally auto-repair) database drift like broken combo refs / orphan rows                |
+| `omniroute_sync_pricing`           | `pricing:write`                      | Sync pricing data from external sources (LiteLLM); supports `dryRun`                                     |
+| `omniroute_generate_image`         | `generate:images`                    | Generate image(s) through `/v1/images/generations`; returns MCP `image` content blocks (base64)          |
+| `omniroute_edit_image`             | `generate:images`                    | Edit/compose image(s) (data URLs or http(s) URLs) through `/v1/images/edits`; returns MCP `image` blocks |
+| `omniroute_list_image_models`      | `read:models`                        | List image-capable models (`capability=image`) to choose a `model` for the two tools above               |
 
 ## Cache Tools (2)
 
@@ -446,6 +449,7 @@ Each tool requires specific scopes:
 | `read:models`         | `list_models_catalog`                                                                                                                                                        |
 | `execute:completions` | `route_request`, `test_combo`                                                                                                                                                |
 | `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                        |
+| `generate:images`     | `generate_image`, `edit_image`                                                                                                                                               |
 | `write:budget`        | `set_budget_guard`                                                                                                                                                           |
 | `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                  |
 | `pricing:write`       | `sync_pricing`                                                                                                                                                               |
@@ -533,6 +537,40 @@ caller with narrow key scopes from the mandatory check.
 | `MCP_TOOL_DENY`                         | (unset = no filter)                | Comma-separated tool names to drop from `tools/list` (tool-cardinality reduction — see below)                                                                                                                           |
 | `MCP_TOOL_ALLOW`                        | (unset = no filter)                | Comma-separated tool names to keep exclusively (allow-list mode — see below)                                                                                                                                            |
 | `DATA_DIR`                              | `~/.omniroute`                     | Heartbeat file is written to `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                   |
+
+---
+
+## Tool annotations
+
+`tools/list` tells the client how each tool behaves, using the annotations of the MCP specification. A client can use them to decide when to ask for confirmation. The table is `MCP_TOOL_ANNOTATIONS` in `open-sse/mcp-server/toolAnnotations.ts`, and each entry was set by reading the tool's handler.
+
+| Annotation              | Meaning in OmniRoute                                                                                                               |
+| :---------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| `readOnlyHint: true`    | The tool only looks something up. Usage counters and audit rows may still be written, and some lookups can spend quota or credits. |
+| `readOnlyHint: false`   | The tool saves or changes something, or runs a model, a skill or a paid generation.                                                |
+| `destructiveHint: true` | The tool deletes data that OmniRoute cannot bring back, such as `omniroute_memory_clear`.                                          |
+| `openWorldHint: false`  | The tool reads OmniRoute's own state only. The lookups that reach another service announce it as `true`.                           |
+
+A tool that changes something and carries no `destructiveHint` should be treated as destructive, which is the default in the specification.
+
+`readOnlyHint: true` says that a tool changes nothing. It does not say that the result is public: memory, notes and local files can hold private text. If your client also uses web tools, consider keeping the confirmation for those lookups.
+
+It does not say that the call is free either. Four lookups can spend quota or credits:
+
+- `omniroute_web_search` and `omniroute_x_search` send the query to a search provider.
+- `omniroute_web_fetch` sends the address to a page-fetching provider.
+- `omniroute_memory_search` can send the query to the remote embedding provider or the rerank model set in the memory settings.
+
+To approve that cost each time, keep the confirmation for these four in your client.
+
+Two lookups count how often their results are used:
+
+- `omniroute_memory_search` counts the use of each memory it returns. With `MEMORY_TYPED_DECAY_ENABLED` on (it is off by default), that postpones the memory's removal.
+- `omniroute_ccr_retrieve` counts each retrieval, and a block retrieved often is left uncompressed in later requests.
+
+The `skill_*` tools come from the skills you install, so OmniRoute announces no annotations for them.
+
+Annotations are hints for the client. Scopes, auditing, rate limits and budgets are enforced by the server in the same way with or without them.
 
 ---
 

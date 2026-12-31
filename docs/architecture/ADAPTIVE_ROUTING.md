@@ -244,10 +244,22 @@ Files: `open-sse/services/routing/otel.ts`
   `gen_ai.response.model` is the model that OmniRoute called. `omniroute.combo.name` is the combo
   that routed the request. These names are the same as in the call-log OTLP export
   (`src/lib/logExport/destinations/otlpHttp.ts`).
+- A request with a valid W3C `traceparent` header joins the caller's trace: the span uses
+  that trace id and has the caller's span as its parent. Other requests start a new trace.
+- `omniroute.attempt_id` identifies one attempt. `omniroute.correlation_id` is the
+  `X-Correlation-Id` value that the client received and that `call_logs.correlation_id`
+  stores. All fallback attempts of one request share it.
 - `record()` only enqueues into a bounded buffer (O(1)); a background timer
   flushes via `POST {endpoint}/v1/traces` asynchronously. Under overload the
   oldest events are dropped (`dropped` counter) — never backpressure the data
   plane.
+- `omniroute.client` is the client tool, for example `claude-code`, `codex` or `opencode`. For
+  a request from an `omniroute launch` session, it is the launched tool, whatever the
+  `User-Agent` header says. For other requests, the value comes from that header, in lowercase:
+  `claude-code` if the header starts with `claude-cli/` or contains `claude-code` anywhere (also
+  in a comment), `codex` or `opencode` if the header starts with that name, otherwise the first
+  product name, at most 40 characters. The value is a label for grouping, not proof of the
+  client. Only this value is exported, never the full header.
 - **Disabled unless configured.** `OMNIROUTE_OTEL_ENDPOINT` (or
   `OTEL_EXPORTER_OTLP_ENDPOINT`) must be set; otherwise the sink is not
   registered and zero OTel code runs.

@@ -39,12 +39,17 @@ export function isClaudeModelCreditEntitlementText(errorText: string | null | un
   return errorText?.toLowerCase().includes("usage credits are required for this model") ?? false;
 }
 
+/** Claude's monthly spend cap: a billing month, not a window, so it does not renew by itself. */
+export function isClaudeMonthlySpendLimitText(lower: string, provider?: string | null): boolean {
+  return provider === "claude" && lower.includes("monthly spend limit");
+}
+
 /** Claude-only subscription wording, isolated to keep the generic classifier bounded. */
 function isClaudeSubscriptionQuotaText(lower: string, provider?: string | null): boolean {
   return (
     provider === "claude" &&
     (lower.includes("this request would exceed your account's rate limit") ||
-      lower.includes("monthly spend limit") ||
+      isClaudeMonthlySpendLimitText(lower, provider) ||
       isClaudeModelCreditEntitlementText(lower))
   );
 }
@@ -186,8 +191,25 @@ export function buildSubscriptionQuotaFallback(
 // ollama-specific), so any other provider using the same wording benefits.
 const WEEKLY_QUOTA_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours
 
+// Opt-in (QUOTA_MONTHLY_TEXT_COOLDOWN=1): named monthly cap wording ("monthly quota limit
+// exceeded", "monthly usage limit reached", "you have reached your monthly usage limit") gets
+// the same long cooldown as the weekly cap. A bare "monthly" is not a marker; it must sit next
+// to quota/usage/limit wording, with the exhaustion word before or after it.
+const MONTHLY_CAP_AFTER =
+  /\bmonthly\b[^.]{0,40}\b(?:quota|usage|limit)\b[^.]{0,40}\b(?:exceeded|reached|exhausted|used up)\b/;
+const MONTHLY_CAP_BEFORE =
+  /\b(?:exceeded|reached|exhausted|used up)\b[^.]{0,40}\bmonthly\b[^.]{0,40}\b(?:quota|usage|limit)\b/;
+
+function isMonthlyCapText(lower: string): boolean {
+  return (
+    process.env.QUOTA_MONTHLY_TEXT_COOLDOWN === "1" &&
+    (MONTHLY_CAP_AFTER.test(lower) || MONTHLY_CAP_BEFORE.test(lower))
+  );
+}
+
 export function isWeeklyUsageLimitText(lower: string): boolean {
   return (
+    isMonthlyCapText(lower) ||
     lower.includes("weekly usage limit") ||
     lower.includes("weekly limit reached") ||
     lower.includes("reached your weekly") ||
