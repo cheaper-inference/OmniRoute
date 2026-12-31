@@ -3,7 +3,7 @@
  * as `{ noCacheTokens, cacheReadTokens, cacheWriteTokens }`, with `inputTokens`
  * cache-INCLUSIVE. Cache reads already surface as `cached_tokens`; cache writes
  * (billed at a premium on Anthropic-backed models) were dropped, so usage and
- * cost lost them. These tests drive the `/alpha/generate` CLI path, which is the
+ * cost lost them. These tests drive the `/v1/generate` CLI path, which is the
  * one that maps Command Code's own usage shape.
  */
 import test from "node:test";
@@ -32,7 +32,7 @@ type Usage = {
   cache_creation_input_tokens?: number;
 };
 
-// Go-plan key: /provider/v1 answers 403, so the executor falls back to /alpha/generate.
+// Go-plan key: /provider/v1 answers 403, so the executor falls back to /v1/generate.
 function goPlanFallbackFetch(cliLines: unknown[]) {
   globalThis.fetch = async (url) => {
     const urlStr = String(url);
@@ -42,7 +42,7 @@ function goPlanFallbackFetch(cliLines: unknown[]) {
         headers: { "Content-Type": "application/json" },
       });
     }
-    if (urlStr.includes("/alpha/generate")) {
+    if (urlStr.includes("/v1/generate")) {
       const cliSse = cliLines.map((line) => `data: ${JSON.stringify(line)}\n\n`).join("");
       return new Response(cliSse, {
         status: 200,
@@ -70,7 +70,7 @@ async function runNonStream(totalUsage: Record<string, unknown>): Promise<Usage>
     credentials: { apiKey: "cc_go_plan_key" },
     body: { messages: [{ role: "user", content: "hi" }] },
   });
-  assert.ok(url.includes("/alpha/generate"));
+  assert.ok(url.includes("/v1/generate"));
   const json = (await response.json()) as { usage: Usage };
   return json.usage;
 }

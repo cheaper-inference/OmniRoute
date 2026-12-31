@@ -216,6 +216,37 @@ function explainGoPlanRefusal(text: string): string | null {
   return hasPlanHarnessEvidence(text) ? COMMAND_CODE_GO_PLAN_MESSAGE : null;
 }
 
+/**
+ * Body for the /v1/generate key probe. /v1/generate validates the complete config
+ * envelope; a partial config is a 400.
+ */
+function buildCommandCodeGenerateProbeBody(validationModelId: string): Record<string, unknown> {
+  return {
+    config: {
+      workingDir: "/workspace",
+      date: new Date().toISOString().slice(0, 10),
+      environment: "external",
+      structure: [],
+      isGitRepo: false,
+      currentBranch: "",
+      mainBranch: "",
+      gitStatus: "",
+      recentCommits: [],
+    },
+    memory: "",
+    taste: "",
+    skills: "",
+    permissionMode: "standard",
+    threadId: randomUUID(),
+    params: {
+      model: validationModelId,
+      stream: true,
+      max_tokens: 1,
+      messages: [{ role: "user", content: "test" }],
+    },
+  };
+}
+
 export async function validateCommandCodeProvider({ apiKey, providerSpecificData = {} }: any) {
   const cleanKey = normalizeCommandCodeApiKey(apiKey);
   const entry = getRegistryEntry("command-code");
@@ -245,53 +276,43 @@ export async function validateCommandCodeProvider({ apiKey, providerSpecificData
     explainForbidden: explainGoPlanRefusal,
   });
 
-  // The Go plan is refused on /alpha/generate too, so its refusal is final.
+  // The Go plan is refused on /v1/generate too, so its refusal is final.
   if (result.valid || result.error === COMMAND_CODE_GO_PLAN_MESSAGE) {
     return result;
   }
 
   // Fallback: other plans without Provider API access receive 403 on
-  // /provider/v1/chat/completions. Fallback to probing /alpha/generate.
+  // /provider/v1/chat/completions. Fallback to probing /v1/generate.
   try {
-    const alphaUrl = `${baseUrl}/alpha/generate`;
-    const alphaHeaders = buildCommandCodeCliHeaders(cleanKey, randomUUID());
-    applyCustomUserAgent(alphaHeaders, providerSpecificData);
-    applyCommandCodeZdrHeader(alphaHeaders, providerSpecificData);
+    const generateUrl = `${baseUrl}/v1/generate`;
+    const generateHeaders = buildCommandCodeCliHeaders(cleanKey, randomUUID());
+    applyCustomUserAgent(generateHeaders, providerSpecificData);
+    applyCommandCodeZdrHeader(generateHeaders, providerSpecificData);
 
-    const alphaBody = {
-      config: { environment: "external" },
-      permissionMode: "standard",
-      skills: "",
-      params: {
-        model: validationModelId,
-        stream: true,
-        max_tokens: 1,
-        messages: [{ role: "user", content: "test" }],
-      },
-    };
+    const generateBody = buildCommandCodeGenerateProbeBody(validationModelId);
 
-    const alphaRes = await validationWrite(alphaUrl, {
+    const generateRes = await validationWrite(generateUrl, {
       method: "POST",
-      headers: alphaHeaders,
-      body: JSON.stringify(alphaBody),
+      headers: generateHeaders,
+      body: JSON.stringify(generateBody),
     });
 
-    if (alphaRes.ok) {
-      return { valid: true, error: null, method: "command_code_alpha" };
+    if (generateRes.ok) {
+      return { valid: true, error: null, method: "command_code_generate" };
     }
 
-    if (alphaRes.status === 401 || alphaRes.status === 403) {
-      const refusalText = await readRefusalText(alphaRes);
+    if (generateRes.status === 401 || generateRes.status === 403) {
+      const refusalText = await readRefusalText(generateRes);
       return { valid: false, error: explainGoPlanRefusal(refusalText) ?? "Invalid API key" };
     }
 
     // 400 (e.g. insufficient credits), 422, 429 indicates key is authentic and recognized
-    if (alphaRes.status === 400 || alphaRes.status === 422 || alphaRes.status === 429) {
-      return { valid: true, error: null, method: "command_code_alpha" };
+    if (generateRes.status === 400 || generateRes.status === 422 || generateRes.status === 429) {
+      return { valid: true, error: null, method: "command_code_generate" };
     }
 
-    if (alphaRes.status >= 500) {
-      return { valid: false, error: `Provider unavailable (${alphaRes.status})` };
+    if (generateRes.status >= 500) {
+      return { valid: false, error: `Provider unavailable (${generateRes.status})` };
     }
   } catch (error: any) {
     return toValidationErrorResult(error);

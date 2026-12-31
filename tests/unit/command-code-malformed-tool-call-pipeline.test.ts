@@ -32,7 +32,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 let cliCalls = 0;
 
 // A Go-plan key: /provider/v1 answers 403 and the executor falls back to the CLI endpoint
-// (/alpha/generate, NDJSON). Each batch is one network chunk. A later batch waits 100 ms, so
+// (/v1/generate, NDJSON). Each batch is one network chunk. A later batch waits 100 ms, so
 // the output before it reaches the client before the bad tool call arrives.
 function mockUpstream(batches: unknown[][]) {
   globalThis.fetch = async (input) => {
@@ -43,7 +43,7 @@ function mockUpstream(batches: unknown[][]) {
         headers: { "Content-Type": "application/json" },
       });
     }
-    if (!url.includes("/alpha/generate")) {
+    if (!url.includes("/v1/generate")) {
       return new Response("{}", { status: 404, headers: { "Content-Type": "application/json" } });
     }
     cliCalls++;

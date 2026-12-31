@@ -115,7 +115,7 @@ function getResolvedCommandCodeVision(wireModel: string): boolean | null {
 
 /**
  * Determine whether a Command Code model accepts image parts on the
- * `/alpha/generate` CLI fallback surface.
+ * `/v1/generate` CLI fallback surface.
  *
  * Consults `getResolvedModelCapabilities` first so operator overrides, synced
  * catalog data, `KNOWN_TEXT_ONLY_DESPITE_SYNC` (#10703), effort-suffixed
@@ -156,7 +156,7 @@ export function normalizeContentText(content: unknown): string {
 }
 
 /**
- * Error raised when image content reaches the text-only `/alpha/generate`
+ * Error raised when image content reaches the text-only `/v1/generate`
  * surface unconverted. The CLI endpoint has no image part, so silently
  * dropping the image answered a question about a picture the model never saw.
  * Vision Bridge is the only converter: when it ran, the image is already a

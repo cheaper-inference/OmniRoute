@@ -2,7 +2,7 @@
  * #5166 (user-content-array 400 on Command Code / deepseek-v4-pro) context.
  *
  * The original regression was that a user message whose `content` was an array of
- * content parts reached the CLI-only /alpha/generate endpoint, which required
+ * content parts reached the CLI-only /v1/generate endpoint, which required
  * user content to be a plain string. Since #10265 the executor posts to the
  * documented /provider/v1/chat/completions endpoint, which natively speaks the
  * OpenAI chat.completions format — array content (text + image_url parts) is

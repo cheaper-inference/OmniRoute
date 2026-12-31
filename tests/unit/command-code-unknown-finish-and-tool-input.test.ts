@@ -17,7 +17,7 @@ const originalFetch = globalThis.fetch;
 // The last upstream body: it records whether the executor cancelled it.
 let upstreamCancelled = false;
 
-// A Go-plan key: /provider/v1 answers 403, the executor falls back to /alpha/generate (NDJSON).
+// A Go-plan key: /provider/v1 answers 403, the executor falls back to /v1/generate (NDJSON).
 // With `keepOpen` the NDJSON body stays open after its lines, so only a cancel ends it.
 function cliFallbackFetch(cliLines: unknown[], keepOpen = false) {
   upstreamCancelled = false;

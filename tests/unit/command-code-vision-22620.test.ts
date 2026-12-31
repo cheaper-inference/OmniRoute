@@ -2,7 +2,7 @@
  * Regression suite for issue #22620:
  * Command Code vision support for DeepSeek V4.1 Flash, SubQ Savant 1.4
  * (including `:free` variants), double `cmd/cmd/` prefixes, Responses API
- * `input_image` projection on `/alpha/generate` CLI fallback, and Vision Bridge
+ * `input_image` projection on `/v1/generate` CLI fallback, and Vision Bridge
  * native passthrough.
  */
 import test from "node:test";
@@ -48,7 +48,7 @@ function installCliFallbackFetch(cliStatus: 200 | 403 = 200): CapturedCall[] {
       );
     }
 
-    if (urlStr.includes("/alpha/generate")) {
+    if (urlStr.includes("/v1/generate")) {
       if (cliStatus === 403) {
         return new Response("Model unavailable on this plan", { status: 403 });
       }
@@ -67,8 +67,8 @@ function installCliFallbackFetch(cliStatus: 200 | 403 = 200): CapturedCall[] {
 }
 
 function getCliUserMessageContent(calls: CapturedCall[]): unknown {
-  const cliCall = calls.find((c) => c.url.includes("/alpha/generate"));
-  assert.ok(cliCall, "expected fallback call to /alpha/generate");
+  const cliCall = calls.find((c) => c.url.includes("/v1/generate"));
+  assert.ok(cliCall, "expected fallback call to /v1/generate");
   const params = cliCall.body.params as { messages: Array<{ role: string; content: unknown }> };
   const userMsg = params.messages.find((m) => m.role === "user");
   assert.ok(userMsg, "expected user message in CLI params.messages");
@@ -76,8 +76,8 @@ function getCliUserMessageContent(calls: CapturedCall[]): unknown {
 }
 
 function getCliWireModel(calls: CapturedCall[]): string {
-  const cliCall = calls.find((c) => c.url.includes("/alpha/generate"));
-  assert.ok(cliCall, "expected fallback call to /alpha/generate");
+  const cliCall = calls.find((c) => c.url.includes("/v1/generate"));
+  assert.ok(cliCall, "expected fallback call to /v1/generate");
   return (cliCall.body.params as { model: string }).model;
 }
 
@@ -189,9 +189,9 @@ test("#22620: confirmed text-only Command Code models resolve supportsVision: fa
   );
 });
 
-// ── 2. /alpha/generate CLI fallback preserves images for CC vision models ────
+// ── 2. /v1/generate CLI fallback preserves images for CC vision models ────
 
-test("#22620: /alpha/generate preserves images and propagates model access errors", async () => {
+test("#22620: /v1/generate preserves images and propagates model access errors", async () => {
   const cases = [
     ["deepseek/deepseek-v4.1-flash", "deepseek/deepseek-v4.1-flash"],
     ["deepseek/deepseek-v4.1-flash-fast", "deepseek/deepseek-v4.1-flash-fast"],
@@ -229,7 +229,7 @@ test("#22620: /alpha/generate preserves images and propagates model access error
     if (cliStatus === 403) {
       assert.equal(await response.text(), "Model unavailable on this plan");
     }
-    assert.equal(calls.length, 2, `${model} probed /provider/v1 then fell back to /alpha/generate`);
+    assert.equal(calls.length, 2, `${model} probed /provider/v1 then fell back to /v1/generate`);
     assert.equal(calls[0].body.model, expectedWireModel, `${model} flat wire model`);
     assert.equal(getCliWireModel(calls), expectedWireModel, `${model} CLI wire model`);
     assert.deepEqual(
@@ -238,12 +238,12 @@ test("#22620: /alpha/generate preserves images and propagates model access error
         { type: "text", text: "Hello! Describe this image?" },
         { type: "image", image: SAMPLE_DATA_URI },
       ],
-      `${model} must preserve image parts on /alpha/generate fallback`
+      `${model} must preserve image parts on /v1/generate fallback`
     );
   }
 });
 
-test("#22620: /alpha/generate preserves Anthropic source image blocks for deepseek-v4.1-flash", async () => {
+test("#22620: /v1/generate preserves Anthropic source image blocks for deepseek-v4.1-flash", async () => {
   const calls = installCliFallbackFetch();
   const { response } = await (
     await getExecutor("command-code")
@@ -280,7 +280,7 @@ test("#22620: /alpha/generate preserves Anthropic source image blocks for deepse
   ]);
 });
 
-test("#22620: /alpha/generate preserves Responses API input_text + input_image parts", async () => {
+test("#22620: /v1/generate preserves Responses API input_text + input_image parts", async () => {
   const calls = installCliFallbackFetch();
   const { response } = await (
     await getExecutor("command-code")
@@ -314,7 +314,7 @@ test("#22620: /alpha/generate preserves Responses API input_text + input_image p
   ]);
 });
 
-test("#22620: /alpha/generate rejects image parts for confirmed text-only Command Code models", async () => {
+test("#22620: /v1/generate rejects image parts for confirmed text-only Command Code models", async () => {
   const textOnlyCases = [
     "deepseek/deepseek-v4-pro",
     "deepseek/deepseek-v4-flash",
@@ -345,21 +345,21 @@ test("#22620: /alpha/generate rejects image parts for confirmed text-only Comman
       },
     });
 
-    assert.equal(response.status, 400, `${model} must reject images on /alpha/generate`);
+    assert.equal(response.status, 400, `${model} must reject images on /v1/generate`);
     assert.match(
       String(((await response.json()) as { error?: { message?: string } }).error?.message),
       /does not support image input/,
-      `${model} is text-only and must reject images on /alpha/generate`
+      `${model} is text-only and must reject images on /v1/generate`
     );
     assert.equal(
-      calls.filter((c) => c.url.includes("/alpha/generate")).length,
+      calls.filter((c) => c.url.includes("/v1/generate")).length,
       0,
-      `${model} must not send a stripped prompt to /alpha/generate`
+      `${model} must not send a stripped prompt to /v1/generate`
     );
   }
 });
 
-test("#22620: /alpha/generate keeps ordinary text requests for text-only models valid", async () => {
+test("#22620: /v1/generate keeps ordinary text requests for text-only models valid", async () => {
   const calls = installCliFallbackFetch();
   const { response } = await (
     await getExecutor("command-code")
@@ -386,7 +386,7 @@ test("#22620: /alpha/generate keeps ordinary text requests for text-only models 
   assert.equal(getCliUserMessageContent(calls), "First line\nSecond line");
 });
 
-test("#22620: /alpha/generate projects system and assistant image parts as text instead of rejecting", async () => {
+test("#22620: /v1/generate projects system and assistant image parts as text instead of rejecting", async () => {
   const calls = installCliFallbackFetch();
   const { response } = await (
     await getExecutor("command-code")
@@ -423,8 +423,8 @@ test("#22620: /alpha/generate projects system and assistant image parts as text 
   });
 
   assert.equal(response.status, 200, "stray system/assistant images must not fail the request");
-  const cliCall = calls.find((c) => c.url.includes("/alpha/generate"));
-  assert.ok(cliCall, "expected fallback call to /alpha/generate");
+  const cliCall = calls.find((c) => c.url.includes("/v1/generate"));
+  assert.ok(cliCall, "expected fallback call to /v1/generate");
   const params = cliCall.body.params as {
     system: string;
     messages: Array<{ role: string; content: unknown }>;

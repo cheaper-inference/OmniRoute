@@ -35,13 +35,13 @@ function zdrValue(headers: Record<string, string>) {
   return key ? headers[key] : undefined;
 }
 
-/** Main path answers `status`; /alpha/generate answers a minimal CLI SSE stream. */
+/** Main path answers `status`; /v1/generate answers a minimal CLI SSE stream. */
 function captureFetch(mainStatus: number) {
   const calls: Captured[] = [];
   globalThis.fetch = async (url, init = {}) => {
     const target = String(url);
     calls.push({ url: target, headers: toPlainHeaders(init.headers) });
-    if (target.includes("/alpha/generate")) {
+    if (target.includes("/v1/generate")) {
       const sse =
         'data: {"type":"text-delta","text":"ok"}\n\n' +
         'data: {"type":"finish","finishReason":"stop","usage":{"inputTokens":1,"outputTokens":1,"totalTokens":2}}\n\n';
@@ -121,15 +121,15 @@ test("executor omits x-cmd-zdr when ZDR is off, missing, or a non-boolean string
   }
 });
 
-test("executor keeps x-cmd-zdr on the /alpha/generate CLI fallback", async () => {
+test("executor keeps x-cmd-zdr on the /v1/generate CLI fallback", async () => {
   const calls = await runExecutor({ zdrEnabled: true }, 403);
-  const cli = calls.find((call) => call.url.includes("/alpha/generate"));
+  const cli = calls.find((call) => call.url.includes("/v1/generate"));
   assert.ok(cli, "expected the CLI fallback to fire");
   assert.equal(zdrValue(calls[0].headers), "1");
   assert.equal(zdrValue(cli.headers), "1");
 
   const offCalls = await runExecutor({ zdrEnabled: false }, 403);
-  const offCli = offCalls.find((call) => call.url.includes("/alpha/generate"));
+  const offCli = offCalls.find((call) => call.url.includes("/v1/generate"));
   assert.ok(offCli);
   assert.equal(zdrValue(offCli.headers), undefined);
 });
@@ -152,12 +152,12 @@ test("validateCommandCodeProvider probes with x-cmd-zdr only when ZDR is enabled
   assert.equal(zdrValue(seen[0].headers), undefined);
 });
 
-test("validateCommandCodeProvider keeps x-cmd-zdr on the /alpha/generate probe fallback", async () => {
+test("validateCommandCodeProvider keeps x-cmd-zdr on the /v1/generate probe fallback", async () => {
   const seen: Captured[] = [];
   globalThis.fetch = async (url, init = {}) => {
     const target = String(url);
     seen.push({ url: target, headers: toPlainHeaders(init.headers) });
-    if (target.includes("/alpha/generate")) {
+    if (target.includes("/v1/generate")) {
       return new Response("data: {}\n\n", { status: 200 });
     }
     return new Response(JSON.stringify({ error: "forbidden" }), { status: 401 });
@@ -167,8 +167,8 @@ test("validateCommandCodeProvider keeps x-cmd-zdr on the /alpha/generate probe f
     apiKey: "cc-key",
     providerSpecificData: { zdrEnabled: true },
   });
-  const alpha = seen.find((call) => call.url.includes("/alpha/generate"));
-  assert.ok(alpha, "expected the /alpha/generate probe");
+  const alpha = seen.find((call) => call.url.includes("/v1/generate"));
+  assert.ok(alpha, "expected the /v1/generate probe");
   assert.equal(zdrValue(alpha.headers), "1");
 });
 
