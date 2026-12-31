@@ -16,6 +16,13 @@ import {
 } from "@omniroute/open-sse/handlers/imageGeneration/providers/fal.ts";
 import { handleLeonardoImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration/providers/leonardo.ts";
 import { handleLeonardoEditRequest } from "./leonardoEdit.ts";
+import {
+  dispatchKieEdit,
+  handleKieEditRequest,
+  isKieEditTarget,
+  isKieImageProvider,
+} from "./kieEdit.ts";
+import { isGeminiImageEditTarget, maskHonoringEditTargets } from "./editMask.ts";
 import { GEMINI_IMAGE_MAX_REFERENCES } from "@omniroute/open-sse/handlers/imageGeneration/providers/geminiInline.ts";
 import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
 import { editSuccessResponse } from "@/lib/images/editCost";
@@ -277,13 +284,6 @@ interface EditComboTarget extends ImageComboTarget {
 
 const GEMINI_EDIT_MASK_UNSUPPORTED_ERROR = "Antigravity image edits do not support masks";
 
-function isGeminiImageEditTarget(
-  parsed: ReturnType<typeof parseImageModel>,
-  providerConfig: ReturnType<typeof getImageProvider> | null
-): boolean {
-  return providerConfig?.format === "gemini-image" || parsed.provider === "antigravity";
-}
-
 function cleanOptionalEditOption(raw: unknown): unknown {
   if (raw === undefined || raw === null) return undefined;
   if (typeof raw !== "string") return raw;
@@ -318,6 +318,7 @@ function isSupportedBuiltinEditFormat(
   if (
     DIRECT_EDIT_FORMATS.has(providerConfig.format) ||
     isAgnesEditTarget(parsed, providerConfig) ||
+    isKieEditTarget({ parsed, providerConfig }) ||
     providerConfig.id === "lunaroute"
   ) {
     return true;
@@ -422,6 +423,12 @@ async function dispatchImageEditTarget(
     providerConfig
   );
   if (refRejection) return refRejection;
+  if (isKieImageProvider(providerConfig)) {
+    return dispatchKieEdit(target, credentials, ctx, {
+      apiKeyId: ctx.accounting.apiKeyInfo?.id ?? undefined,
+      proxyResolved: strictAgnesCombo,
+    });
+  }
   // Built-in Codex — native Responses hosted tool for reference-image edits.
   if (providerConfig?.format === "codex-responses") {
     if (parsed.model === "gpt-6.1-sol" && ctx.hasMask) {
@@ -724,23 +731,6 @@ async function resolveEditComboTargets(
   return editTargets;
 }
 
-/**
- * Only a built-in OpenAI target sends the mask upstream (dispatchBuiltinOpenAIEdit). A masked
- * Combo that has one never falls back to a target that would edit without the mask; a Combo
- * without one keeps ignoring the mask for legacy targets (e.g. OpenRouter, #21031), while
- * excluding Antigravity/Gemini edit targets that explicitly reject masks.
- */
-function maskHonoringEditTargets(targets: EditComboTarget[], hasMask: boolean): EditComboTarget[] {
-  if (!hasMask) return targets;
-  const honoring = targets.filter(({ providerConfig }) =>
-    isBuiltinOpenAIEditProvider(providerConfig)
-  );
-  if (honoring.length > 0) return honoring;
-  return targets.filter(
-    ({ parsed, providerConfig }) => !isGeminiImageEditTarget(parsed, providerConfig)
-  );
-}
-
 function prepareOpenAIComboEdit(
   orderedTargets: EditComboTarget[],
   ctx: ImageEditContext
@@ -870,7 +860,7 @@ async function executeImageEditCombo(
   const { comboName, projected, editTargets, scoped, resolveCredentials } = resolved;
   const compatibleTargets = filterAgnesCompatibleEditTargets(scoped.targets, ctx);
   if (compatibleTargets instanceof Response) return compatibleTargets;
-  const maskFilteredTargets = maskHonoringEditTargets(compatibleTargets, ctx.hasMask);
+  const maskFilteredTargets = maskHonoringEditTargets(compatibleTargets, ctx);
   const requestRejection = rejectComboEditRequest(ctx, editTargets, maskFilteredTargets);
   if (requestRejection) return requestRejection;
 
@@ -1128,6 +1118,14 @@ async function postHandler(request: Request, _context?: unknown) {
     return runDirectAgnesEdit(
       resolvedModel,
       parsed,
+      { ...input, request },
+      allowedConnections,
+      accounting
+    );
+  }
+  if (isKieImageProvider(providerConfig)) {
+    return handleKieEditRequest(
+      { parsed, providerConfig, resolvedModel },
       { ...input, request },
       allowedConnections,
       accounting
