@@ -1,0 +1,1 @@
+- **feat(providers):** surface Runcrate's prepaid USD balance in Provider Limits — the usage fetcher reads the wallet from the infrastructure host (`https://www.runcrate.ai/api/v1/billing/balance`, not the `api.runcrate.ai` inference host) and reports `creditsBalance` as a `balance` row in USD
