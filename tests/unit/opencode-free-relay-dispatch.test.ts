@@ -201,3 +201,39 @@ test("relay mode: an accepted request records the schemas the caller declared", 
     setToolSchemaMemoryGate(null);
   }
 });
+
+test("relay mode: real OpenCode 2.x User-Agent keeps caller messages and tools unchanged (#25042)", () => {
+  const prevRelayUrl = process.env.OPENCODE_FREE_TIER_RELAY_URL;
+  process.env.OPENCODE_FREE_TIER_RELAY_URL = "https://relay.example.test/v1";
+  const originalMessages = [
+    { role: "system", content: "OpenCode 2.7.0 custom AGENTS.md prompt" },
+    { role: "user", content: "hi" },
+  ];
+  const originalTools = [
+    { type: "function", function: { name: "read", parameters: { type: "object", properties: {} } } },
+  ];
+  const body = {
+    model: FREE,
+    messages: originalMessages,
+    tools: originalTools,
+  };
+  try {
+    const { body: preparedBody, attempt } = prepareFreeTierRequest(
+      body,
+      "openai",
+      "zen",
+      "opencode-zen",
+      FREE,
+      "s1",
+      undefined,
+      false,
+      "opencode/latest/2.7.0/cli"
+    );
+    assert.deepEqual((preparedBody as Record<string, unknown>).messages, originalMessages);
+    assert.deepEqual((preparedBody as Record<string, unknown>).tools, originalTools);
+    assert.equal(attempt?.injectedToolNames, undefined);
+  } finally {
+    if (prevRelayUrl === undefined) delete process.env.OPENCODE_FREE_TIER_RELAY_URL;
+    else process.env.OPENCODE_FREE_TIER_RELAY_URL = prevRelayUrl;
+  }
+});
