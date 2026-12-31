@@ -25,6 +25,7 @@ import {
 import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
 import { randomUUID } from "crypto";
 import { getProviderSearchPool } from "@omniroute/open-sse/services/providerConnectionPool.ts";
+import { isMinimaxSpentWindow } from "@omniroute/open-sse/services/quotaTextCooldowns.ts";
 import { getActiveAntigravityVerificationCooldown } from "@omniroute/open-sse/services/antigravityVerification.ts";
 import { hydrateConnectionProviderSpecificData } from "./compatibleNodeBaseUrl.ts"; // #13452
 import { extractGoogApiKeyHeader } from "./googApiKeyAuth.ts";
@@ -486,6 +487,12 @@ function getCachedQuotaResetAt(connectionId: string): string | null {
   const entry = getQuotaCache(connectionId);
   if (!entry?.quotas) return null;
   return getEarliestFutureDate(Object.values(entry.quotas).map((quota) => quota.resetAt));
+}
+/** Time until the 5-hour reset in the last MiniMax reading; null once that reset has passed. */
+function getMinimaxWindowCooldownMs(connectionId: string): number | null {
+  const resetAt = getQuotaCache(connectionId)?.quotas?.["session (5h)"]?.resetAt ?? null;
+  const resetMs = parseFutureDateMs(resetAt);
+  return resetMs ? resetMs - Date.now() : null;
 }
 function isRetryableModelLockoutReason(reason: unknown): boolean {
   return typeof reason === "string" && reason.length > 0
@@ -4119,10 +4126,14 @@ export async function markAccountUnavailable(
           : null;
       // #18296: a headroom-scoped decision carries no cached reset, so it falls back to the
       // 429's own hint (operator-capped) instead of an uncapped "upstream reset".
+      const fallbackCooldownMs = fallbackResult.cooldownMs ?? null;
       const upstreamCooldownMs = hasClaudeScopedReset
         ? claudeQuotaScope.cooldownMs
         : (resolveUpstreamResetMs(fallbackResult) ??
-          (isModelScopedClaudeQuota ? (fallbackResult.cooldownMs ?? null) : null));
+          (isModelScopedClaudeQuota ? fallbackCooldownMs : null) ??
+          (isMinimaxSpentWindow(provider, errorText)
+            ? (getMinimaxWindowCooldownMs(connectionId) ?? fallbackCooldownMs)
+            : null));
       const exactCooldownMs = options.isAvalancheRisk
         ? resolveAvalancheCooldownMs(options.avalancheCooldownMs, upstreamCooldownMs)
         : upstreamCooldownMs;
