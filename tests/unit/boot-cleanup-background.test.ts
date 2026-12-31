@@ -20,6 +20,7 @@ process.env.CALL_LOG_RETENTION_DAYS = "5";
 
 const core = await import("../../src/lib/db/core.ts");
 const compliance = await import("../../src/lib/compliance/index.ts");
+const { updateDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
 const { runRetentionPassExclusive } = await import("../../src/lib/db/cleanup/retentionPassGate.ts");
 
 type CleanupResult = Awaited<ReturnType<typeof compliance.cleanupExpiredLogs>>;
@@ -201,6 +202,7 @@ test("retention passes serialize instead of overlapping and recover from failure
 });
 
 test("scheduled post-startup pass still clears the backlog and logs progress per day", async () => {
+  updateDatabaseSettings({ retention: { usageHistory: 5 } });
   const db = core.getDbInstance();
   const days = [daysAgo(8), daysAgo(7), daysAgo(6)];
   const insert = db.prepare(
