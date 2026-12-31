@@ -4,6 +4,26 @@ import assert from "node:assert/strict";
 const { antigravityToOpenAIRequest } =
   await import("../../open-sse/translator/request/antigravity-to-openai.ts");
 
+test("Antigravity -> OpenAI keeps the kind of an inline file", () => {
+  const parts = ["application/pdf", "audio/wav", "video/mp4", "image/png"].map((mimeType) => ({
+    inlineData: { mimeType, data: "AAAA" },
+  }));
+  const { messages } = antigravityToOpenAIRequest(
+    "m",
+    { request: { contents: [{ role: "user", parts }] } },
+    false
+  );
+  assert.deepEqual(messages[0].content, [
+    {
+      type: "file",
+      file: { filename: "attachment.pdf", file_data: "data:application/pdf;base64,AAAA" },
+    },
+    { type: "input_audio", input_audio: { data: "AAAA", format: "wav" } },
+    { type: "video_url", video_url: { url: "data:video/mp4;base64,AAAA" } },
+    { type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } },
+  ]);
+});
+
 test("Antigravity -> OpenAI maps generation config, system instructions, contents and tools", () => {
   const result = antigravityToOpenAIRequest(
     "gpt-4o",

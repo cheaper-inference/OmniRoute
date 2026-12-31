@@ -518,12 +518,18 @@ async function executeSearchBody(
     // saveCallLog() calls (open-sse/handlers/search.ts) ever run — log this
     // hit's own call_logs row here, or it never gets counted (#13928).
     if (cached) {
+      const cachedFrom = [
+        { provider: alternateProviderId, credentials: alternateCredentials },
+        ...preferredAlternates,
+      ].find((candidate) => candidate.provider === searchResult.provider);
       saveCallLog({
         method: "POST",
         path: "/v1/search",
         status: 200,
         model: searchResult.provider,
         provider: searchResult.provider,
+        // The connection's Logging switch applies to a cached answer too.
+        connectionId: (cachedFrom?.credentials ?? credentials)?.connectionId || null,
         duration: Date.now() - requestStartTime,
         requestType: "search",
         cacheSource: "semantic",

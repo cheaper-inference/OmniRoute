@@ -25,6 +25,7 @@ import {
   buildCompatMap,
   getDisplayModelAlias,
   providerText,
+  resolveModelNoLogOverride,
   type CompatModelRow,
 } from "../providerPageHelpers";
 import { ModelVisibilityToolbar } from "./ModelRow";
@@ -55,6 +56,7 @@ export interface CompatibleModelsSectionProps {
   availableModels?: CompatModelRow[];
   syncedCatalogAuthoritative?: boolean;
   customModels?: CompatModelRow[];
+  modelCompatOverrides?: Array<CompatModelRow & { id: string }>;
   fallbackModels?: CompatModelRow[];
   endpointAdapters?: Record<string, "available" | "unavailable" | "unknown">;
   allowImport: boolean;
@@ -90,6 +92,38 @@ export interface CompatibleModelsSectionProps {
   onAutoHideFailedChange?: (v: boolean) => void;
 }
 
+function resolveCompatibleEndpointInfo(params: {
+  modelId: string;
+  availableModels: CompatModelRow[];
+  selected: CompatModelRow | undefined;
+  fallbackModels: CompatModelRow[];
+  onModelsChanged?: () => void;
+  endpointAdapters: Record<string, "available" | "unavailable" | "unknown">;
+}) {
+  const { modelId, availableModels, selected, fallbackModels, onModelsChanged, endpointAdapters } =
+    params;
+  const discovered = availableModels.find((row) => row.id === modelId);
+  const catalog = fallbackModels.find((row) => row.id === modelId);
+  // Endpoint list and provenance come from the SAME row: mixing
+  // a discovered list with a registry row's absent provenance
+  // rendered a declared card as "Assumed".
+  const endpointSource = selected?.supportedEndpoints?.length
+    ? selected
+    : discovered?.supportedEndpoints?.length
+      ? discovered
+      : catalog?.supportedEndpoints?.length
+        ? catalog
+        : undefined;
+  return {
+    supportedEndpoints: endpointSource?.supportedEndpoints,
+    endpointCapabilitySource: endpointSource?.endpointCapabilitySource,
+    discoveredEndpoints: discovered?.supportedEndpoints,
+    resettable: Boolean(discovered && selected?.endpointCapabilitySource === "operator"),
+    onChanged: onModelsChanged,
+    adapterStatuses: endpointAdapters,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -102,6 +136,7 @@ export default function CompatibleModelsSection({
   availableModels = [],
   syncedCatalogAuthoritative = false,
   customModels = [],
+  modelCompatOverrides,
   fallbackModels = [],
   endpointAdapters = {},
   description,
@@ -155,6 +190,10 @@ export default function CompatibleModelsSection({
     useProviderContextOverrides(providerStorageAlias, t);
   const strictFreeBadge = useStrictFreeBadge();
   const customModelMap = useMemo(() => buildCompatMap(customModels), [customModels]);
+  const compatOverrideMap = useMemo(
+    () => buildCompatMap(modelCompatOverrides),
+    [modelCompatOverrides]
+  );
 
   const providerAliases = useMemo(
     () =>
@@ -174,6 +213,7 @@ export default function CompatibleModelsSection({
       source: string;
       isFree: boolean;
       isHidden: boolean;
+      noLog?: boolean;
       supportsVision?: boolean;
     }> = [];
     const seenModelIds = new Set<string>();
@@ -203,6 +243,7 @@ export default function CompatibleModelsSection({
           { strict: strictFreeBadge }
         ),
         isHidden: isModelHidden(model.id),
+        noLog: resolveModelNoLogOverride(model.id, customModelMap, compatOverrideMap, model.noLog),
         supportsVision: model.supportsVision,
       });
       seenModelIds.add(model.id);
@@ -246,6 +287,7 @@ export default function CompatibleModelsSection({
           { strict: strictFreeBadge }
         ),
         isHidden: isModelHidden(modelId),
+        noLog: resolveModelNoLogOverride(modelId, customModelMap, compatOverrideMap),
         supportsVision: customModel?.supportsVision,
       });
       seenModelIds.add(modelId);
@@ -261,6 +303,7 @@ export default function CompatibleModelsSection({
     availableModels,
     syncedCatalogAuthoritative,
     customModelMap,
+    compatOverrideMap,
     customModels,
     fallbackModels,
     isModelHidden,
@@ -500,43 +543,36 @@ export default function CompatibleModelsSection({
           />
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             {displayModels.map(
-              ({ modelId, alias, displayName, isHidden, source, isFree, supportsVision }) => {
+              ({
+                modelId,
+                alias,
+                displayName,
+                isHidden,
+                noLog,
+                source,
+                isFree,
+                supportsVision,
+              }) => {
                 const fullModel = `${providerDisplayAlias}/${modelId}`;
                 return (
                   <PassthroughModelRow
                     key={`${providerStorageAlias}:${modelId}`}
                     modelId={modelId}
-                    endpointInfo={(() => {
-                      const discovered = availableModels.find((row) => row.id === modelId);
-                      const selected = customModelMap.get(modelId);
-                      const catalog = fallbackModels.find((row) => row.id === modelId);
-                      // Endpoint list and provenance come from the SAME row: mixing
-                      // a discovered list with a registry row's absent provenance
-                      // rendered a declared card as "Assumed".
-                      const endpointSource = selected?.supportedEndpoints?.length
-                        ? selected
-                        : discovered?.supportedEndpoints?.length
-                          ? discovered
-                          : catalog?.supportedEndpoints?.length
-                            ? catalog
-                            : undefined;
-                      return {
-                        supportedEndpoints: endpointSource?.supportedEndpoints,
-                        endpointCapabilitySource: endpointSource?.endpointCapabilitySource,
-                        discoveredEndpoints: discovered?.supportedEndpoints,
-                        resettable: Boolean(
-                          discovered && selected?.endpointCapabilitySource === "operator"
-                        ),
-                        onChanged: onModelsChanged,
-                        adapterStatuses: endpointAdapters,
-                      };
-                    })()}
+                    endpointInfo={resolveCompatibleEndpointInfo({
+                      modelId,
+                      availableModels,
+                      selected: customModelMap.get(modelId),
+                      fallbackModels,
+                      onModelsChanged,
+                      endpointAdapters,
+                    })}
                     fullModel={fullModel}
                     alias={alias}
                     displayName={displayName}
                     source={source}
                     isFree={isFree}
                     isHidden={isHidden}
+                    noLog={noLog}
                     combos={comboUsage?.[modelId]}
                     copied={copied}
                     onCopy={onCopy}
