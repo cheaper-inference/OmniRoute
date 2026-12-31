@@ -830,7 +830,11 @@ live volume. In `contrib/docker-active-standby/` create a permission-restricted
 If starting from an existing database, keep its original secrets, including the
 storage encryption key. Run `docker compose up -d --wait`. Compose starts the
 active process first and waits for its Docker health check before starting the
-standby. nginx listens only on loopback on the Docker host: HTTP and WebSocket
+standby. The standby does not auto-start after a host reboot or recover on its
+own after it exits: Docker's automatic restarts do not wait for Compose
+dependencies. Bring it back with `docker compose up -d --wait` so Compose checks
+the active again. Monitor both containers. nginx listens only on loopback on
+the Docker host: HTTP and WebSocket
 upgrades on `20128`, and the active dashboard's `/live` on `20132`. Keep these
 listeners private; if publishing them, put authenticated TLS ingress in front.
 
@@ -848,8 +852,10 @@ listeners private; if publishing them, put authenticated TLS ingress in front.
   immediate visibility of policy changes across both processes. The standby
   disables the background, token-health and credential-health schedulers gated
   by its flags; it still writes data when it serves requests. Passive refresh
-  applies only to Codex credentials, not other OAuth providers. Codex access
-  tokens may expire while the active is down.
+  applies only to Codex credentials. Serving a request on standby can still
+  refresh another provider's OAuth credentials on demand, even while the active
+  is running or recovering. Codex access tokens may expire while the active is
+  down.
 - **Hang detection:** the example does not restart a wedged process automatically.
   A connected but unresponsive active may not be marked failed until the proxy
   read timeout (10 minutes between reads); subsequent requests can then use the

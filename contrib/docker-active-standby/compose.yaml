@@ -25,6 +25,8 @@ services:
       LIVE_WS_PORT: "20132"
   omniroute-standby:
     <<: *omniroute
+    # Engine auto-start does not honor Compose's service_healthy dependency.
+    restart: "no"
     depends_on:
       omniroute-active:
         condition: service_healthy
