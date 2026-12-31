@@ -266,3 +266,25 @@ test("#15534 diagnostics emit one allowlisted warning and honor noLog", () => {
     assert.equal(warnings[0].message.includes(secret), false, `warning must not leak ${secret}`);
   }
 });
+
+test("thinking counts distinguish missing text from empty text and ignore unrelated blocks", () => {
+  const content = [
+    null,
+    { type: "text", signature: ACTIVE_SIGNATURE },
+    { type: "thinking", signature: ACTIVE_SIGNATURE },
+    { type: "thinking", signature: "", thinking: "" },
+    { type: "thinking", signature: 123 },
+    { type: "redacted_thinking", signature: ACTIVE_SIGNATURE },
+  ];
+  assert.deepEqual(
+    projectThinkingSignatureStructure({ messages: [{ role: "assistant", content }] }),
+    {
+      assistantTurns: 1,
+      signedThinking: 1,
+      unsignedThinking: 2,
+      emptyTextSignedThinking: 0,
+      redactedThinking: 1,
+      toolResultTurns: 0,
+    }
+  );
+});
