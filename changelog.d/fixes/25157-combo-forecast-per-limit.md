@@ -1,0 +1,1 @@
+- **fix(usage):** the combo health forecast now follows each quota limit by itself and shows the tightest one. It used to subtract the last reading of an account from the first whatever limit they belonged to, so a session limit read last hid a weekly limit about to run out. ([#25157](https://github.com/cheaper-inference/OmniRoute/pull/25157) — thanks @davidcelekli)
