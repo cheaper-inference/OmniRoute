@@ -62,10 +62,7 @@ import {
   buildDefaultAllowClaudeMessage,
   applyClaudeClassifierReasoningDefault,
 } from "./chatCore/claudeClassifierCompat.ts";
-import {
-  enforceFinalOutputTokenBudget,
-  requiredOutputHeadroom,
-} from "./chatCore/finalOutputBudget.ts";
+import { gateFinalOutput, requiredOutputHeadroom } from "./chatCore/finalOutputBudget.ts";
 import { withResilienceActionsContext } from "./chatCore/resilienceAttemptContext.ts";
 import { notePreviousResponseResumed } from "./chatCore/resumedResilienceNotes.ts";
 import { runStreamingResponse } from "./chatCore/streamingResponse.ts";
@@ -380,6 +377,7 @@ import {
 } from "../services/rateLimitManager.ts";
 import { isKimiCapacityObservation, isKimiCoding } from "../services/kimiConcurrency.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
+import { isChatGPTSubscriptionSharingQuota } from "../services/accountFallback/chatgptSubscriptionQuota.ts";
 import { isFreeQuotaExhausted403 } from "../services/accountFallback/creditExhaustionSignals.ts";
 import {
   isAnthropicCreditProvider,
@@ -439,7 +437,7 @@ import { applyStreamingPolicy } from "../utils/streamingPolicy.ts";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
-import { writeTerminalStatus } from "@/shared/utils/terminalStatus";
+import { writeRefusedAccountStatus, writeTerminalStatus } from "@/shared/utils/terminalStatus";
 import {
   captureCodexConnectionFence,
   captureCodexConnectionOwnerFence,
@@ -2781,9 +2779,10 @@ async function handleChatCoreInner({
   const modelOutputCap = toPositiveInteger(
     dotHooshModel?.outputTokenLimit ?? getExplicitModelOutputCap({ provider, model: effectiveModel })
   );
+  const isClaudeCodeCompatible = usesClaudeBridge(provider, targetFormat, credentials);
   // enforceOutputTokenBudget against the concrete target + the reject / adjusted-fields logs:
   // extracted to chatCore/finalOutputBudget.ts (chatCore slice 2).
-  const outputBudget = enforceFinalOutputTokenBudget({
+  const outputBudget = gateFinalOutput({
     body: body as Record<string, unknown>,
     finalEstimatedInputTokens,
     finalContextLimit: contextLimitEnforced ? finalContextLimit : null,
@@ -2794,6 +2793,7 @@ async function handleChatCoreInner({
     effectiveModel,
     sourceFormat,
     targetFormat,
+    stream: stream || isClaudeCodeCompatible || providerRequiresStreaming,
     log,
   });
   if (outputBudget.ok === false) {
@@ -2802,8 +2802,8 @@ async function handleChatCoreInner({
       HTTP_STATUS.BAD_REQUEST,
       outputBudget.message,
       null,
-      "context_length_exceeded",
-      "invalid_request_error"
+      outputBudget.code,
+      outputBudget.type
     );
   }
   body = outputBudget.body;
@@ -2832,7 +2832,6 @@ async function handleChatCoreInner({
   }
 
   const isClaudePassthrough = sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE;
-  const isClaudeCodeCompatible = usesClaudeBridge(provider, targetFormat, credentials);
   // The client chose reasoning_effort, the Claude translator may lower it: say so in a response header.
   // kimi-coding sends the effort as asked (applyKimiCodingThinking) and the Claude Code bridge maps
   // it on its own (claudeCodeCompatible.ts), so on those paths the header would report a wrong value.
@@ -2865,6 +2864,7 @@ async function handleChatCoreInner({
   // account already produced output is held to the target budget again.
   comboFirstOutput?.onAttemptStart?.();
   const streamForFirstOutput = shouldStreamUpstreamForFirstOutput({
+    maxTokens: body.max_tokens,
     stream,
     upstreamStream: stream || isClaudeCodeCompatible || providerRequiresStreaming,
     targetFormat,
@@ -3765,11 +3765,10 @@ async function handleChatCoreInner({
           return;
         if (errorType === PROVIDER_ERROR_TYPES.FORBIDDEN) {
           const probeIsolated = await shouldIsolateProbeFailures();
-          await writeTerminalStatus(
+          const switchedOff = await writeRefusedAccountStatus(
             errorConnectionId,
             {
               testStatus: "banned",
-              isActive: false,
               lastError: persistentMessage,
               lastErrorType: errorType,
               errorCode: String(statusCode),
@@ -3782,7 +3781,7 @@ async function handleChatCoreInner({
             );
           } else {
             console.warn(
-              `[provider] Node ${errorConnectionId} banned (${statusCode}) -- disabling permanently`
+              `[provider] Node ${errorConnectionId} banned (${statusCode}) -- ${switchedOff ? "disabling permanently" : "out of routing, left switched on"}`
             );
           }
         } else if (errorType === PROVIDER_ERROR_TYPES.ACCOUNT_DEACTIVATED) {
@@ -3803,11 +3802,10 @@ async function handleChatCoreInner({
             );
           } else {
             const probeIsolated2 = await shouldIsolateProbeFailures();
-            await writeTerminalStatus(
+            const switchedOff = await writeRefusedAccountStatus(
               errorConnectionId,
               {
                 testStatus: "deactivated",
-                isActive: false,
                 lastError: persistentMessage,
                 lastErrorType: errorType,
                 errorCode: String(statusCode),
@@ -3820,7 +3818,7 @@ async function handleChatCoreInner({
               );
             } else {
               console.warn(
-                `[provider] Node ${errorConnectionId} account deactivated (${statusCode}) -- disabling permanently`
+                `[provider] Node ${errorConnectionId} account deactivated (${statusCode}) -- ${switchedOff ? "disabling permanently" : "out of routing, left switched on"}`
               );
             }
           }
@@ -3854,14 +3852,15 @@ async function handleChatCoreInner({
             let quotaCooldownMs = kimiRateLimitResetAt
               ? Math.max(new Date(kimiRateLimitResetAt).getTime() - Date.now(), 0)
               : retryAfterMs || COOLDOWN_MS.rateLimit;
-            const deferAntigravityQuotaStateToCaller = shouldDeferAntigravityQuotaStateToCaller(
-              provider,
-              typeof onStreamFailure === "function"
-            );
             const isAntigravityQuotaFamily = shouldDeferAntigravityQuotaStateToCaller(
               provider,
               true
             );
+            // #23854: the caller pauses a spent ChatGPT account; a lock here would outlive that.
+            const deferAntigravityQuotaStateToCaller =
+              typeof onStreamFailure === "function" &&
+              (isAntigravityQuotaFamily ||
+                isChatGPTSubscriptionSharingQuota(provider, statusCode, message, upstreamErrorBody));
             let coreOwnedAntigravityLockout: {
               cooldownMs: number;
               failureCount: number;

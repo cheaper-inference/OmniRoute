@@ -133,9 +133,13 @@ const guardedDispatchers = new Map<string, Dispatcher>();
  * Throws under Bun: Bun's fetch (the global one and its built-in `undici` shim) ignores
  * `dispatcher`, so a caller would connect unguarded. Use {@link fetchWithConnectGuard} there.
  */
-export function getGuardedDispatcher(guard: ConnectGuardMode, hostname?: string): Dispatcher {
+export function getGuardedDispatcher(
+  guard: ConnectGuardMode,
+  hostname?: string,
+  forceHttp1 = false
+): Dispatcher {
   if (process.versions.bun) throw new Error(UNSUPPORTED_RUNTIME);
-  const http1Only = isUpstreamHttp1Only(hostname);
+  const http1Only = forceHttp1 || isUpstreamHttp1Only(hostname);
   const key = `${guard}:${http1Only}`;
   let dispatcher = guardedDispatchers.get(key);
   if (!dispatcher) {

@@ -48,7 +48,7 @@ const localAdapter: ProviderAdapter = { ...openaiAdapter, kind: "local" };
 const anthropicAdapter: ProviderAdapter = {
   kind: "anthropic",
   complete: (request, config, fetchImpl = fetch) => {
-    const { system, ...body } = request as ChatRequest & { system?: unknown };
+    const { system, ...body } = request;
     const headers: Record<string, string> = {
       "content-type": "application/json",
       "anthropic-version": "2023-06-01",
@@ -80,17 +80,19 @@ export interface ProviderConfigFile {
   providers: ProviderConfig[];
 }
 
+function isMapping(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 /** Parse self-hosted YAML without persisting or logging credentials. */
 export function parseProviderConfig(source: string): ProviderConfigFile {
   const document = yaml.load(source);
-  if (!document || typeof document !== "object" || Array.isArray(document))
-    throw new Error("Provider config must be a mapping");
-  const providers = (document as Record<string, unknown>).providers;
+  if (!isMapping(document)) throw new Error("Provider config must be a mapping");
+  const providers = document.providers;
   if (!Array.isArray(providers)) throw new Error("Provider config requires a providers list");
-  const parsed = providers.map((value, index) => {
-    if (!value || typeof value !== "object" || Array.isArray(value))
-      throw new Error(`Provider ${index} must be a mapping`);
-    const item = value as Record<string, unknown>;
+  const entries: unknown[] = providers;
+  const parsed = entries.map((item, index) => {
+    if (!isMapping(item)) throw new Error(`Provider ${index} must be a mapping`);
     const id = typeof item.id === "string" && item.id.trim();
     const kind = item.kind;
     const baseUrl = typeof item.baseUrl === "string" && item.baseUrl.trim();
@@ -125,8 +127,12 @@ export class ProviderRouter {
   constructor(config: ProviderConfigFile) {
     this.providers = new Map(config.providers.map((provider) => [provider.id, provider]));
   }
+  private firstProvider(): ProviderConfig | undefined {
+    const first = this.providers.values().next();
+    return first.done === false ? first.value : undefined;
+  }
   select(id?: string): ProviderConfig {
-    const selected = id ? this.providers.get(id) : this.providers.values().next().value;
+    const selected = id ? this.providers.get(id) : this.firstProvider();
     if (!selected) throw new Error(id ? `Unknown provider: ${id}` : "No providers configured");
     return selected;
   }

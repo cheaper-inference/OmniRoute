@@ -197,3 +197,57 @@ test("buildGeminiTools: no non-object schema reaches functionDeclarations", () =
     y: { type: "number" },
   });
 });
+
+test("mixed tool declarations keep first schemas, source precedence and encounter order", () => {
+  const toolNameMap = new Map<string, string>();
+  const tools = buildGeminiTools(
+    [
+      {
+        functionDeclarations: [
+          null,
+          { name: " " },
+          {
+            name: "first",
+            description: "original",
+            parameters: { properties: { a: { type: "string" } } },
+          },
+        ],
+        name: "ignored",
+      },
+      {
+        name: "first",
+        get input_schema() {
+          throw new Error("duplicate schema was read");
+        },
+      },
+      {
+        name: "second",
+        input_schema: { properties: { b: { type: "number" } } },
+        type: "function",
+        function: { name: "ignored" },
+      },
+      {
+        name: " ",
+        type: "function",
+        function: { name: "third", parameters: { properties: { c: { type: "boolean" } } } },
+      },
+      { type: "function", function: { name: "first", description: "duplicate" } },
+    ],
+    { toolNameMap }
+  );
+  const declarations = tools?.[0]?.functionDeclarations;
+  assert.ok(declarations);
+  assert.deepEqual(
+    declarations.map((d) => [d.name, d.description]),
+    [
+      ["first", "original"],
+      ["second", ""],
+      ["third", ""],
+    ]
+  );
+  assert.deepEqual(
+    declarations.map((d) => Object.keys((d.parameters as Rec).properties as Rec)),
+    [["a"], ["b"], ["c"]]
+  );
+  assert.deepEqual([...toolNameMap.keys()], ["first", "second", "third"]);
+});

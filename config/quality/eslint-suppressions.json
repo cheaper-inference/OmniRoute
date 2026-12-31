@@ -1045,7 +1045,7 @@
   },
   "src/lib/db/apiKeys.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 2
     }
   },
   "src/lib/db/comboForecast.ts": {
@@ -1164,11 +1164,6 @@
     }
   },
   "src/lib/memory/genericBackend.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/lib/memory/retrieval.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }

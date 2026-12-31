@@ -28,6 +28,7 @@ import { saveCallLog, saveUpstreamHttpAttempt } from "@/lib/usageDb";
 import { captureReasoningSnapshotMeta } from "@/lib/usage/callLogs";
 import { projectOutboundRequestShape } from "@/lib/usage/outboundRequestShape";
 import { saveServedResponses } from "@/lib/db/responsesServedStores";
+import { storedContinuationInput } from "../../utils/responsesContinuationInput.ts";
 import type { VideoBridgeLogRedactionEntry } from "@/lib/guardrails/videoBridge";
 import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
 import { FORMATS } from "../../translator/formats.ts";
@@ -841,8 +842,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     // Opt-in (RESPONSES_ITEM_REFERENCE_RESOLVE and RESPONSES_CONTINUATION_STORE_ENABLED): keep what
     // a later item_reference or previous_response_id needs, whatever the call-log setting says.
     // `effectiveInput` is the input as dispatched (history rebuilt).
-    const raw = clientRawRequest as { effectiveInput?: unknown; body?: { input?: unknown } } | null;
-    saveServedResponses(apiKeyInfo?.id, raw?.effectiveInput ?? raw?.body?.input, clientResponse);
+    saveServedResponses(apiKeyInfo?.id, storedContinuationInput(clientRawRequest), clientResponse);
   }
 
   // Emit the terminal request-lifecycle event to the live dashboard bus. `request.started`

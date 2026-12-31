@@ -55,6 +55,8 @@ import * as apiserpentSearch from "./search/apiserpentSearch.ts";
 import * as dataforseoSearch from "./search/dataforseoSearch.ts";
 import * as mojeekSearch from "./search/mojeekSearch.ts";
 import { DESEARCH_SEARCH_PROVIDER_ID } from "../config/desearch.ts";
+import * as olostepSearch from "./search/olostepSearch.ts";
+import { OLOSTEP_SEARCH_PROVIDER_ID } from "../config/olostep.ts";
 import * as epochalSearch from "./search/epochalSearch.ts";
 import { EPOCHAL_SEARCH_PROVIDER_ID } from "../config/epochal.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
@@ -833,6 +835,7 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   tinyfish: tinyfishSearch.buildTinyFishSearchRequest,
   "contextdev-search": contextdev.buildContextdevSearchRequest,
   [DESEARCH_SEARCH_PROVIDER_ID]: desearchSearch.buildDesearchSearchRequest,
+  [OLOSTEP_SEARCH_PROVIDER_ID]: olostepSearch.buildOlostepSearchRequest,
   [AIMLAPI_SEARCH_PROVIDER_ID]: buildAimlapiSearchRequest,
   "serpsearch-search": serpsearchSearch.buildSerpsearchSearchRequest,
   outcrawl: outcrawlSearch.buildOutcrawlSearchRequest,
@@ -1502,6 +1505,8 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
     contextdev.normalizeContextdevSearchResponse(data, makeResult, domainFilter),
   [DESEARCH_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
     desearchSearch.normalizeDesearchSearchResponse(data, makeResult, domainFilter),
+  [OLOSTEP_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
+    olostepSearch.normalizeOlostepSearchResponse(data, makeResult, domainFilter),
   [AIMLAPI_SEARCH_PROVIDER_ID]: (data) => normalizeAimlapiSearchResponse(data, makeResult),
   "serpsearch-search": withDomainFilter(serpsearchSearch.normalizeSerpsearchSearchResponse),
   outcrawl: withDomainFilter(outcrawlSearch.normalizeOutcrawlSearchResponse),

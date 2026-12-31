@@ -32,12 +32,16 @@ import { restoreClaudeToolName } from "./claudeCodeToolRemapper.ts";
 
 type JsonRecord = Record<string, unknown>;
 
-function asRecord(value: unknown): JsonRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
+function isToolList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
 }
 
-function trimmedName(record: JsonRecord | null): string {
-  return typeof record?.name === "string" ? record.name.trim() : "";
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function trimmedName(record: JsonRecord): string {
+  return typeof record.name === "string" ? record.name.trim() : "";
 }
 
 /**
@@ -45,9 +49,9 @@ function trimmedName(record: JsonRecord | null): string {
  * Anthropic `name`. Empty string for entries that declare neither.
  */
 function declaredNameOf(tool: unknown): string {
-  const item = asRecord(tool);
-  if (!item) return "";
-  return trimmedName(asRecord(item.function)) || trimmedName(item);
+  if (!isRecord(tool)) return "";
+  const fn = tool.function;
+  return (isRecord(fn) && trimmedName(fn)) || trimmedName(tool);
 }
 
 /**
@@ -56,7 +60,7 @@ function declaredNameOf(tool: unknown): string {
  * or null when no declared tool matches (server tools, undeclared names).
  */
 export function findDeclaredToolName(requestTools: unknown, name: string): string | null {
-  if (!Array.isArray(requestTools)) return null;
+  if (!isToolList(requestTools)) return null;
   const lower = name.toLowerCase();
   let caseInsensitive: string | null = null;
   for (const tool of requestTools) {

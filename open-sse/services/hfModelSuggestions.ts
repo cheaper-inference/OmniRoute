@@ -33,6 +33,8 @@ export interface HfModelSummary {
   pipeline_tag?: string;
 }
 
+export type HfModelRow = { id: string; likes?: unknown; downloads?: unknown };
+
 export type HfSuggestedModelSortBy = "downloads" | "likes";
 
 /**
@@ -43,13 +45,13 @@ export type HfSuggestedModelSortBy = "downloads" | "likes";
  *
  * No network access — safe to unit test directly with fixture arrays.
  */
-export function sortHfSuggestedModels(
-  models: readonly HfModelSummary[],
+export function sortHfSuggestedModels<T extends HfModelRow = HfModelSummary>(
+  models: readonly T[],
   sortBy: HfSuggestedModelSortBy = "downloads",
   limit = 20
-): HfModelSummary[] {
+): T[] {
   const valid = (models ?? []).filter(
-    (m): m is HfModelSummary => !!m && typeof m.id === "string" && m.id.trim().length > 0
+    (m) => !!m && typeof m.id === "string" && m.id.trim().length > 0
   );
 
   const sorted = [...valid].sort((a, b) => {

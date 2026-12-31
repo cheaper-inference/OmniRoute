@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Field } from "@omniroute/ui-kit/field";
 import Select from "@/shared/components/Select";
 import Textarea from "@/shared/components/Textarea";
-import { useProviderModels } from "../../providers/hooks/useProviderModels";
+import { useServiceModel } from "./useServiceModel";
 import { useMediaExample } from "./useMediaExample";
 import { PlaygroundCard } from "./PlaygroundCard";
 
@@ -42,13 +42,9 @@ function VideoResultRenderer(data: unknown, unsupportedText: string) {
 export function VideoExampleCard({ providerId }: Props) {
   const t = useTranslations("miniPlayground");
   const textareaId = useId();
-  const { models } = useProviderModels(providerId);
-
-  const firstModel = models[0]?.id ?? "";
-  const [model, setModel] = useState<string>("");
+  const { options, effectiveModel, setModel, message } = useServiceModel(providerId, "video");
   const [prompt, setPrompt] = useState<string>(() => t("videoSample"));
 
-  const effectiveModel = model || firstModel;
   const buildBody = () => ({ model: effectiveModel, prompt });
 
   const { running, result, error, curlSnippet, handleRun } = useMediaExample(
@@ -57,7 +53,7 @@ export function VideoExampleCard({ providerId }: Props) {
     buildBody
   );
 
-  const modelOptions = models.length > 0 ? models : [{ id: "wan-2.1-t2v-14b" }];
+  if (message) return <p className="text-sm text-text-muted">{message}</p>;
 
   return (
     <PlaygroundCard
@@ -73,9 +69,9 @@ export function VideoExampleCard({ providerId }: Props) {
       {/* Model */}
       <Select
         label={t("model")}
-        value={model || firstModel}
+        value={effectiveModel}
         onChange={(e) => setModel(e.target.value)}
-        options={modelOptions.map((m) => ({ value: m.id, label: m.id }))}
+        options={options}
       />
       {/* Prompt */}
       <Field label={t("prompt")} htmlFor={textareaId}>

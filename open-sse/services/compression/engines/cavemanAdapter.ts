@@ -9,7 +9,12 @@ import {
   DEFAULT_ULTRA_CONFIG,
   type CavemanIntensity,
 } from "../types.ts";
-import type { CompressionEngine, EngineConfigField, EngineValidationResult } from "./types.ts";
+import type {
+  CompressionEngine,
+  CompressionEngineApplyOptions,
+  EngineConfigField,
+  EngineValidationResult,
+} from "./types.ts";
 
 const CAVEMAN_INTENSITIES: CavemanIntensity[] = ["lite", "full", "ultra"];
 
@@ -355,6 +360,41 @@ export const cavemanEngine: CompressionEngine = {
   },
 };
 
+function applyMessageCompression(
+  mode: "aggressive" | "ultra",
+  body: Record<string, unknown>,
+  options?: CompressionEngineApplyOptions
+) {
+  const adapter = adaptBodyForCompression(body);
+  const messages = adapter.body.messages;
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return { body, compressed: false, stats: null };
+  }
+
+  const config = {
+    ...options?.config?.[mode],
+    ...options?.stepConfig,
+    preserveSystemPrompt: options?.config?.preserveSystemPrompt !== false,
+  };
+  const result =
+    mode === "aggressive"
+      ? compressAggressive(messages as Parameters<typeof compressAggressive>[0], config)
+      : ultraCompressHeuristic(messages as Parameters<typeof ultraCompressHeuristic>[0], config);
+  const compressedBody = { ...adapter.body, messages: result.messages };
+  return {
+    body: adapter.restore(compressedBody),
+    compressed: result.stats.savingsPercent > 0,
+    stats: createCompressionStats(
+      adapter.body,
+      compressedBody,
+      mode,
+      [mode],
+      result.stats.rulesApplied,
+      result.stats.durationMs
+    ),
+  };
+}
+
 export const aggressiveEngine: CompressionEngine = {
   id: "aggressive",
   name: "Aggressive",
@@ -373,34 +413,7 @@ export const aggressiveEngine: CompressionEngine = {
     stable: true,
   },
   apply(body, options) {
-    const adapter = adaptBodyForCompression(body);
-    const messages = (adapter.body.messages ?? []) as Array<{
-      role: string;
-      content?: string | Array<{ type: string; text?: string }>;
-      [key: string]: unknown;
-    }>;
-    if (!Array.isArray(messages) || messages.length === 0) {
-      return { body, compressed: false, stats: null };
-    }
-    const aggressiveConfig = {
-      ...(options?.config?.aggressive ?? {}),
-      ...(options?.stepConfig ?? {}),
-      preserveSystemPrompt: options?.config?.preserveSystemPrompt !== false,
-    };
-    const result = compressAggressive(messages, aggressiveConfig);
-    const compressedBody = { ...adapter.body, messages: result.messages };
-    return {
-      body: adapter.restore(compressedBody),
-      compressed: result.stats.savingsPercent > 0,
-      stats: createCompressionStats(
-        adapter.body,
-        compressedBody,
-        "aggressive",
-        ["aggressive"],
-        result.stats.rulesApplied,
-        result.stats.durationMs
-      ),
-    };
+    return applyMessageCompression("aggressive", body, options);
   },
   compress(body, config) {
     return this.apply(body, { stepConfig: config });
@@ -431,34 +444,7 @@ export const ultraEngine: CompressionEngine = {
     stable: true,
   },
   apply(body, options) {
-    const adapter = adaptBodyForCompression(body);
-    const messages = (adapter.body.messages ?? []) as Array<{
-      role: string;
-      content?: string | unknown[];
-      [key: string]: unknown;
-    }>;
-    if (!Array.isArray(messages) || messages.length === 0) {
-      return { body, compressed: false, stats: null };
-    }
-    const ultraConfig = {
-      ...(options?.config?.ultra ?? {}),
-      ...(options?.stepConfig ?? {}),
-      preserveSystemPrompt: options?.config?.preserveSystemPrompt !== false,
-    };
-    const result = ultraCompressHeuristic(messages, ultraConfig);
-    const compressedBody = { ...adapter.body, messages: result.messages };
-    return {
-      body: adapter.restore(compressedBody),
-      compressed: result.stats.savingsPercent > 0,
-      stats: createCompressionStats(
-        adapter.body,
-        compressedBody,
-        "ultra",
-        ["ultra"],
-        result.stats.rulesApplied,
-        result.stats.durationMs
-      ),
-    };
+    return applyMessageCompression("ultra", body, options);
   },
   async applyAsync(body, options) {
     // Adaptive stacks can contain stateful engines that cannot move to a worker together.

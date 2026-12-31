@@ -8,6 +8,9 @@
 import { getAccountHealth } from "./accountFallback.ts";
 import crypto from "crypto";
 
+type Account = NonNullable<Parameters<typeof getAccountHealth>[0]>;
+type Candidates<T> = readonly T[] | null | undefined;
+
 /**
  * P2C selection: pick 2 random candidates, return the healthier one.
  * Falls back to random if only 1 candidate.
@@ -16,7 +19,10 @@ import crypto from "crypto";
  * @param {string} [model] - Model name (for model-specific health check)
  * @returns {object|null} Selected account
  */
-export function selectAccountP2C(accounts, model = null) {
+export function selectAccountP2C<T extends Account>(
+  accounts: Candidates<T>,
+  model: string | null = null
+): T | null {
   if (!accounts || accounts.length === 0) return null;
   if (accounts.length === 1) return accounts[0];
 
@@ -44,11 +50,11 @@ export function selectAccountP2C(accounts, model = null) {
  * @param {string} [model] - Model name
  * @returns {{ account: object|null, state: object }}
  */
-export function selectAccount(
-  accounts,
+export function selectAccount<T extends Account>(
+  accounts: Candidates<T>,
   strategy = "fill-first",
   state: { lastIndex?: number } = {},
-  model = null
+  model: string | null = null
 ) {
   if (!accounts || accounts.length === 0) {
     return { account: null, state };

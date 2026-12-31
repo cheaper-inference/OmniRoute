@@ -49,6 +49,7 @@ import {
   markHiddenByHealthCheck,
 } from "@/lib/db/modelHealthAutoHidden";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { isSwitchedOffOrBanned } from "@/shared/utils/parkedStatus";
 import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 
 export const MODEL_HEALTH_CHECK_DEFAULT_INTERVAL_MS = 12 * 60 * 60 * 1000; // 12 hours
@@ -330,7 +331,7 @@ export async function getHealthCheckConnections(): Promise<HealthCheckConnection
   const connections = await getProviderConnections();
   const selected: HealthCheckConnection[] = [];
   for (const conn of connections) {
-    if (!conn.isActive && conn.isActive !== undefined) continue;
+    if (isSwitchedOffOrBanned(conn)) continue;
     if (typeof conn.id !== "string" || typeof conn.provider !== "string") continue;
     const psd =
       conn.providerSpecificData && typeof conn.providerSpecificData === "object"

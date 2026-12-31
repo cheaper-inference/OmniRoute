@@ -37,7 +37,16 @@ const requestsTo = (url: string, method = "GET") =>
 const TOKENS = "/api/relay/tokens";
 const TOKEN = `${TOKENS}/token-1`;
 const tokens = [
-  { id: "token-1", name: "partner-app", tokenPrefix: "relay_abc", enabled: true, createdAt: 1 },
+  {
+    id: "token-1",
+    name: "partner-app",
+    tokenPrefix: "relay_abc",
+    description: "",
+    maxRequestsPerMinute: 60,
+    maxRequestsPerDay: 10000,
+    enabled: true,
+    createdAt: 1,
+  },
 ];
 
 async function deleteToken(): Promise<void> {

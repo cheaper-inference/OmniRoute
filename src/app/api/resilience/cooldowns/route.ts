@@ -39,7 +39,7 @@ export async function GET(request: Request) {
   try {
     const connections = await listConnectionCooldowns(parsedProvider?.data);
     return NextResponse.json({ connections, generatedAt: new Date().toISOString() });
-  } catch (err) {
+  } catch (err: unknown) {
     console.error("[API] GET /api/resilience/cooldowns error:", err);
     return NextResponse.json(buildErrorBody(500, sanitizeErrorMessage(err)), { status: 500 });
   }
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
   try {
     const result = await clearConnectionCooldowns(validation.data);
     return NextResponse.json({ ok: true, ...result });
-  } catch (err) {
+  } catch (err: unknown) {
     console.error("[API] POST /api/resilience/cooldowns error:", err);
     return NextResponse.json(buildErrorBody(500, sanitizeErrorMessage(err)), { status: 500 });
   }

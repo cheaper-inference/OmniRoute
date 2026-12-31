@@ -1,0 +1,1 @@
+- **Proxies:** a proxy that an API key uses now counts as used and is not deleted without `force`. Before, the delete succeeded and the key continued without that proxy. ([#25130](https://github.com/cheaper-inference/OmniRoute/pull/25130)) — thanks @serenity-X

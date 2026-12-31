@@ -55,7 +55,7 @@ export async function narrowToStoreEnabledConnections(
 }
 
 type RejectionContext = {
-  request: { url: string };
+  request: { url: string; headers?: Headers };
   model: string;
   body: unknown;
   apiKeyInfo:
@@ -68,7 +68,7 @@ type RejectionContext = {
 /** The 400 answer for a previous_response_id that no store and no connection can serve. */
 export function previousResponseGone(ctx: RejectionContext): Response {
   return previousResponseNotFoundRejection({
-    path: new URL(ctx.request.url).pathname,
+    request: ctx.request,
     model: ctx.model,
     requestBody: ctx.body ?? null,
     apiKeyId: ctx.apiKeyInfo?.id ?? null,

@@ -1,4 +1,5 @@
 export {
+  getCustomModelInputLimit,
   getExplicitModelOutputCap,
   getInputModalities,
   getModelContextLimit,

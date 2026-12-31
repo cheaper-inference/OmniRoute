@@ -29,14 +29,18 @@ type ProbeFetch = (
 const MAX_ERROR_LENGTH = 240;
 const MAX_STORED_RESULTS = 200;
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
 function nonEmptyString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
 /** The probe body for a combo step, or null when the step is not a single model. */
 export function resolveComboStepTestTarget(entry: unknown): ComboStepTestTarget | null {
-  if (typeof entry !== "string" && (typeof entry !== "object" || entry === null)) return null;
-  const step = typeof entry === "string" ? { model: entry } : (entry as Record<string, unknown>);
+  if (typeof entry !== "string" && !isObject(entry)) return null;
+  const step: Record<string, unknown> = typeof entry === "string" ? { model: entry } : entry;
   if (step.kind === "combo-ref" || step.kind === "provider-wildcard") return null;
 
   const parsed = parseQualifiedModel(step.model);
@@ -55,10 +59,7 @@ export function getComboStepTestKey(target: ComboStepTestTarget): string {
 
 /** Maps the probe reply to a result whose error is always a short string. */
 export function mapComboStepTestResponse(httpStatus: number, body: unknown): ComboStepTestResult {
-  const record =
-    typeof body === "object" && body !== null && !Array.isArray(body)
-      ? (body as Record<string, unknown>)
-      : {};
+  const record = isObject(body) && !Array.isArray(body) ? body : {};
   const latencyMs =
     typeof record.latencyMs === "number" && Number.isFinite(record.latencyMs)
       ? record.latencyMs
@@ -81,8 +82,8 @@ function setSnapshot(key: string, snapshot: ComboStepTestSnapshot) {
   snapshots.delete(key);
   snapshots.set(key, snapshot);
   if (snapshots.size > MAX_STORED_RESULTS) {
-    const oldest = snapshots.keys().next().value;
-    if (oldest !== undefined) snapshots.delete(oldest);
+    const oldest = snapshots.keys().next();
+    if (oldest.done === false) snapshots.delete(oldest.value);
   }
   for (const listener of listeners) listener();
 }

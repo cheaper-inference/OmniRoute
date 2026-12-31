@@ -34,10 +34,14 @@ function isRecord(value: unknown): value is JsonRecord {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function isPlainTextContent(content: unknown): boolean {
   if (typeof content === "string") return true;
   return (
-    Array.isArray(content) &&
+    isUnknownArray(content) &&
     content.every((part) => isRecord(part) && part.type === "text" && typeof part.text === "string")
   );
 }
@@ -55,7 +59,7 @@ function isPlainTextMessage(message: unknown): boolean {
 function hasNoToolSurface(body: JsonRecord): boolean {
   for (const key of ["tools", "functions"] as const) {
     const value = body[key];
-    if (Array.isArray(value) ? value.length > 0 : value != null) return false;
+    if (isUnknownArray(value) ? value.length > 0 : value != null) return false;
   }
   return ["tool_choice", "function_call"].every((key) => body[key] == null || body[key] === "none");
 }
@@ -63,12 +67,12 @@ function hasNoToolSurface(body: JsonRecord): boolean {
 function isSingleChoiceTextRequest(body: JsonRecord): boolean {
   if (body.input !== undefined || body.previous_response_id !== undefined) return false;
   if (body.n !== undefined && body.n !== 1) return false;
-  return body.audio == null && !(Array.isArray(body.modalities) && body.modalities.length > 1);
+  return body.audio == null && !(isUnknownArray(body.modalities) && body.modalities.length > 1);
 }
 
 /** A single-choice Chat Completions request whose history is plain text and that cannot call tools. */
 export function isPlainChatCompletionsText(body: JsonRecord): boolean {
-  if (!Array.isArray(body.messages) || body.messages.length === 0) return false;
+  if (!isUnknownArray(body.messages) || body.messages.length === 0) return false;
   if (!isSingleChoiceTextRequest(body) || !hasNoToolSurface(body)) return false;
   return body.messages.every(isPlainTextMessage);
 }
@@ -100,7 +104,7 @@ export function listedCheckpointProviders(
 ): Set<string> | null {
   const own = combo.config;
   if (!isRecord(own) || own[optIn] !== true) return null;
-  const listed = Array.isArray(own.reasoningCheckpointProviders)
+  const listed: unknown[] = isUnknownArray(own.reasoningCheckpointProviders)
     ? own.reasoningCheckpointProviders
     : [];
   return new Set(

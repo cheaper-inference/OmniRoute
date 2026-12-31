@@ -427,12 +427,15 @@ function mergeRanges(ranges: RedactRange[]): RedactRange[] {
   return merged;
 }
 
+/** Reads the text once, from left to right: `mergeRanges` gives the ranges from right to left. */
 function applyRedactionRanges(text: string, ranges: RedactRange[]): string {
-  let sanitized = text;
-  for (const range of mergeRanges(ranges)) {
-    sanitized = sanitized.slice(0, range.start) + range.replacement + sanitized.slice(range.end);
+  let sanitized = "";
+  let copied = 0;
+  for (const range of mergeRanges(ranges).reverse()) {
+    sanitized += text.slice(copied, range.start) + range.replacement;
+    copied = range.end;
   }
-  return sanitized;
+  return sanitized + text.slice(copied);
 }
 
 function finalizeSanitizedResult(

@@ -103,7 +103,7 @@ test("chatgpt-web-codex prerequisite explains local host browser, hosted servers
 test("chatgpt-web-codex hint uses the provider-specific override instead of generic copy", () => {
   const t = makeTranslator({
     chatgptWebCodexCookieHint:
-      "Paste the full Cookie header from a signed-in chatgpt.com session (omit the Cookie: prefix). It must include the __Secure-next-auth.session-token cookie (and every numbered chunk if split), plus cf_clearance when present. Copy only chatgpt.com cookies. Browser verification runs on the OmniRoute host: remote dashboard validation requires a private CHATGPT_WEB_CODEX_CDP_URL endpoint, while validation with the host's own Chrome/Chromium must be started from the local dashboard on that host.",
+      "Paste the full Cookie header from a signed-in chatgpt.com session (omit the Cookie: prefix). It must include the `__Secure-next-auth.session-token` cookie (and every numbered chunk if split), plus cf_clearance when present. Copy only chatgpt.com cookies. Browser verification runs on the OmniRoute host: remote dashboard validation requires a private CHATGPT_WEB_CODEX_CDP_URL endpoint, while validation with the host's own Chrome/Chromium must be started from the local dashboard on that host.",
     webCookieCredentialHint:
       "Required cookie: {credential}. Paste the Cookie header value from your own signed-in {provider} web session. Do not include the Cookie: prefix.",
   });

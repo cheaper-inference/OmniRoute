@@ -133,3 +133,45 @@ test("writeMediaFile never returns an id whose file its own size cap just evicte
   assert.ok(id, "media should be stored");
   assert.ok(resolveMediaPath(id!), "the id that writeMediaFile returned must resolve to a file");
 });
+
+test("age pruning retains the cutoff itself and removes older media and stale temporary files", async (t) => {
+  const { getCallLogRetentionDays } = await import("../../src/lib/logEnv.ts");
+  const now = Date.UTC(2026, 11, 1);
+  t.mock.method(Date, "now", () => now);
+  const hours = getCallLogRetentionDays() * 24;
+  const boundary = plant("a", 10, hours);
+  const expired = plant("b", 10, hours + 1);
+  const dir = MEDIA_DIR as string;
+  const stale = new Date(now - (hours + 1) * HOUR_MS);
+  for (const name of ["upload.tmp", "notes.txt"]) {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, "sample");
+    fs.utimesSync(file, stale, stale);
+  }
+  assert.equal(pruneExpiredMedia(now, 100), 2);
+  assert.equal(resolveMediaPath(expired), null);
+  assert.ok(resolveMediaPath(boundary));
+  assert.equal(fs.existsSync(path.join(dir, "upload.tmp")), false);
+  assert.equal(fs.readFileSync(path.join(dir, "notes.txt"), "utf8"), "sample");
+  assert.equal(pruneExpiredMedia(now + 1, 100), 1);
+  assert.equal(resolveMediaPath(boundary), null);
+});
+
+test("in-flight temporary files and directories do not consume the media byte budget", () => {
+  const first = plant("a", 5, 2);
+  const second = plant("b", 5, 1);
+  const dir = MEDIA_DIR as string;
+  const upload = path.join(dir, "pending.tmp");
+  fs.writeFileSync(upload, "in progress");
+  fs.mkdirSync(path.join(dir, "archive.tmp"));
+  assert.equal(pruneExpiredMedia(Date.now(), 10), 0);
+  assert.ok(resolveMediaPath(first));
+  assert.ok(resolveMediaPath(second));
+  assert.equal(fs.readFileSync(upload, "utf8"), "in progress");
+});
+
+test("pruning a missing media directory is a no-op", () => {
+  fs.rmdirSync(MEDIA_DIR as string);
+  assert.equal(pruneExpiredMedia(Date.now(), 10), 0);
+  assert.equal(fs.existsSync(MEDIA_DIR as string), false);
+});
