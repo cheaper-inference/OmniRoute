@@ -128,3 +128,28 @@ test("a transient read failure does not turn a known budget into no budget", (t)
     conn.exec("ALTER TABLE unavailable_budgets RENAME TO domain_budgets");
   }
 });
+
+test("a budget imported with zero timestamps can persist its schedule and warning", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const { runJsonMigration } = await import("../../src/lib/db/jsonMigration.ts");
+  const key = "legacy-zero-timestamps";
+  runJsonMigration(getDbInstance(), {
+    domainBudgets: [
+      {
+        api_key_id: key,
+        daily_limit_usd: 10,
+        budget_reset_at: 0,
+        last_budget_reset_at: 0,
+        warning_emitted_at: 0,
+        warning_period_start: 0,
+      },
+    ],
+  });
+  const verdict = costs.checkBudget(key, 9);
+  assert.equal(verdict.warningReached, true);
+  const saved = db.loadBudget(key);
+  assert.deepEqual(
+    [saved?.lastBudgetResetAt, saved?.budgetResetAt, saved?.warningPeriodStart],
+    [verdict.periodStartAt, verdict.budgetResetAt, verdict.periodStartAt]
+  );
+});

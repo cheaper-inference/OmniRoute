@@ -243,6 +243,7 @@ export function updateBudgetRuntime(
   after: BudgetRuntime
 ): boolean {
   ensureBudgetSchema();
+  // JSON imports can preserve zero timestamps, which the loaders expose as null.
   const result = getDbInstance()
     .prepare(
       `UPDATE domain_budgets
@@ -251,8 +252,8 @@ export function updateBudgetRuntime(
          AND daily_limit_usd = ? AND COALESCE(weekly_limit_usd, 0) = ?
          AND COALESCE(monthly_limit_usd, 0) = ? AND COALESCE(warning_threshold, 0.8) = ?
          AND COALESCE(reset_interval, 'daily') = ? AND COALESCE(reset_time, '00:00') = ?
-         AND budget_reset_at IS ? AND last_budget_reset_at IS ?
-         AND warning_emitted_at IS ? AND warning_period_start IS ?`
+         AND NULLIF(budget_reset_at, 0) IS ? AND NULLIF(last_budget_reset_at, 0) IS ?
+         AND NULLIF(warning_emitted_at, 0) IS ? AND NULLIF(warning_period_start, 0) IS ?`
     )
     .run(
       after.budgetResetAt,
