@@ -172,6 +172,51 @@ test("a peer that connects after the safety copy still prevents the swap", async
   }
 });
 
+test("a refused replacement does not close the audit handle before a queued insert", async () => {
+  const { assertDbFileReplaceable } = await import("../../src/lib/db/restoreFileGuard.ts");
+  const { logToolCall } = await import("../../open-sse/mcp-server/audit.ts");
+  const main = core.getDbInstance();
+  const peer = spawnPeer();
+  let descriptor: PropertyDescriptor | undefined;
+  try {
+    await peerReady(peer);
+    await getAuditStats();
+    const property = "__omnirouteMcpAuditDb";
+    descriptor = Object.getOwnPropertyDescriptor(globalThis, property);
+    let handle = globalThis.__omnirouteMcpAuditDb;
+    assert.ok(handle);
+    let probe: Promise<void> | undefined;
+    Object.defineProperty(globalThis, property, {
+      configurable: true,
+      get() {
+        // Let the real guard run before the logger resumes from getDb().
+        probe ??= Promise.resolve().then(() => {
+          assert.throws(() => assertDbFileReplaceable(liveFile, main), {
+            name: "DbFileInUseError",
+          });
+        });
+        return handle;
+      },
+      set(value: typeof handle) {
+        handle = value;
+      },
+    });
+    await logToolCall("restore-audit-overlap", {}, {}, 1, true);
+    assert.ok(probe, "the guard must contend while an audit insert is pending");
+    await probe;
+    const row = main
+      .prepare<{ count: number }>(
+        "SELECT count(*) AS count FROM mcp_tool_audit WHERE tool_name = ?"
+      )
+      .get("restore-audit-overlap");
+    assert.equal(row?.count, 1);
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, "__omnirouteMcpAuditDb", descriptor);
+    peer.child.stdin.end();
+    await peer.exited;
+  }
+});
+
 test("a failed rename after the last check leaves the old file in WAL mode", async (t) => {
   put(before);
   const rename = fs.renameSync;
