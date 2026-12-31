@@ -106,8 +106,11 @@ export function inspectAttachmentPart(obj: Record<string, unknown>): Attachment 
   return { kind: fileKind(obj, file, source, ref), ref, shape: "file_part" };
 }
 
+/** A data URI names a `type/subtype`; "Data: 31/12/2026" and "data: [DONE]" are ordinary text. */
+const DATA_URI_MIME = /^data:([a-z]+\/(?:\*|[a-z0-9][\w.+!#$&^-]*))(?:[;,]|$)/i;
+
 /** Classify the MIME prefix of a data URI without decoding its content. */
 export function dataUriKind(value: string): MediaKind | null {
-  const mime = /^data:([^;,]+)/i.exec(value)?.[1];
+  const mime = DATA_URI_MIME.exec(value)?.[1];
   return mime ? mimeKind(mime) : null;
 }
