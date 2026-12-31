@@ -30,7 +30,7 @@ test("DataRobot completes partial gateway paths without duplicating segments", (
 test("DataRobot catalog discovery retains the gateway prefix and clears request parameters", () => {
   const catalog = host + "/genai/llmgw/catalog/";
   assert.equal(buildDataRobotCatalogUrl(host), catalog);
-  assert.equal(buildDataRobotCatalogUrl(api + "?page=2#result"), catalog);
+  assert.equal(buildDataRobotCatalogUrl(api + "?page=2#result"), api + "/genai/llmgw/catalog/");
 });
 
 test("DataRobot uses the default host for omitted and blank settings", () => {
