@@ -668,7 +668,7 @@ openclaude --provider openai
       },
     ],
     guideSteps: [
-      { step: 1, title: "Install", desc: "npm install -g @atomgit.com/atomcode" },
+      { step: 1, title: "Install", desc: "Run `npm install -g @atomgit.com/atomcode`" },
       { step: 2, title: "Base URL", value: "{{baseUrl}}", copyable: true },
       { step: 3, title: "API Key", type: "apiKeySelector" },
       { step: 4, title: "Select Model", type: "modelSelector" },
