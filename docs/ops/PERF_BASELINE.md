@@ -115,8 +115,178 @@ The baseline that counts for the LTS cut must come from an idle, dedicated host 
 5. Publish both files with the host name and the date. Future comparisons use the same box
    and the same `--runs`.
 
+## Local ordinary chat-entry benchmark (`bench:chat-local`)
+
+`bench:chat-local` measures ordinary **non-streaming**, small tool-conversation requests
+through production code with a loopback HTTP upstream stand-in, entirely offline.
+Run it from a source checkout with dependencies installed (`npm ci`):
+
+```bash
+npm run bench:chat-local
+npm run bench:chat-local -- --layers handler,http-route --runs 5 --warmup 1 --out /tmp/chat-bench.json
+```
+
+Options: `--layers` (`handler`, `http-route`, or `handler,http-route`; default both),
+`--runs` (1..100 per scenario, default 5), `--warmup` (0..20 untimed warmup rounds, default 1),
+`--out` (optional JSON file path, written with mode 0600; the report is also printed to
+stdout as JSON). Exit code is `0` only when all semantic self-checks pass and
+`cleanup.ok` is `true`; `1` on a failed self-check, an initialization or runtime error
+(`fatalError` is recorded and the report is still written before cleanup), or a failed
+cleanup check; `2` on invalid arguments. Timing values are never a pass/fail threshold.
+
+How this differs from the other entries:
+
+- `bench:heap-body` (`scripts/perf/request-body-heap.ts`) is the historical #7847 memory
+  harness. It is kept unchanged for historical comparison: its synthetic per-site
+  simulations model the pre-#7847 code shapes on the large incident payload, so its
+  per-site numbers are not measurements of today's chat entry points.
+- `perf:lts-baseline` (`scripts/perf/lts-baseline.mjs`) is the release cut harness: it runs
+  the existing benches plus streaming TTFB against a booted server (or `--url`).
+- `bench:chat-local` is the small, normal-scale non-streaming entry benchmark: single
+  model (4 and 20 tools) and a two-model `priority` combo, each with logging `off` and
+  `on`. Fixtures come from `scripts/perf/agentPayloadCorpus.ts` (`buildAgentPayload` with
+  small arguments and `stream: false`); fixture SHA-256 and byte sizes are recorded in
+  `fixtureMeta`.
+
+Entry layers and scope boundary:
+
+- `handler`: direct `handleChat` call from `src/sse/handlers/chat.ts`.
+- `http-route`: real client `fetch` over loopback TCP to a local HTTP server that calls
+  the exported `POST` of `src/app/api/v1/chat/completions/route.ts`.
+- **`http-route` is NOT the full production service stack.** It does not boot
+  `next build` / `next start` serving, `src/proxy.ts` middleware, TLS, or a reverse proxy.
+  For full server-stack numbers use `perf:lts-baseline` on an idle dedicated host.
+
+What is hermetic, cleanup coverage, and local measurement settings:
+
+- `DATA_DIR` is a fresh outer temp directory (the pipeline harness also creates its own
+  inner `DATA_DIR`). Setup and measurement run inside a `try` block and cleanup runs
+  afterwards regardless of where setup or measurement failed, even when the failure
+  happens before any listening port is bound.
+- `executeCleanup` runs independent steps, each with its own error handling so one
+  failure never skips the others: close the loopback bridge server, close the upstream
+  server, call harness `cleanup()`, remove the outer and inner temp directories, stop
+  the GC observer, restore `globalThis.fetch` and restore every environment variable
+  the script touched. The five booleans in `cleanup` are `outerDataDirRemoved`,
+  `innerDataDirRemoved`, `envRestored`, `fetchRestored` and `ok` (`ok` requires all four
+  state booleans to be `true`).
+- The upstream is a local HTTP server on loopback that always returns the same small
+  non-streaming JSON completion. A loopback-only wrapper around `globalThis.fetch` throws
+  on and records any non-loopback URL; `nonLoopbackAttempts` must be `0`.
+- Background services are disabled with `OMNIROUTE_DISABLE_BACKGROUND_SERVICES=true`,
+  `MODELS_DEV_SYNC_ENABLED=false`, `OMNIROUTE_NO_UPDATE_NOTIFIER=1`. The CLI client
+  version override variables (`CLAUDE_CODE_CLIENT_VERSION`, `CODEX_CLIENT_VERSION`,
+  `GITHUB_COPILOT_CLI_VERSION`) are set to the repository's pinned default versions so
+  provider header modules never start background npm/GitHub version lookups.
+- Request-queue pacing delay is disabled locally via rate-limit settings
+  (`minTimeBetweenRequestsMs` = 0, `requestsPerMinute` = 0) so default inter-request
+  pacing is not mixed into handler latency.
+
+Timing schedule and request counts:
+
+- Concurrency is strictly 1. Timed rounds are round-robin interleaved across all
+  scenarios (and warmup rounds are interleaved too). The npm script passes `--expose-gc`,
+  and the script never calls `global.gc`.
+- Scenario count is `6 * selectedLayers` (12 with default layers). For default `--runs 5`
+  and `--warmup 1`: timed samples total `12 * 5 = 60`, untimed warmup requests total
+  `12 * 1 = 12`, and pre-check requests total `1` positive control plus `12` log-switch
+  requests (`off` and `on` for each of the 6 `(layer, fixture)` pairs) = `13`, for 85
+  requests in total. With `--layers handler` only there are 6 scenarios.
+
+Semantic self-checks (any failure makes `ok` false and exits `1`):
+
+- **Positive control** (`positiveControlOk`): one fixed request returns status 200,
+  produces an upstream window of 1 recorded call (reported as `upstreamCalls` 1 with a
+  64-hex `upstreamSha256`), and returns
+  completion JSON. Its record is `selfCheck.positiveControl` with fields `status`,
+  `upstreamCalls`, `upstreamSha256`, `completionContent`, `bodyPreview` and `ok`.
+- **Completion JSON**: the body must parse as a JSON object with a non-empty `choices`
+  array where `choices[0].message.content` is a string containing `"ok"` and
+  `choices[0].finish_reason` is a non-empty string. HTTP 2xx status alone never passes.
+  On the real entry, an upstream HTTP 200 payload without usable choices is normalized
+  into a gateway error (observed HTTP 502 with code `upstream_empty_response`), and a
+  failing combo target can fail over to the next target so several upstream calls occur.
+  Non-2xx status, invalid or missing content, or an upstream window count other than 1
+  all set sample `ok` to `false`.
+- **Log switch evidence** (`logSwitchOk`): for each `(layer, fixture)` pair the script
+  reads maximum `rowid` from `call_logs` before `off`, between `off` and `on` (after
+  draining pending log saves) and after `on`. `log: off` must insert exactly one row
+  (`totalRows` = 1) with `has_pipeline_details` = 0 and `log: on` must insert exactly
+  one row (`totalRows` = 1) with `has_pipeline_details` = 1. Both requests must also
+  pass completion validation (`responseOk` is `true`). `log: off` still writes a basic
+  `call_logs` row; `has_pipeline_details` is the column that changes on this switch.
+- **Outbound body equivalence** (`outboundByteEquivalent`): each request records indices
+  `upStart` and `upEnd` in the upstream stand-in call list around its call, and hashes
+  come from slicing that real list with `slice(upStart, upEnd)`. Each `outboundPairs`
+  entry reports offCount, onCount, offHashes, onHashes, offSingleCallOk, onSingleCallOk,
+  hashesEqual and ok (field names listed bare so `on...` names are not mistaken for
+  hooks). The check requires offCount and onCount both equal to 1 (so two empty slices
+  never pass), hashesEqual true over non-empty
+  64-hex arrays, and both requests' completion outcomes passing.
+- **Warmup** (`warmupOk`): every expected warmup request must have `ok` true. The
+  `selfCheck.warmup` object reports `expected`, `total`, `okCount`, `failedCount`,
+  `matches` and `failures`.
+- **No masking of failed samples** (`allSamplesSucceeded` and per-scenario `ok`): every
+  timed sample must satisfy `ok` true and each scenario's `okCount` must equal
+  `expectedSamples` with `failedCount` 0. Percentiles in `summary.wallMs` and
+  `summary.cpuTotalMs` are computed over successful samples only, so failed samples are
+  kept in `samples` and every failed sample is listed in `summary.failures` with `round`,
+  `status`, `upstreamCalls`, `error` and `responsePreview` (never truncated to 5).
+
+Raw JSON format (`schemaVersion` is 2):
+
+- Top level: `schemaVersion`, `kind`, `startedAt`, `finishedAt`, `nodeVersion`, `host`
+  (`cpuCount`, `platform`, `arch`, `loadavg1AtStart`, `hostnameRecorded` false - no
+  hostname, username or filesystem path is recorded), `options`, `boundary`,
+  `fixtureMeta`, `fatalError`, `selfCheck`, `scenarios`, `cleanup`, `limitations`, `ok`.
+- `scenarios[]`: `key`, `layer`, `fixture`, `log`, `expectedSamples`, `ok`, `summary`,
+  `samples`. `summary` has `total`, `okCount`, `failedCount`, `allOk`, `statusCounts`
+  (`"exception"` when the fetch threw), `wallMs` and `cpuTotalMs` (`n`, `min`, `p50`,
+  `p95`, `max` over successful samples, `null` when no sample succeeded), `gcCallsTotal`,
+  `gcDurationMsTotal` and `failures`. Each `samples[]` entry has `round`, `ok`, `status`,
+  `upstreamCalls`, `upstreamSha256`, `completionContent`, `wallMs`, `cpuUserMs`,
+  `cpuSystemMs`, `gcCount`, `gcDurationMs`, `heapBeforeBytes`, `heapAfterBytes`,
+  `netHeapBytes`, `peakSampledHeapBytes`, `peakSampledRssBytes`, and `error` /
+  `responsePreview` when `ok` is false.
+
+Measurement limitations (also in `limitations`):
+
+- `wallMs` is client wall time per request. With small `--runs` (such as 5) `p95` equals
+  `max` under nearest-rank percentiles; compare `p50` across repeated runs on an idle
+  host and confirm `okCount` first.
+- `cpuUserMs` and `cpuSystemMs` come from `process.cpuUsage()` deltas for this Node
+  process only and exclude other processes on the machine.
+- `gcCount` and `gcDurationMs` come from a `PerformanceObserver` (`gc`) channel. Each
+  window synchronously drains buffered records with `observer.takeRecords()` before
+  closing the window (and once more when stopping the observer during cleanup) so
+  records queued before `t1` are not dropped by callback delivery timing. Entries are
+  matched by `startTime` in `[t0, t1]`: a GC triggered by request N whose collection
+  starts after `t1` is counted in whichever window contains its `startTime`.
+- Memory fields use `process.memoryUsage()`, not OS `ru_maxrss` / OS `maxrss`.
+  `heapBeforeBytes` and `heapAfterBytes` are `heapUsed` snapshots before and after the
+  awaited request (`netHeapBytes` is their difference, not retained heap).
+  `peakSampledHeapBytes` and `peakSampledRssBytes` take the maximum of pre/post samples
+  plus 2 ms interval timer samples; they are sampled peaks, not OS high-water marks,
+  and can miss spikes between timer ticks. Process RSS is whole-process (shared
+  libraries, stacks, native buffers included) and is never summed across requests.
+  Exact per-request allocation bytes are not measured (`limitations.allocationBytes`).
+- Streaming TTFT, multi-MB payloads, full `next start` stack and concurrent load are
+  outside this benchmark's scope.
+
+Tests for this benchmark (two separate commands with different test counts):
+
+```bash
+# Benchmark test file alone: 16 tests (16 pass expected).
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-concurrency=1 --test-reporter=tap tests/unit/local-chat-entry-bench.test.ts
+
+# Benchmark file plus 7 related suites (105 tests on base 2587fbeb; 0 fail expected).
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-concurrency=1 --test-reporter=tap \
+tests/unit/local-chat-entry-bench.test.ts  tests/unit/lts-baseline.test.ts  tests/unit/lts-baseline-stream-ttft.test.ts  tests/unit/heap-benchmark-corpus.test.ts  tests/unit/chat-build-client-raw-request.test.ts  tests/unit/request-logger-bounded-clone.test.ts  tests/unit/stream-request-body-size-mark-7045.test.ts  tests/unit/schema-coercion.test.ts
+```
+
 ## Related
 
+- `scripts/perf/local-chat-entry-bench.ts`: `bench:chat-local` (see above).
 - [`QUALITY_GATES.md`](../architecture/QUALITY_GATES.md): the `nightly-resilience`
   workflow runs the heap-growth gate on a schedule.
 - `bin/cold-start-bench.sh`: a budget check (listen ≤ 800 ms, warm TTFB ≤ 200 ms) for a single
