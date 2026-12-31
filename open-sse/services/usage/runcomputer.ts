@@ -22,7 +22,7 @@
 
 import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { toRecord } from "./scalars.ts";
-import { createQuotaFromUsage, type UsageQuota } from "./quota.ts";
+import { type UsageQuota } from "./quota.ts";
 
 const CREDITS_URL = "https://api.runcomputer.id/v1/credits";
 const FETCH_TIMEOUT_MS = 10_000;
@@ -39,10 +39,16 @@ const DISPLAY_NAME = "Wallet balance (IDR)";
 
 type JsonRecord = Record<string, unknown>;
 
-/** A 403 is the Cloudflare edge, not the API, when the challenge header or error 1010 shows up. */
+/**
+ * A 403 is the Cloudflare edge, not the API, when the challenge header is present
+ * or the body carries an explicit 1010 error-code context. A bare /1010/ match is
+ * not enough — an incidental 1010 inside a request id would flip the diagnosis.
+ */
 function isCloudflareBlock(response: Response, body: string): boolean {
   if (response.headers.get("cf-mitigated")) return true;
-  return /1010/.test(body) || /cloudflare/i.test(body);
+  const errorCode1010 = /(?:error\s*code|error|code)\s*[:=]?\s*["']?1010(?![0-9])/i.test(body);
+  if (errorCode1010) return true;
+  return /cloudflare/i.test(body) && /(?:attention required|cf-error|challenge)/i.test(body);
 }
 
 function parseBody(text: string): JsonRecord | null {
@@ -72,8 +78,19 @@ function shapeUsage(payload: JsonRecord | null) {
   const data = toRecord(payload?.data);
   if (!payload || !hasWalletFields(data)) return { message: MISSING_MESSAGE };
 
+  // The wallet is prepaid: remaining is the monetary balance left. A lifetime
+  // total_credits is not a quota denominator (same precedent as Vercel AI
+  // Gateway creditQuota), so a funded wallet is always 100% remaining and an
+  // empty/overdrawn one is 0% — never ~2% just because lifetime spend is high.
+  const remaining = Math.max(0, data.total_credits - data.total_usage);
+  const hasCredit = remaining > 0;
   const quota: UsageQuota = {
-    ...createQuotaFromUsage(data.total_usage, data.total_credits, null),
+    used: 0,
+    total: hasCredit ? remaining : 0,
+    remaining,
+    remainingPercentage: hasCredit ? 100 : 0,
+    resetAt: null,
+    unlimited: false,
     currency: "IDR",
     displayName: DISPLAY_NAME,
   };

@@ -15,7 +15,7 @@
  * the header is on the wire.
  */
 
-import { describe, it, afterEach } from "node:test";
+import { describe, it, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -25,6 +25,11 @@ const { __testing, USAGE_FETCHER_PROVIDERS, getUsageForProvider } =
 const { USAGE_SUPPORTED_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 const { isSupportedUsageConnection } = await import("../../src/lib/usage/providerLimits.ts");
 const { getRuncomputerUsage } = __testing;
+const { shutdownDbInstance } = await import("../../src/lib/db/core.ts");
+
+after(async () => {
+  await shutdownDbInstance();
+});
 
 const originalFetch = globalThis.fetch;
 const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
@@ -101,13 +106,27 @@ describe("RunComputer usage", () => {
 
     const balance = r.quotas?.balance;
     assert.ok(balance, `expected a balance quota, got: ${JSON.stringify(r)}`);
-    assert.equal(balance.used, 125_000);
-    assert.equal(balance.total, 500_000);
+    assert.equal(balance.used, 0);
+    assert.equal(balance.total, 375_000);
     assert.equal(balance.remaining, 375_000);
-    assert.equal(balance.remainingPercentage, 75);
+    assert.equal(balance.remainingPercentage, 100);
     assert.equal(balance.currency, "IDR");
     assert.equal(balance.resetAt, null);
     assert.equal(balance.displayName, "Wallet balance (IDR)");
+  });
+
+  it("keeps a funded wallet at 100% remaining even after heavy lifetime spending", async () => {
+    globalThis.fetch = async () =>
+      jsonResponse({
+        data: { currency: "IDR", total_credits: 100_000_000, total_usage: 99_000_000 },
+      });
+    const r = (await getRuncomputerUsage("rc_live_test")) as UsageResult;
+    const balance = r.quotas?.balance;
+    assert.ok(balance, `expected a balance quota, got: ${JSON.stringify(r)}`);
+    assert.equal(balance.remaining, 1_000_000);
+    assert.equal(balance.total, 1_000_000);
+    assert.equal(balance.remainingPercentage, 100);
+    assert.equal(r.message, undefined);
   });
 
   it("sends a browser-shaped User-Agent so Cloudflare does not answer 1010", async () => {
@@ -131,7 +150,7 @@ describe("RunComputer usage", () => {
       provider: "runcomputer",
       apiKey: "rc_live_test",
     } as Parameters<typeof getUsageForProvider>[0])) as UsageResult;
-    assert.equal(r.quotas?.balance?.total, 500_000);
+    assert.equal(r.quotas?.balance?.total, 375_000);
     assert.equal(r.quotas?.balance?.remaining, 375_000);
   });
 
@@ -151,6 +170,30 @@ describe("RunComputer usage", () => {
         status: 403,
         headers: { "content-type": "text/html", "cf-mitigated": "challenge" },
       });
+    const r = (await getRuncomputerUsage("rc_live_test")) as UsageResult;
+    assert.match(r.message || "", /blocked by Cloudflare \(error 1010\), likely User-Agent based/);
+    assert.equal(r.quotas, undefined);
+  });
+
+  it("ignores an incidental 1010 inside a request id on a 403 JSON body", async () => {
+    globalThis.fetch = async () =>
+      jsonResponse({ error: "forbidden", request_id: "req_10101234" }, 403);
+    const r = (await getRuncomputerUsage("rc_live_test")) as UsageResult;
+    assert.equal(
+      r.message,
+      "RunComputer connected. The API key was rejected — reconnect or rotate the key."
+    );
+    assert.ok(!/1010/.test(r.message || ""), `must not report a Cloudflare block: ${r.message}`);
+    assert.equal(r.quotas, undefined);
+  });
+
+  it("names the Cloudflare block on a real 403 HTML challenge page", async () => {
+    globalThis.fetch = async () =>
+      new Response(
+        "<!doctype html><html><head><title>Attention Required! | Cloudflare</title></head>" +
+          "<body><h1>Sorry, you have been blocked</h1><span>Error code: 1010</span></body></html>",
+        { status: 403, headers: { "content-type": "text/html" } }
+      );
     const r = (await getRuncomputerUsage("rc_live_test")) as UsageResult;
     assert.match(r.message || "", /blocked by Cloudflare \(error 1010\), likely User-Agent based/);
     assert.equal(r.quotas, undefined);
@@ -194,6 +237,7 @@ describe("RunComputer usage", () => {
     assert.ok(!/key/i.test(r.message || ""), `must not blame the key: ${r.message}`);
     assert.equal(r.quotas?.balance?.total, 0);
     assert.equal(r.quotas?.balance?.remaining, 0);
+    assert.equal(r.quotas?.balance?.remainingPercentage, 0);
     assert.equal(r.quotas?.balance?.currency, "IDR");
   });
 
@@ -217,7 +261,8 @@ describe("RunComputer usage", () => {
     globalThis.fetch = async () =>
       jsonResponse({ data: { currency: "IDR", total_credits: 100_000, total_usage: 150_000 } });
     const r = (await getRuncomputerUsage("rc_live_test")) as UsageResult;
-    assert.equal(r.quotas?.balance?.used, 100_000);
+    assert.equal(r.quotas?.balance?.used, 0);
+    assert.equal(r.quotas?.balance?.total, 0);
     assert.equal(r.quotas?.balance?.remaining, 0);
     assert.equal(r.quotas?.balance?.remainingPercentage, 0);
   });

@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { describe, it } from "node:test";
+import { describe, it, after } from "node:test";
 
 import { REGISTRY } from "../../open-sse/config/providers/index.ts";
 import { getDiscoveryClass } from "../../src/lib/providerModels/discoveryClass.ts";
@@ -17,10 +17,15 @@ import { parseModel } from "../../open-sse/services/model.ts";
 import { resolveProviderAlias } from "../../open-sse/services/providerAlias.ts";
 import { PROVIDER_ENDPOINTS } from "../../src/shared/constants/config.ts";
 import { APIKEY_PROVIDERS } from "../../src/shared/constants/providers.ts";
+import { shutdownDbInstance } from "../../src/lib/db/core.ts";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
 const API_ROOT = "https://api.runcomputer.id/v1";
 const KEY_CHECK_URL = "https://api.runcomputer.id/v1/credits";
+
+after(async () => {
+  await shutdownDbInstance();
+});
 
 describe("runcomputer provider", () => {
   it("registers runcomputer as an OpenAI-compatible registry provider", () => {
