@@ -145,6 +145,13 @@ test("identity sanitizer: code spans, lookalike hosts, bare apex and schema inst
     "https://openclaw.ai.evil.test/x",
     "https://evil.test/?u=docs.openclaw.ai",
   ]);
+  // Without the product name next to it, a lookalike is left alone and the site address still goes.
+  const lookalike = "see https://openclaw.ai.evil.test/x";
+  assert.equal(sanitizeText(lookalike), lookalike);
+  assert.equal(
+    sanitizeText("see https://openclaw.ai/a and https://openclaw.ai"),
+    "see (link omitted) and (link omitted)"
+  );
   const tool = {
     name: "x",
     description: "OpenClaw tool",
