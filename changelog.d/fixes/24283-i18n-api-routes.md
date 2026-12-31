@@ -1,0 +1,1 @@
+- **fix(i18n):** API routes shown in the dashboard are no longer translated. In 61 languages, texts such as the import button and the client setup guides named an address that does not exist (`/v1/modelos` instead of `/v1/models`); 339 texts show the real route again. ([#24283](https://github.com/cheaper-inference/OmniRoute/pull/24283))

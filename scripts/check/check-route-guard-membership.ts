@@ -249,7 +249,7 @@ export const TRANSITIVE_SPAWN_INFRA_MODULES: Record<string, string> = {
   "src/lib/db/adapters/driverFactory.ts":
     "spawnSync(process.execPath, ['-e', require('better-sqlite3')]) native-driver probe when the DB opens; fixed argv.",
   "src/lib/db/healthCheckRunner.ts":
-    "fork()s the in-repo src/lib/db/healthCheckWorker for the DB health check; fixed script.",
+    "fork()s the in-repo src/lib/db/healthCheckWorker for the DB health check and the full VACUUM; fixed script.",
   "src/lib/db/cleanup/backupPrune.ts":
     "fork()s the in-repo src/lib/db/cleanup/vacuumSnapshotWorker for VACUUM INTO snapshot hashing; fixed script.",
   "src/shared/utils/machineId.ts":

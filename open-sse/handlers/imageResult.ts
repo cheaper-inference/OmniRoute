@@ -24,6 +24,7 @@ export function saveImageSuccessResult({
   metadataOnly = false,
   created = null,
   images,
+  telemetry = null,
   outputFormat = undefined,
   path = "/v1/images/generations",
 }) {
@@ -48,6 +49,7 @@ export function saveImageSuccessResult({
       data: images,
       ...(outputFormat ? { output_format: outputFormat } : {}),
     },
+    ...(telemetry ? { telemetry } : {}),
   };
 }
 

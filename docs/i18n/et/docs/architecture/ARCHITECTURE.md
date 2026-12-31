@@ -33,7 +33,7 @@ Põhivõimalused:
 - Vastuste puhastamine range OpenAI SDK ühilduvuse tagamiseks
 - Rollide normaliseerimine (developer→system, system→user) pakkujateülese ühilduvuse tagamiseks
 - Struktureeritud väljundi teisendamine (json_schema → Gemini responseSchema)
-- Pakkujate, võtmete, varjunimede, kombo’de, seadete ja hinnastuse lokaalne püsimälu (122 andmebaasimoodulit)
+- Pakkujate, võtmete, varjunimede, kombo’de, seadete ja hinnastuse lokaalne püsimälu (213 andmebaasimoodulit)
 - Kasutuse ja kulude jälgimine ning päringute logimine
 - Valikuline pilvesünkroonimine mitme seadme ja oleku sünkroonimiseks
 - IP lubatud ja blokeeritud loend API-juurdepääsu kontrolliks

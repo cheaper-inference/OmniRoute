@@ -19,14 +19,18 @@ import {
   detectRejectedMessageFields,
   detectRejectedTopLevelFields,
   detectUnsupportedParam,
+  isCacheControlRejection,
+  isSchemaObjectRefusal,
   isUnsupportedThinkingError,
   REASONING_REQUEST_FIELDS,
+  stripCacheControl,
 } from "../../config/providerFieldStrips.ts";
 import {
   applyStrictToolsRecovery,
   isStrictToolsRemoved,
   withoutStrictTools,
 } from "./strictToolsRecovery.ts";
+import { MOVED_SCHEMA_FIELD, moveJsonSchemaToPrompt } from "../../utils/jsonSchemaPrompt.ts";
 
 type FieldDowngradeLog = {
   debug?: (tag: string, message: string) => void;
@@ -68,6 +72,9 @@ function isProtectedField(params: FieldDowngradeParams, field: string): boolean 
   return hasOpenRouterRoutingConstraint((params.body as { provider?: unknown }).provider);
 }
 
+const isAutoLearnOn = (provider: string): boolean =>
+  isAutoLearnGloballyEnabled() || getParamFilterConfig(provider)?.autoLearn === true;
+
 /** Auto-learn "Unsupported parameter" errors; null when no retry was issued. */
 async function applyAutoLearnRecovery(
   params: FieldDowngradeParams,
@@ -85,9 +92,7 @@ async function applyAutoLearnRecovery(
     record[autoLearned] !== undefined
   ) {
     try {
-      const config = getParamFilterConfig(provider);
-      const shouldAutoLearn = isAutoLearnGloballyEnabled() || config?.autoLearn === true;
-      if (shouldAutoLearn) {
+      if (isAutoLearnOn(provider)) {
         strippedFields.add(autoLearned);
         addParamToBlocklist(provider, autoLearned, model);
         delete record[autoLearned];
@@ -184,8 +189,12 @@ export function reapplyStrippedFields(body: unknown, strippedFields: Set<string>
   const strictRemoved = isStrictToolsRemoved(strippedFields);
   if ((strippedFields.size === 0 && !strictRemoved) || !body || typeof body !== "object") return;
   const record = body as Record<string, unknown>;
+  // Before the deletes below: a later refusal can remove response_format itself.
+  if (strippedFields.has(MOVED_SCHEMA_FIELD)) moveJsonSchemaToPrompt(record);
   const msgFields = [...strippedFields].filter((f) => f.startsWith("messages.*."));
   for (const f of strippedFields) if (!f.startsWith("messages.*.")) delete record[f];
+  if (strippedFields.has("cache_control")) stripCacheControl(record, false);
+  else if (strippedFields.has("cache_control.ttl")) stripCacheControl(record, true);
   if (strictRemoved) record.tools = withoutStrictTools(record.tools) ?? record.tools;
   if (msgFields.length > 0 && Array.isArray(record.messages)) {
     record.messages = record.messages.map((m) => {
@@ -195,6 +204,59 @@ export function reapplyStrippedFields(body: unknown, strippedFields: Set<string>
       return copy;
     });
   }
+}
+
+// First-party Anthropic documents cache_control: a refusal there is a placement bug to surface.
+const CACHE_CONTROL_FIRST_PARTY = new Set(["claude", "anthropic"]);
+
+/**
+ * An Anthropic-format gateway refuses `cache_control` or its `ttl`/`scope`: resend once without
+ * the refused part. A refusal that names `ttl`/`scope` keeps the breakpoints; if the resend is
+ * refused again, the next round removes them. Nothing is remembered for later requests.
+ */
+async function applyCacheControlRecovery(
+  params: FieldDowngradeParams,
+  record: Record<string, unknown>,
+  errText: string
+): Promise<Response | null> {
+  const { url, provider, body, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
+  if (CACHE_CONTROL_FIRST_PARTY.has(provider) || !isCacheControlRejection(errText)) return null;
+  const ttlOnly =
+    !strippedFields.has("cache_control.ttl") &&
+    /\b(?:ttl|scope)\b/i.test(errText) &&
+    stripCacheControl(record, true);
+  if (!ttlOnly && (strippedFields.has("cache_control") || !stripCacheControl(record, false))) {
+    return null;
+  }
+  const part = ttlOnly ? "cache_control.ttl" : "cache_control";
+  strippedFields.add(part);
+  const retryBody = await serializeBody(body);
+  // Without markers the upstream caches nothing, so this is not debug-only.
+  log?.warn?.(
+    "FIELD_400",
+    `Upstream 400 rejected ${part} on ${urlForLog(url)} — retrying without it`
+  );
+  return fetchFn(url, { ...fetchOptions, body: retryBody });
+}
+
+/**
+ * The upstream wants a string where `response_format.json_schema` holds an object: move the schema
+ * into the prompt and retry once, so that the request still asks for JSON.
+ */
+async function applySchemaPromptRecovery(
+  params: FieldDowngradeParams,
+  record: Record<string, unknown>,
+  errText: string
+): Promise<Response | null> {
+  const { url, body, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
+  if (!isSchemaObjectRefusal(errText) || !moveJsonSchemaToPrompt(record)) return null;
+  strippedFields.add(MOVED_SCHEMA_FIELD);
+  const retryBody = await serializeBody(body);
+  log?.warn?.(
+    "FIELD_400",
+    `Upstream refused the object form of ${MOVED_SCHEMA_FIELD} on ${urlForLog(url)} — retrying with the schema in the prompt`
+  );
+  return fetchFn(url, { ...fetchOptions, body: retryBody });
 }
 
 /**
@@ -207,6 +269,8 @@ async function applyTopLevelFieldRecovery(
   errText: string
 ): Promise<Response | null> {
   const { url, body, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
+  const schemaRetry = await applySchemaPromptRecovery(params, record, errText);
+  if (schemaRetry) return schemaRetry;
   // Same protection as the offending-field and auto-learn paths: a per-key protected
   // field or an OpenRouter routing constraint is never stripped.
   const fields = detectRejectedTopLevelFields(errText).filter(
@@ -247,16 +311,22 @@ export async function applyFieldDowngradeRecovery(params: FieldDowngradeParams):
   return current.response;
 }
 
-/** A 400 that names one known-offending top-level field: drop it and retry once; null otherwise. */
+/**
+ * A 400 that names one known-offending top-level field: drop it and retry once; null otherwise.
+ * Only the plain-text refusal rule names `reasoning`. With auto-learn on, that rule runs after
+ * auto-learn (`afterAutoLearn`), so that the parameter can be learned first.
+ */
 async function applyOffendingFieldRecovery(
   params: FieldDowngradeParams,
   record: Record<string, unknown>,
-  errText: string
+  errText: string,
+  afterAutoLearn = false
 ): Promise<Response | null> {
   const { url, body, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
   const offending = findOffendingField(errText);
   if (
     !offending ||
+    (offending === "reasoning" && !afterAutoLearn && isAutoLearnOn(params.provider)) ||
     isProtectedField(params, offending) ||
     strippedFields.has(offending) ||
     record[offending] === undefined
@@ -272,6 +342,18 @@ async function applyOffendingFieldRecovery(
     `Upstream 400 rejected ${offending} on ${urlForLog(url)} — retrying without it`
   );
   return fetchFn(url, { ...fetchOptions, body: retryBody });
+}
+
+/** The last step: auto-learn, then the `reasoning` text rule that waited for it. */
+async function applyLastRecovery(
+  params: FieldDowngradeParams,
+  record: Record<string, unknown>,
+  errText: string
+): Promise<Response | null> {
+  return (
+    (await applyAutoLearnRecovery(params, record, errText)) ??
+    (await applyOffendingFieldRecovery(params, record, errText, true))
+  );
 }
 
 async function applyFieldDowngradeRecoveryOnce(params: FieldDowngradeParams): Promise<Response> {
@@ -295,6 +377,8 @@ async function applyFieldDowngradeRecoveryOnce(params: FieldDowngradeParams): Pr
   }
   const offendingRetry = await applyOffendingFieldRecovery(params, record, errText);
   if (offendingRetry) return offendingRetry;
+  const cacheControlRetry = await applyCacheControlRecovery(params, record, errText);
+  if (cacheControlRetry) return cacheControlRetry;
   const messageFieldRetry = await applyMessageFieldRecovery(params, record, errText);
   if (messageFieldRetry) return messageFieldRetry;
   const topLevelRetry = await applyTopLevelFieldRecovery(params, record, errText);
@@ -308,5 +392,5 @@ async function applyFieldDowngradeRecoveryOnce(params: FieldDowngradeParams): Pr
     urlForLog(params.url)
   );
   if (strictToolsRetry) return strictToolsRetry;
-  return (await applyAutoLearnRecovery(params, record, errText)) ?? response;
+  return (await applyLastRecovery(params, record, errText)) ?? response;
 }

@@ -316,7 +316,7 @@ Singleton SQLite database (`getDbInstance()` ni `core.ts`, WAL akọọlẹ).** 
 
 `stats.ts` `syncTokens.ts` `tierConfig.ts` `upstreamProxy.ts` `versionManager.ts` `webhooks.ts` awọn tabili ọkan tabi diẹ sii): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts` `proxies.ts` `commandCodeAuth.ts` `providers.ts` `compression.ts` `compressionAnalytics.ts` `quotaSnapshots.ts` `compressionCacheStats.ts` `sessionAccountAffinity.ts` `compressionCombos.ts` `stateReset.ts` `compressionScheduler.ts` `settings.ts` `contextHandoffs.ts` `registeredKeys.ts` `core.ts` `models.ts` `creditBalance.ts` `prompts.ts` `databaseSettings.ts` `providerLimits.ts` `detailedLogs.ts` `reasoningCache.ts` `domainState.ts` `readCache.ts` `encryption.ts` `migrationRunner.ts` `modelComboMappings.ts` `jsonMigration.ts` `evals.ts` `files.ts` `healthCheck.ts` `oneproxy.ts` `secrets.ts`
 
-`migrations/` di awọn faili `.sql` ti ikede 168 (idempotent, idunadura) ati pe o jẹ ṣiṣe nipasẹ `migrationRunner.ts` ni bata.
+`migrations/` di awọn faili `.sql` ti ikede 281 (idempotent, idunadura) ati pe o jẹ ṣiṣe nipasẹ `migrationRunner.ts` ni bata.
 
 Awọn tabili ti a ṣẹda kọja awọn iṣiwa (lapapọ 123):
 

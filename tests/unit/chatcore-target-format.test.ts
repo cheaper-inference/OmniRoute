@@ -110,6 +110,54 @@ test("Azure classic deployments still use Chat even with apiType=responses", () 
   assert.equal(targetFormat, FORMATS.OPENAI);
 });
 
+test("#25084 Azure AI Foundry routes GPT-5.6+/GPT-6* to Responses while classic URLs stay on Chat", () => {
+  for (const providerSpecificData of [
+    { baseUrl: "https://fixture.services.ai.azure.com/openai/v1" },
+    { baseUrl: "https://fixture.openai.azure.com/openai/v1" },
+    undefined,
+  ]) {
+    assert.equal(
+      resolveChatCoreTargetFormat({
+        provider: "azure-ai",
+        resolvedModel: "gpt-6.3-astra",
+        apiFormat: undefined,
+        sourceFormat: FORMATS.OPENAI,
+        customModelTargetFormat: undefined,
+        providerSpecificData,
+      }).targetFormat,
+      FORMATS.OPENAI_RESPONSES
+    );
+  }
+
+  for (const baseUrl of [
+    "https://fixture.openai.azure.com",
+    "https://fixture.cognitiveservices.azure.com",
+  ]) {
+    assert.equal(
+      resolveChatCoreTargetFormat({
+        provider: "azure-ai",
+        resolvedModel: "gpt-6.3-astra",
+        apiFormat: undefined,
+        sourceFormat: FORMATS.OPENAI,
+        customModelTargetFormat: undefined,
+        providerSpecificData: { baseUrl },
+      }).targetFormat,
+      FORMATS.OPENAI
+    );
+    assert.equal(
+      resolveChatCoreTargetFormat({
+        provider: "azure-ai",
+        resolvedModel: "gpt-5.6-terra",
+        apiFormat: "responses",
+        sourceFormat: FORMATS.OPENAI,
+        customModelTargetFormat: undefined,
+        providerSpecificData: { baseUrl },
+      }).targetFormat,
+      FORMATS.OPENAI
+    );
+  }
+});
+
 test("provider-local target format does not leak from another provider", () => {
   const r = resolveChatCoreTargetFormat({
     provider: "openai-compatible-chat-example",

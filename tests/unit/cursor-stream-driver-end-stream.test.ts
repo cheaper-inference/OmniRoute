@@ -79,3 +79,45 @@ test("an end-of-stream error is reported with its Connect code", async () => {
   const { task } = drive(frame(0x02, Buffer.from(trailer)));
   await assert.rejects(task, /resource_exhausted/);
 });
+
+test("tool completion drains full frames and retains a partial next frame", async () => {
+  const { req, client } = fakeH2();
+  const ctx: Ctx = {
+    model: "test",
+    emittedRoleChunk: false,
+    endReason: null,
+    leftoverBytes: Buffer.alloc(0),
+    unknownExecField: null,
+  };
+  const partial = frame(0, Buffer.from("next")).subarray(0, 6);
+  const initialBytes = Buffer.concat([
+    frame(0, Buffer.from("first")),
+    frame(0, Buffer.from("second")),
+    partial,
+  ]);
+  const seen: string[] = [];
+  await driveCursorH2({ req, client, initialBytes }, ctx, {
+    debugEnabled: false,
+    debugLog: () => {},
+    onFrame(payload) {
+      seen.push(payload.toString());
+      ctx.endReason = "tool_calls";
+    },
+  });
+  assert.deepEqual(seen, ["first", "second"]);
+  assert.deepEqual(ctx.leftoverBytes, partial);
+  assert.equal(req.listenerCount("data"), 0);
+});
+
+test("oversized frames fail before their payload arrives", async () => {
+  const header = Buffer.alloc(5);
+  header.writeUInt32BE(16 * 1024 * 1024 + 1, 1);
+  await assert.rejects(drive(header).task, /frame too large/);
+});
+
+test("data frame handler failures reject the turn", async () => {
+  const { task } = drive(frame(0, Buffer.from("abc")), () => {
+    throw new Error("malformed frame");
+  });
+  await assert.rejects(task, /frame decode failed \(flag=0, size=3\)/);
+});

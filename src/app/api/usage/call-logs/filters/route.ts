@@ -30,9 +30,12 @@ export async function GET(request: Request) {
 
     const [options, keys] = await Promise.all([loadOptions(), getApiKeys()]);
     const configuredKeys = keys
-      .filter((key: any) => typeof key?.id === "string" && key.id.length > 0)
-      .map((key: any) => ({
-        id: key.id as string,
+      .filter(
+        (key): key is typeof key & { id: string } =>
+          typeof key?.id === "string" && key.id.length > 0
+      )
+      .map((key) => ({
+        id: key.id,
         name: typeof key.name === "string" && key.name.length > 0 ? key.name : null,
       }));
 

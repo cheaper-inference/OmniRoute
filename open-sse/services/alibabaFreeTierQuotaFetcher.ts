@@ -26,11 +26,10 @@
  *   and alibabaFreeTierQuotaTypes.ts to stay under the file-size cap
  */
 
-import { getAlibabaBillingMode, isAlibabaModelStudioProvider } from "./alibabaFreeTier.ts";
+import { getAlibabaBillingMode, isAlibabaModelStudioProvider } from "./alibabaFreeTierCore.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
 import {
   asRecord,
-  getAlibabaFreeTierQuotaLastSyncAt,
   normalizeModelIdList,
   toTrimmedString,
   type AlibabaFreeTierQuotaEntry,
@@ -53,7 +52,10 @@ export type {
   AlibabaFreeTierQuotaClassification,
   AlibabaFreeTierQuotaSnapshot,
 } from "./alibabaFreeTierQuotaTypes.ts";
-export { getAlibabaFreeTierQuotaLastSyncAt, isAlibabaLiveQuotaSyncAt } from "./alibabaFreeTierQuotaTypes.ts";
+export {
+  getAlibabaFreeTierQuotaLastSyncAt,
+  isAlibabaLiveQuotaSyncAt,
+} from "./alibabaFreeTierQuotaTypes.ts";
 export {
   isAlibabaQuotaValidityExpired,
   parseAlibabaFreeTierQuotaEntries,
@@ -320,19 +322,20 @@ async function postConsoleFreeTierQuota(
     connectionId ?? "",
     buildGatewayUrl(region, api),
     {
-    method: "POST",
-    headers: {
-      Accept: "*/*",
-      "Content-Type": "application/x-www-form-urlencoded",
-      Cookie: cookie,
-      Origin: "https://modelstudio.console.alibabacloud.com",
-      Referer: "https://modelstudio.console.alibabacloud.com/",
-      "User-Agent":
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
-    },
-    body: body.toString(),
-    signal: AbortSignal.timeout(15_000),
-  });
+      method: "POST",
+      headers: {
+        Accept: "*/*",
+        "Content-Type": "application/x-www-form-urlencoded",
+        Cookie: cookie,
+        Origin: "https://modelstudio.console.alibabacloud.com",
+        Referer: "https://modelstudio.console.alibabacloud.com/",
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+      },
+      body: body.toString(),
+      signal: AbortSignal.timeout(15_000),
+    }
+  );
   if (!response) return null;
 
   return response.json();
@@ -416,28 +419,44 @@ export async function fetchAlibabaFreeTierQuotaEntries(
   providerSpecificData: Record<string, unknown> | null | undefined,
   connectionId?: string | null
 ): Promise<AlibabaFreeTierQuotaEntry[] | null> {
-  return fetchAlibabaFreeTierQuotaEntriesForPath(providerSpecificData, DEFAULT_TEXT_FE_PATH, connectionId);
+  return fetchAlibabaFreeTierQuotaEntriesForPath(
+    providerSpecificData,
+    DEFAULT_TEXT_FE_PATH,
+    connectionId
+  );
 }
 
 export async function fetchAlibabaFreeTierVisionQuotaEntries(
   providerSpecificData: Record<string, unknown> | null | undefined,
   connectionId?: string | null
 ): Promise<AlibabaFreeTierQuotaEntry[] | null> {
-  return fetchAlibabaFreeTierQuotaEntriesForPath(providerSpecificData, DEFAULT_VISION_FE_PATH, connectionId);
+  return fetchAlibabaFreeTierQuotaEntriesForPath(
+    providerSpecificData,
+    DEFAULT_VISION_FE_PATH,
+    connectionId
+  );
 }
 
 export async function fetchAlibabaFreeTierMultimodalQuotaEntries(
   providerSpecificData: Record<string, unknown> | null | undefined,
   connectionId?: string | null
 ): Promise<AlibabaFreeTierQuotaEntry[] | null> {
-  return fetchAlibabaFreeTierQuotaEntriesForPath(providerSpecificData, DEFAULT_MULTIMODAL_FE_PATH, connectionId);
+  return fetchAlibabaFreeTierQuotaEntriesForPath(
+    providerSpecificData,
+    DEFAULT_MULTIMODAL_FE_PATH,
+    connectionId
+  );
 }
 
 export async function fetchAlibabaFreeTierAudioQuotaEntries(
   providerSpecificData: Record<string, unknown> | null | undefined,
   connectionId?: string | null
 ): Promise<AlibabaFreeTierQuotaEntry[] | null> {
-  return fetchAlibabaFreeTierQuotaEntriesForPath(providerSpecificData, DEFAULT_AUDIO_FE_PATH, connectionId);
+  return fetchAlibabaFreeTierQuotaEntriesForPath(
+    providerSpecificData,
+    DEFAULT_AUDIO_FE_PATH,
+    connectionId
+  );
 }
 
 function mergeUniqueQuotaEntries(
@@ -463,11 +482,14 @@ export async function buildAlibabaFreeTierQuotaSnapshot(
   if (!textEntries) return null;
 
   const visionEntries =
-    (await fetchAlibabaFreeTierVisionQuotaEntries(providerSpecificData, connectionId)) || textEntries;
+    (await fetchAlibabaFreeTierVisionQuotaEntries(providerSpecificData, connectionId)) ||
+    textEntries;
   const multimodalEntries =
-    (await fetchAlibabaFreeTierMultimodalQuotaEntries(providerSpecificData, connectionId)) || textEntries;
+    (await fetchAlibabaFreeTierMultimodalQuotaEntries(providerSpecificData, connectionId)) ||
+    textEntries;
   const audioEntries =
-    (await fetchAlibabaFreeTierAudioQuotaEntries(providerSpecificData, connectionId)) || textEntries;
+    (await fetchAlibabaFreeTierAudioQuotaEntries(providerSpecificData, connectionId)) ||
+    textEntries;
 
   const text = classifyAlibabaFreeTierQuotaEntries(textEntries, { textOnly: true });
   const vision = classifyAlibabaVisionFreeTierQuotaEntries(visionEntries);

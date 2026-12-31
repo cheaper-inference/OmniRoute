@@ -1,5 +1,4 @@
-import { getPricingForModel as getDefaultPricingForModel } from "@/shared/constants/pricing";
-import { isFreeModel } from "@/shared/utils/freeModels";
+import { resolveProviderCatalogPricing } from "@/shared/utils/providerCatalogPricing";
 import type { TierConfig } from "./tierTypes";
 
 export interface ModelPricing {
@@ -51,23 +50,13 @@ export function getModelPricing(provider: string, model: string): ModelPricing {
     .toLowerCase();
   const providerHit = KNOWN_MODEL_PRICING[`${provider}/${normalized}`.toLowerCase()];
   if (providerHit) return { ...providerHit, isEstimated: false };
-  const defaultPricing = getDefaultPricingForModel(provider, model);
-  if (defaultPricing) {
-    const inputCostPer1M = Number(defaultPricing.input);
-    const outputCostPer1M = Number(defaultPricing.output);
-    if (Number.isFinite(inputCostPer1M) && Number.isFinite(outputCostPer1M)) {
-      return {
-        inputCostPer1M,
-        outputCostPer1M,
-        isFree: inputCostPer1M === 0 && outputCostPer1M === 0,
-        isEstimated: false,
-      };
-    }
-  }
-  const genericHit = KNOWN_MODEL_PRICING[normalized];
-  if (genericHit) return { ...genericHit, isEstimated: false };
-  if (isFreeModel(provider, { id: normalized }))
-    return { inputCostPer1M: 0, outputCostPer1M: 0, isFree: true, isEstimated: false };
+  const catalogPrice = resolveProviderCatalogPricing(
+    provider,
+    model,
+    normalized,
+    () => KNOWN_MODEL_PRICING[normalized]
+  );
+  if (catalogPrice) return catalogPrice;
   return { inputCostPer1M: 5.0, outputCostPer1M: 15.0, isFree: false, isEstimated: true };
 }
 

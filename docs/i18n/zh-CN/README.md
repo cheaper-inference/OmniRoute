@@ -72,7 +72,7 @@ OmniRoute 将数十个 AI 提供者的免费层级置于单一 `/v1` API 之后�
 <div align="center">
   <b>🌐 支持 67 种语言</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="英语 (en)" title="英语 (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="英语 (en)" title="英语 (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="葡萄牙语 — 巴西 (pt-BR)" title="葡萄牙语 — 巴西 (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="葡萄牙语 (pt)" title="葡萄牙语 (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="西班牙语 (es)" title="西班牙语 (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai 和 Zoo Code 不在目录或 CLI 清单中。请将它们配置为通�
 | npm 下载量，最近 30 天           |   249,000+ | `omniroute`，采集日期前的 30 天                                                                   |
 | Docker 拉取次数，两个镜像        | 2,688,000+ | `diegosouzapw/omniroute` 和 `cheaperinference/omniroute`，自 2026 年 2 月起                       |
 | 所有 GitHub 发布资源下载量       |   775,000+ | 安装程序及更新清单、源代码归档、SBOM 和可选资源包                                                 |
-| Discord 成员数                   |      2,572 | 项目 Discord 服务器的成员                                                                         |
-| Telegram 成员数                  |      2,410 | 项目 Telegram 群组的成员                                                                          |
+| Discord 成员数                   |      2,578 | 项目 Discord 服务器的成员                                                                         |
+| Telegram 成员数                  |      2,414 | 项目 Telegram 群组的成员                                                                          |
 | WhatsApp 关注者数                |        379 | 项目 WhatsApp 频道的关注者                                                                        |
 | npm 下载量，自首次发布以来       | 1,450,000+ | `omniroute`，2026 年 2 月 14 日至 11 月 15 日                                                     |
 | Docker 拉取量，历史镜像          |  2,167,893 | `diegosouzapw/omniroute`，2026 年 2 月至 11 月 29 日                                              |
@@ -1422,12 +1422,12 @@ Linux/systemd Quadlet 设置。
 
 | <img width="2000" height="0" alt=""> 平台 |    视频数 |   已知观看次数 |
 | ----------------------------------------- | --------: | -------------: |
-| YouTube                                   |     2,528 |     17,527,377 |
-| Instagram                                 |       675 |     18,210,203 |
-| TikTok                                    |       825 |     13,668,846 |
-| **总计**                                  | **4,028** | **49,406,426** |
+| YouTube                                   |     2,547 |     17,527,377 |
+| Instagram                                 |       680 |     18,210,203 |
+| TikTok                                    |       838 |     13,668,846 |
+| **总计**                                  | **4,065** | **49,406,426** |
 
-截至 2026-12-23 的快照：**4,028 个唯一视频**（YouTube 2,528 · TikTok 825 · Instagram 675）、**49,406,426 次已知观看**、**2,481 个频道和个人资料**。重复项按规范 URL 合并，并保留最高观看次数；尚无观看次数的视频不计入统计。各平台的收集时间有所不同。
+截至 2026-12-23 的快照：**4,065 个唯一视频**（YouTube 2,547 · TikTok 838 · Instagram 680）、**49,406,426 次已知观看**、**2,505 个频道和个人资料**。重复项按规范 URL 合并，并保留最高观看次数；尚无观看次数的视频不计入统计。各平台的收集时间有所不同。
 
 ### 如果你制作了视频
 
@@ -1478,7 +1478,7 @@ Linux/systemd Quadlet 设置。
   <tr><td nowrap><b>运行时</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code>（22.x 从 22.22.2 开始，24.x 至 26.x）。Bun 1.4.5 仅固定用于运行少量构建脚本和尽力而为的兼容路径；它不是受支持的运行时</td></tr>
   <tr><td nowrap><b>语言</b></td><td>用于应用和流式引擎的 TypeScript 6（<code>src/</code> 和 <code>open-sse/</code>）；<code>omniroute</code> CLI 位于 <code>bin/</code> 中，使用 ES 模块 JavaScript</td></tr>
   <tr><td nowrap><b>框架</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4，以及随附的 Keak CI UI Kit（<code>packages/ui-kit</code>）</td></tr>
-  <tr><td nowrap><b>数据库</b></td><td>通过 better-sqlite3 使用 WAL 日志记录的 SQLite，并采用驱动回退链 — <code>src/lib/db/</code> 中有 178 个模块，281 个迁移</td></tr>
+  <tr><td nowrap><b>数据库</b></td><td>通过 better-sqlite3 使用 WAL 日志记录的 SQLite，并采用驱动回退链 — <code>src/lib/db/</code> 中有 213 个模块，281 个迁移</td></tr>
   <tr><td nowrap><b>内存</b></td><td>SQLite FTS5 全文搜索 + 带类型衰减的 int8 量化向量嵌入；可选 Qdrant</td></tr>
   <tr><td nowrap><b>模式</b></td><td>Zod 4——用于 API 契约以及 MCP 工具输入/输出验证</td></tr>
   <tr><td nowrap><b>协议</b></td><td>MCP（stdio / SSE / Streamable HTTP，129 个工具）+ A2A v0.3（JSON-RPC 2.0 + SSE），并兼容 A2A v1.0 客户端</td></tr>
@@ -2412,7 +2412,7 @@ MIT 许可证 - 详情请参阅 [LICENSE](../../../LICENSE)。
 
 **[⬆ 返回顶部](#omniroute--the-free-ai-gateway)** · 用 ❤️ 为开源 AI 社区打造。
 
-<sub>由 <a href="https://github.com/diegosouzapw">Diego Souza</a> 创建 · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT 许可证 · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>由 <a href="https://github.com/diegosouzapw">Diego Souza</a> 创建 · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT 许可证 · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- 已启用 GitHub Discussions，供社区问答使用 -->

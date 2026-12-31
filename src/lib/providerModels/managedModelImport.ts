@@ -1,5 +1,6 @@
 import {
   getCustomModels,
+  getMitmAlias,
   getModelIsHidden,
   getSyncedAvailableModelsForConnection,
   mergeModelCompatOverride,
@@ -21,6 +22,7 @@ import {
   ANTIGRAVITY_MODEL_ALIASES,
   ANTIGRAVITY_REVERSE_MODEL_ALIASES,
   isDiscoverableAntigravityModelId,
+  resolveAntigravityModelId,
   sortByAntigravityCatalogOrder,
 } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isDiscoverableAgyModelId } from "@omniroute/open-sse/config/agyModels.ts";
@@ -31,6 +33,7 @@ import {
 } from "@omniroute/open-sse/services/modelEndpointPolicy.ts";
 import { filterSelectableModels } from "@omniroute/open-sse/services/modelLifecycle.ts";
 import { isSelfHostedChatProvider } from "@/shared/constants/providers";
+import { normalizeAliasEntry, type MitmAliasEntry } from "@/mitm/aliasConfig";
 import type { VertexModelMetadataProvenance } from "@/lib/providerModels/vertexModelMetadata";
 
 type JsonRecord = Record<string, unknown>;
@@ -248,6 +251,9 @@ function getCompatPatchFromCustomModel(model: JsonRecord): ModelCompatPatch | nu
   if (typeof model.preserveOpenAIDeveloperRole === "boolean") {
     patch.preserveOpenAIDeveloperRole = model.preserveOpenAIDeveloperRole;
   }
+  if (typeof model.preserveVideoUrl === "boolean") {
+    patch.preserveVideoUrl = model.preserveVideoUrl;
+  }
   if (typeof model.isHidden === "boolean") {
     patch.isHidden = model.isHidden;
   }
@@ -278,6 +284,7 @@ export async function importManagedModels({
   mode,
   previousSyncedAvailableModels: previousSyncedAvailableModelsInput,
   baseUrl,
+  keptSyncedModels,
 }: {
   providerId: string;
   connectionId: string;
@@ -286,6 +293,8 @@ export async function importManagedModels({
   previousSyncedAvailableModels?: SyncedAvailableModel[];
   /** The connection's own `providerSpecificData.baseUrl`, when it has one. */
   baseUrl?: unknown;
+  /** Discovery kept the stored catalog: these rows are the result, and nothing is written again. */
+  keptSyncedModels?: SyncedAvailableModel[];
 }) {
   const previousModels = (await getCustomModels(providerId)) as JsonRecord[];
   const previousSyncedAvailableModels =
@@ -419,8 +428,8 @@ export async function importManagedModels({
   )) as JsonRecord[];
   preserveRemovedCustomModelCompat(providerId, removedCustomModels);
 
-  let syncedAvailableModels: SyncedAvailableModel[] = previousSyncedAvailableModels;
-  if (discoveredModels.length > 0) {
+  let syncedAvailableModels = keptSyncedModels ?? previousSyncedAvailableModels;
+  if (!keptSyncedModels && discoveredModels.length > 0) {
     syncedAvailableModels = await replaceSyncedAvailableModelsForConnection(
       providerId,
       connectionId,
@@ -510,7 +519,25 @@ export async function importManagedModels({
       }
     }
 
-    await setMitmAliasAll("antigravity", mappings);
+    // This entry also holds what a person saved on the CLI Code and Agent Bridge pages. The sync
+    // writes only plain `antigravity/<id>` strings, so anything else came from one of them.
+    const table: Record<string, string | MitmAliasEntry> = { ...mappings };
+    for (const [alias, saved] of Object.entries(await getMitmAlias("antigravity"))) {
+      if (typeof saved === "string" && saved.startsWith("antigravity/")) continue;
+      const row = normalizeAliasEntry(saved);
+      if (!row) continue;
+      // CLI Code saves every row, edited or not. A row with the automatic model, or with an id of
+      // its own that the account no longer lists, is not a choice; a reasoning effort always is.
+      const automatic =
+        row.model === mappings[alias] ||
+        [alias, resolveAntigravityModelId(alias)].some(
+          (id) => row.model === `antigravity/${id}` && !syncedIds.has(id)
+        );
+      if (row.model && !automatic) table[alias] = row;
+      else if (row.reasoningEffort) table[alias] = { ...row, model: mappings[alias] ?? row.model };
+    }
+
+    await setMitmAliasAll("antigravity", table);
   }
 
   let syncedAliases = 0;

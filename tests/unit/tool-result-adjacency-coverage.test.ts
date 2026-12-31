@@ -30,3 +30,75 @@ test("enforceToolResultAdjacency: converts an unmatched tool_result to unpaired 
   assert.equal(out[0].content[0].type, "text");
   assert.ok(String(out[0].content[0].text).includes("[Unpaired tool result ghost]"));
 });
+
+test("parallel results follow call order while unrelated user text stays in place", () => {
+  const assistant = {
+    role: "assistant",
+    content: [
+      { type: "text", text: "checking" },
+      { type: "tool_use", id: "A", name: "first", input: {} },
+      { type: "tool_use", id: "B", name: "second", input: {} },
+    ],
+  };
+  const first = { type: "tool_result", tool_use_id: "A", content: "one" };
+  const second = { type: "tool_result", tool_use_id: "B", content: "two" };
+  const note = { type: "text", text: "continue" };
+  const pending = {
+    role: "assistant",
+    content: [{ type: "tool_use", id: "C", name: "third", input: {} }],
+  };
+  const out = enforceToolResultAdjacency([
+    assistant,
+    { role: "user", content: [second, note, first] },
+    pending,
+  ]);
+  assert.deepEqual(out, [
+    assistant,
+    { role: "user", content: [first, second] },
+    { role: "user", content: [note] },
+    pending,
+  ]);
+});
+
+test("a missing result id cannot consume a pending call or discard the returned text", () => {
+  const assistant = {
+    role: "assistant",
+    content: [{ type: "tool_use", id: "A", name: "lookup", input: {} }],
+  };
+  const valid = { type: "tool_result", tool_use_id: "A", content: "matched" };
+  const unpaired = { type: "tool_result", content: [{ type: "text", text: "unmatched" }] };
+  assert.deepEqual(
+    enforceToolResultAdjacency([assistant, { role: "user", content: [unpaired, valid] }]),
+    [
+      assistant,
+      { role: "user", content: [valid] },
+      {
+        role: "user",
+        content: [{ type: "text", text: "[Unpaired tool result unknown]\nunmatched" }],
+      },
+    ]
+  );
+});
+
+test("a repeated call id in one turn leaves the second result visible as unpaired text", () => {
+  const out = enforceToolResultAdjacency([
+    {
+      role: "assistant",
+      content: [
+        { type: "tool_use", id: "A", name: "first", input: {} },
+        { type: "tool_use", id: "A", name: "second", input: {} },
+      ],
+    },
+    {
+      role: "user",
+      content: [
+        { type: "tool_result", tool_use_id: "A", content: "first output" },
+        { type: "tool_result", tool_use_id: "A", content: "second output" },
+      ],
+    },
+  ]);
+  assert.deepEqual(out.at(-1), {
+    role: "user",
+    content: [{ type: "text", text: "[Unpaired tool result A]\nsecond output" }],
+  });
+});

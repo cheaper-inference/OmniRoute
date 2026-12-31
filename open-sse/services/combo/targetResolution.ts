@@ -32,6 +32,7 @@ import { orderTargetsByEvalScores } from "../evalRouting.ts";
 import { parseModel } from "../model.ts";
 import { getRemainingCooldownMs, isProviderInCooldown } from "../providerCooldownTracker.ts";
 import { orderAccountPreferences } from "./accountPreferences.ts";
+import { placeFamilyFirst } from "./familyPreference.ts";
 import { parseAutoConfig } from "./autoConfig.ts";
 import {
   classifyTask,
@@ -80,7 +81,11 @@ import {
   expandProviderWildcardsInCombo,
   expandProviderWildcardsInCollection,
 } from "./providerWildcard.ts";
-import { preScreenTargets, type PreScreenResult } from "./quotaStrategies.ts";
+import {
+  preScreenTargets,
+  type HeldTargetLookup,
+  type PreScreenResult,
+} from "./quotaStrategies.ts";
 import { reserveInflight } from "./quotaShareInflight.ts";
 import { preferSessionAccountTarget } from "./sessionAccountContinuity.ts";
 import { resolveAutoStrategyOrder, type ResolveAutoStrategyDeps } from "./resolveAutoStrategy.ts";
@@ -93,11 +98,12 @@ import {
 import {
   applySessionStickiness,
   clearStickyBindingsForCombo,
+  findHeldTarget,
   normalizeStickinessMessages,
   resolveDisableSessionStickiness,
   type ApplyStickinessResult,
 } from "./sessionStickiness.ts";
-import { applyRequestTagRouting } from "./autoStrategy.ts";
+import { applyRequestTagRouting, _unregisterExecutionCandidates } from "./autoStrategy.ts";
 import { orderByJevStrategy } from "./jevPipeline.ts";
 import { getStrategyTraits, type StrategyTraits } from "./strategyRegistry.ts";
 import type {
@@ -112,9 +118,12 @@ import type {
   ResolvedComboTarget,
 } from "./types.ts";
 import type { ComboFamilyBudget } from "./familyRecoveryBudget.ts";
+import { chargeComboCallBudget } from "./comboCallBudget.ts";
 import type { NativeTurnPin } from "./nativeCodexTurnPin.ts";
+import { deferToolRejectingTargets } from "./toolRejectionTracker.ts";
 
 export interface ResolveComboTargetPipelineDeps {
+  candidateToken?: number;
   body: Record<string, unknown>;
   combo: ComboLike;
   strategy: string;
@@ -144,6 +153,8 @@ export interface ResolveComboTargetPipelineDeps {
 
 export interface ResolvedComboTargetPipeline {
   familyRecoveryBudget?: ComboFamilyBudget;
+  /** Token owning this execution's candidate bucket (auto strategy); the caller releases it. */
+  candidateToken?: number;
   orderedTargets: ResolvedComboTarget[];
   /** Sticky-weighted target limit — the attempt loop records sticky success with it. */
   stickyWeightedLimit: number;
@@ -232,7 +243,13 @@ async function describeWeightedExclusion(
   }
   if (isModelAvailable) {
     const availability = await isModelAvailable(target.modelStr, target);
-    if (typeof availability === "object" && availability?.reason === "connection_cooldown") {
+    if (
+      typeof availability === "object" &&
+      (availability?.reason === "connection_cooldown" ||
+        (availability?.reason === "quota_exhausted" &&
+          typeof availability.retryAfterMs === "number" &&
+          availability.retryAfterMs > 0))
+    ) {
       return exclude("connection_cooldown", availability.retryAfterMs);
     }
     if (availability !== true) return exclude("unavailable");
@@ -484,6 +501,17 @@ function logPipelineFallthrough(pipelineErr: unknown, log: ComboLogger): void {
   }
 }
 
+/** Lookup of the target already serving this conversation; absent when stickiness is off. */
+function buildHeldTargetLookup(deps: ResolveComboTargetPipelineDeps): HeldTargetLookup | undefined {
+  const { body, combo, config, settings, relayOptions } = deps;
+  if (resolveDisableSessionStickiness(config, settings)) return undefined;
+  return (targets) =>
+    findHeldTarget(targets, normalizeStickinessMessages(body), combo.name, {
+      sessionKey: relayOptions?.occupancySessionKey,
+      callerScope: relayOptions?.apiKeyId,
+    });
+}
+
 /**
  * Strategy ordering: the `auto` router for auto combos, the jev judge for jev
  * combos, the per-strategy chain for everything else. `autoUsedExplicitRouter`
@@ -504,11 +532,13 @@ async function orderByStrategy(
       familyRecoveryBudget?: ComboFamilyBudget;
       quotaShareRelease: (() => void) | null;
       stickyOverride?: ApplyStickinessResult;
+      candidateToken?: number;
     }
 > {
   const { strategy, body, combo, settings, config, log } = deps;
   if (getStrategyTraits(strategy).ordering === "auto") {
     const autoResult = await resolveAutoStrategyOrder({
+      candidateToken: deps.candidateToken,
       orderedTargets: initialOrderedTargets,
       sourceFormat: deps.sourceFormat,
       body,
@@ -553,6 +583,7 @@ async function orderByStrategy(
       apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
       sessionKey: resolveOccupancySessionKey(deps.relayOptions),
       exclusions,
+      findHeldTarget: buildHeldTargetLookup(deps),
     }
   );
   return { orderedTargets, autoUsedExplicitRouter: false, quotaShareRelease };
@@ -662,7 +693,15 @@ async function resolveContinuitySticky(
     // success must not silently become runtime try-slot #1 while the stored
     // hop list still names another head. Other strategies keep their existing
     // session-stickiness behavior.
-    { respectDeclaredOrder: getStrategyTraits(deps.strategy).stickinessRespectsDeclaredOrder }
+    {
+      respectDeclaredOrder: getStrategyTraits(deps.strategy).stickinessRespectsDeclaredOrder,
+      respectModelDeck: getStrategyTraits(deps.strategy).stickinessRespectsModelDeck,
+      callerScope: deps.relayOptions?.apiKeyId ?? null,
+      // Scope the pin to one conversation: independent sessions that open with the
+      // same message must not share a binding (content-derived keys fall back to
+      // the message fingerprint inside deriveStickyBaseKey).
+      sessionKey: deps.relayOptions?.occupancySessionKey ?? null,
+    }
   );
 }
 
@@ -835,21 +874,62 @@ function isPromptCacheAffinityEnabled(
  * Keep the stronger continuity decision (session pin / explicit auto-router pin) at
  * the head of the cache-affinity ordering rather than letting affinity override it.
  */
-function protectFirstTarget(
+export /** The pinned-then-exact-then-prefix search that decides which target leads. */
+function findProtectedFirst(
+  affinityTargets: ResolvedComboTarget[],
+  protectedOriginal: ResolvedComboTarget,
+  pinnedSibling: ResolvedComboTarget | undefined
+): ResolvedComboTarget {
+  if (pinnedSibling) return pinnedSibling;
+  const exactKey = protectedOriginal.connectionId
+    ? `${protectedOriginal.executionKey}@${protectedOriginal.connectionId}`
+    : null;
+  const byIdentity = affinityTargets.find((target) => target === protectedOriginal);
+  const byExactKey = exactKey
+    ? affinityTargets.find((target) => target.executionKey === exactKey)
+    : undefined;
+  const byStep = affinityTargets.find(
+    (target) => target.executionKey === protectedOriginal.executionKey
+  );
+  // Prefix last: a declared step id may itself contain "@", so it can match another step.
+  const byPrefix = affinityTargets.find((target) =>
+    target.executionKey.startsWith(`${protectedOriginal.executionKey}@`)
+  );
+  // The protected target's own key wins over the constructed `key@account` form: a combo may
+  // legitimately declare a step whose id is another step's id plus "@account".
+  return byIdentity ?? byStep ?? byExactKey ?? byPrefix ?? protectedOriginal;
+}
+
+export function protectFirstTarget(
   affinityTargets: ResolvedComboTarget[],
   protectedOriginal: ResolvedComboTarget | false | undefined
 ): ResolvedComboTarget[] {
-  const protectedFirst = protectedOriginal
-    ? (affinityTargets.find(
+  if (!protectedOriginal) return affinityTargets;
+  // A provider-level step is expanded into one target per account; a session pinned to one of them
+  // keeps that account ahead and the other expanded accounts behind as failover.
+  const pinnedConnectionId = protectedOriginal.stickyPreferredConnectionId ?? null;
+  const pinnedSibling = pinnedConnectionId
+    ? affinityTargets.find(
         (target) =>
-          target === protectedOriginal ||
-          target.executionKey === protectedOriginal.executionKey ||
-          target.executionKey.startsWith(`${protectedOriginal.executionKey}@`)
-      ) ?? protectedOriginal)
-    : null;
-  return protectedFirst
-    ? [protectedFirst, ...affinityTargets.filter((target) => target !== protectedFirst)]
-    : affinityTargets;
+          target.connectionId === pinnedConnectionId &&
+          target.executionKey === `${protectedOriginal.executionKey}@${pinnedConnectionId}`
+      )
+    : undefined;
+  const first = findProtectedFirst(affinityTargets, protectedOriginal, pinnedSibling);
+  return [first, ...affinityTargets.filter((target) => target !== first)];
+}
+
+/** Drop an execution's candidate bucket when this pipeline answers before handing it back. */
+function releaseCandidateToken(token: number | undefined): void {
+  if (typeof token === "number") _unregisterExecutionCandidates([token]);
+}
+
+/** Front the pinned account when the order is already decided; otherwise leave the list alone. */
+function protectPinnedHead(
+  targets: ResolvedComboTarget[],
+  protectedOriginal: ResolvedComboTarget | false | undefined
+): ResolvedComboTarget[] {
+  return protectedOriginal ? protectFirstTarget(targets, protectedOriginal) : targets;
 }
 
 /**
@@ -899,9 +979,13 @@ async function applyPromptCacheStage(
   // Account expansion is meaningful even when affinity did not reorder targets
   // (e.g. one eligible account). Returning the unbound originals here lets the
   // later credential selector discard that resolved account identity.
-  if (!promptCacheAffinity.applied) return promptCacheAffinityTargets;
   const protectedOriginal =
     shouldProtectOriginalFirst(stickyStuck, autoUsedExplicitRouter, strategy) && orderedTargets[0];
+  // Affinity kept the order, but the expansion can still lead with another account of the same
+  // step; a continuing session keeps the account it was served by.
+  if (!promptCacheAffinity.applied) {
+    return protectPinnedHead(promptCacheAffinityTargets, protectedOriginal);
+  }
   const nextTargets = protectFirstTarget(promptCacheAffinity.targets, protectedOriginal);
   log.debug?.("COMBO", "Prompt-cache affinity applied", {
     source: promptCacheAffinity.source,
@@ -1053,8 +1137,10 @@ export async function resolveComboTargetPipeline(
   );
   if ("earlyResponse" in continuity) {
     // #11371: selection already reserved the winner's in-flight slot; a hard
-    // filter exhausting the pool must not leak it.
+    // filter exhausting the pool must not leak it. The auto strategy also registered this
+    // execution's candidate bucket, and returning here skips the caller's cleanup block.
     quotaShareRelease?.();
+    releaseCandidateToken(ordering.candidateToken);
     return continuity;
   }
   orderedTargets = applyTaskAwareOrdering(deps, continuity.orderedTargets, autoUsedExplicitRouter);
@@ -1071,12 +1157,23 @@ export async function resolveComboTargetPipeline(
       parseAutoConfig(combo, orderedTargets).accountPreferences,
       continuity.sticky.stuck
     );
+    const { primaryTierKeys } = ordering;
+    const lookupConnectionId = deps.relayOptions?.lookupSessionAffinityConnectionId;
     orderedTargets = await preferSessionAccountTarget(
       orderedTargets,
-      ordering.primaryTierKeys,
-      deps.relayOptions?.lookupSessionAffinityConnectionId
+      primaryTierKeys,
+      lookupConnectionId
     );
+    orderedTargets = await placeFamilyFirst(combo, orderedTargets, {
+      body,
+      primaryTierKeys,
+      lookupConnectionId,
+    });
   }
+
+  // Opt-in (OMNIROUTE_TOOL_REJECTION_DEFER): targets that keep rejecting tool requests go last.
+  // Before the reservation transfer, so the in-flight slot follows the target dispatched first.
+  orderedTargets = deferToolRejectingTargets(orderedTargets, body as Record<string, unknown>);
 
   quotaShareRelease = transferInflightReservation(
     traits.inflightReservation,
@@ -1084,6 +1181,17 @@ export async function resolveComboTargetPipeline(
     drawnId,
     orderedTargets[0]?.connectionId ?? ""
   );
+
+  // Opt-in per-combo call budget (config.budgetCalls + budgetWindowMs): over the budget
+  // the combo is withheld and this request runs on its first target only. The #6238
+  // compat-rejected recovery tier is withheld too, so it cannot dispatch a target the
+  // budget excluded.
+  let compatRejectedTargets = continuity.compatRejectedTargets;
+  if (chargeComboCallBudget(combo.name, config as Record<string, unknown>)) {
+    log.info("COMBO", `Combo "${combo.name}" is over its call budget; using the first target only`);
+    orderedTargets = orderedTargets.slice(0, 1);
+    compatRejectedTargets = [];
+  }
 
   // Parallel pre-screen: check provider profiles and model availability for all targets
   // Only runs for priority strategy where sequential checking causes latency
@@ -1100,8 +1208,9 @@ export async function resolveComboTargetPipeline(
     sticky: continuity.sticky,
     preScreenMap,
     quotaShareRelease,
-    compatRejectedTargets: continuity.compatRejectedTargets,
+    compatRejectedTargets,
     familyRecoveryBudget: ordering.familyRecoveryBudget,
+    candidateToken: ordering.candidateToken,
     emptyPoolQuotaExhausted: quotaOnlyExclusionVerdict(expansionExclusions),
   };
 }

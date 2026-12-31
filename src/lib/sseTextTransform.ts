@@ -1,10 +1,15 @@
 import { transformStreamWithCancel } from "../../open-sse/utils/cancelableTransformStream.ts";
 import { resolveStreamIndices } from "./streamIndices";
 import { createResponsesSseText } from "./responsesSseText";
-import { IN_PLACE_METADATA_KEYS, shouldSkipSseMetering } from "./sseMetadataKeys";
+import {
+  IN_PLACE_METADATA_KEYS,
+  isTelemetryMetadataPath,
+  shouldSkipSseMetering,
+} from "./sseMetadataKeys";
 import { createMetadataHold, type MetadataHold, type MetadataWindow } from "./sseMetadataHold";
 import { escapePathSegment, type FieldCategory } from "./sseTextFields";
 import { createToolCallOrder } from "./sseToolCallOrder";
+import type { Choice } from "./sseTextBuffers";
 
 export { escapePathSegment };
 export type { FieldCategory };
@@ -107,12 +112,15 @@ export function nextEnvelopeLocation(
 
 /**
  * True when an object/array property at `location` is a real envelope metering/telemetry
- * subtree rather than model-generated or tool-input payload (#22303).
+ * or infrastructure subtree rather than model-generated or tool-input payload (#22303, #24564).
  *
- * Scoped strictly by path from the event root so nested tool inputs (e.g.
- * `tool_use.input.usage_evidence`, `tool_use.input.message.usage`) stay traversed and
- * redacted while envelope `usage` / `usageMetadata` / `timings` / `usage_evidence`
- * subtrees are never buffered into `delta.content`.
+ * Scoped strictly by path from the event root so nested tool inputs or payload fields
+ * (e.g. `tool_use.input.usage_evidence`, `tool_use.input.message.usage`,
+ * `tool_use.input.routing`, `tool_use.input.latency_checkpoint`) stay traversed and
+ * redacted while root envelope `usage` / `usageMetadata` / `timings` / `usage_evidence` /
+ * `usageEvidence` / `routing` / `latency_checkpoint` subtrees (and `usage` /
+ * `usage_evidence` / `usageEvidence` under `message` / `response` / `x_groq`) are never
+ * buffered into `delta.content`.
  */
 export function isMetadataSubtree(key: string, location: EnvelopeLocation = "payload"): boolean {
   if (location === "root") {
@@ -121,7 +129,9 @@ export function isMetadataSubtree(key: string, location: EnvelopeLocation = "pay
       key === "usageMetadata" ||
       key === "timings" ||
       key === "usage_evidence" ||
-      key === "usageEvidence"
+      key === "usageEvidence" ||
+      key === "routing" ||
+      key === "latency_checkpoint"
     );
   }
   if (ENVELOPE_USAGE_CONTAINERS.has(location)) {
@@ -418,6 +428,13 @@ export function isChatCompletionsFinish(json: unknown): boolean {
   );
 }
 
+/** The choices that a Chat Completions finish chunk ends; null for any other frame. */
+function finishedChoices(json: unknown): Set<number> | null {
+  if (!isChatCompletionsFinish(json)) return null;
+  const { choices } = json as { choices: Array<{ index?: number; finish_reason?: unknown }> };
+  return new Set(choices.filter((choice) => choice?.finish_reason).map(({ index }) => index ?? 0));
+}
+
 /**
  * Stop-signal check for `createSseTextTransform`, honouring `deferChatFinishDrain`.
  *
@@ -574,9 +591,9 @@ function descendAnswerChild(
 ): void {
   const metadata = IN_PLACE_METADATA_KEYS.has(key);
   const metering = isMetadataSubtree(key, location);
-  // Metering must never enter the answer lane. The optional credential window
-  // can redact supported metadata in place without changing the PII path.
-  if (metering && (!hasMetadataWindow || (!metadata && key !== "usage"))) return;
+  // Metering must never enter the answer lane. Root telemetry subtrees stay out of
+  // answer buffers too, while still being masked in place by both transforms.
+  if (shouldSkipSseMetering(metering, hasMetadataWindow, metadata, key)) return;
   descend(
     obj[key],
     choiceIdx,
@@ -606,6 +623,49 @@ function carriesRootMetadata(
   return !path.includes("/") && !mode.stop && !mode.snapshot && !isClaudeStreamEvent(json);
 }
 
+const hasText = (value: unknown): boolean => typeof value === "string" && value !== "";
+
+function startsToolCall(call: unknown): boolean {
+  const { id, function: fn } = (call ?? {}) as { id?: unknown; function?: unknown };
+  const { name, arguments: args } = (fn ?? {}) as { name?: unknown; arguments?: unknown };
+  return [id, name, args].some(hasText);
+}
+
+function carriesReasoning(detail: unknown): boolean {
+  const { text, summary, content } = (detail ?? {}) as Record<string, unknown>;
+  return [text, summary, content].some(hasText);
+}
+
+function channelOf(key: string, value: unknown): FieldCategory | null {
+  if (typeof value === "string") return value ? classifyField(key, "delta") : null;
+  if (key === "function_call") return startsToolCall({ function: value }) ? "toolArgs" : null;
+  if (!Array.isArray(value)) return null;
+  if (key === "tool_calls") return value.some(startsToolCall) ? "toolArgs" : null;
+  if (key === "reasoning_details") return value.some(carriesReasoning) ? "reasoning" : null;
+  return null;
+}
+
+/**
+ * The first active channel of a delta, plus all non-empty channels present in it. Upstreams also
+ * send the other channels in the same delta with an empty value, which does not start them. Both
+ * names of the reasoning are one channel.
+ */
+function activeChannels(delta: unknown): {
+  first: FieldCategory | null;
+  all: ReadonlySet<FieldCategory>;
+} {
+  const all = new Set<FieldCategory>();
+  let first: FieldCategory | null = null;
+  if (!delta || typeof delta !== "object") return { first, all };
+  for (const [key, value] of Object.entries(delta)) {
+    const channel = channelOf(key, value);
+    if (!channel) continue;
+    if (!first) first = channel;
+    all.add(channel);
+  }
+  return { first, all };
+}
+
 const CARRIER_IDENTITY_KEYS = ["id", "object", "created", "model"];
 
 /**
@@ -632,7 +692,12 @@ export function createSseTextTransform(
     isSnapshot?: boolean,
     fieldName?: string
   ) => string,
-  onFlush?: (lastJson: any, isJsonStream?: boolean, lastContentJson?: any) => any,
+  onFlush?: (
+    lastJson: any,
+    isJsonStream?: boolean,
+    lastContentJson?: any,
+    finished?: Set<number> | null
+  ) => any,
   onCancel?: () => void,
   opts?: {
     processToolArgs?: boolean;
@@ -651,10 +716,24 @@ export function createSseTextTransform(
      */
     deferChatFinishDrain?: boolean;
     /**
+     * Let a Chat Completions `finish_reason` stop its own choice only: no `isStopSignal` for
+     * the text of the others, and `onFlush` gets the finished choices, to drain only those.
+     */
+    finishPerChoice?: boolean;
+    /**
      * Keep Chat Completions tool calls contiguous (#19247): drain a completed call when the
      * choice moves to the next index and drop empty argument deltas. Needs processToolArgs.
      */
     contiguousToolCalls?: boolean;
+    /**
+     * Take what a choice still holds in every channel but the one that starts now, so it goes
+     * out before that channel's first text instead of at the end of the stream (#21545).
+     */
+    drainInactiveChannels?: (
+      choiceIndex: number,
+      active: FieldCategory,
+      presentChannels: ReadonlySet<FieldCategory>
+    ) => Choice | null;
   }
 ): TransformStream {
   const deferChatFinish = opts?.deferChatFinishDrain === true;
@@ -689,11 +768,13 @@ export function createSseTextTransform(
     metadata: hold
       ? (holder, key, path) => {
           // Usage on a Responses lifecycle snapshot is a full value, not a delta.
+          // Root telemetry subtrees are standalone values per frame too.
           // Leave every other metadata path eligible for same-path continuation.
           const snapshotUsage = frame.responsesUsageSnapshot && path.startsWith("response/usage/");
+          const snapshotTelemetry = isTelemetryMetadataPath(path);
           hold.redact(holder, key, path, frame.json!, {
             ...frame,
-            snapshot: frame.snapshot || snapshotUsage,
+            snapshot: frame.snapshot || snapshotUsage || snapshotTelemetry,
           });
         }
       : undefined,
@@ -759,6 +840,27 @@ export function createSseTextTransform(
     }
   };
 
+  // The drained text goes out in a chunk with the stream's identity and that choice only, under
+  // the event name of the frame it came in: the frame being read keeps its own event line.
+  const drainInactiveChannels = (
+    json: Record<string, unknown>,
+    controller: TransformStreamDefaultController,
+    finished: Set<number> | null = null
+  ): boolean => {
+    let drained = false;
+    for (const choice of Array.isArray(json.choices) ? json.choices : []) {
+      const index = typeof choice?.index === "number" ? choice.index : 0;
+      if (finished?.has(index)) continue;
+      const { first, all } = activeChannels(choice?.delta);
+      const tails = first && opts?.drainInactiveChannels?.(index, first, all);
+      if (!tails) continue;
+      const chunk = { ...carrierChunk(json, {}), choices: [tails] };
+      emitFlushed(chunk, controller, lastEventLine, false);
+      drained = true;
+    }
+    return drained;
+  };
+
   const handleLine = (line: string, controller: TransformStreamDefaultController) => {
     const trimmed = line.trim();
     if (trimmed === "" || line.startsWith(":")) {
@@ -811,6 +913,7 @@ export function createSseTextTransform(
           let answerText = false;
 
           const isStopSignal = isStreamStopSignal(json, deferChatFinish);
+          const finished = opts?.finishPerChoice ? finishedChoices(json) : null;
           const isSnapshot = checkIfSnapshot(json);
           frame = {
             json,
@@ -848,11 +951,13 @@ export function createSseTextTransform(
             } else if (hold) {
               // Claude owns message.usage on message_start. Its later metering updates
               // use the top-level usage path, so nothing can continue these values.
+              // Root telemetry subtrees are standalone per frame as well.
               const initialClaudeUsage =
                 json.type === "message_start" && childPath.startsWith("message/usage/");
+              const snapshotTelemetry = isTelemetryMetadataPath(childPath);
               hold.redact(holder, key, childPath, json, {
                 ...frame,
-                snapshot: frame.snapshot || initialClaudeUsage,
+                snapshot: frame.snapshot || initialClaudeUsage || snapshotTelemetry,
               });
             } else if (
               IN_PLACE_METADATA_KEYS.has(key) ||
@@ -885,7 +990,7 @@ export function createSseTextTransform(
             const deps: SanitizeDeps = {
               root: json,
               processor,
-              isStopSignal,
+              isStopSignal: finished ? finished.has(choiceIdx) : isStopSignal,
               isSnapshot,
               processToolArgs: opts?.processToolArgs === true,
               redact: redactMetadataString,
@@ -987,6 +1092,11 @@ export function createSseTextTransform(
           } else if (claudeEvent) {
             matched = sanitizeClaudeEvent();
           } else {
+            // A stop frame already drains every channel before it goes out, except choices
+            // that keep streaming when finishPerChoice is enabled.
+            if (!isStopSignal || finished) {
+              answerText = drainInactiveChannels(json, controller, finished);
+            }
             const drainPoints = toolCallOrder?.plan(json) ?? [];
             sanitizeObject(json, 0, 0);
             toolCallOrder?.apply(json, drainPoints, (lane) =>
@@ -1017,14 +1127,15 @@ export function createSseTextTransform(
             // envelope template, as before.
             const flushBase = claudeEvent ? json : lastJson || json;
             emitFlushed(
-              onFlush(flushBase, isJsonStream, lastContentJson || lastJson || json),
+              onFlush(flushBase, isJsonStream, lastContentJson || lastJson || json, finished),
               controller,
               claudeEvent ? claudeFlushEventLine() : lastEventLine,
               claudeEvent
             );
             // A per-block drain must not latch: a block that never sent its own
             // content_block_stop still gets drained by message_delta / message_stop.
-            flushed = json.type !== "content_block_stop";
+            // Neither must a per-choice one: the other choices still hold their text.
+            flushed = json.type !== "content_block_stop" && !finished;
           }
 
           if (!isStopSignal && !isSnapshot) {

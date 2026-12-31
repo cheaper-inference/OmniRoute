@@ -13,7 +13,8 @@
  * an empty body, or a connection dropped before any response) leaves the failover chain
  * intact while the connection that may have run the inference is not hit again. A reply cut
  * after a 2xx, 408 or 504, a body timeout or a reply over the size cap stays absolutely
- * non-replayable.
+ * non-replayable. The voice adapters (open-sse/utils/audioAdapter.ts) mark a failure that may
+ * already be billed.
  *
  * Identity lives in a WeakSet keyed by the Response object, like the provider-probe and
  * empty-turn markers; a wrapped/cloned Response must inherit it explicitly. It is never
@@ -22,6 +23,20 @@
 const noReplayResponses = new WeakSet<Response>();
 const noSameConnectionReplayResponses = new WeakSet<Response>();
 const afterUpstreamResponseErrors = new WeakSet<object>();
+const transportReplayPolicies = new WeakMap<object, (response: Response) => void>();
+
+// Only a local transport decision can stop retries. An upstream can send the same error code.
+export function markTransportReplayPolicy<T extends Error>(
+  error: T,
+  mark: (response: Response) => void
+): T {
+  transportReplayPolicies.set(error, mark);
+  return error;
+}
+
+export function applyTransportReplayPolicy(error: unknown, response: Response): void {
+  if (error && typeof error === "object") transportReplayPolicies.get(error)?.(response);
+}
 
 export function markNoReplayResponse<T extends Response | null | undefined>(response: T): T {
   if (response) noReplayResponses.add(response);

@@ -58,14 +58,24 @@ export function applyOpencodeOutputBudgetFloors(
   }
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
+function isChoiceList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 /** The completion count to trust: the tracked one when the caller has it, else the payload's usage. */
 function reportedCompletionTokens(
   payload: Record<string, unknown>,
   completionOverride: number | null | undefined
 ): number | null {
   if (typeof completionOverride === "number") return completionOverride;
-  const usage = payload.usage as Record<string, unknown> | undefined;
-  return typeof usage?.completion_tokens === "number" ? usage.completion_tokens : null;
+  const usage = payload.usage;
+  return isObject(usage) && typeof usage.completion_tokens === "number"
+    ? usage.completion_tokens
+    : null;
 }
 
 /**
@@ -88,16 +98,14 @@ export function normalizeMuseSparkFinishReason(
   /** Streaming: usage arrives in an earlier frame than the finish frame — caller passes the tracked count here. */
   completionOverride?: number | null
 ): void {
-  const choices = Array.isArray(payload.choices) ? payload.choices : [];
+  const choices = isChoiceList(payload.choices) ? payload.choices : [];
   for (const choice of choices) {
-    if (!choice || typeof choice !== "object") continue;
-    const record = choice as Record<string, unknown>;
-    if (record.finish_reason !== "length") continue;
+    if (!isObject(choice) || choice.finish_reason !== "length") continue;
     if (requestedBudget === null || requestedBudget === undefined) continue;
     const completion = reportedCompletionTokens(payload, completionOverride);
     if (completion === null) continue;
     if (completion < Math.floor(requestedBudget * 0.9)) {
-      record.finish_reason = "stop";
+      choice.finish_reason = "stop";
     }
   }
 }
@@ -116,16 +124,14 @@ export function createMuseSparkStreamFinishNormalizer(
     } catch {
       return line;
     }
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return line;
-    const payload = parsed as Record<string, unknown>;
-    const usage = payload.usage as Record<string, unknown> | undefined;
-    if (usage && typeof usage.completion_tokens === "number") {
+    if (!isObject(parsed) || Array.isArray(parsed)) return line;
+    const payload = parsed;
+    const usage = payload.usage;
+    if (isObject(usage) && typeof usage.completion_tokens === "number") {
       completionTokens = usage.completion_tokens;
     }
-    const hadFinish = Array.isArray(payload.choices)
-      ? (payload.choices as Array<Record<string, unknown>>).some(
-          (c) => c && c.finish_reason === "length"
-        )
+    const hadFinish = isChoiceList(payload.choices)
+      ? payload.choices.some((choice) => isObject(choice) && choice.finish_reason === "length")
       : false;
     if (!hadFinish) return line;
     normalizeMuseSparkFinishReason(payload, requestedBudget, completionTokens);
@@ -148,8 +154,12 @@ export function isResponsesTerminalLine(line: string): boolean {
   const rawData = trimmed.slice(5).trim();
   if (!rawData || rawData === "[DONE]") return false;
   try {
-    const payload = JSON.parse(rawData) as Record<string, unknown>;
-    return typeof payload.type === "string" && RESPONSES_TERMINAL_EVENT_TYPES.has(payload.type);
+    const payload: unknown = JSON.parse(rawData);
+    return (
+      isObject(payload) &&
+      typeof payload.type === "string" &&
+      RESPONSES_TERMINAL_EVENT_TYPES.has(payload.type)
+    );
   } catch {
     return false;
   }

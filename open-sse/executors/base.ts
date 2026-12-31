@@ -49,6 +49,7 @@ import {
 } from "../services/openrouterFreeWindow.ts";
 import { gateOutboundRequest } from "../services/wafRateLimit.ts";
 import { readErrorBodyText } from "../utils/error.ts";
+import { observeConfirmedOverload } from "../utils/confirmedOverloadFallback.ts";
 import { redactUrlQuerySecrets } from "../utils/errorSanitization.ts";
 import {
   createClientAbortError,
@@ -80,6 +81,7 @@ import {
 } from "../services/provider.ts";
 import { usesCcWireImage } from "../services/ccWireImageBuiltins.ts";
 import { getForcedReasoningEffort } from "../utils/reasoningRuleContext.ts";
+import { acceptsReasoningOnlyTurns } from "../utils/reasoningOnlyTurn.ts";
 import {
   runWithOnPersist,
   getRefreshLeadMs,
@@ -99,6 +101,7 @@ import {
   modelSupportsContext1mBeta,
 } from "../services/claudeCodeCompatible.ts";
 import { getClaudeCodeCompatibleRequestDefaults } from "@/lib/providers/requestDefaults";
+import { getActiveVacuum } from "../utils/activeVacuum.ts";
 import { parseTokenExpiryMs } from "@/lib/tokenHealthCheckExpiry";
 import {
   cloakThirdPartyToolNames,
@@ -284,6 +287,8 @@ export type ExecuteInput = {
   ) => Promise<void> | void;
   /** When true, skip the intra-URL 429 retry in execute() so the caller handles fallback. */
   skipUpstreamRetry?: boolean;
+  /** When true, a 429 is not repeated on the same URL. Every other retry and fallback stays. */
+  skipSameUrl429Retry?: boolean;
   /** Antigravity only: another account can take this request, so a 503 is returned at
    * once (the caller fails over) instead of being retried on this account. */
   accountFailoverAvailable?: boolean;
@@ -293,6 +298,8 @@ export type ExecuteInput = {
   validationDispatch?: StrictValidationDispatch;
   /** Request-scoped id for log attribution; absent off the chat path, never fabricated. */
   correlationId?: string | null;
+  /** The OmniRoute API key that sent the chat, null without one. Its ID never goes upstream as is. */
+  apiKeyId?: string | null;
   /** Delegated Context Editing (Claude only): when enabled, attach the
    * `context_management.clear_tool_uses` strategy so the provider clears stale
    * tool-use blocks server-side. Honored only on the genuine `claude` path. */
@@ -401,7 +408,7 @@ export class BaseExecutor {
     init: RequestInit,
     credentials: ProviderCredentials
   ): Promise<Response> {
-    return dispatchGuarded(this.provider, url, init, credentials);
+    return observeConfirmedOverload(() => dispatchGuarded(this.provider, url, init, credentials));
   }
 
   getProvider() {
@@ -840,6 +847,7 @@ export class BaseExecutor {
       upstreamExtraHeaders,
       clientHeaders,
       skipUpstreamRetry = false,
+      skipSameUrl429Retry = false,
       nonReplayableRequest = false,
       onCredentialsRefreshed,
       contextEditing,
@@ -859,8 +867,8 @@ export class BaseExecutor {
 
     // Probe-origin dispatches must not consume a refresh-token rotation —
     // routing state untouched; the reactive 401/403 path is probe-guarded
-    // in chatCore (#9817).
-    if (!isProbeContext() && this.needsRefresh(credentials)) {
+    // in chatCore (#9817). A VACUUM blocks saving the new token, so the current one is used then.
+    if (!isProbeContext() && !getActiveVacuum() && this.needsRefresh(credentials)) {
       // Outside the refresh catch below, which would swallow the rejection.
       input.validationDispatch?.reject();
       try {
@@ -1491,7 +1499,7 @@ export class BaseExecutor {
               // on top of the shape-derived set so deferred-tool requests are not
               // rejected; selectBetaFlags still gates thinking/effort per #3415.
               "anthropic-beta": mergeClientAnthropicBeta(
-                selectBetaFlags(tb, null, clientAnthropicBeta),
+                selectBetaFlags(tb, null, clientAnthropicBeta, extendedContext),
                 clientAnthropicBeta,
                 undefined,
                 // Gate the client-negotiated context-1m beta on the RESOLVED target:
@@ -1578,7 +1586,9 @@ export class BaseExecutor {
             tb.input = stripTrailingAssistantInputForProvider(tb.input, this.provider);
           }
           if (Array.isArray(tb?.messages)) {
-            const fixed = fixToolPairs(tb.messages as Record<string, unknown>[]);
+            const fixed = fixToolPairs(tb.messages as Record<string, unknown>[], {
+              keepReasoningOnlyTurns: acceptsReasoningOnlyTurns(this.provider),
+            });
             // fixToolAdjacency enforces Claude's strict adjacency rule
             // (tool_result must be in immediately next message).
             // Only apply for Claude/Claude-compatible — OpenAI allows results
@@ -1765,7 +1775,9 @@ export class BaseExecutor {
           method: "POST",
           headers: finalHeaders,
           body: bodyString,
-          ...(nonReplayableRequest ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
+          ...(nonReplayableRequest || getRegistryEntry(this.provider)?.billsPerRequest
+            ? { [PROXY_FETCH_NO_REPLAY]: true }
+            : {}),
         };
 
         // OpenRouter `:free`-variant local window (#6842): record every dispatch
@@ -2075,10 +2087,11 @@ export class BaseExecutor {
         // upstream calls before the caller rotates to the next account.
         if (
           !skipUpstreamRetry &&
+          !skipSameUrl429Retry &&
           response.status === HTTP_STATUS.RATE_LIMITED &&
           (retryAttemptsByUrl[urlIndex] ?? 0) < BaseExecutor.RETRY_CONFIG.maxAttempts &&
           !upstreamDeclinesRetry(response) &&
-          !(await shouldSkipIntraRetryFor429(response))
+          !(await shouldSkipIntraRetryFor429(response, this.provider))
         ) {
           retryAttemptsByUrl[urlIndex] = (retryAttemptsByUrl[urlIndex] ?? 0) + 1;
           const attempt = retryAttemptsByUrl[urlIndex];

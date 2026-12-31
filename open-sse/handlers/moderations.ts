@@ -12,8 +12,7 @@ import {
 } from "../config/moderationRegistry.ts";
 import { errorResponse, sanitizeErrorMessage } from "../utils/error.ts";
 import { buildSanitizedUpstreamErrorResponse } from "../utils/upstreamErrorResponse.ts";
-import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
-import { generateRequestId } from "@/shared/utils/requestId";
+import { zeroCostJsonResponse } from "./zeroCostJsonResponse.ts";
 
 /**
  * Handle moderation request
@@ -71,15 +70,7 @@ export async function handleModeration({ body, credentials }) {
     }
 
     const data = await res.json();
-    const headers = new Headers({ ...CORS_HEADERS, "Content-Type": "application/json" });
-    attachOmniRouteMetaHeaders(headers, {
-      provider: providerId,
-      model: modelId,
-      costUsd: 0,
-      latencyMs: Date.now() - startTime,
-      requestId: generateRequestId(),
-    });
-    return new Response(JSON.stringify(data), { status: 200, headers });
+    return zeroCostJsonResponse(data, { provider: providerId, model: modelId, startTime });
   } catch (err) {
     const safeDetail =
       sanitizeErrorMessage(err)

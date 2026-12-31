@@ -321,6 +321,23 @@ test("assembleUcTurn splits history at the last assistant and folds systems + st
   assert.match(text, /\n\n---\n\n/);
 });
 
+test("assembleUcTurn keeps system order across the history boundary without identity steer", () => {
+  const turn = assembleUcTurn(
+    [
+      { role: "system", content: "first" },
+      { role: "assistant", content: "past" },
+      { role: "user", content: "one" },
+      { role: "system", content: "second" },
+      { role: "user", content: "two" },
+    ],
+    { identitySteer: false }
+  );
+  assert.equal(turn.text, "first\n\nsecond\n\n---\n\none\n\ntwo");
+  assert.deepEqual(turn.history, [
+    { role: "assistant", content: [{ type: "text", text: "past" }] },
+  ]);
+});
+
 test("assembleUcTurn maps a trailing tool result into the active text", () => {
   const { text, history } = assembleUcTurn([
     { role: "user", content: "weather?" },

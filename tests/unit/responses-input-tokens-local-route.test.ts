@@ -146,3 +146,19 @@ test("OPTIONS preflight is answered", async () => {
   const response = await OPTIONS();
   assert.equal(response.status, 200);
 });
+
+test("empty tools use fixed framing while a tool definition uses only the percentage margin", async () => {
+  const { countTextTokens, tokenizerContextFromBody } =
+    await import("../../src/shared/utils/tiktokenCounter.ts");
+  const body = { model: "cx/gpt-5.6-sol", input: "hello" };
+  const ctx = tokenizerContextFromBody(body);
+  const raw = countTextTokens(body.input, ctx);
+  const tool = { type: "function", name: "search_documents" };
+  const empty = await count({ ...body, tools: [] });
+  const populated = await count({ ...body, tools: [tool] });
+  assert.equal(empty.json.input_tokens, raw + 10);
+  assert.equal(
+    populated.json.input_tokens,
+    Math.ceil((raw + 4 + countTextTokens(JSON.stringify(tool), ctx)) * 1.05)
+  );
+});

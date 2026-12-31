@@ -105,6 +105,8 @@ Příznak funkce `RADAR_ENABLED` ve výchozím nastavení zobrazuje obrazovky Ra
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Synchronizace dat je SAMOSTATNĚ volitelná — příslib ochrany soukromí
 
 Volba synchronizace je uložena v `radar_settings.opt_in` (`src/lib/db/radar.ts`,
