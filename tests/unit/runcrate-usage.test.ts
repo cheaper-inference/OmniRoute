@@ -9,7 +9,7 @@
  * The balance is a USD prepaid wallet: remaining = `creditsBalance`, no reset.
  */
 
-import { describe, it, afterEach } from "node:test";
+import { describe, it, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -19,6 +19,7 @@ const { __testing, USAGE_FETCHER_PROVIDERS, getUsageForProvider } =
 const { USAGE_SUPPORTED_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 const { isSupportedUsageConnection } = await import("../../src/lib/usage/providerLimits.ts");
 const { getRuncrateUsage } = __testing;
+const { shutdownDbInstance } = await import("../../src/lib/db/core.ts");
 
 const originalFetch = globalThis.fetch;
 const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
@@ -59,6 +60,10 @@ const BALANCE_PAYLOAD = {
     runway_hours: 82.5,
   },
 };
+
+after(async () => {
+  await shutdownDbInstance();
+});
 
 describe("Runcrate usage", () => {
   afterEach(() => {
