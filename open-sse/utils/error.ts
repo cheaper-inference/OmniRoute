@@ -795,7 +795,9 @@ export function createErrorResult(
   const requestBlocked = isOpenRouterGuardrailCode(statusCode, errorCode);
   if (!requestBlocked && isContextLengthRejection(statusCode, message, errorCode, errorType)) {
     statusCode = 400;
-    errorCode = CONTEXT_LENGTH_EXCEEDED_CODE;
+    if (errorCode !== CONTEXT_LENGTH_EXCEEDED_CODE && errorCode !== "context_window_exceeded") {
+      errorCode = CONTEXT_LENGTH_EXCEEDED_CODE;
+    }
     errorType = "invalid_request_error";
   }
   const body = buildErrorBody(statusCode, message, requestBlocked ? undefined : upstreamDetails, {

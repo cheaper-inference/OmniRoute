@@ -589,7 +589,10 @@ export function formatTranslatedStreamError(
   if (sourceFormat === FORMATS.CLAUDE) {
     const error = {
       ...errorBody.error,
-      type: toAnthropicErrorType(errorBody.error.type, failure.status),
+      type: toAnthropicErrorType(
+        failure.code === CONTEXT_LENGTH_EXCEEDED_CODE ? "invalid_request_error" : failure.type,
+        failure.status
+      ),
     };
     return `event: error\ndata: ${JSON.stringify({ type: "error", error })}\n\n`;
   }
@@ -637,7 +640,9 @@ export async function formatResponsesContextOverflow(
     return response;
   }
   const error = asRecord(asRecord(body).error);
-  if (error.code !== CONTEXT_LENGTH_EXCEEDED_CODE) return response;
+  if (error.code !== CONTEXT_LENGTH_EXCEEDED_CODE && error.code !== "context_window_exceeded") {
+    return response;
+  }
 
   const frame = formatTranslatedStreamError(
     { status: response.status, error },

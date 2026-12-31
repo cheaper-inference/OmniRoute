@@ -9,8 +9,11 @@ process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "L06-context-overflow-"));
 const { isContextOverflowText } = await import("../../open-sse/services/accountFallback.ts");
 const { isContextOverflow400 } = await import("../../open-sse/services/combo/comboPredicates.ts");
 const { createErrorResult } = await import("../../open-sse/utils/error.ts");
-const { formatTranslatedStreamError, normalizeStreamFailurePayload } =
-  await import("../../open-sse/utils/streamErrorFormat.ts");
+const {
+  formatTranslatedStreamError,
+  formatResponsesContextOverflow,
+  normalizeStreamFailurePayload,
+} = await import("../../open-sse/utils/streamErrorFormat.ts");
 const { isSafetyRejection } = await import("../../open-sse/services/combo/safetyStopLatch.ts");
 
 test("HTTP and streaming refusals distinguish context size from quota and parameter validation", () => {
@@ -71,6 +74,19 @@ test("translated Responses streams report context overflow as an invalid request
   assert.equal(event.type, "response.failed");
   assert.equal(event.response.error.code, "context_length_exceeded");
   assert.equal(event.response.error.type, "invalid_request_error");
+});
+
+test("explicit context_window_exceeded also frames as a Responses overflow", async () => {
+  const response = new Response(
+    JSON.stringify({ error: { code: "context_window_exceeded", message: "Bad Request" } }),
+    { status: 400, headers: { "content-type": "application/json" } }
+  );
+  const framed = await formatResponsesContextOverflow(response, new Uint8Array());
+  assert.equal(framed.headers.get("content-type"), "text/event-stream");
+  const dataLine = (await framed.text()).split("\n").find((line) => line.startsWith("data: "));
+  assert.ok(dataLine);
+  const event = JSON.parse(dataLine.slice(6));
+  assert.equal(event.response.error.code, "context_length_exceeded");
 });
 
 const validationErrors = [
