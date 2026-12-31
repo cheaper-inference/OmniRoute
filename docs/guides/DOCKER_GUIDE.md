@@ -875,9 +875,11 @@ and let active requests drain. Stop the standby with
 This is required even if the active accepts the operation without checking for
 another process. After the restore/import succeeds and the active is healthy,
 start the standby with `docker compose up -d --wait omniroute-standby`.
-After a budget change on the active, run
-`docker compose restart omniroute-standby` before relying on that change during
-failover; the standby otherwise may keep the old budget in memory.
+After a budget change on the active, stop the standby and bring it back with
+the same two Compose commands. Wait until the second succeeds before relying
+on the updated budget during failover; the standby otherwise may keep the old
+budget in memory. Do not use `docker compose restart` for this step: it does
+not wait for the active's health check.
 
 For an upgrade, stop the standby, back up the database, and set the
 [OMNIROUTE_IMAGE Compose override](../../contrib/docker-active-standby/compose.yaml)
