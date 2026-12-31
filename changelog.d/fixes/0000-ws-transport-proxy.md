@@ -1,1 +1,0 @@
-- **Proxies:** WebSocket connections to Codex, Copilot, Microsoft 365 Copilot, Gemini Live, Muse Spark and UC now use the proxy that applies to the request. Before, they connected directly.
