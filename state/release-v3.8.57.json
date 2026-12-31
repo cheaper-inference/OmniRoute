@@ -3,13 +3,34 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b273",
+    "batchId": "b274",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b273-9766d86567a8",
-    "candidateSha": "9766d86567a8b70ada74aa36d99bcdb18d777f7e",
-    "baseSha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
-    "treeSha": "42f93eed02e7e8580c7ad0490eed7a3f031fa9d7",
+    "candidateRef": "omni-queue/release-v3.8.57/b274-6148de3b91cf",
+    "candidateSha": "6148de3b91cf4e9e89b76588e3222521550ab390",
+    "baseSha": "9766d86567a8b70ada74aa36d99bcdb18d777f7e",
+    "treeSha": "292c08ded83652cdc55333dbf00914bf1881edd8",
     "prs": [
+      {
+        "n": 24913,
+        "head": "79c243a5e43e18ce8c1f478cb31cf6383281ae4f",
+        "title": "test: check Retry-After dates and rounding at the reset boundary",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:12:14Z"
+      },
+      {
+        "n": 24543,
+        "head": "7d98d5d68f65cf55d7eb7035582ca021deb98a6b",
+        "title": "fix(db): run a full VACUUM in a child process",
+        "author": "b3nw",
+        "labeledAt": "2026-12-31T06:17:03Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-31T06:21:40.048Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "8ef4e292d8ae991f47f374271a40b36024d27af1",
+    "chainPrs": [
       {
         "n": 24876,
         "head": "7794bf24c5d901abe1587d0725637f6f7c79ed61",
@@ -94,14 +115,16 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-31T06:11:42Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T06:21:30.276Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "9766d86567a8b70ada74aa36d99bcdb18d777f7e",
+      "ref": "omni-queue/release-v3.8.57/b273-9766d86567a8",
+      "status": "green",
+      "startedAt": "2026-12-31T06:21:30.276Z",
+      "signatures": []
+    },
     {
       "baseSha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
       "ref": "omni-queue/release-v3.8.57/b272-8ef4e292d8ae",
@@ -164,66 +187,21 @@
       "status": "green",
       "startedAt": "2026-12-31T03:28:56.576Z",
       "signatures": []
-    },
-    {
-      "baseSha": "1f106a242043833f59d6d24660d56925129c5193",
-      "ref": "omni-queue/release-v3.8.57/b261-1f106a242043",
-      "status": "green",
-      "startedAt": "2026-12-31T02:46:37.655Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 274,
-    "ciRuns": 277,
-    "landedPrs": 1179,
-    "landedBatches": 234,
+    "batchSeq": 275,
+    "ciRuns": 278,
+    "landedPrs": 1191,
+    "landedBatches": 235,
     "redBatches": 33,
     "bisections": 5,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T11:14:31.129Z",
-      "type": "flaky-rerun",
-      "batchId": "b223",
-      "prs": [
-        24947
-      ],
-      "sha": "d040e123cc82a48c2cb5de0ca1453598e9216851",
-      "detail": "re-running the failed jobs of b223 once (Gate / CI, Unit Tests (6/16)) before dequeuing #24947",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52738272590"
-    },
-    {
-      "at": "2026-12-30T11:41:46.144Z",
-      "type": "checks-green",
-      "batchId": "b223",
-      "prs": [
-        24947
-      ],
-      "sha": "d040e123cc82a48c2cb5de0ca1453598e9216851",
-      "detail": "green after re-running Gate / CI, Unit Tests (6/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52742541142"
-    },
-    {
-      "at": "2026-12-30T11:42:06.908Z",
-      "type": "land-blessed",
-      "batchId": "b223",
-      "prs": [
-        24947
-      ],
-      "sha": "d040e123cc82a48c2cb5de0ca1453598e9216851",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52742541142"
-    },
     {
       "at": "2026-12-30T11:42:10.043Z",
       "type": "landed",
@@ -3554,9 +3532,78 @@
       ],
       "sha": "9766d86567a8b70ada74aa36d99bcdb18d777f7e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52918669208"
+    },
+    {
+      "at": "2026-12-31T06:50:41.607Z",
+      "type": "land-blessed",
+      "batchId": "b273",
+      "prs": [
+        24876,
+        24896,
+        24886,
+        24895,
+        24902,
+        24880,
+        25127,
+        24906,
+        24908,
+        24929,
+        24907,
+        24919
+      ],
+      "sha": "9766d86567a8b70ada74aa36d99bcdb18d777f7e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52918669208"
+    },
+    {
+      "at": "2026-12-31T06:50:44.672Z",
+      "type": "landed",
+      "batchId": "b273",
+      "prs": [
+        24876,
+        24896,
+        24886,
+        24895,
+        24902,
+        24880,
+        25127,
+        24906,
+        24908,
+        24929,
+        24907,
+        24919
+      ],
+      "sha": "9766d86567a8b70ada74aa36d99bcdb18d777f7e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52918669208"
+    },
+    {
+      "at": "2026-12-31T06:52:07.370Z",
+      "type": "batch-started",
+      "batchId": "b275",
+      "prs": [
+        24788,
+        24802,
+        24810,
+        24931,
+        24806,
+        24935
+      ],
+      "sha": "d8e37ac570fe725bd8096282f6c403ea0a6ca571",
+      "detail": "6 PR(s) on 6148de3b91cf; window 12; stacked on b274, compared with 8ef4e292d8ae",
+      "labeledAt": {
+        "24788": "2026-12-31T06:31:14Z",
+        "24802": "2026-12-31T06:31:39Z",
+        "24806": "2026-12-31T06:35:08Z",
+        "24810": "2026-12-31T06:32:03Z",
+        "24931": "2026-12-31T06:32:28Z",
+        "24935": "2026-12-31T06:36:39Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52918669208"
     }
   ],
-  "updatedAt": "2026-12-31T06:50:39.641Z",
+  "updatedAt": "2026-12-31T06:52:08.687Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3567,28 +3614,57 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
+  "lastFullReadAt": "2026-12-31T06:51:13.849Z",
   "stack": [
     {
-      "batchId": "b274",
-      "candidateRef": "omni-queue/release-v3.8.57/b274-6148de3b91cf",
-      "candidateSha": "6148de3b91cf4e9e89b76588e3222521550ab390",
-      "baseSha": "9766d86567a8b70ada74aa36d99bcdb18d777f7e",
+      "batchId": "b275",
+      "candidateRef": "omni-queue/release-v3.8.57/b275-d8e37ac570fe",
+      "candidateSha": "d8e37ac570fe725bd8096282f6c403ea0a6ca571",
+      "baseSha": "6148de3b91cf4e9e89b76588e3222521550ab390",
       "compareSha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
-      "treeSha": "292c08ded83652cdc55333dbf00914bf1881edd8",
+      "treeSha": "9fdf3bdbd5b153da47174cb18952bd6c6b09b84b",
       "prs": [
         {
-          "n": 24913,
-          "head": "79c243a5e43e18ce8c1f478cb31cf6383281ae4f",
-          "title": "test: check Retry-After dates and rounding at the reset boundary",
+          "n": 24788,
+          "head": "ad770cb8af41c62d9316e6c3fe1aa7e61d5582df",
+          "title": "refactor: check provider dashboard translations and stale combo badges",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T06:12:14Z"
+          "labeledAt": "2026-12-31T06:31:14Z"
         },
         {
-          "n": 24543,
-          "head": "7d98d5d68f65cf55d7eb7035582ca021deb98a6b",
-          "title": "fix(db): run a full VACUUM in a child process",
-          "author": "b3nw",
-          "labeledAt": "2026-12-31T06:17:03Z"
+          "n": 24802,
+          "head": "86c87d0549b6852ddaec3b91299e9b6ed8884d56",
+          "title": "refactor: type analytics chart rows and UI fixtures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:31:39Z"
+        },
+        {
+          "n": 24810,
+          "head": "4ce40cd66227969088f8a5aeb2a986cca06f7d02",
+          "title": "refactor: narrow webhook delivery and test request errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:32:03Z"
+        },
+        {
+          "n": 24931,
+          "head": "1edbd1c129613f5eb1bdfcfbdcbc9efebe5454f1",
+          "title": "test: share a typed locale lookup across onboarding and extra usage tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:32:28Z"
+        },
+        {
+          "n": 24806,
+          "head": "adceae3bda8e3cb6297478baa1a286f42267fe98",
+          "title": "refactor: keep display labels aligned with account identity priorities",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:35:08Z"
+        },
+        {
+          "n": 24935,
+          "head": "7befed616d34a30a33b8c3f599d742ec40ffcbd4",
+          "title": "test: narrow speech request and response values in provider tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:36:39Z"
         }
       ],
       "chainPrs": [
@@ -3675,14 +3751,24 @@
           "title": "test: keep SSE byte and connection budgets effective for slow readers",
           "author": "JxnLexn",
           "labeledAt": "2026-12-31T06:11:42Z"
+        },
+        {
+          "n": 24913,
+          "head": "79c243a5e43e18ce8c1f478cb31cf6383281ae4f",
+          "title": "test: check Retry-After dates and rounding at the reset boundary",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:12:14Z"
+        },
+        {
+          "n": 24543,
+          "head": "7d98d5d68f65cf55d7eb7035582ca021deb98a6b",
+          "title": "fix(db): run a full VACUUM in a child process",
+          "author": "b3nw",
+          "labeledAt": "2026-12-31T06:17:03Z"
         }
       ],
-      "startedAt": "2026-12-31T06:21:40.048Z",
+      "startedAt": "2026-12-31T06:52:02.067Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T06:50:39.641Z"
-  }
+  ]
 }
