@@ -81,7 +81,7 @@ test("parseNetstatPid continues past missing owners and keeps the first matching
 });
 
 test("parseNetstatPid prefers the numeric Linux column before scanning process suffixes", () => {
-  assert.equal(parseNetstatPid("tcp 0 0 :::20128 :::* LISTEN 0/node worker:42", 20128), 0);
+  assert.equal(parseNetstatPid("tcp 0 0 :::20128 :::* LISTEN 7/node worker:42", 20128), 7);
   assert.equal(parseNetstatPid("tcp 0 0 :::20128 :::* LISTEN - worker:42", 20128), 42);
 });
 
