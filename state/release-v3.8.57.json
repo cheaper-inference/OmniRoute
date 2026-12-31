@@ -3,30 +3,58 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b274",
+    "batchId": "b275",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b274-6148de3b91cf",
-    "candidateSha": "6148de3b91cf4e9e89b76588e3222521550ab390",
-    "baseSha": "9766d86567a8b70ada74aa36d99bcdb18d777f7e",
-    "treeSha": "292c08ded83652cdc55333dbf00914bf1881edd8",
+    "candidateRef": "omni-queue/release-v3.8.57/b275-d8e37ac570fe",
+    "candidateSha": "d8e37ac570fe725bd8096282f6c403ea0a6ca571",
+    "baseSha": "6148de3b91cf4e9e89b76588e3222521550ab390",
+    "treeSha": "9fdf3bdbd5b153da47174cb18952bd6c6b09b84b",
     "prs": [
       {
-        "n": 24913,
-        "head": "79c243a5e43e18ce8c1f478cb31cf6383281ae4f",
-        "title": "test: check Retry-After dates and rounding at the reset boundary",
+        "n": 24788,
+        "head": "ad770cb8af41c62d9316e6c3fe1aa7e61d5582df",
+        "title": "refactor: check provider dashboard translations and stale combo badges",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-31T06:12:14Z"
+        "labeledAt": "2026-12-31T06:31:14Z"
       },
       {
-        "n": 24543,
-        "head": "7d98d5d68f65cf55d7eb7035582ca021deb98a6b",
-        "title": "fix(db): run a full VACUUM in a child process",
-        "author": "b3nw",
-        "labeledAt": "2026-12-31T06:17:03Z"
+        "n": 24802,
+        "head": "86c87d0549b6852ddaec3b91299e9b6ed8884d56",
+        "title": "refactor: type analytics chart rows and UI fixtures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:31:39Z"
+      },
+      {
+        "n": 24810,
+        "head": "4ce40cd66227969088f8a5aeb2a986cca06f7d02",
+        "title": "refactor: narrow webhook delivery and test request errors",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:32:03Z"
+      },
+      {
+        "n": 24931,
+        "head": "1edbd1c129613f5eb1bdfcfbdcbc9efebe5454f1",
+        "title": "test: share a typed locale lookup across onboarding and extra usage tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:32:28Z"
+      },
+      {
+        "n": 24806,
+        "head": "adceae3bda8e3cb6297478baa1a286f42267fe98",
+        "title": "refactor: keep display labels aligned with account identity priorities",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:35:08Z"
+      },
+      {
+        "n": 24935,
+        "head": "7befed616d34a30a33b8c3f599d742ec40ffcbd4",
+        "title": "test: narrow speech request and response values in provider tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:36:39Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T06:21:40.048Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T06:52:02.067Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "8ef4e292d8ae991f47f374271a40b36024d27af1",
@@ -114,11 +142,31 @@
         "title": "test: keep SSE byte and connection budgets effective for slow readers",
         "author": "JxnLexn",
         "labeledAt": "2026-12-31T06:11:42Z"
+      },
+      {
+        "n": 24913,
+        "head": "79c243a5e43e18ce8c1f478cb31cf6383281ae4f",
+        "title": "test: check Retry-After dates and rounding at the reset boundary",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T06:12:14Z"
+      },
+      {
+        "n": 24543,
+        "head": "7d98d5d68f65cf55d7eb7035582ca021deb98a6b",
+        "title": "fix(db): run a full VACUUM in a child process",
+        "author": "b3nw",
+        "labeledAt": "2026-12-31T06:17:03Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "6148de3b91cf4e9e89b76588e3222521550ab390",
+      "ref": "omni-queue/release-v3.8.57/b274-6148de3b91cf",
+      "status": "green",
+      "startedAt": "2026-12-31T06:21:40.048Z",
+      "signatures": []
+    },
     {
       "baseSha": "9766d86567a8b70ada74aa36d99bcdb18d777f7e",
       "ref": "omni-queue/release-v3.8.57/b273-9766d86567a8",
@@ -181,69 +229,21 @@
       "status": "green",
       "startedAt": "2026-12-31T04:00:04.136Z",
       "signatures": []
-    },
-    {
-      "baseSha": "bee5fabeb8ee0abf84f675e8cdb3f7b346423b13",
-      "ref": "omni-queue/release-v3.8.57/b264-bee5fabeb8ee",
-      "status": "green",
-      "startedAt": "2026-12-31T03:28:56.576Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 275,
-    "ciRuns": 278,
-    "landedPrs": 1191,
-    "landedBatches": 235,
+    "batchSeq": 276,
+    "ciRuns": 279,
+    "landedPrs": 1193,
+    "landedBatches": 236,
     "redBatches": 33,
     "bisections": 5,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T11:42:41.088Z",
-      "type": "batch-started",
-      "batchId": "b224",
-      "prs": [
-        21723,
-        24259
-      ],
-      "sha": "e3d130526c581b50d1a95a705166aaa7bf609827",
-      "detail": "2 PR(s) on d040e123cc82; window 12",
-      "labeledAt": {
-        "21723": "2026-12-30T10:49:12Z",
-        "24259": "2026-12-30T10:49:26Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52742541142"
-    },
-    {
-      "at": "2026-12-30T12:20:26.831Z",
-      "type": "checks-green",
-      "batchId": "b224",
-      "prs": [
-        21723,
-        24259
-      ],
-      "sha": "e3d130526c581b50d1a95a705166aaa7bf609827",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52748622664"
-    },
-    {
-      "at": "2026-12-30T12:20:55.947Z",
-      "type": "land-blessed",
-      "batchId": "b224",
-      "prs": [
-        21723,
-        24259
-      ],
-      "sha": "e3d130526c581b50d1a95a705166aaa7bf609827",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52748622664"
-    },
     {
       "at": "2026-12-30T12:20:59.293Z",
       "type": "landed",
@@ -3603,9 +3603,50 @@
       ],
       "sha": "6148de3b91cf4e9e89b76588e3222521550ab390",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52918939062"
+    },
+    {
+      "at": "2026-12-31T06:52:55.477Z",
+      "type": "land-blessed",
+      "batchId": "b274",
+      "prs": [
+        24913,
+        24543
+      ],
+      "sha": "6148de3b91cf4e9e89b76588e3222521550ab390",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52918939062"
+    },
+    {
+      "at": "2026-12-31T06:52:59.179Z",
+      "type": "landed",
+      "batchId": "b274",
+      "prs": [
+        24913,
+        24543
+      ],
+      "sha": "6148de3b91cf4e9e89b76588e3222521550ab390",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52918939062"
+    },
+    {
+      "at": "2026-12-31T06:53:59.553Z",
+      "type": "batch-started",
+      "batchId": "b276",
+      "prs": [
+        24833,
+        24830
+      ],
+      "sha": "250d8fbfe5f6977e5c340bf762c33fdcd59bda79",
+      "detail": "2 PR(s) on d8e37ac570fe; window 12; stacked on b275, compared with 8ef4e292d8ae",
+      "labeledAt": {
+        "24830": "2026-12-31T06:51:44Z",
+        "24833": "2026-12-31T06:51:15Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52918939062"
     }
   ],
-  "updatedAt": "2026-12-31T06:52:53.326Z",
+  "updatedAt": "2026-12-31T06:54:01.048Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3616,57 +3657,29 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T06:51:13.849Z",
+  "lastFullReadAt": "2026-12-31T06:53:05.868Z",
   "stack": [
     {
-      "batchId": "b275",
-      "candidateRef": "omni-queue/release-v3.8.57/b275-d8e37ac570fe",
-      "candidateSha": "d8e37ac570fe725bd8096282f6c403ea0a6ca571",
-      "baseSha": "6148de3b91cf4e9e89b76588e3222521550ab390",
+      "batchId": "b276",
+      "candidateRef": "omni-queue/release-v3.8.57/b276-250d8fbfe5f6",
+      "candidateSha": "250d8fbfe5f6977e5c340bf762c33fdcd59bda79",
+      "baseSha": "d8e37ac570fe725bd8096282f6c403ea0a6ca571",
       "compareSha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
-      "treeSha": "9fdf3bdbd5b153da47174cb18952bd6c6b09b84b",
+      "treeSha": "4fe0acb3743f1623619fb32f93773f8712385e79",
       "prs": [
         {
-          "n": 24788,
-          "head": "ad770cb8af41c62d9316e6c3fe1aa7e61d5582df",
-          "title": "refactor: check provider dashboard translations and stale combo badges",
+          "n": 24833,
+          "head": "7f3be7f1e85d37bf9160ef082d23e74bcedb6ccb",
+          "title": "refactor: clarify local token estimates for chat and Responses requests",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T06:31:14Z"
+          "labeledAt": "2026-12-31T06:51:15Z"
         },
         {
-          "n": 24802,
-          "head": "86c87d0549b6852ddaec3b91299e9b6ed8884d56",
-          "title": "refactor: type analytics chart rows and UI fixtures",
+          "n": 24830,
+          "head": "9014817cd2430f0c4fe25153a3750dfe740c0db7",
+          "title": "refactor: type provider settings updates and surface save failures",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T06:31:39Z"
-        },
-        {
-          "n": 24810,
-          "head": "4ce40cd66227969088f8a5aeb2a986cca06f7d02",
-          "title": "refactor: narrow webhook delivery and test request errors",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T06:32:03Z"
-        },
-        {
-          "n": 24931,
-          "head": "1edbd1c129613f5eb1bdfcfbdcbc9efebe5454f1",
-          "title": "test: share a typed locale lookup across onboarding and extra usage tests",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T06:32:28Z"
-        },
-        {
-          "n": 24806,
-          "head": "adceae3bda8e3cb6297478baa1a286f42267fe98",
-          "title": "refactor: keep display labels aligned with account identity priorities",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T06:35:08Z"
-        },
-        {
-          "n": 24935,
-          "head": "7befed616d34a30a33b8c3f599d742ec40ffcbd4",
-          "title": "test: narrow speech request and response values in provider tests",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T06:36:39Z"
+          "labeledAt": "2026-12-31T06:51:44Z"
         }
       ],
       "chainPrs": [
@@ -3767,14 +3780,52 @@
           "title": "fix(db): run a full VACUUM in a child process",
           "author": "b3nw",
           "labeledAt": "2026-12-31T06:17:03Z"
+        },
+        {
+          "n": 24788,
+          "head": "ad770cb8af41c62d9316e6c3fe1aa7e61d5582df",
+          "title": "refactor: check provider dashboard translations and stale combo badges",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:31:14Z"
+        },
+        {
+          "n": 24802,
+          "head": "86c87d0549b6852ddaec3b91299e9b6ed8884d56",
+          "title": "refactor: type analytics chart rows and UI fixtures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:31:39Z"
+        },
+        {
+          "n": 24810,
+          "head": "4ce40cd66227969088f8a5aeb2a986cca06f7d02",
+          "title": "refactor: narrow webhook delivery and test request errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:32:03Z"
+        },
+        {
+          "n": 24931,
+          "head": "1edbd1c129613f5eb1bdfcfbdcbc9efebe5454f1",
+          "title": "test: share a typed locale lookup across onboarding and extra usage tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:32:28Z"
+        },
+        {
+          "n": 24806,
+          "head": "adceae3bda8e3cb6297478baa1a286f42267fe98",
+          "title": "refactor: keep display labels aligned with account identity priorities",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:35:08Z"
+        },
+        {
+          "n": 24935,
+          "head": "7befed616d34a30a33b8c3f599d742ec40ffcbd4",
+          "title": "test: narrow speech request and response values in provider tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T06:36:39Z"
         }
       ],
-      "startedAt": "2026-12-31T06:52:02.067Z",
+      "startedAt": "2026-12-31T06:53:54.473Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T06:52:53.326Z"
-  }
+  ]
 }
