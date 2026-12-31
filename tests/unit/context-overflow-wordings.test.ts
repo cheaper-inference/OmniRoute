@@ -17,6 +17,8 @@ const { isContextOverflowText, checkFallbackError } =
 const { isRequestScoped400 } =
   await import("../../open-sse/services/accountFallback/requestScoped400.ts");
 const { isContextOverflow400 } = await import("../../open-sse/services/combo/comboPredicates.ts");
+const { createErrorResult } = await import("../../open-sse/utils/error.ts");
+const { normalizeStreamFailurePayload } = await import("../../open-sse/utils/streamErrorFormat.ts");
 
 // Wordings that were not read as overflow before ...
 const NEW_WORDINGS = [
@@ -40,6 +42,19 @@ test("every overflow wording is read as a context overflow", () => {
   for (const text of OVERFLOW_WORDINGS) {
     assert.equal(isContextOverflowText(text), true, `isContextOverflowText: ${text}`);
     assert.equal(isContextOverflow400(text), true, `isContextOverflow400: ${text}`);
+  }
+});
+
+test("recognized context overflows use the same public code over HTTP and streams", () => {
+  for (const message of OVERFLOW_WORDINGS) {
+    assert.equal(
+      createErrorResult(400, message, null, "bad_request").errorCode,
+      "context_length_exceeded",
+      message
+    );
+    const stream = normalizeStreamFailurePayload({ error: { message } });
+    assert.equal(stream?.status, 400, message);
+    assert.equal(stream?.code, "context_length_exceeded", message);
   }
 });
 

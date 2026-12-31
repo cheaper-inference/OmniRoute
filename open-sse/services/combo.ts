@@ -8,6 +8,8 @@
 import {
   errorResponse,
   errorResponseWithComboDiagnostics,
+  isContextLengthRejection,
+  parseUpstreamError,
   sanitizeErrorMessage,
 } from "../utils/error.ts";
 import { logger } from "../utils/logger.ts";
@@ -179,6 +181,11 @@ import {
 } from "./combo/truncatedStreamFailover.ts";
 import { evaluateExecuteTargetGates } from "./combo/executeTargetGates.ts";
 import { executeTargetAttempt } from "./combo/executeTargetAttempt.ts";
+import {
+  candidateMayAccept,
+  extractEstimatedInputTokensFromOverflowText,
+  resolveTargetKnownContextLimit,
+} from "./combo/executeTargetClassify.ts";
 import type { AttemptLoopDeps, AttemptLoopState } from "./combo/attemptLoopTypes.ts";
 import { clearStaleLKGP } from "./combo/staleLkgpClear.ts";
 import { getStrategyTraits } from "./combo/strategyRegistry.ts";
@@ -1183,6 +1190,7 @@ async function handleComboChatInner({
     );
 
     let pinnedLockWaitMs = 0;
+    let pinnedContextFallbackPool: ResolvedComboTarget[] = [];
     if (activeNativeTurnPin) {
       const activeConnections = (await getCachedProviderPoolConnections({
         provider: resolveProviderId(activeNativeTurnPin.provider),
@@ -1283,6 +1291,7 @@ async function handleComboChatInner({
             );
           }
         } else {
+          pinnedContextFallbackPool = orderedTargets;
           orderedTargets = pinnedTargets;
           log.info(
             "COMBO",
@@ -1481,8 +1490,72 @@ async function handleComboChatInner({
         state,
         await withComboFamilyBudget(
           targetResolution.familyRecoveryBudget,
-          () => dispatchWithCooldownRetry({ state, deps, extra }),
-          getSettingsPricing
+          async () => {
+            const response = await dispatchWithCooldownRetry({ state, deps, extra });
+            const pin = activeNativeTurnPin;
+            if (!pin || !pinnedContextFallbackPool.length || response.status !== 400) {
+              return response;
+            }
+
+            const { message, errorCode, errorType } = await parseUpstreamError(response.clone());
+            if (!isContextLengthRejection(response.status, message, errorCode, errorType)) {
+              return response;
+            }
+
+            // Use only the pool already admitted and ranked by the requested combo.
+            const failedLimit = resolveTargetKnownContextLimit(pin);
+            const inputTokens = extractEstimatedInputTokensFromOverflowText(message);
+            const alternates = pinnedContextFallbackPool.filter(
+              (target) =>
+                (target.modelStr !== pin.modelStr || target.provider !== pin.provider) &&
+                !target.contextFallbackBlocked &&
+                candidateMayAccept(resolveTargetKnownContextLimit(target), failedLimit, inputTokens)
+            );
+            const resume = await canAutoResumeNativeCodexTurn({
+              body: deps.body,
+              comboName: combo.name,
+              activePin: pin,
+              allTargets: alternates,
+              resilienceSettings,
+              quotaCutoffResetWindowConfig,
+              isModelAvailable,
+              log,
+            });
+            if (!resume.eligible) return response;
+            if (signal?.aborted) {
+              void response.body?.cancel().catch(() => {});
+              return errorResponse(499, "Request aborted");
+            }
+
+            log.info(
+              "COMBO",
+              `Native Codex turn pin overflowed on ${pin.modelStr}; trying eligible combo targets`
+            );
+            state.orderedTargets = alternates;
+            const attemptsBeforeFallback = state.comboAttemptOrder.length;
+            const fallback = await dispatchWithCooldownRetry({
+              state,
+              deps: {
+                ...deps,
+                config: { ...deps.config, hedging: false },
+                nativeCodexAutoResume: true,
+                fallbackOffset: state.fallbackCount + 1,
+              },
+              extra: { ...extra, compatRejectedTargets: [] },
+            });
+            if (
+              !fallback.ok &&
+              fallback.status !== 499 &&
+              state.comboAttemptOrder.length === attemptsBeforeFallback
+            ) {
+              void fallback.body?.cancel().catch(() => {});
+              return response;
+            }
+            void response.body?.cancel().catch(() => {});
+            return fallback;
+          },
+          getSettingsPricing,
+          getStrategyTraits(strategy).ordering === "auto" || pinnedContextFallbackPool.length > 0
         )
       );
     } finally {

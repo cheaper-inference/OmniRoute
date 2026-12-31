@@ -23,7 +23,7 @@ test("gating expressions exist as documented (sanity check, tracks real source)"
   );
   assert.match(
     source,
-    /reactiveContextCompactionEnabled = compressionSettingsResult\.enabled && !compressionExcluded;/
+    /reactiveContextCompactionEnabled =\s*\n\s*compressionSettingsResult\.enabled &&\s*\n\s*!compressionExcluded &&\s*\n\s*compressionSettings\?\.reactiveCompactionEnabled !== false;/
   );
 });
 
@@ -31,10 +31,12 @@ test("on default install, reactiveContextCompactionEnabled is provably false whe
   const compressionSettingsResultEnabled = false; // DEFAULT_COMPRESSION_CONFIG.enabled
   const compressionExcluded = false;
   const apiKeyCompressionEnabled = true;
+  const reactiveCompactionEnabled = true; // DEFAULT_COMPRESSION_CONFIG.reactiveCompactionEnabled
 
   const promptCompressionEnabled =
     compressionSettingsResultEnabled && !compressionExcluded && apiKeyCompressionEnabled;
-  const reactiveContextCompactionEnabled = compressionSettingsResultEnabled && !compressionExcluded;
+  const reactiveContextCompactionEnabled =
+    compressionSettingsResultEnabled && !compressionExcluded && reactiveCompactionEnabled !== false;
 
   const logFires = !promptCompressionEnabled;
 
@@ -47,9 +49,7 @@ test("on default install, reactiveContextCompactionEnabled is provably false whe
 });
 
 test("the log statement branches on reactiveContextCompactionEnabled so it stays accurate in both cases", () => {
-  const blockMatch = source.match(
-    /if \(!promptCompressionEnabled\) \{[\s\S]{0,400}\}/
-  );
+  const blockMatch = source.match(/if \(!promptCompressionEnabled\) \{[\s\S]{0,400}\}/);
   assert.ok(blockMatch, "expected to find the promptCompressionEnabled debug-log block");
   const block = blockMatch[0];
 

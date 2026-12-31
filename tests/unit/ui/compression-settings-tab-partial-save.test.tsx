@@ -170,6 +170,23 @@ afterEach(() => {
 });
 
 describe("CompressionSettingsTab saves only what changed", () => {
+  it("disables reactive compaction without changing the selected lite mode", async () => {
+    const server = startServer();
+    server.write({ defaultMode: "lite" });
+    render(<CompressionSettingsTab />);
+    await settle();
+
+    const label = "compressionSettingsReactiveCompaction";
+    const toggle = screen.getByRole("switch", { name: label });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle);
+    await settle();
+
+    expect(server.puts).toEqual([{ reactiveCompactionEnabled: false }]);
+    expect(server.stored.defaultMode).toBe("lite");
+    expect(screen.getByRole("switch", { name: label }).getAttribute("aria-checked")).toBe("false");
+  });
+
   it("clears the saved-badge timer when the tab unmounts", async () => {
     startServer();
     const nativeSetTimeout = globalThis.setTimeout;

@@ -17,6 +17,9 @@ const { saveModelsDevCapabilities, clearModelsDevCapabilities } =
   await import("../../src/lib/modelsDevSync.ts");
 const { filterTargetsByRequestCompatibility, handleComboChat } =
   await import("../../open-sse/services/combo.ts");
+const { pinNativeCodexTurn, getNativeCodexTurnPin, clearNativeCodexTurnPinsForTests } =
+  await import("../../open-sse/services/combo/nativeCodexTurnPin.ts");
+const { updatePricing } = await import("../../src/lib/db/settings.ts");
 const { setModelContextOverride, removeModelContextOverride } =
   await import("../../src/lib/db/modelContextOverrides.ts");
 
@@ -32,6 +35,7 @@ test.after(() => {
 
 test.beforeEach(() => {
   clearModelsDevCapabilities();
+  clearNativeCodexTurnPinsForTests();
 });
 
 function capabilityEntry(limitContext: number | null) {
@@ -299,6 +303,157 @@ test("native Responses context reaches an all-Codex target beyond its catalog hi
   assert.notEqual(response.status, 400);
   assert.equal(dispatches, 1);
 });
+
+for (const outcome of [
+  "larger ranked target",
+  "no fitting combo target",
+  "attempt budget exhausted",
+  "opaque continuation",
+  "auto/cheap pinned with only a premium model that fits",
+  "auto/cheap unpinned with only a premium model that fits",
+] as const) {
+  test(`context rejection: ${outcome}`, async () => {
+    const provider = "unit-pinned-context";
+    const pinned = `${provider}/pinned`;
+    const larger = `${provider}/larger`;
+    const largest = `${provider}/largest`;
+    const cheap = outcome.startsWith("auto/cheap");
+    const fit = outcome !== "no fitting combo target";
+    if (cheap) {
+      await updatePricing({
+        [provider]: {
+          pinned: { input: 1, output: 1 },
+          small: { input: 2, output: 2 },
+          larger: { input: 90, output: 90 },
+          largest: { input: 100, output: 100 },
+        },
+      });
+    }
+    saveModelsDevCapabilities({
+      [provider]: {
+        pinned: capabilityEntry(131_072),
+        small: capabilityEntry(131_200),
+        larger: capabilityEntry(200_000),
+        largest: capabilityEntry(300_000),
+        outside: capabilityEntry(1_000_000),
+      },
+    });
+    const body = {
+      client_metadata: {
+        "x-codex-turn-metadata": JSON.stringify({ thread_id: "ctx-thread", turn_id: "ctx-turn" }),
+      },
+      input: [{ type: "message", role: "user", content: "Hello" }],
+      ...(outcome === "opaque continuation"
+        ? { previous_response_id: "resp_provider_specific" }
+        : {}),
+    };
+    const combo = {
+      name: cheap ? "auto/cheap" : "native-context-fallback",
+      strategy: cheap ? "auto" : "priority",
+      autoConfig: { modePack: "cost-saver", explorationRate: 0 },
+      models: [pinned, `${provider}/small`, ...(fit ? [larger, largest] : [])],
+      config: {
+        maxRetries: 0,
+        hedging: false,
+        ...(outcome === "attempt budget exhausted" ? { maxGlobalAttempts: 1 } : {}),
+      },
+    };
+    if (!outcome.includes("unpinned")) {
+      pinNativeCodexTurn({
+        body,
+        comboName: combo.name,
+        target: target(pinned),
+        connectionId: "pin",
+      });
+    }
+    const attempted: string[] = [];
+    const response = await handleComboChat({
+      body,
+      combo,
+      clientManagedResponsesContext: true,
+      isModelAvailable: async () => true,
+      handleSingleModel: async (_body, model, dispatchedTarget) => {
+        attempted.push(model);
+        if (model === pinned) {
+          return Response.json(
+            {
+              error: {
+                message:
+                  "The input token count exceeds the maximum number of tokens allowed (131072); input token count: 131215.",
+              },
+            },
+            { status: 400 }
+          );
+        }
+        return Response.json(
+          { choices: [{ message: { content: "ok" } }] },
+          {
+            headers: {
+              "x-omniroute-selected-connection-id": "fallback",
+              "x-omniroute-fallback-attempts": String(dispatchedTarget?.fallbackAttempts),
+            },
+          }
+        );
+      },
+      log: noopLog,
+    });
+    if (outcome === "larger ranked target") {
+      assert.equal(response.status, 200);
+      assert.deepEqual(attempted, [pinned, larger]);
+      assert.equal(response.headers.get("x-omniroute-fallback-attempts"), "1");
+      assert.equal(getNativeCodexTurnPin(body, combo.name)?.modelStr, larger);
+      assert.equal(getNativeCodexTurnPin(body, combo.name)?.generation, 1);
+    } else {
+      assert.equal(response.status, 400);
+      assert.equal((await response.json()).error.code, "context_length_exceeded");
+      assert.deepEqual(attempted, [pinned]);
+    }
+  });
+}
+
+for (const modePack of ["cost-saver", "quality-first"]) {
+  test(`450k input: context fit respects ${modePack} scores`, async () => {
+    const provider = "unit-score-context";
+    saveModelsDevCapabilities({
+      [provider]: { small: capabilityEntry(131072), large: capabilityEntry(1000000) },
+    });
+    await updatePricing({
+      [provider]: { small: { input: 1, output: 1 }, large: { input: 100, output: 100 } },
+    });
+    const calls: string[] = [];
+    const response = await handleComboChat({
+      body: bigContextBody(450000),
+      combo: {
+        name: "custom-" + modePack,
+        strategy: "auto",
+        models: [`${provider}/small`, `${provider}/large`],
+        autoConfig: { modePack, explorationRate: 0 },
+      },
+      handleSingleModel: async (_, model) => {
+        calls.push(model);
+        return model.endsWith("/small")
+          ? Response.json(
+              {
+                error: {
+                  message: "maximum context length exceeded",
+                  code: "context_length_exceeded",
+                },
+              },
+              { status: 400 }
+            )
+          : Response.json({ choices: [{ message: { content: "ok" } }] });
+      },
+      log: noopLog,
+    });
+    if (modePack === "cost-saver") {
+      assert.deepEqual(calls, [`${provider}/small`]);
+      assert.equal((await response.json()).error.code, "context_length_exceeded");
+    } else {
+      assert.deepEqual(calls, [`${provider}/large`]);
+      assert.equal(response.status, 200);
+    }
+  });
+}
 
 test("input-only maxInputTokens is not double-counted against the output reserve (#7039)", () => {
   // Faithful reproduction of #7039 (Codex gpt-5.5-xhigh):

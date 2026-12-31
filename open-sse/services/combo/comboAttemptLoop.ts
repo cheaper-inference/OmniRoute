@@ -305,11 +305,8 @@ export async function dispatchWithCooldownRetry(opts: {
       }
 
       deps.startTime = Date.now();
-      // Fallbacks within this set try: one per ordered target abandoned before
-      // the one that serves the request. Abandoning the FIRST target counts
-      // too — it equals the index of the target that ends up serving, i.e. the
-      // value exposed as `X-OmniRoute-Fallback-Attempts`.
-      state.fallbackCount = 0;
+      // Keep targets abandoned by the prior dispatch in the fallback count.
+      state.fallbackCount = deps.fallbackOffset ?? 0;
       state.deadlineFailures = 0;
       state.recordedAttempts = 0;
       state.comboErrors = [];
@@ -391,6 +388,9 @@ export async function dispatchWithCooldownRetry(opts: {
       // size sit in the native TLS send buffer until the network drains them,
       // and a slow upstream holds both copies for the whole headers wait.
       const bodySmallEnoughToHedge = isBodySmallEnoughToHedge(deps.body);
+      const contextScoreGuard = state.orderedTargets.some(
+        (target) => target.contextFallbackBlocked
+      );
       const hasProtectedPriorityTarget =
         getStrategyTraits(deps.strategy).honorsFallbackOnlyTargets &&
         state.orderedTargets.some((target) => target.fallbackOnlyOnQuotaExhaustion === true);
@@ -399,6 +399,7 @@ export async function dispatchWithCooldownRetry(opts: {
         zeroLatencyOptimizationsEnabled &&
         deps.config.hedging &&
         bodySmallEnoughToHedge &&
+        !contextScoreGuard &&
         !hasProtectedPriorityTarget;
       state.stopsOnEqualRefusals = !hedgingEnabled;
       // Keep original target indices: gates and abort controllers key by index.
@@ -485,6 +486,7 @@ export async function dispatchWithCooldownRetry(opts: {
         const recovery = dispatchPosition >= orderedPassLength;
         if (recovery && (state.cachedQuotaFallbackUsed || state.globalAttempts > 0)) break;
         if (anySuccess || state.comboExpired || comboRequestMalformed) break;
+        if (state.contextLengthRejected && state.orderedTargets[i].contextFallbackBlocked) continue;
         // Another connection of the SAME model rejects the request identically:
         // a request-scoped refusal is not fixable by another account. Keep a
         // later protected priority target eligible so an earlier unprotected
@@ -571,14 +573,7 @@ export async function dispatchWithCooldownRetry(opts: {
         runningTasks.add(task);
         task.finally(() => runningTasks.delete(task));
 
-        if (
-          !recovery &&
-          zeroLatencyOptimizationsEnabled &&
-          deps.config.hedging &&
-          bodySmallEnoughToHedge &&
-          !hasProtectedPriorityTarget &&
-          dispatchPosition + 1 < orderedPassLength
-        ) {
+        if (!recovery && hedgingEnabled && dispatchPosition + 1 < orderedPassLength) {
           const hedgeDelay = resolveDelayMs(deps.config.hedgeDelayMs, 500);
           let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
           const timeoutPromise = new Promise<void>((r) => {

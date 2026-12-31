@@ -75,7 +75,8 @@ export function extractEstimatedInputTokensFromOverflowText(
     errorText.match(/estimated\s+([\d,]+)\s+input\s+tokens/i) ||
     errorText.match(/prompt\s+is\s+too\s+long:\s*([\d,]+)\s+tokens/i) ||
     errorText.match(/your\s+messages\s+resulted\s+in\s+([\d,]+)\s+tokens/i) ||
-    errorText.match(/input\s+token\s+count\s*\(\s*([\d,]+)\s*\)\s+exceeds/i);
+    errorText.match(/input\s+token\s+count\s*\(\s*([\d,]+)\s*\)\s+exceeds/i) ||
+    errorText.match(/input\s+token\s+count:\s*([\d,]+)/i);
   if (!match) return null;
   const parsed = Number.parseInt(match[1].replace(/,/g, ""), 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;

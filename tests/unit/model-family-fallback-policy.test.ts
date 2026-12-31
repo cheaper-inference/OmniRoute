@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { withComboFamilyBudget } from "../../open-sse/services/combo/familyRecoveryBudget.ts";
 import {
   createRequestFamilyFallback,
   getNextRequestFamilyFallback,
@@ -103,10 +104,13 @@ test("context recovery composes request consent with the shared eligible selecto
     ),
     null
   );
+  const family = createRequestFamilyFallback("anthropic", {
+    headers: { "x-omniroute-allow-cross-version-fallback": "true" },
+  });
+  const getFallback = () => family.getForContextOverflow(current, new Set([current]));
+  assert.equal(await withComboFamilyBudget(undefined, getFallback, undefined, true), null);
   assert.equal(
-    await createRequestFamilyFallback("anthropic", {
-      headers: { "x-omniroute-allow-cross-version-fallback": "true" },
-    }).getForContextOverflow(current, new Set([current])),
+    await getFallback(),
     // contract changed: every sibling now has the API's 1,000,000 window, so no larger
     // model exists and the next family member is used.
     "anthropic/claude-opus-5"

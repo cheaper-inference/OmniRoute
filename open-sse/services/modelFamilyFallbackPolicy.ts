@@ -7,6 +7,7 @@ import { getRegistryEntry } from "../config/providerRegistry.ts";
 import { getHeader, normalizeHeaders } from "../utils/headers.ts";
 import { getRegisteredProviderEffortBaseModelId } from "../utils/registeredEffortVariants.ts";
 import {
+  comboOwnsContextOverflowFallback,
   getComboFamilyBudget,
   isFamilyRecoveryWithinBudget,
 } from "./combo/familyRecoveryBudget.ts";
@@ -131,6 +132,7 @@ export function createRequestFamilyFallback(provider: string, policy: RequestFam
     getNext: (current: string, tried: Set<string>) =>
       getNextRequestFamilyFallback(current, tried, provider, policy),
     getForContextOverflow: async (current: string, tried: Set<string>) => {
+      if (comboOwnsContextOverflowFallback()) return null;
       const permitted = await getRequestModelFamily(current, provider, policy);
       const connectionId =
         typeof policy.connectionId === "function"

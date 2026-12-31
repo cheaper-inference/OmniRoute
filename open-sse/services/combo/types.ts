@@ -269,6 +269,7 @@ export type AutoProviderCandidate = ProviderCandidate & {
 };
 
 export type ResolvedComboTarget = {
+  contextFallbackBlocked?: boolean;
   kind: "model";
   stepId: string;
   executionKey: string;

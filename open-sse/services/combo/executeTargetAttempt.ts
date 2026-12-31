@@ -23,7 +23,12 @@ import {
 } from "../accountFallback.ts";
 import { isCodexChatgptUnsupportedModelRejection } from "../codexChatgptModelRejections.ts";
 import { isModelRefused400 } from "../modelRefused400.ts";
-import { errorResponse, isContentPolicyRefusalComboStopEnabled } from "../../utils/error.ts";
+import {
+  errorResponse,
+  isContentPolicyRefusalComboStopEnabled,
+  isContextLengthRejection,
+} from "../../utils/error.ts";
+import { CONTEXT_LENGTH_EXCEEDED_CODE } from "../../config/errorConfig.ts";
 import { recordComboFailure, clearComboFailureTracking } from "./failureTracker.ts";
 import { isContentPolicyRefusal } from "../../utils/contentPolicyError.ts";
 import { isMusePolicyRefusal } from "../musePolicyRefusal.ts";
@@ -404,7 +409,7 @@ export async function executeTargetAttempt(
       failoverBeforeRetry:
         targetForAttempt.ignoreCachedQuotaExhaustion === true || deps.config.failoverBeforeRetry,
     };
-    const result = await dispatchHeldReasoning(
+    let result = await dispatchHeldReasoning(
       opts,
       markCheckpointResumeBody(opts, attemptBody, dispatchTarget),
       modelStr,
@@ -421,7 +426,7 @@ export async function executeTargetAttempt(
     }
 
     // Success — validate response quality before returning
-    if (result.ok) {
+    validateResponse: if (result.ok) {
       // #18460 follow-up — a cut buffered stream is a retryable attempt failure.
       if (isTruncatedComboAttempt(result, deps, protectedPriorityTarget)) {
         recordTruncatedStreamAttempt({
@@ -475,6 +480,28 @@ export async function executeTargetAttempt(
         void quality.clonedResponse?.body?.cancel().catch(() => {});
         releaseRejectedQualityResponse(qualityClone, result);
         return null;
+      }
+      const upstreamFailure = quality.upstreamFailure;
+      if (
+        !quality.valid &&
+        upstreamFailure &&
+        isContextLengthRejection(
+          upstreamFailure.status,
+          upstreamFailure.message ?? "",
+          upstreamFailure.code,
+          upstreamFailure.type
+        )
+      ) {
+        releaseRejectedQualityResponse(qualityClone, result);
+        result = errorResponse(
+          400,
+          upstreamFailure.message ?? "Request exceeds the model's context window",
+          {
+            code: CONTEXT_LENGTH_EXCEEDED_CODE,
+            type: "invalid_request_error",
+          }
+        );
+        break validateResponse;
       }
       if (!quality.valid) {
         releaseRejectedQualityResponse(qualityClone, result);
@@ -887,7 +914,8 @@ export async function executeTargetAttempt(
 
     const failure = await readAttemptFailure(result, { log: deps.log, modelStr });
     if (result.status === 400) recordToolRejection(target, deps.body as Record<string, unknown>);
-    const { errorText, errorBody, structuredError } = failure;
+    const { errorText, errorBody } = failure;
+    let { structuredError } = failure;
     // Return the original verdict before retry hints, health or affinity mutations.
     // The attempt loop treats this as fatal and cancels already-running hedges.
     if (isLocalProcessPressureResponse(result, errorBody)) {
@@ -1020,12 +1048,30 @@ export async function executeTargetAttempt(
     // only holds within a homogeneous same-model pool).
     // #15917: with CONTENT_POLICY_REFUSAL_COMBO_STOP_ENABLED on, a content-policy refusal
     // stops the combo even with different models remaining.
-    const hedgeActive = Boolean(deps.config.zeroLatencyOptimizationsEnabled && deps.config.hedging);
+    const hedgeActive = Boolean(
+      state.stopsOnEqualRefusals !== true &&
+      deps.config.zeroLatencyOptimizationsEnabled &&
+      deps.config.hedging
+    );
     const remainderHomogeneous =
       remainderIsHomogeneous(state.orderedTargets, i, modelStr) &&
       // Earlier heterogeneous attempts can still be pending in a hedge.
       // Preserve suffix short-circuiting for serial dispatch.
       (!hedgeActive || state.orderedTargets.every((candidate) => candidate.modelStr === modelStr));
+    const contextRejection = isContextLengthRejection(
+      result.status,
+      errorText,
+      structuredError?.code,
+      structuredError?.type
+    );
+    if (contextRejection) {
+      state.contextLengthRejected = true;
+      if (result.status !== 400 || structuredError?.code !== CONTEXT_LENGTH_EXCEEDED_CODE) {
+        void result.body?.cancel().catch(() => {});
+        structuredError = { code: CONTEXT_LENGTH_EXCEEDED_CODE, type: "invalid_request_error" };
+        result = errorResponse(400, errorText, structuredError);
+      }
+    }
     const isOverflowFailure =
       result.status === 400 && isContextOverflowFailure(errorText, structuredError);
     // In heterogeneous combos, also short-circuit on context overflow when every
@@ -1037,8 +1083,12 @@ export async function executeTargetAttempt(
     const hasRemainingLargerContextTarget =
       isOverflowFailure && !remainderHomogeneous && !hedgeActive
         ? hasRemainingTargetWithLargerContext({
-            orderedTargets: state.orderedTargets,
-            index: i,
+            orderedTargets: state.orderedTargets
+              .slice(i + 1)
+              .filter(
+                (candidate) => !state.contextLengthRejected || !candidate.contextFallbackBlocked
+              ),
+            index: -1,
             failedTarget: target,
             estimatedInputTokens: extractEstimatedInputTokensFromOverflowText(errorText),
           })

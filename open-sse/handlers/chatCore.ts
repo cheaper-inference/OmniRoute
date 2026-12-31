@@ -1809,7 +1809,10 @@ async function handleChatCoreInner({
     const apiKeyCompressionEnabled = apiKeyInfo?.compressionEnabled !== false;
     let promptCompressionEnabled =
       compressionSettingsResult.enabled && !compressionExcluded && apiKeyCompressionEnabled;
-    reactiveContextCompactionEnabled = compressionSettingsResult.enabled && !compressionExcluded;
+    reactiveContextCompactionEnabled =
+      compressionSettingsResult.enabled &&
+      !compressionExcluded &&
+      compressionSettings?.reactiveCompactionEnabled !== false;
     protectLiveZonePrefix = shouldPreserveCachedHistory(body, {
       provider,
       targetFormat,

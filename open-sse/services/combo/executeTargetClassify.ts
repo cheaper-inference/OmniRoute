@@ -177,14 +177,14 @@ export { extractEstimatedInputTokensFromOverflowText } from "../accountFallback.
  * so it does not decide. Without an estimate, the candidate needs a strictly larger known limit
  * than the failed target.
  */
-function candidateMayAccept(
+export function candidateMayAccept(
   candidateLimit: number | null,
   failedLimit: number | null,
   estimatedInput: number | null
 ): boolean {
   if (candidateLimit === null) return true;
   if (estimatedInput !== null) return candidateLimit >= estimatedInput;
-  return failedLimit !== null && candidateLimit > failedLimit;
+  return failedLimit === null || candidateLimit > failedLimit;
 }
 
 /**
@@ -216,10 +216,6 @@ export function hasRemainingTargetWithLargerContext(opts: {
   const failedTarget = opts.failedTarget ?? opts.orderedTargets[opts.index] ?? null;
   const failedLimit = failedTarget ? resolveLimit(failedTarget) : null;
   const estimatedInput = positiveFiniteOrNull(opts.estimatedInputTokens);
-
-  // Without either a known failed target limit or an estimated input token count,
-  // we cannot prove remaining targets are too small — fail open.
-  if (failedLimit === null && estimatedInput === null) return true;
 
   return remaining.some((candidate) =>
     candidateMayAccept(resolveLimit(candidate), failedLimit, estimatedInput)

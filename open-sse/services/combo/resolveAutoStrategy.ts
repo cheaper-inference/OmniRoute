@@ -4,7 +4,8 @@ import {
   errorResponseWithComboDiagnostics,
 } from "../../utils/error.ts";
 import { BudgetExceededError, selectProvider as selectAutoProvider } from "../autoCombo/engine.ts";
-import type { ScoringWeights } from "../autoCombo/scoring.ts";
+import { resolveTargetKnownContextLimit } from "./executeTargetClassify.ts";
+import { CLEAR_WINNER_THRESHOLD, type ScoringWeights } from "../autoCombo/scoring.ts";
 import { resolveRequestModePack } from "../autoCombo/requestControls.ts";
 import { selectWithStrategyAsync } from "../autoCombo/routerStrategy.ts";
 import { getSelfHealingManager } from "../autoCombo/selfHealing.ts";
@@ -31,7 +32,6 @@ import {
 import { restoreIncomingOrder } from "./rungOrder.ts";
 import { orderByStrategyRanking, type StrategyRankingEntry } from "./strategyRankingOrder.ts";
 import {
-  getModelContextLimitForModelString,
   providerSupportsEmulatedToolCalling,
   filterTargetsByRequestCompatibility,
   deriveRequestCompatibilityRequirements,
@@ -301,6 +301,48 @@ async function findHeldCandidate(
   );
 }
 
+// Compare scores before context filtering can promote a weak long-window model.
+function applyAutoContextPolicy(
+  targets: ResolvedComboTarget[],
+  candidates: AutoProviderCandidate[],
+  scores: ReturnType<typeof scoreAutoTargets>,
+  input: number
+) {
+  const keys = new Set(candidates.map((candidate) => candidate.executionKey));
+  const ranked = scores.filter(({ target }) => keys.has(target.executionKey));
+  if (!ranked.length) return { targets, candidates, scores };
+
+  const best = ranked[0].score;
+  const peers = ranked.filter(({ score }) => best - score < CLEAR_WINNER_THRESHOLD);
+  const tooSmall = new Set<string>();
+  for (const target of targets) {
+    if ((resolveTargetKnownContextLimit(target) ?? Infinity) < input) tooSmall.add(target.modelStr);
+  }
+  if (tooSmall.has(ranked[0].target.modelStr)) {
+    // An estimate alone cannot prove overflow. If no peer fits, let a provider confirm it.
+    const fitting = peers.filter(({ target }) => !tooSmall.has(target.modelStr));
+    const accepted = fitting.length ? fitting : peers;
+    const keep = new Set(accepted.map(({ target }) => target.executionKey));
+    return {
+      targets: targets.filter((target) => keep.has(target.executionKey)),
+      candidates: candidates.filter((candidate) => keep.has(candidate.executionKey)),
+      scores: accepted,
+    };
+  }
+
+  // Keep ordinary failover intact. Unscored tails cannot bypass account-specific scores.
+  for (const { target, score } of ranked) {
+    if (best - score >= CLEAR_WINNER_THRESHOLD) target.contextFallbackBlocked = true;
+  }
+  return {
+    targets: targets
+      .filter((target) => !tooSmall.has(target.modelStr))
+      .map((target) => ({ ...target, contextFallbackBlocked: true })),
+    candidates: candidates.filter((candidate) => !tooSmall.has(candidate.modelStr)),
+    scores: ranked.filter(({ target }) => !tooSmall.has(target.modelStr)),
+  };
+}
+
 /**
  * Resolve target ordering for the `auto` combo strategy.
  *
@@ -381,36 +423,8 @@ export async function resolveAutoStrategyOrder(
     }
   }
 
-  // Context-window pre-filter (#1808)
-  // Estimate input tokens once; exclude candidates whose known context limit is too small.
-  // Uses the same 4-chars-per-token heuristic as contextManager.ts::compressContext().
-  // Null/unknown limits are treated as "include" to avoid incorrectly dropping valid targets.
   const estimatedInputTokens = estimateCandidateInputTokens(body.messages);
-  if (estimatedInputTokens > 0) {
-    const filteredByContext = eligibleTargets.filter((target) => {
-      const limit = getModelContextLimitForModelString(target.modelStr);
-      if (limit === null || limit === undefined) return true; // unknown — include to be safe
-      return limit >= estimatedInputTokens;
-    });
-    if (filteredByContext.length > 0) {
-      log.debug?.(
-        "COMBO",
-        `Auto strategy: context-window filter kept ${filteredByContext.length}/${eligibleTargets.length} candidates (est. ${estimatedInputTokens} tokens)`
-      );
-      eligibleTargets = filteredByContext;
-    } else {
-      log.warn(
-        "COMBO",
-        `Auto strategy: all candidates filtered by approximate context-window policy (est. ${estimatedInputTokens} tokens), falling back to full pool`
-      );
-    }
-
-    eligibleTargets = await expandAutoComboCandidatePool(
-      eligibleTargets,
-      combo,
-      deps.apiKeyAllowedConnections ?? null
-    );
-  } else if (normalizeAutoConnectionScope(deps.apiKeyAllowedConnections)) {
+  if (estimatedInputTokens > 0 || normalizeAutoConnectionScope(deps.apiKeyAllowedConnections)) {
     eligibleTargets = await expandAutoComboCandidatePool(
       eligibleTargets,
       combo,
@@ -541,7 +555,7 @@ export async function resolveAutoStrategyOrder(
     sourceCandidates,
     candidates,
     routableCandidates: unfilteredCandidates,
-    scoredTargets,
+    scoredTargets: poolScores,
   } = await evaluateAutoCandidates({
     targets: eligibleTargets,
     comboName: combo.name,
@@ -596,17 +610,21 @@ export async function resolveAutoStrategyOrder(
     ];
   }
   // Bound both explicit router selection and the attempt order to the same budget pool.
-  const { strictBudgetCap, softBudget, restrictToRoutable, routableCandidates } =
-    resolveAutoBudgetPool(
-      preferredCandidates,
-      candidatePool,
-      hasAccountPreferences,
-      budgetCap,
-      budgetFallback,
-      estimatedInputTokens
-    );
-  if (routableCandidates instanceof Response) return { earlyResponse: routableCandidates };
-  if (restrictToRoutable && routableCandidates.length === 0) {
+  const {
+    strictBudgetCap,
+    softBudget,
+    restrictToRoutable,
+    routableCandidates: budgetCandidates,
+  } = resolveAutoBudgetPool(
+    preferredCandidates,
+    candidatePool,
+    hasAccountPreferences,
+    budgetCap,
+    budgetFallback,
+    estimatedInputTokens
+  );
+  if (budgetCandidates instanceof Response) return { earlyResponse: budgetCandidates };
+  if (restrictToRoutable && budgetCandidates.length === 0) {
     return {
       earlyResponse: unavailableResponse(
         503,
@@ -616,6 +634,14 @@ export async function resolveAutoStrategyOrder(
       ),
     };
   }
+  const context = applyAutoContextPolicy(
+    eligibleTargets,
+    budgetCandidates,
+    poolScores,
+    mediaRequirements.estimatedInputTokens
+  );
+  eligibleTargets = context.targets;
+  const { candidates: routableCandidates, scores: scoredTargets } = context;
   const penalisedKeys = new Set(
     hasAccountPreferences
       ? routableCandidates

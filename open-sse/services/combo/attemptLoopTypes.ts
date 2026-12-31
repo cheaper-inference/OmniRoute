@@ -76,6 +76,8 @@ export type AttemptLoopState = {
   observedFailure: boolean;
   allObservedFailuresQuota: boolean;
   requestScopedFailureSeen: boolean;
+  /** A request-size refusal activates the combo's context-fallback score filter. */
+  contextLengthRejected?: boolean;
   /** A custom node gave no usable answer: a second pass would re-dial its connection (#23766). */
   failoverOnlyFailureSeen?: boolean;
   /** Normalized provider/model keys already refused request-scoped this dispatch. */
@@ -159,6 +161,8 @@ export type AttemptLoopDeps = {
    */
   clientManagedResponsesContext?: boolean;
   nativeCodexAutoResume?: boolean;
+  /** Number of targets abandoned before this dispatch started. */
+  fallbackOffset?: number;
   reasoningTokenBufferEnabled?: boolean;
   stickyWeightedLimit?: number;
   getWeightedStepKeyForTarget?: (target: ResolvedComboTarget) => string | null;

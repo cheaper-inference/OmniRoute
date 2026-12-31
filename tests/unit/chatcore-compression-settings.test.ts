@@ -46,6 +46,20 @@ test("builds a complete disabled compression fallback", () => {
   });
 });
 
+test("defaults reactive compaction on and persists an opt-out", async () => {
+  const { getCompressionSettings, updateCompressionSettings } =
+    await import("../../src/lib/db/compression.ts");
+  const initial = await getCompressionSettings();
+  assert.equal(initial.reactiveCompactionEnabled, true);
+
+  const updated = await updateCompressionSettings({ reactiveCompactionEnabled: false });
+  assert.equal(updated.reactiveCompactionEnabled, false);
+  assert.equal((await getCompressionSettings()).reactiveCompactionEnabled, false);
+
+  const resolved = await resolveCompressionSettings();
+  assert.equal(resolved.settings?.reactiveCompactionEnabled, false);
+});
+
 test("derives enabled and contextEditingEnabled from the settings", async () => {
   const result = await resolveCompressionSettings();
   // `enabled` mirrors settings.enabled exactly

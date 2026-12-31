@@ -396,6 +396,7 @@ export const compressionSettingsUpdateSchema = z
     preserveSystemPrompt: z.boolean().optional(),
     preserveSystemPromptMode: z.enum(["always", "whenNoCache", "never"]).optional(),
     mcpDescriptionCompressionEnabled: z.boolean().optional(),
+    reactiveCompactionEnabled: z.boolean().optional(),
     comboOverrides: z.record(z.string(), compressionModeSchema).optional(),
     compressionComboId: z.string().trim().min(1).nullable().optional(),
     stackedPipeline: z.array(stackedPipelineStepSchema).optional(),

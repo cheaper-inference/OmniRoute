@@ -82,6 +82,7 @@ interface CompressionConfig extends CompressionTokenSaverConfig {
   preserveSystemPrompt: boolean;
   preserveSystemPromptMode?: "always" | "whenNoCache" | "never";
   mcpDescriptionCompressionEnabled?: boolean;
+  reactiveCompactionEnabled?: boolean;
   comboOverrides: Record<string, CompressionMode>;
   cavemanConfig?: CavemanConfig;
   rtkConfig?: RtkConfig;
@@ -495,6 +496,15 @@ export default function CompressionSettingsTab() {
               </Select>
             </div>
 
+            <Toggle
+              label={t("compressionSettingsReactiveCompaction")}
+              checked={config.reactiveCompactionEnabled !== false}
+              onChange={() =>
+                save({
+                  reactiveCompactionEnabled: config.reactiveCompactionEnabled === false,
+                })
+              }
+            />
             <Toggle
               label={t("compressionSettingsMcpDescriptionCompression")}
               checked={config.mcpDescriptionCompressionEnabled !== false}
