@@ -63,6 +63,7 @@ import {
   useProxyBulkImportLimit,
 } from "./proxyRegistryData";
 import Notice from "@/shared/components/Notice";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 export default function ProxyRegistryManager({
   onRedeployRelay,
@@ -81,6 +82,8 @@ export default function ProxyRegistryManager({
   const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Shown inside the open dialog: `error` above is drawn on the page, behind it.
+  const [dialogError, setDialogError] = useState<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -212,11 +215,13 @@ export default function ProxyRegistryManager({
   }, [items, bulkProxyId]);
 
   const openCreate = () => {
+    setDialogError(null);
     setForm(EMPTY_FORM);
     setModalOpen(true);
   };
 
   const openEdit = (item: ProxyItem) => {
+    setDialogError(null);
     setForm({
       id: item.id,
       name: item.name || "",
@@ -311,12 +316,12 @@ export default function ProxyRegistryManager({
 
   const handleSave = async () => {
     if (!(form.name || "").trim() || !(form.host || "").trim()) {
-      setError(t("errorNameHostRequired"));
+      setDialogError(t("errorNameHostRequired"));
       return;
     }
 
     setSaving(true);
-    setError(null);
+    setDialogError(null);
 
     const normalizedUsername = (form.username || "").trim();
 
@@ -348,7 +353,7 @@ export default function ProxyRegistryManager({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error?.message || t("errorSaveFailed"));
+        setDialogError(extractApiErrorMessage(data, t("errorSaveFailed")));
         return;
       }
 
@@ -357,7 +362,7 @@ export default function ProxyRegistryManager({
       setForm(EMPTY_FORM);
       await load();
     } catch (e: any) {
-      setError(e?.message || t("errorSaveFailed"));
+      setDialogError(e?.message || t("errorSaveFailed"));
     } finally {
       setSaving(false);
     }
@@ -589,17 +594,18 @@ export default function ProxyRegistryManager({
     setBulkImportSkipped(skipped);
     setBulkImportParsedOnce(true);
     setBulkImportResult(null);
+    setDialogError(null);
   };
 
   const handleBulkImportExecute = async () => {
     if (bulkImportParsed.length === 0) return;
     if (bulkImportParsed.length > bulkImportLimit) {
-      setError(t("bulkImportMaxExceeded", { max: bulkImportLimit }));
+      setDialogError(t("bulkImportMaxExceeded", { max: bulkImportLimit }));
       return;
     }
 
     setBulkImporting(true);
-    setError(null);
+    setDialogError(null);
     setBulkImportResult(null);
 
     try {
@@ -625,7 +631,7 @@ export default function ProxyRegistryManager({
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        setError(data?.error?.message || t("errorSaveFailed"));
+        setDialogError(extractApiErrorMessage(data, t("errorSaveFailed")));
         return;
       }
 
@@ -637,13 +643,14 @@ export default function ProxyRegistryManager({
 
       await load();
     } catch (e: any) {
-      setError(e?.message || t("errorSaveFailed"));
+      setDialogError(e?.message || t("errorSaveFailed"));
     } finally {
       setBulkImporting(false);
     }
   };
 
   const openBulkImport = () => {
+    setDialogError(null);
     setBulkImportText("");
     setBulkImportParsed([]);
     setBulkImportErrors([]);
@@ -1017,6 +1024,8 @@ export default function ProxyRegistryManager({
             />
           </Field>
 
+          {dialogError && <Notice variant="critical">{dialogError}</Notice>}
+
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
             <Button size="sm" variant="secondary" onClick={() => setModalOpen(false)}>
               {t("cancel")}
@@ -1384,6 +1393,8 @@ export default function ProxyRegistryManager({
               })}
             </Notice>
           )}
+
+          {dialogError && <Notice variant="critical">{dialogError}</Notice>}
 
           {/* Actions */}
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
