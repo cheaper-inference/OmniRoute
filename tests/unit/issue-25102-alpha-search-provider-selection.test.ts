@@ -442,3 +442,48 @@ test("issue-25102: falls back to duckduckgo-free when no configured candidate is
   assert.equal(blockedRes.status, 400);
   assert.equal(blockedCalls.length, 0);
 });
+
+test("issue-25102: expired-only candidate is skipped in favor of a later usable candidate and falls back to duckduckgo-free when none remain", async () => {
+  await seedConnection("serper-search", {
+    isActive: true,
+    testStatus: "expired",
+    apiKey: "test-serper-expired",
+  });
+  await seedConnection("tavily-search", {
+    isActive: true,
+    testStatus: "active",
+    apiKey: "test-tavily-usable",
+  });
+
+  const usableCalls = installFetchStub((call) => {
+    assert.equal(call.url.hostname, "api.tavily.com");
+    return Response.json({
+      results: [{ title: "Tavily Usable", url: "https://example.com/usable", content: "ok" }],
+    });
+  });
+
+  const usableRes = await alphaSearchRoute.POST(buildAlphaRequest("skip expired to usable"));
+  assert.equal(usableRes.status, 200, await usableRes.clone().text());
+  assert.equal(usableCalls.length, 1);
+  assert.equal(usableCalls[0].headers.authorization, "Bearer test-tavily-usable");
+
+  // When only expired connections exist, skip the diagnostic sentinel and reach duckduckgo-free.
+  await resetTestState(true);
+  await seedConnection("tavily-search", {
+    isActive: true,
+    testStatus: "expired",
+    apiKey: "test-tavily-expired",
+  });
+
+  const ddgCalls = installFetchStub((call) => {
+    assert.equal(call.url.hostname, "lite.duckduckgo.com");
+    return ddgHtml("DDG After Expired", "https://example.com/ddg-expired", "Free fallback");
+  });
+
+  const ddgRes = await alphaSearchRoute.POST(buildAlphaRequest("only expired configured"));
+  assert.equal(ddgRes.status, 200, await ddgRes.clone().text());
+  const ddgBody = (await ddgRes.json()) as AlphaSearchResponseBody;
+  assert.equal(ddgCalls.length, 1);
+  assert.equal(ddgCalls[0].url.hostname, "lite.duckduckgo.com");
+  assert.equal(ddgBody.results[0].url, "https://example.com/ddg-expired");
+});

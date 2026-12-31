@@ -35,6 +35,7 @@ import {
 } from "@/app/api/v1/_shared/rateLimit";
 import { getSettings } from "@/lib/db/settings";
 import { isCodexSearchAutoFallbackEnabled } from "@/lib/search/codexSearchAutoFallback";
+import { isCredentialDiagnosticSentinel } from "@/sse/services/credentialSentinel";
 import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
 
@@ -130,6 +131,7 @@ async function resolveAlphaSearchCredentials(
       rateLimited ??= credentials;
       continue;
     }
+    if (isCredentialDiagnosticSentinel(credentials)) continue;
     if (
       providerId === "codex-search" &&
       typeof credentials.connectionId === "string" &&
