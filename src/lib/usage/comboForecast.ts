@@ -1,7 +1,11 @@
 import { getComboForecastUsageRows, type ComboForecastUsageRow } from "@/lib/db/comboForecast";
 import { getCombos, getComboById } from "@/lib/db/combos";
 import { getPricingForModel } from "@/lib/db/settings";
-import { getQuotaSnapshots, isUnreportedQuotaSnapshot } from "@/lib/db/quotaSnapshots";
+import {
+  getQuotaSnapshots,
+  isRetiredQuotaSnapshot,
+  isUnreportedQuotaSnapshot,
+} from "@/lib/db/quotaSnapshots";
 import { isCreditMeteredProvider } from "@/lib/usage/creditMeteredProviders";
 import { computeCostFromPricing, normalizeModelName } from "@/lib/usage/costCalculator";
 import { resolveNestedComboTargets } from "@omniroute/open-sse/services/combo.ts";
@@ -35,6 +39,8 @@ type CostedUsageRow = ComboForecastUsageRow & {
 
 type QuotaSnapshotView = {
   connectionId?: string;
+  windowKey?: string;
+  nextResetAt?: string | null;
   remainingPercentage?: number | null;
   isExhausted?: number;
   createdAt?: string;
@@ -131,14 +137,47 @@ function snapshotTime(snapshot: QuotaSnapshotRow): string {
   return String((snapshot as unknown as QuotaSnapshotView).createdAt ?? "");
 }
 
+function rankRisk(level: ComboForecastRiskLevel): number {
+  return { critical: 4, high: 3, medium: 2, low: 1, unknown: 0 }[level];
+}
+
+/** Readings of one limit of one account, oldest first. */
+function groupByQuotaWindow(snapshots: QuotaSnapshotRow[]): QuotaSnapshotRow[][] {
+  const ordered = [...snapshots].sort((left, right) =>
+    snapshotTime(left).localeCompare(snapshotTime(right))
+  );
+  const windows = new Map<string, QuotaSnapshotRow[]>();
+  for (const snapshot of ordered) {
+    const view = snapshot as unknown as QuotaSnapshotView;
+    const key = `${view.connectionId ?? ""}\n${view.windowKey ?? ""}`;
+    const rows = windows.get(key) ?? [];
+    rows.push(snapshot);
+    windows.set(key, rows);
+  }
+  return [...windows.values()];
+}
+
+/**
+ * Forecast every limit by itself and return the tightest one.
+ *
+ * An account can have several limits at once (a 5h session plus a weekly one), and readings
+ * of different limits, or of different accounts, cannot be subtracted from each other.
+ */
 function buildQuotaForecast(
   allSnapshots: QuotaSnapshotRow[],
   rangeDays: number,
-  horizonDays: number
+  horizonDays: number,
+  now: number
 ): ComboForecastTarget["quota"] {
-  // #10095: a window the upstream did not report is a 0% placeholder, not a reading.
-  const snapshots = allSnapshots.filter((snapshot) => !isUnreportedQuotaSnapshot(snapshot));
-  if (snapshots.length === 0) {
+  const forecasts = groupByQuotaWindow(allSnapshots)
+    // The provider stopped reporting this window: its older readings are not current.
+    .filter((rows) => !isRetiredQuotaSnapshot(rows[rows.length - 1]))
+    // #10095: a window the upstream did not report is a 0% placeholder, not a reading.
+    .map((rows) => rows.filter((snapshot) => !isUnreportedQuotaSnapshot(snapshot)))
+    .filter((rows) => rows.length > 0)
+    .map((rows) => buildQuotaWindowForecast(rows, rangeDays, horizonDays, now));
+
+  if (forecasts.length === 0) {
     return {
       scope: "none",
       remainingPct: null,
@@ -149,17 +188,26 @@ function buildQuotaForecast(
     };
   }
 
-  const ordered = [...snapshots].sort((left, right) =>
-    snapshotTime(left).localeCompare(snapshotTime(right))
-  );
-  const first = ordered.find((entry) => latestRemaining(entry) !== null);
-  const last = [...ordered].reverse().find((entry) => latestRemaining(entry) !== null);
-  const firstRemaining = first ? latestRemaining(first) : null;
-  const lastRemaining = last ? latestRemaining(last) : null;
-  const latest = ordered[ordered.length - 1] as unknown as QuotaSnapshotView | undefined;
-  const exhausted = latest?.isExhausted === 1;
+  return forecasts.reduce((tightest, forecast) => {
+    const rankDiff = rankRisk(forecast.risk) - rankRisk(tightest.risk);
+    if (rankDiff !== 0) return rankDiff > 0 ? forecast : tightest;
+    return (forecast.projectedRemainingPct ?? 101) < (tightest.projectedRemainingPct ?? 101)
+      ? forecast
+      : tightest;
+  });
+}
 
-  if (lastRemaining === null) {
+function buildQuotaWindowForecast(
+  rows: QuotaSnapshotRow[],
+  rangeDays: number,
+  horizonDays: number,
+  now: number
+): ComboForecastTarget["quota"] {
+  const readings = rows.map(latestRemaining).filter((value): value is number => value !== null);
+  const latest = rows[rows.length - 1] as unknown as QuotaSnapshotView;
+  const exhausted = latest.isExhausted === 1;
+
+  if (readings.length === 0) {
     return {
       scope: "provider",
       remainingPct: null,
@@ -170,10 +218,21 @@ function buildQuotaForecast(
     };
   }
 
-  const rawDepletion = firstRemaining === null ? 0 : (firstRemaining - lastRemaining) / rangeDays;
-  const depletionPctPerDay = Math.max(0, rawDepletion);
-  const projectedRemainingPct = Math.max(0, lastRemaining - depletionPctPerDay * horizonDays);
-  const timeToExhaustDays = depletionPctPerDay > 0 ? lastRemaining / depletionPctPerDay : null;
+  // Add up the drops: a rise is the limit starting over, and what was used before it counts too.
+  const used = readings
+    .slice(1)
+    .reduce((sum, reading, index) => sum + Math.max(0, readings[index] - reading), 0);
+  const lastRemaining = readings[readings.length - 1];
+  const depletionPctPerDay = used / rangeDays;
+
+  // The limit is full again after its reset, so today's rest only has to last until then.
+  const resetInDays = daysFromMs(Date.parse(latest.nextResetAt ?? "") - now);
+  const resetsWithinHorizon = resetInDays > 0 && resetInDays < horizonDays;
+  const projectionDays = resetsWithinHorizon ? resetInDays : horizonDays;
+  const projectedRemainingPct = Math.max(0, lastRemaining - depletionPctPerDay * projectionDays);
+  const daysLeft = depletionPctPerDay > 0 ? lastRemaining / depletionPctPerDay : null;
+  const timeToExhaustDays =
+    daysLeft !== null && resetInDays > 0 && daysLeft > resetInDays ? null : daysLeft;
 
   let risk: ComboForecastRiskLevel = "low";
   if (exhausted || projectedRemainingPct <= 0) risk = "critical";
@@ -182,7 +241,7 @@ function buildQuotaForecast(
     projectedRemainingPct < 10
   ) {
     risk = "high";
-  } else if (projectedRemainingPct < 25 || depletionPctPerDay >= 5) {
+  } else if (projectedRemainingPct < 25 || (depletionPctPerDay >= 5 && !resetsWithinHorizon)) {
     risk = "medium";
   }
 
@@ -194,10 +253,6 @@ function buildQuotaForecast(
     timeToExhaustDays: timeToExhaustDays === null ? null : roundNumber(timeToExhaustDays, 1),
     risk,
   };
-}
-
-function rankRisk(level: ComboForecastRiskLevel): number {
-  return { critical: 4, high: 3, medium: 2, low: 1, unknown: 0 }[level];
 }
 
 function getConfidence(
@@ -269,7 +324,8 @@ async function buildComboForecast(
   rangeDays: number,
   horizonDays: number,
   projectionFactor: number,
-  since: string
+  since: string,
+  now: number
 ): Promise<ComboForecastMetrics | null> {
   const comboId = typeof combo.id === "string" ? combo.id : "";
   const comboName = typeof combo.name === "string" ? combo.name : "";
@@ -321,7 +377,7 @@ async function buildComboForecast(
       quotaSnapshots = getQuotaSnapshots({ provider: target.provider, since });
       if (quotaSnapshots.length > 0) scope = "provider";
     }
-    const quota = buildQuotaForecast(quotaSnapshots, rangeDays, horizonDays);
+    const quota = buildQuotaForecast(quotaSnapshots, rangeDays, horizonDays, now);
     quota.scope = scope;
 
     targetForecasts.push({
@@ -449,7 +505,8 @@ export async function buildComboForecastResponse(opts: {
         rangeDays,
         horizonDays,
         projectionFactor,
-        since
+        since,
+        now
       )
     )
   );
