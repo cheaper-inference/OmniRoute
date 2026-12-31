@@ -815,9 +815,9 @@ External Postgres / multi-writer HA is **not** a documented stock path. If you n
 
 The [Compose example](../../contrib/docker-active-standby/compose.yaml) is an
 **optional, experimental** example for **new model requests** when the active
-OmniRoute process exits or cannot be reached. Shared-database operation is still
-under [discussion](https://github.com/cheaper-inference/OmniRoute/issues/17952);
-the stock recommendation remains one replica per database. Both containers use
+OmniRoute process exits or cannot be reached. Shared-database operation remains
+an open design question; the stock recommendation remains one replica per
+database. Both containers use
 one local named volume and the same image and secrets. Allow enough RAM for both
 processes. The example does not protect against host, disk, or nginx failure.
 Never put the volume on NFS or share it across hosts; use independent data
@@ -873,8 +873,9 @@ After a budget change on the active, run
 `docker compose restart omniroute-standby` before relying on that change during
 failover; the standby otherwise may keep the old budget in memory.
 
-For an upgrade, stop the standby, back up the database, and set `OMNIROUTE_IMAGE`
-to the desired version in `.env`. Recreate and check the active alone with
+For an upgrade, stop the standby, back up the database, and set the
+[OMNIROUTE_IMAGE Compose override](../../contrib/docker-active-standby/compose.yaml)
+to the desired image in `.env`. Recreate and check the active alone with
 `docker compose up -d --wait --no-deps omniroute-active`. Only after that succeeds,
 run `docker compose up -d --wait omniroute-standby` with the same `.env`. Resume
 traffic after both are healthy. Do not run different versions on the shared
