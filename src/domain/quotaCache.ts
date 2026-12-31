@@ -1396,11 +1396,21 @@ export function isQuotaRefreshableConnection(
 /**
  * A refused read (a message and no window) or a repeated old answer is no reading: keep the known
  * windows and their age. `checkedAt` keeps the normal interval before the next read.
+ * Refused reads keep the windows only up to the park limit, or a per-window limit would hold the
+ * account until the window resets. An API key without any quota also answers with a message and no
+ * window: that one counts.
  */
-function isNewReading(entry: QuotaCacheEntry, usage: Record<string, unknown>): boolean {
-  const refused = !!usage.message && Object.keys(usage.quotas as object).length === 0;
+function isNewReading(
+  entry: QuotaCacheEntry,
+  usage: Record<string, unknown>,
+  authType: unknown
+): boolean {
+  const now = Date.now();
+  const empty = !!usage.message && Object.keys(usage.quotas as object).length === 0;
+  const withinPark = now - entry.fetchedAt < EXHAUSTED_MAX_PARK_MS;
+  const refused = empty && authType === "oauth" && withinPark;
   if (!usage._stale && !refused) return true;
-  entry.checkedAt = Date.now();
+  entry.checkedAt = now;
   return false;
 }
 
@@ -1436,7 +1446,7 @@ async function refreshEntry(entry: QuotaCacheEntry) {
     const getUsage = (await import("@omniroute/open-sse/services/usage.ts")).getUsageForProvider;
     const usage = await runWithProxyContext(proxyInfo?.proxy || null, () => getUsage(connection));
 
-    if (usage?.quotas && isNewReading(entry, usage)) {
+    if (usage?.quotas && isNewReading(entry, usage, connection.authType)) {
       runWithCodexConnectionFence(
         fence,
         () =>

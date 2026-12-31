@@ -93,6 +93,20 @@ test("after a refused read the next one still waits five minutes", async () => {
   assert.ok(calls > firstRead, "read again after five minutes");
 });
 
+test("refused reads keep the windows for at most thirty minutes", async () => {
+  mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const id = await kiroAtZero();
+  globalThis.fetch = (async () => new Response("{}", { status: 401 })) as typeof fetch;
+
+  mock.timers.tick(29 * 60_000);
+  await quotaCache.__refreshEntryForTests(id);
+  assert.equal(quotaCache.getQuotaWindowStatus(id, "agentic_request")?.reachedThreshold, true);
+
+  mock.timers.tick(60_000);
+  await quotaCache.__refreshEntryForTests(id);
+  assert.equal(quotaCache.getQuotaWindowStatus(id, "agentic_request"), null);
+});
+
 test("a stale Claude answer does not renew the age of the entry", async () => {
   mock.timers.enable({ apis: ["Date"], now: Date.now() });
   const conn = await providersDb.createProviderConnection({
@@ -118,4 +132,32 @@ test("a stale Claude answer does not renew the age of the entry", async () => {
   await quotaCache.__refreshEntryForTests(id);
 
   assert.equal(quotaCache.getQuotaCache(id)!.fetchedAt, freshAt);
+});
+
+test("an API key moved to a server without quota drops the old windows", async (t) => {
+  process.env.APIKEY_QUOTA_REFRESH_ENABLED = "true";
+  t.after(() => delete process.env.APIKEY_QUOTA_REFRESH_ENABLED);
+  const conn = await providersDb.createProviderConnection({
+    provider: "firecrawl",
+    authType: "apikey",
+    name: "firecrawl-self-hosted",
+    apiKey: "test-key-0000",
+    isActive: true,
+    providerSpecificData: { baseUrl: "http://192.168.1.50:3002" },
+  });
+  const id = String(conn.id);
+  quotaCache.setQuotaCache(id, "firecrawl", {
+    credits: {
+      used: 100,
+      total: 100,
+      remainingPercentage: 0,
+      resetAt: "2099-01-01T00:00:00.000Z",
+    },
+  });
+  assert.equal(quotaCache.isAccountQuotaExhausted(id), true);
+
+  await quotaCache.__refreshEntryForTests(id);
+
+  assert.equal(quotaCache.isAccountQuotaExhausted(id), false);
+  assert.deepEqual(quotaCache.getQuotaCache(id)?.quotas, {});
 });
