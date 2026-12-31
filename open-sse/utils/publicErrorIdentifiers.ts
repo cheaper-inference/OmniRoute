@@ -117,6 +117,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "empty_content",
   "empty_messages",
   "empty_response",
+  "encryption_disabled",
   "error",
   "etimedout",
   "executor_contract_violation",
