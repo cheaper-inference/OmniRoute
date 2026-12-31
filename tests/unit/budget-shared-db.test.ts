@@ -113,3 +113,18 @@ test("warning bookkeeping cannot recreate a budget deleted by another process", 
   const verdict = costs.checkBudget(key, 9);
   assert.deepEqual([verdict.activeLimitUsd, db.loadBudget(key)], [0, null]);
 });
+
+test("a transient read failure does not turn a known budget into no budget", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const key = "temporarily-unreadable";
+  costs.setBudget(key, { dailyLimitUsd: 1 });
+  assert.equal(costs.checkBudget(key, 2).allowed, false);
+  const conn = getDbInstance();
+  conn.exec("ALTER TABLE domain_budgets RENAME TO unavailable_budgets");
+  try {
+    const verdict = costs.checkBudget(key, 2);
+    assert.deepEqual([verdict.activeLimitUsd, verdict.allowed], [1, false]);
+  } finally {
+    conn.exec("ALTER TABLE unavailable_budgets RENAME TO domain_budgets");
+  }
+});

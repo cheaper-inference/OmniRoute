@@ -30,8 +30,10 @@ import {
   resetSpendBatchWriterForTests,
   spendBatchWriter,
 } from "@/lib/spend/batchWriter";
+import { registerDbStateResetter } from "@/lib/db/stateReset";
 import { recordLedgerFromCost } from "@/lib/usage/costLedgerRecorder";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { getProcessStore } from "@/shared/utils/processSingleton";
 import { recordUnpricedKeyQuotaUsage } from "@/domain/keyQuota";
 import { recordBudgetRuleSpend, recordBudgetRuleUnpriced } from "@/lib/budget/enforce";
 import { isFlatRateProvider } from "@/lib/usage/flatRateProviders";
@@ -155,6 +157,19 @@ interface BudgetSummary {
 }
 
 const VALID_RESET_INTERVALS = new Set<BudgetResetInterval>(["daily", "weekly", "monthly"]);
+
+// A successful SQLite read always wins, even when the row has been deleted. Keep
+// a last known copy only so a read error does not drop enforcement for a warm key.
+const lastKnownBudgets = getProcessStore("costRules.lastKnownBudgets", () => {
+  const store = new Map<string, NormalizedBudgetConfig>();
+  registerDbStateResetter(() => store.clear());
+  return store;
+});
+
+/** Discard fallback rows when an import rewrites budgets in place. */
+export function clearBudgetCache(): void {
+  lastKnownBudgets.clear();
+}
 
 function toNumber(value: unknown, fallback = 0): number {
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -422,6 +437,7 @@ function syncBudgetSchedule(apiKeyId: string, config: NormalizedBudgetConfig, no
   try {
     persisted = updateBudgetRuntime(apiKeyId, config, updated);
     if (persisted && previousStart !== null && window.periodStartAt > previousStart) {
+      // Reset history remains best-effort; a log failure must not undo the budget reset.
       saveBudgetResetLog({
         apiKeyId,
         resetInterval: budget.resetInterval,
@@ -451,6 +467,7 @@ export function setBudget(apiKeyId: string, config: BudgetConfig) {
     getBudgetWindow(normalized.resetInterval, normalized.resetTime)
   );
   saveBudget(apiKeyId, budget);
+  lastKnownBudgets.set(apiKeyId, budget);
   // Saving the budget is an operator decision about it: like the warning state,
   // a period closed by unpriced usage starts over.
   clearUnpricedPeriodStart(apiKeyId);
@@ -464,13 +481,22 @@ export function setBudget(apiKeyId: string, config: BudgetConfig) {
  * @returns {NormalizedBudgetConfig | null}
  */
 export function getBudget(apiKeyId: string): NormalizedBudgetConfig | null {
+  let fromDb: ReturnType<typeof loadBudget>;
   try {
-    const fromDb = loadBudget(apiKeyId);
-    return fromDb ? syncBudgetSchedule(apiKeyId, fromDb).budget : null;
+    fromDb = loadBudget(apiKeyId);
   } catch {
-    // DB may not be ready.
+    const known = lastKnownBudgets.get(apiKeyId);
+    return known
+      ? applyBudgetWindow(known, getBudgetWindow(known.resetInterval, known.resetTime))
+      : null;
+  }
+  if (!fromDb) {
+    lastKnownBudgets.delete(apiKeyId);
     return null;
   }
+  const current = syncBudgetSchedule(apiKeyId, fromDb).budget;
+  lastKnownBudgets.set(apiKeyId, current);
+  return current;
 }
 
 /**
@@ -479,6 +505,7 @@ export function getBudget(apiKeyId: string): NormalizedBudgetConfig | null {
  * @param {string} apiKeyId
  */
 export function deleteBudget(apiKeyId: string) {
+  lastKnownBudgets.delete(apiKeyId);
   discardSpendBatchEntries(apiKeyId);
   try {
     dbDeleteBudget(apiKeyId);
@@ -838,6 +865,7 @@ export function getCostSummary(apiKeyId: string): BudgetSummary {
  * Clear all cost data (for testing).
  */
 export function resetCostData() {
+  clearBudgetCache();
   resetSpendBatchWriterForTests();
   try {
     deleteAllCostData();
