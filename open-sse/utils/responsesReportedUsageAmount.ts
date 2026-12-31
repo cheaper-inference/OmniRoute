@@ -122,11 +122,11 @@ export function createResponsesUsageAmountTracker(source: ProviderCostSource) {
     apply(payload: unknown): boolean {
       const event = record(payload);
       const response = terminalResponse(event);
-      if (!event || !response) return false;
-      const rendered = withResponsesUsageAmount(response, amountUsd);
-      if (rendered === response) return false;
+      if (!event || !response || amountUsd === undefined) return false;
+      // An amount the provider already sent passes through as it came.
+      if (record(response.usage_metadata)?.amount != null) return false;
       const envelope = record(event.data ?? event)!;
-      envelope.response = rendered;
+      envelope.response = withResponsesUsageAmount(response, amountUsd);
       return true;
     },
   };

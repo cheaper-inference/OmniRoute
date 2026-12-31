@@ -297,3 +297,26 @@ test("Chat Completions retains the existing numeric usage.cost and gains no Resp
   assert.ok(frames.some((frame) => frame.usage?.cost === fixture.cost));
   assert.ok(frames.every((frame) => frame.usage_metadata === undefined));
 });
+
+test("native Responses streaming keeps the amount the provider already sent", async () => {
+  const precise = "0.12345678901234567890";
+  const cases: { usage: Usage; metadata: Usage }[] = [
+    { usage: {}, metadata: { amount: precise } },
+    { usage: {}, metadata: { amount: precise, other: "kept" } },
+    { usage: { currency: "USD" }, metadata: { amount: precise } },
+    { usage: { cost: 0.013 }, metadata: { amount: precise } },
+  ];
+  for (const { usage, metadata } of cases) {
+    const response = { ...nativeJson(FIXTURES[0], usage), usage_metadata: metadata };
+    for (const suffix of ["", "\n", "\n\n"]) {
+      const { wire } = await convertStream(
+        sseEvent({ type: "response.completed", response }, false) + suffix,
+        { native: true }
+      );
+      const snapshot = completed(wire);
+      const label = `${JSON.stringify({ usage, metadata })}, ${suffix.length} trailing LF`;
+      assert.deepEqual(snapshot.usage_metadata, metadata, label);
+      assert.equal(snapshot.usage.currency, usage.currency, label);
+    }
+  }
+});
