@@ -162,8 +162,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 281,
-    "ciRuns": 284,
+    "batchSeq": 282,
+    "ciRuns": 285,
     "landedPrs": 1220,
     "landedBatches": 242,
     "redBatches": 33,
@@ -171,17 +171,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T15:25:51.698Z",
-      "type": "land-blessed",
-      "batchId": "b230",
-      "prs": [
-        22741
-      ],
-      "sha": "a538420529a5beffeca5cc050689ea021a5f8dfc",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52780300943"
-    },
     {
       "at": "2026-12-30T15:25:55.175Z",
       "type": "landed",
@@ -3601,9 +3590,27 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52931781064"
+    },
+    {
+      "at": "2026-12-31T08:49:27.953Z",
+      "type": "batch-started",
+      "batchId": "b282",
+      "prs": [
+        24905,
+        24910
+      ],
+      "sha": "7c4a4c15f185d39e819ffb7491068aa43a3f927b",
+      "detail": "2 PR(s) on 62bc3a8d40c4; window 12; stacked on b281, compared with 32f639d9055f",
+      "labeledAt": {
+        "24905": "2026-12-31T08:47:45Z",
+        "24910": "2026-12-31T08:48:01Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52934122594"
     }
   ],
-  "updatedAt": "2026-12-31T08:42:53.770Z",
+  "updatedAt": "2026-12-31T08:49:29.665Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3614,5 +3621,105 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T08:42:41.379Z"
+  "lastFullReadAt": "2026-12-31T08:48:30.124Z",
+  "stack": [
+    {
+      "batchId": "b282",
+      "candidateRef": "omni-queue/release-v3.8.57/b282-7c4a4c15f185",
+      "candidateSha": "7c4a4c15f185d39e819ffb7491068aa43a3f927b",
+      "baseSha": "62bc3a8d40c411255f988192a1bc7d2559db252b",
+      "compareSha": "32f639d9055f6b768514cfe455342b93c71d1e73",
+      "treeSha": "5c6e890c04cec30b9adfcec608e796aa731c85a5",
+      "prs": [
+        {
+          "n": 24905,
+          "head": "febfa9b2c8fa48c6ec74dc21786b67a3de643ae4",
+          "title": "refactor: simplify CLOVA tool call translation in both directions",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:47:45Z"
+        },
+        {
+          "n": 24910,
+          "head": "098f463c0b3e0fee55722462641f018e2dface8c",
+          "title": "refactor: preserve client tool spelling across Claude name restoration",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:48:01Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24862,
+          "head": "5c816b9ffdbc878beb92602e9352292f10d5597d",
+          "title": "refactor: remove explicit any from search dashboard controls",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:01:20Z"
+        },
+        {
+          "n": 24873,
+          "head": "ee0521939bf3db084818096ce301ec516b75be80",
+          "title": "refactor: remove unused file imports from CLI export commands",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:02:08Z"
+        },
+        {
+          "n": 24866,
+          "head": "4153a4e56ab55836612f2b653db09046fcec63d9",
+          "title": "refactor: type routing inputs in the domain layer",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:02:37Z"
+        },
+        {
+          "n": 24885,
+          "head": "bfd13d5df33979bd26948be8e17877e303b61a5c",
+          "title": "refactor: check media attachment metadata and transport support",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:13:32Z"
+        },
+        {
+          "n": 24881,
+          "head": "330974c356942738940b55a2dc0213b9affb0a2f",
+          "title": "refactor: narrow video bridge frame and observation lists",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:13:50Z"
+        },
+        {
+          "n": 24889,
+          "head": "7bf36c254d2f5a554ae405275a26523b8ed31eed",
+          "title": "refactor: validate Gemini inline image inputs and response parts",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:14:57Z"
+        },
+        {
+          "n": 24888,
+          "head": "54f306a89c8df68da1324299a29ca2161ecb5fd0",
+          "title": "refactor: simplify resource pressure tracking and type the host memory fallback",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:15:37Z"
+        },
+        {
+          "n": 24900,
+          "head": "e1e5f8bdd16d660462af5da12a3ae810b86fe797",
+          "title": "refactor: narrow Claude content deltas during stream reconstruction",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:15:59Z"
+        },
+        {
+          "n": 24884,
+          "head": "527c35999c766d354d775c01ff5dd445cf385724",
+          "title": "refactor: narrow JSON values when parsing and validating tool arguments",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:16:18Z"
+        },
+        {
+          "n": 25123,
+          "head": "c42594923dbd42d0e5ca8b47583bf7dad7dbd5c9",
+          "title": "fix(opencode): a request fails when all account proxies fail",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T08:28:36Z"
+        }
+      ],
+      "startedAt": "2026-12-31T08:49:23.878Z",
+      "status": "testing"
+    }
+  ]
 }
