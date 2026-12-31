@@ -1,4 +1,4 @@
-import { createParser, type EventSourceMessage } from "eventsource-parser";
+import { MAX_EVENT_BYTES, SseEventBuffer } from "../../../services/combo/streamCheckpointFrames.ts";
 import { raceClientAbort } from "../../../utils/clientAbort.ts";
 import { cancelNonStreamingReader } from "../../../utils/responseBodyCap.ts";
 import type { StreamDeadlineSignal } from "../../../utils/streamDeadlineSignal.ts";
@@ -33,11 +33,48 @@ export type H3Stream = {
 };
 
 // Streaming H3 returns URLs only. Bound both an unterminated frame and the whole decoded stream.
-const MAX_EVENT_CHARS = 256 * 1024;
 const MAX_STREAM_BYTES = 4 * 1024 * 1024;
 
 function invalidStream(): never {
   throw new Error("Invalid MiniMax H3 event stream");
+}
+
+function splitField(line: string) {
+  const colon = line.indexOf(":");
+  if (colon < 0) return [line, ""] as const;
+  return [line.slice(0, colon), line.slice(colon + 1).replace(/^ /, "")] as const;
+}
+
+// The shared buffer handles chunk boundaries, including a split CRLF. Only
+// forward validated H3 data and the literal heartbeat, never upstream metadata.
+function readH3Frame(bytes: Uint8Array, decoder: TextDecoder) {
+  if (bytes.byteLength > MAX_EVENT_BYTES) invalidStream();
+  const data: string[] = [];
+  let event = "";
+  let keepalive = false;
+  for (const line of decoder.decode(bytes).split(/\r\n|\r|\n/)) {
+    if (!line) continue;
+    const [field, value] = splitField(line);
+    switch (field) {
+      case "data":
+        data.push(value);
+        break;
+      case "event":
+        event = value;
+        break;
+      case "":
+        keepalive ||= value === "keepalive";
+        break;
+      case "id":
+        break;
+      case "retry":
+        if (!/^\d+$/.test(value)) invalidStream();
+        break;
+      default:
+        invalidStream();
+    }
+  }
+  return { event, data: data.length ? data.join("\n") : undefined, keepalive };
 }
 
 /** Emit each partial in arrival order, but settle in the API's zero-based image order. */
@@ -53,8 +90,7 @@ class H3Events {
     this.prefix = ctx.operation === "edits" ? "image_edit" : "image_generation";
   }
 
-  accept({ event, data }: EventSourceMessage) {
-    if (data.length > MAX_EVENT_CHARS) invalidStream();
+  accept(event: string, data: string) {
     const item: unknown = JSON.parse(data);
     if (!isRecord(item) || typeof item.type !== "string" || (event && event !== item.type)) {
       invalidStream();
@@ -155,20 +191,27 @@ export function streamH3(
   const emit = (item: { type: string }) => {
     target.enqueue(encoder.encode(`event: ${item.type}\ndata: ${JSON.stringify(item)}\n\n`));
   };
-  const parser = createParser({
-    maxBufferSize: MAX_EVENT_CHARS,
-    onEvent(event) {
-      if (!events.result) emit(events.accept(event));
-    },
-    onComment(comment) {
-      if (!events.result && comment === "keepalive" && (target.desiredSize ?? 0) > 0) {
+  const buffer = new SseEventBuffer();
+  function consume(frames: Uint8Array[]) {
+    for (const frame of frames) {
+      if (events.result) break;
+      const { event, data, keepalive } = readH3Frame(frame, decoder);
+      if (keepalive && (target.desiredSize ?? 0) > 0) {
         target.enqueue(encoder.encode(": keepalive\n\n"));
       }
-    },
-    onError() {
-      if (!events.result) invalidStream();
-    },
-  });
+      if (data !== undefined) emit(events.accept(event, data));
+    }
+  }
+
+  function feed(value: Uint8Array) {
+    // Bound the number of complete frames materialized per push, even if a
+    // single network read contains the entire response.
+    const step = 16 * 1024;
+    for (let i = 0; i < value.byteLength && !events.result; i += step) {
+      consume(buffer.push(value.subarray(i, i + step)));
+      if (!events.result && buffer.pendingBytes > MAX_EVENT_BYTES) invalidStream();
+    }
+  }
 
   // At most n (<= 10) indexed events and one terminal event can queue. Read to
   // settlement even if the caller awaits done before consuming the response.
@@ -178,8 +221,13 @@ export function streamH3(
       while (!events.result) {
         const { value, done } = await raceClientAbort(reader.read(), signal);
         signal.throwIfAborted();
-        if (done || (bytes += value.byteLength) > MAX_STREAM_BYTES) invalidStream();
-        parser.feed(decoder.decode(value, { stream: true }));
+        if (done) {
+          consume(buffer.endOfStream());
+          if (!events.result) invalidStream();
+          break;
+        }
+        if ((bytes += value.byteLength) > MAX_STREAM_BYTES) invalidStream();
+        feed(value);
       }
       return events.result;
     } catch (cause) {

@@ -667,6 +667,16 @@ test("chunked SSE emits native partials immediately, then settles all positions 
   assert.equal(calls.length, 1);
 });
 
+test("SSE accepts a final bare CR delimiter and ignores fields after completion", async () => {
+  const body = (wire(partial) + wire(completed)).replaceAll("\r\n", "\r");
+  for (const tail of ["", "unknown: trailing\r\r"]) {
+    respond = () => new Response(body + tail, { headers: streamHeaders });
+    const stream = await openStream();
+    assert.equal((await stream.done).success, true);
+    assert.doesNotMatch(await new Response(stream.stream).text(), /trailing/);
+  }
+});
+
 test("edit SSE preserves its event family and settles without waiting for a downstream read", async () => {
   const edit = { ...partial, type: "image_edit.partial_succeeded" };
   const end = { ...completed, type: "image_edit.completed" };
@@ -799,6 +809,9 @@ test("missing terminal, malformed, duplicate, unsafe and incomplete SSE cannot s
     wire({ ...partial, type: "image_edit.partial_succeeded" }) + wire(completed),
     `event: error\ndata: ${JSON.stringify(partial)}\n\n${wire(completed)}`,
     `data: private-malformed\n\n`,
+    `retry: invalid\n${wire(partial)}${wire(completed)}`,
+    `unknown: private\n${wire(partial)}${wire(completed)}`,
+    `: ${"x".repeat(256 * 1024)}\n\n${wire(partial)}${wire(completed)}`,
     `data: ${"x".repeat(256 * 1024 + 1)}`,
     `: ${"x".repeat(4 * 1024 * 1024)}`,
   ];

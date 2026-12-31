@@ -44,6 +44,7 @@ import {
   runImageComboTargets,
   type ImageComboDispatchResult,
   type ImageComboTarget,
+  type RunImageComboTargetsResult,
 } from "@omniroute/open-sse/services/imageCombo.ts";
 import {
   scopeComboTargetsForKey,
@@ -919,13 +920,16 @@ async function executeImageEditCombo(
     },
     failureLabel: "Image edit failed",
   });
+  return editComboResponse(run, ctx.accounting);
+}
 
+function editComboResponse(run: RunImageComboTargetsResult, accounting: EditAccountingBase) {
   if (run.outcome === "terminal") {
     return errorResponse(run.status, `[${run.provider}] ${run.error}`);
   }
   if (run.outcome === "success") {
     // Match the single-model edit path: the provider payload, priced to the target used.
-    return editSuccessResponse(ctx.accounting, run.provider, run.model, run.data);
+    return editSuccessResponse(accounting, run.provider, run.model, run.data);
   }
   const errorPayload = toJsonErrorPayload(
     run.lastError?.error || "All combo targets failed",
