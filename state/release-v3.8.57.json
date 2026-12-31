@@ -95,10 +95,11 @@
         "labeledAt": "2026-12-31T06:11:42Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-31T06:21:30.276Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -185,28 +186,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T11:14:31.129Z",
-      "type": "checks-red",
-      "batchId": "b223",
-      "prs": [
-        24947
-      ],
-      "sha": "d040e123cc82a48c2cb5de0ca1453598e9216851",
-      "detail": "Gate / CI, Unit Tests (6/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52738272590"
-    },
     {
       "at": "2026-12-30T11:14:31.129Z",
       "type": "flaky-rerun",
@@ -3554,9 +3533,30 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52914891905"
+    },
+    {
+      "at": "2026-12-31T06:49:54.872Z",
+      "type": "checks-green",
+      "batchId": "b273",
+      "prs": [
+        24876,
+        24896,
+        24886,
+        24895,
+        24902,
+        24880,
+        25127,
+        24906,
+        24908,
+        24929,
+        24907,
+        24919
+      ],
+      "sha": "9766d86567a8b70ada74aa36d99bcdb18d777f7e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52918669208"
     }
   ],
-  "updatedAt": "2026-12-31T06:21:47.601Z",
+  "updatedAt": "2026-12-31T06:50:39.641Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3680,5 +3680,9 @@
       "startedAt": "2026-12-31T06:21:40.048Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-31T06:50:39.641Z"
+  }
 }
