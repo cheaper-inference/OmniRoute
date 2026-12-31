@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
+import { z } from "zod";
 
 import { GET as getLegacyCard } from "../../src/app/.well-known/agent.json/route.ts";
 import { GET as getCurrentCard } from "../../src/app/.well-known/agent-card.json/route.ts";
@@ -30,9 +31,30 @@ function request(language?: string) {
   });
 }
 
+// Keep protocol-specific fields visible to the envelope and equality checks.
+const cardSchema = z.looseObject({
+  name: z.string(),
+  description: z.string(),
+  url: z.string(),
+  version: z.string(),
+  skills: z.array(
+    z.looseObject({
+      id: z.string(),
+      name: z.string(),
+      description: z.string(),
+      tags: z.array(z.string()),
+      examples: z.array(z.string()).optional(),
+    })
+  ),
+});
+
+async function readCard(response: Response) {
+  return cardSchema.parse(await response.json());
+}
+
 async function cards(language?: string) {
-  const legacy = await (await getLegacyCard(request(language))).json();
-  const current = await (await getCurrentCard(request(language))).json();
+  const legacy = await readCard(await getLegacyCard(request(language)));
+  const current = await readCard(await getCurrentCard(request(language)));
   return { legacy, current };
 }
 
@@ -59,7 +81,7 @@ test("legacy discovery name and description use the same English as the current 
 test("all six static skill descriptions and examples agree across card versions", async () => {
   const { legacy, current } = await cards();
   assert.deepEqual(
-    legacy.skills.map((skill: { id: string }) => skill.id),
+    legacy.skills.map((skill) => skill.id),
     STATIC_IDS
   );
   assert.deepEqual(legacy.skills, current.skills);
@@ -68,7 +90,8 @@ test("all six static skill descriptions and examples agree across card versions"
 
 test("list-capabilities describes the full catalog without an obsolete fixed count", async () => {
   const { legacy } = await cards();
-  const entry = legacy.skills.find((skill: { id: string }) => skill.id === "list-capabilities");
+  const entry = legacy.skills.find((skill) => skill.id === "list-capabilities");
+  assert.ok(entry, "Missing list-capabilities skill");
   assert.equal(entry.name, "List Capabilities");
   assert.equal(entry.description, "Returns the full catalog of OmniRoute agent skills.");
   assert.deepEqual(entry.examples, ["What can you do?", "List your skills"]);
@@ -76,7 +99,7 @@ test("list-capabilities describes the full catalog without an obsolete fixed cou
 
 test("text alignment preserves the legacy protocol envelope and response headers", async () => {
   const response = await getLegacyCard(request());
-  const card = await response.json();
+  const card = await readCard(response);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "public, max-age=3600");
   assert.match(response.headers.get("content-type") ?? "", /^application\/json/);
@@ -100,7 +123,7 @@ test("text alignment preserves the legacy protocol envelope and response headers
 
 test("shared metadata preserves the current protocol envelope and headers", async () => {
   const response = await getCurrentCard(request());
-  const card = await response.json();
+  const card = await readCard(response);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "public, max-age=3600");
   assert.match(response.headers.get("content-type") ?? "", /^application\/json/);
@@ -116,15 +139,15 @@ test("shared metadata preserves the current protocol envelope and headers", asyn
 
 test("the admin URL override and direct-call fallback still use the existing origin rules", async () => {
   process.env.OMNIROUTE_BASE_URL = "https://public.example.test";
-  const override = await (await getLegacyCard(request())).json();
+  const override = await readCard(await getLegacyCard(request()));
   assert.equal(override.url, "https://public.example.test/a2a");
   delete process.env.OMNIROUTE_BASE_URL;
   process.env.PORT = "24688";
-  const direct = await (await getLegacyCard()).json();
+  const direct = await readCard(await getLegacyCard());
   assert.equal(direct.url, "http://localhost:24688/a2a");
   delete process.env.PORT;
   process.env.DASHBOARD_PORT = "24689";
-  const dashboard = await (await getLegacyCard()).json();
+  const dashboard = await readCard(await getLegacyCard());
   assert.equal(dashboard.url, "http://localhost:24689/a2a");
 });
 
@@ -141,7 +164,7 @@ test("both cards append real fleet-derived entries without translating external 
   process.env.CONDUCTOR_HUB_TOKEN = "synthetic-hub-token";
   let fetches = 0;
   const fleet = await getFleetSkills({
-    fetchImpl: async (input, init) => {
+    fetchImpl: async (input: RequestInfo | URL, init?: RequestInit) => {
       fetches++;
       assert.equal(String(input), "https://synthetic-hub.example.test/v1/runners");
       assert.equal(new Headers(init?.headers).get("authorization"), "Bearer synthetic-hub-token");
@@ -157,7 +180,7 @@ test("both cards append real fleet-derived entries without translating external 
   assert.equal(fetches, 1);
   assert.equal(fleet.length, 2);
   assert.deepEqual(
-    legacy.skills.slice(0, 6).map((skill: { id: string }) => skill.id),
+    legacy.skills.slice(0, 6).map((skill) => skill.id),
     STATIC_IDS
   );
   assert.deepEqual(legacy.skills.slice(6), fleet);
@@ -176,7 +199,7 @@ test("an unavailable fleet hub leaves all static discovery entries available", a
   assert.deepEqual(fleet, []);
   const { legacy } = await cards();
   assert.deepEqual(
-    legacy.skills.map((skill: { id: string }) => skill.id),
+    legacy.skills.map((skill) => skill.id),
     STATIC_IDS
   );
 });
