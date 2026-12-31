@@ -3850,16 +3850,15 @@ async function handleChatCoreInner({
             let quotaCooldownMs = kimiRateLimitResetAt
               ? Math.max(new Date(kimiRateLimitResetAt).getTime() - Date.now(), 0)
               : retryAfterMs || COOLDOWN_MS.rateLimit;
-            // #23854: the caller pauses a spent ChatGPT account; a lock here would outlive that.
-            const hasCallerOwner = typeof onStreamFailure === "function";
-            const deferAntigravityQuotaStateToCaller =
-              shouldDeferAntigravityQuotaStateToCaller(provider, hasCallerOwner) ||
-              (hasCallerOwner &&
-                isChatGPTSubscriptionSharingQuota(provider, statusCode, message, upstreamErrorBody));
             const isAntigravityQuotaFamily = shouldDeferAntigravityQuotaStateToCaller(
               provider,
               true
             );
+            // #23854: the caller pauses a spent ChatGPT account; a lock here would outlive that.
+            const deferAntigravityQuotaStateToCaller =
+              typeof onStreamFailure === "function" &&
+              (isAntigravityQuotaFamily ||
+                isChatGPTSubscriptionSharingQuota(provider, statusCode, message, upstreamErrorBody));
             let coreOwnedAntigravityLockout: {
               cooldownMs: number;
               failureCount: number;
