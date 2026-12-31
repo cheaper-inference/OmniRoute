@@ -1,9 +1,7 @@
 import { z } from "zod";
 import { InvalidArgumentError } from "commander";
 import { t } from "../i18n.mjs";
-
-// Node's setTimeout cannot represent longer delays: it truncates them to 1ms.
-export const MAX_TIMEOUT_MS = 2_147_483_647;
+import { MAX_TIMEOUT_MS } from "./timeoutMs.mjs";
 
 const positiveIntSchema = z
   .string()

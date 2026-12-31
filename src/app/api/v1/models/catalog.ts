@@ -10,6 +10,7 @@ import { getSettings } from "@/lib/db/settings";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { extractAliasBackedModels } from "./aliasBackedModels";
 import { codexAstraSyncedFields, shouldHideCodexAstra } from "./catalogCodexAstra";
+import { applyCodexVariantVisibility } from "@/shared/constants/codexVariantVisibility";
 import { loadCatalogConnections } from "./catalogConnections";
 import { upsertDecisionCatalogModel } from "./catalogDecisionModels";
 import {
@@ -2903,6 +2904,7 @@ async function buildUnifiedModelsResponseCore(
       dropEffortTierRows(finalModels, base.leanCatalog),
       { ...base.postFilterContext, ...keyPostFilters }
     );
+    finalModels = applyCodexVariantVisibility(finalModels, settings);
 
     const getDefaultContextFallback = createDefaultContextFallback(base);
     let enrichmentSnapshot: CatalogEnrichmentSnapshot | undefined;

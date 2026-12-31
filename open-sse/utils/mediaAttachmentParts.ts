@@ -1,9 +1,29 @@
 import type { MediaKind, MediaPart } from "./mediaParts.ts";
 
 type Attachment = { kind: MediaKind; ref: string; shape: MediaPart["shape"] };
+
+type AttachmentMetadata = {
+  type?: unknown;
+  mimeType?: unknown;
+  mime_type?: unknown;
+  media_type?: unknown;
+  data?: unknown;
+  file_data?: unknown;
+  fileUri?: unknown;
+  file_uri?: unknown;
+  file_id?: unknown;
+  url?: unknown;
+  filename?: unknown;
+  name?: unknown;
+  content?: unknown;
+  text?: unknown;
+};
+
 /** Read an attachment object without coercing primitive values. */
-const record = (value: unknown): Record<string, unknown> =>
-  value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+function record(value: unknown): AttachmentMetadata {
+  return value !== null && typeof value === "object" ? value : {};
+}
+
 /** Read a textual attachment field without coercing non-string values. */
 const string = (value: unknown): string => (typeof value === "string" ? value : "");
 
@@ -31,7 +51,7 @@ function geminiAttachment(obj: Record<string, unknown>): Attachment | null {
 }
 
 /** Recognize document text that has already been extracted for ordinary text transport. */
-function hasExtractedText(obj: Record<string, unknown>, file: Record<string, unknown>) {
+function hasExtractedText(obj: Record<string, unknown>, file: AttachmentMetadata) {
   if (obj.type !== "file") return false;
   const references = [
     file.file_data,
@@ -50,8 +70,8 @@ function hasExtractedText(obj: Record<string, unknown>, file: Record<string, unk
 
 function fileReference(
   obj: Record<string, unknown>,
-  file: Record<string, unknown>,
-  source: Record<string, unknown>
+  file: AttachmentMetadata,
+  source: AttachmentMetadata
 ) {
   return string(
     first(
@@ -72,8 +92,8 @@ function fileReference(
 /** Resolve PDF, media and opaque file kinds from the declared attachment metadata. */
 function fileKind(
   obj: Record<string, unknown>,
-  file: Record<string, unknown>,
-  source: Record<string, unknown>,
+  file: AttachmentMetadata,
+  source: AttachmentMetadata,
   ref: string
 ): MediaKind {
   const mime =

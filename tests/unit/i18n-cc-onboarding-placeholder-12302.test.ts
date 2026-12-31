@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { findLocaleString } from "./helpers/findLocaleString.ts";
 
 // #12302: ccOnboardingKeyPlaceholder used raw angle brackets (<your OmniRoute
 // API key>) in all 43 locale files. next-intl's IntlMessageFormat parser treated
@@ -15,27 +16,19 @@ const messagesDir = path.join(
   "../../src/i18n/messages"
 );
 
-function findNested(obj: unknown, key: string): string | undefined {
-  if (obj === null || typeof obj !== "object") return undefined;
-  for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
-    if (k === key && typeof v === "string") return v;
-    if (v !== null && typeof v === "object") {
-      const found = findNested(v, key);
-      if (found !== undefined) return found;
-    }
-  }
-  return undefined;
+function readPlaceholder(file: string): string {
+  const messages: unknown = JSON.parse(readFileSync(path.join(messagesDir, file), "utf8"));
+  const value = findLocaleString(messages, "ccOnboardingKeyPlaceholder");
+  assert.ok(value, `ccOnboardingKeyPlaceholder must exist in ${file}`);
+  return value;
 }
 
-const localeFiles = readdirSync(messagesDir)
-  .filter((f) => f.endsWith(".json"))
-  .sort();
+const filenames: string[] = readdirSync(messagesDir);
+const localeFiles = filenames.filter((f) => f.endsWith(".json")).sort();
 
 test("ccOnboardingKeyPlaceholder exists in all locale files", () => {
   for (const file of localeFiles) {
-    const messages = JSON.parse(readFileSync(path.join(messagesDir, file), "utf8"));
-    const value = findNested(messages, "ccOnboardingKeyPlaceholder");
-    assert.ok(value, `ccOnboardingKeyPlaceholder must exist in ${file}`);
+    readPlaceholder(file);
   }
 });
 
@@ -43,16 +36,14 @@ test("ccOnboardingKeyPlaceholder compiles without INVALID_TAG in all locales (#1
   const { IntlMessageFormat } = await import("intl-messageformat");
 
   for (const file of localeFiles) {
-    const messages = JSON.parse(readFileSync(path.join(messagesDir, file), "utf8"));
-    const value = findNested(messages, "ccOnboardingKeyPlaceholder");
-    assert.ok(value, `ccOnboardingKeyPlaceholder must exist in ${file}`);
+    const value = readPlaceholder(file);
 
     const locale = file.replace(".json", "");
     let threw = false;
     try {
       const fmt = new IntlMessageFormat(value, locale);
       fmt.format();
-    } catch (err) {
+    } catch (err: unknown) {
       threw = true;
       assert.fail(`ccOnboardingKeyPlaceholder in ${file} threw during compilation: ${err}`);
     }
@@ -64,9 +55,7 @@ test("ccOnboardingKeyPlaceholder renders literal angle brackets in all locales",
   const { IntlMessageFormat } = await import("intl-messageformat");
 
   for (const file of localeFiles) {
-    const messages = JSON.parse(readFileSync(path.join(messagesDir, file), "utf8"));
-    const value = findNested(messages, "ccOnboardingKeyPlaceholder");
-    assert.ok(value, `ccOnboardingKeyPlaceholder must exist in ${file}`);
+    const value = readPlaceholder(file);
 
     const locale = file.replace(".json", "");
     const fmt = new IntlMessageFormat(value, locale);
@@ -87,4 +76,12 @@ test("ccOnboardingKeyPlaceholder renders literal angle brackets in all locales",
       `ccOnboardingKeyPlaceholder in ${file} must not render empty string`
     );
   }
+});
+
+test("placeholder lookup skips invalid values and preserves nested text", () => {
+  const key = "ccOnboardingKeyPlaceholder";
+  assert.equal(findLocaleString(null, key), undefined);
+  assert.equal(findLocaleString({ [key]: false }, key), undefined);
+  const messages = { [key]: 5, nested: { [key]: "<key>" } };
+  assert.equal(findLocaleString(messages, key), "<key>");
 });

@@ -79,6 +79,11 @@ export function normalizeBooleanColumn(value: unknown, fallback: boolean): boole
 export interface ConnectionRateLimitOverrides {
   rpm?: number;
   rpd?: number;
+  rpdResetMode?: "rolling" | "fixed";
+  /** 24-hour `HH:MM`, read as UTC. */
+  rpdResetTime?: string;
+  /** How many hours the `rpd` cap covers: 1-24, default 24. */
+  rpdWindowHours?: number;
   tpm?: number;
   tpd?: number;
   minTime?: number;
@@ -105,6 +110,47 @@ export type SanitizeOverridesResult = {
   rejected: string[];
 };
 
+const RPD_RESET_TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+const RPD_WINDOW_HOURS_MAX = 24;
+const STRUCTURED_OVERRIDE_KEYS = new Set([
+  "modelConcurrency",
+  "rpdResetMode",
+  "rpdResetTime",
+  "rpdWindowHours",
+]);
+
+function isWindowHours(value: unknown): value is number {
+  return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= RPD_WINDOW_HOURS_MAX;
+}
+
+// Overrides that are not plain non-negative integers: writes an accepted value into
+// `map` and returns the keys it refused.
+function assignStructuredOverride(
+  map: ConnectionRateLimitOverrides,
+  key: string,
+  value: unknown
+): string[] {
+  if (key === "modelConcurrency") {
+    const nested = sanitizeModelConcurrency(value);
+    if (nested.sanitized) map.modelConcurrency = nested.sanitized;
+    return nested.rejected;
+  }
+  if (key === "rpdResetMode" && (value === "rolling" || value === "fixed")) {
+    map.rpdResetMode = value;
+    return [];
+  }
+  if (key === "rpdWindowHours" && isWindowHours(value)) {
+    map.rpdWindowHours = value;
+    return [];
+  }
+  const time = typeof value === "string" ? value.trim() : "";
+  if (key === "rpdResetTime" && RPD_RESET_TIME_REGEX.test(time)) {
+    map.rpdResetTime = time;
+    return [];
+  }
+  return [key];
+}
+
 // Sanitize the per-connection rate limit overrides map: keep only known
 // fields with valid non-negative integer values, plus the optional nested
 // `modelConcurrency` map (validated by `sanitizeModelConcurrency`). Called
@@ -127,10 +173,8 @@ export function sanitizeRateLimitOverrides(value: unknown): SanitizeOverridesRes
   const rejected: string[] = [];
   const map: ConnectionRateLimitOverrides = {};
   for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
-    if (key === "modelConcurrency") {
-      const nested = sanitizeModelConcurrency(v);
-      rejected.push(...nested.rejected);
-      if (nested.sanitized) map.modelConcurrency = nested.sanitized;
+    if (STRUCTURED_OVERRIDE_KEYS.has(key)) {
+      rejected.push(...assignStructuredOverride(map, key, v));
       continue;
     }
     if (!allowedKeys.has(key)) {

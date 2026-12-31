@@ -3,18 +3,14 @@ import { z } from "zod";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { retrieveBlock } from "@omniroute/open-sse/services/compression/engines/ccr/index";
 import { queryBlock } from "@omniroute/open-sse/services/compression/engines/ccr/ccrQuery";
+import { ccrQueryOptions } from "@omniroute/open-sse/services/compression/engines/ccr/queryOptions";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
 export const dynamic = "force-dynamic";
 
 const RetrieveRequestSchema = z.object({
   hash: z.string().min(6).max(64),
-  mode: z.enum(["full", "head", "tail", "lines", "grep", "stats"]).optional(),
-  n: z.number().int().positive().max(10000).optional(),
-  start: z.number().int().positive().optional(),
-  end: z.number().int().positive().optional(),
-  pattern: z.string().max(512).optional(),
-  unique: z.boolean().optional(),
+  ...ccrQueryOptions(),
 });
 
 export async function POST(req: Request) {

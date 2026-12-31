@@ -1,5 +1,17 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { load } from "js-yaml";
@@ -15,6 +27,63 @@ type Workflow = { jobs: Record<string, { steps: Step[] }> };
 const root = new URL("../../../", import.meta.url);
 const read = (file: string) => readFileSync(fileURLToPath(new URL(file, root)), "utf8");
 const workflow = load(read(".github/workflows/ci.yml")) as Workflow;
+const SDK = "/usr/local/lib/android";
+
+/**
+ * Runs the disk step of the action with a stand-in SDK folder and with fake `df`, `sudo` and
+ * `timeout` commands. `freeGb` is what `df` reports before and after the SDK is removed.
+ */
+function runDiskStep(options: {
+  freeGb: [number, number];
+  removalTimesOut?: boolean;
+  link?: true;
+}) {
+  const action = load(read(".github/actions/prepare-unit-storage/action.yml")) as {
+    runs: { steps: Step[] };
+  };
+  const dir = mkdtempSync(path.join(tmpdir(), "omniroute-unit-storage-"));
+  try {
+    const sdk = path.join(dir, "android");
+    const bin = path.join(dir, "bin");
+    const removed = path.join(dir, "removed");
+    mkdirSync(bin);
+    if (options.link) {
+      mkdirSync(path.join(dir, "elsewhere"));
+      symlinkSync(path.join(dir, "elsewhere"), sdk);
+    } else {
+      mkdirSync(sdk);
+    }
+    const [before, after] = options.freeGb;
+    const command = (name: string, body: string) => {
+      writeFileSync(path.join(bin, name), `#!/bin/bash\n${body}\n`);
+      chmodSync(path.join(bin, name), 0o755);
+    };
+    command("df", `[ -e "${removed}" ] && g=${after} || g=${before}; echo Avail; echo "$g"G`);
+    command("sudo", `touch "${removed}"; exec "$@"`);
+    command(
+      "timeout",
+      options.removalTimesOut ? `touch "${removed}"; exit 124` : 'shift; exec "$@"'
+    );
+    const script = action.runs.steps[0].run!.replaceAll(SDK, sdk);
+    assert.ok(!script.includes(SDK), "the test must never touch the real SDK");
+    const result = spawnSync("bash", ["-c", script], {
+      encoding: "utf8",
+      env: {
+        PATH: `${bin}:${process.env.PATH}`,
+        GITHUB_WORKSPACE: dir,
+        RUNNER_TEMP: dir,
+      },
+    });
+    return {
+      status: result.status,
+      output: result.stdout + result.stderr,
+      attempted: existsSync(removed),
+      sdkLeft: existsSync(sdk),
+    };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 test(
   "unit preparation reclaims only disposable hosted Linux SDK storage",
@@ -37,7 +106,7 @@ test(
     assert.match(cleanup.run!, /sudo rm -rf -- \/usr\/local\/lib\/android/);
     assert.equal((cleanup.run!.match(/sudo rm/g) || []).length, 1);
     assert.doesNotMatch(cleanup.run!, /toolcache|docker|swap|apt-get|dotnet|ghcup/);
-    assert.equal((cleanup.run!.match(/df -h/g) || []).length, 2);
+    assert.equal((cleanup.run!.match(/df -h/g) || []).length, 1);
     assert.equal(action.runs.steps[1].uses, "./.github/actions/npm-ci-retry");
     assert.equal(action.runs.steps[1].with?.cache, "${{ inputs.cache }}");
     // The unit suite spawns the lockfile-pinned Bun (tests/unit/repo-checks-isolate-datadir.test.ts),
@@ -46,6 +115,43 @@ test(
     assert.equal(action.runs.steps[2].run, "npm run check:node-runtime");
   }
 );
+
+test("the SDK stays when the runner has room for a shard", () => {
+  // 95 GB was free on both runners whose shard died while the SDK was being removed.
+  const step = runDiskStep({ freeGb: [95, 95], removalTimesOut: true });
+  assert.equal(step.status, 0, step.output);
+  assert.equal(step.attempted, false);
+  assert.equal(step.sdkLeft, true);
+});
+
+test("a short disk gets the SDK removed", () => {
+  const step = runDiskStep({ freeGb: [12, 24] });
+  assert.equal(step.status, 0, step.output);
+  assert.equal(step.sdkLeft, false);
+  assert.doesNotMatch(step.output, /::(warning|error)/);
+});
+
+test("a removal that times out is a warning while a shard still fits", () => {
+  const step = runDiskStep({ freeGb: [30, 33], removalTimesOut: true });
+  assert.equal(step.status, 0, step.output);
+  assert.equal(step.attempted, true);
+  assert.match(step.output, /::warning::/);
+});
+
+test("a disk that cannot hold a shard fails before the tests, with both numbers", () => {
+  for (const removalTimesOut of [false, true]) {
+    const step = runDiskStep({ freeGb: [5, 17], removalTimesOut });
+    assert.equal(step.status, 1, step.output);
+    assert.match(step.output, /::error::.*17 GB.*20 GB/);
+  }
+});
+
+test("a linked SDK folder is never removed", () => {
+  const step = runDiskStep({ freeGb: [25, 25], link: true });
+  assert.equal(step.status, 0, step.output);
+  assert.equal(step.attempted, false);
+  assert.equal(step.sdkLeft, true);
+});
 
 test(
   "storage preparation preserves raw coverage and failure propagation",

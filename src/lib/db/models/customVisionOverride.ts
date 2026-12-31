@@ -210,6 +210,65 @@ export function readCustomModelsByProvider(
   }
 }
 
+/**
+ * True when a stored row carries the operator's own "Thinking capable" mark. Model discovery writes
+ * `supportsThinking` on imported rows too, so the value alone does not say who set it.
+ */
+export function hasOperatorThinkingMark(row: unknown): boolean {
+  const { supportsThinking, thinkingCapabilitySource } = (row ?? {}) as Record<string, unknown>;
+  return supportsThinking === true && thinkingCapabilitySource === "operator";
+}
+
+/** The mark of a stored row, to keep across an import that rebuilds the row. */
+export function operatorThinkingMark(marked: boolean): Record<string, unknown> {
+  return marked ? { supportsThinking: true, thinkingCapabilitySource: "operator" } : {};
+}
+
+/** Set the mark, or take it back; a value that came from discovery is left alone. */
+export function applyOperatorThinkingMark(row: Record<string, unknown>, marked: boolean): void {
+  if (marked) {
+    Object.assign(row, operatorThinkingMark(true));
+  } else if (hasOperatorThinkingMark(row)) {
+    delete row.supportsThinking;
+    delete row.thinkingCapabilitySource;
+  }
+}
+
+/** This provider's rows, or null when none carries the mark: the usual case, which skips the parse. */
+function readRowsWithThinkingMark(providerId: string): unknown {
+  const { value } = getKeyValue(
+    getDbInstance()
+      .prepare("SELECT value FROM key_value WHERE namespace = 'customModels' AND key = ?")
+      .get(providerId)
+  );
+  return value?.includes('"thinkingCapabilitySource"') ? JSON.parse(value) : null;
+}
+
+/**
+ * Explicit custom-model "Thinking capable" flag, opt-in: true only when this provider's own
+ * `customModels` row for the id (case-insensitive) carries the operator's mark. Reads the
+ * snapshot's rows when given, else one key_value read, like the vision override above.
+ */
+export function getCustomModelThinkingFlag(
+  providerId: string,
+  modelId: string,
+  rows?: CustomModelsByProvider | null
+): boolean {
+  if (!providerId || !modelId) return false;
+  try {
+    // A supplied snapshot is the whole truth (a provider missing from it has no custom rows): no DB read.
+    const stored = rows ? rows[providerId] : readRowsWithThinkingMark(providerId);
+    if (!Array.isArray(stored)) return false;
+    const matches = stored.filter(
+      (row) => typeof row?.id === "string" && idsEqual(row.id, modelId)
+    );
+    // An exact id decides before one that differs only by case, as it does at dispatch.
+    return hasOperatorThinkingMark(matches.find((row) => row.id === modelId) ?? matches[0]);
+  } catch {
+    return false;
+  }
+}
+
 /** Derive the explicit custom-model vision overrides from already-read `customModels` rows. */
 export function buildCustomModelVisionOverrides(
   customModelsByProvider: CustomModelsByProvider

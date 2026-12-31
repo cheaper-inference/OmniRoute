@@ -67,6 +67,7 @@ import {
   normalizeGigachatChatUrl,
 } from "@/lib/providers/validation/urlHelpers";
 import { forwardOpencodeClientHeaders } from "../utils/opencodeHeaders.ts";
+import { applyOpenRouterResponseCacheHeaders } from "./default/openrouterCacheHeaders.ts";
 import { floorMuseOutputTokens } from "./default/museCode.ts";
 import { defaultPerplexityAgentMaxOutputTokens } from "./default/perplexityAgentDefaults.ts";
 import { resolveZaiUrl, usesZaiStandardApi } from "./default/zaiFormatOverride.ts";
@@ -87,6 +88,7 @@ import {
 } from "./default/openaiToolCallIds.ts";
 import { normalizeOpenAIBodyToolSchemas } from "../services/toolSchemaSanitizer.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
+import { applyMistralAffinity } from "./default/mistralAffinity.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
 import { resolveAlibabaProviderBaseUrl } from "@/shared/constants/alibabaProviderRegions";
@@ -197,6 +199,13 @@ const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string
   // `reasoning_details`; `reasoning_content` is accepted, so only the rejected field is removed.
   meldport: ["reasoning_details"],
 };
+
+/**
+ * Anthropic cache-warm ping: the zero is the request, not an undersized budget to repair.
+ * A missing `stream` means non-streaming in the Messages API.
+ */
+const isCacheWarmRequest = (body: Record<string, unknown>) =>
+  body.max_tokens === 0 && body.stream !== true;
 
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
@@ -389,6 +398,7 @@ export class DefaultExecutor extends BaseExecutor {
       case "modal":
       case "reka":
       case "vllm":
+      case "rapid-mlx":
       case "lemonade":
       case "llamafile":
       case "triton":
@@ -677,11 +687,15 @@ export class DefaultExecutor extends BaseExecutor {
     }
 
     headers["Accept"] = stream ? "text/event-stream" : "application/json";
+    if (this.provider === "mistral") {
+      applyMistralAffinity(headers, clientHeaders, body, credentials?.connectionId);
+    }
 
     // Client attribution first; operator custom headers below still win.
     if (clientHeaders) {
       forwardOpencodeClientHeaders(headers, clientHeaders, { forwardUserAgent: false });
     }
+    if (this.provider === "openrouter") applyOpenRouterResponseCacheHeaders(headers, clientHeaders);
     const isCompatibleProvider =
       this.provider?.startsWith?.("openai-compatible-") ||
       this.provider?.startsWith?.("anthropic-compatible-");
@@ -1122,6 +1136,7 @@ export class DefaultExecutor extends BaseExecutor {
     const entry = getRegistryEntry(this.provider);
     const modelEntry = entry?.models?.find((m) => m.id === outboundModel);
     if (!modelEntry?.supportsReasoning) return body;
+    if (entry?.format === "claude" && isCacheWarmRequest(body)) return body;
 
     const extraBody = body.extra_body as Record<string, unknown> | undefined;
     const thinking = extraBody?.thinking as Record<string, unknown> | undefined;

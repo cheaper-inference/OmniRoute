@@ -354,6 +354,7 @@ function hasOpenAICompatibleStreamValue(parsed: Record<string, unknown>): boolea
     if (typeof delta.content === "string" && delta.content.length > 0) return true;
     if (typeof delta.refusal === "string" && delta.refusal.length > 0) return true;
     if (hasAnyReasoningSignal(delta)) return true;
+    if (hasPartValue(delta.images)) return true;
     return Array.isArray(delta.tool_calls) && delta.tool_calls.length > 0;
   });
 }
@@ -405,6 +406,8 @@ function hasGeminiCandidateStreamValue(parsed: Record<string, unknown>): boolean
     return parts.some((part) => {
       if (!isRecord(part)) return false;
       if (typeof part.text === "string" && part.text.length > 0) return true;
+      const inline = part.inlineData ?? part.inline_data;
+      if (isRecord(inline) && hasPartValue(inline.data)) return true;
       return isRecord(part.functionCall) || isRecord(part.executableCode);
     });
   });
@@ -454,7 +457,7 @@ export function isKnownNonClaudeStreamPayload(
 }
 
 /** True when a content part holds a non-empty string besides its `type`, at any depth. */
-function hasPartValue(value: unknown): boolean {
+export function hasPartValue(value: unknown): boolean {
   if (typeof value !== "object" || value === null) return typeof value === "string" && value !== "";
   return Object.entries(value).some(([key, entry]) => key !== "type" && hasPartValue(entry));
 }

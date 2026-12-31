@@ -5,7 +5,7 @@ export function stripZeroWidth(value: unknown): unknown {
     return stripObfuscationZeroWidth(value);
   }
   if (Array.isArray(value)) {
-    return value.map((item) => stripZeroWidth(item));
+    return value.map((item: unknown) => stripZeroWidth(item));
   }
   if (value && typeof value === "object") {
     return Object.fromEntries(
@@ -86,7 +86,7 @@ export function parseTextualToolCallCandidate(
     (value: string) => value,
     (value: string) => {
       if (value.startsWith('"') && value.endsWith('"')) {
-        const decoded = JSON.parse(value);
+        const decoded: unknown = JSON.parse(value);
         return typeof decoded === "string" ? decoded : value;
       }
       return value;
@@ -95,7 +95,7 @@ export function parseTextualToolCallCandidate(
   for (const decode of decoders) {
     try {
       const decoded = decode(rawArgs);
-      const parsed = JSON.parse(decoded);
+      const parsed: unknown = JSON.parse(decoded);
       return { kind: "complete", name, args: stripZeroWidth(parsed) };
     } catch {}
   }

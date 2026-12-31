@@ -19,6 +19,7 @@ import {
   isApiKeyCategoryProvider,
   isUnrecognized403Terminal,
 } from "./accountFallback/forbidden403Scope.ts";
+import { isHtmlPage } from "./accountFallback/ownVerdictText.ts";
 import { isAntigravityQuotaProvider } from "./antigravityQuotaFamily.ts";
 
 // Terminal stop signals where an empty content payload is still a legitimate,
@@ -891,6 +892,7 @@ export function classifyProviderError(
     // cooldown/retry layer handles it instead of a permanent "banned" state on the
     // first unmatched 403 (#6315, #6345). The credit-text gate reads the same
     // predicate (forbidden403Scope.ts).
+    if (isHtmlPage(bodyStr)) return null;
     return isUnrecognized403Terminal(provider) ? PROVIDER_ERROR_TYPES.FORBIDDEN : null;
   }
   if (statusCode >= 500 || (provider === "digitalocean" && statusCode === 424)) {

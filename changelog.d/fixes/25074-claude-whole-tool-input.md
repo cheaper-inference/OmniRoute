@@ -1,0 +1,1 @@
+- Claude streams: a tool input that a relay sends whole in `content_block_start` now reaches the tool call arguments instead of `{}`. ([#25074](https://github.com/cheaper-inference/OmniRoute/pull/25074)) — thanks @serenity-X
