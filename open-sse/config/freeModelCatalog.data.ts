@@ -1077,9 +1077,9 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // The card-free trial lasts 30 days at 1M weighted tokens a day. GPT OSS 120B uses a 1× multiplier.
   { provider: "regolo", modelId: "gpt-oss-120b", displayName: "GPT OSS 120B", monthlyTokens: 0, creditTokens: 30_000_000, freeType: "one-time-initial", poolKey: "regolo-trial", tos: "ok", gates: ["new-accounts-only"] },
 
-  // evidence: api-public https://synap402.com/api/account/free-tier (2026-12-06)
-  // The recurring allowance starts on day 8: 50,000 tokens per day × 30 days.
-  { provider: "synap", modelId: "qwen3-coder-30b", displayName: "Qwen3 Coder 30B", monthlyTokens: 1_500_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "synap-free", tos: "caution" },
+  // evidence: api-public https://synap402.com/api/account/free-tier (2026-12-31)
+  // The recurring allowance starts on day 2: 30,000 tokens per day × 30 days.
+  { provider: "synap", modelId: "qwen3-coder-30b", displayName: "Qwen3 Coder 30B", monthlyTokens: 900_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "synap-free", tos: "caution" },
 
   // evidence: public-page https://bee.heossi.com/pricing and api-public https://api.bee.heossi.com/bee/v1/models (2026-12-06)
   // The API Free plan refills every five hours and is capped at 2M tokens per month.
