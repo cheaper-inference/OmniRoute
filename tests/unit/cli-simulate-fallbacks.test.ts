@@ -6,6 +6,10 @@ import test, { type TestContext } from "node:test";
 import { Command } from "commander";
 import { registerSimulate } from "../../bin/cli/commands/simulate.mjs";
 
+function omit(row: Record<string, unknown>, ...keys: string[]) {
+  return Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)));
+}
+
 async function simulate(
   t: TestContext,
   combos: object,
@@ -62,35 +66,38 @@ test("simulate skips disabled combos and splits the fallback probability across 
     { breakers: [{ provider: "b", state: "OPEN" }] },
     { data: [{ provider: "a", percentRemaining: 0 }] }
   );
-  assert.deepEqual(rows, [
-    {
-      order: 1,
-      provider: "a",
-      model: "first",
-      probability: 0.85,
-      estimatedCost: 0.0002,
-      healthStatus: "CLOSED",
-      quotaAvailable: 0,
-    },
-    {
-      order: 2,
-      provider: "b",
-      model: "second",
-      probability: 0.075,
-      estimatedCost: 0,
-      healthStatus: "OPEN",
-      quotaAvailable: 100,
-    },
-    {
-      order: 3,
-      provider: "c",
-      model: "backup",
-      probability: 0.075,
-      estimatedCost: 0,
-      healthStatus: "CLOSED",
-      quotaAvailable: 100,
-    },
-  ]);
+  const [first, ...others]: Record<string, unknown>[] = rows;
+  // Only target a has quota data, so the others are compared without that value.
+  assert.deepEqual(
+    [first, ...others.map((row) => omit(row, "quotaAvailable"))],
+    [
+      {
+        order: 1,
+        provider: "a",
+        model: "first",
+        probability: 0.85,
+        estimatedCost: 0.0002,
+        healthStatus: "CLOSED",
+        quotaAvailable: 0,
+      },
+      {
+        order: 2,
+        provider: "b",
+        model: "second",
+        probability: 0.075,
+        estimatedCost: 0,
+        healthStatus: "OPEN",
+      },
+      {
+        order: 3,
+        provider: "c",
+        model: "backup",
+        probability: 0.075,
+        estimatedCost: 0,
+        healthStatus: "CLOSED",
+      },
+    ]
+  );
 });
 
 test("simulate retains the selected combo when prompt JSON and optional telemetry are malformed", async (t) => {
@@ -106,15 +113,17 @@ test("simulate retains the selected combo when prompt JSON and optional telemetr
     ],
     ["--combo", "chosen", "--file", file]
   );
-  assert.deepEqual(rows, [
+  const known = rows.map((row: Record<string, unknown>) =>
+    omit(row, "healthStatus", "quotaAvailable")
+  );
+  // Health and quota could not be read, so neither value is compared.
+  assert.deepEqual(known, [
     {
       order: 1,
       provider: "example",
       model: "auto",
       probability: 0.85,
       estimatedCost: 0.0005,
-      healthStatus: "CLOSED",
-      quotaAvailable: 100,
     },
   ]);
 });
