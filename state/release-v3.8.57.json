@@ -3,23 +3,51 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b278",
+    "batchId": "b279",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b278-0f0a2ce49f58",
-    "candidateSha": "0f0a2ce49f58bc5bef13fbdafc3ea7e50e636fcc",
-    "baseSha": "76e0269867df12ff372a7c7a475d40f92d1b5e1d",
-    "treeSha": "8fdafda7aaf433ab8608d41e187f0c0b79947c74",
+    "candidateRef": "omni-queue/release-v3.8.57/b279-3f4aba1c3692",
+    "candidateSha": "3f4aba1c36928ce395c556ac0113a2869cea6baa",
+    "baseSha": "0f0a2ce49f58bc5bef13fbdafc3ea7e50e636fcc",
+    "treeSha": "a2ee786dcb65796ed2736fe4b7b154db6ceb4e1c",
     "prs": [
       {
-        "n": 24836,
-        "head": "8b72b95d58616c21c119d06af3d4a2e627ebf1d1",
-        "title": "refactor: normalize Gemini tool schema shapes",
+        "n": 24824,
+        "head": "7d42d4439b7de932b321606348929540d7182ccc",
+        "title": "refactor: clarify nested tool schema validation",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-31T07:29:43Z"
+        "labeledAt": "2026-12-31T07:31:19Z"
+      },
+      {
+        "n": 24838,
+        "head": "71e308577f29be32df6d528e158e3baaaa6684cf",
+        "title": "refactor: clarify thinking signature cache and diagnostic handling",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T07:31:43Z"
+      },
+      {
+        "n": 24841,
+        "head": "13ec6f89ef0a6b6f88d40150203a62522a9cc3dc",
+        "title": "refactor: simplify OmniGlyph compression after translation",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T07:32:49Z"
+      },
+      {
+        "n": 25117,
+        "head": "69a81c6f3d1e5dc5be49cb4e974a161acec240c6",
+        "title": "fix(models): custom model token limits count in the request path",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T07:37:26Z"
+      },
+      {
+        "n": 24843,
+        "head": "5a588b54cf1b6f14962daab68006030ee6b8e421",
+        "title": "refactor: simplify how Kiro streams reasoning and text deltas",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T07:40:18Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T07:31:14.198Z",
+    "stage": "testing",
+    "startedAt": "2026-12-31T07:54:13.355Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "8ef4e292d8ae991f47f374271a40b36024d27af1",
@@ -247,11 +275,24 @@
         "title": "refactor: keep quality report internals private",
         "author": "JxnLexn",
         "labeledAt": "2026-12-31T07:19:28Z"
+      },
+      {
+        "n": 24836,
+        "head": "8b72b95d58616c21c119d06af3d4a2e627ebf1d1",
+        "title": "refactor: normalize Gemini tool schema shapes",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T07:29:43Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "0f0a2ce49f58bc5bef13fbdafc3ea7e50e636fcc",
+      "ref": "omni-queue/release-v3.8.57/b278-0f0a2ce49f58",
+      "status": "green",
+      "startedAt": "2026-12-31T07:31:14.198Z",
+      "signatures": []
+    },
     {
       "baseSha": "76e0269867df12ff372a7c7a475d40f92d1b5e1d",
       "ref": "omni-queue/release-v3.8.57/b277-76e0269867df",
@@ -314,69 +355,21 @@
       "status": "green",
       "startedAt": "2026-12-31T05:06:27.594Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3c4dcc92f839c16ec5c106d0697c1b7887eaf62c",
-      "ref": "omni-queue/release-v3.8.57/b268-3c4dcc92f839",
-      "status": "green",
-      "startedAt": "2026-12-31T04:34:52.068Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 279,
-    "ciRuns": 282,
-    "landedPrs": 1211,
-    "landedBatches": 239,
+    "batchSeq": 280,
+    "ciRuns": 283,
+    "landedPrs": 1212,
+    "landedBatches": 240,
     "redBatches": 33,
     "bisections": 5,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T14:28:23.469Z",
-      "type": "landed",
-      "batchId": "b227",
-      "prs": [
-        20105
-      ],
-      "sha": "abec7c03bf194fc0eba4691a8266d3f74b297a01",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52769952472"
-    },
-    {
-      "at": "2026-12-30T14:29:21.248Z",
-      "type": "batch-started",
-      "batchId": "b229",
-      "prs": [
-        20368,
-        19687,
-        19629
-      ],
-      "sha": "9ee1f4b4a380ff56676042be9778e1479d74b58a",
-      "detail": "3 PR(s) on 200888fcc20f; window 12; stacked on b228, compared with e3d130526c58",
-      "labeledAt": {
-        "19629": "2026-12-30T14:21:06Z",
-        "19687": "2026-12-30T14:16:21Z",
-        "20368": "2026-12-30T14:11:52Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52769952472"
-    },
-    {
-      "at": "2026-12-30T14:42:15.224Z",
-      "type": "checks-green",
-      "batchId": "b228",
-      "prs": [
-        22531,
-        25045
-      ],
-      "sha": "200888fcc20f62ba19d173ee890767884c16489c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52772507273"
-    },
     {
       "at": "2026-12-30T14:42:49.306Z",
       "type": "land-blessed",
@@ -3738,9 +3731,50 @@
       ],
       "sha": "0f0a2ce49f58bc5bef13fbdafc3ea7e50e636fcc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52927679223"
+    },
+    {
+      "at": "2026-12-31T08:01:17.585Z",
+      "type": "land-blessed",
+      "batchId": "b278",
+      "prs": [
+        24836
+      ],
+      "sha": "0f0a2ce49f58bc5bef13fbdafc3ea7e50e636fcc",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52927679223"
+    },
+    {
+      "at": "2026-12-31T08:01:21.286Z",
+      "type": "landed",
+      "batchId": "b278",
+      "prs": [
+        24836
+      ],
+      "sha": "0f0a2ce49f58bc5bef13fbdafc3ea7e50e636fcc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52927679223"
+    },
+    {
+      "at": "2026-12-31T08:02:16.301Z",
+      "type": "batch-started",
+      "batchId": "b280",
+      "prs": [
+        24853,
+        24855,
+        24870
+      ],
+      "sha": "32f639d9055f6b768514cfe455342b93c71d1e73",
+      "detail": "3 PR(s) on 3f4aba1c3692; window 12; stacked on b279, compared with 8ef4e292d8ae",
+      "labeledAt": {
+        "24853": "2026-12-31T07:59:29Z",
+        "24855": "2026-12-31T07:59:48Z",
+        "24870": "2026-12-31T08:00:11Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52927679223"
     }
   ],
-  "updatedAt": "2026-12-31T08:01:15.375Z",
+  "updatedAt": "2026-12-31T08:02:17.900Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3751,50 +3785,36 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T07:53:08.549Z",
+  "lastFullReadAt": "2026-12-31T08:01:26.577Z",
   "stack": [
     {
-      "batchId": "b279",
-      "candidateRef": "omni-queue/release-v3.8.57/b279-3f4aba1c3692",
-      "candidateSha": "3f4aba1c36928ce395c556ac0113a2869cea6baa",
-      "baseSha": "0f0a2ce49f58bc5bef13fbdafc3ea7e50e636fcc",
+      "batchId": "b280",
+      "candidateRef": "omni-queue/release-v3.8.57/b280-32f639d9055f",
+      "candidateSha": "32f639d9055f6b768514cfe455342b93c71d1e73",
+      "baseSha": "3f4aba1c36928ce395c556ac0113a2869cea6baa",
       "compareSha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
-      "treeSha": "a2ee786dcb65796ed2736fe4b7b154db6ceb4e1c",
+      "treeSha": "4b0bfb988cc79f8a2478f166518e485047f66e5d",
       "prs": [
         {
-          "n": 24824,
-          "head": "7d42d4439b7de932b321606348929540d7182ccc",
-          "title": "refactor: clarify nested tool schema validation",
+          "n": 24853,
+          "head": "df8d87287a91f4f10c1db26b60d355dfe8c8f833",
+          "title": "refactor: check model content filtering for mixed message entries",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T07:31:19Z"
+          "labeledAt": "2026-12-31T07:59:29Z"
         },
         {
-          "n": 24838,
-          "head": "71e308577f29be32df6d528e158e3baaaa6684cf",
-          "title": "refactor: clarify thinking signature cache and diagnostic handling",
+          "n": 24855,
+          "head": "c9b464c064116ecb0115c01a03bcde78d9e1b446",
+          "title": "refactor: check how provider quota telemetry affects adaptive routing",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T07:31:43Z"
+          "labeledAt": "2026-12-31T07:59:48Z"
         },
         {
-          "n": 24841,
-          "head": "13ec6f89ef0a6b6f88d40150203a62522a9cc3dc",
-          "title": "refactor: simplify OmniGlyph compression after translation",
+          "n": 24870,
+          "head": "18b709ae1339711b0be97c0dc6982ba40be0a802",
+          "title": "refactor: simplify streak badge awards and earned badge reads",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T07:32:49Z"
-        },
-        {
-          "n": 25117,
-          "head": "69a81c6f3d1e5dc5be49cb4e974a161acec240c6",
-          "title": "fix(models): custom model token limits count in the request path",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-31T07:37:26Z"
-        },
-        {
-          "n": 24843,
-          "head": "5a588b54cf1b6f14962daab68006030ee6b8e421",
-          "title": "refactor: simplify how Kiro streams reasoning and text deltas",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-31T07:40:18Z"
+          "labeledAt": "2026-12-31T08:00:11Z"
         }
       ],
       "chainPrs": [
@@ -4028,14 +4048,45 @@
           "title": "refactor: normalize Gemini tool schema shapes",
           "author": "JxnLexn",
           "labeledAt": "2026-12-31T07:29:43Z"
+        },
+        {
+          "n": 24824,
+          "head": "7d42d4439b7de932b321606348929540d7182ccc",
+          "title": "refactor: clarify nested tool schema validation",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:31:19Z"
+        },
+        {
+          "n": 24838,
+          "head": "71e308577f29be32df6d528e158e3baaaa6684cf",
+          "title": "refactor: clarify thinking signature cache and diagnostic handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:31:43Z"
+        },
+        {
+          "n": 24841,
+          "head": "13ec6f89ef0a6b6f88d40150203a62522a9cc3dc",
+          "title": "refactor: simplify OmniGlyph compression after translation",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:32:49Z"
+        },
+        {
+          "n": 25117,
+          "head": "69a81c6f3d1e5dc5be49cb4e974a161acec240c6",
+          "title": "fix(models): custom model token limits count in the request path",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-31T07:37:26Z"
+        },
+        {
+          "n": 24843,
+          "head": "5a588b54cf1b6f14962daab68006030ee6b8e421",
+          "title": "refactor: simplify how Kiro streams reasoning and text deltas",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T07:40:18Z"
         }
       ],
-      "startedAt": "2026-12-31T07:54:13.355Z",
+      "startedAt": "2026-12-31T08:02:10.633Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T08:01:15.375Z"
-  }
+  ]
 }
