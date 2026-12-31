@@ -1,0 +1,1 @@
+- **fix(security):** CLIProxyAPI installs now stop when the release has no SHA256 checksum for the downloaded archive, instead of extracting and running it unverified. ([#23705](https://github.com/cheaper-inference/OmniRoute/issues/23705))
