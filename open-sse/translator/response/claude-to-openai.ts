@@ -148,6 +148,14 @@ export function claudeToOpenAIResponse(chunk, state) {
           },
         };
         state.toolCalls.set(chunk.index, toolCall);
+        // Some relays send the whole input here and no input_json_delta; used at block stop.
+        // A list is not an arguments object, so it closes with "{}" like an absent input.
+        const isInputObject =
+          block.input && typeof block.input === "object" && !Array.isArray(block.input);
+        const whole = isInputObject ? block.input : {};
+        const startInput = JSON.stringify(whole);
+        const kept = startInput !== "{}" && chargeRetained(state, startInput.length);
+        (state.toolStartInputs ??= new Map()).set(chunk.index, kept ? startInput : "{}");
         results.push(createChunk(state, { tool_calls: [toolCall] }));
       }
       break;
@@ -243,10 +251,11 @@ export function claudeToOpenAIResponse(chunk, state) {
       // arguments as "" (not valid JSON). Close it with "{}" like the non-streaming path.
       const stoppedToolCall = state.toolCalls?.get(chunk.index);
       if (stoppedToolCall && !stoppedToolCall.function.arguments) {
-        stoppedToolCall.function.arguments = "{}";
+        const args = state.toolStartInputs?.get(chunk.index) ?? "{}";
+        stoppedToolCall.function.arguments = args;
         results.push(
           createChunk(state, {
-            tool_calls: [{ index: stoppedToolCall.index, function: { arguments: "{}" } }],
+            tool_calls: [{ index: stoppedToolCall.index, function: { arguments: args } }],
           })
         );
       }
