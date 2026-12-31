@@ -1,6 +1,7 @@
 import { getSettings as defaultGetSettings } from "@/lib/db/settings";
 import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { resolveAudioBridgeRuntimeSettings } from "@/shared/constants/modalityBridgeDefaults";
+import { readsGeminiMediaNatively } from "@omniroute/open-sse/utils/nativeGeminiMedia.ts";
 
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
 import {
@@ -24,7 +25,11 @@ import {
 
 export interface AudioBridgeDependencies {
   getSettings?: () => Promise<Record<string, unknown>>;
-  getCapabilities?: (model: string) => { supportsAudio: boolean | null };
+  getCapabilities?: (model: string) => {
+    supportsAudio: boolean | null;
+    provider?: string | null;
+    model?: string | null;
+  };
   hasUsableCredentials?: AudioCredentialCheck;
   selectModel?: (
     configuredModel: string,
@@ -77,7 +82,12 @@ export class AudioBridgeGuardrail extends BaseGuardrail {
     if (audioParts.length === 0) return { block: false };
 
     const capabilities = (this.deps.getCapabilities ?? getResolvedModelCapabilities)(model);
-    if (capabilities.supportsAudio === true) return { block: false };
+    if (
+      capabilities.supportsAudio ??
+      readsGeminiMediaNatively(capabilities.provider, capabilities.model)
+    ) {
+      return { block: false };
+    }
 
     const limitedParts = audioParts.slice(0, runtime.maxClips);
     const startedAt = Date.now();

@@ -38,12 +38,13 @@ import { buildToolModeResponse } from "./chatgptWebTools.ts";
 import {
   checkGeminiWebUnsupportedControls,
   GEMINI_WEB_UNSUPPORTED_CONTROL_CODE,
+  geminiWebBaseModelId,
   isForcingToolChoice,
-  requestsThinkingBudget,
+  resolveGeminiWebThinkingRequest,
 } from "./gemini-web/capabilities.ts";
 import {
   describeModeSelectionFailure,
-  selectGeminiExtendedThinking,
+  selectGeminiThinking,
   selectGeminiModel,
   isGeminiMenuModeReplaced,
 } from "./gemini-web/modeSelection.ts";
@@ -630,7 +631,33 @@ export class GeminiWebExecutor extends BaseExecutor {
         transformedBody: body,
       };
     }
-    const wantsExtendedThinking = requestsThinkingBudget(rawBody.reasoning_effort);
+    // Extended Thinking, or one of the levels when the operator opted in (#22415). An effort
+    // the router does not know is rejected here, before the browser launches.
+    const thinking = resolveGeminiWebThinkingRequest(rawBody, model);
+    if (thinking.kind === "unavailable") {
+      log?.warn?.(
+        "GEMINI-WEB",
+        `Rejected request: reasoning effort "${thinking.effort}" has no Gemini Web thinking level`
+      );
+      return {
+        response: new Response(
+          JSON.stringify(
+            buildErrorBody(
+              400,
+              `Model provider "gemini-web" cannot honor reasoning effort "${thinking.effort}". ` +
+                'Use "low", "medium" or "high" ("xhigh" and "max" count as "high"), or omit the ' +
+                "effort to keep the site default.",
+              null,
+              { type: "invalid_request_error", code: GEMINI_WEB_UNSUPPORTED_CONTROL_CODE }
+            )
+          ),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        ),
+        url: GEMINI_URL,
+        headers: {},
+        transformedBody: body,
+      };
+    }
 
     const cookie = resolveGeminiWebCookie(credentials);
     if (!cookie) {
@@ -745,7 +772,7 @@ export class GeminiWebExecutor extends BaseExecutor {
     // Resolved up front (#13381) — the pre-fix code only read `model` AFTER the
     // response was already captured, purely to stamp it on the reply. It now also
     // drives the in-browser mode-selection step below, before anything is typed.
-    const modelId = model || DEFAULT_MODEL_ID;
+    const modelId = (model && geminiWebBaseModelId(model)) || DEFAULT_MODEL_ID;
 
     let browser: any = null;
     let context: import("playwright").BrowserContext | null = null;
@@ -909,26 +936,24 @@ export class GeminiWebExecutor extends BaseExecutor {
         }
       }
 
-      // Extended Thinking (#13381 follow-up, 2026-09-11): same detect-and-verify,
-      // fail-closed pattern as model selection above — attempted only when requested
-      // (`reasoning_effort` above "minimal"), never assumed available.
-      if (wantsExtendedThinking) {
-        const thinkingSelection = await selectGeminiExtendedThinking(page);
-        if (!thinkingSelection.confirmed) {
+      // Thinking (#13381 follow-up, 2026-09-11; levels: #22415): same detect-and-verify,
+      // fail-closed pattern as model selection above — attempted only when requested,
+      // never assumed available.
+      if (thinking.kind !== "none") {
+        const { label, selection } = await selectGeminiThinking(page, thinking);
+        if (selection.reason === "signed_out") return signedOutResult();
+        if (!selection.confirmed) {
           log?.warn?.(
             "GEMINI-WEB",
-            `Rejected request: could not confirm Extended Thinking is available ` +
-              `(${thinkingSelection.reason})`
+            `Rejected request: could not confirm ${label} is available (${selection.reason})`
           );
           return {
             response: new Response(
               JSON.stringify(
-                buildErrorBody(
-                  400,
-                  describeModeSelectionFailure("Extended Thinking", thinkingSelection.reason),
-                  null,
-                  { type: "invalid_request_error", code: GEMINI_WEB_UNSUPPORTED_CONTROL_CODE }
-                )
+                buildErrorBody(400, describeModeSelectionFailure(label, selection.reason), null, {
+                  type: "invalid_request_error",
+                  code: GEMINI_WEB_UNSUPPORTED_CONTROL_CODE,
+                })
               ),
               { status: 400, headers: { "Content-Type": "application/json" } }
             ),

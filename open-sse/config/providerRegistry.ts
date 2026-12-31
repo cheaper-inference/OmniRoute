@@ -238,7 +238,9 @@ export function providerUsesAuthoritativeLiveCatalog(provider: string): boolean 
     return entry.liveCatalogAuthoritative;
   }
 
-  return true;
+  // DataRobot has no registry entry. Its catalog lists gateway models only, while a connection
+  // may point at a deployment whose model that catalog never reports.
+  return provider !== "datarobot";
 }
 
 /** Get all registered provider IDs */

@@ -380,7 +380,7 @@ Model: cc/claude-opus-4-7
 ### Global npm install (Recommended)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 
 # Create config directory
 mkdir -p ~/.omniroute
@@ -774,6 +774,18 @@ or that is not `http` or `https`, fails the request instead of falling back to `
 The endpoint applies to API keys only. A Claude OAuth token (`sk-ant-oat…`) on this connection
 keeps Anthropic's own endpoint. Setup tokens belong on the Claude Code provider, see
 [Claude Code with a `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
+### Amazon Bedrock guardrails
+
+To apply a Bedrock guardrail to every chat request of a connection, put these keys in its
+`providerSpecificData` (for example via `PUT /api/providers/{id}`). The dashboard has no field
+for them:
+
+- `guardrailIdentifier`: the guardrail ID or ARN. Without it, no guardrail is sent.
+- `guardrailVersion`: the version to use. The default is `DRAFT`.
+- `guardrailTrace`: `enabled`, `disabled` or `enabled_full`. It is optional.
+
+The guardrail covers chat, with or without streaming. It does not cover embeddings.
 
 ### Custom OpenAI-Compatible Providers
 

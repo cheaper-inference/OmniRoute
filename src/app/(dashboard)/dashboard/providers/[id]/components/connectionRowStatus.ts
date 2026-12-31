@@ -1,3 +1,7 @@
+import {
+  isCommandCodePlanRefusal,
+  PLAN_NOT_ACCEPTED,
+} from "@omniroute/open-sse/services/planHarnessRefusal.ts";
 import type { ConnectionRowConnection } from "./connectionRowTypes";
 import { ERROR_TYPE_LABELS, providerText } from "../providerPageHelpers";
 
@@ -60,6 +64,27 @@ function inferErrorType(connection: ConnectionRowConnection, isCooldown: boolean
 
 type TFn = (key: string, values?: Record<string, unknown>) => string;
 
+/**
+ * A connection stopped by the Go plan refusal. The pause leaves `testStatus` as it was, so the
+ * recorded error decides: a served request or a valid key test clears it. A ban or spent
+ * credits say more than the plan does.
+ */
+function isStoppedByPlan(connection: ConnectionRowConnection): boolean {
+  if (connection.testStatus === "banned" || connection.testStatus === "credits_exhausted") {
+    return false;
+  }
+  return isCommandCodePlanRefusal(connection.provider, connection.lastError);
+}
+
+/** The error text of the row: our explanation for a refused plan, the recorded text otherwise. */
+export function connectionErrorText(
+  connection: ConnectionRowConnection,
+  errorType: string | null,
+  t: TFn
+): string | undefined {
+  return errorType === PLAN_NOT_ACCEPTED ? t("planNotAcceptedExplanation") : connection.lastError;
+}
+
 export function getStatusPresentation(
   connection: ConnectionRowConnection,
   effectiveStatus: string | undefined,
@@ -82,6 +107,16 @@ export function getStatusPresentation(
       statusLabel: t("statusRuntimeIssue"),
       errorType: "prefix_shadowed",
       errorBadge: null,
+      errorTextClass: "text-warning",
+    };
+  }
+
+  if (isStoppedByPlan(connection)) {
+    return {
+      statusVariant: "warning",
+      statusLabel: t("statusUnavailable"),
+      errorType: PLAN_NOT_ACCEPTED,
+      errorBadge: ERROR_TYPE_LABELS[PLAN_NOT_ACCEPTED],
       errorTextClass: "text-warning",
     };
   }

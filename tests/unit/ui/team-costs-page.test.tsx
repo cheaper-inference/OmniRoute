@@ -35,7 +35,13 @@ vi.mock("next/navigation", () => ({
 }));
 import TeamCostsPage from "../../../src/app/(dashboard)/dashboard/costs/teams-page";
 import Breadcrumbs from "../../../src/shared/components/Breadcrumbs";
-import { reportRange, money } from "../../../src/app/(dashboard)/dashboard/costs/teams/helpers";
+import {
+  reportRange,
+  money,
+  errorKey,
+  readJson,
+  ApiError,
+} from "../../../src/app/(dashboard)/dashboard/costs/teams/helpers";
 
 // The kit SearchableSelect scrolls the active option into view; jsdom has no scrollIntoView.
 Element.prototype.scrollIntoView ??= () => {};
@@ -575,5 +581,34 @@ describe("real team costs components", () => {
     expect(container.querySelector("main h2")?.textContent).toBe("Beta");
     await change(en.teamCosts.statusFilter, "active");
     expect(nav.query).toBe("?team=a");
+  });
+});
+
+describe("team report helpers", () => {
+  it("counts inclusive UTC calendar days across leap day and omits all-time bounds", () => {
+    const now = Date.parse("2024-03-02T00:15:00+02:00");
+    expect(reportRange("30d", now)).toBe("startDate=2024-02-01&endDate=2024-03-01");
+    expect(reportRange("all", now)).toBe("");
+  });
+
+  it.each([
+    [401, "unauthorized"],
+    [403, "forbidden"],
+    [404, "notFound"],
+    [409, "conflict"],
+    [503, "failed"],
+  ] as const)(
+    "maps HTTP %i to the team error key without parsing the error page",
+    async (status, key) => {
+      fetchMock.mockResolvedValueOnce(new Response("Unavailable", { status }));
+      const error = await readJson("/api/teams/a").catch((reason: unknown) => reason);
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error).toMatchObject({ status });
+      expect(errorKey(error)).toBe(key);
+    }
+  );
+
+  it("treats a failed transport as a generic failure", () => {
+    expect(errorKey(new TypeError("fetch failed"))).toBe("failed");
   });
 });

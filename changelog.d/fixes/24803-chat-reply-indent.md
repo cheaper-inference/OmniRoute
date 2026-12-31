@@ -1,0 +1,1 @@
+- **fix(sse):** a non-stream Chat or Responses reply now keeps the indent, blank lines and final newline that the model sent, as a streamed reply already does. Before, the ends were trimmed, so a code snippet lost the indent of its first line. ([#24803](https://github.com/cheaper-inference/OmniRoute/pull/24803)) — thanks @serenity-X.

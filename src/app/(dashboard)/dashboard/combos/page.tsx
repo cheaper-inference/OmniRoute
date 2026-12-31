@@ -60,6 +60,7 @@ import {
   scrollToComboCardWhenRendered,
 } from "./comboPagination";
 import { useComboPagination } from "./useComboPagination";
+import { filterCombosBySearch } from "./comboSearch";
 import { ComboListToolbar, ComboPaginationNav } from "./ComboListControls";
 import ComboClientPresets from "./ComboClientPresets";
 import { useComboBulkActions } from "./useComboBulkActions";
@@ -147,6 +148,7 @@ import {
 import { toDecisionPreviewModels } from "@/lib/combos/decisionModelDraft";
 import { getComboStepTarget } from "@/lib/combos/steps";
 import {
+  countComboStepAllowedAccounts,
   findComboStepConnectionLabel,
   formatComboStepAccountLabel,
   resolveComboStepAccountState,
@@ -845,8 +847,8 @@ function listProviderConnectionIds(builderProviders, builderProvider) {
 }
 
 /**
- * `prefix · <account state>` for a step, or null when the step pins nothing and
- * its scope is not dead (the caller keeps its own "dynamic account" wording).
+ * `prefix · <account state>` for a step, or null when the step neither pins an
+ * account nor restricts them (the caller keeps its own "dynamic account" wording).
  * Shared by the model and provider-wildcard branches so the two never drift.
  */
 function formatComboStepWithAccount(
@@ -867,11 +869,13 @@ function formatComboStepWithAccount(
   );
 
   const accountState = resolveComboStepAccountState(step, liveConnectionIds);
-  if (!connectionId && accountState !== "unroutable") return null;
+  const allowedCount = countComboStepAllowedAccounts(step, liveConnectionIds);
+  if (!connectionId && accountState !== "unroutable" && allowedCount === 0) return null;
 
   return `${prefix} · ${formatComboStepAccountLabel(accountState, {
     connectionId,
     connectionLabel,
+    allowedCount,
   })}`;
 }
 
@@ -1084,18 +1088,28 @@ function CombosPageContent() {
     () => combos.filter((combo) => isIntelligentStrategy(combo?.strategy)),
     [combos]
   );
+  // Opt-in list search: `?search=1` shows the box. Without it the query stays empty and the
+  // list is exactly the strategy-filtered inventory.
+  const searchEnabled = searchParams.get("search") === "1";
+  const [comboSearch, setComboSearch] = useState("");
   const filteredCombos = useMemo(
-    () => filterCombosByStrategyCategory(combos, activeFilter),
-    [combos, activeFilter]
+    () =>
+      filterCombosBySearch(
+        filterCombosByStrategyCategory(combos, activeFilter),
+        searchEnabled ? comboSearch : ""
+      ),
+    [combos, activeFilter, searchEnabled, comboSearch]
   );
+  const comboPaginationKey = (search: string) => `${activeFilter}|${searchEnabled ? search : ""}`;
   const {
     page: visibleComboPage,
     setPage: setComboPage,
+    showPageForFilter: showComboPageForFilter,
     pageCount: comboPageCount,
     pageItems: pagedCombos,
     pageStart: comboPageStart,
     pageEnd: comboPageEnd,
-  } = useComboPagination(filteredCombos, activeFilter);
+  } = useComboPagination(filteredCombos, comboPaginationKey(comboSearch));
   const visibleCombos = reorderingAllCombos ? combos : pagedCombos;
   const selectedIntelligentCombo = useMemo(() => {
     if (intelligentCombos.length === 0) return null;
@@ -1411,7 +1425,10 @@ function CombosPageContent() {
       router.replace(buildUnfilteredCombosHref(searchParams.toString()), { scroll: false });
     }
     setReorderingAllCombos(false);
-    setComboPage(findComboPage(nextCombos, comboId));
+    // A list search can hide the created card: clear it, and select the page under the
+    // cleared key in the same step so the search reset does not send the list to page 1.
+    setComboSearch("");
+    showComboPageForFilter(findComboPage(nextCombos, comboId), comboPaginationKey(""));
     scrollToComboCardWhenRendered(comboId);
   };
 
@@ -1631,6 +1648,8 @@ function CombosPageContent() {
           reordering={reorderingAllCombos}
           savingOrder={savingComboOrder}
           onToggleReorder={handleReorderAllToggle}
+          searchQuery={comboSearch}
+          onSearchChange={searchEnabled ? setComboSearch : undefined}
           bulk={{
             count: bulk.count,
             busy: bulk.busy,

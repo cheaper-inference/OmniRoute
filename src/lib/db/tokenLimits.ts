@@ -14,10 +14,12 @@ import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.t
 
 import { randomUUID } from "crypto";
 import { getDbInstance } from "./core";
+import { modelLimitNames, modelUsageFilter } from "./tokenLimitModelName";
 import { getBudgetWindow, type BudgetResetInterval } from "@/domain/costRules";
 import type { TokenLimitMetric } from "@/shared/constants/tokenLimitMetrics";
 
 export { readKimiBudgetHistory } from "./kimiBudgetHistory";
+export { modelUsageFilter };
 
 export type TokenLimitScopeType = "model" | "provider" | "global";
 
@@ -285,7 +287,9 @@ export function getTokenLimitsForRequest(
   }
   const kimi = canonicalKimiProvider(effectiveProvider) === "kimi";
   const providers = kimi ? ["kimi", "moonshot"] : [provider || ""];
-  const models = kimi ? [wire, "kimi/" + wire, "moonshot/" + wire] : [model || ""];
+  const models = kimi
+    ? [wire, "kimi/" + wire, "moonshot/" + wire]
+    : modelLimitNames(db, provider, model);
   return db
     .prepare(
       `SELECT * FROM api_key_token_limits WHERE api_key_id = ? AND enabled = 1 AND (
@@ -353,18 +357,24 @@ function getDirectionalWindowUsage(
   window: TokenWindowState
 ): number {
   const tokens = metric === "input" ? "tokens_input" : "tokens_output";
-  const scope = { global: "", model: " AND model = @scope", provider: " AND provider = @scope" };
-  const row = getDbInstance()
+  const db = getDbInstance();
+  const scope =
+    limit.scopeType === "model"
+      ? modelUsageFilter(db, limit.scopeValue)
+      : limit.scopeType === "provider"
+        ? { sql: "provider = ?", args: [limit.scopeValue] }
+        : null;
+  const row = db
     .prepare(
       `SELECT SUM(MAX(COALESCE(${tokens}, 0), 0)) AS total FROM usage_history
-       WHERE api_key_id = @id AND timestamp >= @start AND timestamp < @end${scope[limit.scopeType]}`
+       WHERE api_key_id = ? AND timestamp >= ? AND timestamp < ?${scope ? ` AND ${scope.sql}` : ""}`
     )
-    .get({
-      id: limit.apiKeyId,
-      start: new Date(window.periodStartAt).toISOString(),
-      end: new Date(window.nextResetAt).toISOString(),
-      scope: limit.scopeValue,
-    });
+    .get(
+      limit.apiKeyId,
+      new Date(window.periodStartAt).toISOString(),
+      new Date(window.nextResetAt).toISOString(),
+      ...(scope?.args ?? [])
+    );
   return toNumber(asRecord(row).total);
 }
 
