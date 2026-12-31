@@ -8,6 +8,7 @@ import {
   deleteImportedCustomModels,
   deleteSyncedAvailableModelsForProvider,
   getSyncedAvailableModelsForConnection,
+  type SyncedAvailableModel,
 } from "@/lib/db/models";
 import { selectModelsForImport } from "@/shared/utils/freeModels";
 import { resolveEffectiveAvailableModels } from "@/shared/utils/modelListResolution";
@@ -715,7 +716,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           })
           .filter((model): model is JsonRecord & { id: string } => typeof model.id === "string")
       : [];
-    const allFetchedModels = keptSyncedModels ?? listedModels;
+    const allFetchedModels: Array<SyncedAvailableModel | (JsonRecord & { id: string })> =
+      keptSyncedModels ?? listedModels;
     const importFreeOnly = Boolean(
       (connection.providerSpecificData as Record<string, unknown> | undefined)?.importFreeModelsOnly
     );
