@@ -14,7 +14,7 @@ test.after(() => resetDbInstance());
 /** Ordinary text that begins with "data:" and carries no attachment. */
 const TEXTS = {
   "a date in Portuguese": "Data: 31/12/2026, reunião com o time às 15h",
-  "a date without a space": "Data:31/12/2026, reunião com o time",
+  "a date without a space": "Data:31/12, reunião com o time",
   "a sentence": "Data: the numbers below are from last week; please check them.",
   "a stream end marker": "data: [DONE]",
   "a captured stream": 'data: {"id":"abc","choices":[]}\n\ndata: [DONE]',
@@ -29,6 +29,7 @@ const URIS = {
   video: "data:video/mp4;codecs=avc1;base64,QUJD",
   document: "data:application/pdf;base64,JVBERg==",
   file: "data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,UEs=",
+  "file with a hyphenated type": "data:x-conference/x-cooltalk;base64,QUJD",
 };
 const kindOf = (name: string) => name.split(" ")[0] as MediaKind;
 
