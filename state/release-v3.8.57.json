@@ -3,13 +3,34 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b281",
+    "batchId": "b282",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b281-62bc3a8d40c4",
-    "candidateSha": "62bc3a8d40c411255f988192a1bc7d2559db252b",
-    "baseSha": "32f639d9055f6b768514cfe455342b93c71d1e73",
-    "treeSha": "ffb04f1364bd6192c2db5680a319072518362c0f",
+    "candidateRef": "omni-queue/release-v3.8.57/b282-7c4a4c15f185",
+    "candidateSha": "7c4a4c15f185d39e819ffb7491068aa43a3f927b",
+    "baseSha": "62bc3a8d40c411255f988192a1bc7d2559db252b",
+    "treeSha": "5c6e890c04cec30b9adfcec608e796aa731c85a5",
     "prs": [
+      {
+        "n": 24905,
+        "head": "febfa9b2c8fa48c6ec74dc21786b67a3de643ae4",
+        "title": "refactor: simplify CLOVA tool call translation in both directions",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T08:47:45Z"
+      },
+      {
+        "n": 24910,
+        "head": "098f463c0b3e0fee55722462641f018e2dface8c",
+        "title": "refactor: preserve client tool spelling across Claude name restoration",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-31T08:48:01Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-31T08:49:23.878Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "32f639d9055f6b768514cfe455342b93c71d1e73",
+    "chainPrs": [
       {
         "n": 24862,
         "head": "5c816b9ffdbc878beb92602e9352292f10d5597d",
@@ -80,14 +101,16 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-31T08:28:36Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-31T08:32:37.641Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "62bc3a8d40c411255f988192a1bc7d2559db252b",
+      "ref": "omni-queue/release-v3.8.57/b281-62bc3a8d40c4",
+      "status": "green",
+      "startedAt": "2026-12-31T08:32:37.641Z",
+      "signatures": []
+    },
     {
       "baseSha": "32f639d9055f6b768514cfe455342b93c71d1e73",
       "ref": "omni-queue/release-v3.8.57/b280-32f639d9055f",
@@ -150,74 +173,21 @@
       "status": "green",
       "startedAt": "2026-12-31T05:49:58.570Z",
       "signatures": []
-    },
-    {
-      "baseSha": "687137d617bec3d177c477e0feec35c5d853890f",
-      "ref": "omni-queue/release-v3.8.57/b271-687137d617be",
-      "status": "green",
-      "startedAt": "2026-12-31T05:39:20.084Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 282,
-    "ciRuns": 285,
-    "landedPrs": 1220,
-    "landedBatches": 242,
+    "batchSeq": 283,
+    "ciRuns": 286,
+    "landedPrs": 1230,
+    "landedBatches": 243,
     "redBatches": 33,
     "bisections": 5,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-30T15:41:52.672Z",
-      "type": "batch-started",
-      "batchId": "b231",
-      "prs": [
-        20654
-      ],
-      "sha": "66a3871bbb6d4bd7cf4e161f9e3bbf6392ce7439",
-      "detail": "1 PR(s) on a538420529a5; window 12",
-      "labeledAt": {
-        "20654": "2026-12-30T15:40:34Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52783121613"
-    },
-    {
-      "at": "2026-12-30T15:47:44.349Z",
-      "type": "batch-started",
-      "batchId": "b232",
-      "prs": [
-        22743,
-        21505,
-        21365
-      ],
-      "sha": "b1f7b59099ffe16fc734d1595bb8a5c364f17904",
-      "detail": "3 PR(s) on 66a3871bbb6d; window 12; stacked on b231, compared with a538420529a5",
-      "labeledAt": {
-        "21365": "2026-12-30T15:46:22Z",
-        "21505": "2026-12-30T15:43:47Z",
-        "22743": "2026-12-30T15:42:46Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52784166983"
-    },
-    {
-      "at": "2026-12-30T16:15:07.661Z",
-      "type": "checks-green",
-      "batchId": "b231",
-      "prs": [
-        20654
-      ],
-      "sha": "66a3871bbb6d4bd7cf4e161f9e3bbf6392ce7439",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52789298301"
-    },
     {
       "at": "2026-12-30T16:15:26.702Z",
       "type": "land-blessed",
@@ -3618,9 +3588,78 @@
       ],
       "sha": "62bc3a8d40c411255f988192a1bc7d2559db252b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52935854073"
+    },
+    {
+      "at": "2026-12-31T09:01:57.645Z",
+      "type": "land-blessed",
+      "batchId": "b281",
+      "prs": [
+        24862,
+        24873,
+        24866,
+        24885,
+        24881,
+        24889,
+        24888,
+        24900,
+        24884,
+        25123
+      ],
+      "sha": "62bc3a8d40c411255f988192a1bc7d2559db252b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52935854073"
+    },
+    {
+      "at": "2026-12-31T09:02:01.424Z",
+      "type": "landed",
+      "batchId": "b281",
+      "prs": [
+        24862,
+        24873,
+        24866,
+        24885,
+        24881,
+        24889,
+        24888,
+        24900,
+        24884,
+        25123
+      ],
+      "sha": "62bc3a8d40c411255f988192a1bc7d2559db252b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52935854073"
+    },
+    {
+      "at": "2026-12-31T09:03:23.834Z",
+      "type": "batch-started",
+      "batchId": "b283",
+      "prs": [
+        24912,
+        24915,
+        24916,
+        24911,
+        24954,
+        24955,
+        24965,
+        24967
+      ],
+      "sha": "68ffbdf8cef58add905e0d658106eb9261169541",
+      "detail": "8 PR(s) on 7c4a4c15f185; window 12; stacked on b282, compared with 32f639d9055f",
+      "labeledAt": {
+        "24911": "2026-12-31T08:49:36Z",
+        "24912": "2026-12-31T08:48:21Z",
+        "24915": "2026-12-31T08:48:46Z",
+        "24916": "2026-12-31T08:49:10Z",
+        "24954": "2026-12-31T09:00:50Z",
+        "24955": "2026-12-31T09:01:16Z",
+        "24965": "2026-12-31T09:01:43Z",
+        "24967": "2026-12-31T09:02:11Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52935854073"
     }
   ],
-  "updatedAt": "2026-12-31T09:01:55.359Z",
+  "updatedAt": "2026-12-31T09:03:25.440Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3631,29 +3670,71 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-31T08:48:30.124Z",
+  "lastFullReadAt": "2026-12-31T09:02:29.432Z",
   "stack": [
     {
-      "batchId": "b282",
-      "candidateRef": "omni-queue/release-v3.8.57/b282-7c4a4c15f185",
-      "candidateSha": "7c4a4c15f185d39e819ffb7491068aa43a3f927b",
-      "baseSha": "62bc3a8d40c411255f988192a1bc7d2559db252b",
+      "batchId": "b283",
+      "candidateRef": "omni-queue/release-v3.8.57/b283-68ffbdf8cef5",
+      "candidateSha": "68ffbdf8cef58add905e0d658106eb9261169541",
+      "baseSha": "7c4a4c15f185d39e819ffb7491068aa43a3f927b",
       "compareSha": "32f639d9055f6b768514cfe455342b93c71d1e73",
-      "treeSha": "5c6e890c04cec30b9adfcec608e796aa731c85a5",
+      "treeSha": "5551ee48a610a0e53d660641508341c3b5ab7ab6",
       "prs": [
         {
-          "n": 24905,
-          "head": "febfa9b2c8fa48c6ec74dc21786b67a3de643ae4",
-          "title": "refactor: simplify CLOVA tool call translation in both directions",
+          "n": 24912,
+          "head": "4544d0c90def6afadd5d9926d86221eba09c75c6",
+          "title": "refactor: simplify payload size checks without serializing request bodies",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:47:45Z"
+          "labeledAt": "2026-12-31T08:48:21Z"
         },
         {
-          "n": 24910,
-          "head": "098f463c0b3e0fee55722462641f018e2dface8c",
-          "title": "refactor: preserve client tool spelling across Claude name restoration",
+          "n": 24915,
+          "head": "4490463701314fb3564a314f1bd14a6561977d07",
+          "title": "refactor: check DeepSeek stream records and completion boundaries",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-31T08:48:01Z"
+          "labeledAt": "2026-12-31T08:48:46Z"
+        },
+        {
+          "n": 24916,
+          "head": "8e3e272134ec26f3d0a80033c15e10e80ee38589",
+          "title": "refactor: share DashScope text catalogs and check model classification",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:49:10Z"
+        },
+        {
+          "n": 24911,
+          "head": "cd0a9744d7c8b5d25a2362fbaa1918ca770ccfb0",
+          "title": "refactor: check nested thinking budgets before and after Cloud Code filtering",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:49:36Z"
+        },
+        {
+          "n": 24954,
+          "head": "e7dac45f0d4642701b982d0356c947a5f6066b9f",
+          "title": "test: type quota request records and check workspace headers",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:00:50Z"
+        },
+        {
+          "n": 24955,
+          "head": "e309b2d002f54d3c1bbeec9c4f66801e9a8f16ac",
+          "title": "test: check Perplexity follow-up instructions and search options with typed payloads",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:01:16Z"
+        },
+        {
+          "n": 24965,
+          "head": "8518d453b113bc39ba7b5655eeb691bf2de8d3b7",
+          "title": "test: cover adaptive compression budget boundaries in the dashboard and planner",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:01:43Z"
+        },
+        {
+          "n": 24967,
+          "head": "75566ec2c805e5d02ea09c94f34d7e01e6b792bc",
+          "title": "test: check provider unions and input preservation in model catalog tests",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T09:02:11Z"
         }
       ],
       "chainPrs": [
@@ -3726,14 +3807,24 @@
           "title": "fix(opencode): a request fails when all account proxies fail",
           "author": "serenity-X",
           "labeledAt": "2026-12-31T08:28:36Z"
+        },
+        {
+          "n": 24905,
+          "head": "febfa9b2c8fa48c6ec74dc21786b67a3de643ae4",
+          "title": "refactor: simplify CLOVA tool call translation in both directions",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:47:45Z"
+        },
+        {
+          "n": 24910,
+          "head": "098f463c0b3e0fee55722462641f018e2dface8c",
+          "title": "refactor: preserve client tool spelling across Claude name restoration",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-31T08:48:01Z"
         }
       ],
-      "startedAt": "2026-12-31T08:49:23.878Z",
+      "startedAt": "2026-12-31T09:03:16.387Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-31T09:01:55.359Z"
-  }
+  ]
 }
