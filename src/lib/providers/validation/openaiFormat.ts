@@ -216,6 +216,37 @@ function explainGoPlanRefusal(text: string): string | null {
   return hasPlanHarnessEvidence(text) ? COMMAND_CODE_GO_PLAN_MESSAGE : null;
 }
 
+/**
+ * Body for the /v1/generate key probe. /v1/generate validates the complete config
+ * envelope; a partial config is a 400.
+ */
+function buildCommandCodeGenerateProbeBody(validationModelId: string): Record<string, unknown> {
+  return {
+    config: {
+      workingDir: "/workspace",
+      date: new Date().toISOString().slice(0, 10),
+      environment: "external",
+      structure: [],
+      isGitRepo: false,
+      currentBranch: "",
+      mainBranch: "",
+      gitStatus: "",
+      recentCommits: [],
+    },
+    memory: "",
+    taste: "",
+    skills: "",
+    permissionMode: "standard",
+    threadId: randomUUID(),
+    params: {
+      model: validationModelId,
+      stream: true,
+      max_tokens: 1,
+      messages: [{ role: "user", content: "test" }],
+    },
+  };
+}
+
 export async function validateCommandCodeProvider({ apiKey, providerSpecificData = {} }: any) {
   const cleanKey = normalizeCommandCodeApiKey(apiKey);
   const entry = getRegistryEntry("command-code");
@@ -258,31 +289,7 @@ export async function validateCommandCodeProvider({ apiKey, providerSpecificData
     applyCustomUserAgent(generateHeaders, providerSpecificData);
     applyCommandCodeZdrHeader(generateHeaders, providerSpecificData);
 
-    // /v1/generate validates the complete config envelope; a partial config is a 400.
-    const generateBody = {
-      config: {
-        workingDir: "/workspace",
-        date: new Date().toISOString().slice(0, 10),
-        environment: "external",
-        structure: [],
-        isGitRepo: false,
-        currentBranch: "",
-        mainBranch: "",
-        gitStatus: "",
-        recentCommits: [],
-      },
-      memory: "",
-      taste: "",
-      skills: "",
-      permissionMode: "standard",
-      threadId: randomUUID(),
-      params: {
-        model: validationModelId,
-        stream: true,
-        max_tokens: 1,
-        messages: [{ role: "user", content: "test" }],
-      },
-    };
+    const generateBody = buildCommandCodeGenerateProbeBody(validationModelId);
 
     const generateRes = await validationWrite(generateUrl, {
       method: "POST",
