@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { sanitizeStreamingChunk } from "../../open-sse/handlers/responseSanitizer.ts";
 import {
   OPENAI_TO_GEMINI_FINISH_REASON,
   openAIChunkToGeminiChunk,
@@ -295,6 +296,52 @@ test("Gemini SSE: interleaved choices can both stream tool call zero and finish 
   assert.partialDeepStrictEqual(events[0].candidates, [expected(2, "b", "blue")]);
   assert.partialDeepStrictEqual(events[1].candidates, [expected(0, "a", "red")]);
 });
+
+for (const { indexes, expected } of [
+  { indexes: [undefined, undefined], expected: [0, 1] },
+  { indexes: [0, undefined], expected: [0, 1] },
+  { indexes: [undefined, 0], expected: [1, 0] },
+  { indexes: [1, undefined], expected: [1, 0] },
+  { indexes: [undefined, 0, 1], expected: [2, 0, 1] },
+  { indexes: [undefined], expected: [0] },
+]) {
+  test(`Gemini SSE: isolate tool call zero for choice indexes ${JSON.stringify(indexes)}`, async () => {
+    const start = indexes.map((index, i) => ({
+      index,
+      delta: {
+        tool_calls: [
+          { index: 0, id: `call_${i}`, function: { name: "lookup", arguments: '{"key":' } },
+        ],
+      },
+    }));
+    const finish = indexes.map((index, i) => ({
+      index,
+      delta: { tool_calls: [{ index: 0, function: { arguments: `${i}}` } }] },
+      finish_reason: "tool_calls",
+    }));
+    // Passthrough may reserialize the sanitized chunk or forward the original line.
+    for (const sanitize of [true, false]) {
+      const upstream = makeOpenAISSEResponse(
+        [start, finish].map((choices) => {
+          const frame = sanitize ? sanitizeStreamingChunk({ choices }, "m") : { choices };
+          return "data: " + JSON.stringify(frame);
+        })
+      );
+      const events = await readGeminiSSE(transformOpenAISSEToGeminiSSE(upstream, "m"));
+      assert.equal(events.length, 1);
+      assert.partialDeepStrictEqual(
+        events[0].candidates,
+        expected.map((index, i) => ({
+          index,
+          content: {
+            parts: [{ functionCall: { id: `call_${i}`, name: "lookup", args: { key: i } } }],
+          },
+          finishReason: "STOP",
+        }))
+      );
+    }
+  });
+}
 
 test("Gemini SSE: tool fragments across choices share the stream's retained size limit", async (t) => {
   const previous = process.env.OMNIROUTE_MAX_STREAM_RETAINED_BYTES;

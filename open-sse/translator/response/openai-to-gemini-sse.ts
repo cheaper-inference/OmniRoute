@@ -28,6 +28,7 @@
  */
 
 import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { resolveChoiceIndexes } from "../../utils/choiceIndexes.ts";
 import {
   chargeRetained,
   isRetainedBudgetExceeded,
@@ -213,9 +214,11 @@ export function openAIChunkToGeminiChunk(
   }
 
   const candidates: GeminiCandidate[] = [];
+  const indexes = resolveChoiceIndexes(parsed.choices);
   for (const [position, choice] of parsed.choices.entries()) {
     if (!choice) continue;
-    const candidate = choiceToGeminiCandidate(choice, choice.index ?? position, state);
+    const index = indexes?.[position] ?? choice.index ?? position;
+    const candidate = choiceToGeminiCandidate(choice, index, state);
     if (candidate) candidates.push(candidate);
   }
   if (!candidates.length) return null;
