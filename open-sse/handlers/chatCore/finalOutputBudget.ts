@@ -24,6 +24,7 @@ import {
 import { declaresNamedOpenAITool } from "../../translator/request/openai-to-claude/unwrapToolDefinition.ts";
 import { normalizeResponsesReasoningEffort } from "../../translator/request/openai-responses/helpers.ts";
 import { normalizeClaudeAdaptiveThinking } from "../../services/claudeAdaptiveThinking.ts";
+import { isWindowBoundNode, MIN_NODE_OUTPUT_TOKENS } from "./nodeOutputBudget.ts";
 import { enforceOutputTokenBudget } from "./outputTokenBudget.ts";
 import { estimateFinalInputTokenBreakdown } from "./contextEstimation.ts";
 
@@ -45,6 +46,14 @@ function forcesClaudeToolChoice(choice: unknown): boolean {
   return !record.type && Boolean((record.function as Record<string, unknown> | undefined)?.name);
 }
 
+/** Output room reserved for a request without a limit of its own, by wire path. */
+const DEFAULT_OUTPUT_ROOM = {
+  "claude-wire": DEFAULT_MAX_TOKENS,
+  "bedrock-claude": DEFAULT_MAX_TOKENS,
+  "compatible-node": MIN_NODE_OUTPUT_TOKENS,
+  other: 0,
+} as const;
+
 /**
  * The wire path that an outbound request takes after this gate, in the terms the
  * gate needs: `claude-wire` requests get a thinking budget fitted on top of the
@@ -56,8 +65,11 @@ function wirePath(
   targetFormat: string,
   model?: string,
   provider?: string
-): "claude-wire" | "bedrock-claude" | "other" {
-  if (targetFormat === FORMATS.CLAUDE && sourceFormat !== FORMATS.CLAUDE) return "claude-wire";
+): "claude-wire" | "bedrock-claude" | "compatible-node" | "other" {
+  if (targetFormat === FORMATS.CLAUDE && sourceFormat !== FORMATS.CLAUDE) {
+    // A compatible node reserves only the least room: fitNodeOutputBudget fits it after the gate.
+    return isWindowBoundNode(provider, targetFormat) ? "compatible-node" : "claude-wire";
+  }
   // Bedrock declares registry format "openai", but its Converse executor maps Claude
   // models to the Messages-API thinking shape (claudeThinkingFields) and raises
   // inferenceConfig.maxTokens after the budget gate — same inflation as the translator.
@@ -123,7 +135,8 @@ export function requiredOutputHeadroom(
   sourceFormat: string,
   targetFormat: string,
   model?: string,
-  provider?: string
+  provider?: string,
+  contextLimit = 0
 ): number {
   const path = wirePath(sourceFormat, targetFormat, model, provider);
   if (path === "other") return 0;
@@ -131,7 +144,12 @@ export function requiredOutputHeadroom(
     const value = body[field];
     return typeof value === "number" && Number.isFinite(value) && value > 0;
   });
-  const defaultHeadroom = hasExplicitLimit ? 0 : DEFAULT_MAX_TOKENS;
+  const defaultHeadroom = hasExplicitLimit ? 0 : DEFAULT_OUTPUT_ROOM[path];
+  if (path === "compatible-node") {
+    // Compaction keeps a third of the window for the answer. The gate asks only for the least room.
+    const share = Math.min(DEFAULT_MAX_TOKENS, Math.floor(contextLimit / 3));
+    return hasExplicitLimit ? 0 : Math.max(defaultHeadroom, share);
+  }
   if (!model || !provider || ["kimi-coding", "kimi-coding-apikey"].includes(provider)) {
     return defaultHeadroom;
   }
@@ -207,13 +225,14 @@ export function enforceFinalOutputTokenBudget({
 }):
   | { ok: false; message: string }
   | { ok: true; body: Record<string, unknown>; availableOutputTokens: number } {
+  const path = wirePath(sourceFormat, targetFormat, effectiveModel, provider);
   const outputBudget = enforceOutputTokenBudget(
     body as Record<string, unknown>,
     finalEstimatedInputTokens,
     contextWindowChecksDisabled || finalContextLimit == null
       ? Number.MAX_SAFE_INTEGER
       : finalContextLimit,
-    targetFormat === FORMATS.CLAUDE && sourceFormat !== FORMATS.CLAUDE ? DEFAULT_MAX_TOKENS : 0,
+    path === "bedrock-claude" ? 0 : DEFAULT_OUTPUT_ROOM[path],
     modelOutputCap,
     effectiveInputCap
   );
