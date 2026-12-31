@@ -1,5 +1,6 @@
 // A relay token can list the models it may use. The list applies to the model that serves the
-// request, whether the request names it in the body or in X-Route-Model.
+// request, whether the request names it in the body or in X-Route-Model, and to the models that the
+// body adds for when the first one fails.
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -15,9 +16,9 @@ const OTHER = "openai/gpt-4o";
 const SIDECAR = "http://127.0.0.1:8080";
 const SIDECAR_ENV = ["BIFROST_BASE_URL", "BIFROST_ENABLED", "OMNIROUTE_RELAY_BACKEND"];
 
-type Call = { body?: unknown; header?: string; allowedModels?: string[] };
+type Call = { body?: unknown; header?: string; allowedModels?: string[]; extra?: object };
 
-async function send({ body = LISTED, header, allowedModels = [LISTED] }: Call) {
+async function send({ body = LISTED, header, allowedModels = [LISTED], extra }: Call) {
   await seedConnection("openai");
   const served: unknown[] = [];
   globalThis.fetch = async (_url, init) => {
@@ -32,7 +33,11 @@ async function send({ body = LISTED, header, allowedModels = [LISTED] }: Call) {
         Authorization: `Bearer ${createRelayToken({ name: "relay-test", allowedModels }).rawToken}`,
         ...(header && { "X-Route-Model": header }),
       },
-      body: JSON.stringify({ model: body, messages: [{ role: "user", content: "hello" }] }),
+      body: JSON.stringify({
+        model: body,
+        messages: [{ role: "user", content: "hello" }],
+        ...extra,
+      }),
     })
   );
   const answer = await response.json();
@@ -55,6 +60,19 @@ const refused: Array<[string, Call]> = [
   ],
   ["the model of the body is not a text", { body: 1, header: OTHER }],
   ["only the header names a listed model", { body: OTHER, header: LISTED }],
+  ["`models` adds another model", { extra: { models: ["gpt-4o-mini", "gpt-4o"] } }],
+  ["`models` is one text", { extra: { models: "gpt-4o" } }],
+  [
+    "`models` names a model of another provider",
+    { allowedModels: [LISTED, "gpt-4o"], extra: { models: ["gpt-4o"] } },
+  ],
+  ["`models` has a value that is not a name", { extra: { models: [1] } }],
+  ["`fallbacks` adds another model", { extra: { fallbacks: [OTHER] } }],
+  ["`fallbacks` adds another model in an object", { extra: { fallbacks: [{ model: OTHER }] } }],
+  [
+    "`fallbacks` gives the provider apart from the model",
+    { allowedModels: ["openai/*"], extra: { fallbacks: [{ provider: "anthropic", model: "x" }] } },
+  ],
 ];
 
 for (const [name, call] of refused) {
@@ -77,6 +95,17 @@ const accepted: Array<[string, Call, string]> = [
     "a rule with a wildcard covers the header",
     { allowedModels: ["openai/*"], header: OTHER },
     "gpt-4o",
+  ],
+  [
+    "`models` and `fallbacks` add listed models",
+    { allowedModels: [LISTED, OTHER], extra: { models: ["gpt-4o"], fallbacks: [OTHER] } },
+    "gpt-4o-mini",
+  ],
+  ["`models` and `fallbacks` are empty", { extra: { models: null, fallbacks: [] } }, "gpt-4o-mini"],
+  [
+    "the token has no list and the body adds a model",
+    { allowedModels: [], extra: { models: ["gpt-4o"] } },
+    "gpt-4o-mini",
   ],
   ["the token has no list", { allowedModels: [], header: OTHER }, "gpt-4o"],
   ["the list has every model", { allowedModels: ["*"], header: OTHER }, "gpt-4o"],
