@@ -979,7 +979,7 @@ async function handleAdmittedChat(
     // resume flag for the attempt store in handleChatCore (best-effort).
     if (!stored) {
       const ctx = { request, model: modelStr, body, apiKeyInfo, correlationId: reqId };
-      const passed = await passUnresolvedPreviousResponse(body, ctx);
+      const passed = await passUnresolvedPreviousResponse(body, ctx, previousResponseIdMode);
       if ("rejection" in passed) return passed.rejection;
       body = passed.body;
     } else {
@@ -2144,7 +2144,7 @@ async function handleSingleModelChat(
     { request, model: modelStr, body, apiKeyInfo, correlationId: runtimeOptions.correlationId },
     provider,
     restrictions.allowedConnections,
-    runtimeOptions.managedLease?.context.leaseOwnerId
+    runtimeOptions
   );
   if ("rejection" in narrowed) return narrowed.rejection;
   const effectiveAllowedConnections = narrowed.allowed;
@@ -2295,7 +2295,7 @@ async function handleSingleModelChat(
   };
   const occupancySessionKey =
     runtimeOptions.sessionAffinityKey ?? runtimeOptions.sessionId ?? `request:${randomUUID()}`;
-  let initialPreselectedCredentials = runtimeOptions.preselectedCredentials;
+  let initialPreselectedCredentials = narrowed.preselected;
   // revokedCredentialFailover (opt-in; absent or "any-account" changes nothing): a
   // revocation-class 401 earlier in this request closes that account and, by the provider's
   // mode, its workspace siblings or every other account of the provider.
