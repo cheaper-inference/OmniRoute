@@ -31,6 +31,8 @@ const LONG_NAME = "x".repeat(300);
 
 let root: Root;
 let container: HTMLDivElement;
+/** Set by a test that has to act while a request is in flight; the answer waits for it. */
+let answerGate: Promise<void> | null = null;
 
 function response(status: number, body: unknown): Response {
   return { ok: status < 400, status, json: async () => body } as Response;
@@ -63,6 +65,28 @@ function dialog(): HTMLElement {
 }
 
 const dialogAlert = () => dialog().querySelector('[role="alert"]')?.textContent ?? "";
+// Dialogs are portalled to the body, so the container holds only what the page shows.
+const pageAlert = () => container.querySelector('[role="alert"]')?.textContent ?? "";
+
+/** Holds the next answers; the returned function lets them through. */
+function holdAnswers(): () => Promise<void> {
+  let release = () => {};
+  answerGate = new Promise((resolve) => {
+    release = resolve;
+  });
+  return () =>
+    act(async () => {
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
+async function saveRefusedProxy() {
+  await click(byTestId("proxy-registry-open-create"));
+  type(byTestId<HTMLInputElement>("proxy-registry-name-input"), LONG_NAME);
+  type(byTestId<HTMLInputElement>("proxy-registry-host-input"), "proxy.example.test");
+  await click(buttonInDialog("save"));
+}
 
 function buttonInDialog(text: string): HTMLButtonElement {
   const button = Array.from(dialog().querySelectorAll("button")).find((candidate) =>
@@ -145,6 +169,7 @@ beforeEach(async () => {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      if (init?.method === "POST") await answerGate;
       if (url === "/api/settings/proxies/bulk-import" && init) {
         return validated(bulkImportProxiesSchema, init);
       }
@@ -162,6 +187,7 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  answerGate = null;
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -205,5 +231,39 @@ describe("proxy dialogs name the refused fields", () => {
 
     await waitFor(() => expect(dialogAlert()).toContain("Invalid request"));
     expect(dialogAlert()).toMatch(/items\.0\.name: .*120/);
+  });
+});
+
+describe("a refusal that arrives after Cancel", () => {
+  it("is shown on the page", { timeout: 60000 }, async () => {
+    const answer = holdAnswers();
+    await saveRefusedProxy();
+    await click(buttonInDialog("cancel"));
+    await answer();
+    await waitFor(() => expect(pageAlert()).toMatch(/name: .*120/));
+  });
+
+  it("stays out of a dialog opened in the meantime", { timeout: 60000 }, async () => {
+    const answer = holdAnswers();
+    await saveRefusedProxy();
+    await click(buttonInDialog("cancel"));
+    await click(byTestId("proxy-registry-open-create"));
+    await answer();
+    await waitFor(() => expect(pageAlert()).toMatch(/name: .*120/));
+    expect(dialogAlert()).toBe("");
+  });
+
+  it("is shown on the page for a bulk import too", { timeout: 60000 }, async () => {
+    const answer = holdAnswers();
+    await openFromImportMenu();
+    type(
+      byTestId<HTMLTextAreaElement>("proxy-registry-bulk-import-textarea"),
+      `${LONG_NAME}|proxy.example.test|8080`
+    );
+    await click(byTestId("proxy-registry-bulk-import-parse"));
+    await click(byTestId("proxy-registry-bulk-import-execute"));
+    await click(buttonInDialog("cancel"));
+    await answer();
+    await waitFor(() => expect(pageAlert()).toMatch(/items\.0\.name: .*120/));
   });
 });
