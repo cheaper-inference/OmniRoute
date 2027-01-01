@@ -374,6 +374,10 @@ export const FORWARDABLE_CLIENT_BETAS = Object.freeze([
   "thinking-display-titles-2026-12-01",
   "fine-grained-tool-streaming-2025-05-14",
   "dangerous-tool-use-2026-09-03",
+  // Newer classifier betas that Claude Code swaps in next to `safeguards` under a server flag.
+  "dangerous-tool-use-2026-10-15",
+  "dangerous-tool-use-classifier-tool-calls-2026-11-23",
+  "auto-mode-classifier-2026-07-16",
   "afk-mode-2026-01-31",
   "timing-2026-09-09",
   INLINE_TOOLS_BETA,
@@ -397,6 +401,14 @@ export const FORWARDABLE_CLIENT_BETAS = Object.freeze([
   "compact-2026-09-04",
   "mid-conversation-system-clear-at-2026-08-21",
   "task-budgets-2026-03-13",
+]);
+
+/** The betas that let the top-level `safeguards` field through; upstream 400s the field without one. */
+export const SAFEGUARDS_PAIRED_BETAS: readonly string[] = Object.freeze([
+  "dangerous-tool-use-2026-09-03",
+  "dangerous-tool-use-2026-10-15",
+  "dangerous-tool-use-classifier-tool-calls-2026-11-23",
+  "auto-mode-classifier-2026-07-16",
 ]);
 
 /**

@@ -12,7 +12,10 @@
 import { readErrorBodyText } from "../../utils/error.ts";
 import { lruMap } from "../../utils/lruMap.ts";
 import { HTTP_STATUS } from "../../config/constants.ts";
-import { FORWARDABLE_CLIENT_BETAS } from "../../config/anthropicHeaders.ts";
+import {
+  FORWARDABLE_CLIENT_BETAS,
+  SAFEGUARDS_PAIRED_BETAS,
+} from "../../config/anthropicHeaders.ts";
 
 const CONTEXT_1M = "context-1m-2025-08-07";
 // Betas OmniRoute did not forward until recently. A refusal that names no beta takes these out
@@ -20,6 +23,9 @@ const CONTEXT_1M = "context-1m-2025-08-07";
 const NEWLY_FORWARDED = [
   "thinking-display-titles-2026-12-01",
   "fine-grained-tool-streaming-2025-05-14",
+  "dangerous-tool-use-2026-10-15",
+  "dangerous-tool-use-classifier-tool-calls-2026-11-23",
+  "auto-mode-classifier-2026-07-16",
 ];
 // Only the start of a 400 body is read for the refused betas.
 const INSPECTED_PREFIX = 4096;
@@ -117,13 +123,19 @@ function betaKey(headers: Record<string, string>): string | undefined {
   return Object.keys(headers).find((key) => key.toLowerCase() === "anthropic-beta");
 }
 
-function dropBetas(headers: Record<string, string>, drop: Set<string>): string[] {
+function betaTokens(headers: Record<string, string>): string[] {
   const key = betaKey(headers);
   if (!key) return [];
-  const tokens = String(headers[key])
+  return String(headers[key])
     .split(",")
     .map((t) => t.trim())
     .filter(Boolean);
+}
+
+function dropBetas(headers: Record<string, string>, drop: Set<string>): string[] {
+  const key = betaKey(headers);
+  if (!key) return [];
+  const tokens = betaTokens(headers);
   const removed = tokens.filter((t) => drop.has(t.toLowerCase()));
   if (removed.length === 0) return [];
   const kept = tokens.filter((t) => !drop.has(t.toLowerCase()));
@@ -142,6 +154,24 @@ export function stripLearnedRejectedBetas(
   if (set) dropBetas(headers, set);
 }
 
+function safeguardsBetas(headers: Record<string, string>): string[] {
+  const sent = betaTokens(headers).map((beta) => beta.toLowerCase());
+  return sent.filter((beta) => SAFEGUARDS_PAIRED_BETAS.includes(beta));
+}
+
+/** Leave `safeguards` out when this connection refused every beta that would go with it. */
+export function stripLearnedRejectedSafeguards(
+  body: unknown,
+  headers: Record<string, string>,
+  provider: string,
+  connectionId: string | null | undefined
+): void {
+  const set = connectionId ? learned.get(learnKey(provider, connectionId)) : undefined;
+  const paired = safeguardsBetas(headers);
+  if (!set || paired.length === 0 || !paired.every((beta) => set.has(beta))) return;
+  if (body && typeof body === "object") delete (body as Record<string, unknown>).safeguards;
+}
+
 export interface BetaRejectionParams {
   response: Response;
   url: string;
@@ -151,6 +181,10 @@ export interface BetaRejectionParams {
   headers: Record<string, string>;
   /** The client's own `anthropic-beta` header value. */
   clientBeta: string | null | undefined;
+  /** Live request body (mutated: `safeguards` goes with the last beta it is paired with). */
+  body?: unknown;
+  serializeBody?: (body: unknown) => Promise<string>;
+  /** Mutated when the body changes, so a later recovery resends the same one. */
   fetchOptions: RequestInit;
   fetchFn: (url: string, options: RequestInit) => Promise<Response>;
   log?: { info?: (tag: string, message: string) => void } | null;
@@ -174,6 +208,16 @@ function removeRefusedBetas(p: BetaRejectionParams, errText: string): string[] {
   return suspects.length > 0 ? suspects : remove(parseRejectedBetas(errText));
 }
 
+/** `safeguards` without a paired beta is a 400 of its own: take it out with the last of them. */
+async function dropOrphanSafeguards(p: BetaRejectionParams, removed: string[]): Promise<void> {
+  const body = p.body as Record<string, unknown> | null | undefined;
+  if (!p.serializeBody || body?.safeguards === undefined) return;
+  const wasPaired = removed.some((beta) => SAFEGUARDS_PAIRED_BETAS.includes(beta.toLowerCase()));
+  if (!wasPaired || safeguardsBetas(p.headers).length > 0) return;
+  delete body.safeguards;
+  p.fetchOptions.body = await p.serializeBody(body);
+}
+
 /**
  * On a beta rejection, resend once without the refused betas; otherwise return `response` as is.
  * When only NEWLY_FORWARDED betas went, a second refusal gets the same treatment.
@@ -183,6 +227,7 @@ export async function applyBetaRejectionRecovery(p: BetaRejectionParams): Promis
   const errText = await readErrorBodyText(p.response.clone()).catch(() => "");
   const removed = removeRefusedBetas(p, errText);
   if (removed.length === 0) return p.response;
+  await dropOrphanSafeguards(p, removed);
 
   p.log?.info?.(
     "ANTHROPIC_BETA",
