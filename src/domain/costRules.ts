@@ -421,15 +421,28 @@ function applyBudgetWindow(budget: NormalizedBudgetConfig, window: BudgetWindow)
   };
 }
 
+/**
+ * `expected` is the row a later bookkeeping write must find: the settings as SQLite holds
+ * them (`budget` is normalized, so an imported or hand-edited row may differ) in the current
+ * window. If nobody saved the reset for that window, the conditional write does not match.
+ */
 function syncBudgetSchedule(apiKeyId: string, config: NormalizedBudgetConfig, now = Date.now()) {
   const budget = normalizeBudgetConfig(config);
   const window = getBudgetWindow(budget.resetInterval, budget.resetTime, now);
   const updated = applyBudgetWindow(budget, window);
+  const { budgetResetAt, lastBudgetResetAt, warningEmittedAt, warningPeriodStart } = updated;
+  const expected = {
+    ...config,
+    budgetResetAt,
+    lastBudgetResetAt,
+    warningEmittedAt,
+    warningPeriodStart,
+  };
   if (
     budget.lastBudgetResetAt === window.periodStartAt &&
     budget.budgetResetAt === window.nextResetAt
   ) {
-    return { budget: updated, advanced: false };
+    return { budget: updated, expected, advanced: false };
   }
 
   const previousStart = budget.lastBudgetResetAt;
@@ -451,7 +464,11 @@ function syncBudgetSchedule(apiKeyId: string, config: NormalizedBudgetConfig, no
   } catch {
     // Non-fatal: the check can still use the window derived from the budget it read.
   }
-  return { budget: updated, advanced: persisted && previousStart !== window.periodStartAt };
+  return {
+    budget: updated,
+    expected,
+    advanced: persisted && previousStart !== window.periodStartAt,
+  };
 }
 
 /**
@@ -474,6 +491,28 @@ export function setBudget(apiKeyId: string, config: BudgetConfig) {
   return budget;
 }
 
+function readBudget(
+  apiKeyId: string
+): { budget: NormalizedBudgetConfig; expected: NormalizedBudgetConfig } | null {
+  let fromDb: ReturnType<typeof loadBudget>;
+  try {
+    fromDb = loadBudget(apiKeyId);
+  } catch {
+    const known = lastKnownBudgets.get(apiKeyId);
+    if (!known) return null;
+    const window = getBudgetWindow(known.resetInterval, known.resetTime);
+    const budget = applyBudgetWindow(known, window);
+    return { budget, expected: budget };
+  }
+  if (!fromDb) {
+    lastKnownBudgets.delete(apiKeyId);
+    return null;
+  }
+  const current = syncBudgetSchedule(apiKeyId, fromDb);
+  lastKnownBudgets.set(apiKeyId, current.budget);
+  return current;
+}
+
 /**
  * Get budget config for an API key.
  *
@@ -481,22 +520,7 @@ export function setBudget(apiKeyId: string, config: BudgetConfig) {
  * @returns {NormalizedBudgetConfig | null}
  */
 export function getBudget(apiKeyId: string): NormalizedBudgetConfig | null {
-  let fromDb: ReturnType<typeof loadBudget>;
-  try {
-    fromDb = loadBudget(apiKeyId);
-  } catch {
-    const known = lastKnownBudgets.get(apiKeyId);
-    return known
-      ? applyBudgetWindow(known, getBudgetWindow(known.resetInterval, known.resetTime))
-      : null;
-  }
-  if (!fromDb) {
-    lastKnownBudgets.delete(apiKeyId);
-    return null;
-  }
-  const current = syncBudgetSchedule(apiKeyId, fromDb).budget;
-  lastKnownBudgets.set(apiKeyId, current);
-  return current;
+  return readBudget(apiKeyId)?.budget ?? null;
 }
 
 /**
@@ -669,9 +693,17 @@ export function syncAllBudgetSchedules(now = Date.now()) {
 
   try {
     const allBudgets = loadAllBudgets();
+    // This scan is a successful read of every row, so it also replaces the fallback copies.
+    // Do that before syncing: a failure below must not leave later keys without one.
+    lastKnownBudgets.clear();
+    for (const [apiKeyId, budget] of Object.entries(allBudgets)) {
+      lastKnownBudgets.set(apiKeyId, normalizeBudgetConfig(budget));
+    }
     for (const [apiKeyId, budget] of Object.entries(allBudgets)) {
       processed += 1;
-      if (syncBudgetSchedule(apiKeyId, budget, now).advanced) {
+      const synced = syncBudgetSchedule(apiKeyId, budget, now);
+      lastKnownBudgets.set(apiKeyId, synced.budget);
+      if (synced.advanced) {
         resetCount += 1;
       }
     }
@@ -690,8 +722,8 @@ export function syncAllBudgetSchedules(now = Date.now()) {
  * @returns {{ allowed: boolean, reason?: string, dailyUsed: number, dailyLimit: number, warningReached: boolean, remaining: number, periodUsed: number, activeLimitUsd: number, resetInterval: BudgetResetInterval | null, resetTime: string | null, budgetResetAt: number | null, lastBudgetResetAt: number | null, periodStartAt: number | null }}
  */
 export function checkBudget(apiKeyId: string, additionalCost = 0): BudgetVerdict {
-  const budget = getBudget(apiKeyId);
-  if (!budget) {
+  const current = readBudget(apiKeyId);
+  if (!current) {
     return {
       allowed: true,
       dailyUsed: 0,
@@ -708,6 +740,7 @@ export function checkBudget(apiKeyId: string, additionalCost = 0): BudgetVerdict
     };
   }
 
+  const { budget, expected } = current;
   const now = Date.now();
   const primary = getPrimaryBudgetPeriod(budget, now);
   const { window, limitUsd: activeLimitUsd } = primary;
@@ -724,7 +757,7 @@ export function checkBudget(apiKeyId: string, additionalCost = 0): BudgetVerdict
       warningPeriodStart: window.periodStartAt,
     };
     try {
-      if (updateBudgetRuntime(apiKeyId, budget, updatedBudget)) {
+      if (updateBudgetRuntime(apiKeyId, expected, updatedBudget)) {
         emitBudgetWarning(apiKeyId, budget, projectedTotal, activeLimitUsd, window.nextResetAt);
       }
     } catch {

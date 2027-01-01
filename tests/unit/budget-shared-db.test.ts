@@ -153,3 +153,178 @@ test("a budget imported with zero timestamps can persist its schedule and warnin
     [verdict.periodStartAt, verdict.budgetResetAt, verdict.periodStartAt]
   );
 });
+
+test("a schedule scan refreshes the budgets kept for read failures", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const conn = getDbInstance();
+  const whileUnreadable = (key: string) => {
+    conn.exec("ALTER TABLE domain_budgets RENAME TO unavailable_budgets");
+    try {
+      const verdict = costs.checkBudget(key, 2);
+      return [verdict.activeLimitUsd, verdict.allowed];
+    } finally {
+      conn.exec("ALTER TABLE unavailable_budgets RENAME TO domain_budgets");
+    }
+  };
+  costs.setBudget("scanned", { dailyLimitUsd: 100 });
+  costs.setBudget("scanned-deleted", { dailyLimitUsd: 1 });
+  conn.prepare("UPDATE domain_budgets SET daily_limit_usd = 1 WHERE api_key_id = ?").run("scanned");
+  conn.prepare("DELETE FROM domain_budgets WHERE api_key_id = ?").run("scanned-deleted");
+  costs.syncAllBudgetSchedules(now);
+  assert.deepEqual(whileUnreadable("scanned"), [1, false]);
+  assert.deepEqual(whileUnreadable("scanned-deleted"), [0, true]);
+});
+
+for (const [name, column, value] of [
+  ["reset time", "reset_time", " 06:30 "],
+  ["warning threshold", "warning_threshold", 1.5],
+] as const) {
+  test(`a stored ${name} that needs normalizing still records its warning once`, (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now });
+    const warn = t.mock.method(console, "warn", () => {});
+    const key = `unnormalized-${column}`;
+    costs.setBudget(key, { dailyLimitUsd: 10 });
+    const conn = getDbInstance();
+    conn.prepare(`UPDATE domain_budgets SET ${column} = ? WHERE api_key_id = ?`).run(value, key);
+    const verdict = costs.checkBudget(key, 10);
+    costs.checkBudget(key, 10);
+    assert.equal(verdict.warningReached, true);
+    assert.equal(db.loadBudget(key)?.warningPeriodStart, verdict.periodStartAt);
+    const warnings = warn.mock.calls.filter((call) => String(call.arguments[0]).includes(key));
+    assert.equal(warnings.length, 1);
+    const stored = conn
+      .prepare(`SELECT ${column} AS value FROM domain_budgets WHERE api_key_id = ?`)
+      .get(key) as { value: unknown };
+    assert.equal(stored.value, value, "bookkeeping does not rewrite the operator's setting");
+  });
+}
+
+test("a scan that fails midway keeps the fallback budgets of the remaining keys", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const keys = ["scan-a", "scan-b", "scan-c"];
+  for (const key of keys) costs.setBudget(key, { dailyLimitUsd: 1 });
+  // A clock that throws stops the scan on its first key, after the rows were read.
+  let reads = 0;
+  const brokenClock = {
+    [Symbol.toPrimitive]() {
+      reads += 1;
+      throw new Error("injected clock failure");
+    },
+  };
+  costs.syncAllBudgetSchedules(brokenClock as unknown as number);
+  assert.equal(reads, 1, "the scan stopped at the first key");
+  const conn = getDbInstance();
+  conn.exec("ALTER TABLE domain_budgets RENAME TO unavailable_budgets");
+  try {
+    assert.deepEqual(
+      keys.map((key) => costs.checkBudget(key, 2).allowed),
+      [false, false, false]
+    );
+  } finally {
+    conn.exec("ALTER TABLE unavailable_budgets RENAME TO domain_budgets");
+  }
+});
+
+test("a warning does not save a reset whose own write failed", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  t.mock.method(console, "warn", () => {});
+  const key = "failed-reset";
+  costs.setBudget(key, { dailyLimitUsd: 10 });
+  t.mock.timers.setTime(nextDay);
+  const conn = getDbInstance();
+  const prepare = conn.prepare.bind(conn);
+  let failed = false;
+  t.mock.method(conn, "prepare", (sql: string) => {
+    if (!failed && /UPDATE domain_budgets/.test(sql)) {
+      failed = true;
+      throw new Error("injected write failure");
+    }
+    return prepare(sql);
+  });
+  costs.checkBudget(key, 9);
+  assert.equal(failed, true);
+  assert.deepEqual(db.loadBudgetResetLogs(key), []);
+  const verdict = costs.checkBudget(key, 9);
+  assert.equal(db.loadBudgetResetLogs(key).length, 1, "the retried reset is still logged");
+  assert.equal(db.loadBudget(key)?.warningPeriodStart, verdict.periodStartAt);
+});
+
+test("a clock stepped back after a failed reset cannot save that reset with a warning", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  t.mock.method(console, "warn", () => {});
+  const key = "clock-stepped-back";
+  costs.setBudget(key, { dailyLimitUsd: 10 });
+  const before = db.loadBudget(key);
+  t.mock.timers.setTime(nextDay);
+  const conn = getDbInstance();
+  const prepare = conn.prepare.bind(conn);
+  let failed = false;
+  t.mock.method(conn, "prepare", (sql: string) => {
+    if (!failed && /UPDATE domain_budgets/.test(sql)) {
+      failed = true;
+      t.mock.timers.setTime(now);
+      throw new Error("injected write failure");
+    }
+    return prepare(sql);
+  });
+  costs.checkBudget(key, 9);
+  assert.equal(failed, true);
+  assert.equal(db.loadBudget(key)?.lastBudgetResetAt, before?.lastBudgetResetAt);
+});
+
+for (const resetBy of ["a scan here", "another process"]) {
+  test(`a one-off read failure after a reset by ${resetBy} still records the warning`, (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now });
+    t.mock.method(console, "warn", () => {});
+    const key = `unreadable-after-${resetBy}`;
+    costs.setBudget(key, { dailyLimitUsd: 10 });
+    t.mock.timers.setTime(nextDay);
+    if (resetBy === "a scan here") costs.syncAllBudgetSchedules(nextDay);
+    else editInOtherProcess(key, { dailyLimitUsd: 10 });
+    const conn = getDbInstance();
+    const readPending = spendBatchWriter.getPendingCostTotal.bind(spendBatchWriter);
+    conn.exec("ALTER TABLE domain_budgets RENAME TO unavailable_budgets");
+    let hidden = true;
+    const show = () => {
+      if (hidden) conn.exec("ALTER TABLE unavailable_budgets RENAME TO domain_budgets");
+      hidden = false;
+    };
+    // The read fails once; the table is back before the warning is written.
+    t.mock.method(
+      spendBatchWriter,
+      "getPendingCostTotal",
+      (...args: Parameters<typeof readPending>) => {
+        show();
+        return readPending(...args);
+      }
+    );
+    try {
+      const verdict = costs.checkBudget(key, 9);
+      assert.equal(hidden, false);
+      assert.equal(db.loadBudget(key)?.warningPeriodStart, verdict.periodStartAt);
+    } finally {
+      show();
+    }
+  });
+}
+
+test("losing the reset race to another process does not lose the warning", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  t.mock.method(console, "warn", () => {});
+  const key = "lost-reset-race";
+  costs.setBudget(key, { dailyLimitUsd: 10 });
+  t.mock.timers.setTime(nextDay);
+  const conn = getDbInstance();
+  const prepare = conn.prepare.bind(conn);
+  let raced = false;
+  t.mock.method(conn, "prepare", (sql: string) => {
+    if (!raced && /UPDATE domain_budgets/.test(sql)) {
+      raced = true;
+      editInOtherProcess(key, { dailyLimitUsd: 10 });
+    }
+    return prepare(sql);
+  });
+  const verdict = costs.checkBudget(key, 9);
+  assert.equal(raced, true);
+  assert.equal(db.loadBudget(key)?.warningPeriodStart, verdict.periodStartAt);
+});
