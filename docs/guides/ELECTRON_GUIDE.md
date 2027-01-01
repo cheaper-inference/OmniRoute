@@ -245,6 +245,21 @@ prefer the `.env` file, then fully quit (tray, **Quit**) and relaunch.
 - Windows/Linux: native title bar.
 - Close button minimizes to tray; the tray menu has **Open OmniRoute**, **Open Dashboard** (external browser), **Server Port** submenu, **Check for Updates**, **Quit**.
 
+### Running without a window
+
+Start the app with `--headless` to run its server with no window and no tray icon; the dashboard
+still opens in a browser. `OMNIROUTE_HEADLESS=true` also turns the dashboard off (see
+[Headless Mode](./HEADLESS.md)).
+
+- **Write exactly `true`.** The server and the CLI also accept `1`, `yes` and `on`. In the app, those
+  values open the window on `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Set it in the environment the app is launched from.** A `.env` file reaches the server but not the
+  window, so the same error appears, even with `true`.
+- **To check that it is running,** open `http://127.0.0.1:20128/api/monitoring/health`. Launching the
+  app again shows nothing.
+- **To stop it,** use the terminal that started the app. Without a tray there is no **Quit** menu, and
+  the app prints `Press Ctrl+C to terminate the process.` there when its server is ready.
+
 ## Content Security Policy
 
 Set via `session.defaultSession.webRequest.onHeadersReceived`. Notable directives:
