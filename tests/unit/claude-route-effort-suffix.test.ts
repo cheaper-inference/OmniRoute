@@ -8,6 +8,10 @@ import assert from "node:assert/strict";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 import { applyClaudeEffortVariant } from "../../open-sse/handlers/chatCore/claudeEffortVariant.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
+import {
+  resetPayloadRulesConfigForTests,
+  setPayloadRulesConfig,
+} from "../../open-sse/services/payloadRules.ts";
 import { mergeModelCompatOverride } from "../../src/lib/db/models/compat.ts";
 
 const harness = await createChatPipelineHarness("claude-route-effort-suffix");
@@ -110,6 +114,23 @@ test("the level in the model id wins over the default saved for that model, as o
   const plain = await wireBody(t, CHAT, { model });
   assert.deepEqual(plain.output_config, { effort: "high" }, "without a level the default stays");
   mergeModelCompatOverride("claude", "claude-opus-5-5", { requestDefaults: null });
+});
+
+test("the level in the model id wins over a default payload rule, not over an override", async (t) => {
+  t.after(resetPayloadRulesConfigForTests);
+  await harness.resetStorage();
+  await harness.seedConnection("claude", { apiKey: "fixture-claude-key" });
+  const model = "claude/claude-opus-5-5";
+  const rule = {
+    models: [{ name: "claude-opus-5-5" }],
+    params: { "output_config.effort": "xhigh" },
+  };
+  const level = async (id: string) => (await wireBody(t, CHAT, { model: id })).output_config;
+  setPayloadRulesConfig({ default: [rule] });
+  assert.deepEqual(await level(`${model}-low`), { effort: "low" });
+  assert.deepEqual(await level(model), { effort: "xhigh" });
+  setPayloadRulesConfig({ override: [rule] });
+  assert.deepEqual(await level(`${model}-low`), { effort: "xhigh" });
 });
 
 test("a model that takes a thinking budget keeps its default and the output limit", async (t) => {
