@@ -49,6 +49,9 @@ import {
   SIDEBAR_SECTION_ORDER_KEY,
   SIDEBAR_ITEM_ORDER_KEY,
   SIDEBAR_SECTIONS,
+  SIDEBAR_PRESET_KEY,
+  buildSidebarPresetPatch,
+  getSidebarFooterTogglePreset,
   normalizeHiddenSidebarItems,
   normalizeHiddenSidebarSections,
   applySectionOrder,
@@ -155,6 +158,8 @@ export default function Sidebar({ isMacElectron = false }: SidebarProps) {
   const [hiddenSidebarItems, setHiddenSidebarItems] = useState<string[]>([]);
   const [hiddenSidebarSections, setHiddenSidebarSections] = useState<SidebarSectionId[]>([]);
   const [hiddenSidebarGroupLabels, setHiddenSidebarGroupLabels] = useState<string[]>([]);
+  // Active sidebar preset; the footer toggle flips Essentials <-> All and stays hidden otherwise.
+  const [activeSidebarPreset, setActiveSidebarPreset] = useState<unknown>(null);
   // Feature-flag map for flag-gated items (e.g. "radar" -> RADAR_ENABLED).
   // Fails open (see isSidebarItemVisibleForFlags) so a missing key never
   // hides an unrelated item — only set once /api/settings resolves.
@@ -234,6 +239,7 @@ export default function Sidebar({ isMacElectron = false }: SidebarProps) {
       .then((res) => res.json())
       .then((data) => {
         applySettings(data);
+        setActiveSidebarPreset(data?.[SIDEBAR_PRESET_KEY] ?? null);
         if (Array.isArray(data?.[SIDEBAR_SECTION_ORDER_KEY])) {
           setSidebarSectionOrder(data[SIDEBAR_SECTION_ORDER_KEY] as SidebarSectionId[]);
         }
@@ -246,6 +252,7 @@ export default function Sidebar({ isMacElectron = false }: SidebarProps) {
     const handleSettingsUpdated = (event: Event) => {
       const detail = (event as CustomEvent<Record<string, unknown>>).detail || {};
       if ("debugMode" in detail) setShowDebug(detail.debugMode === true);
+      if (SIDEBAR_PRESET_KEY in detail) setActiveSidebarPreset(detail[SIDEBAR_PRESET_KEY] ?? null);
       if (HIDDEN_SIDEBAR_ITEMS_SETTING_KEY in detail) {
         setHiddenSidebarItems(
           normalizeHiddenSidebarItems(detail[HIDDEN_SIDEBAR_ITEMS_SETTING_KEY])
@@ -484,6 +491,35 @@ export default function Sidebar({ isMacElectron = false }: SidebarProps) {
     setIsShuttingDown(false);
     setShowShutdownModal(false);
     setIsDisconnected(true);
+  };
+
+  const footerTogglePreset = getSidebarFooterTogglePreset(activeSidebarPreset);
+  const footerToggleLabel =
+    footerTogglePreset === "all"
+      ? getSidebarLabel("showAllFeatures", "Show all features")
+      : getSidebarLabel("showEssentialsOnly", "Show essentials only");
+
+  /** Flip Essentials <-> All through the same settings write Settings → Sidebar uses. */
+  const handleFooterPresetToggle = async () => {
+    if (!footerTogglePreset) return;
+    const presetPatch = buildSidebarPresetPatch(footerTogglePreset);
+    if (!presetPatch) return;
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(presetPatch),
+      });
+      if (!res.ok) {
+        console.error("Failed to switch sidebar preset:", res.statusText);
+        return;
+      }
+      window.dispatchEvent(
+        new CustomEvent(SIDEBAR_SETTINGS_UPDATED_EVENT, { detail: presetPatch })
+      );
+    } catch (err) {
+      console.error("Error switching sidebar preset:", err);
+    }
   };
 
   const handleRestart = async () => {
@@ -763,6 +799,19 @@ export default function Sidebar({ isMacElectron = false }: SidebarProps) {
         {/* One full-width row per action: side by side, "Shutdown" truncated at the 16 rem width
             (and longer locales truncate both). */}
         <div className="flex flex-col gap-1">
+          {footerTogglePreset && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={footerTogglePreset === "all" ? "unfold_more" : "unfold_less"}
+              onClick={handleFooterPresetToggle}
+              title={footerToggleLabel}
+              aria-label={footerToggleLabel}
+              className={cn("w-full", collapsed ? "px-0" : "justify-start")}
+            >
+              {!collapsed && footerToggleLabel}
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
