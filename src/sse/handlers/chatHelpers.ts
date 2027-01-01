@@ -115,6 +115,7 @@ import { getRuntimeProviderProfile } from "@omniroute/open-sse/services/accountF
 import { recordConnectionOutcome } from "@omniroute/open-sse/services/connectionLatencyTracker.ts";
 import { describeConnectionRestriction } from "../services/credentialSelectionDiagnostics.ts";
 import { keyScopeRefusalMessage } from "@omniroute/open-sse/services/comboKeyScope.ts";
+import { isProviderInKeyConnections } from "@omniroute/open-sse/services/model.ts";
 
 // #14960: circuit-open 503 that also names the breaker's classified failure kind.
 function breakerOpenResponse(provider: string, breaker: CircuitBreaker, retryAfterSec: number) {
@@ -217,7 +218,9 @@ export async function resolveModelOrError(
     typeof modelInfo.model === "string" &&
     CODEX_NATIVE_RESPONSES_MODELS.has(modelInfo.model) &&
     sourceFormat === "openai-responses" &&
-    isCodexNativeResponsesRequest(body, endpointPath, requestHeaders)
+    isCodexNativeResponsesRequest(body, endpointPath, requestHeaders) &&
+    // A key limited to connections keeps the provider chosen among them unless one is Codex.
+    (await isProviderInKeyConnections("codex", keyAccounts))
   ) {
     log.info("ROUTING", `${modelStr} → codex/${modelInfo.model} (Codex native responses)`);
     modelInfo.provider = "codex";

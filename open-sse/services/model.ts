@@ -472,6 +472,21 @@ async function getActiveProviderSet(allowedConnections: AllowedConnections = nul
   }
 }
 
+/**
+ * Whether a key limited to `allowedConnections` has an active connection of `provider`.
+ * A preference for one provider asks this before it replaces the provider chosen for the
+ * key. True for a key that may use any connection, and when the connections cannot be read:
+ * the preference then applies as it does without a key.
+ */
+export async function isProviderInKeyConnections(
+  provider: string,
+  allowedConnections: AllowedConnections
+): Promise<boolean> {
+  if (!allowedConnections) return true;
+  const providers = await getActiveProviderSet(allowedConnections);
+  return !providers || providers.has(provider);
+}
+
 // The lookup scans every connection's model catalog with json_each, so a repeat of the same
 // bare id must not reach the database. Entries are valid for one model-catalog version: every
 // connection or catalog write bumps it. Model ids come from clients, so the map is bounded.
@@ -877,11 +892,22 @@ async function resolveModelByProviderInference(
     }
   }
 
-  const { providers, excludedProviders } = await reconcileInferredProvidersWithActiveCatalog(
-    candidateProviders,
+  // A provider the key has no connection for has no live catalog for this request either. It
+  // keeps its static entry, as it would with no connection, and no answer names it.
+  const outsideKey =
+    allowedConnections && activeProviders
+      ? candidateProviders.filter((p) => !activeProviders.has(resolveProviderAlias(p) ?? p))
+      : [];
+  const reconciled = await reconcileInferredProvidersWithActiveCatalog(
+    candidateProviders.filter((p) => !outsideKey.includes(p)),
     inferenceModelId,
     reads?.catalogCache
   );
+  const { excludedProviders } = reconciled;
+  const providers =
+    outsideKey.length > 0
+      ? candidateProviders.filter((p) => outsideKey.includes(p) || reconciled.providers.includes(p))
+      : reconciled.providers;
 
   if (providers.length === 0 && excludedProviders.length > 0) {
     return {

@@ -18,6 +18,7 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
 const harness = await createChatPipelineHarness("key-scope-bare-model-provider");
 const { clearAllModelLockouts } = await import("../../open-sse/services/accountFallback.ts");
 const { resolveModelOrError } = await import("../../src/sse/handlers/chatHelpers.ts");
+const responsesRoute = await import("../../src/app/api/v1/responses/route.ts");
 const modelsDb = await import("../../src/lib/db/models.ts");
 const poolsDb = await import("../../src/lib/db/quotaPools.ts");
 const groupsDb = await import("../../src/lib/db/quotaGroups.ts");
@@ -214,6 +215,49 @@ test("Codex and OpenAI connected: a key limited to the OpenAI connection is serv
   assert.deepEqual(tried(), ["openai"]);
 });
 
+/** A Responses request for the id Codex and OpenAI share, as the Codex CLI sends it when asked. */
+function responsesRequest(apiKey: string, { codexClient = false } = {}) {
+  return buildRequest({
+    url: "http://localhost/v1/responses",
+    authKey: apiKey,
+    headers: codexClient ? { "user-agent": "codex_cli_rs/0.50.0 (Mac OS 15.0; arm64)" } : {},
+    body: {
+      model: CODEX_PREFERRED_MODEL,
+      input: `Reply with OK only. ${crypto.randomUUID()}`,
+      stream: false,
+    } as Record<string, unknown>,
+  });
+}
+
+test("a Codex client request stays on the OpenAI connection of a key limited to it", async () => {
+  const openaiId = await connect("openai");
+  await connect("codex");
+  const key = await keyWith({ allowedConnections: [openaiId] });
+
+  stubUpstreams();
+  const response = await handleChat(responsesRequest(key.key, { codexClient: true }));
+
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.deepEqual(tried(), ["openai"]);
+});
+
+test("the Responses route leaves a bare id to the connections of a key without Codex", async () => {
+  const openaiId = await connect("openai");
+  const codexId = await connect("codex");
+  const key = await keyWith({ allowedConnections: [openaiId] });
+
+  stubUpstreams();
+  const response = await responsesRoute.POST(responsesRequest(key.key));
+
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.deepEqual(tried(), ["openai"]);
+
+  // A key that has a Codex connection keeps the route's preference for Codex.
+  const codexKey = await keyWith({ allowedConnections: [codexId] });
+  const preferred = await responsesRoute.withCodexPreferredModel(responsesRequest(codexKey.key));
+  assert.equal(preferred.body.model, `codex/${CODEX_PREFERRED_MODEL}`);
+});
+
 test("a model Codex does not serve is sent on inside the key's connections", async () => {
   // `codex/<a DeepSeek model>` is resolved again as a bare id, because Codex does not serve it.
   const model = "codex/deepseek-v4-pro";
@@ -265,6 +309,25 @@ test("no provider of the model inside the key's connections: the same answer as 
   assert.deepEqual(tried(), []);
 });
 
+test("a live catalog outside the key's connections does not change the answer", async () => {
+  const deepseekId = await connect("deepseek");
+  stubUpstreams();
+  const alone = await answerOf(await handleChat(chatRequest(MODEL)));
+
+  // fireworks is connected outside the key, and its live catalog does not list the model.
+  const fireworksId = await connect("fireworks");
+  await modelsDb.replaceSyncedAvailableModelsForConnection("fireworks", fireworksId, [
+    { id: "another-model", name: "another-model" },
+  ]);
+  const key = await keyWith({ allowedConnections: [deepseekId] });
+  stubUpstreams();
+  const scoped = await answerOf(await handleChat(chatRequest(MODEL, key.key)));
+
+  assert.equal(scoped.status, alone.status, scoped.text);
+  assert.equal(scoped.message, alone.message);
+  assert.deepEqual(tried(), []);
+});
+
 for (const [label, request] of [
   ["a provider/model request", (first: string) => `${first}/${MODEL}`],
   ["a model alias that points", () => "key-scope-alias"],
@@ -281,7 +344,7 @@ for (const [label, request] of [
     assert.equal(answer.code, "blocked_by_key_policy");
     assert.match(answer.message, /connection allowlist/);
     assert.ok(!answer.message.includes(first), answer.message);
-    assert.doesNotMatch(answer.message, /\d+ connection/);
+    assert.doesNotMatch(answer.message, /\d/, "no count, whatever the wording");
     assert.deepEqual(tried(), []);
   });
 }
