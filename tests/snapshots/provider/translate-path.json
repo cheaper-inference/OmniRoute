@@ -10410,7 +10410,7 @@
     }
   },
   "xai": {
-    "format": "openai",
+    "format": "openai-responses",
     "headers": {
       "apiKey": {
         "Accept": "text/event-stream",
@@ -10428,12 +10428,12 @@
       }
     },
     "url": {
-      "nonStream": "https://api.x.ai/v1/chat/completions",
-      "stream": "https://api.x.ai/v1/chat/completions"
+      "nonStream": "https://api.x.ai/v1/responses",
+      "stream": "https://api.x.ai/v1/responses"
     }
   },
   "xai-oauth": {
-    "format": "openai",
+    "format": "openai-responses",
     "headers": {
       "apiKey": {
         "Accept": "text/event-stream",
@@ -10451,8 +10451,8 @@
       }
     },
     "url": {
-      "nonStream": "https://api.x.ai/v1/chat/completions",
-      "stream": "https://api.x.ai/v1/chat/completions"
+      "nonStream": "https://api.x.ai/v1/responses",
+      "stream": "https://api.x.ai/v1/responses"
     }
   },
   "xiaomi-mimo": {
