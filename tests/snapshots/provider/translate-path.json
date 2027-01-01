@@ -5852,29 +5852,6 @@
       "stream": "https://api.literouter.com/v1/chat/completions"
     }
   },
-  "llamagate": {
-    "format": "openai",
-    "headers": {
-      "apiKey": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "nonStream": {
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "oauth": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      }
-    },
-    "url": {
-      "nonStream": "https://llamagate.ai/v1/chat/completions",
-      "stream": "https://llamagate.ai/v1/chat/completions"
-    }
-  },
   "llm-kiwi": {
     "format": "openai",
     "headers": {

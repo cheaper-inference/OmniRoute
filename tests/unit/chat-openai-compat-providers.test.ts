@@ -22,7 +22,6 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "morph",
   "featherless-ai",
   "friendliai",
-  "llamagate",
   "heroku",
   "databricks",
   "snowflake",
