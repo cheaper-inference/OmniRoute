@@ -1,0 +1,1 @@
+- **feat(docker):** Add an optional Compose example that sends new model requests to a same-host standby after an active process failure without replaying sent POSTs. ([#25326](https://github.com/cheaper-inference/OmniRoute/pull/25326))
