@@ -218,6 +218,7 @@ import {
 import { isCreditsExhaustedWithSharedWallet } from "./accountFallback/sharedWalletCredits.ts";
 import {
   CREDITS_EXHAUSTED_SIGNALS,
+  isDashScopeTokenThrottle,
   isFreeQuotaExhausted403,
 } from "./accountFallback/creditExhaustionSignals.ts";
 import {
@@ -2545,7 +2546,10 @@ export function checkFallbackError(
   if (status === HTTP_STATUS.RATE_LIMITED && isTypedAccountCap(structuredError, provider, errorStr))
     return typedAccountCapResult();
   const isRateLimitStatus = status === HTTP_STATUS.RATE_LIMITED;
-  const preserveQuota429 = shouldPreserveQuotaSignals(provider, errorText);
+  // The DashScope throttle takes the plain 429 path below, where the operator's error rules apply.
+  const preserveQuota429 =
+    shouldPreserveQuotaSignals(provider, errorText) &&
+    !isDashScopeTokenThrottle(provider, errorStr, structuredError?.code);
   const shouldUseQuotaSignal = !isRateLimitStatus || preserveQuota429;
 
   // Check error message FIRST - specific patterns take priority over status codes
