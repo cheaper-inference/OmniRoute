@@ -36,6 +36,68 @@ export async function withTimeout<T>(promise: Promise<T>, ms: number, message: s
   }
 }
 
+export interface ManualClock {
+  /** Moves the clock forward, firing due timers in order and letting their work settle. */
+  advance(ms: number): Promise<void>;
+  /** Waits in real time, without moving the clock, until `predicate` holds. */
+  until(predicate: () => boolean, label: string): Promise<void>;
+  restore(): void;
+}
+
+/**
+ * Replaces `setTimeout`/`clearTimeout` so that a test decides the order in which a local timeout, a
+ * late response and a delayed cleanup happen. On real timers a slow machine can change that order.
+ */
+export function installManualClock(): ManualClock {
+  const realSetTimeout = globalThis.setTimeout;
+  const realClearTimeout = globalThis.clearTimeout;
+  const pending = new Map<number, { dueAt: number; fire: () => void }>();
+  let now = 0;
+  let nextId = 0;
+
+  globalThis.setTimeout = ((callback: (...args: unknown[]) => void, ms = 0, ...args: unknown[]) => {
+    const id = ++nextId;
+    pending.set(id, { dueAt: now + Math.max(1, ms), fire: () => callback(...args) });
+    const handle = { manualId: id, ref: () => handle, unref: () => handle, hasRef: () => false };
+    return handle;
+  }) as unknown as typeof setTimeout;
+  globalThis.clearTimeout = ((handle?: { manualId?: number } | null) => {
+    if (handle?.manualId !== undefined) pending.delete(handle.manualId);
+    else realClearTimeout(handle as Parameters<typeof clearTimeout>[0]);
+  }) as unknown as typeof clearTimeout;
+
+  const nextDue = (limit: number) =>
+    [...pending]
+      .filter(([, timer]) => timer.dueAt <= limit)
+      .sort(([idA, a], [idB, b]) => a.dueAt - b.dueAt || idA - idB)[0];
+
+  return {
+    async advance(ms) {
+      const target = now + ms;
+      await drainSetImmediate(10);
+      for (let due = nextDue(target); due; due = nextDue(target)) {
+        const [id, timer] = due;
+        pending.delete(id);
+        now = Math.max(now, timer.dueAt);
+        timer.fire();
+        await drainSetImmediate(10);
+      }
+      now = target;
+    },
+    async until(predicate, label) {
+      const deadline = Date.now() + 20_000;
+      while (!predicate()) {
+        if (Date.now() > deadline) assert.fail(`Timed out waiting for ${label}`);
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+    },
+    restore() {
+      globalThis.setTimeout = realSetTimeout;
+      globalThis.clearTimeout = realClearTimeout;
+    },
+  };
+}
+
 export async function resetIsolatedStorage(
   dataDir: string,
   deps: {

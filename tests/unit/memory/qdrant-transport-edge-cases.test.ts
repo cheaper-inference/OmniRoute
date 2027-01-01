@@ -9,6 +9,7 @@ import fs from "node:fs";
 import {
   createIsolatedDataDir,
   drainSetImmediate,
+  installManualClock,
   resetIsolatedStorage,
   waitForCondition,
   withTimeout,
@@ -113,7 +114,6 @@ test("HTTP 504 gateway timeout (both pre-timeout and late) triggers delayed reco
   const remotePoints = new Map<string, Record<string, unknown>>();
   let putDispatchedA = false;
   let lateCommittedA = false;
-  let timerA: ReturnType<typeof setTimeout> | undefined;
   let deleteCallsA = 0;
 
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -143,7 +143,7 @@ test("HTTP 504 gateway timeout (both pre-timeout and late) triggers delayed reco
       const body = JSON.parse(String(init?.body ?? "{}")) as {
         points?: Array<{ id: string; payload: Record<string, unknown> }>;
       };
-      timerA = setTimeout(() => {
+      setTimeout(() => {
         for (const p of body.points ?? []) remotePoints.set(p.id, p.payload);
         lateCommittedA = true;
       }, 50);
@@ -158,19 +158,22 @@ test("HTTP 504 gateway timeout (both pre-timeout and late) triggers delayed reco
     return new Response(`unexpected ${method} ${url}`, { status: 500 });
   }) as typeof fetch;
 
+  const clockA = installManualClock();
   try {
     assert.equal(await store.updateMemory(itemA.id, { content: "Edited A" }), true);
-    await waitForCondition(() => putDispatchedA, 1500, "504 PUT A dispatch");
+    await clockA.until(() => putDispatchedA, "504 PUT A dispatch");
     assert.equal(await store.deleteMemory(itemA.id), true);
     assert.equal(deleteCallsA, 1);
 
-    await waitForCondition(
-      () => lateCommittedA && deleteCallsA >= 2 && !remotePoints.has(itemA.id),
-      2500,
-      "delayed reconcile delete after pre-timeout HTTP 504"
-    );
+    await clockA.advance(50);
+    assert.equal(lateCommittedA, true);
+    assert.equal(remotePoints.has(itemA.id), true, "the backend commits after the first delete");
+    assert.equal(deleteCallsA, 1, "the cleanup waits for reconcileDelayMs");
+
+    await clockA.advance(70);
+    await clockA.until(() => deleteCallsA === 2, "delayed cleanup after pre-timeout HTTP 504");
   } finally {
-    if (timerA !== undefined) clearTimeout(timerA);
+    clockA.restore();
   }
   assert.equal(remotePoints.has(itemA.id), false);
 
@@ -182,13 +185,9 @@ test("HTTP 504 gateway timeout (both pre-timeout and late) triggers delayed reco
     reconcileDelayMs: 120,
   });
 
-  let putEnteredB: (() => void) | null = null;
-  const putStartedB = new Promise<void>((resolve) => {
-    putEnteredB = resolve;
-  });
+  let transportSignalB: AbortSignal | undefined;
   let releaseLate504B: (() => void) | null = null;
   let lateCommittedB = false;
-  let timerB: ReturnType<typeof setTimeout> | undefined;
   let deleteCallsB = 0;
 
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -214,7 +213,7 @@ test("HTTP 504 gateway timeout (both pre-timeout and late) triggers delayed reco
       );
     }
     if (method === "PUT" && url.includes("/points?wait=true")) {
-      putEnteredB?.();
+      transportSignalB = init?.signal ?? undefined;
       const body = JSON.parse(String(init?.body ?? "{}")) as {
         points?: Array<{ id: string; payload: Record<string, unknown> }>;
       };
@@ -223,7 +222,7 @@ test("HTTP 504 gateway timeout (both pre-timeout and late) triggers delayed reco
       });
       // Backend commits 40ms AFTER the late 504 response reaches the client; delayed reconcile
       // (120ms) must fire after that commit rather than prematurely via immediate settled reconcile
-      timerB = setTimeout(() => {
+      setTimeout(() => {
         for (const p of body.points ?? []) remotePoints.set(p.id, p.payload);
         lateCommittedB = true;
       }, 40);
@@ -238,27 +237,31 @@ test("HTTP 504 gateway timeout (both pre-timeout and late) triggers delayed reco
     return new Response(`unexpected ${method} ${url}`, { status: 500 });
   }) as typeof fetch;
 
+  const clockB = installManualClock();
   try {
     assert.equal(await store.updateMemory(itemB.id, { content: "Edited B" }), true);
-    await withTimeout(putStartedB, 1500, "Timed out waiting for PUT B");
+    await clockB.until(() => releaseLate504B !== null, "PUT B dispatch");
 
     // Local wait timeout (60ms) releases queue so deleteMemory completes
-    assert.equal(
-      await withTimeout(store.deleteMemory(itemB.id), 1500, "deleteMemory B should advance"),
-      true
-    );
+    const deletionB = store.deleteMemory(itemB.id);
+    await clockB.advance(60);
+    assert.equal(await deletionB, true);
     assert.equal(deleteCallsB, 1);
+    assert.equal(transportSignalB?.aborted, false, "the 504 must arrive before the transport ends");
 
     // Late 504 arrives after deleteMemory, scheduling delayed reconciliation (120ms), while backend
     // commits at +40ms
     releaseLate504B?.();
-    await waitForCondition(
-      () => lateCommittedB && deleteCallsB >= 2 && !remotePoints.has(itemB.id),
-      2500,
-      "delayed reconcile delete after late HTTP 504"
-    );
+    await clockB.until(() => transportSignalB?.aborted === true, "late HTTP 504 handling");
+    await clockB.advance(40);
+    assert.equal(lateCommittedB, true);
+    assert.equal(remotePoints.has(itemB.id), true, "the backend commits after the late 504");
+    assert.equal(deleteCallsB, 1, "the cleanup waits for reconcileDelayMs");
+
+    await clockB.advance(80);
+    await clockB.until(() => deleteCallsB === 2, "delayed cleanup after late HTTP 504");
   } finally {
-    if (timerB !== undefined) clearTimeout(timerB);
+    clockB.restore();
     releaseLate504B?.();
     _setQdrantTimeoutsForTest(null);
   }
@@ -1073,10 +1076,7 @@ test("HTTP 500 mutating writes report unknown outcome and trigger bounded reconc
   });
 
   const remotePoints = new Map<string, Record<string, unknown>>();
-  let putEntered: (() => void) | null = null;
-  const putStarted = new Promise<void>((resolve) => {
-    putEntered = resolve;
-  });
+  let transportSignal500: AbortSignal | undefined;
   let releaseLate500: (() => void) | null = null;
   let lateWritten = false;
   let deleteCalls = 0;
@@ -1104,7 +1104,7 @@ test("HTTP 500 mutating writes report unknown outcome and trigger bounded reconc
       );
     }
     if (method === "PUT" && url.includes("/points?wait=true")) {
-      putEntered?.();
+      transportSignal500 = init?.signal ?? undefined;
       const body = JSON.parse(String(init?.body ?? "{}")) as {
         points?: Array<{ id: string; payload: Record<string, unknown> }>;
       };
@@ -1125,22 +1125,28 @@ test("HTTP 500 mutating writes report unknown outcome and trigger bounded reconc
     return new Response(`unexpected ${method} ${url}`, { status: 400 });
   }) as typeof fetch;
 
+  const clock = installManualClock();
   try {
     assert.equal(await store.updateMemory(item.id, { content: "Updated content" }), true);
-    await withTimeout(putStarted, 1500, "Timed out waiting for PUT start");
-    assert.equal(
-      await withTimeout(store.deleteMemory(item.id), 1500, "deleteMemory should complete"),
-      true
-    );
+    await clock.until(() => releaseLate500 !== null, "PUT dispatch");
+    const deletion = store.deleteMemory(item.id);
+    await clock.advance(60);
+    assert.equal(await deletion, true);
     assert.equal(deleteCalls, 1);
+    assert.equal(
+      transportSignal500?.aborted,
+      false,
+      "the 500 must arrive before the transport ends"
+    );
 
     releaseLate500?.();
-    await waitForCondition(
-      () => deleteCalls >= 2 && !remotePoints.has(item.id),
-      2000,
-      "delayed reconcile delete after late HTTP 500"
-    );
+    await clock.until(() => transportSignal500?.aborted === true, "late HTTP 500 handling");
+    await clock.advance(79);
+    assert.equal(deleteCalls, 1, "the cleanup waits for reconcileDelayMs");
+    await clock.advance(1);
+    await clock.until(() => deleteCalls === 2, "delayed cleanup after late HTTP 500");
   } finally {
+    clock.restore();
     releaseLate500?.();
     _setQdrantTimeoutsForTest(null);
   }
