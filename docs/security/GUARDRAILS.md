@@ -843,6 +843,10 @@ without a vault and keep the placeholders.
 - Requests that mint tokens skip memory extraction, the idempotency save and
   both semantic-cache writes. The separate exact cache requires
   `PII_RESPONSE_CACHE_ENABLED=1` and an eligible non-streaming text request.
+  With this flag off (the default), existing idempotency replay, semantic-cache
+  lookup, and in-flight deduplication admission are unchanged. With it on,
+  requests that mint tokens or contain rejected values bypass those shared paths;
+  the original idempotency execution lock remains in place.
   The dashboard groups exact hits under the semantic cache label for
   accounting. This does not mean a vector lookup ran. Use the response
   header `X-OmniRoute-Pii-Exact-Cache: hit` to identify an exact hit.

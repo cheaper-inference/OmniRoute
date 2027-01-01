@@ -734,10 +734,12 @@ async function handleChatCoreInner({
   // the idempotency / semantic cache writes are skipped. Read here, while the request scope is
   // live; the streaming tail runs after it.
   const piiTokensMinted = hasMintedPiiTokens();
-  // A rejected value becomes an irreversible placeholder even if no token was minted.
-  // Keep the execution lock, but never share responses for either kind of masked input.
+  // The exact-cache policy is opt-in. Leave legacy cache admission unchanged when off.
+  // When on, keep the execution lock but bypass sharing for reversible tokens and rejections.
+  const piiExactCacheEnabled = isPiiExactCacheEnabled();
   const bypassSharedCache =
-    piiTokensMinted || (getActiveRequestTokenVault()?.stats().rejected ?? 0) > 0;
+    piiExactCacheEnabled &&
+    (piiTokensMinted || (getActiveRequestTokenVault()?.stats().rejected ?? 0) > 0);
   // resume flag from chat.ts, noted under the attempt store opened above.
   notePreviousResponseResumed(previousResponseResumed);
   const resilienceSettings = resolveResilienceSettings(cachedSettings);
@@ -916,8 +918,8 @@ async function handleChatCoreInner({
     log,
     videoTranscriptSensitive: videoBridgeObserved,
   };
-  // Masked turns: skip the idempotency replay read (a cached masked response from another
-  // request's vault is unresolvable) but keep the key so the turn execution lock still works.
+  // With the exact-cache policy enabled, skip replay for masked turns but keep
+  // the key so the turn execution lock still works.
   const { hit: idempotencyHit, idempotencyKey } = await checkIdempotencyCache({
     ...idempotencyContext,
     skipReplay: bypassSharedCache,
@@ -954,7 +956,7 @@ async function handleChatCoreInner({
   // prettier-ignore
   try {
   // A previous turn may have cached its response while this request waited for the slot.
-  // Masked turns skip this replay too (the execution lock above is unaffected).
+  // The opt-in exact-cache policy skips this replay too; the execution lock is unchanged.
   if (idempotencyKey && !bypassSharedCache) {
     const replay = await readIdempotencyResponse(idempotencyKey, idempotencyContext);
     if (replay) return replay;
@@ -1512,9 +1514,8 @@ async function handleChatCoreInner({
   const modelRequestDefaultsById = indexModelRequestDefaults(getModelCompatOverrides(provider));
   // A fallback can have its own defaults, and the existing cache keys do not cover
   // all of these parameters. Keep requests for this provider out of response reuse.
-  // Masked turns never enter the semantic/vector path: a cached masked response from another
-  // request's vault is unresolvable, and masked embeddings must not be computed. Eligible
-  // masked turns use the dedicated exact cache (attemptPiiCacheRead below) instead.
+  // With the exact-cache policy enabled, masked turns bypass legacy semantic/vector
+  // lookup; eligible requests use the dedicated exact cache below instead.
   const semanticCacheEnabled =
     modelRequestDefaultsById.size === 0 &&
     !bypassSharedCache &&
@@ -4144,7 +4145,7 @@ async function handleChatCoreInner({
   if (piiTokensMinted) discardPiiCacheWrite();
   const routeConnection = getCurrentConnectionId();
   if (
-    piiTokensMinted && isPiiExactCacheEnabled() && cachePrincipalId && routeConnection &&
+    piiTokensMinted && piiExactCacheEnabled && cachePrincipalId && routeConnection &&
     !stream && !upstreamStream && !isCombo && !comboName && !isModelScope() &&
     sourceFormat === FORMATS.OPENAI && targetFormat === FORMATS.OPENAI &&
     !isResponsesEndpoint && !previousResponseResumed && !explicitSessionIdHeader &&

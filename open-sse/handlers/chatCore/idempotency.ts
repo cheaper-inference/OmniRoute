@@ -282,9 +282,9 @@ export async function checkIdempotencyCache({
   apiKeyId?: string | null;
   videoTranscriptSensitive?: boolean;
   /**
-   * PII-masked turns: compose the key (the turn execution lock needs it) but do NOT read the
-   * replay — a cached masked response from another request's vault is unresolvable. The key is
-   * still returned so the execution lock and duplicate-turn guard keep working unchanged.
+   * Opt-in exact-cache policy for PII-masked turns: compose the key for the execution lock
+   * but do NOT read the replay, because a response from another request's vault may be
+   * unresolvable. The execution lock and duplicate-turn guard keep working unchanged.
    */
   skipReplay?: boolean;
 }): Promise<{ hit: IdempotencyReplay | null; idempotencyKey: string | null }> {

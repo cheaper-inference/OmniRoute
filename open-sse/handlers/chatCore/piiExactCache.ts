@@ -85,6 +85,8 @@ export function isPiiExactCacheEnabled(): boolean {
  * this feature only when deterministic surrogates are actually in effect AND the
  * request minted reversible tokens. Irreversible downgrade / unknown => bypass all
  * response caches (idempotency, legacy exact, semantic/vector) but keep the lock.
+ * This describes the opt-in policy. When the feature is off, the handler retains
+ * its pre-existing shared-cache admission and does not enter this dedicated path.
  */
 export type PiiCacheAdmission =
   { kind: "not-masked" } | { kind: "bypass-all" } | { kind: "eligible"; generation: number };

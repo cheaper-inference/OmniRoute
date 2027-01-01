@@ -898,6 +898,109 @@ async function exercise(marker: string) {
   return { counter, requests, invoke, connectionId: c.id };
 }
 
+for (const disabledFlag of [undefined, "0"]) {
+  for (const rejected of [false, true]) {
+    const marker = `legacy-${disabledFlag ?? "unset"}-${rejected ? "rejected" : "minted"}`;
+    test(`feature off preserves legacy admission: ${marker}`, async (t) => {
+      await withEnv({ ...active, PII_RESPONSE_CACHE_ENABLED: disabledFlag }, async () => {
+        const { processPII } = await import("../../src/shared/utils/inputSanitizer.ts");
+        const { checkIdempotency, saveIdempotency } =
+          await import("../../src/lib/idempotencyLayer.ts");
+        const { composeIdempotencyKey } =
+          await import("../../open-sse/handlers/chatCore/idempotency.ts");
+        const { getInflightCount } = await import("../../open-sse/services/requestDedup.ts");
+        const { getSemanticCacheManager } =
+          await import("../../open-sse/services/cache/semanticCacheManager.ts");
+        const manager = getSemanticCacheManager();
+        const reads = t.mock.method(manager, "lookup");
+        const writes = t.mock.method(manager, "store");
+        const exactReads = t.mock.method(getSharedPiiExactCache(), "lookupMasked");
+        const exactWrites = t.mock.method(getSharedPiiExactCache(), "store");
+        const counter = { calls: 0 };
+        const upstream = fakeUpstream(counter);
+        const inflight: number[] = [];
+        globalThis.fetch = async (input, init) => {
+          inflight.push(getInflightCount());
+          return upstream(input, init);
+        };
+        const c = await conn();
+        const headers = { ...noMemory, "idempotency-key": marker };
+        function createRequest() {
+          const vault = new RequestTokenVault(rejected ? { limits: { maxValueLength: 1 } } : {});
+          const { text } = processPII(EMAIL, true, { tokenize: vault.tokenize.bind(vault) });
+          assert.notEqual(text, EMAIL);
+          assert.equal(vault.stats().rejected, rejected ? 1 : 0);
+          assert.equal(vault.mintedTotal, rejected ? 0 : 1);
+          const body = {
+            model,
+            stream: false,
+            temperature: 0,
+            messages: [{ role: "user", content: `${marker} ${text}` }],
+          };
+          return { vault, body };
+        }
+
+        async function invoke({ vault, body }: ReturnType<typeof createRequest>) {
+          const result = await runWithTokenVault(vault, () => {
+            const base = argsFor(body, c.id);
+            return handleChatCore({
+              ...base,
+              clientRawRequest: { ...base.clientRawRequest, headers },
+            });
+          });
+          assert.ok(result && "response" in result && result.response instanceof Response);
+          assert.equal(result.response.status, 200);
+          return result.response;
+        }
+
+        const request = createRequest();
+        const key = composeIdempotencyKey({
+          rawKey: marker,
+          provider,
+          model,
+          body: request.body,
+          messages: request.body.messages,
+          apiKeyId: "caller-1",
+        });
+        assert.ok(key);
+        await invoke(request);
+        assert.equal(counter.calls, 1);
+        assert.equal(reads.mock.callCount(), 1, "legacy semantic lookup still runs");
+        assert.deepEqual(inflight, [1], "legacy dedup still registers");
+        assert.equal(writes.mock.callCount(), rejected ? 1 : 0, "legacy write guard unchanged");
+        assert.equal(Boolean(checkIdempotency(key)), rejected, "legacy idempotency save unchanged");
+        assert.equal(exactReads.mock.callCount(), 0);
+        assert.equal(exactWrites.mock.callCount(), 0);
+
+        // Seed only synthetic, non-PII text in the existing replay store.
+        const cached = { choices: [{ message: { content: "ordinary replay fixture" } }] };
+        saveIdempotency(key, cached, 200, 60_000);
+        const legacyReply = await invoke(createRequest());
+        assert.equal(legacyReply.headers.get("x-omniroute-idempotent"), "true");
+        assert.equal(
+          (await legacyReply.json()).choices[0].message.content,
+          "ordinary replay fixture"
+        );
+        assert.equal(counter.calls, 1, "legacy replay avoids upstream");
+        assert.equal(reads.mock.callCount(), 1);
+        assert.equal(exactReads.mock.callCount(), 0);
+        assert.equal(exactWrites.mock.callCount(), 0);
+
+        // Same warmed legacy entry, but opt in. The dedicated policy must not use it.
+        await withEnv(active, async () => {
+          const dedicatedReply = await invoke(createRequest());
+          assert.notEqual(dedicatedReply.headers.get("x-omniroute-idempotent"), "true");
+          assert.equal(counter.calls, 2, "new policy bypasses the warmed legacy replay");
+          assert.equal(reads.mock.callCount(), 1);
+          assert.equal(writes.mock.callCount(), rejected ? 1 : 0);
+          assert.deepEqual(inflight, [1, 0], "new policy does not register masked turns for dedup");
+          assert.deepEqual(checkIdempotency(key)?.response, cached);
+        });
+      });
+    });
+  }
+}
+
 test("all PII values rejected: no shared cache, dedup or idempotency replay", async (t) => {
   await withEnv(active, async () => {
     const { processPII } = await import("../../src/shared/utils/inputSanitizer.ts");
