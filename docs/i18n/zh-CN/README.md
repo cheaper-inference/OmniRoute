@@ -2412,7 +2412,7 @@ MIT 许可证 - 详情请参阅 [LICENSE](../../../LICENSE)。
 
 **[⬆ 返回顶部](#omniroute--the-free-ai-gateway)** · 用 ❤️ 为开源 AI 社区打造。
 
-<sub>由 <a href="https://github.com/diegosouzapw">Diego Souza</a> 创建 · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT 许可证 · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>由 <a href="https://github.com/diegosouzapw">Diego Souza</a> 创建 · OmniRoute v3.8.58 · Node ≥22.22.2 · MIT 许可证 · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- 已启用 GitHub Discussions，供社区问答使用 -->
