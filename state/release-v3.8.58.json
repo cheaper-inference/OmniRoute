@@ -43,8 +43,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 3,
-    "ciRuns": 3,
+    "batchSeq": 4,
+    "ciRuns": 4,
     "landedPrs": 6,
     "landedBatches": 2,
     "redBatches": 0,
@@ -181,7 +181,72 @@
       "kind": "root",
       "window": 6,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53159594511"
+    },
+    {
+      "at": "2027-01-01T15:42:02.864Z",
+      "type": "batch-started",
+      "batchId": "b4",
+      "prs": [
+        25193,
+        25443,
+        25411
+      ],
+      "sha": "50c55538c6f3ef3d3a708d24f80e2c514f069333",
+      "detail": "3 PR(s) on b1f651593bbf; window 6; stacked on b3, compared with cca4562deb8b",
+      "labeledAt": {
+        "25193": "2027-01-01T15:39:57Z",
+        "25411": "2027-01-01T15:40:24Z",
+        "25443": "2027-01-01T15:40:11Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53160242522"
     }
   ],
-  "updatedAt": "2027-01-01T15:36:01.770Z"
+  "updatedAt": "2027-01-01T15:42:04.304Z",
+  "lastFullReadAt": "2027-01-01T15:41:00.868Z",
+  "stack": [
+    {
+      "batchId": "b4",
+      "candidateRef": "omni-queue/release-v3.8.58/b4-50c55538c6f3",
+      "candidateSha": "50c55538c6f3ef3d3a708d24f80e2c514f069333",
+      "baseSha": "b1f651593bbf6ad220b3b1322c253fce15cee824",
+      "compareSha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
+      "treeSha": "52719e29cd6ef7c8f1728b5ff14ef729bfcc70b3",
+      "prs": [
+        {
+          "n": 25193,
+          "head": "f12e34a22f2a74aeb7d89eaaf84caabef7edc227",
+          "title": "fix(providers): remove non-existent models",
+          "author": "backryun",
+          "labeledAt": "2027-01-01T15:39:57Z"
+        },
+        {
+          "n": 25443,
+          "head": "8dca78ac33b9bcfe2eac43631a9792bcf3b522a3",
+          "title": "fix(translator): keep a custom tool call in a non-stream Responses reply for Chat clients",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T15:40:11Z"
+        },
+        {
+          "n": 25411,
+          "head": "6341e0135c68c243dcf61c8cd51ed166137d3919",
+          "title": "fix(translator): keep tool-call text as text unless the request permits that tool",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T15:40:24Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25459,
+          "head": "63628edd79df284f64e0fbe3e92afdcadd146a0f",
+          "title": "chore(release): sync the published v3.8.57 back into release/v3.8.58",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T15:34:56Z"
+        }
+      ],
+      "startedAt": "2027-01-01T15:41:58.214Z",
+      "status": "testing"
+    }
+  ]
 }
