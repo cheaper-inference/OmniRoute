@@ -4,6 +4,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as projectLinks from "@/shared/constants/projectLinks";
+
 vi.mock("remark-gfm", () => ({ default: () => {} }));
 vi.mock("react-markdown", () => ({
   default: ({ children }: { children: React.ReactNode }) => (
@@ -116,6 +118,15 @@ afterEach(() => {
 });
 
 describe("CompareTab", () => {
+  it("offers the AI content reporting link beside the comparison output", () => {
+    const el = renderCompareTab();
+    const link = Array.from(el.querySelectorAll("a")).find(
+      (anchor) => anchor.textContent?.trim() === "Report AI content"
+    );
+    expect(link).toBeDefined();
+    expect(link?.getAttribute("href")).toBe(projectLinks.OMNIROUTE_AI_CONTENT_REPORT_URL);
+  });
+
   it("renders initial column with model from configState", () => {
     const el = renderCompareTab();
     expect(el.textContent).toContain("openai/gpt-4o");
