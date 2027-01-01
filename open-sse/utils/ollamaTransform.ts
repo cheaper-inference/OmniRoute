@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { sanitizeErrorMessage } from "./errorSanitization.ts";
 import { getReadableReasoningValue } from "./reasoningFields.ts";
+import { refusalText } from "./refusalText.ts";
 
 type PendingToolCall = {
   id?: string;
@@ -172,6 +173,9 @@ export async function transformToOllama(response: Response, model: string): Prom
   const emit = (controller, message: OllamaMessage, done: boolean, end = {}) => {
     controller.enqueue(encoder.encode(JSON.stringify({ model, message, done, ...end }) + "\n"));
   };
+  const emitText = (controller, text: string) => {
+    if (text) emit(controller, { role: "assistant", content: text }, false);
+  };
 
   // Ollama clients read a truncated answer and the token counts from the last message.
   let doneReason: string | undefined;
@@ -245,9 +249,8 @@ export async function transformToOllama(response: Response, model: string): Prom
       emit(controller, { role: "assistant", content: "", thinking }, false);
     }
 
-    if (content) {
-      emit(controller, { role: "assistant", content }, false);
-    }
+    emitText(controller, content);
+    emitText(controller, refusalText(delta));
 
     const finishReason = parsed.choices?.[0]?.finish_reason;
     if (finishReason) doneReason ??= finishReason;
