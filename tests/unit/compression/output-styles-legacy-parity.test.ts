@@ -65,3 +65,20 @@ for (const language of Object.keys(CAVEMAN_INSTRUCTION_BY_LANGUAGE)) {
     });
   }
 }
+
+test("both injectors preserve Responses input and metadata when extending instructions", () => {
+  const input = [{ role: "user", content: [{ type: "input_text", text: "Summarize this." }] }];
+  const body = { messages: [], input, instructions: "Be accurate.", metadata: { trace: "a" } };
+  const config = { enabled: true, intensity: "full" as const, autoClarity: false };
+  const legacy = applyCavemanOutputMode(body, config);
+  const next = applyOutputStyles(body, resolveOutputStyleSelection({ cavemanOutputMode: config }));
+  for (const [result, marker] of [
+    [legacy, LEGACY_MARKER],
+    [next, OUTPUT_STYLE_MARKER],
+  ] as const) {
+    assert.equal(result.applied, true);
+    assert.ok(result.body.instructions?.startsWith("Be accurate.\n\n" + marker));
+    assert.deepEqual(result.body, { ...body, instructions: result.body.instructions });
+  }
+  assert.equal(body.instructions, "Be accurate.");
+});
