@@ -172,6 +172,19 @@ export const CODEX_NATIVE_UNPREFIXED_MODELS = new Set([
   "gpt-6-astra-high",
   "gpt-6-astra-medium",
   "gpt-6-astra-low",
+  "gpt-6-sol",
+  "gpt-6-sol-ultra",
+  "gpt-6-sol-max",
+  "gpt-6-sol-xhigh",
+  "gpt-6-sol-high",
+  "gpt-6-sol-medium",
+  "gpt-6-sol-low",
+  "gpt-6-luna",
+  "gpt-6-luna-max",
+  "gpt-6-luna-xhigh",
+  "gpt-6-luna-high",
+  "gpt-6-luna-medium",
+  "gpt-6-luna-low",
   "gpt-6.1-sol",
   "gpt-6.1-sol-ultra",
   "gpt-6.1-sol-max",
@@ -836,7 +849,19 @@ async function resolveModelByProviderInference(
   const candidateProviders = getInferredProvidersForModel(inferenceModelId, activeSyncedProviders);
   if (CODEX_NATIVE_UNPREFIXED_MODELS.has(inferenceModelId)) {
     const codexNativeAlternatives = candidateProviders.filter((p) => p !== "codex");
-    if (codexNativeAlternatives.length === 0 || activeProviders?.has("codex")) {
+    // A live Codex catalog that omits the model must not preempt a provider that serves it.
+    const codexServesModel = async () =>
+      (
+        await reconcileInferredProvidersWithActiveCatalog(
+          ["codex"],
+          inferenceModelId,
+          reads?.catalogCache
+        )
+      ).providers.includes("codex");
+    if (
+      codexNativeAlternatives.length === 0 ||
+      (activeProviders?.has("codex") && (await codexServesModel()))
+    ) {
       return {
         provider: "codex",
         model: modelId,

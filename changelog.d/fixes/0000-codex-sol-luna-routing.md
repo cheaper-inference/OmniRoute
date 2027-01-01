@@ -1,0 +1,1 @@
+- Prefer an active Codex connection for unprefixed GPT-6 Sol and Luna IDs, including their effort variants. Explicit provider prefixes still take precedence. A Codex-native ID that the live Codex catalog does not list goes to another provider that serves it.
