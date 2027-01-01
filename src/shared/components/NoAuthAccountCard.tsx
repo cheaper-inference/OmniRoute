@@ -11,6 +11,7 @@ import SegmentedControl from "./SegmentedControl";
 import Select from "./Select";
 import SearchableSelectField from "@/shared/components/SearchableSelectField";
 import { cn } from "@/shared/utils/cn";
+import { REDACTED_SECRET } from "@/shared/utils/proxySecrets";
 import DistributeProxiesButton from "./DistributeProxiesButton";
 import NoAuthProviderToggle from "./NoAuthProviderToggle";
 import { resolveNoAuthBannerDescription } from "./NoAuthProviderCard";
@@ -81,6 +82,9 @@ const PROXY_TYPES = [
 function getAccountProxies(conn: Connection | undefined): AccountProxyConfig[] {
   return (conn?.providerSpecificData?.accountProxies as AccountProxyConfig[]) || [];
 }
+
+/** The saved sign-in is shown as a placeholder, which the server takes only for the saved address. */
+const withoutPlaceholder = (value: string) => (value === REDACTED_SECRET ? "" : value);
 
 function getEntryForFingerprint(proxies: AccountProxyConfig[], fp: string) {
   return proxies.find((p) => p.fingerprint === fp) ?? null;
@@ -552,6 +556,12 @@ export default function NoAuthAccountCard({
     setProxyAccountId(accountId);
   };
 
+  const changeProxyAddress = (setField: (value: string) => void, value: string) => {
+    setField(value);
+    setProxyUsername(withoutPlaceholder);
+    setProxyPassword(withoutPlaceholder);
+  };
+
   const handleSaveProxy = async () => {
     if (!conn || !proxyAccountId) return;
     setSavingProxy(true);
@@ -866,7 +876,7 @@ export default function NoAuthAccountCard({
                 <div className="flex gap-2">
                   <Select
                     value={proxyType}
-                    onChange={(e) => setProxyType(e.target.value)}
+                    onChange={(e) => changeProxyAddress(setProxyType, e.target.value)}
                     aria-label={t("proxyType")}
                     className="w-auto shrink-0"
                     selectClassName="text-xs"
@@ -880,7 +890,7 @@ export default function NoAuthAccountCard({
                   <Input
                     type="text"
                     value={proxyHost}
-                    onChange={(e) => setProxyHost(e.target.value)}
+                    onChange={(e) => changeProxyAddress(setProxyHost, e.target.value)}
                     placeholder={t("host")}
                     aria-label={t("host")}
                     className="min-w-0 flex-1"
@@ -889,7 +899,7 @@ export default function NoAuthAccountCard({
                   <Input
                     type="text"
                     value={proxyPort}
-                    onChange={(e) => setProxyPort(e.target.value)}
+                    onChange={(e) => changeProxyAddress(setProxyPort, e.target.value)}
                     placeholder={t("port")}
                     aria-label={t("port")}
                     className="w-20 shrink-0"

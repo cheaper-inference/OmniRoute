@@ -1,6 +1,7 @@
 import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
 import { decryptSecretColumn } from "../secretColumns";
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
+import { REDACTED_SECRET } from "@/shared/utils/proxySecrets";
 import { extractRelayAuth, isRelayProxyType, publicProxyNotes } from "./relayNotes";
 import type {
   JsonRecord,
@@ -147,8 +148,8 @@ export function coerceProxyPayload(value: unknown, fallbackName: string): ProxyP
 export function redactProxySecrets(proxy: ProxyRegistryRecord): ProxyRegistryRecord {
   return {
     ...proxy,
-    username: proxy.username ? "***" : "",
-    password: proxy.password ? "***" : "",
+    username: proxy.username ? REDACTED_SECRET : "",
+    password: proxy.password ? REDACTED_SECRET : "",
     notes: publicProxyNotes(proxy),
   };
 }

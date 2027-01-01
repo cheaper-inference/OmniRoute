@@ -203,6 +203,16 @@ export function formatProxyEgressConsoleLine(params: {
 
 // ──────────────── Log a proxy event ────────────────
 
+/** The part of a proxy that its log rows store: the same fields the database keeps. */
+function loggedProxy({ type, host, port, name }: ProxyInfo): ProxyInfo {
+  return {
+    type,
+    host: normalizeProxyHostForLog(host) ?? host,
+    port,
+    ...(name ? { name } : {}),
+  };
+}
+
 export function logProxyEvent(entry: ProxyLogInput) {
   const safeError =
     entry.error === null || entry.error === undefined || entry.error === ""
@@ -212,12 +222,7 @@ export function logProxyEvent(entry: ProxyLogInput) {
     id: uuidv4(),
     timestamp: new Date().toISOString(),
     status: entry.status || "success",
-    proxy: entry.proxy
-      ? {
-          ...entry.proxy,
-          host: normalizeProxyHostForLog(entry.proxy.host) ?? entry.proxy.host,
-        }
-      : null,
+    proxy: entry.proxy ? loggedProxy(entry.proxy) : null,
     level: entry.level || "direct",
     levelId: entry.levelId || null,
     provider: entry.provider || null,
