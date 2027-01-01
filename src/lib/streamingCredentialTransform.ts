@@ -44,6 +44,7 @@ import {
   setCredentialExactValues,
 } from "@/shared/utils/credentialExactValues";
 import { redactCredentials } from "./guardrails/credentialMasker";
+import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 
 export interface CredentialTransformOptions {
   windowSize?: number;
@@ -129,10 +130,10 @@ export async function resolveCredentialGate(args: {
     const settings = await reader();
     enabled =
       settings?.credentialRedactionEnabled === true ||
-      process.env.CREDENTIAL_REDACTION_ENABLED === "true";
+      parseEnvBoolean(process.env.CREDENTIAL_REDACTION_ENABLED, false);
     if (enabled) setCredentialExactValues(settings?.credentialExactValues);
   } catch {
-    enabled = process.env.CREDENTIAL_REDACTION_ENABLED === "true";
+    enabled = parseEnvBoolean(process.env.CREDENTIAL_REDACTION_ENABLED, false);
   }
   let disabled: string[] = [];
   try {

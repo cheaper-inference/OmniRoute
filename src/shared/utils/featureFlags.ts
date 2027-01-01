@@ -1,4 +1,5 @@
 import { getFeatureFlagOverrideValue } from "@/shared/utils/featureFlagOverrideBridge";
+import { parseEnvBoolean, readEnvSwitch } from "@/shared/utils/envBoolean";
 import {
   FEATURE_FLAG_DEFINITIONS,
   type FeatureFlagDefinition,
@@ -21,7 +22,7 @@ export function resolveFeatureFlag(key: string): string {
   }
 
   const envValue = process.env[key];
-  if (envValue !== undefined && envValue !== "") return envValue;
+  if (envValue !== undefined && envValue !== "") return readEnvSwitch(key, envValue) ?? envValue;
 
   return definition?.defaultValue ?? "false";
 }
@@ -33,6 +34,11 @@ export function resolveFeatureFlag(key: string): string {
 export function isFeatureFlagEnabled(key: string): boolean {
   const value = resolveFeatureFlag(key);
   return value === "true" || value === "1" || value === "yes";
+}
+
+/** The environment half of the credential redaction switch; a saved setting is the other half. */
+export function isCredentialRedactionEnvEnabled(): boolean {
+  return parseEnvBoolean(process.env.CREDENTIAL_REDACTION_ENABLED, false);
 }
 
 // Expose the DB-aware resolver to client-reachable pure-data registries
@@ -60,7 +66,8 @@ export function resolveAllFeatureFlags(): Array<{
     }
     const envValue = process.env[definition.key];
     if (envValue !== undefined && envValue !== "") {
-      return { key: definition.key, effectiveValue: envValue, source: "env", definition };
+      const effectiveValue = readEnvSwitch(definition.key, envValue) ?? envValue;
+      return { key: definition.key, effectiveValue, source: "env", definition };
     }
     return {
       key: definition.key,

@@ -122,7 +122,11 @@ test("flag evaluation order is DB override > non-empty env > definition default"
     assert.equal(resolver.resolveFeatureFlag(PLAIN_FLAG), "false", "empty env is ignored");
   });
   withEnv(PLAIN_FLAG, "yes", () => {
-    assert.equal(resolver.resolveFeatureFlag(PLAIN_FLAG), "yes");
+    assert.equal(
+      resolver.resolveFeatureFlag(PLAIN_FLAG),
+      "true",
+      "a switch is read in its plain form"
+    );
     assert.equal(resolver.isFeatureFlagEnabled(PLAIN_FLAG), true);
 
     flags.setFeatureFlagOverride(PLAIN_FLAG, "false");
@@ -131,7 +135,7 @@ test("flag evaluation order is DB override > non-empty env > definition default"
     assert.equal(entry?.source, "db");
 
     flags.removeFeatureFlagOverride(PLAIN_FLAG);
-    assert.equal(resolver.resolveFeatureFlag(PLAIN_FLAG), "yes", "env again after removal");
+    assert.equal(resolver.resolveFeatureFlag(PLAIN_FLAG), "true", "env again after removal");
     const after = resolver.resolveAllFeatureFlags().find((f) => f.key === PLAIN_FLAG);
     assert.equal(after?.source, "env");
   });

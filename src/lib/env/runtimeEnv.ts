@@ -1,6 +1,7 @@
 import { z } from "zod";
 import * as passive from "@omniroute/open-sse/services/tokenRefresh/passiveCodex.ts";
 
+import { findUnknownEnvSwitches } from "@/shared/utils/envBoolean";
 import { validateSecrets } from "@/shared/utils/secretsValidator";
 
 const NODE_ENV_VALUES = ["development", "production", "test"] as const;
@@ -103,7 +104,7 @@ export function validateWebRuntimeEnv(
   const secretValidation = validateSecrets(env);
   const schemaValidation = webRuntimeEnvSchema.safeParse(env);
   const errors = [...secretValidation.errors];
-  const warnings = [...secretValidation.warnings];
+  const warnings = [...secretValidation.warnings, ...findUnknownEnvSwitches(env)];
   const passiveError = passive.passiveProvidersError(env[passive.PASSIVE_REFRESH_ENV]);
   if (passiveError) errors.push({ name: passive.PASSIVE_REFRESH_ENV, issue: passiveError });
 

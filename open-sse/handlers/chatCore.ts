@@ -202,6 +202,7 @@ import {
 } from "@/shared/constants/capabilities/capabilityFilter.ts";
 import {
   areContextWindowChecksDisabled,
+  isCredentialRedactionEnvEnabled,
   isFeatureFlagEnabled,
   isServerOwnedToolLoopEnabled,
 } from "@/shared/utils/featureFlags.ts";
@@ -613,7 +614,7 @@ const CLAUDE_SEARCH_REPLAY_PROVIDERS: ReadonlySet<string> = new Set([
 async function messagesReplayIsPrivate(): Promise<boolean> {
   try {
     if (isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION")) return true;
-    if (process.env.CREDENTIAL_REDACTION_ENABLED === "true") return true;
+    if (isCredentialRedactionEnvEnabled()) return true;
     const settings = await getCachedSettings();
     return settings.credentialRedactionEnabled === true;
   } catch {
