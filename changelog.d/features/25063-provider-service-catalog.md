@@ -1,1 +1,0 @@
-- **feat(dashboard):** Group provider models by service, limit bulk chat tests to chat models and select the matching model in each playground ([#25063](https://github.com/cheaper-inference/OmniRoute/pull/25063)) — thanks @gorquan

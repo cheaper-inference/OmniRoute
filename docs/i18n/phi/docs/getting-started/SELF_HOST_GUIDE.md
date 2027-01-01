@@ -39,7 +39,7 @@ Nagpapadala OmniRoute ng isang sopistikadong `docker-compose.yml` na may mga pro
 
 - Docker Engine 24 + (o Docker Desktop 4.30 +) gamit ang Compose v2 plugin.
 - ~ 2 GB RAM libre (tingnan [ang Sizing](#sizing-the-container) ).
-- Isang provider API key mula sa anumang suportadong provider (OpenAI, Anthropic, Google, o isa sa [78 provider na may libreng access](./FREE-TIERS-GUIDE.md) ).
+- Isang provider API key mula sa anumang suportadong provider (OpenAI, Anthropic, Google, o isa sa [79 provider na may libreng access](./FREE-TIERS-GUIDE.md) ).
 
 Walang build toolchain, walang Node, walang git clone na kinakailangan: magda-download ka ng dalawang file (ang compose file at ang env template, Step 1) at ang imahe ay nakuha.
 
@@ -128,7 +128,7 @@ Ang tatlo ay nagbubuklod sa** loopback lang** bilang default. Redis ay** hindi**
 http://127.0.0.1:20128/v1
 ```
 
-Para sa pagpipilian ng provider, tingnan ang [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute ay naglalagay ng 78 provider na may libreng access sa likod ng isang endpoint, upang maaari mong patakbuhin `model: "auto"` upang piliin ang pinakamahusay na libreng opsyon sa bawat kahilingan.
+Para sa pagpipilian ng provider, tingnan ang [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute ay naglalagay ng 79 provider na may libreng access sa likod ng isang endpoint, upang maaari mong patakbuhin `model: "auto"` upang piliin ang pinakamahusay na libreng opsyon sa bawat kahilingan.
 
 ---
 
@@ -313,6 +313,6 @@ Para sa buong supply-chain / image / dependency audit dimension, tingnan [SECURI
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profile, Caddy HTTPS, mga lagusan, mga tag ng imahe
 - [Quick Start](./QUICK-START.md) — 3 minutong landas para sa mga unang beses na user
-- [Libreng Tiers Guide](./FREE-TIERS-GUIDE.md) — 78 provider na may libreng access
+- [Libreng Tiers Guide](./FREE-TIERS-GUIDE.md) — 79 provider na may libreng access
 - [Gabay ng Mga Provider](./PROVIDERS-GUIDE.md) — sa pagkonekta at pag-configure ng mga provider
 - [Pag-troubleshoot](../guides/TROUBLESHOOTING.md) — mas malalim na paglutas ng isyu

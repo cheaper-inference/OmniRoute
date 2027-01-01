@@ -19,6 +19,7 @@ import {
 } from "@/lib/api/errorResponse";
 import type { z } from "zod";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { hasNewAddress, requireAdminForNewAddress } from "@/lib/api/savedCredentialAddress";
 
 const BASE_SUPPORTED_PROXY_TYPES = new Set(["http", "https"]);
 type UpdateProxyConfigInput = z.infer<typeof updateProxyConfigSchema>;
@@ -75,11 +76,13 @@ function redactProxyConfig<T>(config: T): T {
   return out as T;
 }
 
-function storedCredentials(stored: unknown): { username?: unknown; password?: unknown } | null {
+function parseStoredProxy(stored: unknown): JsonObject | null {
   if (typeof stored === "string") {
     try {
       const url = new URL(stored);
       return {
+        host: url.hostname,
+        port: url.port,
         username: decodeURIComponent(url.username),
         password: decodeURIComponent(url.password),
       };
@@ -93,40 +96,54 @@ function storedCredentials(stored: unknown): { username?: unknown; password?: un
 /**
  * A client that sends back what GET returned keeps the stored username and password: the
  * placeholder is replaced by the stored value, or dropped when nothing is stored.
+ * `onNewAddress` runs when a stored value is kept for an entry whose address changed.
  */
-function keepStoredSecrets(incoming: unknown, stored: unknown): unknown {
+function keepStoredSecrets(incoming: unknown, stored: unknown, onNewAddress: () => void): unknown {
   if (!isJsonObject(incoming)) return incoming;
   const out: JsonObject = { ...incoming };
-  const current = storedCredentials(stored);
+  const current = parseStoredProxy(stored);
   for (const field of ["username", "password"] as const) {
     if (out[field] !== REDACTED_SECRET) continue;
-    if (current?.[field]) out[field] = current[field];
-    else delete out[field];
+    if (!current?.[field]) {
+      delete out[field];
+      continue;
+    }
+    out[field] = current[field];
+    // The entry replaces the stored one, so an address field it leaves out is a change too.
+    const { host = null, port = null } = out;
+    if (hasNewAddress(current, { host, port })) onNewAddress();
   }
   return out;
 }
 
-async function withStoredSecrets(body: UpdateProxyConfigInput): Promise<UpdateProxyConfigInput> {
+async function withStoredSecrets(
+  body: UpdateProxyConfigInput
+): Promise<{ body: UpdateProxyConfigInput; newAddress: boolean }> {
   const out: JsonObject = { ...body };
+  let newAddress = false;
+  const keep = (incoming: unknown, stored: unknown) =>
+    keepStoredSecrets(incoming, stored, () => {
+      newAddress = true;
+    });
   if (body.level !== undefined) {
     if (isJsonObject(body.proxy)) {
       const level = typeof body.level === "string" ? body.level : "global";
       const id = typeof body.id === "string" ? body.id : null;
-      out.proxy = keepStoredSecrets(body.proxy, await getProxyForLevel(level, id));
+      out.proxy = keep(body.proxy, await getProxyForLevel(level, id));
     }
-    return out as UpdateProxyConfigInput;
+    return { body: out as UpdateProxyConfigInput, newAddress };
   }
   const current = (await getProxyConfig()) as JsonObject;
-  if (isJsonObject(body.global)) out.global = keepStoredSecrets(body.global, current.global);
+  if (isJsonObject(body.global)) out.global = keep(body.global, current.global);
   for (const key of PROXY_MAP_KEYS) {
     const map = (body as JsonObject)[key];
     if (!isJsonObject(map)) continue;
     const storedMap = isJsonObject(current[key]) ? current[key] : {};
     out[key] = Object.fromEntries(
-      Object.entries(map).map(([id, value]) => [id, keepStoredSecrets(value, storedMap[id])])
+      Object.entries(map).map(([id, value]) => [id, keep(value, storedMap[id])])
     );
   }
-  return out as UpdateProxyConfigInput;
+  return { body: out as UpdateProxyConfigInput, newAddress };
 }
 
 const PROXY_LEVEL_TO_REGISTRY_SCOPE = {
@@ -410,7 +427,13 @@ export async function PUT(request: Request) {
       });
     }
     const body = validation.data;
-    const normalizedBody = await withStoredSecrets(normalizeProxyPayload(body));
+    const { body: normalizedBody, newAddress } = await withStoredSecrets(
+      normalizeProxyPayload(body)
+    );
+    if (newAddress) {
+      const scopeError = await requireAdminForNewAddress(request);
+      if (scopeError) return scopeError;
+    }
     const updated = await setProxyConfig(normalizedBody);
     clearDispatcherCache();
     return Response.json(redactProxyConfig(updated));

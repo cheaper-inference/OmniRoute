@@ -75,7 +75,7 @@ Redak se ubraja u besplatne brojke kada sve ovo vrijedi:
 
 Što svaki javni broj znači:
 
-- **Davatelji s besplatnim pristupom** (78 danas: 75 sa API ključem, 1 bez ključa, 2 putem alatnog računa): pružatelji usluga s najmanje jednim redom kataloga koji daje besplatan pristup, ovisno o tome kako do njega dođete.
+- **Davatelji s besplatnim pristupom** (79 danas: 76 sa API ključem, 1 bez ključa, 2 putem alatnog računa): pružatelji usluga s najmanje jednim redom kataloga koji daje besplatan pristup, ovisno o tome kako do njega dođete.
 - **Kataloški redovi s besplatnim pristupom** (214 danas): jedan red po pružatelju i modelu.
 - **Bazeni s objavljenom kvotom** (12 danas): podijeljene kvote iza stvarne brojke, svaka se broji jednom.
 - **Izraziti besplatni modeli** (185 danas): redovi grupirani po modelu ID.

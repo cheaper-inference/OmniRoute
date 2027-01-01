@@ -1,1 +1,0 @@
-- Codex clients now stop on OmniRoute's own 429 when the wait is longer than 60 seconds (spent key budget, or every connection of the pool cooling down): the error type is `usage_limit_reached`, with code `spend_limit_reached` for a budget. Before, Codex slept for the whole wait and tried again. ([#24753](https://github.com/cheaper-inference/OmniRoute/pull/24753))

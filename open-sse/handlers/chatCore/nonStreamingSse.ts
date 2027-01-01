@@ -1,4 +1,5 @@
 import { FORMATS } from "../../translator/formats.ts";
+import type { TextualToolGate } from "../../translator/helpers/textualToolGate.ts";
 import {
   parseSSEToResponsesOutput,
   parseSSEToClaudeResponse,
@@ -10,7 +11,8 @@ import { getHeaderValueCaseInsensitive } from "./headers.ts";
 export function parseNonStreamingSSEPayload(
   rawBody: string,
   preferredFormat: string,
-  fallbackModel: string
+  fallbackModel: string,
+  textualToolGate?: TextualToolGate | null
 ): { body: Record<string, unknown>; format: string } | null {
   const formatsToTry: string[] = [];
   const seen = new Set<string>();
@@ -33,7 +35,7 @@ export function parseNonStreamingSSEPayload(
         : format === FORMATS.CLAUDE
           ? parseSSEToClaudeResponse(rawBody, fallbackModel)
           : format === FORMATS.GEMINI || format === FORMATS.ANTIGRAVITY
-            ? parseSSEToGeminiResponse(rawBody, fallbackModel)
+            ? parseSSEToGeminiResponse(rawBody, fallbackModel, textualToolGate)
             : parseSSEToOpenAIResponse(rawBody, fallbackModel);
     if (parsed && typeof parsed === "object") {
       return {

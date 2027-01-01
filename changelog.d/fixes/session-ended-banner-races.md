@@ -1,1 +1,0 @@
-- **fix(dashboard):** the notice that your session ended no longer misses a refusal that arrives while an earlier one is still being checked, no longer stays on the screen in the first-run setup page, and no longer comes back by mistake right after you sign in again.

@@ -1,1 +1,0 @@
-- **fix(sse):** `NO_PROXY` matches IPv6 hosts, so `::1`, `[::1]` and `[::1]:11434` keep a local IPv6 server off the environment proxy.

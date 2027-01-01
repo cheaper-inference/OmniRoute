@@ -395,7 +395,7 @@ export async function validateXiaomiMimoTokenPlanProvider({
         method: "POST",
         headers: buildBearerHeaders(apiKey, providerSpecificData),
         body: JSON.stringify({
-          model: "mimo-v2.5-pro",
+          model: "mimo-v2.6-pro",
           messages: [{ role: "user", content: "test" }],
           max_tokens: 1,
         }),
@@ -426,7 +426,7 @@ export async function validateXiaomiMimoProvider({ apiKey, providerSpecificData,
         method: "POST",
         headers: buildBearerHeaders(apiKey, providerSpecificData),
         body: JSON.stringify({
-          model: "mimo-v2.5-pro",
+          model: "mimo-v2.6-pro",
           messages: [{ role: "user", content: "test" }],
           max_tokens: 1,
         }),

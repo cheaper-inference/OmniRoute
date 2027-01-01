@@ -39,7 +39,7 @@ OmniRoute livrează un `docker-compose.yml` sofisticat cu profile (`base`, `web`
 
 - Docker Engine 24 + (sau Docker Desktop 4.30 +) cu pluginul Compose v2.
 - ~ 2 GB RAM gratuit (vezi [Dimensiune](#sizing-the-container) ).
-- O cheie API de furnizor de la orice furnizor acceptat (OpenAI, Anthropic, Google sau unul dintre cei [78 de furnizori cu acces gratuit](./FREE-TIERS-GUIDE.md) ).
+- O cheie API de furnizor de la orice furnizor acceptat (OpenAI, Anthropic, Google sau unul dintre cei [79 de furnizori cu acces gratuit](./FREE-TIERS-GUIDE.md) ).
 
 Niciun lanț de instrumente de construcție, nici un nod, nici o clonă git necesară: descărcați două fișiere (fișierul compus și șablonul env, Pasul 1) și imaginea este extrasă.
 
@@ -128,7 +128,7 @@ Toate trei se leagă de** numai loopback** implicit. Redis este** nu** publicat 
 http://127.0.0.1:20128/v1
 ```
 
-Pentru alegerea furnizorului, consultați [Ghidul pentru niveluri gratuite.](./FREE-TIERS-GUIDE.md) — OmniRoute pune 78 de furnizori cu acces gratuit în spatele unui punct final, astfel încât să puteți rula `model: "auto"` pentru a alege cea mai bună opțiune gratuită pentru fiecare cerere.
+Pentru alegerea furnizorului, consultați [Ghidul pentru niveluri gratuite.](./FREE-TIERS-GUIDE.md) — OmniRoute pune 79 de furnizori cu acces gratuit în spatele unui punct final, astfel încât să puteți rula `model: "auto"` pentru a alege cea mai bună opțiune gratuită pentru fiecare cerere.
 
 ---
 
@@ -313,6 +313,6 @@ Pentru dimensiunea completă a lanțului de aprovizionare/imagine/audit al depen
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profiles, Caddy HTTPS, tuneluri, etichete de imagine
 - [Quick Start](./QUICK-START.md) — cale de 3 minute pentru utilizatorii debutanți
-- [Ghid gratuit de niveluri](./FREE-TIERS-GUIDE.md) — 78 de furnizori cu acces gratuit
+- [Ghid gratuit de niveluri](./FREE-TIERS-GUIDE.md) — 79 de furnizori cu acces gratuit
 - [Ghidul furnizorilor](./PROVIDERS-GUIDE.md) — conectarea și configurarea furnizorilor
 - [Rezolvarea problemelor](../guides/TROUBLESHOOTING.md) — rezoluție mai profundă a problemelor

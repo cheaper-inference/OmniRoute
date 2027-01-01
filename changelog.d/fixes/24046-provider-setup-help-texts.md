@@ -1,1 +1,0 @@
-- **fix(dashboard):** Setup help for Grok Web, local servers, search providers, Heroku, Databricks, Snowflake, Bailian and Firecrawl now says what to enter instead of showing the names of translation keys ([#24046](https://github.com/cheaper-inference/OmniRoute/pull/24046))

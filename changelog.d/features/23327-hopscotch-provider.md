@@ -1,1 +1,0 @@
-- **feat(providers):** add Hopscotch as an OpenAI-compatible API-key provider (`https://api.hopscotchlabs.ai/v1`), with live `/v1/models` discovery and `provider/model` ids such as `hopscotch/z-ai/glm-5.3` ([#23327](https://github.com/cheaper-inference/OmniRoute/pull/23327)) — thanks @robpalumbowow

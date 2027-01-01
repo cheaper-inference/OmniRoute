@@ -1,1 +1,0 @@
-- **fix(dashboard):** the Endpoints page lists the OpenAI Decisions (`/v1/decisions`) and System One (`/v1/systemone`) routes with the number of catalog models each one serves ([#20653](https://github.com/cheaper-inference/OmniRoute/pull/20653)) — thanks @JxnLexn

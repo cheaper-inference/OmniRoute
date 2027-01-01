@@ -99,3 +99,20 @@ export function mergeDestinationConfig(
   }
   return merged;
 }
+
+/** True when the edit changes the address and keeps a stored secret that is sent there. */
+export function keepsSecretAtNewAddress(
+  type: string,
+  storedConfig: Record<string, unknown>,
+  incomingConfig: Record<string, unknown>
+): boolean {
+  const delivery = getLogExportDestinationType(type)?.delivery;
+  if (!delivery) return false;
+  if (incomingConfig[delivery.addressField] === storedConfig[delivery.addressField]) return false;
+  return delivery.secretFields.some((key) => {
+    const incoming = incomingConfig[key];
+    return (
+      Boolean(storedConfig[key]) && (incoming === undefined || incoming === SECRET_PLACEHOLDER)
+    );
+  });
+}

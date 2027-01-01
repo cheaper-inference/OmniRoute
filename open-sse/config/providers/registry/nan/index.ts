@@ -17,8 +17,7 @@ export const nanProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry({
   modelsUrl: "https://api.nan.builders/v1/models",
   models: [
     { id: "deepseek-v4-flash", name: "DeepSeek V4 Flash" },
-    { id: "mimo-v2.5", name: "MiMo V2.5" },
-    { id: "mimo-v2.6-flash", name: "MiMo V2.6 Flash" },
+    { id: "mimo-v2.6-flash", name: "MiMo V2.6 Flash", aliases: ["mimo-v2.5"] },
     { id: "qwen3.8-flash", name: "Qwen3.8 Flash" },
     { id: "qwen3.6", name: "Qwen3.6" },
     { id: "glm5.3", name: "GLM 5.3" },

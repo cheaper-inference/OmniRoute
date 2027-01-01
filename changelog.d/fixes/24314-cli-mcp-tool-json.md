@@ -1,1 +1,0 @@
-- **fix(cli):** Commands that ask an MCP tool read its answer. `omniroute compression engine get` always printed `(default)`, and `compression status`, `compression combos`, the `oneproxy` commands and `skills execute` printed the MCP envelope around the answer. `compression combos stats --period` is no longer ignored.

@@ -11,7 +11,7 @@ Məşhur açıq mənbəli AI marşrutlaşdırıcıları ilə obyektiv xüsusiyy�
 | Xüsusiyyət                                               |                  OmniRoute 3.8                  |     LiteLLM 1.x     | OpenRouter (SaaS) |   Portkey   |
 | -------------------------------------------------------- | :---------------------------------------------: | :-----------------: | :---------------: | :---------: |
 | **Provayderlər**                                         |                     **329**                     |        ~100         |        ~50        |     ~30     |
-| **Pulsuz çıxışı olan provayderlər**                      |             **78 pulsuz giriş ilə**             |         n/a         |       keçid       |     n/a     |
+| **Pulsuz çıxışı olan provayderlər**                      |             **79 pulsuz giriş ilə**             |         n/a         |       keçid       |     n/a     |
 | **Özünə ev sahibi**                                      |                       ✅                        |         ✅          |        ❌         | ⚠ ödənilib  |
 | **OAuth kataloq girişləri**                              |                     **23**                      |       qismən        |        ❌         |     ❌      |
 | **Avtomatik geri dönən kombinlər**                       |                **22 strategiya**                | prioritet əsaslıdır |     səviyyəli     |   çəkili    |
@@ -38,7 +38,7 @@ Məşhur açıq mənbəli AI marşrutlaşdırıcıları ilə obyektiv xüsusiyy�
 
 ## Nə vaxt OmniRoute seçmək lazımdır
 
-- Özünüzə ev sahibliyi edirsiniz və istəyirsiniz** provayderin maksimum əhatə dairəsi** (541 provayder, 78 pulsuz giriş ilə)
+- Özünüzə ev sahibliyi edirsiniz və istəyirsiniz** provayderin maksimum əhatə dairəsi** (590 provayder, 79 pulsuz giriş ilə)
 - Sizə lazımdır** quraşdırılmış MCP serveri** (LLM alətləri, yaddaş, alətlər kimi ifşa olunan bacarıqlar)
 - Sizə lazımdır**A2A protokolu** agentdən agentə iş axınları üçün
 - İstəyirsən** barmaq izi gizliliyi** (JA3/JA4) yuxarı CAPTCHAs tərəfindən aşkarlanmamaq üçün

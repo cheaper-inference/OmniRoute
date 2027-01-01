@@ -1,1 +1,0 @@
-- **fix(huggingchat):** a HuggingChat answer that the connection cuts halfway now ends as an error. It used to arrive as a complete answer, with `finish_reason: "stop"`.

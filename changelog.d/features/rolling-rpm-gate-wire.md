@@ -1,1 +1,0 @@
-- **feat(resilience):** opt-in `OMNIROUTE_ROLLING_RPM_GATE=true` holds a connection `rpm` override to an exact trailing 60 s window, so no burst passes at a window edge (off by default). ([#20100](https://github.com/cheaper-inference/OmniRoute/pull/20100)) — thanks @serenity-X

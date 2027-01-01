@@ -1,1 +1,0 @@
-- **feat(combos):** a combo step restricted to some accounts now shows how many it accepts, for example "dynamic (2 accts)", on the combo card and in the editor. Steps without a restriction still read "dynamic account". ([#25064](https://github.com/cheaper-inference/OmniRoute/pull/25064)) — thanks @ggdayup

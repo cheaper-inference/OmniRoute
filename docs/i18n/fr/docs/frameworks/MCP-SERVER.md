@@ -4,7 +4,7 @@
 
 ---
 
-> Serveur Model Context Protocol proposant 129 outils pour les opérations de routage, de cache, de compression, de mémoire, de compétences, de proxy, de pool, de Radar et de sources de contexte.
+> Serveur Model Context Protocol proposant 133 outils pour les opérations de routage, de cache, de compression, de mémoire, de compétences, de proxy, de pool, de Radar et de sources de contexte.
 >
 > Source de vérité : `open-sse/mcp-server/server.ts` compte les noms d'outils distincts avec `countUniqueMcpTools()`. Il rejoint les définitions canoniques de `schemas/tools.ts` avec les modules mémoire, compétences, compétences d'agent, compétences GitHub, pool, gamification, plugin, Notion, Obsidian, corpus local, compression et Rosebud. Un outil défini dans plusieurs modules compte une fois. Pour le numéro actuel, exécutez `npm run facts -- --key=code.mcpTools` à partir d'une extraction source.
 
@@ -434,7 +434,7 @@ Les registres d’outils, de prompts et de ressources MCP peuvent compresser les
 
 La compression des descriptions réduit les métadonnées de chaque outil ; la **réduction de la cardinalité des outils** va encore plus loin en diminuant le _nombre_ d’outils annoncés. Le fait d’annoncer moins d’outils dans le manifeste `tools/list` réduit le coût en jetons par requête que le modèle du client consacre au catalogue d’outils (compression de « couche 5 »). L’implémentation est un filtre pur et sans état dans `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), intégré à la boucle d’enregistrement dans `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Activation explicite, désactivé par défaut.** Le filtre ne s’exécute que lorsqu’au moins l’une des deux variables d’environnement est définie ; si aucune ne l’est, les 129 outils sont annoncés sans modification.
+**Activation explicite, désactivé par défaut.** Le filtre ne s’exécute que lorsqu’au moins l’une des deux variables d’environnement est définie ; si aucune ne l’est, les 133 outils sont annoncés sans modification.
 
 | Variable         | Mode                                                                                                                       |
 | :--------------- | :------------------------------------------------------------------------------------------------------------------------- |

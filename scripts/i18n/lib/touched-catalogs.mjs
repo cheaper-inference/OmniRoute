@@ -19,8 +19,13 @@
 //
 // A catalog the merge base does not have (a new locale) must carry exactly the key set of
 // en.json — the absolute check, for that locale only.
+//
+// Sync-back: the PR that brings main into the next release line carries texts the published
+// version put back to English. When HEAD contains origin/main, an `identical` text whose value is
+// the one origin/main has is accepted and reported, unless this line changed the translation after
+// the last commit it shares with main. Every other kind still fails.
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -28,6 +33,7 @@ import { listChangedFiles, resolvePrDiffBase } from "../../check/lib/gateMode.mj
 import { sameIcuNames } from "./icu-names.mjs";
 
 export const PLACEHOLDER_PREFIX = "__MISSING__:";
+const PUBLISHED_REF = "origin/main";
 
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -138,6 +144,39 @@ export function isClean(report) {
   return ["lost", "extra", "marker", "identical", "placeholder"].every((k) => !report[k].length);
 }
 
+/**
+ * Takes out of `report.identical` the keys whose English text main published: the head has the
+ * text of `published`, and the base still has the translation of `shared`, the last commit both
+ * lines have. Both are null when HEAD does not contain main, and then nothing is accepted.
+ * @returns {{ report: object, accepted: string[] }}
+ */
+export function acceptPublishedEnglish(report, { headLocale, baseLocale, published, shared }) {
+  if (!published || !shared || !report.identical.length) return { report, accepted: [] };
+  const [head, base, main, before] = [headLocale, baseLocale, published, shared].map((catalog) =>
+    flattenCatalog(catalog)
+  );
+  const isPublished = (key) => main.get(key) === head.get(key) && before.get(key) === base.get(key);
+  return {
+    report: { ...report, identical: report.identical.filter((key) => !isPublished(key)) },
+    accepted: report.identical.filter(isPublished),
+  };
+}
+
+/** The published ref and the last commit it shares with the base, when HEAD contains it. */
+function resolveSyncedRef(root, baseSha) {
+  const contained = spawnSync("git", ["merge-base", "--is-ancestor", PUBLISHED_REF, "HEAD"], {
+    cwd: root,
+    stdio: "ignore",
+  });
+  if (contained.status !== 0) return null;
+  const read = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+  return {
+    ref: PUBLISHED_REF,
+    sha: read("rev-parse", PUBLISHED_REF),
+    sharedSha: read("merge-base", PUBLISHED_REF, baseSha),
+  };
+}
+
 function readAtRef(root, sha, relPath) {
   try {
     return JSON.parse(
@@ -162,13 +201,16 @@ function readAtRef(root, sha, relPath) {
  * @param {string} args.catalogRel  e.g. "src/i18n/messages" or "bin/cli/locales"
  * @param {Record<string, string | undefined>} [args.env]
  * @returns {{ base: { sha: string, ref: string } | null, baseEn: object | null,
- *   touched: Array<{ locale: string, rel: string, baseLocale: object | null }> }}
+ *   synced: { sha: string, ref: string, sharedSha: string } | null, touched: Array<{
+ *   locale: string, rel: string, baseLocale: object | null, publishedLocale: object | null,
+ *   sharedLocale: object | null }> }}
  *   `base` is null when the merge base cannot be resolved (no base ref in a shallow clone);
- *   deleted catalogs are not listed.
+ *   `synced` is set only when HEAD contains main; deleted catalogs are not listed.
  */
 export function findTouchedCatalogs({ root, catalogRel, env = process.env }) {
   const base = resolvePrDiffBase({ env, cwd: root });
-  if (!base) return { base: null, baseEn: null, touched: [] };
+  if (!base) return { base: null, baseEn: null, synced: null, touched: [] };
+  const synced = resolveSyncedRef(root, base.sha);
   const prefix = `${catalogRel}/`;
   const touched = [];
   for (const rel of listChangedFiles(base.sha, { cwd: root, includeWorktree: true })) {
@@ -180,9 +222,11 @@ export function findTouchedCatalogs({ root, catalogRel, env = process.env }) {
       locale: name.slice(0, -".json".length),
       rel,
       baseLocale: readAtRef(root, base.sha, rel),
+      publishedLocale: synced ? readAtRef(root, synced.sha, rel) : null,
+      sharedLocale: synced ? readAtRef(root, synced.sharedSha, rel) : null,
     });
   }
-  return { base, baseEn: readAtRef(root, base.sha, `${catalogRel}/en.json`), touched };
+  return { base, baseEn: readAtRef(root, base.sha, `${catalogRel}/en.json`), synced, touched };
 }
 
 const LABELS = {

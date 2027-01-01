@@ -1,1 +1,0 @@
-- **fix(sse):** Chat clients using `stream: false` now receive the tool arguments as JSON text when an upstream sends them as an object in an event stream. Previously the arguments came back as an empty string. ([#25211](https://github.com/cheaper-inference/OmniRoute/pull/25211)) — thanks @EntropyRoot

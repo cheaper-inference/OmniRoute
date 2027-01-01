@@ -4,7 +4,7 @@
 
 ---
 
-> Pelayan Model Context Protocol dengan 129 alat merangkumi operasi penghalaan, cache, pemampatan, memori, kemahiran, proksi, pool, Radar dan sumber konteks.
+> Pelayan Model Context Protocol dengan 133 alat merangkumi operasi penghalaan, cache, pemampatan, memori, kemahiran, proksi, pool, Radar dan sumber konteks.
 >
 > Sumber kebenaran: `open-sse/mcp-server/server.ts` mengira nama alat yang berbeza dengan `countUniqueMcpTools()`. Ia menyertai takrifan kanonik dalam `schemas/tools.ts` dengan memori, kemahiran, kemahiran ejen, kemahiran GitHub, pool, gamification, plugin, Notion, Obsidian, korpus tempatan, mampatan dan modul Rosebud. Alat yang ditakrifkan dalam lebih daripada satu modul dikira sekali. Untuk nombor semasa, jalankan `npm run facts -- --key=code.mcpTools` daripada pembayaran sumber.
 
@@ -434,7 +434,7 @@ Daftar alat, gesaan, dan sumber MCP boleh memampatkan perihalan semasa pendaftar
 
 Pemampatan perihalan mengecilkan metadata setiap alat; **pengurangan kardinaliti alat** melangkah lebih jauh dengan mengurangkan _bilangan_ alat yang diumumkan. Mengiklankan lebih sedikit alat dalam manifes `tools/list` mengurangkan kos token bagi setiap permintaan yang perlu ditanggung oleh model klien untuk katalog alat (pemampatan "lapisan 5"). Pelaksanaannya ialah penapis tulen tanpa keadaan dalam `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), yang disepadukan ke dalam gelung pendaftaran dalam `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Perlu didayakan secara pilihan, dilumpuhkan secara lalai.** Penapis hanya berjalan apabila sekurang-kurangnya satu daripada dua pemboleh ubah persekitaran ditetapkan; apabila kedua-duanya tidak ditetapkan, kesemua 129 alat diumumkan tanpa perubahan.
+**Perlu didayakan secara pilihan, dilumpuhkan secara lalai.** Penapis hanya berjalan apabila sekurang-kurangnya satu daripada dua pemboleh ubah persekitaran ditetapkan; apabila kedua-duanya tidak ditetapkan, kesemua 133 alat diumumkan tanpa perubahan.
 
 | Pemboleh ubah    | Mod                                                                                                  |
 | :--------------- | :--------------------------------------------------------------------------------------------------- |

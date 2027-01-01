@@ -39,7 +39,7 @@ OmniRoute 프로필(`base`, `web`, `cli`, `host`, `cliproxyapi`, `memory`, `bifr
 
 - Compose v2 플러그인이 있는 Docker Engine 24 + (또는 Docker Desktop 4.30 +).
 - ~ 2 GB RAM free( [크기 조정](#sizing-the-container) 참조).
-- 지원되는 모든 제공자(OpenAI, Anthropic, Google 또는 [무료 액세스가 가능한 78개 제공자](./FREE-TIERS-GUIDE.md) 중 하나)의 제공자 API 키.
+- 지원되는 모든 제공자(OpenAI, Anthropic, Google 또는 [무료 액세스가 가능한 79개 제공자](./FREE-TIERS-GUIDE.md) 중 하나)의 제공자 API 키.
 
 빌드 도구 체인 없음, Node 없음, git clone 필요 없음: 두 개의 파일(compose 파일 및 env 템플릿, 1단계)을 다운로드하고 이미지를 가져옵니다.
 
@@ -128,7 +128,7 @@ http://127.0.0.1:20128
 http://127.0.0.1:20128/v1
 ```
 
-공급자 선택에 대해서는 [무료 계층 가이드를](./FREE-TIERS-GUIDE.md) 참조하세요 — OmniRoute 하나의 엔드포인트 뒤에 무료 액세스가 가능한 78개의 공급자를 배치하므로 `model: "auto"` 실행하여 요청별로 최상의 무료 옵션을 선택할 수 있습니다.
+공급자 선택에 대해서는 [무료 계층 가이드를](./FREE-TIERS-GUIDE.md) 참조하세요 — OmniRoute 하나의 엔드포인트 뒤에 무료 액세스가 가능한 79개의 공급자를 배치하므로 `model: "auto"` 실행하여 요청별로 최상의 무료 옵션을 선택할 수 있습니다.
 
 ---
 
@@ -313,6 +313,6 @@ docker compose --profile web up -d
 
 - [Docker 가이드](../guides/DOCKER_GUIDE.md) — 프로필, 캐디 HTTPS, 터널, 이미지 태그
 - 처음 사용자를 위한 [빠른 시작](./QUICK-START.md) — 3분 과정
-- 무료 액세스가 가능한 [무료 계층 가이드](./FREE-TIERS-GUIDE.md) — 78 제공업체
+- 무료 액세스가 가능한 [무료 계층 가이드](./FREE-TIERS-GUIDE.md) — 79 제공업체
 - [공급자 가이드](./PROVIDERS-GUIDE.md) — 공급자 연결 및 구성
 - — 심층 문제 [해결](../guides/TROUBLESHOOTING.md) 문제 해결

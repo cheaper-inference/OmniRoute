@@ -75,7 +75,7 @@ Ahịrị na-adabere na ọnụ ọgụgụ efu mgbe ihe a niile nwere:
 
 Ihe ọnụ ọgụgụ ọha ọ bụla pụtara:
 
-- **Ndị na-enye ohere n'efu** (78 taa: 75 nwere igodo API, 1 na-enweghị igodo, 2 site na akaụntụ ngwaọrụ): ndị na-enye ma ọ dịkarịa ala otu ahịrị katalọgụ na-enye ohere n'efu, site na otu i si enweta ya.
+- **Ndị na-enye ohere n'efu** (79 taa: 76 nwere igodo API, 1 na-enweghị igodo, 2 site na akaụntụ ngwaọrụ): ndị na-enye ma ọ dịkarịa ala otu ahịrị katalọgụ na-enye ohere n'efu, site na otu i si enweta ya.
 - **Ahịrị katalọgụ nwere ohere efu** (214 taa): otu ahịrị maka onye na-eweta na ụdị.
 - **Ọdọ mmiri ndị nwere oke ebipụtara** (12 taa): oke oke n'azụ ọnụ ọgụgụ dị adị, nke ọ bụla gụrụ otu ugboro.
 - **Ụdị n'efu pụrụ iche** (185 taa): ahịrị ndị ahụ chịkọtara site na ụdị ID.

@@ -1,1 +1,0 @@
-- **feat(providers):** Add the DropRouter OpenAI-compatible provider. Its built-in models need the provider name, as in `droprouter/glm-5.4` ([#24224](https://github.com/cheaper-inference/OmniRoute/pull/24224)) — thanks @JaredStivala

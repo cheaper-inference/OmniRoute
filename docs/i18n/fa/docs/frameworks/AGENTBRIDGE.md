@@ -20,7 +20,7 @@ AgentBridge پراکسی MITM (مرد میانی) در OmniRoute است که ت�
 
 این بدان معنی است که شما می توانید:
 
-- **هر عاملی را به هر ارائه دهنده ای تغییر مسیر دهید** : Copilot صحبت با OpenAI? آن را به Anthropic Claude، Gemini یا هر یک از ارائه دهندگان 541 OmniRoute هدایت کنید.
+- **هر عاملی را به هر ارائه دهنده ای تغییر مسیر دهید** : Copilot صحبت با OpenAI? آن را به Anthropic Claude، Gemini یا هر یک از ارائه دهندگان 590 OmniRoute هدایت کنید.
 - **نگاشت مدل را اعمال کنید** : `gemini-3-flash` → `claude-sonnet-4.7` شفاف در سطح کنترل کننده.
 - **تمام ترافیک نمایندگان را رعایت کنید** : هر درخواست رهگیری به [بازرس راهنمایی و رانندگی](./TRAFFIC_INSPECTOR.md) منتشر می شود.
 - **انعطاف پذیری OmniRoute را اعمال کنید** : مسیریابی ترکیبی، قطع کننده های مدار، بک گراندها و ردیابی هزینه برای ترافیک عامل IDE نیز کار می کند.
@@ -480,33 +480,33 @@ ipconfig /flushdns
 
 مسیر پایه: `/api/tools/agent-bridge/`
 
-| متد                 | مسیر                                           | توضیحات                                                                                                                   |
-| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | وضعیت سراسری سرور + تشخیص/وضعیت هر عامل                                                                                   |
-| GET                 | `/api/tools/agent-bridge/agents`               | فهرست عاملهای ثبتشده (شناسه، نام، میزبانها، قابلیت استفاده، وضعیت)                                                        |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | وضعیت یک عامل (پیکربندی مقصد + تشخیص + وضعیت ذخیرهشده)                                                                    |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | بهروزرسانی `setup_completed` برای عامل                                                                                    |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | اجرای کاوش تشخیص برای عامل (`installed`، `version?`، `path?`)                                                             |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | فعال/غیرفعالکردن DNS برای عامل (`{enabled: boolean}`)                                                                     |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | نگاشتهای مدل برای عامل                                                                                                    |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | جایگزینی نگاشتهای مدل                                                                                                     |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | بازیابی پیشفرض: لغو جعل DNS این عامل، پاککردن نگاشتهای آن و بازنشانی وضعیت آن (به §3.6 مراجعه کنید)                       |
-| POST                | `/api/tools/agent-bridge/server`               | راهاندازی/توقف/راهاندازی مجدد سرور (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                |
-| GET                 | `/api/tools/agent-bridge/cert`                 | وضعیت گواهی (`exists`، `trusted`، `path`)                                                                                 |
+| متد                 | مسیر                                           | توضیحات                                                                                                                  |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| GET                 | `/api/tools/agent-bridge/state`                | وضعیت سراسری سرور + تشخیص/وضعیت هر عامل                                                                                  |
+| GET                 | `/api/tools/agent-bridge/agents`               | فهرست عاملهای ثبتشده (شناسه، نام، میزبانها، قابلیت استفاده، وضعیت)                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | وضعیت یک عامل (پیکربندی مقصد + تشخیص + وضعیت ذخیرهشده)                                                                   |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | بهروزرسانی `setup_completed` برای عامل                                                                                   |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | اجرای کاوش تشخیص برای عامل (`installed`، `version?`، `path?`)                                                            |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | فعال/غیرفعالکردن DNS برای عامل (`{enabled: boolean}`)                                                                    |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | نگاشتهای مدل برای عامل                                                                                                   |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | جایگزینی نگاشتهای مدل                                                                                                    |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | بازیابی پیشفرض: لغو جعل DNS این عامل، پاککردن نگاشتهای آن و بازنشانی وضعیت آن (به §3.6 مراجعه کنید)                      |
+| POST                | `/api/tools/agent-bridge/server`               | راهاندازی/توقف/راهاندازی مجدد سرور (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)               |
+| GET                 | `/api/tools/agent-bridge/cert`                 | وضعیت گواهی (`exists`، `trusted`، `path`)                                                                                |
 | POST                | `/api/tools/agent-bridge/cert`                 | اعتمادکردن به (نصب) CA ریشهٔ MITM                                                                                         |
 | DELETE              | `/api/tools/agent-bridge/cert`                 | لغو اعتماد به (حذف) CA ریشهٔ MITM — ایدمپوتنت (به §3.6 مراجعه کنید)                                                       |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | بازتولید گواهی فعال بدون تغییر مدل گواهی (برگ قدیمی، یا چرخش CA ریشه — به §3.1 مراجعه کنید)                               |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | استریم گواهی PEM فعال برای دانلود (`ca.crt` در مدل CA ریشه، `server.crt` در نصب قدیمی مبتنی بر گواهی برگ)                 |
-| GET                 | `/api/tools/agent-bridge/bypass`               | فهرست الگوهای دور زدن (`default` + `user`)                                                                                |
-| POST                | `/api/tools/agent-bridge/bypass`               | جایگزینی کامل الگوهای دور زدن تعریفشده توسط کاربر                                                                         |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | حذف یک الگوی دور زدن تعریفشده توسط کاربر                                                                                  |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | بازتولید گواهی فعال بدون تغییر مدل گواهی (برگ قدیمی، یا چرخش CA ریشه — به §3.1 مراجعه کنید)                              |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | استریم گواهی PEM فعال برای دانلود (`ca.crt` در مدل CA ریشه، `server.crt` در نصب قدیمی مبتنی بر گواهی برگ)                |
+| GET                 | `/api/tools/agent-bridge/bypass`               | فهرست الگوهای دور زدن (`default` + `user`)                                                                               |
+| POST                | `/api/tools/agent-bridge/bypass`               | جایگزینی کامل الگوهای دور زدن تعریفشده توسط کاربر                                                                        |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | حذف یک الگوی دور زدن تعریفشده توسط کاربر                                                                                 |
 | GET                 | `/api/tools/agent-bridge/diagnose`             | خودآزمایی خط لولهٔ ضبط (به §3.6 مراجعه کنید)                                                                              |
-| POST                | `/api/tools/agent-bridge/repair`               | بازگردانی وضعیت سیستمی MITM رهاشده (به §3.6 مراجعه کنید)                                                                  |
-| GET                 | `/api/tools/agent-bridge/config`               | برونبری پیکربندی قابلانتقال JSON (به §3.7 مراجعه کنید)                                                                    |
-| POST                | `/api/tools/agent-bridge/config`               | درونریزی پیکربندی قابلانتقال JSON (به §3.7 مراجعه کنید)                                                                   |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | دریافت مسیر CA بالادستی پیکربندیشده                                                                                       |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | اعتبارسنجی + ماندگارکردن مسیر CA بالادستی                                                                                 |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | فقط اعتبارسنجی (اجرای آزمایشی) مسیر CA بالادستی — ماندگار نمیشود                                                          |
+| POST                | `/api/tools/agent-bridge/repair`               | بازگردانی وضعیت سیستمی MITM رهاشده (به §3.6 مراجعه کنید)                                                                 |
+| GET                 | `/api/tools/agent-bridge/config`               | برونبری پیکربندی قابلانتقال JSON (به §3.7 مراجعه کنید)                                                                   |
+| POST                | `/api/tools/agent-bridge/config`               | درونریزی پیکربندی قابلانتقال JSON (به §3.7 مراجعه کنید)                                                                  |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | دریافت مسیر CA بالادستی پیکربندیشده                                                                                      |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | اعتبارسنجی + ماندگارکردن مسیر CA بالادستی                                                                                |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | فقط اعتبارسنجی (اجرای آزمایشی) مسیر CA بالادستی — ماندگار نمیشود                                                         |
 | GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | حالت ضبطِ رمزگشایی شفاف TPROXY — به `docs/security/MITM-TPROXY-DECRYPT.md` مراجعه کنید (git؛ در `/docs` کامپایل نشده است) |
 
 طرحوارههای کامل OpenAPI: `docs/openapi.yaml` ← برچسب `AgentBridge`.
