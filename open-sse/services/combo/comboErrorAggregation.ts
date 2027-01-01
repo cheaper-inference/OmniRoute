@@ -18,7 +18,10 @@
  */
 
 import { isOpencodeFreeTierRefusalForProvider } from "../../executors/opencodeGeoBlock.ts";
-import { isLocalModelPolicyResponse } from "../resolvedModelAccess.ts";
+import {
+  isLocalModelPolicyResponse,
+  markLocalModelPolicyResponse,
+} from "../resolvedModelAccess.ts";
 
 export type ComboOutcomeKind =
   | "quality"
@@ -232,4 +235,21 @@ export function resolveComboTerminalCode(
   if (entries.every(isFreeTierRefusalOutcome)) return "FreeTierError";
   if (terminal.code?.toLowerCase() === "freetiererror") return undefined;
   return terminal.code;
+}
+
+/** Every structured failure must originate from a process-local policy 503. */
+export function allComboFailuresLocalPolicy(entries: ReadonlyArray<ComboErrorEntry>): boolean {
+  return (
+    entries.length > 0 && entries.every((entry) => entry.status === 503 && entry.kind === "policy")
+  );
+}
+
+/** A newly built terminal response must not lose (or fabricate) local provenance. */
+export function withComboTerminalLocalPolicy(
+  response: Response,
+  entries: ReadonlyArray<ComboErrorEntry>
+): Response {
+  return response.status === 503 && allComboFailuresLocalPolicy(entries)
+    ? markLocalModelPolicyResponse(response)
+    : response;
 }

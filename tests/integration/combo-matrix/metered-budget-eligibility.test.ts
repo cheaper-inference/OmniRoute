@@ -317,3 +317,125 @@ test("strict Budget Rules store outage on metered-only priority and round-robin 
   assert.equal(after.lastErrorType ?? null, null);
   assert.equal(after.testStatus, "active");
 });
+
+// A child in execute mode is a black-box target. Its 503 must retain the trusted
+// provenance across both terminal aggregation and the parent's response wrapper.
+for (const strategy of ["priority", "round-robin"] as const) {
+  test(`nested ${strategy} Budget Rules outage retains local policy provenance`, async (t) => {
+    const { isLocalModelPolicyResponse } =
+      await import("../../../open-sse/services/resolvedModelAccess.ts");
+    await seedConnection("openai", { apiKey: "sk-openai-nested-store-outage" });
+    const child = await combosDb.createCombo({
+      name: `b-store-child-${strategy}`,
+      strategy,
+      config: { maxRetries: 0, retryDelayMs: 0 },
+      models: ["openai/gpt-4o-mini"],
+    });
+    const parent = await combosDb.createCombo({
+      name: `b-store-parent-${strategy}`,
+      strategy: "priority",
+      config: { nestedComboMode: "execute", maxRetries: 0, retryDelayMs: 0 },
+      models: [{ kind: "combo-ref", comboName: child.name }],
+    });
+    const { key, failure } = await keyWithUnavailableRules(t);
+    h.installRecordingFetch();
+    const response = await handleChat(
+      buildRequest({ body: body(String(parent.name)), authKey: key.key })
+    );
+    assert.equal(response.status, 503, await response.clone().text());
+    assert.ok(
+      isLocalModelPolicyResponse(response),
+      "nested terminal 503 must keep the trusted marker"
+    );
+    assert.equal((await response.json()).error.code, "budget_unavailable");
+    assert.ok(failure.mock.callCount() > 0);
+    assert.deepEqual(h.providersSeen(), []);
+  });
+}
+
+test("deferred budget rejection through Messages POST uses the Anthropic envelope and trusted marker", async (t) => {
+  const { POST } = await import("../../../src/app/api/v1/messages/route.ts");
+  const { isLocalModelPolicyResponse } =
+    await import("../../../open-sse/services/resolvedModelAccess.ts");
+  await seedConnection("openai", { apiKey: "sk-openai-messages-store-outage" });
+  const { key, failure } = await keyWithUnavailableRules(t);
+  h.installRecordingFetch();
+  const models = ["openai/gpt-4o-mini"];
+  for (const strategy of ["priority", "round-robin"] as const) {
+    const comboName = `b-messages-${strategy}`;
+    await combosDb.createCombo({
+      name: comboName,
+      strategy,
+      config: { maxRetries: 0, retryDelayMs: 0 },
+      models: ["openai/gpt-4o-mini"],
+    });
+    models.push(comboName);
+  }
+  for (const model of models) {
+    const request = buildRequest({
+      url: "http://localhost/v1/messages",
+      headers: { "anthropic-version": "2023-06-01" },
+      body: { ...body(model), max_tokens: 128 },
+      authKey: key.key,
+    });
+    const response = await POST(request, {});
+    assert.equal(response.status, 503, await response.clone().text());
+    const payload = await response.json();
+    assert.equal(payload.type, "error");
+    assert.equal(payload.error.type, "api_error");
+    assert.equal(payload.error.code, "budget_unavailable");
+    assert.doesNotMatch(payload.error.message, /private store detail/);
+    assert.ok(isLocalModelPolicyResponse(response));
+  }
+  assert.ok(failure.mock.callCount() > 0);
+  assert.deepEqual(h.providersSeen(), []);
+});
+
+// Mixed outcomes must not acquire a local marker merely because their final
+// failing unit was a trusted refusal or an upstream copied its public code.
+test("mixed execute-mode failures cannot inherit the final local policy marker", async () => {
+  const { handleComboChat } = await import("../../../open-sse/services/combo.ts");
+  const { isLocalModelPolicyResponse } =
+    await import("../../../open-sse/services/resolvedModelAccess.ts");
+  const { budgetRulesUnavailableResponse } =
+    await import("../../../src/lib/usage/budgetRuleLimits.ts");
+  const calls: string[] = [];
+  const child = {
+    name: "b-mixed-child",
+    strategy: "priority",
+    models: ["openai/gpt-4o-mini"],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const parent = {
+    name: "b-mixed-parent",
+    strategy: "priority",
+    models: ["claude/claude-sonnet-4-6", { kind: "combo-ref", comboName: child.name }],
+    config: { nestedComboMode: "execute", maxRetries: 0, retryDelayMs: 0 },
+  };
+  const noop = () => {};
+  const response = await handleComboChat({
+    body: { messages: [{ role: "user", content: "test" }] },
+    combo: parent,
+    allCombos: [parent, child],
+    handleSingleModel: async (_body, model) => {
+      calls.push(model);
+      const local = budgetRulesUnavailableResponse();
+      // Copy body and status, NOT the process-local marker.
+      return model.startsWith("claude/")
+        ? new Response(await local.text(), {
+            status: 503,
+            headers: { "Content-Type": "application/json" },
+          })
+        : local;
+    },
+    isModelAvailable: async () => true,
+    log: { info: noop, warn: noop, debug: noop, error: noop },
+    settings: {},
+  });
+  assert.deepEqual(calls, ["claude/claude-sonnet-4-6", "openai/gpt-4o-mini"]);
+  assert.equal(response.status, 503);
+  assert.equal(isLocalModelPolicyResponse(response), false);
+  const payload = await response.json();
+  assert.match(payload.error.message, /provider —/i);
+  assert.match(payload.error.message, /local policy —/i);
+});

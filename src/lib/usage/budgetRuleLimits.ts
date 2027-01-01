@@ -27,7 +27,22 @@ const ERROR_CODES = {
 const BUDGET_UNAVAILABLE_MESSAGE = "Budget Rules are temporarily unavailable. Try again later.";
 
 /** Refusal before dispatch: the existing local key-policy marker keeps provider health intact. */
-export function budgetRulesUnavailableResponse(): Response {
+export function budgetRulesUnavailableResponse(request?: Request | null): Response {
+  if (request && isAnthropicMessagesRequest(request)) {
+    return markLocalModelPolicyResponse(
+      new Response(
+        JSON.stringify({
+          type: "error",
+          error: {
+            type: "api_error",
+            message: BUDGET_UNAVAILABLE_MESSAGE,
+            code: ERROR_CODES.budget_unavailable,
+          },
+        }),
+        { status: 503, headers: { "Content-Type": "application/json" } }
+      )
+    );
+  }
   return markLocalModelPolicyResponse(
     errorResponse(503, BUDGET_UNAVAILABLE_MESSAGE, { code: ERROR_CODES.budget_unavailable })
   );

@@ -1,1 +1,0 @@
-- **feat(budget):** opt-in `BUDGET_RULES_ERROR_POLICY=fail_closed` refuses spending requests with HTTP 503 when Budget Rules cannot read their plan or counters; the default and shadow/off modes retain their prior behavior. ([#25150](https://github.com/cheaper-inference/OmniRoute/issues/25150)) — thanks @fatalmonk

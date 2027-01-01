@@ -47,6 +47,7 @@ import {
   buildRedactedSummary,
   resolveComboTerminalStatus,
   resolveComboTerminalCode,
+  withComboTerminalLocalPolicy,
 } from "./comboErrorAggregation.ts";
 import {
   resolveComboCooldownWaitDecision,
@@ -1269,7 +1270,10 @@ export async function dispatchWithCooldownRetry(opts: {
         const retryHuman = formatRetryAfter(toRetryAfterDisplayValue(state.earliestRetryAfter));
         deps.log.warn("COMBO", `All models failed | ${msg} (${retryHuman})`);
         return withQuotaExhaustionClassification(
-          unavailableResponse(status, msg, state.earliestRetryAfter, retryHuman),
+          withComboTerminalLocalPolicy(
+            unavailableResponse(status, msg, state.earliestRetryAfter, retryHuman),
+            state.comboErrors
+          ),
           terminal.quotaExhausted
         );
       }
@@ -1297,11 +1301,14 @@ export async function dispatchWithCooldownRetry(opts: {
       // same treatment for an all-authentication failure.
       const terminalReason = resolveAllFailedTerminalReason(state);
       return withQuotaExhaustionClassification(
-        errorResponseWithComboDiagnostics(
-          status,
-          msg,
-          buildComboDiag(state, deps.traceInvocationId, terminalReason, retryAfterSeconds),
-          { code: resolveComboTerminalCode(state.comboErrors, status) }
+        withComboTerminalLocalPolicy(
+          errorResponseWithComboDiagnostics(
+            status,
+            msg,
+            buildComboDiag(state, deps.traceInvocationId, terminalReason, retryAfterSeconds),
+            { code: resolveComboTerminalCode(state.comboErrors, status) }
+          ),
+          state.comboErrors
         ),
         state.observedFailure ? state.allObservedFailuresQuota : null
       );

@@ -147,11 +147,12 @@ export function checkMeteredBudgetForProvider(
 export function rejectIfMeteredBudgetExceeded(
   apiKeyId: string | null | undefined,
   providerId: string | null | undefined,
-  modelStr: string
+  modelStr: string,
+  request?: Request | null
 ): Response | null {
   const decision = checkMeteredBudgetForProvider(apiKeyId, providerId);
   if (decision.allowed) return null;
-  if (decision.budgetUnavailable) return budgetRulesUnavailableResponse();
+  if (decision.budgetUnavailable) return budgetRulesUnavailableResponse(request);
   log.info(
     "BUDGET",
     `Rejecting ${modelStr} — ${providerId} draws on the metered budget and it is exhausted`

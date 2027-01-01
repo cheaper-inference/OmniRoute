@@ -66,6 +66,7 @@ import {
   redactConnectionLabel,
   resolveComboTerminalStatus,
   resolveComboTerminalCode,
+  withComboTerminalLocalPolicy,
   type ComboErrorEntry,
 } from "./comboErrorAggregation.ts";
 import { isProviderInCooldown, recordProviderCooldown } from "../providerCooldownTracker.ts";
@@ -1702,12 +1703,16 @@ export async function handleRoundRobinCombo({
     const retryHuman = formatRetryAfter(toRetryAfterDisplayValue(earliestRetryAfter));
     log.warn("COMBO-RR", `All models failed | ${msg} (${retryHuman})`);
     finalizeTrace();
-    return unavailableResponse(status, msg, earliestRetryAfter, retryHuman);
+    return withComboTerminalLocalPolicy(
+      unavailableResponse(status, msg, earliestRetryAfter, retryHuman),
+      rrOutcomes
+    );
   }
 
   log.warn("COMBO-RR", `All models failed | ${msg}`);
   finalizeTrace();
-  return errorResponse(status, msg, {
-    code: resolveComboTerminalCode(rrOutcomes, status),
-  });
+  return withComboTerminalLocalPolicy(
+    errorResponse(status, msg, { code: resolveComboTerminalCode(rrOutcomes, status) }),
+    rrOutcomes
+  );
 }
