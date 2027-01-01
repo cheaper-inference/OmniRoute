@@ -1,0 +1,1 @@
+- **fix(providers):** Remove the LlamaGate provider. Its API address no longer exists. Connections you saved are disabled and kept in the database. A request that names `llamagate` answers 410, and a combo moves on to its next model. ([#25509](https://github.com/cheaper-inference/OmniRoute/pull/25509)) — thanks @backryun
