@@ -3,13 +3,27 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b14",
+    "batchId": "b15",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b14-47ddd6861661",
-    "candidateSha": "47ddd6861661c6e6ab31dad3fb6ddc65152d923a",
-    "baseSha": "792d17c29aa135b9625a28aac05390737e2df03e",
-    "treeSha": "758ef4e15e25e667f116a087424b187fe28d1e6b",
+    "candidateRef": "omni-queue/release-v3.8.58/b15-d20321207db9",
+    "candidateSha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
+    "baseSha": "47ddd6861661c6e6ab31dad3fb6ddc65152d923a",
+    "treeSha": "a952107ed2f4d8ad0aa0dc581c22f1ace25cdd84",
     "prs": [
+      {
+        "n": 25224,
+        "head": "09f3d3bb28df85e9349d644a618a8e4f929b8f90",
+        "title": "fix(release): render notes from finalized tag",
+        "author": "fabioKoruja00",
+        "labeledAt": "2027-01-01T18:50:52Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-01T18:51:50.762Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "792d17c29aa135b9625a28aac05390737e2df03e",
+    "chainPrs": [
       {
         "n": 25222,
         "head": "86cd94423fa8ef0dbfe4a034477a6ff20364449a",
@@ -31,14 +45,16 @@
         "author": "serenity-X",
         "labeledAt": "2027-01-01T18:15:08Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T18:47:32.977Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "47ddd6861661c6e6ab31dad3fb6ddc65152d923a",
+      "ref": "omni-queue/release-v3.8.58/b14-47ddd6861661",
+      "status": "green",
+      "startedAt": "2027-01-01T18:47:32.977Z",
+      "signatures": []
+    },
     {
       "baseSha": "792d17c29aa135b9625a28aac05390737e2df03e",
       "ref": "omni-queue/release-v3.8.58/b12-792d17c29aa1",
@@ -101,23 +117,16 @@
       "status": "green",
       "startedAt": "2027-01-01T15:35:56.652Z",
       "signatures": []
-    },
-    {
-      "baseSha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
-      "ref": "omni-queue/release-v3.8.58/b2-cca4562deb8b",
-      "status": "green",
-      "startedAt": "2027-01-01T08:25:32.917Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 15,
-    "ciRuns": 15,
-    "landedPrs": 34,
-    "landedBatches": 11,
+    "batchSeq": 16,
+    "ciRuns": 16,
+    "landedPrs": 37,
+    "landedBatches": 12,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -891,26 +900,76 @@
       ],
       "sha": "47ddd6861661c6e6ab31dad3fb6ddc65152d923a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53186484133"
+    },
+    {
+      "at": "2027-01-01T19:17:10.041Z",
+      "type": "land-blessed",
+      "batchId": "b14",
+      "prs": [
+        25222,
+        25246,
+        25208
+      ],
+      "sha": "47ddd6861661c6e6ab31dad3fb6ddc65152d923a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53186484133"
+    },
+    {
+      "at": "2027-01-01T19:17:13.762Z",
+      "type": "landed",
+      "batchId": "b14",
+      "prs": [
+        25222,
+        25246,
+        25208
+      ],
+      "sha": "47ddd6861661c6e6ab31dad3fb6ddc65152d923a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53186484133"
+    },
+    {
+      "at": "2027-01-01T19:18:22.959Z",
+      "type": "batch-started",
+      "batchId": "b16",
+      "prs": [
+        25383,
+        25514
+      ],
+      "sha": "648601dbd79b7d47179789c4b0d13d57705aa297",
+      "detail": "2 PR(s) on d20321207db9; window 7; stacked on b15, compared with 792d17c29aa1",
+      "labeledAt": {
+        "25383": "2027-01-01T19:06:30Z",
+        "25514": "2027-01-01T19:07:30Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53186484133"
     }
   ],
-  "updatedAt": "2027-01-01T19:17:07.978Z",
-  "lastFullReadAt": "2027-01-01T18:51:05.316Z",
+  "updatedAt": "2027-01-01T19:18:24.261Z",
+  "lastFullReadAt": "2027-01-01T19:17:21.265Z",
   "batchWindow": 7,
   "stack": [
     {
-      "batchId": "b15",
-      "candidateRef": "omni-queue/release-v3.8.58/b15-d20321207db9",
-      "candidateSha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
-      "baseSha": "47ddd6861661c6e6ab31dad3fb6ddc65152d923a",
+      "batchId": "b16",
+      "candidateRef": "omni-queue/release-v3.8.58/b16-648601dbd79b",
+      "candidateSha": "648601dbd79b7d47179789c4b0d13d57705aa297",
+      "baseSha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
       "compareSha": "792d17c29aa135b9625a28aac05390737e2df03e",
-      "treeSha": "a952107ed2f4d8ad0aa0dc581c22f1ace25cdd84",
+      "treeSha": "1a85f785ad22fb3037b7d1a8bec6dd6e38c35366",
       "prs": [
         {
-          "n": 25224,
-          "head": "09f3d3bb28df85e9349d644a618a8e4f929b8f90",
-          "title": "fix(release): render notes from finalized tag",
+          "n": 25383,
+          "head": "86034865046a836e9f6bc30768aa5c6175acabc0",
+          "title": "fix(codex): Codex app-server threads are ephemeral and have no execution environment by default",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T19:06:30Z"
+        },
+        {
+          "n": 25514,
+          "head": "2161aab8e97ecebfda194a37d0ebc9cb4971119e",
+          "title": "docs: fix environment reference Markdown tables",
           "author": "fabioKoruja00",
-          "labeledAt": "2027-01-01T18:50:52Z"
+          "labeledAt": "2027-01-01T19:07:30Z"
         }
       ],
       "chainPrs": [
@@ -934,14 +993,17 @@
           "title": "fix(proxy): read host:port proxy variables the same way in the TLS transport and the fallback",
           "author": "serenity-X",
           "labeledAt": "2027-01-01T18:15:08Z"
+        },
+        {
+          "n": 25224,
+          "head": "09f3d3bb28df85e9349d644a618a8e4f929b8f90",
+          "title": "fix(release): render notes from finalized tag",
+          "author": "fabioKoruja00",
+          "labeledAt": "2027-01-01T18:50:52Z"
         }
       ],
-      "startedAt": "2027-01-01T18:51:50.762Z",
+      "startedAt": "2027-01-01T19:18:17.528Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T19:17:07.978Z"
-  }
+  ]
 }
