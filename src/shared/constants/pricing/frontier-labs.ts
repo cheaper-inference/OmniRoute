@@ -9,6 +9,7 @@ import {
   GPT_6_ASTRA_PRICING,
   GPT_6_SOL_PRICING,
   GPT_6_TERRA_PRICING,
+  GEMINI_3_1_PRO_PRICING,
   GEMINI_3_7_FLASH_PROMO_PRICING,
   GEMINI_3_8_FLASH_PROMO_PRICING,
   GEMINI_4_ARGON_PROMO_PRICING,
@@ -280,34 +281,12 @@ export const DEFAULT_PRICING_FRONTIER = {
     "gemini-3.7-flash": GEMINI_3_7_FLASH_PROMO_PRICING,
     // Gemini 3.1 Pro — new Google flagship (2026-03-17)
     // Context: 1,050,000 tokens | Max Output: 65,536
-    "gemini-3.1-pro": {
-      input: 2.0,
-      output: 12.0,
-      cached: 0.25,
-      reasoning: 12.0,
-      cache_creation: 2.0,
-    },
-    "gemini-3-1-pro": {
-      input: 2.0,
-      output: 12.0,
-      cached: 0.25,
-      reasoning: 12.0,
-      cache_creation: 2.0,
-    },
-    "gemini-3-pro-preview": {
-      input: 2.0,
-      output: 12.0,
-      cached: 0.25,
-      reasoning: 12.0,
-      cache_creation: 2.0,
-    },
-    "gemini-3.1-pro-preview": {
-      input: 2.0,
-      output: 12.0,
-      cached: 0.25,
-      reasoning: 12.0,
-      cache_creation: 2.0,
-    },
+    "gemini-3.1-pro": GEMINI_3_1_PRO_PRICING,
+    "gemini-3-1-pro": GEMINI_3_1_PRO_PRICING,
+    // Google routes this id to gemini-3.1-pro-preview since 2026-03-09:
+    // https://ai.google.dev/gemini-api/docs/changelog
+    "gemini-3-pro-preview": GEMINI_3_1_PRO_PRICING,
+    "gemini-3.1-pro-preview": GEMINI_3_1_PRO_PRICING,
     // The Gemini API routes this id to 3.8 Flash and bills it at those rates (1.50/7.50 from
     // 2027-01-01): https://ai.google.dev/gemini-api/docs/changelog
     "gemini-2.5-pro": GEMINI_3_8_FLASH_PROMO_PRICING,
@@ -344,21 +323,12 @@ export const DEFAULT_PRICING_FRONTIER = {
   },
   vertex: {
     "gemini-4-argon": GEMINI_4_ARGON_PROMO_PRICING,
+    // Vertex AI list price, one band for every prompt size.
+    "gemini-4-carbon": GEMINI_4_CARBON_PROMO_PRICING,
+    "gemini-3.8-flash": GEMINI_3_8_FLASH_PROMO_PRICING,
     "gemini-3.7-flash": GEMINI_3_7_FLASH_PROMO_PRICING,
-    "gemini-3.1-pro": {
-      input: 2.0,
-      output: 12.0,
-      cached: 0.25,
-      reasoning: 18.0,
-      cache_creation: 2.0,
-    },
-    "gemini-3-1-pro": {
-      input: 2.0,
-      output: 12.0,
-      cached: 0.25,
-      reasoning: 18.0,
-      cache_creation: 2.0,
-    },
+    "gemini-3.1-pro": GEMINI_3_1_PRO_PRICING,
+    "gemini-3-1-pro": GEMINI_3_1_PRO_PRICING,
     // Gemini 3 Flash is a Flash-tier model: $0.50 in / $3 out (thinking billed as output) /
     // $0.05 cached (https://cloud.google.com/vertex-ai/generative-ai/pricing).
     "gemini-3-flash-preview": {
@@ -368,13 +338,7 @@ export const DEFAULT_PRICING_FRONTIER = {
       reasoning: 3.0,
       cache_creation: 0.5,
     },
-    "gemini-3.1-pro-preview": {
-      input: 2.0,
-      output: 12.0,
-      cached: 0.25,
-      reasoning: 18.0,
-      cache_creation: 2.0,
-    },
+    "gemini-3.1-pro-preview": GEMINI_3_1_PRO_PRICING,
     // Gemini 2.5 Pro: $1.25 in / $10 out / $0.125 cached for prompts up to 200K tokens;
     // prompts over 200K are billed $2.50 / $15 / $0.25 for the whole request.
     "gemini-2.5-pro": {
