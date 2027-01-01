@@ -1,0 +1,1 @@
+- Add Automatio as an API-key web search provider with dashboard key validation. It runs only when a search names it (`provider: "automatio"`); automatic selection never picks it.

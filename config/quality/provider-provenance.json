@@ -2434,6 +2434,14 @@
       "sourceUrl": "https://upapi.io/apis/search/web-search",
       "checkedAt": "2026-12-25",
       "checkedExcerpt": "Search the web and get structured results (titles, URLs, snippets)."
+    },
+    {
+      "providerId": "automatio-search",
+      "addedOn": "2027-01-01",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://automatio.ai/openapi.json",
+      "checkedAt": "2027-01-01",
+      "checkedExcerpt": "Search the web. Returns a ranked list of result titles, URLs and short snippets."
     }
   ],
   "contributorPending": [

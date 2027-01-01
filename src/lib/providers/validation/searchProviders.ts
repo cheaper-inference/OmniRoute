@@ -34,6 +34,10 @@ import {
   OLOSTEP_SEARCH_PROVIDER_ID,
 } from "@omniroute/open-sse/config/olostep.ts";
 import {
+  AUTOMATIO_SEARCH_PROVIDER_ID,
+  AUTOMATIO_SEARCH_URL,
+} from "@omniroute/open-sse/config/automatio.ts";
+import {
   UPAPI_AUTH_HEADER,
   UPAPI_SEARCH_PROVIDER_ID,
   UPAPI_SEARCH_URL,
@@ -55,6 +59,8 @@ const STRICT_ENDPOINT_ERRORS: Record<string, string> = {
   "google-pse-search": "Google PSE validation failed. Check the base URL.",
   // The upAPI address is fixed, so a 404 means the endpoint moved, not that the key works.
   [UPAPI_SEARCH_PROVIDER_ID]: "upAPI validation failed. The search endpoint was not found.",
+  // The Automatio address is fixed too, so a 404 never proves a key.
+  [AUTOMATIO_SEARCH_PROVIDER_ID]: "Automatio validation failed. The search endpoint was not found.",
 };
 
 // Providers whose 403 can refuse where the request came from instead of the key. The key check is
@@ -331,6 +337,21 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
         [UPAPI_AUTH_HEADER]: apiKey,
       },
       body: JSON.stringify({ query: "test", maxResults: 1 }),
+    },
+  }),
+  // One search (1 Automatio credit): an invalid key answers 401, a valid one runs it.
+  // The key goes to the fixed Automatio host; validateSearchProvider never follows redirects.
+  [AUTOMATIO_SEARCH_PROVIDER_ID]: (apiKey) => ({
+    url: AUTOMATIO_SEARCH_URL,
+    init: {
+      method: "POST",
+      redirect: "error",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({ query: "test" }),
     },
   }),
   "linkup-search": (apiKey) => ({

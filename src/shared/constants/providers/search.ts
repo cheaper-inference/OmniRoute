@@ -218,6 +218,19 @@ export const SEARCH_PROVIDERS = {
     freeNote: "The free plan includes 1,000 units a month. A web search costs 1 unit.",
     serviceKinds: ["webSearch"],
   },
+  "automatio-search": {
+    id: "automatio-search",
+    alias: "automatio",
+    name: "Automatio",
+    icon: "travel_explore",
+    color: "#111827",
+    textIcon: "AU",
+    website: "https://automatio.ai",
+    authHint: "API key from https://automatio.ai/integrations?tab=api-keys",
+    // https://automatio.ai/pricing
+    freeNote: "New accounts get 1,000 credits once, with no card. A web search costs 1 credit.",
+    serviceKinds: ["webSearch"],
+  },
   "keenable-search": {
     id: "keenable-search",
     alias: "keenable",

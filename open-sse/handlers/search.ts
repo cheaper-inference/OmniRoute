@@ -13,6 +13,7 @@ import { randomUUID } from "crypto";
  *   and parallel-search (Parallel Search API — web only)
  *   and keenable-search (Keenable: keyless by default, optional key; fallback-only)
  *   and upapi-search (upAPI web search, API key)
+ *   and automatio-search (Automatio web search, API key)
  *
  * Request format:
  * {
@@ -62,6 +63,8 @@ import * as epochalSearch from "./search/epochalSearch.ts";
 import { EPOCHAL_SEARCH_PROVIDER_ID } from "../config/epochal.ts";
 import * as upapiSearch from "./search/upapiSearch.ts";
 import { UPAPI_SEARCH_PROVIDER_ID } from "../config/upapi.ts";
+import * as automatioSearch from "./search/automatioSearch.ts";
+import { AUTOMATIO_SEARCH_PROVIDER_ID } from "../config/automatio.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
 import {
   buildAimlapiSearchRequest,
@@ -840,6 +843,7 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   [DESEARCH_SEARCH_PROVIDER_ID]: desearchSearch.buildDesearchSearchRequest,
   [OLOSTEP_SEARCH_PROVIDER_ID]: olostepSearch.buildOlostepSearchRequest,
   [UPAPI_SEARCH_PROVIDER_ID]: upapiSearch.buildUpapiSearchRequest,
+  [AUTOMATIO_SEARCH_PROVIDER_ID]: automatioSearch.buildAutomatioSearchRequest,
   [AIMLAPI_SEARCH_PROVIDER_ID]: buildAimlapiSearchRequest,
   "serpsearch-search": serpsearchSearch.buildSerpsearchSearchRequest,
   outcrawl: outcrawlSearch.buildOutcrawlSearchRequest,
@@ -1513,6 +1517,8 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
     olostepSearch.normalizeOlostepSearchResponse(data, makeResult, domainFilter),
   [UPAPI_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
     upapiSearch.normalizeUpapiSearchResponse(data, makeResult, domainFilter),
+  [AUTOMATIO_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
+    automatioSearch.normalizeAutomatioSearchResponse(data, makeResult, domainFilter),
   [AIMLAPI_SEARCH_PROVIDER_ID]: (data) => normalizeAimlapiSearchResponse(data, makeResult),
   "serpsearch-search": withDomainFilter(serpsearchSearch.normalizeSerpsearchSearchResponse),
   outcrawl: withDomainFilter(outcrawlSearch.normalizeOutcrawlSearchResponse),
