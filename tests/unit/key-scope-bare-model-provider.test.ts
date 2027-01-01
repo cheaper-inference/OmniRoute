@@ -29,7 +29,7 @@ const { combosDb, settingsDb } = harness;
 const MODEL = "gpt-oss-120b";
 // Codex and OpenAI both list this id, and inference prefers Codex while it is connected.
 const CODEX_PREFERRED_MODEL = "gpt-5.5";
-type Upstream = "fireworks" | "cerebras" | "openai" | "codex" | "deepseek";
+type Upstream = "fireworks" | "cerebras" | "openai" | "codex" | "deepseek" | "nanogpt";
 const calls: Upstream[] = [];
 const tried = () => [...new Set(calls)];
 
@@ -40,6 +40,7 @@ function upstreamOf(url: unknown): Upstream | null {
   if (target.includes("chatgpt.com")) return "codex";
   if (target.includes("api.openai.com")) return "openai";
   if (target.includes("deepseek")) return "deepseek";
+  if (target.includes("nano-gpt")) return "nanogpt";
   return null;
 }
 
@@ -326,6 +327,23 @@ test("a live catalog outside the key's connections does not change the answer", 
   assert.equal(scoped.status, alone.status, scoped.text);
   assert.equal(scoped.message, alone.message);
   assert.deepEqual(tried(), []);
+});
+
+test("an OpenAI live catalog outside the key's connections leaves the model to the key's provider", async () => {
+  // OpenAI and nanogpt both list this id. The live catalog of the OpenAI account does not.
+  const model = "gpt-4o-mini";
+  const nanogptId = await connect("nanogpt");
+  const openaiId = await connect("openai");
+  await modelsDb.replaceSyncedAvailableModelsForConnection("openai", openaiId, [
+    { id: "another-model", name: "another-model" },
+  ]);
+  const key = await keyWith({ allowedConnections: [nanogptId] });
+
+  stubUpstreams();
+  const response = await handleChat(chatRequest(model, key.key));
+
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.deepEqual(tried(), ["nanogpt"]);
 });
 
 for (const [label, request] of [

@@ -892,22 +892,22 @@ async function resolveModelByProviderInference(
     }
   }
 
-  // A provider the key has no connection for has no live catalog for this request either. It
-  // keeps its static entry, as it would with no connection, and no answer names it.
+  // A provider the key has no connection for cannot serve this request. When one of the key's
+  // providers offers the model, the live catalogs decide as they do without a key. Otherwise a
+  // provider outside keeps its static entry, as with no connection, and no answer names it.
   const outsideKey =
     allowedConnections && activeProviders
       ? candidateProviders.filter((p) => !activeProviders.has(resolveProviderAlias(p) ?? p))
       : [];
   const reconciled = await reconcileInferredProvidersWithActiveCatalog(
-    candidateProviders.filter((p) => !outsideKey.includes(p)),
+    candidateProviders,
     inferenceModelId,
     reads?.catalogCache
   );
-  const { excludedProviders } = reconciled;
-  const providers =
-    outsideKey.length > 0
-      ? candidateProviders.filter((p) => outsideKey.includes(p) || reconciled.providers.includes(p))
-      : reconciled.providers;
+  const excludedProviders = reconciled.excludedProviders.filter((p) => !outsideKey.includes(p));
+  const providers = reconciled.providers.some((p) => !outsideKey.includes(p))
+    ? reconciled.providers
+    : candidateProviders.filter((p) => outsideKey.includes(p) || reconciled.providers.includes(p));
 
   if (providers.length === 0 && excludedProviders.length > 0) {
     return {
