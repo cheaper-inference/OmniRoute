@@ -481,15 +481,20 @@ function applyModelIdEffort(body: Body, options: PrepareUpstreamBodyOptions): Bo
   return { ...body, reasoning: { ...reasoning, effort: options.resolvedThinkingEffort } };
 }
 
+/** True when the level of this request comes from the model id, on Responses or on Chat. */
+function hasEffortSuffix(opts: PrepareUpstreamBodyOptions): boolean {
+  return (
+    usesModelIdEffort(opts) ||
+    (opts.targetFormat === FORMATS.OPENAI &&
+      opts.modelToCall === opts.originModel &&
+      Boolean(opts.resolvedThinkingEffort))
+  );
+}
+
 function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: Body): Body {
   const { modelToCall, provider, targetFormat, rawBody, credentials, modelServiceTier } = opts;
   const defaults = opts.modelRequestDefaultsById?.get(modelToCall);
   if (!provider || !defaults) return body;
-  const hasEffortSuffix =
-    usesModelIdEffort(opts) ||
-    (targetFormat === FORMATS.OPENAI &&
-      modelToCall === opts.originModel &&
-      opts.resolvedThinkingEffort);
   const withDefaults = applyModelRequestDefaults(body, {
     source: (opts.clientRawRequest?.body as Body | undefined) ?? rawBody,
     provider,
@@ -502,7 +507,7 @@ function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: 
       getForcedReasoningEffort(credentials) ||
       rawBody?._omnirouteReasoningRule ||
       modelServiceTier?.effort ||
-      hasEffortSuffix
+      hasEffortSuffix(opts)
     ),
   });
   // A saved `maxTokens` default is written after the translation floored the value.
