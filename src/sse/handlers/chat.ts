@@ -2125,7 +2125,12 @@ async function handleSingleModelChat(
     ? await refuseUnisolatedChatProbe(provider)
     : null;
   if (probeRefusal) return probeRefusal;
-  const budgetRejection = rejectIfMeteredBudgetExceeded(apiKeyInfo?.id, provider, modelStr);
+  const budgetRejection = rejectIfMeteredBudgetExceeded(
+    apiKeyInfo?.id,
+    provider,
+    modelStr,
+    request
+  );
   if (budgetRejection) return budgetRejection;
   const bypassProviderQuotaPolicy = hasProviderQuotaBypassScope(apiKeyInfo?.scopes);
   const forcedConnectionId =

@@ -701,7 +701,7 @@ async function validateTeamUsage(context: PolicyContext): Promise<Response | nul
 /**
  * Budget Rules (per-person allowances and shared pools). Reads that cannot dispatch
  * (GET/HEAD/OPTIONS) are never blocked; a deferred caller re-checks per candidate in
- * `checkMeteredBudgetForProvider`. `checkBudgetRules` fails open, so no 503 path here.
+ * `checkMeteredBudgetForProvider`. Strict mode reports an unavailable store as HTTP 503.
  */
 function validateBudgetRules(
   context: PolicyContext,
