@@ -1,4 +1,5 @@
 import type { BaseExecutor } from "../../executors/base.ts";
+import { sanitizeReasoningEffortForProvider } from "../../executors/base/reasoningEffort.ts";
 import { withEffortFallback } from "./effortFallback.ts";
 import { usesModelIdEffort } from "./upstreamBody.ts";
 
@@ -15,6 +16,13 @@ function withoutReasoningEffort(body: unknown): Body | null {
   return Object.keys(otherReasoning).length > 0 ? { ...rest, reasoning: otherReasoning } : rest;
 }
 
+/** The level as it leaves for this provider: OpenCode Zen gets `xhigh` as `max`. */
+function levelOnTheWire(effort: unknown, provider: string, model: string): unknown {
+  const named = { reasoning: { effort } };
+  const body = sanitizeReasoningEffortForProvider(named, provider, model) as typeof named;
+  return body.reasoning?.effort;
+}
+
 /** Responses targets: resend without the level of the model id when the provider refuses it. */
 export function withModelIdEffortFallback<E extends Pick<BaseExecutor, "execute">>(
   resolveExecutor: (provider: string) => Promise<E>,
@@ -28,7 +36,15 @@ export function withModelIdEffortFallback<E extends Pick<BaseExecutor, "execute"
       const body = usesModelIdEffort({ ...context, modelToCall, credentials })
         ? withoutReasoningEffort(sent)
         : null;
-      return body && { body, field: "reasoning.effort", withLevel: { modelIdEffort: true } };
+      if (!body) return null;
+      // A payload rule can replace the level of the id. That one keeps the executor's own recovery.
+      const { effort } = (sent as { reasoning: Body }).reasoning;
+      const named = levelOnTheWire(
+        context.resolvedThinkingEffort,
+        context.provider ?? "",
+        modelToCall
+      );
+      return { body, field: "reasoning.effort", withLevel: { modelIdEffort: effort === named } };
     },
     log
   );

@@ -10,6 +10,10 @@ import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { resolveChatCoreTargetFormat } from "../../open-sse/handlers/chatCore/targetFormat.ts";
 import { withModelIdEffortFallback } from "../../open-sse/handlers/chatCore/modelIdEffortFallback.ts";
 import { prepareUpstreamBody } from "../../open-sse/handlers/chatCore/upstreamBody.ts";
+import {
+  resetPayloadRulesConfigForTests,
+  setPayloadRulesConfig,
+} from "../../open-sse/services/payloadRules.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
 import { getModelInfo } from "../../src/sse/services/model.ts";
 
@@ -210,10 +214,21 @@ const REFUSALS: [provider: string, model: string, level: string, sent: string, e
   ["perplexity-agent", "perplexity/kimi-k3", "low", "low", { message: "invalid request" }],
   // The gateway serves `xhigh` as `max`: the level that leaves is not the one in the id.
   ["opencode-zen", "gpt-5.6-luna", "xhigh", "max", { message: "invalid request" }],
+  [
+    "opencode-zen",
+    "gpt-5.6-terra",
+    "xhigh",
+    "max",
+    {
+      message:
+        "Unsupported value: 'max' is not supported with the 'gpt-5.6-terra' model. Supported values are: 'low', 'medium', and 'high'.",
+      param: "reasoning.effort",
+    },
+  ],
 ];
 
 for (const [provider, model, level, sent, error] of REFUSALS) {
-  test(`${provider}: a refused ${level} from the model id is resent without it`, async (t) => {
+  test(`${provider}: a refused ${level} from the id of ${model} is resent without it`, async (t) => {
     await harness.resetStorage();
     await harness.seedConnection(provider, { apiKey: `fixture-${provider}-key` });
     const id = suffixedId(provider, model, level);
@@ -227,6 +242,27 @@ for (const [provider, model, level, sent, error] of REFUSALS) {
     }
   });
 }
+
+test("a refused level from a payload rule goes to the closest level, and is remembered", async (t) => {
+  await harness.resetStorage();
+  await harness.seedConnection("openai", { apiKey: "fixture-openai-key" });
+  setPayloadRulesConfig({
+    override: [{ models: [{ name: "gpt-5.6-terra" }], params: { "reasoning.effort": "xhigh" } }],
+  });
+  t.after(resetPayloadRulesConfigForTests);
+  const message =
+    "Unsupported value: 'xhigh' is not supported with the 'gpt-5.6-terra' model. Supported values are: 'low', 'medium', and 'high'.";
+  const refuse = (body: Json) =>
+    levels([body])[0] === "xhigh" ? { message, param: "reasoning.effort" } : null;
+  const id = suffixedId("openai", "gpt-5.6-terra", "low");
+  const rounds = [];
+  for (let round = 0; round < 3; round++) {
+    const result = await chat(t, id, refuse);
+    assert.equal(result.status, 200, result.text);
+    rounds.push(levels(result.sent));
+  }
+  assert.deepEqual(rounds, [["xhigh", "high"], ["high"], ["high"]]);
+});
 
 test("a request refused for another reason is not sent again", async (t) => {
   await harness.resetStorage();
