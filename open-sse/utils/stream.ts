@@ -66,6 +66,7 @@ import {
   isResponsesCommentaryMessageItem,
   sanitizeStreamingChunk,
 } from "../handlers/responseSanitizer.ts";
+import { lacksCitationPositions } from "../handlers/responseSanitizer/urlCitations.ts";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import {
   createPassthroughCommentaryFilter,
@@ -2933,6 +2934,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                   // upstream delta did not already carry.
                   const needsReserialization =
                     hadArrayContent ||
+                    lacksCitationPositions(rawDelta?.annotations) ||
                     // sanitize filled a `created` / `model` the upstream chunk lacked
                     (!hadCreated && parsed.created != null) ||
                     (!hadModel && parsed.model != null) ||

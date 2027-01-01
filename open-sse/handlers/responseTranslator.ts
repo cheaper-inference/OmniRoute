@@ -32,6 +32,7 @@ import {
 } from "../translator/helpers/toolCallHelper.ts";
 import { restoreDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { extractReplayableResponsesReasoningText } from "../services/reasoningInputPolicy.ts";
+import { geminiUrlCitations } from "../translator/helpers/geminiUrlCitations.ts";
 import { sanitizeToolId } from "../translator/helpers/schemaCoercion.ts";
 import { stripGeminiPlaceholderArgs } from "../translator/helpers/geminiPlaceholderArgs.ts";
 import {
@@ -596,6 +597,11 @@ export function translateNonStreamingResponse(
               if (!message.content && !message.tool_calls) {
                 message.content = "";
               }
+              const annotations = geminiUrlCitations(
+                candidate.groundingMetadata ?? candidate.grounding_metadata,
+                textContent
+              );
+              if (annotations.length > 0) message.annotations = annotations;
 
               let finishReason = normalizeOpenAICompatibleFinishReasonString(
                 toString(candidate.finishReason, "stop")
