@@ -386,7 +386,7 @@ export function markEmptyTurnExecution(
     headers: response.headers,
   });
   executions.set(observed, state);
-  return observed;
+  return inheritDroppedRequestFields(response, observed);
 }
 
 /** Mark a locally synthesized, intentionally empty reply as a trusted turn. */

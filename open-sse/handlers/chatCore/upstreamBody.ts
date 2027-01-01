@@ -401,6 +401,8 @@ type PrepareUpstreamBodyOptions = {
   targetFormat: string;
   credentials: CredentialsLike;
   originModel?: string | null;
+  /** The body already carries the level that the route took off a Claude model id. */
+  hasClaudeRouteEffort?: boolean;
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
   modelServiceTier?: ModelServiceTierSelection;
@@ -454,6 +456,7 @@ function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: 
     outputLimit: opts.modelRequestDefaultsOutputLimit,
     hasForcedReasoning: Boolean(
       getForcedReasoningEffort(credentials) ||
+      opts.hasClaudeRouteEffort ||
       rawBody?._omnirouteReasoningRule ||
       modelServiceTier?.effort ||
       hasChatEffortSuffix
