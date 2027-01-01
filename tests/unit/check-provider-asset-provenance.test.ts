@@ -684,7 +684,7 @@ test("provider asset provenance gate binds auditedCommit to the physical provide
   }
 });
 
-test("repository provider asset manifest covers the audited 147-file snapshot", (t) => {
+test("repository provider asset manifest covers the audited 150-file snapshot", (t) => {
   const manifestPath = join(REPO_ROOT, "config/quality/provider-assets-provenance.jsonl");
   const { auditedCommit } = JSON.parse(readFileSync(manifestPath, "utf8").split("\n")[0]);
   if (!gitHasCommit(auditedCommit) && isShallowRepository()) {
@@ -714,7 +714,8 @@ test("repository provider asset manifest covers the audited 147-file snapshot", 
     // BharatCode (#24225) adds one unresolved contributor-supplied logomark: 152 → 153.
     // The icons of four retired providers are removed: Lambda AI (proven 73 → 72) and
     // CrofAI, Galadriel and the Gitlawb GMI Cloud route (probable 72 → 69): 153 → 149.
-    /149\/149 registered; proven=72 probable=69 unresolved=8; duplicate-groups=1/
+    // NodeHelix adds one unresolved logomark supplied by its team: 149 → 150.
+    /150\/150 registered; proven=72 probable=69 unresolved=9; duplicate-groups=1/
   );
 });
 

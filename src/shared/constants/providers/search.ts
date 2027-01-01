@@ -74,6 +74,9 @@ export const SEARCH_PROVIDERS = {
     textIcon: "EX",
     website: "https://exa.ai",
     hasFree: true,
+    // https://exa.ai/docs/admin/billing.md and https://exa.ai/docs/admin/pricing.md
+    freeNote:
+      "The Starter plan gives $10 in credits every month, which do not carry over, plus $10 once after onboarding. Only your first team gets them, and Exa may ask for a card to verify the account.",
     authHint: "API key from dashboard.exa.ai",
     serviceKinds: ["webSearch", "webFetch"],
   },
@@ -172,6 +175,34 @@ export const SEARCH_PROVIDERS = {
     website: "https://desearch.ai",
     authHint: "API key from desearch.ai",
     serviceKinds: ["webSearch"],
+  },
+  "contextdev-search": {
+    id: "contextdev-search",
+    alias: "contextdev",
+    name: "Context.dev",
+    icon: "travel_explore",
+    color: "#334155",
+    textIcon: "CD",
+    website: "https://www.context.dev",
+    hasFree: true,
+    authHint:
+      "Optional API key from https://www.context.dev/dashboard/api-keys. Key validation runs a search and can use credits.",
+    freeNote:
+      "Rate-limited web search (up to 10 results) and page reads work without a key. News and screenshots require a key.",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
+  "olostep-search": {
+    id: "olostep-search",
+    alias: "olostep",
+    name: "Olostep",
+    icon: "travel_explore",
+    color: "#111827",
+    textIcon: "OL",
+    website: "https://www.olostep.com",
+    // https://docs.olostep.com/get-started/quickstart
+    freeNote: "New accounts get 500 free credits. No credit card required.",
+    authHint: "API key from https://www.olostep.com/dashboard/api-keys",
+    serviceKinds: ["webSearch", "webFetch"],
   },
   "keenable-search": {
     id: "keenable-search",

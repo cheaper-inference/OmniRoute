@@ -325,3 +325,49 @@ test("messages/count_tokens rejects an impossible provider count and uses the lo
     globalThis.fetch = originalFetch;
   }
 });
+
+async function localCount(body: Record<string, unknown>) {
+  const response = await POST(
+    new Request("http://localhost/v1/messages/count_tokens", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+  );
+  assert.equal(response.status, 200);
+  const counted = (await response.json()) as CountTokensResponse;
+  assert.equal(counted.source, "local");
+  return counted.input_tokens;
+}
+
+test("count_tokens estimate counts the tool definitions", async () => {
+  const tool = {
+    name: "lookup",
+    description: "word ".repeat(800),
+    input_schema: { type: "object", properties: { city: { type: "string" } } },
+  };
+
+  const counted = await localCount({
+    messages: [{ role: "user", content: "abcd" }],
+    tools: [tool],
+  });
+
+  assert.ok(counted > 800, `expected the tool to add tokens, got ${counted}`);
+});
+
+test("count_tokens estimate counts a flat cost for each image", async () => {
+  const inline = {
+    type: "image",
+    source: { type: "base64", media_type: "image/png", data: "A".repeat(20_000) },
+  };
+  const linked = { type: "image", source: { type: "url", url: "https://example.com/a.png" } };
+
+  const counted = await localCount({
+    messages: [
+      { role: "user", content: [inline, linked] },
+      { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: [inline] }] },
+    ],
+  });
+
+  assert.equal(counted, 3 * 1200);
+});

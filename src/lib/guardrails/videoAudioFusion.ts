@@ -30,8 +30,18 @@ export interface VideoAudioFusionResult {
 const MAX_FUSION_OBSERVATIONS = 128;
 const MAX_FUSION_TEXT_BYTES = 32 * 1024;
 
+type SettledTrack = PromiseFulfilledResult<FusionTrack> | { status: "rejected"; reason: unknown };
+
+function classifyRejection(reason: unknown): "ABORTED" | "FAILED" {
+  return reason instanceof Error && reason.message === "FUSION_ABORTED" ? "ABORTED" : "FAILED";
+}
+
+function isReadonlyList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 function normalizeTrack(track: FusionTrack, source: FusionObservationSource): FusionObservation[] {
-  if (!track || !Array.isArray(track.observations)) {
+  if (!track || !isReadonlyList(track.observations)) {
     throw new Error("Invalid fusion track");
   }
   const observations: FusionObservation[] = [];
@@ -115,7 +125,10 @@ export async function fuseVideoAndAudio(
   });
   const run = (operation: (signal: AbortSignal) => Promise<FusionTrack>) =>
     Promise.race([operation(controller.signal), abortPromise]);
-  const [video, audio] = await Promise.allSettled([run(options.video), run(options.audio)]);
+  const [video, audio]: [SettledTrack, SettledTrack] = await Promise.allSettled([
+    run(options.video),
+    run(options.audio),
+  ]);
   clearTimeout(deadline);
   options.signal?.removeEventListener("abort", parentAbort);
   if (options.signal?.aborted) throw new Error("Video/audio fusion was aborted");
@@ -131,10 +144,7 @@ export async function fuseVideoAndAudio(
       failures.video = "INVALID";
     }
   } else {
-    failures.video =
-      video.reason instanceof Error && video.reason.message === "FUSION_ABORTED"
-        ? "ABORTED"
-        : "FAILED";
+    failures.video = classifyRejection(video.reason);
   }
   if (audio.status === "fulfilled") {
     try {
@@ -143,10 +153,7 @@ export async function fuseVideoAndAudio(
       failures.audio = "INVALID";
     }
   } else {
-    failures.audio =
-      audio.reason instanceof Error && audio.reason.message === "FUSION_ABORTED"
-        ? "ABORTED"
-        : "FAILED";
+    failures.audio = classifyRejection(audio.reason);
   }
   if (Object.keys(failures).length === 2) throw new Error("Video/audio fusion failed");
   return {

@@ -385,6 +385,39 @@ test("custom node connect error before sending falls back to a sibling connectio
   assert.equal(result.status, 200, result.text);
 });
 
+// Simulate the OS error of a powered-off LAN host at the fetch boundary; the fallback
+// remains a real loopback server and the real combo handler must dispatch to it.
+for (const stream of [false, true]) {
+  test(`combo: an unreachable custom host falls over to a healthy target (stream=${stream})`, async () => {
+    const originalFetch = globalThis.fetch;
+    let offlineAttempts = 0;
+    globalThis.fetch = async (input, init) => {
+      const headers = new Headers(
+        init?.headers ?? (input instanceof Request ? input.headers : undefined)
+      );
+      if (headers.get("authorization") === "Bearer sk-target-a") {
+        offlineAttempts++;
+        throw new TypeError("fetch failed", {
+          cause: Object.assign(new Error("connect EHOSTUNREACH 192.0.2.1:8080"), {
+            code: "EHOSTUNREACH",
+            syscall: "connect",
+          }),
+        });
+      }
+      return originalFetch(input, init);
+    };
+    try {
+      const result = await runCombo(ok, stream);
+      assert.ok(offlineAttempts > 0, "offline target was never attempted");
+      assert.deepEqual(result.posts, ["sk-target-b"], "only the healthy target receives a request");
+      assert.equal(result.status, 200, result.text);
+      assert.match(result.text, /fixture response/);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+}
+
 test("custom node socket reset fails over to a sibling connection", async () => {
   const result = await runWithSibling(resetAfterRequestBody);
   assert.deepEqual(

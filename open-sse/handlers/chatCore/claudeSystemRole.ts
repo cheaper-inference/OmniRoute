@@ -21,6 +21,7 @@ import { relocateDirectiveOnlyMessages } from "../../services/claudeCodeConstrai
 import { resolveClaudeMidConversationSystemPolicy } from "../../services/claudeMidConversationSystem.ts";
 import { getSystemPromptConfig } from "../../services/systemPrompt.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { hoistSystemDirectiveEffort } from "../../translator/request/claude-to-openai.ts";
 
 export { relocateDirectiveOnlyMessages };
 
@@ -186,6 +187,13 @@ function foldDirective(payload: Record<string, unknown>, message: Record<string,
   if (payload.output_config != null) return;
   if (directive != null && typeof directive === "object" && !Array.isArray(directive)) {
     payload.output_config = directive;
+  }
+}
+
+/** With no top-level output_config, the first directive's fields (such as `format`) become it. */
+function foldFirstDirective(payload: Record<string, unknown>, messages: unknown[]): void {
+  for (const message of messages as Array<Record<string, unknown> | null>) {
+    if (message && isSystemOrDeveloperRole(message.role)) foldDirective(payload, message);
   }
 }
 
@@ -365,6 +373,8 @@ export type SystemRoleRoute = {
   sourceFormat?: string | null;
   /** The connection's providerSpecificData (carries the keepMidConversationSystem opt-in). */
   providerSpecificData?: unknown;
+  /** A forced reasoning rule set the top-level effort: a system directive must not replace it. */
+  forcedEffort?: boolean;
 };
 
 const OFFICIAL_MID_SYSTEM_MODEL =
@@ -461,6 +471,11 @@ export function liftSystemRoleMessages(
     hoistLeadingTextSystemMessages(payload);
     relocateDirectiveOnlyMessages(payload);
     return;
+  }
+  // The lifts below keep an existing top-level output_config, so move the late effort up first.
+  if (route?.sourceFormat === FORMATS.CLAUDE && !route.forcedEffort) {
+    foldFirstDirective(payload, messages);
+    Object.assign(payload, hoistSystemDirectiveEffort(payload));
   }
   if (demotesMidConversationSystem(route)) {
     hoistLeadingTextSystemMessages(payload);

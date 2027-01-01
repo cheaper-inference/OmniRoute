@@ -113,7 +113,7 @@ export async function getStepfunUsage(
       isAvailable: !limitReached,
       limitReached,
     };
-  } catch (error) {
+  } catch (error: unknown) {
     return {
       message: `StepFun connected. Unable to fetch usage: ${sanitizeErrorMessage(
         error instanceof Error ? error.message : String(error)

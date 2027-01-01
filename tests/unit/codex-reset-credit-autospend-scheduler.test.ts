@@ -5,7 +5,7 @@ const scheduler = await import("../../src/lib/services/codexResetCreditAutospend
 
 function makeDeps(options: {
   settings?: Record<string, unknown>;
-  connections?: Array<{ id: string; provider: string; authType?: string }>;
+  connections?: Array<{ id: string; provider: string; authType?: string; testStatus?: string }>;
   spend?: (connectionId: string) => Promise<{ spent: unknown[]; skipped?: string; error?: string }>;
 }) {
   const calls: string[] = [];
@@ -127,4 +127,18 @@ test("runCodexAutospendTick swallows a settings read failure", async () => {
 
   // Must resolve, never reject: the tick lives on a timer.
   await scheduler.runCodexAutospendTick(deps);
+});
+
+test("runCodexAutospendTick leaves a banned account that stays switched on alone (#21725)", async () => {
+  const { deps, calls } = makeDeps({
+    settings: { codexSpendExpiringResetCredits: { enabled: true } },
+    connections: [
+      { id: "conn-1", provider: "codex", authType: "oauth", testStatus: "banned" },
+      { id: "conn-2", provider: "codex", authType: "oauth", testStatus: "active" },
+    ],
+  });
+
+  await scheduler.runCodexAutospendTick(deps);
+
+  assert.deepEqual(calls, ["conn-2"]);
 });

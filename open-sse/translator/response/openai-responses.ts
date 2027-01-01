@@ -4,6 +4,7 @@
  */
 import { register } from "../registry.ts";
 import {
+  applyCacheWriteAlias,
   cacheCreationFields,
   mergeCacheCreationFields,
   readCacheWriteUsage,
@@ -75,6 +76,7 @@ import { readCacheReadCounter } from "../../utils/usageEvidence.ts";
 import { positiveReportedTotal } from "../../utils/reportedCounter.ts";
 import {
   drainOpenToolCallArgs,
+  hasHalfToolCall,
   synthesizeCompletedToolItem,
   buildFinalChunk,
   computeFinishReason,
@@ -1563,6 +1565,7 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
         code: "stream_early_eof",
         message: "Upstream stream ended without a terminal marker",
       };
+      state.cutInsideToolCall = hasHalfToolCall(state);
     }
     // Iterate every still-open call with a buffered argument payload — argument
     // deltas are buffered for every tool, so an incomplete stream must flush every
@@ -2063,6 +2066,7 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
           state.usage.prompt_tokens_details.cache_creation_tokens = cacheCreationTokens;
           state.usage.prompt_tokens_details.cache_creation_in_prompt =
             anthropicKeys || sourceWriteInPrompt !== false;
+          applyCacheWriteAlias(state.usage.prompt_tokens_details);
         }
       }
 

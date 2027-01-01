@@ -108,7 +108,11 @@ export const CREDENTIAL_PATTERNS: CredentialPattern[] = [
   },
   {
     name: "jwt",
-    regex: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
+    // Only the first "eyJ" of a run of token characters is tried: a later one needs the same text
+    // after the run, so it cannot match when the first one does not. A token that follows a hyphen
+    // is still masked.
+    regex:
+      /\beyJ(?<!\beyJ[A-Za-z0-9_-]*?eyJ)[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
     replacement: "[REDACTED:jwt]",
   },
   {

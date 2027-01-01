@@ -424,7 +424,7 @@ class GeminiLiveSession {
     let ws: WebSocket;
     try {
       ws = new WebSocket(url, { headers });
-    } catch (err) {
+    } catch (err: unknown) {
       this.fail(
         new GeminiLiveError(
           `Failed to initialize WebSocket: ${err instanceof Error ? err.message : String(err)}`,
@@ -522,7 +522,7 @@ class GeminiLiveSession {
         }
       }
       this.endAudioStream();
-    } catch (err) {
+    } catch (err: unknown) {
       this.fail(err instanceof Error ? err : new Error(String(err)));
     }
   }

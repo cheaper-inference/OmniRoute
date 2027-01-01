@@ -3,6 +3,7 @@ import { ADAPTIVE_EFFORT, isAdaptiveEffort } from "../../services/adaptiveEffort
 import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
 import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
+import { liftCompactionSummaries } from "../helpers/claudeCompaction.ts";
 import {
   isClaudeServerWebSearchTool,
   isSoleClaudeServerWebSearchTool,
@@ -287,8 +288,7 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
 
   // Convert messages
   if (body.messages && Array.isArray(body.messages)) {
-    for (let i = 0; i < body.messages.length; i++) {
-      const msg = body.messages[i];
+    for (const msg of liftCompactionSummaries(body.messages)) {
       const converted = convertClaudeMessage(
         msg,
         preserveCacheControl,

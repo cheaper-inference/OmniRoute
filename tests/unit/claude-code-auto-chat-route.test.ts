@@ -257,10 +257,25 @@ test("the default the operator picked for auto applies to Claude Code too", asyn
   await h.seedConnection("claude");
   await updateSettings({ autoRoutingDefaultVariant: "cheap" });
   const others = await ask(OTHER_CLIENT);
-  const claudeCode = await ask(CLAUDE_CODE, { text: "write a test" });
+  // Another conversation with the same kind of task, which also counts in the score.
+  const claudeCode = await ask(CLAUDE_CODE, { text: "fix the failing build" });
   assert.equal(claudeCode.response.status, 200, claudeCode.text);
   assert.doesNotMatch(String(claudeCode.calls[0].model), /sonnet/i);
   assert.equal(claudeCode.calls[0].model, others.calls[0].model);
+});
+
+test("a price-first default keeps its model from one conversation to the next", async () => {
+  await updateSettings({ autoRoutingDefaultVariant: "cheap" });
+  const models = new Set<unknown>();
+  for (const broken of ["test", "build", "login page"]) {
+    const asked = ask(OTHER_CLIENT, { text: `fix the failing ${broken}` });
+    for (const { model } of await assertServedBy("openai", asked)) {
+      models.add(model);
+      // Now it is slower than what the score assumes of the models that were never used.
+      recordComboRequest("auto", `openai/${model}`, { success: true, latencyMs: 60_000 });
+    }
+  }
+  assert.equal(models.size, 1, [...models].join(", "));
 });
 
 test("picking the default the panel already shows changes nothing", async () => {

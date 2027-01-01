@@ -81,7 +81,11 @@ import {
   expandProviderWildcardsInCombo,
   expandProviderWildcardsInCollection,
 } from "./providerWildcard.ts";
-import { preScreenTargets, type PreScreenResult } from "./quotaStrategies.ts";
+import {
+  preScreenTargets,
+  type HeldTargetLookup,
+  type PreScreenResult,
+} from "./quotaStrategies.ts";
 import { reserveInflight } from "./quotaShareInflight.ts";
 import { preferSessionAccountTarget } from "./sessionAccountContinuity.ts";
 import { resolveAutoStrategyOrder, type ResolveAutoStrategyDeps } from "./resolveAutoStrategy.ts";
@@ -94,6 +98,7 @@ import {
 import {
   applySessionStickiness,
   clearStickyBindingsForCombo,
+  findHeldTarget,
   normalizeStickinessMessages,
   resolveDisableSessionStickiness,
   type ApplyStickinessResult,
@@ -113,7 +118,9 @@ import type {
   ResolvedComboTarget,
 } from "./types.ts";
 import type { ComboFamilyBudget } from "./familyRecoveryBudget.ts";
+import { chargeComboCallBudget } from "./comboCallBudget.ts";
 import type { NativeTurnPin } from "./nativeCodexTurnPin.ts";
+import { deferToolRejectingTargets } from "./toolRejectionTracker.ts";
 
 export interface ResolveComboTargetPipelineDeps {
   candidateToken?: number;
@@ -236,7 +243,13 @@ async function describeWeightedExclusion(
   }
   if (isModelAvailable) {
     const availability = await isModelAvailable(target.modelStr, target);
-    if (typeof availability === "object" && availability?.reason === "connection_cooldown") {
+    if (
+      typeof availability === "object" &&
+      (availability?.reason === "connection_cooldown" ||
+        (availability?.reason === "quota_exhausted" &&
+          typeof availability.retryAfterMs === "number" &&
+          availability.retryAfterMs > 0))
+    ) {
       return exclude("connection_cooldown", availability.retryAfterMs);
     }
     if (availability !== true) return exclude("unavailable");
@@ -488,6 +501,17 @@ function logPipelineFallthrough(pipelineErr: unknown, log: ComboLogger): void {
   }
 }
 
+/** Lookup of the target already serving this conversation; absent when stickiness is off. */
+function buildHeldTargetLookup(deps: ResolveComboTargetPipelineDeps): HeldTargetLookup | undefined {
+  const { body, combo, config, settings, relayOptions } = deps;
+  if (resolveDisableSessionStickiness(config, settings)) return undefined;
+  return (targets) =>
+    findHeldTarget(targets, normalizeStickinessMessages(body), combo.name, {
+      sessionKey: relayOptions?.occupancySessionKey,
+      callerScope: relayOptions?.apiKeyId,
+    });
+}
+
 /**
  * Strategy ordering: the `auto` router for auto combos, the jev judge for jev
  * combos, the per-strategy chain for everything else. `autoUsedExplicitRouter`
@@ -559,6 +583,7 @@ async function orderByStrategy(
       apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
       sessionKey: resolveOccupancySessionKey(deps.relayOptions),
       exclusions,
+      findHeldTarget: buildHeldTargetLookup(deps),
     }
   );
   return { orderedTargets, autoUsedExplicitRouter: false, quotaShareRelease };
@@ -1146,12 +1171,27 @@ export async function resolveComboTargetPipeline(
     });
   }
 
+  // Opt-in (OMNIROUTE_TOOL_REJECTION_DEFER): targets that keep rejecting tool requests go last.
+  // Before the reservation transfer, so the in-flight slot follows the target dispatched first.
+  orderedTargets = deferToolRejectingTargets(orderedTargets, body as Record<string, unknown>);
+
   quotaShareRelease = transferInflightReservation(
     traits.inflightReservation,
     quotaShareRelease,
     drawnId,
     orderedTargets[0]?.connectionId ?? ""
   );
+
+  // Opt-in per-combo call budget (config.budgetCalls + budgetWindowMs): over the budget
+  // the combo is withheld and this request runs on its first target only. The #6238
+  // compat-rejected recovery tier is withheld too, so it cannot dispatch a target the
+  // budget excluded.
+  let compatRejectedTargets = continuity.compatRejectedTargets;
+  if (chargeComboCallBudget(combo.name, config as Record<string, unknown>)) {
+    log.info("COMBO", `Combo "${combo.name}" is over its call budget; using the first target only`);
+    orderedTargets = orderedTargets.slice(0, 1);
+    compatRejectedTargets = [];
+  }
 
   // Parallel pre-screen: check provider profiles and model availability for all targets
   // Only runs for priority strategy where sequential checking causes latency
@@ -1168,7 +1208,7 @@ export async function resolveComboTargetPipeline(
     sticky: continuity.sticky,
     preScreenMap,
     quotaShareRelease,
-    compatRejectedTargets: continuity.compatRejectedTargets,
+    compatRejectedTargets,
     familyRecoveryBudget: ordering.familyRecoveryBudget,
     candidateToken: ordering.candidateToken,
     emptyPoolQuotaExhausted: quotaOnlyExclusionVerdict(expansionExclusions),

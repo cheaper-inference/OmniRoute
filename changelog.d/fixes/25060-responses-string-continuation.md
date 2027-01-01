@@ -1,0 +1,1 @@
+- **fix(sse):** Preserve the latest user message when a Responses request resumes stored history with a string `input` ([#25060](https://github.com/cheaper-inference/OmniRoute/pull/25060)) — thanks @gorquan

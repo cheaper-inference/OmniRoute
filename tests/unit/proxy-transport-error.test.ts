@@ -69,3 +69,26 @@ test("statusCode is kept only when it is a finite number", () => {
   assert.equal("statusCode" in sanitizeTransportError({ statusCode: Infinity }, "m", "F"), false);
   assert.equal("statusCode" in sanitizeTransportError({ statusCode: "502" }, "m", "F"), false);
 });
+
+test("a fresh transport error exposes only validated metadata from a frozen source", () => {
+  const source = Object.freeze({
+    code: "invalid code",
+    cause: { code: "ETIMEDOUT", message: "private details" },
+    errorCode: "gateway_timeout",
+    statusCode: 504,
+    details: "internal",
+  });
+  const result = sanitizeTransportError(source, "upstream timeout", "FALLBACK");
+  assert.ok(result instanceof Error);
+  assert.equal(result.message, "upstream timeout");
+  assert.equal(result.cause, undefined);
+  assert.deepEqual(
+    { ...result },
+    {
+      code: "FALLBACK",
+      causeCode: "ETIMEDOUT",
+      errorCode: "gateway_timeout",
+      statusCode: 504,
+    }
+  );
+});

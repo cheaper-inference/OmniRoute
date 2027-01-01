@@ -1,8 +1,11 @@
-import { persistCodexChildCooldown } from "@omniroute/open-sse/services/codexAccount/index.ts";
 import { persistAntigravityPreflightFamilyLock } from "@omniroute/open-sse/services/antigravityFamilyCooldown.ts";
 import { isAntigravityQuotaProvider } from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
 import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
-import { updateProviderConnection } from "@/lib/db/providers";
+import {
+  persistCodexChildCooldown,
+  saveNowOrAfterVacuum,
+  updateProviderConnection,
+} from "./accountStateWrites";
 
 function parseFutureDateMs(value: string | null): number | null {
   if (!value) return null;
@@ -45,12 +48,14 @@ export async function markQuotaPreflightAccountUnavailable(
   }
 
   if (isAntigravityQuotaProvider(provider) && requestedModel?.trim()) {
-    await persistAntigravityPreflightFamilyLock({
-      provider,
-      connectionId,
-      model: requestedModel,
-      unavailableUntil,
-    });
+    await saveNowOrAfterVacuum(() =>
+      persistAntigravityPreflightFamilyLock({
+        provider,
+        connectionId,
+        model: requestedModel,
+        unavailableUntil,
+      })
+    );
     return unavailableUntil;
   }
 
