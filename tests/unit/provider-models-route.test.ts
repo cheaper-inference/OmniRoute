@@ -768,8 +768,8 @@ test("provider models route merges Upstage chat and embedding catalogs", async (
   assert.equal(response.status, 200);
   assert.equal(body.provider, "upstage");
   assert.equal(body.source, "local_catalog");
-  assert.ok(modelIds.includes("solar-pro3"));
-  assert.ok(modelIds.includes("solar-mini"));
+  assert.ok(modelIds.includes("solar-pro-4"));
+  assert.ok(modelIds.includes("solar-mini-4-5"));
   assert.ok(modelIds.includes("embedding-query"));
   assert.ok(modelIds.includes("embedding-passage"));
   assert.equal(modelIds.includes("document-parse"), false);
