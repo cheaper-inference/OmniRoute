@@ -288,6 +288,7 @@ import { authorizeRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTran
 import { enforceApiKeyPolicy } from "../../shared/utils/apiKeyPolicy";
 import { bindKeyQuotaReservation } from "../../domain/keyQuota";
 import { rejectIfMeteredBudgetExceeded } from "@/lib/usage/meteredBudgetPolicy";
+import * as priceGate from "./chat/unpricedModelGate";
 import { hasProviderQuotaBypassScope } from "../../shared/constants/apiKeyPolicyScopes";
 import { cloneBoundedForLog } from "@omniroute/open-sse/utils/requestLogger.ts";
 import { handleInternalUsageCommand } from "@/lib/usage/internalUsageCommand";
@@ -1370,6 +1371,8 @@ async function handleAdmittedChat(
       if (agentGuardRefusal({ request, provider, modelStr: modelString, apiKeyInfo, recordState }))
         return "agent_guard_refused" as const;
       const resolvedModel = modelInfo.model || modelString;
+      const priced = { request, apiKeyInfo, provider, model: resolvedModel, modelStr: modelString };
+      if (await priceGate.unpricedModelRefusal(priced)) return "model_price_missing" as const;
       const githubGate = await ghComboGate(comboPreselectedCredentials, provider, resolvedModel);
       if (githubGate !== null) return githubGate;
       const restrictions = await resolveScopedConnectionRestrictions(
@@ -1629,6 +1632,7 @@ async function handleAdmittedChat(
 
     // A combo whose every guarded target the agent guard refused answers the policy error.
     response = settleAgentGuardCombo(request, response, sourceFormat, combo);
+    response = priceGate.settleUnpricedCombo(request, response, sourceFormat);
 
     // Record telemetry
     recordTelemetry(telemetry);
@@ -2127,6 +2131,9 @@ async function handleSingleModelChat(
   if (probeRefusal) return probeRefusal;
   const budgetRejection = rejectIfMeteredBudgetExceeded(apiKeyInfo?.id, provider, modelStr);
   if (budgetRejection) return budgetRejection;
+  const priced = { request, apiKeyInfo, provider, model, modelStr, body, isCombo, runtimeOptions };
+  const priceRejection = await priceGate.refuseUnpricedModel(priced, sourceFormat);
+  if (priceRejection) return priceRejection;
   const bypassProviderQuotaPolicy = hasProviderQuotaBypassScope(apiKeyInfo?.scopes);
   const forcedConnectionId =
     typeof runtimeOptions.forcedConnectionId === "string"

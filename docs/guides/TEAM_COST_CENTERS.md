@@ -46,7 +46,7 @@ Phase 1 enforcement mode is explicitly `soft_committed_usage`. Before a request,
 
 Teams use the existing installation-wide `UNPRICED_USAGE_BUDGET_POLICY` resolver, shared with per-key limits:
 
-- `fail_closed` (unchanged default): unknown successful-use costs block new requests.
+- `fail_closed` (unchanged default): a chat request to a model with no price is refused before it is sent (`model_price_missing`), and the rest of the Team keeps working. Unknown successful-use costs recorded another way block new requests.
 - `count_as_zero` (explicit opt-in): continue inference when only prices are missing. Unknown requests contribute no known amount but keep `hasUnpricedUsage=true` and `unpricedModels` visible; they are **not known-free usage**. `unpricedUsagePolicy` exposes the effective policy, and the dashboard warns that the total is incomplete.
 
 Management overrides precede environment values. The legacy `USAGE_LIMIT_IGNORE_UNPRICED=true` alias applies only without an explicit policy. Invalid explicit policies fail closed. This is not a new per-Team setting; enabling it also affects per-key limits.

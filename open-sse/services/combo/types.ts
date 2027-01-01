@@ -97,12 +97,14 @@ export type HandleSingleModel = (
  * `false` is the generic availability bucket (credentials, key policy, hidden).
  * `"model_not_in_catalog"` is the live-catalog miss, recorded separately.
  * `"agent_guard_refused"` is a request-scoped agent guard refusal, not a provider failure.
+ * `"model_price_missing"` is a target the key's dollar limit cannot count, not a provider failure.
  * `cachedQuotaExhausted` marks a cooldown that comes only from a cached quota snapshot.
  */
 export type ModelAvailabilityResult =
   | boolean
   | "model_not_in_catalog"
   | "agent_guard_refused"
+  | "model_price_missing"
   | {
       available: false;
       reason: "connection_cooldown";

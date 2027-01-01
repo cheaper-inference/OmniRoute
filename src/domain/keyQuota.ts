@@ -222,6 +222,14 @@ function isMonthClosedByUnpricedUsage(
   return !isFeatureFlagEnabled("USAGE_LIMIT_IGNORE_UNPRICED");
 }
 
+/** Whether usage without a price would close this key's monthly USD quota. */
+export function monthlyQuotaClosesOnUnpricedUsage(apiKeyId: string): boolean {
+  return (
+    getKeyQuotaLimits(apiKeyId).monthlyAmountUsd !== null &&
+    !isFeatureFlagEnabled("USAGE_LIMIT_IGNORE_UNPRICED")
+  );
+}
+
 /**
  * Record that a completed call used a metered model whose cost could not be
  * priced. A key with a monthly cap then fails closed until the month ends or the

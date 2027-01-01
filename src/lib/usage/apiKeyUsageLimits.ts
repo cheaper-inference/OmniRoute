@@ -690,6 +690,25 @@ function fiveHourStatusFields(
   };
 }
 
+/** Whether usage without a price would close this key's own USD usage limit. */
+export function usageLimitClosesOnUnpricedUsage(
+  metadata: Pick<
+    ApiKeyUsageLimitMetadata,
+    "usageLimitEnabled" | "dailyUsageLimitUsd" | "weeklyUsageLimitUsd" | "fiveHourUsageLimitUsd"
+  >
+): boolean {
+  if (metadata.usageLimitEnabled !== true) return false;
+  const limits = [
+    metadata.dailyUsageLimitUsd,
+    metadata.weeklyUsageLimitUsd,
+    metadata.fiveHourUsageLimitUsd,
+  ];
+  return (
+    limits.some((limit) => normalizeLimitUsd(limit) !== null) &&
+    getUnpricedUsageBudgetPolicy() === "fail_closed"
+  );
+}
+
 export async function getApiKeyUsageLimitStatus(
   metadata: ApiKeyUsageLimitMetadata,
   deps: ApiKeyUsageLimitDeps = {}

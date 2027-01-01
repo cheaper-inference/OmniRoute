@@ -64,6 +64,19 @@ export function isNoAuthProviderKey(...keys: Array<string | null | undefined>): 
   );
 }
 
+/**
+ * A provider that takes no sign-in and documents free use: no account exists that could be billed.
+ * A local CLI that signs in by itself is listed without sign-in too, but its account has a plan, so
+ * `hasFree` is required as well.
+ */
+export function isFreeNoSignInProvider(providerId: string | null | undefined): boolean {
+  if (!providerId) return false;
+  const entry = (
+    NOAUTH_PROVIDERS as Record<string, { noAuth?: boolean; hasFree?: boolean } | undefined>
+  )[providerId];
+  return entry?.noAuth === true && entry.hasFree === true;
+}
+
 export function isNoAuthProviderBlocked(
   blockedProviders: unknown,
   ...keys: Array<string | null | undefined>
