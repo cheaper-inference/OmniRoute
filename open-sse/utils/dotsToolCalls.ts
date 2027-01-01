@@ -62,6 +62,8 @@ export interface ParseDotsResult {
 export interface DotsParseOptions {
   tools?: unknown[];
   final?: boolean;
+  /** Whether the request permits a call to this tool. A refused block stays in the content. */
+  may?: (name: string) => boolean;
 }
 
 type JsonRecord = Record<string, unknown>;
@@ -213,6 +215,7 @@ function generateCallId(): string {
 
 interface ToolIndex {
   declared: unknown[];
+  may: (name: string) => boolean;
   schemas: Map<string, unknown>;
   defs: Map<string, Record<string, unknown>>;
 }
@@ -233,8 +236,13 @@ function declaredNameOfTool(tool: unknown): string {
   return typeof name === "string" ? name.trim() : "";
 }
 
-function buildToolIndex(tools: unknown[]): ToolIndex {
-  const index: ToolIndex = { declared: tools, schemas: new Map(), defs: new Map() };
+function buildToolIndex(tools: unknown[], may: DotsParseOptions["may"]): ToolIndex {
+  const index: ToolIndex = {
+    declared: tools,
+    may: may ?? (() => true),
+    schemas: new Map(),
+    defs: new Map(),
+  };
   for (const tool of tools) {
     const name = declaredNameOfTool(tool);
     const schema = schemaOfTool(tool);
@@ -247,10 +255,10 @@ function buildToolIndex(tools: unknown[]): ToolIndex {
   return index;
 }
 
-/** The declared spelling of `name`; null when tools are declared but none matches; `name` as-is when no tools are declared. */
+/** The declared spelling of `name` (as-is when `tools` is empty); null when none matches or `may` refuses it. */
 function resolveToolName(index: ToolIndex, name: string): string | null {
-  if (index.declared.length === 0) return name;
-  return findDeclaredToolName(index.declared, name);
+  const resolved = index.declared.length === 0 ? name : findDeclaredToolName(index.declared, name);
+  return resolved !== null && index.may(resolved) ? resolved : null;
 }
 
 function makeToolCall(name: string, args: string): DotsToolCall {
@@ -335,7 +343,7 @@ export function parseDotsToolCalls(text: string, options: DotsParseOptions = {})
     return { content: text || "", toolCalls: [], holdback: "" };
   }
 
-  const index = buildToolIndex(Array.isArray(options.tools) ? options.tools : []);
+  const index = buildToolIndex(Array.isArray(options.tools) ? options.tools : [], options.may);
   const toolCalls: DotsToolCall[] = [];
   let remaining = text;
   let cleaned = "";

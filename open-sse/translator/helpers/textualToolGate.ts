@@ -137,6 +137,11 @@ export function textualToolGateForState(state): TextualToolGate | null {
   );
 }
 
+/** The gate's name check for the DSML and Dots readers. Undefined = no gate. */
+export function permittedToolNames(state): TextualToolGate["may"] | undefined {
+  return textualToolGateForState(state)?.may;
+}
+
 /** `extractXmlInvokeBlocks` behind the gate. A call that is not permitted stays text. */
 export function extractPermittedToolCalls(
   text: string,

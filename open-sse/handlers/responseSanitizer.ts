@@ -419,11 +419,15 @@ function applyTextualToolCallSanitization(
 }
 
 /** Dots Studio `<dots_function_call>` markup in content (OpenAI leg) becomes structured tool_calls. */
-function applyDotsToolCallSanitization(sanitized: JsonRecord, msgRecord: JsonRecord): void {
+function applyDotsToolCallSanitization(
+  sanitized: JsonRecord,
+  msgRecord: JsonRecord,
+  gate?: TextualToolGate | null
+): void {
   if (typeof sanitized.content !== "string" || !hasDotsToolCalls(sanitized.content)) return;
   // Non-streaming body only: a whole message, so nothing is held back for a later chunk.
   // sanitizeOpenAIResponse normalizes the choice's finish_reason after parsing the calls.
-  const dotsResult = parseDotsToolCalls(sanitized.content, { final: true });
+  const dotsResult = parseDotsToolCalls(sanitized.content, { final: true, may: gate?.may });
   const visible = dotsResult.content.trim() ? dotsResult.content : null;
   if (dotsResult.toolCalls.length > 0 && !msgRecord.tool_calls && !sanitized.tool_calls) {
     sanitized.content = visible;
@@ -452,7 +456,7 @@ function sanitizeMessage(msg: unknown, options: ParseOptions = {}): unknown {
 
   Object.assign(sanitized, sanitizeMessageContent(msgRecord, options));
 
-  applyDotsToolCallSanitization(sanitized, msgRecord);
+  applyDotsToolCallSanitization(sanitized, msgRecord, options.textualToolGate);
   copyOpenAICompatibleReasoningFields(msgRecord, sanitized);
   scrubDotsFromReasoning(sanitized);
   copyUrlCitationAnnotations(msgRecord, sanitized);

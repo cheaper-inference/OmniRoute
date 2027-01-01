@@ -1,4 +1,4 @@
-import { extractPermittedToolCalls } from "../helpers/textualToolGate.ts";
+import { extractPermittedToolCalls, permittedToolNames } from "../helpers/textualToolGate.ts";
 import { register } from "../registry.ts";
 import { mergeCacheCreationFields, readCacheWriteUsage } from "../../utils/cacheWriteUsage.ts";
 import { isTopLevelCacheWriteOnly } from "../../utils/pickCacheCreationTokens.ts";
@@ -482,6 +482,7 @@ function extractDotsToolCalls(
   if (!needsDotsParsing(input)) return { content: input, toolCalls: [] };
   const result = parseDotsToolCalls(input, {
     tools: Array.isArray(state.clientTools) ? state.clientTools : [],
+    may: permittedToolNames(state),
   });
   if (result.holdback) state._dotsHoldback = result.holdback;
   return {
@@ -684,10 +685,10 @@ export function openaiToClaudeResponse(chunk, state) {
       // DSML tool calls (DeepSeek-V4-Flash's full-width-pipe format) can appear
       // in content instead of the standard JSON tool_calls. Run the DSML
       // parser/scrubber BEFORE extractXmlInvokeBlocks: complete <｜DSML｜:Tool>
-      // blocks become tool calls, stray closing markers are stripped, and the
-      // scrubbed remainder is handed to the XML-invoke path below. A partial
-      // opener at the chunk tail is held back in state for the next chunk so
-      // the marker cannot leak as visible text mid-stream.
+      // blocks become tool calls when the request permits that tool, stray closing
+      // markers are stripped, and the scrubbed remainder is handed to the XML-invoke
+      // path below. A partial opener at the chunk tail is held back in state for the
+      // next chunk so the marker cannot leak as visible text mid-stream.
       let dsmlContent = scrubbedContent;
       const dsmlPending = state._dsmlHoldback;
       if (dsmlPending) {
@@ -696,7 +697,7 @@ export function openaiToClaudeResponse(chunk, state) {
       }
       let dsmlToolCalls: { id: string; name: string; args: Record<string, string> }[] = [];
       if (hasDsmlToolCalls(dsmlContent)) {
-        const dsmlResult = parseDsmlToolCalls(dsmlContent);
+        const dsmlResult = parseDsmlToolCalls(dsmlContent, permittedToolNames(state));
         dsmlContent = dsmlResult.content;
         if (dsmlResult.holdback) {
           state._dsmlHoldback = dsmlResult.holdback;

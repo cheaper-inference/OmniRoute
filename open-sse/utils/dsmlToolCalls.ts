@@ -97,9 +97,13 @@ export interface ParseDsmlResult {
 /**
  * Parse a complete (non-streaming) DSML content string into OpenAI tool calls
  * + scrubbed content. Complete `<｜DSML｜:Tool>` blocks become tool calls;
- * stray closing markers are removed; everything else passes through.
+ * stray closing markers are removed; everything else passes through. A block whose
+ * tool `may` refuses stays in the content as it was written.
  */
-export function parseDsmlToolCalls(text: string): ParseDsmlResult {
+export function parseDsmlToolCalls(
+  text: string,
+  may: (name: string) => boolean = () => true
+): ParseDsmlResult {
   if (!text || typeof text !== "string") {
     return { content: text || "", toolCalls: [], holdback: "" };
   }
@@ -139,12 +143,16 @@ export function parseDsmlToolCalls(text: string): ParseDsmlResult {
     }
 
     const inner = afterOpen.slice(0, closeMatch.index);
-    const args = parseDsmlArgs(inner);
-    toolCalls.push({
-      id: `call_dsml_${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}`,
-      type: "function",
-      function: { name: toolName, arguments: JSON.stringify(args) },
-    });
+    if (may(toolName)) {
+      const args = parseDsmlArgs(inner);
+      toolCalls.push({
+        id: `call_dsml_${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}`,
+        type: "function",
+        function: { name: toolName, arguments: JSON.stringify(args) },
+      });
+    } else {
+      cleaned += openMatch[0] + inner + closeMatch[0];
+    }
 
     remaining = afterOpen.slice(closeMatch.index + closeMatch[0].length);
   }
