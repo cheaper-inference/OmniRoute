@@ -4,6 +4,7 @@ import { buildGeminiUsageMetadata } from "./geminiUsageMetadata.ts";
 import {
   OPENAI_TO_GEMINI_FINISH_REASON,
   parseToolArguments,
+  refusalText,
   resolveToolCallIndex,
 } from "./openai-to-gemini-sse.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
@@ -43,10 +44,9 @@ function collectDeltaParts(
     parts.push({ thought: true, text: reasoningText });
   }
 
-  // Text content
-  if (delta.content) {
-    parts.push({ text: delta.content });
-  }
+  // Text content, then a refusal (no content by design; literal output the client must see)
+  if (delta.content) parts.push({ text: delta.content });
+  if (refusalText(delta)) parts.push({ text: refusalText(delta) });
 
   // Accumulate tool calls silently (no emit until finish)
   if (delta.tool_calls) {

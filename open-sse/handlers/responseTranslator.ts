@@ -4,6 +4,7 @@ import {
   hasToolCallShim,
 } from "../translator/helpers/toolCallShim.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { refusalParts } from "../translator/response/openai-to-gemini-sse.ts";
 import { MalformedToolCallArgumentsError } from "./chatCore/malformedToolCallArguments.ts";
 import { applyCacheWriteAlias, cacheCreationFields } from "../utils/cacheWriteUsage.ts";
 import { readCacheReadCounter } from "../utils/usageEvidence.ts";
@@ -1089,6 +1090,7 @@ function convertOpenAINonStreamingToGeminiFamily(openaiResponse: JsonRecord): Js
   if (typeof messageObj.content === "string" && messageObj.content.length > 0) {
     parts.push({ text: messageObj.content });
   }
+  parts.push(...refusalParts(messageObj));
   const toolCalls = Array.isArray(messageObj.tool_calls) ? messageObj.tool_calls : [];
   let malformedCall = false;
   for (const toolCall of toolCalls) {

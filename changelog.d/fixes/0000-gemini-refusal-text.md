@@ -1,0 +1,1 @@
+- **fix(translator):** a refusal from an OpenAI-format provider now reaches a Gemini (`/v1beta`) or Antigravity client as text. Before, the reply was empty.
