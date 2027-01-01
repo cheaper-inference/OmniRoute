@@ -796,7 +796,13 @@ export function geminiToOpenAIResponse(chunk, state) {
         choices: [
           {
             index: 0,
-            delta: { citations },
+            delta: {
+              citations,
+              annotations: citations.map(({ title, url }) => ({
+                type: "url_citation",
+                url_citation: { title, url },
+              })),
+            },
             finish_reason: null,
           },
         ],

@@ -1,0 +1,1 @@
+- **fix(translator):** a web-grounded Gemini answer now reaches a Chat client with its sources as `url_citation` annotations. Before, only the non-standard `citations` field carried them, and Chat clients ignored it.
