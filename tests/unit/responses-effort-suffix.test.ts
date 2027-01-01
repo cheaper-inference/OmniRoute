@@ -106,6 +106,17 @@ test("the level in the model id wins over the default saved for that model, as o
   assert.deepEqual(named.reasoning, { effort: "low" });
 });
 
+test("the level in the model id wins over a default payload rule, not over an override", async (t) => {
+  t.after(resetPayloadRulesConfigForTests);
+  const rule = { models: [{ name: "gpt-6-astra" }], params: { "reasoning.effort": "high" } };
+  const level = async (id: string) => (await prepare(id)).reasoning;
+  setPayloadRulesConfig({ default: [rule] });
+  assert.deepEqual(await level("openai/gpt-6-astra-low"), { effort: "low" });
+  assert.deepEqual(await level("openai/gpt-6-astra"), { effort: "high" });
+  setPayloadRulesConfig({ override: [rule] });
+  assert.deepEqual(await level("openai/gpt-6-astra-low"), { effort: "high" });
+});
+
 test("a model id without a level adds none, and neither does a catalog default", async () => {
   assert.equal((await prepare("openai/gpt-6-astra")).reasoning, undefined);
 });
