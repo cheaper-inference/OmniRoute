@@ -133,6 +133,22 @@ for (const [name, preset, baseUrl, submitted, finished, expected] of [
     ["https://video.example/v1/videos", "https://video.example/v1/videos/job-1"],
   ],
   [
+    "on a host named like the version",
+    "sora-job",
+    "https://v1",
+    { id: "job-1" },
+    SORA_DONE,
+    ["https://v1/v1/videos", "https://v1/v1/videos/job-1"],
+  ],
+  [
+    "on a host named like the version, with a port",
+    "sora-job",
+    "http://v1:8080",
+    { id: "job-1" },
+    SORA_DONE,
+    ["http://v1:8080/v1/videos", "http://v1:8080/v1/videos/job-1"],
+  ],
+  [
     "with the version, when the status path sits at the root",
     "agnes-video-job",
     "https://video.example/v1",

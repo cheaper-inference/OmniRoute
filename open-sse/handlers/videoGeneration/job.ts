@@ -902,7 +902,8 @@ function resolveJobBaseUrl(preset: VideoJobPreset, credentials: unknown): string
   if (!configured) return preset.baseUrlFallback.replace(/\/+$/, "");
   // Connections usually store the base URL with its version, which these paths already carry.
   const version = JOB_PATH_VERSION.exec(preset.submit.path)?.[0];
-  return version && configured.endsWith(version)
+  // In "https://v1" the match is the host, not a path.
+  return version && configured.endsWith(version) && !configured.endsWith(`/${version}`)
     ? configured.slice(0, -version.length)
     : configured;
 }
