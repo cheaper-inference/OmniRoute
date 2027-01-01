@@ -13,7 +13,9 @@ const COMPRESSED_MARKER_RE = /^\[COMPRESSED:/;
 
 export function isCodeLikeLine(rawLine: string): boolean {
   const line = rawLine.trimStart();
-  return (
+  if (line.length === 0) return false;
+  // JavaScript/TypeScript keywords
+  if (
     line.startsWith("import ") ||
     line.startsWith("export ") ||
     line.startsWith("function ") ||
@@ -28,8 +30,37 @@ export function isCodeLikeLine(rawLine: string): boolean {
     line.startsWith("for (") ||
     line.startsWith("while(") ||
     line.startsWith("while (")
-  );
+  ) {
+    return true;
+  }
+  // Python keywords / idioms (unfenced Python code must be recognized too)
+  if (
+    line.startsWith("def ") ||
+    line.startsWith("async def ") ||
+    line.startsWith("if ") ||
+    line.startsWith("for ") ||
+    line.startsWith("while ") ||
+    line.startsWith("from ") ||
+    line.startsWith("yield ") ||
+    line.startsWith("assert ") ||
+    line.startsWith("raise ") ||
+    line.startsWith("with ") ||
+    line.startsWith("try:") ||
+    line.startsWith("except") ||
+    line.startsWith("finally:") ||
+    line.startsWith("elif ") ||
+    line.startsWith("else:") ||
+    line.startsWith("@") ||
+    line.startsWith("self.") ||
+    PYTHON_ASSIGNMENT_RE.test(line)
+  ) {
+    return true;
+  }
+  return false;
 }
+
+// Matches Python-style assignments like `name = value`, `con = ...`, `rows = ...`.
+const PYTHON_ASSIGNMENT_RE = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*\s*= /;
 
 function parseGrepLinePath(line: string): string | null {
   const firstColon = line.indexOf(":");
