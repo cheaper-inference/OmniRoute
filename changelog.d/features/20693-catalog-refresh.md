@@ -1,0 +1,1 @@
+- **feat(providers):** Add MiMo V2.6 Pro, Flash and Pro Ultraspeed to the Xiaomi MiMo API-key catalog and GPT Image 2.5 Flare and Sunburst to the OpenAI image catalog. ([#20693](https://github.com/cheaper-inference/OmniRoute/pull/20693))
