@@ -1,0 +1,1 @@
+- A file sent by URL (`file.file_url` on Chat, `input_file.file_url` on Responses) now reaches Gemini as a `fileData` part. Before, the file was dropped without a message.

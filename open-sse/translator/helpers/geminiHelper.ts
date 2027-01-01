@@ -359,6 +359,8 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
           imageObj?.url ||
           fileUrl?.url ||
           fileObj?.url ||
+          // Chat Completions file part: { type: "file", file: { file_url } }.
+          fileObj?.file_url ||
           docObj?.url;
         // Gemini 3 supports per-media-part resolution up to ULTRA_HIGH. OpenAI
         // Chat Completions has no standard equivalent, so OmniRoute accepts the
@@ -392,8 +394,13 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
           // `fileData.mimeType` is an IANA media type, so infer a concrete one from
           // the URL path (no HEAD request: this helper is synchronous). A literal
           // `image/*` is rejected upstream with "Unsupported mime type" (#22148).
+          // `file.file_url` is a document: with no known extension it is a PDF, not an image.
+          const fallback = fileData === fileObj.file_url ? "application/pdf" : undefined;
           parts.push({
-            fileData: { fileUri: fileData, mimeType: inferMediaMimeTypeFromUrl(fileData) },
+            fileData: {
+              fileUri: fileData,
+              mimeType: inferMediaMimeTypeFromUrl(fileData, fallback),
+            },
             ...(mediaResolution ? { mediaResolution } : {}),
           });
         }
