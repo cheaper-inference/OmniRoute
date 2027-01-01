@@ -11,12 +11,12 @@ const COMBO_TARGET = "combo";
  * Never throws: without the overrides every model keeps the plain shell tools.
  */
 export async function loadCodeModeModels(): Promise<(id: string, isCombo: boolean) => boolean> {
-  const targets = new Set(
+  const saved = new Map(
     listModelCapabilityOverrides()
-      .filter((override) => override.key === "code_mode" && override.value === true)
-      .map((override) => override.target)
+      .filter((override) => override.key === "code_mode")
+      .map((override) => [override.target, override.value === true])
   );
-  if (targets.size === 0) return () => false;
+  if (![...saved.values()].includes(true)) return () => false;
 
   const prefixToNode = await getProviderPrefixIndex().then(
     (index) => index.prefixToNode,
@@ -26,10 +26,16 @@ export async function loadCodeModeModels(): Promise<(id: string, isCombo: boolea
     const slash = id.indexOf("/");
     if (isCombo || slash < 0) {
       // `auto/cheap` is a combo row too, and already has the form of a target.
-      return targets.has(`${COMBO_TARGET}/${id}`) || (id.startsWith("auto/") && targets.has(id));
+      return (
+        saved.get(`${COMBO_TARGET}/${id}`) === true ||
+        (id.startsWith("auto/") && saved.get(id) === true)
+      );
     }
     const prefix = id.slice(0, slash);
-    const provider = prefixToNode.get(prefix) || resolveProviderAlias(prefix) || prefix;
-    return targets.has(`${provider}${id.slice(slash)}`);
+    const model = id.slice(slash);
+    // A node that kept a built-in's name can have a value saved under the built-in before.
+    const nodeId = prefixToNode.get(prefix);
+    const own = nodeId ? saved.get(`${nodeId}${model}`) : undefined;
+    return own ?? saved.get(`${resolveProviderAlias(prefix) || prefix}${model}`) ?? false;
   };
 }

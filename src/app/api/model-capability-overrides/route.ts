@@ -14,7 +14,11 @@ import {
   removeModelContextOverride,
   setModelContextOverride,
 } from "@/lib/db/modelContextOverrides";
-import { getProviderPrefixIndex, type ProviderPrefixEntry } from "@/lib/providerNodePrefixes";
+import {
+  getProviderPrefixIndex,
+  isProviderNodePrefixReserved,
+  type ProviderPrefixEntry,
+} from "@/lib/providerNodePrefixes";
 
 const overrideKeySchema = z.enum([
   "context_length",
@@ -145,7 +149,9 @@ const upsertOverrideSchema = z.discriminatedUnion("key", [
  *   - A bare built-in alias/id that is NOT a configured node prefix (e.g.
  *     `openai` typed directly) resolves via `resolveProviderAlias` (unchanged).
  *
- * Returns the canonical `provider/model` on success, or `{ ok: false }`.
+ * Returns the canonical `provider/model` on success, or `{ ok: false }`. `earlier` is where the
+ * same target was stored before the node kept a built-in's name: a write or a removal has to
+ * clear it too, or the old value stays listed under the same target.
  */
 function canonicalizeTarget(
   target: string,
@@ -153,7 +159,7 @@ function canonicalizeTarget(
   prefixToNode: Map<string, string>,
   compatibleNodeIds: Set<string>,
   eligibleNodeIds: Set<string>
-): { ok: true; target: string } | { ok: false } {
+): { ok: true; target: string; earlier: string | null } | { ok: false } {
   const raw = target.trim();
   const slashIndex = raw.indexOf("/");
   if (slashIndex <= 0 || slashIndex === raw.length - 1) return { ok: false };
@@ -177,9 +183,23 @@ function canonicalizeTarget(
   }
   const resolvedNodeId = prefixToNode.get(provider);
   if (resolvedNodeId && !eligibleNodeIds.has(resolvedNodeId)) return { ok: false };
-  const canonicalProvider = resolvedNodeId || resolveProviderAlias(provider) || provider;
+  const builtinTarget = `${resolveProviderAlias(provider) || provider}/${modelId}`;
+  if (!resolvedNodeId) return { ok: true, target: builtinTarget, earlier: null };
+  return {
+    ok: true,
+    target: `${resolvedNodeId}/${modelId}`,
+    earlier: isProviderNodePrefixReserved(provider) ? builtinTarget : null,
+  };
+}
 
-  return { ok: true, target: `${canonicalProvider}/${modelId}` };
+function removeOverride(target: string | null, key: PublicOverrideKey): void {
+  if (!target) return;
+  if (key === "context_length") {
+    const [provider, modelId] = target.split(/\/(.*)/s);
+    removeModelContextOverride(provider, modelId);
+  } else {
+    removeModelCapabilityOverride(target, key as ModelCapabilityOverrideKey);
+  }
 }
 
 export async function GET(request: Request) {
@@ -236,6 +256,7 @@ export async function PATCH(request: Request) {
   if (!written) {
     return NextResponse.json({ error: "Invalid model capability override" }, { status: 400 });
   }
+  removeOverride(canonical.earlier, parsed.data.key);
 
   return NextResponse.json({
     overrides: await listPublicOverrides(nodeToPrefix, eligibleNodeIds, compatibleNodeIds),
@@ -267,12 +288,8 @@ export async function DELETE(request: Request) {
     );
   }
 
-  if (parsedKey.data === "context_length") {
-    const targetParts = canonical.target.split(/\/(.*)/s);
-    removeModelContextOverride(targetParts[0], targetParts[1]);
-  } else {
-    removeModelCapabilityOverride(canonical.target, parsedKey.data as ModelCapabilityOverrideKey);
-  }
+  removeOverride(canonical.target, parsedKey.data);
+  removeOverride(canonical.earlier, parsedKey.data);
   return NextResponse.json({
     overrides: await listPublicOverrides(nodeToPrefix, eligibleNodeIds, compatibleNodeIds),
   });

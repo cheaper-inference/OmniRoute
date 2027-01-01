@@ -65,6 +65,24 @@ export interface ModelCapabilityResolutionSnapshot {
 
 export interface ModelCapabilityResolutionSnapshotOptions {
   customModelVision?: CustomModelVisionOverrideReadOptions;
+  keptPrefixOwners?: KeptPrefixOwners;
+}
+
+/**
+ * [built-in id, custom provider id] for each built-in name a custom provider keeps. Model Overrides
+ * written with that name used to be stored under the built-in.
+ */
+export type KeptPrefixOwners = ReadonlyArray<readonly [builtinId: string, nodeId: string]>;
+
+/** The rows, after a copy of each built-in's for the custom provider, whose own rows replace it. */
+function withEarlierOverrides<T extends { provider: string }>(
+  rows: T[],
+  owners: KeptPrefixOwners = []
+): T[] {
+  const copies = owners.flatMap(([builtinId, provider]) =>
+    rows.filter((row) => row.provider === builtinId).map((row) => ({ ...row, provider }))
+  );
+  return [...copies, ...rows];
 }
 
 function setNestedOverride(
@@ -121,7 +139,10 @@ export function createModelCapabilityResolutionSnapshot(
     string,
     Map<string, Map<BooleanModelCapabilityOverrideKey, boolean>>
   >();
-  for (const entry of listModelCapabilityOverrides()) {
+  for (const entry of withEarlierOverrides(
+    listModelCapabilityOverrides(),
+    options.keptPrefixOwners
+  )) {
     if (entry.key === "max_output_tokens") {
       setNestedOverride(maxTokenOverrides, entry.provider, entry.modelId, entry.value);
     } else if (entry.key === "max_input_tokens") {
@@ -145,7 +166,13 @@ export function createModelCapabilityResolutionSnapshot(
   }
 
   const contextOverrides = new Map<string, Map<string, number>>();
-  for (const entry of listModelContextOverrides()) {
+  const contextRows = listModelContextOverrides();
+  // Only a window a person saved is copied, and it wins over one discovered for the custom provider.
+  const savedRows = contextRows.filter((row) => row.source === "manual");
+  for (const entry of [
+    ...contextRows,
+    ...withEarlierOverrides(savedRows, options.keptPrefixOwners),
+  ]) {
     setNestedOverride(contextOverrides, entry.provider, entry.modelId, entry.realContext);
   }
 

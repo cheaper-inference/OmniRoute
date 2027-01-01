@@ -22,10 +22,13 @@ const { createProviderConnection, updateProviderConnection } =
   await import("../../src/lib/db/providers.ts");
 const models = await import("../../src/lib/db/models.ts");
 const { createCombo } = await import("../../src/lib/db/combos.ts");
-const { updatePricing } = await import("../../src/lib/db/settings/pricing.ts");
+const { updatePricing, getPricingForModel } = await import("../../src/lib/db/settings/pricing.ts");
 const { setCcAliasProviderSetting } = await import("../../src/lib/db/ccDiscoveryAliases.ts");
 const { setModelCapabilityOverride, listModelCapabilityOverrides } =
   await import("../../src/lib/db/modelCapabilityOverrides.ts");
+const { setModelContextOverride, listModelContextOverrides } =
+  await import("../../src/lib/db/modelContextOverrides.ts");
+const { resolveProviderAlias } = await import("../../open-sse/services/providerAlias.ts");
 const { cancelPendingPostSyncReconcile } =
   await import("../../src/lib/db/models/syncedAvailableModelPersistence.ts");
 const { importManagedModels } = await import("../../src/lib/providerModels/managedModelImport.ts");
@@ -63,6 +66,11 @@ const VISION_ALIAS = {
   id: "openai-compatible-chat-b1d5e7a2-0c94-4f6e-8a37-5e2c9d1f4b60",
 };
 const AUDIO = { prefix: "nan", id: "openai-compatible-chat-c86f2d31-9a57-4be0-b4f1-1d7e3a5c8b92" };
+/** A built-in that needs no account, so its models are listed next to the custom provider's. */
+const KEYLESS = {
+  prefix: "veoaifree-web",
+  id: "openai-compatible-chat-5b0e8c47-61da-4c3b-9f12-a7d3e6b9c054",
+};
 type Node = typeof KEPT;
 const SHARED = [KEPT, COZE];
 type Row = Record<string, unknown> & { id: string };
@@ -142,6 +150,14 @@ const patchOverride = (target: string) =>
       body: JSON.stringify({ target, key: "vision", value: true }),
     })
   );
+
+const deleteOverride = (target: string, key: string) =>
+  overridesRoute.DELETE(
+    new Request(`${OVERRIDES_URL}?${new URLSearchParams({ target, key })}`, { method: "DELETE" })
+  );
+
+/** Where a value written with the prefix was stored while the name alone decided the owner. */
+const builtinOf = ({ prefix }: Node) => resolveProviderAlias(prefix) ?? prefix;
 
 const saveNode = (node: Node, prefix: string, name: string) =>
   nodeRoute.PUT(
@@ -253,6 +269,87 @@ for (const node of SHARED) {
   });
 }
 
+for (const node of [KEPT, ALIAS]) {
+  test(`Model Overrides removes and replaces a value saved before (${node.prefix})`, async () => {
+    await seedNode(node);
+    const target = `${node.prefix}/own-synced`;
+    const builtin = builtinOf(node);
+    const saveOld = () => {
+      assert.ok(setModelCapabilityOverride(`${builtin}/own-synced`, "vision", false));
+      assert.ok(setModelContextOverride(builtin, "own-synced", 200000));
+    };
+    const stored = () =>
+      [
+        ...listModelCapabilityOverrides().map((row) => [row.provider, row.key, row.value]),
+        ...listModelContextOverrides().map((row) => [row.provider, "context", row.realContext]),
+      ].sort();
+
+    saveOld();
+    assert.equal((await patchOverride(target)).status, 200);
+    assert.deepEqual(
+      stored(),
+      [
+        [builtin, "context", 200000],
+        [node.id, "vision", true],
+      ].sort()
+    );
+
+    saveOld();
+    for (const key of ["vision", "context_length"]) {
+      assert.equal((await deleteOverride(target, key)).status, 200);
+    }
+    assert.deepEqual(stored(), []);
+  });
+}
+
+for (const node of [KEPT, ALIAS]) {
+  test(`/v1/models keeps a value saved before, until the custom provider has its own (${node.prefix})`, async () => {
+    await seedNode(node);
+    const windowOf = async (model: string) =>
+      (await v1Rows()).find((row) => row.id === `${node.prefix}/${model}`)?.context_length;
+    for (const model of ["own-manual", "own-synced"]) {
+      assert.ok(setModelContextOverride(builtinOf(node), model, 200000));
+      assert.ok(setModelContextOverride(node.id, model, 54321, "auto:discovery"));
+      assert.equal(await windowOf(model), 200000, `${model}: saved by a person`);
+      assert.ok(setModelContextOverride(node.id, model, 64000));
+      assert.equal(await windowOf(model), 64000, `${model}: saved for the custom provider`);
+    }
+  });
+}
+
+test("/v1/models does not give the custom provider a window discovered for the built-in", async () => {
+  await seedNode(KEPT);
+  assert.ok(setModelContextOverride("telnyx", "own-manual", 200000, "auto:discovery"));
+  const rows = neutral(await v1Rows(), KEPT);
+  assert.equal(rows.find((row) => row.id === "PREFIX/own-manual")?.context_length, 128000);
+});
+
+for (const node of [KEPT, ALIAS]) {
+  test(`Codex Code Mode keeps a value saved before (${node.prefix})`, async () => {
+    await seedNode(node);
+    const isOn = async () => (await loadCodeModeModels())(`${node.prefix}/own-synced`, false);
+    assert.ok(setModelCapabilityOverride(`${builtinOf(node)}/own-synced`, "code_mode", true));
+    assert.equal(await isOn(), true);
+    assert.ok(setModelCapabilityOverride(`${node.id}/own-synced`, "code_mode", false));
+    assert.equal(await isOn(), false);
+  });
+}
+
+test("pricing/models shows the prices saved for the custom provider, not the built-in's table", async () => {
+  // Cost reads the table under the provider's own id first, so the screen has to edit that one.
+  const groq = { ...KEPT, prefix: "groq" };
+  await seedNode(groq);
+  await updatePricing({ [groq.id]: { "own-synced": { input: 3, output: 5 } } });
+  assert.equal((await getPricingForModel(groq.id, "own-synced"))?.input, 3);
+  const catalog = (await (await pricingModelsRoute.GET()).json()) as Record<
+    string,
+    { displayPrefix?: string; pricingKey?: string; models: Row[] }
+  >;
+  const entry = catalog[groq.id];
+  assert.deepEqual([entry.displayPrefix, entry.pricingKey], ["groq", undefined]);
+  assert.deepEqual(entry.models.map((model) => model.id).sort(), ["own-manual", "own-synced"]);
+});
+
 for (const node of [ALIAS, COZE]) {
   test(`pricing/models keeps one adjustable entry with the prefix (${node.prefix})`, async () => {
     await seedNode(node);
@@ -281,6 +378,31 @@ for (const node of SHARED) {
     assert.equal((await loadCodeModeModels())(`${node.prefix}/own-synced`, false), true);
   });
 }
+
+test("the services view checks a built-in's media model against its own accounts", async () => {
+  const connectionId = await seedNode(KEYLESS, [
+    { id: "own-video", name: "Own Video", supportedEndpoints: ["videos"] },
+    { id: "own-excluded", name: "Own Excluded", supportedEndpoints: ["videos"] },
+  ]);
+  await updateProviderConnection(connectionId, {
+    providerSpecificData: { excludedModels: ["own-excluded", "seedance"] },
+  });
+  const response = await getUnifiedModelsResponse(
+    new Request("http://localhost/v1/models"),
+    {},
+    { ignoreExposeCombosOnly: true, providerServices: true }
+  );
+  const { data } = (await response.json()) as { data: Row[] };
+  const videos = data
+    .filter((row) => row.type === "video" && row.id.startsWith("veoaifree-web/"))
+    .map((row) => row.id)
+    .sort();
+  assert.deepEqual(videos, [
+    "veoaifree-web/own-video",
+    "veoaifree-web/seedance",
+    "veoaifree-web/veo",
+  ]);
+});
 
 test("a long Codex list keeps the custom provider ahead of the built-in rows", () => {
   const row = (id: string) => ({ id, type: "chat", owned_by: id.split("/")[0] });

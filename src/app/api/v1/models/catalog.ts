@@ -500,7 +500,6 @@ async function prepareCatalogBuild(
   };
   await yieldCatalogBuildTurn();
 
-  const capabilityResolutionSnapshot = createModelCapabilityResolutionSnapshot();
   const { aliasToProviderId, providerIdToAlias } = buildAliasMaps();
   // Lean catalog defaults to canonical ids; an explicit ?prefix= still wins.
   const leanCatalog = settings.leanCatalog === true;
@@ -589,12 +588,11 @@ async function prepareCatalogBuild(
       nodeIdToProviderType[node.id] = node.type;
     }
   }
-  const { providerNodeIdByPrefix, resolveCanonicalProviderId } = createNodePrefixLookups(
-    aliasMaps,
-    providerNodes,
-    providerIdToPrefix,
-    keptPrefixes
-  );
+  const { providerNodeIdByPrefix, keptPrefixOwners, resolveCanonicalProviderId } =
+    createNodePrefixLookups(aliasMaps, providerNodes, providerIdToPrefix, keptPrefixes);
+  const capabilityResolutionSnapshot = createModelCapabilityResolutionSnapshot({
+    keptPrefixOwners,
+  });
 
   // #8327: `resolveCanonicalProviderId`/`canonicalProviderId` only know the static
   // AI_PROVIDERS/PROVIDER_MODELS alias maps, so a compatible-provider node (whose raw

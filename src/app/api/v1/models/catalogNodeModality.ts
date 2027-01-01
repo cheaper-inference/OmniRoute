@@ -4,6 +4,8 @@ import {
 } from "@/shared/constants/modelSupportedEndpoints";
 import { mapNodeIdsByPrefix, type CompatibleNodeLike } from "@/lib/providerNodePrefixes";
 import { customEndpointsYieldToDiscovered } from "@/lib/providers/modelMetadataPrecedence";
+import type { KeptPrefixOwners } from "@/lib/modelCapabilityResolutionSnapshot";
+import { resolveProviderAlias } from "@omniroute/open-sse/services/model";
 import { createCanonicalProviderResolver, type AliasMaps } from "./catalogProviderMaps";
 
 // Provider-node modality helpers for the unified model catalog: a node typed
@@ -29,12 +31,17 @@ export function createNodePrefixLookups(
   providerIdToPrefix: Record<string, string>,
   keptPrefixes: ReadonlySet<string>
 ) {
+  const providerNodeIdByPrefix = mapNodeIdsByPrefix(
+    nodes,
+    Object.values(providerIdToPrefix),
+    keptPrefixes
+  );
+  const keptPrefixOwners: KeptPrefixOwners = [...keptPrefixes]
+    .filter((prefix) => providerNodeIdByPrefix[prefix])
+    .map((prefix) => [resolveProviderAlias(prefix) || prefix, providerNodeIdByPrefix[prefix]]);
   return {
-    providerNodeIdByPrefix: mapNodeIdsByPrefix(
-      nodes,
-      Object.values(providerIdToPrefix),
-      keptPrefixes
-    ),
+    providerNodeIdByPrefix,
+    keptPrefixOwners,
     resolveCanonicalProviderId: createCanonicalProviderResolver(
       aliasMaps,
       providerIdToPrefix,
