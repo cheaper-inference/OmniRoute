@@ -3,6 +3,7 @@ import React from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import CachePage from "@/app/(dashboard)/dashboard/cache/page";
+import { cachePercent, cacheRatio } from "@/app/(dashboard)/dashboard/cache/cacheUsageDisplay";
 import messages from "@/i18n/messages/en.json";
 afterEach(() => {
   cleanup();
@@ -126,4 +127,34 @@ it("cache activity requires known reads and writes while reuse remains read-only
   load(0, true);
   row = (await screen.findByText("synthetic")).closest("tr")!;
   expect(within(row).getAllByRole("cell")[5].textContent).toBe("0.0%");
+});
+
+it("shows partial Cache Rate and Cache Reuse Ratio when cache columns are partially populated (#25456)", async () => {
+  const partialLabel = messages.common.usageEvidence.historicalUnknown;
+  expect(cacheRatio(4, 10, false)).toBe(40);
+  expect(cacheRatio(null, 10, false)).toBeNull();
+  expect(cachePercent(40, "N/A", false, partialLabel)).toBe(`40.0% (${partialLabel})`);
+
+  const data = fixture(4, false);
+  data.promptCache.estimated = false;
+  data.promptCache.totalRequests = 10;
+  data.promptCache.requestsWithCacheControl = 5;
+  data.promptCache.byProvider.synthetic.estimated = false;
+  data.promptCache.byProvider.synthetic.requests = 5;
+  data.promptCache.byProvider.synthetic.cachedRequests = 5;
+  data.promptCache.byProvider.synthetic.totalRequests = 10;
+  data.trend[0].estimated = false;
+  data.trend[0].requests = 10;
+  data.trend[0].cachedRequests = 5;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok: true, json: async () => data }))
+  );
+  render(<CachePage />);
+  const row = (await screen.findByText("synthetic")).closest("tr")!;
+  const cells = within(row).getAllByRole("cell");
+  expect(cells[4].textContent).toBe(`40.0% (${partialLabel})`);
+  expect(cells[5].textContent).toBe(`50.0% (${partialLabel})`);
+  expect(screen.getAllByText(`50.0% (${partialLabel})`).length).toBeGreaterThanOrEqual(2);
+  expect(screen.getAllByText(`40.0% (${partialLabel})`).length).toBeGreaterThanOrEqual(2);
 });

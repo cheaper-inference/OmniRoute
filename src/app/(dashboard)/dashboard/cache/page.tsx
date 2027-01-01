@@ -25,7 +25,13 @@ import { useNotificationStore } from "@/store/notificationStore";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
-import { cacheMetric, cacheRatio, cachePercent, cacheActivityComplete } from "./cacheUsageDisplay";
+import {
+  cacheMetric,
+  cacheRatio,
+  cachePercent,
+  cacheActivityKnown,
+  cacheActivityComplete,
+} from "./cacheUsageDisplay";
 import CacheEntriesTab from "./components/CacheEntriesTab";
 import ReasoningCacheTab from "./components/ReasoningCacheTab";
 
@@ -257,6 +263,9 @@ function PromptTrendPanel({
   }
 
   const trackedHours = trend.length;
+  const activityKnown = trend.every((point) =>
+    cacheActivityKnown(point.cachedTokens, point.cacheCreationTokens)
+  );
   const activityComplete = trend.every((point) =>
     cacheActivityComplete(
       point.cachedTokens,
@@ -302,12 +311,12 @@ function PromptTrendPanel({
         <DetailStat
           label={peakCacheRateLabel}
           value={cachePercent(
-            cacheRatio(
-              peakCacheRatePoint.cachedRequests,
-              peakCacheRatePoint.requests,
-              activityComplete
-            ),
-            unknown
+            activityKnown
+              ? cacheRatio(peakCacheRatePoint.cachedRequests, peakCacheRatePoint.requests)
+              : null,
+            unknown,
+            activityComplete,
+            incomplete
           )}
           accent="text-success"
         />
@@ -333,16 +342,19 @@ function PromptTrendPanel({
             .slice()
             .reverse()
             .map((point) => {
-              const cacheRate = cacheRatio(
-                point.cachedRequests,
-                point.requests,
-                cacheActivityComplete(
-                  point.cachedTokens,
-                  point.cacheCreationTokens,
-                  point.cachedTokensComplete,
-                  point.cacheCreationTokensComplete
-                )
+              const pointActivityKnown = cacheActivityKnown(
+                point.cachedTokens,
+                point.cacheCreationTokens
               );
+              const pointActivityComplete = cacheActivityComplete(
+                point.cachedTokens,
+                point.cacheCreationTokens,
+                point.cachedTokensComplete,
+                point.cacheCreationTokensComplete
+              );
+              const cacheRate = pointActivityKnown
+                ? cacheRatio(point.cachedRequests, point.requests)
+                : null;
               // The bar keeps a visible sliver for quiet hours; the spoken value is the request count.
               const volumeWidth = Math.max(8, (point.requests / maxRequests) * 100);
               const volumeText = `${point.requests.toLocaleString()} ${requestsLabel.toLowerCase()}`;
@@ -364,7 +376,7 @@ function PromptTrendPanel({
                     </div>
                   </TableCell>
                   <TableCell className="tabular-nums text-text-main">
-                    {cachePercent(cacheRate, tEvidence("unknown"))}
+                    {cachePercent(cacheRate, unknown, pointActivityComplete, incomplete)}
                   </TableCell>
                   <TableCell className="tabular-nums text-chart-2-ink">
                     {cacheMetric(
@@ -458,6 +470,9 @@ export default function CachePage() {
 
   const semanticHitRate = sc ? parseFloat(sc.hitRate) : 0;
   const semanticTotalRequests = sc ? sc.hits + sc.misses : 0;
+  const activityKnown = pc
+    ? cacheActivityKnown(pc.totalCachedTokens, pc.totalCacheCreationTokens)
+    : false;
   const activityComplete = pc
     ? cacheActivityComplete(
         pc.totalCachedTokens,
@@ -466,12 +481,9 @@ export default function CachePage() {
         pc.totalCacheCreationTokensComplete
       )
     : false;
-  const promptCacheRate = pc
-    ? cacheRatio(pc.requestsWithCacheControl, pc.totalRequests, activityComplete)
-    : null;
-  const promptReuseRatio = pc
-    ? cacheRatio(pc.totalCachedTokens, pc.totalInputTokens, pc.totalCachedTokensComplete)
-    : null;
+  const promptCacheRate =
+    pc && activityKnown ? cacheRatio(pc.requestsWithCacheControl, pc.totalRequests) : null;
+  const promptReuseRatio = pc ? cacheRatio(pc.totalCachedTokens, pc.totalInputTokens) : null;
   const providerEntries = pc
     ? Object.entries(pc.byProvider).sort(([, left], [, right]) => {
         const leftCachedRequests = left.cachedRequests ?? left.requests;
@@ -570,7 +582,12 @@ export default function CachePage() {
                     <StatCard
                       icon="speed"
                       label={t("cacheRate")}
-                      value={cachePercent(promptCacheRate, tEvidence("unknown"))}
+                      value={cachePercent(
+                        promptCacheRate,
+                        tEvidence("unknown"),
+                        activityComplete,
+                        tEvidence("historicalUnknown")
+                      )}
                       sub={`${cacheMetric(pc.totalCachedTokens === null && pc.totalCacheCreationTokens === null ? null : pc.requestsWithCacheControl, activityComplete, tEvidence("unknown"), tEvidence("historicalUnknown"))} / ${pc.totalRequests.toLocaleString()} ${t("requests").toLowerCase()}`}
                       accent="text-success"
                       size="hero"
@@ -578,7 +595,12 @@ export default function CachePage() {
                     <StatCard
                       icon="savings"
                       label={t("cacheReuseRatio")}
-                      value={cachePercent(promptReuseRatio, tEvidence("unknown"))}
+                      value={cachePercent(
+                        promptReuseRatio,
+                        tEvidence("unknown"),
+                        pc.totalCachedTokensComplete,
+                        tEvidence("historicalUnknown")
+                      )}
                       sub={
                         pc.estimated
                           ? `${t("cacheReuseRatioDesc")} (${tEvidence("estimated")})`
@@ -658,22 +680,20 @@ export default function CachePage() {
                           {providerEntries.map(([provider, data]) => {
                             const cachedRequests = data.cachedRequests ?? data.requests;
                             const totalRequests = data.totalRequests ?? cachedRequests;
+                            const providerActivityKnown = cacheActivityKnown(
+                              data.cachedTokens,
+                              data.cacheCreationTokens
+                            );
                             const providerActivityComplete = cacheActivityComplete(
                               data.cachedTokens,
                               data.cacheCreationTokens,
                               data.cachedTokensComplete,
                               data.cacheCreationTokensComplete
                             );
-                            const cacheRate = cacheRatio(
-                              cachedRequests,
-                              totalRequests,
-                              providerActivityComplete
-                            );
-                            const reuseRatio = cacheRatio(
-                              data.cachedTokens,
-                              data.inputTokens,
-                              data.cachedTokensComplete
-                            );
+                            const cacheRate = providerActivityKnown
+                              ? cacheRatio(cachedRequests, totalRequests)
+                              : null;
+                            const reuseRatio = cacheRatio(data.cachedTokens, data.inputTokens);
 
                             return (
                               <TableRow key={provider}>
@@ -706,13 +726,23 @@ export default function CachePage() {
                                   )}
                                 </TableCell>
                                 <TableCell className="tabular-nums text-info">
-                                  {cachePercent(reuseRatio, tEvidence("unknown"))}
+                                  {cachePercent(
+                                    reuseRatio,
+                                    tEvidence("unknown"),
+                                    data.cachedTokensComplete,
+                                    tEvidence("historicalUnknown")
+                                  )}
                                   {data.estimated && reuseRatio !== null
                                     ? ` (${tEvidence("estimated")})`
                                     : ""}
                                 </TableCell>
                                 <TableCell className="tabular-nums text-success">
-                                  {cachePercent(cacheRate, tEvidence("unknown"))}
+                                  {cachePercent(
+                                    cacheRate,
+                                    tEvidence("unknown"),
+                                    providerActivityComplete,
+                                    tEvidence("historicalUnknown")
+                                  )}
                                 </TableCell>
                                 <TableCell className="tabular-nums text-text-main">
                                   {cacheMetric(
