@@ -24,7 +24,7 @@ import { ACCESS_TOKEN_NAME_MAX_LENGTH } from "@/shared/constants/formLimits";
 const MACHINE_CREDENTIAL_MINT_CEILING: AccessScope = "write";
 
 export async function GET(request: Request) {
-  const authError = await requireManagementAuth(request);
+  const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
   if (authError) return authError;
   return NextResponse.json({ tokens: listAccessTokens() });
 }

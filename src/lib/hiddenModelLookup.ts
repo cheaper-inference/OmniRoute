@@ -1,10 +1,7 @@
 import { resolveCanonicalProviderModel } from "@omniroute/open-sse/services/modelCanonicalization.ts";
 import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
-import {
-  isProviderNodePrefixReserved,
-  selectCompatibleNodeForPrefix,
-  type CompatibleNodeLike,
-} from "./providerNodePrefixes";
+import { selectCompatibleNodeForPrefix, type CompatibleNodeLike } from "./providerNodePrefixes";
+import { isAnsweredByBuiltin } from "./providers/builtinPrefix";
 
 type HiddenModels = ReadonlyMap<string, ReadonlySet<string>>;
 
@@ -17,7 +14,7 @@ export function createHiddenModelLookup(
   if (hiddenModels.size === 0) return () => false;
   const nodeByPrefix = new Map<string, string>();
   for (const node of nodes) {
-    if (!node.prefix || isProviderNodePrefixReserved(node.prefix)) continue;
+    if (!node.prefix || isAnsweredByBuiltin(node.prefix)) continue;
     const winner = selectCompatibleNodeForPrefix(nodes, node.prefix);
     if (winner?.id) nodeByPrefix.set(node.prefix, winner.id);
   }

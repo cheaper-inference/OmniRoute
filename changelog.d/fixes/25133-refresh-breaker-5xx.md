@@ -1,0 +1,1 @@
+- **fix(oauth):** an outage of the ChatGPT token endpoint no longer marks the account as expired or asks for a new sign-in. The request tries again, answers 503 if the outage goes on, and the account works again by itself ([#25133](https://github.com/cheaper-inference/OmniRoute/pull/25133)) — thanks @serenity-X

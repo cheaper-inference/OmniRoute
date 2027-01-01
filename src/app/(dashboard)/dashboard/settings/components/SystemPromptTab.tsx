@@ -19,11 +19,14 @@ export default function SystemPromptTab() {
     fetch("/api/settings/system-prompt")
       .then((res) => res.json())
       .then((data) => {
-        setConfig({
+        const stored = {
           enabled: data?.enabled ?? false,
           prefixPrompt: data?.prefixPrompt ?? "",
           suffixPrompt: data?.suffixPrompt ?? "",
-        });
+        };
+        setConfig(stored);
+        // Every save starts from this copy: left empty, the first save would erase the stored prompts.
+        configRef.current = stored;
         setLoading(false);
       })
       .catch(() => setLoading(false));

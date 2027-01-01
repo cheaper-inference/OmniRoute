@@ -118,7 +118,7 @@ test("video catalog GET hides credential-backed providers without credentials", 
 
   const ids = await listedIds(videoRoute, "/v1/videos/generations");
 
-  assert.ok(ids.includes("kie/veo/veo-3-1"));
+  assert.ok(ids.includes("kie/veo/veo-3-1-lite"));
   assert.ok(!ids.includes("vertex/veo-3.0-generate-001"));
 });
 

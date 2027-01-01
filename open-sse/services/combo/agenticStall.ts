@@ -60,8 +60,12 @@ export function isAgenticStallFailoverEnabled(): boolean {
   return raw === "1" || raw === "true";
 }
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !isUnknownArray(value);
 }
 
 /**
@@ -72,15 +76,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function requestExpectsToolCall(body: unknown): boolean {
   if (!isRecord(body)) return false;
   const tools = body.tools;
-  if (!Array.isArray(tools) || tools.length === 0) return false;
-  const messages = Array.isArray(body.messages) ? body.messages : null;
+  if (!isUnknownArray(tools) || tools.length === 0) return false;
+  const messages = isUnknownArray(body.messages) ? body.messages : null;
   if (!messages || messages.length === 0) return false;
   const last = messages[messages.length - 1];
   if (!isRecord(last)) return false;
   // OpenAI chat shape: tool results arrive as role:"tool" messages.
   if (last.role === "tool") return true;
   // Anthropic shape: tool results are tool_result blocks inside a user message.
-  if (last.role === "user" && Array.isArray(last.content)) {
+  if (last.role === "user" && isUnknownArray(last.content)) {
     return last.content.some((blk) => isRecord(blk) && blk.type === "tool_result");
   }
   return false;
@@ -192,10 +196,10 @@ const INSTRUCTED_TERMINAL_MAX_CHARS = 120;
 function quotedTerminalLiterals(body: unknown): Set<string> {
   const found = new Set<string>();
   if (!isRecord(body)) return found;
-  const messages = Array.isArray(body.messages) ? body.messages : [];
+  const messages = isUnknownArray(body.messages) ? body.messages : [];
   for (const msg of messages) {
     if (!isRecord(msg)) continue;
-    const contents = Array.isArray(msg.content) ? msg.content : [msg.content];
+    const contents = isUnknownArray(msg.content) ? msg.content : [msg.content];
     for (const part of contents) addQuotedLiterals(found, messagePartText(part));
   }
   return found;
@@ -266,15 +270,15 @@ type StallSignal = {
 };
 
 function extractFromOpenAiJson(parsed: unknown): StallSignal | null {
-  if (!isRecord(parsed) || !Array.isArray(parsed.choices)) return null;
+  if (!isRecord(parsed) || !isUnknownArray(parsed.choices)) return null;
   const choice = parsed.choices[0];
   if (!isRecord(choice)) return null;
   const message = isRecord(choice.message) ? choice.message : null;
-  const toolCalls = message && Array.isArray(message.tool_calls) ? message.tool_calls : [];
+  const toolCalls = message && isUnknownArray(message.tool_calls) ? message.tool_calls : [];
   let text = "";
   if (message) {
     if (typeof message.content === "string") text = message.content;
-    else if (Array.isArray(message.content)) {
+    else if (isUnknownArray(message.content)) {
       text = message.content
         .map((part) => (isRecord(part) && typeof part.text === "string" ? part.text : ""))
         .join("");
@@ -288,7 +292,7 @@ function extractFromOpenAiJson(parsed: unknown): StallSignal | null {
 }
 
 function extractFromAnthropicJson(parsed: unknown): StallSignal | null {
-  if (!isRecord(parsed) || !Array.isArray(parsed.content)) return null;
+  if (!isRecord(parsed) || !isUnknownArray(parsed.content)) return null;
   if (parsed.type !== "message" && typeof parsed.stop_reason !== "string") return null;
   let text = "";
   let hasToolCalls = false;
@@ -328,7 +332,7 @@ function applyOpenAiSseChunk(acc: SseAccumulator, choices: unknown[]): void {
   acc.recognized = true;
   const delta = isRecord(choice.delta) ? choice.delta : null;
   if (delta && typeof delta.content === "string") acc.text += delta.content;
-  if (delta && Array.isArray(delta.tool_calls) && delta.tool_calls.length > 0) {
+  if (delta && isUnknownArray(delta.tool_calls) && delta.tool_calls.length > 0) {
     acc.hasToolCalls = true;
   }
   if (typeof choice.finish_reason === "string" && choice.finish_reason) {
@@ -375,7 +379,7 @@ function applyAnthropicSseEvent(acc: SseAccumulator, event: Record<string, unkno
 function foldSseLine(acc: SseAccumulator, rawLine: string): void {
   const parsed = parseSseDataLine(rawLine);
   if (!parsed) return;
-  if (Array.isArray(parsed.choices)) applyOpenAiSseChunk(acc, parsed.choices);
+  if (isUnknownArray(parsed.choices)) applyOpenAiSseChunk(acc, parsed.choices);
   else applyAnthropicSseEvent(acc, parsed);
 }
 

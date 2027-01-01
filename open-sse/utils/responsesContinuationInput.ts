@@ -14,5 +14,5 @@ export function storedContinuationInput(raw?: { effectiveInput?: unknown; body?:
   if ("previous_response_id" in body && typeof body.previous_response_id === "string") {
     return undefined;
   }
-  return Array.isArray(body.input) ? body.input : undefined;
+  return continuationInput(body.input);
 }

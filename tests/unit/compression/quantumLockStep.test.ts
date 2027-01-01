@@ -119,3 +119,33 @@ test("no-op stats are independent objects (no shared mutable singleton)", () => 
   (a.stats.categories as Record<string, number>).uuid = 99;
   assert.deepEqual(b.stats.categories, {});
 });
+
+test("Responses input[]: stabilizes volatile system/developer string content", () => {
+  const body = {
+    model: "gpt-5.4",
+    input: [
+      { role: "developer", content: "Rules. Session 550e8400-e29b-41d4-a716-446655440000 started 1718900000." },
+      { type: "function_call_output", call_id: "call_1", output: "tool output" },
+      { role: "user", content: "hi" },
+    ],
+  };
+  const out = applyQuantumLock(body, ON);
+  const dev = (out.body.input as Array<Record<string, unknown>>)[0];
+  assert.equal(typeof dev.content, "string");
+  assert.ok(String(dev.content).includes(TAIL_DELIM));
+  assert.ok(prefixOf(String(dev.content)).includes("⟦Q0⟧"));
+  assert.equal((out.body.input as Array<Record<string, unknown>>)[1].output, "tool output");
+  assert.equal(out.stats.fragments > 0, true);
+});
+
+test("Responses input[]: leaves non-string or non-system/developer items untouched", () => {
+  const body = {
+    input: [
+      { role: "user", content: "id 550e8400-e29b-41d4-a716-446655440000" },
+      { role: "system", content: [{ type: "input_text", text: "550e8400-e29b-41d4-a716-446655440000" }] },
+    ],
+  };
+  const out = applyQuantumLock(body, ON);
+  assert.equal(out.stats.fragments, 0);
+  assert.deepEqual(out.body, body);
+});

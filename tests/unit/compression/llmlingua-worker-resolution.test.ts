@@ -52,6 +52,12 @@ test("worker.ts CODE never uses import.meta.url / createRequire (both die in the
   );
 });
 
+test("shared worker path resolution avoids bundle-specific module locations", () => {
+  const file = path.resolve(here, "../../../open-sse/services/compression/workerPaths.ts");
+  const code = stripComments(fs.readFileSync(file, "utf8"));
+  assert.doesNotMatch(code, /import\.meta|__dirname|createRequire/);
+});
+
 test("firstAncestorWith walks up from anchors to find a marker", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "slm-root-"));
   try {
@@ -92,6 +98,11 @@ test("resolveWorkerFile chooses TS over a tracked JS placeholder in the source t
     assert.deepEqual(resolveWorkerFile(), {
       workerFile: path.join(dir, "onnxWorker.ts"),
       execArgv: ["--import", "tsx/esm"],
+    });
+    fs.writeFileSync(path.join(dir, "package.json"), '{"type":"module"}');
+    assert.deepEqual(resolveWorkerFile(), {
+      workerFile: path.join(dir, "onnxWorker.js"),
+      execArgv: [],
     });
   } finally {
     process.argv[1] = originalArgv1;

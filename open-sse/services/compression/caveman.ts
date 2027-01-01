@@ -53,15 +53,6 @@ const RULE_KEYWORDS: Record<string, string[]> = {
     "i want you",
     "i need you",
   ],
-  hedging: [
-    "it seems like",
-    "it appears that",
-    "i think that",
-    "i believe that",
-    "probably",
-    "possibly",
-    "maybe it",
-  ],
   verbose_instructions: [
     "provide a detailed",
     "give me a comprehensive",
@@ -86,17 +77,11 @@ const RULE_KEYWORDS: Record<string, string[]> = {
   ],
   self_reference: ["i am trying to", "i am working on", "i have been"],
   excessive_gratitude: ["thank you so much", "thanks in advance", "i really appreciate"],
-  qualifier_removal: ["a bit", "a little", "somewhat", "kind of", "sort of"],
+  qualifier_removal: ["a bit", "a little", "somewhat"],
   softeners: ["if possible", "when you get a chance", "at your convenience", "just wondering"],
-  uncertainty_fillers: ["i guess", "i suppose", "more or less", "in a way"],
   assistant_fillers: ["here's", "below is", "this is"],
   compound_collapse: ["and any potential"],
-  explanatory_prefix: [
-    "the function appears to be handling",
-    "the code seems to",
-    "the class is",
-    "this module is",
-  ],
+  explanatory_prefix: ["the class is", "this module is"],
   question_to_directive: [
     "can you explain why",
     "could you show me how",
@@ -185,6 +170,36 @@ function shouldAttemptRule(rule: CavemanRule, lowerText: string): boolean {
   return keywords.some((keyword) => lowerText.includes(keyword));
 }
 
+// One list for all language packs: an extra word here only means less compression.
+const NEGATION_BEFORE_RE =
+  /(?:^|[^\p{L}\p{N}_])(?:\p{L}+n['’]t|not|no|never|nor|cannot|não|nao|nunca|nem|jamais|jamás|ni|tampoco|ne|pas|non|mai|nicht|nie|niemals|kein(?:e[mnrs]?)?|sem|nincs|tidak|tak|bukan|jangan|belum|не|ни|нет)\s+$/iu;
+const NEGATION_LOOKBACK_CHARS = 16;
+
+function followsNegation(text: string, offset: number): boolean {
+  return NEGATION_BEFORE_RE.test(text.slice(Math.max(0, offset - NEGATION_LOOKBACK_CHARS), offset));
+}
+
+/**
+ * Leaves a match alone when a negation comes right before it. Without the match, the
+ * negation would apply to the next word: "not happy to merge" would become "not merge".
+ * Articles and abbreviations are safe there, so the "terse" and "ultra" rules still apply.
+ */
+function applyRule(text: string, { pattern, replacement, category }: CavemanRule): string {
+  const safeAfterNegation = category === "terse" || category === "ultra";
+  // A "$1" replacement needs the native expansion; those rules only collapse repetitions.
+  if (typeof replacement === "string" && (safeAfterNegation || replacement.includes("$"))) {
+    return text.replace(pattern, replacement);
+  }
+  return text.replace(pattern, (...args) => {
+    const match: string = args[0];
+    const offset = args.find((arg): arg is number => typeof arg === "number") ?? 0;
+    if (!safeAfterNegation && followsNegation(text, offset)) return match;
+    return typeof replacement === "function"
+      ? replacement(match, ...args.slice(1, -2))
+      : replacement;
+  });
+}
+
 export function applyRulesToText(
   text: string,
   rules: CavemanRule[]
@@ -207,16 +222,7 @@ export function applyRulesToText(
     if (!shouldAttemptRule(rule, lowerResult)) continue;
 
     const before = result;
-    const { pattern, replacement } = rule;
-    if (typeof replacement === "function") {
-      const fn = replacement;
-      result = result.replace(pattern, (...args) => {
-        const match = args[0];
-        return fn(match, ...args.slice(1, -2));
-      });
-    } else {
-      result = result.replace(pattern, replacement);
-    }
+    result = applyRule(result, rule);
     if (result !== before) {
       appliedRules.push(rule.name);
     }

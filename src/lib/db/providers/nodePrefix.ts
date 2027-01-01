@@ -91,6 +91,21 @@ export function getProviderNodeIdByPrefixSync(prefix: string): string | null {
   }
 }
 
+/**
+ * Returns the internal ids of every custom provider node whose prefix is exactly `prefix`, the
+ * nodes that routing searches for it: nodes of different types can share a prefix, and prefixes
+ * that differ only in case belong to different nodes. Never throws.
+ */
+export function getProviderNodeIdsByPrefixSync(prefix: string): string[] {
+  if (!prefix) return [];
+  try {
+    ensurePrefixCache(getDbInstance() as unknown as NodeDb);
+    return [...(prefixMemo ?? [])].flatMap(([id, own]) => (own === prefix ? [id] : []));
+  } catch {
+    return [];
+  }
+}
+
 function ensurePrefixCache(db: NodeDb): void {
   if (db !== memoDb) {
     prefixMemo = null;

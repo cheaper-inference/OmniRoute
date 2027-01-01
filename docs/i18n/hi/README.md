@@ -2417,7 +2417,7 @@ MIT लाइसेंस - विवरण के लिए [LICENSE](../../../
 
 **[⬆ शीर्ष पर वापस जाएँ](#omniroute--the-free-ai-gateway)** · ओपन-सोर्स AI समुदाय के लिए ❤️ से बनाया गया।
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> द्वारा बनाया गया · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> द्वारा बनाया गया · OmniRoute v3.8.58 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- समुदाय के प्रश्नोत्तर के लिए GitHub Discussions सक्षम है -->

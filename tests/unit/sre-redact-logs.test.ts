@@ -139,6 +139,13 @@ test("redactString: github_pat_ token is redacted", () => {
   assert.match(output, /pat is \[REDACTED_API_KEY\] end/);
 });
 
+test("redactString: a fine-grained token is redacted to its end", () => {
+  const token = `github_pat_${"B".repeat(22)}_${"c".repeat(59)}`;
+  const { output, counts } = redactString(`pat is ${token} end`);
+  assert.equal(output, "pat is [REDACTED_API_KEY] end");
+  assert.equal(counts.GITHUB_TOKEN, 1);
+});
+
 // ─── 7. AWS keys ────────────────────────────────────────────────────────────
 
 test("redactString: AKIA access key is redacted", () => {
@@ -167,6 +174,39 @@ test("redactString: password=... is redacted", () => {
   const { output, counts } = redactString(`password: ${"hunter2hunter2hunter2"}`);
   assert.match(output, /\[REDACTED_API_KEY\]/);
   assert.equal(counts.GENERIC_KEY, 1);
+});
+
+test("redactString: a variable with a prefix is redacted and keeps the prefix", () => {
+  const value = "x".repeat(20);
+  for (const name of [
+    "DB_PASSWORD",
+    "MYSQL-PWD",
+    "JWT_SECRET",
+    "AWS_SECRET_ACCESS_KEY",
+    "OMNIROUTE_API_KEY",
+    "STORAGE_ENCRYPTION_KEY",
+    "oauth_refresh_token",
+  ]) {
+    const { output, counts } = redactString(`${name}=${value} next=1`);
+    assert.doesNotMatch(output, /x{12}/, name);
+    assert.match(output, /\[REDACTED_API_KEY\] next=1$/, name);
+    assert.equal(counts.GENERIC_KEY, 1, name);
+  }
+  assert.equal(redact(`DB_PASSWORD=${value}`), "DB_[REDACTED_API_KEY]");
+});
+
+test("redactString: a quoted JSON key is redacted", () => {
+  const value = "x".repeat(20);
+  for (const name of ["password", "api_key", "accessToken", "client_secret", "secretAccessKey"]) {
+    const { output } = redactString(JSON.stringify({ level: 30, [name]: value, msg: "ok" }));
+    assert.doesNotMatch(output, /x{12}/, name);
+    assert.match(output, /"msg":"ok"/, name);
+  }
+});
+
+test("redactString: a word that only contains a key name is preserved", () => {
+  const line = "monotoken=abcdefghijklmnop author: abcdefghijklmnop tokens=123456789012";
+  assert.equal(redact(line), line);
 });
 
 test("redactString: short value (< 12 chars) is NOT redacted", () => {

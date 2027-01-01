@@ -92,14 +92,16 @@ export async function findStoredResponse(responseId: string, apiKeyId: string | 
 /**
  * The id is not in any local store. Opt-in (RESPONSES_PREVIOUS_ID_PASSTHROUGH_ENABLED): it may live
  * upstream, so keep it for a connection that stores Responses state, and fail only when no such
- * connection can be selected (checked per target at selection). Returns the marked body, or the
- * 400 answer.
+ * connection can be selected (checked per target at selection). In "strip" mode the id would be
+ * removed before dispatch, so it cannot go upstream. Returns the marked body, or the 400 answer.
  */
 export async function passUnresolvedPreviousResponse<T>(
   body: T,
-  ctx: RejectionContext
+  ctx: RejectionContext,
+  previousResponseIdMode: string
 ): Promise<{ body: T } | { rejection: Response }> {
   const canPass =
+    previousResponseIdMode !== "strip" &&
     isFeatureFlagEnabled("RESPONSES_PREVIOUS_ID_PASSTHROUGH_ENABLED") &&
     (await listStoreEnabledConnectionIds(null, ctx.apiKeyInfo?.allowedConnections)).length > 0;
   if (!canPass) return { rejection: previousResponseGone(ctx) };
@@ -132,22 +134,26 @@ export function expandItemReferences<T>(
 
 /**
  * The routing allowlist of one target, narrowed to store-enabled connections when the request
- * carries the passthrough marker. `allowed` is null when no connection can serve this target.
+ * carries the passthrough marker. A combo may have chosen an account (`preselected`) before this
+ * list was narrowed, so a narrowed target drops it and the dispatch chooses again.
  */
-export async function narrowTargetConnections(
+export async function narrowTargetConnections<Credentials>(
   ctx: RejectionContext,
   provider: string,
   allowedConnections: string[] | null,
-  leaseOwnerId?: string | null
-): Promise<{ allowed: string[] | null } | { rejection: Response }> {
+  target: {
+    managedLease?: { context: { leaseOwnerId: string } } | null;
+    preselectedCredentials?: Credentials;
+  } = {}
+): Promise<{ allowed: string[] | null; preselected?: Credentials } | { rejection: Response }> {
   const allowed = await narrowToStoreEnabledConnections(
     ctx.body,
     provider,
     allowedConnections,
-    leaseOwnerId
+    target.managedLease?.context.leaseOwnerId
   );
-  if (allowed !== allowedConnections && !allowed?.length) {
-    return { rejection: previousResponseGone(ctx) };
+  if (allowed === allowedConnections) {
+    return { allowed, preselected: target.preselectedCredentials };
   }
-  return { allowed };
+  return allowed?.length ? { allowed } : { rejection: previousResponseGone(ctx) };
 }

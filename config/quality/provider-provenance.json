@@ -538,8 +538,8 @@
       "addedOn": "2026-12-06",
       "discoveredVia": "provider-page",
       "sourceUrl": "https://synap402.com/api/account/free-tier",
-      "checkedAt": "2026-12-06",
-      "checkedExcerpt": "\"reduced\":{\"dailyTokens\":50000,\"dailyRequests\":10}",
+      "checkedAt": "2026-12-31",
+      "checkedExcerpt": "\"reduced\":{\"dailyTokens\":30000,\"dailyRequests\":25}",
       "tos": {
         "verdict": "caution",
         "url": "https://synap402.com/ai/terms.html",
@@ -2426,6 +2426,14 @@
       "sourceUrl": "https://nodehelix.io/api/v1/openapi.json",
       "checkedAt": "2026-12-19",
       "checkedExcerpt": "Public surface of the NodeHelix AI Gateway. Chat follows the OpenAI Chat Completions format, so OpenAI client libraries work by changing the base URL and the API key."
+    },
+    {
+      "providerId": "upapi-search",
+      "addedOn": "2026-12-19",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://upapi.io/apis/search/web-search",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Search the web and get structured results (titles, URLs, snippets)."
     }
   ],
   "contributorPending": [
@@ -2468,6 +2476,7 @@
     "olostep-search",
     "epochal-search",
     "fluence",
+    "droprouter",
     "atlara",
     "hopscotch",
     "contextdev-search",
@@ -6529,7 +6538,7 @@
           },
           "source": "listing-api",
           "sourceUrl": "https://synap402.com/api/account/free-tier",
-          "checkedAt": "2026-12-06"
+          "checkedAt": "2026-12-31"
         }
       ],
       "historicalGaps": []

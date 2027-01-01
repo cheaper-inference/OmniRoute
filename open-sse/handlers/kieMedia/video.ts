@@ -3,6 +3,10 @@ import { extractImageInputs } from "../imageGeneration/imagePayload.ts";
 import { KieMediaError, readKieOptions, resolveKieSourceLinks } from "./source.ts";
 
 interface KieVideoSpec {
+  /** KIE's own name and fixed fields, when they differ from OmniRoute's catalog id. */
+  upstream?: { model: string; input: Record<string, unknown> };
+  /** The page also covers a request without a photo, so that request follows this entry too. */
+  photoOptional?: true;
   maxPhotos: number;
   /** The second photo is the closing frame. Otherwise every photo is a plain reference. */
   lastFrame?: true;
@@ -23,8 +27,7 @@ const seed = z.number().int().min(0).max(2147483647).optional();
 /**
  * How each KIE video model takes a source photo, from its page under https://docs.kie.ai/market
  * (2026-12-30). An option with a default is required by the page, and the default is its cheapest
- * value. Left as they were: Seedance 2 and Sora 2 (no page) and Veo 3.1, whose page asks for the
- * model "veo-3-1" with the tier in `input.model`, unlike the request sent here.
+ * value. Left as they were: Seedance 2 and Sora 2 (no page).
  */
 const KIE_VIDEO_SPECS: ReadonlyMap<string, KieVideoSpec> = new Map<string, KieVideoSpec>([
   [
@@ -99,7 +102,36 @@ const KIE_VIDEO_SPECS: ReadonlyMap<string, KieVideoSpec> = new Map<string, KieVi
       }),
     },
   ],
+  // https://docs.kie.ai/veo3-api/generate-veo-3-video (2026-12-31)
+  [
+    "veo/veo-3-1-lite",
+    {
+      upstream: { model: "veo-3-1", input: { model: "veo3_lite" } },
+      photoOptional: true,
+      maxPhotos: 2,
+      lastFrame: true,
+      place: (links) =>
+        links.length > 0
+          ? { image_urls: links, generation_type: "FIRST_AND_LAST_FRAMES_2_VIDEO" }
+          : {},
+      settings: z.object({
+        duration: z.coerce
+          .number()
+          .refine((value) => value === 4 || value === 6 || value === 8)
+          .optional(),
+        aspect_ratio: z.enum(["16:9", "9:16", "Auto"]).optional(),
+      }),
+      options: z.strictObject({
+        resolution: z.enum(["720p", "1080p", "4k"]).optional(),
+        enable_translation: z.boolean().optional(),
+        watermark: z.string().optional(),
+      }),
+    },
+  ],
 ]);
+
+/** Veo 3.1 tiers KIE closed on 2026-12-09, by the catalog id a saved combo may still name. */
+const CLOSED_VEO_TIERS: ReadonlySet<string> = new Set(["veo/veo-3-1", "veo/veo-3-1-fast"]);
 
 const FIRST_FRAME_FIELDS = ["first_frame_url", "first_frame", "first_frame_image"];
 const LAST_FRAME_FIELDS = ["last_frame_url", "last_frame", "last_frame_image", "end_image"];
@@ -153,10 +185,11 @@ function textInput(body: Record<string, unknown>, prompt: string): Record<string
 }
 
 /**
- * Build the `input` of a KIE video task. A request without a photo, or for a model with no
- * documented photo field, is byte for byte what it was. Throws KieMediaError on a refusal.
+ * Build the `model` and `input` of a KIE video task. Except for Veo 3.1 Lite, a request without
+ * a photo, or for a model with no documented photo field, is byte for byte what it was. Throws
+ * KieMediaError on a refusal.
  */
-export async function buildKieVideoInput({
+export async function buildKieVideoPayload({
   model,
   prompt,
   body,
@@ -168,10 +201,18 @@ export async function buildKieVideoInput({
   body: Record<string, unknown>;
   token: string;
   signal?: AbortSignal | null;
-}): Promise<Record<string, unknown>> {
+}): Promise<{ model: string; input: Record<string, unknown> }> {
+  if (CLOSED_VEO_TIERS.has(model)) {
+    throw new KieMediaError(
+      `KIE stopped offering kie/${model} on 2026-12-09. Use kie/veo/veo-3-1-lite instead`
+    );
+  }
   const spec = KIE_VIDEO_SPECS.get(model);
   const received = collectPhotos(body);
-  if (!spec || (received.opening.length === 0 && !received.last)) return textInput(body, prompt);
+  const hasPhoto = received.opening.length > 0 || received.last !== null;
+  if (!spec || (!hasPhoto && !spec.photoOptional)) {
+    return { model, input: textInput(body, prompt) };
+  }
 
   const photos = orderPhotos(spec, received, model);
   const options = readKieOptions(spec.options, body.input, model, "input");
@@ -186,5 +227,8 @@ export async function buildKieVideoInput({
     "settings"
   );
   const links = await resolveKieSourceLinks(photos, { token, signal, maxPhotoMib: MAX_PHOTO_MIB });
-  return { ...options, ...settings, prompt, ...spec.place(links) };
+  return {
+    model: spec.upstream?.model ?? model,
+    input: { ...options, ...settings, ...spec.upstream?.input, prompt, ...spec.place(links) },
+  };
 }

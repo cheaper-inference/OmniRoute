@@ -94,13 +94,21 @@ function buildV1Task(
 
 type A2AMessage = { role: string; content: string };
 
+// A2A 1.0 clients send the role as its enum name, and A2A 0.3 clients send `agent` for the model's
+// turn; skills and providers read Chat roles.
+function toChatRole(role: unknown): string {
+  if (role === "ROLE_USER") return "user";
+  if (role === "ROLE_AGENT" || role === "agent") return "assistant";
+  return typeof role === "string" && role.trim() ? role : "user";
+}
+
 function toMessageArray(raw: unknown): A2AMessage[] | null {
   if (Array.isArray(raw)) {
     const normalized = raw
       .map((entry) => {
         if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
         const msg = entry as Record<string, unknown>;
-        const role = typeof msg.role === "string" && msg.role.trim() ? msg.role : "user";
+        const role = toChatRole(msg.role);
         const content = typeof msg.content === "string" ? msg.content : null;
         if (!content) return null;
         return { role, content };
@@ -111,7 +119,7 @@ function toMessageArray(raw: unknown): A2AMessage[] | null {
 
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const message = raw as Record<string, unknown>;
-  const role = typeof message.role === "string" && message.role.trim() ? message.role : "user";
+  const role = toChatRole(message.role);
 
   // Canonical A2A shape: { message: { role, content } }
   if (typeof message.content === "string" && message.content.trim()) {
