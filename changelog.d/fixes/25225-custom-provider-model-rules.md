@@ -1,0 +1,1 @@
+- **fix(api-keys):** the rules of an API key and of its groups read a custom provider's model the same way by its prefix and by its internal id ([#25225](https://github.com/cheaper-inference/OmniRoute/pull/25225))
