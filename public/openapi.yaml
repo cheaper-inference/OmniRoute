@@ -11176,6 +11176,7 @@ paths:
         `/.well-known/agent.json`; protocol-relative and cross-origin targets are rejected.
         Hop-by-hop, proxy, host, cookie, and forwarding headers supplied in `headers` are
         stripped, while any dashboard cookie on the original request is forwarded separately.
+        The target sees the address of the caller. A redirect is returned, not followed.
         When `requireLogin` is disabled, the management-auth bypass mirrors the runtime setting;
         otherwise a management Bearer credential or dashboard session is required. Failures
         caught after authentication, including request JSON parsing, fetch, and response-body

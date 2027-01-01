@@ -1,1 +1,0 @@
-- **fix(server):** The server now keeps its internal request headers in one list and applies it to every request.

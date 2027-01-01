@@ -96,18 +96,18 @@
 
 ## [3.8.57] — 2027-01-01
 
-_Living section — reconciled 2027-01-01 from all cycle commits (`5872f8b33e` → `15e7ce89c9`, 3,807 non-merge commits). Bullets carry the merged PR and its author; direct pushes are listed with their commit hash. Regenerated at each `/generate-release` phase._
+_Living section — reconciled 2027-01-01 from all cycle commits (`5872f8b33e` → `4f9b31788b`, 3,813 non-merge commits). Bullets carry the merged PR and its author; direct pushes are listed with their commit hash. Regenerated at each `/generate-release` phase._
 
 ### 📊 Release by the numbers
 
 | | |
 | --- | ---: |
 | 👥 People who contributed | **157** |
-| 📝 Commits in the cycle (a PR landed by merge counts once) | **1,459** |
+| 📝 Commits in the cycle (a PR landed by merge counts once) | **1,463** |
 | 🚦 Pull requests landed by omni-queue | **1,455** |
-| 🔀 Pull requests landed by merge commit | **3** |
-| 🔀 Pull requests referenced | **1,460** |
-| 📋 Changelog entries | **1,540** |
+| 🔀 Pull requests landed by merge commit | **4** |
+| 🔀 Pull requests referenced | **1,461** |
+| 📋 Changelog entries | **1,544** |
 | 🙌 Contributors credited in entries | **155** |
 | 🤖 Automated dependency commits | 6 |
 
@@ -115,7 +115,7 @@ _Living section — reconciled 2027-01-01 from all cycle commits (`5872f8b33e` �
 
 | Type | Count |
 | --- | ---: |
-| 🐛 Fixes | 534 |
+| 🐛 Fixes | 538 |
 | ♻️ Refactor | 496 |
 | 🧪 Tests | 220 |
 | ✨ Features | 215 |
@@ -127,12 +127,12 @@ _Living section — reconciled 2027-01-01 from all cycle commits (`5872f8b33e` �
 
 ### 🏆 Top 25 contributors this cycle
 
-_By commits in `5872f8b33e..15e7ce89c9`, author identities consolidated via the commit author's GitHub login, the merged PR's login, and `.mailmap`. Bots excluded. A PR landed by merge (omni-queue or merge commit) counts as one commit per author._
+_By commits in `5872f8b33e..4f9b31788b`, author identities consolidated via the commit author's GitHub login, the merged PR's login, and `.mailmap`. Bots excluded. A PR landed by merge (omni-queue or merge commit) counts as one commit per author._
 
 | # | Contributor | Commits |
 | ---: | --- | ---: |
 | 🥇 | Jan Leon (@JxnLexn) | 672 |
-| 🥈 | diegosouzapw | 547 |
+| 🥈 | diegosouzapw | 551 |
 | 🥉 | serenity (@serenity-X) | 158 |
 | 4 | Paco Cartones (@pacocartones) | 31 |
 | 5 | Aryan Katiyar (@Kelpy2004) | 27 |
@@ -759,7 +759,7 @@ _By commits in `5872f8b33e..15e7ce89c9`, author identities consolidated via the 
 - OAuth logins: when one login refreshed twice within a minute, a request that still held the first token could save it over the newer login, and the account later asked for a new sign-in. Such a request now gets the newer login. ([#25053](https://github.com/cheaper-inference/OmniRoute/pull/25053))
 - **fix(compliance):** in the compliance audit log, an end date without a time, as in `omniroute audit search <query> --source compliance --until 2026-06-13`, now includes that whole day in UTC. It used to stop at midnight and leave the last day out. The same applies to the `to` and `until` parameters of `/api/compliance/audit-log`. An end with a time works as before. ([#25054](https://github.com/cheaper-inference/OmniRoute/pull/25054))
 - **fix(i18n):** the translation gate no longer counts a blank text as a translation. The nightly refresh can now fill a blank with a word that stays the same in that language, and a pull request that empties a translation fails the gate. ([#25056](https://github.com/cheaper-inference/OmniRoute/pull/25056))
-- **fix(usage):** Keep cache counters that a provider did not report out of the Cache Health verdict and write/read ratio, and say how many calls were left out ([#25059](https://github.com/cheaper-inference/OmniRoute/pull/25059), from [#22280](https://github.com/cheaper-inference/OmniRoute/pull/22280)) — thanks @KiaroSama
+- **fix(usage):** Keep cache counters that a provider did not report out of the Cache Health verdict and write/read ratio, and say how many calls were left out. In `GET /api/usage/cache-health`, `writeReadRatio` is now `null` when none of the calls in the period reported both counters ([#25059](https://github.com/cheaper-inference/OmniRoute/pull/25059), from [#22280](https://github.com/cheaper-inference/OmniRoute/pull/22280)) — thanks @KiaroSama
 - **fix(sse):** Preserve the latest user message when a Responses request resumes stored history with a string `input` ([#25060](https://github.com/cheaper-inference/OmniRoute/pull/25060)) — thanks @gorquan
 - **fix(antigravity):** a non-stream chat request to Antigravity, or to another Gemini-family provider that answers with a stream, returns the thought parts as `message.reasoning_content`. Before, they were dropped. ([#25065](https://github.com/cheaper-inference/OmniRoute/pull/25065)) — thanks @serenity-X
 - **fix(cli):** `omniroute audit export` now writes the whole compliance log (use `--source mcp` for the MCP one). It used to stop at the newest 50 entries without saying so, and wrote the same JSON list for `jsonl` and `csv`. If entries are missing, the command says how many and exits with an error. A script that read the exported file as one JSON list must now read one object per line, and should check the exit code. `audit tail` and `audit search` run again without `--source`, and their table shows the resource, the result and the details of each entry, which were blank or unreadable. `audit search` still lists entries without filtering by the word. ([#25066](https://github.com/cheaper-inference/OmniRoute/pull/25066))
@@ -907,6 +907,9 @@ _By commits in `5872f8b33e..15e7ce89c9`, author identities consolidated via the 
 - **fix(memory):** add abortable Qdrant sync and bounded reconciliation ([#25118](https://github.com/cheaper-inference/OmniRoute/pull/25118)) — thanks @starry-cpu
 - **fix(session):** clear API-key membership during lazy TTL eviction ([#25156](https://github.com/cheaper-inference/OmniRoute/pull/25156)) — thanks @mike-zentarisystems
 - **fix(db):** store the Notion token with the shared secret helpers ([#25169](https://github.com/cheaper-inference/OmniRoute/pull/25169))
+- **fix(api):** access token scopes now follow the `/api/providers` rule in three more places. Changes to custom provider nodes, and to three of the routes that write CLI configuration on the server host (`guide-settings`, `hermes-agent-settings` and `backups` under `/api/cli-tools`), need an `admin` token. A proxy or a log export destination may also need one when its address changes (see `docs/guides/MANAGEMENT-AUTH.md`). The dashboard, the local CLI and API keys with `manage` work as before. If a script uses a `write` token with `omniroute nodes add`, `update`, `remove` or `validate`, give it an `admin` token ([#25238](https://github.com/cheaper-inference/OmniRoute/pull/25238))
+- **fix(api):** the API explorer now passes the address of the person using it on to the endpoint it tries, and shows a redirect instead of following it
+- **fix(server):** The server now keeps its internal request headers in one list and applies it to every request.
 
 ### 📝 Maintenance
 
