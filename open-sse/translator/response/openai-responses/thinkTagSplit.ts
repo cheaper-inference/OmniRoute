@@ -32,6 +32,23 @@ export function holdsThinkTail(state: ThinkTagState): boolean {
   return Boolean(state.thinkTags?.buffer);
 }
 
+/** What is still held when the stream ends without a finish_reason. */
+export function takeThinkTail(state: ThinkTagState): ReturnType<typeof flushThinkBuffer> {
+  return flushThinkBuffer(state.thinkTags ?? { insideThink: false, buffer: "" });
+}
+
+// Chat templates such as QwQ's put `<think>` in the prompt, so only the closing tag arrives.
+// What comes before it in the delta is the end of that block.
+function enterUnopenedBlock(ctx: ThinkCtx, content: string): void {
+  const pending = ctx.buffer + content;
+  const close = pending.indexOf("</think>");
+  if (ctx.insideThink || close < 0) return;
+  const open = pending.indexOf("<think>");
+  if (open >= 0 && open < close) return;
+  ctx.active = true;
+  ctx.insideThink = true;
+}
+
 // The parser holds the last 6 characters of every delta. Only a tail that can still become the
 // tag we look for has to wait; the rest goes out now, as it did before the parser was used.
 function releaseSafeTail(ctx: ThinkCtx): { reasoning: string; text: string } {
@@ -47,9 +64,10 @@ export function splitThinkDelta(
   finishing: boolean
 ): ThinkSplit | null {
   const ctx = (state.thinkTags ??= { insideThink: false, buffer: "", active: false });
+  const wasInside = ctx.insideThink;
+  enterUnopenedBlock(ctx, content);
   if (!ctx.active && !containsOrMayEndWithThinkOpenTag(content)) return null;
   ctx.active = true;
-  const wasInside = ctx.insideThink;
   const parsed = processStreamingThinkDelta(content, ctx);
   const early = releaseSafeTail(ctx);
   const rest = finishing ? flushThinkBuffer(ctx) : null;

@@ -27,6 +27,7 @@ function run(model: string, contents: string[], finish: "stop" | null = "stop"):
   }
   for (const chunk of chunks)
     events.push(...((openaiToOpenAIResponsesResponse(chunk, state) as Ev[]) ?? []));
+  if (!finish) events.push(...((openaiToOpenAIResponsesResponse(null, state) as Ev[]) ?? []));
   return events;
 }
 
@@ -94,4 +95,32 @@ test("text with no tag is not delayed or changed on a tag-native model", () => {
   const events = run(NATIVE, ["Hello ", "world", "!"]);
   assert.equal(text(events), "Hello world!");
   assert.equal(reasoning(events), "");
+});
+
+test("a closing tag whose opening tag was in the prompt is not shown", () => {
+  const events = run(NATIVE, ["long plan", "</think>", "ok"]);
+  assert.equal(text(events), "long planok");
+  assert.equal(
+    events.some((event) => event.event.startsWith("response.reasoning")),
+    false
+  );
+});
+
+test("text that ends an unopened block goes to a reasoning item", () => {
+  const events = run(NATIVE, ["the whole plan</think>ok"]);
+  assert.equal(text(events), "ok");
+  assert.equal(reasoning(events), "the whole plan");
+  const delta = events.find((event) => event.event === "response.reasoning_summary_text.delta");
+  assert.ok(delta?.data.item_id);
+});
+
+test("a second closing tag after a finished block is not shown", () => {
+  const events = run(NATIVE, ["<think>a</think>b", "c</think>d"]);
+  assert.equal(text(events), "bd");
+  assert.equal(reasoning(events), "ac");
+});
+
+test("a held tail is released when the stream ends without a finish_reason", () => {
+  assert.equal(text(run(NATIVE, ["Use the <th"], null)), "Use the <th");
+  assert.equal(reasoning(run(NATIVE, ["<think>plan</th"], null)), "plan</th");
 });
