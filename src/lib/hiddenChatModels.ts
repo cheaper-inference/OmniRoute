@@ -1,9 +1,7 @@
 import { getHiddenModelsByProvider } from "./db/models";
 import { getCachedProviderNodes } from "./db/readCache";
-import {
-  isProviderNodePrefixReserved,
-  selectCompatibleNodeForPrefix,
-} from "./providerNodePrefixes";
+import { selectCompatibleNodeForPrefix } from "./providerNodePrefixes";
+import { isAnsweredByBuiltin } from "./providers/builtinPrefix";
 
 /** One DB visibility snapshot, shared by nested combos and their target filters. */
 export async function getHiddenChatModels(): Promise<Map<string, Set<string>>> {
@@ -21,7 +19,7 @@ export async function getHiddenChatModels(): Promise<Map<string, Set<string>>> {
   });
   for (const node of nodes) {
     const prefix = typeof node?.prefix === "string" ? node.prefix : "";
-    if (!prefix || isProviderNodePrefixReserved(prefix)) continue;
+    if (!prefix || isAnsweredByBuiltin(prefix)) continue;
     const winner = selectCompatibleNodeForPrefix(nodes, prefix);
     if (!winner?.id) continue;
     const models = new Set([...(hidden.get(prefix) || []), ...(hidden.get(winner.id) || [])]);

@@ -1,0 +1,1 @@
+- **fix(usage):** Use the same usage-history retention in startup and scheduled cleanup, independent of call-log retention ([#25181](https://github.com/cheaper-inference/OmniRoute/issues/25181)).

@@ -8,8 +8,9 @@
  * Docs: https://docs.tavily.com/documentation/api-reference/endpoint/post-extract
  */
 
-import { sanitizeErrorMessage, buildErrorBody } from "../utils/error.ts";
+import { buildErrorBody } from "../utils/error.ts";
 import type { WebFetchResult, WebFetchFormat, WebFetchCredentials } from "../handlers/webFetch.ts";
+import { webFetchException, webFetchHttpFailure } from "./webFetchFailure.ts";
 
 const TAVILY_EXTRACT_URL = "https://api.tavily.com/extract";
 const TAVILY_TIMEOUT_MS = 30_000;
@@ -57,12 +58,7 @@ export async function tavilyFetch(opts: TavilyFetchOptions): Promise<WebFetchRes
       signal: controller.signal,
     });
 
-    if (!response.ok) {
-      const rawError = await response.text().catch(() => `HTTP ${response.status}`);
-      const msg = sanitizeErrorMessage(`Tavily error ${response.status}: ${rawError}`);
-      const body = buildErrorBody(response.status, msg);
-      return { success: false, status: response.status, error: body.error.message };
-    }
+    if (!response.ok) return await webFetchHttpFailure("Tavily", response);
 
     const data = (await response.json()) as Record<string, unknown>;
 
@@ -93,14 +89,7 @@ export async function tavilyFetch(opts: TavilyFetchOptions): Promise<WebFetchRes
       },
     };
   } catch (err: unknown) {
-    if (err instanceof Error && err.name === "AbortError") {
-      const body = buildErrorBody(504, "Tavily request timed out");
-      return { success: false, status: 504, error: body.error.message };
-    }
-    const msg =
-      err instanceof Error ? sanitizeErrorMessage(err.message) : sanitizeErrorMessage(String(err));
-    const body = buildErrorBody(502, msg);
-    return { success: false, status: 502, error: body.error.message };
+    return webFetchException("Tavily", err);
   } finally {
     clearTimeout(timeoutId);
   }

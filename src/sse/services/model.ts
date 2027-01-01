@@ -1,7 +1,10 @@
 // Re-export from open-sse with localDb integration
 import { isReservedComboName } from "@/lib/combos/autoNames";
-import { getStoredAutoComboByName, resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
-import { isBuiltInAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
+import {
+  canStoredComboServe,
+  getStoredAutoComboByName,
+  resolveStoredAutoCombo,
+} from "@/lib/combos/storedAutoCombo";
 import { getModelAliases, getCustomModels } from "@/lib/db/models";
 import { getComboById, getComboByNameInsensitive } from "@/lib/db/combos";
 import { getCachedComboByName } from "@/lib/db/readCache";
@@ -820,8 +823,10 @@ function hasComboModels(models: unknown): boolean {
  * @returns {Promise<Object|null>} Full combo object or null if not a combo
  */
 export async function getCombo(modelStr) {
-  if (typeof modelStr !== "string" || isBuiltInAutoRoute(modelStr)) return null;
-  if (isReservedComboName(modelStr)) return getStoredAutoComboByName(modelStr);
+  if (typeof modelStr !== "string") return null;
+  if (isReservedComboName(modelStr)) {
+    return canStoredComboServe(modelStr) ? getStoredAutoComboByName(modelStr) : null;
+  }
   // Try exact match first (supports combos actually named "combo/ANY")
   let combo = await getCachedComboByName(modelStr);
   if (hasComboModels(combo?.models)) {

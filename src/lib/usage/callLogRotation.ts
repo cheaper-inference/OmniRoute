@@ -23,7 +23,7 @@ import {
 } from "./callLogArtifacts";
 import { cleanupCallLogArtifactsOverByteBudget } from "./callLogByteBudget";
 import { getCallLogMaxEntries, getCallLogMaxTotalBytes, getCallLogsTableMaxRows } from "../logEnv";
-import { resolveCallLogRetentionDays } from "./callLogRetention";
+import { deletesCallLogsByAge, resolveCallLogRetentionDays } from "./callLogRetention";
 import { isSqlitePagerCorruptError, notePagerCorruption } from "../db/healthCheck";
 
 const CALL_LOG_ROTATE_THROTTLE_MS = 60_000;
@@ -383,7 +383,7 @@ export function rotateCallLogs() {
     // A process that died mid-write leaves its row 'pending'; once the insert-time
     // deadline passes, the write can no longer publish, so make it terminal 'missing'.
     expirePendingCallLogDetails(getDbInstance());
-    deleteCallLogsBefore(cutoff, CALL_LOG_ROTATE_BATCH_SIZE);
+    if (deletesCallLogsByAge()) deleteCallLogsBefore(cutoff, CALL_LOG_ROTATE_BATCH_SIZE);
     trimCallLogsToMaxRows(getCallLogsTableMaxRows(), CALL_LOG_ROTATE_BATCH_SIZE);
     cleanupOverflowCallLogFiles(logsDir, getCallLogMaxEntries(), CALL_LOG_ROTATE_BATCH_SIZE);
     cleanupCallLogArtifactsOverByteBudget(

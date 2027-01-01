@@ -1,0 +1,1 @@
+- **fix(dashboard):** the System Prompt settings tab keeps the saved prompts. Before, after you opened the tab, turning the switch off or on saved both prompts as empty. Editing one prompt erased the other and saved the setting as off. ([#25244](https://github.com/cheaper-inference/OmniRoute/pull/25244))

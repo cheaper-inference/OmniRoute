@@ -23,31 +23,13 @@ function systemTextOf(msg: Record<string, unknown>): string {
   return typeof msg.content === "string" ? msg.content : "";
 }
 
-/**
- * Stabilize volatile fragments in the FIRST role:system message: replace each detected span
- * with a positional, value-independent placeholder (⟦Q{i}⟧) and append a delimited value-tail.
- * The rewritten body is sent to the model (lossless — the tail carries every value). Pure:
- * clones the touched message, never mutates input. Fail-open: returns the input body + zero
- * stats on every no-op path. `ctx` is accepted for symmetry with the wrapper; unused here.
- */
-export function applyQuantumLock(
-  body: Record<string, unknown>,
-  cfg: QuantumLockConfig,
-  _ctx?: { isCachingProvider: boolean }
-): { body: Record<string, unknown>; stats: QuantumLockStats } {
-  const messages = body.messages;
-  if (!Array.isArray(messages)) return { body, stats: emptyStats() };
-
-  const idx = messages.findIndex((m) => isRecord(m) && m.role === "system");
-  if (idx === -1) return { body, stats: emptyStats() };
-
-  const sys = messages[idx] as Record<string, unknown>;
-  const text = systemTextOf(sys);
-  if (!text) return { body, stats: emptyStats() };
-  if (text.includes(TAIL_DELIM)) return { body, stats: emptyStats() }; // idempotency
-
+function stabilizeText(
+  text: string,
+  cfg: QuantumLockConfig
+): { content: string; stats: QuantumLockStats } | null {
+  if (!text || text.includes(TAIL_DELIM)) return null; // idempotency / no-op
   const spans = detectVolatileSpans(text, cfg);
-  if (spans.length === 0) return { body, stats: emptyStats() };
+  if (spans.length === 0) return null;
 
   let out = "";
   let cursor = 0;
@@ -62,11 +44,56 @@ export function applyQuantumLock(
   out += text.slice(cursor);
 
   const tail = `\n\n${TAIL_DELIM}\n${values.map((v, i) => `${placeholderFor(i)}=${v}`).join("\n")}`;
-  const newMessages = messages.slice();
-  newMessages[idx] = { ...sys, content: out + tail };
+  return { content: out + tail, stats: { fragments: values.length, categories } };
+}
 
-  return {
-    body: { ...body, messages: newMessages },
-    stats: { fragments: values.length, categories },
-  };
+/**
+ * Stabilize volatile fragments in the FIRST role:system message: replace each detected span
+ * with a positional, value-independent placeholder (⟦Q{i}⟧) and append a delimited value-tail.
+ * The rewritten body is sent to the model (lossless — the tail carries every value). Pure:
+ * clones the touched message, never mutates input. Fail-open: returns the input body + zero
+ * stats on every no-op path. `ctx` is accepted for symmetry with the wrapper; unused here.
+ */
+export function applyQuantumLock(
+  body: Record<string, unknown>,
+  cfg: QuantumLockConfig,
+  _ctx?: { isCachingProvider: boolean }
+): { body: Record<string, unknown>; stats: QuantumLockStats } {
+  const messages = body.messages;
+  if (Array.isArray(messages)) {
+    const idx = messages.findIndex((m) => isRecord(m) && m.role === "system");
+    if (idx !== -1) {
+      const sys = messages[idx] as Record<string, unknown>;
+      const stabilized = stabilizeText(systemTextOf(sys), cfg);
+      if (stabilized) {
+        const newMessages = messages.slice();
+        newMessages[idx] = { ...sys, content: stabilized.content };
+        return { body: { ...body, messages: newMessages }, stats: stabilized.stats };
+      }
+    }
+  }
+
+  // Responses API wire bodies carry instructions in `input[]` (not `messages[]`).
+  // Stabilize the first system/developer item with string content so QuantumLock
+  // works for Responses WebSocket turns without dispatching through the chat adapter.
+  const input = body.input;
+  if (Array.isArray(input)) {
+    const idx = input.findIndex(
+      (item) =>
+        isRecord(item) &&
+        (item.role === "system" || item.role === "developer") &&
+        typeof item.content === "string"
+    );
+    if (idx !== -1) {
+      const item = input[idx] as Record<string, unknown>;
+      const stabilized = stabilizeText(item.content as string, cfg);
+      if (stabilized) {
+        const newInput = input.slice();
+        newInput[idx] = { ...item, content: stabilized.content };
+        return { body: { ...body, input: newInput }, stats: stabilized.stats };
+      }
+    }
+  }
+
+  return { body, stats: emptyStats() };
 }

@@ -545,17 +545,18 @@ test("handleChat: an unrestricted key still reaches an alias target through a co
   assert.deepEqual(upstreamModels, ["secret-model"]);
 });
 
-test("handleChat: dispatch gate applies a node wildcard entry to a granted target", async () => {
-  // The pre-dispatch check sees `mock/secret-model` and does not match `${NODE}/*`;
-  // the dispatch gate sees the node-id form and must apply the wildcard.
+// The pre-dispatch check knows both forms of a target written with the prefix or the node id, so the
+// combo skips it. The alias targets above reach the dispatch gate, which refuses them.
+
+test("handleChat: a node wildcard entry skips a target written with the prefix", async () => {
   const key = await seed(wildcardGrant([`${NODE}/*`]));
-  assert.equal(await chat(key, COMBO), 403);
+  assert.equal(await chat(key, COMBO), 503, "every target is skipped before dispatch");
   assert.deepEqual(upstreamModels, []);
 });
 
-test("handleChat: dispatch gate applies an exact node-id entry to a granted target", async () => {
+test("handleChat: an exact node-id entry skips a target written with the prefix", async () => {
   const key = await seed(wildcardGrant([NODE_ID_BLOCKED]));
-  assert.equal(await chat(key, COMBO), 403);
+  assert.equal(await chat(key, COMBO), 503, "every target is skipped before dispatch");
   assert.deepEqual(upstreamModels, []);
 });
 
@@ -617,7 +618,7 @@ test("handleChat: a prefix-form entry blocks a combo target written in node-id f
     assert.equal(await chat(named, NODE_COMBO), 200, `named grant, ${blockedModels}`);
     assert.deepEqual(upstreamModels, ["secret-model"]);
     const byDefault = await seed({ blockedModels });
-    assert.equal(await chat(byDefault, NODE_COMBO), 403, `combo/*, ${blockedModels}`);
+    assert.equal(await chat(byDefault, NODE_COMBO), 503, `combo/*, ${blockedModels}`);
     assert.deepEqual(upstreamModels, []);
   }
 });
@@ -639,6 +640,15 @@ test("dispatch gate expands a prefix only to the nodes dispatch would search", a
     name: "reuses a built-in provider name",
     prefix: "openai",
     baseUrl,
+  });
+  // Connected, the built-in provider is the one that answers to the name (#17278).
+  await providersDb.createProviderConnection({
+    provider: "openai",
+    name: "built-in",
+    authType: "apikey",
+    apiKey: "synthetic-test-key",
+    isActive: true,
+    testStatus: "active",
   });
   await nodesDb.createProviderNode({
     id: upperCaseNode,

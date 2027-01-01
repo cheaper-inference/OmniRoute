@@ -49,7 +49,7 @@
     },
     {
       "name": "it_question_directive",
-      "pattern": "(?<![\\p{L}\\p{N}_])(?:mi (?:sapresti |sai |puoi |)dire (?:se|come|cosa|quando|perché)|(?:sai|sapresti) (?:dirmi )?(?:se|come|cosa|quando|perché))(?![\\p{L}\\p{N}_])\\s*",
+      "pattern": "(?<![\\p{L}\\p{N}_])(?:mi (?:sapresti |sai |puoi |)dire (?:come|cosa|quando|perché)|(?:sai|sapresti) (?:dirmi )?(?:come|cosa|quando|perché))(?![\\p{L}\\p{N}_])\\s*",
       "replacement": "",
       "context": "user",
       "category": "context",

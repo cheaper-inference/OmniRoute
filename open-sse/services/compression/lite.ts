@@ -2,6 +2,7 @@ import { isVisionModelId } from "@/shared/constants/visionModels";
 import type { CompressionResult, CompressionMode } from "./types.ts";
 import { createCompressionStats } from "./stats.ts";
 import { isResponsesToolOutputMessage } from "./bodyAdapter.ts";
+import { pairSafeCutIndex } from "./messageContent.ts";
 
 interface Message {
   role: string;
@@ -96,7 +97,7 @@ export function dedupSystemPrompt(
   let applied = false;
   const messages = body.messages.filter((msg) => {
     if (msg.role !== "system" || typeof msg.content !== "string") return true;
-    const key = msg.content.trim().slice(0, 200);
+    const key = msg.content.trim();
     if (seen.has(key)) {
       applied = true;
       return false;
@@ -145,7 +146,7 @@ function backOffToWordBoundary(content: string, cutIndex: number): number {
   const forward = findWhitespaceForward(content, cutIndex);
   if (forward !== -1) return forward;
 
-  return cutIndex;
+  return pairSafeCutIndex(content, cutIndex);
 }
 
 const TRUNCATION_MARKER = "\n...[truncated]";

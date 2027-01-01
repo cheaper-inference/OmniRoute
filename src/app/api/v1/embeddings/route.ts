@@ -3,6 +3,7 @@ import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEnd
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import * as log from "@/sse/utils/logger";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import {
   createComboTargetKeyGate,
   resolveKeyConnectionScope,
@@ -107,7 +108,7 @@ async function postHandler(request, _context) {
 
 const guardedPostHandler = withInjectionGuard(postHandler);
 
-export function POST(request, context?) {
+function postWithInternalTestMark(request, context?) {
   const internalMark = trustedInternalTestMark(request.headers);
   if (internalMark === "combo-health-check" && !getCallLogRequestTypeContext()) {
     return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_COMBO_TEST, () =>
@@ -116,3 +117,5 @@ export function POST(request, context?) {
   }
   return guardedPostHandler(request, context);
 }
+
+export const POST = withEndUserAttribution(postWithInternalTestMark);

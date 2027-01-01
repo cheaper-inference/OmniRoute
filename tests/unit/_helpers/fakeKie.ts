@@ -42,6 +42,8 @@ async function readUpload(init: RequestInit): Promise<KieUpload> {
 export function installFakeKie(
   options: {
     onUpload?: (index: number, signal?: AbortSignal | null) => Response | Promise<Response>;
+    /** What the finished job answers in `resultJson`. */
+    resultJson?: Record<string, unknown>;
   } = {}
 ): FakeKie {
   const original = globalThis.fetch;
@@ -81,7 +83,7 @@ export function installFakeKie(
         code: 200,
         data: {
           state: "success",
-          resultJson: JSON.stringify({ resultUrls: [KIE_RESULT_URL] }),
+          resultJson: JSON.stringify(options.resultJson ?? { resultUrls: [KIE_RESULT_URL] }),
           response: { resultImageUrl: KIE_RESULT_URL },
         },
       });

@@ -76,6 +76,35 @@ capability constraint. Model-family filters never use that fallback, subscriptio
 routing still requires verified plan-included capacity, and a route closed by an operator
 setting or by an account exclusion of the API key stays closed.
 
+### Model Families and Tiers
+
+`auto/<family>` keeps only the models of one family, from any connected provider. The exception is
+`auto/zai`, which keeps the models of the z.ai provider. The families are `MODEL_FAMILIES` in
+`open-sse/services/autoCombo/modelFamily.ts`. `/v1/models` and the dashboard list each family that
+a connected account can serve.
+
+Some families are one line of a wider family:
+
+| Wider family  | Keeps              | One line of it                                                   |
+| ------------- | ------------------ | ---------------------------------------------------------------- |
+| `auto/gpt`    | every GPT model    | `auto/gpt-astra`, `auto/gpt-sol`                                 |
+| `auto/gemini` | every Gemini model | `auto/gemini-carbon`, `auto/gemini-neon`, `auto/gemini-hydrogen` |
+
+The Claude families (`auto/claude-opus`, `auto/claude-sonnet`, `auto/claude-haiku` and
+`auto/claude-fable`) do not share models.
+
+A family takes the same tiers as a category. The route then keeps the models that match both parts:
+
+| Example                     | Resolves to                                             |
+| --------------------------- | ------------------------------------------------------- |
+| `auto/gpt-sol:subscription` | GPT Sol models, only on accounts whose plan covers them |
+| `auto/claude-opus:cheap`    | Claude Opus models, cost-saver weights                  |
+| `auto/gpt:free`             | GPT models, free tier only                              |
+
+Any valid `auto/<family>:<tier>` resolves on demand, but only the bare families are listed. Without
+a tier, a family uses the default weights. When no connected model fits, the route is
+[refused with HTTP 503](#when-an-auto-route-is-refused-http-503).
+
 > **Live model intelligence:** auto-routing fitness is informed by live **Arena ELO** rankings + **models.dev** tier data when the `ARENA_ELO_SYNC_ENABLED` flag is on (falls back to the static fitness map otherwise).
 
 **How to use:**
@@ -1321,9 +1350,8 @@ SLA-aware fields:
 `auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`,
 `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-Beyond those, `auto/<category>[:<tier>]` compositions, model-family IDs (for example
-`auto/claude-opus`) and the `auto/best-*` / `auto/pro-*` aliases in `builtinCatalog.ts` also
-resolve.
+Beyond those, the `auto/<category>[:<tier>]` and [`auto/<family>[:<tier>]`](#model-families-and-tiers)
+compositions and the `auto/best-*` / `auto/pro-*` aliases in `builtinCatalog.ts` also resolve.
 
 ## How tiers fit Auto-Combo
 

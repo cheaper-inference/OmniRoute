@@ -20,6 +20,7 @@ import {
   matchesAnyCallLogCategory,
 } from "@/lib/usage/callLogs/classification";
 import { parseExcludedCategoriesParam } from "@/shared/utils/callLogCategories";
+import { clampPageValue } from "@/lib/api/queryIntegerParam";
 
 type CallLogListRowsInput = {
   logs: any[];
@@ -289,7 +290,7 @@ export function buildCallLogListRows({
   });
 }
 
-const pageValue = z.string().transform((value) => Number.parseInt(value, 10));
+const pageValue = z.string().transform((value) => clampPageValue(Number.parseInt(value, 10)));
 const callLogQuerySchema = z.object({
   status: z.string().optional(),
   model: z.string().optional(),

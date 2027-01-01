@@ -41,6 +41,11 @@ export interface ModelAccessLookups {
    * Optional: without it a node-id resolution is matched only against its own forms.
    */
   getProviderNodePrefix?(providerId: string): string | null;
+  /**
+   * The names of a custom provider's model, `<node-id>/<model>` and `<prefix>/<model>`, from
+   * either of them; empty for any other model. A deny rule on one name also covers the other.
+   */
+  getCustomProviderForms?(modelId: string): string[];
   isDeniedUnderCanonicalProvider(
     keyId: string,
     provider: string | undefined,
@@ -76,6 +81,34 @@ function groupFormsAllow(
   return forms.some((form) => form.allowed);
 }
 
+/** Whether a block rule names one of the models, under any name it answers to. */
+async function isBlocked(
+  blockedModels: string[] | undefined,
+  modelIds: string[],
+  lookups: ModelAccessLookups
+): Promise<boolean> {
+  if (!blockedModels?.length) return false;
+  const names = modelIds.flatMap((id) => [id, ...(lookups.getCustomProviderForms?.(id) ?? [])]);
+  const candidates = await Promise.all([...new Set(names)].map((id) => lookups.getCandidates(id)));
+  return blockedModels.some((pattern) => modelPatternMatches(pattern, candidates.flat()));
+}
+
+/** Whether a group denies the model under one of the names of its custom provider. */
+function isDeniedAsCustomProvider(
+  keyId: string,
+  modelId: string,
+  lookups: ModelAccessLookups
+): boolean {
+  return (lookups.getCustomProviderForms?.(modelId) ?? []).some((form) => {
+    const slash = form.indexOf("/");
+    const provider = form.slice(0, slash);
+    return (
+      isGroupDenied(lookups.checkGroupAccess(keyId, form.slice(slash + 1), provider, "wire")) ||
+      isGroupDenied(lookups.checkGroupAccess(keyId, form, provider, "local-qualified"))
+    );
+  });
+}
+
 /**
  * Decide model access independently of key storage and permission caching.
  * Eligibility denials precede the final per-key/group permission decision.
@@ -94,7 +127,8 @@ export async function evaluateModelAccess(
     ])
   );
 
-  if (blockedModels?.some((pattern) => modelPatternMatches(pattern, candidates))) {
+  const targets = [modelId, ...(resolvedModelId ? [resolvedModelId] : [])];
+  if (await isBlocked(blockedModels, targets, lookups)) {
     return { allowed: false, reason: "blocked" };
   }
 
@@ -115,11 +149,11 @@ export async function evaluateModelAccess(
       const { providerId, publishedModelId } = published;
 
       // Effort variants dispatch to a base model whose deny rules still apply.
-      if (publishedModelId !== shortModelId && blockedModels?.length) {
-        const baseCandidates = await lookups.getCandidates(`${providerId}/${publishedModelId}`);
-        if (blockedModels.some((pattern) => modelPatternMatches(pattern, baseCandidates))) {
-          return { allowed: false, reason: "blocked" };
-        }
+      if (
+        publishedModelId !== shortModelId &&
+        (await isBlocked(blockedModels, [`${providerId}/${publishedModelId}`], lookups))
+      ) {
+        return { allowed: false, reason: "blocked" };
       }
 
       if (lookups.isPublishedModelHidden(providerId, providerOrAlias, publishedModelId)) {
@@ -140,8 +174,9 @@ export async function evaluateModelAccess(
   // alias cannot hide a target the group never granted. A custom provider node resolves
   // to `<node-id>/<model>`, an internal id operators never see, so for that target the
   // node's public `<prefix>/<model>` forms count as well, for allow and deny (#20972).
+  // For the requested id they only deny: an allow has to name it the way it was asked for.
   if (policy.id) {
-    for (const groupModelId of new Set([modelId, ...(resolvedModelId ? [resolvedModelId] : [])])) {
+    for (const groupModelId of new Set(targets)) {
       const hasProvider = groupModelId.includes("/");
       const provider = hasProvider ? groupModelId.split("/")[0] : undefined;
       const target = hasProvider ? groupModelId.split("/").slice(1).join("/") : groupModelId;
@@ -163,6 +198,7 @@ export async function evaluateModelAccess(
         );
       }
       if (!groupFormsAllow(provider, forms)) allowed = false;
+      if (allowed && isDeniedAsCustomProvider(policy.id, groupModelId, lookups)) allowed = false;
 
       if (allowed && (await lookups.isDeniedUnderCanonicalProvider(policy.id, provider, target))) {
         allowed = false;

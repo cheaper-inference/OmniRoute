@@ -36,6 +36,8 @@ const keyByIdRoute = await import("../../src/app/api/keys/[id]/route.ts");
 const regenerateRoute = await import("../../src/app/api/keys/[id]/regenerate/route.ts");
 const revealRoute = await import("../../src/app/api/keys/[id]/reveal/route.ts");
 const cliTokensRoute = await import("../../src/app/api/cli/tokens/route.ts");
+const cliTokenByIdRoute = await import("../../src/app/api/cli/tokens/[id]/route.ts");
+const { isAlwaysProtectedPath } = await import("../../src/server/authz/routeGuard.ts");
 const { AUTHZ_HEADER_AUTH_KIND, AUTHZ_HEADER_AUTH_LABEL } =
   await import("../../src/server/authz/headers.ts");
 
@@ -217,6 +219,32 @@ test("with login disabled, the dashboard session and the local CLI still mint ad
   );
   assert.equal(viaCli.status, 200);
   assert.equal(((await viaCli.json()) as { scope?: string }).scope, "admin");
+});
+
+test("with login disabled, the access token routes ask every caller for a credential", async () => {
+  const { record } = accessTokensDb.createAccessToken({ name: "automation", scope: "read" });
+  const tokenUrl = `${TOKENS_URL}/${record.id}`;
+  const revoke = async (request: Request) => cliTokenByIdRoute.DELETE(request, ctx(record.id));
+
+  for (const path of ["/api/cli/tokens", `/api/cli/tokens/${record.id}`]) {
+    assert.equal(isAlwaysProtectedPath(path), true, path);
+  }
+  await assertUnauthenticated(await cliTokensRoute.GET(anonymous(TOKENS_URL)));
+  await assertUnauthenticated(await revoke(anonymous(tokenUrl, "DELETE")));
+  assert.equal(accessTokensDb.getAccessToken(record.id)?.revokedAt, null);
+
+  const { secret } = accessTokensDb.createAccessToken({ name: "operator", scope: "admin" });
+  for (const request of [
+    await makeManagementSessionRequest(TOKENS_URL),
+    localCli(TOKENS_URL),
+    withBearer(TOKENS_URL, secret),
+  ]) {
+    const response = await cliTokensRoute.GET(request);
+    assert.equal(response.status, 200);
+    assert.equal(((await response.json()) as { tokens: unknown[] }).tokens.length, 2);
+  }
+  assert.equal((await revoke(localCli(tokenUrl, "DELETE"))).status, 200);
+  assert.ok(accessTokensDb.getAccessToken(record.id)?.revokedAt);
 });
 
 test("with login disabled, a manage-scoped key keeps the machine ceiling: write yes, admin no", async () => {

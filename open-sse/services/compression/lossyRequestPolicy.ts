@@ -50,26 +50,30 @@ function withoutToolResultTruncation(step: PlanStep): PlanStep {
 }
 
 /**
- * True when this request asked for lossy compression.
- * `allow-lossy` keeps the operator plan. `engine:<id>` and a named combo are
- * themselves the opt-in. `off`, `default`, and `safe` are not.
+ * Explicit safety overrides win over the operator default. When lossy compression is not
+ * allowed by default, a request can opt in with `allow-lossy` or by selecting an engine
+ * or named profile.
  */
-export function headerOptsIntoLossy(header: string | null, plan: DerivedPlan): boolean {
-  if (!header) return false;
-  const lower = header.trim().toLowerCase();
-  if (!lower || lower === "off" || lower === "default" || lower === "safe") return false;
-  if (lower === "allow-lossy") return true;
-  // `engine:<id>` and a named combo both arrive as source request-header.
-  return plan.source === "request-header";
+export function allowsLossyCompression(
+  header: string | null,
+  allowLossyByDefault = false,
+  requestSelectedPlan = false
+): boolean {
+  const directive = header?.trim().toLowerCase();
+  if (directive === "off" || directive === "default" || directive === "safe") return false;
+  return allowLossyByDefault || directive === "allow-lossy" || Boolean(directive && requestSelectedPlan);
 }
 
-/** Replace lossy steps with a safe configured pipeline unless the request opted in. */
+/** Use the safe pipeline when the request asks for it or the operator has not opted in. */
 export function applyLossyRequestPolicy(
   plan: DerivedPlan,
   header: string | null,
-  configuredPipeline?: readonly CompressionPipelineStep[]
+  configuredPipeline?: readonly CompressionPipelineStep[],
+  allowLossyByDefault?: boolean
 ): DerivedPlan {
-  if (headerOptsIntoLossy(header, plan)) return plan;
+  if (allowsLossyCompression(header, allowLossyByDefault, plan.source === "request-header")) {
+    return plan;
+  }
   return downgradeUnrequestedLossy(plan, configuredPipeline);
 }
 

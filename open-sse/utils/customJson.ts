@@ -95,7 +95,8 @@ function visitTemplate(value: unknown, onString: (text: string) => unknown, dept
     throw new CustomJsonError("Request template is nested too deeply");
   }
   if (typeof value === "string") return onString(value);
-  if (Array.isArray(value)) return value.map((item) => visitTemplate(item, onString, depth + 1));
+  if (Array.isArray(value))
+    return value.map((item: unknown) => visitTemplate(item, onString, depth + 1));
   if (isPlainObject(value)) {
     return Object.fromEntries(
       Object.keys(value).map((key) => {
@@ -182,7 +183,7 @@ export const customJsonConfigSchema = z
     for (const [field, check] of checks) {
       try {
         check();
-      } catch (error) {
+      } catch (error: unknown) {
         ctx.addIssue({
           code: "custom",
           message: error instanceof Error ? error.message : "Invalid value",
@@ -255,10 +256,11 @@ function latestUserText(messages: unknown[]): string {
     if (typeof message.content === "string") return message.content;
     if (!Array.isArray(message.content)) return "";
     return message.content
-      .filter((part) => isPlainObject(part) && part.type === "text")
-      .map((part) =>
-        typeof (part as JsonRecord).text === "string" ? (part as JsonRecord).text : ""
+      .filter(
+        (part: unknown): part is JsonRecord & { type: "text" } =>
+          isPlainObject(part) && part.type === "text"
       )
+      .map((part) => (typeof part.text === "string" ? part.text : ""))
       .join("\n");
   }
   return "";

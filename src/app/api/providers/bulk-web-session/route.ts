@@ -17,9 +17,165 @@ import {
   getWebSessionCredentialRequirement,
   hasUsableWebSessionCredential,
   resolveWebSessionImportApiKey,
+  type WebSessionCredentialRequirement,
 } from "@/shared/providers/webSessionCredentials";
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
 import { normalizeChatGptWebStorageState } from "@omniroute/open-sse/utils/chatgptWebExecutorAdapter.ts";
+import { resolveProviderId } from "@/shared/constants/providers";
+import { isProviderAlreadyExistsError, supportsAtomicProviderCreation } from "@/lib/db/providers";
+
+type WebSessionImportEntry = { name: string; credential: string };
+type ActiveWebSessionRequirement = Exclude<WebSessionCredentialRequirement, { kind: "none" }>;
+type WebSessionErrorEntry = { index: number; name: string; message: string; code?: string };
+type WebSessionCreateOptions = {
+  provider: string;
+  requirement: ActiveWebSessionRequirement;
+  priority?: number;
+  globalPriority?: number | null;
+  createIfProviderAbsent: boolean;
+};
+
+export async function GET(request: Request) {
+  const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
+  if (authError) return authError;
+  return NextResponse.json({
+    version: 1,
+    atomicCreateIfProviderAbsent: supportsAtomicProviderCreation(),
+    validation: false,
+  });
+}
+
+function resolveWebSessionImportTarget(
+  rawProvider: string,
+  createIfProviderAbsent: boolean
+): { provider: string; requirement: ActiveWebSessionRequirement } | { response: Response } {
+  const provider = createIfProviderAbsent ? resolveProviderId(rawProvider) : rawProvider;
+
+  const retirementResponse = rejectRetiredCommonChatGptWebProvider(provider);
+  if (retirementResponse) return { response: retirementResponse };
+
+  if (!requiresWebSessionCredential(provider)) {
+    return {
+      response: NextResponse.json(
+        { error: `Provider '${provider}' does not require web-session credentials` },
+        { status: 400 }
+      ),
+    };
+  }
+
+  const requirement = getWebSessionCredentialRequirement(provider);
+  if (!requirement || requirement.kind === "none") {
+    return {
+      response: NextResponse.json(
+        { error: `Provider '${provider}' has no credential requirement` },
+        { status: 400 }
+      ),
+    };
+  }
+
+  return { provider, requirement };
+}
+
+async function createWebSessionConnection(
+  entry: WebSessionImportEntry,
+  options: WebSessionCreateOptions
+) {
+  const { provider, requirement, priority, globalPriority, createIfProviderAbsent } = options;
+  const providerSpecificData = buildProviderSpecificData(requirement, entry.credential);
+
+  if (!isUsableCredential(provider, providerSpecificData, entry.credential)) {
+    throw new Error(`Credential does not match expected format for ${requirement.credentialName}`);
+  }
+
+  const newConnection = await createProviderConnection({
+    provider,
+    authType: "cookie",
+    name: entry.name,
+    // token-kind providers (deepseek-web, copilot-web, …) are read from apiKey
+    // by both the validator and the executor; cookie-kind stays null and is read
+    // from providerSpecificData.cookie. Without this, imported token connections
+    // were never recognized.
+    apiKey: resolveWebSessionImportApiKey(requirement, entry.credential),
+    priority: priority || 1,
+    globalPriority: globalPriority || null,
+    defaultModel: null,
+    providerSpecificData,
+    isActive: !createIfProviderAbsent,
+    testStatus: "unknown",
+    createIfProviderAbsent,
+  });
+
+  const safe: Record<string, unknown> = { ...newConnection };
+  delete safe.apiKey;
+  if (safe.providerSpecificData) {
+    safe.providerSpecificData = sanitizeProviderSpecificDataForResponse(
+      safe.providerSpecificData as Record<string, unknown>
+    );
+  }
+  return { newConnection, safe };
+}
+
+function recordWebSessionConnection(
+  created: Array<Record<string, unknown>>,
+  newConnection: unknown,
+  safe: Record<string, unknown>,
+  provider: string,
+  auditContext: ReturnType<typeof getAuditRequestContext>
+) {
+  created.push(safe);
+  logAuditEvent({
+    action: "provider.credentials.created",
+    actor: "admin",
+    target: getProviderAuditTarget(newConnection),
+    resourceType: "provider_credentials",
+    status: "success",
+    ipAddress: auditContext.ipAddress || undefined,
+    requestId: auditContext.requestId,
+    metadata: {
+      provider,
+      via: "bulk_web_session",
+      connection: summarizeProviderConnectionForAudit(newConnection),
+    },
+  });
+}
+
+function pushWebSessionError(
+  errors: WebSessionErrorEntry[],
+  index: number,
+  entry: WebSessionImportEntry,
+  err: unknown
+) {
+  errors.push({
+    index,
+    name: entry.name,
+    message: sanitizeErrorMessage(err) || "Failed to create connection",
+    ...(isProviderAlreadyExistsError(err) ? { code: "PROVIDER_ALREADY_EXISTS" } : {}),
+  });
+}
+
+function logWebSessionSummaryAudit(
+  total: number,
+  success: number,
+  failed: number,
+  provider: string,
+  auditContext: ReturnType<typeof getAuditRequestContext>
+) {
+  logAuditEvent({
+    action: "provider.credentials.bulk_imported",
+    actor: "admin",
+    resourceType: "provider_credentials",
+    status: failed === total ? "failure" : "success",
+    ipAddress: auditContext.ipAddress || undefined,
+    requestId: auditContext.requestId,
+    metadata: {
+      provider,
+      via: "bulk_web_session",
+      total,
+      success,
+      failed,
+    },
+  });
+}
 
 export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -39,108 +195,40 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: validation.error }, { status: 400 });
   }
 
-  const { provider, entries, priority, globalPriority } = validation.data;
-
-  const retirementResponse = rejectRetiredCommonChatGptWebProvider(provider);
-  if (retirementResponse) return retirementResponse;
-
-  if (!requiresWebSessionCredential(provider)) {
-    return NextResponse.json(
-      { error: `Provider '${provider}' does not require web-session credentials` },
-      { status: 400 }
-    );
-  }
-
-  const requirement = getWebSessionCredentialRequirement(provider);
-  if (!requirement || requirement.kind === "none") {
-    return NextResponse.json(
-      { error: `Provider '${provider}' has no credential requirement` },
-      { status: 400 }
-    );
-  }
+  const { entries, priority, globalPriority, createIfProviderAbsent = false } = validation.data;
+  const target = resolveWebSessionImportTarget(validation.data.provider, createIfProviderAbsent);
+  if ("response" in target) return target.response;
 
   const created: Array<Record<string, unknown>> = [];
-  const errors: Array<{ index: number; name: string; message: string }> = [];
+  const errors: WebSessionErrorEntry[] = [];
 
   for (let i = 0; i < entries.length; i++) {
     const entry = entries[i];
     try {
-      const providerSpecificData = buildProviderSpecificData(requirement, entry.credential);
-
-      if (!isUsableCredential(provider, providerSpecificData, entry.credential)) {
-        throw new Error(
-          `Credential does not match expected format for ${requirement.credentialName}`
-        );
-      }
-
-      const newConnection = await createProviderConnection({
-        provider,
-        authType: "cookie",
-        name: entry.name,
-        // token-kind providers (deepseek-web, copilot-web, …) are read from apiKey
-        // by both the validator and the executor; cookie-kind stays null and is read
-        // from providerSpecificData.cookie. Without this, imported token connections
-        // were never recognized.
-        apiKey: resolveWebSessionImportApiKey(requirement, entry.credential),
-        priority: priority || 1,
-        globalPriority: globalPriority || null,
-        defaultModel: null,
-        providerSpecificData,
-        isActive: true,
-        testStatus: "unknown",
+      const { newConnection, safe } = await createWebSessionConnection(entry, {
+        provider: target.provider,
+        requirement: target.requirement,
+        priority,
+        globalPriority,
+        createIfProviderAbsent,
       });
-
-      const safe: Record<string, unknown> = { ...newConnection };
-      delete safe.apiKey;
-      if (safe.providerSpecificData) {
-        safe.providerSpecificData = sanitizeProviderSpecificDataForResponse(
-          safe.providerSpecificData as Record<string, unknown>
-        );
-      }
-      created.push(safe);
-
-      logAuditEvent({
-        action: "provider.credentials.created",
-        actor: "admin",
-        target: getProviderAuditTarget(newConnection),
-        resourceType: "provider_credentials",
-        status: "success",
-        ipAddress: auditContext.ipAddress || undefined,
-        requestId: auditContext.requestId,
-        metadata: {
-          provider,
-          via: "bulk_web_session",
-          connection: summarizeProviderConnectionForAudit(newConnection),
-        },
-      });
+      recordWebSessionConnection(created, newConnection, safe, target.provider, auditContext);
     } catch (err) {
-      errors.push({
-        index: i,
-        name: entry.name,
-        message: sanitizeErrorMessage(err) || "Failed to create connection",
-      });
+      pushWebSessionError(errors, i, entry, err);
     }
   }
 
-  if (created.length > 0) {
+  if (created.length > 0 && !createIfProviderAbsent) {
     await syncToCloudIfEnabled();
   }
 
-  logAuditEvent({
-    action: "provider.credentials.bulk_imported",
-    actor: "admin",
-    resourceType: "provider_credentials",
-    status: errors.length === entries.length ? "failure" : "success",
-    ipAddress: auditContext.ipAddress || undefined,
-    requestId: auditContext.requestId,
-    metadata: {
-      provider,
-      via: "bulk_web_session",
-      total: entries.length,
-      success: created.length,
-      failed: errors.length,
-    },
-  });
+  logWebSessionSummaryAudit(
+    entries.length,
+    created.length,
+    errors.length,
+    target.provider,
+    auditContext
+  );
 
   return NextResponse.json(
     {

@@ -115,6 +115,140 @@ test("Ollama tool history reaches Ollama Cloud on its native endpoint", async ()
   ]);
 });
 
+const thinking = "I need both tools.";
+for (const { model, url, answer, sent } of [
+  {
+    model: "deepseek/deepseek-v4-pro",
+    url: "https://api.deepseek.com/chat/completions",
+    answer: () => buildOpenAIResponse("Sunny, 18 degrees."),
+    sent: { reasoning_content: thinking },
+  },
+  {
+    model: "ollama-cloud/deepseek-v4-pro",
+    url: "https://ollama.com/api/chat",
+    answer: () => Response.json({ message: { role: "assistant", content: "Sunny." }, done: true }),
+    sent: { thinking },
+  },
+  {
+    // Mistral refuses unknown message fields, and reasoning_content too.
+    model: "mistral/mistral-large-latest",
+    url: "https://api.mistral.ai/v1/chat/completions",
+    answer: () => buildOpenAIResponse("Sunny, 18 degrees."),
+    sent: {},
+  },
+]) {
+  test(`the thinking of an Ollama tool turn is sent the way ${model} takes it`, async () => {
+    await seedConnection(model.split("/")[0], { apiKey: "test-key" });
+    const requests: Array<{ url: string; message: Record<string, unknown> }> = [];
+    globalThis.fetch = async (input, init) => {
+      const { messages } = JSON.parse(String((init as RequestInit)?.body));
+      requests.push({ url: String(input), message: messages[1] });
+      return answer();
+    };
+
+    const [question, turn, ...results] = parallelHistory;
+    const response = await handleChat(
+      buildRequest({
+        url: "http://localhost/v1/api/chat",
+        body: { model, stream: false, messages: [question, { ...turn, thinking }, ...results] },
+      })
+    );
+
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].url, url);
+    const { role: _role, content: _content, tool_calls, ...reasoning } = requests[0].message;
+    assert.equal((tool_calls as unknown[]).length, 2);
+    assert.deepEqual(reasoning, sent);
+  });
+}
+
+const gheCopilot = {
+  copilotToken: "test-token",
+  copilotTokenExpiresAt: 4102444800,
+  copilotApiUrl: "https://copilot-api.example.com",
+};
+for (const { model, providerSpecificData } of [
+  { model: "github/gpt-5.6-sol" },
+  { model: "ghe-copilot/gpt-5.4", providerSpecificData: gheCopilot },
+  { model: "cheaperinference/gpt-5.5" },
+  { model: "perplexity-agent/openai/gpt-5.6-sol" },
+]) {
+  test(`the thinking of an Ollama tool turn is not sent to ${model} on /responses`, async () => {
+    await seedConnection(model.split("/")[0], { apiKey: "test-key", providerSpecificData });
+    const inputs: Array<Array<{ type: string }>> = [];
+    globalThis.fetch = async (_url, init) => {
+      inputs.push(JSON.parse(String((init as RequestInit)?.body)).input);
+      return Response.json({
+        object: "response",
+        status: "completed",
+        output: [
+          {
+            type: "message",
+            role: "assistant",
+            content: [{ type: "output_text", text: "Sunny." }],
+          },
+        ],
+      });
+    };
+
+    const [question, turn, ...results] = parallelHistory;
+    const response = await handleChat(
+      buildRequest({
+        url: "http://localhost/v1/api/chat",
+        body: { model, stream: false, messages: [question, { ...turn, thinking }, ...results] },
+      })
+    );
+
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.deepEqual(
+      inputs.map((input) => input.map(({ type }) => type)),
+      [
+        [
+          "message",
+          "function_call",
+          "function_call",
+          "function_call_output",
+          "function_call_output",
+        ],
+      ]
+    );
+  });
+}
+
+test("Ollama thinking is dropped when it is empty or the message already has reasoning", () => {
+  const answer = { role: "assistant", content: "Sunny." };
+
+  for (const [message, translated] of [
+    [
+      { ...answer, thinking: "Hm." },
+      { ...answer, reasoning_content: "Hm." },
+    ],
+    [
+      { ...answer, thinking: "Hm.", reasoning_content: "" },
+      { ...answer, reasoning_content: "Hm." },
+    ],
+    [
+      { ...answer, thinking: "Hm.", reasoning_content: " " },
+      { ...answer, reasoning_content: "Hm." },
+    ],
+    [{ ...answer, thinking: "" }, answer],
+    [{ ...answer, thinking: null }, answer],
+    [
+      { ...answer, thinking: "Hm.", reasoning_content: "Kept." },
+      { ...answer, reasoning_content: "Kept." },
+    ],
+    [
+      { ...answer, thinking: "Hm.", reasoning: "Kept." },
+      { ...answer, reasoning: "Kept." },
+    ],
+  ]) {
+    const original = structuredClone(message);
+    assert.deepEqual(translateOllamaChatRequest({ messages: [message] }).messages, [translated]);
+    assert.deepEqual(message, original);
+  }
+});
+
 /** The `tool_call_id` of every tool result after translation. */
 function resultIds(messages: unknown[]): unknown[] {
   const translated = translateOllamaChatRequest({ messages }).messages as SentMessage[];

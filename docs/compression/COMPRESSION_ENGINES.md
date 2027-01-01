@@ -11,16 +11,16 @@ OmniRoute compression is built around engine contracts. A mode can run one engin
 
 ## Modes
 
-| Mode         | Engine path                                                                           | Intended input                               |
-| ------------ | ------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `off`        | none                                                                                  | Exact prompt preservation                    |
-| `lite`       | Caveman lite helpers                                                                  | Low-risk always-on cleanup                   |
-| `standard`   | Caveman                                                                               | Natural-language prompt condensation         |
-| `aggressive` | Caveman + history/tool summarizers                                                    | Long chat sessions                           |
-| `ultra`      | Caveman + pruning helpers                                                             | Context-limit recovery                       |
-| `rtk`        | RTK                                                                                   | Terminal, shell, build, test, and git output |
-| `omniglyph`  | OmniGlyph                                                                             | Context-as-image on the native provider wire |
-| `stacked`    | Pipeline. The request default is `session-dedup -> lite`. `rtk -> caveman` is opt-in. | Mixed tool logs and prose, max savings       |
+| Mode         | Engine path                                                                            | Intended input                               |
+| ------------ | -------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `off`        | none                                                                                   | Exact prompt preservation                    |
+| `lite`       | Caveman lite helpers                                                                   | Low-risk always-on cleanup                   |
+| `standard`   | Caveman                                                                                | Natural-language prompt condensation         |
+| `aggressive` | Caveman + history/tool summarizers                                                     | Long chat sessions                           |
+| `ultra`      | Caveman + pruning helpers                                                              | Context-limit recovery                       |
+| `rtk`        | RTK                                                                                    | Terminal, shell, build, test, and git output |
+| `omniglyph`  | OmniGlyph                                                                              | Context-as-image on the native provider wire |
+| `stacked`    | Configured pipeline. The seeded Standard Savings profile uses `session-dedup -> lite`. | Mixed tool logs and prose, max savings       |
 
 ### OmniGlyph compression profiles
 
@@ -117,7 +117,9 @@ Caveman mode focuses on semantic condensation of normal prose:
 
 - preserves fenced code blocks, URLs, JSON, paths, and structured data; unfenced multi-line
   code is protected only when a strong majority of its lines look like code (`caveman.ts:241`)
-- removes filler, hedging, repeated context, and verbose connective phrasing
+- removes filler, polite framing, repeated context, and verbose connective phrasing
+- keeps words of doubt ("probably", "I think that") and leaves the words right after a negation alone,
+  except for articles and abbreviations
 - supports language-aware file rule packs in `open-sse/services/compression/rules/`
 - remains available through the legacy `standard`, `aggressive`, and `ultra` modes
 
@@ -256,7 +258,9 @@ the worker still fail-opens if any peer is genuinely missing at `import()` time.
 
 ## Stacked Pipelines
 
-Stacked mode runs pipeline steps in order. The default is:
+Stacked mode runs eligible steps in pipeline order. The seeded **Standard Savings** profile uses
+`session-dedup -> lite`. Lossy steps require either a [request override or the dashboard opt-in](COMPRESSION_GUIDE.md#per-request-override).
+For noisy logs mixed with verbose prose, an example stack is:
 
 ```txt
 rtk -> caveman

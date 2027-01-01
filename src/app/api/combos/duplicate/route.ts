@@ -11,8 +11,12 @@ import {
 } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
 import { AutoVariant } from "@omniroute/open-sse/services/autoCombo/autoPrefix";
 import { AutoComboSpec } from "@omniroute/open-sse/services/autoCombo/virtualFactory";
+import type { AutoTier } from "@omniroute/open-sse/services/autoCombo/suffixComposition";
 import { MODEL_FAMILIES, ModelFamily } from "@omniroute/open-sse/services/autoCombo/modelFamily";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
+
+/** Tiers that choose accounts. A copy keeps only the models, so it could spend on any account. */
+const ACCOUNT_TIERS: readonly AutoTier[] = ["subscription", "thrifty"];
 
 // POST /api/combos/duplicate - Resolve an auto-combo into a static combo snapshot.
 // Takes an auto/* template name, resolves its candidate pool using the same logic as
@@ -61,8 +65,12 @@ export async function POST(request: Request) {
         ...(resolved.tier ? { tier: resolved.tier } : {}),
       };
     } else if ("family" in resolved) {
-      // Family path (e.g. auto/glm, auto/claude-opus → { family })
-      spec = { family: resolved.family };
+      if (resolved.tier && ACCOUNT_TIERS.includes(resolved.tier)) {
+        const error = `"${name}" cannot be copied: it chooses which accounts to use on each request, and a copy keeps only the models`;
+        return NextResponse.json({ error }, { status: 422 });
+      }
+      // Family path (e.g. auto/glm, auto/gpt-sol:subscription → { family, tier? })
+      spec = { family: resolved.family, ...(resolved.tier ? { tier: resolved.tier } : {}) };
     } else if (resolved.variant !== undefined) {
       // Variant path (e.g. auto/best-coding → variant "coding")
       variant = resolved.variant ?? undefined;

@@ -26,7 +26,14 @@ export function createDetokenizeCounters(): DetokenizeCounters {
 }
 
 function emptyBuffers(): TextBuffers {
-  return { content: "", reasoning: "", reasoning_content: "", toolArgs: "", partialJson: "" };
+  return {
+    content: "",
+    reasoning: "",
+    reasoning_content: "",
+    refusal: "",
+    toolArgs: "",
+    partialJson: "",
+  };
 }
 
 function modeFor(field: BufferedField | FieldCategory): TokenReplaceMode {

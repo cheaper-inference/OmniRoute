@@ -47,7 +47,7 @@ export async function firecrawlMap(
     });
     const payload: unknown = await response.json();
     return { status: response.status, data: payload };
-  } catch (error) {
+  } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     return { status: 502, data: { error: sanitizeErrorMessage(message) } };
   }

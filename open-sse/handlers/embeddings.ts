@@ -78,6 +78,7 @@ interface EmbeddingCredentials {
 interface EmbeddingLog {
   info: (...args: unknown[]) => void;
   error: (...args: unknown[]) => void;
+  debug?: (...args: unknown[]) => void;
 }
 
 interface HandleEmbeddingParams {
@@ -100,6 +101,8 @@ interface HandleEmbeddingParams {
   comboName?: string | null;
   /** Internal observer: preserve absent usage before the public zero-count fallback. */
   onUsage?: (usage: Record<string, unknown> | null) => void;
+  /** Optional caller abort signal (e.g., background Qdrant sync cancellation). */
+  signal?: AbortSignal;
 }
 
 interface EmbeddingFailure {
@@ -662,6 +665,9 @@ async function postToProvider(
     builtIn?.baseUrl === runtime.providerConfig.baseUrl
       ? runtime.credentials
       : { providerSpecificData: { baseUrl: prepared.upstreamUrl } };
+  const fetchSignal = runtime.signal
+    ? AbortSignal.any([runtime.signal, AbortSignal.timeout(FETCH_TIMEOUT_MS)])
+    : AbortSignal.timeout(FETCH_TIMEOUT_MS);
   return dispatchGuarded(
     provider,
     prepared.upstreamUrl,
@@ -670,7 +676,7 @@ async function postToProvider(
       headers: prepared.headers,
       body: JSON.stringify(body),
       redirect: prepared.redirect,
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      signal: fetchSignal,
     },
     credentials
   );
@@ -1063,15 +1069,21 @@ function handleEmbeddingException(
   error: unknown
 ): EmbeddingFailure {
   const message = error instanceof Error ? error.message : String(error);
+  const callerAborted = runtime.signal?.aborted === true;
   const isTimeout =
+    !callerAborted &&
     !(error instanceof EmbeddingPayloadError) &&
     error instanceof Error &&
     (error.name === "TimeoutError" ||
       error.name === "AbortError" ||
       message.toLowerCase().includes("timeout"));
-  const status = isTimeout ? 504 : 502;
-  runtime.log?.error("EMBED", `${runtime.provider} fetch error: ${message}`);
-  runtime.reqLogger.logError(error, prepared.upstreamBody);
+  const status = callerAborted ? 499 : isTimeout ? 504 : 502;
+  if (callerAborted) {
+    runtime.log?.debug?.("EMBED", `${runtime.provider} fetch aborted by caller: ${message}`);
+  } else {
+    runtime.log?.error("EMBED", `${runtime.provider} fetch error: ${message}`);
+    runtime.reqLogger.logError(error, prepared.upstreamBody);
+  }
   saveCallLog({
     method: "POST",
     path: "/v1/embeddings",
@@ -1107,7 +1119,7 @@ async function executeEmbedding(
     const requestCount = prepared.bedrock?.bodies.length ?? singleTexts?.length ?? 1;
     return response.ok
       ? await handleUpstreamSuccess(runtime, prepared, response, requestCount)
-      : handleUpstreamFailure(runtime, response);
+      : await handleUpstreamFailure(runtime, response);
   } catch (error) {
     if (error instanceof BedrockItemRejectedError) {
       return failure(400, `Embedding provider error: ${sanitizeErrorMessage(error.message)}`);

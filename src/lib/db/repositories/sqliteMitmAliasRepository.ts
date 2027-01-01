@@ -32,11 +32,15 @@ async function listAll(): Promise<Record<string, MitmAliasMappingRecord>> {
   return result;
 }
 
-/** Writes before its first await, so callers that do not await still see the row. */
-async function replace(toolName: string, mappings: unknown): Promise<void> {
+/** Synchronous, so it can be part of a transaction that also writes other tables. */
+export function writeMitmAlias(toolName: string, mappings: unknown): void {
   getDbInstance()
     .prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('mitmAlias', ?, ?)")
     .run(toolName, JSON.stringify(mappings || {}));
+}
+
+async function replace(toolName: string, mappings: unknown): Promise<void> {
+  writeMitmAlias(toolName, mappings);
 }
 
 export const sqliteMitmAliasRepository: MitmAliasRepository = {
