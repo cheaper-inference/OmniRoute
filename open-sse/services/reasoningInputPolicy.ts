@@ -40,6 +40,14 @@ export interface ReasoningInputPolicyResult {
   incompatibleReasoning: boolean;
 }
 const AZURE_RESPONSES_OPAQUE_PROVIDERS = new Set(["azure-ai", "azure-openai", "azure"]);
+// Copilot and cheaperinference serve OpenAI models on /responses, and the Agent API of Perplexity
+// has no reasoning input item.
+const RESPONSES_NO_REASONING_PROVIDERS = new Set([
+  "github",
+  "ghe-copilot",
+  "cheaperinference",
+  "perplexity-agent",
+]);
 
 function isResponsesTargetFormat(targetFormat: string | null | undefined): boolean {
   const normalized = typeof targetFormat === "string" ? targetFormat.trim().toLowerCase() : "";
@@ -61,6 +69,11 @@ export function resolveReasoningTransport(
   // Responses clients targeting Chat Completions models retain plaintext reasoning.
   if (isResponsesTargetFormat(targetFormat) && AZURE_RESPONSES_OPAQUE_PROVIDERS.has(normalized)) {
     return "opaque";
+  }
+  // No plaintext reasoning for these either. "none" instead of "opaque" also keeps dropping
+  // encrypted reasoning, unless the connection preserves it.
+  if (isResponsesTargetFormat(targetFormat) && RESPONSES_NO_REASONING_PROVIDERS.has(normalized)) {
+    return preserveEncryptedReasoning ? "opaque" : "none";
   }
   // #12128: Generic Responses-protocol endpoints (e.g. openai-compatible-responses-*,
   // custom-openai-responses, proxy backends) implement the OpenAI/Codex Responses API

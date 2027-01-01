@@ -3,6 +3,7 @@ import {
   getActiveAccountQueueTurn,
 } from "@omniroute/open-sse/services/combo/accountQueueTurn.ts";
 import { endpointKindFromPath } from "@omniroute/open-sse/services/modelAvailabilityEvidence.ts";
+import { getProviderSearchPool } from "@omniroute/open-sse/services/providerConnectionPool.ts";
 import { getProviderCredentialsWithQuotaPreflight } from "../services/auth";
 import type { CredentialSelectionOptions } from "../services/credentialSelectionOptions";
 import {
@@ -62,6 +63,19 @@ export function selectChatCredentials({
       ? { forcedConnectionId: ownerConnectionId || effectiveForcedId || forcedConnectionId }
       : {}),
   });
+}
+
+/**
+ * A combo selects an account while it checks a step, and the step resolves its model again
+ * when it is sent. Keep that account only when it belongs to the provider the step is sent to.
+ */
+export async function keepPreselectedOfProvider<T extends { provider?: string | null }>(
+  credentials: T | null | undefined,
+  provider: string
+): Promise<T | null | undefined> {
+  if (!credentials?.provider) return credentials;
+  const pool = await getProviderSearchPool(provider);
+  return pool.includes(credentials.provider) ? credentials : null;
 }
 
 export async function canReusePreselectedChatCredentials(
