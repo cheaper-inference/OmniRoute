@@ -3,30 +3,30 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b16",
+    "batchId": "b17",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b16-648601dbd79b",
-    "candidateSha": "648601dbd79b7d47179789c4b0d13d57705aa297",
-    "baseSha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
-    "treeSha": "1a85f785ad22fb3037b7d1a8bec6dd6e38c35366",
+    "candidateRef": "omni-queue/release-v3.8.58/b17-b952f6d2a98e",
+    "candidateSha": "b952f6d2a98e1d21bd2abbbd7f3de81ba4eecf84",
+    "baseSha": "648601dbd79b7d47179789c4b0d13d57705aa297",
+    "treeSha": "08bd575a75f9ef21d1e81f35748d48ae0f3232da",
     "prs": [
       {
-        "n": 25383,
-        "head": "86034865046a836e9f6bc30768aa5c6175acabc0",
-        "title": "fix(codex): Codex app-server threads are ephemeral and have no execution environment by default",
+        "n": 25212,
+        "head": "5e597f1c68f41e609b8ef55fbc72d298348104df",
+        "title": "fix(executors): a base URL that ends in /v2, /v3 or /v4 gets only /chat/completions",
         "author": "serenity-X",
-        "labeledAt": "2027-01-01T19:06:30Z"
+        "labeledAt": "2027-01-01T19:20:54Z"
       },
       {
-        "n": 25514,
-        "head": "2161aab8e97ecebfda194a37d0ebc9cb4971119e",
-        "title": "docs: fix environment reference Markdown tables",
-        "author": "fabioKoruja00",
-        "labeledAt": "2027-01-01T19:07:30Z"
+        "n": 20563,
+        "head": "684fc57843c0935831a8bb09f1c85c80ce1b8d4d",
+        "title": "feat(plugin): publish one provider per upstream canonical when opted in",
+        "author": "maxmad64bis",
+        "labeledAt": "2027-01-01T19:21:45Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T19:18:17.528Z",
+    "stage": "testing",
+    "startedAt": "2027-01-01T19:27:43.013Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "792d17c29aa135b9625a28aac05390737e2df03e",
@@ -58,11 +58,31 @@
         "title": "fix(release): render notes from finalized tag",
         "author": "fabioKoruja00",
         "labeledAt": "2027-01-01T18:50:52Z"
+      },
+      {
+        "n": 25383,
+        "head": "86034865046a836e9f6bc30768aa5c6175acabc0",
+        "title": "fix(codex): Codex app-server threads are ephemeral and have no execution environment by default",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T19:06:30Z"
+      },
+      {
+        "n": 25514,
+        "head": "2161aab8e97ecebfda194a37d0ebc9cb4971119e",
+        "title": "docs: fix environment reference Markdown tables",
+        "author": "fabioKoruja00",
+        "labeledAt": "2027-01-01T19:07:30Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "648601dbd79b7d47179789c4b0d13d57705aa297",
+      "ref": "omni-queue/release-v3.8.58/b16-648601dbd79b",
+      "status": "green",
+      "startedAt": "2027-01-01T19:18:17.528Z",
+      "signatures": []
+    },
     {
       "baseSha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
       "ref": "omni-queue/release-v3.8.58/b15-d20321207db9",
@@ -125,23 +145,16 @@
       "status": "green",
       "startedAt": "2027-01-01T16:12:56.000Z",
       "signatures": []
-    },
-    {
-      "baseSha": "50c55538c6f3ef3d3a708d24f80e2c514f069333",
-      "ref": "omni-queue/release-v3.8.58/b4-50c55538c6f3",
-      "status": "green",
-      "startedAt": "2027-01-01T15:41:58.214Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 17,
-    "ciRuns": 17,
-    "landedPrs": 38,
-    "landedBatches": 13,
+    "batchSeq": 18,
+    "ciRuns": 18,
+    "landedPrs": 40,
+    "landedBatches": 14,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1018,33 +1031,65 @@
       ],
       "sha": "648601dbd79b7d47179789c4b0d13d57705aa297",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53190297672"
+    },
+    {
+      "at": "2027-01-01T19:48:51.727Z",
+      "type": "land-blessed",
+      "batchId": "b16",
+      "prs": [
+        25383,
+        25514
+      ],
+      "sha": "648601dbd79b7d47179789c4b0d13d57705aa297",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53190297672"
+    },
+    {
+      "at": "2027-01-01T19:48:54.164Z",
+      "type": "landed",
+      "batchId": "b16",
+      "prs": [
+        25383,
+        25514
+      ],
+      "sha": "648601dbd79b7d47179789c4b0d13d57705aa297",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53190297672"
+    },
+    {
+      "at": "2027-01-01T19:49:47.836Z",
+      "type": "batch-started",
+      "batchId": "b18",
+      "prs": [
+        25493
+      ],
+      "sha": "f9a33df4af8131852b9feb1095eb0baae56cb071",
+      "detail": "1 PR(s) on b952f6d2a98e; window 7; stacked on b17, compared with 792d17c29aa1",
+      "labeledAt": {
+        "25493": "2027-01-01T19:47:55Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53190297672"
     }
   ],
-  "updatedAt": "2027-01-01T19:48:49.876Z",
-  "lastFullReadAt": "2027-01-01T19:26:50.784Z",
+  "updatedAt": "2027-01-01T19:49:49.182Z",
+  "lastFullReadAt": "2027-01-01T19:48:59.302Z",
   "batchWindow": 7,
   "stack": [
     {
-      "batchId": "b17",
-      "candidateRef": "omni-queue/release-v3.8.58/b17-b952f6d2a98e",
-      "candidateSha": "b952f6d2a98e1d21bd2abbbd7f3de81ba4eecf84",
-      "baseSha": "648601dbd79b7d47179789c4b0d13d57705aa297",
+      "batchId": "b18",
+      "candidateRef": "omni-queue/release-v3.8.58/b18-f9a33df4af81",
+      "candidateSha": "f9a33df4af8131852b9feb1095eb0baae56cb071",
+      "baseSha": "b952f6d2a98e1d21bd2abbbd7f3de81ba4eecf84",
       "compareSha": "792d17c29aa135b9625a28aac05390737e2df03e",
-      "treeSha": "08bd575a75f9ef21d1e81f35748d48ae0f3232da",
+      "treeSha": "014352963c4a11a443cce1f7153a2506dcc06053",
       "prs": [
         {
-          "n": 25212,
-          "head": "5e597f1c68f41e609b8ef55fbc72d298348104df",
-          "title": "fix(executors): a base URL that ends in /v2, /v3 or /v4 gets only /chat/completions",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T19:20:54Z"
-        },
-        {
-          "n": 20563,
-          "head": "684fc57843c0935831a8bb09f1c85c80ce1b8d4d",
-          "title": "feat(plugin): publish one provider per upstream canonical when opted in",
-          "author": "maxmad64bis",
-          "labeledAt": "2027-01-01T19:21:45Z"
+          "n": 25493,
+          "head": "5a401b86247fb6e2e9f47d3be7a423a699415a5a",
+          "title": "fix(api): resolve the base URL of custom video job presets",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T19:47:55Z"
         }
       ],
       "chainPrs": [
@@ -1089,14 +1134,24 @@
           "title": "docs: fix environment reference Markdown tables",
           "author": "fabioKoruja00",
           "labeledAt": "2027-01-01T19:07:30Z"
+        },
+        {
+          "n": 25212,
+          "head": "5e597f1c68f41e609b8ef55fbc72d298348104df",
+          "title": "fix(executors): a base URL that ends in /v2, /v3 or /v4 gets only /chat/completions",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T19:20:54Z"
+        },
+        {
+          "n": 20563,
+          "head": "684fc57843c0935831a8bb09f1c85c80ce1b8d4d",
+          "title": "feat(plugin): publish one provider per upstream canonical when opted in",
+          "author": "maxmad64bis",
+          "labeledAt": "2027-01-01T19:21:45Z"
         }
       ],
-      "startedAt": "2027-01-01T19:27:43.013Z",
+      "startedAt": "2027-01-01T19:49:44.435Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T19:48:49.875Z"
-  }
+  ]
 }
