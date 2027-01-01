@@ -29,6 +29,58 @@ interface EmbeddingModelOption {
   label: string;
 }
 
+type Translate = ReturnType<typeof useTranslations<"memory">>;
+type QdrantHealth = {
+  ok: boolean;
+  latencyMs: number;
+  error?: string;
+  collection?: { exists: boolean; vectorSize?: number; vectorName?: string | null };
+};
+
+function healthBadge(enabled: boolean, health: QdrantHealth | null, t: Translate) {
+  if (!enabled)
+    return { label: t("qdrant.statusDisabled"), text: "text-text-muted", dot: "bg-border" };
+  if (health === null)
+    return { label: t("qdrant.testing"), text: "text-text-muted", dot: "bg-border" };
+  return health.ok
+    ? { label: t("qdrant.statusActive"), text: "text-success", dot: "bg-success" }
+    : { label: t("qdrant.statusError"), text: "text-error", dot: "bg-error" };
+}
+
+function renderHealthDetails(health: QdrantHealth | null, t: Translate) {
+  return (
+    <>
+      {health && (
+        <div
+          className={`mb-4 text-xs font-medium flex items-center gap-1 ${health.ok ? "text-success" : "text-error"}`}
+        >
+          <Icon name={health.ok ? "check_circle" : "error"} size={14} />
+          {health.ok
+            ? t("qdrant.healthOk", { latencyMs: health.latencyMs })
+            : (health.error ?? t("qdrant.healthError"))}
+        </div>
+      )}
+      {health?.collection && (
+        <Card.Section className="mb-4 text-xs text-text-muted">
+          {health.collection.exists ? (
+            <>
+              {t.rich("qdrant.collectionCompatible", {
+                vectorSize: health.collection.vectorSize ?? "?",
+                strong: (chunks) => <strong>{chunks}</strong>,
+              })}
+              {health.collection.vectorName
+                ? ` ${t("qdrant.collectionVectorName", { vectorName: health.collection.vectorName })}`
+                : ""}
+            </>
+          ) : (
+            <>{t("qdrant.collectionMissing")}</>
+          )}
+        </Card.Section>
+      )}
+    </>
+  );
+}
+
 export default function QdrantConfigCard() {
   const t = useTranslations("memory");
   const embeddingModelId = useId();
@@ -45,12 +97,7 @@ export default function QdrantConfigCard() {
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"" | "saved" | "error">("");
-  const [health, setHealth] = useState<{
-    ok: boolean;
-    latencyMs: number;
-    error?: string;
-    collection?: { exists: boolean; vectorSize?: number; vectorName?: string | null };
-  } | null>(null);
+  const [health, setHealth] = useState<QdrantHealth | null>(null);
   const [searchValidated, setSearchValidated] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -256,6 +303,8 @@ export default function QdrantConfigCard() {
     );
   }
 
+  const badge = healthBadge(qdrant.enabled, health, t);
+  const needsValidation = !qdrant.enabled && !searchValidated && !health?.ok;
   return (
     <Card>
       <div className="flex items-center gap-3 mb-5">
@@ -277,35 +326,9 @@ export default function QdrantConfigCard() {
             {t("qdrantTutorialTitle")}
           </Button>
         </div>
-        <span
-          className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-            !qdrant.enabled
-              ? "text-text-muted"
-              : health === null
-                ? "text-text-muted"
-                : health.ok
-                  ? "text-success"
-                  : "text-error"
-          }`}
-        >
-          <span
-            className={`inline-block w-2.5 h-2.5 rounded-full ${
-              !qdrant.enabled
-                ? "bg-border"
-                : health === null
-                  ? "bg-border"
-                  : health.ok
-                    ? "bg-success"
-                    : "bg-error"
-            }`}
-          />
-          {qdrant.enabled
-            ? health === null
-              ? t("qdrant.testing")
-              : health.ok
-                ? t("qdrant.statusActive")
-                : t("qdrant.statusError")
-            : t("qdrant.statusDisabled")}
+        <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${badge.text}`}>
+          <span className={`inline-block w-2.5 h-2.5 rounded-full ${badge.dot}`} />
+          {badge.label}
         </span>
       </div>
 
@@ -337,42 +360,16 @@ export default function QdrantConfigCard() {
             checked={qdrant.enabled}
             aria-checked={qdrant.enabled}
             onCheckedChange={() => save({ enabled: !qdrant.enabled })}
-            disabled={saving || (!qdrant.enabled && !searchValidated && !health?.ok)}
+            disabled={saving || needsValidation}
           />
         </div>
       </Card.Section>
 
-      {!qdrant.enabled && !searchValidated && !health?.ok && (
+      {needsValidation && (
         <p className="-mt-2 mb-4 text-xs text-warning">{t("qdrant.searchTestRequired")}</p>
       )}
 
-      {health && (
-        <div
-          className={`mb-4 text-xs font-medium flex items-center gap-1 ${health.ok ? "text-success" : "text-error"}`}
-        >
-          <Icon name={health.ok ? "check_circle" : "error"} size={14} />
-          {health.ok
-            ? t("qdrant.healthOk", { latencyMs: health.latencyMs })
-            : (health.error ?? t("qdrant.healthError"))}
-        </div>
-      )}
-      {health?.collection && (
-        <Card.Section className="mb-4 text-xs text-text-muted">
-          {health.collection.exists ? (
-            <>
-              {t.rich("qdrant.collectionCompatible", {
-                vectorSize: health.collection.vectorSize ?? "?",
-                strong: (chunks) => <strong>{chunks}</strong>,
-              })}
-              {health.collection.vectorName
-                ? ` ${t("qdrant.collectionVectorName", { vectorName: health.collection.vectorName })}`
-                : ""}
-            </>
-          ) : (
-            <>{t("qdrant.collectionMissing")}</>
-          )}
-        </Card.Section>
-      )}
+      {renderHealthDetails(health, t)}
 
       {saveStatus === "saved" && (
         <div className="mb-4 text-xs font-medium text-success flex items-center gap-1">
