@@ -118,6 +118,11 @@ const INLINE_PATTERNS = [
   /(?<![\w./<>:~})\]-])\/[A-Za-z](?:[\w.:-]|\{\w+\}|\[\w+\]|\u0001\d+\u0001)*(?:\/(?:\*(?!\*)|(?:[\w.:-]|\{\w+\}|\[\w+\]|\u0001\d+\u0001)+))*(?<![.:])/y,
   /(?<![\w-])[\w-]+\.(?:md|mdx|ts|tsx|js|mjs|cjs|json|ya?ml|sh|sql|css|html|txt|toml|env)(?![\w-])/y, // file names
   /(?<![\w-])--?[a-z][\w-]*(?![\w-])/y, // CLI flags
+  // Request fields and error codes written without backticks (`tool_choice`, `metadata.call_source`)
+  /(?<![\w-])(?:[A-Za-z][A-Za-z0-9]{0,40}\.){0,6}[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?:\.\w+)*(?![\w-])/y,
+  /(?<![\w-])X(?:-[A-Z][A-Za-z0-9]*){2,}(?![\w-])/y, // HTTP headers (not `X-axis`)
+  // Commands in plain prose. Only real subcommands: "the npm package" is a phrase to translate.
+  /(?<![\w-])(?:npm (?:install|ci|run)|git (?:clone|fetch|pull)|omniroute (?:account|auth|combo|config|launch|oauth|providers?|radar|serve|setup(?:-[a-z0-9]+)*))(?![\w-])/y,
   /&[a-z]+;|&#\d+;/y, // literal entities in the source
   // GitHub issue / PR references: the translator wrote `#15281` as `# 15281` (fa, fr, it, or,
   // pt-BR, ru on #18795). Not an entity (`&#38;`) nor glued to a word (`C#7`); a URL fragment
@@ -203,6 +208,27 @@ export const BRAND_TERMS = [
   "Docker",
   "Playwright",
   "Vitest",
+  // Common words in many languages: 116 UI texts showed Gemini as the zodiac sign.
+  "Gemini",
+  "Claude",
+  "Antigravity",
+  "Anthropic",
+  "OpenAI",
+  "OpenRouter",
+  "OpenCode",
+  "DeepSeek",
+  "Perplexity",
+  "Tailscale",
+  "Hermes",
+  "Crush",
+  "Droid",
+  "Jina",
+  "Blackbox",
+  "Opus",
+  "Sonnet",
+  "Haiku",
+  // The SQL command, which is also in the label of the "Manual VACUUM" button.
+  "VACUUM",
 ];
 
 // Built-in elements, including void and legacy tags that may occur without a closing tag.
@@ -376,8 +402,9 @@ export function maskInline(text, { protectedTerms = [], pipe = "\\|" } = {}) {
       .replace(/[\u200b\u200c\ufeff]/g, "") // zero-width marks the web endpoint injects
       .replace(/[ \t]{2,}/g, " ")
       .trim();
-    // no space between a link / masked token and a following period or comma
-    out = out.replace(/(\]\([^)\s]*\)|[\ue000-\uf8ff])[ \t]+([.,])/g, "$1$2");
+    // no space between a link / masked token and a following period or comma; a period that starts
+    // a word ("Tailscale .ts.net") keeps its space
+    out = out.replace(/(\]\([^)\s]*\)|[\ue000-\uf8ff])[ \t]+([.,])(?![\p{L}\p{N}])/gu, "$1$2");
     out = out.replace(/(\*\*|__|~~)\s+([^*_~\n]+?)\s+\1/g, "$1$2$1");
     // Every source code span is masked, so a backtick in the translated prose came from the
     // translator (hy renders its comma ՝ as `) and would open a fake code span; a bare pipe
@@ -964,13 +991,14 @@ export async function translateSegmentsWithGoogle(segments, localeCode, options 
     protectedTerms = [],
   } = options;
   const target = googleLangFor(localeCode);
+  const pipe = TRANSLATOR_PIPE[target] ?? "\\|";
   const results = segments.map(() => null);
   const pending = [];
   segments.forEach((text, idx) => {
     const lead = text.match(/^\s*/)[0];
     const trail = text.slice(lead.length).match(/\s*$/)[0];
     const core = text.slice(lead.length, text.length - trail.length);
-    const mask = maskInline(core, { protectedTerms });
+    const mask = maskInline(core, { protectedTerms, pipe });
     if (!mask.hasProse) results[idx] = text;
     else pending.push({ idx, lead, trail, mask });
   });
