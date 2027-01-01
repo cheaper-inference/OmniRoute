@@ -158,22 +158,6 @@
   },
   "history": [
     {
-      "at": "2026-12-31T03:18:22.154Z",
-      "type": "landed",
-      "batchId": "b261",
-      "prs": [
-        25038,
-        25085,
-        25086,
-        25088,
-        24784,
-        25078,
-        24998
-      ],
-      "sha": "1f106a242043833f59d6d24660d56925129c5193",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52892669686"
-    },
-    {
       "at": "2026-12-31T03:19:36.698Z",
       "type": "batch-started",
       "batchId": "b263",
@@ -3774,9 +3758,16 @@
       "sha": "785f2e562c6b0ceb6c5e92ea75493bac2d1dc9bf",
       "detail": "re-running the failed jobs of b313 once (Gate / CI, Unit Tests (9/16), Unit Tests (16/16)) before dequeuing #25191",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53067099421"
+    },
+    {
+      "at": "2027-01-01T01:20:31.226Z",
+      "type": "manual-bless",
+      "sha": "26939d7c63886d17239c7be98a443c38242d5390",
+      "detail": "by @diegosouzapw: base repair",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53068329511"
     }
   ],
-  "updatedAt": "2027-01-01T01:10:11.545Z",
+  "updatedAt": "2027-01-01T01:20:31.228Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
