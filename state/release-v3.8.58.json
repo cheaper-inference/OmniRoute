@@ -3,30 +3,30 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b10",
+    "batchId": "b11",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b10-a5d117d3ebe7",
-    "candidateSha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
-    "baseSha": "9183d3b1ebc9b5d9dd8370aa7bb70f8d82444c2f",
-    "treeSha": "72d37cbfd572cb99668f986cb53728d7d009ee2c",
+    "candidateRef": "omni-queue/release-v3.8.58/b11-70347ddb1f99",
+    "candidateSha": "70347ddb1f99a740ba5fec96d71e1e3448f09a74",
+    "baseSha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
+    "treeSha": "c42afde0fe25a6ffe458c93e35843f83f17b41f3",
     "prs": [
       {
-        "n": 25487,
-        "head": "ee19dcecefbec73e91a691b163d21826c66c4077",
-        "title": "fix(release): skip package scopes outside code in the changelog totals",
+        "n": 25492,
+        "head": "8ea6a903a68aea930cd2e79a6030d50972c88250",
+        "title": "fix(dashboard): stop the Add webhook dialog from getting stuck when the server does not answer",
         "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T17:17:37Z"
+        "labeledAt": "2027-01-01T17:27:05Z"
       },
       {
-        "n": 25489,
-        "head": "dd1d1acb5545d450627b04f2a5e854212686d2b1",
-        "title": "fix(pricing): match Gemini 3.1 Pro and Vertex prices to Google's price page",
+        "n": 25496,
+        "head": "6bb8aa52f775a362e759f856e44cf9e2a35fa9dc",
+        "title": "test(memory): order the late Qdrant answers with a manual clock",
         "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T17:18:56Z"
+        "labeledAt": "2027-01-01T17:45:28Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T17:22:29.033Z",
+    "stage": "testing",
+    "startedAt": "2027-01-01T17:46:39.372Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
@@ -191,11 +191,31 @@
         "title": "fix(sse): send an alternate API protocol to its own endpoint on a saved address",
         "author": "diegosouzapw",
         "labeledAt": "2027-01-01T17:09:09Z"
+      },
+      {
+        "n": 25487,
+        "head": "ee19dcecefbec73e91a691b163d21826c66c4077",
+        "title": "fix(release): skip package scopes outside code in the changelog totals",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T17:17:37Z"
+      },
+      {
+        "n": 25489,
+        "head": "dd1d1acb5545d450627b04f2a5e854212686d2b1",
+        "title": "fix(pricing): match Gemini 3.1 Pro and Vertex prices to Google's price page",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T17:18:56Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
+      "ref": "omni-queue/release-v3.8.58/b10-a5d117d3ebe7",
+      "status": "green",
+      "startedAt": "2027-01-01T17:22:29.033Z",
+      "signatures": []
+    },
     {
       "baseSha": "9183d3b1ebc9b5d9dd8370aa7bb70f8d82444c2f",
       "ref": "omni-queue/release-v3.8.58/b9-9183d3b1ebc9",
@@ -257,10 +277,10 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 11,
-    "ciRuns": 11,
-    "landedPrs": 29,
-    "landedBatches": 8,
+    "batchSeq": 12,
+    "ciRuns": 12,
+    "landedPrs": 31,
+    "landedBatches": 9,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -834,33 +854,65 @@
       ],
       "sha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53176287129"
+    },
+    {
+      "at": "2027-01-01T17:53:51.039Z",
+      "type": "land-blessed",
+      "batchId": "b10",
+      "prs": [
+        25487,
+        25489
+      ],
+      "sha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53176287129"
+    },
+    {
+      "at": "2027-01-01T17:53:54.405Z",
+      "type": "landed",
+      "batchId": "b10",
+      "prs": [
+        25487,
+        25489
+      ],
+      "sha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53176287129"
+    },
+    {
+      "at": "2027-01-01T17:55:06.340Z",
+      "type": "batch-started",
+      "batchId": "b12",
+      "prs": [
+        25497
+      ],
+      "sha": "792d17c29aa135b9625a28aac05390737e2df03e",
+      "detail": "1 PR(s) on 70347ddb1f99; window 7; stacked on b11, compared with cca4562deb8b",
+      "labeledAt": {
+        "25497": "2027-01-01T17:51:34Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53176287129"
     }
   ],
-  "updatedAt": "2027-01-01T17:53:49.017Z",
-  "lastFullReadAt": "2027-01-01T17:45:56.862Z",
+  "updatedAt": "2027-01-01T17:55:07.781Z",
+  "lastFullReadAt": "2027-01-01T17:54:00.778Z",
   "batchWindow": 7,
   "stack": [
     {
-      "batchId": "b11",
-      "candidateRef": "omni-queue/release-v3.8.58/b11-70347ddb1f99",
-      "candidateSha": "70347ddb1f99a740ba5fec96d71e1e3448f09a74",
-      "baseSha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
+      "batchId": "b12",
+      "candidateRef": "omni-queue/release-v3.8.58/b12-792d17c29aa1",
+      "candidateSha": "792d17c29aa135b9625a28aac05390737e2df03e",
+      "baseSha": "70347ddb1f99a740ba5fec96d71e1e3448f09a74",
       "compareSha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
-      "treeSha": "c42afde0fe25a6ffe458c93e35843f83f17b41f3",
+      "treeSha": "6f2db307e467e0abc566b90f5b4a9f3f0561807d",
       "prs": [
         {
-          "n": 25492,
-          "head": "8ea6a903a68aea930cd2e79a6030d50972c88250",
-          "title": "fix(dashboard): stop the Add webhook dialog from getting stuck when the server does not answer",
+          "n": 25497,
+          "head": "207395fb6c0216ad0ad465ab444cc6a252957b42",
+          "title": "chore(release): JxnLexn train of 180 PRs for v3.8.58",
           "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T17:27:05Z"
-        },
-        {
-          "n": 25496,
-          "head": "6bb8aa52f775a362e759f856e44cf9e2a35fa9dc",
-          "title": "test(memory): order the late Qdrant answers with a manual clock",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T17:45:28Z"
+          "labeledAt": "2027-01-01T17:51:34Z"
         }
       ],
       "chainPrs": [
@@ -1038,14 +1090,24 @@
           "title": "fix(pricing): match Gemini 3.1 Pro and Vertex prices to Google's price page",
           "author": "diegosouzapw",
           "labeledAt": "2027-01-01T17:18:56Z"
+        },
+        {
+          "n": 25492,
+          "head": "8ea6a903a68aea930cd2e79a6030d50972c88250",
+          "title": "fix(dashboard): stop the Add webhook dialog from getting stuck when the server does not answer",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T17:27:05Z"
+        },
+        {
+          "n": 25496,
+          "head": "6bb8aa52f775a362e759f856e44cf9e2a35fa9dc",
+          "title": "test(memory): order the late Qdrant answers with a manual clock",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T17:45:28Z"
         }
       ],
-      "startedAt": "2027-01-01T17:46:39.372Z",
+      "startedAt": "2027-01-01T17:55:01.391Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T17:53:49.017Z"
-  }
+  ]
 }
