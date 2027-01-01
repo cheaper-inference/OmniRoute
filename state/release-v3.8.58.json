@@ -2,88 +2,15 @@
   "version": 1,
   "base": "release/v3.8.58",
   "paused": null,
-  "inFlight": {
-    "batchId": "b23",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b23-1d7c3f2ba04d",
-    "candidateSha": "1d7c3f2ba04d978c255d6be848d32316f66b520f",
-    "baseSha": "6921924beef45cad31da54a6cc9737cca2c526fc",
-    "treeSha": "f4f7089a2a665fc5371664bd64e7abe34d32ef3f",
-    "prs": [
-      {
-        "n": 25389,
-        "head": "1022ea303c4092cbc1e11f391da4648cd0ae35a3",
-        "title": "chore(dashboard): sync the vendored CI UI Kit to 0.51.0",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T20:49:48Z"
-      },
-      {
-        "n": 25525,
-        "head": "1f55d0588777d435f61d3f0874b4dc04fc13d4a1",
-        "title": "fix(relay): apply the redaction switches in the sidecar route",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T20:56:32Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T21:02:52.859Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "f9a33df4af8131852b9feb1095eb0baae56cb071",
-    "chainPrs": [
-      {
-        "n": 25423,
-        "head": "cfb7eec332ed6314290f4b33e8248c5f0b378d0a",
-        "title": "fix(translator): give Chat clients the sources of a grounded Gemini answer as annotations",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T20:05:57Z"
-      },
-      {
-        "n": 25519,
-        "head": "8a3c98eca9f0e0f7cfaba0c73b74fa15ce023651",
-        "title": "fix(translator): fail a buffered tool call that ends with an error for Claude clients",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T20:12:16Z"
-      },
-      {
-        "n": 25500,
-        "head": "d8779b35fe7d4eac6c3763dcf06a292d50d75990",
-        "title": "fix(providers): show the training notice on the free Gemini and Cohere rows",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T20:12:35Z"
-      },
-      {
-        "n": 25202,
-        "head": "93b2742955db149febd4a956e7a75cf7e043c0c1",
-        "title": "fix(routing): choose the provider of a bare model id inside the key's connections",
-        "author": "nifengxiaofei",
-        "labeledAt": "2027-01-01T20:19:29Z"
-      },
-      {
-        "n": 25520,
-        "head": "a9b137b76302bfd545df87ddcaf1450396e3e135",
-        "title": "test(video): control the clock in the MiniMax time limit test",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T20:19:46Z"
-      },
-      {
-        "n": 25522,
-        "head": "a7ebca56810564803ff09d4c692be66fcaf19d08",
-        "title": "fix(logs): show [REDACTED] for credential headers in the request log",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T20:42:27Z"
-      },
-      {
-        "n": 25523,
-        "head": "263fb3d46c4ec48db468389fcde56dd20b051388",
-        "title": "fix(responses): apply the output filters and the assigned proxy to stored responses",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T20:46:40Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "1d7c3f2ba04d978c255d6be848d32316f66b520f",
+      "ref": "omni-queue/release-v3.8.58/b23-1d7c3f2ba04d",
+      "status": "green",
+      "startedAt": "2027-01-01T21:02:52.859Z",
+      "signatures": []
+    },
     {
       "baseSha": "6921924beef45cad31da54a6cc9737cca2c526fc",
       "ref": "omni-queue/release-v3.8.58/b22-6921924beef4",
@@ -146,13 +73,6 @@
       "status": "green",
       "startedAt": "2027-01-01T17:46:39.372Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
-      "ref": "omni-queue/release-v3.8.58/b10-a5d117d3ebe7",
-      "status": "green",
-      "startedAt": "2027-01-01T17:22:29.033Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -161,8 +81,8 @@
   "counters": {
     "batchSeq": 23,
     "ciRuns": 23,
-    "landedPrs": 50,
-    "landedBatches": 18,
+    "landedPrs": 52,
+    "landedBatches": 19,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1353,13 +1273,31 @@
       ],
       "sha": "1d7c3f2ba04d978c255d6be848d32316f66b520f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53202640052"
+    },
+    {
+      "at": "2027-01-01T21:31:40.778Z",
+      "type": "land-blessed",
+      "batchId": "b23",
+      "prs": [
+        25389,
+        25525
+      ],
+      "sha": "1d7c3f2ba04d978c255d6be848d32316f66b520f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53202640052"
+    },
+    {
+      "at": "2027-01-01T21:31:43.898Z",
+      "type": "landed",
+      "batchId": "b23",
+      "prs": [
+        25389,
+        25525
+      ],
+      "sha": "1d7c3f2ba04d978c255d6be848d32316f66b520f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53202640052"
     }
   ],
-  "updatedAt": "2027-01-01T21:31:38.624Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2027-01-01T21:19:15.155Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T21:31:38.623Z"
-  }
+  "updatedAt": "2027-01-01T21:31:51.609Z",
+  "batchWindow": 7
 }
