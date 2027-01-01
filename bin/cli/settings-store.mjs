@@ -11,9 +11,15 @@ export async function hashManagementPassword(password) {
   return bcrypt.hash(password, MANAGEMENT_PASSWORD_SALT_ROUNDS);
 }
 
-/** Whether `password` is the one already stored. bcryptjs answers false for a value that is no hash. */
+const BCRYPT_HASH = /^\$2[aby]?\$\d{2}\$[./A-Za-z0-9]{53}$/;
+
+/** Whether `password` is the one already stored. A stored value that is not a hash never matches. */
 export async function isStoredPassword(password, stored) {
-  return typeof stored === "string" && (await bcrypt.compare(password, stored));
+  return (
+    typeof stored === "string" &&
+    BCRYPT_HASH.test(stored) &&
+    (await bcrypt.compare(password, stored))
+  );
 }
 
 /**

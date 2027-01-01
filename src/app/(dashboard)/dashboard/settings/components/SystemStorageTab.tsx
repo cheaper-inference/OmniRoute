@@ -55,7 +55,9 @@ async function needsCurrentPassword(): Promise<boolean> {
   const login = await fetch("/api/settings/require-login")
     .then((res) => res.json())
     .catch(() => null);
-  return Boolean(login?.hasPassword && login?.requireLogin);
+  // No answer: ask. The server ignores a password that it does not need.
+  if (typeof login?.requireLogin !== "boolean") return true;
+  return Boolean(login.hasPassword && login.requireLogin);
 }
 
 function currentPasswordHeader(password: string | null): Record<string, string> {

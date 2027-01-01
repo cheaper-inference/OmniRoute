@@ -13,7 +13,7 @@ vi.mock("next-intl", () => ({
 
 let root: Root;
 let el: HTMLDivElement;
-let login: { hasPassword: boolean; requireLogin: boolean };
+let login: { hasPassword: boolean; requireLogin: boolean } | null;
 let imports: Array<Record<string, string>>;
 let restores: Array<Record<string, string>>;
 
@@ -75,7 +75,10 @@ describe("SystemStorageTab database import and restore", () => {
     login = { hasPassword: true, requireLogin: true };
     (globalThis as any).fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
-      if (url.includes("/api/settings/require-login")) return Response.json(login);
+      if (url.includes("/api/settings/require-login")) {
+        if (!login) throw new TypeError("Failed to fetch");
+        return Response.json(login);
+      }
       if (url.includes("/api/db-backups/import")) {
         imports.push(Object.fromEntries(new Headers(init?.headers)));
         return Response.json({ imported: true });
@@ -137,6 +140,14 @@ describe("SystemStorageTab database import and restore", () => {
     expect(restores).toHaveLength(1);
     expect(restores[0]["x-omniroute-current-password"]).toBe(encodeURIComponent("sénha 1"));
     expect(passwordField()).toBeNull();
+  });
+
+  it("asks when it could not read whether a password is set", async () => {
+    login = null;
+    await chooseFile();
+    await typePassword("current");
+    await click("yesImport");
+    expect(imports[0]["x-omniroute-current-password"]).toBe("current");
   });
 
   it.each([

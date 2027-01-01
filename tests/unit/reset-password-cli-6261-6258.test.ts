@@ -256,3 +256,12 @@ test("setup --password with the password already in force ends no session", asyn
     fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
+
+test("a stored value that is not a hash never matches the new password", async () => {
+  const { isStoredPassword } = await import("../../bin/cli/settings-store.mjs");
+  const plain = "x".repeat(60); // as long as a bcrypt hash
+  for (const stored of [plain, "short", "", null, undefined]) {
+    assert.equal(await isStoredPassword(plain, stored), false, String(stored));
+  }
+  assert.equal(await isStoredPassword("right", await bcrypt.hash("right", 4)), true);
+});

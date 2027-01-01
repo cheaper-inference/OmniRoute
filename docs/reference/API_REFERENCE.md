@@ -1999,11 +1999,11 @@ by id) and `POST /api/settings/import-json` replace the live database or setting
 credential gets `403` there too; `omniroute sync import` sends the local CLI credential. With a
 dashboard session and a password set, `POST /api/db-backups/import` and `POST /api/db-backups` also
 need the current password, percent-encoded, in `x-omniroute-current-password` (not for
-`dryRun=true`): without it the answer is
-`403` with `code: "PASSWORD_REQUIRED"`, and a wrong one is `401`. So do
-`DELETE /api/db-backups` (prune stored backups) and `PATCH /api/db-backups` (retention settings:
-the persisted values drive the automatic pruning after every backup). Listing (`GET`) and creating
-a manual backup (`PUT`) keep ordinary management auth.
+`dryRun=true`): without it the answer is `403` with `code: "PASSWORD_REQUIRED"`, and a wrong one
+is `401`. `DELETE /api/db-backups` (prune stored backups) and `PATCH /api/db-backups` (retention
+settings: the persisted values drive the automatic pruning after every backup) refuse a machine
+credential with `403` too, and do not ask for the current password. Listing (`GET`) and creating a
+manual backup (`PUT`) keep ordinary management auth.
 
 The server prepares one database export at a time. While a copy is being prepared for
 `/api/db-backups/export` or `/api/db-backups/exportAll`, a request to either one gets `429` with
