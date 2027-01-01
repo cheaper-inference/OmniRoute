@@ -2124,7 +2124,12 @@ async function handleSingleModelChat(
     ? await refuseUnisolatedChatProbe(provider)
     : null;
   if (probeRefusal) return probeRefusal;
-  const budgetRejection = rejectIfMeteredBudgetExceeded(apiKeyInfo?.id, provider, modelStr);
+  const budgetRejection = rejectIfMeteredBudgetExceeded(
+    apiKeyInfo?.id,
+    provider,
+    modelStr,
+    request
+  );
   if (budgetRejection) return budgetRejection;
   const priced = { request, apiKeyInfo, provider, model, modelStr, body, isCombo, runtimeOptions };
   const priceRejection = await priceGate.refuseUnpricedModel(priced, sourceFormat);
