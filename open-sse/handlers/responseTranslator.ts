@@ -44,6 +44,7 @@ import {
   shouldParseTextualReasoningTags,
 } from "./responseSanitizer/reasoning.ts";
 import { isTruncatedStreamBody } from "./sseParser/truncation.ts";
+import { toolCallExtraContent } from "../translator/helpers/geminiToolCallSignature.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -561,6 +562,7 @@ export function translateNonStreamingResponse(
                           )
                         ),
                       },
+                      ...toolCallExtraContent(sig),
                     });
                   }
                 }

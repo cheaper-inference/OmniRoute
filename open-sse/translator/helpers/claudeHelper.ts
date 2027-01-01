@@ -18,7 +18,9 @@ import {
 } from "../../services/claudeThinkingStore.ts";
 import { getThinkingReplayOverride, type ThinkingReplayMode } from "./thinkingReplayMode.ts";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
+import { CLAUDE_CACHE_HONOR_CLIENT_TTL_FLAG } from "../../services/claudeCodeConstraints.ts";
 import { unpairedClaudeToolResultText } from "./claudeToolResultText.ts";
+import { volatileSystemSegmentStart } from "./volatileSystemSegment.ts";
 
 /**
  * The DEFAULT blob is a real encrypted thought from an unrelated
@@ -524,12 +526,16 @@ function markMessageCacheControl(msg: ClaudeMessage, ttl?: string): boolean {
  * Vertex defaults to five minutes when ttl is omitted; unlike 1h, that mode is
  * supported by every cache-capable Claude model on Vertex and has cheaper writes.
  */
-export function createDefaultClaudeCacheControl(provider?: string | null): {
+export function createDefaultClaudeCacheControl(
+  provider?: string | null,
+  honorClientTtl = false
+): {
   type: string;
   ttl?: string;
 } {
   return provider === "vertex" ||
     provider === "vertex-partner" ||
+    honorClientTtl ||
     glmCacheMarkersEnabled(provider) ||
     kimiCacheMarkersEnabled(provider)
     ? { type: "ephemeral" }
@@ -541,6 +547,36 @@ export const ZCODE_PROMPT_CACHE_MARKERS_FLAG = "ZCODE_PROMPT_CACHE_MARKERS";
 /** Opt-in: the `glm` Anthropic transport takes OmniRoute-managed markers, 5m like ZCode's own. */
 function glmCacheMarkersEnabled(provider?: string | null): boolean {
   return provider === "glm" && isRegisteredFeatureFlagEnabled(ZCODE_PROMPT_CACHE_MARKERS_FLAG);
+}
+
+/** The first cache marker the client wrote, in Anthropic's order: tools, system, then messages. */
+function firstClientCacheControl(body: unknown): { type?: unknown; ttl?: unknown } | undefined {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const blocks: unknown[] = [];
+  const add = (value: unknown) => Array.isArray(value) && blocks.push(...value);
+  add(b.tools);
+  add(b.system);
+  for (const message of Array.isArray(b.messages) ? b.messages : []) {
+    blocks.push(message);
+    add((message as { content?: unknown })?.content);
+  }
+  for (const block of blocks) {
+    const marker = (block as { cache_control?: unknown } | null)?.cache_control;
+    if (marker && typeof marker === "object") return marker;
+  }
+  return undefined;
+}
+
+/**
+ * Opt-in CLAUDE_CACHE_HONOR_CLIENT_TTL: true when the client's own first cache marker asks for the
+ * default 5m tier (no ttl, or "5m"). The markers OmniRoute makes for that request then carry no ttl
+ * instead of 1h, so the write price (1.25x, not 2x) is what the client chose. A client 1h marker,
+ * or no client marker at all, keeps today's 1h. False with the flag off.
+ */
+export function clientAsksDefaultCacheTtl(body: unknown): boolean {
+  if (!isRegisteredFeatureFlagEnabled(CLAUDE_CACHE_HONOR_CLIENT_TTL_FLAG)) return false;
+  const marker = firstClientCacheControl(body);
+  return marker?.type === "ephemeral" && (marker.ttl === undefined || marker.ttl === "5m");
 }
 
 export const KIMI_CODING_PROMPT_CACHE_MARKERS_FLAG = "KIMI_CODING_PROMPT_CACHE_MARKERS";
@@ -565,11 +601,14 @@ export const CLAUDE_CACHE_TAIL_TTL_1H_FLAG = "CLAUDE_CACHE_TAIL_TTL_1H";
  * same TTL as system/tools: 1h, or 5m on Vertex. A 1h write costs 2x input vs
  * 1.25x for 5m, but survives pauses longer than five minutes.
  */
-export function createClaudeTailCacheControl(provider?: string | null): {
+export function createClaudeTailCacheControl(
+  provider?: string | null,
+  honorClientTtl = false
+): {
   type: string;
   ttl?: string;
 } {
-  return isRegisteredFeatureFlagEnabled(CLAUDE_CACHE_TAIL_TTL_1H_FLAG)
+  return !honorClientTtl && isRegisteredFeatureFlagEnabled(CLAUDE_CACHE_TAIL_TTL_1H_FLAG)
     ? createDefaultClaudeCacheControl(provider)
     : { type: "ephemeral" };
 }
@@ -690,6 +729,8 @@ export function prepareClaudeRequest(
   opts: {
     fallbackToHeuristicWhenNoMarkers?: boolean;
     reasoningCacheScope?: string | null;
+    /** clientAsksDefaultCacheTtl of the client's body: OmniRoute's markers carry no ttl. */
+    honorClientTtl?: boolean;
     preserveThinkingSignatures?: boolean;
   } = {}
 ): ClaudeRequestBody {
@@ -757,10 +798,16 @@ export function prepareClaudeRequest(
 
   const systemBlocks = body.system;
   if (systemBlocks && Array.isArray(systemBlocks) && !preserveCacheControl) {
+    // The marker goes on the last block, or on the last stable one when a volatile segment trails.
+    const volatileStart = volatileSystemSegmentStart(systemBlocks);
+    const anchorIndex = volatileStart > 0 ? volatileStart - 1 : systemBlocks.length - 1;
     body.system = systemBlocks.map((block, i) => {
       const { cache_control, ...rest } = block;
-      if (i === systemBlocks.length - 1 && addsEdgeCacheMarkers) {
-        return { ...rest, cache_control: createDefaultClaudeCacheControl(provider) };
+      if (i === anchorIndex && addsEdgeCacheMarkers) {
+        return {
+          ...rest,
+          cache_control: createDefaultClaudeCacheControl(provider, opts.honorClientTtl),
+        };
       }
       return rest;
     });
@@ -884,7 +931,7 @@ export function prepareClaudeRequest(
     // - cache the second-to-last user turn for conversation reuse
     // - cache the last assistant turn so the next user turn can reuse it
     // Skip in passthrough mode to preserve client's cache_control markers
-    const tailCacheTtl = createClaudeTailCacheControl(provider).ttl;
+    const tailCacheTtl = createClaudeTailCacheControl(provider, opts.honorClientTtl).ttl;
     if (!preserveCacheControl && addsCacheMarkers) {
       const userMessageIndexes = filtered.reduce<number[]>((indexes, msg, index) => {
         if (msg?.role === "user") indexes.push(index);
@@ -1178,7 +1225,10 @@ export function prepareClaudeRequest(
     if (addsEdgeCacheMarkers) {
       for (let i = body.tools.length - 1; i >= 0; i--) {
         if (!body.tools[i].defer_loading) {
-          body.tools[i].cache_control = createDefaultClaudeCacheControl(provider);
+          body.tools[i].cache_control = createDefaultClaudeCacheControl(
+            provider,
+            opts.honorClientTtl
+          );
           break;
         }
       }
@@ -1192,7 +1242,7 @@ export function prepareClaudeRequest(
   // exempt them (they were the 400 sources on claude 5.x since 2026-09-29).
   hoistToolResultCacheControl(body);
   if (!preserveCacheControl && addsCacheMarkers) {
-    markFinalToolResults(body, createClaudeTailCacheControl(provider).ttl);
+    markFinalToolResults(body, createClaudeTailCacheControl(provider, opts.honorClientTtl).ttl);
   }
   // Kimi Code's client places its third marker on the last message block (not the 4-marker tail).
   if (!preserveCacheControl && kimiCacheMarkersEnabled(provider) && Array.isArray(body.messages)) {

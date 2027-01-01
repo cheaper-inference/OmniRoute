@@ -23,6 +23,7 @@ import {
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import {
   gemini38ThinkingConfig,
+  isGemini4PlusModel,
   isGeminiThinkingLevelModel,
   resolveNativeGeminiThinking,
 } from "../../services/thinkingBudget.ts";
@@ -71,9 +72,11 @@ import {
   mergeConsecutiveSameRoleContents,
   moveFunctionResponsesLast,
   ensureHistoryDoesNotOpenWithFunctionCall,
+  foldUserTextIntoToolResult,
   sanitizeFunctionResponseData,
   jsonModeBlockedByFunctionTools,
 } from "./openai-to-gemini/helpers.ts";
+import { replayedToolCallSignature } from "../helpers/geminiToolCallSignature.ts";
 
 export {
   mergeConsecutiveSameRoleContents,
@@ -209,6 +212,8 @@ type GeminiToolNameOptions = {
   supportsSignatureBypass?: boolean;
 };
 
+const GEMINI_FOLD_FLAG = "GEMINI_FOLD_USER_AFTER_TOOL_RESULT_ENABLED";
+
 const GEMINI_SIGNATURE_SENTINEL_FLAG = "GEMINI_SIGNATURE_SENTINEL_ENABLED";
 // Models that return and check thought signatures: Gemini 2.5 and every major version >= 3.
 const GEMINI_SIGNING_MODEL = /(?:^|\/)gemini-(?:2\.5|[3-9]|[1-9]\d+)(?:$|[-.])/i;
@@ -216,10 +221,10 @@ const GEMINI_SIGNING_MODEL = /(?:^|\/)gemini-(?:2\.5|[3-9]|[1-9]\d+)(?:$|[-.])/i
 const TIERED_GEMINI_FLASH_MODEL = /(?:^|\/)gemini-3\.[678]-flash(?:-(?:tiered|low|medium|high))?$/i;
 
 function floorGeminiFlashThinkingLevel(model: string, level: string): string {
-  // These Flash families accept low, medium and high as thinking levels.
+  // These Flash families and Gemini 4+ accept low, medium and high as thinking levels.
   return typeof level === "string" &&
     level.toLowerCase() === "minimal" &&
-    TIERED_GEMINI_FLASH_MODEL.test(model)
+    (TIERED_GEMINI_FLASH_MODEL.test(model) || isGemini4PlusModel(model))
     ? "low"
     : level;
 }
@@ -570,7 +575,7 @@ function openaiToGeminiBase(
             const id = tc.id as string;
             const resolved = resolveGeminiThoughtSignature(
               buildGeminiThoughtSignatureKey(toolNameOptions.signatureNamespace, id),
-              extractClientThoughtSignature(tc)
+              extractClientThoughtSignature(tc) ?? replayedToolCallSignature(tc)
             );
             if (typeof resolved === "string" && resolved.length > 0) {
               resolvedSignatures.set(id, resolved);
@@ -801,6 +806,10 @@ function openaiToGeminiBase(
     }
   }
 
+  // Opt-in (default off): Gemini 4 fails turns that put user text after a function response.
+  if (isGemini4PlusModel(model) && isRegisteredFeatureFlagEnabled(GEMINI_FOLD_FLAG)) {
+    result.contents = foldUserTextIntoToolResult(result.contents ?? []);
+  }
   // Collapse any consecutive same-role contents Gemini would reject (9router#2191).
   result.contents = mergeConsecutiveSameRoleContents(result.contents ?? [], model);
   // A tool-result turn can mix native functionResponse parts with signature-less

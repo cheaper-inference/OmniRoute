@@ -25,7 +25,7 @@ import { getCliRuntimeStatus } from "@/shared/services/cliRuntime";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
 import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
-import { isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
+import { isFeatureFlagEnabled, isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import {
@@ -217,6 +217,10 @@ export async function POST(request: Request) {
       apiKey,
       model,
       modelFields: catalogModelFields(model),
+      // Opt-in: Pi then sends its session id as x-session-id, which OmniRoute reads as the session key.
+      providerCompat: isFeatureFlagEnabled("SESSION_AFFINITY_EXTRA_CLIENT_HEADERS_ENABLED")
+        ? { sendSessionAffinityHeaders: true, sessionAffinityFormat: "openrouter" }
+        : undefined,
     });
 
     try {

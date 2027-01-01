@@ -9,6 +9,7 @@ import { safeParseJSON } from "../helpers/jsonUtil.ts";
 import { createToolHistoryError } from "../helpers/toolArguments.ts";
 import {
   applyKimiCodingThinking,
+  clientAsksDefaultCacheTtl,
   createClaudeTailCacheControl,
   createDefaultClaudeCacheControl,
 } from "../helpers/claudeHelper.ts";
@@ -25,6 +26,8 @@ import {
   declaresNamedOpenAITool,
   unwrapOpenAIToolDefinition,
 } from "./openai-to-claude/unwrapToolDefinition.ts";
+import { forwardClientExtraBody } from "./openai-to-claude/extraBody.ts";
+import { volatileSystemSegmentStart } from "../helpers/volatileSystemSegment.ts";
 import { resolveToolResultId } from "./openai-to-claude/sanitizeToolResultId.ts";
 import {
   openAiImagePartToClaudeBlock,
@@ -233,6 +236,7 @@ export function openaiToClaudeRequest(
   // Check if tool prefix should be disabled (configured per-provider or global)
   const disableToolPrefix = body?._disableToolPrefix === true;
   const routedProvider = credentials?._provider;
+  const honorClientTtl = clientAsksDefaultCacheTtl(body);
   const isKimiCoding = routedProvider === "kimi-coding" || routedProvider === "kimi-coding-apikey";
   // The caller preserves client cache markers (alwaysPreserveClientCache=always, a caching-aware
   // client): a request that carries markers keeps them where the client put them.
@@ -511,7 +515,7 @@ export function openaiToClaudeRequest(
       ) {
         const lastBlock = message.content[message.content.length - 1];
         if (lastBlock) {
-          lastBlock.cache_control = createClaudeTailCacheControl(routedProvider);
+          lastBlock.cache_control = createClaudeTailCacheControl(routedProvider, honorClientTtl);
           break;
         }
       }
@@ -605,7 +609,10 @@ export function openaiToClaudeRequest(
     // rejects cache_control on defer_loading tools.
     for (let i = result.tools.length - 1; i >= 0 && !clientManagedCache; i--) {
       if (!result.tools[i].defer_loading) {
-        result.tools[i].cache_control = createDefaultClaudeCacheControl(routedProvider);
+        result.tools[i].cache_control = createDefaultClaudeCacheControl(
+          routedProvider,
+          honorClientTtl
+        );
         break;
       }
     }
@@ -677,7 +684,12 @@ export function openaiToClaudeRequest(
   // Anthropic array through the /chat/completions endpoint). Without this, the system
   // prompt is silently dropped when no role="system" messages exist in body.messages.
   if (systemParts.length > 0) {
-    // Client-marked system parts stay separate blocks with their markers; otherwise one joined block.
+    // Client-marked system parts stay separate blocks with their markers; otherwise one joined
+    // block. A trailing volatile segment (<memories>, <project-context>) of the unmarked parts
+    // stays its own unmarked block, so a changed recall does not rewrite the stable block's cache
+    // entry.
+    const volatileStart = volatileSystemSegmentStart(systemParts);
+    const stableParts = volatileStart > 0 ? systemParts.slice(0, volatileStart) : systemParts;
     const systemBlocks: ClaudeSystemBlock[] = systemParts.some((part) => part.cache_control)
       ? systemParts.map(({ text, cache_control }) => ({
           type: "text",
@@ -689,11 +701,22 @@ export function openaiToClaudeRequest(
       : [
           {
             type: "text",
-            text: systemParts.map((part) => part.text).join("\n"),
+            text: stableParts.map((part) => part.text).join("\n"),
             ...(clientManagedCache
               ? {}
-              : { cache_control: createDefaultClaudeCacheControl(routedProvider) }),
+              : { cache_control: createDefaultClaudeCacheControl(routedProvider, honorClientTtl) }),
           },
+          ...(volatileStart > 0
+            ? [
+                {
+                  type: "text",
+                  text: systemParts
+                    .slice(volatileStart)
+                    .map((part) => part.text)
+                    .join("\n"),
+                },
+              ]
+            : []),
         ];
     // Merge with existing body.system if present
     if (Array.isArray(body.system)) {
@@ -725,6 +748,8 @@ export function openaiToClaudeRequest(
   if (result.messages.length === 0) {
     result.messages.push({ role: "user", content: [{ type: "text", text: "." }] });
   }
+
+  forwardClientExtraBody(body, result);
 
   return result;
 }

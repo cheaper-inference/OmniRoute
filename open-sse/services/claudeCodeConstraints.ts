@@ -8,7 +8,11 @@
  * 3. Enforce max 4 cache_control breakpoints
  * 4. Normalize cache_control TTL ordering
  * 5. Default missing cache_control.ttl to "1h" on the native Claude OAuth path
+ *    (kept at the client default with CLAUDE_CACHE_HONOR_CLIENT_TTL)
  */
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
+
+export const CLAUDE_CACHE_HONOR_CLIENT_TTL_FLAG = "CLAUDE_CACHE_HONOR_CLIENT_TTL";
 
 /**
  * Anthropic's extended-thinking contract rejects non-default sampling params:
@@ -325,6 +329,8 @@ export function ensureCacheControlOnLastUserMessage(
 
 /** Defaults missing TTLs and keeps earlier breakpoints at 1h before a later 1h breakpoint. */
 export function normalizeCacheControlTtl(body: Record<string, unknown>): void {
+  // Opt-in: a marker without a ttl stays at the client's default 5m tier; only an explicit 1h lifts.
+  const honorClientTtl = isRegisteredFeatureFlagEnabled(CLAUDE_CACHE_HONOR_CLIENT_TTL_FLAG);
   let hasFiveMinuteCacheControl = false;
   const ephemeralCacheControls: Array<Record<string, unknown>> = [];
 
@@ -334,7 +340,7 @@ export function normalizeCacheControlTtl(body: Record<string, unknown>): void {
 
     if (cc.ttl === "5m") {
       hasFiveMinuteCacheControl = true;
-    } else if (cc.ttl === undefined) {
+    } else if (cc.ttl === undefined && !honorClientTtl) {
       cc.ttl = hasFiveMinuteCacheControl ? "5m" : "1h";
     }
     if (cc.ttl === "1h") {

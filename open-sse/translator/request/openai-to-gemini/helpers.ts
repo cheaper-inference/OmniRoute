@@ -228,6 +228,43 @@ export function mergeConsecutiveSameRoleContents(
   return merged;
 }
 
+/**
+ * Gemini 4 ends about half of the turns that put user text right after a function response with
+ * MALFORMED_RESPONSE and an empty reply; the same text folded into the tool result succeeds.
+ * Run before mergeConsecutiveSameRoleContents: a text-only user turn that follows a tool-result
+ * turn is appended to that turn's last functionResponse result.
+ * shortcut: only a string result is folded (an object or array result keeps the plain merge);
+ * extend when a measured failure needs it.
+ */
+export function foldUserTextIntoToolResult(contents: GeminiContent[]): GeminiContent[] {
+  const folded: GeminiContent[] = [];
+  for (const entry of contents) {
+    const last = folded[folded.length - 1];
+    const lastPart = last?.parts[last.parts.length - 1];
+    const response = lastPart?.functionResponse as { response?: { result?: unknown } } | undefined;
+    const result = response?.response?.result;
+    const textOnly =
+      entry.role === "user" &&
+      entry.parts.length > 0 &&
+      entry.parts.every((part) => typeof part?.text === "string" && !part.thought);
+    if (!last || last.role !== "user" || typeof result !== "string" || !textOnly) {
+      folded.push(entry);
+      continue;
+    }
+    const text = entry.parts.map((part) => part.text).join("\n");
+    const parts = [...last.parts];
+    parts[parts.length - 1] = {
+      ...lastPart,
+      functionResponse: {
+        ...response,
+        response: { ...response?.response, result: `${result}\n\n${text}` },
+      },
+    };
+    folded[folded.length - 1] = { ...last, parts };
+  }
+  return folded;
+}
+
 // Gemini also rejects a functionCall-bearing "model" turn with no preceding
 // turn at all:
 //   400 INVALID_ARGUMENT "Please ensure that function call turn comes

@@ -18,6 +18,7 @@ import { stripAnsiCodes } from "../../utils/streamHelpers.ts";
 import { stripObfuscationZeroWidth } from "../../utils/zeroWidth.ts";
 import { GeminiPlanningLeakFilter } from "../../utils/geminiPlanningLeak.ts";
 import { buildUsageOnlyChunk } from "../../utils/usageOnlyChunk.ts";
+import { toolCallExtraContent } from "../helpers/geminiToolCallSignature.ts";
 
 type GeminiToOpenAIState = {
   functionIndex: number;
@@ -295,7 +296,7 @@ function emitFunctionCallPart(
   if (hasProviderCallId) {
     state.emittedCallIndexes!.set(providerCallId, toolCallIndex);
   }
-  const toolCall = {
+  const toolCall: Record<string, unknown> & { id: string } = {
     id: buildToolCallId(part.functionCall, fcName, toolCallIndex),
     index: toolCallIndex,
     type: "function",
@@ -310,6 +311,7 @@ function emitFunctionCallPart(
       getSignatureCacheKey(state, toolCall.id),
       state.pendingThoughtSignature
     );
+    Object.assign(toolCall, toolCallExtraContent(state.pendingThoughtSignature));
     state.pendingThoughtSignature = null;
   }
 
