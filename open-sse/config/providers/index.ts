@@ -300,7 +300,6 @@ import { devin_cliProvider } from "./registry/devin-cli/index.ts";
 import { devin_cli_agenticProvider } from "./registry/devin-cli-agentic/index.ts";
 import { auggieProvider } from "./registry/auggie/index.ts";
 import { chutesProvider } from "./registry/chutes/index.ts";
-import { chenzkProvider } from "./registry/chenzk/index.ts";
 import { factoryProvider } from "./registry/factory/index.ts";
 import { databricksProvider } from "./registry/databricks/index.ts";
 import { rekaProvider } from "./registry/reka/index.ts";
@@ -654,7 +653,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   auggie: auggieProvider,
   rosebud: rosebudProvider,
   chutes: chutesProvider,
-  chenzk: chenzkProvider,
   factory: factoryProvider,
   databricks: databricksProvider,
   reka: rekaProvider,
