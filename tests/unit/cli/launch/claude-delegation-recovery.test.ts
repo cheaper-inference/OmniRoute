@@ -14,7 +14,6 @@ import {
 } from "../../../../bin/cli/claude-delegation/hooks/task.ts";
 import { register } from "../../../../bin/cli/claude-delegation/hooks/register.mts";
 import {
-  delegationEnvironment,
   withDelegationActivity,
 } from "../../../../bin/cli/launch/core/pipeline/execute-step.mjs";
 import { buildLaunchFlags } from "../../../../bin/cli/launch/command/flags.mjs";
@@ -39,16 +38,6 @@ function fixture() {
   const handlers = new Map<string, Function>();
   const calls: string[] = [];
   let confirmations = 0;
-  const profile = {
-    profileId: "primary",
-    revision: 4,
-    ownerMode: "native",
-    nativeRoleAliases: { executor: "cx/reader" },
-    roles: { executor: { primaryStepId: "executor-step" } },
-    childRouting: { mode: "explicit-role-aliases" },
-    budget: { mode: "native-prompt-enforcement" },
-  };
-  const remaining = { upstreamCalls: 3, concurrentAttempts: 3 };
   const host = {
     env: { get: async (name: string) => env[name] },
     plugin: { name: "omniroute-delegation" },
@@ -97,40 +86,6 @@ function fixture() {
         return { agentId: id, model };
       },
     },
-    mcp: {
-      call: async (_: string, name: string, args: { bindingId?: string }) => ({
-        structuredContent: args.bindingId
-          ? {
-              scope: {
-                kind: "binding",
-                id: args.bindingId,
-                state: "active",
-                mode: "native-prompt-enforcement",
-                maxUpstreamCalls: remaining.upstreamCalls,
-                maxConcurrentAttempts: remaining.concurrentAttempts,
-                attemptsConsumed: 0,
-                attemptsReserved: 0,
-                activeLeases: 0,
-                maxEstimatedCostUsd: null,
-                deadlineAt: null,
-              },
-              requests: [{ profileId: "primary", profileRevision: profile.revision }],
-            }
-          : name.endsWith("get_profile")
-            ? {
-                profile,
-                capabilities: {
-                  roles: { executor: { targets: [{ stepId: "executor-step" }] } },
-                  transport: "authenticated-http",
-                  availability: "available",
-                  modes: ["native"],
-                  budgetModes: ["native-prompt-enforcement"],
-                  sameInferenceCredentialRequired: true,
-                },
-              }
-            : { observed: true, profileId: "primary", bindings: [{ bindingId: "current" }] },
-      }),
-    },
   };
   const on = (event: string, selector: unknown, fn?: Function) => {
     const command = (selector as { command?: string }).command;
@@ -158,8 +113,6 @@ function fixture() {
     agents,
     calls,
     intents,
-    profile,
-    remaining,
     env,
     reload,
     command,
@@ -276,21 +229,15 @@ test("cancellation winning the dispatch write prevents the stale launch", async 
   assert.equal(f.task().readers[0].state, "stopped");
 });
 
-test("permission cannot cross a changed reader, profile revision or capacity limit", async () => {
-  for (const change of ["task", "slot", "revision", "nonce", "profile", "budget", "capacity"]) {
+test("permission cannot cross a changed reader or capacity limit", async () => {
+  for (const change of ["task", "slot", "revision", "nonce", "capacity"]) {
     const f = fixture();
-    f.env.OMNIROUTE_DELEGATION_PROFILE = "primary@4";
     const allow = await holdFirstCheck(f);
     const reader = f.task().readers[0];
     if (change === "task") f.task().task++;
     if (change === "slot") reader.slot++;
     if (change === "revision") reader.revision++;
     if (change === "nonce") reader.intent = "different";
-    if (change === "profile") {
-      f.profile.revision++;
-      f.env.OMNIROUTE_DELEGATION_PROFILE = "primary@5";
-    }
-    if (change === "budget") f.remaining.upstreamCalls = 2;
     if (change === "capacity")
       f.host.agent.limits = async () => ({ depth: 1, concurrent: 2, isBackgroundEnabled: true });
     await allow();
@@ -298,21 +245,20 @@ test("permission cannot cross a changed reader, profile revision or capacity lim
   }
 });
 
-test("a concurrent report forces a fresh budget check before the dispatch write can retry", async () => {
+test("a concurrent report forces a fresh native capacity check before the dispatch write can retry", async () => {
   const f = fixture();
   await f.reload();
-  f.env.OMNIROUTE_DELEGATION_PROFILE = "primary@4";
   const save = f.host.store.set;
   f.host.store.set = async (key, value, options) => {
     if (value.readers[1].state === "starting" && f.agents[0].status === "running") {
       f.agents[0].status = "completed";
       await f.report(f.agents[0].id, "First report");
-      f.remaining.concurrentAttempts = 1;
+      f.host.agent.limits = async () => ({ depth: 1, concurrent: 1, isBackgroundEnabled: true });
     }
     return save(key, value, options);
   };
   await f.run();
-  assert.deepEqual(f.calls, ["cx/reader"]);
+  assert.deepEqual(f.calls, ["cx/test"]);
   assert.deepEqual(
     f.task().readers.map((r) => r.state),
     ["completed", "paused", "unstarted"]
@@ -377,24 +323,21 @@ test("scope punctuation and Persian joins are valid while malformed questions ar
   assert.equal(denied.state, "denied");
 });
 
-test("launcher passes a selected observed executor, refuses stale profiles and shared budget exhaustion", async () => {
-  const { flags } = buildLaunchFlags("claude", [], {
-    maxDelegation: true,
-    delegationProfile: "primary@4",
-  });
-  assert.equal(flags.delegationProfile, "primary@4");
-  for (const mode of ["ready", "stale", "gateway", "exhausted", "unknown-role"]) {
-    const f = fixture();
-    f.disableFailure();
-    Object.assign(f.env, delegationEnvironment(flags, ""));
-    if (mode === "unknown-role") f.profile.roles.executor.primaryStepId = "actual-planner";
-    if (mode === "stale") f.profile.revision++;
-    if (mode === "gateway") f.profile.ownerMode = "gateway";
-    if (mode === "exhausted") f.remaining.upstreamCalls = 1;
-    await f.run();
-    assert.deepEqual(f.calls, mode === "ready" ? Array(3).fill("cx/reader") : []);
-  }
+test("read-only delegation needs no gateway profile or activity service", async () => {
+  const f = fixture();
+  f.disableFailure();
+  f.env.OMNIROUTE_DELEGATION_PROFILE = "legacy@4";
+  f.env.OMNIROUTE_ACTIVITY_OWNER = "a".repeat(32);
+  f.env.OMNIROUTE_DELEGATION_OUTBOX = "/unavailable";
+  await f.reload();
+  await f.run();
+  assert.deepEqual(f.calls, Array(3).fill("cx/test"));
+  assert.equal(f.task().bindingId, undefined);
+  assert.equal(f.task().profileSelector, undefined);
+  const { flags } = buildLaunchFlags("claude", [], { maxDelegation: true, delegationProfile: "legacy@4" });
+  assert.equal(Object.hasOwn(flags, "delegationProfile"), false);
 });
+
 test("only an untouched slot can start after a delayed roster receipt and new consent", async () => {
   const f = fixture();
   await f.reload();
@@ -438,9 +381,8 @@ test("desktop restart vetoes a delegation before native launch", async (t) => {
   assert.equal(launched, false);
 });
 
-async function pauseReceipt(slot: number, profile = false) {
+async function pauseReceipt(slot: number) {
   const f = fixture();
-  if (profile) f.env.OMNIROUTE_DELEGATION_PROFILE = "primary@4";
   await f.reload();
   f.disableFailure();
   const spawn = f.host.agent.spawn;
@@ -520,18 +462,10 @@ test("a stale or cancelled adoption never authorizes the next reader", async () 
   }
 });
 
-test("a roster match still rechecks the selected profile and shared budget", async () => {
-  for (const change of ["none", "budget", "profile"]) {
-    const { f, finish } = await pauseReceipt(1, true);
-    await f.command("status");
-    if (change === "budget") f.remaining.upstreamCalls = 1;
-    if (change === "profile") {
-      f.profile.revision++;
-      f.env.OMNIROUTE_DELEGATION_PROFILE = "primary@5";
-    }
-    await finish();
-    const expected = change === "none" ? 3 : 1;
-    assert.deepEqual(f.calls, Array(expected).fill("cx/reader"), change);
-    assert.equal(f.confirmations(), 1);
-  }
+test("legacy profile-bound tasks cannot dispatch on the direct model", async () => {
+  const { f, finish } = await pauseReceipt(1);
+  await f.command("status");
+  f.task().profileSelector = "legacy@4";
+  await finish();
+  assert.deepEqual(f.calls, ["cx/test"]);
 });

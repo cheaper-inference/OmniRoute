@@ -3,7 +3,6 @@
 
 import { randomUUID } from "node:crypto";
 import { lstat, mkdir, readdir, unlink, writeFile } from "node:fs/promises";
-import { withActivityRelay } from "./delegation-activity.mjs";
 import { join } from "node:path";
 import { recordModelPreference } from "../../../model-preferences.mjs";
 import { startHeartbeat, HEARTBEAT_INTERVAL_MS } from "../session.mjs";
@@ -63,12 +62,6 @@ function lifecycleHooks(L, run, outcome) {
   return { onSpawn, afterExit };
 }
 
-export function delegationEnvironment(flags, dir) {
-  return {
-    OMNIROUTE_DELEGATION_PROFILE: flags.delegationProfile ?? "",
-    OMNIROUTE_DELEGATION_OUTBOX: dir,
-  };
-}
 async function restartPending(dataDir) {
   const dir = join(dataDir, "desktop-restart");
   try {
@@ -90,7 +83,7 @@ async function restartPending(dataDir) {
     return error.code !== "ENOENT";
   }
 }
-function executeOptions(L, run, { bin, probed }, dir) {
+function executeOptions(L, run, { bin, probed }) {
   const { deps } = L;
   const { session } = run;
   return {
@@ -104,7 +97,6 @@ function executeOptions(L, run, { bin, probed }, dir) {
     tmpPrefix: deps.tmpPrefix,
     extraEnv: {
       OMNIROUTER_SESSION_ID: session.sessionId,
-      ...(L.flags.maxDelegation ? delegationEnvironment(L.flags, dir) : {}),
     },
     cwd: L.cwd,
     spawn: deps.spawn,
@@ -175,9 +167,7 @@ export async function executeStep(L, run, { plan, ctx, bin, probed }) {
   const outcome = { summary: undefined };
   const hooks = lifecycleHooks(L, run, outcome);
   const launch = () =>
-    withActivityRelay(L, ctx, (dir) =>
-      execute(plan, { ...executeOptions(L, run, { bin, probed }, dir), ...hooks })
-    );
+    execute(plan, { ...executeOptions(L, run, { bin, probed }), ...hooks });
   const result = await withDelegationActivity(L, ctx, launch);
   await reportResult(L, result, ctx);
   if (L.jsonMode) writeJsonResult(L, run, result, outcome.summary);

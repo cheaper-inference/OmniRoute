@@ -1,7 +1,6 @@
 import { belongs, READER, type Reader, type Task } from "./task.js";
 import { commit, snapshot, hasCapacity, update, type Host } from "./session.mjs";
 import { matchesRoute, selectedRoute } from "./profile.mjs";
-import { publish } from "./activity.mjs";
 
 function awaitingReceipt(reader: Reader) {
   return !!reader.intent && !reader.id && ["starting", "unconfirmed"].includes(reader.state);
@@ -166,7 +165,7 @@ async function dispatch($: Host, intent: Task, index: number, objective: string)
     )
       return false;
     const needed = 1 + next.readers.filter((r) => r.state === "unstarted").length;
-    const route = await selectedRoute($, next.model, needed);
+    const route = selectedRoute(next.model);
     if (
       matchesRoute(intent, route) &&
       matchesRoute(next, route) &&
@@ -180,17 +179,13 @@ async function dispatch($: Host, intent: Task, index: number, objective: string)
     return true;
   });
   if (!claimed) return;
-  // Invoke the host immediately after the conditional write. The activity
-  // outbox must never hold an authorized launch between claim and dispatch.
-  const { task, version } = claimed;
-  const launch = task.readers[index].state === "starting" ? spawn($, task, index, objective) : task;
-  const [saved] = await Promise.all([launch, publish($, task, version)]);
-  return saved;
+  const { task } = claimed;
+  return task.readers[index].state === "starting" ? spawn($, task, index, objective) : task;
 }
 
 export async function startReader($: Host, task: Task, index: number, objective: string) {
   const remaining = task.readers.filter((r) => r.state === "unstarted").length;
-  const route = await selectedRoute($, task.model, remaining);
+  const route = selectedRoute(task.model);
   if (!matchesRoute(task, route)) return;
   const input = {
     prompt: objective,

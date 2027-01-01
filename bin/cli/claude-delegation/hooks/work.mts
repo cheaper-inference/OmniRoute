@@ -10,7 +10,6 @@ import {
 } from "./task.js";
 import { startReader, reconcile } from "./readers.mjs";
 import { matchesRoute, selectedRoute } from "./profile.mjs";
-import { publish } from "./activity.mjs";
 import { audit, hasCapacity, snapshot, status, update, type Host } from "./session.mjs";
 
 const FULL = "Delegation unavailable. Check background agents, concurrency and shared limits.";
@@ -37,9 +36,7 @@ async function scopeDigest(parts: string[]) {
 async function newTask($: Host, parts: string[], digest: string) {
   const { scope, key, version, task: prior } = await snapshot($);
   if (prior && !prior.cancelled && !prior.handedOff) return STALE;
-  const route = await selectedRoute($, scope.model, parts.length);
-  if (!route)
-    return "Delegation unavailable. Check the observed native profile, executor, revision and shared budget in /mcp.";
+  const route = selectedRoute(scope.model);
   if (!(await hasCapacity($, parts.length))) return FULL;
   if (!(await consentToStart($, parts.length))) return "Cancelled before launch.";
   const now = await $.clock.now();
@@ -48,8 +45,6 @@ async function newTask($: Host, parts: string[], digest: string) {
     task: (prior?.task ?? 0) + 1,
     digest,
     route: route.model,
-    bindingId: route.bindingId,
-    profileSelector: route.profileSelector,
     activity: crypto.randomUUID(),
     readers: parts.map((_, index) => ({
       slot: index + 1,
@@ -60,7 +55,6 @@ async function newTask($: Host, parts: string[], digest: string) {
   };
   const saved = await $.store.set(key, task, { ifVersion: version });
   if (!saved.isSet) return STALE;
-  await publish($, task, saved.version);
   await audit($, "INFO", "Starting read-only delegation.");
   return task;
 }
@@ -125,7 +119,7 @@ async function deliver($: Host, task: Task, reader: Reader, text: string) {
 async function recipientAvailable($: Host, reader: Reader) {
   const task = (await snapshot($)).task;
   if (!task || task.cancelled) return false;
-  const route = await selectedRoute($, task.model, 1);
+  const route = selectedRoute(task.model);
   if (!matchesRoute(task, route)) return false;
   const agent = (await $.agent.list()).find((a) => a.id === reader.id);
   const expected = reader.reportStatus ?? (reader.state === "waiting" ? "completed" : reader.state);

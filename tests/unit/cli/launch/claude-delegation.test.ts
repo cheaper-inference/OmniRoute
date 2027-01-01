@@ -9,10 +9,6 @@ import adapter from "../../../../bin/cli/launch/adapters/claude.mjs";
 import { buildLaunchFlags } from "../../../../bin/cli/launch/command/flags.mjs";
 import { createIo, prepareLaunch } from "../../../../bin/cli/launch/core/pipeline/setup.mjs";
 import {
-  nativeRoute,
-  type BindingV1,
-} from "../../../../bin/cli/claude-delegation/hooks/ownership.ts";
-import {
   READ_ONLY,
   canFinish,
   cancel,
@@ -116,48 +112,6 @@ test("version, tool, gateway owner and interactive checks fail closed", async ()
     { registry: { get: () => ({ ...adapter, id: "other" }) } }
   );
   await assert.rejects(prepareLaunch("other", io), /requires interactive Claude Code/);
-});
-
-function binding(): BindingV1 {
-  return {
-    version: 1,
-    binding: { profileId: "p", status: "observed" },
-    expectedRevision: 1,
-    capabilities: {
-      transport: "authenticated-http",
-      availability: "available",
-      modes: ["native", "gateway"],
-      budgetModes: ["native-prompt-enforcement"],
-      sameInferenceCredentialRequired: true,
-    },
-    profile: {
-      profileId: "p",
-      revision: 1,
-      ownerMode: "native",
-      nativeRoleAliases: { planner: "A", executor: "B", reviewer: "C" },
-      childRouting: { mode: "explicit-role-aliases" },
-      budget: { mode: "native-prompt-enforcement" },
-    },
-    remaining: { upstreamCalls: 3, concurrentAttempts: 3 },
-  };
-}
-
-test("v1 role handoff uses the observed profile and the shared budget, never a second owner", () => {
-  const options = binding();
-  assert.equal(nativeRoute(direct, 3), direct);
-  assert.equal(nativeRoute(direct, 3, options), "B");
-  options.profile.childRouting = { mode: "configured-leaf", alias: "D" };
-  assert.equal(nativeRoute(direct, 3, options), "D");
-  options.profile.childRouting = { mode: "inherit-requested-route" };
-  assert.equal(nativeRoute(direct, 3, options), direct);
-  assert.equal(nativeRoute(direct, 4, options), undefined);
-  assert.equal(nativeRoute(direct, 3, { ...options, remaining: undefined }), undefined);
-  assert.equal(nativeRoute(direct, 3, { ...options, expectedRevision: 4 }), undefined);
-  options.profile.ownerMode = "gateway";
-  assert.equal(nativeRoute(direct, 3, options), undefined);
-  options.profile.ownerMode = "native";
-  options.binding.status = "pending";
-  assert.equal(nativeRoute(direct, 3, options), undefined);
 });
 
 const request = { question: "Which scope?", options: ["Tests", "Source"] };

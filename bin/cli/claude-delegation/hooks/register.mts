@@ -2,7 +2,6 @@ import type { On, CommandRunInput } from "claude-code";
 import { INSTRUCTIONS, MAX_TURNS, READ_ONLY, READER, cancel, phase, reportReader } from "./task.js";
 import { audit, snapshot, update, status, type Host } from "./session.mjs";
 import { reconcile } from "./readers.mjs";
-import { publish } from "./activity.mjs";
 import { finish, NO_TASK, observeDialog, questions, retry, start } from "./work.mjs";
 
 const commands = [
@@ -43,7 +42,6 @@ async function command($: Host, e: CommandRunInput) {
       await reconcile($, task);
       const saved = await snapshot($);
       if (!saved.task) return NO_TASK;
-      await publish($, saved.task, saved.version);
       return status($, saved.task);
     }
     case "omni-questions":

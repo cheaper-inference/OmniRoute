@@ -1,5 +1,4 @@
 import type { AgentInfo, EngineInterface, SessionRateLimit } from "claude-code";
-import { publish } from "./activity.mjs";
 import { belongs, phase, type Reader, type Scope, type Task } from "./task.js";
 
 export type Host = EngineInterface;
@@ -64,7 +63,6 @@ export async function update(
 ) {
   const saved = await commit($, original, transition, includeCancelled);
   if (!saved) return;
-  await publish($, saved.task, saved.version);
   return saved.task;
 }
 
