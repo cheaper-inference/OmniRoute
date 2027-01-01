@@ -248,10 +248,10 @@ export async function claimWorkbuddyDailyCredit(
   const buddyRaw = infoData.data.buddy;
   if (buddyRaw === null || buddyRaw === undefined) return "ineligible";
   const buddy = workbuddyBuddy.safeParse(buddyRaw);
+  if (!buddy.success) return "failed";
 
   let claimBody: Record<string, unknown> = {};
   if (
-    buddy.success &&
     buddy.data.state === "arrived" &&
     typeof buddy.data.record_id === "number" &&
     Number.isFinite(buddy.data.record_id)
@@ -259,6 +259,7 @@ export async function claimWorkbuddyDailyCredit(
     claimBody = { record_id: buddy.data.record_id };
   }
 
+  if (!canSendClaim()) return "skipped";
   const claimResponse = await sendWorkbuddyActivity(
     WORKBUDDY_GROWTH_CLAIM,
     headers,

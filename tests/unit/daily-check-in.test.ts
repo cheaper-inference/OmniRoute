@@ -316,3 +316,58 @@ test("WorkBuddy maps an already-claimed Growth Buddy response to already-claimed
   setDailyCheckInEnabled("workbuddy", false);
   await updateProviderConnection(String(connection.id), { isActive: false });
 });
+
+test("WorkBuddy does not claim when the info payload has an unparseable buddy", async (t) => {
+  const { runDailyCheckIn } = await import("../../src/lib/services/dailyCheckIn.ts");
+  const { setDailyCheckInEnabled, readDailyCheckInStatus } =
+    await import("../../src/lib/db/dailyCheckIn.ts");
+  const { updateProviderConnection } = await import("../../src/lib/db/providers.ts");
+  const connection = await createProviderConnection({
+    provider: "workbuddy",
+    authType: "oauth",
+    email: "workbuddy-malformed@example.test",
+    accessToken: "test-workbuddy-malformed-token",
+  });
+  t.mock.timers.enable({ apis: ["Date"], now: beforeReset + 4 * 86_401_000 });
+  const paths: string[] = [];
+  t.mock.method(globalThis, "fetch", async (input) => {
+    paths.push(new URL(String(input)).pathname);
+    return Response.json({ code: 0, data: { buddy: "not-an-object" } });
+  });
+
+  setDailyCheckInEnabled("workbuddy", true);
+  await runDailyCheckIn();
+  assert.deepEqual(paths, ["/v2/activity/growth/buddy/info"]);
+  assert.deepEqual(readDailyCheckInStatus().workbuddy.outcomes, { failed: 1 });
+  setDailyCheckInEnabled("workbuddy", false);
+  await updateProviderConnection(String(connection.id), { isActive: false });
+});
+
+test("WorkBuddy skips the claim when eligibility is revoked during the info poll", async (t) => {
+  const { runDailyCheckIn } = await import("../../src/lib/services/dailyCheckIn.ts");
+  const { setDailyCheckInEnabled, readDailyCheckInStatus } =
+    await import("../../src/lib/db/dailyCheckIn.ts");
+  const { updateProviderConnection } = await import("../../src/lib/db/providers.ts");
+  const connection = await createProviderConnection({
+    provider: "workbuddy",
+    authType: "oauth",
+    email: "workbuddy-revoked@example.test",
+    accessToken: "test-workbuddy-revoked-token",
+  });
+  t.mock.timers.enable({ apis: ["Date"], now: beforeReset + 3 * 86_401_000 });
+  const paths: string[] = [];
+  t.mock.method(globalThis, "fetch", async (input) => {
+    const url = new URL(String(input));
+    paths.push(url.pathname);
+    // Revoke consent while the info request is in flight: the claim must re-check.
+    setDailyCheckInEnabled("workbuddy", false);
+    return Response.json({ code: 0, data: { buddy: { state: "arrived", record_id: 9 } } });
+  });
+
+  setDailyCheckInEnabled("workbuddy", true);
+  await runDailyCheckIn();
+  assert.deepEqual(paths, ["/v2/activity/growth/buddy/info"]);
+  assert.deepEqual(readDailyCheckInStatus().workbuddy.outcomes, { skipped: 1 });
+  setDailyCheckInEnabled("workbuddy", false);
+  await updateProviderConnection(String(connection.id), { isActive: false });
+});
