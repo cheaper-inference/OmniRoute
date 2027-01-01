@@ -5,11 +5,15 @@
 import { markLocalModelPolicyResponse } from "@/shared/utils/resolvedModelAccess";
 import type { ApiKeyUsageLimitMetadata } from "@/lib/usage/apiKeyUsageLimits";
 import { wouldCloseDollarLimit } from "@/lib/usage/unpricedModelLimits";
+import { normalizeRoutingStrategy } from "@/shared/constants/routingStrategies";
 import { logHandlerRejection } from "@/sse/handlers/admissionRejectionLog";
 import * as log from "@/sse/utils/logger";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { FORMATS } from "@omniroute/open-sse/translator/formats.ts";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
+import { fusionJudgeModel } from "./agentGuardGate.ts";
+import { comboModelAddress, getComboPreflightModelInfo } from "./comboPreflightModelInfo.ts";
+import { comboCheckProvider } from "./githubLiveCatalogFilter.ts";
 
 type KeyInfo = Partial<ApiKeyUsageLimitMetadata> & { id?: string | null; name?: string | null };
 type Target = {
@@ -52,46 +56,92 @@ function buildRefusal(models: string[], sourceFormat: string | null | undefined)
   );
 }
 
-/** The refusal for this target, or null when it may be dispatched. */
-export async function unpricedModelRefusal(
-  target: Target,
-  sourceFormat?: string | null
-): Promise<Response | null> {
+/**
+ * Whether this target is refused. A shadow target passes `recordState` false: it must not change
+ * the answer of the request it copies.
+ */
+export async function refusesUnpricedModel(target: Target, recordState: boolean): Promise<boolean> {
   const { request, apiKeyInfo, provider, model, modelStr } = target;
-  if (!apiKeyInfo?.id || !provider) return null;
-  const state = stateFor(request);
+  if (!apiKeyInfo?.id || !provider) return false;
+  let refused = false;
   try {
-    if (await wouldCloseDollarLimit({ ...apiKeyInfo, id: apiKeyInfo.id }, provider, model)) {
-      state.refused.add(modelStr);
-      return buildRefusal([modelStr], sourceFormat);
-    }
+    refused = await wouldCloseDollarLimit({ ...apiKeyInfo, id: apiKeyInfo.id }, provider, model);
   } catch (error) {
     // The limit still closes after unpriced usage, so a failed check does not open it.
     log.warn("BUDGET", `Price check failed for ${modelStr}`, { error });
   }
-  state.passed = true;
-  return null;
+  if (recordState && refused) stateFor(request).refused.add(modelStr);
+  if (recordState && !refused) stateFor(request).passed = true;
+  return refused;
 }
 
-/** The refusal at dispatch. One outside a combo is logged, as every refusal by key policy is. */
+type Refused = Pick<Target, "request" | "apiKeyInfo"> & {
+  model: string;
+  body: unknown;
+  correlationId?: string | null;
+};
+
+/** Logs the refusal of a whole request, as every refusal by key policy is logged. */
+function logged(refusal: Response, { request, apiKeyInfo, ...entry }: Refused): Response {
+  if (!(request instanceof Request)) return refusal;
+  return logHandlerRejection(refusal, {
+    request,
+    model: entry.model,
+    requestBody: entry.body ?? null,
+    apiKeyId: apiKeyInfo?.id ?? null,
+    apiKeyName: apiKeyInfo?.name ?? null,
+    correlationId: entry.correlationId ?? null,
+  });
+}
+
+/** The refusal at dispatch. A combo logs its own request once, so only a direct one is logged. */
 export async function refuseUnpricedModel(
   target: Target & {
     body: unknown;
     isCombo: boolean;
-    runtimeOptions: { correlationId?: string | null };
+    runtimeOptions: { correlationId?: string | null; trafficType?: "production" | "shadow" };
   },
   sourceFormat: string | null | undefined
 ): Promise<Response | null> {
-  const refusal = await unpricedModelRefusal(target, sourceFormat);
-  if (!refusal || target.isCombo || !(target.request instanceof Request)) return refusal;
-  return logHandlerRejection(refusal, {
-    request: target.request,
-    model: target.modelStr,
-    requestBody: target.body ?? null,
-    apiKeyId: target.apiKeyInfo?.id ?? null,
-    apiKeyName: target.apiKeyInfo?.name ?? null,
-    correlationId: target.runtimeOptions.correlationId ?? null,
-  });
+  const { modelStr, runtimeOptions } = target;
+  if (!(await refusesUnpricedModel(target, runtimeOptions.trafficType !== "shadow"))) return null;
+  const refusal = buildRefusal([modelStr], sourceFormat);
+  if (target.isCombo) return refusal;
+  return logged(refusal, { ...target, model: modelStr, ...runtimeOptions });
+}
+
+type Combo = { name: string; strategy?: unknown; config?: unknown; models?: unknown };
+type Step = { model: string; providerId?: string | null };
+
+/** The models without which the combo has no answer: a fusion judge, and each pipeline step. */
+function requiredSteps(combo: Combo, settings: unknown): Step[] {
+  const judge = fusionJudgeModel(combo, settings);
+  if (judge) return [{ model: judge }];
+  if (normalizeRoutingStrategy(combo.strategy) !== "pipeline") return [];
+  const entries: unknown[] = Array.isArray(combo.models) ? combo.models : [];
+  return entries
+    .map((entry) => (typeof entry === "string" ? { model: entry } : (entry as Step | null)))
+    .filter((step): step is Step => typeof step?.model === "string" && step.model !== "");
+}
+
+/**
+ * Refuses a combo whose judge or pipeline step has no price before anything is sent. Otherwise the
+ * models that run ahead of it would be charged on every request that ends in a refusal.
+ */
+export async function refuseUnpricedStep(
+  ctx: Omit<Refused, "model"> & { combo: Combo; settings: unknown; sourceFormat?: string | null }
+): Promise<Response | null> {
+  if (!ctx.apiKeyInfo?.id) return null;
+  const refused = new Set<string>();
+  for (const { model: modelStr, providerId } of requiredSteps(ctx.combo, ctx.settings)) {
+    const info = await getComboPreflightModelInfo(comboModelAddress(modelStr, providerId));
+    if (!info) continue;
+    const provider = comboCheckProvider(modelStr, info, providerId);
+    const target = { ...ctx, provider, model: info.model || modelStr, modelStr };
+    if (await refusesUnpricedModel(target, false)) refused.add(modelStr);
+  }
+  if (refused.size === 0) return null;
+  return logged(buildRefusal([...refused], ctx.sourceFormat), { ...ctx, model: ctx.combo.name });
 }
 
 /**

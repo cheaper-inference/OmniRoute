@@ -253,6 +253,63 @@ test("a combo with no priced model names the models that need a price", async ()
   assertRefused(await ask(await newKey(USAGE_LIMIT), "unpriced"), UNPRICED, UNPRICED_TOO);
 });
 
+test("a fusion judge or a pipeline step without a price is refused before anything is sent", async () => {
+  const PRICED_TOO = "groq/llama-3.3-70b-versatile";
+  const config = { judgeModel: UNPRICED };
+  const combos = [
+    { name: "judged", strategy: "fusion", models: [PRICED, PRICED_TOO], config },
+    { name: "chained", strategy: "pipeline", models: [PRICED, UNPRICED] },
+  ];
+  const key = await newKey(USAGE_LIMIT);
+  for (const combo of combos) {
+    await combosDb.createCombo(combo);
+    const rows = usageRows(key);
+    assertRefused(await ask(key, combo.name), UNPRICED);
+    assert.ok(await harness.waitFor(() => usageRows(key) > rows), "the refusal is saved");
+    assert.equal((await ask(await newKey(), combo.name)).status, 200);
+  }
+
+  // A panel member without a price is only left out, and the judge still answers.
+  const models = [UNPRICED, PRICED, PRICED_TOO];
+  await combosDb.createCombo({
+    name: "panel",
+    strategy: "fusion",
+    models,
+    config: { judgeModel: PRICED },
+  });
+  const reply = await ask(key, "panel");
+  assert.equal(reply.status, 200, reply.message);
+  assert.equal(reply.sent.length, 3);
+  assert.ok(!reply.sent.includes("deepseek-ai/DeepSeek-V3"));
+});
+
+test("a shadow copy does not change the answer of the request it copies", async () => {
+  const gate = await import("../../src/sse/handlers/chat/unpricedModelGate.ts");
+  const key = await newKey(USAGE_LIMIT);
+  const apiKeyInfo = await apiKeysDb.getApiKeyMetadata(key.key);
+  const priced = { provider: "groq", model: "openai/gpt-oss-120b", modelStr: PRICED };
+  const unpriced = { provider: "mistral", model: "mistral-large-latest", modelStr: UNPRICED_TOO };
+  const failed = () => Response.json({ error: { message: "All targets failed" } }, { status: 503 });
+
+  // The combo's only target is refused, and its copy has a price.
+  const request = {};
+  assert.equal(await gate.refusesUnpricedModel({ request, apiKeyInfo, ...unpriced }, true), true);
+  assert.equal(await gate.refusesUnpricedModel({ request, apiKeyInfo, ...priced }, false), false);
+  const body = (await gate.settleUnpricedCombo(request, failed()).json()) as Record<
+    string,
+    unknown
+  >;
+  assert.equal((body.error as { code?: string }).code, "model_price_missing");
+
+  // Nothing of the combo was checked, and its copy is refused.
+  const other = {};
+  assert.equal(
+    await gate.refusesUnpricedModel({ request: other, apiKeyInfo, ...unpriced }, false),
+    true
+  );
+  assert.equal(gate.settleUnpricedCombo(other, failed()).status, 503);
+});
+
 test("a combo whose priced model fails keeps that model's error", async () => {
   await combosDb.createCombo({ name: "down", strategy: "priority", models: [UNPRICED, PRICED] });
   failing = "openai/gpt-oss-120b";

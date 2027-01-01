@@ -247,7 +247,7 @@ type ComboSetupArgs = Parameters<typeof resolveComboSetupConfig>;
  * `settings.comboDefaults` counts. The service passes no provider to it, so no
  * provider override applies to the judge.
  */
-function fusionJudgeModel(combo: FusionComboLike, settings: unknown): string | null {
+export function fusionJudgeModel(combo: FusionComboLike, settings: unknown): string | null {
   if (!combo || normalizeRoutingStrategy(combo.strategy) !== "fusion") return null;
   const config = resolveComboSetupConfig(
     combo as ComboSetupArgs[0],

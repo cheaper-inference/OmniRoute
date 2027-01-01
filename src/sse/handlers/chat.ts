@@ -1267,15 +1267,12 @@ async function handleAdmittedChat(
     ]);
     if (managedLease && isManagedComboUnsupported(combo, settings, allCombos))
       return managedComboRejection();
-    // A configured fusion judge the agent guard refuses fails before the panel fans out.
-    const judgeRefusal = agentGuardFusionJudgeRefusal({
-      request,
-      combo,
-      settings,
-      apiKeyInfo,
-      sourceFormat,
-      trustedLiveTest: isComboLiveTest,
-    });
+    // A configured fusion judge the agent guard refuses fails before the panel fans out. So does a
+    // judge or a pipeline step without a price, for a key under a dollar limit.
+    const judged = { request, combo, settings, apiKeyInfo, sourceFormat };
+    const judgeRefusal =
+      agentGuardFusionJudgeRefusal({ ...judged, trustedLiveTest: isComboLiveTest }) ??
+      (await priceGate.refuseUnpricedStep({ ...judged, body, correlationId: reqId }));
     if (judgeRefusal) return judgeRefusal;
     log.info(
       "CHAT",
@@ -1372,7 +1369,7 @@ async function handleAdmittedChat(
         return "agent_guard_refused" as const;
       const resolvedModel = modelInfo.model || modelString;
       const priced = { request, apiKeyInfo, provider, model: resolvedModel, modelStr: modelString };
-      if (await priceGate.unpricedModelRefusal(priced)) return "model_price_missing" as const;
+      if (await priceGate.refusesUnpricedModel(priced, recordState)) return "model_price_missing";
       const githubGate = await ghComboGate(comboPreselectedCredentials, provider, resolvedModel);
       if (githubGate !== null) return githubGate;
       const restrictions = await resolveScopedConnectionRestrictions(
@@ -1381,9 +1378,7 @@ async function handleAdmittedChat(
         antigravityEffort?.connectionIds
       );
       const { allowedConnections } = restrictions;
-      if (Array.isArray(allowedConnections) && allowedConnections.length === 0) {
-        return false;
-      }
+      if (Array.isArray(allowedConnections) && allowedConnections.length === 0) return false;
 
       const creds = await getProviderCredentialsWithQuotaPreflight(
         provider,
