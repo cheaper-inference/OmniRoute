@@ -93,7 +93,8 @@ import { applyMistralAffinity } from "./default/mistralAffinity.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
 import { resolveAlibabaProviderBaseUrl } from "@/shared/constants/alibabaProviderRegions";
-import { xiaomiAlternateUrl, xiaomiMimoChatUrl } from "./default/xiaomiTokenPlan.ts";
+import { resolveAlternateUrl } from "./default/alternateUrl.ts";
+import { xiaomiMimoChatUrl } from "./default/xiaomiTokenPlan.ts";
 import { usesCcWireImage } from "../services/ccWireImageBuiltins.ts";
 import { applyRegistryBodyRepairs } from "../utils/strictChatHistory.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
@@ -250,23 +251,12 @@ export class DefaultExecutor extends BaseExecutor {
       const normalized = baseUrl.replace(/\/$/, "");
       return `${normalized}${customPath || "/messages"}`;
     }
-    // An alternate protocol selected on the connection carries a complete endpoint
-    // URL, so it must bypass the per-provider normalizers in the switch below —
-    // those assume the provider's default (OpenAI-shaped) path and would mangle it,
-    // e.g. appending "/chat/completions" to an Anthropic ".../v1/messages" endpoint.
-    {
-      const alternate = this.resolveAlternate(credentials);
-      const manualBaseUrl = credentials?.providerSpecificData?.baseUrl;
-      const hasManualBaseUrl = typeof manualBaseUrl === "string" && !!manualBaseUrl;
-      if (alternate?.baseUrl && !hasManualBaseUrl) {
-        // Operator's manual override (#6147) keeps its own semantics and falls
-        // through to the provider-specific handling below.
-        const normalized = xiaomiAlternateUrl(this.provider, alternate.baseUrl, credentials);
-        // A model-scoped alternate (the Gemini protocol: `{base}/{model}:generateContent`)
-        // builds its own URL — chatPath/urlSuffix are constants and cannot carry the model.
-        if (alternate.urlBuilder) return alternate.urlBuilder(normalized, model, stream);
-        return `${normalized}${alternate.chatPath || ""}${alternate.urlSuffix || ""}`;
-      }
+    // An alternate protocol selected on the connection has an endpoint of its own, so it must
+    // bypass the per-provider normalizers in the switch below: those append the provider's
+    // default (OpenAI-shaped) path and would mangle it, e.g. ".../v1/messages/chat/completions".
+    const alternate = this.resolveAlternate(credentials);
+    if (alternate?.baseUrl) {
+      return resolveAlternateUrl(this.provider, alternate, credentials, model, stream);
     }
     switch (this.provider) {
       case "muse-code": {
