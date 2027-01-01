@@ -1101,6 +1101,9 @@ export async function GET(
         base = base.slice(0, -17);
       } else if (base.endsWith("/completions")) {
         base = base.slice(0, -12);
+      } else if (hasOwnServer && /[^:/]\/(?:chat|responses)$/.test(base)) {
+        // Chat accepts these endings too. A server may itself be named "chat": keep that.
+        base = base.slice(0, base.lastIndexOf("/"));
       }
 
       // Strip trailing /v1 unconditionally so the next step re-adds it exactly once.

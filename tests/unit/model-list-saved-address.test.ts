@@ -18,7 +18,7 @@ async function importModels(
   t: test.TestContext,
   provider: string,
   baseUrl?: string,
-  answer: () => Response = () => Response.json({ data: [{ id: "model-of-the-server" }] })
+  answer: (url: URL) => Response = () => Response.json({ data: [{ id: "model-of-the-server" }] })
 ) {
   const hosts = new Set<string>();
   const tenants = new Set<string | null>();
@@ -27,7 +27,7 @@ async function importModels(
     const headers = new Headers(init?.headers ?? (input as Request).headers);
     if (`${url} ${JSON.stringify([...headers])}`.includes(KEY)) hosts.add(url.host);
     tenants.add(headers.get("x-tenant"));
-    return answer();
+    return answer(url);
   });
   const connection = await createProviderConnection({
     provider,
@@ -87,12 +87,28 @@ test("the custom headers of the connection go with the request", async (t) => {
   assert.deepEqual(result.tenants, ["team-a"]);
 });
 
-test("the address may end in the chat path", async (t) => {
-  const result = await importModels(t, "groq", `${OWN}/chat/completions`);
+for (const path of ["/chat/completions", "/chat", "/responses"]) {
+  test(`the address may end in ${path}`, async (t) => {
+    const result = await importModels(t, "openrouter", OWN + path, (url) =>
+      url.pathname === "/v1/models"
+        ? Response.json({ data: [{ id: "model-of-the-server" }] })
+        : new Response(null, { status: 404 })
+    );
 
-  assert.deepEqual(result.hosts, ["gateway.example.com"]);
-  assert.ok(result.ids.includes("model-of-the-server"));
-});
+    assert.deepEqual(result.hosts, ["gateway.example.com"]);
+    assert.equal(result.source, "api");
+    assert.ok(result.ids.includes("model-of-the-server"));
+  });
+}
+
+for (const host of ["chat", "responses"]) {
+  test("a server named " + host + " keeps its name", async (t) => {
+    const result = await importModels(t, "openrouter", "http://" + host);
+
+    assert.deepEqual(result.hosts, [host]);
+    assert.equal(result.source, "api");
+  });
+}
 
 test("a server without a model list leaves the local catalog, and the provider is not asked", async (t) => {
   const result = await importModels(t, "mistral", OWN, () => new Response(null, { status: 404 }));
