@@ -33,7 +33,10 @@ import { restoreDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { extractReplayableResponsesReasoningText } from "../services/reasoningInputPolicy.ts";
 import { sanitizeToolId } from "../translator/helpers/schemaCoercion.ts";
 import { stripGeminiPlaceholderArgs } from "../translator/helpers/geminiPlaceholderArgs.ts";
-import { stripEmptyOptionalToolArgs } from "../translator/response/openai-responses/pureHelpers.ts";
+import {
+  asFunctionCallItem,
+  stripEmptyOptionalToolArgs,
+} from "../translator/response/openai-responses/pureHelpers.ts";
 import { toNumber as toFiniteNumber } from "../utils/numeric.ts";
 import {
   geminiCandidatesTokenCount,
@@ -255,7 +258,7 @@ export function translateNonStreamingResponse(
 
     for (const item of output) {
       if (!item || typeof item !== "object") continue;
-      const itemObj = toRecord(item);
+      const itemObj = toRecord(asFunctionCallItem(item));
 
       if (itemObj.type === "message" && Array.isArray(itemObj.content)) {
         for (const part of itemObj.content) {

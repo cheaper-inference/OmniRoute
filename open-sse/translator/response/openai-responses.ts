@@ -38,6 +38,7 @@ import {
 } from "../../utils/reasoningPlaceholder.ts";
 import { extractReplayableResponsesReasoningText } from "../../services/reasoningInputPolicy.ts";
 import {
+  asFunctionCallItem,
   normalizeToolName,
   stripEmptyOptionalToolArgs,
   normalizeOutputIndex,
@@ -1433,15 +1434,6 @@ function buildResponsesReasoningDeltaChunk(state, text) {
       },
     ],
   };
-}
-
-// A Responses custom tool call (Codex apply_patch) holds raw text in `input`. Chat has no such call, so
-// it goes out as a function call with the arguments {"input": <raw text>}, the shape the request side
-// already uses to replay it. Any other item stays as it is.
-function asFunctionCallItem(item) {
-  if (item?.type !== "custom_tool_call") return item;
-  const input = typeof item.input === "string" ? item.input : "";
-  return { ...item, type: "function_call", arguments: JSON.stringify({ input }) };
 }
 
 function consumeAnonymousReasoningSnapshot(state, text: string): boolean {

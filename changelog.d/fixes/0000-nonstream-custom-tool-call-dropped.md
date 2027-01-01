@@ -1,0 +1,1 @@
+- **fix(translator):** a non-streaming Responses reply with a custom tool call (for example Codex `apply_patch`) now reaches a Chat client as a tool call with the arguments `{"input": <raw text>}`. Before, the call was dropped and the reply looked empty.
