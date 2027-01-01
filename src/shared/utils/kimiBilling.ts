@@ -5,6 +5,7 @@
  * Code quota windows and `boosterWallet`. Only the strictly whitelisted fields
  * below may cross the Provider Limits cache/UI boundary.
  */
+import { formatMinorUnits, minorUnits, toRecord } from "./billingValues";
 
 export const KIMI_CODE_ADDITIONAL_CREDITS_URL =
   "https://www.kimi.com/membership/subscription?tab=quota&aff=omniroute";
@@ -50,16 +51,6 @@ type KimiBillingCardRow =
       rel: "noreferrer noopener";
     };
 
-type JsonRecord = Record<string, unknown>;
-
-function toRecord(value: unknown): JsonRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
-}
-
-function minorUnits(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
-}
-
 const ISO_4217 = /^[A-Za-z]{3}$/;
 const EXTRA_USAGE_STATUSES = new Set<KimiExtraUsageStatus>([
   "enabled",
@@ -101,20 +92,6 @@ export function sanitizeKimiBillingStatus(value: unknown): KimiBillingStatus | u
   };
 }
 
-function formatKimiMinorUnits(
-  value: number | undefined,
-  currency: KimiBillingStatus["currency"],
-  locales?: Intl.LocalesArgument
-): string | null {
-  if (value === undefined) return null;
-  return new Intl.NumberFormat(locales, {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value / 100);
-}
-
 const fallbackTranslation: KimiBillingTranslator = (_key, fallback) => fallback;
 
 function formatExtraUsageStatus(
@@ -141,11 +118,7 @@ export function buildKimiBillingCardRows(
   const rows: KimiBillingCardRow[] = [];
   const walletPresent = billing.extraCreditsMinorUnits !== undefined;
 
-  const extraCredits = formatKimiMinorUnits(
-    billing.extraCreditsMinorUnits,
-    billing.currency,
-    locales
-  );
+  const extraCredits = formatMinorUnits(billing.extraCreditsMinorUnits, billing.currency, locales);
   if (extraCredits !== null) {
     rows.push({
       kind: "balance",
@@ -161,11 +134,7 @@ export function buildKimiBillingCardRows(
   });
 
   if (walletPresent) {
-    const monthlyUsed = formatKimiMinorUnits(
-      billing.monthlyUsedMinorUnits,
-      billing.currency,
-      locales
-    );
+    const monthlyUsed = formatMinorUnits(billing.monthlyUsedMinorUnits, billing.currency, locales);
     if (monthlyUsed !== null) {
       rows.push({
         kind: "status",
@@ -179,7 +148,7 @@ export function buildKimiBillingCardRows(
       billing.monthlyLimitMinorUnits !== undefined &&
       billing.monthlyLimitMinorUnits > 0;
     const monthlyLimit = capped
-      ? formatKimiMinorUnits(billing.monthlyLimitMinorUnits, billing.currency, locales)
+      ? formatMinorUnits(billing.monthlyLimitMinorUnits, billing.currency, locales)
       : null;
     rows.push({
       kind: "status",
