@@ -9,6 +9,11 @@
  * - Which failures move on is the failover policy's call (`shouldFailover`):
  *   rate limits, timeouts, network errors, 5xx and exhausted quota; never auth,
  *   permission or invalid-request errors. At most `maxProviderAttempts` providers.
+ * - Refusals of ours that the next provider may not share do not end the request either: the
+ *   key's model rules or a hidden model leave the first provider out, and a connection
+ *   allowlist without an account of it moves on. Nothing was sent, and the next provider is
+ *   checked the same way.
+ * - A request that names an account goes once, to the provider of that account.
  * - Only a failed response moves on, so nothing fails over after the first
  *   streamed byte (a started stream is a 2xx response), a request that
  *   continues another provider's session is pinned to it. Session-ownership
@@ -27,7 +32,9 @@ import {
   type FailoverPolicy,
 } from "@/lib/routing/adaptiveRouting";
 import { classifyProviderFailure } from "@/lib/resilience/failureClassification";
+import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
+import { isLocalModelPolicyResponse } from "@/shared/utils/resolvedModelAccess";
 import { getModelInfo } from "../../services/model";
 import * as log from "../../utils/logger";
 import { isProviderBoundResponse } from "./providerBoundResponse.ts";
@@ -55,48 +62,70 @@ export interface ProviderFailoverPins {
   boundContinuation?: boolean;
 }
 
-function isPinned(pins: ProviderFailoverPins): boolean {
-  const connection =
-    typeof pins.forcedConnectionId === "string" ? pins.forcedConnectionId.trim() : "";
-  return connection.length > 0 || Boolean(pins.managedLease) || pins.comboLiveTest === true;
-}
-
-async function admittedAlternates(opts: {
+interface RoutedRequest {
   modelStr: string;
   apiKeyInfo: unknown;
   request: Request | null | undefined;
-  limit: number;
-}): Promise<string[]> {
+  pins: ProviderFailoverPins;
+}
+
+interface Route {
+  target: string;
+  provider: string;
+}
+
+/** The route of `target`, or null when the key's model rules or a hidden model refuse it. */
+async function admittedRoute(opts: RoutedRequest, target: string): Promise<Route | null> {
+  const resolved = (await getModelInfo(target).catch(() => null)) as {
+    provider?: string | null;
+    model?: string | null;
+  } | null;
+  if (!resolved?.provider || !resolved.model) return null;
+  const gate = createVisibleResolvedModelGate({
+    apiKeyInfo: opts.apiKeyInfo,
+    request: opts.request,
+    contextModel: opts.modelStr,
+    comboGrantsTargets: false,
+    provider: resolved.provider,
+    model: resolved.model,
+    modelStr: target,
+  });
+  if (await gate([`${resolved.provider}/${resolved.model}`])) {
+    log.debug("ROUTING", `${opts.modelStr}: target ${target} not admitted for this key`);
+    return null;
+  }
+  return { target, provider: resolved.provider };
+}
+
+async function admittedAlternates(opts: RoutedRequest, limit: number): Promise<Route[]> {
   const info = (await getModelInfo(opts.modelStr).catch(() => null)) as {
     failoverTargets?: unknown;
   } | null;
   const targets = Array.isArray(info?.failoverTargets)
     ? info.failoverTargets.filter((t): t is string => typeof t === "string")
     : [];
-  const admitted: string[] = [];
+  const admitted: Route[] = [];
   for (const target of targets) {
-    if (admitted.length >= opts.limit) break;
-    const resolved = (await getModelInfo(target).catch(() => null)) as {
-      provider?: string | null;
-      model?: string | null;
-    } | null;
-    if (!resolved?.provider || !resolved.model) continue;
-    const gate = createVisibleResolvedModelGate({
-      apiKeyInfo: opts.apiKeyInfo,
-      request: opts.request,
-      contextModel: opts.modelStr,
-      comboGrantsTargets: false,
-      provider: resolved.provider,
-      model: resolved.model,
-      modelStr: target,
-    });
-    if (await gate([`${resolved.provider}/${resolved.model}`])) {
-      log.debug("ROUTING", `${opts.modelStr}: failover target ${target} not admitted for this key`);
-      continue;
-    }
-    admitted.push(target);
+    if (admitted.length >= limit) break;
+    const route = await admittedRoute(opts, target);
+    if (route) admitted.push(route);
   }
   return admitted;
+}
+
+/** The targets to try, in order. Without an admitted alternate it is the bare id alone. */
+async function routesToTry(opts: RoutedRequest, limit: number): Promise<string[]> {
+  const alternates = await admittedAlternates(opts, limit);
+  if (alternates.length === 0) return [opts.modelStr];
+  const account = opts.pins.forcedConnectionId?.trim();
+  if (account) {
+    const connection = await getCachedProviderConnectionById(account).catch(() => null);
+    const own = alternates.find((route) => route.provider === connection?.provider);
+    return [own?.target ?? opts.modelStr];
+  }
+  const routes = alternates.map((route) => route.target);
+  if (await admittedRoute(opts, opts.modelStr)) routes.unshift(opts.modelStr);
+  return opts.pins.boundContinuation === true ? routes.slice(0, 1) : routes;
 }
 
 async function failureOf(response: Response, target: string) {
@@ -109,7 +138,17 @@ async function failureOf(response: Response, target: string) {
   return classifyProviderFailure({ providerId: target, statusCode: response.status, message });
 }
 
-/** How many further providers may serve the request (0 keeps the single dispatch). */
+/** Our own 403, before any upstream call: the key may not use any account of this provider. */
+async function keyHasNoAccountHere(response: Response): Promise<boolean> {
+  if (!isLocalModelPolicyResponse(response)) return false;
+  const body = (await response
+    .clone()
+    .json()
+    .catch(() => null)) as { error?: { code?: unknown } } | null;
+  return body?.error?.code === "blocked_by_key_policy";
+}
+
+/** How many other providers may be considered for the request (0 keeps the single dispatch). */
 function failoverTargetBudget(
   policy: FailoverPolicy,
   modelStr: string,
@@ -118,8 +157,7 @@ function failoverTargetBudget(
   if (!policy.allowCrossProviderFallback) return 0;
   if (policy.maxProviderAttempts <= 1) return 0;
   if (modelStr.includes("/")) return 0;
-  if (isPinned(pins)) return 0;
-  if (pins.boundContinuation === true) return 0;
+  if (pins.managedLease || pins.comboLiveTest === true) return 0;
   return policy.maxProviderAttempts - 1;
 }
 
@@ -132,7 +170,8 @@ function attemptOptions(
   const last = index === attempts.length - 1;
   return {
     ...(last ? {} : { providerFailoverPending: true }),
-    ...(index > 0 ? { authorizationContextModel: modelStr, fallbackAttempts: index } : {}),
+    ...(attempts[index] === modelStr ? {} : { authorizationContextModel: modelStr }),
+    ...(index > 0 ? { fallbackAttempts: index } : {}),
   };
 }
 
@@ -152,10 +191,7 @@ export async function dispatchWithProviderFailover(opts: {
 }): Promise<Response> {
   const policy = opts.policy ?? DEFAULT_FAILOVER_POLICY;
   const budget = failoverTargetBudget(policy, opts.modelStr, opts.pins);
-  const alternates = budget > 0 ? await admittedAlternates({ ...opts, limit: budget }) : [];
-  if (alternates.length === 0) return opts.dispatch(opts.modelStr, {});
-
-  const attempts = [opts.modelStr, ...alternates];
+  const attempts = budget > 0 ? await routesToTry(opts, budget) : [opts.modelStr];
   for (let index = 0; ; index++) {
     const response = await opts.dispatch(
       attempts[index],
@@ -166,7 +202,7 @@ export async function dispatchWithProviderFailover(opts: {
       return response;
     }
     const failure = await failureOf(response, attempts[index]);
-    if (!shouldFailover(failure, policy)) return response;
+    if (!shouldFailover(failure, policy) && !(await keyHasNoAccountHere(response))) return response;
     log.warn(
       "ROUTING",
       `${opts.modelStr}: ${attempts[index]} failed (${response.status} ${failure.type}), failing over to ${attempts[index + 1]}`
