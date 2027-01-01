@@ -27,7 +27,6 @@ function githubModel(id: string): ModelEntry | undefined {
 // Claude/Gemini models that must NOT route through the Responses API.
 const MUST_NOT_BE_RESPONSES = [
   "claude-fable-5.1",
-  "claude-opus-5",
   "claude-opus-4.8",
   "claude-opus-4.8-fast",
   "claude-sonnet-5",
@@ -59,7 +58,6 @@ for (const id of [
   "gpt-6-astra",
   "gpt-6-luna",
   "gpt-5.6-sol",
-  "gpt-5.6-terra",
   "gpt-5.6-luna",
   "mai-code-2-flash",
   "grok-4.6",
@@ -78,7 +76,7 @@ for (const id of [
 // Sanity: lookup-by-id helper resolves the same entries.
 test("#2911 getModelsByProviderId(github) reflects the targetFormat changes", () => {
   const models = getModelsByProviderId("github") as ModelEntry[];
-  const opus5 = models.find((m) => m.id === "claude-opus-5");
-  assert.ok(opus5, "claude-opus-5 resolvable via getModelsByProviderId");
-  assert.equal(opus5.targetFormat, "claude");
+  const sonnet5 = models.find((m) => m.id === "claude-sonnet-5");
+  assert.ok(sonnet5, "claude-sonnet-5 resolvable via getModelsByProviderId");
+  assert.equal(sonnet5.targetFormat, "claude");
 });

@@ -637,13 +637,15 @@ test("v1 models catalog exposes refreshed GitHub Copilot aliases and drops retir
   const aliasModel = body.data.find((item) => item.id === "gh/gpt-6-astra");
   const providerModel = body.data.find((item) => item.id === "github/gpt-6-astra");
   const solModel = body.data.find((item) => item.id === "gh/gpt-5.6-sol");
-  const opusModel = body.data.find((item) => item.id === "github/claude-opus-5");
+  const sonnetModel = body.data.find((item) => item.id === "github/claude-sonnet-5");
+  const retiredOpusModel = body.data.find((item) => item.id === "github/claude-opus-5");
 
   assert.equal(response.status, 200);
   assert.ok(aliasModel);
   assert.ok(providerModel);
   assert.ok(solModel);
-  assert.ok(opusModel);
+  assert.ok(sonnetModel);
+  assert.equal(retiredOpusModel, undefined);
   assert.equal(providerModel.parent, aliasModel.id);
   assert.equal(
     body.data.some((item) => item.id === "gh/gpt-5.1"),
