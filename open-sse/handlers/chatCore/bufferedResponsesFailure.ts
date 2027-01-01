@@ -11,10 +11,12 @@ import type {
 import { parseRetryFromErrorText } from "../../services/accountFallback.ts";
 import { inheritCodexResponseFence } from "../../services/codexAccount/fences.ts";
 import { normalizeStreamFailurePayload } from "../../utils/streamErrorFormat.ts";
+import { FORMATS } from "../../translator/formats.ts";
 import { isJsonRecord } from "./nonStreamingResponseParse.ts";
 
 interface BufferedResponsesFailureParams {
   responseBody: Record<string, unknown>;
+  clientResponseFormat?: string;
   provider: string;
   model: string;
   connectionId: string;
@@ -103,15 +105,29 @@ function readQuotaRetryAfterMs(body: Record<string, unknown>, provider: string, 
   );
 }
 
-/** Failed Responses body or HTTP 200 quota error: status, message and reset hint, or null. */
-function resolveBufferedFailure(responseBody: Record<string, unknown>, provider: string) {
+/** A Chat body whose choice ends with finish_reason "error", for a Claude client. */
+function isChatErrorFinishForClaude(responseBody: Record<string, unknown>, clientFormat?: string) {
+  return (
+    clientFormat === FORMATS.CLAUDE &&
+    Array.isArray(responseBody.choices) &&
+    responseBody.choices.some((choice) => isJsonRecord(choice) && choice.finish_reason === "error")
+  );
+}
+
+/** Failed Responses body, Chat error finish or HTTP 200 quota error: status, message and reset hint, or null. */
+function resolveBufferedFailure(
+  responseBody: Record<string, unknown>,
+  provider: string,
+  clientFormat?: string
+) {
   const failedResponses = responseBody.object === "response" && responseBody.status === "failed";
   const quota = readBufferedQuotaError(responseBody);
-  if (!failedResponses && !quota) return null;
+  const errorFinish = isChatErrorFinishForClaude(responseBody, clientFormat);
+  if (!failedResponses && !quota && !errorFinish) return null;
 
   const failure = failedResponses
     ? normalizeStreamFailurePayload({ response: responseBody })
-    : quota;
+    : (quota ?? normalizeStreamFailurePayload({ error: "Upstream finished with an error" }));
   const message = failure?.message ?? "Upstream failure";
   const status = failure?.status ?? 502;
   const retryAfterMs =
@@ -129,7 +145,7 @@ export function bufferedResponsesFailure<TInput extends PhaseInput>(
   }
 ): Extract<NonStreamingProviderLegResult, { kind: "error" }> | null {
   const { responseBody, provider } = params;
-  const resolved = resolveBufferedFailure(responseBody, provider);
+  const resolved = resolveBufferedFailure(responseBody, provider, params.clientResponseFormat);
   if (!resolved) return null;
 
   const { failure, quota, message, status, retryAfterMs } = resolved;

@@ -1,0 +1,1 @@
+- **fix(translator):** a Chat upstream that ends with `finish_reason: "error"` now fails the call for a Claude (`/v1/messages`) client. A stream ends with one error event and no `message_stop`. A non-stream call returns 502. Before, both looked like a clean `end_turn`.
