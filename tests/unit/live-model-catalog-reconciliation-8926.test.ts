@@ -28,7 +28,7 @@ const PROVIDER = "github";
 const CONNECTION_ID = "github-live-catalog-8926";
 const LIVE_MODEL = "gpt-5.6-sol";
 // Present in both Copilot static catalogs, but absent from this connection's live discovery.
-const PHANTOM_MODEL = "claude-opus-4.8-fast";
+const PHANTOM_MODEL = "claude-opus-4.8";
 
 function seedProviderCatalog(
   providerId: string,

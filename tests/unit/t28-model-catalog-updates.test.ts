@@ -73,15 +73,15 @@ test("T28: agy free-model metadata labels upstream Gemini 4 Hydrogen tier IDs", 
   });
 });
 
-test("T28: github registry exposes Gemini 3.8 Flash and keeps legacy alias parsing", async () => {
+test("T28: github registry drops retired Gemini models and keeps legacy alias parsing", async () => {
   const githubIds = REGISTRY.github.models.map((m) => m.id);
 
-  assert.ok(githubIds.includes("gemini-3.8-flash"));
+  assert.equal(githubIds.includes("gemini-3.8-flash"), false);
   assert.equal(githubIds.includes("gemini-3.1-pro-preview"), false);
 
-  const canonical = await getModelInfoCore("gh/gemini-3.8-flash", {});
+  const canonical = await getModelInfoCore("gh/claude-sonnet-5", {});
   assert.equal(canonical.provider, "github");
-  assert.equal(canonical.model, "gemini-3.8-flash");
+  assert.equal(canonical.model, "claude-sonnet-5");
 
   const legacy = await getModelInfoCore("gh/gemini-3-pro", {});
   assert.equal(legacy.provider, "github");

@@ -28,11 +28,8 @@ function githubModel(id: string): ModelEntry | undefined {
 const MUST_NOT_BE_RESPONSES = [
   "claude-fable-5.1",
   "claude-opus-4.8",
-  "claude-opus-4.8-fast",
   "claude-sonnet-5",
   "claude-haiku-4.5",
-  "gemini-3.8-flash",
-  "kimi-k3",
 ];
 
 for (const id of MUST_NOT_BE_RESPONSES) {
@@ -54,14 +51,7 @@ test("#2911 github/claude-sonnet-5 stays on the native Messages format", () => {
 });
 
 // Regression guard: models with `/responses` in the curated Copilot catalog keep the Responses API.
-for (const id of [
-  "gpt-6-astra",
-  "gpt-6-luna",
-  "gpt-5.6-sol",
-  "gpt-5.6-luna",
-  "mai-code-2-flash",
-  "grok-4.6",
-]) {
+for (const id of ["gpt-6-astra", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-luna", "mai-code-2-flash"]) {
   test(`#2911 github/${id} still uses openai-responses`, () => {
     const model = githubModel(id);
     assert.ok(model, `${id} must be registered`);
