@@ -427,7 +427,7 @@ function heuristicMaxTokens(modelStr: string): boolean {
   return !blocked;
 }
 
-/** Last path segment of a path-shaped model id (`cline-pass/kimi-k3` → `kimi-k3`). */
+/** Last path segment of a path-shaped model id (`moonshotai/kimi-k3` → `kimi-k3`). */
 function leafModelId(modelId: string | null | undefined): string | null {
   if (!modelId || !modelId.includes("/")) return null;
   const leaf = modelId.split("/").filter(Boolean).pop() ?? null;
@@ -738,8 +738,8 @@ function resolveVisionCapability(
       return true;
     }
     // #8032: attachment=false without modalities must not beat authoritative
-    // registry/spec vision for path-shaped custom/routed ids (e.g. Cline Pass
-    // `cp/cline-pass/kimi-k3` → MODEL_SPECS["kimi-k3"].supportsVision).
+    // registry/spec vision for path-shaped custom/routed ids (e.g.
+    // `novita/moonshotai/kimi-k3` → MODEL_SPECS["kimi-k3"].supportsVision).
     if (synced.attachment === false) {
       if (registryModel?.supportsVision === true) return true;
       if (spec?.supportsVision === true) return true;

@@ -122,7 +122,7 @@ test("#4038 no CAS guard ⇒ persist always runs (opt-in; zero behavior change)"
 
 test("a failed refresh in one process does not erase the login another process is saving", async () => {
   const connection = (await providersDb.createProviderConnection({
-    provider: "cline",
+    provider: "kiro",
     authType: "oauth",
     email: "two-processes@example.test",
     accessToken: "old-access",
@@ -243,7 +243,7 @@ async function saveLateRefreshOver(provider: string, expiredFields: Record<strin
 }
 
 // A request that still held the old refresh token failed: it writes only these two fields.
-for (const provider of ["claude", "grok-cli", "cline"]) {
+for (const provider of ["claude", "grok-cli", "kiro"]) {
   test(`a new ${provider} sign-in without a refresh token survives a failed request of the old login`, async () => {
     const { late, stored } = await saveLateRefreshOver(provider, { isActive: false });
     assert.equal(late, null);

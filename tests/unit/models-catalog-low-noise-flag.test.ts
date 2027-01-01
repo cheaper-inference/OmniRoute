@@ -66,8 +66,8 @@ test("MODELS_CATALOG_PREFIX_MODE=alias suppresses canonical provider-id prefixes
   featureFlagsDb.setFeatureFlagOverride("MODELS_CATALOG_PREFIX_MODE", "alias");
   try {
     await seedConnection("claude", "claude-access");
-    await seedConnection("cline", "cline-access");
-    await modelsDb.addCustomModel("cline", "demo-custom", "Demo Custom");
+    await seedConnection("kilocode", "kilocode-access");
+    await modelsDb.addCustomModel("kilocode", "demo-custom", "Demo Custom");
     const ids = await getIds();
     assert.ok(ids.has("cc/claude-sonnet-4-6"), "alias prefix cc/ should be present");
     assert.equal(
@@ -75,8 +75,12 @@ test("MODELS_CATALOG_PREFIX_MODE=alias suppresses canonical provider-id prefixes
       false,
       "canonical prefix claude/ should be absent"
     );
-    assert.ok(ids.has("cl/demo-custom"), "alias prefix cl/ should be present");
-    assert.equal(ids.has("cline/demo-custom"), false, "canonical prefix cline/ should be absent");
+    assert.ok(ids.has("kc/demo-custom"), "alias prefix kc/ should be present");
+    assert.equal(
+      ids.has("kilocode/demo-custom"),
+      false,
+      "canonical prefix kilocode/ should be absent"
+    );
   } finally {
     featureFlagsDb.removeFeatureFlagOverride("MODELS_CATALOG_PREFIX_MODE");
   }

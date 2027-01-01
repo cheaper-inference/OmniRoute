@@ -358,7 +358,6 @@ Kiro builds its identity in `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version
 | `CLI_COMPAT_CURSOR=1`      | Cursor                          |
 | `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                     |
 | `CLI_COMPAT_KILOCODE=1`    | KiloCode                        |
-| `CLI_COMPAT_CLINE=1`       | Cline                           |
 | `CLI_COMPAT_ALL=1`         | Enable all of the above         |
 
 The provider IP is **always preserved** — the toggle only reshapes the request wire image, it does not switch IP egress.

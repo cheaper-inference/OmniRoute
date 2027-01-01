@@ -5,68 +5,68 @@ import { DefaultExecutor } from "../../open-sse/executors/default.ts";
 
 // DefaultExecutor.ensureThinkingBudget — max_tokens floor for
 // reasoning models (prevents empty content when the budget is undersized).
-// Previously gated to clinepass only; now applies to all providers (#6912).
+// Applies to all providers (#6912).
 
 test("keeps a client-supplied budget instead of raising it to 4096 (#14888)", () => {
-  const executor = new DefaultExecutor("clinepass");
+  const executor = new DefaultExecutor("novita");
   const body = {
-    model: "cline-pass/deepseek-v4-pro",
+    model: "deepseek/deepseek-v4-pro",
     reasoning_effort: "high",
     max_tokens: 512,
   } as Record<string, unknown>;
 
-  executor.ensureThinkingBudget(body, "cline-pass/deepseek-v4-pro");
+  executor.ensureThinkingBudget(body, "deepseek/deepseek-v4-pro");
   assert.equal(body.max_tokens, 512);
 });
 
 test("does not inject a max_tokens ceiling when absent for a reasoning model (#17971)", () => {
-  const executor = new DefaultExecutor("clinepass");
+  const executor = new DefaultExecutor("novita");
   const body = {
-    model: "cline-pass/deepseek-v4-flash",
+    model: "deepseek/deepseek-v4-flash",
     reasoning_effort: "medium",
   } as Record<string, unknown>;
 
-  executor.ensureThinkingBudget(body, "cline-pass/deepseek-v4-flash");
+  executor.ensureThinkingBudget(body, "deepseek/deepseek-v4-flash");
   assert.equal(body.max_tokens, undefined);
 });
 
 test("leaves an already-sufficient budget untouched", () => {
-  const executor = new DefaultExecutor("clinepass");
+  const executor = new DefaultExecutor("novita");
   const body = {
-    model: "cline-pass/deepseek-v4-pro",
+    model: "deepseek/deepseek-v4-pro",
     reasoning_effort: "high",
     max_tokens: 8000,
   } as Record<string, unknown>;
 
-  executor.ensureThinkingBudget(body, "cline-pass/deepseek-v4-pro");
+  executor.ensureThinkingBudget(body, "deepseek/deepseek-v4-pro");
   assert.equal(body.max_tokens, 8000);
 });
 
 test("no-op when reasoning is disabled", () => {
-  const executor = new DefaultExecutor("clinepass");
+  const executor = new DefaultExecutor("novita");
   const body = {
-    model: "cline-pass/deepseek-v4-pro",
+    model: "deepseek/deepseek-v4-pro",
     max_tokens: 100,
   } as Record<string, unknown>;
 
-  executor.ensureThinkingBudget(body, "cline-pass/deepseek-v4-pro");
+  executor.ensureThinkingBudget(body, "deepseek/deepseek-v4-pro");
   assert.equal(body.max_tokens, 100);
 });
 
 test("keeps a client-supplied budget on GLM-5.2 even though the catalog marks it reasoning-capable", () => {
-  const executor = new DefaultExecutor("clinepass");
+  const executor = new DefaultExecutor("novita");
   const body = {
-    model: "cline-pass/glm-5.2",
+    model: "zai-org/glm-5.2",
     reasoning_effort: "high",
     max_tokens: 100,
   } as Record<string, unknown>;
 
-  executor.ensureThinkingBudget(body, "cline-pass/glm-5.2");
+  executor.ensureThinkingBudget(body, "zai-org/glm-5.2");
   assert.equal(body.max_tokens, 100);
 });
 
 test("no-op for an unknown model without reasoning metadata", () => {
-  const executor = new DefaultExecutor("clinepass");
+  const executor = new DefaultExecutor("novita");
   const body = {
     model: "cline-pass/unknown-model",
     reasoning_effort: "high",

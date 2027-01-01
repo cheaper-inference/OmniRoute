@@ -8,7 +8,6 @@ import { parseModel, resolveCanonicalProviderModel } from "@omniroute/open-sse/s
 export const FALLBACK_ALIAS_TO_PROVIDER = {
   ag: "antigravity",
   cc: "claude",
-  cl: "cline",
   cu: "cursor",
   cx: "codex",
   gh: "github",

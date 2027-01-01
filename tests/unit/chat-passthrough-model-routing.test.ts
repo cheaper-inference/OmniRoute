@@ -25,28 +25,28 @@ test("src/sse/handlers/chat.ts imports cleanly without module or syntax errors",
 
 test("getPassthroughProviders includes expected proxy/passthrough providers", () => {
   const providers = getPassthroughProviders();
-  assert.ok(providers.has("cline"), "cline should be a passthrough provider");
+  assert.ok(providers.has("kilocode"), "kilocode should be a passthrough provider");
   assert.ok(providers.has("kilocode"), "kilocode should be a passthrough provider");
 });
 
 test("passthrough model routing preserves original unstripped modelStr when provider overrides to passthrough", () => {
   const passthroughProviders = getPassthroughProviders();
-  const provider: string = "cline";
+  const provider: string = "kilocode";
   const resolvedProvider: string = "openai";
-  const modelStr = "cline/gpt-4o-mini";
+  const modelStr = "kilocode/gpt-4o-mini";
   const model = "gpt-4o-mini";
-  const body = { model: "cline/gpt-4o-mini", messages: [] };
+  const body = { model: "kilocode/gpt-4o-mini", messages: [] };
 
   let effectiveModel = model;
-  let requestBody = { ...body, model: `cline/${effectiveModel}` };
+  let requestBody = { ...body, model: `kilocode/${effectiveModel}` };
 
   if (provider !== resolvedProvider && passthroughProviders.has(provider)) {
     effectiveModel = modelStr;
     requestBody = { ...body, model: modelStr };
   }
 
-  assert.equal(effectiveModel, "cline/gpt-4o-mini");
-  assert.equal(requestBody.model, "cline/gpt-4o-mini");
+  assert.equal(effectiveModel, "kilocode/gpt-4o-mini");
+  assert.equal(requestBody.model, "kilocode/gpt-4o-mini");
 });
 
 test("bare Claude combo targets do not override an inferred provider with the unknown sentinel", () => {
@@ -63,11 +63,14 @@ test("explicit combo providerId remains an authoritative credential-provider ove
 });
 
 test("a provider-only combo target still overrides the credential provider (#11840)", () => {
-  // An alias-prefixed passthrough target (kilocode/cline) carries only `provider`;
+  // An alias-prefixed passthrough target (kilocode) carries only `provider`;
   // it must keep routing credentials to that provider. Only the "unknown"
   // sentinel stamped on bare model ids is ignored.
   assert.equal(comboTargetCredentialProviderId({ provider: "kilocode" }), "kilocode");
-  assert.equal(comboTargetCredentialProviderId({ providerId: null, provider: "cline" }), "cline");
+  assert.equal(
+    comboTargetCredentialProviderId({ providerId: null, provider: "kilocode" }),
+    "kilocode"
+  );
   assert.equal(comboTargetCredentialProviderId({ provider: "unknown" }), null);
   assert.equal(comboTargetCredentialProviderId({}), null);
   assert.equal(comboTargetCredentialProviderId(null), null);

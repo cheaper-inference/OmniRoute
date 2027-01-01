@@ -1162,18 +1162,18 @@ test("v1 models catalog tolerates custom model lookup failures and keeps builtin
 });
 
 test("v1 models catalog exposes provider-prefixed custom models, filters by raw model permissions, and skips hidden or Gemini custom rows", async () => {
-  await seedConnection("cline", {
+  await seedConnection("kilocode", {
     authType: "oauth",
-    name: "cline-custom",
+    name: "kilocode-custom",
     apiKey: null,
-    accessToken: "cline-access",
+    accessToken: "kilocode-access",
   });
   await seedConnection("gemini", { name: "gemini-custom" });
 
-  await modelsDb.addCustomModel("cline", "demo-custom", "Demo Custom", "manual", "responses", [
+  await modelsDb.addCustomModel("kilocode", "demo-custom", "Demo Custom", "manual", "responses", [
     "images",
   ]);
-  await modelsDb.updateCustomModel("cline", "demo-custom", {
+  await modelsDb.updateCustomModel("kilocode", "demo-custom", {
     inputTokenLimit: 1234,
   });
   await modelsDb.addCustomModel("gemini", "gemini-custom-only", "Gemini Custom");
@@ -1198,7 +1198,7 @@ test("v1 models catalog exposes provider-prefixed custom models, filters by raw 
       },
       null,
     ]),
-    "cline"
+    "kilocode"
   );
 
   const key = await apiKeysDb.createApiKey("catalog-root-filter", "machine-root-filter");
@@ -1213,19 +1213,19 @@ test("v1 models catalog exposes provider-prefixed custom models, filters by raw 
   );
   const body = (await response.json()) as any;
   const ids = new Set(body.data.map((item) => item.id));
-  const shortAlias = body.data.find((item) => item.id === "cl/demo-custom");
-  const providerAlias = body.data.find((item) => item.id === "cline/demo-custom");
+  const shortAlias = body.data.find((item) => item.id === "kc/demo-custom");
+  const providerAlias = body.data.find((item) => item.id === "kilocode/demo-custom");
 
   assert.equal(response.status, 200);
-  assert.ok(ids.has("cl/demo-custom"));
-  assert.ok(ids.has("cline/demo-custom"));
-  assert.equal(ids.has("cl/hidden-custom"), false);
+  assert.ok(ids.has("kc/demo-custom"));
+  assert.ok(ids.has("kilocode/demo-custom"));
+  assert.equal(ids.has("kc/hidden-custom"), false);
   assert.equal(ids.has("gemini/gemini-custom-only"), false);
   assert.equal(shortAlias.type, "image");
   assert.equal(shortAlias.api_format, "responses");
   assert.deepEqual(shortAlias.supported_endpoints, ["images"]);
   assert.equal(shortAlias.context_length, 1234);
-  assert.equal(providerAlias.parent, "cl/demo-custom");
+  assert.equal(providerAlias.parent, "kc/demo-custom");
 });
 
 test("v1 models catalog uses synced models.dev limits instead of provider defaults", async () => {
@@ -1401,16 +1401,16 @@ test("v1 models catalog returns 500 when model compatibility lookup crashes", as
 
 test("v1 models catalog skips duplicate built-ins and custom models from inactive providers", async () => {
   await seedConnection("openai", { name: "openai-duplicate" });
-  await seedConnection("cline", {
+  await seedConnection("kilocode", {
     authType: "oauth",
-    name: "cline-inactive-custom",
+    name: "kilocode-inactive-custom",
     apiKey: null,
-    accessToken: "cline-access",
+    accessToken: "kilocode-access",
     isActive: false,
   });
 
   await modelsDb.addCustomModel("openai", "gpt-4o-2024-11-20", "Duplicate Builtin");
-  await modelsDb.addCustomModel("cline", "inactive-only", "Inactive Only");
+  await modelsDb.addCustomModel("kilocode", "inactive-only", "Inactive Only");
 
   const response = await v1ModelsCatalog.getUnifiedModelsResponse(
     new Request("http://localhost/api/v1/models")
@@ -1429,7 +1429,9 @@ test("v1 models catalog skips duplicate built-ins and custom models from inactiv
   // The overlay must keep the catalog identity rather than becoming a detached entry.
   assert.equal(duplicateBuiltins[0].id, "openai/gpt-4o-2024-11-20");
   assert.equal(
-    body.data.some((item) => item.id === "cl/inactive-only" || item.id === "cline/inactive-only"),
+    body.data.some(
+      (item) => item.id === "kc/inactive-only" || item.id === "kilocode/inactive-only"
+    ),
     false
   );
 });

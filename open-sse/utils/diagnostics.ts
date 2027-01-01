@@ -360,7 +360,7 @@ export function detectMalformedNonStream(
     const msg = c?.message as Record<string, unknown> | undefined;
     if (typeof msg?.content === "string" && (msg.content as string).length > 0) return true;
     if (typeof msg?.refusal === "string" && msg.refusal.length > 0) return true;
-    // #5559: some OpenAI-compatible upstreams (e.g. Cline via OAuth) return
+    // #5559: some OpenAI-compatible upstreams return
     // `message.content` as an array of Anthropic-style content blocks rather than
     // a plain string. An array with at least one non-empty text block is real
     // output — without this it was falsely flagged as empty_choices → 502 + cooldown.

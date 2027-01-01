@@ -83,7 +83,6 @@ import {
   fetchGheCopilotModels,
 } from "@omniroute/open-sse/services/githubCopilotModels.ts";
 import { fetchKiroAvailableModels } from "@omniroute/open-sse/services/kiroModels.ts";
-import { resolveClineModels } from "@omniroute/open-sse/services/clinepassModels.ts";
 import {
   buildGlmCodingHeaders,
   buildGlmModelsUrl,
@@ -2765,21 +2764,6 @@ export async function GET(
         },
         { status: 400 }
       );
-    }
-
-    if (provider === "cline") {
-      const clineDiscovery = await resolveClineModels((input, init) =>
-        safeOutboundFetch(String(input), {
-          ...SAFE_OUTBOUND_FETCH_PRESETS.modelsPagination,
-          guard: getProviderOutboundGuard(),
-          proxyConfig: proxy,
-          ...init,
-        })
-      );
-      return clineDiscovery.failure
-        ? buildDiscoveryFallbackResponse({ failure: clineDiscovery.failure }) ||
-            errorResponse(502, "Cline catalog unavailable")
-        : buildApiDiscoveryResponse(clineDiscovery.models);
     }
 
     // Build request URL

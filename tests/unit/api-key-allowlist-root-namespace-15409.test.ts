@@ -3,10 +3,10 @@
  *
  * The catalog filter also checked each row's `root` so a bare allowlist entry
  * (`gpt-4o`) keeps matching `openai/gpt-4o` (#781). But `root` is a raw upstream
- * string with no owning-provider namespace: aggregators such as cline expose
- * `id = cline/deepseek/deepseek-v4-flash` with `root = deepseek/deepseek-v4-flash`,
+ * string with no owning-provider namespace: aggregators such as kilocode expose
+ * `id = kilocode/deepseek/deepseek-v4-flash` with `root = deepseek/deepseek-v4-flash`,
  * and the permission check reads that root as the deepseek provider's model —
- * so a key allowing only `ds/deepseek-v4-flash` listed the cline row.
+ * so a key allowing only `ds/deepseek-v4-flash` listed the kilocode row.
  *
  * Rules:
  *   R1 A namespaced root never grants access to a row whose id is not allowed.
@@ -61,21 +61,21 @@ async function visible(
   return isCatalogModelAllowedForKey(key.key, model, key, apiKeys);
 }
 
-test("R1: a namespaced root does not leak a cline row into a deepseek-only key", async () => {
+test("R1: a namespaced root does not leak a kilocode row into a deepseek-only key", async () => {
   const key = await restrictedKey("ds-only", ["ds/deepseek-v4-flash"]);
 
   assert.equal(
     await visible(key, {
-      id: "cline/deepseek/deepseek-v4-flash",
+      id: "kilocode/deepseek/deepseek-v4-flash",
       root: "deepseek/deepseek-v4-flash",
     }),
     false,
-    "cline's row must not be listed by a key that never allowed cline"
+    "kilocode's row must not be listed by a key that never allowed kilocode"
   );
   assert.equal(
-    await visible(key, { id: "cl/deepseek/deepseek-v4-flash", root: "deepseek/deepseek-v4-flash" }),
+    await visible(key, { id: "kc/deepseek/deepseek-v4-flash", root: "deepseek/deepseek-v4-flash" }),
     false,
-    "the cline alias row must not be listed either"
+    "the kilocode alias row must not be listed either"
   );
   // The deepseek provider's own row is still listed.
   assert.equal(
@@ -87,8 +87,11 @@ test("R1: a namespaced root does not leak a cline row into a deepseek-only key",
 test("R2: the leak is generic — a provider wildcard does not admit an aggregator's row", async () => {
   const key = await restrictedKey("openrouter-only", ["openrouter/*"]);
 
-  assert.equal(await visible(key, { id: "cline/openrouter/free", root: "openrouter/free" }), false);
-  assert.equal(await visible(key, { id: "cl/openrouter/free", root: "openrouter/free" }), false);
+  assert.equal(
+    await visible(key, { id: "kilocode/openrouter/free", root: "openrouter/free" }),
+    false
+  );
+  assert.equal(await visible(key, { id: "kc/openrouter/free", root: "openrouter/free" }), false);
 });
 
 test("R3: a bare root still matches a bare allowlist entry (#781)", async () => {
@@ -99,10 +102,10 @@ test("R3: a bare root still matches a bare allowlist entry (#781)", async () => 
 });
 
 test("R4: a blocked id is not brought back through its root", async () => {
-  const key = await restrictedKey("bare-blocked", ["deepseek-v4-flash"], ["cline/*"]);
+  const key = await restrictedKey("bare-blocked", ["deepseek-v4-flash"], ["kilocode/*"]);
 
   assert.equal(
-    await visible(key, { id: "cline/deepseek-v4-flash", root: "deepseek-v4-flash" }),
+    await visible(key, { id: "kilocode/deepseek-v4-flash", root: "deepseek-v4-flash" }),
     false,
     "blockedModels must win over the bare-root match"
   );

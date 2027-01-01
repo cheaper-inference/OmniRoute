@@ -32,7 +32,6 @@ export const PROVIDER_LABEL: Record<string, string> = {
   "grok-cli": "Grok Build",
   llmgateway: "LLM Gateway",
   lyceum: "Lyceum",
-  clinepass: "ClinePass",
   "inf-code": "InfCode",
   "mistral-vibe": "Mistral Vibe CLI",
 };
@@ -73,7 +72,6 @@ export const PROVIDER_ORDER: Record<string, number> = {
   "grok-cli": 17,
   llmgateway: 18,
   lyceum: 19,
-  clinepass: 20,
   "inf-code": 21,
   "mistral-vibe": 22,
 };

@@ -66,7 +66,6 @@ import { getPromptQlUsage } from "./usage/promptql.ts";
 import { getHyperAgentUsage } from "./usage/hyperagent.ts";
 import { getGitHubUsage, formatGitHubQuotaSnapshot, inferGitHubPlanName } from "./usage/github.ts";
 import { getMistralUsage, readMistralVibeBilling } from "./usage/mistral.ts";
-import { getClinepassUsage } from "./usage/clinepass.ts";
 import { getNanoGptUsage } from "./usage/nanogpt.ts";
 import { getNanUsage } from "./usage/nan.ts";
 import { getEvrenUsage } from "./usage/evren.ts";
@@ -271,9 +270,6 @@ export async function getUsageForProvider(
         apiKey || accessToken || "",
         readMistralVibeBilling(providerSpecificData)
       );
-    case "clinepass":
-      // Dual-auth: OAuth WorkOS token in `accessToken`, or a BYOK key in `apiKey`.
-      return await getClinepassUsage(accessToken, apiKey);
     case "bailian-coding-plan":
       return await getBailianCodingPlanUsage(id || "", apiKey || "", providerSpecificData);
     case "qwen-cloud-token-plan":

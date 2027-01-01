@@ -347,7 +347,6 @@
     "open-sse/services/tokenRefresh/casGuard.ts",
     "open-sse/services/tokenRefresh/circuitBreaker.ts",
     "open-sse/services/tokenRefresh/providers/claudeOAuth.ts",
-    "open-sse/services/tokenRefresh/providers/cline.ts",
     "open-sse/services/tokenRefresh/providers/codebuddyCn.ts",
     "open-sse/services/tokenRefresh/providers/codebuddyIntl.ts",
     "open-sse/services/tokenRefresh/providers/codebuddyShared.ts",

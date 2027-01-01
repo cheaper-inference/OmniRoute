@@ -49,8 +49,6 @@ export const USAGE_FETCHER_PROVIDERS = [
   "mistral",
   // Mistral Vibe CLI plan keys read the same two endpoints (vibe_budget/api_budget).
   "mistral-vibe",
-  // ClinePass 5-hour / weekly / monthly limits (GET /api/v1/users/me/plan/usage-limits)
-  "clinepass",
   "bailian-coding-plan",
   "qwen-cloud-token-plan",
   "nanogpt",

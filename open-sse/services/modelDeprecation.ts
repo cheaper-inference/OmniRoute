@@ -53,7 +53,7 @@ const BUILT_IN_ALIASES: Record<string, string> = {
   // still serve the model solely under the `-preview` id; without this rewrite the
   // bare id missed MODEL_SPECS there and the context preflight fell back to
   // contextManager's `default: 128000`. Providers that list the GA id as-is
-  // (alibaba, qwen-cloud, kilocode, clinepass, xkiro, opencode-go — #14181) are
+  // (alibaba, qwen-cloud, kilocode, xkiro, opencode-go — #14181) are
   // exempted by the provider-aware check in resolveModelAlias.
   "qwen3.8-max": "qwen3.8-max-preview",
 
@@ -115,10 +115,6 @@ const RETIRED_BY_PROVIDER: Record<string, Record<string, string>> = {
     "XiaomiMiMo/MiMo-V2.5": "XiaomiMiMo/MiMo-V2.6-Flash",
   },
   huggingchat: { "XiaomiMiMo/MiMo-V2.5-Pro": "XiaomiMiMo/MiMo-V2.6-Pro-RL" },
-  clinepass: {
-    "cline-pass/mimo-v2.5-pro": "cline-pass/mimo-v2.6-pro",
-    "cline-pass/mimo-v2.5": "cline-pass/mimo-v2.6-flash",
-  },
   // Upstage names these replacements in its model history (both retired on 2026-10-30).
   upstage: { "solar-pro3": "solar-pro-4", "solar-mini": "solar-mini-4-5" },
 };

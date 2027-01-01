@@ -93,7 +93,6 @@ const CONSOLE_CREDENTIAL: Record<string, string> = {
 /** Settings with which the operator already chose where the balance is read. */
 const USAGE_ADDRESS_SETTINGS: Record<string, readonly string[]> = {
   "bailian-coding-plan": ["ALIBABA_CODING_PLAN_QUOTA_URL", "ALIBABA_CODING_PLAN_HOST"],
-  clinepass: ["OMNIROUTE_CLINEPASS_USAGE_URL"],
   ha: ["HYPERAGENT_USAGE_URL"],
   hyperagent: ["HYPERAGENT_USAGE_URL"],
   kilocode: ["KILO_API_URL"],

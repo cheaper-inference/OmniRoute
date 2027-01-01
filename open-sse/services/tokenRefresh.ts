@@ -51,7 +51,6 @@ import {
 import { refreshCodebuddyCnToken } from "./tokenRefresh/providers/codebuddyCn.ts";
 import { refreshCodebuddyIntlToken } from "./tokenRefresh/providers/codebuddyIntl.ts";
 import { refreshWorkbuddyToken } from "./tokenRefresh/providers/workbuddy.ts";
-import { refreshClineToken } from "./tokenRefresh/providers/cline.ts";
 import { refreshKimiCodingToken } from "./tokenRefresh/providers/kimiCoding.ts";
 import { refreshMuseCodeToken } from "./tokenRefresh/providers/museCode.ts";
 import { refreshGitLabDuoToken } from "./tokenRefresh/providers/gitlabDuo.ts";
@@ -81,7 +80,6 @@ import { refreshM365Token } from "./tokenRefresh/providers/m365.ts";
 
 export {
   refreshCodebuddyCnToken,
-  refreshClineToken,
   refreshKimiCodingToken,
   refreshMuseCodeToken,
   refreshGitLabDuoToken,
@@ -513,10 +511,6 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
         proxyConfig
       );
 
-    case "cline":
-    case "clinepass": // reuses the Cline WorkOS refresh flow (clinepass: cline)
-      return await refreshClineToken(credentials.refreshToken, log, proxyConfig);
-
     case "kimi-coding":
       return await refreshKimiCodingToken(
         credentials.refreshToken,
@@ -584,7 +578,6 @@ export function supportsTokenRefresh(provider) {
     "github",
     "kiro",
     "amazon-q",
-    "cline",
     "kimi-coding",
     "muse-code",
     // Devin auth is not refreshable here: devin-desktop accepts an imported API

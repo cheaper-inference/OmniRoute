@@ -1,7 +1,7 @@
 /**
  * #15409: a restricted allow-list entry must stay inside the provider it names.
  *
- * Cline's catalog id `cline/deepseek/deepseek-v4-flash` expands through the
+ * Kilo Code's catalog id `kilocode/deepseek/deepseek-v4-flash` expands through the
  * provider alias `cl`, and its model root is `deepseek/deepseek-v4-flash`.
  * That root is also how OpenRouter (and the native DeepSeek provider) address
  * the same upstream model. Matching the root, or any candidate whose provider
@@ -35,27 +35,27 @@ test.after(async () => {
 
 test("allowing one provider's model does not allow another provider's model with the same root", async () => {
   await resetStorage();
-  const created = await apiKeys.createApiKey("Cline DeepSeek only", "allowlist-root");
+  const created = await apiKeys.createApiKey("Kilo Code DeepSeek only", "allowlist-root");
   await apiKeys.updateApiKeyPermissions(created.id, {
     modelAccessMode: "restricted",
-    allowedModels: ["cline/deepseek/deepseek-v4-flash"],
+    allowedModels: ["kilocode/deepseek/deepseek-v4-flash"],
   });
   apiKeys.resetApiKeyState();
 
   assert.equal(
-    await apiKeys.isModelAllowedForKey(created.key, "cline/deepseek/deepseek-v4-flash"),
+    await apiKeys.isModelAllowedForKey(created.key, "kilocode/deepseek/deepseek-v4-flash"),
     true,
     "the named provider's model stays allowed"
   );
   assert.equal(
-    await apiKeys.isModelAllowedForKey(created.key, "cl/deepseek/deepseek-v4-flash"),
+    await apiKeys.isModelAllowedForKey(created.key, "kc/deepseek/deepseek-v4-flash"),
     true,
     "the same provider's public alias stays allowed"
   );
 
   for (const leaked of [
-    "cline/openrouter/deepseek/deepseek-v4-flash",
-    "cl/openrouter/deepseek/deepseek-v4-flash",
+    "kilocode/openrouter/deepseek/deepseek-v4-flash",
+    "kc/openrouter/deepseek/deepseek-v4-flash",
     "openrouter/deepseek/deepseek-v4-flash",
     "deepseek/deepseek-v4-flash",
     "ds/deepseek-v4-flash",
@@ -70,22 +70,22 @@ test("allowing one provider's model does not allow another provider's model with
 
 test("a provider wildcard does not allow a nested provider that reuses the model root", async () => {
   await resetStorage();
-  const created = await apiKeys.createApiKey("Cline wildcard", "allowlist-wildcard");
+  const created = await apiKeys.createApiKey("Kilo Code wildcard", "allowlist-wildcard");
   await apiKeys.updateApiKeyPermissions(created.id, {
     modelAccessMode: "restricted",
-    allowedModels: ["cline/*"],
+    allowedModels: ["kilocode/*"],
   });
   apiKeys.resetApiKeyState();
 
   assert.equal(
-    await apiKeys.isModelAllowedForKey(created.key, "cline/deepseek/deepseek-v4-flash"),
+    await apiKeys.isModelAllowedForKey(created.key, "kilocode/deepseek/deepseek-v4-flash"),
     true
   );
-  assert.equal(await apiKeys.isModelAllowedForKey(created.key, "cl/z-ai/glm-5.2"), true);
+  assert.equal(await apiKeys.isModelAllowedForKey(created.key, "kc/z-ai/glm-5.2"), true);
 
   for (const leaked of [
-    "cline/openrouter/deepseek/deepseek-v4-flash",
-    "cl/openrouter/deepseek/deepseek-v4-flash",
+    "kilocode/openrouter/deepseek/deepseek-v4-flash",
+    "kc/openrouter/deepseek/deepseek-v4-flash",
     "openrouter/deepseek/deepseek-v4-flash",
   ]) {
     assert.equal(

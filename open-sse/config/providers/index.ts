@@ -170,7 +170,6 @@ import { llm7Provider } from "./registry/llm7/index.ts";
 import { cerebrasProvider } from "./registry/cerebras/index.ts";
 import { charmHyperProvider } from "./registry/charm-hyper/index.ts";
 import { nubeProvider } from "./registry/nube/index.ts";
-import { clinepassProvider } from "./registry/clinepass/index.ts";
 import { sparkdeskProvider } from "./registry/sparkdesk/index.ts";
 import { nlpcloudProvider } from "./registry/nlpcloud/index.ts";
 import { oneminaiProvider } from "./registry/oneminai/index.ts";
@@ -323,7 +322,6 @@ import { basetenProvider } from "./registry/baseten/index.ts";
 import { geminiProvider } from "./registry/gemini/index.ts";
 import { googleAiUltraProvider } from "./registry/google-ai-ultra-hermes/index.ts";
 import { gemini_webProvider } from "./registry/gemini/web/index.ts";
-import { clineProvider } from "./registry/cline/index.ts";
 import { herokuProvider } from "./registry/heroku/index.ts";
 import { bluesmindsProvider } from "./registry/bluesminds/index.ts";
 import { baiduProvider } from "./registry/baidu/index.ts";
@@ -517,7 +515,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   cerebras: cerebrasProvider,
   "charm-hyper": charmHyperProvider,
   nube: nubeProvider,
-  clinepass: clinepassProvider,
   sparkdesk: sparkdeskProvider,
   nlpcloud: nlpcloudProvider,
   oneminai: oneminaiProvider,
@@ -673,7 +670,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   gemini: geminiProvider,
   "google-ai-ultra-hermes": googleAiUltraProvider,
   "gemini-web": gemini_webProvider,
-  cline: clineProvider,
   heroku: herokuProvider,
   bluesminds: bluesmindsProvider,
   baidu: baiduProvider,

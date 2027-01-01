@@ -5,13 +5,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const { PROVIDERS, OAUTH_ENDPOINTS } = await import("../../open-sse/config/constants.ts");
-const {
-  refreshAccessToken,
-  refreshClineToken,
-  refreshQoderToken,
-  refreshCodebuddyCnToken,
-  refreshOpenferenceToken,
-} = await import("../../open-sse/services/tokenRefresh.ts");
+const { refreshAccessToken, refreshQoderToken, refreshCodebuddyCnToken, refreshOpenferenceToken } =
+  await import("../../open-sse/services/tokenRefresh.ts");
 const { refreshWorkbuddyToken } =
   await import("../../open-sse/services/tokenRefresh/providers/workbuddy.ts");
 
@@ -59,7 +54,6 @@ const PROVIDER_CASES: Array<[string, (log: unknown) => Promise<unknown>]> = [
       }
     },
   ],
-  ["cline", (log) => refreshClineToken(RT, log)],
   [
     "qoder",
     async (log) => {
@@ -113,19 +107,15 @@ for (const [provider, call] of PROVIDER_CASES) {
 
 test("a 500 body without secrets is still logged as a summary", async () => {
   const { logged } = await refreshFailing(
-    (log) => refreshClineToken(RT, log),
+    PROVIDER_CASES[0][1],
     500,
     JSON.stringify({ error: "server_error" })
   );
   assert.match(logged, /server_error/);
 });
 
-test("invalid_grant is still unrecoverable and its code survives (cline, generic)", async () => {
+test("invalid_grant is still unrecoverable and its code survives (generic)", async () => {
   const body = JSON.stringify({ error: "invalid_grant" });
   const expected = { error: "unrecoverable_refresh_error", code: "invalid_grant" };
-  assert.deepEqual(
-    (await refreshFailing((l) => refreshClineToken(RT, l), 400, body)).result,
-    expected
-  );
   assert.deepEqual((await refreshFailing(PROVIDER_CASES[0][1], 400, body)).result, expected);
 });

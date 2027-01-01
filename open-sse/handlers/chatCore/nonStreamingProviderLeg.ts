@@ -25,7 +25,7 @@ import type {
 } from "./providerExecutionPipeline.ts";
 import { bufferedResponsesFailure, readBufferedQuotaError } from "./bufferedResponsesFailure.ts";
 import { translateNonStreamingClientResponse } from "./nonStreamingClientTranslate.ts";
-import { parseNonStreamingResponseBody, isJsonRecord } from "./nonStreamingResponseParse.ts";
+import { parseNonStreamingResponseBody } from "./nonStreamingResponseParse.ts";
 import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts";
 import { mergeResponseToolNameMap, restoreNonStreamingToolNames } from "./passthroughToolNames.ts";
 import { inheritApiKeyFailureFence } from "./apiKeyFailureFence.ts";
@@ -64,8 +64,6 @@ import {
   ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
   REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE,
 } from "../../config/constants.ts";
-import { unwrapClinepassEnvelope } from "../../utils/clinepassEnvelope.ts";
-import { unwrapClineNonStreamingEnvelope } from "./clineResponseEnvelope.ts";
 import {
   isModelUnavailableError,
   isContextOverflowError,
@@ -115,8 +113,8 @@ export interface ProviderLegInput {
   ) => Promise<ChatCoreExecutorResult>;
   /**
    * Optional 6b seam. When set, the first send goes through the shared
-   * pipeline (one wire send + account/model recovery). ClinePass empty
-   * retry and empty-content fallback still use executeProviderRequest.
+   * pipeline (one wire send + account/model recovery). Empty-content
+   * fallback still uses executeProviderRequest.
    */
   runProviderExecution?: (input: {
     upstreamHttpRejection?: HttpAttemptRejectionSlot;
@@ -153,7 +151,6 @@ export interface ProviderLegInput {
   reasoningReplayHistory?: unknown[] | null;
   clientHeaders?: Headers | Record<string, unknown> | null;
   isClaudeCodeCompatible?: boolean;
-  sleep?: (ms: number) => Promise<void>;
   log?: {
     info?: (tag: string, msg: string) => void;
     warn?: (tag: string, msg: string) => void;
@@ -472,9 +469,6 @@ function finishOk(
     receipt,
   };
 }
-
-const DEFAULT_CLINEPASS_sleep = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /* -- main leg function ----------------------------------------------------- */
 
@@ -1206,130 +1200,6 @@ export async function runNonStreamingProviderLeg(
       // the retry failed: keep the first answer
     }
   }
-
-  // -- ClinePass envelope unwrap + retry --------------------------------------
-  if (provider === "clinepass") {
-    let { body: unwrapped, error: envError } = unwrapClinepassEnvelope(responseBody, provider);
-    if (
-      envError &&
-      (envError.status == null || envError.status >= 500) &&
-      /^empty (content|response)\b/i.test(envError.message || "")
-    ) {
-      log?.warn?.("RETRY", "clinepass returned empty content, retrying once after 2s");
-      const sleepFn = input.sleep ?? DEFAULT_CLINEPASS_sleep;
-      await sleepFn(2000);
-      try {
-        // Connection check before retry executor
-        const mismatchBefore = checkConnectionIdentity(
-          input,
-          startMs,
-          startedAt,
-          currentModel,
-          "before_clinepass_retry"
-        );
-        if (mismatchBefore) return mismatchBefore;
-
-        const retryResult = await input.executeProviderRequest(currentModel, false);
-
-        // Connection check after retry executor
-        const mismatchAfter = checkConnectionIdentity(
-          input,
-          startMs,
-          startedAt,
-          currentModel,
-          "after_clinepass_retry"
-        );
-        if (mismatchAfter) return mismatchAfter;
-
-        if (retryResult?.response?.ok) {
-          const retryParsed = await parseNonStreamingResponseBody({
-            textualToolGate: textualToolGateForRequest(
-              input.sourceBody,
-              mergeResponseToolNameMap(input.toolNameMap ?? null, retryResult.transformedBody)
-            ),
-            providerResponse: retryResult.response,
-            upstreamStream: undefined,
-            providerHeaders: new Headers(retryResult.headers),
-            finalBody: retryResult.transformedBody as Record<string, unknown> | null,
-            targetFormat,
-            model: currentModel,
-            log,
-          });
-          if (retryParsed.kind !== "invalid_sse" && retryParsed.kind !== "invalid_json") {
-            ({ body: unwrapped, error: envError } = unwrapClinepassEnvelope(
-              retryParsed.responseBody,
-              provider
-            ));
-            upstreamHttpSelection = retryResult.upstreamHttpSelection ?? null;
-            if (!envError && isJsonRecord(unwrapped)) {
-              responseBody = unwrapped as Record<string, unknown>;
-            }
-            // If retry succeeded and no envelope error, continue with retry parsed body
-            if (!envError) {
-              return finishOk(input, {
-                responseBody,
-                responsePayloadFormat: retryParsed.responsePayloadFormat,
-                looksLikeSSE: retryParsed.looksLikeSSE,
-                requestBody: (retryResult.transformedBody ||
-                  input.translatedBody ||
-                  input.sourceBody) as Record<string, unknown>,
-                transformedBody: retryResult.transformedBody,
-                model: currentModel,
-                connectionId: input.getCurrentConnectionId?.() ?? connectionId,
-                headers: new Headers(retryResult.headers),
-                startMs,
-                startedAt,
-                sourceFormat,
-                targetFormat,
-                clientResponseFormat,
-                provider,
-                upstreamResponse: retryResult.response,
-                upstreamHttpSelection: retryResult.upstreamHttpSelection ?? null,
-                requestHeaders: retryResult.headers,
-                requestUrl: retryResult.url,
-              });
-            }
-          }
-        }
-      } catch (resendError) {
-        rethrowIfResendMustStop(resendError);
-        // retry failed, fall through
-      }
-    }
-    if (envError) {
-      const envStatus = envError.status ?? 502;
-      const receipt = buildReceipt(input, {
-        httpStatus: envStatus,
-        errorType: "clinepass_envelope_error",
-        usage: null,
-        termination: "provider_error",
-        latencyMs: Date.now() - startMs,
-        startedAt,
-        endedAt: new Date().toISOString(),
-        connectionId,
-        model: currentModel,
-      });
-      const errorResult = legError(
-        envStatus,
-        envError.message,
-        envError,
-        null,
-        "clinepass_envelope_error",
-        "clinepass_envelope_error"
-      );
-      return {
-        kind: "error",
-        upstreamHttpSelection,
-        result: errorResult as ChatCoreErrorResult,
-        receipt,
-        usage: null,
-      };
-    }
-    if (isJsonRecord(unwrapped)) {
-      responseBody = unwrapped as Record<string, unknown>;
-    }
-  }
-  responseBody = unwrapClineNonStreamingEnvelope(provider, responseBody) as typeof responseBody;
 
   // -- Empty content -> family fallback (initial only) -------------------------
   // #14160: pass the provider so first-party APIs (antigravity) keep empty

@@ -6,7 +6,6 @@
 // point at OmniRoute) lives in /api/cli-tools/kilo-settings and keeps its own
 // runtime check there.
 export const CLI_RUNTIME_PROVIDER_MAP: Record<string, string> = {
-  cline: "cline",
   qoder: "qoder",
 };
 

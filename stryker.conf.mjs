@@ -152,7 +152,6 @@ const PINNED_TEST_FILES = [
   "tests/unit/claude-passthrough-thinking-2454.test.ts",
   "tests/unit/claude-to-openai-glm-user-turn.test.ts",
   "tests/unit/cli-simulate.test.ts",
-  "tests/unit/cline-response-envelope.test.ts",
   "tests/unit/codex-stream-false.test.ts",
   "tests/unit/collect-metrics-module-coverage.test.ts",
   "tests/unit/combo-499-abort.test.ts",

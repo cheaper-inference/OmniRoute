@@ -12,12 +12,6 @@ import { getWorkbuddyClientHeaders } from "@omniroute/open-sse/config/providerHe
 import { getAntigravityContentHeaders } from "@omniroute/open-sse/services/antigravityHeaders.ts";
 import { parseGeminiModelsList } from "@/lib/providerModels/geminiModelsParser";
 import { buildClaudeModelsHeaders } from "@/lib/providerModels/claudeModelsHeaders";
-import {
-  CLINE_MODELS_ENDPOINT,
-  CLINEPASS_MODELS_ENDPOINT,
-  parseClineModels,
-  parseClinepassRecommendedModels,
-} from "@omniroute/open-sse/services/clinepassModels.ts";
 import { buildClaudeCodeCompatibleHeaders } from "@omniroute/open-sse/services/claudeCodeCompatible.ts";
 import {
   buildKimiCodeIdentityHeaders,
@@ -1226,22 +1220,6 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authHeader: "Authorization",
     authPrefix: "Bearer ",
     parseResponse: (data) => data.data || data.models || [],
-  },
-  // Import exposes Cline's full official catalog but never mixes the separate
-  // ClinePass subscription namespace into the Cline provider.
-  cline: {
-    url: CLINE_MODELS_ENDPOINT,
-    method: "GET",
-    headers: { Accept: "application/json" },
-    parseResponse: parseClineModels,
-  },
-  // The full Cline catalog currently omits subscription entries. Keep ClinePass
-  // import on the authoritative clinePass bucket instead of returning an empty list.
-  clinepass: {
-    url: CLINEPASS_MODELS_ENDPOINT,
-    method: "GET",
-    headers: { Accept: "application/json" },
-    parseResponse: parseClinepassRecommendedModels,
   },
   // Perplexity's /v1/models lists the Agent API catalog (vendor-prefixed agent
   // ids), but chat only accepts the Sonar family on /chat/completions. Import

@@ -182,9 +182,9 @@ describe("dual-auth provider actions (#8882)", () => {
     expectDualAuthActions(rendered.container, rendered);
   });
 
-  it("preserves ClinePass dual-auth actions", () => {
+  it("preserves Kilo Code dual-auth actions", () => {
     const rendered = renderEmptyProvider({
-      providerId: "clinepass",
+      providerId: "kilocode",
       supportsDualAuth: true,
       providerSupportsPat: false,
     });

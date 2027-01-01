@@ -136,7 +136,6 @@ import { validateInceptionProvider } from "./validation/inception";
 import { validateLlmtrProvider } from "./validation/llmtr";
 import { validateNodeHelixProvider } from "./validation/nodehelix";
 import { validateParetoProvider } from "./validation/pareto";
-import { validateClineProvider } from "./validation/cline";
 import { validateKilocodeProvider } from "./validation/kilocode";
 import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateVoightProvider } from "./validation/voight";
@@ -421,14 +420,6 @@ async function dispatchProviderValidation({
     // would green any key. Its chat route authenticates first (401) and refuses a non-streamed
     // request with 400 streaming_only before holding credits, so the probe is never billed.
     pareto: validateParetoProvider,
-    // Cline and ClinePass serve unauthenticated GET /v1/models (open catalog returning 200 for any key)
-    // and require streaming + Cline client headers on /chat/completions. Probe the authenticated route.
-    cline: validateClineProvider,
-    clinepass: (args: {
-      apiKey?: string;
-      providerSpecificData?: Record<string, unknown> | null;
-      isLocal?: boolean;
-    }) => validateClineProvider({ ...args, provider: "clinepass" }),
     // Kilo Code serves unauthenticated GET /models (open catalog returning 200 for any key).
     // Authenticate against /chat/completions with the required X-KILOCODE-EDITORNAME header.
     kilocode: validateKilocodeProvider,

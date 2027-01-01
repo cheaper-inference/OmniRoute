@@ -34,12 +34,11 @@ const OAUTH_CRED = { accessToken: "tok-test-ACCESS", providerSpecificData: {} };
 // (process.versions.node) forms are collapsed to <NODE>.
 const NODE_VERSION = typeof process !== "undefined" ? process.version : "";
 const NODE_VERSION_BARE = typeof process !== "undefined" ? (process.versions?.node ?? "") : "";
-// The OmniRoute app version leaks into headers (cline User-Agent `Cline/<ver>`,
-// X-CLIENT-VERSION, X-CORE-VERSION — all clineAuth's APP_VERSION). clineAuth resolves
-// it from APP_CONFIG.version (the package.json version, stable in every shard), NOT from
+// The OmniRoute app version can leak into headers. It comes from
+// APP_CONFIG.version (the package.json version, stable in every shard), NOT from
 // process.env.npm_package_version (which is unset under a direct `node` run — Unit Tests
 // shard — but the real version under `npx`/`npm run` — Coverage shard). Resolving it the
-// SAME way clineAuth does keeps the golden runner-independent; the npm_package_version
+// SAME way keeps the golden runner-independent; the npm_package_version
 // fallback below stays as a defensive second collapse. Both are normalized to <APP>.
 const APP_VERSION =
   APP_CONFIG.version ||

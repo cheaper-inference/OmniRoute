@@ -1193,11 +1193,6 @@
       "count": 1
     }
   },
-  "src/lib/oauth/providers/cline.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/lib/oauth/providers/codex.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -4377,7 +4372,7 @@
   },
   "tests/unit/token-refresh-service.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 17
+      "count": 16
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 3

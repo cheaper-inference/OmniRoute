@@ -50,7 +50,7 @@ async function withConnection(provider: string, run: () => Promise<void>): Promi
 }
 
 // [provider, retired name, successor, whether the name also works without the provider].
-// A name with its own vendor prefix (XiaomiMiMo/..., cline-pass/...) needs the provider.
+// A name with its own vendor prefix (XiaomiMiMo/...) needs the provider.
 const SUCCESSORS: Array<[string, string, string, boolean]> = [
   ["xiaomi-mimo", "mimo-v2.5-pro", "mimo-v2.6-pro", true],
   ["xiaomi-mimo", "mimo-v2.5", "mimo-v2.6-flash", true],
@@ -67,8 +67,6 @@ const SUCCESSORS: Array<[string, string, string, boolean]> = [
   ["deepinfra", "XiaomiMiMo/MiMo-V2.5-Pro", "XiaomiMiMo/MiMo-V2.6-Pro", false],
   ["deepinfra", "XiaomiMiMo/MiMo-V2.5", "XiaomiMiMo/MiMo-V2.6-Flash", false],
   ["huggingchat", "XiaomiMiMo/MiMo-V2.5-Pro", "XiaomiMiMo/MiMo-V2.6-Pro-RL", false],
-  ["clinepass", "cline-pass/mimo-v2.5-pro", "cline-pass/mimo-v2.6-pro", false],
-  ["clinepass", "cline-pass/mimo-v2.5", "cline-pass/mimo-v2.6-flash", false],
   ["upstage", "solar-pro3", "solar-pro-4", true],
   ["upstage", "solar-mini", "solar-mini-4-5", true],
 ];

@@ -21,14 +21,12 @@ const tokenRefresh = await import("../../open-sse/services/tokenRefresh.ts");
 const {
   extractOAuthErrorCode,
   refreshClaudeOAuthToken,
-  refreshClineToken,
   refreshQoderToken,
   refreshGitHubToken,
   isUnrecoverableRefreshError,
 } = tokenRefresh as unknown as {
   extractOAuthErrorCode: (raw: unknown) => string | null;
   refreshClaudeOAuthToken: (rt: string, log?: unknown, proxy?: unknown) => Promise<unknown>;
-  refreshClineToken: (rt: string, log?: unknown, proxy?: unknown) => Promise<unknown>;
   refreshQoderToken: (rt: string, log?: unknown, proxy?: unknown) => Promise<unknown>;
   refreshGitHubToken: (rt: string, log?: unknown, proxy?: unknown) => Promise<unknown>;
   isUnrecoverableRefreshError: (r: unknown) => boolean;
@@ -93,13 +91,13 @@ test("extractOAuthErrorCode: transient errors are NOT misclassified (no false po
 });
 
 // ── code EMBEDDED in a message, not returned bare ───────────────────────────
-// Cline's refresh endpoint answers a dead refresh_token with
+// A refresh endpoint (Cline's, now retired) answered a dead refresh_token with
 //   400 {"data":"","error":"failed to refresh token: invalid_grant","success":false}
 // The code is the tail of a sentence, so the exact-match Set lookup and the
 // `"error":"<code>"` field scan both miss it. It classified as null → TRANSIENT
 // → the connection was retried forever instead of prompting a re-auth.
 
-test("extractOAuthErrorCode: code embedded in a message (the Cline production body)", () => {
+test("extractOAuthErrorCode: code embedded in a message (a production body)", () => {
   assert.equal(
     extractOAuthErrorCode({ error: "failed to refresh token: invalid_grant" }),
     "invalid_grant"
@@ -183,7 +181,7 @@ test("refreshClaudeOAuthToken: 502 HTML gateway error stays null", async () => {
 });
 
 // ── Previously-frágil refreshers that NEVER emitted a sentinel ──────────────
-// refreshClineToken / refreshQoderToken / refreshGitHubToken returned null on
+// refreshQoderToken / refreshGitHubToken returned null on
 // ANY error → invalid_grant looked recoverable → HealthCheck refresh loop.
 
 // Note: refreshQoderToken also got the same fix, but it early-returns null via a
@@ -191,10 +189,7 @@ test("refreshClaudeOAuthToken: 502 HTML gateway error stays null", async () => {
 const FRAGILE_REFRESHERS: Array<{
   name: string;
   fn: (rt: string) => Promise<unknown>;
-}> = [
-  { name: "refreshClineToken", fn: (rt) => refreshClineToken(rt) },
-  { name: "refreshGitHubToken", fn: (rt) => refreshGitHubToken(rt) },
-];
+}> = [{ name: "refreshGitHubToken", fn: (rt) => refreshGitHubToken(rt) }];
 
 void refreshQoderToken; // fixed in source; not unit-testable without OAuth config
 
@@ -222,23 +217,3 @@ for (const r of FRAGILE_REFRESHERS) {
     );
   });
 }
-
-// Cline's REAL production 400 body — the code arrives inside a sentence, so
-// before the embedded-code scan this returned null and the HealthCheck treated a
-// permanently consumed refresh_token as a retryable blip.
-test("refreshClineToken: the verbatim production body yields an unrecoverable sentinel", async () => {
-  await withMockedFetch(
-    (async () =>
-      rawResponse(
-        '{"data":"","error":"failed to refresh token: invalid_grant","success":false}\n',
-        400
-      )) as unknown as typeof fetch,
-    async () => {
-      const result = await refreshClineToken("consumed-token");
-      assert.ok(
-        isUnrecoverableRefreshError(result),
-        `expected unrecoverable sentinel, got ${JSON.stringify(result)}`
-      );
-    }
-  );
-});

@@ -1,5 +1,4 @@
 import { CORS_HEADERS } from "./cors.ts";
-import { unwrapClinepassEnvelope } from "./clinepassEnvelope.ts";
 import { extractJsonErrorFields } from "./tencentEnvelope.ts";
 import { readDigitalOceanError } from "./digitaloceanError.ts";
 import { readDigitalOceanResetAt } from "../services/rateLimitManager/headers.ts";
@@ -623,10 +622,8 @@ function deriveRetryAfterMs(
 }
 
 function readJsonUpstreamErrorFields(json: unknown, response: Response, provider: string | null) {
-  // ClinePass wraps errors in a {success:false, error} envelope. Consumers sanitize
-  // this upstream message through sanitizeErrorMessage/buildErrorBody (Rule #12).
-  const { error: clinepassEnvError } = unwrapClinepassEnvelope(json, provider);
-  const extracted = extractJsonErrorFields(json, clinepassEnvError?.message);
+  // Consumers sanitize this upstream message through sanitizeErrorMessage/buildErrorBody (Rule #12).
+  const extracted = extractJsonErrorFields(json);
   const digitalOcean = provider === "digitalocean" ? readDigitalOceanError(json) : undefined;
   const message =
     typeof extracted.message === "string" && (extracted.message || !digitalOcean?.message)

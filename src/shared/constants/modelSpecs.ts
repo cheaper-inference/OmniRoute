@@ -930,7 +930,7 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     aliases: ["qwen3.7-max", "qwen3-max-2026-01-23"],
   },
   // #14181: the GA `qwen3.8-max` is a distinct model served by opencode-go (and
-  // listed bare by alibaba/qwen-cloud/kilocode/clinepass/xkiro) — it gets its own
+  // listed bare by alibaba/qwen-cloud/kilocode/xkiro) — it gets its own
   // spec row instead of aliasing to the preview, which remains a separate model.
   "qwen3.8-max": {
     maxOutputTokens: 65536,
