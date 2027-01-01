@@ -158,24 +158,6 @@
   },
   "history": [
     {
-      "at": "2026-12-31T03:19:36.698Z",
-      "type": "batch-started",
-      "batchId": "b263",
-      "prs": [
-        25124,
-        24768
-      ],
-      "sha": "b5b733ccc9b52760ce063bea3b86e465efe4dd48",
-      "detail": "2 PR(s) on 4f507acad081; window 12; stacked on b262, compared with 26d9ccce81f8",
-      "labeledAt": {
-        "24768": "2026-12-31T03:14:18Z",
-        "25124": "2026-12-31T03:11:39Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52892669686"
-    },
-    {
       "at": "2026-12-31T03:28:02.539Z",
       "type": "checks-red",
       "batchId": "b262",
@@ -3765,9 +3747,16 @@
       "sha": "26939d7c63886d17239c7be98a443c38242d5390",
       "detail": "by @diegosouzapw: base repair",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53068329511"
+    },
+    {
+      "at": "2027-01-01T01:21:25.012Z",
+      "type": "manual-bless",
+      "sha": "53bb2a4820ec7e350a5af5ffaf6a0c1d083a3f3d",
+      "detail": "by @diegosouzapw: base repair",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53068438610"
     }
   ],
-  "updatedAt": "2027-01-01T01:20:31.228Z",
+  "updatedAt": "2027-01-01T01:21:25.013Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
