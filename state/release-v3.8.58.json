@@ -3,30 +3,23 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b11",
+    "batchId": "b12",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b11-70347ddb1f99",
-    "candidateSha": "70347ddb1f99a740ba5fec96d71e1e3448f09a74",
-    "baseSha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
-    "treeSha": "c42afde0fe25a6ffe458c93e35843f83f17b41f3",
+    "candidateRef": "omni-queue/release-v3.8.58/b12-792d17c29aa1",
+    "candidateSha": "792d17c29aa135b9625a28aac05390737e2df03e",
+    "baseSha": "70347ddb1f99a740ba5fec96d71e1e3448f09a74",
+    "treeSha": "6f2db307e467e0abc566b90f5b4a9f3f0561807d",
     "prs": [
       {
-        "n": 25492,
-        "head": "8ea6a903a68aea930cd2e79a6030d50972c88250",
-        "title": "fix(dashboard): stop the Add webhook dialog from getting stuck when the server does not answer",
+        "n": 25497,
+        "head": "207395fb6c0216ad0ad465ab444cc6a252957b42",
+        "title": "chore(release): JxnLexn train of 180 PRs for v3.8.58",
         "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T17:27:05Z"
-      },
-      {
-        "n": 25496,
-        "head": "6bb8aa52f775a362e759f856e44cf9e2a35fa9dc",
-        "title": "test(memory): order the late Qdrant answers with a manual clock",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T17:45:28Z"
+        "labeledAt": "2027-01-01T17:51:34Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T17:46:39.372Z",
+    "stage": "testing",
+    "startedAt": "2027-01-01T17:55:01.391Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
@@ -205,11 +198,31 @@
         "title": "fix(pricing): match Gemini 3.1 Pro and Vertex prices to Google's price page",
         "author": "diegosouzapw",
         "labeledAt": "2027-01-01T17:18:56Z"
+      },
+      {
+        "n": 25492,
+        "head": "8ea6a903a68aea930cd2e79a6030d50972c88250",
+        "title": "fix(dashboard): stop the Add webhook dialog from getting stuck when the server does not answer",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T17:27:05Z"
+      },
+      {
+        "n": 25496,
+        "head": "6bb8aa52f775a362e759f856e44cf9e2a35fa9dc",
+        "title": "test(memory): order the late Qdrant answers with a manual clock",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T17:45:28Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "70347ddb1f99a740ba5fec96d71e1e3448f09a74",
+      "ref": "omni-queue/release-v3.8.58/b11-70347ddb1f99",
+      "status": "green",
+      "startedAt": "2027-01-01T17:46:39.372Z",
+      "signatures": []
+    },
     {
       "baseSha": "a5d117d3ebe758988f9400d7cbf7bab0bda02a32",
       "ref": "omni-queue/release-v3.8.58/b10-a5d117d3ebe7",
@@ -278,10 +291,10 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 12,
-    "ciRuns": 12,
-    "landedPrs": 31,
-    "landedBatches": 9,
+    "batchSeq": 13,
+    "ciRuns": 13,
+    "landedPrs": 33,
+    "landedBatches": 10,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -905,26 +918,92 @@
       ],
       "sha": "70347ddb1f99a740ba5fec96d71e1e3448f09a74",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53178990457"
+    },
+    {
+      "at": "2027-01-01T18:16:18.153Z",
+      "type": "land-blessed",
+      "batchId": "b11",
+      "prs": [
+        25492,
+        25496
+      ],
+      "sha": "70347ddb1f99a740ba5fec96d71e1e3448f09a74",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53178990457"
+    },
+    {
+      "at": "2027-01-01T18:16:21.524Z",
+      "type": "landed",
+      "batchId": "b11",
+      "prs": [
+        25492,
+        25496
+      ],
+      "sha": "70347ddb1f99a740ba5fec96d71e1e3448f09a74",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53178990457"
+    },
+    {
+      "at": "2027-01-01T18:17:33.533Z",
+      "type": "batch-started",
+      "batchId": "b13",
+      "prs": [
+        25222,
+        25246,
+        25383,
+        25208
+      ],
+      "sha": "37045c9739e4f7533c7c67773952fb27ccfd73e8",
+      "detail": "4 PR(s) on 792d17c29aa1; window 7; stacked on b12, compared with cca4562deb8b",
+      "labeledAt": {
+        "25208": "2027-01-01T18:15:08Z",
+        "25222": "2027-01-01T18:04:19Z",
+        "25246": "2027-01-01T18:04:44Z",
+        "25383": "2027-01-01T18:11:11Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53178990457"
     }
   ],
-  "updatedAt": "2027-01-01T18:16:16.066Z",
-  "lastFullReadAt": "2027-01-01T17:54:00.778Z",
+  "updatedAt": "2027-01-01T18:17:34.937Z",
+  "lastFullReadAt": "2027-01-01T18:16:27.551Z",
   "batchWindow": 7,
   "stack": [
     {
-      "batchId": "b12",
-      "candidateRef": "omni-queue/release-v3.8.58/b12-792d17c29aa1",
-      "candidateSha": "792d17c29aa135b9625a28aac05390737e2df03e",
-      "baseSha": "70347ddb1f99a740ba5fec96d71e1e3448f09a74",
+      "batchId": "b13",
+      "candidateRef": "omni-queue/release-v3.8.58/b13-37045c9739e4",
+      "candidateSha": "37045c9739e4f7533c7c67773952fb27ccfd73e8",
+      "baseSha": "792d17c29aa135b9625a28aac05390737e2df03e",
       "compareSha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
-      "treeSha": "6f2db307e467e0abc566b90f5b4a9f3f0561807d",
+      "treeSha": "689b47a897d9b3be1c06216e7df8b69b1c7584c5",
       "prs": [
         {
-          "n": 25497,
-          "head": "207395fb6c0216ad0ad465ab444cc6a252957b42",
-          "title": "chore(release): JxnLexn train of 180 PRs for v3.8.58",
+          "n": 25222,
+          "head": "86cd94423fa8ef0dbfe4a034477a6ff20364449a",
+          "title": "docs(self-host): remove an unsafe reset command and fix the backup steps",
           "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T17:51:34Z"
+          "labeledAt": "2027-01-01T18:04:19Z"
+        },
+        {
+          "n": 25246,
+          "head": "9a23e588cca3305d048be21f4c210d6bd6852a62",
+          "title": "fix(dashboard): handle unexpected input on the live connection",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T18:04:44Z"
+        },
+        {
+          "n": 25383,
+          "head": "86034865046a836e9f6bc30768aa5c6175acabc0",
+          "title": "fix(codex): Codex app-server threads are ephemeral and have no execution environment by default",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T18:11:11Z"
+        },
+        {
+          "n": 25208,
+          "head": "eb936fa1d776e3a3cf8461532a9ea515739c1d1d",
+          "title": "fix(proxy): read host:port proxy variables the same way in the TLS transport and the fallback",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T18:15:08Z"
         }
       ],
       "chainPrs": [
@@ -1116,14 +1195,17 @@
           "title": "test(memory): order the late Qdrant answers with a manual clock",
           "author": "diegosouzapw",
           "labeledAt": "2027-01-01T17:45:28Z"
+        },
+        {
+          "n": 25497,
+          "head": "207395fb6c0216ad0ad465ab444cc6a252957b42",
+          "title": "chore(release): JxnLexn train of 180 PRs for v3.8.58",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T17:51:34Z"
         }
       ],
-      "startedAt": "2027-01-01T17:55:01.391Z",
+      "startedAt": "2027-01-01T18:17:27.464Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T18:16:16.066Z"
-  }
+  ]
 }
