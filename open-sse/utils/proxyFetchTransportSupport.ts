@@ -161,10 +161,11 @@ export function getUndiciFetch(
 // unaffected — streams multiplex over one socket, so the pool stays at a single
 // connection while streams drain. HTTP/2 stays enabled by default for
 // Vercel / Deno / Cloudflare; operators can opt out when needed.
+// `pipelining: 1`: with more, a second POST is queued on a socket whose stream is still open.
 export const RELAY_POOL_AGENT_OPTIONS = {
   keepAliveTimeout: 30_000,
   keepAliveMaxTimeout: 60_000,
-  pipelining: 4,
+  pipelining: 1,
   connections: 4,
   allowH2: isUpstreamHttp2Enabled(),
 } as const;

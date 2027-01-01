@@ -108,6 +108,7 @@ import {
 import { routingFinishReason } from "../chatCore/routingFinishReason.ts";
 import { routingTraceContext } from "./routingTraceContext.ts";
 import { resolveSessionTurn } from "./agentContext.ts";
+import { bindEndUserAttribution } from "../../utils/endUserAttributionContext.ts";
 import { hasTrustedEmptyTurn, inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import {
   getProviderCredentials,
@@ -927,7 +928,8 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         tokens: usage,
         status: "200 OK",
       }).catch(() => {});
-      recordNonStreamingUsageStats(usage, {
+      const recordStats = bindEndUserAttribution(recordNonStreamingUsageStats, () => contentNoLog);
+      recordStats(usage, {
         traceEnabled,
         provider,
         connectionId: successConnectionId,

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { parseChatGptManualCallback } from "@/shared/utils/chatgptCallback";
+import { chatGptRefusalKey } from "@/shared/utils/chatgptSignInRefusal";
 import { Alert } from "@omniroute/ui-kit/alert";
 import Modal from "./Modal";
 import Button from "./Button";
@@ -17,6 +18,15 @@ type Props = {
   onSuccess: () => void;
   reauthConnection?: null | { id?: string };
 };
+class SessionError extends Error {
+  constructor(
+    message: string,
+    readonly refusal: { status: number; code?: unknown }
+  ) {
+    super(message);
+  }
+}
+
 async function session(body: Record<string, unknown>, fallback = "") {
   const response = await fetch("/api/oauth/chatgpt/session", {
     method: "POST",
@@ -24,7 +34,11 @@ async function session(body: Record<string, unknown>, fallback = "") {
     body: JSON.stringify(body),
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error?.message || fallback);
+  if (!response.ok)
+    throw new SessionError(result.error?.message || fallback, {
+      status: response.status,
+      code: result.error?.code,
+    });
   return result;
 }
 
@@ -35,6 +49,16 @@ export default function ChatGptOAuthModal(props: Props) {
 
 type Translator = ReturnType<typeof useTranslations>;
 type ChatGptAttemptView = { state: string; authUrl: string };
+
+/** What to change when the server refuses the sign-in; otherwise the server's own message. */
+function describeError(err: unknown, t: Translator, fallbackKey: "startError" | "completeError") {
+  const key = err instanceof SessionError && chatGptRefusalKey(err.refusal, window.location);
+  if (key) {
+    const { port } = window.location;
+    return t(key, { address: `http://localhost${port ? `:${port}` : ""}` });
+  }
+  return err instanceof Error && err.message ? err.message : t(fallbackKey);
+}
 
 /** Server-side attempt lifecycle: start (cancelling any previous attempt), and cancel on unmount. */
 function useChatGptAttempt(connectionId: string | undefined, t: Translator) {
@@ -61,8 +85,7 @@ function useChatGptAttempt(connectionId: string | undefined, t: Translator) {
       stateRef.current = result.state;
       setAttempt(result);
     } catch (err) {
-      if (current === generation.current)
-        setError(err instanceof Error && err.message ? err.message : t("startError"));
+      if (current === generation.current) setError(describeError(err, t, "startError"));
     } finally {
       if (current === generation.current) setBusy(false);
     }
@@ -232,8 +255,7 @@ function useChatGptCompletion(
       setDone(true);
       setWarning(result.warning || "");
     } catch (err) {
-      if (current === generation.current)
-        setError(err instanceof Error && err.message ? err.message : t("completeError"));
+      if (current === generation.current) setError(describeError(err, t, "completeError"));
     } finally {
       if (current === generation.current) setBusy(false);
     }

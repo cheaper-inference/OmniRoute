@@ -105,38 +105,38 @@ export const GPT_5_PRO_PRICING = {
   cache_creation: 30.0,
 };
 
-// Gemini 3.7 Flash introductory pricing through 2026-12-31. Google and
-// GitHub Copilot both publish the same current token rates; standard pricing
-// becomes $1.50/$7.50/$0.15 (input/output/cached input) on 2027-01-01.
+// Gemini 3.7 Flash standard paid-tier pricing since 2027-01-01, $1.50/$7.50/$0.15
+// (input/output/cached input). The introductory price has ended; the constant keeps its old name.
+// https://cloud.google.com/vertex-ai/generative-ai/pricing
 export const GEMINI_3_7_FLASH_PROMO_PRICING = {
-  input: 0.75,
-  output: 3.75,
-  cached: 0.075,
-  reasoning: 3.75,
-  cache_creation: 0.75,
+  input: 1.5,
+  output: 7.5,
+  cached: 0.15,
+  reasoning: 7.5,
+  cache_creation: 1.5,
 };
 
-// Gemini 4 Argon introductory paid-tier pricing through 2026-11-30; standard
-// becomes $4/$20/$0.20 (input/output/cached input) on 2026-12-01.
-// https://ai.google.dev/gemini-api/docs/pricing
+// Gemini 4 Argon: since 2026-12-15 the Gemini API routes this id to Gemini 4 Carbon and bills it
+// at the Carbon rates. The constant keeps its old name.
+// https://ai.google.dev/gemini-api/docs/changelog
 export const GEMINI_4_ARGON_PROMO_PRICING = {
-  input: 2.0,
-  output: 10.0,
-  cached: 0.1,
-  reasoning: 10.0,
-  cache_creation: 2.0,
+  input: 4.0,
+  output: 20.0,
+  cached: 0.2,
+  reasoning: 20.0,
+  cache_creation: 4.0,
 };
 
-// Gemini 4 Carbon launched at the same introductory paid-tier price as Argon through
-// 2026-11-30; standard becomes $4/$20 (input/output) on 2026-12-01. Kept separate from
-// Argon so the two rate cards can diverge.
-// https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-carbon-now-available
+// Gemini 4 Carbon paid-tier pricing, $4/$20/$0.20 (input/output/cached input). The introductory
+// price has ended; the constant keeps its old name. Kept separate from Argon so the two rate
+// cards can diverge.
+// https://ai.google.dev/gemini-api/docs/pricing
 export const GEMINI_4_CARBON_PROMO_PRICING = {
-  input: 2.0,
-  output: 10.0,
-  cached: 0.1,
-  reasoning: 10.0,
-  cache_creation: 2.0,
+  input: 4.0,
+  output: 20.0,
+  cached: 0.2,
+  reasoning: 20.0,
+  cache_creation: 4.0,
 };
 
 // Gemini 4 Hydrogen flat paid-tier pricing ($1.50/$7.50/$0.075 input/output/cached input).
@@ -162,16 +162,16 @@ export const GEMINI_4_NEON_PRICING = {
   cache_creation: 3.0,
 };
 
-// Gemini 3.8 Flash paid-tier pricing through 2026-12-31; standard becomes
-// $1.50/$7.50/$0.15 (input/output/cached input) on 2027-01-01. Keep separate
-// from 3.7 so their rates can diverge.
+// Gemini 3.8 Flash standard paid-tier pricing since 2027-01-01, $1.50/$7.50/$0.15
+// (input/output/cached input). The introductory price has ended; the constant keeps its old name.
+// Keep separate from 3.7 so their rates can diverge.
 // https://ai.google.dev/gemini-api/docs/pricing
 export const GEMINI_3_8_FLASH_PROMO_PRICING = {
-  input: 0.75,
-  output: 3.75,
-  cached: 0.075,
-  reasoning: 3.75,
-  cache_creation: 0.75,
+  input: 1.5,
+  output: 7.5,
+  cached: 0.15,
+  reasoning: 7.5,
+  cache_creation: 1.5,
 };
 
 // Fable 5 — https://platform.claude.com/docs/en/about-claude/pricing:

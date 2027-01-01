@@ -234,7 +234,7 @@ in the strategy selector via its `id`. Test integration by composing it in a sta
 
 ## Creating Language Packs
 
-Caveman-style compression uses **language-specific rule packs** to handle fillers, hedging, and verbose patterns in each natural language. OmniRoute ships with **6 language packs**: `en`, `es`, `fr`, `de`, `ja`, `pt-BR`.
+Caveman-style compression uses **language-specific rule packs** to handle fillers, polite framing, and verbose patterns in each natural language. OmniRoute ships with **6 language packs**: `en`, `es`, `fr`, `de`, `ja`, `pt-BR`.
 
 ### Pack Structure
 
@@ -243,7 +243,7 @@ A language pack is a directory of **JSON files** under `open-sse/services/compre
 ```
 open-sse/services/compression/rules/
 ├── en/
-│   ├── filler.json          # Pleasantries, hedging, politeness
+│   ├── filler.json          # Pleasantries, politeness
 │   ├── context.json         # Context-reducing rules
 │   ├── dedup.json           # Deduplication rules
 │   ├── structural.json      # Punctuation, formatting
@@ -347,6 +347,7 @@ Or place in a recognized location:
 3. **Include test cases** — add `tests[]` array in the JSON to verify behavior
 4. **Order matters** — earlier rules apply first; place high-impact rules first
 5. **Be conservative with `replacement`** — empty string is usually correct; never introduce new content
+6. **Never cut a doubt or a negation** — "probably", "I am not sure" and "no problem with X" carry meaning
 
 ### Translation Strategy
 

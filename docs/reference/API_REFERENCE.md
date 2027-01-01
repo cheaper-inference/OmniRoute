@@ -290,24 +290,27 @@ health, and other ordinary eligibility failures retain their existing OmniRoute 
 
 ### `x-omniroute-compression`
 
-Per-request override of the compression plan. Highest precedence — beats the routing-combo
-override, the active profile, auto-trigger, and the panel Default. Values:
+Per-request override of the compression plan. By default, ordinary requests use the safe plan until
+the operator enables **Allow lossy compression without a client header** (`allowLossyByDefault`).
+When that opt-in is on, configured lossy steps can run without a client header. For Codex
+Responses over WebSocket, set the header on the upgrade request; it applies to every turn on
+that connection. Values:
 
 | Value         | Effect                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------- |
 | `off`         | No compression for this request.                                                            |
 | `default`     | The panel-derived Default profile (ignores the active profile). Lossy engines are left off. |
-| `safe`        | Dedup and whitespace folding only.                                                          |
+| `safe`        | Use the configured plan with lossy steps removed.                                           |
 | `allow-lossy` | Keep the operator plan for this request, including summaries and style rewrites.            |
 | `engine:<id>` | A single engine when enabled, e.g. `engine:rtk`. Per-request opt-in for that engine.        |
 | `<combo>`     | A named combo, matched by name (case-insensitive) first, then by id.                        |
 
 Notes:
 
-- Unknown values are ignored (the request is never rejected); resolution falls through to the normal operator precedence.
+- Unknown values are ignored. For example, `standard` is not a selector unless a saved compression profile has that name.
 - If multiple combos share a name, pass the combo **id** for a deterministic match.
 - A combo whose name is `off` or `default` cannot be selected by name (those keywords are interpreted first); reference such a combo by its id.
-- The master compression switch is a hard gate: when compression is disabled globally, this header cannot enable it.
+- Global and per-key disable switches take precedence. An explicit per-key engine selection also limits available overrides.
 
 The applied plan is echoed back in the response header:
 
@@ -315,7 +318,7 @@ The applied plan is echoed back in the response header:
 X-OmniRoute-Compression: <mode>; source=<source>
 ```
 
-where `<source>` is one of `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default`, or `off`.
+where `<source>` is one of `request-header`, `api-key`, `routing-override`, `active-profile`, `auto-trigger`, `default`, or `off`.
 
 ---
 
@@ -974,7 +977,7 @@ nor a CDN URL can be substituted for `image_ref`.
 **Edit a photo with a KIE model.** Send the photo to `POST /v1/images/edits` as a file or a data
 URL, or as a link in `image_url` / `image_urls` on `POST /v1/images/generations`. OmniRoute puts it
 in the field each model documents. Video models take a photo the same way on
-`POST /v1/videos/generations`, and Kling 3.0 and Wan 2.7 also take `last_frame`:
+`POST /v1/videos/generations`, and Kling 3.0, Veo 3.1 Lite and Wan 2.7 also take `last_frame`:
 
 ```json
 {
@@ -989,6 +992,12 @@ in the field each model documents. Video models take a photo the same way on
 photo. KIE reads photos from links, so a photo sent as a file or data URL (PNG, JPEG or WebP) is
 first uploaded to KIE's file service with your KIE API key. KIE serves it from a temporary public
 link and deletes it after 24 hours. To avoid the upload, send a link on the generation routes.
+
+KIE closed the Quality and Fast tiers of Veo 3.1 on 2026-12-09. Use `kie/veo/veo-3-1-lite`, with or
+without a photo. It takes a `duration` of 4, 6 or 8 seconds, and `resolution`, `enable_translation`
+and `watermark` in `input`. A direct request that still names `kie/veo/veo-3-1` or
+`kie/veo/veo-3-1-fast` gets a 400 error that names the replacement. A video combo moves on to its
+next target, and answers 400 when it has no other.
 
 > **Rerank provider nodes:** `POST /v1/rerank` also routes to OpenAI-compatible provider nodes
 > (oMLX, vLLM, Infinity, TEI behind a gateway, …) addressed as `<node-prefix>/<model>`. Loopback
@@ -1708,18 +1717,29 @@ ordinary inference API keys. Credential families, scopes, and curl examples:
 
 ### Provider Management
 
-| Endpoint                                | Method                    | Description                                                                                                                                               |
-| --------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | List / create providers                                                                                                                                   |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Manage a provider                                                                                                                                         |
-| `/api/providers/[id]/test`              | POST                      | Test provider connection                                                                                                                                  |
-| `/api/providers/[id]/models`            | GET                       | List provider models                                                                                                                                      |
-| `/api/providers/validate`               | POST                      | Validate provider config                                                                                                                                  |
-| `/api/providers/bulk`                   | POST                      | Bulk-add API keys for ONE provider                                                                                                                        |
-| `/api/providers/import`                 | POST                      | Import a heterogeneous provider LIST from a parsed CSV/JSON file (#6836); per-row partial-failure results                                                 |
-| `/api/provider-nodes*`                  | Various                   | Provider node management                                                                                                                                  |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Custom models and per-model overrides (add, update, hide/show, delete)                                                                                    |
-| `/api/provider-models/validate-and-add` | POST                      | Management-authenticated, opt-in strict-connection validation and atomic custom-model registration; see [Model validation](../guides/MODEL-VALIDATION.md) |
+| Endpoint                                | Method                    | Description                                                                                                                                                                                                                                                                             |
+| --------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | List / create providers                                                                                                                                                                                                                                                                 |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Manage a provider                                                                                                                                                                                                                                                                       |
+| `/api/providers/[id]/test`              | POST                      | Test provider connection                                                                                                                                                                                                                                                                |
+| `/api/providers/[id]/models`            | GET                       | List provider models                                                                                                                                                                                                                                                                    |
+| `/api/providers/validate`               | POST                      | Validate provider config                                                                                                                                                                                                                                                                |
+| `/api/providers/bulk`                   | POST                      | Bulk-add API keys for ONE provider                                                                                                                                                                                                                                                      |
+| `/api/providers/import`                 | GET/POST                  | `GET` returns the atomic-import capability (`{ version, atomicCreateIfProviderAbsent, validation }`). `POST` imports a heterogeneous provider LIST from a parsed CSV/JSON file (#6836) with per-row partial-failure results; `createIfProviderAbsent` opts into insert-only atomic mode |
+| `/api/providers/bulk-web-session`       | GET/POST                  | `GET` returns the atomic-import capability. `POST` bulk-imports web-session credentials; `createIfProviderAbsent` opts into insert-only atomic mode                                                                                                                                     |
+| `/api/provider-nodes*`                  | Various                   | Provider node management                                                                                                                                                                                                                                                                |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Custom models and per-model overrides (add, update, hide/show, delete)                                                                                                                                                                                                                  |
+| `/api/provider-models/validate-and-add` | POST                      | Management-authenticated, opt-in strict-connection validation and atomic custom-model registration; see [Model validation](../guides/MODEL-VALIDATION.md)                                                                                                                               |
+
+Both import routes accept `createIfProviderAbsent: true` for atomic insert-only imports.
+API-key imports also require `validateKeys: false`. On supported SQLite drivers
+(`atomicCreateIfProviderAbsent: true` from `GET`), each entry checks all equivalent provider
+identities and inserts inside one `BEGIN IMMEDIATE` transaction: existing connections are never
+updated, reordered or decrypted, new connections are stored inactive with
+`testStatus: "unknown"` without validation or cloud sync, and a provider that already has a
+connection fails its entry with `errors[].code: "PROVIDER_ALREADY_EXISTS"`. On `sql.js`
+(`atomicCreateIfProviderAbsent: false`) opted-in entries fail without writing. Omitting the flag
+keeps the legacy active import behavior.
 
 For Google AI Studio (`gemini`), a manual custom model name changes the display label on the
 matching model in `GET /v1/models` only when the active discovery catalog already advertises it.
@@ -1823,6 +1843,24 @@ and the precedence chains in `src/lib/modelCapabilityLimits.ts`.
 | `/api/usage/token-limits`        | GET/POST/DELETE | Per-API-key token-limit budgets                                                                                                                                                                                                                                                                      |
 | `/api/usage/model-latency-stats` | GET             | Rolling per-provider/model latency aggregate (avg/p50/p95/p99, success rate); filters: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                               |
 | `/api/usage/cache-health`        | GET             | Prompt-cache health summary over `call_logs` — write/read ratio, p50/p90/p99 write-size distribution, heavy-write concentration, per-model split, and a `healthy`/`degraded`/`thrash`/`no-data` verdict; query params `range` (`1h`\|`24h`\|`7d`\|`30d`, default `24h`) and optional `model` (#8827) |
+
+#### End-user cost report
+
+`GET /api/usage/analytics?view=endUserCosts` is available only when
+[verified Open WebUI end-user usage](ENVIRONMENT.md#verified-open-webui-end-user-usage)
+is configured. Authenticate with the designated existing read-scope CLI token.
+An inference key, a browser session, or another valid CLI token cannot read this view.
+
+Provide `startDate` (inclusive) and `endDate` (exclusive) as UTC ISO 8601
+timestamps with milliseconds, at most 31 days apart. The configured key scope
+cannot be overridden in the query. If the range contains too many rows or
+distinct subjects, shorten it and request the report again.
+
+The uncached response groups retained usage by opaque `endUserId`.
+A null ID means unattributed. Each row has `requests`, `unpricedRequests`,
+and `recordedCostUsd`. Known zero cost stays zero; missing prices are counted
+separately. The report uses stored cost amounts, not current catalogue
+estimates, and does not include names, email addresses, or API key values.
 
 ### API key permissions
 

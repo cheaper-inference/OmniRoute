@@ -14,6 +14,7 @@ import {
   drainPiiStreamText,
   getPiiResponseMode,
   nextPiiScanAt,
+  rewritesPiiResponses,
   type PiiStreamState,
 } from "./piiSanitizer";
 import {
@@ -119,6 +120,7 @@ function emptyTextBuffers(): TextBuffers {
     content: "",
     reasoning: "",
     reasoning_content: "",
+    refusal: "",
     toolArgs: "",
     partialJson: "",
   };
@@ -437,6 +439,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
       buffers.content = "";
       buffers.reasoning = "";
       buffers.reasoning_content = "";
+      buffers.refusal = "";
       buffers.toolArgs = "";
       buffers.partialJson = "";
     }
@@ -458,6 +461,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
 
   return createSseTextTransform(processor, onFlush, undefined, {
     finishPerChoice: true,
+    omitLogprobs: rewritesPiiResponses(),
     drainInactiveChannels: (choiceIndex, active, presentChannels) =>
       drainInactiveChoiceChannels(drainCtx, choiceIndex, active, presentChannels),
   });

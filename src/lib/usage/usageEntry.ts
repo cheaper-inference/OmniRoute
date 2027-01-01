@@ -38,6 +38,8 @@ export interface UsageEntry {
   connectionId?: string | null;
   apiKeyId?: string | null;
   apiKeyName?: string | null;
+  /** Frozen locally at usage admission. Never populated from an inference payload. */
+  endUserId?: string | null;
   serviceTier?: string | null;
   /** @deprecated legacy snake_case fallback, read only if `serviceTier` is unset. */
   service_tier?: string | null;

@@ -21,6 +21,7 @@ import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 import { maskRequestForLog } from "@/lib/guardrails/requestLogMask";
 import { readComboNoLogFlag } from "@omniroute/open-sse/handlers/chatCore/comboNoLog.ts";
 import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
+import { bindEndUserAttribution } from "@omniroute/open-sse/utils/endUserAttributionContext.ts";
 
 export interface RejectedRequestUsageInput {
   status: number;
@@ -111,7 +112,7 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
 
   // 2. usage_history — so the per-api-key usage counter reflects rejected
   //    traffic (success:false), matching persistFailureUsage semantics.
-  await saveRequestUsage(
+  await bindEndUserAttribution(saveRequestUsage, () => noLog)(
     {
       provider,
       model,

@@ -38,9 +38,9 @@ test.after(() => {
 const TIERS = ["gemini-4-carbon-low", "gemini-4-carbon-medium", "gemini-4-carbon-high"];
 const ONE_M = { input: 1_000_000, output: 1_000_000 };
 
-test("Carbon introductory pricing matches the published $2/$10 rate", () => {
-  assert.equal(GEMINI_4_CARBON_PROMO_PRICING.input, 2);
-  assert.equal(GEMINI_4_CARBON_PROMO_PRICING.output, 10);
+test("Carbon pricing matches the published standard $4/$20 rate", () => {
+  assert.equal(GEMINI_4_CARBON_PROMO_PRICING.input, 4);
+  assert.equal(GEMINI_4_CARBON_PROMO_PRICING.output, 20);
 });
 
 for (const provider of ["antigravity", "agy"]) {
@@ -48,7 +48,7 @@ for (const provider of ["antigravity", "agy"]) {
     test(`${provider}/${id} is billable at Carbon pricing`, async () => {
       const result = await calculateCostDetailed(provider, id, ONE_M);
       assert.equal(result.priced, true, `${provider}/${id} must resolve as priced`);
-      assert.equal(result.costUsd, 12);
+      assert.equal(result.costUsd, 24);
     });
   }
 }
@@ -56,7 +56,7 @@ for (const provider of ["antigravity", "agy"]) {
 test("gemini API-key gemini-4-carbon is billable", async () => {
   const result = await calculateCostDetailed("gemini", "gemini-4-carbon", ONE_M);
   assert.equal(result.priced, true);
-  assert.equal(result.costUsd, 12);
+  assert.equal(result.costUsd, 24);
 });
 
 test("Antigravity shared catalog advertises all Carbon tiers with tools and vision", () => {

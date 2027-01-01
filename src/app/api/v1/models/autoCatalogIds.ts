@@ -10,6 +10,7 @@ import {
   createVirtualAutoComboFromPrepared,
   type PreparedVirtualAutoComboInputs,
 } from "@omniroute/open-sse/services/autoCombo/virtualFactory";
+import { withoutSavedComboIds } from "@/lib/combos/storedAutoCombo";
 
 /**
  * Ids the `/v1/models` catalog advertises for the built-in auto combos.
@@ -21,8 +22,11 @@ import {
  *
  * `auto/` is intentionally absent: it is a non-canonical alias of `auto`,
  * still routable when sent explicitly, but never emitted as a catalog id.
+ * An id that a saved combo answers for is absent too: the combo has its own row.
  */
-export function getAdvertisedAutoIds(): string[] {
+export function getAdvertisedAutoIds(
+  savedCombos: readonly { name?: unknown; models?: unknown }[] = []
+): string[] {
   const ids = new Set<string>([
     ...Object.keys(AUTO_TEMPLATE_VARIANTS),
     ...AUTO_SUFFIX_VARIANTS,
@@ -33,7 +37,7 @@ export function getAdvertisedAutoIds(): string[] {
     const id = `auto/${variant}`;
     if (!ids.has(id)) ids.add(id);
   }
-  return [...ids];
+  return withoutSavedComboIds(ids, savedCombos);
 }
 
 /**

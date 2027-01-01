@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import type { ToolBatchStatus } from "@/shared/types/cliBatchStatus";
 import Icon from "@/shared/components/Icon";
 import Badge from "@/shared/components/Badge";
 
@@ -13,7 +14,7 @@ import Badge from "@/shared/components/Badge";
 
 function formatRelativeTime(
   isoDate: string,
-  t: (key: string, values?: Record<string, unknown>) => string
+  t: (key: string, values?: { count: number }) => string
 ): string {
   const now = Date.now();
   const then = new Date(isoDate).getTime();
@@ -38,11 +39,17 @@ function formatRelativeTime(
   return t("yearsAgoShort", { count: Math.floor(months / 12) });
 }
 
+interface CliStatusBadgeProps {
+  effectiveConfigStatus: string | null;
+  batchStatus: { configStatus?: string | null } | null;
+  lastConfiguredAt?: ToolBatchStatus["config"]["lastConfiguredAt"];
+}
+
 export default function CliStatusBadge({
   effectiveConfigStatus,
   batchStatus,
   lastConfiguredAt = null,
-}) {
+}: CliStatusBadgeProps) {
   const t = useTranslations("cliTools");
   const locale = useLocale();
   // Determine badge from effectiveConfigStatus or batchStatus

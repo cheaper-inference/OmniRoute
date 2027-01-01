@@ -1122,7 +1122,7 @@ async function prepareCatalogBuild(
   let preparedAutoInputs: Awaited<ReturnType<typeof prepareBuiltinAutoComboInputs>> | undefined;
   let materializedAutoCount = 0;
   const autoMeta = memoizeTargetMetadata(getComboTargetCatalogMetadata, maybeYieldCatalogBuild);
-  for (const autoId of getAdvertisedAutoIds()) {
+  for (const autoId of getAdvertisedAutoIds(combos)) {
     // #9418: skip the entire loop when hideAutoCombos is on — the ids are still
     // routable when sent explicitly, just not advertised in the catalog.
     if (hideAuto) break;

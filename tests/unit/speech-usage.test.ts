@@ -51,15 +51,29 @@ test("TTS cancellation reconciles once without retrying synthesis", async () => 
     count++;
     return Response.json({ data: { id: "gen-test", total_cost: 0 } });
   };
-  const source = upstream();
+  const reason = { code: "client_closed" };
+  let received: unknown;
+  const source = new Response(
+    new ReadableStream<Uint8Array>({
+      cancel(value: unknown) {
+        received = value;
+      },
+    }),
+    { headers: { "X-Generation-Id": "gen-test" } }
+  );
   const response = trackOpenRouterSpeech(
     source,
     source,
     "https://openrouter.ai/api/v1/audio/speech",
     "test-key"
   );
-  await response.body!.cancel();
+  assert.ok(response.body);
+  await response.body.cancel(reason);
+  assert.equal(received, reason);
   assert.deepEqual(await speechUsage(response), { cost_usd: 0 });
+  const { normalizeMediaUsage } = await import("../../src/lib/usage/mediaRequestAccounting.ts");
+  const usage = await speechUsage(response);
+  assert.deepEqual(normalizeMediaUsage({ ...usage, cost: 0.25 }), { cost_usd: 0 });
   assert.equal(count, 1);
 });
 
@@ -89,6 +103,9 @@ test("generation accounting never forwards credentials to unrecognized origins o
 });
 
 for (const data of [
+  null,
+  "not an object",
+  [{ id: "gen-test", total_cost: 0.1 }],
   { id: "different", total_cost: 0.1 },
   { id: "gen-test", total_cost: -1 },
   { id: "gen-test", total_cost: "0.01" },

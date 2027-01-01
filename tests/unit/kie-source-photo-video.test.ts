@@ -138,8 +138,11 @@ test("KIE video photos sent as bytes are uploaded and arrive as links", async (t
 test("a KIE video request without a photo is unchanged for every catalog model", async (t) => {
   const kie = installFakeKie();
   t.after(kie.restore);
-  const models = (getVideoProvider("kie")?.models ?? []).map((entry) => entry.id);
-  assert.ok(models.length >= 16);
+  // Veo 3.1 Lite follows its own page without a photo too: see kie-veo-31-lite.test.ts.
+  const models = (getVideoProvider("kie")?.models ?? [])
+    .map((entry) => entry.id)
+    .filter((id) => id !== "veo/veo-3-1-lite");
+  assert.ok(models.length >= 14);
   for (const model of models) await generate(model, { input: { mode: "pro" } });
   assert.deepEqual(
     kie.jobs.map((job) => job.payload),
@@ -150,8 +153,8 @@ test("a KIE video request without a photo is unchanged for every catalog model",
 test("KIE video models without a documented photo field are left as they were", async (t) => {
   const kie = installFakeKie();
   t.after(kie.restore);
-  const models = ["veo/veo-3-1", "veo/veo-3-1-fast", "bytedance/seedance-2"];
-  models.push("sora-2-image-to-video", "wan/2-7-text-to-video", "happyhorse/text-to-video");
+  const models = ["bytedance/seedance-2", "sora-2-image-to-video"];
+  models.push("wan/2-7-text-to-video", "happyhorse/text-to-video");
   for (const model of models) await generate(model, { image_url: A, last_frame: B });
   assert.deepEqual(
     kie.jobs.map((job) => job.payload),

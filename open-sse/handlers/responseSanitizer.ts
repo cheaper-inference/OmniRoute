@@ -27,6 +27,7 @@ import {
 } from "./responseSanitizer/usageFields.ts";
 import { stripObfuscationZeroWidth } from "../utils/zeroWidth.ts";
 import { normalizeArrayContentChunk } from "../utils/arrayContentDelta.ts";
+import { resolveChoiceIndexes } from "../utils/choiceIndexes.ts";
 import { assignAliasCacheWrite } from "../utils/pickCacheCreationTokens.ts";
 import { stripInternalToolEnvelopeText } from "./responseSanitizer/toolEnvelope.ts";
 import { copyUrlCitationAnnotations } from "./responseSanitizer/urlCitations.ts";
@@ -1156,12 +1157,11 @@ export function sanitizeStreamingChunk(parsed: unknown, fallbackModel?: string |
 
   // Sanitize choices with delta
   if (Array.isArray(parsedRecord.choices)) {
-    sanitized.choices = parsedRecord.choices.map((choice) => {
-      const c: JsonRecord = { index: 0 };
+    const indexes = resolveChoiceIndexes(parsedRecord.choices);
+    sanitized.choices = parsedRecord.choices.map((choice, position) => {
       const choiceRecord = toRecord(choice);
+      const c: JsonRecord = { index: indexes?.[position] ?? toNumber(choiceRecord?.index) ?? 0 };
       if (!choiceRecord) return c;
-
-      c.index = toNumber(choiceRecord.index) ?? 0;
 
       if (choiceRecord.delta !== undefined) {
         const deltaRecord = toRecord(choiceRecord.delta);

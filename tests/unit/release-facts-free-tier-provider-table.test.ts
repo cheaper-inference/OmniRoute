@@ -349,9 +349,14 @@ test("the live table differs from the hand-maintained table only in the recorded
   };
   // Moondream's monthly dollar credit has no token figure.
   const moondream = { before: undefined, after: ["credit (rec.)", "—", "—", "caution", "1"] };
+  // #25178: Synap402's recurring quota went from 50,000 to 30,000 tokens a day.
+  const synap = {
+    before: ["recurring", "~1.5M", "—", "caution", "1"],
+    after: ["recurring", "~900K", "—", "caution", "1"],
+  };
   if (oldRows.size === 86 && oldRows.has("kilocode") && !oldRows.has("logfare")) {
     // The latest derived table already includes #23022, #19940 and Logfare retirement.
-    assert.deepEqual(differences, { moondream });
+    assert.deepEqual(differences, { moondream, synap });
   } else if (oldRows.size === 87) {
     // The 2026-12-17 derived refresh wrote the generated table through the #23022 rows.
     // Logfare shut down the same day, so its row is the only difference until the next refresh.

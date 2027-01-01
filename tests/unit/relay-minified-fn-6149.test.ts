@@ -103,11 +103,9 @@ async function runWorker(worker: string, kind: "vercel" | "deno"): Promise<FakeR
   ctx.Deno = { serve: (h: (req: unknown) => Promise<FakeResponse>) => (captured = h) };
   vm.createContext(ctx);
 
-  let code = worker;
+  let code = worker.replace(/^import .* from ".*";\r?\n?/gm, "");
   if (kind === "vercel") {
-    code = code
-      .replace(/^import .* from ".*";\r?\n?/gm, "")
-      .replace("export default ", "__vercelHandler = ");
+    code = code.replace("export default ", "__vercelHandler = ");
   }
   vm.runInContext(code, ctx);
   if (kind === "vercel") {

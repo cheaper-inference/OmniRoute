@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Buffer } from "node:buffer";
 import WebSocket from "ws";
+import { webSocketProxyOptions } from "../utils/webSocketProxy.ts";
 
 import { BaseExecutor, mergeUpstreamExtraHeaders, type ExecuteInput } from "./base.ts";
 import { getRotatingApiKey } from "../services/apiKeyRotator.ts";
@@ -779,13 +780,21 @@ async function wsChat(
   const wsUrl = buildWsUrl(authorization, requestId);
 
   return new Promise((resolve) => {
-    const ws = new WebSocketCtor(wsUrl, {
-      headers: {
-        Cookie: cookieHeader,
-        "User-Agent": META_AI_USER_AGENT,
-        Origin: "https://meta.ai",
-      },
-    });
+    let ws: WebSocket;
+    try {
+      ws = new WebSocketCtor(wsUrl, {
+        headers: {
+          Cookie: cookieHeader,
+          "User-Agent": META_AI_USER_AGENT,
+          Origin: "https://meta.ai",
+        },
+        ...webSocketProxyOptions(wsUrl),
+      });
+    } catch (err) {
+      const reason = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
+      resolve({ content: "", deltas: [], error: `WebSocket connect failed: ${reason}` });
+      return;
+    }
     let settled = false;
     let accumulatedText = "";
     let receivedFinalSnapshot = false;
