@@ -420,6 +420,9 @@ export async function fetchOpenrouterQuotaWithFreeWindowPreflight(
   connectionId: string,
   connection?: Record<string, unknown>
 ): Promise<QuotaInfo | null> {
+  // The gateway at the connection's own address sets its own limits.
+  if (usesCustomAddress("openrouter", connection)) return null;
+
   const initiallyExhausted = checkFreeWindowExhausted(
     connectionId,
     connection,

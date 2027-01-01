@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { getExecutor } from "../../open-sse/executors/index.ts";
+import {
+  clearFreeWindowState,
+  recordFreeWindowAttempt,
+  resolveAccountKey,
+} from "../../open-sse/services/openrouterFreeWindow.ts";
 import { getQuotaFetcher } from "../../open-sse/services/quotaPreflight.ts";
 import { getUsageForProvider, USAGE_FETCHER_PROVIDERS } from "../../open-sse/services/usage.ts";
 import { FIXED_ADDRESS, usesCustomAddress } from "../../open-sse/services/usage/customAddress.ts";
@@ -127,16 +132,18 @@ test("a console credential reads the balance, and the connection's key stays hom
     ["bailian-coding-plan", "consoleApiKey", "modelstudio.console.alibabacloud.com"],
     ["volcengine-agent-plan", "volcConsoleCookie", "console.volcengine.com"],
     ["volcengine-coding-plan", "volcConsoleCookie", "console.volcengine.com"],
+    ["bailian-coding-plan", "alibabaConsoleCookie", "modelstudio.console.alibabacloud.com"],
+    ["ollama-cloud", "ollamaCloudCookie", "ollama.com"],
   ];
   for (const [provider, field, host] of cases) {
-    const key = keyOf(`own-key-${provider}`);
-    const credential = keyOf(`console-${provider}`);
+    const key = keyOf(`own-key-${provider}-${field}`);
+    const credential = keyOf(`console-${provider}-${field}`);
     await readBalance(provider, key, `https://${GATEWAY}/v1`, {
       [field]: credential,
       newApiUserId: "7",
     });
     assert.ok(hostsThatReceived(credential).includes(host), `${provider} did not read ${host}`);
-    assert.deepEqual(hostsThatReceived(key), [], provider);
+    assert.deepEqual(hostsThatReceived(key), [], `${provider} ${field}`);
   }
 });
 
@@ -184,11 +191,33 @@ test("usesCustomAddress compares sites, not text", () => {
 
 test("a balance address chosen by the operator is still read", () => {
   const connection = { providerSpecificData: { baseUrl: `https://${GATEWAY}/v1` } };
-  assert.equal(usesCustomAddress("opencode-go", connection), true);
-  process.env.OMNIROUTE_OPENCODE_QUOTA_URL = `https://${GATEWAY}/usage`;
-  try {
-    assert.equal(usesCustomAddress("opencode-go", connection), false);
-  } finally {
-    delete process.env.OMNIROUTE_OPENCODE_QUOTA_URL;
+  for (const [provider, setting] of [
+    ["opencode-go", "OMNIROUTE_OPENCODE_QUOTA_URL"],
+    ["kilocode", "KILO_API_URL"],
+  ]) {
+    assert.equal(usesCustomAddress(provider, connection), true, provider);
+    process.env[setting] = `https://${GATEWAY}/usage`;
+    try {
+      assert.equal(usesCustomAddress(provider, connection), false, setting);
+    } finally {
+      delete process.env[setting];
+    }
   }
+});
+
+test("the daily limit of OpenRouter's free models does not stop a connection to a gateway", async (t) => {
+  t.after(clearFreeWindowState);
+  const check = (baseUrl: string) => {
+    const connection = {
+      ...connectionFor("openrouter", keyOf("free"), baseUrl),
+      requestedModel: "vendor/model:free",
+    };
+    return getQuotaFetcher("openrouter")?.(connection.id, connection);
+  };
+  const account = connectionFor("openrouter", keyOf("free"), "");
+  const accountKey = resolveAccountKey(account.id, account);
+  for (let request = 0; request < 50; request++) recordFreeWindowAttempt(accountKey);
+
+  assert.equal((await check("https://openrouter.ai/api/v1"))?.percentUsed, 1);
+  assert.equal(await check(`https://${GATEWAY}/v1`), null);
 });

@@ -96,11 +96,15 @@ const USAGE_ADDRESS_SETTINGS: Record<string, readonly string[]> = {
   clinepass: ["OMNIROUTE_CLINEPASS_USAGE_URL"],
   ha: ["HYPERAGENT_USAGE_URL"],
   hyperagent: ["HYPERAGENT_USAGE_URL"],
+  kilocode: ["KILO_API_URL"],
   "ollama-cloud": ["OMNIROUTE_OLLAMA_CLOUD_BALANCE_URL"],
   opencode: ["OMNIROUTE_OPENCODE_QUOTA_URL"],
   "opencode-go": ["OMNIROUTE_OPENCODE_QUOTA_URL"],
   "opencode-zen": ["OMNIROUTE_OPENCODE_QUOTA_URL"],
 };
+
+/** Readers that also take a console session, and read with it when the key may not be used. */
+const CONSOLE_SESSION_READING = new Set(["bailian-coding-plan", "ollama-cloud"]);
 
 export const CUSTOM_ADDRESS_USAGE_MESSAGE =
   "This connection uses its own address, so its usage is not read from the provider.";
@@ -153,4 +157,17 @@ export function usesCustomAddress(provider: string | undefined, connection: unkn
   const own = ownSites(provider);
   const site = siteOf(data.baseUrl);
   return own.length > 0 && (site === null || !own.includes(site));
+}
+
+/** Whether the usage page has nothing to ask the provider for this connection. */
+export function hidesUsage(provider: string | undefined, connection: unknown): boolean {
+  return usesCustomAddress(provider, connection) && !CONSOLE_SESSION_READING.has(provider ?? "");
+}
+
+/** The connection's key, when it is a key of the provider. */
+export function providerKeyOf(
+  provider: string | undefined,
+  connection: { apiKey?: string }
+): string | undefined {
+  return usesCustomAddress(provider, connection) ? undefined : connection.apiKey;
 }

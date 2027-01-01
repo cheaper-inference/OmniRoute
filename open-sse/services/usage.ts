@@ -115,7 +115,7 @@ import { getXkiroUsage } from "./usage/xkiro.ts";
 import { getZedHostedUsage } from "./usage/zedHosted.ts";
 import { getMuseUsage } from "./usage/museCode.ts";
 import { getOpenadapterUsage } from "./usage/openadapter.ts";
-import { CUSTOM_ADDRESS_USAGE_MESSAGE, usesCustomAddress } from "./usage/customAddress.ts";
+import { CUSTOM_ADDRESS_USAGE_MESSAGE, hidesUsage, providerKeyOf } from "./usage/customAddress.ts";
 
 type JsonRecord = Record<string, unknown>;
 type UsageProviderConnection = JsonRecord & {
@@ -201,7 +201,7 @@ export async function getUsageForProvider(
     return await getOpenAiCompatibleUsage(apiKey, providerSpecificData);
   }
 
-  if (usesCustomAddress(provider, connection)) return { message: CUSTOM_ADDRESS_USAGE_MESSAGE };
+  if (hidesUsage(provider, connection)) return { message: CUSTOM_ADDRESS_USAGE_MESSAGE };
 
   switch (provider) {
     case "rosebud":
@@ -256,7 +256,7 @@ export async function getUsageForProvider(
     case "opencode-go":
       return await getOpencodeUsage(id || "", apiKey || "");
     case "ollama-cloud":
-      return await getOllamaCloudUsage(providerSpecificData, apiKey);
+      return await getOllamaCloudUsage(providerSpecificData, providerKeyOf(provider, connection));
     case "minimax":
     case "minimax-cn":
       return await getMiniMaxUsage(apiKey || "", provider);
