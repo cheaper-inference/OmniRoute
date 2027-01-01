@@ -91,6 +91,15 @@ export abstract class CloudAgentBase {
     return `task_${Date.now()}_${randomBytes(8).toString("hex")}`;
   }
 
+  protected createMessageActivity(message: string): CloudAgentActivity {
+    return {
+      id: this.generateActivityId(),
+      type: "message",
+      content: message,
+      timestamp: new Date().toISOString(),
+    };
+  }
+
   protected generateActivityId(): string {
     return `act_${Date.now()}_${randomBytes(8).toString("hex")}`;
   }

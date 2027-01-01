@@ -65,6 +65,17 @@ interface ApplyThinkingOptions {
   defaultEffort?: ReasoningEffort;
 }
 
+function isThinkingObject(value: unknown): value is object {
+  return value !== null && typeof value === "object";
+}
+
+function normalizeNativeReasoning(reasoning: ThinkingRequest["reasoning"]) {
+  if (!isThinkingObject(reasoning)) return undefined;
+  const effort = normalizeXaiReasoningEffort(reasoning.effort);
+  if (!effort) return undefined;
+  return reasoning.effort === effort ? reasoning : { ...reasoning, effort };
+}
+
 /**
  * Apply reasoning/thinking patch to an xAI request body.
  *
@@ -80,19 +91,14 @@ export function applyThinking(
   request: ThinkingRequest,
   options: ApplyThinkingOptions = {}
 ): ThinkingRequest {
-  if (!request || typeof request !== "object") return request;
+  if (!isThinkingObject(request)) return request;
   const out: ThinkingRequest = { ...request };
 
   // 1) Already xAI-native? Honor and stop.
-  if (out.reasoning && typeof out.reasoning === "object") {
-    const reasoning = out.reasoning as Record<string, unknown>;
-    const normalizedEffort = normalizeXaiReasoningEffort(reasoning.effort);
-    if (normalizedEffort) {
-      if (reasoning.effort !== normalizedEffort) {
-        out.reasoning = { ...reasoning, effort: normalizedEffort };
-      }
-      return out;
-    }
+  const nativeReasoning = normalizeNativeReasoning(out.reasoning);
+  if (nativeReasoning) {
+    out.reasoning = nativeReasoning;
+    return out;
   }
 
   // 2) OpenAI Chat reasoning_effort
@@ -104,7 +110,7 @@ export function applyThinking(
   }
 
   // 3) Anthropic-style thinking
-  if (out.thinking && typeof out.thinking === "object") {
+  if (isThinkingObject(out.thinking)) {
     if (out.thinking.type === "enabled") {
       const eff = budgetToEffort(out.thinking.budget_tokens ?? 0) ?? "medium";
       out.reasoning = { effort: eff };
@@ -114,7 +120,7 @@ export function applyThinking(
   }
 
   // 4) Gemini-style thinkingConfig
-  if (out.thinkingConfig && typeof out.thinkingConfig === "object") {
+  if (isThinkingObject(out.thinkingConfig)) {
     const eff = budgetToEffort(out.thinkingConfig.thinkingBudget ?? 0);
     if (eff) out.reasoning = { effort: eff };
     delete out.thinkingConfig;

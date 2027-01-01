@@ -14,18 +14,18 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  blockInput,
+  popoverTrigger,
+  providerFromUrl,
+  readModelFilters,
+  type ParamFilterState,
+} from "../../../../../../../../tests/unit/ui/paramFilterPopover";
 import ModelCompatPopover from "../ModelCompatPopover";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
-
-interface ParamFilterState {
-  block: string[];
-  allow: string[];
-  models: Record<string, { block: string[]; allow: string[] }>;
-  autoLearn: boolean;
-}
 
 let container: HTMLDivElement;
 let root: Root;
@@ -40,12 +40,6 @@ async function flushEffects(rounds = 40) {
   await act(async () => {
     for (let i = 0; i < rounds; i += 1) await Promise.resolve();
   });
-}
-
-function blockInput() {
-  return document.querySelector(
-    'input[placeholder="compatBlockedParamsPlaceholder"]'
-  ) as HTMLInputElement | null;
 }
 
 function renderPopover(props: { providerId: string; modelId: string }) {
@@ -65,7 +59,7 @@ function renderPopover(props: { providerId: string; modelId: string }) {
 }
 
 async function openPopover() {
-  const trigger = container.querySelector("button") as HTMLButtonElement;
+  const trigger = popoverTrigger(container);
   await act(async () => trigger.click());
   await flushEffects();
 }
@@ -108,7 +102,7 @@ describe("ModelCompatPopover param-filter cross-target writes (#8910)", () => {
       models: { "model-b": { block: ["bval"], allow: [] } },
       autoLearn: false,
     };
-    const puts: { url: string; models?: Record<string, unknown> }[] = [];
+    const puts: { url: string; models: ParamFilterState["models"] }[] = [];
     let getFails = true;
 
     vi.stubGlobal(
@@ -116,20 +110,20 @@ describe("ModelCompatPopover param-filter cross-target writes (#8910)", () => {
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
         if (init?.method === "PUT") {
-          const body = JSON.parse(String(init.body));
-          puts.push({ url, models: body.models });
-          server.models = body.models ?? {};
-          return { ok: true, json: async () => ({ success: true }) } as Response;
+          const models = readModelFilters(init.body);
+          puts.push({ url, models });
+          server.models = models;
+          return Response.json({ success: true });
         }
-        if (getFails) return { ok: false, status: 503, json: async () => ({}) } as Response;
-        return { ok: true, json: async () => structuredClone(server) } as Response;
+        if (getFails) return Response.json({}, { status: 503 });
+        return Response.json(server);
       })
     );
 
     renderPopover({ providerId: "openai", modelId: "model-a" });
     await openPopover();
     // The load failed, so the fields are empty; the user types a draft for model-a.
-    await act(async () => setInputValue(blockInput()!, "aaa"));
+    await act(async () => setInputValue(blockInput(), "aaa"));
 
     // A re-render re-points this live popover at model-b while model-a's draft is still dirty.
     // The close-time save for model-a runs here and fails (its GET is still 503).
@@ -157,28 +151,28 @@ describe("ModelCompatPopover param-filter cross-target writes (#8910)", () => {
         autoLearn: false,
       },
     };
-    const puts: { providerId: string; models?: Record<string, unknown> }[] = [];
+    const puts: { providerId: string; models: ParamFilterState["models"] }[] = [];
     let getFails = true;
 
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
-        const providerId = url.match(/providers\/([^/]+)\//)![1];
+        const providerId = providerFromUrl(url);
         if (init?.method === "PUT") {
-          const body = JSON.parse(String(init.body));
-          puts.push({ providerId, models: body.models });
-          byProvider[providerId].models = body.models ?? {};
-          return { ok: true, json: async () => ({ success: true }) } as Response;
+          const models = readModelFilters(init.body);
+          puts.push({ providerId, models });
+          byProvider[providerId].models = models;
+          return Response.json({ success: true });
         }
-        if (getFails) return { ok: false, status: 503, json: async () => ({}) } as Response;
-        return { ok: true, json: async () => structuredClone(byProvider[providerId]) } as Response;
+        if (getFails) return Response.json({}, { status: 503 });
+        return Response.json(byProvider[providerId]);
       })
     );
 
     renderPopover({ providerId: "alpha", modelId: "gpt-test" });
     await openPopover();
-    await act(async () => setInputValue(blockInput()!, "alpha-only"));
+    await act(async () => setInputValue(blockInput(), "alpha-only"));
 
     // Re-point the live popover at provider beta while alpha's draft is dirty and its save fails.
     renderPopover({ providerId: "beta", modelId: "gpt-test" });

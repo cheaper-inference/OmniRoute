@@ -7,6 +7,7 @@
  * providerSpecificData.region; connections saved before the selector existed
  * have no region and keep the Singapore host they were created against.
  */
+import { recordOrEmpty } from "../utils/recordOrEmpty.ts";
 
 export const XIAOMI_TOKEN_PLAN_REGION_VALUES = ["cn", "sgp", "ams"] as const;
 
@@ -28,12 +29,6 @@ function stripTrailingSlashes(value: string): string {
   let end = value.length;
   while (end > 0 && value.charCodeAt(end - 1) === SLASH_CHAR_CODE) end--;
   return end === value.length ? value : value.slice(0, end);
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
 }
 
 export function isXiaomiTokenPlanProvider(providerId: string | null | undefined): boolean {
@@ -67,7 +62,7 @@ export function resolveXiaomiTokenPlanRegion(
   providerSpecificData?: unknown
 ): XiaomiTokenPlanRegion {
   return (
-    normalizeXiaomiTokenPlanRegion(asRecord(providerSpecificData).region) ??
+    normalizeXiaomiTokenPlanRegion(recordOrEmpty(providerSpecificData).region) ??
     DEFAULT_XIAOMI_TOKEN_PLAN_REGION
   );
 }
@@ -115,7 +110,7 @@ export function resolveXiaomiTokenPlanBaseUrl(
   providerSpecificData?: unknown,
   fallback = ""
 ): string {
-  const data = asRecord(providerSpecificData);
+  const data = recordOrEmpty(providerSpecificData);
   const configured =
     typeof data.baseUrl === "string" && data.baseUrl.trim() ? data.baseUrl.trim() : "";
   if (configured && !isXiaomiTokenPlanPresetUrl(configured))

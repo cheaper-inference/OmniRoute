@@ -15,15 +15,18 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 export function EncoderComparisonTable({ comparison }: { comparison: EncoderComparison }) {
   const t = useTranslations("compressionStudio");
   if (!comparison || comparison.arraysCompared === 0) return null;
-  const rows: Array<{
-    key: "gcf" | "toon" | "json";
+  type EncoderRow = {
+    key: EncoderComparison["winner"];
     label: string;
     size: { bytes: number; tokens: number } | null;
-  }> = [
-    { key: "gcf", label: "GCF", size: comparison.gcf },
-    { key: "toon", label: "TOON", size: comparison.toonAvailable ? comparison.toon : null },
-    { key: "json", label: "JSON", size: comparison.json },
-  ].sort((a, b) => (a.size?.tokens ?? Infinity) - (b.size?.tokens ?? Infinity));
+  };
+  const rows = (
+    [
+      { key: "gcf", label: "GCF", size: comparison.gcf },
+      { key: "toon", label: "TOON", size: comparison.toonAvailable ? comparison.toon : null },
+      { key: "json", label: "JSON", size: comparison.json },
+    ] satisfies EncoderRow[]
+  ).sort((a, b) => (a.size?.tokens ?? Infinity) - (b.size?.tokens ?? Infinity));
 
   return (
     <section data-testid="encoder-comparison" className="rounded border border-border p-2 text-xs">

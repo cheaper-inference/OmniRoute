@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { readFileSync } from "node:fs";
+import { z } from "zod";
 
 /**
  * Stage 7 (issue #10321) — build-time optional-pack staging.
@@ -17,24 +18,25 @@ import { readFileSync } from "node:fs";
 const stagingMod = await import("../../../scripts/build/optionalPackStaging.mjs");
 const manifestMod = await import("../../../scripts/packs/optionalPackManifest.mjs");
 
-const { stageOptionalPacks, findMemberDirs } = stagingMod as typeof stagingMod & {
-  findMemberDirs: (root: string, member: string) => string[];
-};
-const { OPTIONAL_PACKS, PACK_INDEX_FILENAME, verifyAgainstIndexEntry } =
-  manifestMod as typeof manifestMod & {
-    OPTIONAL_PACKS: { name: string; packages: { name: string }[] }[];
-    PACK_INDEX_FILENAME: string;
-    verifyAgainstIndexEntry: (
-      entry: PackIndexEntry,
-      dir: string
-    ) => Promise<{ ok: true } | { ok: false; errors: string[] }>;
-  };
+const { stageOptionalPacks, findMemberDirs } = stagingMod;
+const { OPTIONAL_PACKS, PACK_INDEX_FILENAME, verifyAgainstIndexEntry } = manifestMod;
 
-interface PackIndexEntry {
-  name: string;
-  packVersion: number;
-  tarball: string;
-  packages: { name: string; version: string | null; sha256: string }[];
+const packIndexSchema = z.object({
+  schemaVersion: z.number(),
+  packs: z.array(
+    z.object({
+      name: z.string(),
+      packVersion: z.number(),
+      tarball: z.string(),
+      packages: z.array(
+        z.object({ name: z.string(), version: z.string().nullable(), sha256: z.string() })
+      ),
+    })
+  ),
+});
+
+function assertPackIndex(value: unknown): asserts value is z.infer<typeof packIndexSchema> {
+  packIndexSchema.parse(value);
 }
 
 function tmpDir(prefix: string): string {
@@ -74,6 +76,7 @@ test("stageOptionalPacks moves pack members out, indexes them, and keeps non-mem
   });
 
   assert.equal(result.packs.length, 2, "both packs must be staged");
+  assertPackIndex(result.index);
   assert.equal(result.index.packs.length, 2);
 
   // Members left the bundle …
@@ -93,7 +96,10 @@ test("stageOptionalPacks moves pack members out, indexes them, and keeps non-mem
   assert.equal(staged.ok, true);
 
   // The index is written at the bundle root for the installer to discover.
-  const onDisk = JSON.parse(readFileSync(path.join(stagingRoot, PACK_INDEX_FILENAME), "utf8"));
+  const onDisk: unknown = JSON.parse(
+    readFileSync(path.join(stagingRoot, PACK_INDEX_FILENAME), "utf8")
+  );
+  assertPackIndex(onDisk);
   assert.equal(onDisk.schemaVersion, 1);
   assert.equal(onDisk.packs.length, 2);
 
@@ -116,6 +122,7 @@ test("stageOptionalPacks is fail-open: a partially-absent pack leaves the bundle
   });
 
   assert.equal(result.packs.length, 0, "incomplete pack must not be reported as staged");
+  assertPackIndex(result.index);
   assert.equal(result.index.packs.length, 0, "incomplete pack must not be installable");
   // The present member still left the bundle (the size win)…
   assert.equal(
@@ -124,7 +131,10 @@ test("stageOptionalPacks is fail-open: a partially-absent pack leaves the bundle
   );
   // …and the index file still exists so the installer fails cleanly instead of
   // discovering a stale one from a previous build.
-  const onDisk = JSON.parse(readFileSync(path.join(stagingRoot, PACK_INDEX_FILENAME), "utf8"));
+  const onDisk: unknown = JSON.parse(
+    readFileSync(path.join(stagingRoot, PACK_INDEX_FILENAME), "utf8")
+  );
+  assertPackIndex(onDisk);
   assert.deepEqual(onDisk.packs, []);
 });
 

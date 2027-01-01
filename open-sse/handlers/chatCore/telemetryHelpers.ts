@@ -1,5 +1,4 @@
-import { fetchLiveProviderLimits } from "@/lib/usage/providerLimits";
-import { isClaudeExtraUsageBlockEnabled } from "@/lib/providers/claudeExtraUsage";
+import { prepareClaudeExtraUsageRefresh } from "@/lib/usage/claudeExtraUsageRefresh";
 
 // #4604 — Lazy backoff for the best-effort live-WS sidecar bridge. In single-port
 // deployments the sidecar (port 20132) is not running, so every compression event
@@ -65,12 +64,11 @@ export async function maybeSyncClaudeExtraUsageState({
   providerSpecificData: unknown;
   log?: { debug?: (...args: unknown[]) => void; warn?: (...args: unknown[]) => void } | null;
 }) {
-  if (!connectionId || !isClaudeExtraUsageBlockEnabled(provider, providerSpecificData)) {
-    return;
-  }
+  const refresh = prepareClaudeExtraUsageRefresh(provider, connectionId, providerSpecificData);
+  if (!refresh) return;
 
   try {
-    await fetchLiveProviderLimits(connectionId);
+    await refresh();
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     log?.debug?.("CLAUDE_USAGE", `Failed to sync Claude extra-usage state: ${message}`);

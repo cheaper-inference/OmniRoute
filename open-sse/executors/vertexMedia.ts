@@ -462,6 +462,24 @@ export async function vertexGenerateMusic(
   return { base64, format: "wav" };
 }
 
+function positiveDurationMs(value: number | undefined, fallback: number): number {
+  return value && value > 0 ? value : fallback;
+}
+
+function completedVeoResult(pollData: unknown) {
+  const opError = (pollData as { error?: { message?: unknown } })?.error;
+  if (opError) throw new Error(String(opError.message || "Veo operation failed"));
+  const videos = (pollData as { response?: { videos?: unknown } })?.response?.videos;
+  const video = Array.isArray(videos) ? (videos[0] as Record<string, unknown>) : null;
+  if (video && typeof video.bytesBase64Encoded === "string") {
+    return { base64: video.bytesBase64Encoded, format: "mp4" };
+  }
+  if (video && typeof video.gcsUri === "string") {
+    return { url: video.gcsUri, format: "mp4" };
+  }
+  throw new Error("Veo operation completed but returned no video");
+}
+
 /** Veo video generation (async long-running) → { base64 MP4 or gcsUri, format }. */
 export async function vertexGenerateVideo(
   credentials: VertexMediaCredentials,
@@ -503,9 +521,8 @@ export async function vertexGenerateVideo(
   }
 
   const poll = buildModelRequest(auth, options.model, "fetchPredictOperation");
-  const intervalMs =
-    options.pollIntervalMs && options.pollIntervalMs > 0 ? options.pollIntervalMs : 10000;
-  const maxWaitMs = options.maxWaitMs && options.maxWaitMs > 0 ? options.maxWaitMs : 5 * 60 * 1000;
+  const intervalMs = positiveDurationMs(options.pollIntervalMs, 10000);
+  const maxWaitMs = positiveDurationMs(options.maxWaitMs, 5 * 60 * 1000);
   const deadline = Date.now() + maxWaitMs;
 
   while (Date.now() < deadline) {
@@ -518,17 +535,7 @@ export async function vertexGenerateVideo(
     if (!pollRes.ok) throw await vertexError(pollRes);
     const pollData = await pollRes.json();
     if ((pollData as { done?: unknown })?.done) {
-      const opError = (pollData as { error?: { message?: unknown } })?.error;
-      if (opError) throw new Error(String(opError.message || "Veo operation failed"));
-      const videos = (pollData as { response?: { videos?: unknown } })?.response?.videos;
-      const video = Array.isArray(videos) ? (videos[0] as Record<string, unknown>) : null;
-      if (video && typeof video.bytesBase64Encoded === "string") {
-        return { base64: video.bytesBase64Encoded, format: "mp4" };
-      }
-      if (video && typeof video.gcsUri === "string") {
-        return { url: video.gcsUri, format: "mp4" };
-      }
-      throw new Error("Veo operation completed but returned no video");
+      return completedVeoResult(pollData);
     }
   }
   throw new Error("Vertex Veo video generation timed out");

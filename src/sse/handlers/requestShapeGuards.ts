@@ -19,9 +19,14 @@ export function getHeaderValue(
   return "";
 }
 
+type ResponsesBody = {
+  metadata?: Record<string, unknown> | string | number | boolean | null;
+  [field: string]: unknown;
+};
+
 /** Whether a `/responses` request came from the Codex CLI (UA/headers/metadata). */
 export function isCodexNativeResponsesRequest(
-  body: any,
+  body: ResponsesBody | null | undefined,
   endpointPath: string,
   headers: Record<string, unknown> | null | undefined
 ): boolean {

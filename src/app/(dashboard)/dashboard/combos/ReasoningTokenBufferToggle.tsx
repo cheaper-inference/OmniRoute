@@ -1,14 +1,18 @@
+import type { z } from "zod";
 import Checkbox from "@/shared/components/Checkbox";
 import InfoTooltip from "@/shared/components/InfoTooltip";
 
+import type { comboRuntimeConfigSchema } from "@/shared/validation/schemas/combo";
 type TranslationFn = {
   (key: string): string;
   has?: (key: string) => boolean;
 };
 
+type ComboRuntimeConfig = z.output<typeof comboRuntimeConfigSchema>;
+
 type Props = {
-  config: Record<string, any>;
-  setConfig: (config: Record<string, any>) => void;
+  config: ComboRuntimeConfig;
+  setConfig: (config: ComboRuntimeConfig) => void;
   t: TranslationFn;
 };
 

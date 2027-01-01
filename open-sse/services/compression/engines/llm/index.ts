@@ -142,6 +142,26 @@ async function processMessages(
   opts?: LlmCompressorBackendOptions
 ): Promise<{ messages: MessageLike[]; compressedCount: number }> {
   let compressedCount = 0;
+  async function compressParts(parts: Array<Record<string, unknown>>) {
+    let changed = false;
+    const updated: Array<Record<string, unknown>> = [];
+    for (const part of parts) {
+      if (part.type !== "text" || typeof part.text !== "string") {
+        updated.push(part);
+        continue;
+      }
+      const { text, didCompress } = await compressMessageText(part.text, backend, opts);
+      if (didCompress) {
+        changed = true;
+        compressedCount++;
+        updated.push({ ...part, text });
+      } else {
+        updated.push(part);
+      }
+    }
+    return changed ? updated : parts;
+  }
+
   const result: MessageLike[] = [];
   for (const msg of messages) {
     if (msg.role === "system") {
@@ -158,27 +178,8 @@ async function processMessages(
           result.push({ ...msg });
         }
       } else if (Array.isArray(msg.content)) {
-        let changed = false;
-        const newContent: Array<Record<string, unknown>> = [];
-        for (const part of msg.content) {
-          if (part["type"] === "text" && typeof part["text"] === "string") {
-            const { text, didCompress } = await compressMessageText(
-              part["text"] as string,
-              backend,
-              opts
-            );
-            if (didCompress) {
-              changed = true;
-              compressedCount++;
-              newContent.push({ ...part, text });
-            } else {
-              newContent.push(part);
-            }
-          } else {
-            newContent.push(part);
-          }
-        }
-        result.push(changed ? { ...msg, content: newContent } : { ...msg });
+        const content = await compressParts(msg.content);
+        result.push({ ...msg, content });
       } else {
         result.push({ ...msg });
       }
@@ -224,7 +225,8 @@ function validateLlmCompressorConfig(config: Record<string, unknown>): EngineVal
   }
   if (config["minTokens"] !== undefined) {
     const v = config["minTokens"];
-    if (typeof v !== "number" || Number.isNaN(v) || v < 0) errors.push("minTokens must be a number >= 0");
+    if (typeof v !== "number" || Number.isNaN(v) || v < 0)
+      errors.push("minTokens must be a number >= 0");
   }
   if (config["compressionRate"] !== undefined) {
     const v = config["compressionRate"];

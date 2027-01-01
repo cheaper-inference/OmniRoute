@@ -19,10 +19,9 @@
  * (same stale-if-error shape as openrouterCatalog.ts / arenaEloSync.ts).
  */
 
-import fs from "fs";
-import path from "path";
 import { z } from "zod";
 import { isStoreEdition } from "@/lib/env/storeEdition";
+import { createOpenRouterCache } from "./openrouterCache";
 
 const ALL_PROVIDERS_URL = "https://openrouter.ai/api/frontend/v1/all-providers";
 const CATALOG_MODELS_URL = "https://openrouter.ai/api/frontend/v1/catalog/models";
@@ -36,14 +35,7 @@ function getTTL(): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_TTL_MS;
 }
 
-function getCacheFilePath(): string {
-  const dataDir = process.env.DATA_DIR || path.join(process.cwd(), "data");
-  const cacheDir = path.join(dataDir, "cache");
-  if (!fs.existsSync(cacheDir)) {
-    fs.mkdirSync(cacheDir, { recursive: true });
-  }
-  return path.join(cacheDir, "openrouter-provider-stats.json");
-}
+const diskCache = createOpenRouterCache<ProviderPopularityEntry>("OpenRouterProviderStats");
 
 // ─── Response shapes (defensive — undocumented API) ─────────────────────────
 
@@ -107,11 +99,6 @@ export interface ProviderPopularityEntry {
   totalTokens: number;
   totalRequests: number;
   popularityRank: number;
-}
-
-interface CacheFile {
-  fetchedAt: string;
-  data: ProviderPopularityEntry[];
 }
 
 /** Parse an array response body with a zod row schema, skipping rows that fail validation. */
@@ -223,55 +210,14 @@ async function fetchFromAPI(): Promise<ProviderPopularityEntry[]> {
   return computeProviderPopularity(directoryRows, catalogRows, rankingRows);
 }
 
-function readCache(): CacheFile | null {
-  const filePath = getCacheFilePath();
-  try {
-    if (!fs.existsSync(filePath)) return null;
-    return JSON.parse(fs.readFileSync(filePath, "utf8")) as CacheFile;
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(data: ProviderPopularityEntry[]): void {
-  const filePath = getCacheFilePath();
-  const cache: CacheFile = { fetchedAt: new Date().toISOString(), data };
-  try {
-    fs.writeFileSync(filePath, JSON.stringify(cache, null, 2), "utf8");
-  } catch (err) {
-    console.warn("[OpenRouterProviderStats] Failed to write cache:", err);
-  }
-}
-
 /** Get provider popularity/enrichment stats, honoring the on-disk TTL cache. */
-export async function getOpenRouterProviderStats(): Promise<{
+export function getOpenRouterProviderStats(): Promise<{
   data: ProviderPopularityEntry[];
   stale: boolean;
   cachedAt: string | null;
   fromCache: boolean;
 }> {
-  const ttl = getTTL();
-  const cache = readCache();
-  const now = Date.now();
-
-  if (cache && cache.fetchedAt) {
-    const age = now - new Date(cache.fetchedAt).getTime();
-    if (age < ttl) {
-      return { data: cache.data, stale: false, cachedAt: cache.fetchedAt, fromCache: true };
-    }
-  }
-
-  try {
-    const data = await fetchFromAPI();
-    writeCache(data);
-    return { data, stale: false, cachedAt: null, fromCache: false };
-  } catch (err) {
-    console.warn("[OpenRouterProviderStats] Fetch failed, using stale cache:", err);
-    if (cache) {
-      return { data: cache.data, stale: true, cachedAt: cache.fetchedAt, fromCache: true };
-    }
-    return { data: [], stale: true, cachedAt: null, fromCache: false };
-  }
+  return diskCache.get(getTTL, fetchFromAPI);
 }
 
 /** Force-refresh, ignoring TTL. Used by admin endpoints and manual refresh actions. */
@@ -282,7 +228,7 @@ export async function refreshOpenRouterProviderStats(): Promise<{
 }> {
   try {
     const data = await fetchFromAPI();
-    writeCache(data);
+    diskCache.write(data);
     return { data, ok: true };
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);

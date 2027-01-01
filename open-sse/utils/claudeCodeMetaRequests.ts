@@ -149,8 +149,11 @@ function textBlocks(content: unknown): string[] {
   if (typeof content === "string") return [content];
   if (!Array.isArray(content)) return [];
   return content
-    .filter((block) => isRecord(block) && block.type === "text" && typeof block.text === "string")
-    .map((block) => (block as { text: string }).text);
+    .filter(
+      (block: unknown): block is { type: "text"; text: string } =>
+        isRecord(block) && block.type === "text" && typeof block.text === "string"
+    )
+    .map((block) => block.text);
 }
 
 function contentText(content: unknown): string {

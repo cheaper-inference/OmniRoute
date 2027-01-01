@@ -2,6 +2,7 @@ import {
   applyOutputStyleInstruction,
   SHARED_BOUNDARIES,
   usesFirstPromptDecision,
+  type ChatRequestBody,
   type OutputStyleCacheOptions,
 } from "../outputMode.ts";
 import { detectCompressionLanguage } from "../languageDetector.ts";
@@ -14,19 +15,6 @@ export type OutputStyleLevel = "lite" | "full" | "ultra";
 export interface OutputStyleSelectionEntry {
   id: string;
   level: OutputStyleLevel;
-}
-
-interface ChatMessage {
-  role: string;
-  content?: string | unknown[];
-  [key: string]: unknown;
-}
-
-interface ChatRequestBody {
-  messages?: ChatMessage[];
-  instructions?: string;
-  input?: unknown;
-  [key: string]: unknown;
 }
 
 export interface OutputStylesResult {

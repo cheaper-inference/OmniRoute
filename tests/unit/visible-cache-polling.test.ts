@@ -82,3 +82,38 @@ test("a stalled cache read is aborted at its deadline and later polling can reco
   pending.finish();
   await pending.promise;
 });
+
+test("hiding cancels the cache read and its late completion cannot release the resumed read", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const page = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  mockDocument(t, page);
+  const first = deferred();
+  const resumed = deferred();
+  const signals: AbortSignal[] = [];
+  const polling = startVisibleCachePolling((signal) => {
+    signals.push(signal);
+    return signals.length === 1 ? first.promise : resumed.promise;
+  });
+  try {
+    page.visibilityState = "hidden";
+    page.dispatchEvent(new Event("visibilitychange"));
+    assert.equal(signals[0].aborted, true);
+    t.mock.timers.tick(5000);
+    assert.equal(signals.length, 1);
+
+    page.visibilityState = "visible";
+    page.dispatchEvent(new Event("visibilitychange"));
+    assert.equal(signals.length, 2);
+    first.finish();
+    await first.promise;
+    t.mock.timers.tick(14999);
+    assert.equal(signals.length, 2, "the resumed read still owns the polling slot");
+    assert.equal(signals[1].aborted, false);
+    t.mock.timers.tick(1);
+    assert.equal(signals[1].aborted, true, "the resumed read keeps its own deadline");
+  } finally {
+    polling.dispose();
+    first.finish();
+    resumed.finish();
+  }
+});

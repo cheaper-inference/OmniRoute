@@ -95,7 +95,8 @@ describe("llmCompressorEngine (T05/C3)", () => {
   it("validateConfig accepts valid config and rejects bad fields", () => {
     assert.equal(llmCompressorEngine.validateConfig({ enabled: false }).valid, true);
     assert.equal(
-      llmCompressorEngine.validateConfig({ enabled: true, compressionRate: 0.5, minTokens: 1000 }).valid,
+      llmCompressorEngine.validateConfig({ enabled: true, compressionRate: 0.5, minTokens: 1000 })
+        .valid,
       true
     );
     assert.equal(llmCompressorEngine.validateConfig({ enabled: "yes" }).valid, false);
@@ -107,4 +108,25 @@ describe("llmCompressorEngine (T05/C3)", () => {
     const enabledField = llmCompressorEngine.getConfigSchema!().find((f) => f.key === "enabled");
     assert.equal(enabledField?.defaultValue, false);
   });
+});
+
+it("compresses text parts in order and preserves media and failed parts", async () => {
+  const calls: string[] = [];
+  setLlmCompressorBackend(async (text) => {
+    calls.push(text);
+    if (text === "keep this") throw new Error("unavailable");
+    return "short";
+  });
+  const image = { type: "image", source: "fixture" };
+  const failed = { type: "text", text: "keep this" };
+  const original = { type: "text", text: "longer text", index: 1 };
+  const input = body([{ role: "user", content: [original, image, failed] }]);
+  const out = await llmCompressorEngine.applyAsync!(input, {
+    stepConfig: { enabled: true, minTokens: 0 },
+  });
+  assert.deepEqual(calls, ["longer text", "keep this"]);
+  assert.deepEqual(out.body.messages, [
+    { role: "user", content: [{ ...original, text: "short" }, image, failed] },
+  ]);
+  assert.equal(original.text, "longer text");
 });

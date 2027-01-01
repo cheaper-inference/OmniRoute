@@ -34,6 +34,18 @@ export const pickFastestModelInput = z.object({
   limit: z.number().int().min(1).max(50).optional().describe("Ranked result limit."),
 });
 
+function createRankingShape() {
+  return {
+    ttft: z.number(),
+    tps: z.number(),
+    e2e: z.number(),
+    p95: z.number(),
+    health: z.number(),
+    reliability: z.number(),
+    stability: z.number(),
+  };
+}
+
 export const pickFastestModelOutput = z.object({
   fastest: z
     .object({
@@ -48,15 +60,7 @@ export const pickFastestModelOutput = z.object({
       provider: z.string(),
       model: z.string(),
       score: z.number(),
-      factors: z.object({
-        ttft: z.number(),
-        tps: z.number(),
-        e2e: z.number(),
-        p95: z.number(),
-        health: z.number(),
-        reliability: z.number(),
-        stability: z.number(),
-      }),
+      factors: z.object(createRankingShape()),
       metrics: z.object({
         avgTtftMs: z.number().nullable(),
         avgTokensPerSecond: z.number().nullable(),
@@ -69,15 +73,7 @@ export const pickFastestModelOutput = z.object({
       reason: z.string(),
     })
   ),
-  weights: z.object({
-    ttft: z.number(),
-    tps: z.number(),
-    e2e: z.number(),
-    p95: z.number(),
-    health: z.number(),
-    reliability: z.number(),
-    stability: z.number(),
-  }),
+  weights: z.object(createRankingShape()),
   comboScope: z.object({ id: z.string(), name: z.string() }).nullable(),
   appliedToCombo: z
     .object({

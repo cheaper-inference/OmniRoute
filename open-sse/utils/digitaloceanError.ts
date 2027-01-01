@@ -1,12 +1,11 @@
 /** Serverless Inference errors use a flat { id, message, request_id? } envelope. */
 export function readDigitalOceanError(body: unknown) {
-  const record =
-    body && typeof body === "object" && !Array.isArray(body)
-      ? (body as Record<string, unknown>)
-      : null;
+  const record = body && typeof body === "object" && !Array.isArray(body) ? body : null;
+  const message = record && "message" in record ? record.message : undefined;
+  const id = record && "id" in record ? record.id : undefined;
   return {
-    message: typeof record?.message === "string" ? record.message : undefined,
-    code: typeof record?.id === "string" ? record.id : undefined,
+    message: typeof message === "string" ? message : undefined,
+    code: typeof id === "string" ? id : undefined,
   };
 }
 

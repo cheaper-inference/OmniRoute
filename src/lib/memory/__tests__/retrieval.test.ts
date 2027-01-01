@@ -1,5 +1,7 @@
 import { describe, test, expect, beforeEach, afterEach } from "vitest";
 import Database from "better-sqlite3";
+import { createBetterSqliteAdapter } from "../../db/adapters/betterSqliteAdapter";
+import { getExistingDbInstance, setDbInstance } from "../../db/singleton";
 import { retrieveMemories, estimateTokens } from "../retrieval";
 
 // ────────────────────────────────────────────────────────────
@@ -152,27 +154,23 @@ function insertMemory(
 
 describe("Memory Retrieval — FTS5 integration (pre-existing broken test infrastructure)", () => {
   let db: InstanceType<typeof Database>;
-  let savedDb: unknown;
+  let savedDb: ReturnType<typeof getExistingDbInstance>;
 
   beforeEach(() => {
     // Capture whatever DB singleton existed before the test
-    savedDb = (globalThis as any).__omnirouteDb;
+    savedDb = getExistingDbInstance();
 
     // Stand up an in-memory SQLite DB and inject it as the singleton
     db = new Database(":memory:");
     db.pragma("journal_mode = WAL");
     setupSchema(db);
     setupFts(db);
-    (globalThis as any).__omnirouteDb = db;
+    setDbInstance(createBetterSqliteAdapter(db));
   });
 
   afterEach(() => {
     // Restore the previous singleton (or remove it)
-    if (savedDb) {
-      (globalThis as any).__omnirouteDb = savedDb;
-    } else {
-      delete (globalThis as any).__omnirouteDb;
-    }
+    setDbInstance(savedDb);
     try {
       db.close();
     } catch {

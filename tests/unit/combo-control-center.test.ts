@@ -282,3 +282,30 @@ test("getComboControlCenterTargets falls back to the step label when the connect
 
   assert.equal(targets[0].accountLabel, "user@example.com");
 });
+
+test("combo health keeps idle precedence without dropping reasons", () => {
+  const summary = summarizeComboControlCenter(
+    { name: "idle", models: [] },
+    { totalRequests: 0, successRate: 79, fallbackRate: 20 }
+  );
+  assert.equal(summary.healthState, "idle");
+  assert.deepEqual(summary.healthReasons, [
+    "No recent combo traffic",
+    "Low success rate",
+    "High fallback rate",
+  ]);
+});
+
+test("combo health distinguishes a known quota from missing traffic at the thresholds", () => {
+  for (const [worstRemainingPct, state] of [
+    [9, "critical"],
+    [10, "warning"],
+    [25, "healthy"],
+  ] as const) {
+    const summary = summarizeComboControlCenter({ name: "quiet", models: [] }, null, {
+      quotaHealth: { worstRemainingPct, providers: [] },
+    });
+    assert.equal(summary.healthState, state);
+    assert.equal(summary.healthReasons[0], "No recent combo traffic");
+  }
+});

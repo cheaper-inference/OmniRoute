@@ -47,6 +47,11 @@ describe("isPinnedToBottom", () => {
     assert.equal(isPinnedToBottom(box({ scrollTop: Number.NaN })), true);
   });
 
+  it("keeps following while either height is still unmeasured", () => {
+    assert.equal(isPinnedToBottom({ scrollTop: 0, clientHeight: 400 }), true);
+    assert.equal(isPinnedToBottom({ scrollTop: 0, scrollHeight: 1000 }), true);
+  });
+
   it("honours an explicit slack", () => {
     assert.equal(isPinnedToBottom(box({ scrollTop: 590 }), 0), false);
     assert.equal(isPinnedToBottom(box({ scrollTop: 590 }), 20), true);

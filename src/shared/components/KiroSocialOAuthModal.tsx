@@ -6,6 +6,7 @@ import Icon from "./Icon";
 import { Spinner } from "./Loading";
 import Modal from "./Modal";
 import Button from "./Button";
+import OAuthErrorPanel from "./oauthModal/OAuthErrorPanel";
 import { copyToClipboard } from "@/shared/utils/clipboard";
 import { getNextKiroSocialPollInterval } from "@/lib/oauth/kiroSocialPoll";
 import { errorMessageFromBody } from "@/shared/utils/fetchError";
@@ -227,18 +228,11 @@ export default function KiroSocialOAuthModal({
         )}
 
         {step === "error" && (
-          <div className="text-center py-6">
-            <div className="size-16 mx-auto mb-4 rounded-full bg-error/10 flex items-center justify-center">
-              <Icon name="error" size={30} className="text-error" />
-            </div>
-            <h3 className="text-lg mb-2">{t("errorTitle")}</h3>
-            <p className="text-sm text-error mb-4">{error}</p>
-            <div className="flex gap-2">
-              <Button onClick={handleClose} variant="ghost" fullWidth>
-                {t("close")}
-              </Button>
-            </div>
-          </div>
+          <OAuthErrorPanel title={t("errorTitle")} message={error}>
+            <Button onClick={handleClose} variant="ghost" fullWidth>
+              {t("close")}
+            </Button>
+          </OAuthErrorPanel>
         )}
       </div>
     </Modal>

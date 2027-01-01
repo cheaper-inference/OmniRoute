@@ -1,6 +1,7 @@
 import { getProviderConnections } from "@/lib/db/providers";
 import { getSyncedAvailableModels, getCustomModels } from "@/lib/db/models";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
+import { hasOperatorNonEmbeddingOverride } from "@/lib/memory/embedding/embeddingOverride";
 import { inferKnownEmbeddingDimensions } from "@/lib/providerModels/modelDiscovery";
 import {
   EMBEDDING_PROVIDERS,
@@ -45,19 +46,6 @@ interface OptionModelRow {
   dimensions?: number;
   inputTokenLimit?: number;
   supportedInputTypes?: string[];
-}
-
-function hasOperatorNonEmbeddingOverride(row: OptionModelRow): boolean {
-  const isOperatorOverride =
-    row.endpointCapabilitySource === "operator" || row.source === "endpoint-override";
-  if (!isOperatorOverride) return false;
-  if (Array.isArray(row.supportedEndpoints)) {
-    return !row.supportedEndpoints.includes("embeddings");
-  }
-  return (
-    (typeof row.modelType === "string" && row.modelType !== "embedding") ||
-    (typeof row.apiFormat === "string" && row.apiFormat !== "embeddings")
-  );
 }
 
 function isEmbeddingModelRow(row: OptionModelRow, existing: boolean): boolean {

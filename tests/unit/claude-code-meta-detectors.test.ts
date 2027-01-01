@@ -166,3 +166,19 @@ test("caminhos: quase-acertos não disparam", () => {
   miss(fp("Command: head -n 5 README.md\nOutput: x")); // leitor com opção
   miss(fp(ok), { ...ALL, filepaths: false }); // chave desligada
 });
+
+test("suggestions require a text block with a string payload in mixed content", () => {
+  const malformed = [
+    null,
+    SUGGESTION,
+    { type: "text", text: [SUGGESTION] },
+    { type: "image", text: SUGGESTION },
+  ];
+  const detect = (content: unknown[]) =>
+    detectClaudeCodeMetaReply({ messages: [{ role: "user", content }] }, ALL);
+  assert.equal(detect(malformed), null);
+  assert.deepEqual(detect([...malformed, { type: "text", text: SUGGESTION }]), {
+    kind: "suggestion",
+    text: "",
+  });
+});

@@ -43,9 +43,19 @@ export const MEDIA_KIND_REGISTRIES = {
 
 export type RegistryMediaKind = keyof typeof MEDIA_KIND_REGISTRIES;
 
-export const REGISTRY_MEDIA_KINDS: readonly RegistryMediaKind[] = Object.freeze(
-  Object.keys(MEDIA_KIND_REGISTRIES) as RegistryMediaKind[]
-);
+function isRegistryMediaKind(key: string): key is RegistryMediaKind {
+  return Object.hasOwn(MEDIA_KIND_REGISTRIES, key);
+}
+
+function listRegistryMediaKinds(): readonly RegistryMediaKind[] {
+  const kinds: RegistryMediaKind[] = [];
+  for (const key in MEDIA_KIND_REGISTRIES) {
+    if (isRegistryMediaKind(key)) kinds.push(key);
+  }
+  return Object.freeze(kinds);
+}
+
+export const REGISTRY_MEDIA_KINDS = listRegistryMediaKinds();
 
 /**
  * Media serviceKinds a provider supports, derived from the backend registries.
@@ -56,7 +66,7 @@ export function getRegistryMediaKinds(providerId: string): RegistryMediaKind[] {
   const kinds: RegistryMediaKind[] = [];
   for (const kind of REGISTRY_MEDIA_KINDS) {
     if (
-      Object.prototype.hasOwnProperty.call(MEDIA_KIND_REGISTRIES[kind], providerId) ||
+      Object.hasOwn(MEDIA_KIND_REGISTRIES[kind], providerId) ||
       (kind === "tts" && getSpeechProviderForConnection(providerId))
     ) {
       kinds.push(kind);
@@ -76,7 +86,7 @@ export function resolveProviderServiceKinds(
 ): string[] {
   const set = new Set<string>(declared ?? []);
   for (const kind of getRegistryMediaKinds(providerId)) set.add(kind);
-  if (Object.prototype.hasOwnProperty.call(OCR_PROVIDERS, providerId)) {
+  if (Object.hasOwn(OCR_PROVIDERS, providerId)) {
     set.add("imageToText");
   }
   return [...set];

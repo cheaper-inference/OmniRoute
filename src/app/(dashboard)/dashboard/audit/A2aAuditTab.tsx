@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { DataTableFooter, DataTableShell } from "@omniroute/ui-kit/data-table-shell";
+import { DataTableShell } from "@omniroute/ui-kit/data-table-shell";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import {
   Table,
@@ -14,7 +14,7 @@ import {
 } from "@omniroute/ui-kit/table";
 import type { A2ATask, TaskState } from "@/lib/a2a/taskManager";
 import { Badge, Button, EmptyState, Input, Select } from "@/shared/components";
-import Pager from "@/shared/components/Pager";
+import AuditPagination from "./AuditPagination";
 import AuditTableSkeletonRows from "./AuditTableSkeletonRows";
 
 type TaskListResponse = {
@@ -144,16 +144,12 @@ export default function A2aAuditTab() {
           </>
         }
         pagination={
-          <DataTableFooter
-            pagination={
-              <Pager
-                variant="summary"
-                page={Math.floor(offset / A2A_PAGE_SIZE) + 1}
-                pageCount={Math.max(1, Math.ceil(data.total / A2A_PAGE_SIZE))}
-                onPageChange={(page) => setOffset((page - 1) * A2A_PAGE_SIZE)}
-                disabled={loading}
-              />
-            }
+          <AuditPagination
+            offset={offset}
+            pageSize={A2A_PAGE_SIZE}
+            total={data.total}
+            setOffset={setOffset}
+            loading={loading}
           />
         }
       >

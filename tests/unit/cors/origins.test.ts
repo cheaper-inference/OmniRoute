@@ -43,6 +43,20 @@ describe("cors/origins.resolveAllowedOrigin", () => {
     assert.equal(resolveAllowedOrigin("https://app.example.com"), null);
   });
 
+  it("replaces runtime origins without clearing the environment allowlist", () => {
+    process.env.CORS_ALLOWED_ORIGINS = "https://env.example.com";
+    setRuntimeAllowedOrigins("https://old.example.com");
+    assert.equal(resolveAllowedOrigin("https://old.example.com"), "https://old.example.com");
+
+    setRuntimeAllowedOrigins("https://new.example.com");
+    assert.equal(resolveAllowedOrigin("https://old.example.com"), null);
+    assert.equal(resolveAllowedOrigin("https://new.example.com"), "https://new.example.com");
+
+    setRuntimeAllowedOrigins(null);
+    assert.equal(resolveAllowedOrigin("https://new.example.com"), null);
+    assert.equal(resolveAllowedOrigin("https://env.example.com"), "https://env.example.com");
+  });
+
   it("returns null when origin header is absent", () => {
     process.env.CORS_ALLOWED_ORIGINS = "https://app.example.com";
     assert.equal(resolveAllowedOrigin(null), null);

@@ -26,11 +26,7 @@ export class GheCopilotExecutor extends GithubExecutor {
     });
   }
 
-  /**
-   * Derive the base URL for chat/completions from gheUrl in providerSpecificData.
-   * Appends /chat/completions if not already present.
-   */
-  private getChatCompletionsBase(credentials: ProviderCredentials | null): string {
+  private getCopilotHost(credentials: ProviderCredentials | null): string | undefined {
     // The GHE token endpoint returns TWO hosts:
     //   endpoints.api   → copilotApiUrl   (chat/completions + the /models catalog)
     //   endpoints.proxy → copilotProxyUrl (NES / autocomplete / instant-apply only)
@@ -42,49 +38,24 @@ export class GheCopilotExecutor extends GithubExecutor {
     const apiOrProxy =
       (typeof psd?.copilotApiUrl === "string" ? psd.copilotApiUrl : undefined) ||
       (typeof psd?.copilotProxyUrl === "string" ? psd.copilotProxyUrl : undefined);
-    if (apiOrProxy) {
-      const base = apiOrProxy
-        .replace(/\/chat\/completions\/?$/, "")
-        .replace(/\/responses\/?$/, "")
-        .replace(/\/+$/, "");
-      return base.endsWith("/chat/completions") ? base : `${base}/chat/completions`;
-    }
-    const gheUrl = psd?.gheUrl as string | undefined;
-    if (!gheUrl) {
-      throw new Error("GHE Copilot executor requires gheUrl in providerSpecificData");
-    }
-    const base = gheUrl
-      .replace(/\/chat\/completions\/?$/, "")
-      .replace(/\/responses\/?$/, "")
-      .replace(/\/+$/, "");
-    return base.endsWith("/chat/completions") ? base : `${base}/chat/completions`;
+    return apiOrProxy || (psd?.gheUrl as string | undefined);
   }
 
-  /**
-   * Derive the base URL for /responses from gheUrl in providerSpecificData.
-   * Appends /responses if not already present.
-   */
-  private getResponsesBase(credentials: ProviderCredentials | null): string {
-    const psd = credentials?.providerSpecificData;
-    const apiOrProxy =
-      (typeof psd?.copilotApiUrl === "string" ? psd.copilotApiUrl : undefined) ||
-      (typeof psd?.copilotProxyUrl === "string" ? psd.copilotProxyUrl : undefined);
-    if (apiOrProxy) {
-      const base = apiOrProxy
-        .replace(/\/chat\/completions\/?$/, "")
-        .replace(/\/responses\/?$/, "")
-        .replace(/\/+$/, "");
-      return `${base}/responses`;
-    }
-    const gheUrl = psd?.gheUrl as string | undefined;
-    if (!gheUrl) {
+  /** Chat Completions and Responses share the same OpenAI-compatible base. */
+  private getOpenAIBase(credentials: ProviderCredentials | null): string {
+    const host = this.getCopilotHost(credentials);
+    if (!host) {
       throw new Error("GHE Copilot executor requires gheUrl in providerSpecificData");
     }
-    const base = gheUrl
+    return host
       .replace(/\/chat\/completions\/?$/, "")
       .replace(/\/responses\/?$/, "")
       .replace(/\/+$/, "");
-    return `${base}/responses`;
+  }
+
+  private getChatCompletionsUrl(credentials: ProviderCredentials | null): string {
+    const base = this.getOpenAIBase(credentials);
+    return base.endsWith("/chat/completions") ? base : `${base}/chat/completions`;
   }
 
   /**
@@ -94,11 +65,7 @@ export class GheCopilotExecutor extends GithubExecutor {
    * the OpenAI-shaped /chat/completions. Appends /v1/messages if not present.
    */
   private getMessagesBase(credentials: ProviderCredentials | null): string {
-    const psd = credentials?.providerSpecificData;
-    const apiOrProxy =
-      (typeof psd?.copilotApiUrl === "string" ? psd.copilotApiUrl : undefined) ||
-      (typeof psd?.copilotProxyUrl === "string" ? psd.copilotProxyUrl : undefined);
-    const host = apiOrProxy || (psd?.gheUrl as string | undefined);
+    const host = this.getCopilotHost(credentials);
     if (!host) {
       throw new Error(
         "GHE Copilot executor requires copilotApiUrl or gheUrl in providerSpecificData"
@@ -153,9 +120,9 @@ export class GheCopilotExecutor extends GithubExecutor {
           (/codex/i.test(bareModel) || /^gpt-(?:[6-9]|5\.[5-9])/i.test(bareModel)))) &&
       this.supportsResponsesEndpoint(bareModel)
     ) {
-      return this.getResponsesBase(credentials);
+      return `${this.getOpenAIBase(credentials)}/responses`;
     }
-    return this.getChatCompletionsBase(credentials);
+    return this.getChatCompletionsUrl(credentials);
   }
 
   /**

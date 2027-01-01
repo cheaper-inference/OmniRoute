@@ -84,3 +84,10 @@ test("resolveModelDisplayName derives a name when the published name is the raw 
   assert.equal(resolveModelDisplayName("claude-opus-5-5", undefined), "Claude Opus 5.5");
   assert.equal(resolveModelDisplayName("", ""), "");
 });
+
+test("modelDisplayName keeps joined brand versions separate from adjacent versions", () => {
+  assert.equal(modelDisplayName("demo-GPT4-v2"), "Demo GPT-4 V2");
+  assert.equal(modelDisplayName("gpt-qwen3.8-7b"), "GPT Qwen 3.8 7B");
+  assert.equal(modelDisplayName("gpt-v4.1-preview"), "GPT-V4.1 Preview");
+  assert.equal(modelDisplayName("demo-widget2"), "Demo Widget2");
+});

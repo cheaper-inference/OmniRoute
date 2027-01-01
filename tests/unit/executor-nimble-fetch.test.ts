@@ -517,3 +517,20 @@ test("nimbleFetch maps an unexpected transport failure to a sanitized 502", asyn
     globalThis.fetch = originalFetch;
   }
 });
+
+test("nimbleFetch preserves an existing screenshot data URL and normalizes links", async (t) => {
+  const screenshot = "data:image/jpeg;base64,YQ==";
+  t.mock.method(globalThis, "fetch", async () =>
+    extractResponse({ screenshot, links: [42, "/page"] })
+  );
+  const result = await nimbleFetch({
+    url: "https://example.com/",
+    format: "screenshot",
+    includeMetadata: false,
+    credentials: { apiKey: "test" },
+  });
+  assert.ok(result.success);
+  assert.equal(result.data.screenshot_url, screenshot);
+  assert.equal(result.data.content, "");
+  assert.deepEqual(result.data.links, ["42", "/page"]);
+});

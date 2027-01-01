@@ -9,7 +9,7 @@
 // getLearnedReasoningEffort), clamp the live request body by re-running the
 // sanitizer, and retry the SAME url once.
 import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
-import { HTTP_STATUS } from "../../config/constants.ts";
+import { isRequestClampCandidate, skippedRequestClamp } from "./requestClamp.ts";
 import {
   nextProbeReasoningEffort,
   parseReasoningEffortEnum,
@@ -63,15 +63,6 @@ export interface ReasoningEffortRecoveryResult {
 }
 
 /**
- * No object body to clamp, or a K3.1 body whose explicit effort is not one K3.1
- * accepts: that value must reach the client as the upstream's 400, not a clamp.
- */
-function isUnrecoverableEffortBody(body: unknown, model: string | undefined): boolean {
-  if (!body || typeof body !== "object") return true;
-  return isKimiK31Model(model) && hasUnsupportedK31Effort(body);
-}
-
-/**
  * Detect an upstream 400/422 naming a rejected reasoning_effort enum, clamp
  * the body to the nearest accepted value, and retry the same URL once.
  * Returns the original response/body unchanged (retried: false) when the
@@ -80,20 +71,14 @@ function isUnrecoverableEffortBody(body: unknown, model: string | undefined): bo
 export async function applyReasoningEffortRecovery(
   params: ReasoningEffortRecoveryParams
 ): Promise<ReasoningEffortRecoveryResult> {
-  const { response, url, provider, model, fetchOptions, fetchFn, log } = params;
-  let body = params.body;
+  const { response, url, provider, model, fetchOptions, fetchFn, log, body } = params;
 
-  const notRecoverable = { response, body, retried: false as const, attempted: false as const };
+  const notRecoverable = skippedRequestClamp(response, body);
 
-  if (
-    response.status !== HTTP_STATUS.BAD_REQUEST &&
-    response.status !== HTTP_STATUS.UNPROCESSABLE_ENTITY
-  ) {
-    return notRecoverable;
-  }
-  if (isUnrecoverableEffortBody(body, model)) {
-    return notRecoverable;
-  }
+  if (!isRequestClampCandidate(response, body)) return notRecoverable;
+
+  // An unsupported explicit K3.1 effort must reach the client as the upstream error.
+  if (isKimiK31Model(model) && hasUnsupportedK31Effort(body)) return notRecoverable;
 
   const errText = await readResponseTextWithinCap(response.clone()).catch(() => "");
   const acceptedValues = parseReasoningEffortEnum(errText);

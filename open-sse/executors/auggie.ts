@@ -277,20 +277,23 @@ export function resolveAuggieBin(): string {
 
 type OpenAIMsg = { role?: string; content?: unknown };
 
+function auggieMessageText(message: OpenAIMsg): string {
+  if (typeof message.content === "string") return message.content;
+  if (!Array.isArray(message.content)) return "";
+  let text = "";
+  for (const part of message.content) {
+    if (!part || typeof part !== "object") continue;
+    const block = part as Record<string, unknown>;
+    if (block.type === "text") text += String(block.text || "");
+  }
+  return text;
+}
+
 export function buildAuggiePrompt(messages: OpenAIMsg[]): string {
   const lines: string[] = [];
   for (const m of messages) {
     const role = String(m.role || "user");
-    let text = "";
-    if (typeof m.content === "string") {
-      text = m.content;
-    } else if (Array.isArray(m.content)) {
-      for (const p of m.content) {
-        if (p && typeof p === "object" && (p as Record<string, unknown>).type === "text") {
-          text += String((p as Record<string, unknown>).text || "");
-        }
-      }
-    }
+    const text = auggieMessageText(m);
     if (!text.trim()) continue;
 
     if (role === "system") {

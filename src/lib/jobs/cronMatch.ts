@@ -20,6 +20,15 @@ const FIELD_RANGES: [FieldRange, FieldRange, FieldRange, FieldRange, FieldRange]
   { min: 0, max: 7 }, // day of week (0 and 7 = Sunday, as in Vixie cron)
 ];
 
+function parseFieldRange(base: string, range: FieldRange): FieldRange | null {
+  if (base === "*") return range;
+
+  const [min, max = min] = base.split("-").map(Number);
+  if (!Number.isInteger(min) || !Number.isInteger(max) || min > max) return null;
+  if (min < range.min || max > range.max) return null;
+  return { min, max };
+}
+
 function parseField(field: string, range: FieldRange): Set<number> | null {
   const values = new Set<number>();
   for (const part of field.split(",")) {
@@ -29,24 +38,9 @@ function parseField(field: string, range: FieldRange): Set<number> | null {
     const step = stepRaw ? Number(stepRaw) : 1;
     if (!Number.isInteger(step) || step <= 0) return null;
 
-    let start = range.min;
-    let end = range.max;
-    if (base !== "*") {
-      if (base.includes("-")) {
-        const [a, b] = base.split("-").map(Number);
-        if (!Number.isInteger(a) || !Number.isInteger(b) || a > b) return null;
-        start = a;
-        end = b;
-      } else {
-        const n = Number(base);
-        if (!Number.isInteger(n)) return null;
-        start = n;
-        end = n;
-      }
-    }
-    if (start < range.min || end > range.max) return null;
-
-    for (let v = start; v <= end; v += step) values.add(v);
+    const bounds = parseFieldRange(base, range);
+    if (!bounds) return null;
+    for (let v = bounds.min; v <= bounds.max; v += step) values.add(v);
   }
   return values.size > 0 ? values : null;
 }

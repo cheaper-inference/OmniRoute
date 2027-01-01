@@ -185,6 +185,33 @@ export function resolvePluginConfig(
 
 export type ValidatePluginConfigResult = { valid: true } | { valid: false; errors: string[] };
 
+function validateNumberField(key: string, value: unknown, field: ConfigField, errors: string[]) {
+  if (typeof value !== "number") {
+    errors.push(`${key} must be a number`);
+    return;
+  }
+  if (field.min !== undefined && value < field.min) errors.push(`${key} must be >= ${field.min}`);
+  if (field.max !== undefined && value > field.max) errors.push(`${key} must be <= ${field.max}`);
+}
+
+function validateConfigField(key: string, value: unknown, field: ConfigField, errors: string[]) {
+  switch (field.type) {
+    case "string":
+      if (typeof value !== "string") errors.push(`${key} must be a string`);
+      break;
+    case "number":
+      validateNumberField(key, value, field, errors);
+      break;
+    case "boolean":
+      if (typeof value !== "boolean") errors.push(`${key} must be a boolean`);
+      break;
+    case "select":
+      if (!field.enum || !field.enum.includes(value as string))
+        errors.push(`${key} must be one of: ${(field.enum ?? []).join(", ")}`);
+      break;
+  }
+}
+
 /**
  * Validate a config object against a ConfigField schema map.
  * Only provided keys are validated — missing keys are fine (use defaults).
@@ -206,28 +233,7 @@ export function validatePluginConfig(
       continue;
     }
 
-    switch (field.type) {
-      case "string":
-        if (typeof value !== "string") errors.push(`${key} must be a string`);
-        break;
-      case "number":
-        if (typeof value !== "number") {
-          errors.push(`${key} must be a number`);
-        } else {
-          if (field.min !== undefined && value < field.min)
-            errors.push(`${key} must be >= ${field.min}`);
-          if (field.max !== undefined && value > field.max)
-            errors.push(`${key} must be <= ${field.max}`);
-        }
-        break;
-      case "boolean":
-        if (typeof value !== "boolean") errors.push(`${key} must be a boolean`);
-        break;
-      case "select":
-        if (!field.enum || !field.enum.includes(value as string))
-          errors.push(`${key} must be one of: ${(field.enum ?? []).join(", ")}`);
-        break;
-    }
+    validateConfigField(key, value, field, errors);
   }
 
   if (errors.length > 0) return { valid: false, errors };
