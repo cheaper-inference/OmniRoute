@@ -3,30 +3,30 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b27",
+    "batchId": "b28",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b27-8b8275b94bb7",
-    "candidateSha": "8b8275b94bb73b36588d3f166ec85d4738fd9a38",
-    "baseSha": "eb9520e88dcb311e2ff17fbb88b223c0ad15de95",
-    "treeSha": "36f952722435f3e685b2562beadf67923526bb4e",
+    "candidateRef": "omni-queue/release-v3.8.58/b28-2e363b45ec12",
+    "candidateSha": "2e363b45ec12c42e09489d58e37670f62df2eff5",
+    "baseSha": "8b8275b94bb73b36588d3f166ec85d4738fd9a38",
+    "treeSha": "b59f787320e524fd458d909c514aa655876c5c51",
     "prs": [
       {
-        "n": 25461,
-        "head": "2b3c056116cce98291a2aa3998cf9cfa35efcf53",
-        "title": "docs(setup): add an Updating section to the setup guide",
+        "n": 25504,
+        "head": "08ee94c71494928d0b2aa0df8ad010d254594125",
+        "title": "fix(claude): keep the account when one model is refused",
         "author": "serenity-X",
-        "labeledAt": "2027-01-01T22:38:47Z"
+        "labeledAt": "2027-01-01T22:40:51Z"
       },
       {
-        "n": 25119,
-        "head": "7149866579f3c5235267e5be542fe9896cff0c99",
-        "title": "fix(chat): compressed request bodies are decoded a few at a time",
+        "n": 25105,
+        "head": "63db2975500a244bf27f34012fb24ecf222fcf7a",
+        "title": "fix(sse): add no empty user message for an empty string input on a continuation turn",
         "author": "serenity-X",
-        "labeledAt": "2027-01-01T22:38:59Z"
+        "labeledAt": "2027-01-01T22:41:15Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T22:40:26.350Z",
+    "stage": "testing",
+    "startedAt": "2027-01-01T22:45:49.614Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
@@ -44,11 +44,31 @@
         "title": "fix(providers): retire Chenzk API",
         "author": "backryun",
         "labeledAt": "2027-01-01T22:06:02Z"
+      },
+      {
+        "n": 25461,
+        "head": "2b3c056116cce98291a2aa3998cf9cfa35efcf53",
+        "title": "docs(setup): add an Updating section to the setup guide",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T22:38:47Z"
+      },
+      {
+        "n": 25119,
+        "head": "7149866579f3c5235267e5be542fe9896cff0c99",
+        "title": "fix(chat): compressed request bodies are decoded a few at a time",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T22:38:59Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "8b8275b94bb73b36588d3f166ec85d4738fd9a38",
+      "ref": "omni-queue/release-v3.8.58/b27-8b8275b94bb7",
+      "status": "green",
+      "startedAt": "2027-01-01T22:40:26.350Z",
+      "signatures": []
+    },
     {
       "baseSha": "eb9520e88dcb311e2ff17fbb88b223c0ad15de95",
       "ref": "omni-queue/release-v3.8.58/b26-eb9520e88dcb",
@@ -111,23 +131,16 @@
       "status": "green",
       "startedAt": "2027-01-01T19:18:17.528Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d20321207db98d4bbec314bc3dbe6e5a93b2fe50",
-      "ref": "omni-queue/release-v3.8.58/b15-d20321207db9",
-      "status": "green",
-      "startedAt": "2027-01-01T18:51:50.762Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 28,
-    "ciRuns": 28,
-    "landedPrs": 56,
-    "landedBatches": 22,
+    "batchSeq": 29,
+    "ciRuns": 29,
+    "landedPrs": 58,
+    "landedBatches": 23,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1534,33 +1547,101 @@
       ],
       "sha": "8b8275b94bb73b36588d3f166ec85d4738fd9a38",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53214251486"
+    },
+    {
+      "at": "2027-01-01T23:10:45.411Z",
+      "type": "land-blessed",
+      "batchId": "b27",
+      "prs": [
+        25461,
+        25119
+      ],
+      "sha": "8b8275b94bb73b36588d3f166ec85d4738fd9a38",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53214251486"
+    },
+    {
+      "at": "2027-01-01T23:10:48.814Z",
+      "type": "landed",
+      "batchId": "b27",
+      "prs": [
+        25461,
+        25119
+      ],
+      "sha": "8b8275b94bb73b36588d3f166ec85d4738fd9a38",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53214251486"
+    },
+    {
+      "at": "2027-01-01T23:11:40.433Z",
+      "type": "batch-started",
+      "batchId": "b29",
+      "prs": [
+        25524,
+        25479,
+        25481,
+        25483,
+        25488
+      ],
+      "sha": "9f3576f03bbc3b5c6e7d359ae2563f44e20fe8b4",
+      "detail": "5 PR(s) on 2e363b45ec12; window 7; stacked on b28, compared with d8f2dcea76c7",
+      "labeledAt": {
+        "25479": "2027-01-01T22:55:13Z",
+        "25481": "2027-01-01T22:55:30Z",
+        "25483": "2027-01-01T23:05:21Z",
+        "25488": "2027-01-01T23:05:39Z",
+        "25524": "2027-01-01T22:51:02Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53214251486"
     }
   ],
-  "updatedAt": "2027-01-01T23:10:43.524Z",
+  "updatedAt": "2027-01-01T23:11:41.812Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-01T22:45:06.317Z",
+  "lastFullReadAt": "2027-01-01T23:10:53.677Z",
   "stack": [
     {
-      "batchId": "b28",
-      "candidateRef": "omni-queue/release-v3.8.58/b28-2e363b45ec12",
-      "candidateSha": "2e363b45ec12c42e09489d58e37670f62df2eff5",
-      "baseSha": "8b8275b94bb73b36588d3f166ec85d4738fd9a38",
+      "batchId": "b29",
+      "candidateRef": "omni-queue/release-v3.8.58/b29-9f3576f03bbc",
+      "candidateSha": "9f3576f03bbc3b5c6e7d359ae2563f44e20fe8b4",
+      "baseSha": "2e363b45ec12c42e09489d58e37670f62df2eff5",
       "compareSha": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
-      "treeSha": "b59f787320e524fd458d909c514aa655876c5c51",
+      "treeSha": "87f254823ea4c4c073cc3e6c42fa7e24631a38e5",
       "prs": [
         {
-          "n": 25504,
-          "head": "08ee94c71494928d0b2aa0df8ad010d254594125",
-          "title": "fix(claude): keep the account when one model is refused",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T22:40:51Z"
+          "n": 25524,
+          "head": "9d750364a898dfb8b5deaefb041060d8bd439189",
+          "title": "fix(cli): recognise this machine's server on the port it runs on",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T22:51:02Z"
         },
         {
-          "n": 25105,
-          "head": "63db2975500a244bf27f34012fb24ecf222fcf7a",
-          "title": "fix(sse): add no empty user message for an empty string input on a continuation turn",
+          "n": 25479,
+          "head": "8547286b1877a5e410c2e4174040ea1e963c1eaa",
+          "title": "fix(translator): skip an empty inline data part for Gemini",
           "author": "serenity-X",
-          "labeledAt": "2027-01-01T22:41:15Z"
+          "labeledAt": "2027-01-01T22:55:13Z"
+        },
+        {
+          "n": 25481,
+          "head": "9b42195548a325bd957c51a3923d157072f4bc73",
+          "title": "fix(gemini): send minimal as low to Gemini 4 and read CONTINUATION as length",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T22:55:30Z"
+        },
+        {
+          "n": 25483,
+          "head": "3bfb1e7379c5333a3077bf2aa346e8dc85890334",
+          "title": "fix(sse): send the effort named in the model id on Responses targets",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T23:05:21Z"
+        },
+        {
+          "n": 25488,
+          "head": "6255b2194520d5da7d54cb1a6361d38fa4cd9f43",
+          "title": "fix(sse): send the effort named in a Claude model id to Anthropic",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T23:05:39Z"
         }
       ],
       "chainPrs": [
@@ -1591,14 +1672,24 @@
           "title": "fix(chat): compressed request bodies are decoded a few at a time",
           "author": "serenity-X",
           "labeledAt": "2027-01-01T22:38:59Z"
+        },
+        {
+          "n": 25504,
+          "head": "08ee94c71494928d0b2aa0df8ad010d254594125",
+          "title": "fix(claude): keep the account when one model is refused",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T22:40:51Z"
+        },
+        {
+          "n": 25105,
+          "head": "63db2975500a244bf27f34012fb24ecf222fcf7a",
+          "title": "fix(sse): add no empty user message for an empty string input on a continuation turn",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T22:41:15Z"
         }
       ],
-      "startedAt": "2027-01-01T22:45:49.614Z",
+      "startedAt": "2027-01-01T23:11:35.014Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T23:10:43.524Z"
-  }
+  ]
 }
