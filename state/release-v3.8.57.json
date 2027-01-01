@@ -3,74 +3,81 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b313",
+    "batchId": "b314",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b313-785f2e562c6b",
-    "candidateSha": "785f2e562c6b0ceb6c5e92ea75493bac2d1dc9bf",
-    "baseSha": "88d2ef9ef41fced3b338e5d70dac2cab404ef105",
-    "treeSha": "1724b9ec50d561663f3128db36ba488977d2cafc",
+    "candidateRef": "omni-queue/release-v3.8.57/b314-3303fec16edd",
+    "candidateSha": "3303fec16edd0558d71f230130deefa658fd8317",
+    "baseSha": "4768749164808074214e22ebbd6b2c5e9a2c3415",
+    "treeSha": "8e84fa8e5e5caa9f19b67589ae82f6617a5b921e",
     "prs": [
       {
-        "n": 25191,
-        "head": "1c1dba2957b3568ad38ee53f51d5eaadb551029b",
-        "title": "fix(usage): honor usage-history retention during startup cleanup",
-        "author": "tiangao88",
-        "labeledAt": "2026-12-31T23:49:24Z"
+        "n": 25198,
+        "head": "c130c3b52b70a2cbf0e47b38ef6e17f9ded92a8f",
+        "title": "fix(aihorde): send /v1/responses content as a plain string",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T23:52:24Z"
+      },
+      {
+        "n": 25195,
+        "head": "88c44144dd64771332cae6b2a41af24ead875601",
+        "title": "fix(compression): keep sure and no problem when they change the meaning",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-31T23:54:02Z"
+      },
+      {
+        "n": 24755,
+        "head": "64982808d12b26ded216514124e85aec77cf8fd6",
+        "title": "fix(pricing): use the standard Gemini 3.7 and 3.8 Flash prices",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T00:02:24Z"
+      },
+      {
+        "n": 25197,
+        "head": "ea6aa94eabdf0b952ea68550105224e91425e942",
+        "title": "fix(resilience): keep an account active when a VACUUM holds back its token refresh",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T00:03:30Z"
+      },
+      {
+        "n": 25174,
+        "head": "4c0e5f7ac673ee360589f23f2d4fffcfbb5c3646",
+        "title": "feat(sse): add auto routes for one model line and family tiers",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T00:09:59Z"
+      },
+      {
+        "n": 25122,
+        "head": "44a552c36d123c0da6ab771ef2fc399ee437bbbd",
+        "title": "fix(proxy): WebSocket connections to a provider use the proxy",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T00:11:11Z"
+      },
+      {
+        "n": 25223,
+        "head": "437fc8d5859aee64c5ec3462901c8e8b20a06a5b",
+        "title": "fix(dashboard): say why ChatGPT sign-in cannot start and what to change",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T00:16:53Z"
+      },
+      {
+        "n": 25121,
+        "head": "ad66e7daa708395d458f5cf7f437a1f80f59560b",
+        "title": "fix(proxy): a second request no longer waits for an open stream",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T00:43:42Z"
+      },
+      {
+        "n": 24694,
+        "head": "27f67e91d37163ce45786fed47559a2da0d784e0",
+        "title": "fix(pricing): match default prices to the current vendor price pages",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T01:24:09Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2027-01-01T00:44:18.983Z",
+    "startedAt": "2027-01-01T01:33:25.697Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b309",
-      "segments": [
-        [
-          {
-            "n": 25191,
-            "head": "1c1dba2957b3568ad38ee53f51d5eaadb551029b",
-            "title": "fix(usage): honor usage-history retention during startup cleanup",
-            "author": "tiangao88",
-            "labeledAt": "2026-12-31T23:49:24Z"
-          }
-        ],
-        [
-          {
-            "n": 24103,
-            "head": "f8ac550aa78c5e2adbf092a13b5e51b576cde364",
-            "title": "feat(search): add upAPI web search provider",
-            "author": "AminDhouib",
-            "labeledAt": "2026-12-31T23:51:47Z"
-          },
-          {
-            "n": 25203,
-            "head": "1234f2aaaeca70a80adec70bf126cc67db647af5",
-            "title": "fix(sse): preserve Gemini candidates and isolate streamed tool calls by choice",
-            "author": "JennyMa11",
-            "labeledAt": "2026-12-31T23:52:06Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [],
-      "steps": 2,
-      "hang": false,
-      "rootRedChecks": [
-        "Unit Tests (9/16)"
-      ]
-    },
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.57/b313-785f2e562c6b",
-      "requestedAt": "2027-01-01T01:10:04.474Z",
-      "afterMs": 1798765780000,
-      "runIds": [
-        53064169130
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (9/16)",
-        "Unit Tests (16/16)"
-      ]
-    }
+    "bisect": null
   },
   "baseChecks": [
     {
@@ -148,145 +155,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 313,
-    "ciRuns": 316,
+    "batchSeq": 314,
+    "ciRuns": 317,
     "landedPrs": 1384,
     "landedBatches": 269,
     "redBatches": 38,
     "bisections": 7,
-    "culprits": 7
+    "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-31T03:28:02.539Z",
-      "type": "checks-red",
-      "batchId": "b262",
-      "prs": [
-        24957,
-        24763,
-        24770,
-        23360,
-        24968,
-        25089,
-        24752,
-        25113,
-        25087,
-        23930,
-        23762,
-        24095
-      ],
-      "sha": "4f507acad0813379708f8d457607167991918452",
-      "detail": "Lint; re-run skipped: deterministic failure in Lint",
-      "failedChecks": [
-        {
-          "name": "Lint",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52893946781",
-      "suspects": [
-        {
-          "job": "Lint",
-          "rule": "R1",
-          "prs": [
-            23930
-          ],
-          "evidence": "cited: open-sse/handlers/chatCore.ts"
-        }
-      ]
-    },
-    {
-      "at": "2026-12-31T03:28:29.271Z",
-      "type": "bisect-split",
-      "batchId": "b262",
-      "prs": [
-        24957,
-        24763,
-        24770,
-        23360,
-        24968,
-        25089,
-        24752,
-        25113,
-        25087,
-        23930,
-        23762,
-        24095
-      ],
-      "sha": "4f507acad0813379708f8d457607167991918452",
-      "detail": "batch of 12 red: #23930 withdrawn, testing #24957, #24763, #24770, #23360, #24968, #25089, #24752, #25113, #25087, #23762, #24095 first",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52893946781"
-    },
-    {
-      "at": "2026-12-31T03:28:29.272Z",
-      "type": "pr-dequeued",
-      "batchId": "b262",
-      "prs": [
-        23930
-      ],
-      "detail": "withdrawn: queue label removed",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52893946781"
-    },
-    {
-      "at": "2026-12-31T03:29:01.693Z",
-      "type": "batch-started",
-      "batchId": "b264",
-      "prs": [
-        24957,
-        24763,
-        24770,
-        23360,
-        24968,
-        25089,
-        24752,
-        25113,
-        25087,
-        23762,
-        24095
-      ],
-      "sha": "bee5fabeb8ee0abf84f675e8cdb3f7b346423b13",
-      "detail": "bisect of b262: 11 PR(s) on 1f106a242043; merged leftover: #23930 withdrawn",
-      "labeledAt": {
-        "23360": "2026-12-31T02:57:15Z",
-        "23762": "2026-12-31T03:05:55Z",
-        "24095": "2026-12-31T03:08:38Z",
-        "24752": "2026-12-31T03:01:59Z",
-        "24763": "2026-12-31T02:51:48Z",
-        "24770": "2026-12-31T02:54:30Z",
-        "24957": "2026-12-31T02:47:32Z",
-        "24968": "2026-12-31T02:58:04Z",
-        "25087": "2026-12-31T03:03:10Z",
-        "25089": "2026-12-31T03:00:14Z",
-        "25113": "2026-12-31T03:02:28Z"
-      },
-      "kind": "segment",
-      "root": "b262",
-      "mergedAfter": [
-        23930
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52893946781"
-    },
-    {
-      "at": "2026-12-31T03:58:03.309Z",
-      "type": "checks-green",
-      "batchId": "b264",
-      "prs": [
-        24957,
-        24763,
-        24770,
-        23360,
-        24968,
-        25089,
-        24752,
-        25113,
-        25087,
-        23762,
-        24095
-      ],
-      "sha": "bee5fabeb8ee0abf84f675e8cdb3f7b346423b13",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52897631718"
-    },
     {
       "at": "2026-12-31T03:58:54.705Z",
       "type": "land-blessed",
@@ -3754,9 +3631,99 @@
       "sha": "53bb2a4820ec7e350a5af5ffaf6a0c1d083a3f3d",
       "detail": "by @diegosouzapw: base repair",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53068438610"
+    },
+    {
+      "at": "2027-01-01T01:32:41.060Z",
+      "type": "checks-red",
+      "batchId": "b313",
+      "prs": [
+        25191
+      ],
+      "sha": "785f2e562c6b0ceb6c5e92ea75493bac2d1dc9bf",
+      "detail": "Gate / CI, Unit Tests (9/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "none",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53069695682"
+    },
+    {
+      "at": "2027-01-01T01:32:41.596Z",
+      "type": "culprit-found",
+      "batchId": "b313",
+      "prs": [
+        25191
+      ],
+      "sha": "785f2e562c6b0ceb6c5e92ea75493bac2d1dc9bf",
+      "detail": "Gate / CI, Unit Tests (9/16); head moved to 03eda41b0f5d, label kept",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53069695682"
+    },
+    {
+      "at": "2027-01-01T01:32:47.280Z",
+      "type": "pr-dequeued",
+      "batchId": "b309",
+      "prs": [
+        24103
+      ],
+      "detail": "withdrawn: queue label removed",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53069695682"
+    },
+    {
+      "at": "2027-01-01T01:32:47.280Z",
+      "type": "pr-dequeued",
+      "batchId": "b309",
+      "prs": [
+        25203
+      ],
+      "detail": "withdrawn: queue label removed",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53069695682"
+    },
+    {
+      "at": "2027-01-01T01:33:30.401Z",
+      "type": "batch-started",
+      "batchId": "b314",
+      "prs": [
+        25198,
+        25195,
+        24755,
+        25197,
+        25174,
+        25122,
+        25223,
+        25121,
+        24694
+      ],
+      "sha": "3303fec16edd0558d71f230130deefa658fd8317",
+      "detail": "9 PR(s) on 476874916480; window 11",
+      "labeledAt": {
+        "24694": "2027-01-01T01:24:09Z",
+        "24755": "2027-01-01T00:02:24Z",
+        "25121": "2027-01-01T00:43:42Z",
+        "25122": "2027-01-01T00:11:11Z",
+        "25174": "2027-01-01T00:09:59Z",
+        "25195": "2026-12-31T23:54:02Z",
+        "25197": "2027-01-01T00:03:30Z",
+        "25198": "2026-12-31T23:52:24Z",
+        "25223": "2027-01-01T00:16:53Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53069695682"
     }
   ],
-  "updatedAt": "2027-01-01T01:21:25.013Z",
+  "updatedAt": "2027-01-01T01:33:32.347Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
