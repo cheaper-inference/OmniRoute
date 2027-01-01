@@ -540,3 +540,23 @@ test("initAuggieModels failure does not block execute() for a known model", asyn
     __resetAuggieModels();
   }
 });
+
+test("buildAuggiePrompt preserves text boundaries and defaults unknown roles to user", () => {
+  assert.equal(
+    buildAuggiePrompt([
+      {
+        role: "tool",
+        content: [
+          null,
+          { type: "text", text: " a " },
+          { type: "image", text: "skip" },
+          { type: "text", text: 0 },
+          { type: "text", text: 2 },
+        ],
+      },
+      { role: "assistant", content: [{ type: "text", text: " \n" }] },
+      { content: " b " },
+    ]),
+    "[User]\n a 2\n\n[User]\n b "
+  );
+});
