@@ -1,0 +1,1 @@
+- **fix(api):** Large synced model catalogs no longer repeatedly scan the growing model list to resolve alias and canonical IDs. Existing order, first-match enrichment, audio variants, and visibility are unchanged. ([#24671](https://github.com/cheaper-inference/OmniRoute/issues/24671)) — thanks @bsafh
