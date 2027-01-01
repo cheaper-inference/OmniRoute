@@ -42,7 +42,6 @@ describe("GithubExecutor — Gemini/Claude must never hit /responses (port 9rout
       "claude-haiku-4.5",
       "claude-sonnet-5",
       "claude-fable-5.1",
-      "claude-opus-5",
       "claude-opus-4.8",
       "claude-opus-4.8-fast",
     ]) {
@@ -85,7 +84,6 @@ describe("GithubExecutor — Gemini/Claude must never hit /responses (port 9rout
       "gpt-6-astra",
       "gpt-6-luna",
       "gpt-5.6-sol",
-      "gpt-5.6-terra",
       "gpt-5.6-luna",
       "mai-code-2-flash",
       "grok-4.6",

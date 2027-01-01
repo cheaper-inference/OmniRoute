@@ -65,8 +65,8 @@ test("Fable 5 catalog exposes claude-fable-5 in cc — but NOT via Kiro (fabrica
   );
 });
 
-test("Opus 5 catalog is limited to verified first-party and Copilot providers", () => {
-  for (const providerId of ["claude", "github", "anthropic"]) {
+test("Opus 5 catalog is limited to verified first-party providers", () => {
+  for (const providerId of ["claude", "anthropic"]) {
     const model = getModelsByProviderId(providerId).find((entry) => entry.id === "claude-opus-5");
     assert.ok(model, `${providerId} must expose claude-opus-5`);
   }
@@ -86,7 +86,7 @@ test("Opus 5 catalog is limited to verified first-party and Copilot providers", 
   );
 
   const github = getModelsByProviderId("github").find((entry) => entry.id === "claude-opus-5");
-  assert.equal(github?.targetFormat, "claude");
+  assert.equal(github, undefined, "GitHub retired Claude Opus 5 on 2026-11-16");
 
   const kiroIds = new Set(getModelsByProviderId("kiro").map((entry) => entry.id));
   assert.equal(kiroIds.has("claude-opus-5"), false, "do not fabricate Kiro availability");

@@ -37,7 +37,6 @@ const EXPECTED: Record<string, Array<[string, string[]]>> = {
   ],
   github: [
     ["claude-fable-5.1", FIVE],
-    ["claude-opus-5", FIVE],
     ["claude-sonnet-5", FIVE],
     ["claude-opus-4.8-fast", FIVE],
     ["claude-opus-4.8", FIVE],

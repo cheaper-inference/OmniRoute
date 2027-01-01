@@ -256,7 +256,6 @@ test("static fallback catalog is the alias of the allowlist and covers the appro
   // (which can only draw from this static list) still surfaces them.
   for (const id of [
     "claude-fable-5.1",
-    "claude-opus-5",
     "claude-opus-4.8-fast",
     "claude-opus-4.8",
     "gemini-3.8-flash",
@@ -273,7 +272,7 @@ test("static fallback catalog is the alias of the allowlist and covers the appro
 });
 
 test("newly approved Copilot models survive live and fallback discovery", async () => {
-  const expected = ["claude-opus-5", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"];
+  const expected = ["claude-sonnet-5", "gpt-5.6-sol", "gpt-5.6-luna"];
   const live = parseGitHubCopilotModels({ data: expected.map((id) => ({ id, name: id })) });
   assert.deepEqual(
     live.map((model) => model.id),

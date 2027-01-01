@@ -710,7 +710,11 @@ test("provider models route returns the updated local catalog for GitHub Copilot
   assert.equal(body.source, "local_catalog");
   assert.ok(body.models.some((model) => model.id === "gpt-6-astra"));
   assert.ok(body.models.some((model) => model.id === "gpt-5.6-sol"));
-  assert.ok(body.models.some((model) => model.id === "claude-opus-5"));
+  assert.ok(body.models.some((model) => model.id === "claude-sonnet-5"));
+  assert.equal(
+    body.models.some((model) => model.id === "claude-opus-5"),
+    false
+  );
   assert.equal(
     body.models.some((model) => model.id === "gpt-5.1"),
     false

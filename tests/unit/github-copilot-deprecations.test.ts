@@ -35,6 +35,8 @@ const RETIRED = [
   "gpt-4-0125-preview",
   "gpt-4o-2024-11-20",
   "gpt-4o-mini",
+  "claude-opus-5",
+  "gpt-5.6-terra",
 ];
 
 test("September retirements and October advance removals stay out of Copilot catalogs", () => {
@@ -75,15 +77,13 @@ test("Selected replacements remain eligible", () => {
   }
 });
 
-test("Copilot static catalog and fallback contain exactly the approved sixteen models", () => {
+test("Copilot static catalog and fallback contain exactly the approved fourteen models", () => {
   const expected = [
     "gpt-6-astra",
     "gpt-6-luna",
     "gpt-5.6-sol",
-    "gpt-5.6-terra",
     "gpt-5.6-luna",
     "claude-fable-5.1",
-    "claude-opus-5",
     "claude-sonnet-5",
     "claude-sonnet-5.5",
     "claude-opus-4.8-fast",
