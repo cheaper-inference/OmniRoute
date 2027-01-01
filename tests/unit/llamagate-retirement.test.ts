@@ -4,8 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-// llamagate.ai, the address this provider called, is not registered anymore (2027-01-02), so a
-// saved key would go to whoever registers the domain next.
+// LlamaGate is retired: the address this provider called no longer exists.
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-llamagate-retirement-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 
