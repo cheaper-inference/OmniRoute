@@ -142,6 +142,39 @@ for (const model of ["auto/legado-x", "Auto/LEGADO-X", "auto/foo"]) {
   });
 }
 
+for (const model of ["auto/gpt:cheap", "Auto/GPT:Cheap"]) {
+  test(`chat serves "${model}" with the models of the family`, async (t) => {
+    const sentModels: string[] = [];
+    t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      assert.equal(new URL(String(input)).hostname, "api.openai.com");
+      sentModels.push(JSON.parse(String(init?.body)).model);
+      return Response.json({
+        id: "chatcmpl-family-tier",
+        choices: [{ message: { role: "assistant", content: "OK" }, finish_reason: "stop" }],
+      });
+    });
+
+    const response = await chat(model);
+    const body = await response.text();
+    assert.equal(response.status, 200, body);
+    assert.match(body, /"content":"OK"/);
+    assert.deepEqual(sentModels, ["gpt-4o-mini"]);
+  });
+}
+
+for (const model of ["auto/gpt:pro", "auto/gpt-sol"]) {
+  test(`chat refuses "${model}" when no connected model fits, without calling a provider`, async (t) => {
+    const upstream = t.mock.method(globalThis, "fetch", async () => Response.json({}));
+
+    const response = await chat(model);
+    const body = await response.text();
+    assert.equal(response.status, 503, body);
+    assert.match(body, /no_eligible_targets/);
+    assert.doesNotMatch(body, /Unknown built-in auto combo/);
+    assert.equal(upstream.mock.callCount(), 0);
+  });
+}
+
 test("an unknown auto suffix without a saved combo returns 400", async () => {
   const response = await chat("auto/inexistente");
   assert.equal(response.status, 400);
