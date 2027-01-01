@@ -49,12 +49,12 @@ test("gemini-4-argon spec matches the documented 1M context / 65,536 default out
   assert.equal(spec.supportsVision, true);
 });
 
-test("gemini provider has a default pricing row for gemini-4-argon (intro paid tier)", () => {
+test("gemini provider has a default pricing row for gemini-4-argon (standard paid tier)", () => {
   const row = getPricingForModel("gemini", "gemini-4-argon");
   assert.ok(row, "gemini/gemini-4-argon must have a default pricing row");
-  assert.equal(row.input, 2.0);
-  assert.equal(row.output, 10.0);
-  assert.equal(row.cached, 0.1);
+  assert.equal(row.input, 4.0);
+  assert.equal(row.output, 20.0);
+  assert.equal(row.cached, 0.2);
   assert.deepEqual(row, GEMINI_4_ARGON_PROMO_PRICING);
 });
 
@@ -64,7 +64,7 @@ test("gemini/gemini-4-argon is billed (not $0) through the cost calculator", asy
     output: 1_000_000,
   });
   assert.equal(cost.priced, true, "gemini/gemini-4-argon must resolve a pricing row");
-  assert.equal(cost.costUsd, 12.0);
+  assert.equal(cost.costUsd, 24.0);
 });
 
 test("neighbour gemini/gemini-3.7-flash pricing is unchanged", () => {

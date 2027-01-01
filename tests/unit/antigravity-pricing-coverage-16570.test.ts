@@ -79,11 +79,11 @@ for (const provider of ["antigravity", "agy"]) {
 }
 
 const ARGON_PROMO_ROW = {
-  input: 2.0,
-  output: 10.0,
-  cached: 0.1,
-  reasoning: 10.0,
-  cache_creation: 2.0,
+  input: 4.0,
+  output: 20.0,
+  cached: 0.2,
+  reasoning: 20.0,
+  cache_creation: 4.0,
 };
 
 // Snapshot of every legacy ag row at 9ecddd15a1, including all three 3.7 tiers. The 3.7 tiers
