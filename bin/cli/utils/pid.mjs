@@ -2,6 +2,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { resolveDataDir } from "../data-dir.mjs";
+import { isPidRunning } from "./serverPorts.mjs";
+
+export { isPidRunning };
 
 // #9455: "supervisor" must be tracked so killAllSubprocesses() can stop the
 // supervisor process, not just the child server it spawned (and respawns).
@@ -230,28 +233,6 @@ export function killAllSubprocesses() {
       } catch {}
     }
     cleanupPidFile(service);
-  }
-}
-
-export function isPidRunning(pid) {
-  if (!pid) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** The ports that this machine's server wrote, while it runs: src/lib/runtime/serverPortsFile.ts. */
-export function runningServerPorts() {
-  try {
-    const file = join(resolveDataDir(), "server", ".ports");
-    const { pid, ports } = JSON.parse(readFileSync(file, "utf8"));
-    const running = Number.isInteger(pid) && pid > 0 && isPidRunning(pid);
-    return running && Array.isArray(ports) ? ports.map(String) : [];
-  } catch {
-    return []; // No server wrote it, or it cannot be read.
   }
 }
 

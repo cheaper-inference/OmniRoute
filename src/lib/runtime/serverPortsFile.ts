@@ -7,7 +7,7 @@ import { getRuntimePorts } from "./ports";
 
 /**
  * Writes the ports this server is on, for the CLI: it signs in with the machine token only to a
- * server that it knows is this one. `runningServerPorts` in bin/cli/utils/pid.mjs reads the file.
+ * server that it knows is this one. `runningServerPorts` in bin/cli/utils/serverPorts.mjs reads the file.
  */
 export function recordServerPorts(): void {
   const { apiPort, dashboardPort } = getRuntimePorts();

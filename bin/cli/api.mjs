@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { basename, dirname, extname } from "node:path";
 import { getCliToken, CLI_TOKEN_HEADER } from "./utils/cliToken.mjs";
-import { runningServerPorts } from "./utils/pid.mjs";
+import { runningServerPorts } from "./utils/serverPorts.mjs";
 import { noticeOnce, typedConnection } from "./connection.mjs";
 import { t } from "./i18n.mjs";
 import { longWaitDispatcher } from "./utils/longWaitDispatcher.mjs";
