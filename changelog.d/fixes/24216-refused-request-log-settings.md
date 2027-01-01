@@ -1,1 +1,0 @@
-- **fix(logs):** the log row of a request refused before it reaches a provider follows the same settings as the row of an answered request: the request masks, the no-log setting of the API key and `x-omniroute-no-log`. A request with no API key that finds no account writes only its log row, not a usage row. (#24216)

@@ -12,11 +12,11 @@
 
 **Diego Souza ne ya ƙirƙira shi [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Kada ka taɓa dakatar da rubuta lamba. Kowane kayan aikin AI → masu samarwa 541 — 140+ masu bayar da tayin kyauta — ta hanyar endpoint guda. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity zuwa FREE Claude / GPT / Gemini tare da canzawa ta atomatik idan ɗaya ya kasa. RTK + Caveman stacked compression yana adana 15–95% na tokens (~89% a matsakaici) — kada ka taɓa kaiwa iyaka. Masu samar da AI 541 · 140+ masu bayar da tayin kyauta · dabarun routing 22 · $0 don farawa. ~11.8B free tokens a wata, ana tara su daga kowane layin kundin, har da tayin da aka daina"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Kada ka taɓa dakatar da rubuta lamba. Kowane kayan aikin AI → masu samarwa 590 — 140+ masu bayar da tayin kyauta — ta hanyar endpoint guda. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity zuwa FREE Claude / GPT / Gemini tare da canzawa ta atomatik idan ɗaya ya kasa. RTK + Caveman stacked compression yana adana 15–95% na tokens (~89% a matsakaici) — kada ka taɓa kaiwa iyaka. Masu samar da AI 590 · 140+ masu bayar da tayin kyauta · dabarun routing 22 · $0 don farawa. ~11.8B free tokens a wata, ana tara su daga kowane layin kundin, har da tayin da aka daina"/>
 
 <br/>
 
-**~11.8B\* free tokens a wata. Masu samarwa 541, 78 masu ba da damar amfani kyauta. Samfuran kyauta daban-daban 311.**
+**~11.8B\* free tokens a wata. Masu samarwa 590, 78 masu ba da damar amfani kyauta. Samfuran kyauta daban-daban 312.**
 
 OmniRoute yana sanya matakan kyauta na masu samar da AI da dama a bayan API guda `/v1`, tare da maɓallan da ake biya da duk wani custom OpenAI-compatible ko Anthropic endpoint. Yana zaɓar hanya ga kowace buƙata kuma yana matsawa zuwa mai samarwa na gaba idan ɗaya ya kai iyakarsa. Yana bin diddigin kowane kason amfani, don ka san abin da ya rage, kuma matsa prompt yana sa kowane kaso ya daɗe. Duk wannan kyauta ne kuma buɗaɗɗen tushe.
 
@@ -55,7 +55,7 @@ OmniRoute yana sanya matakan kyauta na masu samar da AI da dama a bayan API guda
 
 ## ~11.8B\* Alamomi na Kyauta / Wata a Tsakanin Matakan Kyauta na Masu Samarwa na ɓangare na Uku
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Katin kasafin matakin kyauta na OmniRoute. ~11.8B free tokens a wata, ana tara su daga kowane layin kundin, har da tayin da aka daina; ~135M a wata idan an ƙirga kowane kaso da aka raba sau ɗaya. Har zuwa ~266M a watan farko tare da credits na rajista na lokaci ɗaya. Rukunai 34 masu keɓaɓɓen adadi da aka wallafa da layukan kundin 369 masu damar amfani kyauta a bayan endpoint guda, an duba kundin a 2026-12-16. Bar ɗin yana nuna inda ainihin adadin ya fito, kashi ɗaya ga kowane rukunin. An jera credits na rajista da masu samar da kyauta marasa iyakar token dabam, kuma ba a taɓa haɗa su cikin adadin ba. Ana nuna tokens da aka yi amfani da su kai tsaye da waɗanda suka rage a /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Katin kasafin matakin kyauta na OmniRoute. ~11.8B free tokens a wata, ana tara su daga kowane layin kundin, har da tayin da aka daina; ~135M a wata idan an ƙirga kowane kaso da aka raba sau ɗaya. Har zuwa ~266M a watan farko tare da credits na rajista na lokaci ɗaya. Rukunai 34 masu keɓaɓɓen adadi da aka wallafa da layukan kundin 370 masu damar amfani kyauta a bayan endpoint guda, an duba kundin a 2026-12-16. Bar ɗin yana nuna inda ainihin adadin ya fito, kashi ɗaya ga kowane rukunin. An jera credits na rajista da masu samar da kyauta marasa iyakar token dabam, kuma ba a taɓa haɗa su cikin adadin ba. Ana nuna tokens da aka yi amfani da su kai tsaye da waɗanda suka rage a /dashboard/free-tiers."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Alkawarin
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Alkawarin — Hanya guda ta ƙarshe da masu samarwa 541. Komawa ta atomatik yana ci gaba da turawa muddin akwai wani wurin manufa mai lafiya. Ginshiƙai shida: komawa mai juriya a kan masu samarwa 541 · har zuwa 95% tanadin alamomi a ayyukan da suka cancanta · $0 don farawa tare da masu samarwa 140+ masu tayin kyauta da masu samarwa 59 masu kyauta har abada akai-akai/marasa maɓalli · haɗin CLI/agent 39 ta hanyar saitin guda · dacewa da OpenAI, Claude, Gemini da Responses API a /v1 · sarrafawar samarwa da ta haɗa da masu katse da'ira, ɓoye TLS, kayan aikin MCP 129, A2A, ƙwaƙwalwa, masu tsare iyaka, gwaje-gwaje da bayanan ayyana gwaji na tsaye sama da 65,000 a cikin fayilolin gwaji sama da 9,500 da ake bibiyarsu."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Alkawarin — Hanya guda ta ƙarshe da masu samarwa 590. Komawa ta atomatik yana ci gaba da turawa muddin akwai wani wurin manufa mai lafiya. Ginshiƙai shida: komawa mai juriya a kan masu samarwa 590 · har zuwa 95% tanadin alamomi a ayyukan da suka cancanta · $0 don farawa tare da masu samarwa 140+ masu tayin kyauta da masu samarwa 60 masu kyauta har abada akai-akai/marasa maɓalli · haɗin CLI/agent 39 ta hanyar saitin guda · dacewa da OpenAI, Claude, Gemini da Responses API a /v1 · sarrafawar samarwa da ta haɗa da masu katse da'ira, ɓoye TLS, kayan aikin MCP 133, A2A, ƙwaƙwalwa, masu tsare iyaka, gwaje-gwaje da bayanan ayyana gwaji na tsaye sama da 65,000 a cikin fayilolin gwaji sama da 9,500 da ake bibiyarsu."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Haɗin da aka hana, wanda wa’adinsa ya ƙare ko wanda ƙiredit ɗinsa ya ƙare
 
 ## Abin da Ya Bambanta OmniRoute
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Abin da ya bambanta OmniRoute — hoton fasaloli mai kwanan wata idan aka kwatanta da 9router, OpenRouter, CLIProxyAPI da LiteLLM a kan iyawa 13. OmniRoute: masu samar da sabis 541, masu samar da sabis sama da 140 masu tayin kyauta, dabarun kewayawa 22, matse alamomin token ta injuna 13, ginannen sabar MCP mai kayan aiki 129, ƙa'idar wakilin A2A, ƙwaƙwalwar da ke dawwama, guardrails, wakilan girgije, ɓoye sawun TLS, Desktop/Termux/PWA da wurare 67 na UI na i18n. OmniRoute yana da lasisin MIT kuma ana iya karɓar bakuncinsa da kanka. Ƙwarewa da ƙididdigar masu fafatawa na iya canzawa; duba hanyoyin da aka haɗa."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Abin da ya bambanta OmniRoute — hoton fasaloli mai kwanan wata idan aka kwatanta da 9router, OpenRouter, CLIProxyAPI da LiteLLM a kan iyawa 13. OmniRoute: masu samar da sabis 590, masu samar da sabis sama da 140 masu tayin kyauta, dabarun kewayawa 22, matse alamomin token ta injuna 13, ginannen sabar MCP mai kayan aiki 133, ƙa'idar wakilin A2A, ƙwaƙwalwar da ke dawwama, guardrails, wakilan girgije, ɓoye sawun TLS, Desktop/Termux/PWA da wurare 67 na UI na i18n. OmniRoute yana da lasisin MIT kuma ana iya karɓar bakuncinsa da kanka. Ƙwarewa da ƙididdigar masu fafatawa na iya canzawa; duba hanyoyin da aka haɗa."/>
 
 <sub>📊 Cikakkiyar hanya da cikakken bayani kan kowane fasali idan aka kwatanta da 9router, OpenRouter, CLIProxyAPI da LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai da Zoo Code ba sa cikin kundin bayanai ko bayyanannen CLI. Sanya su a m
 
 <a id="ai-providers"></a>
 
-## Masu samar da AI 541, 78 masu samun dama kyauta
+## Masu samar da AI 590, 78 masu samun dama kyauta
 
 Kowane lamba tana ƙirga wani abu daban. Babu ɗaya daga cikinsu da aka ƙara wa wata.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Abin da kowace lamba take ƙirgawa. Masu samarwa 541 da aka yi wa rajista. Fiye da 140 da aka yi wa alama da tayin kyauta. 78 masu samun dama kyauta: 75 masu da maɓallin API, 1 ba tare da maɓalli ba, 2 ta hanyar asusun kayan aiki, kuma 0 ta hanyar tattaunawar yanar gizo. Layukan kundin bayanai 369 masu samun dama kyauta, samfura kyauta daban-daban 311, masu samarwa 40 masu maimaituwa ko marasa maɓalli, da rukunai 34 masu adadin amfani da aka wallafa. Kimanin ~11.8B tokens kyauta a wata idan aka haɗa kowane layin kundin bayanai, har da tayin da aka ƙare; kimanin ~135M a wata idan aka ƙirga kowane adadin amfani da aka raba sau ɗaya."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Abin da kowace lamba take ƙirgawa. Masu samarwa 590 da aka yi wa rajista. Fiye da 140 da aka yi wa alama da tayin kyauta. 78 masu samun dama kyauta: 75 masu da maɓallin API, 1 ba tare da maɓalli ba, 2 ta hanyar asusun kayan aiki, kuma 0 ta hanyar tattaunawar yanar gizo. Layukan kundin bayanai 370 masu samun dama kyauta, samfura kyauta daban-daban 312, masu samarwa 40 masu maimaituwa ko marasa maɓalli, da rukunai 34 masu adadin amfani da aka wallafa. Kimanin ~11.8B tokens kyauta a wata idan aka haɗa kowane layin kundin bayanai, har da tayin da aka ƙare; kimanin ~135M a wata idan aka ƙirga kowane adadin amfani da aka raba sau ɗaya."/>
 
 <sub>Kundin Chat: jerin samfura tsayayyu daga masu samarwa 255, haɗin samarwa/samfuri 3,335, da ID na samfuran asali daban-daban 1,614.</sub>
 
@@ -769,7 +769,7 @@ Kowane lamba tana ƙirga wani abu daban. Babu ɗaya daga cikinsu da aka ƙara wa
   </tr>
 </table>
 
-<sub>18 daga cikin masu samarwa 541 da aka yi wa rajista aka nuna. Duba dukkaninsu a cikin [Manazartar Masu Samarwa](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 daga cikin masu samarwa 590 da aka yi wa rajista aka nuna. Duba dukkaninsu a cikin [Manazartar Masu Samarwa](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## Cikakken CLI, MCP da A2A
 
-> OmniRoute yana zuwa da abokin ciniki na layin umarni mai **umarni da manyan matakai 91 da rukunin umarni** (umarni 754 idan an ƙirga ƙananan umarni), **uwar garken MCP mai kayan aiki 129 da scopes 34**, da kuma **wakilin A2A mai ƙwarewa 6**. Rubuce-rubuce, tashoshi da wakilan AI duk za su iya sarrafa ƙofa iri ɗaya.
+> OmniRoute yana zuwa da abokin ciniki na layin umarni mai **umarni da manyan matakai 91 da rukunin umarni** (umarni 754 idan an ƙirga ƙananan umarni), **uwar garken MCP mai kayan aiki 133 da scopes 34**, da kuma **wakilin A2A mai ƙwarewa 6**. Rubuce-rubuce, tashoshi da wakilan AI duk za su iya sarrafa ƙofa iri ɗaya.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Wakili, ko lambar da ka rubuta da kanka, na iya sarrafa routing, masu samarwa, c
 | Interface              | Endpoint ko umarni         | Amfani da shi                                                                                  |
 | ---------------------- | -------------------------- | ---------------------------------------------------------------------------------------------- |
 | MCP ta stdio           | `omniroute --mcp`          | Claude Desktop, Cursor da sauran abokan cinikin MCP na gida                                    |
-| MCP ta Streamable HTTP | `/api/mcp/stream`          | Abokan cinikin MCP na nesa: kayan aiki 129, scopes 34, ana rubuta kowace kira a tarihin dubawa |
+| MCP ta Streamable HTTP | `/api/mcp/stream`          | Abokan cinikin MCP na nesa: kayan aiki 133, scopes 34, ana rubuta kowace kira a tarihin dubawa |
 | MCP ta SSE             | `/api/mcp/sse`             | Abokan ciniki da har yanzu suke amfani da jigilar SSE                                          |
 | Gano A2A               | `/.well-known/agent.json`  | Katin Wakili: yana gaya wa sauran wakilai abin da OmniRoute zai iya yi                         |
 | Aiwatar da A2A         | `POST /a2a`                | Ayyukan JSON-RPC 2.0, na aiki nan take ko ana watsa su ta SSE, a kan ƙwarewa 6                 |
@@ -1484,10 +1484,10 @@ Abubuwan da aka gina OmniRoute da su, kamar yadda aka bayyana a cikin [`package.
   <tr><td nowrap><b>Mahallin gudu</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x daga 22.22.2, da 24.x zuwa 26.x). An kulle Bun 1.4.5 ne kawai don gudanar da wasu rubutun gini da kuma hanyar dacewa ta ƙoƙarin iya aiki; ba mahallin gudu ne da ake tallafawa ba</td></tr>
   <tr><td nowrap><b>Harshen shirye-shirye</b></td><td>TypeScript 6 don manhajar da injin yawo (<code>src/</code> da <code>open-sse/</code>); CLI na <code>omniroute</code> da ke cikin <code>bin/</code> JavaScript ne na ES-module</td></tr>
   <tr><td nowrap><b>Tsarin aiki</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, tare da Keak CI UI Kit da aka shigar a cikin ma'ajiyar lambar (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Ma'ajiyar bayanai</b></td><td>SQLite tare da journaling na WAL ta hanyar better-sqlite3, tare da jerin madadin drivers — modules 213 a cikin <code>src/lib/db/</code>, migrations 281</td></tr>
+  <tr><td nowrap><b>Ma'ajiyar bayanai</b></td><td>SQLite tare da journaling na WAL ta hanyar better-sqlite3, tare da jerin madadin drivers — modules 231 a cikin <code>src/lib/db/</code>, migrations 291</td></tr>
   <tr><td nowrap><b>Ƙwaƙwalwa</b></td><td>Binciken cikakken rubutu na SQLite FTS5 + vector embeddings da aka ƙididdige su zuwa int8 tare da ruɓewa mai nau'in bayanai; Qdrant na zaɓi</td></tr>
   <tr><td nowrap><b>Tsare-tsaren bayanai</b></td><td>Zod 4 — kwangilolin API da ingancin shigarwa/fitarwa na kayan aikin MCP</td></tr>
-  <tr><td nowrap><b>Ka'idoji</b></td><td>MCP (stdio / SSE / Streamable HTTP, kayan aiki 129) + A2A v0.3 (JSON-RPC 2.0 + SSE) tare da dacewar abokin ciniki na A2A v1.0</td></tr>
+  <tr><td nowrap><b>Ka'idoji</b></td><td>MCP (stdio / SSE / Streamable HTTP, kayan aiki 133) + A2A v0.3 (JSON-RPC 2.0 + SSE) tare da dacewar abokin ciniki na A2A v1.0</td></tr>
   <tr><td nowrap><b>Yawo</b></td><td>Abubuwan da uwar garke ke aikawa (SSE) + gadar WebSocket (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Matsa bayanai</b></td><td>Injunan gini 15, ciki har da RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT ta tsohuwa), headroom da OmniGlyph</td></tr>
   <tr><td nowrap><b>Tabbatarwa &amp; tsaro</b></td><td>OAuth 2.0 (PKCE) + JWT + maɓallan API + ingantaccen MCP mai iyakantaccen yanki · Entra ID, OIDC da shiga ta TOTP na zaɓi · AES-256-GCM yayin ajiya · DOMPurify</td></tr>
@@ -1631,7 +1631,7 @@ Haɗe-haɗe, dabaru, madadansu da hanyoyin juriya guda uku. Maudu'i: **Karkatarw
 | [Samfuran Maɓalli](../../guides/KEY-TEMPLATES.md)                               | Hotunan saitunan maɓallin API da za a sake amfani da su, marasa sirri                       | `docs/guides/KEY-TEMPLATES.md`             |
 | [Rahoton shigarwar da aka adana](../../ops/CACHED_INPUT_REPORTING.md)           | Yadda ake nuna alamun token na karatun ma’ajiya a nazari                                    | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetry na Ƙayyadadden Ƙimar Mai Samarwa](docs/OMNIROUTE_QUOTA_TELEMETRY.md) | Telemetry na ƙayyadadden ƙimar mai samarwa idan aka kwatanta da lissafin kuɗi               | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Matakan Kyauta da Kasafin Token Kyauta](docs/reference/FREE_TIERS.md)          | Rukuni 34 masu ƙayyadadden ƙima da aka wallafa da layukan kundin 369 masu samun dama kyauta | `docs/reference/FREE_TIERS.md`             |
+| [Matakan Kyauta da Kasafin Token Kyauta](docs/reference/FREE_TIERS.md)          | Rukuni 34 masu ƙayyadadden ƙima da aka wallafa da layukan kundin 370 masu samun dama kyauta | `docs/reference/FREE_TIERS.md`             |
 | [Matsayi na Masu Samarwa Kyauta](docs/guides/FREE_PROVIDER_RANKINGS.md)         | Matsayin Arena ELO da amincin zirga-zirgar gaske ga masu samarwa kyauta                     | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Sa Ido da Ganewa](docs/ops/MONITORING_GUIDE.md)                                | Ƙarshen wuraren lafiya, ma’aunai da rajistan ayyuka                                         | `docs/ops/MONITORING_GUIDE.md`             |
 | [Kewayawa na Sa Ido da Kuɗi](docs/architecture/MONITORING_SECTIONS.md)          | Tsarin shafukan sa ido da kuɗi                                                              | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1747,7 +1747,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP da wakilan girgije. Maudu'i: **APIs da ƙa'idoj
 | [Misalan lambar farawa cikin sauri](../../../examples/quickstart/README.md) | Rubutun Python, Node.js, PHP da cURL da za a kwafa a manna      | `examples/quickstart/README.md`            |
 | [Dabarar bangaren relay](docs/reference/RELAY_BACKEND_STRATEGY.md)          | Hanyoyin relay guda uku na `/api/v1/relay/chat/completions`     | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Magance matsalolin relay](docs/reference/RELAY_TROUBLESHOOTING.md)         | Matsalolin relay na Vercel, Deno da Cloudflare                  | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Jagorar Sabar MCP](docs/frameworks/MCP-SERVER.md)                          | Shigarwa, hanyoyin sadarwa da bayanin kayan aiki 129            | `docs/frameworks/MCP-SERVER.md`            |
+| [Jagorar Sabar MCP](docs/frameworks/MCP-SERVER.md)                          | Shigarwa, hanyoyin sadarwa da bayanin kayan aiki 133            | `docs/frameworks/MCP-SERVER.md`            |
 | [README na MCP Server](../../../open-sse/mcp-server/README.md)              | Kayan aikin MCP, saitunan IDE, abokan cinikin Python/TS/Go      | `open-sse/mcp-server/README.md`            |
 | [MCP na MarkItDown](../../integrations/MARKITDOWN_MCP.md)                   | Haɗa sabar MCP don mayar da takardu zuwa Markdown               | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Fihirisar haɗe-haɗe](../../integrations/README.md)                         | Sabis na waje da kayan aikin da ke haɗuwa da OmniRoute          | `docs/integrations/README.md`              |

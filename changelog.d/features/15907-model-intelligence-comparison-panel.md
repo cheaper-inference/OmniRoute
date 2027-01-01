@@ -1,1 +1,0 @@
-- **feat(dashboard):** compare the intelligence scores of a provider's models side by side — the Compare button on the provider page opens a panel in place of the model list, with search, a Free-only filter and a checkbox per model ([#15907](https://github.com/cheaper-inference/OmniRoute/pull/15907) — thanks @pizzav-xyz)

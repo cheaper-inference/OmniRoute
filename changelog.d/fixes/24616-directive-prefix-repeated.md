@@ -1,1 +1,0 @@
-- **fix(sse):** with `OMNIROUTE_SYSTEM_INSTRUCTION_APPEND` set, a streamed Claude-format answer that starts with the same characters as that text and then differs no longer repeats those first characters (#24616 — thanks @xqnode)

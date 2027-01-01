@@ -5,6 +5,8 @@
     "authRequired": "Autentimine on nõutav. Määra OMNIROUTE_API_KEY või käivita: omniroute setup",
     "rateLimited": "Kiiruspiirang on ületatud. Proovi uuesti {seconds}s pärast.",
     "timeout": "Päring aegus {ms}ms pärast.",
+    "timeoutWrite": "Taotlus aegus pärast {ms} ms. Toiming võib olla juba tehtud. Kontrollige enne käsu uuesti käivitamist.",
+    "timeoutInvalid": "{name} {value} ignoreerimine: see peab olema millisekundite täisarv.",
     "success": "Valmis.",
     "yes": "jah",
     "no": "ei",
@@ -13,12 +15,31 @@
     "cancelled": "Tühistatud.",
     "jsonOpt": "Väljund JSON-formaadis",
     "yesOpt": "Jäta kinnitusküsimus vahele",
-    "positiveIntegerRequired": "Limiit peab olema positiivne täisarv.",
+    "positiveIntegerRequired": "See peab olema positiivne täisarv.",
     "starHint": "★ OmniRoute on tasuta. Kui see aitas, aitab täht teistel seda leida: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` töötab ainult sellel masinal, kuid sihtmärk on {server}. Midagi ei muudetud.",
+    "useThere": "  Selle serveri jaoks käivitage: `omniroute {alternative}`",
+    "runOnThatMachine": "  Selle serveri jaoks käivitage see selles masinas.",
+    "runHere": "  Selle masina jaoks kasutage: --base-url {url}",
+    "actsHere": "`omniroute {command}` toimib sellel masinal, mitte {server}.",
+    "needsValue": "--base-url ja --context vajavad väärtust. Midagi ei muudetud."
   },
   "setup": {
     "title": "OmniRoute seadistus",
+    "database": "Andmebaas: {path}",
+    "askPassword": "Kas määrata kohe administraatori parool?",
     "passwordPrompt": "Administraatori parool",
+    "confirmPassword": "Kinnitage parool",
+    "passwordMismatch": "Paroolid ei ühti.",
+    "passwordTooShort": "Parool peab koosnema vähemalt 8 tähemärgist.",
+    "passwordSkipped": "Parooli seadistamine jäeti vahele. Armatuurlauale sisselogimine jääb keelatuks.",
+    "askProvider": "Kas lisada oma esimene teenusepakkuja kohe?",
+    "chooseProvider": "Valige teenusepakkuja:",
+    "provider": "Pakkuja",
+    "providerApiKey": "API juurdepääsuvõti {name} jaoks",
+    "providerApiKeyRequired": "Nõutav on teenusepakkuja API võti. Kasutage --api-key või määrake OMNIROUTE_API_KEY.",
     "providerPrompt": "Vaikepakkuja (jäta tühjaks, et vahele jätta)",
     "done": "Seadistamine on lõpetatud",
     "passwordSet": "Administraatori parool on seadistatud",
@@ -27,8 +48,10 @@
     "testPassed": "Pakkuja test läbis edukalt",
     "testFailed": "Pakkuja test ebaõnnestus: {error}",
     "loginEnabled": "Sisselogimine: lubatud (parool on uuendatud)",
+    "loginUnchanged": "Sisselogimine: lubatud",
     "loginDisabled": "Sisselogimine: keelatud",
     "providerInfo": "Pakkuja: {info}",
+    "providerSkipped": "Pakkuja: vahele jäetud",
     "opencode": "Installi ja seadista OpenCode'i jaoks kaasas olev @omniroute/opencode-plugin"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Halda kuluüelarveid",
+      "unknownKey": "Ühelgi API klahvil pole nime ega ID \"{scope}\". Iga eelarve kuulub ühele API klahvile.",
+      "ambiguousKey": "Mitmed API klahvid kannavad nime \"{scope}\". Kasutage ühte neist IDs: {ids}",
       "set": {
-        "scope": "Eelarve ulatus (vaikimisi: global)",
-        "period": "Eelarve periood: daily|weekly|monthly (vaikimisi: monthly)"
+        "key": "Piiratava API võtme nimi või ID",
+        "period": "Eelarve periood: daily|weekly|monthly (vaikimisi: monthly)",
+        "invalidAmount": "Kehtetu summa: {amount}. Kasutage piirangute eemaldamiseks numbrit, mis on suurem kui 0, või käivitage `omniroute usage budget reset <key>`.",
+        "limitEnded": "Hoiatus: {period} limiit ${limit} \"{name}\" ei kehti enam. See tuli päevasest limiidist. Uuesti seadistamiseks käivitage: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Kas eemaldada kõik \"{name}\" eelarvelimiidid? Kaotsi lähevad ka selle hoiatuslävi ja lähtestamisaeg."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Filtreeri logisid API võtme järgi"
     },
     "utilization": {
-      "description": "Kuva API võtme kasutusmõõdikud",
-      "api_key": "Filtreeri API võtme järgi"
+      "description": "Kuva API võtme kasutusmõõdikud"
     },
     "history": {
       "description": "Kuva päringute ajalugu",
@@ -225,7 +254,7 @@
     "description": "Kuva kuluaruanne jaotusega teenusepakkuja, mudeli, kombo või API võtme kaupa",
     "period": "Ajavahemik: 1d|7d|30d|90d|ytd|all (vaikimisi: 30d)",
     "since": "Alguskuupäev (ISO formaadis, nt 2026-01-01) — tühistab --period",
-    "until": "Lõppkuupäev (ISO formaadis)",
+    "until": "lõppkuupäev (ISO vorming); ainuüksi kuupäev, nt 2026-01-31, sisaldab kogu päeva UTC",
     "group_by": "Grupeeri tulemused: provider|model|api-key|combo|day (vaikimisi: provider)",
     "api_key_filter": "Filtreeri konkreetse API-võtme järgi",
     "limit": "Kuvatavate ridade maksimaalne arv (vaikimisi: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Kirjutada praegused andmed üle varukoopiaga ajast {ts}?",
     "createDescription": "Loo OmniRoute andmete varukoopia",
     "nameOpt": "Kohandatud varukoopia nimi",
-    "cloudOpt": "Laadi varukoopia pilvesalvestusse",
     "encryptOpt": "Krüpteeri varukoopia AES-256-GCM-iga",
     "keyFileOpt": "Krüpteerimise salafraasi sisaldava faili tee",
     "excludeOpt": "Jäta välja mustrile vastavad failid (korratav)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Krüpteerimise salafraas:",
     "noPassphrase": "Krüpteeritud varukoopia jaoks on vajalik salafraas.",
     "restoreDecryptFailed": "Varukoopiat {name} ei saanud dekrüpteerida (vale parool või kahjustatud fail); midagi ei muudetud.",
-    "cloudFailed": "Hoiatus: pilvesalvestusse üleslaadimine ebaõnnestus. Kohalik varukoopia salvestati.",
-    "cloudUploaded": "Pilve varukoopia üles laaditud: {url}",
+    "cloudRefused": "--cloud ei tööta ja nüüd keeldutakse. Midagi ei tehtud. Ilma selleta hoitakse varukoopiat selles masinas.",
     "auto": {
       "title": "Varundamise ajakava",
       "enableDescription": "Luba ajastatud automaatsed varukoopiad",
@@ -354,9 +381,18 @@
     "saved": "Tulemused salvestatud: {path}",
     "compareTitle": "Mudelite võrdlus",
     "compareMinTwo": "Vajalik on vähemalt kaks mudelit --compare jaoks (komadega eraldatud)",
-    "noProviders": "Teenusepakkujaid ei ole seadistatud. Lisa üks käsuga: omniroute keys add"
+    "noProviders": "Ühtegi pakkujat pole konfigureeritud. Lisage üks käsuga: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Kontrollige OmniRoute värskendusi või rakendage neid",
+    "title": "OmniRoute värskendus",
+    "current": "Praegune versioon: {version}",
+    "latest": "Viimane versioon: {version}",
+    "currentUnknown": "Praegust versiooni ei õnnestunud määrata",
+    "latestUnknown": "Uusimat versiooni ei saanud kontrollida. Kas npm on saadaval?",
+    "applyHint": "Automaatseks installimiseks käivitage `omniroute update --apply`.",
+    "confirm": "Kas jätkata {latest} värskendamisega?",
+    "backupFailed": "Varukoopiat ei saanud luua. Värskendus tühistati.",
     "checking": "Uuenduste kontrollimine...",
     "upToDate": "Juba ajakohane ({version}).",
     "available": "Uuendus saadaval: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Halda OmniRoute'i autoriseerimispoliitikaid",
+    "description": "Vaadake pärast ebaõnnestunud katseid lukustatud identifikaatoreid",
     "list": {
-      "description": "Kuva poliitikad",
-      "kind": "Filtreeri liigi järgi (allow|deny|rate-limit|cost-cap)",
-      "scope": "Filtreeri ulatuse järgi (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Hangi poliitika andmed ID järgi"
-    },
-    "create": {
-      "description": "Loo poliitika JSON-failist",
-      "file": "Poliitika JSON-faili tee"
-    },
-    "update": {
-      "description": "Uuenda poliitikat JSON-failist",
-      "file": "Poliitika JSON-faili tee"
-    },
-    "delete": {
-      "description": "Kustuta poliitika ID järgi",
-      "yes": "Jäta kinnitusküsimus vahele"
-    },
-    "evaluate": {
-      "description": "Poliitika hindamise testkäivitus (väljumiskood 0=lubatud, 4=keelatud)",
-      "api_key": "Hindamiseks kasutatav API-võti",
-      "action": "Kontrollitav toiming (nt chat, embed, admin)",
-      "resource": "Ressursi tee või identifikaator",
-      "context": "Täiendav kontekst JSON-objektina"
+      "description": "Loetlege lukustatud identifikaatorid"
     },
     "export": {
-      "description": "Ekspordi kõik poliitikad JSON-faili"
-    },
-    "import": {
-      "description": "Impordi poliitikad JSON-failist",
-      "overwrite": "Kirjuta üle samas ID-ga olemasolevad poliitikad"
+      "description": "Eksportige lukustatud identifikaatorid JSON faili"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Kuvatavate logiridade arv",
     "typeRequired": "Tunneli tüüp on kohustuslik.",
     "noLogs": "Logid puuduvad.",
-    "notAvailable": "Tunneli teave pole saadaval.",
-    "noTunnels": "Aktiivseid tunneleid ei ole.",
+    "approveFirst": "Tailscale vajab esmalt teie kinnitust. Avage {url} ja proovige uuesti.",
+    "notOpened": "Tunnel ei avanenud.",
+    "stillOpen": "Tunnel on endiselt avatud.",
+    "tailscaleStopWarning": "See sulgeb OmniRoute Funnel. Kui OmniRoute käivitas sellel masinal Tailscale, peatub ka Tailscale ja võite selle kaudu kaugjuurdepääsu kaotada. Juba töötav Tailscale jookseb edasi.",
+    "openElsewhere": "Teine programm hoiab selle masina pordi 443 Internetile avatuna.",
+    "closedPort": "Funnel on nüüd kogu pordi 443 jaoks välja lülitatud, sealhulgas teiste programmide kirjete jaoks.",
+    "daemonNeedsPassword": "Tailscale, mille OmniRoute käivitas, töötab endiselt. Selle peatamiseks käivitage ja peatage Funnel armatuurlaual, sisestades sudo parooli.",
+    "daemonUnverified": "Tailscale võib ikka veel töötada. OmniRoute peatab selle alles siis, kui saab kinnitada, et see käivitas.",
+    "daemonKeptInUse": "Tailscale töötab endiselt, sest selle kaudu serveeritakse midagi muud.",
     "infoTitle": "Tunneli teave: {type}",
     "rotated": "Tunneli URL vahetatud: {url}",
     "confirmRotate": "Vaheta tunneli {type} URL? (genereeritakse uus URL)"
@@ -553,7 +568,7 @@
     "description": "Juurdepääs vastavus- ja MCP auditilogidele",
     "source": "Logi allikas: all|compliance|mcp (vaikimisi: all)",
     "since": "Tagasta kirjed alates sellest ajahetkest (ISO 8601)",
-    "until": "Tagasta kirjed kuni selle ajahetkeni (ISO 8601)",
+    "until": "Ainult vastavuslogi: tagasta kirjed kuni selle ajatemplini (ISO 8601); ainuüksi kuupäev sisaldab kogu seda päeva UTC",
     "tail": {
       "description": "Näita hiljutisi auditilogi kirjeid",
       "follow": "Jälgi pidevalt uusi kirjeid (2s intervall)",
@@ -583,8 +598,7 @@
       "description": "Loetle installitud oskused",
       "type": "Filtreeri tüübi alusel (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Näita ainult lubatud oskusi",
-      "disabled": "Näita ainult keelatud oskusi",
-      "api_key": "Filtreeri API võtme alusel"
+      "disabled": "Näita ainult keelatud oskusi"
     },
     "get": {
       "description": "Hangi oskuse üksikasjad ID alusel"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Käivita hindamiskomplekti käitus",
-      "model": "Hinnatava mudeli ID (vaikimisi: automaatne)",
+      "model": "Hinnatav mudel ID (vaikimisi: komplekti mudelid)",
       "combo": "Sunni konkreetne kombinatsioon nime järgi",
-      "concurrency": "Samaaegsete näidiste arv (vaikimisi: 4)",
-      "tag": "Märgista see käitus hilisema filtreerimise jaoks",
-      "watch": "Jälgi käituse edenemist kuni valmimiseni"
+      "concurrency": "Eiratud. Aktsepteeritud, et vanad skriptid töötaksid edasi",
+      "tag": "Eiratud. Aktsepteeritud, et vanad skriptid töötaksid edasi",
+      "watch": "Eiratud. Aktsepteeritud, et vanad skriptid töötaksid edasi",
+      "waiting": "Sviidi juhtimine. Selleks võib kuluda mitu minutit. Ctrl + C peatab ootamise, kuid server lõpetab töötamise."
     },
     "list": {
       "description": "Kuva hindamiskäituste loend",
@@ -846,7 +861,7 @@
     "output": "Väljundvorming (table, json, jsonl, csv)",
     "quiet": "Peida ebaolulised väljundid",
     "no_color": "Keela värviline väljund",
-    "timeout": "HTTP päringu ajalõpp millisekundites",
+    "timeout": "HTTP päringu ajalõpp millisekundites. Kui pole määratud ei seda ega OMNIROUTE_HTTP_TIMEOUT_MS väärtust, ootavad chat ja repl 21 minutit, chat --stream ootab vastuse päiseid 30 sekundit ja eval run on piiranguta",
     "api_key": "OmniRoute serveri API võti",
     "base_url": "OmniRoute serveri baas-URL",
     "context": "Selle käsu jaoks kasutatav serveri kontekst/profiil",
@@ -928,6 +943,75 @@
       "limit": "Maksimaalne tulemuste arv"
     }
   },
+  "review": {
+    "description": "Vaadake valitud plaaster üle kohapeal või avage oma GitHub CLI konto kaudu tõmbamistaotlus",
+    "local": "Avage selles arvutis Giti plaaster ilma GitHub ühendust võtmata",
+    "list": "Kuva hiljutised, kinnitatud, autori või taotletud arvustused",
+    "filter": "Valige `recent`, `pinned`, `authored` või `requested`",
+    "show": "Avage tõmbetaotlus ja salvestage kinnitatud erinevus privaatsesse kohalikku salvestusruumi",
+    "pin": "Kinnitage see tõmbetaotlus aktiivse GitHub kasutaja jaoks",
+    "remove": "Vabastage see tõmbamistaotlus selles arvutis",
+    "expand": "Näidake testfailide ja testandmete plaastreid",
+    "draft": "Salvestage privaatne mustand kuvatava peamise kohustuse vastu",
+    "drafts": "Taastage salvestatud mustandid selles päises või valitud vanemas versioonis",
+    "discard": "Kustutage üks kohalik mustand selle ID järgi",
+    "revision": "Täielik 40-tähemärgiline peapaber `omniroute review show`-lt",
+    "input": "UTF-8-fail, mis sisaldab kommentaari või asendusteksti",
+    "path": "Tõmbepäringu praegune failitee",
+    "line": "Valitud tüki viimane rida",
+    "start": "Esimene rida mitmerealise kommentaari jaoks",
+    "side": "RIGHT praeguse faili jaoks või LEFT eelmise faili jaoks",
+    "asSuggestion": "Käsitle sisendfaili asendusena. Tühi fail soovitab kustutada.",
+    "copy": "Printige `omniroute review show`-st praeguse soovituse ID asendus",
+    "submit": "Vaadake salvestatud mustandi arvustuse eelvaadet ja esitage see alles pärast kinnitamist",
+    "event": "Valige `comment`, `approve` või `request-changes`",
+    "labels": "Otsige olemasolevaid hoidla silte",
+    "search": "Filtreerige siltide nimesid teksti järgi",
+    "label": "Olemasoleva sildi lisamise või eemaldamise eelvaade",
+    "confirm": "Korrake käsku täpse koodiga eelvaatest",
+    "pending": "Enne uuesti proovimist kontrollige pooleliolevat GitHub toimingut",
+    "resolve": "Salvestage kontrollitud tulemus `applied` või `not-applied` kujul. See muudab ainult kohalikku olekut.",
+    "localHeading": "Kohalik plaaster · kaugtoimingud keelatud",
+    "collapsed": "Testplaaster on peidetud. Kasutage selle näitamiseks --expand-tests.",
+    "noPatch": "Binaarfail või kättesaamatu tekstiparandus",
+    "stale": "Stale diff · kaugtoimingud keelatud",
+    "current": "Viimane commit",
+    "base": "Baas-commit",
+    "checks": "Automatiseeritud kontrollid",
+    "activeLabels": "Sildid",
+    "depends": "Sõltub järgmisest",
+    "partial": "Paneel näitab piiratud hulga kontrolle, silte või arutelusid. Täieliku loendi vaatamiseks avage GitHub.",
+    "readOnly": "Ainult lugemiseks",
+    "outstanding": "Lahendamata arutelud",
+    "outdated": "Aegunud või kinnitamata ankur",
+    "suggestion": "Soovitus",
+    "original": "Praegused read",
+    "replacement": "Asendamine",
+    "deleteLines": "Eemaldage need read",
+    "command": "Ülevaatustaotluse kontrollimine.",
+    "loading": "Aktiivse GitHub konto ja hoidla kinnitamine.",
+    "localOnly": "Valitud plaastri lugemine lokaalselt.",
+    "confirmNotice": "Kontrollige kontot, versiooni ja sisu. Selle saatmiseks korrake seda käsku --confirm ja kuvatava koodiga.",
+    "submitted": "GitHub tunnistas muudatust.",
+    "failedRefresh": "Erinevust ei saanud värskendada. Kuvatakse viimane kinnitatud kohustus.",
+    "error": {
+      "file": "Kontrollige valitud UTF-8 plaastrit või mustandfaili ja selle suurust.",
+      "target": "Kasutage owner/repository ja positiivset tõmbepäringu numbrit.",
+      "github": "GitHub ei andnud kasutatavat tulemust. Kontrollige oma olemasolevat gh-kontot ja juurdepääsu hoidlale.",
+      "owner": "Aktiivne GitHub kasutaja või hoidla on muutunud. Avage arvustus uuesti.",
+      "anchor": "Valige ühe osana praegune soovitus ID või külgnevad jooned. Soovitused vajavad paremal olevaid jooksvaid ridu.",
+      "changed": "Kinnitus, soovitus või valitud read on muutunud. Enne jätkamist avage viimane arvustus.",
+      "staleView": "Salvestatud arvustus on aegunud. Enne kirjutamist oodake edukat värskendust.",
+      "limit": "See ülevaade ületab kohalike paneelide piiranguid. Avage see GitHub.",
+      "permission": "See konto ei saa seda toimingut siin teha. Kontrollige konto ja tõmba päringu olekut.",
+      "event": "Valige toetatud toiming. Heakskiitmiseks ja muutmistaotlusteks on vaja üldist mustandit.",
+      "label": "Valige olemasolev silt, mille praegune olek seda muudatust võimaldab.",
+      "confirmation": "Kinnitus ei ühti praeguse arvustusega. Taotlege värsket eelvaadet.",
+      "busy": "Teine ülevaatustoiming hoiab kviitungi lukku. Oodake, kuni see lõpeb. Kui see katkes, järgige CLI ülevaatejuhendis toodud taastamise samme.",
+      "unconfirmed": "Tulemus on ebakindel. Kasutage `omniroute review pending`, kontrollige GitHub ja salvestage tulemus enne uuesti proovimist `omniroute review resolve` abil.",
+      "failed": "Ülevaatustoimingut ei saanud lõpule viia. Kontrollige sisendeid, kohalikke õigusi ja GitHub CLI juurdepääsu."
+    }
+  },
   "pricing": {
     "description": "Halda mudelite hinnaandmeid",
     "sync": {
@@ -974,7 +1058,7 @@
       "expired": "GitHub luba aegus. Käivitage käsk uuesti.",
       "denied": "GitHub volitus lükati tagasi.",
       "tryLater": "Radari tähega kinnitamine pole ajutiselt saadaval. Proovige hiljem uuesti.",
-      "tokenInvalid": "Autoriseerige GitHub uuesti omniroute radari tähega.",
+      "tokenInvalid": "GitHubi uuesti autoriseerimiseks käivitage: omniroute radar star",
       "notConfigured": "GitHub sisselogimine pole kohalikus serveris konfigureeritud.",
       "loginRequired": "GitHub autoriseerimiseks käivitage omniroute radar star.",
       "conflictingOptions": "Valige ainult üks --status, --forget või --recheck hulgast.",
@@ -1024,19 +1108,16 @@
       "enabled": "Näita ainult lubatud sõlmi"
     },
     "add": {
-      "provider": "Pakkuja nimi",
+      "provider": "Sõlme mudelite eesliide, nagu <prefix>/<model>",
       "baseUrl": "Sõlme baas-URL",
-      "name": "Sõlme nimi",
-      "weight": "Koormuse jaotuse kaal",
-      "region": "Piirkonna märgend",
+      "name": "Sõlme nimi (vaikimisi: --provider väärtus)",
+      "type": "Millist API sõlm räägib",
+      "apiType": "OpenAI API, mida sõlm teenindab (chat, responses, embeddings, ...)",
       "authHeader": "Kohandatud autentimispäis (võti=väärtus)"
     },
     "update": {
       "baseUrl": "Uus baas-URL",
-      "name": "Uus nimi",
-      "weight": "Uus kaal",
-      "region": "Uus piirkond",
-      "enabled": "Luba või keela (true|false)"
+      "name": "Uus nimi"
     },
     "remove": {
       "yes": "Jäta kinnitus vahele"
@@ -1156,11 +1237,8 @@
     "noCombos": "Kombosid ei ole seadistatud.",
     "confirmDelete": "Kustutada kombo {name}?",
     "suggest": {
-      "description": "Soovita AI-hindamise põhjal ülesande jaoks parim kombo",
-      "task": "Ülesande kirjeldus",
-      "maxCost": "Maksimaalne kulu päringu kohta USD-s",
-      "maxLatencyMs": "Maksimaalne latentsus millisekundites",
-      "weights": "JSON-vormingus skoorimiskaalud, nt {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Soovitage teatud tüüpi ülesande jaoks parimat kombinatsiooni",
+      "task": "Ülesande tüüp: coding, review, planning, analysis, debugging, documentation",
       "top": "Kuvatavate parimate kandidaatide arv (vaikimisi: 5)",
       "explain": "Kuva põhjendus stderr-is",
       "switch": "Aktiveeri parim komboarvestus"
@@ -1292,9 +1370,7 @@
     "filter": "Filtreeri tasemete järgi (error,warn,info) — komadega eraldatud",
     "lines": "Toodavate ridade arv",
     "timeout": "Ühenduse aegumine millisekundites",
-    "baseUrl": "OmniRoute API baas-URL",
     "requestId": "Filtreeri päringu ID järgi",
-    "apiKey": "Filtreeri API võtme järgi",
     "combo": "Filtreeri combo nime järgi",
     "status": "Filtreeri HTTP olekukoodi järgi",
     "durationMin": "Minimaalne päringu kestus millisekundites",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Alustage vestlust või koostage selles arvutis eraldi Giti tööpuu",
+    "worktree": "Hark uude tööpuusse. Vaikimisi kuvage praeguse HEAD puhta tööpuu eelvaade.",
+    "directory": "Looge tööpuu sellel uuel teel väljaspool mis tahes hoidlat",
+    "compare": "Võrrelge põhikohustust kaughoidla HEAD kohaliku jälgimisviitega",
+    "include": "Kopeerige see muudetud fail hoidla juure suhtes. Korrake rohkemate failide jaoks.",
+    "confirm": "Kinnitage täpne eelvaade, korrates käsku koos selle koodiga",
+    "status": "Kontrollige tööpuud, haru, faile ja viimati salvestatud hetktõmmist",
+    "restore": "Lõpetage eelnevalt kinnitatud tööpuu ilma kohalikke muudatusi asendamata",
+    "chat": "Korraldage kohalik Claude Code'i seanss või alustage uut vestlust kinnitatud väljavõttega.",
+    "resume": "Eraldage see kohalik Claude Code'i seanss valitud profiilist ja tööruumist",
+    "resumeAt": "Läbige see lõpetatud Claude'i assistendi sõnum. Vaikimisi on viimane pööre.",
+    "launch": "Alustage kontrollitud tööpuus uut Claude Code'i seanssi",
+    "profile": "Claude Code'i profiil ~/.claude/profiles all",
+    "model": "OmniRoute mudeli ID",
+    "handoff": "JSON fail, mis sisaldab ainult heakskiidetud nähtavat vestlust, ilmub valitud kirjani",
+    "review": "Vaadake eelvaade üle. Jätkamiseks korrake seda käsku --confirm ja kuvatava koodiga.",
+    "clean": "Uus tööpuu ei sisalda pooleliolevaid muudatusi.",
+    "transferNotice": "Kopeeritakse ainult loetletud muudatused. Kustutused kehtivad ainult uue tööpuu kohta.",
+    "starting": "Eelvaate kontrollimine enne uue Claude Code'i seansi alustamist.",
+    "inspect": "Enne uuesti proovimist kontrollige `omniroute fork status`. Mittetäielik tööpuu võib vajada `omniroute fork restore`.",
+    "progress": {
+      "setup": "Allika kontrollimine ja uue tööpuu broneerimine.",
+      "reserve": "Sihtkataloogi kontrollimine.",
+      "register": "Kinnitatud tööpuu registreerimine Gitiga.",
+      "registered": "Giti tööpuu omandiõiguse kinnitamine.",
+      "publish": "Valitud faili salvestamine pärast selle sisu kontrollimist.",
+      "checkout": "Puuduvate jälgitavate failide taastamine.",
+      "transfer": "Valitud muudatuste kontrollimine ja kopeerimine.",
+      "verify": "Haru, HEAD, indeksi ja failide kontrollimine.",
+      "restore": "Salvestatud tööpuu ja selle omaniku kontrollimine."
+    },
+    "error": {
+      "name": "Kasutage lihtsat tähtede, numbrite, punktide, alakriipsude või sidekriipsudega nime.",
+      "path": "Kasutage praeguses operatsioonisüsteemis kohalikku teed.",
+      "git": "Git ei saanud seda hoidlat ega tööpuud kinnitada. Kontrollige Giti, juurdepääsu hoidlale ja kõiki aktiivseid toiminguid.",
+      "repository": "Installige Git ja käivitage see käsk töötavas hoidlas.",
+      "base": "Hoidla vajab kehtivat HEAD sidumist.",
+      "submodules": "Valitud kohustus sisaldab alammooduleid. Valige sissekandmine ilma alammooduliteta või hallake seda tööpuud Gitis.",
+      "restoreSource": "Käivitage `omniroute fork status`, et näha salvestatud sissekandmise ja lähtekoodi haru. Enne `omniroute fork restore` uuesti proovimist taastage see haru ja versioon.",
+      "remote": "Valitud kaughoidlal puudub kasutatav kohalik vaikejälgimise viide. Kontrollige selle HEAD.",
+      "destination": "Valige uus haru nimi ja uus tee väljaspool kõiki hoidlaid.",
+      "storage": "Määrake DATA_DIR privaatkataloogiks väljaspool allikat ja sihtkohta.",
+      "receipt": "Sellele tööpuule ja allikale ei vasta ükski jätkatav kirje. Kontrollige `omniroute fork status` ja `git worktree list`.",
+      "exists": "Selle nime jaoks on kirje juba olemas. Märkige `omniroute fork status` või valige mõni muu nimi.",
+      "stale": "Eelvaade muutus. Käivitage käsk uuesti ilma --confirm ja vaadake uus tulemus üle.",
+      "file": "Valige muudetud tavalised failid. Privaatsed, loodud, ignoreeritud, lingitud või liiga suured teed on välistatud.",
+      "changed": "Tööpuu erineb salvestatud hetktõmmisest. Enne jätkamist kontrollige seda Gitis.",
+      "incomplete": "Tööpuu on puudulik. Kontrollige `omniroute fork status`. Kui selle loomine katkes, kasutage `omniroute fork restore`.",
+      "locked": "Git on hõivatud. Oodake, kuni registrilukku hoidev toiming lõpeb.",
+      "busy": "Käimas on veel üks kahvlioperatsioon. Oodake, kuni see lõpeb, ja seejärel kontrollige `omniroute fork status`.",
+      "restart": "Töölaua taaskäivitamine on pooleli. Proovige pärast OmniRoute uuesti avamist uuesti.",
+      "review": "Kontrollige kahvli omanikku, failiõigusi ja `git worktree list`. Jätke kõik muudatused alles. Proovige uuesti alles pärast eelmise toimingu peatamise kinnitamist.",
+      "handoff": "Kontrollige nähtavat väljavõtet, selle lõppsõnumit ID ja selle suurust.",
+      "offerHandoff": "Claude'i seanssi, valitud järjekorda või kliendituge ei õnnestunud kinnitada. Uue seansi jaoks jätke --resume ja --resume-session-at välja ning kasutage --handoff koos kinnitatud väljavõttega.",
+      "model": "Valige kehtiv OmniRoute mudel ID.",
+      "gateway": "Kontrollige valitud konteksti. Kasutage HTTPS lüüsi või kohaliku loopback serverit.",
+      "native": "Installige Windows Claude Code käivitatav fail.",
+      "child": "Claude Code väljus veaga. Kontrollige algset installi ja valitud profiili.",
+      "failed": "Toimingut ei saanud lõpetada. Kontrollige failiõigusi, sisendvormingut ja aktiivseid lukke."
+    },
+    "debug": "Kohaliku kahvli taotluse kontrollimine.",
+    "debugHook": "Käivitussündmuse ja väljavõtte identiteedi kontrollimine.",
+    "hookLoaded": "OmniRoute laadis selle uue seansi heakskiidetud väljavõtte.",
+    "hookRejected": "OmniRoute ei saanud seda üleandmist kontrollida. Vaadake seda uuesti."
+  },
   "repl": {
     "description": "Interaktiivne mitmekäiguline REPL koos LLM-iga",
     "model": "Kasutatav mudel (vaikimisi: automaatne)",
@@ -1355,8 +1497,8 @@
     "token": "Token, mille Claude klient peaks saatma (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute ei ole aadressil {port} kättesaadav. Käivita see käsuga 'omniroute serve'.",
     "notFound": "'claude' CLI-d ei leitud PATH-ist.",
-    "toolsHelp": "Käivitage kodeerimistööriist (käivitab automaatselt lüüsi, mudeliloendi teie ühendatud pakkujatelt): omniroute'i käivitamine <tool> [suvandid] [-- toolArgs...] omniroute'i käivitamine --list loend käivitatavad tööriistad omniroute'i käivitamine <tool> --help suvandid tööriista käivitamiseks (--model, --all-models valikud ülaltoodud tööriistaga, käivitamine ülaltoodud tööriistaga, ...) (aegunud).",
-    "gatewayDescription": "Kontrollige või kontrollige lüüsi, mille omniroute'i käivitamine algas"
+    "toolsHelp": "Käivitage kodeerimistööriist (käivitab automaatselt lüüsi, mudeliloend teie ühendatud pakkujatelt):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Loetlege tööriistad, mida saab käivitada\n  omniroute launch <tool> --help    Tööriista käivitamise valikud (--model, --all-models, ...)\n\nIlma tööriista nimeta alustab `launch` Claude Code ülaltoodud valikutega (aegunud).",
+    "gatewayDescription": "Uurige või juhtige lüüsi, mille omniroute launch käivitas"
   },
   "run": {
     "description": "Käivita toetatud CLI sihtmärk OmniRoute'i kaudu"
@@ -1388,7 +1530,7 @@
     "sourceOpt": "Kataloog, mis sisaldab pakkide sisu ja pakkide indeksit",
     "warnNoIndex": "optional-packs.index.json ei leitud — installimine/kontrollimine ei ole selles väljavõttes saadaval (töölauapaketid sisaldavad seda)",
     "errUnknown": "tundmatu pakk: {name}",
-    "errNoIndex": "pakkide indeksit ei leitud; edasta --source <kataloog>, mis sisaldab paki sisu (töölauapaketid sisaldavad seda rakenduse kõrval)",
+    "errNoIndex": "pakiindeksit ei leitud; andke --source <dir>, mis sisaldab paki faile (töölauakomplektid tarnivad selle rakenduse kõrval)",
     "installed": "pakk \"{name}\" on installitud ja kontrollitud asukohas {dir}",
     "restartHint": "taaskäivita OmniRoute server (või töölauarakendus), et käitusaeg paki üles korjaks",
     "removed": "pakk \"{name}\" on eemaldatud",

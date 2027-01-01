@@ -12,7 +12,7 @@ OmniRoute to lokalna brama routingowa i pulpit nawigacyjny AI zbudowane na Next.
 
 Podstawowe możliwości:
 
-- Powierzchnia API kompatybilna z OpenAI dla CLI/tools (541 dostawców, 159 modułów wykonawczych)
+- Powierzchnia API kompatybilna z OpenAI dla CLI/tools (590 dostawców, 159 modułów wykonawczych)
 - Tłumaczenie Request/response w różnych formatach dostawców
 - Zastępczy zestaw modeli (sekwencja obejmująca wiele modeli)
 - Ustrukturyzowane kroki kombi (`provider + model + connection`) z porządkowaniem czasu wykonania przez `compositeTiers`
@@ -32,7 +32,7 @@ Podstawowe możliwości:
 - Odkażanie odpowiedzi w celu zapewnienia ścisłej kompatybilności OpenAI SDK
 - Normalizacja ról (programista systemu →, użytkownik systemu →) w celu zapewnienia kompatybilności między dostawcami
 - Konwersja danych wyjściowych strukturalnych (json_schema → Gemini responseSchema)
-- Lokalna trwałość dostawców, kluczy, aliasów, kombinacji, ustawień, cen (213 modułów DB )
+- Lokalna trwałość dostawców, kluczy, aliasów, kombinacji, ustawień, cen (231 modułów DB )
 - śledzenie Usage/cost i rejestrowanie żądań
 - Opcjonalna synchronizacja w chmurze dla synchronizacji multi-device/state
 - IP allowlist/blocklist do kontroli dostępu API

@@ -12,11 +12,11 @@
 
 **Креирао [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nikada ne prestajte da pišete kod. Svaki AI alat → 541 provajder — 140+ sa besplatnom ponudom — preko jedne krajnje tačke. Claude Code, Codex, Cursor, Cline, Copilot i Antigravity u BESPLATNE Claude / GPT / Gemini modele sa automatskim prebacivanjem. RTK + Caveman složena kompresija štedi 15–95% tokena (~89% u proseku) — nikada ne dosežite ograničenja. 541 AI provajder · 140+ sa besplatnom ponudom · 22 strategije rutiranja · $0 za početak. ~11,8B besplatnih tokena mesečno, sabirajući svaki red kataloga, uključujući i istekle ponude"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nikada ne prestajte da pišete kod. Svaki AI alat → 590 provajder — 140+ sa besplatnom ponudom — preko jedne krajnje tačke. Claude Code, Codex, Cursor, Cline, Copilot i Antigravity u BESPLATNE Claude / GPT / Gemini modele sa automatskim prebacivanjem. RTK + Caveman složena kompresija štedi 15–95% tokena (~89% u proseku) — nikada ne dosežite ograničenja. 590 AI provajder · 140+ sa besplatnom ponudom · 22 strategije rutiranja · $0 za početak. ~11,8B besplatnih tokena mesečno, sabirajući svaki red kataloga, uključujući i istekle ponude"/>
 
 <br/>
 
-**~11,8B\* besplatnih tokena mesečno. 541 provajder, 78 sa besplatnim pristupom. 311 različitih besplatnih modela.**
+**~11,8B\* besplatnih tokena mesečno. 590 provajder, 78 sa besplatnim pristupom. 312 različitih besplatnih modela.**
 
 OmniRoute objedinjuje besplatne nivoe desetina AI provajdera iza jednog `/v1` API-ja, zajedno sa vašim plaćenim ključevima i bilo kojom prilagođenom OpenAI-kompatibilnom ili Anthropic krajnjom tačkom. Za svaki zahtev bira rutu i prelazi na sledećeg provajdera kada jedan dostigne svoje ograničenje. Prati svaku kvotu, tako da znate koliko vam je preostalo, a kompresija upita omogućava da svaka kvota traje duže. Sve je besplatno i otvorenog koda.
 
@@ -55,7 +55,7 @@ OmniRoute objedinjuje besplatne nivoe desetina AI provajdera iza jednog `/v1` AP
 
 ## ~11.8B\* бесплатних токена / месечно кроз бесплатне нивое независних провајдера
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute kartica budžeta besplatnog nivoa. ~11,8B besplatnih tokena mesečno, sabirajući svaki red kataloga, uključujući istekle ponude; ~135M mesečno kada se svaka deljena kvota računa samo jednom. Do ~266M u prvom mesecu uz jednokratne kredite za registraciju. 34 skupa sa objavljenom kvotom i 369 redova kataloga sa besplatnim pristupom iza jedne krajnje tačke, katalog revidiran 2026-12-16. Traka prikazuje odakle dolazi stvarna cifra, sa po jednim segmentom za svaki skup. Krediti za registraciju i besplatni provajderi bez ograničenja broja tokena navedeni su odvojeno i nikada se ne dodaju u nju. Trenutno iskorišćeni i preostali tokeni na /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute kartica budžeta besplatnog nivoa. ~11,8B besplatnih tokena mesečno, sabirajući svaki red kataloga, uključujući istekle ponude; ~135M mesečno kada se svaka deljena kvota računa samo jednom. Do ~266M u prvom mesecu uz jednokratne kredite za registraciju. 34 skupa sa objavljenom kvotom i 370 redova kataloga sa besplatnim pristupom iza jedne krajnje tačke, katalog revidiran 2026-12-16. Traka prikazuje odakle dolazi stvarna cifra, sa po jednim segmentom za svaki skup. Krediti za registraciju i besplatni provajderi bez ograničenja broja tokena navedeni su odvojeno i nikada se ne dodaju u nju. Trenutno iskorišćeni i preostali tokeni na /dashboard/free-tiers."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Обећање
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Обећање — једна крајња тачка и 541 добављач. Аутоматски повратак одржава рутирање док је доступно друго здраво одредиште. Шест стубова: отпоран повратак преко 541 добављача · до 95% уштеде токена на подобним радним оптерећењима · $0 за почетак са више од 140 добављача са бесплатном понудом и 59 бесплатних заувек добављача без понављајућих трошкова/кључева · 39 CLI/agent интеграција кроз једну конфигурацију · компатибилност са OpenAI, Claude, Gemini и Responses API на /v1 · контроле за продукцију, укључујући прекидаче струјног кола, TLS stealth, MCP са 129 алата, A2A, меморију, заштитне механизме, евалуације и више од 65,000 статичких декларација тестова у више од 9,500 праћених датотека тестова."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Обећање — једна крајња тачка и 590 добављач. Аутоматски повратак одржава рутирање док је доступно друго здраво одредиште. Шест стубова: отпоран повратак преко 590 добављача · до 95% уштеде токена на подобним радним оптерећењима · $0 за почетак са више од 140 добављача са бесплатном понудом и 60 бесплатних заувек добављача без понављајућих трошкова/кључева · 39 CLI/agent интеграција кроз једну конфигурацију · компатибилност са OpenAI, Claude, Gemini и Responses API на /v1 · контроле за продукцију, укључујући прекидаче струјног кола, TLS stealth, MCP са 133 алата, A2A, меморију, заштитне механизме, евалуације и више од 65,000 статичких декларација тестова у више од 9,500 праћених датотека тестова."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Skorer sa 16 faktora koristi kvotu, ispravnost, cenu, kašnjenje, prilagođenost
 
 ## По чему се OmniRoute издваја
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Шта издваја OmniRoute — снимак функција са датумом у поређењу са 9router, OpenRouter, CLIProxyAPI и LiteLLM кроз 13 могућности. OmniRoute: 541 добављач, више од 140 добављача са бесплатном понудом, 22 стратегије рутирања, компресија токена кроз 13 механизама, уграђени MCP сервер са 129 алата, A2A протокол агената, трајна меморија, заштитни механизми, cloud агенти, TLS fingerprint stealth, Desktop/Termux/PWA и 67 i18n локалитета корисничког интерфејса. OmniRoute је лиценциран под MIT лиценцом и може се хостовати самостално. Могућности и бројеви конкурената могу се мењати; погледајте повезану методологију."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Шта издваја OmniRoute — снимак функција са датумом у поређењу са 9router, OpenRouter, CLIProxyAPI и LiteLLM кроз 13 могућности. OmniRoute: 590 добављач, више од 140 добављача са бесплатном понудом, 22 стратегије рутирања, компресија токена кроз 13 механизама, уграђени MCP сервер са 133 алата, A2A протокол агената, трајна меморија, заштитни механизми, cloud агенти, TLS fingerprint stealth, Desktop/Termux/PWA и 67 i18n локалитета корисничког интерфејса. OmniRoute је лиценциран под MIT лиценцом и може се хостовати самостално. Могућности и бројеви конкурената могу се мењати; погледајте повезану методологију."/>
 
 <sub>📊 Комплетна методологија и детаљи по функцијама у поређењу са 9router, OpenRouter, CLIProxyAPI и LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai и Zoo Code нису у каталогу нити у CLI манифес
 
 <a id="ai-providers"></a>
 
-## 541 AI provajdera, 78 sa besplatnim pristupom
+## 590 AI provajdera, 78 sa besplatnim pristupom
 
 Svaki broj predstavlja nešto različito. Nijedan se ne dodaje drugom.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Шта сваки број броји. 541 регистрован добављач. Више од 140 означених бесплатном понудом. 78 са бесплатним приступом: 75 са API кључем, 1 без кључа, 2 преко налога алата и 0 преко веб ћаскања. 369 редова каталога са бесплатним приступом, 311 различитих бесплатних модела, 40 добављача са периодичним приступом или без кључа и 34 скупа са објављеном квотом. ~11,8 милијарди бесплатних токена месечно када се сабере сваки ред каталога, укључујући завршене понуде; ~135 милиона месечно када се свака дељена квота рачуна једном."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Шта сваки број броји. 590 регистрован добављач. Више од 140 означених бесплатном понудом. 78 са бесплатним приступом: 75 са API кључем, 1 без кључа, 2 преко налога алата и 0 преко веб ћаскања. 370 редова каталога са бесплатним приступом, 312 различитих бесплатних модела, 40 добављача са периодичним приступом или без кључа и 34 скупа са објављеном квотом. ~11,8 милијарди бесплатних токена месечно када се сабере сваки ред каталога, укључујући завршене понуде; ~135 милиона месечно када се свака дељена квота рачуна једном."/>
 
 <sub>Katalog ćaskanja: statičke liste modela 255 provajdera, 3.335 parova provajder/model, 1.614 različitih neobrađenih ID-jeva modela.</sub>
 
@@ -769,7 +769,7 @@ Svaki broj predstavlja nešto različito. Nijedan se ne dodaje drugom.
   </tr>
 </table>
 
-<sub>Prikazano je 18 od 541 registrovanih provajdera. Pogledajte ih sve u [referentnom dokumentu provajdera](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>Prikazano je 18 od 590 registrovanih provajdera. Pogledajte ih sve u [referentnom dokumentu provajdera](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## Потпуни CLI, MCP и A2A
 
-> OmniRoute испоручује клијент командне линије са **91 командом и групом команди на највишем нивоу** (754 команде када се урачунају подкоманде), **MCP сервер са 129 алата и 34 опсега** и **A2A агента са 6 вештина**. Скрипте, терминали и AI агенти могу да управљају истим мрежним пролазом.
+> OmniRoute испоручује клијент командне линије са **91 командом и групом команди на највишем нивоу** (754 команде када се урачунају подкоманде), **MCP сервер са 133 алата и 34 опсега** и **A2A агента са 6 вештина**. Скрипте, терминали и AI агенти могу да управљају истим мрежним пролазом.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ omniroute contexts use default                   # враћа се на лока
 | Интерфејс                 | Крајња тачка или команда   | Користи се за                                                                           |
 | ------------------------- | -------------------------- | --------------------------------------------------------------------------------------- |
 | MCP преко stdio           | `omniroute --mcp`          | Claude Desktop, Cursor и друге локалне MCP клијенте                                     |
-| MCP преко Streamable HTTP | `/api/mcp/stream`          | Удаљене MCP клијенте: 129 алата, 34 опсега, сваки позив се уписује у ревизијски дневник |
+| MCP преко Streamable HTTP | `/api/mcp/stream`          | Удаљене MCP клијенте: 133 алата, 34 опсега, сваки позив се уписује у ревизијски дневник |
 | MCP преко SSE             | `/api/mcp/sse`             | Клијенте који и даље користе SSE транспорт                                              |
 | A2A откривање             | `/.well-known/agent.json`  | Картицу агента: обавештава друге агенте шта OmniRoute може да ради                      |
 | A2A извршавање            | `POST /a2a`                | JSON-RPC 2.0 задатке, синхроно или прослеђивано преко SSE-а, кроз 6 вештина             |
@@ -1483,10 +1483,10 @@ Presek stanja na dan 2026-12-23: **4,065 jedinstvenih video-snimaka** (YouTube 2
   <tr><td nowrap><b>Окружење за извршавање</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x од 22.22.2, а 24.x до 26.x). Bun 1.4.5 је фиксиран само за покретање неколико скрипти за изградњу и путању за компатибилност у најбољој мери; није подржано окружење за извршавање</td></tr>
   <tr><td nowrap><b>Језик</b></td><td>TypeScript 6 за апликацију и механизам за стримовање (<code>src/</code> и <code>open-sse/</code>); CLI <code>omniroute</code> у <code>bin/</code> је JavaScript у ES модулу</td></tr>
   <tr><td nowrap><b>Оквир</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, са укљученим Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>База података</b></td><td>SQLite са WAL журналисањем преко better-sqlite3, уз резервни ланац управљачких програма — 213 модула у <code>src/lib/db/</code>, 281 миграција</td></tr>
+  <tr><td nowrap><b>База података</b></td><td>SQLite са WAL журналисањем преко better-sqlite3, уз резервни ланац управљачких програма — 231 модула у <code>src/lib/db/</code>, 291 миграција</td></tr>
   <tr><td nowrap><b>Меморија</b></td><td>SQLite FTS5 претрага целог текста + векторски уграђаји квантизовани у int8 са типизованим опадањем; опциони Qdrant</td></tr>
   <tr><td nowrap><b>Шеме</b></td><td>Zod 4 — API уговори и валидација улаза/излаза MCP алата</td></tr>
-  <tr><td nowrap><b>Протоколи</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 алата) + A2A v0.3 (JSON-RPC 2.0 + SSE) са компатибилношћу клијента за A2A v1.0</td></tr>
+  <tr><td nowrap><b>Протоколи</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 алата) + A2A v0.3 (JSON-RPC 2.0 + SSE) са компатибилношћу клијента за A2A v1.0</td></tr>
   <tr><td nowrap><b>Стримовање</b></td><td>Server-Sent Events (SSE) + WebSocket мост (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Компресија</b></td><td>15 уграђених механизама, укључујући RTK, Caveman, LLMLingua-2 (ONNX, подразумевано TinyBERT), headroom и OmniGlyph</td></tr>
   <tr><td nowrap><b>Аутентификација и безбедност</b></td><td>OAuth 2.0 (PKCE) + JWT + API кључеви + ограничена MCP аутентификација · опционе пријаве преко Entra ID, OIDC и TOTP · AES-256-GCM за податке у мировању · DOMPurify</td></tr>
@@ -1630,7 +1630,7 @@ Presek stanja na dan 2026-12-23: **4,065 jedinstvenih video-snimaka** (YouTube 2
 | [Шаблони кључева](../../guides/KEY-TEMPLATES.md)                                | Поново употребљиви снимци подешавања API кључева без тајни                    | `docs/guides/KEY-TEMPLATES.md`             |
 | [Извештавање о кешираним улазима](../../ops/CACHED_INPUT_REPORTING.md)          | Како се токени прочитани из кеша приказују у аналитици                        | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Телеметрија квота](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                          | Телеметрија квота добављача у односу на обрачун                               | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Бесплатни нивои и буџет бесплатних токена](docs/reference/FREE_TIERS.md)       | 34 скупова са објављеном квотом и 369 ставки каталога са бесплатним приступом | `docs/reference/FREE_TIERS.md`             |
+| [Бесплатни нивои и буџет бесплатних токена](docs/reference/FREE_TIERS.md)       | 34 скупова са објављеном квотом и 370 ставки каталога са бесплатним приступом | `docs/reference/FREE_TIERS.md`             |
 | [Рангирање бесплатних добављача](docs/guides/FREE_PROVIDER_RANKINGS.md)         | Arena ELO рангирање и поузданост бесплатних добављача при стварном саобраћају | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Надгледање и видљивост](docs/ops/MONITORING_GUIDE.md)                          | Крајње тачке за проверу исправности, метрике и евиденције                     | `docs/ops/MONITORING_GUIDE.md`             |
 | [Навигација за надгледање и трошкове](docs/architecture/MONITORING_SECTIONS.md) | Структура страница за надгледање и трошкове                                   | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1746,7 +1746,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP и cloud агенти. Тема: **API-ји и 
 | [Primeri koda za brzi početak](../../../examples/quickstart/README.md)           | Python, Node.js, PHP i cURL skripte spremne za kopiranje i lepljenje   | `examples/quickstart/README.md`            |
 | [Strategija relay pozadinskog sistema](docs/reference/RELAY_BACKEND_STRATEGY.md) | Tri režima relay-a za `/api/v1/relay/chat/completions`                 | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Otklanjanje problema sa relay-em](docs/reference/RELAY_TROUBLESHOOTING.md)      | Problemi sa relay-em na platformama Vercel, Deno i Cloudflare          | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Vodič za MCP Server](docs/frameworks/MCP-SERVER.md)                             | Instalacija, transporti i referenca za 129 alata                       | `docs/frameworks/MCP-SERVER.md`            |
+| [Vodič za MCP Server](docs/frameworks/MCP-SERVER.md)                             | Instalacija, transporti i referenca za 133 alata                       | `docs/frameworks/MCP-SERVER.md`            |
 | [README MCP сервера](../../../open-sse/mcp-server/README.md)                     | MCP алати, IDE конфигурације, Python/TS/Go клијенти                    | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                           | Integracija MCP servera za konverziju dokumenata u Markdown            | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Indeks integracija](../../integrations/README.md)                               | Spoljne usluge i alati koji se integrišu sa OmniRoute                  | `docs/integrations/README.md`              |

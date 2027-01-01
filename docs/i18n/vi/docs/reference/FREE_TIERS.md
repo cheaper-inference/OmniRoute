@@ -75,7 +75,7 @@ Một hàng được tính vào số liệu miễn phí khi tất cả những �
 
 Ý nghĩa của mỗi lần đếm công khai:
 
-- **Nhà cung cấp có quyền truy cập miễn phí** (78 hôm nay: 75 có khóa API, 1 không có khóa, 2 thông qua tài khoản công cụ): nhà cung cấp có ít nhất một hàng danh mục cho phép truy cập miễn phí, tùy theo cách bạn tiếp cận nó.
+- **Nhà cung cấp có quyền truy cập miễn phí** (79 hôm nay: 76 có khóa API, 1 không có khóa, 2 thông qua tài khoản công cụ): nhà cung cấp có ít nhất một hàng danh mục cho phép truy cập miễn phí, tùy theo cách bạn tiếp cận nó.
 - **Hàng danh mục có quyền truy cập miễn phí** (214 hôm nay): một hàng cho mỗi nhà cung cấp và mô hình.
 - **Nhóm có hạn ngạch được công bố** (12 hôm nay): hạn ngạch được chia sau số thực, mỗi hạn ngạch được tính một lần.
 - **Mô hình miễn phí khác biệt** (185 hôm nay): các hàng được nhóm theo mô hình ID.

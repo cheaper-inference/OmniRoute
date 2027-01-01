@@ -1,1 +1,0 @@
-- **feat(providers):** add Telnyx Inference as an OpenAI-compatible API-key provider, with live discovery of its hosted text models ([#23990](https://github.com/cheaper-inference/OmniRoute/pull/23990))

@@ -6,7 +6,7 @@ lastUpdated: 2026-11-16
 
 # OmniRoute MCP Server Documentation
 
-> Model Context Protocol server with 129 tools across routing, cache, compression, memory, skills, proxy, pool, Radar, and context source operations.
+> Model Context Protocol server with 133 tools across routing, cache, compression, memory, skills, proxy, pool, Radar, and context source operations.
 >
 > Source of truth: `open-sse/mcp-server/server.ts` counts distinct tool names with `countUniqueMcpTools()`. It joins the canonical definitions in `schemas/tools.ts` with the memory, skills, agent skills, GitHub skills, pool, gamification, plugin, Notion, Obsidian, local corpus, compression and Rosebud modules. A tool defined in more than one module counts once. For the current number, run `npm run facts -- --key=code.mcpTools` from a source checkout.
 
@@ -592,7 +592,7 @@ MCP tool, prompt, and resource registries can compress descriptions at registrat
 
 Description compression shrinks each tool's metadata; **tool-cardinality reduction** goes one step further by reducing _how many_ tools are announced at all. Advertising fewer tools in the `tools/list` manifest cuts the per-request token cost the client's model pays for the tool catalog ("layer 5" compression). The implementation is a pure, stateless filter in `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), wired into the registration loop in `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, off by default.** The filter only runs when at least one of two environment variables is set; with neither set, all 129 tools are announced unchanged.
+**Opt-in, off by default.** The filter only runs when at least one of two environment variables is set; with neither set, all 133 tools are announced unchanged.
 
 | Variable         | Mode                                                                                    |
 | :--------------- | :-------------------------------------------------------------------------------------- |

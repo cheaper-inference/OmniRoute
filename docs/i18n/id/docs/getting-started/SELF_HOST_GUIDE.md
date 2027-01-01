@@ -39,7 +39,7 @@ OmniRoute mengirimkan `docker-compose.yml` canggih dengan profil (`base`, `web`,
 
 - Docker Engine 24 + (atau Docker Desktop 4.30 +) dengan plugin Compose v2.
 - ~ 2 GB RAM gratis (lihat [Ukuran](#sizing-the-container) ).
-- Kunci API penyedia dari penyedia mana pun yang didukung (OpenAI, Anthropic, Google, atau salah satu dari [78 penyedia dengan akses gratis](./FREE-TIERS-GUIDE.md) ).
+- Kunci API penyedia dari penyedia mana pun yang didukung (OpenAI, Anthropic, Google, atau salah satu dari [79 penyedia dengan akses gratis](./FREE-TIERS-GUIDE.md) ).
 
 Tidak diperlukan rantai alat build, tidak ada Node, tidak diperlukan klon git: Anda mengunduh dua file (file penulisan dan templat env, Langkah 1) dan gambar ditarik.
 
@@ -128,7 +128,7 @@ Ketiganya mengikat** loopback saja** secara default. Redis adalah** bukan** dipu
 http://127.0.0.1:20128/v1
 ```
 
-Untuk pilihan penyedia, lihat [Panduan Tingkat Gratis](./FREE-TIERS-GUIDE.md) — OmniRoute menempatkan 78 penyedia dengan akses gratis di belakang satu titik akhir, sehingga Anda dapat menjalankan `model: "auto"` untuk memilih opsi gratis terbaik per permintaan.
+Untuk pilihan penyedia, lihat [Panduan Tingkat Gratis](./FREE-TIERS-GUIDE.md) — OmniRoute menempatkan 79 penyedia dengan akses gratis di belakang satu titik akhir, sehingga Anda dapat menjalankan `model: "auto"` untuk memilih opsi gratis terbaik per permintaan.
 
 ---
 
@@ -313,6 +313,6 @@ Untuk dimensi audit rantai pasokan/gambar/ketergantungan selengkapnya, lihat [SE
 
 - [Docker Panduan](../guides/DOCKER_GUIDE.md) profil —, Caddy HTTPS, terowongan, tag gambar
 - [Mulai Cepat](./QUICK-START.md) — jalur 3 menit untuk pengguna pertama kali
-- [Panduan Tingkat Gratis](./FREE-TIERS-GUIDE.md) penyedia — 78 dengan akses gratis
+- [Panduan Tingkat Gratis](./FREE-TIERS-GUIDE.md) penyedia — 79 dengan akses gratis
 - [Panduan Penyedia](./PROVIDERS-GUIDE.md) — menghubungkan dan mengonfigurasi penyedia
 - [Pemecahan masalah](../guides/TROUBLESHOOTING.md) — penyelesaian masalah yang lebih dalam

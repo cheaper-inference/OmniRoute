@@ -1,1 +1,0 @@
-- **fix(cli):** `omniroute setup` saves the Google AI choice as `gemini`, the provider id the server knows. It saved `google`: setup reported success, but no request could use that connection. If you added Google AI this way, add it again, then delete the old connection with `omniroute keys remove google`.

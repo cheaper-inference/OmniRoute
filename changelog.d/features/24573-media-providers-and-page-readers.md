@@ -1,2 +1,0 @@
-- **feat(providers):** Add Pinecone Inference (embeddings and rerank), Contextual AI (rerank), Lumenfall (images), Moondream (chat that reads images), Vidu and Varosity (video) ([#24573](https://github.com/cheaper-inference/OmniRoute/pull/24573)).
-- **feat(api):** Read web pages with Outcrawl and fastCRW in `/v1/web/fetch`, with the key you already saved for search. A page costs one credit from the same balance, and a request that names no provider tries these two last ([#24573](https://github.com/cheaper-inference/OmniRoute/pull/24573)).

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OmniRoute API
-  version: 3.8.56
+  version: 3.8.57
   description: |
     OmniRoute is a local-first AI API proxy router. It provides an OpenAI-compatible
     endpoint that routes requests to multiple AI providers with load balancing,
@@ -705,7 +705,7 @@ paths:
       tags:
         - Memory
       summary: Update a memory entry
-      description: Update `type`, `key`, `content`, and/or `metadata` of an existing memory. If an embedding source is available, the vector in `vec_memories` is also regenerated. Corresponds to `MemoryUpdatePutSchema`.
+      description: Update `type`, `key`, `content`, `metadata`, and/or `apiKeyId` of an existing memory. If an embedding source is available and `key` or `content` changed, the vector in `vec_memories` is regenerated; Qdrant payload fields are re-synced best-effort. Corresponds to `MemoryUpdatePutSchema`.
       security:
         - ManagementSessionAuth: []
       requestBody:
@@ -731,6 +731,10 @@ paths:
                 metadata:
                   type: object
                   additionalProperties: true
+                apiKeyId:
+                  type: string
+                  minLength: 1
+                  description: Target API key ID (existing key or `env-key`) to own this memory.
               additionalProperties: false
       responses:
         "200":
@@ -740,11 +744,29 @@ paths:
               schema:
                 $ref: "#/components/schemas/MemoryEntry"
         "400":
-          description: Validation error
+          description: Validation error or unknown API key
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
           description: Memory not found
+        "409":
+          description: Another memory with the same `key` already exists for the target API key
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - MEMORY_KEY_CONFLICT
+                      message:
+                        type: string
+                      conflictingId:
+                        type: string
     delete:
       tags:
         - Memory
@@ -1446,6 +1468,11 @@ paths:
                   type: integer
                   minimum: 0
                   default: 0
+                  description: >-
+                    Number of results to skip. `serpsearch-search` and `serpbase-search` have
+                    fixed pages of ten results, and each request reads one page. To read them
+                    without gaps, raise `offset` by `max_results` and keep `max_results` at 1, 2,
+                    5 (the default) or 10.
                 country:
                   type: string
                   maxLength: 2
@@ -2006,8 +2033,15 @@ paths:
     post:
       tags: [Images]
       summary: Generate images
+      description: >-
+        MiniMax H3 submits one batch of 1–10 images. Prefix MiniMax-H3-Image or
+        MiniMax-H3-Image-Highspeed with minimax/ or minimax-cn/. Prompt enhancement
+        runs within generation. Disable retries even after a timeout or disconnect.
       security:
         - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/H3IdempotencyKey"
+        - $ref: "#/components/parameters/H3RequestId"
       requestBody:
         required: true
         content:
@@ -2025,14 +2059,55 @@ paths:
                   default: 1
                 size:
                   type: string
-                  default: 1024x1024
+                  description: >-
+                    The usual default is 1024x1024. For H3, omit to let MiniMax
+                    choose or supply dimensions without aspect_ratio or area.
+                disable_prompt_enhanced:
+                  type: boolean
+                  description: For H3 generation only. True requires explicit dimensions or a fixed aspect_ratio.
+                aspect_ratio:
+                  type: string
+                  description: H3 accepts auto or a ratio such as 3:2.
+                area:
+                  type: string
+                  description: H3 accepts 1K, 2K or 4K.
+                response_format:
+                  type: string
+                  description: H3 defaults to url. Use b64_json for non-streaming Base64.
+                stream:
+                  type: boolean
+                  description: H3 streaming requires URL output.
+            examples:
+              MiniMaxH3:
+                value:
+                  model: minimax/MiniMax-H3-Image
+                  prompt: A mountain lake at dawn
+                  n: 2
+                  size: 1536x1024
       responses:
         "200":
           description: >-
             Generated images. Success responses carry the `X-OmniRoute-*`
             cost-telemetry headers (see `POST /api/v1/chat/completions`); image
             cost is computed per image when pricing is available, otherwise `0`
-            (fail-open).
+            (fail-open). H3 reports an unknown cost status when unpriced. An H3
+            batch preserves each position in data, including per-image errors.
+            Only successful images count toward the billed quantity.
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                MiniMaxH3Partial:
+                  $ref: "#/components/examples/H3PartialBatch"
+            text/event-stream:
+              schema:
+                type: string
+                description: H3 image_generation partials carry image_index. Read through image_generation.completed or error.
+        "409":
+          description: An H3 submission identifier has already been used by this caller.
+        "503":
+          description: For H3, image_submission_unavailable means the reservation failed before dispatch. On Windows, reservations require native SQLite.
 
   /api/v1/providers/{provider}/images/generations:
     post:
@@ -2417,6 +2492,21 @@ paths:
           schema:
             type: string
           description: Provider id or alias (for example `openai`, `claude`, `cc`).
+        - in: query
+          name: view
+          schema:
+            type: string
+            enum: [services]
+          description: >-
+            Include dedicated services from the unified catalog and preserve separate rows
+            for the same id with different types or subtypes. Use qualifiedId as the request
+            model, or as the provider for web search and fetch operations.
+        - in: query
+          name: subtype
+          schema:
+            type: string
+            enum: [speech]
+          description: Limit the response to text-to-speech models. Takes precedence over view.
       responses:
         "200":
           description: Provider-scoped model list
@@ -2732,6 +2822,13 @@ paths:
     post:
       tags: [Providers]
       summary: Extract `.json` token files from an uploaded ZIP for agy bulk import
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
       responses:
         "200":
           description: Extracted token-file entries
@@ -2742,11 +2839,98 @@ paths:
       summary: Auto-detect and import the local Antigravity CLI (agy) login from disk
       x-loopback-only: true
       x-always-protected: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: Created or updated provider connection
         "404":
           description: No local agy login found
+
+  /api/providers/agy-acp/images:
+    post:
+      tags: [Providers]
+      summary: Generate images with the local Antigravity CLI
+      description: >-
+        Requires management access from the host running OmniRoute. Uses the
+        account already signed in to the host's agy CLI. Both model aliases
+        select the CLI's built-in image action. The request cannot select an
+        account or provide credentials. Each image uses a separate CLI turn.
+      x-loopback-only: true
+      x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [prompt]
+              properties:
+                prompt:
+                  type: string
+                  minLength: 1
+                  maxLength: 8192
+                model:
+                  type: string
+                  enum: [gemini-3.1-flash-image, gemini-nano-banana-3]
+                  default: gemini-3.1-flash-image
+                size:
+                  type: string
+                  description: Optional dimensions or aspect ratio hint, such as 1024x1024 or 16:9
+                  pattern: "^[1-9][0-9]{0,4}[x:][1-9][0-9]{0,4}$"
+                n:
+                  type: integer
+                  default: 1
+                  minimum: 1
+                  maximum: 4
+                timeout_ms:
+                  type: integer
+                  description: Per-image time limit in milliseconds
+                  minimum: 1
+                  maximum: 300000
+      responses:
+        "200":
+          description: Images encoded as base64
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [created, data]
+                properties:
+                  created:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [b64_json]
+                      properties:
+                        b64_json:
+                          type: string
+                        revised_prompt:
+                          type: string
+        "400":
+          description: Invalid image request
+        "401":
+          description: Management authentication required
+        "403":
+          description: Host access and management privileges required
+        "413":
+          description: Request body exceeds 64 KiB
+        "429":
+          description: The local image queue is full
+        "501":
+          description: The local CLI is unavailable
+        "502":
+          description: The local CLI could not generate the image
+        "504":
+          description: The image generation time limit expired
 
   /api/provider-nodes:
     get:
@@ -3300,6 +3484,9 @@ paths:
                 weeklyUsageLimitUsd:
                   type: [number, string, "null"]
                   description: Nonnegative number or numeric string; zero/null clears the cap
+                fiveHourUsageLimitUsd:
+                  type: [number, string, "null"]
+                  description: Nonnegative number or numeric string; zero/null clears the cap
                 chaosModeEnabled: { type: boolean, default: false }
                 expiresAt:
                   type: [string, "null"]
@@ -3334,6 +3521,45 @@ paths:
         "503":
           description: Management authentication backend temporarily unavailable
 
+  /api/monitoring/api-key-bans:
+    get:
+      tags: [API Keys]
+      summary: Summarize banned API keys
+      x-always-protected: true
+      description: >-
+        Returns the total number of banned API keys and up to five key labels with
+        their recorded reason categories. A null reason means no category was recorded.
+      responses:
+        "200":
+          description: API key ban summary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, keys]
+                properties:
+                  total:
+                    type: integer
+                    minimum: 0
+                  keys:
+                    type: array
+                    maxItems: 5
+                    items:
+                      type: object
+                      required: [id, name, reason]
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        reason:
+                          type: [string, "null"]
+                          enum: [prompt_injection, compromised_key, policy_violation, null]
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
+        "403":
+          $ref: "#/components/responses/ManagementInvalidToken"
+
   /api/keys/{id}:
     get:
       tags: [API Keys]
@@ -3358,6 +3584,11 @@ paths:
           application/json:
             schema:
               type: object
+              properties:
+                banReason:
+                  type: string
+                  enum: [prompt_injection, compromised_key, policy_violation]
+                  description: Optional reason category when isBanned is true. Requires management authentication.
               additionalProperties: true
       responses:
         "200":
@@ -3822,6 +4053,10 @@ paths:
               properties:
                 enabled:
                   type: boolean
+                allowLossyByDefault:
+                  type: boolean
+                  default: false
+                  description: Allow configured lossy compression to run on ordinary requests without a client header.
                 defaultMode:
                   type: string
                   enum: [off, lite, standard, aggressive, ultra, rtk, stacked]
@@ -4180,7 +4415,8 @@ paths:
         of letting caller fields override the persisted destination. For relays,
         rejects unusable local tokens early and runs a direct target-free
         challenge check (`x-omniroute-relay-check`) on Cloudflare 401/403
-        responses to surface `authStatus`.
+        responses to surface `authStatus`. A successful connection may have no
+        usable address. `country` is present only when the echo service returns it.
       requestBody:
         required: true
         content:
@@ -4206,7 +4442,23 @@ paths:
                         - type: integer
       responses:
         "200":
-          description: Test result (includes `authStatus` on relay credential/access failures)
+          description: >-
+            Connectivity and optional exit observation (includes `authStatus` on relay
+            credential/access failures)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  latencyMs: { type: number }
+                  publicIp: { type: [string, "null"], description: Observed IPv4 or IPv6 address }
+                  country: { type: string, pattern: "^[A-Z]{2}$" }
+                  observedAt: { type: string, format: date-time }
+                  error: { type: string }
+                  authStatus:
+                    type: string
+                    enum: [missing, undecryptable, rejected, unknown, accepted]
         "404":
           description: Saved proxyId not found
 
@@ -4385,7 +4637,7 @@ paths:
                   type: string
       responses:
         "200":
-          description: Matches and a redacted preview
+          description: Matches, a redacted preview and `masksInStream`, which says whether a streamed reply would mask the sample too
         "400":
           description: Invalid body, oversized sample or unsafe pattern
 
@@ -4886,9 +5138,35 @@ paths:
           description: >-
             `apiKeys` returns only `byApiKey`: lifetime requests, cost and last use for each
             configured API key, from one grouped query. The API Manager key list uses it.
+            `combos` returns only `byCombo`: requests, tokens and catalog-priced cost of each
+            combo in the range, read from the call log.
+            `endUserCosts` returns recorded costs grouped by verified end user for configured
+            keys. It requires the designated read-scope CLI token.
           schema:
             type: string
-            enum: [apiKeys]
+            enum: [apiKeys, combos, endUserCosts]
+        - name: startDate
+          in: query
+          description: Inclusive UTC timestamp with milliseconds, required for endUserCosts.
+          schema:
+            type: string
+            format: date-time
+        - name: endDate
+          in: query
+          description: For endUserCosts, a required exclusive UTC timestamp with milliseconds. For ordinary analytics, the upper bound is inclusive.
+          schema:
+            type: string
+            format: date-time
+        - name: billingType
+          in: query
+          description: >-
+            Filter analytics to all traffic (`all`, default), metered API-rate traffic only (`api`),
+            or subscription / OAuth / coding-plan traffic only (`subscription`).
+            `view=combos` does not apply it.
+          schema:
+            type: string
+            enum: [all, api, subscription]
+            default: all
       responses:
         "200":
           description: >-
@@ -4897,6 +5175,8 @@ paths:
             `summary.costEstimated` (catalog-priced, including stored `calculated_cost_usd`
             snapshots) and `summary.costUnknown` (archived daily rollups, which keep no
             provenance); the three parts add up to `totalCost`.
+            `dailyCostByApiKey` and `apiKeySeries` break the cost down by day and API key;
+            archived days have no per-key data and are left out.
 
   /api/usage/call-logs:
     get:
@@ -5044,6 +5324,546 @@ paths:
         "200":
           description: Historical usage data
 
+  /api/reports/summary:
+    get:
+      tags: [Usage]
+      summary: Team report of coding-agent usage
+      security:
+        - ManagementSessionAuth: []
+      description: >
+        Totals plus breakdowns by member, project, client, provider, model, account, day, git
+        branch, error code, service tier and billing team, computed from requests attributed to
+        agent sessions. Cost is the stored cost for requests that have one (the provider-reported
+        cost, else the catalogue estimate of a non-token tariff such as OCR pages), and is priced
+        from token counts at read time for the others.
+        Filters combine with AND; a filter given several values matches any of them. A breakdown
+        row's key is the value of its filter ("" is an empty field, filtered with `__none__`), so
+        a row drills down by calling this route or /api/reports/sessions with that filter added.
+      parameters:
+        - $ref: "#/components/parameters/ReportFrom"
+        - $ref: "#/components/parameters/ReportTo"
+        - $ref: "#/components/parameters/ReportApiKeyId"
+        - $ref: "#/components/parameters/ReportProjectName"
+        - $ref: "#/components/parameters/ReportClient"
+        - $ref: "#/components/parameters/ReportProvider"
+        - $ref: "#/components/parameters/ReportModel"
+        - $ref: "#/components/parameters/ReportConnectionId"
+        - $ref: "#/components/parameters/ReportGitBranch"
+        - $ref: "#/components/parameters/ReportServiceTier"
+        - $ref: "#/components/parameters/ReportErrorCode"
+        - $ref: "#/components/parameters/ReportBillingTeamId"
+        - $ref: "#/components/parameters/ReportOutcome"
+        - $ref: "#/components/parameters/ReportSearch"
+        - $ref: "#/components/parameters/ReportTzOffset"
+      responses:
+        "200":
+          description: >
+            `totals` over all matching requests, with the time and latency KPIs
+            (ReportTimeKpis); `breakdowns` rows carry the totals without those KPIs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [totals, breakdowns]
+                properties:
+                  totals:
+                    allOf:
+                      - $ref: "#/components/schemas/ReportSessionTotals"
+                      - $ref: "#/components/schemas/ReportTimeKpis"
+                      - type: object
+                        required: [sessions, members, projects, lastSeenAt]
+                        properties:
+                          sessions: { type: integer }
+                          members: { type: integer }
+                          projects: { type: integer }
+                          lastSeenAt: { type: string, format: date-time, nullable: true }
+                  breakdowns:
+                    type: object
+                    description: >-
+                      Rows per dimension, most cost first (daily: oldest day first). errorCodes
+                      has a "" row for the requests without an error code (all successful
+                      requests and failures that stored none); add outcome=error for failures
+                      only. teams rows carry the team name as label.
+                    required:
+                      [
+                        members,
+                        projects,
+                        clients,
+                        providers,
+                        models,
+                        accounts,
+                        daily,
+                        branches,
+                        errorCodes,
+                        serviceTiers,
+                        teams,
+                      ]
+                    additionalProperties:
+                      type: array
+                      items: { $ref: "#/components/schemas/ReportBreakdownRow" }
+        "400":
+          description: Invalid query parameters
+
+  /api/reports/sessions:
+    get:
+      tags: [Usage]
+      summary: List agent sessions for the team report
+      security:
+        - ManagementSessionAuth: []
+      description: >
+        Sessions with at least one request matching the filters. Each row carries the totals of
+        those matching requests only (inside from/to, through the provider, model or account
+        filtered on), priced at read time like /api/reports/summary, so the rows add up to the
+        summary totals. firstSeenAt and lastSeenAt are all-time; windowFirstSeenAt and
+        windowLastSeenAt bound the matching requests.
+      parameters:
+        - $ref: "#/components/parameters/ReportFrom"
+        - $ref: "#/components/parameters/ReportTo"
+        - $ref: "#/components/parameters/ReportApiKeyId"
+        - $ref: "#/components/parameters/ReportProjectName"
+        - $ref: "#/components/parameters/ReportClient"
+        - $ref: "#/components/parameters/ReportProvider"
+        - $ref: "#/components/parameters/ReportModel"
+        - $ref: "#/components/parameters/ReportConnectionId"
+        - $ref: "#/components/parameters/ReportGitBranch"
+        - $ref: "#/components/parameters/ReportServiceTier"
+        - $ref: "#/components/parameters/ReportErrorCode"
+        - $ref: "#/components/parameters/ReportBillingTeamId"
+        - $ref: "#/components/parameters/ReportOutcome"
+        - $ref: "#/components/parameters/ReportSearch"
+        - $ref: "#/components/parameters/ReportTzOffset"
+        - $ref: "#/components/parameters/ReportSessionSort"
+        - $ref: "#/components/parameters/ReportSessionOrder"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: One page of sessions and the number of matching sessions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessions, total]
+                properties:
+                  sessions:
+                    type: array
+                    items: { $ref: "#/components/schemas/ReportSessionRow" }
+                  total: { type: integer, description: Matching sessions across all pages. }
+        "400":
+          description: Invalid query parameters
+
+  /api/reports/sessions/{id}:
+    get:
+      tags: [Usage]
+      summary: Agent session detail with a page of its requests
+      security:
+        - ManagementSessionAuth: []
+      description: >
+        `session` holds the stored session counters (cost priced at request time). `totals` holds
+        the session's all-time request totals priced at read time, the same way as the sessions
+        list rows and the summary, plus its time and latency KPIs. `recentRequests` is one page
+        of all the session's requests, newest first, each priced at read time.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+        - name: limit
+          in: query
+          description: Requests per page.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: "{ session, recentRequests, requestsTotal, totals, timeline }"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session, recentRequests, requestsTotal, totals, timeline]
+                properties:
+                  session: { type: object, description: Stored agent session record. }
+                  recentRequests:
+                    type: array
+                    description: One page (limit, offset) of the session's requests, newest first.
+                    items: { $ref: "#/components/schemas/ReportSessionRequest" }
+                  requestsTotal:
+                    type: integer
+                    description: All of the session's requests, across pages.
+                  totals: { $ref: "#/components/schemas/ReportSessionDetailTotals" }
+                  timeline: { $ref: "#/components/schemas/ReportSessionTimeline" }
+        "400":
+          description: Invalid query parameters
+        "404":
+          description: Session not found
+
+  /api/reports/facets:
+    get:
+      tags: [Usage]
+      summary: Filter values for the team report dropdowns
+      security:
+        - ManagementSessionAuth: []
+      description: >
+        The values each filter can offer, with the number of matching requests, for the time window
+        and the other active filters. Each dimension ignores its own filter, so a dimension keeps
+        offering its other values once one is picked. Counts only; nothing is priced.
+      parameters:
+        - $ref: "#/components/parameters/ReportFrom"
+        - $ref: "#/components/parameters/ReportTo"
+        - $ref: "#/components/parameters/ReportApiKeyId"
+        - $ref: "#/components/parameters/ReportProjectName"
+        - $ref: "#/components/parameters/ReportClient"
+        - $ref: "#/components/parameters/ReportProvider"
+        - $ref: "#/components/parameters/ReportModel"
+        - $ref: "#/components/parameters/ReportConnectionId"
+        - $ref: "#/components/parameters/ReportGitBranch"
+        - $ref: "#/components/parameters/ReportServiceTier"
+        - $ref: "#/components/parameters/ReportErrorCode"
+        - $ref: "#/components/parameters/ReportBillingTeamId"
+        - $ref: "#/components/parameters/ReportOutcome"
+        - $ref: "#/components/parameters/ReportSearch"
+      responses:
+        "200":
+          description: Entries per dimension, most requests first, then by label.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  [
+                    members,
+                    projects,
+                    clients,
+                    providers,
+                    models,
+                    accounts,
+                    branches,
+                    serviceTiers,
+                    errorCodes,
+                    teams,
+                  ]
+                properties:
+                  members: { $ref: "#/components/schemas/ReportFacetEntries" }
+                  projects: { $ref: "#/components/schemas/ReportFacetEntries" }
+                  clients: { $ref: "#/components/schemas/ReportFacetEntries" }
+                  providers: { $ref: "#/components/schemas/ReportFacetEntries" }
+                  models: { $ref: "#/components/schemas/ReportFacetEntries" }
+                  accounts: { $ref: "#/components/schemas/ReportFacetEntries" }
+                  branches: { $ref: "#/components/schemas/ReportFacetEntries" }
+                  serviceTiers: { $ref: "#/components/schemas/ReportFacetEntries" }
+                  errorCodes: { $ref: "#/components/schemas/ReportFacetEntries" }
+                  teams: { $ref: "#/components/schemas/ReportFacetEntries" }
+        "400":
+          description: Invalid query parameters
+
+  /api/reports/export:
+    get:
+      tags: [Usage]
+      summary: Download a team report breakdown, the sessions, the matrix or a session's requests
+      security:
+        - ManagementSessionAuth: []
+      description: >
+        A breakdown type (members ... teams) exports the rows of that summary breakdown;
+        `sessions` the sessions list rows in the sort and order given, capped at 10,000 rows;
+        `matrix` the /api/reports/matrix view of `rows` x `cols`; `sessionRequests` every request
+        of the session `sessionId`, newest first, capped at 10,000 rows. The report filters apply
+        to every type except `sessionRequests`, which, like the session detail, covers the whole
+        session. `format=json` returns the same row objects as the report API (ReportExport;
+        ReportMatrixExport for the matrix). In CSV, a cell whose text starts with =, +, -, @, tab
+        or CR is prefixed with `'` so spreadsheets do not evaluate it. The file is named
+        `omniroute-report-<type>-<YYYY-MM-DD>.<csv|json>` with the UTC date. sort and order only
+        apply to type=sessions; rows, cols and metric are rejected unless type=matrix, and
+        sessionId unless type=sessionRequests.
+      parameters:
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              [
+                members,
+                projects,
+                clients,
+                providers,
+                models,
+                accounts,
+                daily,
+                branches,
+                errorCodes,
+                serviceTiers,
+                teams,
+                sessions,
+                matrix,
+                sessionRequests,
+              ]
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [csv, json]
+            default: csv
+        - name: rows
+          in: query
+          description: type=matrix only. Dimension of the rows.
+          schema:
+            type: string
+            enum: [members, projects, clients, providers, models, branches, teams]
+            default: members
+        - name: cols
+          in: query
+          description: type=matrix only. Dimension of the columns; must differ from rows.
+          schema:
+            type: string
+            enum: [members, projects, clients, providers, models, branches, teams]
+            default: projects
+        - name: metric
+          in: query
+          description: >-
+            type=matrix only. The value in each CSV cell; the JSON export holds every metric.
+            activeMs cells are empty where an entry splits sessions (see ReportMatrixMetrics).
+          schema:
+            type: string
+            enum: [costUsd, tokens, requests, activeMs]
+            default: costUsd
+        - name: sessionId
+          in: query
+          description: Required for type=sessionRequests, rejected for the other types.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+        - $ref: "#/components/parameters/ReportFrom"
+        - $ref: "#/components/parameters/ReportTo"
+        - $ref: "#/components/parameters/ReportApiKeyId"
+        - $ref: "#/components/parameters/ReportProjectName"
+        - $ref: "#/components/parameters/ReportClient"
+        - $ref: "#/components/parameters/ReportProvider"
+        - $ref: "#/components/parameters/ReportModel"
+        - $ref: "#/components/parameters/ReportConnectionId"
+        - $ref: "#/components/parameters/ReportGitBranch"
+        - $ref: "#/components/parameters/ReportServiceTier"
+        - $ref: "#/components/parameters/ReportErrorCode"
+        - $ref: "#/components/parameters/ReportBillingTeamId"
+        - $ref: "#/components/parameters/ReportOutcome"
+        - $ref: "#/components/parameters/ReportSearch"
+        - $ref: "#/components/parameters/ReportTzOffset"
+        - $ref: "#/components/parameters/ReportSessionSort"
+        - $ref: "#/components/parameters/ReportSessionOrder"
+      responses:
+        "200":
+          description: >
+            The CSV or JSON file (Content-Disposition attachment). Breakdown CSV columns: key,
+            label, detail, sessions, members, projects, requests, errors, tokens_input,
+            tokens_output, tokens_cache_read, tokens_cache_creation, tokens_reasoning,
+            tokens_total, cost_usd, unpriced_requests, last_seen_at. Sessions CSV columns:
+            session_id, api_key_id, api_key_name, client, project_name, project_repo,
+            project_path, git_branch, requests, errors, tokens_total, cost_usd, unpriced_requests,
+            window_first_seen_at, window_last_seen_at, first_seen_at, last_seen_at,
+            active_time_ms, model_time_ms, main_model, tokens_reasoning. Matrix CSV: a header
+            line (`<rows> \ <cols> (<metric>)`, key, one column per column header, total), one
+            line per row header (its name, its key, a cell per column, the row total) and a last
+            `Total` line with the column totals; headers are named by label, else key, `(none)`
+            for the empty value, and the other bucket `Other (N more)` (its row key is
+            `__other__`). sessionRequests CSV columns: request_id, timestamp, provider, model,
+            connection_id, service_tier, status, success, error_code, latency_ms, ttft_ms,
+            tokens_input, tokens_output, tokens_cache_read, tokens_cache_creation,
+            tokens_reasoning, tokens_uncached_input, cost_usd, priced.
+          headers:
+            X-Report-Total:
+              description: >-
+                Rows matching before the cap: breakdown rows, matching sessions, the session's
+                requests, or for the matrix its distinct row values (rowCount).
+              schema: { type: integer, minimum: 0 }
+            X-Report-Truncated:
+              description: >-
+                true when the export was capped: sessions and sessionRequests past 10,000 rows,
+                the matrix when either axis was capped. Always false for a breakdown.
+              schema: { type: string, enum: ["true", "false"] }
+          content:
+            text/csv:
+              schema:
+                type: string
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/ReportExport"
+                  - $ref: "#/components/schemas/ReportMatrixExport"
+        "400":
+          description: >-
+            Invalid query parameters, a param of another type (rows, cols, metric, sessionId),
+            type=sessionRequests without sessionId, or matrix rows equal to cols
+        "404":
+          description: type=sessionRequests and the session does not exist
+
+  /api/reports/matrix:
+    get:
+      tags: [Usage]
+      summary: Team report matrix crossing two dimensions
+      security:
+        - ManagementSessionAuth: []
+      description: >
+        The matching requests crossed by two dimensions (default members by projects), priced
+        like /api/reports/summary. Rows keep the 25 values with the most cost and columns the 15
+        with the most cost (ties: tokens, requests, key); the rest of each axis is summed into
+        a last entry with `other: true` and key `__other__`, and `truncated` is true. A cell
+        drills down by calling /api/reports/summary or /api/reports/sessions with the row's and
+        the column's filters (the other bucket has no single filter). Built from the same cached
+        read of the window as the summary, so a page loading both reads the window once.
+      parameters:
+        - name: rows
+          in: query
+          description: Dimension of the rows.
+          schema:
+            type: string
+            enum: [members, projects, clients, providers, models, branches, teams]
+            default: members
+        - name: cols
+          in: query
+          description: Dimension of the columns; must differ from rows.
+          schema:
+            type: string
+            enum: [members, projects, clients, providers, models, branches, teams]
+            default: projects
+        - $ref: "#/components/parameters/ReportFrom"
+        - $ref: "#/components/parameters/ReportTo"
+        - $ref: "#/components/parameters/ReportApiKeyId"
+        - $ref: "#/components/parameters/ReportProjectName"
+        - $ref: "#/components/parameters/ReportClient"
+        - $ref: "#/components/parameters/ReportProvider"
+        - $ref: "#/components/parameters/ReportModel"
+        - $ref: "#/components/parameters/ReportConnectionId"
+        - $ref: "#/components/parameters/ReportGitBranch"
+        - $ref: "#/components/parameters/ReportServiceTier"
+        - $ref: "#/components/parameters/ReportErrorCode"
+        - $ref: "#/components/parameters/ReportBillingTeamId"
+        - $ref: "#/components/parameters/ReportOutcome"
+        - $ref: "#/components/parameters/ReportSearch"
+        - $ref: "#/components/parameters/ReportTzOffset"
+      responses:
+        "200":
+          description: Row and column headers, every cell, and the totals.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReportMatrix" }
+        "400":
+          description: Invalid query parameters, or rows equal to cols
+
+  /api/reports/trends:
+    get:
+      tags: [Usage]
+      summary: Team report trend per local day, stacked by a dimension
+      security:
+        - ManagementSessionAuth: []
+      description: >
+        One metric of the matching requests per local day (tzOffset), stacked by one dimension:
+        the 8 values with the largest metric over the window (ties: key), then a series with
+        `other: true` and key `__other__` summing the rest. The days run from `from` (else the
+        first day with usage) to `to` (else today), days without usage included as zeros. A
+        window longer than 366 days is summed per week (Monday to Sunday) and `bucket` is
+        `week`; a window longer than 366 weeks is rejected with 400. Built from the same cached
+        read of the window as the summary.
+      parameters:
+        - name: dimension
+          in: query
+          description: Dimension to stack by.
+          schema:
+            type: string
+            enum:
+              [
+                members,
+                projects,
+                clients,
+                providers,
+                models,
+                branches,
+                teams,
+                errorCodes,
+                serviceTiers,
+              ]
+            default: members
+        - name: metric
+          in: query
+          description: costUsd, tokens (input + output) or requests.
+          schema:
+            type: string
+            enum: [costUsd, tokens, requests]
+            default: costUsd
+        - $ref: "#/components/parameters/ReportFrom"
+        - $ref: "#/components/parameters/ReportTo"
+        - $ref: "#/components/parameters/ReportApiKeyId"
+        - $ref: "#/components/parameters/ReportProjectName"
+        - $ref: "#/components/parameters/ReportClient"
+        - $ref: "#/components/parameters/ReportProvider"
+        - $ref: "#/components/parameters/ReportModel"
+        - $ref: "#/components/parameters/ReportConnectionId"
+        - $ref: "#/components/parameters/ReportGitBranch"
+        - $ref: "#/components/parameters/ReportServiceTier"
+        - $ref: "#/components/parameters/ReportErrorCode"
+        - $ref: "#/components/parameters/ReportBillingTeamId"
+        - $ref: "#/components/parameters/ReportOutcome"
+        - $ref: "#/components/parameters/ReportSearch"
+        - $ref: "#/components/parameters/ReportTzOffset"
+      responses:
+        "200":
+          description: The days and one series per stacked value.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReportTrends" }
+        "400":
+          description: Invalid query parameters, or a window longer than 366 weeks
+
+  /api/reports/heatmap:
+    get:
+      tags: [Usage]
+      summary: Team report requests and cost by local weekday and hour
+      security:
+        - ManagementSessionAuth: []
+      description: >
+        The matching requests and their cost (priced like /api/reports/summary) in a 7 x 24
+        grid of local weekday and hour (tzOffset), with the largest cell of each grid for
+        scaling. No filter selects one weekday or hour, so a cell has no drill-down.
+      parameters:
+        - $ref: "#/components/parameters/ReportFrom"
+        - $ref: "#/components/parameters/ReportTo"
+        - $ref: "#/components/parameters/ReportApiKeyId"
+        - $ref: "#/components/parameters/ReportProjectName"
+        - $ref: "#/components/parameters/ReportClient"
+        - $ref: "#/components/parameters/ReportProvider"
+        - $ref: "#/components/parameters/ReportModel"
+        - $ref: "#/components/parameters/ReportConnectionId"
+        - $ref: "#/components/parameters/ReportGitBranch"
+        - $ref: "#/components/parameters/ReportServiceTier"
+        - $ref: "#/components/parameters/ReportErrorCode"
+        - $ref: "#/components/parameters/ReportBillingTeamId"
+        - $ref: "#/components/parameters/ReportOutcome"
+        - $ref: "#/components/parameters/ReportSearch"
+        - $ref: "#/components/parameters/ReportTzOffset"
+      responses:
+        "200":
+          description: The two grids and their largest cells.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReportHeatmap" }
+        "400":
+          description: Invalid query parameters
+
   /api/usage/logs:
     get:
       tags: [Usage]
@@ -5149,6 +5969,8 @@ paths:
         call counts, the "heavy write" outlier share (10x the window median, floored at
         1024 tokens — Anthropic's cache-creation minimum), and a per-model breakdown.
         Only successful (`status = 200`) calls with a non-null cache column are counted.
+        A call that reported only one of the two counters stays in the totals, but the
+        ratio and the verdict leave it out.
       parameters:
         - name: range
           in: query
@@ -5177,8 +5999,18 @@ paths:
                     type: integer
                   cacheWriteTotal:
                     type: integer
+                  cacheReadUnreportedCalls:
+                    type: integer
+                    description: Calls whose provider did not report cached reads.
+                  cacheWriteUnreportedCalls:
+                    type: integer
+                    description: Calls whose provider did not report cache writes.
+                  unclassifiedCalls:
+                    type: integer
+                    description: Calls missing at least one of the two counters.
                   writeReadRatio:
-                    type: number
+                    type: [number, "null"]
+                    description: Measured over the calls that reported both counters. Null when none did.
                   warmCalls:
                     type: integer
                   coldCalls:
@@ -5219,8 +6051,14 @@ paths:
                           type: integer
                         cacheWriteTotal:
                           type: integer
+                        cacheReadUnreportedCalls:
+                          type: integer
+                        cacheWriteUnreportedCalls:
+                          type: integer
+                        unclassifiedCalls:
+                          type: integer
                         writeReadRatio:
-                          type: number
+                          type: [number, "null"]
                         heavyWriteCalls:
                           type: integer
                   timeRange:
@@ -5340,6 +6178,29 @@ paths:
     get:
       tags: [Pricing]
       summary: Get model pricing
+      parameters:
+        - name: provider
+          in: query
+          description: Provider id or alias. Returns rows in `items` instead of the whole table.
+          schema:
+            type: string
+        - name: model
+          in: query
+          description: Text the model id contains. Returns rows in `items` or `diff`.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Maximum number of rows in `items`. Without it, every row is returned.
+          schema:
+            type: integer
+            minimum: 1
+        - name: diff
+          in: query
+          description: >-
+            With `true`, returns in `diff` each price the user changed next to the upstream one.
+          schema:
+            type: boolean
       responses:
         "200":
           description: Current pricing configuration
@@ -5513,6 +6374,7 @@ paths:
     get:
       tags: [CLI Remote Mode]
       summary: List access tokens (masked) — admin scope
+      x-always-protected: true
       responses:
         "200":
           description: Masked token list
@@ -5521,6 +6383,7 @@ paths:
     post:
       tags: [CLI Remote Mode]
       summary: Create a scoped access token — admin scope
+      x-always-protected: true
       requestBody:
         required: true
         content:
@@ -5545,6 +6408,7 @@ paths:
     delete:
       tags: [CLI Remote Mode]
       summary: Revoke an access token by id or display prefix — admin scope
+      x-always-protected: true
       parameters:
         - name: id
           in: path
@@ -7784,7 +8648,7 @@ paths:
       summary: Authenticate with cloud worker
       description: Authenticates with the OmniRoute cloud worker for remote access.
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -7937,6 +8801,13 @@ paths:
         Login step 2 (public). Trades the MFA-pending cookie set by `/api/auth/login`
         plus a TOTP or recovery code for the dashboard session cookie. Shares the
         login brute-force lockout; a TOTP step and a recovery code are each accepted once.
+      parameters:
+        - name: Cookie
+          in: header
+          required: false
+          description: Session cookies. Forward the pending-login cookie set by /api/auth/login (for example omniroute_mfa_pending=...).
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -8063,6 +8934,9 @@ paths:
 
   /api/auth/oidc/login:
     get:
+      # Browser OIDC flow: sets an oidc_state cookie and redirects to the identity provider.
+      # It cannot complete as a stateless generated CLI request, so skip CLI codegen.
+      x-cli-skip: true
       tags: [System]
       summary: Start OIDC login for the dashboard admin gate
       description: |
@@ -8078,6 +8952,8 @@ paths:
 
   /api/auth/oidc/callback:
     get:
+      # Requires the browser-held oidc_state cookie; skipped for CLI codegen (see oidc/login).
+      x-cli-skip: true
       tags: [System]
       summary: Complete OIDC login for the dashboard admin gate
       description: |
@@ -8089,6 +8965,9 @@ paths:
         both must match. Without either policy the callback returns `not_configured`.
         On success it mints the same 30-day `auth_token` dashboard-session JWT
         used by password login and redirects to `/dashboard`.
+        With `oidcSessionRevalidationMinutes` above 0, the provider must also return a
+        refresh token (`no_refresh_token` otherwise). It is stored encrypted on the server
+        and used to check the session again.
       parameters:
         - name: code
           in: query
@@ -8104,7 +8983,7 @@ paths:
         "302":
           description: >-
             Redirect to `/dashboard` on success, or to
-            `/login?oidc_error={missing_code|invalid_state|not_configured|token_exchange|token_response|no_id_token|subject_not_allowed|role_not_allowed|id_token_invalid|server_misconfigured}`
+            `/login?oidc_error={missing_code|invalid_state|not_configured|token_exchange|token_response|no_id_token|no_refresh_token|subject_not_allowed|role_not_allowed|id_token_invalid|server_misconfigured}`
             on failure.
 
   /api/init:
@@ -8562,6 +9441,13 @@ paths:
         reply dispatch is queued. Mini App requests must include Telegram-signed
         initData, which is verified with TELEGRAM_BOT_TOKEN before chat proxying.
       security: []
+      parameters:
+        - name: x-telegram-bot-api-secret-token
+          in: header
+          required: false
+          description: Telegram webhook secret header. Required when the server has a Telegram webhook secret configured.
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -8589,10 +9475,29 @@ paths:
   /api/resilience/reset:
     post:
       tags: [System]
-      summary: Reset circuit breakers
+      summary: Reset circuit breakers and model lockouts
+      requestBody:
+        description: Limits the reset. Without a body, everything is reset.
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                provider:
+                  type: string
+                  description: Reset only this provider and its connections
+                connectionId:
+                  type: string
+                  description: Reset only this connection of the provider
+                model:
+                  type: string
+                  description: Clear only the lockouts of this model of the provider
       responses:
         "200":
           description: Circuit breakers reset
+        "400":
+          description: The body is not valid JSON, or it names no provider
 
   /api/health:
     get:
@@ -8680,6 +9585,27 @@ paths:
           description: Not a management principal
         "500":
           description: Health report failed (sanitized message)
+
+  /api/metrics:
+    get:
+      tags: [System]
+      summary: Prometheus metrics (opt-in)
+      description: >-
+        Prometheus text format 0.0.4. Needs `OMNIROUTE_PROMETHEUS_METRICS=true`; while it
+        is off the route answers 404. Histograms for request duration, time to first token
+        and upstream retries, labelled by provider, model and status class (at most 500
+        series). Management-only; scrape with an API key that has the manage scope.
+      responses:
+        "200":
+          description: Metrics in the Prometheus text exposition format
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          description: Not a management principal
+        "404":
+          description: The metrics endpoint is switched off
 
   /api/monitoring/compression:
     get:
@@ -9046,9 +9972,25 @@ paths:
       tags: [Telemetry]
       summary: Get telemetry summary
       description: Returns aggregated telemetry data including request metrics and performance stats.
+      parameters:
+        - name: period
+          in: query
+          description: Window in hours or days, such as `24h` or `7d`. The default is five minutes.
+          schema:
+            type: string
+        - name: format
+          in: query
+          description: >-
+            `jsonl` returns the recorded requests in `events` instead of the summary. The server
+            keeps the last 1000 since it started.
+          schema:
+            type: string
+            enum: [jsonl]
       responses:
         "200":
           description: Telemetry summary data
+        "400":
+          description: The period is not a number of hours or days
 
   /api/token-health:
     get:
@@ -9637,9 +10579,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/AgentBridgeBypassRow"
+                type: object
+                required: [patterns]
+                properties:
+                  patterns:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AgentBridgeBypassRow"
     put:
       tags: [AgentBridge]
       summary: Update user bypass patterns
@@ -9653,26 +10599,62 @@ paths:
       responses:
         "200":
           description: Patterns updated
+    delete:
+      tags: [AgentBridge]
+      summary: Remove one user bypass pattern
+      description: Removes a pattern added by the user. Default patterns stay in the list.
+      x-loopback-only: true
+      parameters:
+        - name: pattern
+          in: query
+          required: true
+          description: The exact pattern to remove.
+          schema:
+            type: string
+            example: "*.bank.*"
+      responses:
+        "200":
+          description: The remaining patterns
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, patterns]
+                properties:
+                  ok:
+                    type: boolean
+                  patterns:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AgentBridgeBypassRow"
+        "400":
+          description: The pattern query parameter is missing
 
   /api/tools/agent-bridge/cert:
     post:
       tags: [AgentBridge]
-      summary: Download or regenerate the AgentBridge CA certificate
+      summary: Trust the active AgentBridge CA certificate
       x-loopback-only: true
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               type: object
-              required: [action]
               properties:
+                sudoPassword:
+                  type: string
                 action:
                   type: string
-                  enum: [download, regenerate]
+                  deprecated: true
+                  description: >-
+                    Ignored legacy field kept for contract compatibility. POST trusts the
+                    active AgentBridge CA certificate; no action selection is accepted.
       responses:
         "200":
-          description: CA certificate PEM (download) or regeneration confirmation
+          description: >-
+            Trust result for the active AgentBridge CA certificate (`{ ok, trusted }`
+            on success, or a skippable failure payload with manual-install guidance)
 
   /api/tools/agent-bridge/upstream-ca:
     get:
@@ -10292,7 +11274,8 @@ paths:
         Returns the full 42-entry Agent Skills catalog with optional filtering.
         Skills describe how to use OmniRoute's REST API and CLI — they are structured
         SKILL.md documentation files discoverable by external agents, MCP clients, and
-        A2A orchestrators. No authentication required.
+        A2A orchestrators.
+        Requires management authentication when dashboard login is on.
       parameters:
         - name: category
           in: query
@@ -10335,7 +11318,8 @@ paths:
       summary: Get a single agent skill
       description: |
         Returns metadata for a single agent skill by its canonical ID
-        (e.g. `omni-providers`, `cli-serve`). No authentication required.
+        (e.g. `omni-providers`, `cli-serve`).
+        Requires management authentication when dashboard login is on.
       parameters:
         - name: id
           in: path
@@ -10366,7 +11350,7 @@ paths:
       description: |
         Returns the SKILL.md content for a skill as `text/markdown`.
         Resolution order: local filesystem `skills/{id}/SKILL.md` → GitHub raw URL (1-hour cache).
-        No authentication required.
+        Requires management authentication when dashboard login is on.
       parameters:
         - name: id
           in: path
@@ -10417,7 +11401,8 @@ paths:
       summary: Get SKILL.md coverage stats
       description: |
         Returns how many of the 22 API skills and 20 CLI skills have SKILL.md
-        files on the local filesystem vs the catalog totals. No authentication required.
+        files on the local filesystem vs the catalog totals.
+        Requires management authentication when dashboard login is on.
       responses:
         "200":
           description: Coverage stats
@@ -10615,7 +11600,9 @@ paths:
       description: >-
         Streams the request body to `POST https://api.elevenlabs.io/v1/speech-to-text`
         using the stored `elevenlabs` provider credentials. `content-type` and
-        `accept` are forwarded; the upstream body is relayed unchanged.
+        `accept` are forwarded; the upstream body is relayed unchanged. The audio
+        comes from either the uploaded `file` or a `source_url`; only `model_id`
+        is required.
       security:
         - BearerAuth: []
       requestBody:
@@ -10624,10 +11611,21 @@ paths:
           multipart/form-data:
             schema:
               type: object
+              required:
+                - model_id
               properties:
                 file:
                   type: string
                   format: binary
+                  description: Audio file to transcribe; alternative to `source_url`
+                source_url:
+                  type: string
+                  description: >-
+                    URL of the audio to transcribe; an alternative to uploading
+                    `file`. Provide one of `file` or `source_url`.
+                model_id:
+                  type: string
+                  description: Transcription model ID
       responses:
         "200":
           description: Transcription payload, relayed verbatim from ElevenLabs.
@@ -12200,9 +13198,21 @@ paths:
       tags:
         - Db backups
       summary: "GET db backups › export"
+      parameters:
+        - name: portable
+          in: query
+          required: false
+          description: >-
+            `true` empties `usage_history` and `call_logs` in the exported copy (used by
+            `omniroute sync remote`). Omitted or `false`, the download keeps both tables.
+          schema:
+            type: string
+            enum: ["true", "false"]
       responses:
         "200":
           description: OK
+        "400":
+          description: Invalid `portable` value.
         "403":
           description: >-
             Machine credential refused. Exports carry every stored credential, so they require
@@ -13775,12 +14785,49 @@ paths:
         "200":
           description: OK
     post:
+      x-cli-default-body: "{}"
       tags:
         - Pricing
       summary: "POST pricing › sync"
       responses:
         "200":
           description: OK
+  /api/provider-intelligence:
+    get:
+      tags:
+        - Intelligence
+      summary: "GET provider intelligence"
+      description: Per-model intelligence scores for the models that the provider page lists (built-in, synced and custom), sorted by score descending. `isFree` follows the page's Free badge. Each model reports its strongest source (`user_override`, then `arena_elo`, then `models_dev_tier`). Models without a matching intelligence row are returned with `score` 0. Management-authenticated.
+      parameters:
+        - in: query
+          name: provider
+          required: true
+          schema: { type: string }
+          description: Provider id (e.g. `openai`)
+      responses:
+        "200":
+          description: Array of per-model entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [modelId, modelName, score, eloRaw, confidence, category, isFree]
+                  properties:
+                    modelId: { type: string }
+                    modelName: { type: string }
+                    score: { type: number, minimum: 0, maximum: 1 }
+                    eloRaw: { type: number, nullable: true }
+                    confidence: { type: string, nullable: true }
+                    category: { type: string }
+                    isFree: { type: boolean }
+        "400":
+          description: Missing `provider` query parameter
+        "401":
+          description: Management authentication required
+        "500":
+          description: Intelligence read failed (sanitized error message)
   /api/provider-metrics:
     get:
       tags:
@@ -13979,13 +15026,151 @@ paths:
         "200":
           description: OK
   /api/providers/bulk-web-session:
+    get:
+      tags:
+        - Providers
+      summary: "GET providers › bulk web session capabilities"
+      description: >-
+        Returns the atomic import capability for this server. Requires a dashboard session or a
+        management API key even when login is disabled. `atomicCreateIfProviderAbsent` is true only
+        on SQLite drivers that support insert-only atomic creation (better-sqlite3, node:sqlite,
+        bun:sqlite) and false on sql.js.
+      responses:
+        "200":
+          description: Capability version and atomic import support
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - version
+                  - atomicCreateIfProviderAbsent
+                  - validation
+                properties:
+                  version:
+                    type: integer
+                    const: 1
+                  atomicCreateIfProviderAbsent:
+                    type: boolean
+                  validation:
+                    type: boolean
+                    const: false
+        "401":
+          description: Authentication required
+        "403":
+          description: API key lacks management permission
     post:
       tags:
         - Providers
       summary: "POST providers › bulk web session"
+      description: >-
+        Imports web-session credentials as cookie/token connections. When `createIfProviderAbsent`
+        is true, each entry runs the provider-presence check and insert in one SQLite IMMEDIATE
+        transaction: existing connections are never updated, reordered or decrypted, new
+        connections are saved inactive with `testStatus: "unknown"`, validation and cloud sync are
+        skipped, and an existing provider fails that entry with `errors[].code` set to
+        `PROVIDER_ALREADY_EXISTS`. Requires the atomic capability from `GET`; on sql.js the entry
+        fails without writing. Omitting the flag keeps the legacy active import behavior.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - provider
+                - entries
+              properties:
+                provider:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                createIfProviderAbsent:
+                  type: boolean
+                  default: false
+                  description: Opt into insert-only atomic creation; new rows are stored inactive with testStatus unknown.
+                entries:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required:
+                      - name
+                      - credential
+                    properties:
+                      name:
+                        type: string
+                        minLength: 1
+                        maxLength: 200
+                      credential:
+                        type: string
+                        minLength: 1
+                        maxLength: 65536
+                        description: Cookie or token credential (maximum 64 KB).
+                priority:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                globalPriority:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  nullable: true
       responses:
         "200":
-          description: OK
+          description: Per-entry results
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - failed
+                  - total
+                  - created
+                  - errors
+                properties:
+                  success:
+                    type: integer
+                  failed:
+                    type: integer
+                  total:
+                    type: integer
+                  created:
+                    type: array
+                    description: Sanitized created connections with credential fields removed.
+                    items:
+                      type: object
+                      additionalProperties: true
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - index
+                        - name
+                        - message
+                      properties:
+                        index:
+                          type: integer
+                        name:
+                          type: string
+                        message:
+                          type: string
+                        code:
+                          type: string
+                          enum:
+                            - PROVIDER_ALREADY_EXISTS
+                          description: Set when the provider already has a connection in atomic mode.
+        "400":
+          description: Invalid JSON, validation failure, unsupported provider or missing credential requirement
+        "401":
+          description: Authentication required
+        "403":
+          description: API key lacks management permission
+        "410":
+          description: Retired provider
   /api/providers/claude-auth/import:
     post:
       tags:
@@ -14007,6 +15192,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › claude auth › zip extract"
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
       responses:
         "200":
           description: OK
@@ -14031,6 +15223,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › codex auth › zip extract"
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
       responses:
         "200":
           description: OK
@@ -14047,6 +15246,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › command code › auth › callback"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14063,6 +15269,13 @@ paths:
       tags:
         - Providers
       summary: "GET providers › command code › auth › status"
+      parameters:
+        - name: state
+          in: query
+          required: true
+          description: Auth flow state token
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -14070,6 +15283,24 @@ paths:
       tags:
         - Providers
       summary: "POST providers › command code › auth › status"
+      parameters:
+        - name: state
+          in: query
+          required: false
+          description: Auth flow state token (or supply it in the JSON body)
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                state:
+                  type: string
+                  description: Auth flow state token
       responses:
         "200":
           description: OK
@@ -14122,14 +15353,158 @@ paths:
         "200":
           description: OK
   /api/providers/import:
+    get:
+      tags:
+        - Providers
+      summary: "GET providers › import capabilities"
+      description: >-
+        Returns the atomic import capability for this server. Requires a dashboard session or a
+        management API key even when login is disabled. `atomicCreateIfProviderAbsent` is true only
+        on SQLite drivers that support insert-only atomic creation (better-sqlite3, node:sqlite,
+        bun:sqlite) and false on sql.js.
+      responses:
+        "200":
+          description: Capability version and atomic import support
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - version
+                  - atomicCreateIfProviderAbsent
+                  - validation
+                properties:
+                  version:
+                    type: integer
+                    const: 1
+                  atomicCreateIfProviderAbsent:
+                    type: boolean
+                  validation:
+                    type: boolean
+                    const: false
+        "401":
+          description: Authentication required
+        "403":
+          description: API key lacks management permission
     post:
       tags:
         - Providers
       summary: "POST providers › import"
-      description: "The devin CLI-spawn fallback (webProvidersB.ts) is call-site gated on the trusted peer-locality header — loopback/LAN only (Hard Rules #15/#17, audit #15159 S-01, #15766 shape); the route is management-auth remote-reachable."
+      description: >-
+        Imports a heterogeneous list of API-key connections, one entry per row, returning HTTP 200
+        with per-entry partial-failure results (#6836). When `createIfProviderAbsent` is true,
+        `validateKeys: false` is required; each entry runs the provider-presence check and insert
+        in one SQLite IMMEDIATE transaction, leaving existing rows untouched, storing new
+        connections inactive with `testStatus: "unknown"`, skipping upstream validation and cloud
+        sync, and reporting an existing provider as `errors[].code = "PROVIDER_ALREADY_EXISTS"`.
+        Requires the atomic capability from `GET`; on sql.js the entry fails without writing.
+        Omitting the flag keeps the legacy active import behavior and name-collision suffixing.
+        The devin CLI-spawn fallback (webProvidersB.ts) is call-site gated on the trusted
+        peer-locality header — loopback/LAN only (Hard Rules #15/#17, audit #15159 S-01, #15766
+        shape); the route is management-auth remote-reachable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - entries
+              properties:
+                validateKeys:
+                  type: boolean
+                  description: When false, skips upstream API-key validation and stores testStatus unknown.
+                createIfProviderAbsent:
+                  type: boolean
+                  default: false
+                  description: Opt into insert-only atomic creation; requires validateKeys false and stores new rows inactive with testStatus unknown.
+                entries:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required:
+                      - provider
+                      - name
+                      - apiKey
+                    properties:
+                      provider:
+                        type: string
+                        minLength: 1
+                        maxLength: 100
+                      name:
+                        type: string
+                        minLength: 1
+                        maxLength: 200
+                      apiKey:
+                        type: string
+                        minLength: 1
+                        maxLength: 100000
+                      baseUrl:
+                        type: string
+                        maxLength: 2000
+                      priority:
+                        type: integer
+                        minimum: 1
+                        maximum: 100
       responses:
         "200":
-          description: OK
+          description: Per-entry results
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - failed
+                  - total
+                  - created
+                  - errors
+                properties:
+                  success:
+                    type: integer
+                  failed:
+                    type: integer
+                  total:
+                    type: integer
+                  created:
+                    type: array
+                    description: Sanitized created connections with apiKey and secret providerSpecificData removed.
+                    items:
+                      type: object
+                      additionalProperties: true
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - index
+                        - name
+                        - provider
+                        - message
+                      properties:
+                        index:
+                          type: integer
+                        name:
+                          type: string
+                        provider:
+                          type: string
+                        message:
+                          type: string
+                        code:
+                          type: string
+                          enum:
+                            - PROVIDER_ALREADY_EXISTS
+                          description: Set when the provider already has a connection in atomic mode.
+        "400":
+          description: Invalid JSON or validation failure (including createIfProviderAbsent without validateKeys false)
+        "401":
+          description: Authentication required
+        "403":
+          description: API key lacks management permission
+        "410":
+          description: Retired provider
   /api/providers/openrouter-stats:
     get:
       tags:
@@ -14138,6 +15513,65 @@ paths:
       responses:
         "200":
           description: OK
+  /api/providers/quarantine:
+    get:
+      tags: [Providers]
+      summary: Read the quarantine status of a provider connection
+      x-always-protected: true
+      parameters:
+        - in: query
+          name: connectionId
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        "200":
+          description: Quarantine status for this connection
+        "400":
+          description: Missing or invalid connection ID
+        "401":
+          description: Management authentication required
+        "404":
+          description: Connection not found
+        "503":
+          description: Quarantine storage unavailable
+    post:
+      tags: [Providers]
+      summary: Hold or release connections at one provider origin
+      x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                action: { type: string, enum: [hold, unlock], default: hold }
+                reason: { type: string, minLength: 1 }
+                connectionId: { type: string, minLength: 1, maxLength: 200 }
+                origin: { type: string, minLength: 1 }
+                incidentId: { type: string, minLength: 1 }
+                reactivate: { type: boolean, default: false }
+              oneOf:
+                - required: [connectionId]
+                  properties:
+                    action: { enum: [hold] }
+                - required: [action, origin, incidentId]
+                  properties:
+                    action: { enum: [unlock] }
+      responses:
+        "200":
+          description: Incident and affected connections
+        "400":
+          description: Invalid action or missing incident fields
+        "401":
+          description: Management authentication required
+        "404":
+          description: Connection or origin not found
+        "409":
+          description: Incident no longer matches
+        "503":
+          description: Quarantine storage unavailable
   /api/providers/quota-windows:
     get:
       tags:
@@ -14251,6 +15685,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › zed › import"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14536,6 +15977,7 @@ paths:
         "400": { description: Invalid request body }
         "401": { description: Management authentication required }
         "404": { description: Radar is disabled }
+        "409": { description: Radar does not require a star (star_not_required) }
         "413": { description: Request body too large }
         "502": { description: GitHub device authorization is temporarily unavailable }
         "503": { description: GitHub device authorization is unconfigured (star_not_configured) }
@@ -14588,7 +16030,10 @@ paths:
         "400": { description: Invalid request body }
         "401": { description: Management authentication required }
         "404": { description: Radar is disabled }
-        "409": { description: GitHub device authorization is required (star_login_required) }
+        "409":
+          description: >-
+            GitHub device authorization is required (star_login_required), or Radar does not
+            require a star (star_not_required).
         "413": { description: Request body too large }
   /api/radar/status:
     get:
@@ -14914,6 +16359,13 @@ paths:
         - Settings
       summary: "PATCH settings › database"
       x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14922,6 +16374,13 @@ paths:
         - Settings
       summary: "PUT settings › database"
       x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15031,6 +16490,19 @@ paths:
       tags:
         - Settings
       summary: "DELETE settings › free proxies"
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: Free proxy id to delete
+          schema:
+            type: string
+        - name: source
+          in: query
+          required: false
+          description: Delete all free proxies from this source
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -15081,6 +16553,13 @@ paths:
         - Settings
       summary: "POST settings › import json"
       x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15265,6 +16744,20 @@ paths:
       tags:
         - Settings
       summary: "DELETE settings › oneproxy"
+      x-cli-target-path: /api/settings/free-proxies
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: Free proxy id to delete
+          schema:
+            type: string
+        - name: source
+          in: query
+          required: false
+          description: Delete all free proxies from this source
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -15272,6 +16765,7 @@ paths:
       tags:
         - Settings
       summary: "GET settings › oneproxy"
+      x-cli-target-path: /api/settings/free-proxies
       responses:
         "200":
           description: OK
@@ -15279,6 +16773,7 @@ paths:
       tags:
         - Settings
       summary: "POST settings › oneproxy"
+      x-cli-target-path: /api/settings/free-proxies/sync
       responses:
         "200":
           description: OK
@@ -15287,6 +16782,7 @@ paths:
       tags:
         - Settings
       summary: "POST settings › oneproxy › rotate"
+      x-cli-target-path: /api/settings/free-proxies/sync
       responses:
         "200":
           description: OK
@@ -15295,6 +16791,19 @@ paths:
       tags:
         - Settings
       summary: "DELETE settings › proxies"
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Proxy id to delete
+          schema:
+            type: string
+        - name: force
+          in: query
+          required: false
+          description: Set to 1 to delete even when the proxy is in use
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -15309,6 +16818,13 @@ paths:
       tags:
         - Settings
       summary: "PATCH settings › proxies"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15316,6 +16832,13 @@ paths:
       tags:
         - Settings
       summary: "POST settings › proxies"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15352,6 +16875,13 @@ paths:
       tags:
         - Settings
       summary: "PUT settings › proxies › assignments"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15359,7 +16889,11 @@ paths:
     post:
       tags:
         - Settings
-      summary: "POST settings › proxies › auto test"
+      summary: Test the selected proxies
+      description: >-
+        Each live result can include the observed publicIp, two-letter country and
+        observedAt timestamp from a separate echo through that proxy. Missing
+        location data does not change reachability or trigger removal.
       responses:
         "200":
           description: OK
@@ -15384,6 +16918,13 @@ paths:
       tags:
         - Settings
       summary: "PUT settings › proxies › bulk assign"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15438,6 +16979,19 @@ paths:
       tags:
         - Settings
       summary: "GET settings › proxies › pool"
+      parameters:
+        - name: scope
+          in: query
+          required: true
+          description: Proxy pool scope (global, provider, account, combo, key)
+          schema:
+            type: string
+        - name: scopeId
+          in: query
+          required: false
+          description: Scope identifier (required for non-global scopes)
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16353,6 +17907,8 @@ paths:
       responses:
         "200":
           description: OK
+        "409":
+          description: Port 443 is in use by another Tailscale entry, or its entries could not be read
   /api/tunnels/tailscale/install:
     post:
       tags:
@@ -16421,6 +17977,13 @@ paths:
       tags:
         - Usage
       summary: "GET usage › codex reset credit"
+      parameters:
+        - name: connectionId
+          in: query
+          required: true
+          description: Codex connection id
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16444,6 +18007,20 @@ paths:
       tags:
         - Usage
       summary: "GET usage › combo health"
+      parameters:
+        - name: range
+          in: query
+          required: true
+          description: Time range for combo health
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d]
+        - name: comboId
+          in: query
+          required: false
+          description: Optional combo id to filter to one combo
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16517,6 +18094,19 @@ paths:
       tags:
         - Usage
       summary: "GET usage › provider window costs"
+      parameters:
+        - name: provider
+          in: query
+          required: true
+          description: Provider id
+          schema:
+            type: string
+        - name: connectionId
+          in: query
+          required: false
+          description: Optional connection id
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16533,6 +18123,16 @@ paths:
       tags:
         - Usage
       summary: "GET usage › requests by provider date"
+      parameters:
+        - name: billingType
+          in: query
+          description: >-
+            Count all traffic (`all`, default), metered API-rate traffic only (`api`),
+            or subscription / OAuth / coding-plan traffic only (`subscription`).
+          schema:
+            type: string
+            enum: [all, api, subscription]
+            default: all
       responses:
         "200":
           description: OK
@@ -16551,6 +18151,13 @@ paths:
       tags:
         - Usage
       summary: "DELETE usage › token limits"
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Token limit id
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16558,6 +18165,13 @@ paths:
       tags:
         - Usage
       summary: "GET usage › token limits"
+      parameters:
+        - name: apiKeyId
+          in: query
+          required: true
+          description: API key id whose token limits are listed
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16581,6 +18195,27 @@ paths:
       tags:
         - Usage
       summary: "GET usage › utilization"
+      parameters:
+        - name: range
+          in: query
+          required: true
+          description: Time range for utilization buckets
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d]
+        - name: provider
+          in: query
+          required: false
+          description: Optional provider id filter
+          schema:
+            type: string
+        - name: aggregateBy
+          in: query
+          required: false
+          description: Bucket aggregation dimension (defaults to provider)
+          schema:
+            type: string
+            enum: [provider, connection]
       responses:
         "200":
           description: OK
@@ -16881,9 +18516,62 @@ paths:
       tags:
         - V1 Images
       summary: "POST images › edits"
+      description: >-
+        MiniMax H3 accepts 1–16 reference images per request (64 MiB maximum).
+        Supply public URLs, image data URLs or mm_file references in JSON, or
+        upload files under image or image[]. H3 edits do not support masks
+        or disable_prompt_enhanced. Use URL output for streaming and disable retries.
+      parameters:
+        - $ref: "#/components/parameters/H3IdempotencyKey"
+        - $ref: "#/components/parameters/H3RequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              MiniMaxH3:
+                value:
+                  model: minimax-cn/MiniMax-H3-Image-Highspeed
+                  prompt: Change the light to dawn
+                  images:
+                    - image_url: "mm_file://abc-123"
+                  n: 2
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                model:
+                  type: string
+                prompt:
+                  type: string
+                image:
+                  type: string
+                  format: binary
+                "image[]":
+                  type: array
+                  items:
+                    type: string
+                    format: binary
       responses:
         "200":
-          description: OK
+          description: Edited images. H3 preserves per-image errors in the original batch order.
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                MiniMaxH3Partial:
+                  $ref: "#/components/examples/H3PartialBatch"
+            text/event-stream:
+              schema:
+                type: string
+                description: H3 image_edit partials carry image_index. Read through image_edit.completed or error.
+        "409":
+          description: An H3 submission identifier has already been used by this caller.
+        "503":
+          description: For H3, image_submission_unavailable means the reservation failed before dispatch. On Windows, reservations require native SQLite.
   /api/v1/images/upscale:
     get:
       tags:
@@ -18422,10 +20110,18 @@ paths:
                       jina-reader,
                       tavily-search,
                       tinyfish,
+                      anysearch-search,
                       context7,
                       nimble-search,
-                      anysearch-search,
                       parallel-search,
+                      contextdev-search,
+                      keenable-search,
+                      deepseek-search,
+                      aimlapi,
+                      outcrawl,
+                      fastcrw,
+                      epochal-search,
+                      olostep-search,
                     ]
                 format:
                   type: string
@@ -19095,6 +20791,7 @@ paths:
       - { in: path, name: id, required: true, schema: { type: string } }
     get:
       x-agent-skill-excluded: true
+      x-cli-binary-response-query: artifact
       tags: [Providers]
       summary: Poll a saved Fal job or retrieve its result without resubmission
       security:
@@ -19156,6 +20853,9 @@ paths:
       x-agent-skill-excluded: true
       tags: [Providers]
       summary: Search Fal models or load a schema for a managed connection
+      parameters:
+        - { in: query, name: endpoint_id, required: false, schema: { type: string } }
+        - { in: query, name: refresh, required: false, schema: { type: string } }
       responses:
         "200": { description: Catalog page or validated endpoint schema }
     put:
@@ -19210,13 +20910,194 @@ components:
       description: Dashboard management session cookie (auth_token) for protected management routes. Distinct from Bearer Access Tokens and API keys. See docs/guides/MANAGEMENT-AUTH.md.
 
   parameters:
+    H3IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: Optional H3 duplicate check. Use a unique value per operation, retained as a fingerprint for 24 hours.
+      schema:
+        type: string
+    H3RequestId:
+      name: X-Request-Id
+      in: header
+      description: For H3, reusing this identifier within 24 hours also triggers HTTP 409 independently of Idempotency-Key.
+      schema:
+        type: string
     ResourceId:
       name: id
       in: path
       required: true
       schema:
         type: string
+    ReportFrom:
+      name: from
+      in: query
+      description: >
+        Only count requests at or after this ISO 8601 timestamp. A `from` later than `to` is
+        rejected with 400.
+      schema:
+        type: string
+        format: date-time
+    ReportTo:
+      name: to
+      in: query
+      description: >
+        Only count requests at or before this ISO 8601 timestamp. A `to` earlier than `from` is
+        rejected with 400.
+      schema:
+        type: string
+        format: date-time
+    ReportApiKeyId:
+      name: apiKeyId
+      in: query
+      description: >
+        Team member (API key id). Repeat the parameter for several values (`?apiKeyId=a&apiKeyId=b`,
+        matched with IN). `__none__` matches sessions without an API key and can be mixed with ids.
+      style: form
+      explode: true
+      schema: { $ref: "#/components/schemas/ReportFilterValues" }
+    ReportProjectName:
+      name: projectName
+      in: query
+      description: >
+        Project name; repeat for several values (names may contain commas, so no comma lists).
+        `__none__` matches sessions without a project and can be mixed with names. Matches the
+        session's latest project name (each request that reports one overwrites it), not the
+        value each request had when it was made, so all of a session's requests match or none do.
+      style: form
+      explode: true
+      schema: { $ref: "#/components/schemas/ReportFilterValues" }
+    ReportClient:
+      name: client
+      in: query
+      description: >
+        Coding agent, e.g. claude-code or codex; repeat for several values. `__none__` matches
+        sessions without one.
+      style: form
+      explode: true
+      schema: { $ref: "#/components/schemas/ReportFilterValues" }
+    ReportProvider:
+      name: provider
+      in: query
+      description: Provider of the request; repeat for several values.
+      style: form
+      explode: true
+      schema: { $ref: "#/components/schemas/ReportFilterValues" }
+    ReportModel:
+      name: model
+      in: query
+      description: Only count requests to this model; repeat for several values.
+      style: form
+      explode: true
+      schema: { $ref: "#/components/schemas/ReportFilterValues" }
+    ReportConnectionId:
+      name: connectionId
+      in: query
+      description: Provider account (connection id); repeat for several values.
+      style: form
+      explode: true
+      schema: { $ref: "#/components/schemas/ReportFilterValues" }
+    ReportGitBranch:
+      name: gitBranch
+      in: query
+      description: >
+        Git branch of the session; repeat for several values. `__none__` matches sessions without
+        a branch. Matches the session's latest branch (each request that reports one overwrites
+        it), not the branch each request was made on, so all of a session's requests match or
+        none do.
+      style: form
+      explode: true
+      schema: { $ref: "#/components/schemas/ReportFilterValues" }
+    ReportServiceTier:
+      name: serviceTier
+      in: query
+      description: >
+        Service tier of the request (standard, priority or flex; requests without one count as
+        standard); repeat for several values.
+      style: form
+      explode: true
+      schema: { $ref: "#/components/schemas/ReportFilterValues" }
+    ReportErrorCode:
+      name: errorCode
+      in: query
+      description: >
+        Error code of the request; repeat for several values. `__none__` matches requests without
+        an error code.
+      style: form
+      explode: true
+      schema: { $ref: "#/components/schemas/ReportFilterValues" }
+    ReportBillingTeamId:
+      name: billingTeamId
+      in: query
+      description: >
+        Billing team recorded on the request (see /api/teams); repeat for several values.
+        `__none__` matches requests without a billing team.
+      style: form
+      explode: true
+      schema: { $ref: "#/components/schemas/ReportFilterValues" }
+    ReportOutcome:
+      name: outcome
+      in: query
+      description: Only count successful (`success`) or failed (`error`) requests.
+      schema:
+        type: string
+        enum: [success, error]
+    ReportSearch:
+      name: search
+      in: query
+      description: >
+        Case-insensitive substring of the session id, client session id, project name, project
+        path or git branch. `%`, `_` and `\` match literally. Project and branch are the
+        session's latest values (each request that reports one overwrites them), not each
+        request's value at the time.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+    ReportTzOffset:
+      name: tzOffset
+      in: query
+      description: >
+        Minutes to add to UTC to get local time (send `-new Date().getTimezoneOffset()`). The
+        daily breakdown and the trends group by local day and the heatmap by local weekday and
+        hour; absent or 0 uses UTC. from/to are not shifted.
+      schema:
+        type: integer
+        minimum: -840
+        maximum: 840
+    ReportSessionSort:
+      name: sort
+      in: query
+      description: >-
+        lastSeen and firstSeen sort by the window bounds of each session; activeTime sorts by
+        activeMs.
+      schema:
+        type: string
+        enum: [lastSeen, firstSeen, requests, tokens, cost, activeTime]
+        default: lastSeen
+    ReportSessionOrder:
+      name: order
+      in: query
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: desc
 
+  examples:
+    H3PartialBatch:
+      summary: MiniMax H3 batch with one successful image and one failed image
+      value:
+        created: 1792308678
+        request_id: "trace-123"
+        output_format: jpeg
+        data:
+          - url: "https://cdn.example.org/one.jpg"
+            size: 1536x1024
+            revised_prompt: Morning light over a mountain lake
+          - error:
+              code: "1027"
+              message: output image failed content safety check
+        usage:
+          generated_images: 1
   responses:
     Unauthorized:
       description: Missing or invalid API key
@@ -19406,6 +21287,378 @@ components:
         cacheCreation: { type: integer }
         output: { type: integer, description: Output tokens, reasoning included. }
         reasoning: { type: integer }
+    ReportFilterValues:
+      description: >-
+        One filter value, or several from a repeated query parameter (`?model=a&model=b`).
+        `__none__` matches an empty field (NULL or "") and can be mixed with
+        values. At most 50 values of 1 to 512 characters each.
+      oneOf:
+        - { type: string, minLength: 1, maxLength: 512 }
+        - type: array
+          minItems: 1
+          maxItems: 50
+          items: { type: string, minLength: 1, maxLength: 512 }
+    ReportFacetEntries:
+      type: array
+      items:
+        type: object
+        required: [value, label, requests]
+        properties:
+          value:
+            type: string
+            description: Value to send as the filter; "" is an empty field (filter with `__none__`).
+          label: { type: string, nullable: true, description: Display name, when one is known. }
+          requests: { type: integer }
+    ReportSessionTotals:
+      type: object
+      description: Request totals of one session, priced at read time.
+      required: [requests, errors, unpricedRequests, costUsd, tokens]
+      properties:
+        requests: { type: integer }
+        errors: { type: integer }
+        unpricedRequests:
+          type: integer
+          description: >
+            Requests with tokens and no stored cost, on a model without a pricing row
+            (not in costUsd).
+        costUsd: { type: number }
+        tokens: { $ref: "#/components/schemas/AgentSessionTokens" }
+    ReportSessionRow:
+      allOf:
+        - $ref: "#/components/schemas/ReportSessionTotals"
+        - type: object
+          required:
+            - id
+            - apiKeyId
+            - apiKeyName
+            - client
+            - clientSessionId
+            - projectName
+            - projectRepo
+            - projectPath
+            - projectSource
+            - gitBranch
+            - firstSeenAt
+            - lastSeenAt
+            - windowFirstSeenAt
+            - windowLastSeenAt
+            - activeMs
+            - modelMs
+            - mainModel
+          properties:
+            id: { type: string }
+            apiKeyId: { type: string, nullable: true }
+            apiKeyName: { type: string, nullable: true }
+            client: { type: string, nullable: true }
+            clientSessionId: { type: string, nullable: true }
+            projectName: { type: string, nullable: true }
+            projectRepo: { type: string, nullable: true }
+            projectPath: { type: string, nullable: true }
+            projectSource: { type: string, nullable: true, description: "header or path" }
+            gitBranch: { type: string, nullable: true }
+            firstSeenAt: { type: string, format: date-time, description: All-time first request. }
+            lastSeenAt: { type: string, format: date-time, description: All-time last request. }
+            windowFirstSeenAt:
+              type: string
+              format: date-time
+              description: First request matching the filters.
+            windowLastSeenAt:
+              type: string
+              format: date-time
+              description: Last request matching the filters.
+            activeMs:
+              type: integer
+              description: Same as ReportTimeKpis.activeMs, over the matching requests.
+            modelMs:
+              type: integer
+              description: Sum of latency_ms of the matching requests.
+            mainModel:
+              type: string
+              nullable: true
+              description: >-
+                Model with the most matching requests; ties go to the higher cost, then the
+                name. null when that is the requests without a model.
+    ReportBreakdownRow:
+      allOf:
+        - $ref: "#/components/schemas/ReportSessionTotals"
+        - type: object
+          required: [key, label, detail, sessions, members, projects, lastSeenAt]
+          properties:
+            key:
+              type: string
+              description: >-
+                The value to filter on; "" is an empty field (filter with `__none__`). daily
+                rows hold the local day.
+            label:
+              type: string
+              nullable: true
+              description: Display name when one is known (API key name, account label, team name).
+            detail:
+              type: string
+              nullable: true
+              description: Project repo for projects, the provider for accounts.
+            sessions: { type: integer }
+            members: { type: integer }
+            projects: { type: integer }
+            lastSeenAt: { type: string, format: date-time, nullable: true }
+    ReportMatrixMetrics:
+      type: object
+      required: [requests, tokens, costUsd, activeMs]
+      properties:
+        requests: { type: integer }
+        tokens: { type: integer, description: input + output, as tokens.total in the summary. }
+        costUsd: { type: number }
+        activeMs:
+          type: integer
+          nullable: true
+          description: >-
+            Active time (as ReportTimeKpis.activeMs) of the sessions the entry covers. Only
+            entries whose dimensions all belong to the session (members, projects, clients,
+            branches) cover whole sessions; entries of a request-level dimension (providers,
+            models, teams) split sessions and have null. The totals always have it.
+    ReportMatrixHeader:
+      allOf:
+        - $ref: "#/components/schemas/ReportMatrixMetrics"
+        - type: object
+          required: [key, label, other]
+          properties:
+            key:
+              type: string
+              description: >-
+                The value to filter on ("" is an empty field: filter with `__none__`);
+                `__other__` for the other bucket.
+            label: { type: string, nullable: true, description: API key name or team name. }
+            other: { type: boolean, description: true for the bucket summing the rest. }
+    ReportMatrix:
+      type: object
+      required:
+        [rowDimension, colDimension, rows, cols, cells, totals, truncated, rowCount, colCount]
+      properties:
+        rowDimension: { type: string }
+        colDimension: { type: string }
+        rows:
+          type: array
+          description: Up to 25 values by cost, then the other bucket when there are more.
+          items: { $ref: "#/components/schemas/ReportMatrixHeader" }
+        cols:
+          type: array
+          description: Up to 15 values by cost, then the other bucket when there are more.
+          items: { $ref: "#/components/schemas/ReportMatrixHeader" }
+        cells:
+          type: array
+          description: cells[i][j] holds rows[i] x cols[j]; every cell is present (zeros when empty).
+          items:
+            type: array
+            items: { $ref: "#/components/schemas/ReportMatrixMetrics" }
+        totals: { $ref: "#/components/schemas/ReportMatrixMetrics" }
+        truncated:
+          type: boolean
+          description: true when either axis had more values than its cap.
+        rowCount: { type: integer, description: Distinct row values before the cap. }
+        colCount: { type: integer, description: Distinct column values before the cap. }
+    ReportExportEnvelope:
+      type: object
+      required: [type, generatedAt, filters, total, truncated]
+      properties:
+        type: { type: string, description: The export type. }
+        generatedAt: { type: string, format: date-time }
+        filters:
+          type: object
+          additionalProperties: true
+          description: >-
+            The parsed report filters that selected the rows (from/to normalized to UTC, repeated
+            values as arrays); `{ sessionId }` for type=sessionRequests.
+        total:
+          type: integer
+          description: Same as the X-Report-Total header.
+        truncated:
+          type: boolean
+          description: Same as the X-Report-Truncated header.
+    ReportExport:
+      description: JSON export of a breakdown, the sessions or a session's requests.
+      allOf:
+        - $ref: "#/components/schemas/ReportExportEnvelope"
+        - type: object
+          required: [rows]
+          properties:
+            rows:
+              type: array
+              description: >-
+                ReportBreakdownRow for a breakdown type, ReportSessionRow for sessions (as
+                /api/reports/sessions), ReportSessionRequest for sessionRequests (as the session
+                detail's recentRequests).
+              items:
+                oneOf:
+                  - $ref: "#/components/schemas/ReportBreakdownRow"
+                  - $ref: "#/components/schemas/ReportSessionRow"
+                  - $ref: "#/components/schemas/ReportSessionRequest"
+    ReportMatrixExport:
+      description: >-
+        JSON export of the matrix: the envelope plus the /api/reports/matrix response. total is
+        rowCount; rows are the row headers.
+      allOf:
+        - $ref: "#/components/schemas/ReportExportEnvelope"
+        - $ref: "#/components/schemas/ReportMatrix"
+    ReportTrends:
+      type: object
+      required: [dimension, metric, bucket, days, series]
+      properties:
+        dimension: { type: string }
+        metric: { type: string, enum: [costUsd, tokens, requests] }
+        bucket:
+          type: string
+          enum: [day, week]
+          description: week when the window spans more than 366 local days.
+        days:
+          type: array
+          description: Local days (YYYY-MM-DD), oldest first; for weeks, the Monday each starts on.
+          items: { type: string, format: date }
+        series:
+          type: array
+          description: Up to 8 series by the metric's window total, then other.
+          items:
+            type: object
+            required: [key, label, other, values]
+            properties:
+              key:
+                type: string
+                description: >-
+                  The value to filter on ("" is an empty field: filter with `__none__`);
+                  `__other__` for the other series.
+              label: { type: string, nullable: true, description: API key name or team name. }
+              other: { type: boolean }
+              values:
+                type: array
+                description: One value per entry of days.
+                items: { type: number }
+    ReportHeatmap:
+      type: object
+      required: [requests, costUsd, maxRequests, maxCostUsd]
+      properties:
+        requests:
+          type: array
+          description: requests[weekday][hour], local weekday 0 = Sunday to 6 = Saturday, hour 0-23.
+          minItems: 7
+          maxItems: 7
+          items:
+            type: array
+            minItems: 24
+            maxItems: 24
+            items: { type: integer }
+        costUsd:
+          type: array
+          description: Cost in the same layout as requests.
+          minItems: 7
+          maxItems: 7
+          items:
+            type: array
+            minItems: 24
+            maxItems: 24
+            items: { type: number }
+        maxRequests: { type: integer, description: Largest requests cell; 0 without requests. }
+        maxCostUsd: { type: number, description: Largest costUsd cell. }
+    ReportTimeKpis:
+      type: object
+      description: >-
+        Time and latency over the same requests as the totals. Latency and TTFT averages use
+        only requests with a recorded value (> 0).
+      required:
+        [cacheHitRate, avgLatencyMs, p95LatencyMs, avgTtftMs, costPerSession, activeMs, modelMs]
+      properties:
+        cacheHitRate:
+          type: number
+          nullable: true
+          description: tokens.cacheRead / tokens.input; null when input is 0.
+        avgLatencyMs: { type: integer, nullable: true, description: Mean latency_ms. }
+        p95LatencyMs:
+          type: integer
+          nullable: true
+          description: Nearest-rank 95th percentile of latency_ms.
+        avgTtftMs:
+          type: integer
+          nullable: true
+          description: Mean time to first token; requests that reported none store their latency.
+        costPerSession:
+          type: number
+          nullable: true
+          description: costUsd / sessions; null without sessions.
+        activeMs:
+          type: integer
+          description: >-
+            Per session, the time from the first request's start to the last request's end,
+            with each idle gap between requests counted up to 15 minutes; summed over sessions.
+        modelMs: { type: integer, description: Sum of latency_ms. }
+    ReportSessionDetailTotals:
+      allOf:
+        - $ref: "#/components/schemas/ReportSessionTotals"
+        - $ref: "#/components/schemas/ReportTimeKpis"
+        - type: object
+          required: [wallMs]
+          properties:
+            wallMs:
+              type: integer
+              description: Last request time minus first request time.
+    ReportSessionRequest:
+      type: object
+      required:
+        - id
+        - timestamp
+        - provider
+        - model
+        - connectionId
+        - serviceTier
+        - status
+        - success
+        - errorCode
+        - latencyMs
+        - ttftMs
+        - tokens
+        - costUsd
+        - priced
+      properties:
+        id: { type: integer }
+        timestamp: { type: string, format: date-time }
+        provider: { type: string, nullable: true }
+        model: { type: string, nullable: true }
+        connectionId: { type: string, nullable: true }
+        serviceTier:
+          { type: string, description: The priced tier; "standard" when none was stored. }
+        status: { type: string, nullable: true }
+        success: { type: boolean }
+        errorCode: { type: string, nullable: true }
+        latencyMs: { type: integer }
+        ttftMs:
+          type: integer
+          description: Time to first token; full latency when none was reported, 0 when unrecorded.
+        tokens: { $ref: "#/components/schemas/AgentSessionTokens" }
+        costUsd:
+          type: number
+          description: >
+            The stored cost when the request has one (provider-reported, else a non-token
+            catalogue estimate), otherwise priced at read time.
+        priced:
+          type: boolean
+          description: >
+            false when the request has tokens, no stored cost and its model has no
+            pricing row.
+    ReportSessionTimeline:
+      type: object
+      required: [points, capped]
+      properties:
+        points:
+          type: array
+          description: The newest 2000 requests at most, oldest first.
+          items:
+            type: object
+            required: [timestamp, model, latencyMs, ok]
+            properties:
+              timestamp: { type: string, format: date-time }
+              model: { type: string, nullable: true }
+              latencyMs: { type: integer }
+              ok: { type: boolean, description: false when the request failed. }
+        capped:
+          type: boolean
+          description: true when the session has more requests than points; the oldest are left out.
     ImportedApiKey:
       type: object
       additionalProperties: false
@@ -19448,6 +21701,7 @@ components:
         usageLimitEnabled: { type: boolean }
         dailyUsageLimitUsd: { type: [number, "null"] }
         weeklyUsageLimitUsd: { type: [number, "null"] }
+        fiveHourUsageLimitUsd: { type: [number, "null"] }
         chaosModeEnabled: { type: boolean }
         compressionEnabled: { type: boolean }
         allowAutoCombos: { type: boolean }

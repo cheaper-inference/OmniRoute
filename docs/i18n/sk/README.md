@@ -12,11 +12,11 @@
 
 **Vytvoril [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nikdy neprestaňte programovať. Každý AI nástroj → 541 poskytovateľov — viac než 140 s bezplatnou ponukou — cez jediný endpoint. Claude Code, Codex, Cursor, Cline, Copilot a Antigravity do BEZPLATNÝCH Claude / GPT / Gemini s automatickým fallbackom. Viacvrstvová kompresia RTK + Caveman šetrí 15–95 % tokenov (v priemere ~89 %) — nikdy nenarazíte na limity. 541 AI poskytovateľov · viac než 140 s bezplatnou ponukou · 22 stratégií smerovania · začnite za 0 USD. ~11,8 mld. bezplatných tokenov mesačne po sčítaní každého riadku katalógu vrátane ukončených ponúk"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nikdy neprestaňte programovať. Každý AI nástroj → 590 poskytovateľov — viac než 140 s bezplatnou ponukou — cez jediný endpoint. Claude Code, Codex, Cursor, Cline, Copilot a Antigravity do BEZPLATNÝCH Claude / GPT / Gemini s automatickým fallbackom. Viacvrstvová kompresia RTK + Caveman šetrí 15–95 % tokenov (v priemere ~89 %) — nikdy nenarazíte na limity. 590 AI poskytovateľov · viac než 140 s bezplatnou ponukou · 22 stratégií smerovania · začnite za 0 USD. ~11,8 mld. bezplatných tokenov mesačne po sčítaní každého riadku katalógu vrátane ukončených ponúk"/>
 
 <br/>
 
-**~11,8 mld.\* bezplatných tokenov mesačne. 541 poskytovateľov, 78 s bezplatným prístupom. 311 jedinečných bezplatných modelov.**
+**~11,8 mld.\* bezplatných tokenov mesačne. 590 poskytovateľov, 78 s bezplatným prístupom. 312 jedinečných bezplatných modelov.**
 
 OmniRoute sprístupňuje bezplatné úrovne desiatok AI poskytovateľov cez jediné API `/v1`, spolu s vašimi platenými kľúčmi a ľubovoľným vlastným endpointom kompatibilným s OpenAI alebo Anthropic. Pre každú požiadavku vyberie trasu a pri dosiahnutí limitu jedného poskytovateľa prejde na ďalšieho. Sleduje každú kvótu, takže viete, koľko vám zostáva, a kompresia promptov umožňuje využiť každú kvótu dlhšie. To všetko je bezplatné a open source.
 
@@ -55,7 +55,7 @@ OmniRoute sprístupňuje bezplatné úrovne desiatok AI poskytovateľov cez jedi
 
 ## ~11,8 mld.\* bezplatných tokenov mesačne naprieč bezplatnými úrovňami tretích strán
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Karta rozpočtu bezplatných úrovní OmniRoute. ~11,8 mld. bezplatných tokenov mesačne po sčítaní každého riadku katalógu vrátane ukončených ponúk; ~135 mil. mesačne pri započítaní každej zdieľanej kvóty iba raz. Až ~266 mil. v prvom mesiaci s jednorazovými kreditmi za registráciu. 34 fondov s publikovanou kvótou a 369 riadkov katalógu s bezplatným prístupom za jediným endpointom, katalóg auditovaný 2026-12-16. Pruh zobrazuje, odkiaľ pochádza skutočné číslo, pričom každý segment predstavuje jeden fond. Registračné kredity a bezplatní poskytovatelia bez limitu tokenov sú uvedení samostatne a nikdy sa doň nepripočítavajú. Aktuálne použité a zostávajúce tokeny nájdete na /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Karta rozpočtu bezplatných úrovní OmniRoute. ~11,8 mld. bezplatných tokenov mesačne po sčítaní každého riadku katalógu vrátane ukončených ponúk; ~135 mil. mesačne pri započítaní každej zdieľanej kvóty iba raz. Až ~266 mil. v prvom mesiaci s jednorazovými kreditmi za registráciu. 34 fondov s publikovanou kvótou a 370 riadkov katalógu s bezplatným prístupom za jediným endpointom, katalóg auditovaný 2026-12-16. Pruh zobrazuje, odkiaľ pochádza skutočné číslo, pričom každý segment predstavuje jeden fond. Registračné kredity a bezplatní poskytovatelia bez limitu tokenov sú uvedení samostatne a nikdy sa doň nepripočítavajú. Aktuálne použité a zostávajúce tokeny nájdete na /dashboard/free-tiers."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Prísľub
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — Jeden endpoint a 541 poskytovateľov. Automatický fallback udržiava smerovanie, kým je k dispozícii iný zdravý cieľ. Šesť pilierov: odolný fallback naprieč 541 poskytovateľmi · až 95 % úspora tokenov pri oprávnených pracovných zaťaženiach · $0 na začiatok so 140+ poskytovateľmi s bezplatnou ponukou a 59 opakovanými/bezklúčovými poskytovateľmi s trvalou bezplatnou ponukou · 39 integrácií CLI/agentov prostredníctvom jednej konfigurácie · kompatibilita s OpenAI, Claude, Gemini a Responses API na /v1 · produkčné ovládacie prvky vrátane ističov okruhu, utajenia TLS, MCP so 129 nástrojmi, A2A, pamäte, ochranných mechanizmov, evaluácií a viac než 65 000 statických deklarácií testov naprieč viac než 9 500 sledovanými testovacími súbormi."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — Jeden endpoint a 590 poskytovateľov. Automatický fallback udržiava smerovanie, kým je k dispozícii iný zdravý cieľ. Šesť pilierov: odolný fallback naprieč 590 poskytovateľmi · až 95 % úspora tokenov pri oprávnených pracovných zaťaženiach · $0 na začiatok so 140+ poskytovateľmi s bezplatnou ponukou a 60 opakovanými/bezklúčovými poskytovateľmi s trvalou bezplatnou ponukou · 39 integrácií CLI/agentov prostredníctvom jednej konfigurácie · kompatibilita s OpenAI, Claude, Gemini a Responses API na /v1 · produkčné ovládacie prvky vrátane ističov okruhu, utajenia TLS, MCP so 133 nástrojmi, A2A, pamäte, ochranných mechanizmov, evaluácií a viac než 65 000 statických deklarácií testov naprieč viac než 9 500 sledovanými testovacími súbormi."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Zablokované, expirované a kreditmi vyčerpané pripojenia sú terminálne stav
 
 ## Čím sa OmniRoute odlišuje
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Čím sa OmniRoute odlišuje — aktuálny prehľad funkcií v porovnaní s 9router, OpenRouter, CLIProxyAPI a LiteLLM naprieč 13 schopnosťami. OmniRoute: 541 poskytovateľov, 140+ poskytovateľov s bezplatnou ponukou, 22 stratégií smerovania, kompresia tokenov s 13 jadrami, vstavaný server MCP so 129 nástrojmi, protokol agentov A2A, trvalá pamäť, ochranné mechanizmy, cloudoví agenti, utajenie odtlačku TLS, Desktop/Termux/PWA a 67 lokalít používateľského rozhrania i18n. OmniRoute má licenciu MIT a možno ho hostovať samostatne. Funkcie a počty konkurentov sa môžu meniť; pozrite si odkazovanú metodiku."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Čím sa OmniRoute odlišuje — aktuálny prehľad funkcií v porovnaní s 9router, OpenRouter, CLIProxyAPI a LiteLLM naprieč 13 schopnosťami. OmniRoute: 590 poskytovateľov, 140+ poskytovateľov s bezplatnou ponukou, 22 stratégií smerovania, kompresia tokenov s 13 jadrami, vstavaný server MCP so 133 nástrojmi, protokol agentov A2A, trvalá pamäť, ochranné mechanizmy, cloudoví agenti, utajenie odtlačku TLS, Desktop/Termux/PWA a 67 lokalít používateľského rozhrania i18n. OmniRoute má licenciu MIT a možno ho hostovať samostatne. Funkcie a počty konkurentov sa môžu meniť; pozrite si odkazovanú metodiku."/>
 
 <sub>📊 Kompletná metodika a podrobnosti o jednotlivých funkciách v porovnaní s 9router, OpenRouter, CLIProxyAPI a LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai a Zoo Code nie sú v katalógu ani v manifeste CLI. Nakonfigurujte ich 
 
 <a id="ai-providers"></a>
 
-## 541 poskytovateľov AI, 78 s bezplatným prístupom
+## 590 poskytovateľov AI, 78 s bezplatným prístupom
 
 Každé číslo označuje niečo iné. Žiadne z nich sa nepripočítava k inému.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Čo počíta jednotlivé čísla. 541 zaregistrovaných poskytovateľov. Viac ako 140 označených ponukou zadarmo. 78 s bezplatným prístupom: 75 s kľúčom API, 1 bez kľúča, 2 prostredníctvom účtu nástroja a 0 prostredníctvom webového chatu. 369 riadkov katalógu s bezplatným prístupom, 311 odlišných bezplatných modelov, 40 opakujúcich sa poskytovateľov alebo poskytovateľov bez kľúča a 34 skupín s publikovanou kvótou. ~11,8 miliardy bezplatných tokenov mesačne pri sčítaní každého riadku katalógu vrátane ukončených ponúk; ~135 miliónov mesačne pri započítaní každej zdieľanej kvóty iba raz."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Čo počíta jednotlivé čísla. 590 zaregistrovaných poskytovateľov. Viac ako 140 označených ponukou zadarmo. 78 s bezplatným prístupom: 75 s kľúčom API, 1 bez kľúča, 2 prostredníctvom účtu nástroja a 0 prostredníctvom webového chatu. 370 riadkov katalógu s bezplatným prístupom, 312 odlišných bezplatných modelov, 40 opakujúcich sa poskytovateľov alebo poskytovateľov bez kľúča a 34 skupín s publikovanou kvótou. ~11,8 miliardy bezplatných tokenov mesačne pri sčítaní každého riadku katalógu vrátane ukončených ponúk; ~135 miliónov mesačne pri započítaní každej zdieľanej kvóty iba raz."/>
 
 <sub>Katalóg chatu: statické zoznamy modelov od 255 poskytovateľov, 3 335 dvojíc poskytovateľ/model, 1 614 jedinečných nespracovaných ID modelov.</sub>
 
@@ -769,7 +769,7 @@ Každé číslo označuje niečo iné. Žiadne z nich sa nepripočítava k iném
   </tr>
 </table>
 
-<sub>Zobrazených je 18 zo 541 registrovaných poskytovateľov. Všetkých nájdete v [referencii poskytovateľov](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>Zobrazených je 18 zo 590 registrovaných poskytovateľov. Všetkých nájdete v [referencii poskytovateľov](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## Plnohodnotné CLI, MCP a A2A
 
-> OmniRoute obsahuje klienta príkazového riadka s **91 príkazmi najvyššej úrovne a skupinami príkazov** (754 príkazov po započítaní podpríkazov), **server MCP so 129 nástrojmi a 34 rozsahmi** a **agenta A2A so 6 schopnosťami**. Skripty, terminály a AI agenti môžu všetci ovládať tú istú bránu.
+> OmniRoute obsahuje klienta príkazového riadka s **91 príkazmi najvyššej úrovne a skupinami príkazov** (754 príkazov po započítaní podpríkazov), **server MCP so 133 nástrojmi a 34 rozsahmi** a **agenta A2A so 6 schopnosťami**. Skripty, terminály a AI agenti môžu všetci ovládať tú istú bránu.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Agent alebo váš vlastný kód môže prostredníctvom ktoréhokoľvek z týcht
 | Rozhranie               | Koncový bod alebo príkaz   | Použite na                                                                                             |
 | ----------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------ |
 | MCP cez stdio           | `omniroute --mcp`          | Claude Desktop, Cursor a ďalších lokálnych klientov MCP                                                |
-| MCP cez Streamable HTTP | `/api/mcp/stream`          | Vzdialených klientov MCP: 129 nástrojov, 34 rozsahov, každé volanie sa zapisuje do auditného protokolu |
+| MCP cez Streamable HTTP | `/api/mcp/stream`          | Vzdialených klientov MCP: 133 nástrojov, 34 rozsahov, každé volanie sa zapisuje do auditného protokolu |
 | MCP cez SSE             | `/api/mcp/sse`             | Klientov, ktorí stále používajú transport SSE                                                          |
 | Objavovanie A2A         | `/.well-known/agent.json`  | Kartu agenta: informuje ostatných agentov, čo OmniRoute dokáže                                         |
 | Vykonávanie A2A         | `POST /a2a`                | Úlohy JSON-RPC 2.0, synchrónne alebo streamované cez SSE, naprieč 6 schopnosťami                       |
@@ -1484,10 +1484,10 @@ Technológie, s ktorými je OmniRoute vytvorený, podľa deklarácie v [`package
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x od 22.22.2 a 24.x až 26.x). Bun 1.4.5 je pripnutý iba na spúšťanie niekoľkých buildovacích skriptov a pre režim kompatibility typu best-effort; nejde o podporovaný runtime</td></tr>
   <tr><td nowrap><b>Jazyk</b></td><td>TypeScript 6 pre aplikáciu a streamovací engine (<code>src/</code> a <code>open-sse/</code>); CLI <code>omniroute</code> v <code>bin/</code> je JavaScript v ES moduloch</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 s pribaleným Keak CI UI Kitom (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Databáza</b></td><td>SQLite s WAL žurnálovaním prostredníctvom better-sqlite3, s reťazcom záložných ovládačov — 213 modulov v <code>src/lib/db/</code>, 281 migrácií</td></tr>
+  <tr><td nowrap><b>Databáza</b></td><td>SQLite s WAL žurnálovaním prostredníctvom better-sqlite3, s reťazcom záložných ovládačov — 231 modulov v <code>src/lib/db/</code>, 291 migrácií</td></tr>
   <tr><td nowrap><b>Pamäť</b></td><td>Fulltextové vyhľadávanie SQLite FTS5 + vektorové embeddingy kvantizované na int8 s typovaným úpadkom; voliteľný Qdrant</td></tr>
   <tr><td nowrap><b>Schémy</b></td><td>Zod 4 — validačné kontrakty API a vstupov/výstupov nástrojov MCP</td></tr>
-  <tr><td nowrap><b>Protokoly</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 nástrojov) + A2A v0.3 (JSON-RPC 2.0 + SSE) s kompatibilitou klienta A2A v1.0</td></tr>
+  <tr><td nowrap><b>Protokoly</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 nástrojov) + A2A v0.3 (JSON-RPC 2.0 + SSE) s kompatibilitou klienta A2A v1.0</td></tr>
   <tr><td nowrap><b>Streamovanie</b></td><td>Server-Sent Events (SSE) + most WebSocket (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Kompresia</b></td><td>15 vstavaných engineov vrátane RTK, Caveman, LLMLingua-2 (ONNX, predvolene TinyBERT), headroom a OmniGlyph</td></tr>
   <tr><td nowrap><b>Autentifikácia a bezpečnosť</b></td><td>OAuth 2.0 (PKCE) + JWT + kľúče API + autorizácia MCP s rozsahom · voliteľné prihlasovanie cez Entra ID, OIDC a TOTP · AES-256-GCM pri nečinnosti · DOMPurify</td></tr>
@@ -1631,7 +1631,7 @@ Odhad nákladov, sledovanie kvóty, tímové rozpočty a údaje o bezplatnej úr
 | [Šablóny kľúčov](../../guides/KEY-TEMPLATES.md)                                   | Opakovane použiteľné snímky nastavení API kľúčov bez tajných údajov                  | `docs/guides/KEY-TEMPLATES.md`             |
 | [Reportovanie vstupov z vyrovnávacej pamäte](../../ops/CACHED_INPUT_REPORTING.md) | Ako sa tokeny načítané z vyrovnávacej pamäte zobrazujú v analýze                     | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetria kvót](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                              | Telemetria kvót poskytovateľa v porovnaní s účtovaním                                | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Bezplatné úrovne a rozpočet bezplatných tokenov](docs/reference/FREE_TIERS.md)   | 34 skupín so zverejnenou kvótou a 369 riadkov katalógu s bezplatným prístupom        | `docs/reference/FREE_TIERS.md`             |
+| [Bezplatné úrovne a rozpočet bezplatných tokenov](docs/reference/FREE_TIERS.md)   | 34 skupín so zverejnenou kvótou a 370 riadkov katalógu s bezplatným prístupom        | `docs/reference/FREE_TIERS.md`             |
 | [Rebríčky bezplatných poskytovateľov](docs/guides/FREE_PROVIDER_RANKINGS.md)      | Rebríčky Arena ELO a spoľahlivosť bezplatných poskytovateľov pri skutočnej prevádzke | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitorovanie a pozorovateľnosť](docs/ops/MONITORING_GUIDE.md)                   | Stavové endpointy, metriky a protokoly                                               | `docs/ops/MONITORING_GUIDE.md`             |
 | [Navigácia monitorovania a nákladov](docs/architecture/MONITORING_SECTIONS.md)    | Štruktúra stránok monitorovania a nákladov                                           | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1747,7 +1747,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP a cloudoví agenti. Téma: **API a protokoly ag
 | [Príklady kódu pre rýchly začiatok](../../../examples/quickstart/README.md) | Skripty v jazykoch Python, Node.js, PHP a cURL na kopírovanie a vloženie | `examples/quickstart/README.md`            |
 | [Stratégia backendu relay](docs/reference/RELAY_BACKEND_STRATEGY.md)        | Tri režimy relay pre `/api/v1/relay/chat/completions`                    | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Riešenie problémov s relay](docs/reference/RELAY_TROUBLESHOOTING.md)       | Problémy s relay vo Verceli, Deno a Cloudflare                           | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Príručka MCP Server](docs/frameworks/MCP-SERVER.md)                        | Inštalácia, prenosy a referencia 129 nástrojov                           | `docs/frameworks/MCP-SERVER.md`            |
+| [Príručka MCP Server](docs/frameworks/MCP-SERVER.md)                        | Inštalácia, prenosy a referencia 133 nástrojov                           | `docs/frameworks/MCP-SERVER.md`            |
 | [README servera MCP](../../../open-sse/mcp-server/README.md)                | Nástroje MCP, konfigurácie IDE, klienti Python/TS/Go                     | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                      | Integrácia servera MCP na prevod dokumentov do Markdownu                 | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Register integrácií](../../integrations/README.md)                         | Externé služby a nástroje, ktoré sa integrujú s OmniRoute                | `docs/integrations/README.md`              |

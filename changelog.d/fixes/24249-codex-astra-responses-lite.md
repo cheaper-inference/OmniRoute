@@ -1,1 +1,0 @@
-- **fix(codex):** Codex CLI users can select Persistent on GPT-6.3 Astra when their account offers it. Streaming Responses Lite requests keep the client's `disabled` effort without a 400 error or a silent switch to `low`. ([#24249](https://github.com/cheaper-inference/OmniRoute/pull/24249) — thanks @ivkhokhlov)

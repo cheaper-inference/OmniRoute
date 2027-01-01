@@ -75,7 +75,7 @@ En rad räknas mot de fria siffrorna när allt detta gäller:
 
 Vad varje offentlig räkning betyder:
 
-- **Leverantörer med fri tillgång** (78 idag: 75 med en API nyckel, 1 utan nyckel, 2 via ett verktygskonto): leverantörer med minst en katalograd som ger fri tillgång, beroende på hur du når den.
+- **Leverantörer med fri tillgång** (79 idag: 76 med en API nyckel, 1 utan nyckel, 2 via ett verktygskonto): leverantörer med minst en katalograd som ger fri tillgång, beroende på hur du når den.
 - **Katalograder med fri tillgång** (214 idag): en rad per leverantör och modell.
 - **Pooler med en publicerad kvot** (12 idag): de delade kvoterna bakom den verkliga siffran, var och en räknad en gång.
 - **Distinkta gratis modeller** (185 idag): raderna grupperade efter modell ID.

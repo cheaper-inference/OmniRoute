@@ -12,11 +12,11 @@
 
 **由 [Diego Souza](https://github.com/diegosouzapw) 建立**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — 永不停止編碼。每個 AI 工具 → 541 個提供者 — 其中 140+ 提供免費方案 — 透過單一端點使用。將 Claude Code、Codex、Cursor、Cline、Copilot 與 Antigravity 導入免費的 Claude / GPT / Gemini，並自動回退。RTK + Caveman 堆疊式壓縮可節省 15–95% 的 token（平均約 89%）— 永遠不會觸及限制。541 個 AI 提供者 · 140+ 提供免費方案 · 22 種路由策略 · $0 即可開始。每月約 11.8B 個免費 token，累計目錄中的每一列，包含已結束的方案"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — 永不停止編碼。每個 AI 工具 → 590 個提供者 — 其中 140+ 提供免費方案 — 透過單一端點使用。將 Claude Code、Codex、Cursor、Cline、Copilot 與 Antigravity 導入免費的 Claude / GPT / Gemini，並自動回退。RTK + Caveman 堆疊式壓縮可節省 15–95% 的 token（平均約 89%）— 永遠不會觸及限制。590 個 AI 提供者 · 140+ 提供免費方案 · 22 種路由策略 · $0 即可開始。每月約 11.8B 個免費 token，累計目錄中的每一列，包含已結束的方案"/>
 
 <br/>
 
-**每月約 11.8B\* 個免費 token。541 個提供者，其中 78 個提供免費存取。311 個不同的免費模型。**
+**每月約 11.8B\* 個免費 token。590 個提供者，其中 78 個提供免費存取。312 個不同的免費模型。**
 
 OmniRoute 將數十個 AI 提供者的免費方案置於單一 `/v1` API 之後，同時支援您的付費金鑰，以及任何自訂的 OpenAI 相容或 Anthropic 端點。它會為每個請求選擇路由，當某個提供者達到限制時，便切換至下一個提供者。它會追蹤每項配額，讓您知道剩餘額度，提示壓縮則能讓每項配額使用更久。這一切都是免費且開放原始碼。
 
@@ -55,7 +55,7 @@ OmniRoute 將數十個 AI 提供者的免費方案置於單一 `/v1` API 之後�
 
 ## 第三方免費方案每月約有 11.8B\* 個免費 Token
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute 免費方案預算卡。每月約 11.8B 個免費 token，累計目錄中的每一列，包含已結束的方案；若每項共用配額只計算一次，則每月約 135M。首月使用一次性註冊點數，最高約可達 266M。單一端點後方有 34 個已發布配額的池，以及 369 個可免費存取的目錄列；目錄最後稽核日期為 2026-12-16。長條圖顯示實際數字的來源，每個區段代表一個池。註冊點數與沒有 token 上限的免費提供者會另行列出，且永遠不會計入其中。可在 /dashboard/free-tiers 查看即時的已使用與剩餘 token。"/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute 免費方案預算卡。每月約 11.8B 個免費 token，累計目錄中的每一列，包含已結束的方案；若每項共用配額只計算一次，則每月約 135M。首月使用一次性註冊點數，最高約可達 266M。單一端點後方有 34 個已發布配額的池，以及 370 個可免費存取的目錄列；目錄最後稽核日期為 2026-12-16。長條圖顯示實際數字的來源，每個區段代表一個池。註冊點數與沒有 token 上限的免費提供者會另行列出，且永遠不會計入其中。可在 /dashboard/free-tiers 查看即時的已使用與剩餘 token。"/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # OmniRoute 的承諾
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="OmniRoute 的承諾 — 單一端點與 541 個提供者。當仍有其他健康的目標可用時，自動備援會持續進行路由。六大支柱：涵蓋 541 個提供者的高韌性備援 · 符合資格的工作負載最高可節省 95% 的權杖 · $0 起步，140 多個提供者提供免費方案，另有 59 個可持續／免金鑰永久免費的提供者 · 透過單一設定支援 39 個 CLI／代理程式整合 · 在 /v1 提供 OpenAI、Claude、Gemini 和 Responses API 相容性 · 生產環境控制項，包括斷路器、TLS 隱匿、MCP 129 個工具、A2A、記憶體、防護機制、評估，以及涵蓋 9,500 多個受追蹤測試檔案的 65,000 多個靜態測試宣告。"/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="OmniRoute 的承諾 — 單一端點與 590 個提供者。當仍有其他健康的目標可用時，自動備援會持續進行路由。六大支柱：涵蓋 590 個提供者的高韌性備援 · 符合資格的工作負載最高可節省 95% 的權杖 · $0 起步，140 多個提供者提供免費方案，另有 60 個可持續／免金鑰永久免費的提供者 · 透過單一設定支援 39 個 CLI／代理程式整合 · 在 /v1 提供 OpenAI、Claude、Gemini 和 Responses API 相容性 · 生產環境控制項，包括斷路器、TLS 隱匿、MCP 133 個工具、A2A、記憶體、防護機制、評估，以及涵蓋 9,500 多個受追蹤測試檔案的 65,000 多個靜態測試宣告。"/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ CLI 接受 22 種策略中的 15 種。儀表板和組合 API 接受全部 22 �
 
 ## OmniRoute 的特色
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute 的獨特之處 — 與 9router、OpenRouter、CLIProxyAPI 和 LiteLLM 在 13 項功能上的截至特定日期功能快照比較。OmniRoute：541 個提供者、140+ 個提供免費方案的提供者、22 種路由策略、支援 13 種引擎的 token 壓縮、內建含 129 個工具的 MCP 伺服器、A2A 代理程式通訊協定、持久記憶、護欄、雲端代理程式、TLS 指紋隱匿、Desktop/Termux/PWA，以及 67 種 i18n UI 語系。OmniRoute 採用 MIT 授權並可自行託管。競爭產品的功能與數量可能變動；請參閱連結的方法說明。"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute 的獨特之處 — 與 9router、OpenRouter、CLIProxyAPI 和 LiteLLM 在 13 項功能上的截至特定日期功能快照比較。OmniRoute：590 個提供者、140+ 個提供免費方案的提供者、22 種路由策略、支援 13 種引擎的 token 壓縮、內建含 133 個工具的 MCP 伺服器、A2A 代理程式通訊協定、持久記憶、護欄、雲端代理程式、TLS 指紋隱匿、Desktop/Termux/PWA，以及 67 種 i18n UI 語系。OmniRoute 採用 MIT 授權並可自行託管。競爭產品的功能與數量可能變動；請參閱連結的方法說明。"/>
 
 <sub>📊 完整方法論與相較於 9router、OpenRouter、CLIProxyAPI 和 LiteLLM 的各功能詳細資訊 → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai 和 Zoo Code 不在目錄或 CLI manifest 中。請將它們設定為�
 
 <a id="ai-providers"></a>
 
-## 541 個 AI 提供者，其中 78 個提供免費存取
+## 590 個 AI 提供者，其中 78 個提供免費存取
 
 每個數字代表不同的統計項目，彼此不會相加。
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="每個數字所統計的項目。541 個已註冊提供者。140+ 個標記為提供免費方案。78 個提供免費存取：其中 75 個需要 API 金鑰、1 個不需要金鑰、2 個透過工具帳戶，以及 0 個透過網頁聊天。369 個目錄列提供免費存取、311 個不同的免費模型、40 個定期提供或免金鑰的提供者，以及 34 個公布配額的資源池。每月約 11.8B 個免費 token，計入目錄中的每一列，包含已結束的方案；若每個共用配額只計算一次，則每月約 135M 個。"/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="每個數字所統計的項目。590 個已註冊提供者。140+ 個標記為提供免費方案。78 個提供免費存取：其中 75 個需要 API 金鑰、1 個不需要金鑰、2 個透過工具帳戶，以及 0 個透過網頁聊天。370 個目錄列提供免費存取、312 個不同的免費模型、40 個定期提供或免金鑰的提供者，以及 34 個公布配額的資源池。每月約 11.8B 個免費 token，計入目錄中的每一列，包含已結束的方案；若每個共用配額只計算一次，則每月約 135M 個。"/>
 
 <sub>聊天目錄：來自 255 個提供者的靜態模型清單、3,335 個提供者/模型配對，以及 1,614 個不同的原始模型 ID。</sub>
 
@@ -769,7 +769,7 @@ deyin.ai 和 Zoo Code 不在目錄或 CLI manifest 中。請將它們設定為�
   </tr>
 </table>
 
-<sub>顯示 541 個已註冊提供者中的 18 個。請在[提供者參考](docs/reference/PROVIDER_REFERENCE.md)中查看所有提供者。</sub>
+<sub>顯示 590 個已註冊提供者中的 18 個。請在[提供者參考](docs/reference/PROVIDER_REFERENCE.md)中查看所有提供者。</sub>
 
 </div>
 
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## 完整 CLI、MCP 與 A2A
 
-> OmniRoute 隨附命令列用戶端，包含 **91 個頂層命令與命令群組**（計入子命令後共 754 個命令）、**具備 129 個工具與 34 個範圍的 MCP 伺服器**，以及 **具備 6 項技能的 A2A 代理程式**。指令碼、終端機與 AI 代理程式都能操作同一個閘道。
+> OmniRoute 隨附命令列用戶端，包含 **91 個頂層命令與命令群組**（計入子命令後共 754 個命令）、**具備 133 個工具與 34 個範圍的 MCP 伺服器**，以及 **具備 6 項技能的 A2A 代理程式**。指令碼、終端機與 AI 代理程式都能操作同一個閘道。
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ omniroute contexts use default                   # 切換回本機伺服器
 | 介面                     | 端點或命令                 | 用途                                                             |
 | ------------------------ | -------------------------- | ---------------------------------------------------------------- |
 | MCP over stdio           | `omniroute --mcp`          | Claude Desktop、Cursor 與其他本機 MCP 用戶端                     |
-| MCP over Streamable HTTP | `/api/mcp/stream`          | 遠端 MCP 用戶端：129 個工具、34 個範圍，每次呼叫都會寫入稽核記錄 |
+| MCP over Streamable HTTP | `/api/mcp/stream`          | 遠端 MCP 用戶端：133 個工具、34 個範圍，每次呼叫都會寫入稽核記錄 |
 | MCP over SSE             | `/api/mcp/sse`             | 仍使用 SSE 傳輸的用戶端                                          |
 | A2A 探索                 | `/.well-known/agent.json`  | 代理程式卡片：告知其他代理程式 OmniRoute 能做什麼                |
 | A2A 執行                 | `POST /a2a`                | JSON-RPC 2.0 工作，可同步執行或透過 SSE 串流，涵蓋 6 項技能      |
@@ -1483,10 +1483,10 @@ Linux/systemd Quadlet 設定。
   <tr><td nowrap><b>執行環境</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code>（22.x 從 22.22.2 起，以及 24.x 至 26.x）。Bun 1.4.5 僅固定用於執行少數建置指令碼及盡力而為的相容性路徑；不屬於支援的執行環境</td></tr>
   <tr><td nowrap><b>語言</b></td><td>應用程式與串流引擎（<code>src/</code> 和 <code>open-sse/</code>）使用 TypeScript 6；<code>omniroute</code> CLI 位於 <code>bin/</code>，使用 ES 模組 JavaScript</td></tr>
   <tr><td nowrap><b>框架</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4，搭配內嵌的 Keak CI UI Kit（<code>packages/ui-kit</code>）</td></tr>
-  <tr><td nowrap><b>資料庫</b></td><td>透過 better-sqlite3 使用具 WAL 日誌功能的 SQLite，並具備驅動程式後備鏈 — <code>src/lib/db/</code> 中有 213 個模組、281 個遷移</td></tr>
+  <tr><td nowrap><b>資料庫</b></td><td>透過 better-sqlite3 使用具 WAL 日誌功能的 SQLite，並具備驅動程式後備鏈 — <code>src/lib/db/</code> 中有 231 個模組、291 個遷移</td></tr>
   <tr><td nowrap><b>記憶體</b></td><td>SQLite FTS5 全文搜尋 + 具類型衰減的 int8 量化向量嵌入；可選用 Qdrant</td></tr>
   <tr><td nowrap><b>結構描述</b></td><td>Zod 4 — API 合約及 MCP 工具輸入／輸出驗證</td></tr>
-  <tr><td nowrap><b>通訊協定</b></td><td>MCP（stdio / SSE / Streamable HTTP，129 個工具）+ A2A v0.3（JSON-RPC 2.0 + SSE），並具備 A2A v1.0 用戶端相容性</td></tr>
+  <tr><td nowrap><b>通訊協定</b></td><td>MCP（stdio / SSE / Streamable HTTP，133 個工具）+ A2A v0.3（JSON-RPC 2.0 + SSE），並具備 A2A v1.0 用戶端相容性</td></tr>
   <tr><td nowrap><b>串流</b></td><td>伺服器傳送事件（SSE）+ WebSocket 橋接器（<code>/v1/ws</code>）</td></tr>
   <tr><td nowrap><b>壓縮</b></td><td>15 個內建引擎，包括 RTK、Caveman、LLMLingua-2（ONNX，預設使用 TinyBERT）、headroom 和 OmniGlyph</td></tr>
   <tr><td nowrap><b>驗證與安全性</b></td><td>OAuth 2.0（PKCE）+ JWT + API 金鑰 + MCP 範圍限定驗證 · 可選的 Entra ID、OIDC 和 TOTP 登入 · 靜態資料使用 AES-256-GCM 加密 · DOMPurify</td></tr>
@@ -1630,7 +1630,7 @@ Linux/systemd Quadlet 設定。
 | [金鑰範本](../../guides/KEY-TEMPLATES.md)                  | 可重複使用、不含密密的 API 金鑰設定快照                  | `docs/guides/KEY-TEMPLATES.md`             |
 | [快取輸入報告](../../ops/CACHED_INPUT_REPORTING.md)        | 快取讀取權杖如何顯示於分析資料中                         | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [配額遙測](docs/OMNIROUTE_QUOTA_TELEMETRY.md)              | 提供者配額遙測與帳務記錄的差異                           | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [免費層級與免費權杖預算](docs/reference/FREE_TIERS.md)     | 34 個已公布配額的資源池，以及 369 個可免費存取的目錄項目 | `docs/reference/FREE_TIERS.md`             |
+| [免費層級與免費權杖預算](docs/reference/FREE_TIERS.md)     | 34 個已公布配額的資源池，以及 370 個可免費存取的目錄項目 | `docs/reference/FREE_TIERS.md`             |
 | [免費提供者排名](docs/guides/FREE_PROVIDER_RANKINGS.md)    | 免費提供者的 Arena ELO 排名與實際流量可靠性              | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [監控與可觀測性](docs/ops/MONITORING_GUIDE.md)             | 健康狀態端點、指標與日誌                                 | `docs/ops/MONITORING_GUIDE.md`             |
 | [監控與成本導覽](docs/architecture/MONITORING_SECTIONS.md) | 監控與成本頁面的結構                                     | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1746,7 +1746,7 @@ HTTP API、OpenAPI、MCP、A2A、ACP 和雲端代理程式。主題：**API 與�
 | [快速入門程式碼範例](../../../examples/quickstart/README.md)   | 可複製貼上的 Python、Node.js、PHP 與 cURL 指令碼   | `examples/quickstart/README.md`            |
 | [Relay 後端策略](docs/reference/RELAY_BACKEND_STRATEGY.md)     | `/api/v1/relay/chat/completions` 的三種 relay 模式 | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay 疑難排解](docs/reference/RELAY_TROUBLESHOOTING.md)      | Vercel、Deno 與 Cloudflare relay 問題              | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server 指南](docs/frameworks/MCP-SERVER.md)               | 安裝、傳輸方式與 129 個工具的參考                  | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server 指南](docs/frameworks/MCP-SERVER.md)               | 安裝、傳輸方式與 133 個工具的參考                  | `docs/frameworks/MCP-SERVER.md`            |
 | [MCP Server README](../../../open-sse/mcp-server/README.md)    | MCP 工具、IDE 設定、Python/TS/Go 用戶端            | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)         | 文件轉 Markdown 的 MCP Server 整合                 | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [整合索引](../../integrations/README.md)                       | 與 OmniRoute 整合的外部服務與工具                  | `docs/integrations/README.md`              |

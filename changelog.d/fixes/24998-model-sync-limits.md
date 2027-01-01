@@ -1,1 +1,0 @@
-- fix(models): a model sync keeps the context window and the output limit that an OpenAI-style provider reports. The reported window replaces OmniRoute's own value, also when it is smaller; a context window set by hand still wins ([#24998](https://github.com/cheaper-inference/OmniRoute/pull/24998) — thanks @serenity-X)

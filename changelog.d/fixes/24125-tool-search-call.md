@@ -1,1 +1,0 @@
-- **fix(translator):** emit native `tool_search_call` items and preserve replayed `tool_search_call` / `tool_search_output` history for Chat-downgraded providers (#24125 — thanks @Gauravchaudhary76)

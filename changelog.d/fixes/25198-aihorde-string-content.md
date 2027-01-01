@@ -1,1 +1,0 @@
-- `/v1/responses` requests to AI Horde now send message content as a plain string, as that provider needs. Before, they arrived as arrays of parts. ([#25198](https://github.com/cheaper-inference/OmniRoute/pull/25198))

@@ -1,1 +1,0 @@
-- **feat(combos):** add `?search=1` to the combos page URL to show a search box that filters the list by combo name or member model id (off by default). ([#20099](https://github.com/cheaper-inference/OmniRoute/pull/20099)) — thanks @serenity-X

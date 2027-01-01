@@ -39,7 +39,7 @@ OmniRoute menghantar `docker-compose.yml` yang canggih dengan profil (`base`, `w
 
 - Docker Engine 24 + (atau Docker Desktop 4.30 +) dengan pemalam Compose v2.
 - ~ 2 GB RAM percuma (lihat [Saiz](#sizing-the-container) ).
-- Kunci API pembekal daripada mana-mana pembekal yang disokong (OpenAI, Anthropic, Google atau salah satu daripada [78 pembekal dengan akses percuma](./FREE-TIERS-GUIDE.md) ).
+- Kunci API pembekal daripada mana-mana pembekal yang disokong (OpenAI, Anthropic, Google atau salah satu daripada [79 pembekal dengan akses percuma](./FREE-TIERS-GUIDE.md) ).
 
 Tiada binaan alat binaan, tiada Nod, tiada klon git diperlukan: anda memuat turun dua fail (fail karang dan templat env, Langkah 1) dan imej ditarik.
 
@@ -128,7 +128,7 @@ Ketiga-tiganya terikat kepada** loopback sahaja** secara lalai. Redis adalah** b
 http://127.0.0.1:20128/v1
 ```
 
-Untuk pilihan pembekal, lihat [Panduan Peringkat Percuma](./FREE-TIERS-GUIDE.md) — OmniRoute meletakkan 78 penyedia dengan akses percuma di belakang satu titik akhir, supaya anda boleh menjalankan `model: "auto"` untuk memilih pilihan percuma terbaik bagi setiap permintaan.
+Untuk pilihan pembekal, lihat [Panduan Peringkat Percuma](./FREE-TIERS-GUIDE.md) — OmniRoute meletakkan 79 penyedia dengan akses percuma di belakang satu titik akhir, supaya anda boleh menjalankan `model: "auto"` untuk memilih pilihan percuma terbaik bagi setiap permintaan.
 
 ---
 
@@ -313,6 +313,6 @@ Untuk dimensi audit rantaian bekalan / imej / pergantungan penuh, lihat [SECURIT
 
 - [Docker Panduan](../guides/DOCKER_GUIDE.md) — profil, Caddy HTTPS, terowong, tag imej
 - [Mula Pantas](./QUICK-START.md) — laluan 3 minit untuk pengguna kali pertama
-- [Panduan Peringkat Percuma](./FREE-TIERS-GUIDE.md) — 78 pembekal dengan akses percuma
+- [Panduan Peringkat Percuma](./FREE-TIERS-GUIDE.md) — 79 pembekal dengan akses percuma
 - [Pembekal Panduan](./PROVIDERS-GUIDE.md) — menyambung dan mengkonfigurasi pembekal
 - [Menyelesaikan masalah](../guides/TROUBLESHOOTING.md) — penyelesaian isu yang lebih mendalam

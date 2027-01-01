@@ -12,11 +12,11 @@
 
 **Erstellt von [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nie mit dem Programmieren aufhören. Jedes KI-Tool → 541 Anbieter — 140+ mit einem kostenlosen Angebot — über einen einzigen Endpunkt. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity in KOSTENLOSE Claude- / GPT- / Gemini-Dienste mit automatischem Fallback. RTK + Caveman-gestapelte Komprimierung spart 15–95 % Tokens (~89 % im Durchschnitt) — erreiche niemals Limits. 541 KI-Anbieter · 140+ mit einem kostenlosen Angebot · 22 Routing-Strategien · $0 zum Start. ~11,8 Mrd. kostenlose Tokens pro Monat, die sich aus jeder Katalogzeile summieren, einschließlich beendeter Angebote"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nie mit dem Programmieren aufhören. Jedes KI-Tool → 590 Anbieter — 140+ mit einem kostenlosen Angebot — über einen einzigen Endpunkt. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity in KOSTENLOSE Claude- / GPT- / Gemini-Dienste mit automatischem Fallback. RTK + Caveman-gestapelte Komprimierung spart 15–95 % Tokens (~89 % im Durchschnitt) — erreiche niemals Limits. 590 KI-Anbieter · 140+ mit einem kostenlosen Angebot · 22 Routing-Strategien · $0 zum Start. ~11,8 Mrd. kostenlose Tokens pro Monat, die sich aus jeder Katalogzeile summieren, einschließlich beendeter Angebote"/>
 
 <br/>
 
-**~11,8 Mrd.\* kostenlose Tokens pro Monat. 541 Anbieter, 78 mit kostenlosem Zugang. 311 unterschiedliche kostenlose Modelle.**
+**~11,8 Mrd.\* kostenlose Tokens pro Monat. 590 Anbieter, 78 mit kostenlosem Zugang. 312 unterschiedliche kostenlose Modelle.**
 
 OmniRoute stellt die kostenlosen Kontingente Dutzender KI-Anbieter über eine einzige `/v1`-API bereit, zusammen mit deinen kostenpflichtigen Schlüsseln und beliebigen benutzerdefinierten OpenAI-kompatiblen oder Anthropic-Endpunkten. Für jede Anfrage wird eine Route ausgewählt; wenn ein Anbieter sein Limit erreicht, wird zum nächsten gewechselt. OmniRoute verfolgt jedes Kontingent, damit du weißt, wie viel noch übrig ist, und die Prompt-Komprimierung sorgt dafür, dass jedes Kontingent länger reicht. Das alles ist kostenlos und quelloffen.
 
@@ -55,7 +55,7 @@ OmniRoute stellt die kostenlosen Kontingente Dutzender KI-Anbieter über eine ei
 
 ## ~11,8 Mrd.\* kostenlose Tokens / Monat über kostenlose Kontingente von Drittanbietern
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute-Karte für kostenlose Kontingente. ~11,8 Mrd. kostenlose Tokens pro Monat, die sich aus jeder Katalogzeile summieren, einschließlich beendeter Angebote; ~135 Mio. pro Monat, wenn jedes gemeinsam genutzte Kontingent nur einmal gezählt wird. Bis zu ~266 Mio. im ersten Monat mit einmaligen Anmeldegutschriften. 34 Kontingentpools mit veröffentlichtem Limit und 369 Katalogzeilen mit kostenlosem Zugang über einen einzigen Endpunkt, Katalog geprüft am 2026-12-16. Die Leiste zeigt, woher die tatsächliche Zahl stammt, mit einem Segment pro Pool. Anmeldegutschriften und kostenlose Anbieter ohne Tokenlimit werden separat aufgeführt und niemals hinzugerechnet. Live verwendete und verbleibende Tokens unter /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute-Karte für kostenlose Kontingente. ~11,8 Mrd. kostenlose Tokens pro Monat, die sich aus jeder Katalogzeile summieren, einschließlich beendeter Angebote; ~135 Mio. pro Monat, wenn jedes gemeinsam genutzte Kontingent nur einmal gezählt wird. Bis zu ~266 Mio. im ersten Monat mit einmaligen Anmeldegutschriften. 34 Kontingentpools mit veröffentlichtem Limit und 370 Katalogzeilen mit kostenlosem Zugang über einen einzigen Endpunkt, Katalog geprüft am 2026-12-16. Die Leiste zeigt, woher die tatsächliche Zahl stammt, mit einem Segment pro Pool. Anmeldegutschriften und kostenlose Anbieter ohne Tokenlimit werden separat aufgeführt und niemals hinzugerechnet. Live verwendete und verbleibende Tokens unter /dashboard/free-tiers."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Das Versprechen
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Das Versprechen — Ein Endpunkt und 541 Anbieter. Automatisches Fallback hält das Routing aufrecht, solange ein anderes gesundes Ziel verfügbar ist. Sechs Säulen: ausfallsicheres Fallback über 541 Anbieter · bis zu 95 % Token-Einsparungen bei berechtigten Workloads · 0 $ zum Start mit über 140 Anbietern mit einem kostenlosen Angebot und 59 wiederkehrenden bzw. dauerhaft kostenlosen Anbietern ohne Schlüssel · 39 CLI-/Agent-Integrationen über eine Konfiguration · Kompatibilität mit OpenAI, Claude, Gemini und der Responses API unter /v1 · Produktionskontrollen einschließlich Circuit Breakern, TLS-Stealth, MCP mit 129 Tools, A2A, Memory, Guardrails, Evals und über 65.000 statischen Testdeklarationen in über 9.500 erfassten Testdateien."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Das Versprechen — Ein Endpunkt und 590 Anbieter. Automatisches Fallback hält das Routing aufrecht, solange ein anderes gesundes Ziel verfügbar ist. Sechs Säulen: ausfallsicheres Fallback über 590 Anbieter · bis zu 95 % Token-Einsparungen bei berechtigten Workloads · 0 $ zum Start mit über 140 Anbietern mit einem kostenlosen Angebot und 60 wiederkehrenden bzw. dauerhaft kostenlosen Anbietern ohne Schlüssel · 39 CLI-/Agent-Integrationen über eine Konfiguration · Kompatibilität mit OpenAI, Claude, Gemini und der Responses API unter /v1 · Produktionskontrollen einschließlich Circuit Breakern, TLS-Stealth, MCP mit 133 Tools, A2A, Memory, Guardrails, Evals und über 65.000 statischen Testdeklarationen in über 9.500 erfassten Testdateien."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Gesperrte, abgelaufene Verbindungen und Verbindungen ohne Guthaben sind permanen
 
 ## Was OmniRoute auszeichnet
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Was OmniRoute heraushebt — Ein datierter Funktionsvergleich mit 9router, OpenRouter, CLIProxyAPI und LiteLLM über 13 Fähigkeiten hinweg. OmniRoute: 541 Anbieter, über 140 Anbieter mit einem kostenlosen Angebot, 22 Routing-Strategien, Token-Komprimierung über 13 Engines, integrierter MCP-Server mit 129 Tools, A2A-Agentenprotokoll, dauerhafter Speicher, Guardrails, Cloud-Agenten, TLS-Fingerprint-Stealth, Desktop/Termux/PWA und 67 i18n-UI-Gebietsschemata. OmniRoute ist MIT-lizenziert und selbst hostbar. Funktionen und Anzahlen der Wettbewerber können sich ändern; siehe die verlinkte Methodik."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Was OmniRoute heraushebt — Ein datierter Funktionsvergleich mit 9router, OpenRouter, CLIProxyAPI und LiteLLM über 13 Fähigkeiten hinweg. OmniRoute: 590 Anbieter, über 140 Anbieter mit einem kostenlosen Angebot, 22 Routing-Strategien, Token-Komprimierung über 13 Engines, integrierter MCP-Server mit 133 Tools, A2A-Agentenprotokoll, dauerhafter Speicher, Guardrails, Cloud-Agenten, TLS-Fingerprint-Stealth, Desktop/Termux/PWA und 67 i18n-UI-Gebietsschemata. OmniRoute ist MIT-lizenziert und selbst hostbar. Funktionen und Anzahlen der Wettbewerber können sich ändern; siehe die verlinkte Methodik."/>
 
 <sub>📊 Vollständige Methodik und Details zu den einzelnen Funktionen im Vergleich zu 9router, OpenRouter, CLIProxyAPI und LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai und Zoo Code sind weder im Katalog noch im CLI-Manifest enthalten. Konf
 
 <a id="ai-providers"></a>
 
-## 541 KI-Anbieter, 78 mit kostenlosem Zugriff
+## 590 KI-Anbieter, 78 mit kostenlosem Zugriff
 
 Jede Zahl zählt etwas anderes. Keine davon wird zu einer anderen addiert.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Was jede Zahl zählt. 541 registrierte Provider. 140+ mit einem kostenlosen Angebot gekennzeichnet. 78 mit kostenlosem Zugriff: 75 mit einem API-Schlüssel, 1 ohne Schlüssel, 2 über ein Tool-Konto und 0 über einen Webchat. 369 Katalogzeilen mit kostenlosem Zugriff, 311 unterschiedliche kostenlose Modelle, 40 wiederkehrende oder schlüssellose Provider und 34 Pools mit einem veröffentlichten Kontingent. ~11,8 Mrd. kostenlose Tokens pro Monat, wenn jede Katalogzeile zusammengerechnet wird, einschließlich beendeter Angebote; ~135 Mio. pro Monat, wenn jedes gemeinsame Kontingent einmal gezählt wird."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Was jede Zahl zählt. 590 registrierte Provider. 140+ mit einem kostenlosen Angebot gekennzeichnet. 78 mit kostenlosem Zugriff: 75 mit einem API-Schlüssel, 1 ohne Schlüssel, 2 über ein Tool-Konto und 0 über einen Webchat. 370 Katalogzeilen mit kostenlosem Zugriff, 312 unterschiedliche kostenlose Modelle, 40 wiederkehrende oder schlüssellose Provider und 34 Pools mit einem veröffentlichten Kontingent. ~11,8 Mrd. kostenlose Tokens pro Monat, wenn jede Katalogzeile zusammengerechnet wird, einschließlich beendeter Angebote; ~135 Mio. pro Monat, wenn jedes gemeinsame Kontingent einmal gezählt wird."/>
 
 <sub>Chat-Katalog: statische Modelllisten von 255 der Anbieter, 3.335 Anbieter-/Modellpaare, 1.614 unterschiedliche ursprüngliche Modell-IDs.</sub>
 
@@ -769,7 +769,7 @@ Jede Zahl zählt etwas anderes. Keine davon wird zu einer anderen addiert.
   </tr>
 </table>
 
-<sub>18 von 541 registrierten Anbietern werden angezeigt. Alle finden Sie in der [Anbieterreferenz](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 von 590 registrierten Anbietern werden angezeigt. Alle finden Sie in der [Anbieterreferenz](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## Vollständige CLI, MCP und A2A
 
-> OmniRoute wird mit einem Kommandozeilenclient mit **91 Befehlen und Befehlsgruppen der obersten Ebene** (754 Befehle einschließlich Unterbefehlen), einem **MCP-Server mit 129 Tools und 34 Scopes** sowie einem **A2A-Agenten mit 6 Skills** ausgeliefert. Skripte, Terminals und KI-Agenten können dasselbe Gateway bedienen.
+> OmniRoute wird mit einem Kommandozeilenclient mit **91 Befehlen und Befehlsgruppen der obersten Ebene** (754 Befehle einschließlich Unterbefehlen), einem **MCP-Server mit 133 Tools und 34 Scopes** sowie einem **A2A-Agenten mit 6 Skills** ausgeliefert. Skripte, Terminals und KI-Agenten können dasselbe Gateway bedienen.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Ein Agent oder Ihr eigener Code kann Routing, Provider, Combos, Cache, Komprimie
 | Schnittstelle            | Endpunkt oder Befehl       | Verwendung                                                                               |
 | ------------------------ | -------------------------- | ---------------------------------------------------------------------------------------- |
 | MCP über stdio           | `omniroute --mcp`          | Claude Desktop, Cursor und andere lokale MCP-Clients                                     |
-| MCP über Streamable HTTP | `/api/mcp/stream`          | Remote-MCP-Clients: 129 Tools, 34 Scopes, jeder Aufruf wird in das Audit-Log geschrieben |
+| MCP über Streamable HTTP | `/api/mcp/stream`          | Remote-MCP-Clients: 133 Tools, 34 Scopes, jeder Aufruf wird in das Audit-Log geschrieben |
 | MCP über SSE             | `/api/mcp/sse`             | Clients, die weiterhin den SSE-Transport verwenden                                       |
 | A2A-Erkennung            | `/.well-known/agent.json`  | Agent Card: informiert andere Agenten darüber, was OmniRoute leisten kann                |
 | A2A-Ausführung           | `POST /a2a`                | JSON-RPC-2.0-Aufgaben, synchron oder per SSE gestreamt, über 6 Skills                    |
@@ -1484,10 +1484,10 @@ Womit OmniRoute erstellt wurde, wie in [`package.json`](../../../package.json) a
   <tr><td nowrap><b>Laufzeit</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ab 22.22.2 und 24.x bis 26.x). Bun 1.4.5 ist ausschließlich für die Ausführung einiger Build-Skripte und einen Best-Effort-Kompatibilitätspfad festgelegt; es ist keine unterstützte Laufzeit</td></tr>
   <tr><td nowrap><b>Sprache</b></td><td>TypeScript 6 für die App und die Streaming-Engine (<code>src/</code> und <code>open-sse/</code>); die <code>omniroute</code>-CLI in <code>bin/</code> ist ES-Modul-JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 mit dem vendorten Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Datenbank</b></td><td>SQLite mit WAL-Journaling über better-sqlite3, mit einer Fallback-Kette für Treiber — 213 Module in <code>src/lib/db/</code>, 281 Migrationen</td></tr>
+  <tr><td nowrap><b>Datenbank</b></td><td>SQLite mit WAL-Journaling über better-sqlite3, mit einer Fallback-Kette für Treiber — 231 Module in <code>src/lib/db/</code>, 291 Migrationen</td></tr>
   <tr><td nowrap><b>Speicher</b></td><td>SQLite-FTS5-Volltextsuche + int8-quantisierte Vektor-Embeddings mit typisiertem Zerfall; optional Qdrant</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — API-Verträge sowie Validierung der Ein- und Ausgaben von MCP-Tools</td></tr>
-  <tr><td nowrap><b>Protokolle</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 Tools) + A2A v0.3 (JSON-RPC 2.0 + SSE) mit A2A-v1.0-Client-Kompatibilität</td></tr>
+  <tr><td nowrap><b>Protokolle</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133 Tools) + A2A v0.3 (JSON-RPC 2.0 + SSE) mit A2A-v1.0-Client-Kompatibilität</td></tr>
   <tr><td nowrap><b>Streaming</b></td><td>Server-Sent Events (SSE) + WebSocket-Bridge (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Komprimierung</b></td><td>15 integrierte Engines, darunter RTK, Caveman, LLMLingua-2 (ONNX, standardmäßig TinyBERT), headroom und OmniGlyph</td></tr>
   <tr><td nowrap><b>Authentifizierung &amp; Sicherheit</b></td><td>OAuth 2.0 (PKCE) + JWT + API-Schlüssel + bereichsbezogene MCP-Authentifizierung · optionale Anmeldung über Entra ID, OIDC und TOTP · AES-256-GCM im Ruhezustand · DOMPurify</td></tr>
@@ -1631,7 +1631,7 @@ Kostenschätzung, Kontingentverfolgung, Team-Budgets und Daten zur kostenlosen S
 | [Schlüsselvorlagen](../../guides/KEY-TEMPLATES.md)                                | Wiederverwendbare, geheimnisfreie Momentaufnahmen von API-Schlüsseleinstellungen         | `docs/guides/KEY-TEMPLATES.md`             |
 | [Berichte zu zwischengespeicherten Eingaben](../../ops/CACHED_INPUT_REPORTING.md) | Wie Cache-Lese-Token in Analysen angezeigt werden                                        | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Kontingent-Telemetrie](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                        | Anbieter-Kontingenttelemetrie im Vergleich zur Abrechnung                                | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Kostenlose Tarife und Budget für kostenlose Token](docs/reference/FREE_TIERS.md) | 34 Pools mit veröffentlichtem Kontingent und 369 Katalogeinträge mit kostenlosem Zugriff | `docs/reference/FREE_TIERS.md`             |
+| [Kostenlose Tarife und Budget für kostenlose Token](docs/reference/FREE_TIERS.md) | 34 Pools mit veröffentlichtem Kontingent und 370 Katalogeinträge mit kostenlosem Zugriff | `docs/reference/FREE_TIERS.md`             |
 | [Ranglisten kostenloser Anbieter](docs/guides/FREE_PROVIDER_RANKINGS.md)          | Arena-ELO-Ranglisten und Zuverlässigkeit im echten Datenverkehr für kostenlose Anbieter  | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Überwachung und Beobachtbarkeit](docs/ops/MONITORING_GUIDE.md)                   | Zustandsendpunkte, Metriken und Protokolle                                               | `docs/ops/MONITORING_GUIDE.md`             |
 | [Navigation für Überwachung und Kosten](docs/architecture/MONITORING_SECTIONS.md) | Struktur der Seiten für Überwachung und Kosten                                           | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1747,7 +1747,7 @@ HTTP-API, OpenAPI, MCP, A2A, ACP und Cloud-Agenten. Thema: **APIs und Agentenpro
 | [Schnellstart-Codebeispiele](../../../examples/quickstart/README.md)        | Python-, Node.js-, PHP- und cURL-Skripte zum Kopieren und Einfügen       | `examples/quickstart/README.md`            |
 | [Relay-Backend-Strategie](docs/reference/RELAY_BACKEND_STRATEGY.md)         | Die drei Relay-Modi für `/api/v1/relay/chat/completions`                 | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay-Fehlerbehebung](docs/reference/RELAY_TROUBLESHOOTING.md)             | Relay-Probleme mit Vercel, Deno und Cloudflare                           | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP-Server-Leitfaden](docs/frameworks/MCP-SERVER.md)                       | Installation, Transporte und die Referenz für 129 Tools                  | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP-Server-Leitfaden](docs/frameworks/MCP-SERVER.md)                       | Installation, Transporte und die Referenz für 133 Tools                  | `docs/frameworks/MCP-SERVER.md`            |
 | [MCP-Server-README](../../../open-sse/mcp-server/README.md)                 | MCP-Tools, IDE-Konfigurationen, Python-/TS-/Go-Clients                   | `open-sse/mcp-server/README.md`            |
 | [MarkItDown-MCP](../../integrations/MARKITDOWN_MCP.md)                      | Integration eines Dokument-zu-Markdown-MCP-Servers                       | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Integrationsindex](../../integrations/README.md)                           | Externe Dienste und Tools, die sich in OmniRoute integrieren lassen      | `docs/integrations/README.md`              |

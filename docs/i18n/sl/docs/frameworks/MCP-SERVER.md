@@ -4,7 +4,7 @@
 
 ---
 
-> Strežnik Model Context Protocol s 129 orodji za operacije usmerjanja, predpomnilnika, stiskanja, pomnilnika, veščin, posredniškega strežnika, nabora, Radarja in virov konteksta.
+> Strežnik Model Context Protocol s 133 orodji za operacije usmerjanja, predpomnilnika, stiskanja, pomnilnika, veščin, posredniškega strežnika, nabora, Radarja in virov konteksta.
 >
 > Vir resnice: `open-sse/mcp-server/server.ts` šteje različna imena orodij z `countUniqueMcpTools()`. Združuje kanonične definicije v `schemas/tools.ts` s pomnilnikom, veščinami, veščinami agenta, veščinami GitHub, bazenom, igrifikacijo, vtičnikom, Notion, Obsidian, lokalnim korpusom, stiskanjem in moduli Rosebud. Orodje, definirano v več kot enem modulu, šteje enkrat. Za trenutno številko zaženite `npm run facts -- --key=code.mcpTools` iz preverjanja vira.
 
@@ -433,7 +433,7 @@ Registri orodij, pozivov in virov MCP lahko ob registraciji oziroma izpisu stisn
 
 Stiskanje opisov zmanjša metapodatke posameznega orodja; **zmanjšanje kardinalnosti orodij** gre še korak dlje, saj zmanjša _število_ orodij, ki so sploh objavljena. Oglaševanje manjšega števila orodij v manifestu `tools/list` zmanjša strošek žetonov na zahtevo, ki ga model odjemalca plača za katalog orodij (stiskanje »5. plasti«). Implementacija je čisti filter brez stanja v `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), ki je vključen v registracijsko zanko v `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Izbirno, privzeto izklopljeno.** Filter se izvede samo, kadar je nastavljena vsaj ena od dveh okoljskih spremenljivk; če ni nastavljena nobena, se vseh 129 orodij objavi nespremenjenih.
+**Izbirno, privzeto izklopljeno.** Filter se izvede samo, kadar je nastavljena vsaj ena od dveh okoljskih spremenljivk; če ni nastavljena nobena, se vseh 133 orodij objavi nespremenjenih.
 
 | Spremenljivka    | Način                                                                                             |
 | :--------------- | :------------------------------------------------------------------------------------------------ |

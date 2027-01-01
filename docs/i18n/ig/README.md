@@ -12,11 +12,11 @@
 
 **Ọ bụ [Diego Souza](https://github.com/diegosouzapw) kere ya**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Akwụsịla ide koodu. Ngwaọrụ AI ọ bụla → ndị na-enye ọrụ 541 — 140+ nwere onyinye efu — site n’otu endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity banye na Claude / GPT / Gemini EFU site na auto-fallback. Mkpakọ jikọtara RTK + Caveman na-echekwa token 15–95% (~89% na nkezi) — agaghị erute oke. Ndị na-enye ọrụ AI 541 · 140+ nwere onyinye efu · atụmatụ routing 22 · $0 iji malite. ~11.8B free tokens kwa ọnwa site n’ịgbakọta ahịrị katalọgụ ọ bụla, tinyere onyinye kwụsịrị"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Akwụsịla ide koodu. Ngwaọrụ AI ọ bụla → ndị na-enye ọrụ 590 — 140+ nwere onyinye efu — site n’otu endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity banye na Claude / GPT / Gemini EFU site na auto-fallback. Mkpakọ jikọtara RTK + Caveman na-echekwa token 15–95% (~89% na nkezi) — agaghị erute oke. Ndị na-enye ọrụ AI 590 · 140+ nwere onyinye efu · atụmatụ routing 22 · $0 iji malite. ~11.8B free tokens kwa ọnwa site n’ịgbakọta ahịrị katalọgụ ọ bụla, tinyere onyinye kwụsịrị"/>
 
 <br/>
 
-**~11.8B\* free tokens kwa ọnwa. Ndị na-enye ọrụ 541, 78 nwere ohere efu. Model efu dị iche iche 311.**
+**~11.8B\* free tokens kwa ọnwa. Ndị na-enye ọrụ 590, 78 nwere ohere efu. Model efu dị iche iche 312.**
 
 OmniRoute na-etinye ọkwa efu nke ọtụtụ ndị na-enye ọrụ AI n’azụ otu `/v1` API, tinyere igodo akwụgoro gị na endpoint OpenAI-compatible ma ọ bụ Anthropic omenala ọ bụla. Ọ na-ahọrọ ụzọ maka arịrịọ ọ bụla ma gafee gaa na onye na-enye ọrụ ọzọ mgbe otu n’ime ha rutere n’oke ya. Ọ na-esochi quota ọ bụla, ka ị mara ihe fọdụrụ, mkpakọ prompt na-emekwa ka quota ọ bụla dịruo ogologo. Ihe niile dị n’efu ma bụrụ open source.
 
@@ -55,7 +55,7 @@ OmniRoute na-etinye ọkwa efu nke ọtụtụ ndị na-enye ọrụ AI n’az�
 
 ## ~11.8B\* Free Tokens / Ọnwa N’ofe Free Tiers Ndị Ọzọ
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Kaadị mmefu ọkwa efu nke OmniRoute. ~11.8B free tokens kwa ọnwa site n’ịgbakọta ahịrị katalọgụ ọ bụla, tinyere onyinye kwụsịrị; ~135M kwa ọnwa mgbe a na-agụ quota nkekọrịta nke ọ bụla naanị otu ugboro. Ruo ~266M n’ọnwa mbụ gị site n’otu kredit ndebanye aha nke otu ugboro. Pools 34 nwere quota e bipụtara na ahịrị katalọgụ 369 nwere ohere efu n’azụ otu endpoint, nyochara katalọgụ na 2026-12-16. Ogwe ahụ na-egosi ebe ọnụ ọgụgụ ahụ sitere n’ezie, akụkụ otu maka pool ọ bụla. A na-edepụta kredit ndebanye aha na ndị na-enye ọrụ efu na-enweghị oke token iche, a naghị etinyekwa ha na ya. Token ndị ejirila na ndị fọdụrụ ugbu a dị na /dashboard/free-tiers."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Kaadị mmefu ọkwa efu nke OmniRoute. ~11.8B free tokens kwa ọnwa site n’ịgbakọta ahịrị katalọgụ ọ bụla, tinyere onyinye kwụsịrị; ~135M kwa ọnwa mgbe a na-agụ quota nkekọrịta nke ọ bụla naanị otu ugboro. Ruo ~266M n’ọnwa mbụ gị site n’otu kredit ndebanye aha nke otu ugboro. Pools 34 nwere quota e bipụtara na ahịrị katalọgụ 370 nwere ohere efu n’azụ otu endpoint, nyochara katalọgụ na 2026-12-16. Ogwe ahụ na-egosi ebe ọnụ ọgụgụ ahụ sitere n’ezie, akụkụ otu maka pool ọ bụla. A na-edepụta kredit ndebanye aha na ndị na-enye ọrụ efu na-enweghị oke token iche, a naghị etinyekwa ha na ya. Token ndị ejirila na ndị fọdụrụ ugbu a dị na /dashboard/free-tiers."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Nkwa ahụ
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Nkwa ahụ — Otu endpoint na ndị na-eweta ọrụ 541. Nlaghachi akpaghị aka na-eme ka nhazi arịrịọ gaa n’ihu mgbe ebumnuche ọzọ dị mma ka dị. Ogidi isii: nlaghachi siri ike n’etiti ndị na-eweta ọrụ 541 · ruo 95% mbelata token n’ọrụ dabara adaba · $0 iji malite na ndị na-eweta ọrụ karịrị 140 nwere onyinye efu na ndị na-eweta ọrụ 59 nwere ọrụ efu na-adịgide adịgide/na-enweghị igodo · njikọta CLI/agent 39 site n’otu nhazi · ndakọrịta OpenAI, Claude, Gemini na Responses API na /v1 · njikwa maka mmepụta gụnyere circuit breakers, TLS stealth, ngwaọrụ MCP 129, A2A, ebe nchekwa, guardrails, evals na nkwupụta ule static karịrị 65,000 n’ime faịlụ ule karịrị 9,500 a na-enyocha."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Nkwa ahụ — Otu endpoint na ndị na-eweta ọrụ 590. Nlaghachi akpaghị aka na-eme ka nhazi arịrịọ gaa n’ihu mgbe ebumnuche ọzọ dị mma ka dị. Ogidi isii: nlaghachi siri ike n’etiti ndị na-eweta ọrụ 590 · ruo 95% mbelata token n’ọrụ dabara adaba · $0 iji malite na ndị na-eweta ọrụ karịrị 140 nwere onyinye efu na ndị na-eweta ọrụ 60 nwere ọrụ efu na-adịgide adịgide/na-enweghị igodo · njikọta CLI/agent 39 site n’otu nhazi · ndakọrịta OpenAI, Claude, Gemini na Responses API na /v1 · njikwa maka mmepụta gụnyere circuit breakers, TLS stealth, ngwaọrụ MCP 133, A2A, ebe nchekwa, guardrails, evals na nkwupụta ule static karịrị 65,000 n’ime faịlụ ule karịrị 9,500 a na-enyocha."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ Njikọ ndị amachibidoro, kubie ume ma ọ bụ kredit ha agwụla bụ ọn�
 
 ## Ihe Na-eme Ka OmniRoute Dị Iche
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Ihe na-eme ka OmniRoute dị iche — nlele atụmatụ nwere ụbọchị tụnyere 9router, OpenRouter, CLIProxyAPI na LiteLLM n'ofe ikike 13. OmniRoute: ndị na-enye ọrụ 541, ndị na-enye ọrụ karịrị 140 nwere onyinye efu, atụmatụ nhazi ụzọ 22, mkpakọ token nke injin 13, sava MCP arụnyere n'ime ya nwere ngwaọrụ 129, usoro iwu onye nnọchi anya A2A, ebe nchekwa na-adịgide adịgide, guardrails, ndị nnọchi anya igwe ojii, nzuzo fingerprint TLS, Desktop/Termux/PWA na mpaghara UI i18n 67. OmniRoute nwere ikikere MIT ma enwere ike ịnabata ya n'onwe gị. Ikike na ọnụọgụ ndị asọmpi nwere ike ịgbanwe; lee usoro e jikọtara na ya."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Ihe na-eme ka OmniRoute dị iche — nlele atụmatụ nwere ụbọchị tụnyere 9router, OpenRouter, CLIProxyAPI na LiteLLM n'ofe ikike 13. OmniRoute: ndị na-enye ọrụ 590, ndị na-enye ọrụ karịrị 140 nwere onyinye efu, atụmatụ nhazi ụzọ 22, mkpakọ token nke injin 13, sava MCP arụnyere n'ime ya nwere ngwaọrụ 133, usoro iwu onye nnọchi anya A2A, ebe nchekwa na-adịgide adịgide, guardrails, ndị nnọchi anya igwe ojii, nzuzo fingerprint TLS, Desktop/Termux/PWA na mpaghara UI i18n 67. OmniRoute nwere ikikere MIT ma enwere ike ịnabata ya n'onwe gị. Ikike na ọnụọgụ ndị asọmpi nwere ike ịgbanwe; lee usoro e jikọtara na ya."/>
 
 <sub>📊 Usoro zuru ezu &amp; nkọwa atụmatụ n'otu n'otu ma e jiri ya tụnyere 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai na Zoo Code adịghị na katalọgụ ma ọ bụ na CLI manifest. Haz
 
 <a id="ai-providers"></a>
 
-## Ndị na-enye AI 541, 78 nwere ohere efu
+## Ndị na-enye AI 590, 78 nwere ohere efu
 
 Ọnụọgụ ọ bụla na-agụta ihe dị iche. A naghị etinye nke ọ bụla na nke ọzọ.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Ihe ọ́nụọgụ ọ bụla na-agụta. Ndị na-enye ọrụ 541 edebanyere aha. Ihe karịrị 140 nwere onyinye efu. 78 nwere ohere efu: 75 nwere igodo API, 1 enweghị igodo, 2 site na akaụntụ ngwaọrụ na 0 site na mkparịta ụka weebụ. Ahịrị katalọgụ 369 nwere ohere efu, ụdị dị iche iche efu 311, ndị na-enye ọrụ 40 na-emegharị ugboro ugboro ma ọ bụ ndị na-enweghị igodo, na ọdọ mmiri 34 nwere oke ejiri bipụta. Ihe dị ka ijeri token efu 11.8B kwa ọnwa mgbe a na-agụ ahịrị katalọgụ ọ bụla, gụnyere onyinye kwụsịrị; ihe dị ka nde token 135M kwa ọnwa mgbe a na-agụ oke nkekọrịta ọ bụla naanị otu ugboro."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Ihe ọ́nụọgụ ọ bụla na-agụta. Ndị na-enye ọrụ 590 edebanyere aha. Ihe karịrị 140 nwere onyinye efu. 78 nwere ohere efu: 75 nwere igodo API, 1 enweghị igodo, 2 site na akaụntụ ngwaọrụ na 0 site na mkparịta ụka weebụ. Ahịrị katalọgụ 370 nwere ohere efu, ụdị dị iche iche efu 312, ndị na-enye ọrụ 40 na-emegharị ugboro ugboro ma ọ bụ ndị na-enweghị igodo, na ọdọ mmiri 34 nwere oke ejiri bipụta. Ihe dị ka ijeri token efu 11.8B kwa ọnwa mgbe a na-agụ ahịrị katalọgụ ọ bụla, gụnyere onyinye kwụsịrị; ihe dị ka nde token 135M kwa ọnwa mgbe a na-agụ oke nkekọrịta ọ bụla naanị otu ugboro."/>
 
 <sub>Katalọgụ nkata: ndepụta ụdị static sitere n’aka ndị na-enye ọrụ 255, njikọ ndị na-enye ọrụ/ụdị 3,335, na NJ ụdị raw dị iche iche 1,614.</sub>
 
@@ -769,7 +769,7 @@ deyin.ai na Zoo Code adịghị na katalọgụ ma ọ bụ na CLI manifest. Haz
   </tr>
 </table>
 
-<sub>18 n’ime ndị na-enye ọrụ 541 edebanyere aha ka egosiri. Lee ha niile na [Ntụaka Ndị Na-enye Ọrụ](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 n’ime ndị na-enye ọrụ 590 edebanyere aha ka egosiri. Lee ha niile na [Ntụaka Ndị Na-enye Ọrụ](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## CLI zuru ezu, MCP na A2A
 
-> OmniRoute na-abịa na client ahịrị-iwu nwere **iwu na otu iwu 91 dị n'ọkwa kachasị elu** (iwu 754 ma a gụọ subcommands), **MCP server nwere ngwaọrụ 129 na scopes 34**, yana **A2A agent nwere skills 6**. Scripts, terminals na AI agents niile nwere ike iji gateway ahụ n'otu ụzọ ahụ.
+> OmniRoute na-abịa na client ahịrị-iwu nwere **iwu na otu iwu 91 dị n'ọkwa kachasị elu** (iwu 754 ma a gụọ subcommands), **MCP server nwere ngwaọrụ 133 na scopes 34**, yana **A2A agent nwere skills 6**. Scripts, terminals na AI agents niile nwere ike iji gateway ahụ n'otu ụzọ ahụ.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ Agent, ma ọ bụ koodu nke gị, nwere ike ijikwa routing, providers, combos, 
 | Interface                | Endpoint ma ọ bụ iwu       | Jiri ya maka                                                                         |
 | ------------------------ | -------------------------- | ------------------------------------------------------------------------------------ |
 | MCP over stdio           | `omniroute --mcp`          | Claude Desktop, Cursor na ndị ahịa MCP ndị ọzọ dị na mpaghara                        |
-| MCP over Streamable HTTP | `/api/mcp/stream`          | Remote MCP clients: ngwaọrụ 129, scopes 34, a na-ede oku ọ bụla na audit log         |
+| MCP over Streamable HTTP | `/api/mcp/stream`          | Remote MCP clients: ngwaọrụ 133, scopes 34, a na-ede oku ọ bụla na audit log         |
 | MCP over SSE             | `/api/mcp/sse`             | Clients ka na-eji SSE transport                                                      |
 | A2A discovery            | `/.well-known/agent.json`  | Agent Card: na-agwa agents ndị ọzọ ihe OmniRoute nwere ike ime                       |
 | A2A execution            | `POST /a2a`                | JSON-RPC 2.0 tasks, synchronous ma ọ bụ streamed site na SSE, gafee skills 6         |
@@ -1481,10 +1481,10 @@ Ihe e ji wuo OmniRoute, dịka e kwupụtara ya na [`package.json`](../../../pac
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x site na 22.22.2, na 24.x ruo 26.x). A kpọchiri Bun 1.4.5 naanị iji mee ụfọdụ build scripts na ụzọ ndakọrịta nke a na-agbalị n'ụzọ kacha mma; ọ bụghị runtime a na-akwado</td></tr>
   <tr><td nowrap><b>Asụsụ</b></td><td>TypeScript 6 maka ngwa ahụ na streaming engine (<code>src/</code> na <code>open-sse/</code>); CLI <code>omniroute</code> dị na <code>bin/</code> bụ ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, tinyere Keak CI UI Kit e tinyere n'ime ọrụ ahụ (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite nwere WAL journaling site na better-sqlite3, tinyere driver fallback chain — modules 213 dị na <code>src/lib/db/</code>, migrations 281</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite nwere WAL journaling site na better-sqlite3, tinyere driver fallback chain — modules 231 dị na <code>src/lib/db/</code>, migrations 291</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>SQLite FTS5 full-text search + vector embeddings nke e jiri int8 mee quantization ma nwee typed decay; Qdrant bụ nhọrọ</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — API contracts na nyocha MCP tool input/output</td></tr>
-  <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP, tools 129) + A2A v0.3 (JSON-RPC 2.0 + SSE) tinyere ndakọrịta client A2A v1.0</td></tr>
+  <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP, tools 133) + A2A v0.3 (JSON-RPC 2.0 + SSE) tinyere ndakọrịta client A2A v1.0</td></tr>
   <tr><td nowrap><b>Streaming</b></td><td>Server-Sent Events (SSE) + WebSocket bridge (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Compression</b></td><td>Engines 15 e wuru n'ime ya, gụnyere RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT na ndabara), headroom na OmniGlyph</td></tr>
   <tr><td nowrap><b>Nyocha njirimara &amp; nchekwa</b></td><td>OAuth 2.0 (PKCE) + JWT + API keys + MCP scoped auth · Entra ID, OIDC na TOTP sign-in bụ nhọrọ · AES-256-GCM mgbe data nọ na nchekwa · DOMPurify</td></tr>
@@ -1628,7 +1628,7 @@ Atụmatụ ọnụ ahịa, nsuso oke ojiji, mmefu ego otu na data ọkwa n'efu.
 | [Ụdị Igodo](../../guides/KEY-TEMPLATES.md)                          | Ndebiri ntọala igodo API a pụrụ iji ọzọ, na-enweghị nzuzo                  | `docs/guides/KEY-TEMPLATES.md`             |
 | [Nchịkọta ntinye echekwara](../../ops/CACHED_INPUT_REPORTING.md)    | Otu esi egosi tokenụ agụrụ site na cache na nchịkọta nyocha                | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetry Kvóta](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                | Telemetry kvóta onye na-eweta ọrụ tụnyere ndekọ ego                        | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Ọkwa efu & Mmefu Ego Tokenụ efu](docs/reference/FREE_TIERS.md)     | Ọdọ mmiri 34 nwere kvóta e bipụtara na ahịrị katalọgụ 369 nwere ohere efu  | `docs/reference/FREE_TIERS.md`             |
+| [Ọkwa efu & Mmefu Ego Tokenụ efu](docs/reference/FREE_TIERS.md)     | Ọdọ mmiri 34 nwere kvóta e bipụtara na ahịrị katalọgụ 370 nwere ohere efu  | `docs/reference/FREE_TIERS.md`             |
 | [Ọkwa Ndị Na-eweta Ọrụ Efú](docs/guides/FREE_PROVIDER_RANKINGS.md)  | Ọkwa Arena ELO na ntụkwasị obi okporo ụzọ n'ezie maka ndị na-eweta ọrụ efu | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Nlekọta & Ikiri Sistemụ](docs/ops/MONITORING_GUIDE.md)             | Endpoint ahụike, metrik na ndekọ                                           | `docs/ops/MONITORING_GUIDE.md`             |
 | [Njem Nlekọta & Ọnụ Ahịa](docs/architecture/MONITORING_SECTIONS.md) | Nhazi ibe nlekọta na ibe ọnụ ahịa                                          | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1744,7 +1744,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP na ndị ọrụ igwe ojii. Isiokwu: **API na u
 | [Ihe atụ koodu Quickstart](../../../examples/quickstart/README.md)   | Skript Python, Node.js, PHP na cURL ndị a ga-edepụta ma mado | `examples/quickstart/README.md`            |
 | [Atụmatụ backend Relay](docs/reference/RELAY_BACKEND_STRATEGY.md)    | Ụdị relay atọ maka `/api/v1/relay/chat/completions`          | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Nchọpụta nsogbu Relay](docs/reference/RELAY_TROUBLESHOOTING.md)     | Nsogbu relay nke Vercel, Deno na Cloudflare                  | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Ntuziaka MCP Server](docs/frameworks/MCP-SERVER.md)                 | Ntinye, transports na ntụaka ngwaọrụ 129                     | `docs/frameworks/MCP-SERVER.md`            |
+| [Ntuziaka MCP Server](docs/frameworks/MCP-SERVER.md)                 | Ntinye, transports na ntụaka ngwaọrụ 133                     | `docs/frameworks/MCP-SERVER.md`            |
 | [MCP Server README](../../../open-sse/mcp-server/README.md)          | Ngwa MCP, nhazi IDE, clients Python/TS/Go                    | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)               | Njikọ server MCP nke na-atụgharị akwụkwọ gaa Markdown        | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Ndepụta njikọ](../../integrations/README.md)                        | Ọrụ mpụga na ngwaọrụ ndị na-ejikọta na OmniRoute             | `docs/integrations/README.md`              |

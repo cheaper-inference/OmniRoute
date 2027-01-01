@@ -4,7 +4,7 @@
 
 ---
 
-> Freastalaí Model Context Protocol ina bhfuil 129 uirlis thar oibríochtaí ródaithe, taisce, comhbhrúite, cuimhne, scileanna, seachfhreastalaí, linn, Radar, agus foinse comhthéacs.
+> Freastalaí Model Context Protocol ina bhfuil 133 uirlis thar oibríochtaí ródaithe, taisce, comhbhrúite, cuimhne, scileanna, seachfhreastalaí, linn, Radar, agus foinse comhthéacs.
 >
 > Foinse na fírinne: Áiríonn `open-sse/mcp-server/server.ts` ainmneacha uirlisí ar leith le `countUniqueMcpTools()`. Nascann sé na sainmhínithe canónacha i `schemas/tools.ts` leis na modúil cuimhne, scileanna, scileanna oibreora, scileanna GitHub, linn snámha, gamification, breiseán, Notion, Obsidian, corpas áitiúil, comhbhrú agus Rosebud. Áireamh uair amháin in uirlis a shainítear i níos mó ná modúl amháin. Chun an uimhir reatha a fháil, rith `npm run facts -- --key=code.mcpTools` ón tseiceáil amach foinse.
 
@@ -423,7 +423,7 @@ Is féidir le formáidí uirlisí, leideanna, acmhainneacha MCP cur síos a chom
 
 Cuireann comhbhrú cur síos ar mhéadrachtaí gach uirlis i bhfeidhm; téann **laghdú uirlis-lion** níos faide fós trí laghdú ar _cé mhéad_ uirlis a fógraítear ar chor ar bith. Laghdaíonn fógraíocht níos lú uirlisí i liosta Manifest `tools/list` an costas comhartha in aghaidh an iarratais a íocann múnla an chliaint don chatalóg uirlisí ("comhbhrú sraith 5"). Is scagaire neamhstáit gan stáit iad an t-impriseamh in `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), a nasctar isteach sa lúb clárnúcháin in `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Roghnach, as amhlaidh de réir réamhshocraithe.** Ní rithann an scagaire ach nuair a shocrútear a laghad de dhá athróg timpeallachta; gan iad á socrú, fógraítear na 129 uirlis go léir gan athrú.
+**Roghnach, as amhlaidh de réir réamhshocraithe.** Ní rithann an scagaire ach nuair a shocrútear a laghad de dhá athróg timpeallachta; gan iad á socrú, fógraítear na 133 uirlis go léir gan athrú.
 
 | Athróg           | Mód                                                                                                      |
 | :--------------- | :------------------------------------------------------------------------------------------------------- |
