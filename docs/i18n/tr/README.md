@@ -2416,7 +2416,7 @@ MIT Lisansı - ayrıntılar için [LICENSE](../../../LICENSE) dosyasına bakın.
 
 **[⬆ Başa dön](#omniroute--the-free-ai-gateway)** · Açık kaynak yapay zekâ topluluğu için ❤️ ile geliştirildi.
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> tarafından oluşturuldu · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT Lisansı · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> tarafından oluşturuldu · OmniRoute v3.8.58 · Node ≥22.22.2 · MIT Lisansı · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- Topluluk soru ve yanıtları için GitHub Discussions etkinleştirildi -->
