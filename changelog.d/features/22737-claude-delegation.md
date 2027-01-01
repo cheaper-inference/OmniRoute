@@ -1,0 +1,1 @@
+- **feat(cli):** Claude Code can delegate bounded work to independent readers and keep questions attached to the right task. ([#22737](https://github.com/cheaper-inference/OmniRoute/pull/22737) — thanks @KiaroSama)

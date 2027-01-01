@@ -49,6 +49,7 @@ const FLAG_FIELDS = [
   ["tag", pass],
   ["summary", (opts) => opts.summary !== false],
   ["setDefault", bool],
+  ["maxDelegation", pass],
   ["private", bool],
   ["budget", pass],
   ["budgetFallback", pass],
@@ -120,6 +121,12 @@ function assertNoExtra(extra, legacy) {
 }
 
 function flagsFromOpts(opts) {
+  if (opts.maxDelegation && (opts.persistentTasks || opts.taskControl !== undefined)) {
+    throw new LaunchError(
+      "UsageError",
+      "Use --max-delegation separately from persistent tasks and task controls."
+    );
+  }
   const flags = {};
   for (const [key, read] of FLAG_FIELDS) {
     const value = read(opts, key);
