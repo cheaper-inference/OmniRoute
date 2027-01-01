@@ -3,37 +3,86 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b315",
+    "batchId": "b316",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b315-febf28b3c27f",
-    "candidateSha": "febf28b3c27f44946862b3812f7798fd7546d7fc",
-    "baseSha": "3303fec16edd0558d71f230130deefa658fd8317",
-    "treeSha": "4241bcdea0479b326fa3f3ba0bbc4ae195a35c04",
+    "candidateRef": "omni-queue/release-v3.8.57/b316-08dfe02cbe49",
+    "candidateSha": "08dfe02cbe493400bd6882f61bd5d7a265ec3f66",
+    "baseSha": "febf28b3c27f44946862b3812f7798fd7546d7fc",
+    "treeSha": "e8582b67b665dad4d540c1165dbffa83840f73a4",
     "prs": [
       {
-        "n": 24103,
-        "head": "f8ac550aa78c5e2adbf092a13b5e51b576cde364",
-        "title": "feat(search): add upAPI web search provider",
-        "author": "AminDhouib",
-        "labeledAt": "2027-01-01T01:34:16Z"
+        "n": 25191,
+        "head": "03eda41b0f5da5d87c43f39f0b54c9b9b54ca7bd",
+        "title": "fix(usage): honor usage-history retention during startup cleanup",
+        "author": "tiangao88",
+        "labeledAt": "2027-01-01T01:52:26Z"
       },
       {
-        "n": 25203,
-        "head": "1234f2aaaeca70a80adec70bf126cc67db647af5",
-        "title": "fix(sse): preserve Gemini candidates and isolate streamed tool calls by choice",
-        "author": "JennyMa11",
-        "labeledAt": "2027-01-01T01:34:30Z"
+        "n": 24558,
+        "head": "f1fb584727cff4ec5bb34c81b4668b4e25e73b12",
+        "title": "fix(compression): restore off-by-default opt-in for lossy engines",
+        "author": "thomasmaerz",
+        "labeledAt": "2027-01-01T01:55:39Z"
       },
       {
-        "n": 25199,
-        "head": "fa674f9cf748e2424d44470c21d5d0d4f4f39447",
-        "title": "fix(i18n): correct 45 Russian texts with a number",
-        "author": "Joestarsan",
-        "labeledAt": "2027-01-01T01:41:34Z"
+        "n": 24796,
+        "head": "9742c97e234cfda6007ce046e9a2ab5effe84832",
+        "title": "refactor: share compression worker paths and verify worker results",
+        "author": "JxnLexn",
+        "labeledAt": "2027-01-01T01:56:36Z"
+      },
+      {
+        "n": 25185,
+        "head": "63a08287ecf802a4aa6f202c9e3b99dde5321e35",
+        "title": "fix(providers): mark deepseek-v4.1-flash vision-capable and exclude unavailable local CLI from Vision Bridge",
+        "author": "wucm667",
+        "labeledAt": "2027-01-01T01:58:33Z"
+      },
+      {
+        "n": 24861,
+        "head": "537a14a92669b29d7a757549b09e78015f74c890",
+        "title": "fix(resilience): read the DashScope token throttle as a rate limit",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T01:58:53Z"
+      },
+      {
+        "n": 24324,
+        "head": "a722da39a42e86d2a343b1e6d52291d4a93e21f1",
+        "title": "feat(providers): add atomic insert-only imports",
+        "author": "chirag127",
+        "labeledAt": "2027-01-01T01:59:59Z"
+      },
+      {
+        "n": 24887,
+        "head": "131917729e0448fa3e0733504e34ec22127d55e4",
+        "title": "test: check provider chat and discovery URLs behind proxy paths",
+        "author": "JxnLexn",
+        "labeledAt": "2027-01-01T02:00:39Z"
+      },
+      {
+        "n": 25186,
+        "head": "c16f411cd4e56c8e4583f1975a4d96ee114f9aa9",
+        "title": "fix(catalog): update synap (Synap402) recurring free-tier quota to 900k/mo",
+        "author": "wucm667",
+        "labeledAt": "2027-01-01T02:02:38Z"
+      },
+      {
+        "n": 25190,
+        "head": "eb366a1d3ba2d73fdeb3ae601da07440bb8f0e62",
+        "title": "fix(sse): do not continue a Responses conversation from a cut string input",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T02:03:23Z"
+      },
+      {
+        "n": 24805,
+        "head": "9b85902dd14837e9dac29b74ad2092cfa38eb59e",
+        "title": "refactor: separate Playground request construction and output parsing",
+        "author": "JxnLexn",
+        "labeledAt": "2027-01-01T02:03:49Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T01:43:25.004Z",
+    "stage": "testing",
+    "startedAt": "2027-01-01T02:05:21.017Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "4768749164808074214e22ebbd6b2c5e9a2c3415",
@@ -100,11 +149,38 @@
         "title": "fix(pricing): match default prices to the current vendor price pages",
         "author": "serenity-X",
         "labeledAt": "2027-01-01T01:24:09Z"
+      },
+      {
+        "n": 24103,
+        "head": "f8ac550aa78c5e2adbf092a13b5e51b576cde364",
+        "title": "feat(search): add upAPI web search provider",
+        "author": "AminDhouib",
+        "labeledAt": "2027-01-01T01:34:16Z"
+      },
+      {
+        "n": 25203,
+        "head": "1234f2aaaeca70a80adec70bf126cc67db647af5",
+        "title": "fix(sse): preserve Gemini candidates and isolate streamed tool calls by choice",
+        "author": "JennyMa11",
+        "labeledAt": "2027-01-01T01:34:30Z"
+      },
+      {
+        "n": 25199,
+        "head": "fa674f9cf748e2424d44470c21d5d0d4f4f39447",
+        "title": "fix(i18n): correct 45 Russian texts with a number",
+        "author": "Joestarsan",
+        "labeledAt": "2027-01-01T01:41:34Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "febf28b3c27f44946862b3812f7798fd7546d7fc",
+      "ref": "omni-queue/release-v3.8.57/b315-febf28b3c27f",
+      "status": "green",
+      "startedAt": "2027-01-01T01:43:25.004Z",
+      "signatures": []
+    },
     {
       "baseSha": "3303fec16edd0558d71f230130deefa658fd8317",
       "ref": "omni-queue/release-v3.8.57/b314-3303fec16edd",
@@ -167,79 +243,21 @@
       "status": "green",
       "startedAt": "2026-12-31T14:54:14.552Z",
       "signatures": []
-    },
-    {
-      "baseSha": "2587fbebc9541239b6bb9609f3b0963f2944fae1",
-      "ref": "omni-queue/release-v3.8.57/b300-2587fbebc954",
-      "status": "green",
-      "startedAt": "2026-12-31T14:34:56.099Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 316,
-    "ciRuns": 319,
-    "landedPrs": 1393,
-    "landedBatches": 270,
+    "batchSeq": 317,
+    "ciRuns": 320,
+    "landedPrs": 1396,
+    "landedBatches": 271,
     "redBatches": 38,
     "bisections": 7,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-31T04:32:51.050Z",
-      "type": "batch-started",
-      "batchId": "b267",
-      "prs": [
-        24542,
-        25097,
-        24811,
-        24835,
-        24842,
-        25095,
-        24798,
-        25101
-      ],
-      "sha": "6e4d12226eb67f162e494a78f6802f75e83892ce",
-      "detail": "8 PR(s) on 2868dfbcc732; window 12; stacked on b266, compared with bee5fabeb8ee",
-      "labeledAt": {
-        "24542": "2026-12-31T04:01:23Z",
-        "24798": "2026-12-31T04:13:41Z",
-        "24811": "2026-12-31T04:04:12Z",
-        "24835": "2026-12-31T04:04:33Z",
-        "24842": "2026-12-31T04:04:55Z",
-        "25095": "2026-12-31T04:07:00Z",
-        "25097": "2026-12-31T04:03:36Z",
-        "25101": "2026-12-31T04:25:54Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52901653067"
-    },
-    {
-      "at": "2026-12-31T04:33:17.232Z",
-      "type": "checks-green",
-      "batchId": "b266",
-      "prs": [
-        24809
-      ],
-      "sha": "2868dfbcc732af15cff870968df8456d18e4b7d1",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52901907887"
-    },
-    {
-      "at": "2026-12-31T04:33:47.492Z",
-      "type": "land-blessed",
-      "batchId": "b266",
-      "prs": [
-        24809
-      ],
-      "sha": "2868dfbcc732af15cff870968df8456d18e4b7d1",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52901907887"
-    },
     {
       "at": "2026-12-31T04:33:50.663Z",
       "type": "landed",
@@ -3723,9 +3741,68 @@
       ],
       "sha": "febf28b3c27f44946862b3812f7798fd7546d7fc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53074159903"
+    },
+    {
+      "at": "2027-01-01T02:13:04.733Z",
+      "type": "land-blessed",
+      "batchId": "b315",
+      "prs": [
+        24103,
+        25203,
+        25199
+      ],
+      "sha": "febf28b3c27f44946862b3812f7798fd7546d7fc",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53074159903"
+    },
+    {
+      "at": "2027-01-01T02:13:07.836Z",
+      "type": "landed",
+      "batchId": "b315",
+      "prs": [
+        24103,
+        25203,
+        25199
+      ],
+      "sha": "febf28b3c27f44946862b3812f7798fd7546d7fc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53074159903"
+    },
+    {
+      "at": "2027-01-01T02:14:21.110Z",
+      "type": "batch-started",
+      "batchId": "b317",
+      "prs": [
+        25170,
+        25157,
+        25172,
+        24857,
+        24793,
+        25192,
+        24927,
+        24832,
+        24807,
+        24864
+      ],
+      "sha": "3f425c04fa08a418787dadbdb4c28b9913aa6c83",
+      "detail": "10 PR(s) on 08dfe02cbe49; window 11; stacked on b316, compared with 476874916480",
+      "labeledAt": {
+        "24793": "2027-01-01T02:06:59Z",
+        "24807": "2027-01-01T02:12:04Z",
+        "24832": "2027-01-01T02:11:00Z",
+        "24857": "2027-01-01T02:06:25Z",
+        "24864": "2027-01-01T02:12:22Z",
+        "24927": "2027-01-01T02:09:52Z",
+        "25157": "2027-01-01T02:04:28Z",
+        "25170": "2027-01-01T02:04:14Z",
+        "25172": "2027-01-01T02:04:28Z",
+        "25192": "2027-01-01T02:07:19Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53074159903"
     }
   ],
-  "updatedAt": "2027-01-01T02:13:02.591Z",
+  "updatedAt": "2027-01-01T02:14:22.442Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3736,85 +3813,85 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2027-01-01T02:04:15.108Z",
+  "lastFullReadAt": "2027-01-01T02:13:15.880Z",
   "stack": [
     {
-      "batchId": "b316",
-      "candidateRef": "omni-queue/release-v3.8.57/b316-08dfe02cbe49",
-      "candidateSha": "08dfe02cbe493400bd6882f61bd5d7a265ec3f66",
-      "baseSha": "febf28b3c27f44946862b3812f7798fd7546d7fc",
+      "batchId": "b317",
+      "candidateRef": "omni-queue/release-v3.8.57/b317-3f425c04fa08",
+      "candidateSha": "3f425c04fa08a418787dadbdb4c28b9913aa6c83",
+      "baseSha": "08dfe02cbe493400bd6882f61bd5d7a265ec3f66",
       "compareSha": "4768749164808074214e22ebbd6b2c5e9a2c3415",
-      "treeSha": "e8582b67b665dad4d540c1165dbffa83840f73a4",
+      "treeSha": "99b1c6a1589f077f876f8719d23a866e4cd917df",
       "prs": [
         {
-          "n": 25191,
-          "head": "03eda41b0f5da5d87c43f39f0b54c9b9b54ca7bd",
-          "title": "fix(usage): honor usage-history retention during startup cleanup",
-          "author": "tiangao88",
-          "labeledAt": "2027-01-01T01:52:26Z"
-        },
-        {
-          "n": 24558,
-          "head": "f1fb584727cff4ec5bb34c81b4668b4e25e73b12",
-          "title": "fix(compression): restore off-by-default opt-in for lossy engines",
-          "author": "thomasmaerz",
-          "labeledAt": "2027-01-01T01:55:39Z"
-        },
-        {
-          "n": 24796,
-          "head": "9742c97e234cfda6007ce046e9a2ab5effe84832",
-          "title": "refactor: share compression worker paths and verify worker results",
-          "author": "JxnLexn",
-          "labeledAt": "2027-01-01T01:56:36Z"
-        },
-        {
-          "n": 25185,
-          "head": "63a08287ecf802a4aa6f202c9e3b99dde5321e35",
-          "title": "fix(providers): mark deepseek-v4.1-flash vision-capable and exclude unavailable local CLI from Vision Bridge",
-          "author": "wucm667",
-          "labeledAt": "2027-01-01T01:58:33Z"
-        },
-        {
-          "n": 24861,
-          "head": "537a14a92669b29d7a757549b09e78015f74c890",
-          "title": "fix(resilience): read the DashScope token throttle as a rate limit",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T01:58:53Z"
-        },
-        {
-          "n": 24324,
-          "head": "a722da39a42e86d2a343b1e6d52291d4a93e21f1",
-          "title": "feat(providers): add atomic insert-only imports",
-          "author": "chirag127",
-          "labeledAt": "2027-01-01T01:59:59Z"
-        },
-        {
-          "n": 24887,
-          "head": "131917729e0448fa3e0733504e34ec22127d55e4",
-          "title": "test: check provider chat and discovery URLs behind proxy paths",
-          "author": "JxnLexn",
-          "labeledAt": "2027-01-01T02:00:39Z"
-        },
-        {
-          "n": 25186,
-          "head": "c16f411cd4e56c8e4583f1975a4d96ee114f9aa9",
-          "title": "fix(catalog): update synap (Synap402) recurring free-tier quota to 900k/mo",
-          "author": "wucm667",
-          "labeledAt": "2027-01-01T02:02:38Z"
-        },
-        {
-          "n": 25190,
-          "head": "eb366a1d3ba2d73fdeb3ae601da07440bb8f0e62",
-          "title": "fix(sse): do not continue a Responses conversation from a cut string input",
+          "n": 25170,
+          "head": "cde2f36917cffbe46bdc987bcbce54cdc3540af8",
+          "title": "fix(sse): send the masked reply once when logprobs are requested",
           "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T02:03:23Z"
+          "labeledAt": "2027-01-01T02:04:14Z"
         },
         {
-          "n": 24805,
-          "head": "9b85902dd14837e9dac29b74ad2092cfa38eb59e",
-          "title": "refactor: separate Playground request construction and output parsing",
+          "n": 25157,
+          "head": "a622887380df72014c781d7aca8fb2c25467236f",
+          "title": "fix(usage): forecast each quota limit of a combo target by itself",
+          "author": "davidcelekli",
+          "labeledAt": "2027-01-01T02:04:28Z"
+        },
+        {
+          "n": 25172,
+          "head": "c13c37bf3d8314bf96568d4a092a16cf420d04fc",
+          "title": "fix(sse): restore original values in the refusal text of a chat stream",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T02:04:28Z"
+        },
+        {
+          "n": 24857,
+          "head": "eca535c1f0c7a2925164c3a6710086de283c00c6",
+          "title": "refactor: type the Pi configuration card and its CLI status badge",
           "author": "JxnLexn",
-          "labeledAt": "2027-01-01T02:03:49Z"
+          "labeledAt": "2027-01-01T02:06:25Z"
+        },
+        {
+          "n": 24793,
+          "head": "2079dd479be53a8abeef1ebf37da62ca4f122bd0",
+          "title": "refactor: simplify service port detection and verify the embedded port",
+          "author": "JxnLexn",
+          "labeledAt": "2027-01-01T02:06:59Z"
+        },
+        {
+          "n": 25192,
+          "head": "27307b964136429a6daa87b89b7aa05a666d15e6",
+          "title": "fix(onboarding): the skip-wizard button says what it does to login",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T02:07:19Z"
+        },
+        {
+          "n": 24927,
+          "head": "65f0d230b11cf7bb3f5bcdbec44d0b04b03b1b73",
+          "title": "refactor: narrow global error appearance and translation inputs",
+          "author": "JxnLexn",
+          "labeledAt": "2027-01-01T02:09:52Z"
+        },
+        {
+          "n": 24832,
+          "head": "880f26a9be645c492494b33bbb2923a705a3e76e",
+          "title": "refactor: simplify live traffic filtering and paused event buffering",
+          "author": "JxnLexn",
+          "labeledAt": "2027-01-01T02:11:00Z"
+        },
+        {
+          "n": 24807,
+          "head": "f9279f80cf443c6452b54db831ab2b1bb1cb7834",
+          "title": "test: verify CLI combo selection and simulation output",
+          "author": "JxnLexn",
+          "labeledAt": "2027-01-01T02:12:04Z"
+        },
+        {
+          "n": 24864,
+          "head": "f8f900b668def2f29671cf6276ac0ab761dc8ead",
+          "title": "refactor: narrow combo defaults and routing settings in the dashboard",
+          "author": "JxnLexn",
+          "labeledAt": "2027-01-01T02:12:22Z"
         }
       ],
       "chainPrs": [
@@ -3901,14 +3978,80 @@
           "title": "fix(i18n): correct 45 Russian texts with a number",
           "author": "Joestarsan",
           "labeledAt": "2027-01-01T01:41:34Z"
+        },
+        {
+          "n": 25191,
+          "head": "03eda41b0f5da5d87c43f39f0b54c9b9b54ca7bd",
+          "title": "fix(usage): honor usage-history retention during startup cleanup",
+          "author": "tiangao88",
+          "labeledAt": "2027-01-01T01:52:26Z"
+        },
+        {
+          "n": 24558,
+          "head": "f1fb584727cff4ec5bb34c81b4668b4e25e73b12",
+          "title": "fix(compression): restore off-by-default opt-in for lossy engines",
+          "author": "thomasmaerz",
+          "labeledAt": "2027-01-01T01:55:39Z"
+        },
+        {
+          "n": 24796,
+          "head": "9742c97e234cfda6007ce046e9a2ab5effe84832",
+          "title": "refactor: share compression worker paths and verify worker results",
+          "author": "JxnLexn",
+          "labeledAt": "2027-01-01T01:56:36Z"
+        },
+        {
+          "n": 25185,
+          "head": "63a08287ecf802a4aa6f202c9e3b99dde5321e35",
+          "title": "fix(providers): mark deepseek-v4.1-flash vision-capable and exclude unavailable local CLI from Vision Bridge",
+          "author": "wucm667",
+          "labeledAt": "2027-01-01T01:58:33Z"
+        },
+        {
+          "n": 24861,
+          "head": "537a14a92669b29d7a757549b09e78015f74c890",
+          "title": "fix(resilience): read the DashScope token throttle as a rate limit",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T01:58:53Z"
+        },
+        {
+          "n": 24324,
+          "head": "a722da39a42e86d2a343b1e6d52291d4a93e21f1",
+          "title": "feat(providers): add atomic insert-only imports",
+          "author": "chirag127",
+          "labeledAt": "2027-01-01T01:59:59Z"
+        },
+        {
+          "n": 24887,
+          "head": "131917729e0448fa3e0733504e34ec22127d55e4",
+          "title": "test: check provider chat and discovery URLs behind proxy paths",
+          "author": "JxnLexn",
+          "labeledAt": "2027-01-01T02:00:39Z"
+        },
+        {
+          "n": 25186,
+          "head": "c16f411cd4e56c8e4583f1975a4d96ee114f9aa9",
+          "title": "fix(catalog): update synap (Synap402) recurring free-tier quota to 900k/mo",
+          "author": "wucm667",
+          "labeledAt": "2027-01-01T02:02:38Z"
+        },
+        {
+          "n": 25190,
+          "head": "eb366a1d3ba2d73fdeb3ae601da07440bb8f0e62",
+          "title": "fix(sse): do not continue a Responses conversation from a cut string input",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-01T02:03:23Z"
+        },
+        {
+          "n": 24805,
+          "head": "9b85902dd14837e9dac29b74ad2092cfa38eb59e",
+          "title": "refactor: separate Playground request construction and output parsing",
+          "author": "JxnLexn",
+          "labeledAt": "2027-01-01T02:03:49Z"
         }
       ],
-      "startedAt": "2027-01-01T02:05:21.017Z",
+      "startedAt": "2027-01-01T02:14:15.257Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T02:13:02.590Z"
-  }
+  ]
 }
