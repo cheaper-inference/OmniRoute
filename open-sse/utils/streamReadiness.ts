@@ -411,7 +411,12 @@ function hasChatReasoningProgress(payload: Record<string, unknown>): boolean {
   return payload.choices.some((choice) => {
     if (!isRecord(choice) || !isRecord(choice.delta)) return false;
     const delta = choice.delta;
-    if (typeof delta.reasoning_content === "string" || typeof delta.reasoning === "string")
+    if (
+      typeof delta.reasoning_content === "string" ||
+      typeof delta.reasoning === "string" ||
+      typeof delta.reasoning_text === "string" ||
+      hasNonEmptyString(delta.reasoning_opaque)
+    )
       return true;
     return (
       Array.isArray(delta.reasoning_details) &&
