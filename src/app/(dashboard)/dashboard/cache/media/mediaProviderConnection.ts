@@ -53,17 +53,26 @@ export type MediaProviderRegistry = Readonly<Record<string, MediaProviderCredent
 
 type KeylessFlags = { noAuth?: boolean; anonymousFallback?: boolean } | undefined;
 
+function isProviderList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
 /**
  * Provider ids that hold at least one saved connection, read from the `/api/providers`
  * payload. `null` when the payload is not a connection list (the caller then knows nothing).
  */
 export function collectConnectedProviderIds(payload: unknown): Set<string> | null {
-  const record = payload as { connections?: unknown; providers?: unknown } | null | undefined;
-  const rows = Array.isArray(payload) ? payload : (record?.connections ?? record?.providers);
-  if (!Array.isArray(rows)) return null;
+  if (!isRecord(payload)) return null;
+  const rows = isProviderList(payload) ? payload : (payload.connections ?? payload.providers);
+  if (!isProviderList(rows)) return null;
   const connected = new Set<string>();
   for (const row of rows) {
-    const provider = (row as { provider?: unknown } | null)?.provider;
+    if (!isRecord(row)) continue;
+    const provider = row.provider;
     if (typeof provider !== "string" || !provider) continue;
     connected.add(provider);
     connected.add(resolveProviderId(provider));
