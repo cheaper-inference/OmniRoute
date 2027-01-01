@@ -117,7 +117,9 @@ Caveman mode focuses on semantic condensation of normal prose:
 
 - preserves fenced code blocks, URLs, JSON, paths, and structured data; unfenced multi-line
   code is protected only when a strong majority of its lines look like code (`caveman.ts:241`)
-- removes filler, hedging, repeated context, and verbose connective phrasing
+- removes filler, polite framing, repeated context, and verbose connective phrasing
+- keeps words of doubt ("probably", "I think that") and leaves the words right after a negation alone,
+  except for articles and abbreviations
 - supports language-aware file rule packs in `open-sse/services/compression/rules/`
 - remains available through the legacy `standard`, `aggressive`, and `ultra` modes
 
