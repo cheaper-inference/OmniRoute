@@ -16,7 +16,7 @@
 import { z } from "zod";
 import type { TierConfig, ProviderTierOverride, ModelTierOverride } from "./tierTypes";
 import { PROVIDER_TIER } from "./tierTypes";
-import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
+import { selectNoAuthProviderIds } from "./noAuthCatalog.ts";
 
 export const providerTierOverrideSchema = z.object({
   provider: z.string().min(1),
@@ -65,19 +65,10 @@ export const LEGACY_FREE_PROVIDERS: readonly string[] = [
  */
 export function deriveNoAuthFreeProviders(): string[] {
   try {
-    const ids: string[] = [];
-    for (const def of Object.values(NOAUTH_PROVIDERS)) {
-      if (!def || typeof def !== "object") continue;
-      if (def.noAuth !== true) continue;
-      const kinds = (def as { serviceKinds?: unknown }).serviceKinds;
-      const isLlm =
-        !Array.isArray(kinds) || kinds.length === 0 || (kinds as unknown[]).includes("llm");
-      if (!isLlm) continue;
-      if (typeof def.id === "string" && def.id.length > 0) {
-        ids.push(def.id);
-      }
-    }
-    return ids;
+    return selectNoAuthProviderIds((entry) => {
+      const kinds = "serviceKinds" in entry ? entry.serviceKinds : undefined;
+      return !Array.isArray(kinds) || kinds.length === 0 || kinds.includes("llm");
+    });
   } catch {
     return [];
   }
