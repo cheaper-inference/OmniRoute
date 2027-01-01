@@ -41,6 +41,9 @@ export interface ImageRequestAccounting {
   credentials?: unknown;
   startTime: number;
   comboStrategy?: string | null;
+  /** A native batch can have a known number of outputs even without a USD tariff. */
+  retainImageCount?: boolean;
+  requestId?: string;
 }
 
 function connectionIdOf(credentials: unknown): string | null {
@@ -76,6 +79,7 @@ function deliveredImageCount(payload: unknown): number | null {
     (image) =>
       image &&
       typeof image === "object" &&
+      image.error == null &&
       ((typeof image.url === "string" && image.url.length > 0) ||
         (typeof image.b64_json === "string" && image.b64_json.length > 0))
   ).length;
@@ -118,12 +122,13 @@ export async function runImageRequestWithAccounting<T>(
         unit: "image",
         quantity: deliveredImageCount(payload),
       })),
-      requestId: generateRequestId(),
+      requestId: accounting.requestId || generateRequestId(),
     };
     const attributed = { ...identity, model: localModel, requestId: bill.requestId };
     if (shouldRecordImageUsage(mediaWrites.usage, apiKeyId, bill)) {
       await recordMediaRequest(attributed, bill, {
         enforceUnpricedBudget: bill.pricingFailed === true,
+        retainQuantity: accounting.retainImageCount,
       });
     }
     if (!mediaWrites.callLog) await recordSpecialtyCallLog(attributed);

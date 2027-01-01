@@ -72,7 +72,9 @@ function geminiCandidatesCarryOutput(candidates: unknown[]): boolean {
       isRecord(candidate) && isRecord(candidate.content) ? candidate.content.parts : null;
     return (
       Array.isArray(parts) &&
-      parts.some((part) => isRecord(part) && (hasText(part.text) || isRecord(part.functionCall)))
+      parts.some(
+        (part: unknown) => isRecord(part) && (hasText(part.text) || isRecord(part.functionCall))
+      )
     );
   });
 }

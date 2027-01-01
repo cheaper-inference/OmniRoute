@@ -13,8 +13,12 @@ const { calculateCostDetailed } = await import("../../src/lib/usage/costCalculat
 const { getDefaultPricing } = await import("../../src/shared/constants/pricing.ts");
 const { ANTIGRAVITY_SHARED_MODELS } =
   await import("../../open-sse/config/antigravitySharedModels.ts");
-const { CLAUDE_OPUS_5_5_PRICING, CLAUDE_SONNET_5_5_PRICING } =
-  await import("../../src/shared/constants/pricing/shared-tiers.ts");
+const {
+  CLAUDE_OPUS_5_5_PRICING,
+  CLAUDE_SONNET_5_5_PRICING,
+  GEMINI_3_7_FLASH_PROMO_PRICING,
+  GEMINI_3_8_FLASH_PROMO_PRICING,
+} = await import("../../src/shared/constants/pricing/shared-tiers.ts");
 
 test.after(() => {
   resetDbInstance();
@@ -75,21 +79,15 @@ for (const provider of ["antigravity", "agy"]) {
 }
 
 const ARGON_PROMO_ROW = {
-  input: 2.0,
-  output: 10.0,
-  cached: 0.1,
-  reasoning: 10.0,
-  cache_creation: 2.0,
-};
-const FLASH_3_8_PROMO_ROW = {
-  input: 0.75,
-  output: 3.75,
-  cached: 0.075,
-  reasoning: 3.75,
-  cache_creation: 0.75,
+  input: 4.0,
+  output: 20.0,
+  cached: 0.2,
+  reasoning: 20.0,
+  cache_creation: 4.0,
 };
 
-// Literal snapshot of every legacy ag row at 9ecddd15a1, including all three 3.7 tiers.
+// Snapshot of every legacy ag row at 9ecddd15a1, including all three 3.7 tiers. The 3.7 tiers
+// follow the shared constant, whose numbers are checked in gemini-flash-standard-prices.test.ts.
 const LEGACY_AG_ROWS = {
   "gemini-3.1-pro-low": {
     input: 2.0,
@@ -105,27 +103,9 @@ const LEGACY_AG_ROWS = {
     reasoning: 27.0,
     cache_creation: 4.0,
   },
-  "gemini-3.7-flash-low": {
-    input: 0.75,
-    output: 3.75,
-    cached: 0.075,
-    reasoning: 3.75,
-    cache_creation: 0.75,
-  },
-  "gemini-3.7-flash-medium": {
-    input: 0.75,
-    output: 3.75,
-    cached: 0.075,
-    reasoning: 3.75,
-    cache_creation: 0.75,
-  },
-  "gemini-3.7-flash-high": {
-    input: 0.75,
-    output: 3.75,
-    cached: 0.075,
-    reasoning: 3.75,
-    cache_creation: 0.75,
-  },
+  "gemini-3.7-flash-low": GEMINI_3_7_FLASH_PROMO_PRICING,
+  "gemini-3.7-flash-medium": GEMINI_3_7_FLASH_PROMO_PRICING,
+  "gemini-3.7-flash-high": GEMINI_3_7_FLASH_PROMO_PRICING,
   "claude-sonnet-4-6": {
     input: 3.0,
     output: 15.0,
@@ -154,9 +134,9 @@ for (const provider of ["ag", "antigravity", "agy"] as const) {
     const rows = getDefaultPricing()[provider];
     for (const suffix of ["", "-low", "-medium", "-high"]) {
       assert.deepEqual(rows[`gemini-4-argon${suffix}`], ARGON_PROMO_ROW);
-      assert.deepEqual(rows[`gemini-3.8-flash${suffix}`], FLASH_3_8_PROMO_ROW);
+      assert.deepEqual(rows[`gemini-3.8-flash${suffix}`], GEMINI_3_8_FLASH_PROMO_PRICING);
     }
-    assert.deepEqual(rows["gemini-3.8-flash-tiered"], FLASH_3_8_PROMO_ROW);
+    assert.deepEqual(rows["gemini-3.8-flash-tiered"], GEMINI_3_8_FLASH_PROMO_PRICING);
     assert.deepEqual(rows["gemini-3.7-flash-tiered"], LEGACY_AG_ROWS["gemini-3.7-flash-high"]);
     assert.deepEqual(rows["gemini-3.5-flash-lite"], {
       input: 0.3,

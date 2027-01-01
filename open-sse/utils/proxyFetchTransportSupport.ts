@@ -1,8 +1,18 @@
-import { Agent, FormData as UndiciFormData, fetch as undiciFetch } from "undici";
+import {
+  Agent,
+  type Dispatcher,
+  FormData as UndiciFormData,
+  RetryAgent,
+  fetch as undiciFetch,
+} from "undici";
 import type { ConnectGuardMode } from "./connectGuardDispatcher.ts";
 import tlsClient, { type TlsFetchOptions } from "./tlsClient.ts";
-import { isUpstreamHttp2Enabled } from "./proxyDispatcher.ts";
 import { getDispatcherCache, setDispatcherCacheEntry } from "./proxyDispatcherCache.ts";
+import {
+  getDedicatedImageDispatcher,
+  imageDispatcherTimeoutMs,
+  isUpstreamHttp2Enabled,
+} from "./proxyDispatcher.ts";
 import { VERCEL_RELAY_MAX_MS } from "./relayProxyTypes.ts";
 import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 /**
@@ -21,9 +31,16 @@ export const PROXY_FETCH_NO_REPLAY = Symbol.for("omniroute.proxyFetch.noReplay")
  */
 export const PROXY_FETCH_RESPONSE_TIMEOUT_MS = Symbol.for("omniroute.proxyFetch.responseTimeoutMs");
 
+// Classify once, before the direct-context shortcut or the relay URL rewrite.
+export const MINIMAX_H3 = Symbol("minimaxH3");
+export const MINIMAX_H3_TIMEOUT_MS = 610_000;
+const H3_ORIGINS = new Set(["https://api.minimax.cn", "https://api.minimax.io"]);
+const H3_PATHS = new Set(["/v1/images/generations", "/v1/images/edits"]);
 export type FetchWithDispatcherOptions = RequestInit & {
   dispatcher?: unknown;
   connectGuard?: ConnectGuardMode;
+  duplex?: "half";
+  [MINIMAX_H3]?: true;
   [PROXY_FETCH_NO_REPLAY]?: boolean;
   [PROXY_FETCH_RESPONSE_TIMEOUT_MS]?: number;
 };
@@ -41,10 +58,81 @@ export type FetchWithDispatcher = (
   init?: FetchWithDispatcherOptions
 ) => Promise<Response>;
 
+function isMinimaxH3Post(target: string, method: string | undefined): boolean {
+  if (method?.toUpperCase() !== "POST") return false;
+  try {
+    const url = new URL(target);
+    return (
+      H3_ORIGINS.has(url.origin) && !url.username && !url.password && H3_PATHS.has(url.pathname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function minimaxH3RequestOptions(
+  input: RequestInfo | URL,
+  target: string,
+  options: FetchWithDispatcherOptions
+): FetchWithDispatcherOptions | null {
+  const request = typeof input === "string" || input instanceof URL ? undefined : input;
+  if (!isMinimaxH3Post(target, options.method ?? request?.method)) return null;
+
+  // Node's Request is not an installed Undici Request. Carry its stream once,
+  // including when the actual fetch URL will be the relay's instead.
+  return {
+    ...options,
+    [MINIMAX_H3]: true,
+    method: "POST",
+    headers: options.headers ?? request?.headers,
+    body: options.body ?? request?.body,
+    duplex: "half",
+    signal: options.signal ?? request?.signal,
+    redirect: (options.redirect ?? request?.redirect) === "error" ? "error" : "manual",
+  };
+}
+
+// Undici fetch itself can re-dispatch a POST on HTTP 421 even with redirect: "manual".
+// Guard the actual dispatch per fetch, never the shared Agent. Per-request timeouts
+// also override short defaults on a caller-supplied or DNS-guarded dispatcher.
+function singleH3Dispatcher(dispatcher: Dispatcher): Pick<Dispatcher, "dispatch"> {
+  // RetryAgent replaces per-request retryOptions with its private policy.
+  if (typeof RetryAgent === "function" && dispatcher instanceof RetryAgent) {
+    throw new TypeError("MiniMax image requests cannot use a RetryAgent");
+  }
+  const timeout = imageDispatcherTimeoutMs(MINIMAX_H3_TIMEOUT_MS);
+  let sent = false;
+  return {
+    dispatch(options, handler) {
+      if (sent) throw new TypeError("MiniMax image request cannot be replayed");
+      sent = true;
+      const init = {
+        ...options,
+        idempotent: false,
+        allowH2: false,
+        // An explicit dispatcher can have Undici's retry interceptor installed.
+        retryOptions: {
+          retry: undefined,
+          maxRetries: 0,
+          methods: [],
+          throwOnError: false,
+          resume: false,
+        },
+        headersTimeout: timeout,
+        bodyTimeout: timeout,
+      };
+      return dispatcher.dispatch(init, handler);
+    },
+  };
+}
+
 export function getUndiciFetch(
   send: FetchWithDispatcher = undiciFetch as unknown as FetchWithDispatcher
 ): FetchWithDispatcher {
   return (input, options) => {
+    if (options?.[MINIMAX_H3]) {
+      options = { ...options, dispatcher: singleH3Dispatcher(options.dispatcher as Dispatcher) };
+    }
     const body = options?.body;
     if (
       typeof FormData === "undefined" ||
@@ -73,10 +161,11 @@ export function getUndiciFetch(
 // unaffected — streams multiplex over one socket, so the pool stays at a single
 // connection while streams drain. HTTP/2 stays enabled by default for
 // Vercel / Deno / Cloudflare; operators can opt out when needed.
+// `pipelining: 1`: with more, a second POST is queued on a socket whose stream is still open.
 export const RELAY_POOL_AGENT_OPTIONS = {
   keepAliveTimeout: 30_000,
   keepAliveMaxTimeout: 60_000,
-  pipelining: 4,
+  pipelining: 1,
   connections: 4,
   allowH2: isUpstreamHttp2Enabled(),
 } as const;
@@ -175,6 +264,14 @@ export function relayTransport(
     };
   }
   return { ...defaultRelay, timeoutMs: Math.min(override ?? 25_000, 29_000) };
+}
+
+export function minimaxH3RelayTransport() {
+  return {
+    ...longRelay,
+    pooled: getDedicatedImageDispatcher(MINIMAX_H3_TIMEOUT_MS),
+    timeoutMs: MINIMAX_H3_TIMEOUT_MS,
+  };
 }
 
 // Shared retry backoff for the direct / relay / proxy retry-once paths.
@@ -446,4 +543,16 @@ export function isDedicatedCodexImageRequest(
 export function codexImageResponseStartTimeoutMs(): number {
   const configured = Number(process.env.OMNIROUTE_CODEX_IMAGE_RESPONSE_START_TIMEOUT_MS);
   return Number.isFinite(configured) && configured > 0 ? Math.floor(configured) : 600_000;
+}
+
+/** A dedicated deadline also means one attempt, including for pre-send failures. */
+export function dedicatedImageTimeoutMs(
+  input: RequestInfo | URL,
+  target: string,
+  options: FetchWithDispatcherOptions
+): number | undefined {
+  if (options[MINIMAX_H3]) return MINIMAX_H3_TIMEOUT_MS;
+  return isDedicatedCodexImageRequest(input, target, options)
+    ? codexImageResponseStartTimeoutMs()
+    : undefined;
 }

@@ -61,13 +61,16 @@ const lanes: AutoComboSpec[] = [
   { family: "claude-opus" },
   { family: "claude-sonnet" },
   { family: "claude-haiku" },
+  { family: "gpt-sol" },
+  { family: "gpt", tier: "free" },
+  { family: "gpt", tier: "subscription" },
   { category: "coding", tier: "free" },
   { category: "vision", tier: "free" },
   { category: "reasoning", tier: "free" },
 ];
 
 for (const spec of lanes) {
-  const label = spec.family ?? `${spec.category}:${spec.tier}`;
+  const label = [spec.family ?? spec.category, spec.tier].filter(Boolean).join(":");
   for (const scope of ["unrestricted", "restricted"] as const) {
     test(`empty ${label} does not reintroduce the paid connection (${scope})`, async () => {
       const virtual = await createVirtualAutoComboFromPrepared(prepared, undefined, spec);
@@ -98,11 +101,27 @@ test("legacy opt-in broadens category/tier filters but not an explicit model fam
     tier: "free",
   });
   assert.ok(free.models.some((model) => model.model === "openai/gpt-4o-mini"));
-  const family = await createVirtualAutoComboFromPrepared(prepared, undefined, {
-    family: "claude-opus",
-  });
-  assert.deepEqual(family.models, []);
-  assert.deepEqual(await expandAutoComboCandidatePool([], family), []);
+  for (const spec of [{ family: "claude-opus" }, { family: "gpt", tier: "free" }] as const) {
+    const family = await createVirtualAutoComboFromPrepared(prepared, undefined, spec);
+    assert.deepEqual(family.models, []);
+    assert.deepEqual(await expandAutoComboCandidatePool([], family), []);
+  }
+});
+
+test("a family with a tier it can meet keeps its models and takes the weights of the tier", async () => {
+  const build = (spec: AutoComboSpec) =>
+    createVirtualAutoComboFromPrepared(prepared, undefined, spec);
+  const [family, cheapFamily, cheapCategory] = await Promise.all([
+    build({ family: "gpt" }),
+    build({ family: "gpt", tier: "cheap" }),
+    build({ category: "chat", tier: "cheap" }),
+  ]);
+  assert.deepEqual(
+    cheapFamily.models.map(({ model }) => model),
+    ["openai/gpt-4o-mini"]
+  );
+  assert.deepEqual(cheapFamily.autoConfig.weights, cheapCategory.autoConfig.weights);
+  assert.notDeepEqual(cheapFamily.autoConfig.weights, family.autoConfig.weights);
 });
 
 test("unfiltered fast auto retains broad active-catalog expansion", async () => {

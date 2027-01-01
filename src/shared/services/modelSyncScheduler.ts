@@ -15,6 +15,7 @@ import { getCodexSchedule, registerModelSyncBridge } from "./modelSyncBridge";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { runConnectionFollowUp } from "@/lib/providers/connectionFollowUps";
 import { getRuntimePorts } from "@/lib/runtime/ports";
+import { isBannedTestStatus, isSwitchedOffOrBanned } from "@/shared/utils/parkedStatus";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
 import { getProcessStore } from "@/shared/utils/processSingleton";
 
@@ -254,7 +255,7 @@ async function getAutoSyncConnections(): Promise<
     const connections = await getProviderConnections();
     const autoSyncConnections: Array<{ id: string; provider: string; name?: string }> = [];
     for (const conn of connections) {
-      if (!conn.isActive && conn.isActive !== undefined) continue;
+      if (isSwitchedOffOrBanned(conn)) continue;
       if (
         typeof conn.id === "string" &&
         (await isConnectionUnavailableToAuxiliaryActivity(conn.id))
@@ -352,11 +353,12 @@ export function startConnectionModelSync(connection: {
   provider?: unknown;
   name?: unknown;
   isActive?: unknown;
+  testStatus?: unknown;
   providerSpecificData?: unknown;
 }): void {
   const { id, provider } = connection;
   if (typeof id !== "string" || !id || typeof provider !== "string") return;
-  if (connection.isActive === false) return;
+  if (connection.isActive === false || isBannedTestStatus(connection.testStatus)) return;
   const psd =
     connection.providerSpecificData && typeof connection.providerSpecificData === "object"
       ? (connection.providerSpecificData as Record<string, unknown>)

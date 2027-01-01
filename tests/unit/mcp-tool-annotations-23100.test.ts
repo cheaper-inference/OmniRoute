@@ -52,7 +52,12 @@ const tools = await listTools();
 const byName = new Map(tools.map((tool) => [tool.name, tool]));
 
 test("search and fetch tools are announced as read-only open-world tools", () => {
-  for (const name of ["omniroute_web_search", "omniroute_x_search", "omniroute_web_fetch"]) {
+  for (const name of [
+    "omniroute_web_search",
+    "omniroute_x_search",
+    "omniroute_web_fetch",
+    "omniroute_web_map",
+  ]) {
     assert.deepEqual(
       byName.get(name)?.annotations,
       { readOnlyHint: true, destructiveHint: false, openWorldHint: true },

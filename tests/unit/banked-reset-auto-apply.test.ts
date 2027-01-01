@@ -61,7 +61,7 @@ function idle(used = 10, now = NOW) {
 
 interface WorldOptions {
   feature?: Record<string, unknown>;
-  connections?: { id: string; provider: Provider; authType?: string }[];
+  connections?: { id: string; provider: Provider; authType?: string; testStatus?: string }[];
   windows?: Record<string, { session?: WindowStatus | null; weekly?: WindowStatus | null }>;
   credits?: Record<string, Credit[]>;
   rows?: AuditRow[];
@@ -619,4 +619,14 @@ test("start/stop are idempotent", () => {
   job.stopBankedResetAutoApply();
   assert.equal(typeof job.startBankedResetAutoApply, "function");
   assert.equal(job.BANKED_RESET_TICK_INTERVAL_MS, 60_000);
+});
+
+test("a banned account that stays switched on never gets a banked reset spent on it (#21725)", async () => {
+  const w = createWorld({
+    feature: EAGER,
+    connections: [{ id: "conn-a", provider: "codex", testStatus: "banned" }],
+  });
+  await w.tick();
+  assert.deepEqual(w.calls.list, []);
+  assert.deepEqual(w.calls.redeem, []);
 });

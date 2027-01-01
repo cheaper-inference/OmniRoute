@@ -5,10 +5,32 @@
 // handler (imageGeneration/providers/segmind.ts): x-api-key auth, raw video
 // bytes response (e.g. `video/mp4`) on success, no JSON envelope.
 
-import { isSegmindFailure, segmindRequest } from "../../../utils/segmindClient.ts";
+import {
+  isSegmindFailure,
+  segmindRequest,
+  type SegmindRequestOptions,
+} from "../../../utils/segmindClient.ts";
+
+type SegmindVideoRequest = Pick<SegmindRequestOptions, "model" | "provider" | "log"> & {
+  providerConfig: Pick<SegmindRequestOptions, "baseUrl">;
+  body: Record<string, unknown>;
+  credentials?: { apiKey?: string; accessToken?: string } | null;
+};
+
+type SegmindVideoBody = {
+  prompt: string;
+  negative_prompt?: string;
+  seed?: number;
+  duration?: number;
+  aspect_ratio?: string;
+};
+
+type SegmindVideoResult =
+  | { success: true; data: { created: number; data: { b64_json: string; format: "mp4" }[] } }
+  | { success: false; status: number; error: string };
 
 function buildSegmindVideoBody(body: Record<string, unknown>, prompt: string) {
-  const upstreamBody: Record<string, unknown> = { prompt };
+  const upstreamBody: SegmindVideoBody = { prompt };
   if (typeof body.negative_prompt === "string") upstreamBody.negative_prompt = body.negative_prompt;
   if (typeof body.seed === "number") upstreamBody.seed = body.seed;
   if (body.duration != null) upstreamBody.duration = Number(body.duration);
@@ -23,7 +45,7 @@ export async function handleSegmindVideoGeneration({
   body,
   credentials,
   log,
-}) {
+}: SegmindVideoRequest): Promise<SegmindVideoResult> {
   const token = credentials?.apiKey || credentials?.accessToken || "";
   const prompt = typeof body.prompt === "string" ? body.prompt : String(body.prompt ?? "");
   const upstreamBody = buildSegmindVideoBody(body, prompt);

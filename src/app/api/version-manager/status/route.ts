@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     });
 
     return NextResponse.json(enriched);
-  } catch (error) {
+  } catch (error: unknown) {
     const message = sanitizeErrorMessage(
       error instanceof Error ? error.message : "Failed to get status"
     );

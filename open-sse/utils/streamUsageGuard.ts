@@ -21,6 +21,10 @@ export type StreamUsageGuard = {
   sanitizePassthrough: (payload: unknown) => boolean;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 export function createUsageGuard(
   body: unknown,
   clientResponseFormat: string | null,
@@ -29,15 +33,17 @@ export function createUsageGuard(
 ): StreamUsageGuard {
   const basis = createRequestUsageBasis(body);
   const sanitizePassthrough = (payload: unknown): boolean => {
+    const previous = getUsage();
+    if (!isRecord(payload)) return false;
     const changed =
-      !hasPriorInputForTrailingUsage(payload, getUsage()) &&
-      sanitizeUsagePayloadForRequest(payload as UsageLike, body, clientResponseFormat, basis);
-    const event = payload as { type?: string; usage?: Record<string, unknown> } | null;
-    if (event?.type !== "message_delta") return changed;
+      !hasPriorInputForTrailingUsage(payload, previous) &&
+      sanitizeUsagePayloadForRequest(payload, body, clientResponseFormat, basis);
+    if (payload.type !== "message_delta") return changed;
     const repaired = repairClaudeFinalWireUsage(payload, getAccountingUsage());
     // The raw charge has already been captured for the call log.
-    if (event.usage && Object.hasOwn(event.usage, "buyer_cost_micro")) {
-      delete event.usage.buyer_cost_micro;
+    const usage = payload.usage;
+    if (isRecord(usage) && Object.hasOwn(usage, "buyer_cost_micro")) {
+      delete usage.buyer_cost_micro;
       return true;
     }
     return repaired || changed;
