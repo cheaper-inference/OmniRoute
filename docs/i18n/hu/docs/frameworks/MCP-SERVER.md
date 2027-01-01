@@ -4,7 +4,7 @@
 
 ---
 
-> 129 eszközt biztosító Model Context Protocol-szerver útválasztási, gyorsítótárazási, tömörítési, memória-, készség-, proxy-, pool-, Radar- és kontextusforrás-műveletekhez.
+> 133 eszközt biztosító Model Context Protocol-szerver útválasztási, gyorsítótárazási, tömörítési, memória-, készség-, proxy-, pool-, Radar- és kontextusforrás-műveletekhez.
 >
 > Az igazság forrása: `open-sse/mcp-server/server.ts` különböző szerszámneveket számol `countUniqueMcpTools()`-vel. A `schemas/tools.ts` kanonikus definícióit egyesíti a memória-, képesség-, ügynök-, GitHub készségekkel, pool-, gamification-, bővítmény-, Notion, Obsidian, helyi korpusz-, tömörítés- és Rosebud modulokkal. Egynél több modulban meghatározott eszköz egyszer számít. Az aktuális számhoz futtassa `npm run facts -- --key=code.mcpTools` a forráspénztárból.
 
@@ -507,7 +507,7 @@ Az MCP-eszközök, -promptok és -erőforrások regisztrációkor/listázáskor 
 
 A leírások tömörítése az egyes eszközök metaadatait zsugorítja; az **eszközök számának csökkentése** ennél is tovább megy azzal, hogy magát a bejelentett eszközök számát is csökkenti. Kevesebb eszköz hirdetése a `tools/list` manifestben csökkenti a kérésenkénti tokenköltséget, amelyet a kliens modellje az eszközkatalógusért fizet („5. rétegű” tömörítés). A megvalósítás egy tisztán állapot nélküli szűrő az `open-sse/mcp-server/toolCardinality.ts` fájlban (`reduceToolManifest`), amelyet a `createMcpServer()` regisztrációs ciklusa használ az `open-sse/mcp-server/server.ts` fájlban.
 
-**Opt-in, alapértelmezés szerint kikapcsolva.** A szűrő csak akkor fut le, ha a két környezeti változó közül legalább az egyik be van állítva; ha egyik sincs beállítva, mind a 129 eszköz változatlanul kerül bejelentésre.
+**Opt-in, alapértelmezés szerint kikapcsolva.** A szűrő csak akkor fut le, ha a két környezeti változó közül legalább az egyik be van állítva; ha egyik sincs beállítva, mind a 133 eszköz változatlanul kerül bejelentésre.
 
 | Változó          | Mód                                                                                                  |
 | :--------------- | :--------------------------------------------------------------------------------------------------- |

@@ -12,11 +12,11 @@
 
 **[Diego Souza](https://github.com/diegosouzapw)가 제작**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — 코딩을 멈추지 마세요. 모든 AI 도구 → 541개 제공업체 — 140개 이상이 무료 혜택 제공 — 를 하나의 엔드포인트로 연결합니다. Claude Code, Codex, Cursor, Cline, Copilot 및 Antigravity를 자동 폴백을 지원하는 무료 Claude / GPT / Gemini로 연결합니다. RTK + Caveman 스택 압축으로 토큰을 15–95% 절약(~89% 평균)하여 한도에 도달하지 않습니다. 541개 AI 제공업체 · 140개 이상이 무료 혜택 제공 · 22개 라우팅 전략 · $0부터 시작. 카탈로그의 모든 행을 합산하면 월 ~11.8B 무료 토큰, 종료된 혜택 포함"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — 코딩을 멈추지 마세요. 모든 AI 도구 → 590개 제공업체 — 140개 이상이 무료 혜택 제공 — 를 하나의 엔드포인트로 연결합니다. Claude Code, Codex, Cursor, Cline, Copilot 및 Antigravity를 자동 폴백을 지원하는 무료 Claude / GPT / Gemini로 연결합니다. RTK + Caveman 스택 압축으로 토큰을 15–95% 절약(~89% 평균)하여 한도에 도달하지 않습니다. 590개 AI 제공업체 · 140개 이상이 무료 혜택 제공 · 22개 라우팅 전략 · $0부터 시작. 카탈로그의 모든 행을 합산하면 월 ~11.8B 무료 토큰, 종료된 혜택 포함"/>
 
 <br/>
 
-**월 ~11.8B\* 무료 토큰. 541개 제공업체, 78개는 무료 액세스 제공. 311개의 고유 무료 모델.**
+**월 ~11.8B\* 무료 토큰. 590개 제공업체, 78개는 무료 액세스 제공. 312개의 고유 무료 모델.**
 
 OmniRoute는 수십 개 AI 제공업체의 무료 티어를 단일 `/v1` API 뒤에서 제공하며, 유료 키와 사용자 지정 OpenAI 호환 또는 Anthropic 엔드포인트도 함께 사용할 수 있습니다. 각 요청에 대한 라우트를 선택하고, 한 제공업체가 한도에 도달하면 다음 제공업체로 이동합니다. 모든 할당량을 추적하므로 남은 양을 확인할 수 있으며, 프롬프트 압축으로 각 할당량을 더 오래 사용할 수 있습니다. 이 모든 기능은 무료이며 오픈 소스입니다.
 
@@ -55,7 +55,7 @@ OmniRoute는 수십 개 AI 제공업체의 무료 티어를 단일 `/v1` API 뒤
 
 ## 타사 무료 요금제 전체에서 월 약 11.8B\*개의 무료 토큰
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute 무료 티어 예산 카드. 카탈로그의 모든 행을 합산하면 월 ~11.8B 무료 토큰, 종료된 혜택 포함; 공유 할당량을 한 번씩만 계산하면 월 ~135M. 일회성 가입 크레딧을 포함하면 첫 달 최대 ~266M. 게시된 할당량이 있는 34개 풀과 무료 액세스를 제공하는 369개 카탈로그 행을 하나의 엔드포인트 뒤에서 사용할 수 있으며, 카탈로그는 2026-12-16에 감사되었습니다. 막대는 실제 수치가 어디에서 나오는지 보여주며, 풀마다 하나의 세그먼트로 표시됩니다. 가입 크레딧과 토큰 상한이 없는 무료 제공업체는 별도로 표시하며 수치에 절대 합산하지 않습니다. /dashboard/free-tiers에서 실시간 사용량 및 잔여 토큰을 확인할 수 있습니다."/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute 무료 티어 예산 카드. 카탈로그의 모든 행을 합산하면 월 ~11.8B 무료 토큰, 종료된 혜택 포함; 공유 할당량을 한 번씩만 계산하면 월 ~135M. 일회성 가입 크레딧을 포함하면 첫 달 최대 ~266M. 게시된 할당량이 있는 34개 풀과 무료 액세스를 제공하는 370개 카탈로그 행을 하나의 엔드포인트 뒤에서 사용할 수 있으며, 카탈로그는 2026-12-16에 감사되었습니다. 막대는 실제 수치가 어디에서 나오는지 보여주며, 풀마다 하나의 세그먼트로 표시됩니다. 가입 크레딧과 토큰 상한이 없는 무료 제공업체는 별도로 표시하며 수치에 절대 합산하지 않습니다. /dashboard/free-tiers에서 실시간 사용량 및 잔여 토큰을 확인할 수 있습니다."/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # 약속
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="약속 — 하나의 엔드포인트와 541개의 제공자. 다른 정상 대상이 사용 가능한 동안 자동 폴백이 라우팅을 유지합니다. 여섯 가지 핵심 요소: 541개 제공자에 걸친 복원력 있는 폴백 · 적합한 워크로드에서 최대 95% 토큰 절감 · 무료 혜택을 제공하는 140개 이상의 제공자와 무료로 영구 사용 가능한 59개의 반복/키리스 제공자를 통해 $0로 시작 · 하나의 구성으로 39개의 CLI/에이전트 통합 · /v1에서 OpenAI, Claude, Gemini 및 Responses API 호환 · 회로 차단기, TLS 스텔스, MCP 129개 도구, A2A, 메모리, 가드레일, 평가, 9,500개 이상의 추적 테스트 파일에 걸친 65,000개 이상의 정적 테스트 선언을 포함한 프로덕션 제어 기능."/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="약속 — 하나의 엔드포인트와 590개의 제공자. 다른 정상 대상이 사용 가능한 동안 자동 폴백이 라우팅을 유지합니다. 여섯 가지 핵심 요소: 590개 제공자에 걸친 복원력 있는 폴백 · 적합한 워크로드에서 최대 95% 토큰 절감 · 무료 혜택을 제공하는 140개 이상의 제공자와 무료로 영구 사용 가능한 60개의 반복/키리스 제공자를 통해 $0로 시작 · 하나의 구성으로 39개의 CLI/에이전트 통합 · /v1에서 OpenAI, Claude, Gemini 및 Responses API 호환 · 회로 차단기, TLS 스텔스, MCP 133개 도구, A2A, 메모리, 가드레일, 평가, 9,500개 이상의 추적 테스트 파일에 걸친 65,000개 이상의 정적 테스트 선언을 포함한 프로덕션 제어 기능."/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ CLI는 22가지 전략 중 15가지를 지원합니다. 대시보드와 콤보 A
 
 ## OmniRoute를 차별화하는 요소
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute를 차별화하는 요소 — 9router, OpenRouter, CLIProxyAPI 및 LiteLLM과 13개 기능을 비교한 시점별 기능 스냅샷. OmniRoute: 541개 제공업체, 무료 혜택을 제공하는 140개 이상의 제공업체, 22가지 라우팅 전략, 13개 엔진 토큰 압축, 129개 도구가 내장된 MCP 서버, A2A 에이전트 프로토콜, 영구 메모리, 가드레일, 클라우드 에이전트, TLS 지문 스텔스, Desktop/Termux/PWA 및 67개 i18n UI 로케일. OmniRoute는 MIT 라이선스를 따르며 자체 호스팅할 수 있습니다. 경쟁 제품의 기능과 수는 변경될 수 있으므로, 링크된 방법론을 참조하세요."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute를 차별화하는 요소 — 9router, OpenRouter, CLIProxyAPI 및 LiteLLM과 13개 기능을 비교한 시점별 기능 스냅샷. OmniRoute: 590개 제공업체, 무료 혜택을 제공하는 140개 이상의 제공업체, 22가지 라우팅 전략, 13개 엔진 토큰 압축, 133개 도구가 내장된 MCP 서버, A2A 에이전트 프로토콜, 영구 메모리, 가드레일, 클라우드 에이전트, TLS 지문 스텔스, Desktop/Termux/PWA 및 67개 i18n UI 로케일. OmniRoute는 MIT 라이선스를 따르며 자체 호스팅할 수 있습니다. 경쟁 제품의 기능과 수는 변경될 수 있으므로, 링크된 방법론을 참조하세요."/>
 
 <sub>📊 9router, OpenRouter, CLIProxyAPI 및 LiteLLM과의 전체 방법론 및 기능별 상세 비교 → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai와 Zoo Code는 카탈로그나 CLI 매니페스트에 포함되어 있�
 
 <a id="ai-providers"></a>
 
-## 541개의 AI 제공업체, 무료 액세스가 가능한 78곳
+## 590개의 AI 제공업체, 무료 액세스가 가능한 78곳
 
 각 숫자는 서로 다른 항목을 집계합니다. 어느 숫자도 다른 숫자에 더해지지 않습니다.
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="각 숫자가 집계하는 항목. 등록된 제공업체 541곳. 무료 혜택이 표시된 곳 140곳 이상. 무료 액세스가 가능한 곳 78곳: API 키가 필요한 곳 75곳, 키가 필요 없는 곳 1곳, 도구 계정을 통한 곳 2곳, 웹 채팅을 통한 곳 0곳. 무료 액세스가 가능한 카탈로그 행 369개, 서로 다른 무료 모델 311개, 반복 제공 또는 키가 필요 없는 제공업체 40곳, 게시된 할당량이 있는 풀 34개. 종료된 혜택을 포함해 모든 카탈로그 행을 합산한 월간 무료 토큰 약 11.8B개; 공유 할당량을 한 번씩만 계산한 월간 약 135M개."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="각 숫자가 집계하는 항목. 등록된 제공업체 590곳. 무료 혜택이 표시된 곳 140곳 이상. 무료 액세스가 가능한 곳 78곳: API 키가 필요한 곳 75곳, 키가 필요 없는 곳 1곳, 도구 계정을 통한 곳 2곳, 웹 채팅을 통한 곳 0곳. 무료 액세스가 가능한 카탈로그 행 370개, 서로 다른 무료 모델 312개, 반복 제공 또는 키가 필요 없는 제공업체 40곳, 게시된 할당량이 있는 풀 34개. 종료된 혜택을 포함해 모든 카탈로그 행을 합산한 월간 무료 토큰 약 11.8B개; 공유 할당량을 한 번씩만 계산한 월간 약 135M개."/>
 
 <sub>채팅 카탈로그: 255개 제공업체의 정적 모델 목록, 3,335개의 제공업체/모델 쌍, 1,614개의 서로 다른 원시 모델 ID.</sub>
 
@@ -769,7 +769,7 @@ deyin.ai와 Zoo Code는 카탈로그나 CLI 매니페스트에 포함되어 있�
   </tr>
 </table>
 
-<sub>등록된 제공업체 541곳 중 18곳이 표시되어 있습니다. 전체 목록은 [제공업체 참조](docs/reference/PROVIDER_REFERENCE.md)에서 확인하세요.</sub>
+<sub>등록된 제공업체 590곳 중 18곳이 표시되어 있습니다. 전체 목록은 [제공업체 참조](docs/reference/PROVIDER_REFERENCE.md)에서 확인하세요.</sub>
 
 </div>
 
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## 완전한 CLI, MCP 및 A2A
 
-> OmniRoute는 **최상위 명령 및 명령 그룹 91개**(하위 명령까지 포함하면 754개)를 제공하는 **명령줄 클라이언트**, **도구 129개와 범위 34개를 갖춘 MCP 서버**, **스킬 6개를 갖춘 A2A 에이전트**를 함께 제공합니다. 스크립트, 터미널 및 AI 에이전트가 모두 동일한 게이트웨이를 사용할 수 있습니다.
+> OmniRoute는 **최상위 명령 및 명령 그룹 91개**(하위 명령까지 포함하면 754개)를 제공하는 **명령줄 클라이언트**, **도구 133개와 범위 34개를 갖춘 MCP 서버**, **스킬 6개를 갖춘 A2A 에이전트**를 함께 제공합니다. 스크립트, 터미널 및 AI 에이전트가 모두 동일한 게이트웨이를 사용할 수 있습니다.
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ omniroute contexts use default                   # 로컬 서버로 다시 전�
 | 인터페이스                 | 엔드포인트 또는 명령       | 용도                                                                       |
 | -------------------------- | -------------------------- | -------------------------------------------------------------------------- |
 | stdio를 통한 MCP           | `omniroute --mcp`          | Claude Desktop, Cursor 및 기타 로컬 MCP 클라이언트                         |
-| Streamable HTTP를 통한 MCP | `/api/mcp/stream`          | 원격 MCP 클라이언트: 도구 129개, 범위 34개, 모든 호출이 감사 로그에 기록됨 |
+| Streamable HTTP를 통한 MCP | `/api/mcp/stream`          | 원격 MCP 클라이언트: 도구 133개, 범위 34개, 모든 호출이 감사 로그에 기록됨 |
 | SSE를 통한 MCP             | `/api/mcp/sse`             | 여전히 SSE 전송을 사용하는 클라이언트                                      |
 | A2A 검색                   | `/.well-known/agent.json`  | 에이전트 카드: 다른 에이전트에 OmniRoute의 기능을 알림                     |
 | A2A 실행                   | `POST /a2a`                | 6개 스킬에 걸친 JSON-RPC 2.0 작업, 동기식 또는 SSE를 통한 스트리밍         |
@@ -1482,10 +1482,10 @@ Husky 훅을 설치합니다. `npm run dev`로 앱을 시작하세요.
   <tr><td nowrap><b>런타임</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x는 22.22.2부터, 24.x는 26.x까지). Bun 1.4.5는 일부 빌드 스크립트와 최선의 호환성 경로를 실행하는 용도로만 고정되어 있으며, 지원되는 런타임이 아닙니다</td></tr>
   <tr><td nowrap><b>언어</b></td><td>앱과 스트리밍 엔진(<code>src/</code> 및 <code>open-sse/</code>)에는 TypeScript 6을 사용하며, <code>bin/</code>의 <code>omniroute</code> CLI는 ES 모듈 JavaScript입니다</td></tr>
   <tr><td nowrap><b>프레임워크</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, 벤더링된 Keak CI UI Kit(<code>packages/ui-kit</code>) 포함</td></tr>
-  <tr><td nowrap><b>데이터베이스</b></td><td>better-sqlite3를 통한 WAL 저널링을 사용하는 SQLite이며, 드라이버 대체 체인을 제공합니다 — <code>src/lib/db/</code>에 213개 모듈, 281개 마이그레이션</td></tr>
+  <tr><td nowrap><b>데이터베이스</b></td><td>better-sqlite3를 통한 WAL 저널링을 사용하는 SQLite이며, 드라이버 대체 체인을 제공합니다 — <code>src/lib/db/</code>에 231개 모듈, 291개 마이그레이션</td></tr>
   <tr><td nowrap><b>메모리</b></td><td>SQLite FTS5 전문 검색 + 타입이 지정된 감쇠 기능을 사용하는 int8 양자화 벡터 임베딩; 선택 사항인 Qdrant</td></tr>
   <tr><td nowrap><b>스키마</b></td><td>Zod 4 — API 계약 및 MCP 도구 입력/출력 검증</td></tr>
-  <tr><td nowrap><b>프로토콜</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129개 도구) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 클라이언트 호환성 지원</td></tr>
+  <tr><td nowrap><b>프로토콜</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133개 도구) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 클라이언트 호환성 지원</td></tr>
   <tr><td nowrap><b>스트리밍</b></td><td>Server-Sent Events (SSE) + WebSocket 브리지(<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>압축</b></td><td>RTK, Caveman, LLMLingua-2(기본적으로 ONNX, TinyBERT 사용), headroom 및 OmniGlyph를 포함한 15개의 기본 제공 엔진</td></tr>
   <tr><td nowrap><b>인증 및 보안</b></td><td>OAuth 2.0 (PKCE) + JWT + API 키 + MCP 범위 지정 인증 · 선택 사항인 Entra ID, OIDC 및 TOTP 로그인 · 저장 데이터 암호화를 위한 AES-256-GCM · DOMPurify</td></tr>
@@ -1629,7 +1629,7 @@ Husky 훅을 설치합니다. `npm run dev`로 앱을 시작하세요.
 | [키 템플릿](../../guides/KEY-TEMPLATES.md)                        | 재사용 가능한 비밀 정보가 없는 API 키 설정 스냅샷                     | `docs/guides/KEY-TEMPLATES.md`             |
 | [캐시된 입력 보고](../../ops/CACHED_INPUT_REPORTING.md)           | 캐시 읽기 토큰이 분석에 표시되는 방식                                 | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [할당량 텔레메트리](docs/OMNIROUTE_QUOTA_TELEMETRY.md)            | 제공업체 할당량 텔레메트리와 회계 처리의 차이                         | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [무료 티어 및 무료 토큰 예산](docs/reference/FREE_TIERS.md)       | 게시된 할당량이 있는 34개 풀과 무료 액세스가 가능한 카탈로그 행 369개 | `docs/reference/FREE_TIERS.md`             |
+| [무료 티어 및 무료 토큰 예산](docs/reference/FREE_TIERS.md)       | 게시된 할당량이 있는 34개 풀과 무료 액세스가 가능한 카탈로그 행 370개 | `docs/reference/FREE_TIERS.md`             |
 | [무료 제공업체 순위](docs/guides/FREE_PROVIDER_RANKINGS.md)       | 무료 제공업체의 Arena ELO 순위 및 실제 트래픽 안정성                  | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [모니터링 및 관찰 가능성](docs/ops/MONITORING_GUIDE.md)           | 상태 엔드포인트, 메트릭 및 로그                                       | `docs/ops/MONITORING_GUIDE.md`             |
 | [모니터링 및 비용 탐색](docs/architecture/MONITORING_SECTIONS.md) | 모니터링 및 비용 페이지의 구조                                        | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1745,7 +1745,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP 및 클라우드 에이전트. 주제: **API �
 | [빠른 시작 코드 예제](../../../examples/quickstart/README.md)        | 복사하여 붙여 넣을 수 있는 Python, Node.js, PHP 및 cURL 스크립트 | `examples/quickstart/README.md`            |
 | [릴레이 백엔드 전략](docs/reference/RELAY_BACKEND_STRATEGY.md)       | `/api/v1/relay/chat/completions`의 세 가지 릴레이 모드           | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [릴레이 문제 해결](docs/reference/RELAY_TROUBLESHOOTING.md)          | Vercel, Deno 및 Cloudflare 릴레이 문제                           | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server 가이드](docs/frameworks/MCP-SERVER.md)                   | 설치, 전송 방식 및 129개 도구 레퍼런스                           | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server 가이드](docs/frameworks/MCP-SERVER.md)                   | 설치, 전송 방식 및 133개 도구 레퍼런스                           | `docs/frameworks/MCP-SERVER.md`            |
 | [MCP Server README](../../../open-sse/mcp-server/README.md)          | MCP 도구, IDE 구성, Python/TS/Go 클라이언트                      | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)               | 문서를 Markdown으로 변환하는 MCP 서버 통합                       | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [통합 색인](../../integrations/README.md)                            | OmniRoute와 통합되는 외부 서비스 및 도구                         | `docs/integrations/README.md`              |

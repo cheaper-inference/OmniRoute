@@ -1,1 +1,0 @@
-- **perf(api):** `GET /api/models/catalog?includeHidden=1` (the Models page) builds the catalog once instead of twice when no model is hidden.

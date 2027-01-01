@@ -273,8 +273,6 @@ export function stripAssistantReasoningDetails<T>(body: T): T {
  * - DeepSeek V4 Pro and Flash: none/low/high/max
  * - glm-5.2: high/max only (Z.AI maps these through the reasoning plane;
  *   low/medium are not supported on the OpenAI transport)
- * - mimo-v2.5: high/max only (same reasoning; Xiaomi MiMo does not document
- *   low/medium effort tiers)
  * - #8353 OpenCode Go registry effort variants (exact suffix sets from
  *   `opencode models opencode-go --verbose`; MiniMax M3 excluded — different
  *   thinking-mode mapping):
@@ -291,7 +289,6 @@ const EFFORT_TIERS: Record<string, readonly string[]> = {
   "deepseek-v4-pro": EFFORT_LEVELS,
   "deepseek-v4-flash": EFFORT_LEVELS,
   "glm-5.2": ["high", "max"],
-  "mimo-v2.5": ["high", "max"],
   "grok-4.5": ["low", "medium", "high"],
   hy3: ["none", "low", "high"],
   "kimi-k3": ["max"],

@@ -1,1 +1,0 @@
-- **fix(api):** when the connection to the provider breaks in the middle of a `/v1/completions` stream, the client gets the error message. Before, it got only `finish_reason: "error"`.

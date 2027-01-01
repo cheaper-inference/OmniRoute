@@ -1,1 +1,0 @@
-- **fix(dashboard):** when a proxy is refused, the Add proxy, Edit proxy and Bulk import dialogs now say inside the dialog which field is wrong and its limit, instead of "Invalid request" behind it ([#25187](https://github.com/cheaper-inference/OmniRoute/pull/25187))

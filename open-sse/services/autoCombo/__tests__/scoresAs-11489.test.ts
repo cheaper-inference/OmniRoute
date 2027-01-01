@@ -71,8 +71,11 @@ describe("#11489 resolveScoresAs", () => {
   });
 
   it("strips a '-free' tier marker when the paid base is a catalog id", () => {
-    expect(findRegistryModelById("mimo-v2.5")).toBeTruthy();
-    expect(resolveScoresAs("mimo-v2.5-free")).toEqual({ base: "mimo-v2.5", via: "free-suffix" });
+    expect(findRegistryModelById("mimo-v2.6-flash")).toBeTruthy();
+    expect(resolveScoresAs("mimo-v2.6-flash-free")).toEqual({
+      base: "mimo-v2.6-flash",
+      via: "free-suffix",
+    });
   });
 
   it("leaves a '-free' id unresolved when no paid base exists in the catalog", () => {

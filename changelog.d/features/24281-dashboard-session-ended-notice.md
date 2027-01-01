@@ -1,1 +1,0 @@
-- **feat(dashboard):** a dashboard left open says once that the login session ended, with a **Sign in again** button, and keeps the page as it is so that unsaved text can still be copied ([#24281](https://github.com/cheaper-inference/OmniRoute/pull/24281))

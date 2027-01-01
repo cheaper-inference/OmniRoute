@@ -12,11 +12,11 @@
 
 **তৈরি করেছেন [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — কখনও কোডিং থামাবেন না। প্রতিটি AI টুল → 541টি প্রদানকারী — 140টিরও বেশি বিনামূল্যের সুবিধাসহ — একটি এন্ডপয়েন্টের মাধ্যমে। Claude Code, Codex, Cursor, Cline, Copilot ও Antigravity-কে স্বয়ংক্রিয় ফলব্যাকসহ বিনামূল্যের Claude / GPT / Gemini-তে সংযুক্ত করুন। RTK + Caveman স্তরভিত্তিক কমপ্রেশন 15–95% টোকেন (~89% গড়) সাশ্রয় করে — কখনও সীমায় আটকে যাবেন না। 541টি AI প্রদানকারী · 140টিরও বেশি বিনামূল্যের সুবিধাসহ · 22টি রাউটিং কৌশল · শুরু করতে $0। ক্যাটালগের প্রতিটি সারি যোগ করে মাসে ~11.8B বিনামূল্যের টোকেন, শেষ হয়ে যাওয়া অফারও অন্তর্ভুক্ত"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — কখনও কোডিং থামাবেন না। প্রতিটি AI টুল → 590টি প্রদানকারী — 140টিরও বেশি বিনামূল্যের সুবিধাসহ — একটি এন্ডপয়েন্টের মাধ্যমে। Claude Code, Codex, Cursor, Cline, Copilot ও Antigravity-কে স্বয়ংক্রিয় ফলব্যাকসহ বিনামূল্যের Claude / GPT / Gemini-তে সংযুক্ত করুন। RTK + Caveman স্তরভিত্তিক কমপ্রেশন 15–95% টোকেন (~89% গড়) সাশ্রয় করে — কখনও সীমায় আটকে যাবেন না। 590টি AI প্রদানকারী · 140টিরও বেশি বিনামূল্যের সুবিধাসহ · 22টি রাউটিং কৌশল · শুরু করতে $0। ক্যাটালগের প্রতিটি সারি যোগ করে মাসে ~11.8B বিনামূল্যের টোকেন, শেষ হয়ে যাওয়া অফারও অন্তর্ভুক্ত"/>
 
 <br/>
 
-**মাসে ~11.8B\* বিনামূল্যের টোকেন। 541টি প্রদানকারী, 78টির বিনামূল্যে অ্যাক্সেস। 311টি স্বতন্ত্র বিনামূল্যের মডেল।**
+**মাসে ~11.8B\* বিনামূল্যের টোকেন। 590টি প্রদানকারী, 78টির বিনামূল্যে অ্যাক্সেস। 312টি স্বতন্ত্র বিনামূল্যের মডেল।**
 
 OmniRoute কয়েক ডজন AI প্রদানকারীর বিনামূল্যের টিয়ারকে একটি একক `/v1` API-এর আড়ালে নিয়ে আসে, এর সঙ্গে আপনার পেইড কী এবং যেকোনো কাস্টম OpenAI-সামঞ্জস্যপূর্ণ বা Anthropic এন্ডপয়েন্টও ব্যবহার করা যায়। এটি প্রতিটি অনুরোধের জন্য একটি রুট বেছে নেয় এবং কোনো প্রদানকারী তার সীমায় পৌঁছালে পরবর্তী প্রদানকারীতে চলে যায়। এটি প্রতিটি কোটা ট্র্যাক করে, যাতে আপনি জানতে পারেন কতটুকু অবশিষ্ট আছে, আর প্রম্পট কমপ্রেশন প্রতিটি কোটাকে আরও দীর্ঘস্থায়ী করে। এর সবটাই বিনামূল্যে এবং ওপেন সোর্স।
 
@@ -55,7 +55,7 @@ OmniRoute কয়েক ডজন AI প্রদানকারীর বি�
 
 ## তৃতীয় পক্ষের বিনামূল্যের টিয়ারজুড়ে মাসে ~11.8B\* বিনামূল্যের টোকেন
 
-<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute-এর বিনামূল্যের টিয়ার বাজেট কার্ড। ক্যাটালগের প্রতিটি সারি যোগ করে মাসে ~11.8B বিনামূল্যের টোকেন, শেষ হয়ে যাওয়া অফারও অন্তর্ভুক্ত; প্রতিটি শেয়ার করা কোটা একবার গণনা করলে মাসে ~135M। একবারের সাইনআপ ক্রেডিটসহ প্রথম মাসে সর্বোচ্চ ~266M। একটি এন্ডপয়েন্টের আড়ালে প্রকাশিত কোটা-সহ 34টি পুল এবং বিনামূল্যে অ্যাক্সেস-সহ 369টি ক্যাটালগ সারি, ক্যাটালগ অডিট করা হয়েছে 2026-12-16 তারিখে। বারটি দেখায় প্রকৃত সংখ্যা কোথা থেকে আসে, প্রতিটি পুলের জন্য একটি করে সেগমেন্ট। সাইনআপ ক্রেডিট এবং টোকেন-সীমা ছাড়া বিনামূল্যের প্রদানকারীদের আলাদাভাবে তালিকাভুক্ত করা হয় এবং মোট সংখ্যায় কখনও যোগ করা হয় না। /dashboard/free-tiers-এ লাইভ ব্যবহৃত ও অবশিষ্ট টোকেন দেখুন।"/>
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute-এর বিনামূল্যের টিয়ার বাজেট কার্ড। ক্যাটালগের প্রতিটি সারি যোগ করে মাসে ~11.8B বিনামূল্যের টোকেন, শেষ হয়ে যাওয়া অফারও অন্তর্ভুক্ত; প্রতিটি শেয়ার করা কোটা একবার গণনা করলে মাসে ~135M। একবারের সাইনআপ ক্রেডিটসহ প্রথম মাসে সর্বোচ্চ ~266M। একটি এন্ডপয়েন্টের আড়ালে প্রকাশিত কোটা-সহ 34টি পুল এবং বিনামূল্যে অ্যাক্সেস-সহ 370টি ক্যাটালগ সারি, ক্যাটালগ অডিট করা হয়েছে 2026-12-16 তারিখে। বারটি দেখায় প্রকৃত সংখ্যা কোথা থেকে আসে, প্রতিটি পুলের জন্য একটি করে সেগমেন্ট। সাইনআপ ক্রেডিট এবং টোকেন-সীমা ছাড়া বিনামূল্যের প্রদানকারীদের আলাদাভাবে তালিকাভুক্ত করা হয় এবং মোট সংখ্যায় কখনও যোগ করা হয় না। /dashboard/free-tiers-এ লাইভ ব্যবহৃত ও অবশিষ্ট টোকেন দেখুন।"/>
 
 </div>
 
@@ -213,7 +213,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # প্রতিশ্রুতি
 
-<img src="../../diagrams/promise-pillars.svg" width="100%" alt="প্রতিশ্রুতি — একটি এন্ডপয়েন্ট এবং 541টি প্রদানকারী। আরেকটি সুস্থ টার্গেট উপলভ্য থাকলে স্বয়ংক্রিয় ফলব্যাক রাউটিং চালু রাখে। ছয়টি স্তম্ভ: 541টি প্রদানকারী জুড়ে স্থিতিস্থাপক ফলব্যাক · যোগ্য ওয়ার্কলোডে সর্বোচ্চ 95% টোকেন সাশ্রয় · শুরুতে $0, যেখানে 140টিরও বেশি প্রদানকারী ফ্রি অফার দেয় এবং 59টি প্রদানকারী নিয়মিত/কীহীনভাবে চিরস্থায়ী ফ্রি · একটি কনফিগারেশনের মাধ্যমে 39টি CLI/এজেন্ট ইন্টিগ্রেশন · /v1-এ OpenAI, Claude, Gemini এবং Responses API সামঞ্জস্য · সার্কিট ব্রেকার, TLS স্টেলথ, MCP 129টি টুল, A2A, মেমরি, গার্ডরেল, eval এবং 9,500টিরও বেশি ট্র্যাক করা টেস্ট ফাইলে 65,000টিরও বেশি স্ট্যাটিক টেস্ট ডিক্লারেশনসহ প্রোডাকশন নিয়ন্ত্রণ।"/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="প্রতিশ্রুতি — একটি এন্ডপয়েন্ট এবং 590টি প্রদানকারী। আরেকটি সুস্থ টার্গেট উপলভ্য থাকলে স্বয়ংক্রিয় ফলব্যাক রাউটিং চালু রাখে। ছয়টি স্তম্ভ: 590টি প্রদানকারী জুড়ে স্থিতিস্থাপক ফলব্যাক · যোগ্য ওয়ার্কলোডে সর্বোচ্চ 95% টোকেন সাশ্রয় · শুরুতে $0, যেখানে 140টিরও বেশি প্রদানকারী ফ্রি অফার দেয় এবং 60টি প্রদানকারী নিয়মিত/কীহীনভাবে চিরস্থায়ী ফ্রি · একটি কনফিগারেশনের মাধ্যমে 39টি CLI/এজেন্ট ইন্টিগ্রেশন · /v1-এ OpenAI, Claude, Gemini এবং Responses API সামঞ্জস্য · সার্কিট ব্রেকার, TLS স্টেলথ, MCP 133টি টুল, A2A, মেমরি, গার্ডরেল, eval এবং 9,500টিরও বেশি ট্র্যাক করা টেস্ট ফাইলে 65,000টিরও বেশি স্ট্যাটিক টেস্ট ডিক্লারেশনসহ প্রোডাকশন নিয়ন্ত্রণ।"/>
 
 <br/>
 <br/>
@@ -366,7 +366,7 @@ CLI ২২টির মধ্যে ১৫টি কৌশল গ্রহণ �
 
 ## OmniRoute-কে যা আলাদা করে
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute-কে আলাদা করে কী — 9router, OpenRouter, CLIProxyAPI এবং LiteLLM-এর তুলনায় ১৩টি সক্ষমতা নিয়ে তারিখসহ একটি ফিচার স্ন্যাপশট। OmniRoute: ৫৪১টি প্রোভাইডার, বিনামূল্যের অফারসহ ১৪০+ প্রোভাইডার, ২২টি রাউটিং কৌশল, ১৩-ইঞ্জিনের টোকেন কমপ্রেশন, ১২৯টি টুলসহ বিল্ট-ইন MCP সার্ভার, A2A এজেন্ট প্রোটোকল, স্থায়ী মেমরি, গার্ডরেল, ক্লাউড এজেন্ট, TLS ফিঙ্গারপ্রিন্ট স্টেলথ, Desktop/Termux/PWA এবং ৬৭টি i18n UI লোকেল। OmniRoute MIT-লাইসেন্সপ্রাপ্ত এবং নিজস্ব অবকাঠামোয় হোস্ট করা যায়। প্রতিযোগীদের সক্ষমতা ও সংখ্যা পরিবর্তিত হতে পারে; লিঙ্ক করা পদ্ধতিবিবরণ দেখুন।"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute-কে আলাদা করে কী — 9router, OpenRouter, CLIProxyAPI এবং LiteLLM-এর তুলনায় ১৩টি সক্ষমতা নিয়ে তারিখসহ একটি ফিচার স্ন্যাপশট। OmniRoute: ৫৯০টি প্রোভাইডার, বিনামূল্যের অফারসহ ১৪০+ প্রোভাইডার, ২২টি রাউটিং কৌশল, ১৩-ইঞ্জিনের টোকেন কমপ্রেশন, ১৩৩টি টুলসহ বিল্ট-ইন MCP সার্ভার, A2A এজেন্ট প্রোটোকল, স্থায়ী মেমরি, গার্ডরেল, ক্লাউড এজেন্ট, TLS ফিঙ্গারপ্রিন্ট স্টেলথ, Desktop/Termux/PWA এবং ৬৭টি i18n UI লোকেল। OmniRoute MIT-লাইসেন্সপ্রাপ্ত এবং নিজস্ব অবকাঠামোয় হোস্ট করা যায়। প্রতিযোগীদের সক্ষমতা ও সংখ্যা পরিবর্তিত হতে পারে; লিঙ্ক করা পদ্ধতিবিবরণ দেখুন।"/>
 
 <sub>📊 9router, OpenRouter, CLIProxyAPI এবং LiteLLM-এর তুলনায় সম্পূর্ণ methodology ও প্রতিটি feature-এর বিস্তারিত → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -728,11 +728,11 @@ deyin.ai এবং Zoo Code ক্যাটালগ বা CLI ম্যান�
 
 <a id="ai-providers"></a>
 
-## ৫৪১টি AI Provider, এর মধ্যে ৭৮টিতে বিনামূল্যে অ্যাক্সেস
+## ৫৯০টি AI Provider, এর মধ্যে ৭৮টিতে বিনামূল্যে অ্যাক্সেস
 
 প্রতিটি সংখ্যা আলাদা কিছু গণনা করে। এগুলোর কোনোটিই অন্যটির সঙ্গে যোগ করা হয়নি।
 
-<img src="../../diagrams/provider-numbers.svg" width="100%" alt="প্রতিটি সংখ্যা কী গণনা করে। নিবন্ধিত provider ৫৪১টি। ১৪০টিরও বেশি provider-এ বিনামূল্যের অফার চিহ্নিত করা হয়েছে। ৭৮টিতে বিনামূল্যে অ্যাক্সেস: ৭৫টিতে API key, ১টিতে key ছাড়া, ২টিতে একটি tool account-এর মাধ্যমে এবং ০টিতে web chat-এর মাধ্যমে। বিনামূল্যে অ্যাক্সেসসহ catalog row ৩৬৯টি, স্বতন্ত্র বিনামূল্যের model ৩১১টি, বারবার ব্যবহৃত বা key-বিহীন provider ৪০টি এবং প্রকাশিত quota-সহ pool ৩৪টি। প্রতি মাসে প্রায় ১১.৮ বিলিয়ন বিনামূল্যের token, প্রতিটি catalog row যোগ করে; মেয়াদোত্তীর্ণ অফারও অন্তর্ভুক্ত। প্রতিটি shared quota একবার গণনা করলে প্রতি মাসে প্রায় ১৩৫ মিলিয়ন।"/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="প্রতিটি সংখ্যা কী গণনা করে। নিবন্ধিত provider ৫৯০টি। ১৪০টিরও বেশি provider-এ বিনামূল্যের অফার চিহ্নিত করা হয়েছে। ৭৮টিতে বিনামূল্যে অ্যাক্সেস: ৭৫টিতে API key, ১টিতে key ছাড়া, ২টিতে একটি tool account-এর মাধ্যমে এবং ০টিতে web chat-এর মাধ্যমে। বিনামূল্যে অ্যাক্সেসসহ catalog row ৩৭০টি, স্বতন্ত্র বিনামূল্যের model ৩১২টি, বারবার ব্যবহৃত বা key-বিহীন provider ৪০টি এবং প্রকাশিত quota-সহ pool ৩৪টি। প্রতি মাসে প্রায় ১১.৮ বিলিয়ন বিনামূল্যের token, প্রতিটি catalog row যোগ করে; মেয়াদোত্তীর্ণ অফারও অন্তর্ভুক্ত। প্রতিটি shared quota একবার গণনা করলে প্রতি মাসে প্রায় ১৩৫ মিলিয়ন।"/>
 
 <sub>Chat catalog: ২৫৫টি provider-এর static model list, ৩,৩৩৫টি provider/model pair, ১,৬১৪টি স্বতন্ত্র raw model ID।</sub>
 
@@ -769,7 +769,7 @@ deyin.ai এবং Zoo Code ক্যাটালগ বা CLI ম্যান�
   </tr>
 </table>
 
-<sub>নিবন্ধিত ৫৪১টি provider-এর মধ্যে ১৮টি দেখানো হয়েছে। সবগুলো [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)-এ দেখুন।</sub>
+<sub>নিবন্ধিত ৫৯০টি provider-এর মধ্যে ১৮টি দেখানো হয়েছে। সবগুলো [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)-এ দেখুন।</sub>
 
 </div>
 
@@ -967,7 +967,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## পূর্ণাঙ্গ CLI, MCP এবং A2A
 
-> OmniRoute একটি command-line client সরবরাহ করে, যাতে **91টি top-level command ও command group** রয়েছে (subcommand-সহ মোট 754টি command), একটি **129টি tool ও 34টি scope-সমৃদ্ধ MCP server**, এবং **6টি skill-সমৃদ্ধ A2A agent** রয়েছে। Scripts, terminals এবং AI agents—সবাই একই gateway পরিচালনা করতে পারে।
+> OmniRoute একটি command-line client সরবরাহ করে, যাতে **91টি top-level command ও command group** রয়েছে (subcommand-সহ মোট 754টি command), একটি **133টি tool ও 34টি scope-সমৃদ্ধ MCP server**, এবং **6টি skill-সমৃদ্ধ A2A agent** রয়েছে। Scripts, terminals এবং AI agents—সবাই একই gateway পরিচালনা করতে পারে।
 
 <a id="a-real-cli-not-just-start"></a>
 
@@ -1021,7 +1021,7 @@ omniroute contexts use default                   # local server-এ ফিরে
 | ইন্টারফেস                      | Endpoint অথবা command      | এটি ব্যবহার করুন                                                                |
 | ----------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
 | stdio-এর মাধ্যমে MCP           | `omniroute --mcp`          | Claude Desktop, Cursor এবং অন্যান্য local MCP clients                           |
-| Streamable HTTP-এর মাধ্যমে MCP | `/api/mcp/stream`          | Remote MCP clients: 129টি tools, 34টি scopes, প্রতিটি call audit log-এ লেখা হয় |
+| Streamable HTTP-এর মাধ্যমে MCP | `/api/mcp/stream`          | Remote MCP clients: 133টি tools, 34টি scopes, প্রতিটি call audit log-এ লেখা হয় |
 | SSE-এর মাধ্যমে MCP             | `/api/mcp/sse`             | যেসব clients এখনও SSE transport ব্যবহার করে                                    |
 | A2A ডিসকভারি                  | `/.well-known/agent.json`  | Agent Card: OmniRoute কী করতে পারে তা অন্যান্য agents-কে জানায়                  |
 | A2A এক্সিকিউশন                 | `POST /a2a`                | 6টি skill জুড়ে JSON-RPC 2.0 tasks, synchronous অথবা SSE-এর মাধ্যমে streamed     |
@@ -1481,10 +1481,10 @@ Linux/systemd Quadlet সেটআপ।
   <tr><td nowrap><b>রানটাইম</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x-এর ক্ষেত্রে 22.22.2 থেকে, এবং 24.x থেকে 26.x পর্যন্ত)। Bun 1.4.5 কেবল কয়েকটি বিল্ড স্ক্রিপ্ট চালানো এবং সর্বোচ্চ প্রচেষ্টার সামঞ্জস্যতা পথের জন্য পিন করা; এটি সমর্থিত রানটাইম নয়</td></tr>
   <tr><td nowrap><b>ভাষা</b></td><td>অ্যাপ এবং স্ট্রিমিং ইঞ্জিনের জন্য TypeScript 6 (<code>src/</code> এবং <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code>-এ ES-module JavaScript</td></tr>
   <tr><td nowrap><b>ফ্রেমওয়ার্ক</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>)-সহ</td></tr>
-  <tr><td nowrap><b>ডেটাবেস</b></td><td>better-sqlite3-এর মাধ্যমে WAL journaling-সহ SQLite, একটি driver fallback chain-সহ — <code>src/lib/db/</code>-এ 213টি module, 281টি migration</td></tr>
+  <tr><td nowrap><b>ডেটাবেস</b></td><td>better-sqlite3-এর মাধ্যমে WAL journaling-সহ SQLite, একটি driver fallback chain-সহ — <code>src/lib/db/</code>-এ 231টি module, 291টি migration</td></tr>
   <tr><td nowrap><b>মেমরি</b></td><td>SQLite FTS5 full-text search + typed decay-সহ int8-quantized vector embeddings; ঐচ্ছিক Qdrant</td></tr>
   <tr><td nowrap><b>স্কিমা</b></td><td>Zod 4 — API contract এবং MCP tool input/output validation</td></tr>
-  <tr><td nowrap><b>প্রোটোকল</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129টি টুল) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 client compatibility-সহ</td></tr>
+  <tr><td nowrap><b>প্রোটোকল</b></td><td>MCP (stdio / SSE / Streamable HTTP, 133টি টুল) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 client compatibility-সহ</td></tr>
   <tr><td nowrap><b>স্ট্রিমিং</b></td><td>Server-Sent Events (SSE) + WebSocket ব্রিজ (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>কমপ্রেশন</b></td><td>15টি বিল্ট-ইন ইঞ্জিন, যার মধ্যে রয়েছে RTK, Caveman, LLMLingua-2 (ডিফল্টভাবে ONNX, TinyBERT), headroom এবং OmniGlyph</td></tr>
   <tr><td nowrap><b>প্রমাণীকরণ &amp; নিরাপত্তা</b></td><td>OAuth 2.0 (PKCE) + JWT + API keys + MCP scoped auth · ঐচ্ছিক Entra ID, OIDC এবং TOTP sign-in · বিশ্রামরত ডেটার জন্য AES-256-GCM · DOMPurify</td></tr>
@@ -1628,7 +1628,7 @@ Linux/systemd Quadlet সেটআপ।
 | [কী টেমপ্লেট](../../guides/KEY-TEMPLATES.md)                             | পুনর্ব্যবহারযোগ্য, গোপনীয়তামুক্ত API কী সেটিংসের স্ন্যাপশট                   | `docs/guides/KEY-TEMPLATES.md`             |
 | [ক্যাশ করা ইনপুট রিপোর্টিং](../../ops/CACHED_INPUT_REPORTING.md)           | ক্যাশ-পঠিত টোকেনগুলো বিশ্লেষণে কীভাবে দেখানো হয়                         | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [কোটা টেলিমেট্রি](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                     | প্রদানকারীর কোটা টেলিমেট্রি বনাম হিসাবরক্ষণ                             | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [বিনামূল্যের Tier ও বিনামূল্যের Token Budget](docs/reference/FREE_TIERS.md) | প্রকাশিত quota-সহ ৩৪টি pool এবং বিনামূল্যে অ্যাক্সেসসহ ৩৬৯টি catalog row  | `docs/reference/FREE_TIERS.md`             |
+| [বিনামূল্যের Tier ও বিনামূল্যের Token Budget](docs/reference/FREE_TIERS.md) | প্রকাশিত quota-সহ ৩৪টি pool এবং বিনামূল্যে অ্যাক্সেসসহ ৩৭০টি catalog row  | `docs/reference/FREE_TIERS.md`             |
 | [ফ্রি প্রদানকারীর র্যাঙ্কিং](docs/guides/FREE_PROVIDER_RANKINGS.md)         | ফ্রি প্রদানকারীদের জন্য Arena ELO র্যাঙ্কিং এবং প্রকৃত ট্রাফিকের নির্ভরযোগ্যতা | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [মনিটরিং ও অবজারভেবিলিটি](docs/ops/MONITORING_GUIDE.md)                 | স্বাস্থ্য এন্ডপয়েন্ট, মেট্রিক্স এবং লগ                                      | `docs/ops/MONITORING_GUIDE.md`             |
 | [মনিটরিং ও খরচ নেভিগেশন](docs/architecture/MONITORING_SECTIONS.md)      | মনিটরিং ও খরচের পৃষ্ঠাগুলোর কাঠামো                                      | `docs/architecture/MONITORING_SECTIONS.md` |
@@ -1744,7 +1744,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP এবং ক্লাউড এজেন্ট
 | [Quickstart code examples](../../../examples/quickstart/README.md) | কপি-পেস্ট করার উপযোগী Python, Node.js, PHP এবং cURL স্ক্রিপ্ট   | `examples/quickstart/README.md`            |
 | [Relay backend strategy](docs/reference/RELAY_BACKEND_STRATEGY.md) | `/api/v1/relay/chat/completions`-এর তিনটি রিলে মোড          | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay troubleshooting](docs/reference/RELAY_TROUBLESHOOTING.md)   | Vercel, Deno এবং Cloudflare রিলে-সংক্রান্ত সমস্যা              | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server Guide](docs/frameworks/MCP-SERVER.md)                  | ইনস্টলেশন, ট্রান্সপোর্ট এবং 129টি টুলের রেফারেন্স                 | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server Guide](docs/frameworks/MCP-SERVER.md)                  | ইনস্টলেশন, ট্রান্সপোর্ট এবং 133টি টুলের রেফারেন্স                 | `docs/frameworks/MCP-SERVER.md`            |
 | [MCP সার্ভারের README](../../../open-sse/mcp-server/README.md)      | MCP টুল, IDE কনফিগারেশন, Python/TS/Go ক্লায়েন্ট                | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)             | ডকুমেন্ট-থেকে-Markdown MCP সার্ভার ইন্টিগ্রেশন                   | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [Integrations index](../../integrations/README.md)                 | OmniRoute-এর সঙ্গে ইন্টিগ্রেট হওয়া বাহ্যিক পরিষেবা ও টুল         | `docs/integrations/README.md`              |

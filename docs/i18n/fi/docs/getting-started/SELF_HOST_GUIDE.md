@@ -39,7 +39,7 @@ OmniRoute toimittaa hienostuneen `docker-compose.yml` :n profiileilla (`base`, `
 
 - Docker Engine 24 + (tai Docker Desktop 4.30 +) Compose v2 -laajennuksella.
 - ~ 2 GB RAM ilmainen (katso [Mitoitus](#sizing-the-container) ).
-- Palveluntarjoajan API -avain kaikilta tuetuilta palveluntarjoajilta (OpenAI, Anthropic, Google tai joltakin [78 palveluntarjoajalta, joilla on ilmainen pääsy](./FREE-TIERS-GUIDE.md) ).
+- Palveluntarjoajan API -avain kaikilta tuetuilta palveluntarjoajilta (OpenAI, Anthropic, Google tai joltakin [79 palveluntarjoajalta, joilla on ilmainen pääsy](./FREE-TIERS-GUIDE.md) ).
 
 Ei rakennustyökaluketjua, ei solmua tai git-kloonia: lataat kaksi tiedostoa (kirjoitustiedosto ja env-malli, vaihe 1) ja kuva vedetään.
 
@@ -128,7 +128,7 @@ Kaikki kolme sitoutuvat** vain loopback** oletuksena. Redis on** ei** julkaistu 
 http://127.0.0.1:20128/v1
 ```
 
-Katso palveluntarjoajan valinta [Free Tiers Guide -oppaasta](./FREE-TIERS-GUIDE.md). — OmniRoute asettaa 78 palveluntarjoajaa, joilla on ilmainen pääsy yhden päätepisteen taakse, joten voit suorittaa `model: "auto"` valitaksesi parhaan ilmaisen vaihtoehdon pyyntöä kohden.
+Katso palveluntarjoajan valinta [Free Tiers Guide -oppaasta](./FREE-TIERS-GUIDE.md). — OmniRoute asettaa 79 palveluntarjoajaa, joilla on ilmainen pääsy yhden päätepisteen taakse, joten voit suorittaa `model: "auto"` valitaksesi parhaan ilmaisen vaihtoehdon pyyntöä kohden.
 
 ---
 
@@ -313,6 +313,6 @@ Katso täydellinen toimitusketjun/kuvan/riippuvuuden auditointiulottuvuus kohdis
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profiilit, Caddy HTTPS, tunnelit, kuvatunnisteet
 - [Quick Start](./QUICK-START.md) — 3 minuutin polku ensikertalaisille
-- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 78 -palveluntarjoajat, joilla on ilmainen pääsy
+- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 79 -palveluntarjoajat, joilla on ilmainen pääsy
 - [Providers Guide](./PROVIDERS-GUIDE.md) — yhdistää ja määrittää palveluntarjoajat
 - — syvemmän [ongelmanratkaisun](../guides/TROUBLESHOOTING.md) vianetsintä

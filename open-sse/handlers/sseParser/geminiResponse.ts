@@ -1,6 +1,7 @@
 // Gemini/Antigravity buffered-SSE -> chat.completion conversion (#7408).
 // Extracted verbatim from sseParser.ts (file-size cap): pure parsing, no host
 // state, following the handlers submodule pattern (chatCore/, responseSanitizer/).
+import type { TextualToolGate } from "../../translator/helpers/textualToolGate.ts";
 import { normalizeOpenAICompatibleFinishReasonString } from "../../utils/finishReason.ts";
 import { stripObfuscationZeroWidth } from "../../utils/zeroWidth.ts";
 import {
@@ -46,6 +47,8 @@ type GeminiSSEAccumulator = {
   usage: UsageSnapshot | null;
   sawContent: boolean;
   toolCalls: AccumulatedToolCall[];
+  /** Which textual tool calls the request permits; absent when it is not known. */
+  gate?: TextualToolGate | null;
 };
 
 function stripZeroWidth(value: unknown): unknown {
@@ -130,7 +133,7 @@ function applyCandidatePart(part: Record<string, unknown>, acc: GeminiSSEAccumul
   }
 
   const textualToolCall = tryParseTextualToolCall(part.text);
-  if (textualToolCall) {
+  if (textualToolCall && (!acc.gate || acc.gate.may(textualToolCall.name))) {
     pushTextualToolCall(textualToolCall, acc);
   } else {
     acc.textContent += part.text;
@@ -373,7 +376,8 @@ function buildChatCompletionFromAccumulator(
  */
 export function parseSSEToGeminiResponse(
   rawSSE: string,
-  fallbackModel: string
+  fallbackModel: string,
+  gate?: TextualToolGate | null
 ): Record<string, unknown> | null {
   const lines = String(rawSSE || "").split("\n");
   const acc: GeminiSSEAccumulator = {
@@ -384,6 +388,7 @@ export function parseSSEToGeminiResponse(
     usage: null,
     sawContent: false,
     toolCalls: [],
+    gate,
   };
 
   for (const line of lines) {
@@ -397,7 +402,7 @@ export function parseSSEToGeminiResponse(
 
   // The marker and its arguments are usually split over several parts: retry on the joined text.
   const joinedToolCall = tryParseTextualToolCall(acc.textContent);
-  if (joinedToolCall) {
+  if (joinedToolCall && (!gate || gate.may(joinedToolCall.name))) {
     pushTextualToolCall(joinedToolCall, acc);
     // Only the marker and its arguments are the call: prose before the marker stays content.
     acc.textContent = joinedToolCall.prefix.trim() ? joinedToolCall.prefix.trimEnd() : "";

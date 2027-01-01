@@ -1,1 +1,0 @@
-- **fix(sse):** Gemini streams now return every requested candidate and keep interleaved tool arguments with the right candidate ([#25203](https://github.com/cheaper-inference/OmniRoute/pull/25203) — thanks @JennyMa11)

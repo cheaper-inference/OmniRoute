@@ -1,1 +1,0 @@
-- **fix(dashboard):** bulk proxy import reads `user:p@ss@host:port` lines, with or without a protocol, when the username or password contains `@`. The part after the first `@` used to end up in the host.

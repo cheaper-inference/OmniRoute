@@ -38,6 +38,8 @@ const EFFORTS_STANDARD: ConolEffort[] = ["minimal", "low", "medium", "high"];
 const EFFORTS_NO_XHIGH: ConolEffort[] = ["low", "medium", "high"];
 const EFFORTS_HIGH_ONLY: ConolEffort[] = ["high", "xhigh"];
 const EFFORTS_PRO: ConolEffort[] = ["medium", "high", "xhigh"];
+/** MiMo V2.6 on the same endpoint (2026-12-31). */
+const EFFORTS_LOW_HIGH: ConolEffort[] = ["low", "high"];
 
 interface FallbackModelSeed {
   id: string;
@@ -72,8 +74,8 @@ const FALLBACK_MODEL_SEEDS: FallbackModelSeed[] = [
   { id: "google/gemini-3.1-flash-lite", vision: true, efforts: EFFORTS_STANDARD },
   { id: "x-ai/grok-4.3", vision: true, efforts: EFFORTS_STANDARD },
   { id: "deepseek/deepseek-v4-flash", vision: false, efforts: EFFORTS_HIGH_ONLY },
-  { id: "xiaomi/mimo-v2.5", vision: true, efforts: EFFORTS_STANDARD },
-  { id: "xiaomi/mimo-v2.5-pro", vision: false, efforts: EFFORTS_STANDARD },
+  { id: "xiaomi/mimo-v2.6-pro", vision: true, efforts: EFFORTS_LOW_HIGH },
+  { id: "xiaomi/mimo-v2.6-flash", vision: true, efforts: EFFORTS_LOW_HIGH },
 ];
 
 /** Presets exposed by the web client's model picker (id → text/multimodal model). */

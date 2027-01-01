@@ -5,6 +5,8 @@
     "authRequired": "Kinakailangan ang authentication. Itakda ang OMNIROUTE_API_KEY o patakbuhin ang: omniroute setup",
     "rateLimited": "Lumampas sa limitasyon ng rate. Subukan muli pagkalipas ng {seconds}s.",
     "timeout": "Nag-timeout ang request pagkalipas ng {ms}ms.",
+    "timeoutWrite": "Nag-time out ang kahilingan pagkatapos {ms} ms. Maaaring nagawa na ang aksyon. Suriin bago patakbuhin muli ang command.",
+    "timeoutInvalid": "Hindi pinapansin {name} {value}: dapat ay isang buong bilang ng mga millisecond.",
     "success": "Tapos na.",
     "yes": "oo",
     "no": "hindi",
@@ -13,12 +15,31 @@
     "cancelled": "Kinansela.",
     "jsonOpt": "I-output bilang JSON",
     "yesOpt": "Laktawan ang prompt sa pagkumpirma",
-    "positiveIntegerRequired": "Ang limitasyon ay dapat na isang positibong integer.",
+    "positiveIntegerRequired": "Ito ay dapat na isang positibong integer.",
     "starHint": "★ OmniRoute ay libre. Kung nakatulong ito, tinutulungan ng isang bituin ang iba na mahanap ito: {url}"
+  },
+  "localOnly": {
+    "refused": "Gumagana lang `omniroute {command}` sa makinang ito, ngunit ang target ay {server}. Walang pinagbago.",
+    "useThere": "  Para sa server na iyon, patakbuhin ang: `omniroute {alternative}`",
+    "runOnThatMachine": "  Para sa server na iyon, patakbuhin ito sa machine na iyon.",
+    "runHere": "  Para sa makinang ito, gamitin ang: --base-url {url}",
+    "actsHere": "gumagana `omniroute {command}` sa makinang ito, hindi sa {server}.",
+    "needsValue": "--base-url at --context ay nangangailangan ng isang halaga. Walang pinagbago."
   },
   "setup": {
     "title": "Pag-setup ng OmniRoute",
+    "database": "Database: {path}",
+    "askPassword": "Magtakda ng password ng admin ngayon?",
     "passwordPrompt": "Password ng admin",
+    "confirmPassword": "Kumpirmahin ang password",
+    "passwordMismatch": "Hindi tugma ang mga password.",
+    "passwordTooShort": "Dapat na hindi bababa sa 8 character ang password.",
+    "passwordSkipped": "Nilaktawan ang pag-setup ng password. Ang pag-login sa dashboard ay nananatiling hindi pinagana.",
+    "askProvider": "Idagdag ang iyong unang provider ngayon?",
+    "chooseProvider": "Pumili ng provider:",
+    "provider": "Provider",
+    "providerApiKey": "API access key para sa {name}",
+    "providerApiKeyRequired": "Kinakailangan ang API key ng provider. Gamitin --api-key o itakda ang OMNIROUTE_API_KEY.",
     "providerPrompt": "Default na provider (iwanang blangko para laktawan)",
     "done": "Kumpleto na ang pag-setup",
     "passwordSet": "Na-configure na ang password ng admin",
@@ -27,8 +48,10 @@
     "testPassed": "Pumasa ang pagsubok sa provider",
     "testFailed": "Nabigo ang pagsubok sa provider: {error}",
     "loginEnabled": "Pag-login: naka-enable (na-update ang password)",
+    "loginUnchanged": "Pag-login: pinagana",
     "loginDisabled": "Pag-login: naka-disable",
     "providerInfo": "Provider: {info}",
+    "providerSkipped": "Provider: nilaktawan",
     "opencode": "I-install at i-configure ang kasamang @omniroute/opencode-plugin para sa OpenCode"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Pamahalaan ang mga badyet sa gastos",
+      "unknownKey": "Walang API key ang may pangalan o ID \"{scope}\". Ang bawat badyet ay kabilang sa isang API key.",
+      "ambiguousKey": "Ang ilang mga API key ay pinangalanang \"{scope}\". Gamitin ang isa sa IDs na ito : {ids}",
       "set": {
-        "scope": "Saklaw ng badyet (default: global)",
-        "period": "Panahon ng badyet: daily|weekly|monthly (default: monthly)"
+        "key": "Pangalan o ID ng API key upang limitahan",
+        "period": "Panahon ng badyet: daily|weekly|monthly (default: monthly)",
+        "invalidAmount": "Di-wastong halaga: {amount}. Gumamit ng numero sa itaas ng 0, o patakbuhin ang `omniroute usage budget reset <key>` upang alisin ang mga limitasyon.",
+        "limitEnded": "Babala: ang limitasyon ng {period} na ${limit} sa \"{name}\" ay hindi na nalalapat. Nagmula ito sa pang-araw-araw na limitasyon. Upang itakda itong muli, patakbuhin ang: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Alisin ang bawat limitasyon sa badyet ng \"{name}\"? Ang threshold ng babala nito at oras ng pag-reset ay mawawala rin."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "I-filter ang mga log ayon sa API key"
     },
     "utilization": {
-      "description": "Ipakita ang mga sukatan ng paggamit ng API key",
-      "api_key": "I-filter ayon sa API key"
+      "description": "Ipakita ang mga sukatan ng paggamit ng API key"
     },
     "history": {
       "description": "Ipakita ang kasaysayan ng mga request",
@@ -225,7 +254,7 @@
     "description": "Ipakita ang ulat ng gastos na may breakdown ayon sa provider, model, combo, o API key",
     "period": "Saklaw ng oras: 1d|7d|30d|90d|ytd|all (default: 30d)",
     "since": "Petsa ng pagsisimula (format na ISO, hal. 2026-01-01) — inuuna kaysa sa --period",
-    "until": "Petsa ng pagtatapos (format na ISO)",
+    "until": "Petsa ng pagtatapos (ISO format); isang petsa lamang, hal 2026-01-31, kasama ang buong araw sa UTC",
     "group_by": "Pangkatin ang mga resulta ayon sa: provider|model|api-key|combo|day (default: provider)",
     "api_key_filter": "I-filter ayon sa isang partikular na API key",
     "limit": "Pinakamataas na bilang ng mga row na ipapakita (default: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "I-overwrite ang kasalukuyang data gamit ang backup mula noong {ts}?",
     "createDescription": "Gumawa ng backup ng data ng OmniRoute",
     "nameOpt": "Custom na pangalan ng backup",
-    "cloudOpt": "I-upload ang backup sa cloud storage",
     "encryptOpt": "I-encrypt ang backup gamit ang AES-256-GCM",
     "keyFileOpt": "Path patungo sa file na naglalaman ng encryption passphrase",
     "excludeOpt": "Ibukod ang file na tumutugma sa pattern (maaaring ulitin)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Encryption passphrase:",
     "noPassphrase": "Kailangan ang passphrase para sa naka-encrypt na backup.",
     "restoreDecryptFailed": "Hindi ma-decrypt ang backup na {name} (maling passphrase o nasirang file); walang pinagbago.",
-    "cloudFailed": "Babala: nabigo ang pag-upload sa cloud. Na-save ang lokal na backup.",
-    "cloudUploaded": "Na-upload ang cloud backup: {url}",
+    "cloudRefused": "--cloud ay hindi gumagana at ngayon ay tinanggihan. Walang nagawa. Kung wala ito, ang backup ay pinananatili sa makinang ito.",
     "auto": {
       "title": "Iskedyul ng Backup",
       "enableDescription": "I-enable ang mga nakaiskedyul na awtomatikong backup",
@@ -354,9 +381,18 @@
     "saved": "Na-save ang mga resulta sa {path}",
     "compareTitle": "Paghahambing ng mga Modelo",
     "compareMinTwo": "Kailangan ng hindi bababa sa dalawang modelo para sa --compare (pinaghihiwalay ng kuwit)",
-    "noProviders": "Walang naka-configure na provider. Magdagdag gamit ang: omniroute keys add"
+    "noProviders": "Walang mga provider na na-configure. Magdagdag ng isa gamit ang: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Tingnan o ilapat ang mga update OmniRoute",
+    "title": "OmniRoute Update",
+    "current": "Kasalukuyang bersyon: {version}",
+    "latest": "Pinakabagong bersyon: {version}",
+    "currentUnknown": "Hindi matukoy ang kasalukuyang bersyon",
+    "latestUnknown": "Hindi masuri ang pinakabagong bersyon. Available ba ang npm?",
+    "applyHint": "Patakbuhin `omniroute update --apply` upang awtomatikong mai-install.",
+    "confirm": "Magpatuloy sa pag-update sa {latest}?",
+    "backupFailed": "Hindi magawa ang backup. Kinansela ang update.",
     "checking": "Sinusuri kung may mga update...",
     "upToDate": "Napapanahon na ({version}).",
     "available": "May available na update: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Pamahalaan ang mga patakaran sa awtorisasyon ng OmniRoute",
+    "description": "Tingnan ang mga identifier na naka-lock pagkatapos ng mga nabigong pagtatangka",
     "list": {
-      "description": "Ilista ang mga patakaran",
-      "kind": "I-filter ayon sa uri (allow|deny|rate-limit|cost-cap)",
-      "scope": "I-filter ayon sa scope (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Kunin ang mga detalye ng patakaran ayon sa ID"
-    },
-    "create": {
-      "description": "Gumawa ng patakaran mula sa isang JSON file",
-      "file": "Path patungo sa JSON file ng patakaran"
-    },
-    "update": {
-      "description": "I-update ang patakaran mula sa isang JSON file",
-      "file": "Path patungo sa JSON file ng patakaran"
-    },
-    "delete": {
-      "description": "Tanggalin ang patakaran ayon sa ID",
-      "yes": "Laktawan ang prompt ng kumpirmasyon"
-    },
-    "evaluate": {
-      "description": "Dry-run na pagsusuri ng patakaran (exit 0=pinapayagan, 4=tinanggihan)",
-      "api_key": "API key na susuriin",
-      "action": "Aksiyong susuriin (hal. chat, embed, admin)",
-      "resource": "Path o identifier ng resource",
-      "context": "Karagdagang konteksto bilang JSON object"
+      "description": "Ilista ang mga naka-lock na identifier"
     },
     "export": {
-      "description": "I-export ang lahat ng patakaran sa isang JSON file"
-    },
-    "import": {
-      "description": "Mag-import ng mga patakaran mula sa isang JSON file",
-      "overwrite": "Patungan ang mga kasalukuyang patakaran na may parehong ID"
+      "description": "I-export ang mga naka-lock na identifier sa isang JSON file"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Bilang ng mga linya ng log na ipapakita",
     "typeRequired": "Kinakailangan ang uri ng tunnel.",
     "noLogs": "Walang available na log.",
-    "notAvailable": "Hindi available ang impormasyon ng tunnel.",
-    "noTunnels": "Walang aktibong tunnel.",
+    "approveFirst": "Kailangan muna ng Tailscale ang iyong pag-apruba. Buksan {url} at subukang muli.",
+    "notOpened": "Hindi bumukas ang lagusan.",
+    "stillOpen": "Bukas pa rin ang lagusan.",
+    "tailscaleStopWarning": "Isinasara nito ang OmniRoute Funnel. Kung sinimulan ng OmniRoute ang Tailscale sa makinang ito, hihinto din ang Tailscale, at maaari kang mawalan ng malayuang pag-access sa pamamagitan nito. Patuloy na tumatakbo ang Tailscale na tumatakbo na.",
+    "openElsewhere": "Ang isa pang programa ay nagpapanatili sa port 443 ng makinang ito na bukas sa internet.",
+    "closedPort": "Naka-off na ngayon ang funnel para sa buong port 443, kasama ang mga entry ng iba pang mga program.",
+    "daemonNeedsPassword": "Ang Tailscale na sinimulan OmniRoute ay tumatakbo pa rin. Upang ihinto ito, simulan at ihinto ang Funnel sa dashboard na may sudo password na napunan.",
+    "daemonUnverified": "Maaaring tumatakbo pa rin ang tailscale. ititigil lang ito OmniRoute kapag nakumpirma nito na sinimulan ito.",
+    "daemonKeptInUse": "Tumatakbo pa rin ang Tailscale dahil may iba pang inihain sa pamamagitan nito.",
     "infoTitle": "Impormasyon ng tunnel: {type}",
     "rotated": "Napalitan ang tunnel URL: {url}",
     "confirmRotate": "I-rotate ang tunnel na {type}? (gagawa ng bagong URL)"
@@ -553,7 +568,7 @@
     "description": "I-access ang mga log ng compliance at MCP audit",
     "source": "Pinagmulan ng log: all|compliance|mcp (default: all)",
     "since": "Ibalik ang mga entry mula sa timestamp na ito (ISO 8601)",
-    "until": "Ibalik ang mga entry hanggang sa timestamp na ito (ISO 8601)",
+    "until": "Log ng pagsunod lamang: ibalik ang mga entry hanggang sa timestamp na ito (ISO 8601); kasama sa isang petsa lamang ang buong araw na iyon sa UTC",
     "tail": {
       "description": "Ipakita ang mga kamakailang entry sa audit log",
       "follow": "Patuloy na subaybayan ang mga bagong entry (2s poll)",
@@ -583,8 +598,7 @@
       "description": "Ilista ang mga naka-install na skill",
       "type": "I-filter ayon sa uri (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Ipakita lamang ang mga naka-enable na skill",
-      "disabled": "Ipakita lamang ang mga naka-disable na skill",
-      "api_key": "I-filter ayon sa API key"
+      "disabled": "Ipakita lamang ang mga naka-disable na skill"
     },
     "get": {
       "description": "Kunin ang mga detalye ng isang skill ayon sa ID"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Magsimula ng eval run para sa isang suite",
-      "model": "Model ID na susuriin (default: auto)",
+      "model": "I-modelo ang ID na susuriin (default: ang mga modelo ng suite)",
       "combo": "Pilitin ang isang partikular na combo ayon sa pangalan",
-      "concurrency": "Bilang ng magkakasabay na sample (default: 4)",
-      "tag": "Lagyan ng tag ang run na ito para sa pagsala sa ibang pagkakataon",
-      "watch": "Subaybayan ang progreso ng run hanggang sa makumpleto"
+      "concurrency": "Hindi pinansin. Tinanggap upang patuloy na gumana ang mga lumang script",
+      "tag": "Hindi pinansin. Tinanggap upang patuloy na gumana ang mga lumang script",
+      "watch": "Hindi pinansin. Tinanggap upang patuloy na gumana ang mga lumang script",
+      "waiting": "Pinapatakbo ang suite. Maaaring tumagal ito ng ilang minuto. Itinigil ng Ctrl + C ang paghihintay, ngunit tinatapos ng server ang pagtakbo."
     },
     "list": {
       "description": "Ilista ang mga eval run",
@@ -846,7 +861,7 @@
     "output": "Format ng output (table, json, jsonl, csv)",
     "quiet": "Itago ang hindi mahalagang output",
     "no_color": "I-disable ang may-kulay na output",
-    "timeout": "Timeout ng HTTP request sa millisecond",
+    "timeout": "HTTP humiling ng timeout sa millisecond. Maliban kung ito o OMNIROUTE_HTTP_TIMEOUT_MS ay nakatakda, makipag-chat at maghintay ng 21 minuto, makipag-chat --stream ng 30 segundo para sa mga header ng tugon, at walang limitasyon ang eval run",
     "api_key": "API key para sa OmniRoute server",
     "base_url": "Base URL ng OmniRoute server",
     "context": "Context/profile ng server na gagamitin para sa command na ito",
@@ -926,6 +941,75 @@
     "model": "I-override ang modelo",
     "history": {
       "limit": "Maximum na bilang ng resulta"
+    }
+  },
+  "review": {
+    "description": "Suriin ang napiling patch nang lokal o magbukas ng pull request sa pamamagitan ng iyong GitHub CLI account",
+    "local": "Magbukas ng Git patch sa computer na ito nang hindi nakikipag-ugnayan sa GitHub",
+    "list": "Ipakita ang mga kamakailan, naka-pin, may akda o hiniling na mga review",
+    "filter": "Piliin ang `recent`, `pinned`, `authored` o `requested`",
+    "show": "Magbukas ng pull request at i-save ang na-verify na diff sa pribadong lokal na storage",
+    "pin": "I-pin itong pull request para sa aktibong GitHub user",
+    "remove": "I-unpin ang pull request na ito sa computer na ito",
+    "expand": "Ipakita ang mga patch ng mga test file at data ng pagsubok",
+    "draft": "Mag-save ng pribadong draft laban sa ipinapakitang head commit",
+    "drafts": "Ibalik ang mga naka-save na draft sa head na ito o isang napiling mas lumang rebisyon",
+    "discard": "Tanggalin ang isang lokal na draft sa pamamagitan ng ID nito",
+    "revision": "Buong 40-character head commit mula sa `omniroute review show`",
+    "input": "UTF-8 file na naglalaman ng komento o kapalit na text",
+    "path": "Kasalukuyang path ng file sa pull request",
+    "line": "Panghuling linya sa napiling hunk",
+    "start": "Unang linya para sa isang multiline na komento",
+    "side": "RIGHT para sa kasalukuyang file o LEFT para sa nakaraang file",
+    "asSuggestion": "Tratuhin ang input file bilang kapalit. Ang isang walang laman na file ay nagmumungkahi ng pagtanggal.",
+    "copy": "I-print ang kapalit para sa kasalukuyang mungkahi ID mula sa `omniroute review show`",
+    "submit": "I-preview ang isang review mula sa isang naka-save na draft at isumite lamang ito pagkatapos ng kumpirmasyon",
+    "event": "Piliin `comment`, `approve` o `request-changes`",
+    "labels": "Maghanap ng mga umiiral nang label ng repositoryo",
+    "search": "I-filter ang mga pangalan ng label ayon sa text",
+    "label": "I-preview ang pagdaragdag o pag-alis ng umiiral nang label",
+    "confirm": "Ulitin ang command gamit ang eksaktong code mula sa preview",
+    "pending": "Siyasatin ang isang natitirang GitHub operation bago muling subukan",
+    "resolve": "Magtala ng may check na resulta bilang `applied` o `not-applied`. Binabago lamang nito ang lokal na estado.",
+    "localHeading": "Lokal na patch · hindi pinagana ang malayuang pagkilos",
+    "collapsed": "Nakatago ang test patch. Gamitin --expand-tests para ipakita ito.",
+    "noPatch": "Binary file o hindi available na text patch",
+    "stale": "Stale diff · hindi pinagana ang malayuang pagkilos",
+    "current": "Pinakabagong commit",
+    "base": "Base commit",
+    "checks": "Mga awtomatikong pagsusuri",
+    "activeLabels": "Mga label",
+    "depends": "Depende sa",
+    "partial": "Nagpapakita ang panel ng limitadong hanay ng mga pagsusuri, label o talakayan. Buksan GitHub para sa buong listahan.",
+    "readOnly": "Basahin lamang",
+    "outstanding": "Mga hindi nalutas na talakayan",
+    "outdated": "Luma o hindi na-verify na anchor",
+    "suggestion": "Mungkahi",
+    "original": "Mga kasalukuyang linya",
+    "replacement": "Pagpapalit",
+    "deleteLines": "Alisin ang mga linyang ito",
+    "command": "Sinusuri ang kahilingan sa pagsusuri.",
+    "loading": "Bine-verify ang aktibong GitHub account at repository.",
+    "localOnly": "Binabasa ang napiling patch nang lokal.",
+    "confirmNotice": "Suriin ang account, rebisyon at nilalaman. Ulitin ang command na ito gamit ang --confirm at ang ipinapakitang code para ipadala ito.",
+    "submitted": "Kinilala GitHub ang pagbabago.",
+    "failedRefresh": "Hindi ma-refresh ang diff. Ipinapakita ang huling na-verify na commit.",
+    "error": {
+      "file": "Suriin ang napiling UTF-8 patch o draft file at ang laki nito.",
+      "target": "Gumamit owner/repository at isang positive pull request number.",
+      "github": "GitHub ay hindi nagbalik ng isang magagamit na resulta. Suriin ang iyong umiiral na gh account at pag-access sa imbakan.",
+      "owner": "Nagbago ang aktibong GitHub user o repository. Buksan muli ang pagsusuri.",
+      "anchor": "Pumili ng kasalukuyang mungkahi ID o magkadikit na linya sa isang hunk. Ang mga mungkahi ay nangangailangan ng mga kasalukuyang linya sa kanan.",
+      "changed": "Nagbago ang commit, mungkahi o mga napiling linya. Buksan ang pinakabagong review bago magpatuloy.",
+      "staleView": "Ang naka-save na review ay lipas na. Maghintay ng matagumpay na pag-refresh bago magsulat.",
+      "limit": "Ang pagsusuring ito ay lumampas sa mga limitasyon ng lokal na panel. Buksan ito sa GitHub.",
+      "permission": "Hindi maisagawa ng account na ito ang pagkilos na iyon dito. Suriin ang account at pull request status.",
+      "event": "Pumili ng sinusuportahang pagkilos. Ang mga pag-apruba at kahilingan sa pagbabago ay nangangailangan ng pangkalahatang draft.",
+      "label": "Pumili ng kasalukuyang label na ang kasalukuyang estado ay nagpapahintulot sa pagbabagong ito.",
+      "confirmation": "Ang kumpirmasyon ay hindi tumutugma sa kasalukuyang pagsusuri. Humiling ng bagong preview.",
+      "busy": "Hawak ng isa pang pagkilos sa pagsusuri ang lock ng resibo. Hintayin mong matapos. Kung naantala ito, sundin ang mga hakbang sa pagbawi sa gabay sa pagsusuri CLI.",
+      "unconfirmed": "Ang resulta ay hindi tiyak. Gamitin `omniroute review pending`, suriin GitHub at itala ang kinalabasan gamit ang `omniroute review resolve` bago subukang muli.",
+      "failed": "Hindi makumpleto ang pagkilos sa pagsusuri. Suriin ang mga input, lokal na pahintulot at GitHub CLI access."
     }
   },
   "pricing": {
@@ -1024,19 +1108,16 @@
       "enabled": "Mga naka-enable na node lang ang ipakita"
     },
     "add": {
-      "provider": "Pangalan ng provider",
+      "provider": "Prefix ng mga modelo ng node, tulad ng sa <prefix>/<model>",
       "baseUrl": "Base URL para sa node",
-      "name": "Pangalan ng node",
-      "weight": "Timbang sa load balancing",
-      "region": "Tag ng rehiyon",
+      "name": "Pangalan ng node (default: ang halaga ng --provider)",
+      "type": "Aling API ang nagsasalita ng node",
+      "apiType": "OpenAI API na inihahatid ng node (chat, responses, embeddings, ...)",
       "authHeader": "Custom na auth header (key=value)"
     },
     "update": {
       "baseUrl": "Bagong base URL",
-      "name": "Bagong pangalan",
-      "weight": "Bagong timbang",
-      "region": "Bagong rehiyon",
-      "enabled": "I-enable o i-disable (true|false)"
+      "name": "Bagong pangalan"
     },
     "remove": {
       "yes": "Laktawan ang kumpirmasyon"
@@ -1156,11 +1237,8 @@
     "noCombos": "Walang naka-configure na combo.",
     "confirmDelete": "Tanggalin ang combo na {name}?",
     "suggest": {
-      "description": "Magmungkahi ng pinakamahusay na combo para sa isang gawain gamit ang pagmamarka ng AI",
-      "task": "Paglalarawan ng gawain",
-      "maxCost": "Pinakamataas na gastos sa bawat request sa USD",
-      "maxLatencyMs": "Pinakamataas na latency sa millisecond",
-      "weights": "Mga timbang sa pagmamarka na JSON, hal. {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Magmungkahi ng pinakamahusay na combo para sa isang uri ng gawain",
+      "task": "Uri ng gawain: coding, review, planning, analysis, debugging, documentation",
       "top": "Bilang ng mga nangungunang kandidato na ipapakita (default: 5)",
       "explain": "I-print ang paliwanag sa stderr",
       "switch": "I-activate ang combo na may pinakamataas na ranggo"
@@ -1292,9 +1370,7 @@
     "filter": "I-filter ayon sa antas (error,warn,info) — pinaghihiwalay ng kuwit",
     "lines": "Bilang ng mga linyang kukunin",
     "timeout": "Timeout ng koneksyon sa ms",
-    "baseUrl": "Base URL ng OmniRoute API",
     "requestId": "I-filter ayon sa request ID",
-    "apiKey": "I-filter ayon sa API key",
     "combo": "I-filter ayon sa pangalan ng combo",
     "status": "I-filter ayon sa HTTP status code",
     "durationMin": "Pinakamababang tagal ng request sa ms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Fork a chat o maghanda ng hiwalay na Git worktree sa computer na ito",
+    "worktree": "Fork sa isang bagong worktree. Bilang default, i-preview ang isang malinis na worktree ng kasalukuyang HEAD.",
+    "directory": "Gumawa ng worktree sa bagong path na ito sa labas ng anumang repository",
+    "compare": "Ihambing ang base commit sa lokal na tracking ref para sa HEAD ng remote repository",
+    "include": "Kopyahin ang binagong file na ito na nauugnay sa root ng repositoryo. Ulitin para sa higit pang mga file.",
+    "confirm": "Kumpirmahin ang eksaktong preview sa pamamagitan ng pag-uulit ng command kasama ang code nito",
+    "status": "I-verify ang worktree, branch, mga file at huling na-save na snapshot",
+    "restore": "Tapusin ang isang dating nakumpirma na worktree nang hindi pinapalitan ang mga lokal na pag-edit",
+    "chat": "Mag-fork ng lokal na sesyon ng Claude Code o magsimula ng bagong chat gamit ang isang aprubadong sipi.",
+    "resume": "I-fork ang lokal na session ng Claude Code mula sa napiling profile at workspace",
+    "resumeAt": "I-fork ang natapos na mensahe ng assistant ni Claude. Default sa pinakabagong pagliko.",
+    "launch": "Magsimula ng bagong session ng Claude Code sa isang na-verify na worktree",
+    "profile": "Profile ng Claude Code sa ilalim ng ~/.claude/profiles",
+    "model": "ID ng modelo ng OmniRoute",
+    "handoff": "JSON file na naglalaman lamang ng naaprubahang nakikitang pag-uusap ay lumalabas sa napiling mensahe",
+    "review": "Suriin ang preview. Upang magpatuloy, ulitin ang command na ito gamit ang --confirm at ang ipinapakitang code.",
+    "clean": "Ang bagong worktree ay hindi magsasama ng anumang mga nakabinbing pagbabago.",
+    "transferNotice": "Ang mga nakalistang pagbabago lamang ang makokopya. Nalalapat lang ang mga pagtanggal sa bagong worktree.",
+    "starting": "Sinusuri ang preview bago magsimula ng bagong session ng Claude Code.",
+    "inspect": "Suriin `omniroute fork status` bago subukang muli. Maaaring kailanganin ng hindi kumpletong worktree `omniroute fork restore`.",
+    "progress": {
+      "setup": "Sinusuri ang pinagmulan at inireserba ang bagong worktree.",
+      "reserve": "Sinusuri ang direktoryo ng patutunguhan.",
+      "register": "Pagrerehistro ng aprubadong worktree sa Git.",
+      "registered": "Pag-verify ng pagmamay-ari ng Git worktree.",
+      "publish": "Sine-save ang napiling file pagkatapos ma-verify ang mga nilalaman nito.",
+      "checkout": "Pagpapanumbalik ng mga nawawalang sinusubaybayang file.",
+      "transfer": "Sinusuri at kinokopya ang mga napiling pagbabago.",
+      "verify": "Bine-verify ang branch, HEAD, index at mga file.",
+      "restore": "Sinusuri ang na-save na worktree at ang may-ari nito."
+    },
+    "error": {
+      "name": "Gumamit ng simpleng pangalan na may mga titik, numero, tuldok, underscore o gitling.",
+      "path": "Gumamit ng lokal na landas sa kasalukuyang operating system.",
+      "git": "Hindi ma-verify ng Git ang repositoryo o worktree na ito. Suriin ang Git, pag-access sa repositoryo at anumang aktibong operasyon.",
+      "repository": "I-install ang Git at patakbuhin ang command na ito sa loob ng isang gumaganang repositoryo.",
+      "base": "Ang repository ay nangangailangan ng wastong HEAD commit.",
+      "submodules": "Ang napiling commit ay naglalaman ng mga submodules. Pumili ng commit nang walang mga submodules o pamahalaan ang worktree na ito sa Git.",
+      "restoreSource": "Patakbuhin `omniroute fork status` para makita ang naka-save na commit at source branch. Ibalik ang sangay na iyon at rebisyon bago subukang muli `omniroute fork restore`.",
+      "remote": "Ang napiling malayuang imbakan ay walang magagamit na lokal na default na ref ng pagsubaybay. Suriin HEAD nito.",
+      "destination": "Pumili ng bagong pangalan ng sangay at bagong landas sa labas ng lahat ng mga repositoryo.",
+      "storage": "Itakda ang DATA_DIR sa isang pribadong direktoryo sa labas ng pinagmulan at patutunguhan.",
+      "receipt": "Walang maibabalik na record ang tumutugma sa worktree at source na ito. Suriin `omniroute fork status` at `git worktree list`.",
+      "exists": "Mayroon nang talaan para sa pangalang iyon. Lagyan ng check `omniroute fork status` o pumili ng ibang pangalan.",
+      "stale": "Nagbago ang preview. Patakbuhin muli ang command nang walang --confirm at suriin ang bagong resulta.",
+      "file": "Pumili ng mga binagong regular na file. Ang mga pribado, nabuo, hindi pinansin, naka-link o napakalaking landas ay hindi kasama.",
+      "changed": "Ang worktree ay naiiba sa naka-save na snapshot nito. Siyasatin ito sa Git bago magpatuloy.",
+      "incomplete": "Ang worktree ay hindi kumpleto. Suriin `omniroute fork status`. Kung naantala ang paglikha nito, gamitin `omniroute fork restore`.",
+      "locked": "Busy si Git. Hintaying matapos ang operasyon na may hawak na index lock.",
+      "busy": "Ang isa pang operasyon ng tinidor ay tumatakbo. Hintayin itong matapos, pagkatapos ay suriin `omniroute fork status`.",
+      "restart": "Kasalukuyang isinasagawa ang desktop restart. Subukan muli pagkatapos magbukas muli OmniRoute.",
+      "review": "Suriin ang may-ari ng tinidor, mga pahintulot sa file at `git worktree list`. Panatilihin ang anumang mga pag-edit. Subukan lang muli pagkatapos makumpirma na huminto ang nakaraang operasyon.",
+      "handoff": "Suriin ang nakikitang sipi, ang huling mensahe nito ID at ang laki nito.",
+      "offerHandoff": "Hindi ma-verify ang session ni Claude, napiling turn o suporta sa kliyente. Para sa isang bagong session, alisin --resume at --resume-session-at at gamitin --handoff na may naaprubahang sipi.",
+      "model": "Pumili ng wastong OmniRoute model ID.",
+      "gateway": "Suriin ang napiling konteksto. Gumamit ng HTTPS gateway o lokal na loopback server.",
+      "native": "I-install ang native na Claude Code na maipapatupad sa Windows.",
+      "child": "Lumabas si Claude Code nang may error. Suriin ang katutubong pag-install at ang napiling profile.",
+      "failed": "Hindi matapos ang operasyon. Suriin ang mga pahintulot ng file, format ng pag-input at mga aktibong lock."
+    },
+    "debug": "Sinusuri ang kahilingan sa lokal na tinidor.",
+    "debugHook": "Sinusuri ang kaganapan sa pagsisimula at pagkakakilanlan ng sipi.",
+    "hookLoaded": "Na-load OmniRoute ang naaprubahang sipi sa bagong session na ito.",
+    "hookRejected": "Hindi ma-verify OmniRoute ang handoff na ito. Silipin muli ito."
+  },
   "repl": {
     "description": "Interaktibong multi-turn REPL gamit ang LLM",
     "model": "Modelong gagamitin (default: auto)",
@@ -1355,8 +1497,8 @@
     "token": "Token na dapat ipadala ng Claude client (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Hindi maabot ang OmniRoute sa {port}. Simulan ito gamit ang 'omniroute serve'.",
     "notFound": "Hindi natagpuan sa PATH ang 'claude' CLI.",
-    "toolsHelp": "Maglunsad ng coding tool (awtomatikong sinisimulan ang gateway, listahan ng modelo mula sa iyong mga konektadong provider): omniroute launch <tool> [options] [-- toolArgs...] omniroute launch --list list launchable tools omniroute launch <tool> --help options para sa isang tool launch (--model, --all-models, ...) Kung walang pangalan ng tool, magsisimula ang paglulunsad ng mga opsyon na Claudepre Code.",
-    "gatewayDescription": "Siyasatin o kontrolin ang gateway kung saan nagsimula ang paglulunsad ng omniroute"
+    "toolsHelp": "Maglunsad ng coding tool (auto-start ang gateway, listahan ng modelo mula sa iyong mga konektadong provider):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Ilista ang mga tool na maaaring ilunsad\n  omniroute launch <tool> --help    Mga opsyon para sa paglulunsad ng tool (--model, --all-models, ...)\n\nKung walang pangalan ng tool, sinisimulan ng `launch` ang Claude Code gamit ang mga opsyon sa itaas (hindi na ginagamit).",
+    "gatewayDescription": "Siyasatin o kontrolin ang gateway na sinimulan ng omniroute launch"
   },
   "run": {
     "description": "Maglunsad ng sinusuportahang CLI target sa pamamagitan ng OmniRoute"

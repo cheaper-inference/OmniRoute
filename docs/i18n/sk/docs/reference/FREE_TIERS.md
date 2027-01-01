@@ -75,7 +75,7 @@ Riadok sa započítava do voľných figúrok, ak toto všetko platí:
 
 Čo znamená každý verejný počet:
 
-- **Poskytovatelia s voľným prístupom** (dnes 78: 75 s kľúčom API, 1 bez kľúča, 2 cez účet nástroja): poskytovatelia s aspoň jedným riadkom katalógu, ktorý poskytuje bezplatný prístup podľa toho, ako sa k nemu dostanete.
+- **Poskytovatelia s voľným prístupom** (dnes 79: 76 s kľúčom API, 1 bez kľúča, 2 cez účet nástroja): poskytovatelia s aspoň jedným riadkom katalógu, ktorý poskytuje bezplatný prístup podľa toho, ako sa k nemu dostanete.
 - **Katalógové riadky s voľným prístupom** (dnes 214): jeden riadok na poskytovateľa a model.
 - **Bazény so zverejnenou kvótou** (dnes 12): zdieľané kvóty za skutočným číslom, každá sa počíta raz.
 - **Výrazné bezplatné modely** (dnes 185): riadky zoskupené podľa modelu ID.

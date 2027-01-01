@@ -199,8 +199,8 @@ test("xiaomi-mimo-token-plan expoe os modelos de chat", () => {
   const ids = xiaomi_mimo_token_planProvider.models.map((m) => m.id);
   assert.ok(ids.includes("mimo-v2.6-pro"));
   assert.ok(ids.includes("mimo-v2.6-flash"));
-  assert.ok(ids.includes("mimo-v2.5-pro"));
-  assert.ok(ids.includes("mimo-v2.5"));
+  assert.ok(!ids.includes("mimo-v2.5-pro"), "mimo-v2.5-pro is retired");
+  assert.ok(!ids.includes("mimo-v2.5"), "mimo-v2.5 is retired");
 });
 
 test("xiaomi-mimo-token-plan anuncia a janela de 1M e saida de 128K da geracao v2.6", () => {

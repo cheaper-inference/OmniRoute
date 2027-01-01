@@ -4,7 +4,7 @@
 
 ---
 
-> Sẹ́ńbà Model Context Protocol pẹ̀lú irinṣẹ́ 129 fún ìdarí ipa-ọ̀nà, àpamọ́, ìfúnpọ̀, ìrántí, àwọn ọgbọ́n, aṣojú, àkójọpọ̀, Radar, àti àwọn iṣẹ́ orísun àyíká.
+> Sẹ́ńbà Model Context Protocol pẹ̀lú irinṣẹ́ 133 fún ìdarí ipa-ọ̀nà, àpamọ́, ìfúnpọ̀, ìrántí, àwọn ọgbọ́n, aṣojú, àkójọpọ̀, Radar, àti àwọn iṣẹ́ orísun àyíká.
 >
 > Orisun otitọ: `open-sse/mcp-server/server.ts` ka awọn orukọ irinṣẹ ọtọtọ pẹlu `countUniqueMcpTools()`. O darapọ mọ awọn asọye canonical ni `schemas/tools.ts` pẹlu iranti, awọn ọgbọn, awọn ọgbọn aṣoju, awọn ọgbọn GitHub, adagun-odo, gamification, itanna, Notion, Obsidian, corpus agbegbe, funmorawon ati awọn modulu Rosebud. A ọpa telẹ ni siwaju ju ọkan module ka ni kete ti. Fun nọmba lọwọlọwọ, ṣiṣe `npm run facts -- --key=code.mcpTools` lati ibi isanwo orisun kan.
 
@@ -434,7 +434,7 @@ Lori HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` ni bayi ṣe ipinnu `api_k
 
 Ìkópọ̀ àpèjúwe máa ń dín metadata irinṣẹ́ kọ̀ọ̀kan kù; **ìdínkù iye àwọn irinṣẹ́** lọ síwájú sí i nípa dídín _iye_ àwọn irinṣẹ́ tí a kéde rárá kù. Kíkéde àwọn irinṣẹ́ díẹ̀ nínú manifest `tools/list` máa ń dín iye token fún ìbéèrè kọ̀ọ̀kan tí model oníbàárà ń ná lórí katalogi irinṣẹ́ kù (ìkópọ̀ “layer 5”). Ìmúṣẹ náà jẹ́ àsẹ̀ aláìní-state pátápátá nínú `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), tí a so mọ́ lúpù ìforúkọsílẹ̀ nínú `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**A gbọ́dọ̀ yàn án kí ó tó ṣiṣẹ́, ó sì wà ní pípa ní àkọ́kọ́.** Àsẹ̀ náà máa ń ṣiṣẹ́ nìkan nígbà tí ó kéré tán ọ̀kan lára àwọn environment variable méjì bá ti jẹ́ ṣíṣètò; tí a kò bá ṣètò èyíkéyìí, gbogbo irinṣẹ́ 129 ni a ó kéde láìsí ìyípadà.
+**A gbọ́dọ̀ yàn án kí ó tó ṣiṣẹ́, ó sì wà ní pípa ní àkọ́kọ́.** Àsẹ̀ náà máa ń ṣiṣẹ́ nìkan nígbà tí ó kéré tán ọ̀kan lára àwọn environment variable méjì bá ti jẹ́ ṣíṣètò; tí a kò bá ṣètò èyíkéyìí, gbogbo irinṣẹ́ 133 ni a ó kéde láìsí ìyípadà.
 
 | Variable         | Ìpo                                                                                                             |
 | :--------------- | :-------------------------------------------------------------------------------------------------------------- |

@@ -1,1 +1,0 @@
-- **fix(batches):** a finished `/v1/responses` batch reports its output and reasoning tokens instead of 0, and every batch reports its cached input tokens. ([#24930](https://github.com/cheaper-inference/OmniRoute/pull/24930)) — thanks @Kelpy2004

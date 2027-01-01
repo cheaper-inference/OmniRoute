@@ -5,6 +5,8 @@
     "authRequired": "ማረጋገጫ ያስፈልጋል። OMNIROUTE_API_KEY ያዘጋጁ ወይም ይህን ያስኪዱ፦ omniroute setup",
     "rateLimited": "የጥያቄ መጠን ገደቡ አልፏል። ከ{seconds} ሰከንድ በኋላ እንደገና ይሞክሩ።",
     "timeout": "ጥያቄው ከ{ms} ሚሊሰከንድ በኋላ ጊዜው አልፏል።",
+    "timeoutWrite": "ጥያቄው ከ {ms} ms በኋላ አልቋል። ድርጊቱ አስቀድሞ ተከናውኖ ሊሆን ይችላል። ትዕዛዙን እንደገና ከማሄድዎ በፊት ያረጋግጡ።",
+    "timeoutInvalid": "{name} {value} ችላ ማለት፡ አጠቃላይ የሚሊሰከንዶች ቁጥር መሆን አለበት።",
     "success": "ተጠናቋል።",
     "yes": "አዎ",
     "no": "አይ",
@@ -13,12 +15,31 @@
     "cancelled": "ተሰርዟል።",
     "jsonOpt": "ውጤቱን እንደ JSON አቅርብ",
     "yesOpt": "የማረጋገጫ ጥያቄውን ዝለል",
-    "positiveIntegerRequired": "ገደቡ አዎንታዊ ኢንቲጀር መሆን አለበት።",
+    "positiveIntegerRequired": "አዎንታዊ ኢንቲጀር መሆን አለበት።",
     "starHint": "★ OmniRoute ነፃ ነው። ከረዳው፣ ኮከብ ሌሎች እንዲያገኟቸው ይረዳል {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` የሚሰራው በዚህ ማሽን ላይ ብቻ ነው፣ ዒላማው ግን {server} ነው። ምንም አልተለወጠም።",
+    "useThere": "  ለዚያ አገልጋይ፡ አሂድ `omniroute {alternative}`",
+    "runOnThatMachine": "  ለዚያ አገልጋይ በዚያ ማሽን ላይ ያሂዱት።",
+    "runHere": "  ለዚህ ማሽን፡- --base-url {url} ይጠቀሙ",
+    "actsHere": "`omniroute {command}` የሚሰራው በዚህ ማሽን ላይ እንጂ በ {server} ላይ አይደለም።",
+    "needsValue": "--base-url እና --context ዋጋ ያስፈልጋቸዋል። ምንም አልተለወጠም።"
   },
   "setup": {
     "title": "የOmniRoute ማዋቀር",
+    "database": "ዳታቤዝ {path}",
+    "askPassword": "የአስተዳዳሪ ይለፍ ቃል አሁን ይዘጋጅ?",
     "passwordPrompt": "የአስተዳዳሪ የይለፍ ቃል",
+    "confirmPassword": "የይለፍ ቃል ያረጋግጡ",
+    "passwordMismatch": "የይለፍ ቃሎች አይዛመዱም።",
+    "passwordTooShort": "የይለፍ ቃል ቢያንስ 8 ቁምፊዎች መሆን አለበት።",
+    "passwordSkipped": "የይለፍ ቃል ማዋቀር ተዘሏል ዳሽቦርድ መግባት እንደተሰናከለ ይቆያል።",
+    "askProvider": "የመጀመሪያ አቅራቢዎን አሁን ያክሉ?",
+    "chooseProvider": "አቅራቢ ይምረጡ፡-",
+    "provider": "አቅራቢ",
+    "providerApiKey": "API መዳረሻ ቁልፍ ለ {name}",
+    "providerApiKeyRequired": "አቅራቢ API ቁልፍ ያስፈልጋል። --api-key ተጠቀም ወይም OMNIROUTE_API_KEY አዘጋጅ።",
     "providerPrompt": "ነባሪ አቅራቢ (ለመዝለል ባዶ ይተዉት)",
     "done": "ማዋቀሩ ተጠናቋል",
     "passwordSet": "የአስተዳዳሪ የይለፍ ቃል ተዋቅሯል",
@@ -27,8 +48,10 @@
     "testPassed": "የአቅራቢው ሙከራ ተሳክቷል",
     "testFailed": "የአቅራቢው ሙከራ አልተሳካም፦ {error}",
     "loginEnabled": "መግቢያ፦ ነቅቷል (የይለፍ ቃሉ ዘምኗል)",
+    "loginUnchanged": "መግባት፡ ነቅቷል።",
     "loginDisabled": "መግቢያ፦ ቦዝኗል",
     "providerInfo": "አቅራቢ፦ {info}",
+    "providerSkipped": "አቅራቢ፡ ተዘለለ",
     "opencode": "ከOpenCode ጋር የተካተተውን @omniroute/opencode-plugin ጫን እና አዋቅር"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "የወጪ በጀቶችን ያስተዳድሩ",
+      "unknownKey": "ምንም API ቁልፍ ስም ወይም ID \"{scope}\" የለውም። እያንዳንዱ በጀት የአንድ API ቁልፍ ነው።",
+      "ambiguousKey": "በርካታ API ቁልፎች \"{scope}\" ተሰይመዋል። ከእነዚህ IDs አንዱን ተጠቀም: {ids}",
       "set": {
-        "scope": "የበጀት ወሰን (ነባሪ፦ global)",
-        "period": "የበጀት ጊዜ፦ daily|weekly|monthly (ነባሪ፦ monthly)"
+        "key": "ለመገደብ የ API ቁልፍ ስም ወይም ID",
+        "period": "የበጀት ጊዜ፦ daily|weekly|monthly (ነባሪ፦ monthly)",
+        "invalidAmount": "ልክ ያልሆነ መጠን {amount}. ከ0 በላይ የሆነ ቁጥር ተጠቀም ወይም ወሰኖቹን ለማስወገድ `omniroute usage budget reset <key>` አስኪድ።",
+        "limitEnded": "ማስጠንቀቂያ፡ የ${limit} በ\"{name}\" ላይ ያለው {period} ገደብ ከአሁን በኋላ አይተገበርም። የመጣው ከዕለታዊ ገደብ ነው። እንደገና ለማዘጋጀት፣ አሂድ `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "እያንዳንዱ የ\"{name}\" የበጀት ገደብ ይወገድ? የማስጠንቀቂያ ጣራው እና ዳግም ማስጀመሪያ ጊዜው እንዲሁ ጠፍቷል።"
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "ምዝግቦችን በAPI ቁልፍ አጣራ"
     },
     "utilization": {
-      "description": "የAPI ቁልፍ አጠቃቀም መለኪያዎችን አሳይ",
-      "api_key": "በAPI ቁልፍ አጣራ"
+      "description": "የAPI ቁልፍ አጠቃቀም መለኪያዎችን አሳይ"
     },
     "history": {
       "description": "የጥያቄ ታሪክን አሳይ",
@@ -225,7 +254,7 @@
     "description": "በአቅራቢ፣ ሞዴል፣ combo ወይም API ቁልፍ የተከፋፈለ የወጪ ሪፖርት አሳይ",
     "period": "የጊዜ ክልል፦ 1d|7d|30d|90d|ytd|all (ነባሪ፦ 30d)",
     "since": "የመጀመሪያ ቀን (ISO ቅርጸት፣ ለምሳሌ 2026-01-01) — --periodን ይሽራል",
-    "until": "የመጨረሻ ቀን (ISO ቅርጸት)",
+    "until": "የመጨረሻ ቀን (ISO ቅርጸት); አንድ ቀን ብቻ፣ ለምሳሌ 2026-01-31፣ ያንን ሙሉ ቀን በ UTC ያካትታል",
     "group_by": "ውጤቶችን በሚከተሉት ይመድቡ፦ provider|model|api-key|combo|day (ነባሪ፦ provider)",
     "api_key_filter": "በተወሰነ API ቁልፍ ያጣሩ",
     "limit": "የሚታዩ ረድፎች ከፍተኛ ብዛት (ነባሪ፦ 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "የአሁኑ ውሂብ በ{ts} ምትኬ እንዲተካ ይደረግ?",
     "createDescription": "የOmniRoute ውሂብ ምትኬ ፍጠር",
     "nameOpt": "ብጁ የምትኬ ስም",
-    "cloudOpt": "ምትኬውን ወደ ደመና ማከማቻ ስቀል",
     "encryptOpt": "ምትኬውን በAES-256-GCM አመስጥር",
     "keyFileOpt": "የማመስጠሪያ የይለፍ ሐረግ የያዘው ፋይል ዱካ",
     "excludeOpt": "ከስርዓተ ጥለቱ ጋር የሚዛመድ ፋይልን አያካትት (ሊደገም ይችላል)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "የማመስጠሪያ የይለፍ ሐረግ፦",
     "noPassphrase": "ለተመሰጠረ ምትኬ የይለፍ ሐረግ ያስፈልጋል።",
     "restoreDecryptFailed": "ምትኬ {name} ሊፈታ አልቻለም (የተሳሳተ የይለፍ ሐረግ ወይም የተበላሸ ፋይል)። ምንም አልተለወጠም።",
-    "cloudFailed": "ማስጠንቀቂያ፦ ወደ ደመና መስቀሉ አልተሳካም። አካባቢያዊው ምትኬ ተቀምጧል።",
-    "cloudUploaded": "የደመና ምትኬው ተሰቅሏል፦ {url}",
+    "cloudRefused": "--cloud አይሰራም እና አሁን ውድቅ ተደርጓል. ምንም አልተደረገም። ያለሱ, መጠባበቂያው በዚህ ማሽን ላይ ይቀመጣል.",
     "auto": {
       "title": "የምትኬ መርሐግብር",
       "enableDescription": "መርሐግብር የተያዘላቸውን ራስ-ሰር ምትኬዎች አንቃ",
@@ -354,9 +381,18 @@
     "saved": "ውጤቶቹ ወደ {path} ተቀምጠዋል",
     "compareTitle": "የሞዴሎች ንጽጽር",
     "compareMinTwo": "ለ--compare ቢያንስ ሁለት ሞዴሎች ያስፈልጋሉ (በነጠላ ሰረዝ የተለዩ)",
-    "noProviders": "ምንም አቅራቢ አልተዋቀረም። በዚህ አንድ ያክሉ፦ omniroute keys add"
+    "noProviders": "ምንም አቅራቢዎች አልተዋቀሩም። አንዱን ጨምር omniroute providers add <provider>"
   },
   "update": {
+    "description": "OmniRoute ዝመናዎችን ይመልከቱ ወይም ይተግብሩ",
+    "title": "OmniRoute አዘምን",
+    "current": "የአሁኑ ስሪት {version}",
+    "latest": "የቅርብ ጊዜ ስሪት: {version}",
+    "currentUnknown": "የአሁኑን ስሪት ማወቅ አልተቻለም",
+    "latestUnknown": "የቅርብ ጊዜውን ስሪት ማረጋገጥ አልተቻለም። npm ይገኛል?",
+    "applyHint": "በራስ ሰር ለመጫን `omniroute update --apply` ያሂዱ።",
+    "confirm": "ወደ {latest} በማዘመን ይቀጥሉ?",
+    "backupFailed": "ምትኬን መፍጠር አልተቻለም። ዝማኔው ተሰርዟል።",
     "checking": "ዝማኔዎችን በመፈለግ ላይ...",
     "upToDate": "አስቀድሞ የዘመነ ነው ({version})።",
     "available": "ዝማኔ አለ፦ {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "የOmniRoute ፈቃድ አሰጣጥ ፖሊሲዎችን አስተዳድር",
+    "description": "ከተሳኩ ሙከራዎች በኋላ የተቆለፉትን ለዪዎች ይመልከቱ",
     "list": {
-      "description": "ፖሊሲዎችን ዘርዝር",
-      "kind": "በዓይነት አጣራ (allow|deny|rate-limit|cost-cap)",
-      "scope": "በወሰን አጣራ (global|api-key|provider)"
-    },
-    "get": {
-      "description": "በID የፖሊሲ ዝርዝሮችን አግኝ"
-    },
-    "create": {
-      "description": "ከJSON ፋይል ፖሊሲ ፍጠር",
-      "file": "ወደ ፖሊሲ JSON ፋይል የሚወስድ ዱካ"
-    },
-    "update": {
-      "description": "ከJSON ፋይል ፖሊሲን አዘምን",
-      "file": "ወደ ፖሊሲ JSON ፋይል የሚወስድ ዱካ"
-    },
-    "delete": {
-      "description": "ፖሊሲን በID ሰርዝ",
-      "yes": "የማረጋገጫ ጥያቄን ዝለል"
-    },
-    "evaluate": {
-      "description": "ፖሊሲን ሳይተገብሩ ገምግም (exit 0=allowed, 4=denied)",
-      "api_key": "የሚገመገመው API ቁልፍ",
-      "action": "የሚፈተሸው ድርጊት (ለምሳሌ፦ chat, embed, admin)",
-      "resource": "የሀብት ዱካ ወይም መለያ",
-      "context": "ተጨማሪ ዐውድ እንደ JSON ነገር"
+      "description": "የተቆለፉትን መለያዎችን ይዘርዝሩ"
     },
     "export": {
-      "description": "ሁሉንም ፖሊሲዎች ወደ JSON ፋይል ላክ"
-    },
-    "import": {
-      "description": "ፖሊሲዎችን ከJSON ፋይል አስገባ",
-      "overwrite": "ተመሳሳይ ID ያላቸውን ነባር ፖሊሲዎች ተክተህ ጻፍ"
+      "description": "የተቆለፉትን መለያዎችን ወደ JSON ፋይል ይላኩ።"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "የሚታዩ የምዝግብ መስመሮች ብዛት",
     "typeRequired": "የቱነል ዓይነት ያስፈልጋል።",
     "noLogs": "ምንም ምዝግቦች አይገኙም።",
-    "notAvailable": "የቱነል መረጃ አይገኝም።",
-    "noTunnels": "ምንም ንቁ ቱነሎች የሉም።",
+    "approveFirst": "Tailscale መጀመሪያ የእርስዎን ማጽደቅ ይፈልጋል። {url} ይክፈቱ እና እንደገና ይሞክሩ።",
+    "notOpened": "ዋሻው አልተከፈተም።",
+    "stillOpen": "ዋሻው አሁንም ክፍት ነው።",
+    "tailscaleStopWarning": "ይህ OmniRoute Funnel ይዘጋል. OmniRoute Tailscale በዚህ ማሽን ላይ ከጀመረ፣ Tailscale እንዲሁ ይቆማል፣ እና በእሱ አማካኝነት የርቀት መዳረሻን ሊያጡ ይችላሉ። ቀድሞውንም ሲሄድ የነበረው የጅራት መለኪያ መሮጡን ቀጥሏል።",
+    "openElsewhere": "ሌላ ፕሮግራም የዚህን ማሽን ወደብ 443 ለኢንተርኔት ክፍት ያደርገዋል።",
+    "closedPort": "Funnel አሁን ለጠቅላላው ወደብ 443 ጠፍቷል፣ የሌሎች ፕሮግራሞች ግቤቶችን ጨምሮ።",
+    "daemonNeedsPassword": "OmniRoute የጀመረው Tailscale አሁንም እየሮጠ ነው። እሱን ለማቆም በዳሽቦርዱ ውስጥ ያለውን የሱዶ ይለፍ ቃል በተሞላው Funnel ይጀምሩ እና ያቁሙት።",
+    "daemonUnverified": "Tailscale አሁንም እየሮጠ ሊሆን ይችላል። OmniRoute የሚያቆመው መጀመሩን ሲያረጋግጥ ብቻ ነው።",
+    "daemonKeptInUse": "Tailscale አሁንም እየሮጠ ነው ምክንያቱም ሌላ ነገር በእሱ በኩል ስለሚቀርብ።",
     "infoTitle": "የቱነል መረጃ፦ {type}",
     "rotated": "የቱነል URL ተቀይሯል፦ {url}",
     "confirmRotate": "ቱነል {type} ይቀየር? (አዲስ URL ይፈጠራል)"
@@ -553,7 +568,7 @@
     "description": "የተገዢነት እና MCP ኦዲት ምዝግቦችን ይድረሱባቸው",
     "source": "የምዝግብ ምንጭ፦ all|compliance|mcp (ነባሪ፦ all)",
     "since": "ከዚህ የጊዜ ማህተም ጀምሮ ያሉ ግቤቶችን መልስ (ISO 8601)",
-    "until": "እስከዚህ የጊዜ ማህተም ያሉ ግቤቶችን መልስ (ISO 8601)",
+    "until": "የተገዢነት ምዝግብ ማስታወሻ ብቻ፡ ግቤቶችን እስከዚህ የጊዜ ማህተም ይመልሱ (ISO 8601); አንድ ቀን ብቻ ያንን ሙሉ ቀን በ UTC ውስጥ ያካትታል",
     "tail": {
       "description": "የቅርብ ጊዜ የኦዲት ምዝግብ ግቤቶችን አሳይ",
       "follow": "አዳዲስ ግቤቶችን ያለማቋረጥ ተከታተል (የ2s ምርመራ)",
@@ -583,8 +598,7 @@
       "description": "የተጫኑ ክህሎቶችን ዘርዝር",
       "type": "በዓይነት አጣራ (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "የነቁ ክህሎቶችን ብቻ አሳይ",
-      "disabled": "የቦዘኑ ክህሎቶችን ብቻ አሳይ",
-      "api_key": "በAPI ቁልፍ አጣራ"
+      "disabled": "የቦዘኑ ክህሎቶችን ብቻ አሳይ"
     },
     "get": {
       "description": "የአንድን ክህሎት ዝርዝር በID አግኝ"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "ለአንድ ስብስብ የግምገማ አሂድ ጀምር",
-      "model": "የሚገመገመው የሞዴል ID (ነባሪ፦ auto)",
+      "model": "ለመገምገም ID ሞዴል (ነባሪ፡ የስብስብ ሞዴሎች)",
       "combo": "አንድ የተወሰነ combo በስም አስገድድ",
-      "concurrency": "በተመሳሳይ ጊዜ የሚከናወኑ ናሙናዎች ብዛት (ነባሪ፦ 4)",
-      "tag": "በኋላ ለማጣራት ይህን አሂድ በመለያ ምልክት አድርግ",
-      "watch": "እስኪጠናቀቅ ድረስ የአሂዱን ሂደት ተከታተል"
+      "concurrency": "ችላ ተብሏል. አሮጌ ስክሪፕቶች መስራታቸውን እንዲቀጥሉ ተቀባይነት አግኝቷል",
+      "tag": "ችላ ተብሏል. አሮጌ ስክሪፕቶች መስራታቸውን እንዲቀጥሉ ተቀባይነት አግኝቷል",
+      "watch": "ችላ ተብሏል. አሮጌ ስክሪፕቶች መስራታቸውን እንዲቀጥሉ ተቀባይነት አግኝቷል",
+      "waiting": "ክፍሉን በማሄድ ላይ. ይህ ብዙ ደቂቃዎችን ሊወስድ ይችላል። Ctrl + C መጠበቁን ያቆማል፣ ነገር ግን አገልጋዩ ሩጫውን ያጠናቅቃል።"
     },
     "list": {
       "description": "የግምገማ አሂዶችን ዘርዝር",
@@ -846,7 +861,7 @@
     "output": "የውጤት ቅርጸት (table, json, jsonl, csv)",
     "quiet": "አስፈላጊ ያልሆነ ውጤትን አፍን",
     "no_color": "ባለቀለም ውጤትን አሰናክል",
-    "timeout": "የHTTP ጥያቄ የጊዜ ገደብ በሚሊሰከንድ",
+    "timeout": "የHTTP ጥያቄ የጊዜ ገደብ በሚሊሰከንዶች። ይህ ወይም OMNIROUTE_HTTP_TIMEOUT_MS ካልተዋቀረ፣ chat እና repl 21 ደቂቃ ይጠብቃሉ፣ chat --stream ለምላሽ ራስጌዎች 30 ሰከንድ ይጠብቃል፣ እና eval run ገደብ የለውም",
     "api_key": "ለOmniRoute አገልጋይ የAPI ቁልፍ",
     "base_url": "የOmniRoute አገልጋይ መሠረታዊ URL",
     "context": "ለዚህ ትዕዛዝ የሚያገለግል የአገልጋይ ዐውድ/መገለጫ",
@@ -928,6 +943,75 @@
       "limit": "ከፍተኛው የውጤቶች ብዛት"
     }
   },
+  "review": {
+    "description": "በአገር ውስጥ የተመረጠውን ንጣፍ ይገምግሙ ወይም GitHub CLI መለያዎ በኩል የመሳብ ጥያቄ ይክፈቱ",
+    "local": "GitHub ን ሳያገኙ በዚ ኮምፒውተር ላይ Git patch ይክፈቱ",
+    "list": "የቅርብ ጊዜ፣ የተሰኩ፣ የተጻፉ ወይም የተጠየቁ ግምገማዎችን አሳይ",
+    "filter": "`recent`, `pinned`, `authored` ወይም `requested` ን ይምረጡ",
+    "show": "የመጎተት ጥያቄን ይክፈቱ እና የተረጋገጠውን ልዩነት በግል የአካባቢ ማከማቻ ውስጥ ያስቀምጡ",
+    "pin": "ይህን የመጎተት ጥያቄ ለገቢር GitHub ተጠቃሚ ይሰኩት",
+    "remove": "ይህን የመጎተት ጥያቄ በዚህ ኮምፒውተር ላይ ይንቀሉት",
+    "expand": "የሙከራ ፋይሎችን እና የሙከራ ውሂብ ንጣፎችን አሳይ",
+    "draft": "ከሚታየው የጭንቅላት ቁርጠኝነት አንጻር የግል ረቂቅ ያስቀምጡ",
+    "drafts": "በዚህ ራስ ላይ የተቀመጡ ረቂቆችን ወይም የተመረጠውን የቆየ ክለሳ ወደነበሩበት ይመልሱ",
+    "discard": "አንድ የአካባቢ ረቂቅ በ ID ሰርዝ",
+    "revision": "ሙሉ ባለ 40-ቁምፊ ጭንቅላት `omniroute review show` ተሰራ",
+    "input": "UTF-8 ፋይል አስተያየቱን ወይም ምትክ ጽሑፍን የያዘ",
+    "path": "አሁን ያለው የፋይል መንገድ በመጎተት ጥያቄ ውስጥ",
+    "line": "በተመረጠው hunk ውስጥ የመጨረሻ መስመር",
+    "start": "ለብዙ መስመር አስተያየት የመጀመሪያ መስመር",
+    "side": "RIGHT ለአሁኑ ፋይል ወይም ለቀደመው ፋይል LEFT",
+    "asSuggestion": "የግቤት ፋይሉን እንደ ምትክ አድርገው ይያዙት። ባዶ ፋይል መሰረዝን ይመክራል።",
+    "copy": "ለአሁኑ የጥቆማ ID ከ `omniroute review show` ያትሙ",
+    "submit": "ከተቀመጠ ረቂቅ ግምገማ አስቀድመው ይመልከቱ እና ከተረጋገጠ በኋላ ብቻ ያስገቡት።",
+    "event": "`comment`, `approve` ወይም `request-changes` ን ይምረጡ",
+    "labels": "ያሉትን የማከማቻ መለያዎች ይፈልጉ",
+    "search": "የመለያ ስሞችን በጽሁፍ አጣራ",
+    "label": "ያለውን መለያ ማከል ወይም ማስወገድ ቅድመ ዕይታ",
+    "confirm": "ከቅድመ-እይታ ከትክክለኛው ኮድ ጋር ትዕዛዙን ይድገሙት",
+    "pending": "ድጋሚ ከመሞከርዎ በፊት የላቀ GitHub ስራን ይፈትሹ",
+    "resolve": "የተረጋገጠ ውጤት እንደ `applied` ወይም `not-applied` ይመዝግቡ። ይህ የአካባቢ ሁኔታን ብቻ ይለውጣል።",
+    "localHeading": "የአካባቢ ጠጋኝ · የርቀት እርምጃዎች ተሰናክለዋል።",
+    "collapsed": "የሙከራ ንጣፍ ተደብቋል። ለማሳየት --expand-tests ይጠቀሙ።",
+    "noPatch": "ሁለትዮሽ ፋይል ወይም የማይገኝ የጽሑፍ መጣፊያ",
+    "stale": "የቆየ ልዩነት · የርቀት እርምጃዎች ተሰናክለዋል።",
+    "current": "የቅርብ ጊዜ ቁርጠኝነት",
+    "base": "መሠረት ቁርጠኝነት",
+    "checks": "ራስ-ሰር ቼኮች",
+    "activeLabels": "መለያዎች",
+    "depends": "ላይ ይወሰናል",
+    "partial": "ፓነሉ የተወሰነ የቼኮች፣ መለያዎች ወይም ውይይቶች ያሳያል። ለሙሉ ዝርዝር GitHub ን ይክፈቱ።",
+    "readOnly": "አንብብ ብቻ",
+    "outstanding": "ያልተፈቱ ውይይቶች",
+    "outdated": "ጊዜው ያለፈበት ወይም ያልተረጋገጠ መልህቅ",
+    "suggestion": "ጥቆማ",
+    "original": "የአሁኑ መስመሮች",
+    "replacement": "መተካት",
+    "deleteLines": "እነዚህን መስመሮች ያስወግዱ",
+    "command": "የግምገማ ጥያቄን በማጣራት ላይ።",
+    "loading": "የነቃ የ GitHub መለያ እና ማከማቻን ማረጋገጥ።",
+    "localOnly": "የተመረጠውን ንጣፍ በአገር ውስጥ በማንበብ።",
+    "confirmNotice": "መለያውን፣ ክለሳውን እና ይዘቱን ያረጋግጡ። ይህንን ትዕዛዝ ለመላክ በ --confirm እና በሚታየው ኮድ ይድገሙት።",
+    "submitted": "GitHub ለውጡን አምኗል።",
+    "failedRefresh": "ልዩነቱን ማደስ አልተቻለም። የመጨረሻውን የተረጋገጠ ቃል ኪዳን በማሳየት ላይ።",
+    "error": {
+      "file": "የተመረጠውን UTF-8 patch ወይም ረቂቅ ፋይል እና መጠኑን ያረጋግጡ።",
+      "target": "owner/repository እና አወንታዊ የመሳብ ጥያቄ ቁጥር ይጠቀሙ።",
+      "github": "GitHub ጥቅም ላይ ሊውል የሚችል ውጤት አልመለሰም። ያለውን የ gh መለያዎን እና የማከማቻ መዳረሻዎን ያረጋግጡ።",
+      "owner": "የነቃ GitHub ተጠቃሚ ወይም ማከማቻ ተቀይሯል። ግምገማውን እንደገና ይክፈቱ።",
+      "anchor": "በአንድ hunk ውስጥ የአሁኑን የጥቆማ ID ወይም ተከታታይ መስመሮችን ይምረጡ። የአስተያየት ጥቆማዎች በቀኝ በኩል የአሁኑ መስመሮች ያስፈልጋቸዋል.",
+      "changed": "ቁርጠኝነት፣ ጥቆማ ወይም የተመረጡ መስመሮች ተለውጠዋል። ከመቀጠልዎ በፊት የቅርብ ጊዜውን ግምገማ ይክፈቱ።",
+      "staleView": "የተቀመጠው ግምገማ የቆየ ነው። ከመጻፍዎ በፊት የተሳካ እድሳት ይጠብቁ።",
+      "limit": "ይህ ግምገማ ከአካባቢው ፓነል ወሰን አልፏል። በ GitHub ውስጥ ይክፈቱት.",
+      "permission": "ይህ መለያ ያንን ድርጊት እዚህ ማከናወን አይችልም። መለያውን ይፈትሹ እና የጥያቄ ሁኔታን ይጎትቱ።",
+      "event": "የሚደገፍ እርምጃ ይምረጡ። ማጽደቅ እና ለውጥ ጥያቄዎች አጠቃላይ ረቂቅ ያስፈልጋቸዋል።",
+      "label": "የአሁኑ ሁኔታ ይህንን ለውጥ የሚፈቅደውን ነባር መለያ ይምረጡ።",
+      "confirmation": "ማረጋገጫው አሁን ካለው ግምገማ ጋር አይዛመድም። አዲስ ቅድመ እይታ ይጠይቁ።",
+      "busy": "ሌላ የግምገማ እርምጃ ደረሰኝ መቆለፊያን ይይዛል። እስኪጨርስ ይጠብቁ። ከተቋረጠ፣ በ CLI ግምገማ መመሪያ ውስጥ ያሉትን የመልሶ ማግኛ ደረጃዎች ይከተሉ።",
+      "unconfirmed": "ውጤቱ እርግጠኛ አይደለም. እንደገና ከመሞከርዎ በፊት `omniroute review pending` ይጠቀሙ፣ GitHub ያረጋግጡ እና ውጤቱን በ `omniroute review resolve` ይመዝግቡ።",
+      "failed": "የግምገማ እርምጃውን ማጠናቀቅ አልተቻለም። ግብዓቶቹን፣ የአካባቢ ፈቃዶችን እና GitHub CLI መዳረሻን ያረጋግጡ።"
+    }
+  },
   "pricing": {
     "description": "የሞዴሎችን የዋጋ መረጃ አስተዳድር",
     "sync": {
@@ -965,18 +1049,18 @@
       "prompt": "በ GitHub ይክፈቱ። {userCode} በ {verificationUri} ያስገቡ።",
       "unlocked": "እንደ @{login} ተከፍቷል። ስለ ኮከቡ አመሰግናለሁ።",
       "unlockedStatus": "ራዳር ተከፍቷል።",
-      "locked": "ራዳር ተቆልፏል። እሱን ለመክፈት ሁለንተናዊ የራዳር ኮከብን ያሂዱ።",
+      "locked": "ራዳር ተቆልፏል። ለመክፈት ይህን ያሂዱ፦ omniroute radar star",
       "announced": "ራዳር ከ {enforceAfter}GitHub ኮከብ ያስፈልገዋል።",
       "notRequired": "ራዳር በአሁኑ ጊዜ GitHub ኮከብ አያስፈልገውም።",
       "forgotten": "የራዳር ኮከብ ፍቃድ ጸድቷል።",
       "not_starred": "ኮከብህን እስካሁን ማግኘት አልቻልንም። ማከማቻውን ኮከብ ያድርጉ፣ ከዚያ እንደገና ያረጋግጡ።",
-      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, ን ይጎብኙ ከዚያ የ omniroute ራዳር ኮከብ --recheck ያሂዱ።",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute ይጎብኙ፣ ከዚያ ይህን ያሂዱ፦ omniroute radar star --recheck",
       "expired": "GitHub ፍቃድ ጊዜው አልፎበታል። ትዕዛዙን እንደገና ያሂዱ.",
       "denied": "GitHub ፍቃድ ተከልክሏል።",
       "tryLater": "የራዳር ኮከብ ማረጋገጫ ለጊዜው አይገኝም። ቆይተው እንደገና ይሞክሩ።",
-      "tokenInvalid": "በሁሉን አቀፍ ራዳር ኮከብ እንደገና GitHub ፍቀድ።",
+      "tokenInvalid": "GitHubን እንደገና ለመፍቀድ ይህን ያሂዱ፦ omniroute radar star",
       "notConfigured": "GitHub መግቢያ በአካባቢው አገልጋይ ላይ አልተዋቀረም።",
-      "loginRequired": "GitHub ን ለመፍቀድ ሁለንተናዊ ራዳር ኮከብን ያሂዱ።",
+      "loginRequired": "GitHubን ለመፍቀድ ይህን ያሂዱ፦ omniroute radar star",
       "conflictingOptions": "ከ --status፣ --forget ወይም --recheck አንዱን ብቻ ይምረጡ።",
       "error": "የራዳር ኮከብ መክፈቻን ማጠናቀቅ አልተቻለም።"
     }
@@ -1024,19 +1108,16 @@
       "enabled": "የነቁ ኖዶችን ብቻ አሳይ"
     },
     "add": {
-      "provider": "የአቅራቢ ስም",
+      "provider": "እንደ <prefix>/<model> የመስቀለኛ መንገድ ሞዴሎች ቅድመ ቅጥያ",
       "baseUrl": "የኖዱ Base URL",
-      "name": "የኖድ ስም",
-      "weight": "የጭነት ማመጣጠኛ ክብደት",
-      "region": "የክልል መለያ",
+      "name": "የመስቀለኛ ስም (ነባሪ --provider እሴት)",
+      "type": "የትኛው API መስቀለኛ መንገድ ይናገራል",
+      "apiType": "መስቀለኛ መንገድ የሚያገለግለው OpenAI API (chat, responses, embeddings, ...)",
       "authHeader": "ብጁ የማረጋገጫ ራስጌ (key=value)"
     },
     "update": {
       "baseUrl": "አዲስ base URL",
-      "name": "አዲስ ስም",
-      "weight": "አዲስ ክብደት",
-      "region": "አዲስ ክልል",
-      "enabled": "አንቃ ወይም አሰናክል (true|false)"
+      "name": "አዲስ ስም"
     },
     "remove": {
       "yes": "ማረጋገጫውን ዝለል"
@@ -1156,11 +1237,8 @@
     "noCombos": "ምንም ጥምረት አልተዋቀረም።",
     "confirmDelete": "ጥምረቱ {name} ይሰረዝ?",
     "suggest": {
-      "description": "የAI ውጤት አሰጣጥን በመጠቀም ለአንድ ተግባር ምርጡን ጥምረት ጠቁም",
-      "task": "የተግባር መግለጫ",
-      "maxCost": "ለእያንዳንዱ ጥያቄ በUSD የሚፈቀደው ከፍተኛ ወጪ",
-      "maxLatencyMs": "ከፍተኛው የመዘግየት ጊዜ በሚሊሰከንድ",
-      "weights": "የJSON የውጤት አሰጣጥ ክብደቶች፣ ለምሳሌ {\"latency\":0.7,\"cost\":0.3}",
+      "description": "ለአንድ ተግባር አይነት ምርጡን ጥምር ይጠቁሙ",
+      "task": "የተግባር አይነት፡ coding, review, planning, analysis, debugging, documentation",
       "top": "የሚታዩ ከፍተኛ እጩዎች ብዛት (ነባሪ፦ 5)",
       "explain": "ምክንያቱን ወደ stderr አትም",
       "switch": "ከፍተኛ ደረጃ ያገኘውን ጥምረት አግብር"
@@ -1254,7 +1332,7 @@
       "done": "{tool} ከ OmniRoute ተቋርጧል። የዘመነ {files}",
       "noBaseline": "ከ OmniRoute በፊት ምንም ምትኬ አልተገኘም ስለዚህ የ OmniRoute ቅንጅቶች ወደነበሩበት ከመመለስ ይልቅ ተወግደዋል።",
       "direct": "{tool} አሁን የራስዎን የመግቢያ ወይም የአቅራቢ ቁልፍ በቀጥታ ይጠቀማል። ጥያቄዎቹ የ OmniRoute በጀቶችን፣ ቁልፍ ፖሊሲዎችን እና የጥያቄ ምዝግብ ማስታወሻዎችን ዘለሉ፣ እና ወደ አቅራቢዎ መለያ ይከፈላሉ።",
-      "reconnectHint": "ወደ ኋላ ለመቀየር፣ አሂድ፡ omniroute config {tool} ዳግም ያገናኙት።"
+      "reconnectHint": "ወደ ኋላ ለመቀየር ይህን ያሂዱ፦ omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "የCLI ማሳያ ቋንቋን አስተዳድር",
@@ -1292,9 +1370,7 @@
     "filter": "በደረጃ አጣራ (error,warn,info) — በኮማ የተለዩ",
     "lines": "የሚመጡ መስመሮች ብዛት",
     "timeout": "የግንኙነት የጊዜ ገደብ በms",
-    "baseUrl": "የOmniRoute API መሠረታዊ URL",
     "requestId": "በጥያቄ ID አጣራ",
-    "apiKey": "በAPI ቁልፍ አጣራ",
     "combo": "በኮምቦ ስም አጣራ",
     "status": "በHTTP ሁኔታ ኮድ አጣራ",
     "durationMin": "ዝቅተኛው የጥያቄ ቆይታ በms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "በዚህ ኮምፒውተር ላይ ቻት ያድርጉ ወይም የተለየ Git worktree ያዘጋጁ",
+    "worktree": "ሹካ ወደ አዲስ የሥራ ዛፍ። በነባሪነት የአሁኑን HEAD ንፁህ የስራ ዛፍን አስቀድመው ይመልከቱ።",
+    "directory": "ከማንኛውም ማከማቻ ውጭ የስራውን ዛፍ በዚህ አዲስ መንገድ ይፍጠሩ",
+    "compare": "የርቀት ማከማቻውን HEAD ከአካባቢያዊ መከታተያ ሪፍ ጋር ያወዳድሩ",
+    "include": "ይህን የተለወጠ ፋይል ከማጠራቀሚያ ስርወ ጋር አንጻራዊ ቅዳ። ለተጨማሪ ፋይሎች ይድገሙ።",
+    "confirm": "ትዕዛዙን በኮዱ በመድገም ትክክለኛውን ቅድመ እይታ ያረጋግጡ",
+    "status": "የሥራውን ዛፍ፣ ቅርንጫፉን፣ ፋይሎቹን እና የመጨረሻውን የተቀመጠ ቅጽበታዊ ገጽ እይታ ያረጋግጡ",
+    "restore": "የአካባቢ አርትዖቶችን ሳይተኩ ከዚህ ቀደም የተረጋገጠ የስራ ዛፍ ጨርስ",
+    "chat": "የአካባቢውን Claude Code ክፍለ ጊዜ ሹካ ወይም አዲስ ውይይት ከፀደቀ ቅንጭብ ጋር ጀምር።",
+    "resume": "ከተመረጠው መገለጫ እና የስራ ቦታ ይህን የአካባቢ Claude Code ክፍለ ጊዜ ሹካ",
+    "resumeAt": "በዚህ የተጠናቀቀ Claude ረዳት መልእክት በኩል ሹካ። ወደ የቅርብ ጊዜ መታጠፊያ ነባሪዎች።",
+    "launch": "አዲስ Claude Code ክፍለ ጊዜ በተረጋገጠ የስራ ዛፍ ውስጥ ይጀምሩ",
+    "profile": "Claude Code መገለጫ በ ~/.claude/profiles ስር",
+    "model": "OmniRoute ሞዴል ID",
+    "handoff": "የጸደቀው የሚታይ ውይይት ብቻ የያዘ JSON ፋይል ወደ ተመረጠው መልእክት ይቀየራል።",
+    "review": "ቅድመ እይታውን ይገምግሙ። ለመቀጠል ይህን ትዕዛዝ በ --confirm እና በሚታየው ኮድ ይድገሙት።",
+    "clean": "አዲሱ የስራ ዛፍ ምንም በመጠባበቅ ላይ ያሉ ለውጦችን አያካትትም።",
+    "transferNotice": "የተዘረዘሩት ለውጦች ብቻ ይገለበጣሉ. ስረዛዎች የሚተገበሩት ለአዲሱ የስራ ዛፍ ብቻ ነው።",
+    "starting": "አዲስ Claude Code ክፍለ ጊዜ ከመጀመርዎ በፊት ቅድመ-እይታውን ይመልከቱ።",
+    "inspect": "እንደገና ከመሞከርዎ በፊት `omniroute fork status` ያረጋግጡ። ያልተሟላ የስራ ዛፍ `omniroute fork restore` ሊያስፈልገው ይችላል።",
+    "progress": {
+      "setup": "ምንጩን መፈተሽ እና አዲሱን የስራ ዛፍ በማስቀመጥ ላይ።",
+      "reserve": "የመድረሻ ማውጫውን በመፈተሽ ላይ።",
+      "register": "የተፈቀደውን የስራ ዛፍ በ Git መመዝገብ።",
+      "registered": "የጊት ሥራ ዛፍ ባለቤትነትን ማረጋገጥ።",
+      "publish": "ይዘቱን ካረጋገጠ በኋላ የተመረጠውን ፋይል በማስቀመጥ ላይ።",
+      "checkout": "የጠፉ ክትትል የሚደረግባቸው ፋይሎችን ወደነበሩበት በመመለስ ላይ።",
+      "transfer": "የተመረጡትን ለውጦች መፈተሽ እና መቅዳት.",
+      "verify": "ቅርንጫፉን, HEAD, ኢንዴክስ እና ፋይሎችን ማረጋገጥ.",
+      "restore": "የተቀመጠውን የስራ ዛፍ እና ባለቤቱን በመፈተሽ ላይ።"
+    },
+    "error": {
+      "name": "ቀላል ስም በፊደሎች፣ ቁጥሮች፣ ነጥቦች፣ ከስር ምልክቶች ወይም ሰረዞች ጋር ተጠቀም።",
+      "path": "አሁን ባለው ስርዓተ ክወና ውስጥ አካባቢያዊ ዱካ ይጠቀሙ.",
+      "git": "Git ይህንን ማከማቻ ወይም የስራ ዛፍ ማረጋገጥ አልቻለም። Gitን፣ የማከማቻ መዳረሻን እና ማንኛውንም ገቢር ስራዎችን ያረጋግጡ።",
+      "repository": "Git ን ጫን እና ይህን ትዕዛዝ በስራ ማከማቻ ውስጥ አስሂድ።",
+      "base": "ማከማቻው ትክክለኛ HEAD ቃል ያስፈልገዋል።",
+      "submodules": "የተመረጠው ቁርጠኝነት ንዑስ ሞጁሎችን ይዟል። ያለ ንዑስ ሞጁሎች ቁርጠኝነትን ይምረጡ ወይም ይህን የስራ ዛፍ በ Git ውስጥ ያስተዳድሩ።",
+      "restoreSource": "የተቀመጠውን ቁርጠኝነት እና ምንጭ ቅርንጫፍ ለማየት `omniroute fork status` ያሂዱ። `omniroute fork restore` እንደገና ከመሞከርዎ በፊት ያንን ቅርንጫፍ ወደነበረበት ይመልሱ እና ይከልሱ።",
+      "remote": "የተመረጠው የርቀት ማከማቻ ምንም ጥቅም ላይ ሊውል የሚችል የአካባቢ ነባሪ መከታተያ ማጣቀሻ የለውም። HEAD ን ያረጋግጡ።",
+      "destination": "ከሁሉም ማከማቻዎች ውጭ አዲስ የቅርንጫፍ ስም እና አዲስ መንገድ ይምረጡ።",
+      "storage": "ከምንጩ እና ከመድረሻው ውጭ DATA_DIR ወደ የግል ማውጫ ያዘጋጁ።",
+      "receipt": "ከዚህ የስራ ዛፍ እና ምንጭ ጋር የሚዛመድ ምንም ሪከርድ የለም። `omniroute fork status` እና `git worktree list` ያረጋግጡ።",
+      "exists": "ለዚያ ስም መዝገብ አስቀድሞ አለ። `omniroute fork status` ይመልከቱ ወይም ሌላ ስም ይምረጡ።",
+      "stale": "ቅድመ እይታው ተቀይሯል። ያለ --confirm ትዕዛዙን እንደገና ያሂዱ እና አዲሱን ውጤት ይከልሱ።",
+      "file": "የተቀየሩ መደበኛ ፋይሎችን ይምረጡ። የግል፣ የመነጩ፣ ችላ የተባሉ፣ የተገናኙ ወይም ከመጠን በላይ የሆኑ ዱካዎች አይካተቱም።",
+      "changed": "የሥራው ዛፍ ከተቀመጠው ቅጽበታዊ ገጽ እይታ ይለያል። ከመቀጠልዎ በፊት በጊት ውስጥ ይፈትሹት።",
+      "incomplete": "የሥራው ዛፍ ያልተሟላ ነው. `omniroute fork status` ን ያረጋግጡ። አፈጣጠሩ ከተቋረጠ `omniroute fork restore` ይጠቀሙ።",
+      "locked": "Git ስራ በዝቶበታል። የመረጃ ጠቋሚ መቆለፊያውን የሚይዝ ቀዶ ጥገናው እስኪጠናቀቅ ድረስ ይጠብቁ.",
+      "busy": "ሌላ የሹካ ክዋኔ እየሰራ ነው። እስኪጨርስ ይጠብቁ፣ ከዚያ `omniroute fork status` ን ያረጋግጡ።",
+      "restart": "የዴስክቶፕ ዳግም ማስጀመር በሂደት ላይ ነው። OmniRoute እንደገና ከተከፈተ በኋላ እንደገና ይሞክሩ።",
+      "review": "የሹካውን ባለቤት፣ የፋይል ፍቃዶችን እና `git worktree list` ያረጋግጡ። ማንኛውንም አርትዖት ያስቀምጡ። የቀደመው ክዋኔ መቆሙን ካረጋገጡ በኋላ ብቻ እንደገና ይሞክሩ።",
+      "handoff": "የሚታየውን ክፍል፣ የመጨረሻውን መልእክት ID እና መጠኑን ያረጋግጡ።",
+      "offerHandoff": "የ Claude ክፍለ ጊዜን፣ የተመረጠውን ተራ ወይም የደንበኛ ድጋፍ ማረጋገጥ አልተቻለም። ለአዲስ ክፍለ ጊዜ፣ --resume እና --resume-session-at አስወግዱ እና --handoff ከፀደቀ ቅንጭብ ጋር ተጠቀም።",
+      "model": "ትክክለኛ OmniRoute ሞዴል ID ይምረጡ።",
+      "gateway": "የተመረጠውን አውድ ይመልከቱ። HTTPS ጌትዌይን ወይም የአካባቢያዊ loopback አገልጋይ ይጠቀሙ።",
+      "native": "በ Windows ላይ ተወላጅ Claude Code executable ጫን።",
+      "child": "Claude Code በስህተት ወጥቷል። ቤተኛ መጫኑን እና የተመረጠውን መገለጫ ያረጋግጡ።",
+      "failed": "ቀዶ ጥገናውን መጨረስ አልተቻለም። የፋይል ፈቃዶችን፣ የግቤት ቅርፀቶችን እና ንቁ ቁልፎችን ያረጋግጡ።"
+    },
+    "debug": "የአካባቢያዊ ሹካ ጥያቄን በመፈተሽ ላይ።",
+    "debugHook": "የጅምር ክስተት እና የተቀነጨበ ማንነትን በመፈተሽ ላይ።",
+    "hookLoaded": "OmniRoute በዚህ አዲስ ክፍለ ጊዜ የጸደቀውን ክፍል ጭኗል።",
+    "hookRejected": "OmniRoute ይህንን የእጅ ማጥፋት ማረጋገጥ አልቻለም። እንደገና ይመልከቱት።"
+  },
   "repl": {
     "description": "ከLLM ጋር በይነተገናኝ ባለብዙ-ዙር REPL",
     "model": "የሚጠቀሙበት ሞዴል (ነባሪ፦ auto)",
@@ -1355,8 +1497,8 @@
     "token": "የClaude ደንበኛው መላክ ያለበት ቶከን (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute በ{port} ላይ ሊደረስበት አልቻለም። በ'omniroute serve' ያስጀምሩት።",
     "notFound": "'claude' CLI በPATH ውስጥ አልተገኘም።",
-    "toolsHelp": "የመቀየሪያ መሳሪያውን ያስጀምሩ (በራስ-በራስ ይጀምራል፣ ከተገናኙት አቅራቢዎችዎ የሞዴል ዝርዝር)፡- omniroute launch <tool> [አማራጮች] [-- toolArgs...] omniroute ማስጀመሪያ --list ዝርዝር ማስጀመሪያ መሳሪያዎች ሁሉን አቀፍ ማስጀመሪያ <tool> --help አማራጮችን ለመሳሪያ ማስጀመሪያ (--model, --all-models, ...) ያለ መሳሪያ ስም ከላይ ያሉትን አማራጮች አስጀምር (ኮድ ከአማራጮች ጋር ይጀምራል)።",
-    "gatewayDescription": "በየቦታው ማስጀመር የጀመረውን መግቢያ ይመርምሩ ወይም ይቆጣጠሩ"
+    "toolsHelp": "የመቀየሪያ መሳሪያ ያስጀምሩ (የመግቢያ መንገዱን በራስ-ሰር ይጀምራል፣ ከተገናኙት አቅራቢዎችዎ የሞዴል ዝርዝር)፦\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           ሊነሱ የሚችሉ መሳሪያዎችን ይዘርዝሩ\n  omniroute launch <tool> --help    መሣሪያን የማስጀመር አማራጮች (--model, --all-models, ...)\n\nያለ መሳሪያ ስም፣ `launch` ከላይ ባሉት አማራጮች (የተቋረጠ) Claude Code ይጀምራል።",
+    "gatewayDescription": "omniroute launch የጀመረውን መግቢያ በር ይመርምሩ ወይም ይቆጣጠሩ"
   },
   "run": {
     "description": "በOmniRoute በኩል የሚደገፍ CLI ዒላማ ያስጀምሩ"

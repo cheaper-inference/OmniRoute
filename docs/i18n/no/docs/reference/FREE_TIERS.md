@@ -75,7 +75,7 @@ En rad teller mot de frie tallene når alt dette gjelder:
 
 Hva hver offentlig telling betyr:
 
-- **Tilbydere med gratis tilgang** (78 i dag: 75 med en API nøkkel, 1 uten nøkkel, 2 gjennom en verktøykonto): tilbydere med minst én katalograd som gir gratis tilgang, etter hvordan du når den.
+- **Tilbydere med gratis tilgang** (79 i dag: 76 med en API nøkkel, 1 uten nøkkel, 2 gjennom en verktøykonto): tilbydere med minst én katalograd som gir gratis tilgang, etter hvordan du når den.
 - **Katalograder med fri tilgang** (214 i dag): én rad per leverandør og modell.
 - **Puljer med publisert kvote** (12 i dag): de delte kvotene bak det virkelige tallet, hver telt en gang.
 - **Distinkte gratis modeller** (185 i dag): radene gruppert etter modell ID.

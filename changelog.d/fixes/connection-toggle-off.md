@@ -1,1 +1,0 @@
-- **fix(dashboard):** "Disable cooldown for this connection", "Require conversation to end with a user message" and "Per-Model Quota" now stay off when you switch them off in the connection edit dialog. Before, saving kept them on. If one of them is stuck on, open the connection, switch it off and save ([#25081](https://github.com/cheaper-inference/OmniRoute/pull/25081))

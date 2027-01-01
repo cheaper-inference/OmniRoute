@@ -4,7 +4,7 @@
 
 ---
 
-> Yönlendirme, önbellek, sıkıştırma, bellek, beceriler, proxy, havuz, Radar ve bağlam kaynağı işlemlerini kapsayan 129 araca sahip Model Context Protocol sunucusu.
+> Yönlendirme, önbellek, sıkıştırma, bellek, beceriler, proxy, havuz, Radar ve bağlam kaynağı işlemlerini kapsayan 133 araca sahip Model Context Protocol sunucusu.
 >
 > Gerçeğin kaynağı: `open-sse/mcp-server/server.ts` `countUniqueMcpTools()` ile farklı araç adlarını sayar. Bellek, beceriler, temsilci becerileri, GitHub becerileri, havuz, oyunlaştırma, eklenti, Notion, Obsidian, yerel derlem, sıkıştırma ve Rosebud modülleri ile `schemas/tools.ts` kanonik tanımları birleştirir. Birden fazla modülde tanımlanan bir araç bir kez sayılır. Geçerli sayı için kaynak ödemesinden `npm run facts -- --key=code.mcpTools` çalıştırın.
 
@@ -426,7 +426,7 @@ MCP araç, istem ve kaynak kayıtları, istemcilere sunulan meta veri miktarın�
 
 Açıklama sıkıştırması her aracın meta verisini küçültür; **araç sayısı azaltma** ise hangi araçların duyurulacağını azaltarak bunu bir adım ileri taşır. `tools/list` bildiriminde daha az aracın tanıtılması, istemci modelinin araç kataloğu için ödediği istek başına token maliyetini ("katman 5" sıkıştırması) düşürür. Uygulama, `open-sse/mcp-server/toolCardinality.ts` içindeki (`reduceToolManifest`) saf ve durumsuz bir filtredir; `createMcpServer()` içindeki (`open-sse/mcp-server/server.ts`) kayıt döngüsüne bağlanmıştır.
 
-**İsteğe bağlıdır ve varsayılan olarak kapalıdır.** Filtre yalnızca iki ortam değişkeninden en az biri ayarlandığında çalışır; ikisi de ayarlanmamışsa 129 aracın tamamı değiştirilmeden duyurulur.
+**İsteğe bağlıdır ve varsayılan olarak kapalıdır.** Filtre yalnızca iki ortam değişkeninden en az biri ayarlandığında çalışır; ikisi de ayarlanmamışsa 133 aracın tamamı değiştirilmeden duyurulur.
 
 | Değişken         | Mod                                                                                            |
 | :--------------- | :--------------------------------------------------------------------------------------------- |

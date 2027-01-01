@@ -3,6 +3,7 @@ import { z } from "zod";
 import { readToolId } from "../translator/helpers/toolCallHelper.ts";
 import { sniffCursorImageFormat } from "./cursorImages.ts";
 import { logger } from "./logger.ts";
+import { asReasoningRecord, getReadableReasoningValue } from "./reasoningFields.ts";
 
 const log = logger("OLLAMA");
 // Roles named in log lines; any other caller-supplied role is logged as "other".
@@ -100,6 +101,21 @@ function translateMessageImages(message: unknown): unknown {
   return { ...rest, content: [...parts, ...images.map(toImagePart)] };
 }
 
+/**
+ * Moves the `thinking` of an assistant message into `reasoning_content`, the field that the
+ * provider rules for replayed reasoning read. Ollama clients send it back with the tool calls.
+ * @param message - One entry of the Ollama `messages` array.
+ * @returns The message without `thinking`. Reasoning that it already has in another field is kept.
+ */
+function translateMessageThinking(message: unknown): unknown {
+  const { thinking, ...rest } = asReasoningRecord(message);
+  if (thinking === undefined || rest.role !== "assistant") return message;
+  if (typeof thinking !== "string" || !thinking || getReadableReasoningValue(rest).trim()) {
+    return rest;
+  }
+  return { ...rest, reasoning_content: thinking };
+}
+
 /** An assistant message with its tool calls, and the results up to the next assistant message. */
 type ToolTurn = {
   index: number;
@@ -165,7 +181,9 @@ export function translateOllamaChatRequest(body: Record<string, unknown>): Recor
 
   const parsedMessages = messagesSchema.safeParse(translated.messages);
   if (parsedMessages.success) {
-    translated.messages = linkToolResults(parsedMessages.data).map(translateMessageImages);
+    translated.messages = linkToolResults(parsedMessages.data)
+      .map(translateMessageImages)
+      .map(translateMessageThinking);
   }
 
   const parsedFormat = formatSchema.safeParse(format);

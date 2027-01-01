@@ -75,7 +75,7 @@ Oju ila kan ka si awọn eeka ọfẹ nigbati gbogbo eyi ni:
 
 Kini kika gbogbo eniyan tumọ si:
 
-- **Awọn olupese pẹlu wiwọle ọfẹ** (78 loni: 75 pẹlu bọtini API kan, 1 laisi bọtini, 2 nipasẹ akọọlẹ irinṣẹ): awọn olupese pẹlu o kere ju laini katalogi kan ti o funni ni iwọle ọfẹ, nipasẹ bii o ṣe de ọdọ rẹ.
+- **Awọn olupese pẹlu wiwọle ọfẹ** (79 loni: 76 pẹlu bọtini API kan, 1 laisi bọtini, 2 nipasẹ akọọlẹ irinṣẹ): awọn olupese pẹlu o kere ju laini katalogi kan ti o funni ni iwọle ọfẹ, nipasẹ bii o ṣe de ọdọ rẹ.
 - **Awọn ori ila katalogi pẹlu iwọle ọfẹ** (214 loni): ọna kan fun olupese ati awoṣe.
 - **Awọn adagun omi pẹlu ipin ti a tẹjade** (12 loni): awọn ipin ipin ti o pin lẹhin nọmba gidi, ọkọọkan ka ni ẹẹkan.
 - **Awọn awoṣe ọfẹ ti o yatọ** (185 loni): awọn ori ila ti a ṣe akojọpọ nipasẹ awoṣe ID.

@@ -134,18 +134,6 @@ describe("MiMo V2.5 flat effort uses the same ceiling", () => {
       assert.deepEqual(sent, chatBody(model, "none"));
     });
   }
-
-  it("mimo-v2.5-max alias is still forwarded verbatim with no injected effort", async (t) => {
-    const sent = await captureOutbound(t, "opencode-go", "mimo-v2.5-max", {
-      model: "mimo-v2.5-max",
-      messages: MESSAGES,
-    });
-    assert.deepEqual(sent, {
-      model: "mimo-v2.5-max",
-      messages: MESSAGES,
-    });
-    assert.equal(Object.hasOwn(sent, "reasoning_effort"), false);
-  });
 });
 
 describe("OpenCode provider family shares the clamp", () => {

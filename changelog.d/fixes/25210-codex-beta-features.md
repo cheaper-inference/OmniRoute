@@ -1,1 +1,0 @@
-- **fix(codex):** the `x-codex-beta-features` header a client sends now reaches ChatGPT over HTTP and WebSocket. Before, OmniRoute dropped it. A request that asks for native compaction also gets `remote_compaction_v2` when the client leaves it out. ([#25210](https://github.com/cheaper-inference/OmniRoute/pull/25210)) — thanks @thomasmaerz

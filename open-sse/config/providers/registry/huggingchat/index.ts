@@ -132,7 +132,20 @@ export const huggingchatProvider: RegistryEntry = {
       supportsVision: true,
       toolCalling: true,
     },
-    { id: "XiaomiMiMo/MiMo-V2.5-Pro", name: "MiMo V2.5 Pro", toolCalling: true },
+    // HuggingChat serves both as text-only, and the executor forwards neither images nor tools.
+    // Without an explicit false, vision is inferred from the MiMo V2.6 name.
+    {
+      id: "XiaomiMiMo/MiMo-V2.6-Pro-RL",
+      name: "MiMo V2.6 Pro",
+      supportsVision: false,
+      toolCalling: false,
+    },
+    {
+      id: "XiaomiMiMo/MiMo-V2.6-Flash-RL",
+      name: "MiMo V2.6 Flash",
+      supportsVision: false,
+      toolCalling: false,
+    },
     {
       id: "zai-org/GLM-5.2",
       name: "GLM 5.2",

@@ -313,6 +313,7 @@
     "description": "Create a backup of OmniRoute data",
     "creating": "Creating backup...",
     "done": "Backup saved to {path}",
+    "keyNotIncluded": "The storage encryption key is not in this backup. Keep a copy of {path} in a separate safe place.",
     "noFiles": "No files to backup (database not initialized)",
     "failed": "Backup failed: {error}",
     "restoring": "Restoring from {path}...",

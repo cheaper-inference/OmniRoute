@@ -39,7 +39,7 @@ OmniRoute提供了一個有設定檔（`base`、 `web`、 `cli`、 `host`、 `cl
 
 - Docker Engine 24 + （或Docker Desktop 4.30 +）與 Compose v2 插件。
 - ~ 2 GB RAM免費（請參閱[尺寸調整](#sizing-the-container)）。
-- 來自任何支援的提供者（OpenAI、 Anthropic、 Google或[可免費存取的 78 個提供者](./FREE-TIERS-GUIDE.md)之一）的提供者API金鑰。
+- 來自任何支援的提供者（OpenAI、 Anthropic、 Google或[可免費存取的 79 個提供者](./FREE-TIERS-GUIDE.md)之一）的提供者API金鑰。
 
 無需建立工具鏈，無需 Node，無需 git 克隆：下載兩個檔案（compose 檔案和 env 模板，步驟 1）並拉取鏡像。
 
@@ -128,7 +128,7 @@ http://127.0.0.1:20128
 http://127.0.0.1:20128/v1
 ```
 
-有關提供者選擇，請參閱[免費套餐指南](./FREE-TIERS-GUIDE.md)— OmniRoute在一個端點後面放置了 78 個可免費訪問的提供者，因此您可以運行`model: "auto"`來根據請求選擇最佳的免費選項。
+有關提供者選擇，請參閱[免費套餐指南](./FREE-TIERS-GUIDE.md)— OmniRoute在一個端點後面放置了 79 個可免費訪問的提供者，因此您可以運行`model: "auto"`來根據請求選擇最佳的免費選項。
 
 ---
 
@@ -313,6 +313,6 @@ docker compose --profile web up -d
 
 - [Docker指南](../guides/DOCKER_GUIDE.md)—設定檔、Caddy HTTPS、隧道、圖片標籤
 - [快速入門](./QUICK-START.md)—適合初次使用者的 3 分鐘路徑
-- [免費等級指南](./FREE-TIERS-GUIDE.md)— 78 個可免費存取的提供者
+- [免費等級指南](./FREE-TIERS-GUIDE.md)— 79 個可免費存取的提供者
 - [提供者指南](./PROVIDERS-GUIDE.md)—連接和配置提供者
 - —[故障排除](../guides/TROUBLESHOOTING.md)更深入的問題解決

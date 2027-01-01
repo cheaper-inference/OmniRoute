@@ -3,6 +3,7 @@ import {
   findToolCallSchema,
   hasToolCallShim,
 } from "../translator/helpers/toolCallShim.ts";
+import type { TextualToolGate } from "../translator/helpers/textualToolGate.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { MalformedToolCallArgumentsError } from "./chatCore/malformedToolCallArguments.ts";
 import { applyCacheWriteAlias, cacheCreationFields } from "../utils/cacheWriteUsage.ts";
@@ -33,7 +34,10 @@ import { restoreDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { extractReplayableResponsesReasoningText } from "../services/reasoningInputPolicy.ts";
 import { sanitizeToolId } from "../translator/helpers/schemaCoercion.ts";
 import { stripGeminiPlaceholderArgs } from "../translator/helpers/geminiPlaceholderArgs.ts";
-import { stripEmptyOptionalToolArgs } from "../translator/response/openai-responses/pureHelpers.ts";
+import {
+  asFunctionCallItem,
+  stripEmptyOptionalToolArgs,
+} from "../translator/response/openai-responses/pureHelpers.ts";
 import { toNumber as toFiniteNumber } from "../utils/numeric.ts";
 import {
   geminiCandidatesTokenCount,
@@ -184,6 +188,7 @@ function findBestMessageText(output: unknown[]): {
 /** Connection+family scoped namespace so stored Gemini signatures match the request-side lookup (#17912). */
 export interface TranslateNonStreamingOptions {
   signatureNamespace?: string | null;
+  textualToolGate?: TextualToolGate | null;
 }
 
 /**
@@ -255,7 +260,10 @@ export function translateNonStreamingResponse(
 
     for (const item of output) {
       if (!item || typeof item !== "object") continue;
-      const itemObj = toRecord(item);
+      // A cut or token-limited reply can hold a custom call with half of its input. Once wrapped in
+      // JSON it would look complete, so only a finished item becomes a call.
+      const finished = !item.status || item.status === "completed";
+      const itemObj = toRecord(finished ? asFunctionCallItem(item) : item);
 
       if (itemObj.type === "message" && Array.isArray(itemObj.content)) {
         for (const part of itemObj.content) {
@@ -496,7 +504,8 @@ export function translateNonStreamingResponse(
 
                   if (typeof partObj.text === "string") {
                     const textualToolCall = parseTextualToolCall(partObj.text);
-                    if (textualToolCall) {
+                    const gate = options?.textualToolGate;
+                    if (textualToolCall && (!gate || gate.may(textualToolCall.name))) {
                       const toolCallId = `call_${toString(textualToolCall.name, "unknown")}_${Date.now()}_${toolCalls.length}`;
                       toolCalls.push({
                         id: toolCallId,
@@ -506,7 +515,11 @@ export function translateNonStreamingResponse(
                           arguments: JSON.stringify(textualToolCall.args || {}),
                         },
                       });
-                    } else if (!containsTextualToolCallMarker(partObj.text)) {
+                    } else if (
+                      gate?.off ||
+                      textualToolCall ||
+                      !containsTextualToolCallMarker(partObj.text)
+                    ) {
                       textContent += partObj.text;
                       contentParts.push({ type: "text", text: partObj.text });
                     }

@@ -1,1 +1,0 @@
-- **feat(api):** transcribe audio files with `gemini/gemini-transcribe-1` on `/v1/audio/transcriptions` in one request, without ffmpeg or a Live socket ([#24099](https://github.com/cheaper-inference/OmniRoute/pull/24099) — thanks @Bl0ck154)
