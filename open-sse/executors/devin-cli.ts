@@ -179,7 +179,7 @@ export class DevinCliExecutor extends BaseExecutor {
           return id;
         };
 
-        const finish = (error?: string) => {
+        const finish = (error?: string, finishReason: "stop" | "length" = "stop") => {
           if (finished) return;
           finished = true;
 
@@ -195,7 +195,7 @@ export class DevinCliExecutor extends BaseExecutor {
                 object: "chat.completion.chunk",
                 created,
                 model,
-                choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+                choices: [{ index: 0, delta: {}, finish_reason: finishReason }],
                 usage: {
                   prompt_tokens: Math.ceil(promptText.length / 4),
                   completion_tokens: Math.ceil(totalText.length / 4),
@@ -417,7 +417,7 @@ export class DevinCliExecutor extends BaseExecutor {
               }
               const stopReason = (res?.stopReason as string) || "";
               if (stopReason && stopReason !== "cancelled") {
-                finish();
+                finish(undefined, stopReason === "max_tokens" ? "length" : "stop");
               }
             }
 

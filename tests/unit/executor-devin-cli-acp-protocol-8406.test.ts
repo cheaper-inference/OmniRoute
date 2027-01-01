@@ -135,3 +135,70 @@ rl.on('line', (line) => {
     fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
+
+test("#25450: stopReason max_tokens maps to finish_reason length", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "devin-acp-test-mt-"));
+  const scriptFile = path.join(tmpDir, "mock-devin");
+
+  const scriptContent = `#!/usr/bin/env node
+const readline = require('readline');
+const rl = readline.createInterface({ input: process.stdin });
+rl.on('line', (line) => {
+  if (!line.trim()) return;
+  let msg;
+  try { msg = JSON.parse(line); } catch (e) { return; }
+  if (msg.method === 'initialize') {
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', result: {}, id: msg.id }) + '\\n');
+  } else if (msg.method === 'session/new') {
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', result: { sessionId: 'sess-mt' }, id: msg.id }) + '\\n');
+  } else if (msg.method === 'session/prompt') {
+    process.stdout.write(JSON.stringify({
+      jsonrpc: '2.0', method: 'session/update',
+      params: { update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'truncated' } } }
+    }) + '\\n');
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', result: { stopReason: 'max_tokens' }, id: msg.id }) + '\\n');
+  }
+});
+`;
+
+  writeFileSync(scriptFile, scriptContent, { mode: 0o755 });
+
+  const oldBin = process.env.CLI_DEVIN_BIN;
+  process.env.CLI_DEVIN_BIN = scriptFile;
+
+  try {
+    const executor = new mod.DevinCliExecutor();
+    const res = await executor.execute({
+      model: "swe-1-6-fast",
+      body: { messages: [{ role: "user", content: "hi" }] },
+      stream: true,
+      credentials: { apiKey: "test-key" },
+    });
+
+    const reader = res.response.body!.getReader();
+    const decoder = new TextDecoder();
+    let sseOutput = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      sseOutput += decoder.decode(value, { stream: true });
+    }
+
+    assert.match(
+      sseOutput,
+      /"finish_reason":"length"/,
+      'stopReason "max_tokens" must map to finish_reason "length"'
+    );
+    assert.ok(
+      !/"finish_reason":"stop"/.test(sseOutput),
+      "truncated completion must not report finish_reason stop"
+    );
+  } finally {
+    if (oldBin !== undefined) {
+      process.env.CLI_DEVIN_BIN = oldBin;
+    } else {
+      delete process.env.CLI_DEVIN_BIN;
+    }
+    fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
