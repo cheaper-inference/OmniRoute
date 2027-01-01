@@ -4053,6 +4053,10 @@ paths:
               properties:
                 enabled:
                   type: boolean
+                allowLossyByDefault:
+                  type: boolean
+                  default: false
+                  description: Allow configured lossy compression to run on ordinary requests without a client header.
                 defaultMode:
                   type: string
                   enum: [off, lite, standard, aggressive, ultra, rtk, stacked]

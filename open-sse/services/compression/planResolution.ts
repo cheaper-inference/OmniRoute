@@ -9,6 +9,19 @@ import {
 /** Named-combo map: combo id → its stacked pipeline (operator-defined profiles). */
 type NamedCombos = Record<string, CompressionPipelineStep[]>;
 
+export function isBuiltinStackedPipeline(pipeline: CompressionConfig["stackedPipeline"]): boolean {
+  if (!Array.isArray(pipeline) || pipeline.length !== 2) return false;
+  const [first, second] = pipeline;
+  return (
+    first?.engine === "rtk" &&
+    (first.intensity === undefined || first.intensity === "standard") &&
+    !first.config &&
+    second?.engine === "caveman" &&
+    (second.intensity === undefined || second.intensity === "full") &&
+    !second.config
+  );
+}
+
 const MAX_COMPRESSION_ANNOTATION_BYTES = 768;
 const NON_ASCII_HEADER_VALUE_CHARS = /[^\x20-\x7e]/g;
 
