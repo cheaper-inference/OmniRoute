@@ -3,12 +3,12 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b13",
+    "batchId": "b14",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b13-37045c9739e4",
-    "candidateSha": "37045c9739e4f7533c7c67773952fb27ccfd73e8",
+    "candidateRef": "omni-queue/release-v3.8.58/b14-47ddd6861661",
+    "candidateSha": "47ddd6861661c6e6ab31dad3fb6ddc65152d923a",
     "baseSha": "792d17c29aa135b9625a28aac05390737e2df03e",
-    "treeSha": "689b47a897d9b3be1c06216e7df8b69b1c7584c5",
+    "treeSha": "758ef4e15e25e667f116a087424b187fe28d1e6b",
     "prs": [
       {
         "n": 25222,
@@ -25,13 +25,6 @@
         "labeledAt": "2027-01-01T18:04:44Z"
       },
       {
-        "n": 25383,
-        "head": "86034865046a836e9f6bc30768aa5c6175acabc0",
-        "title": "fix(codex): Codex app-server threads are ephemeral and have no execution environment by default",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T18:11:11Z"
-      },
-      {
         "n": 25208,
         "head": "eb936fa1d776e3a3cf8461532a9ea515739c1d1d",
         "title": "fix(proxy): read host:port proxy variables the same way in the TLS transport and the fallback",
@@ -40,208 +33,9 @@
       }
     ],
     "stage": "testing",
-    "startedAt": "2027-01-01T18:17:27.464Z",
+    "startedAt": "2027-01-01T18:47:32.977Z",
     "attempts": 0,
-    "bisect": null,
-    "stackBase": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
-    "chainPrs": [
-      {
-        "n": 25459,
-        "head": "63628edd79df284f64e0fbe3e92afdcadd146a0f",
-        "title": "chore(release): sync the published v3.8.57 back into release/v3.8.58",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T15:34:56Z"
-      },
-      {
-        "n": 25193,
-        "head": "f12e34a22f2a74aeb7d89eaaf84caabef7edc227",
-        "title": "fix(providers): remove non-existent models",
-        "author": "backryun",
-        "labeledAt": "2027-01-01T15:39:57Z"
-      },
-      {
-        "n": 25443,
-        "head": "8dca78ac33b9bcfe2eac43631a9792bcf3b522a3",
-        "title": "fix(translator): keep a custom tool call in a non-stream Responses reply for Chat clients",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T15:40:11Z"
-      },
-      {
-        "n": 25411,
-        "head": "6341e0135c68c243dcf61c8cd51ed166137d3919",
-        "title": "fix(translator): keep tool-call text as text unless the request permits that tool",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T15:40:24Z"
-      },
-      {
-        "n": 25447,
-        "head": "2ba8d9cf560cae1e29af5f31727fab522b6e11af",
-        "title": "fix(translator): fail a Claude call when the Chat upstream ends with finish_reason error",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T15:40:51Z"
-      },
-      {
-        "n": 25449,
-        "head": "2800e79e24b81107c02a99550833b4ca82ad5fe7",
-        "title": "fix(translator): drop a tool call cut by the token limit instead of failing a Claude call",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T15:41:04Z"
-      },
-      {
-        "n": 25451,
-        "head": "cee53592d8d9cdbd0f6462e0a980ef9912f48e71",
-        "title": "fix(translator): hold a think tag that is cut between stream deltas for Responses clients",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T15:41:18Z"
-      },
-      {
-        "n": 25358,
-        "head": "834edd71dd92a7df65356f6c0be483f3ac5f3fdb",
-        "title": "fix(images): an image edit needs an images base URL",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T15:57:01Z"
-      },
-      {
-        "n": 25324,
-        "head": "deb1a058816086906c5581d824119fae29d44ad1",
-        "title": "fix(db): refuse restore and import while another process is using the database",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2027-01-01T16:00:58Z"
-      },
-      {
-        "n": 25325,
-        "head": "64358f8d8d045c6650b52090e6cc888e931922ce",
-        "title": "fix(domain): apply per-key budget changes made by another process",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2027-01-01T16:01:15Z"
-      },
-      {
-        "n": 25457,
-        "head": "adca0d6670f48ab15587f87c1e14dbad223952dd",
-        "title": "docs(setup): add a table of reverse proxy idle limits",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T16:05:20Z"
-      },
-      {
-        "n": 25450,
-        "head": "9dd0c81b31193e172139b8319072c22adc1c614f",
-        "title": "fix(sse): send spec-compliant ACP initialize in devin-cli executor",
-        "author": "olehmelnyk",
-        "labeledAt": "2027-01-01T16:15:06Z"
-      },
-      {
-        "n": 25453,
-        "head": "d1f1f6418c83ddff2d105418faf753c116b73e21",
-        "title": "fix(claude): forward the titles and fine-grained streaming betas a client sends",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T16:25:41Z"
-      },
-      {
-        "n": 25454,
-        "head": "348c938f273796a9d13adba8681c649222f81d81",
-        "title": "fix(claude): keep safeguards when Claude Code sends a newer classifier beta",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T16:30:22Z"
-      },
-      {
-        "n": 25455,
-        "head": "04d031a0b5be8dfe587277dd2d63ce38856966a1",
-        "title": "fix(codex): send bare GPT-6 Sol and Luna ids to an active Codex plan",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T16:32:02Z"
-      },
-      {
-        "n": 25227,
-        "head": "cd9f7cd73d2656df99f8512e883281a4024f7be5",
-        "title": "feat(budget): configure fail-closed rule store errors",
-        "author": "fabioKoruja00",
-        "labeledAt": "2027-01-01T16:43:36Z"
-      },
-      {
-        "n": 25205,
-        "head": "7283ab9394f5d6d7aa2fb517bee83a0b0ae24247",
-        "title": "perf(bench): add reproducible local chat-entry baseline",
-        "author": "HouMinXi",
-        "labeledAt": "2027-01-01T16:51:26Z"
-      },
-      {
-        "n": 25151,
-        "head": "a27c9f6ed1d7835f2289764f39355a756865a46e",
-        "title": "fix(sse): replay a message refusal as a delta.refusal chunk",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T16:53:24Z"
-      },
-      {
-        "n": 25111,
-        "head": "2fd520c4f00fc88bb3906155bec5d860f0b4c694",
-        "title": "fix(usage): preserve archived summaries in getRawDataCutoffDate for /api/usage/history",
-        "author": "krishna-bairagi",
-        "labeledAt": "2027-01-01T16:57:56Z"
-      },
-      {
-        "n": 25216,
-        "head": "b902882251c227a2416babbacff300183d37ded3",
-        "title": "fix(combo): audit follow-ups — masked billing false positives, failure telemetry and attribution gate coverage",
-        "author": "afonsoft",
-        "labeledAt": "2027-01-01T17:03:18Z"
-      },
-      {
-        "n": 25253,
-        "head": "9d5d906a5633841810657055d5f9b0ebaad1d290",
-        "title": "feat(providers): add BeatAPI Responses and Anthropic Messages alternate formats",
-        "author": "erickkkyt",
-        "labeledAt": "2027-01-01T17:03:40Z"
-      },
-      {
-        "n": 25485,
-        "head": "c83757ed27517b78beac0d1f327d570d0bdacdce",
-        "title": "docs: give the Cloudflare read timeout as 125 s",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T17:04:51Z"
-      },
-      {
-        "n": 25486,
-        "head": "ad042ded87e2481b0b6611b02b40b7c996dfa2db",
-        "title": "fix(sse): send an alternate API protocol to its own endpoint on a saved address",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T17:09:09Z"
-      },
-      {
-        "n": 25487,
-        "head": "ee19dcecefbec73e91a691b163d21826c66c4077",
-        "title": "fix(release): skip package scopes outside code in the changelog totals",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T17:17:37Z"
-      },
-      {
-        "n": 25489,
-        "head": "dd1d1acb5545d450627b04f2a5e854212686d2b1",
-        "title": "fix(pricing): match Gemini 3.1 Pro and Vertex prices to Google's price page",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T17:18:56Z"
-      },
-      {
-        "n": 25492,
-        "head": "8ea6a903a68aea930cd2e79a6030d50972c88250",
-        "title": "fix(dashboard): stop the Add webhook dialog from getting stuck when the server does not answer",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T17:27:05Z"
-      },
-      {
-        "n": 25496,
-        "head": "6bb8aa52f775a362e759f856e44cf9e2a35fa9dc",
-        "title": "test(memory): order the late Qdrant answers with a manual clock",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T17:45:28Z"
-      },
-      {
-        "n": 25497,
-        "head": "207395fb6c0216ad0ad465ab444cc6a252957b42",
-        "title": "chore(release): JxnLexn train of 180 PRs for v3.8.58",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T17:51:34Z"
-      }
-    ]
+    "bisect": null
   },
   "baseChecks": [
     {
@@ -319,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 13,
-    "ciRuns": 13,
+    "batchSeq": 14,
+    "ciRuns": 14,
     "landedPrs": 34,
     "landedBatches": 11,
     "redBatches": 1,
@@ -1022,9 +816,55 @@
       ],
       "sha": "792d17c29aa135b9625a28aac05390737e2df03e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53180130647"
+    },
+    {
+      "at": "2027-01-01T18:47:00.951Z",
+      "type": "checks-green",
+      "batchId": "b13",
+      "prs": [
+        25222,
+        25246,
+        25383,
+        25208
+      ],
+      "sha": "37045c9739e4f7533c7c67773952fb27ccfd73e8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53182891143"
+    },
+    {
+      "at": "2027-01-01T18:47:09.285Z",
+      "type": "land-rejected",
+      "batchId": "b13",
+      "prs": [
+        25383
+      ],
+      "sha": "37045c9739e4f7533c7c67773952fb27ccfd73e8",
+      "detail": "batch changed before landing: #25383 queue label removed",
+      "held": false,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53182891143"
+    },
+    {
+      "at": "2027-01-01T18:47:36.486Z",
+      "type": "batch-started",
+      "batchId": "b14",
+      "prs": [
+        25222,
+        25246,
+        25208
+      ],
+      "sha": "47ddd6861661c6e6ab31dad3fb6ddc65152d923a",
+      "detail": "3 PR(s) on 792d17c29aa1; window 7",
+      "labeledAt": {
+        "25208": "2027-01-01T18:15:08Z",
+        "25222": "2027-01-01T18:04:19Z",
+        "25246": "2027-01-01T18:04:44Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "recomposed": true,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53182891143"
     }
   ],
-  "updatedAt": "2027-01-01T18:42:50.767Z",
+  "updatedAt": "2027-01-01T18:47:42.905Z",
   "lastFullReadAt": "2027-01-01T18:42:45.120Z",
   "batchWindow": 7
 }
