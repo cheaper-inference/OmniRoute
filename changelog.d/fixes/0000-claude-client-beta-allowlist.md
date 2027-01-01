@@ -1,0 +1,1 @@
+- **fix(claude):** forward the `thinking-display-titles-2026-12-01` and `fine-grained-tool-streaming-2025-05-14` betas when the client sends them, so `thinking.display: "titles"` and fine-grained tool streaming keep their beta header on API-key and relay routes
