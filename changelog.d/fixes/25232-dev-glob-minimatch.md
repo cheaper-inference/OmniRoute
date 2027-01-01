@@ -1,0 +1,1 @@
+- **fix(deps):** the development tools use `glob` and `minimatch` versions without the advisories published in December. Nothing in the installed package changes ([#25232](https://github.com/cheaper-inference/OmniRoute/pull/25232))

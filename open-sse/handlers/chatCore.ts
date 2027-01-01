@@ -162,11 +162,9 @@ import { resolveAgentGoalPolicy } from "../utils/agentGoalPolicy.ts";
 import { createChatStreamController } from "./chatCore/chatStreamController.ts";
 import * as streamFailure from "../utils/streamFailureFinalization.ts";
 import { normalizeUsage } from "../utils/usageTracking.ts";
-import { refreshWithRetry, runWithOnPersist, runWithCasGuard } from "../services/tokenRefresh.ts";
-import type { TokenRefreshBreakerOptions } from "../services/tokenRefresh/circuitBreaker.ts";
-import type { RefreshLogger } from "../services/tokenRefresh/shared.ts";
+import { runReactiveRefresh } from "./chatCore/reactiveRefresh.ts";
 import { createRevokedRefreshDeactivator } from "./chatCore/revokedRefresh.ts";
-import { raceClientAbort, throwIfClientAborted } from "../utils/clientAbort.ts";
+import { throwIfClientAborted } from "../utils/clientAbort.ts";
 import { createRequestLogger } from "../utils/requestLogger.ts";
 import { createPreparedRequestLogger } from "../utils/providerRequestLogging.ts";
 import { summarizeToolSources } from "../utils/toolSources.ts";
@@ -316,6 +314,7 @@ import { runPluginOnResponseHook } from "./chatCore/pluginOnResponse.ts";
 import { applyPostTranslationCompression } from "./chatCore/postTranslationCompression.ts";
 import { isJsonRecord } from "./chatCore/nonStreamingResponseParse.ts";
 import { recordNonStreamingUsageStats } from "./chatCore/nonStreamingUsageStats.ts";
+import { bindEndUserAttribution } from "../utils/endUserAttributionContext.ts";
 import {
   resolveCallLogSessionTag,
   resolveLaunchSessionTag,
@@ -543,55 +542,6 @@ function indexOfMessageWithNullContentPart(body: unknown): number {
 async function readLatestRefreshToken(connectionId: string): Promise<string | null> {
   const latest = await getProviderConnectionById(connectionId);
   return typeof latest?.refreshToken === "string" ? latest.refreshToken : null;
-}
-
-function runReactiveRefresh({
-  executor,
-  credentials,
-  persist,
-  connectionId,
-  attemptedRefreshToken,
-  log,
-  provider,
-  breaker,
-  signal,
-}: {
-  executor: { refreshCredentials: (credentials: unknown, log: unknown) => Promise<unknown> };
-  credentials: unknown;
-  persist: Parameters<typeof runWithOnPersist>[0];
-  connectionId: string;
-  attemptedRefreshToken: string | null;
-  log: RefreshLogger | undefined;
-  provider: string;
-  breaker: TokenRefreshBreakerOptions;
-  signal: AbortSignal;
-}): Promise<Record<string, unknown> | null> {
-  throwIfClientAborted(signal);
-  const casGuard = connectionId
-    ? {
-        expectedRefreshToken: attemptedRefreshToken,
-        reread: () => readLatestRefreshToken(connectionId),
-      }
-    : null;
-  return raceClientAbort(
-    refreshWithRetry(
-      () =>
-        runWithCasGuard(casGuard, () =>
-          runWithOnPersist(persist, () => executor.refreshCredentials(credentials, log))
-        ),
-      3,
-      log,
-      provider,
-      {
-        ...(connectionId ? { connectionId } : {}),
-        scope: breaker.scope,
-        failureThreshold: breaker.failureThreshold,
-        cooldownMs: breaker.cooldownMs,
-        signal,
-      }
-    ),
-    signal
-  ) as Promise<Record<string, unknown> | null>;
 }
 
 // Path of the first assistant tool_call whose function.name is present but not a string, or null.
@@ -885,7 +835,7 @@ async function handleChatCoreInner({
   // header is present; null for every other request, so their session_tag is unchanged.
   const launchSessionTag = resolveLaunchSessionTag(clientRawRequest?.headers, apiKeyInfo);
   // The usage builder is pure. This closure reads the active connection and writes the row.
-  const persistFailureUsage = (
+  const saveFailureUsage = (
     statusCode: number,
     errorCode?: string | null,
     aggregate?: FailureUsageAggregate | null,
@@ -911,6 +861,7 @@ async function handleChatCoreInner({
       { deduplicate: false }
     ).catch(() => {});
   };
+  const persistFailureUsage = bindEndUserAttribution(saveFailureUsage, () => contentNoLog);
   // Key-health updater extracted to chatCore/keyHealth.ts (#3501); bind the per-request log once
   // and delegate so the existing call sites stay byte-identical.
   const recordKeyHealthStatus = (
@@ -2193,7 +2144,7 @@ async function handleChatCoreInner({
           stackedPipeline: useResolved
             ? (compressionPlan.stackedPipeline as CompressionConfig["stackedPipeline"])
             : (requestPipeline ??
-              applyStackedLossyRequestPolicy(config.stackedPipeline ?? [], compressionHeader)),
+              applyStackedLossyRequestPolicy(config, compressionHeader)),
         };
       }
       let compressionAnalyticsRecorded = false;
@@ -3627,6 +3578,7 @@ async function handleChatCoreInner({
       persist: persistFn,
       connectionId: casConnectionId,
       attemptedRefreshToken,
+      readLatestRefreshToken,
       log,
       provider,
       breaker: resilienceSettings.tokenRefreshBreaker,

@@ -244,6 +244,14 @@ test("prepare keeps a bearer Authorization header over the query key", async () 
   assert.equal(prepare.headers.authorization, "Bearer header-token");
 });
 
+test("prepare receives the Codex beta features from the WebSocket upgrade", async () => {
+  const betaFeatures = "async_compaction,custom_feature";
+  const bridge = await startBridge({ headers: { "X-Codex-Beta-Features": betaFeatures } });
+  bridge.create("hello");
+  const prepare = await waitFor(() => bridge.internal.find((entry) => entry.action === "prepare"));
+  assert.equal(prepare.headers["x-codex-beta-features"], betaFeatures);
+});
+
 test("a confirmed close keeps retrying the release until the lease service answers", async (t) => {
   let releases = 0;
   let held = null;

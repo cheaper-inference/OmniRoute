@@ -106,6 +106,21 @@ async function readUpscaleBytes(request: Request): Promise<Uint8Array<ArrayBuffe
   }
 }
 
+async function readUpscaleFormFields(formData: FormData): Promise<Record<string, unknown>> {
+  const body: Record<string, unknown> = {};
+  for (const [key, value] of formData.entries()) {
+    if (typeof value === "string") {
+      body[key] = value;
+      continue;
+    }
+    const bytes = Buffer.from(await value.arrayBuffer());
+    if (!bytes.length) continue;
+    const mime = value.type && value.type.startsWith("image/") ? value.type : "image/png";
+    body[key] = `data:${mime};base64,${bytes.toString("base64")}`;
+  }
+  return body;
+}
+
 /**
  * Read the request body as a plain object from either JSON or multipart/form-data.
  * Multipart file parts become data URLs so every downstream handler sees one shape.
@@ -120,19 +135,7 @@ async function readUpscaleBody(request: Request): Promise<Record<string, unknown
       const formData = await new Response(bytes, {
         headers: { "content-type": contentType },
       }).formData();
-      const body: Record<string, unknown> = {};
-      for (const [key, value] of formData.entries()) {
-        if (typeof value === "string") {
-          body[key] = value;
-          continue;
-        }
-        const file = value as File;
-        const bytes = Buffer.from(await file.arrayBuffer());
-        if (!bytes.length) continue;
-        const mime = file.type && file.type.startsWith("image/") ? file.type : "image/png";
-        body[key] = `data:${mime};base64,${bytes.toString("base64")}`;
-      }
-      return body;
+      return await readUpscaleFormFields(formData);
     } catch (err) {
       log.warn(
         "IMAGE",

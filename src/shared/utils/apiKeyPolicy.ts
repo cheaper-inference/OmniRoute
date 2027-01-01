@@ -11,13 +11,15 @@
 import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { extractApiKey } from "@/sse/services/auth";
 import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
+import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
+import { admitEndUserKey } from "@omniroute/open-sse/utils/endUserAttributionContext.ts";
 import { getApiKeyMetadata, isModelAllowedForKey, getApiKeyById } from "@/lib/db/apiKeys";
 import {
   getApiKeySelfServiceSettings,
   type AnthropicRateLimitHeaderMode,
 } from "@/lib/db/apiKeySelfServiceSettings";
 import { isReservedComboName } from "@/lib/combos/autoNames";
-import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
+import { isServedByBuiltInRoute, resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
 import { isBuiltInAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
 import { getCachedComboByName, getCachedComboForModel } from "@/lib/db/readCache";
 import { isDashboardSessionAuthenticated } from "./apiAuth";
@@ -283,10 +285,10 @@ function policyErrorResponse(
 }
 
 async function resolveRequestedComboName(modelStr: string): Promise<string | null> {
-  if (isBuiltInAutoRoute(modelStr)) return modelStr.toLowerCase();
   if (isReservedComboName(modelStr)) {
     const combo = await resolveStoredAutoCombo(modelStr);
-    return typeof combo?.name === "string" ? combo.name : null;
+    if (typeof combo?.name === "string") return combo.name;
+    return isBuiltInAutoRoute(modelStr) ? modelStr.toLowerCase() : null;
   }
 
   const exact = await getCachedComboByName(modelStr);
@@ -323,18 +325,19 @@ async function isComboAllowedForKey(
     (isQuotaVirtualComboModel(modelStr) ? modelStr : null);
   if (!comboName) return { allowed: true, comboName: null };
 
-  const allowed = matchesRequestedComboAccess(allowedCombos, comboName, modelStr);
+  const isBuiltIn = await isServedByBuiltInRoute(modelStr);
+  const allowed = matchesRequestedComboAccess(allowedCombos, comboName, modelStr, isBuiltIn);
   return { allowed, comboName };
 }
 
 function matchesRequestedComboAccess(
   allowedCombos: string[],
   comboName: string,
-  modelStr: string
+  modelStr: string,
+  isBuiltIn: boolean
 ): boolean {
   // A fuzzy legacy request only grants the saved combo the key actually permits.
-  const requestedName =
-    isReservedComboName(modelStr) && !isBuiltInAutoRoute(modelStr) ? comboName : modelStr;
+  const requestedName = isReservedComboName(modelStr) && !isBuiltIn ? comboName : modelStr;
   return allowedCombos.some((rule) => matchesComboAccessRule(comboName, requestedName, rule));
 }
 
@@ -464,7 +467,7 @@ export async function validateApiKeyRoutingTarget(
   const allowedQuotas = Array.isArray(apiKeyInfo.allowedQuotas) ? apiKeyInfo.allowedQuotas : [];
   const quotaRejection = await validateQuotaRoutingTarget(modelStr, allowedQuotas);
   if (quotaRejection || allowedQuotas.length > 0) return quotaRejection;
-  if (isAutoComboDeniedForKey(apiKeyInfo, modelStr)) {
+  if (await isBuiltInRouteDeniedForKey(apiKeyInfo, modelStr)) {
     return autoComboDeniedResponse(request, modelStr);
   }
   return validateStandardRoutingTarget(request, apiKey, apiKeyInfo, modelStr);
@@ -773,6 +776,15 @@ export function isAutoComboDeniedForKey(
   return apiKeyInfo?.allowAutoCombos === false && !!modelStr && isBuiltInAutoRoute(modelStr);
 }
 
+/** The refusal above, for a name the built-in router serves now. A failed lookup refuses. */
+async function isBuiltInRouteDeniedForKey(
+  apiKeyInfo: ApiKeyMetadata,
+  modelStr: string
+): Promise<boolean> {
+  if (!isAutoComboDeniedForKey(apiKeyInfo, modelStr)) return false;
+  return isServedByBuiltInRoute(modelStr).catch(() => true);
+}
+
 function autoComboDeniedResponse(request: Request, modelStr: string): Response {
   return policyErrorResponse(
     request,
@@ -789,13 +801,16 @@ export function validateResolvedAutoComboAccess(
   request: Request,
   apiKeyInfo: ApiKeyMetadata | null | undefined,
   modelStr: string,
-  comboName: string
+  comboName: string,
+  /** Whether the built-in router built the selected combo. */
+  isBuiltIn: boolean
 ): Response | null {
   if (!apiKeyInfo || !isReservedComboName(modelStr)) return null;
-  if (isAutoComboDeniedForKey(apiKeyInfo, modelStr))
+  if (isBuiltIn && isAutoComboDeniedForKey(apiKeyInfo, modelStr))
     return autoComboDeniedResponse(request, modelStr);
   const rules = apiKeyInfo.allowedCombos;
-  if (!Array.isArray(rules) || matchesRequestedComboAccess(rules, comboName, modelStr)) return null;
+  if (!Array.isArray(rules) || matchesRequestedComboAccess(rules, comboName, modelStr, isBuiltIn))
+    return null;
   return errorResponse(HTTP_STATUS.FORBIDDEN, comboCannotBeUsedMessage(modelStr, comboName));
 }
 
@@ -832,7 +847,7 @@ function oidcGroupBindingRejection(request: Request, apiKeyInfo?: ApiKeyMetadata
 async function validateModelAccess(context: PolicyContext): Promise<Response | null> {
   const { request, apiKey, apiKeyInfo, modelStr } = context;
   if (!modelStr || apiKeyInfo.allowedQuotas?.length) return null;
-  if (isAutoComboDeniedForKey(apiKeyInfo, modelStr)) {
+  if (await isBuiltInRouteDeniedForKey(apiKeyInfo, modelStr)) {
     return autoComboDeniedResponse(request, modelStr);
   }
   const comboAccess = await validateComboAccess(apiKeyInfo.allowedCombos, modelStr);
@@ -1363,6 +1378,16 @@ async function validateFalReceiptPolicy(context: PolicyContext) {
   );
 }
 
+function finalizeKeyPolicyLimits(
+  { apiKey, apiKeyInfo, request }: PolicyContext,
+  { rejection, reservation }: Awaited<ReturnType<typeof runLimitValidators>>
+): ApiKeyPolicyResult {
+  if (!rejection && !resolveNoLogEnabled(apiKeyInfo, request.headers)) {
+    admitEndUserKey(apiKeyInfo.id);
+  }
+  return { apiKey, apiKeyInfo, rejection, keyQuotaReservation: reservation };
+}
+
 async function enforceResolvedApiKeyPolicy(
   request: Request,
   modelStr: string | null,
@@ -1421,13 +1446,7 @@ async function enforceResolvedApiKeyPolicy(
     (await runAccessValidators(context, options)) ?? oidcGroupBindingRejection(request, apiKeyInfo);
   if (accessRejection) return { apiKey, apiKeyInfo, rejection: accessRejection };
 
-  const limits = await runLimitValidators(context, options);
-  return {
-    apiKey,
-    apiKeyInfo,
-    rejection: limits.rejection,
-    keyQuotaReservation: limits.reservation,
-  };
+  return finalizeKeyPolicyLimits(context, await runLimitValidators(context, options));
 }
 
 export async function enforceApiKeyPolicy(

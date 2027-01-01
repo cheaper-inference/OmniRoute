@@ -2,6 +2,7 @@ import { CREDENTIAL_PATTERNS } from "@omniroute/open-sse/utils/credentialPattern
 import { getSettings } from "@/lib/db/settings";
 import { exactValueRanges, setCredentialExactValues } from "@/shared/utils/credentialExactValues";
 import { exactAndCatalogSpans, maskSpans, mergeSpans } from "../credentialSpans";
+import { withoutLogprobs } from "@/lib/responseLogprobs";
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
 
 export { CREDENTIAL_PATTERNS };
@@ -202,8 +203,8 @@ function redactResponse(
   response: unknown,
   detections: Array<{ type: string; count: number }>
 ): { modified: boolean; response: unknown } {
-  const r = walkValue(response, detections);
-  return { modified: r.modified, response: r.value };
+  const r = walkValue(withoutLogprobs(response), detections);
+  return { modified: r.value !== response, response: r.value };
 }
 const TOO_DEEP_BLOCK = {
   block: true,

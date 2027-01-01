@@ -5,6 +5,7 @@ import {
 } from "../../shared/utils/circuitBreaker";
 import { isRequestScopedUpstreamFailure } from "./comboFailureLogging";
 import {
+  CREDENTIAL_REFRESH_NOT_STARTED_CODE,
   getTrustedLocalRateLimitResponse,
   RATE_LIMIT_RPD_EXCEEDED_CODE,
 } from "@omniroute/open-sse/services/rateLimitManager/errors";
@@ -75,8 +76,9 @@ export function shouldTripProviderBreakerForResult(
 }
 
 /**
- * A local refusal that is about this account alone: its concurrency gate is full, or it
- * used up `rateLimitOverrides.rpd`. Another account can still serve the request.
+ * A local refusal that is about this account alone: its concurrency gate is full, it used up
+ * `rateLimitOverrides.rpd`, or a VACUUM keeps its expired token from being renewed. Another
+ * account can still serve the request.
  */
 export function isAccountLocalCapRefusal(result: {
   response?: Response;
@@ -84,7 +86,14 @@ export function isAccountLocalCapRefusal(result: {
 }): boolean {
   if (result.errorType === "account_semaphore_capacity") return true;
   const local = result.response ? getTrustedLocalRateLimitResponse(result.response) : null;
-  return local?.code === RATE_LIMIT_RPD_EXCEEDED_CODE;
+  return local?.code === RATE_LIMIT_RPD_EXCEEDED_CODE || isRefreshHeldByVacuum(result);
+}
+
+/** The account's token expired while a VACUUM keeps it from being renewed. */
+export function isRefreshHeldByVacuum(result: { response?: Response }): boolean {
+  if (!result.response) return false;
+  const local = getTrustedLocalRateLimitResponse(result.response);
+  return local?.code === CREDENTIAL_REFRESH_NOT_STARTED_CODE;
 }
 
 export type ProviderBreakerResultOutcome = "success" | "failure" | "ignore";

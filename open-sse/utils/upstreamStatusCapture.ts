@@ -34,15 +34,15 @@ export type AttemptSink = {
 /** Marker for the in-flight record, so two stacked wrappers complete one row, not two. */
 const IN_FLIGHT = "omniroute.attempt.in-flight";
 
-type FlightSink = AttemptSink & Record<string, AttemptRecord | undefined>;
+type FlightSink = AttemptSink & { [IN_FLIGHT]?: AttemptRecord };
 
-function readFlight(sink: AttemptSink): AttemptRecord | undefined {
-  return (sink as FlightSink)[IN_FLIGHT];
+function readFlight(sink: FlightSink): AttemptRecord | undefined {
+  return sink[IN_FLIGHT];
 }
 
-function writeFlight(sink: AttemptSink, record: AttemptRecord | undefined): void {
-  if (record === undefined) delete (sink as FlightSink)[IN_FLIGHT];
-  else (sink as FlightSink)[IN_FLIGHT] = record;
+function writeFlight(sink: FlightSink, record: AttemptRecord | undefined): void {
+  if (record === undefined) delete sink[IN_FLIGHT];
+  else sink[IN_FLIGHT] = record;
 }
 
 function closeAttemptRecord(
@@ -102,7 +102,7 @@ function trackFirstChunk(record: AttemptRecord, response: Response): Response {
       let result: ReadableStreamReadResult<Uint8Array>;
       try {
         result = await upstream.read();
-      } catch (error) {
+      } catch (error: unknown) {
         notify(null);
         controller.error(error);
         return;
@@ -116,7 +116,7 @@ function trackFirstChunk(record: AttemptRecord, response: Response): Response {
       if (result.value) controller.enqueue(result.value);
       else controller.enqueue(new Uint8Array(0));
     },
-    async cancel(reason) {
+    async cancel(reason: unknown) {
       notify(null);
       await upstream.cancel(reason).catch(() => {});
     },
@@ -179,7 +179,7 @@ export function withUpstreamStatusCapture<A extends unknown[]>(
     let response: Response;
     try {
       response = await inner(...args);
-    } catch (error) {
+    } catch (error: unknown) {
       if (isDispatching() && active) {
         closeAttemptRecord(record, { error: sanitizeErrorMessage(error) || "Request failed" });
         writeFlight(sink, undefined);
@@ -201,8 +201,8 @@ function openAttemptRecord(sink: AttemptSink): AttemptRecord {
   const inFlight = readFlight(sink);
   if (inFlight) return inFlight;
   const record: AttemptRecord = {
-    proxy: (sink as { proxy?: unknown }).proxy ?? null,
-    rotationAccount: (sink as { rotationAccount?: string | null }).rotationAccount ?? null,
+    proxy: sink.proxy ?? null,
+    rotationAccount: sink.rotationAccount ?? null,
     startedAt: Date.now(),
   };
   (sink.attempts ??= []).push(record);

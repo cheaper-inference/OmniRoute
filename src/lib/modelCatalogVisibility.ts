@@ -1,9 +1,6 @@
 import { createHiddenModelLookup } from "@/lib/hiddenModelLookup";
-import {
-  isProviderNodePrefixReserved,
-  selectCompatibleNodeForPrefix,
-  type CompatibleNodeLike,
-} from "@/lib/providerNodePrefixes";
+import { selectCompatibleNodeForPrefix, type CompatibleNodeLike } from "@/lib/providerNodePrefixes";
+import { isAnsweredByBuiltin } from "@/lib/providers/builtinPrefix";
 
 /** One `(provider, modelId)` pair the `PATCH /api/provider-models` visibility toggle writes. */
 export type CatalogVisibilityTarget = { provider: string; modelId: string };
@@ -65,7 +62,7 @@ function catalogRowModelId(row: CatalogRowLike): string {
 function buildNodeIdByPrefix(nodes: CompatibleNodeLike[]): Map<string, string> {
   const nodeIdByPrefix = new Map<string, string>();
   for (const node of nodes) {
-    if (!node.prefix || isProviderNodePrefixReserved(node.prefix)) continue;
+    if (!node.prefix || isAnsweredByBuiltin(node.prefix)) continue;
     const winner = selectCompatibleNodeForPrefix(nodes, node.prefix);
     if (winner?.id) nodeIdByPrefix.set(node.prefix, winner.id);
   }

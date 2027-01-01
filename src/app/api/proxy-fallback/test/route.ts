@@ -13,6 +13,7 @@ import { validateBody, isValidationFailure } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isPrivateHost } from "@/shared/network/outboundUrlGuard";
 import { arePrivateProviderUrlsAllowed } from "@/shared/network/outboundUrlGuardPolicy";
+import { isBlockedProxyHost } from "@/shared/network/proxyHostGuard";
 import {
   testProxiesAgainstTarget,
   getProxyCandidates,
@@ -40,6 +41,25 @@ function blockedPrivateUrl(rawUrl: string): boolean {
   }
 }
 
+/**
+ * The route connects to each caller-supplied proxy directly, so the proxy host is judged by
+ * the addresses its name resolves to as well: a public-looking name that resolves to a
+ * private address is refused like the address itself. With the private opt-in, only
+ * cloud-metadata hosts are refused.
+ */
+async function blockedProxyUrl(rawUrl: string): Promise<boolean> {
+  let hostname: string;
+  try {
+    hostname = new URL(rawUrl).hostname;
+  } catch {
+    return true;
+  }
+  return isBlockedProxyHost(
+    hostname,
+    arePrivateProviderUrlsAllowed() ? "block-metadata" : "public-only"
+  );
+}
+
 export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
@@ -55,23 +75,15 @@ export async function POST(request: Request) {
 
     // SSRF guard: refuse private/link-local/metadata targets and proxies.
     if (blockedPrivateUrl(targetUrl)) {
-      return NextResponse.json(
-        { error: "Blocked private or local target URL" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Blocked private or local target URL" }, { status: 400 });
     }
-    if (providedUrls && providedUrls.some((u) => blockedPrivateUrl(u))) {
-      return NextResponse.json(
-        { error: "Blocked private or local proxy URL" },
-        { status: 400 }
-      );
+    if (providedUrls && (await Promise.all(providedUrls.map(blockedProxyUrl))).some(Boolean)) {
+      return NextResponse.json({ error: "Blocked private or local proxy URL" }, { status: 400 });
     }
 
     // Auto-collect candidates if no proxyUrls provided
     const proxyUrls =
-      providedUrls && providedUrls.length > 0
-        ? providedUrls
-        : await getProxyCandidates(targetUrl);
+      providedUrls && providedUrls.length > 0 ? providedUrls : await getProxyCandidates(targetUrl);
 
     if (proxyUrls.length === 0) {
       return NextResponse.json(
@@ -93,11 +105,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ results, summary });
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "Failed to test proxy fallback";
-    return NextResponse.json(
-      { error: sanitizeErrorMessage(error) || message },
-      { status: 500 }
-    );
+    const message = error instanceof Error ? error.message : "Failed to test proxy fallback";
+    return NextResponse.json({ error: sanitizeErrorMessage(error) || message }, { status: 500 });
   }
 }

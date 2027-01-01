@@ -74,6 +74,7 @@ import {
 import * as log from "@/sse/utils/logger";
 import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import {
   createComboTargetKeyGate,
@@ -1642,7 +1643,9 @@ async function postHandler(request: Request, _context?: unknown) {
   );
 }
 
+const postWithAttribution = withEndUserAttribution(postHandler);
+
 export async function POST(request: Request, context?: unknown) {
   const authRejection = await enforceClientApiRouteAuth(request);
-  return authRejection ?? postHandler(request, context);
+  return authRejection ?? postWithAttribution(request, context);
 }

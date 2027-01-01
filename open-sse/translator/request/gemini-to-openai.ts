@@ -6,6 +6,7 @@ import {
   createGeminiToolCallIdPairing,
   createStableGeminiCallIdFactory,
 } from "../helpers/geminiToolCallIds.ts";
+import { geminiFunctionCallToOpenAI } from "../helpers/geminiFunctionCall.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
 import { applyGeminiToolChoice } from "../helpers/geminiRequestParams.ts";
 import { effortFromGeminiThinkingConfig } from "../helpers/geminiThinkingEffort.ts";
@@ -170,14 +171,7 @@ function convertGeminiContent(content, toolCallIds) {
     if (media) parts.push(media);
 
     if (part.functionCall) {
-      toolCalls.push({
-        id: toolCallIds.callId(part.functionCall),
-        type: "function",
-        function: {
-          name: part.functionCall.name,
-          arguments: JSON.stringify(part.functionCall.args || {}),
-        },
-      });
+      toolCalls.push(geminiFunctionCallToOpenAI(part.functionCall, toolCallIds));
     }
 
     if (part.functionResponse) {
