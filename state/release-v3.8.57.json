@@ -2,158 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b321",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b321-15e7ce89c94a",
-    "candidateSha": "15e7ce89c94ade6cceb1e85c0923c409cfed0d0c",
-    "baseSha": "cff0dbea168ef089a6970a50c09bb101fe9aa3ab",
-    "treeSha": "00d38618133d1a8abf8ab4220cb8eae93573df98",
-    "prs": [
-      {
-        "n": 25245,
-        "head": "cb889dbc0939d0e0ca587be27ea115d22ccb12de",
-        "title": "fix(scripts): redact fine-grained tokens and prefixed variables in redact-logs",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T03:15:59Z"
-      },
-      {
-        "n": 25173,
-        "head": "0fea9e16c7b11110b4cc7384b36830bb4ad4c660",
-        "title": "fix(retention): the rotation after a request respects the clean-up switch",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T03:16:00Z"
-      },
-      {
-        "n": 25244,
-        "head": "1e02d0b24081e01e1d4ec676322e3251d94328df",
-        "title": "fix(dashboard): keep the saved prompts in the System Prompt tab",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T03:16:00Z"
-      },
-      {
-        "n": 25210,
-        "head": "2cf359a771cf001584318fa53c4a0bcef0a91c2e",
-        "title": "fix(codex): forward x-codex-beta-features for native compaction",
-        "author": "thomasmaerz",
-        "labeledAt": "2027-01-01T03:16:01Z"
-      },
-      {
-        "n": 25239,
-        "head": "60614151b7e17fd16d09147d989768892d0e3507",
-        "title": "fix(combo): try a model that is already free before waiting for a slower one",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T03:16:01Z"
-      },
-      {
-        "n": 25247,
-        "head": "9a5c5a951c7061e44733cf574123587fc2ffde71",
-        "title": "fix(providers): move KIE's Veo 3.1 to the Lite tier it still offers",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T03:16:01Z"
-      },
-      {
-        "n": 25243,
-        "head": "47049c7c6f252594bedfcafa70e85debc06dacda",
-        "title": "fix(proxy): share the request checks of the relay workers",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T03:16:02Z"
-      },
-      {
-        "n": 24224,
-        "head": "240c23a12c9a54306b3ef7a6f5998a75100b91e1",
-        "title": "feat(providers): add DropRouter gateway",
-        "author": "JaredStivala",
-        "labeledAt": "2027-01-01T03:16:03Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T03:17:08.309Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "e08b38cf18cf518bcd226b2df04a9da31ce20683",
-    "chainPrs": [
-      {
-        "n": 25225,
-        "head": "593d9ddd28960545e1ab1d127732dfbd7db514bc",
-        "title": "fix(api-keys): read a custom provider's model by prefix or id in key rules",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T03:15:56Z"
-      },
-      {
-        "n": 25231,
-        "head": "fef9c5ab19b5dab2904bfaf55fac6aba5a2c7c35",
-        "title": "feat(usage): attribute shared-key usage to verified end users",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T03:15:56Z"
-      },
-      {
-        "n": 25236,
-        "head": "30065c742eca52eaa72d083581bdadef2a217c90",
-        "title": "fix(compression): keep negation and doubt when caveman rules cut words",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T03:15:56Z"
-      },
-      {
-        "n": 23569,
-        "head": "ffb19c54422f1a0c83a7ecef6a8ddf186ac75cb1",
-        "title": "fix(logs): credential masks in the stored WebSocket history",
-        "author": "HouMinXi",
-        "labeledAt": "2027-01-01T03:15:57Z"
-      },
-      {
-        "n": 25211,
-        "head": "4ed031b1a77880d3b92ef381cec217bfde14d928",
-        "title": "fix(sse): keep object arguments in buffered tool calls",
-        "author": "EntropyRoot",
-        "labeledAt": "2027-01-01T03:15:57Z"
-      },
-      {
-        "n": 25234,
-        "head": "9cef788353da1abf75e1f47ccdd9b7c1e2eebeb6",
-        "title": "fix(mitm): store an Agent Bridge mapping and its proxy copy together",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T03:15:57Z"
-      },
-      {
-        "n": 25206,
-        "head": "3b4ac98a1270ab436130490c83aa08316a824def",
-        "title": "fix(sse): preserve verified USD costs in Responses",
-        "author": "tiangao88",
-        "labeledAt": "2027-01-01T03:15:58Z"
-      },
-      {
-        "n": 25200,
-        "head": "2a2775e4fe9c748a7e9ed9a16dcfbfe5a5e805ea",
-        "title": "fix(a2a): map ROLE_USER and ROLE_AGENT to user and assistant",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T03:15:59Z"
-      },
-      {
-        "n": 25240,
-        "head": "1afb2c7aa371b51a890c03148690cf32f68099c6",
-        "title": "fix(api): apply the model list of a relay token to the routed model",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T03:15:59Z"
-      },
-      {
-        "n": 25241,
-        "head": "a67eddf7f0b0c25da8967ba161fd7d6d25098ac4",
-        "title": "fix(api): keep access token management on one login rule",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T03:15:59Z"
-      },
-      {
-        "n": 25242,
-        "head": "1ca84b68d3c26f3775635d33ba123819529b9303",
-        "title": "fix(proxy): use one host check in the proxy test routes",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T03:15:59Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "15e7ce89c94ade6cceb1e85c0923c409cfed0d0c",
+      "ref": "omni-queue/release-v3.8.57/b321-15e7ce89c94a",
+      "status": "green",
+      "startedAt": "2027-01-01T03:17:08.309Z",
+      "signatures": []
+    },
     {
       "baseSha": "cff0dbea168ef089a6970a50c09bb101fe9aa3ab",
       "ref": "omni-queue/release-v3.8.57/b320-cff0dbea168e",
@@ -216,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-31T16:48:36.674Z",
       "signatures": []
-    },
-    {
-      "baseSha": "79e9a5a909634cb151c1f92c224b7f2d8e24c0d1",
-      "ref": "omni-queue/release-v3.8.57/b306-79e9a5a90963",
-      "status": "green",
-      "startedAt": "2026-12-31T16:44:40.015Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -231,38 +81,13 @@
   "counters": {
     "batchSeq": 321,
     "ciRuns": 324,
-    "landedPrs": 1431,
-    "landedBatches": 276,
+    "landedPrs": 1439,
+    "landedBatches": 277,
     "redBatches": 38,
     "bisections": 7,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-31T06:12:36.323Z",
-      "type": "landed",
-      "batchId": "b271",
-      "prs": [
-        20687,
-        22853,
-        25140,
-        25125,
-        25120,
-        24083
-      ],
-      "sha": "687137d617bec3d177c477e0feec35c5d853890f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52913854428"
-    },
-    {
-      "at": "2026-12-31T06:19:51.092Z",
-      "type": "checks-green",
-      "batchId": "b272",
-      "prs": [
-        25147
-      ],
-      "sha": "8ef4e292d8ae991f47f374271a40b36024d27af1",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52914891905"
-    },
     {
       "at": "2026-12-31T06:20:37.434Z",
       "type": "land-blessed",
@@ -3788,9 +3613,44 @@
       ],
       "sha": "15e7ce89c94ade6cceb1e85c0923c409cfed0d0c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53084235895"
+    },
+    {
+      "at": "2027-01-01T03:48:15.193Z",
+      "type": "land-blessed",
+      "batchId": "b321",
+      "prs": [
+        25245,
+        25173,
+        25244,
+        25210,
+        25239,
+        25247,
+        25243,
+        24224
+      ],
+      "sha": "15e7ce89c94ade6cceb1e85c0923c409cfed0d0c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53084235895"
+    },
+    {
+      "at": "2027-01-01T03:48:18.058Z",
+      "type": "landed",
+      "batchId": "b321",
+      "prs": [
+        25245,
+        25173,
+        25244,
+        25210,
+        25239,
+        25247,
+        25243,
+        24224
+      ],
+      "sha": "15e7ce89c94ade6cceb1e85c0923c409cfed0d0c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53084235895"
     }
   ],
-  "updatedAt": "2027-01-01T03:48:13.056Z",
+  "updatedAt": "2027-01-01T03:48:38.783Z",
   "batchWindow": 12,
   "rootHintStats": {
     "since": "2026-12-31T03:28:29.271Z",
@@ -3800,10 +3660,5 @@
     "culpritNamed": 0,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2027-01-01T03:46:57.330Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T03:48:13.055Z"
   }
 }
