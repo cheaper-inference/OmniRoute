@@ -39,18 +39,51 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 const TIMED_OUT = Symbol("TIMED_OUT");
 
-async function settleWithin<T>(promise: Promise<T>, ms = 600): Promise<T | typeof TIMED_OUT> {
+// Only ends a hang. The callers wait for a promise that the test holds back, so a caller that
+// ignores the abort never settles, whatever the limit is.
+const HANG_GUARD_MS = 10_000;
+
+async function settleWithin<T>(promise: Promise<T>): Promise<T | typeof TIMED_OUT> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       promise,
       new Promise<typeof TIMED_OUT>((resolve) => {
-        timer = setTimeout(() => resolve(TIMED_OUT), ms);
+        timer = setTimeout(() => resolve(TIMED_OUT), HANG_GUARD_MS);
       }),
     ]);
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+/**
+ * Records what happens to the first timer that `isWait` accepts: "started", then "cut" when it is
+ * cleared or "ended" when it runs. `onStart` runs right after the wait starts.
+ */
+function watchWait(
+  t: test.TestContext,
+  isWait: (ms: number | undefined) => boolean,
+  onStart: () => void
+): string[] {
+  const events: string[] = [];
+  const { setTimeout: start, clearTimeout: stop } = globalThis;
+  let watched: ReturnType<typeof setTimeout> | undefined;
+  t.mock.method(globalThis, "setTimeout", ((callback, ms, ...args) => {
+    if (watched || !isWait(ms)) return start(callback, ms, ...args);
+    events.push("started");
+    queueMicrotask(onStart);
+    watched = start(() => {
+      events.push("ended");
+      callback(...args);
+    }, ms);
+    return watched;
+  }) as typeof setTimeout);
+  t.mock.method(globalThis, "clearTimeout", ((timer) => {
+    if (timer && timer === watched) events.push("cut");
+    stop(timer);
+  }) as typeof clearTimeout);
+  return events;
 }
 
 type PreHookStructuredResult = {
@@ -142,13 +175,13 @@ test.after(() => {
 
 // ─── 1. refreshWithRetry ────────────────────────────────────────────────────
 
-test("refreshWithRetry: pre-aborted signal short-circuits without calling refreshFn or tripping breaker", async () => {
+test("refreshWithRetry: pre-aborted signal short-circuits without calling refreshFn or tripping breaker", async (t) => {
   const provider = "abort-pre-" + Math.random().toString(36).slice(2);
   const ac = new AbortController();
   ac.abort("client_gone");
 
   let attempts = 0;
-  const started = Date.now();
+  const timers = t.mock.method(globalThis, "setTimeout");
   const result = await refreshWithRetry(
     async () => {
       attempts += 1;
@@ -163,29 +196,30 @@ test("refreshWithRetry: pre-aborted signal short-circuits without calling refres
   assert.equal(result, null);
   assert.equal(attempts, 0, "pre-aborted signal must not invoke refreshFn");
   assert.equal(getCircuitBreakerStatus()[provider], undefined, "abort must not record a failure");
-  assert.ok(Date.now() - started < 200);
+  assert.equal(timers.mock.callCount(), 0, "pre-aborted signal must not start a wait");
   assert.equal(getEventListeners(ac.signal, "abort").length, 0);
 });
 
-test("refreshWithRetry: abort during retry backoff wakes promptly, skips next attempt, and cleans listener", async () => {
+test("refreshWithRetry: abort during retry backoff wakes promptly, skips next attempt, and cleans listener", async (t) => {
   const provider = "abort-backoff-" + Math.random().toString(36).slice(2);
   const ac = new AbortController();
 
   let attempts = 0;
-  let enteredBackoff = false;
+  let backoffMs = -1;
   const log = {
     debug(_scope: string, message: string) {
-      if (/Retry 1\/3 after \d+ms/.test(message)) {
-        enteredBackoff = true;
-        setTimeout(() => ac.abort("client_gone"), 20);
-      }
+      backoffMs = Number(/Retry 1\/3 after (\d+)ms/.exec(message)?.[1] ?? backoffMs);
     },
     info() {},
     warn() {},
     error() {},
   };
 
-  const started = Date.now();
+  const backoff = watchWait(
+    t,
+    (ms) => ms === backoffMs,
+    () => ac.abort("client_gone")
+  );
   const result = await refreshWithRetry(
     async () => {
       attempts += 1;
@@ -196,12 +230,11 @@ test("refreshWithRetry: abort during retry backoff wakes promptly, skips next at
     provider,
     { signal: ac.signal }
   );
-  const elapsedMs = Date.now() - started;
 
-  assert.equal(enteredBackoff, true, "the configured retry path should enter its backoff");
+  assert.equal(backoffMs, 1000, "the configured retry path should enter its backoff");
   assert.equal(result, null);
   assert.equal(attempts, 1, "abort during backoff must prevent attempt 2");
-  assert.ok(elapsedMs < 400, `expected prompt wake-up during 1000ms backoff, took ${elapsedMs}ms`);
+  assert.deepEqual(backoff, ["started", "cut"], "the client abort must cut the backoff");
   assert.equal(getCircuitBreakerStatus()[provider], undefined, "abort must not record a failure");
   assert.equal(getEventListeners(ac.signal, "abort").length, 0);
 });
@@ -214,7 +247,6 @@ test("refreshWithRetry: abort during in-flight refresh unblocks caller while bac
   let persistedInBackground = false;
   let resolveInflight!: (value: { accessToken: string }) => void;
 
-  const started = Date.now();
   const pending = refreshWithRetry(
     async () => {
       attempts += 1;
@@ -232,14 +264,13 @@ test("refreshWithRetry: abort during in-flight refresh unblocks caller while bac
 
   await sleep(15);
   ac.abort("client_gone");
-  const outcome = await settleWithin(pending, 600);
-  const elapsedMs = Date.now() - started;
+  const outcome = await settleWithin(pending);
 
   try {
     assert.notEqual(outcome, TIMED_OUT, "caller must unblock promptly on abort instead of waiting");
     assert.equal(outcome, null);
     assert.equal(attempts, 1, "must not start a second attempt after abort");
-    assert.ok(elapsedMs < 400, `caller should unblock promptly on abort, took ${elapsedMs}ms`);
+    assert.equal(persistedInBackground, false, "caller must return before the refresh ends");
     assert.equal(getCircuitBreakerStatus()[provider], undefined);
     assert.equal(getEventListeners(ac.signal, "abort").length, 0);
   } finally {
@@ -298,7 +329,6 @@ test("BaseExecutor.execute: abort during proactive refresh unblocks without disp
     },
   });
 
-  const started = Date.now();
   const execPromise = executor.execute({
     model: "gpt-4o-mini",
     body: { model: "gpt-4o-mini", messages: [{ role: "user", content: "hi" }] },
@@ -322,16 +352,14 @@ test("BaseExecutor.execute: abort during proactive refresh unblocks without disp
     execPromise.then(
       () => ({ rejected: false as const, error: null }),
       (error: unknown) => ({ rejected: true as const, error })
-    ),
-    600
+    )
   );
-  const elapsedMs = Date.now() - started;
 
   try {
     assert.notEqual(settled, TIMED_OUT, "proactive refresh must unblock promptly on abort");
     assert.equal(settled.rejected, true);
     assert.ok(settled.error instanceof Error && settled.error.name === "AbortError");
-    assert.ok(elapsedMs < 400, `proactive refresh should unblock promptly, took ${elapsedMs}ms`);
+    assert.equal(persistCompleted, false, "caller must return before the refresh ends");
     assert.equal(executor.refreshCount, 1);
     assert.equal(executor.dispatchCount, 0, "aborted request must not dispatch any upstream URL");
     assert.equal(getEventListeners(ac.signal, "abort").length, 0);
@@ -377,17 +405,15 @@ test("BaseExecutor.execute: pre-aborted signal skips proactive refresh and URL d
   assert.equal(getEventListeners(ac.signal, "abort").length, 0);
 });
 
-test("BaseExecutor.execute: abort during 429 intra-URL backoff escapes promptly without fallback URL", async () => {
+test("BaseExecutor.execute: abort during 429 intra-URL backoff escapes promptly without fallback URL", async (t) => {
   const ac = new AbortController();
   BaseExecutor.RETRY_CONFIG.delayMs = 2000;
 
-  let enteredBackoff = false;
+  let backoffMs = -1;
   const log = {
     debug(scope: string, message: string) {
-      if (scope === "RETRY" && /429 intra-retry 1\//.test(message)) {
-        enteredBackoff = true;
-        setTimeout(() => ac.abort("client_gone"), 20);
-      }
+      if (scope !== "RETRY") return;
+      backoffMs = Number(/429 intra-retry 1\/.* waiting (\d+)ms/.exec(message)?.[1] ?? backoffMs);
     },
     info() {},
     warn() {},
@@ -407,7 +433,11 @@ test("BaseExecutor.execute: abort during 429 intra-URL backoff escapes promptly 
       }),
   });
 
-  const started = Date.now();
+  const backoff = watchWait(
+    t,
+    (ms) => ms === backoffMs,
+    () => ac.abort("client_gone")
+  );
   await assert.rejects(
     executor.execute({
       model: "gpt-4o-mini",
@@ -419,15 +449,14 @@ test("BaseExecutor.execute: abort during 429 intra-URL backoff escapes promptly 
     }),
     (err: unknown) => err instanceof Error && err.name === "AbortError"
   );
-  const elapsedMs = Date.now() - started;
 
-  assert.equal(enteredBackoff, true, "the configured retry path should enter its backoff");
+  assert.ok(backoffMs > 0, "the configured retry path should enter its backoff");
   assert.equal(
     executor.dispatchCount,
     1,
     "abort during backoff should escape without fallback or retry"
   );
-  assert.ok(elapsedMs < 400, `expected prompt wake-up during 2000ms backoff, took ${elapsedMs}ms`);
+  assert.deepEqual(backoff, ["started", "cut"], "the client abort must cut the backoff");
   assert.equal(getEventListeners(ac.signal, "abort").length, 0);
 });
 
@@ -459,19 +488,21 @@ test("runQuotaSharePreHook: abort while enforceQuotaShare is pending returns 499
   const originalPeek = store.peek.bind(store);
   let resolveUsage!: (val: number) => void;
   let usageCalls = 0;
+  let usageRead = false;
 
   store.peek = async () => {
     usageCalls += 1;
-    return new Promise<number>((resolve) => {
+    const used = await new Promise<number>((resolve) => {
       resolveUsage = resolve;
     });
+    usageRead = true;
+    return used;
   };
 
   const ac = new AbortController();
   let finalized = 0;
 
   try {
-    const started = Date.now();
     const pending = runQuotaSharePreHook({
       apiKeyInfo: { id: apiKeyId },
       credentials: { connectionId },
@@ -491,8 +522,7 @@ test("runQuotaSharePreHook: abort while enforceQuotaShare is pending returns 499
     assert.equal(usageCalls, 1, "enforceQuotaShare should be awaiting the quota store");
     ac.abort("client_gone");
 
-    const result = await settleWithin(pending, 600);
-    const elapsedMs = Date.now() - started;
+    const result = await settleWithin(pending);
 
     assert.notEqual(result, TIMED_OUT, "aborted pre-hook must not hang on QuotaStore");
     assert.ok(result, "aborted pre-hook must return a 499 result instead of failing open");
@@ -500,7 +530,7 @@ test("runQuotaSharePreHook: abort while enforceQuotaShare is pending returns 499
     assert.equal(result.status, 499);
     assert.ok(result.response instanceof Response);
     assert.equal(finalized, 1, "pending-request slot must be finalized on abort");
-    assert.ok(elapsedMs < 400, `expected prompt abort return, took ${elapsedMs}ms`);
+    assert.equal(usageRead, false, "caller must return before the quota read ends");
     assert.equal(getEventListeners(ac.signal, "abort").length, 0);
   } finally {
     resolveUsage?.(0);
@@ -597,14 +627,17 @@ test("admitQuotaShareRotation: abort while pending rejects promptly with AbortEr
   const store = await getQuotaStore();
   const originalPeek = store.peek.bind(store);
   let resolveUsage!: (val: number) => void;
-  store.peek = async () =>
-    new Promise<number>((resolve) => {
+  let usageRead = false;
+  store.peek = async () => {
+    const used = await new Promise<number>((resolve) => {
       resolveUsage = resolve;
     });
+    usageRead = true;
+    return used;
+  };
 
   const ac = new AbortController();
   try {
-    const started = Date.now();
     const pending = admitQuotaShareRotation({
       apiKeyInfo: { id: apiKeyId },
       connectionId,
@@ -620,13 +653,12 @@ test("admitQuotaShareRotation: abort while pending rejects promptly with AbortEr
       pending.then(
         () => ({ rejected: false as const, error: null }),
         (error: unknown) => ({ rejected: true as const, error })
-      ),
-      600
+      )
     );
     assert.notEqual(settled, TIMED_OUT, "admitQuotaShareRotation must not hang on abort");
     assert.equal(settled.rejected, true);
     assert.ok(settled.error instanceof Error && settled.error.name === "AbortError");
-    assert.ok(Date.now() - started < 400);
+    assert.equal(usageRead, false, "caller must return before the quota read ends");
     assert.equal(getEventListeners(ac.signal, "abort").length, 0);
   } finally {
     resolveUsage?.(0);
@@ -792,7 +824,7 @@ test("handleChatCore parks a revoked Codex connection when the client aborts as 
 for (const stream of [false, true]) {
   const mode = stream ? "streaming" : "non-streaming";
 
-  test(`handleChat (${mode}) reactive 401 refresh: client abort during refresh retry backoff returns 499 without retry or account fallback`, async () => {
+  test(`handleChat (${mode}) reactive 401 refresh: client abort during refresh retry backoff returns 499 without retry or account fallback`, async (t) => {
     await providersDb.createProviderConnection({
       provider: "codex",
       authType: "oauth",
@@ -822,17 +854,18 @@ for (const stream of [false, true]) {
     const ac = new AbortController();
     const upstreamTokens: string[] = [];
     let refreshCalls = 0;
-    let abortedAt = 0;
+    // The client leaves as soon as refreshWithRetry starts its 1000ms backoff.
+    const backoff = watchWait(
+      t,
+      (ms) => refreshCalls === 1 && ms === 1000,
+      () => ac.abort("client_gone")
+    );
 
     globalThis.fetch = async (input, init: RequestInit = {}) => {
       const url = String(input instanceof Request ? input.url : input);
       if (/auth\.openai\.com\/oauth\/token/.test(url)) {
         refreshCalls += 1;
-        // Fail attempt 1 transiently so refreshWithRetry enters its 1000ms backoff sleep.
-        setTimeout(() => {
-          abortedAt = Date.now();
-          ac.abort("client_gone");
-        }, 30);
+        // Fail attempt 1 transiently so refreshWithRetry enters its backoff.
         return new Response(JSON.stringify({ error: "temporarily_unavailable" }), {
           status: 503,
           headers: { "Content-Type": "application/json" },
@@ -873,7 +906,6 @@ for (const stream of [false, true]) {
     });
 
     const response = await h.handleChat(req);
-    const elapsedAfterAbortMs = abortedAt > 0 ? Date.now() - abortedAt : Number.POSITIVE_INFINITY;
 
     assert.equal(response.status, 499, `expected 499 on client abort, got ${response.status}`);
     assert.equal(refreshCalls, 1, "must not launch refresh attempt 2 after client abort");
@@ -882,9 +914,6 @@ for (const stream of [false, true]) {
       ["expired-access-primary"],
       "must not fall back to the second account for an aborted request"
     );
-    assert.ok(
-      elapsedAfterAbortMs < 400,
-      `expected prompt abort after client disconnect during refresh backoff, took ${elapsedAfterAbortMs}ms`
-    );
+    assert.deepEqual(backoff, ["started", "cut"], "the client abort must cut the backoff");
   });
 }

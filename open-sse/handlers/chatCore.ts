@@ -3,6 +3,7 @@ import type {
   HttpAttemptRejectionSlot,
 } from "../utils/providerHttpAttempts.ts";
 import { finalizeTranslatedRequest } from "./chatCore/translatedRequestFinalize.ts";
+import { fitNodeOutputBudget } from "./chatCore/nodeOutputBudget.ts";
 import { isPassiveCodex, adoptPassiveCodex } from "../services/tokenRefresh/passiveCodex.ts";
 import { isAntigravityRequestRefusal } from "../services/antigravity429Guard.ts";
 import { learnToolLimitFromError } from "../services/toolLimitDetector.ts";
@@ -61,10 +62,7 @@ import {
   buildDefaultAllowClaudeMessage,
   applyClaudeClassifierReasoningDefault,
 } from "./chatCore/claudeClassifierCompat.ts";
-import {
-  enforceFinalOutputTokenBudget,
-  requiredOutputHeadroom,
-} from "./chatCore/finalOutputBudget.ts";
+import { gateFinalOutput, requiredOutputHeadroom } from "./chatCore/finalOutputBudget.ts";
 import { withResilienceActionsContext } from "./chatCore/resilienceAttemptContext.ts";
 import { notePreviousResponseResumed } from "./chatCore/resumedResilienceNotes.ts";
 import { runStreamingResponse } from "./chatCore/streamingResponse.ts";
@@ -76,6 +74,7 @@ import {
   getHeaderValueCaseInsensitive,
   resolveCompressionHeader,
   resolveNoLogEnabled,
+  isGlobalNoLogEnabled,
 } from "./chatCore/headers.ts";
 
 import {
@@ -133,7 +132,7 @@ import {
 import { normalizeHeaders } from "../utils/headers.ts";
 import { resolveChatCoreRequestFormat } from "./chatCore/requestFormat.ts";
 import { getRegisteredDotHooshModelResolver } from "../utils/registeredDotHooshModelResolver.ts";
-import { resolveChatCoreTargetFormat } from "./chatCore/targetFormat.ts";
+import { resolveConnectionTargetFormat } from "./chatCore/targetFormat.ts";
 import { hasUnsupportedRemoteVisionImages } from "./chatCore/nativeVisionTransport.ts";
 import { resolveOmniGlyphTransport } from "../services/compression/imageTransportPolicy.ts";
 import { usesClaudeBridge } from "./chatCore/agentRouterProtocol.ts";
@@ -324,6 +323,7 @@ import {
 } from "./chatCore/agentContext.ts";
 import {
   getModelCompatOverrides,
+  getModelNoLog,
   getModelNormalizeToolCallId,
   getModelPreserveOpenAIDeveloperRole,
 } from "@/lib/db/models";
@@ -376,6 +376,7 @@ import {
 } from "../services/rateLimitManager.ts";
 import { isKimiCapacityObservation, isKimiCoding } from "../services/kimiConcurrency.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
+import { isChatGPTSubscriptionSharingQuota } from "../services/accountFallback/chatgptSubscriptionQuota.ts";
 import { isFreeQuotaExhausted403 } from "../services/accountFallback/creditExhaustionSignals.ts";
 import {
   isAnthropicCreditProvider,
@@ -390,6 +391,7 @@ import {
   shouldDeferAntigravityQuotaStateToCaller,
 } from "../services/accountFallback.ts";
 import { resolveRetryAfterHeaderMaxMs } from "../services/upstreamRetryAfter.ts";
+import { isRenewingWindow429, statedWindowWait } from "./chatCore/renewingWindow429.ts";
 import {
   getIdempotencyWindowMs,
   saveIdempotencyWithConfiguredWindow,
@@ -430,10 +432,11 @@ import { prepareWebSearchFallbackBody } from "../services/webSearchFallback.ts";
 import { prepareWebFetchFallbackBody } from "../services/webFetchInterception.ts";
 import { resolveInterceptSearch, resolveInterceptFetch } from "@/lib/db/interceptionRules";
 import { resolveExplicitStreamAlias, resolveStreamFlag } from "../utils/aiSdkCompat.ts";
+import { applyStreamingPolicy } from "../utils/streamingPolicy.ts";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
-import { writeTerminalStatus } from "@/shared/utils/terminalStatus";
+import { writeRefusedAccountStatus, writeTerminalStatus } from "@/shared/utils/terminalStatus";
 import {
   captureCodexConnectionFence,
   captureCodexConnectionOwnerFence,
@@ -730,6 +733,7 @@ async function handleChatCoreInner({
 }) {
   await yieldToEventLoop();
   delete (body as Record<string, unknown>)._omniroutePreviousResponseResumed;
+  delete (body as Record<string, unknown>)._omniroutePreviousResponsePassthrough;
   // A combo-forwarded reasoning draft reaches the upstream only: handled like a no-log request.
   const upstreamOnlyBody = takeUpstreamOnlyMarker(body);
   const {
@@ -850,22 +854,33 @@ async function handleChatCoreInner({
   ): EffectiveServiceTier | null => resolveReportedServiceTierFor(provider, payload, maxDepth);
   let upstreamHttpSelection: HttpAttemptSelection | null = null;
   let providerResponse;
-  // Existing API-key and per-request opt-outs, plus the combo-level opt-out.
-  // A body marked as upstream-only (e.g. a combo-forwarded reasoning draft) is
-  // always treated as no-log. Resolved before agent-context extraction so a
-  // combo-only no-log request also drops prompt-derived project/branch fields
-  // from usage attribution.
-  // What the client or the operator asked for. An upstream-only draft is left out: its session
-  // turn holds the client's own prompt and the reply it received, never the draft.
-  const contentNoLog =
-    resolveNoLogEnabled(apiKeyInfo, clientRawRequest?.headers ?? null) || comboNoLog;
-  const noLogEnabled = upstreamOnlyBody || contentNoLog;
-  const agentContext = resolveUsageAgentContext(
-    body,
-    clientRawRequest?.headers,
-    apiKeyInfo,
-    noLogEnabled
-  );
+  // Monotonic OR: request > key > combo > model > connection > global.
+  // Resolved early for failure-usage/idempotency checks, then recomputed after
+  // model finalization with sourceFormat. `contentNoLog` excludes upstream-only drafts.
+  const settingsForNoLog = cachedSettings ?? (await getCachedSettings());
+  let contentNoLog = false;
+  let noLogEnabled = false;
+  let agentContext: ReturnType<typeof resolveUsageAgentContext> | null = null;
+  const resolveNoLogDecision = (formatForModelNoLog?: string | null) => {
+    contentNoLog =
+      resolveNoLogEnabled({
+        headers: clientRawRequest?.headers ?? null,
+        apiKeyInfo,
+        modelNoLog: getModelNoLog(provider || "", model || "", formatForModelNoLog),
+        connectionNoLog:
+          (credentials?.providerSpecificData as Record<string, unknown> | null | undefined)
+            ?.noLog === true,
+        globalNoLog: isGlobalNoLogEnabled(settingsForNoLog),
+      }) || comboNoLog;
+    noLogEnabled = upstreamOnlyBody || contentNoLog;
+    agentContext = resolveUsageAgentContext(
+      body,
+      clientRawRequest?.headers,
+      apiKeyInfo,
+      noLogEnabled
+    );
+  };
+  resolveNoLogDecision(undefined);
   // `omniroute launch` session tag (olx_ bearer) unless an explicit x-omniroute-session-id
   // header is present; null for every other request, so their session_tag is unchanged.
   const launchSessionTag = resolveLaunchSessionTag(clientRawRequest?.headers, apiKeyInfo);
@@ -1152,7 +1167,7 @@ async function handleChatCoreInner({
   const dotHooshModel = provider === "dothoosh"
     ? await getRegisteredDotHooshModelResolver()?.(effectiveModel, connectionId || credentials?.connectionId || null)
     : undefined;
-  const { alias, targetFormat, automaticOpenAIResponses } = resolveChatCoreTargetFormat({
+  const wireTarget = resolveConnectionTargetFormat(credentials, {
     provider,
     resolvedModel,
     apiFormat,
@@ -1160,10 +1175,11 @@ async function handleChatCoreInner({
     isResponsesRequest: isResponsesEndpoint && isResponsesShapedBody(body),
     customModelTargetFormat,
     supportedFormats: dotHooshModel?.supportedFormats,
-    providerSpecificData: credentials?.providerSpecificData,
     nativeXaiResponsesPassthrough,
     nativeOpenAICompatibleResponsesPassthrough,
   });
+  credentials = wireTarget.credentials;
+  const { alias, targetFormat, automaticOpenAIResponses } = wireTarget;
   if (checkVisionUrls && hasUnsupportedRemoteVisionImages(provider, targetFormat, body)) {
     return createErrorResult(
       HTTP_STATUS.BAD_REQUEST,
@@ -1187,6 +1203,10 @@ async function handleChatCoreInner({
   // upstream never returns response headers.
   // Use credentials.connectionId as a fallback so that requests without an
   // explicit session-level connectionId still register in the pendingRequests map.
+  // Model is now final (post background-redirect, Copilot auto, lifecycle):
+  // resolve the tiered no-log decision against the routed model and sourceFormat
+  // and rebuild the agent context with it, before detailedLoggingEnabled consumes it.
+  resolveNoLogDecision(sourceFormat);
   const pendingConnId = connectionId || credentials?.connectionId || null;
   const pendingRequestId =
     trackPendingRequest(model, provider, pendingConnId, true, {
@@ -1509,13 +1529,22 @@ async function handleChatCoreInner({
   // flag into resolveStreamFlag would force `stream=true` and skip that
   // conversion, yielding STREAM_EARLY_EOF for JSON callers. (#2081, #6126)
   const providerRequiresStreaming = REGISTRY[provider]?.forceStream === true;
-  const stream =
-    nativeCodexPassthrough && isCompactResponsesEndpoint(endpointPath)
-      ? false
-      : resolveStreamFlag(body?.stream, acceptHeader, sourceFormat, {
-          userAgent: streamUserAgent,
-          streamDefaultMode: apiKeyInfo?.streamDefaultMode,
-        });
+  const compactJsonOnly = nativeCodexPassthrough && isCompactResponsesEndpoint(endpointPath);
+  const resolvedStream = compactJsonOnly
+    ? false
+    : resolveStreamFlag(body?.stream, acceptHeader, sourceFormat, {
+        userAgent: streamUserAgent,
+        streamDefaultMode: apiKeyInfo?.streamDefaultMode,
+      });
+  // Operator streaming policy (OMNIROUTE_STREAMING_POLICY, off when unset); compact stays JSON.
+  const streamingPolicy = applyStreamingPolicy(endpointPath, resolvedStream, process.env, {
+    jsonOnly: compactJsonOnly,
+  });
+  if (streamingPolicy.error) {
+    finalizePendingRow();
+    return createErrorResult(streamingPolicy.error.status, streamingPolicy.error.message);
+  }
+  const stream = streamingPolicy.stream;
 
   // `settings` is already consolidated once near the top of handleChatCore
   // (the "fetch once, reuse" const). A second `const settings` here was a
@@ -1641,6 +1670,7 @@ async function handleChatCoreInner({
     isReasoningContinuationIncompatible({
       body,
       sourceFormat,
+      targetFormat,
       provider,
       credentials,
       reasoningTransportFallback,
@@ -2582,7 +2612,8 @@ async function handleChatCoreInner({
   const requiredHeadroom =
     protectLiveZonePrefix && contextLimitEnforced && !contextWindowChecksDisabled && body
       ? requiredOutputHeadroom(
-          body as Record<string, unknown>, sourceFormat, targetFormat, effectiveModel, provider
+          body as Record<string, unknown>, sourceFormat, targetFormat, effectiveModel, provider,
+          finalContextLimit
         )
       : 0;
   // Unsourced limits (contextLimitEnforced false) get no headroom, so the ceiling stays
@@ -2746,9 +2777,10 @@ async function handleChatCoreInner({
   const modelOutputCap = toPositiveInteger(
     dotHooshModel?.outputTokenLimit ?? getExplicitModelOutputCap({ provider, model: effectiveModel })
   );
+  const isClaudeCodeCompatible = usesClaudeBridge(provider, targetFormat, credentials);
   // enforceOutputTokenBudget against the concrete target + the reject / adjusted-fields logs:
   // extracted to chatCore/finalOutputBudget.ts (chatCore slice 2).
-  const outputBudget = enforceFinalOutputTokenBudget({
+  const outputBudget = gateFinalOutput({
     body: body as Record<string, unknown>,
     finalEstimatedInputTokens,
     finalContextLimit: contextLimitEnforced ? finalContextLimit : null,
@@ -2759,6 +2791,7 @@ async function handleChatCoreInner({
     effectiveModel,
     sourceFormat,
     targetFormat,
+    stream: stream || isClaudeCodeCompatible || providerRequiresStreaming,
     log,
   });
   if (outputBudget.ok === false) {
@@ -2767,8 +2800,8 @@ async function handleChatCoreInner({
       HTTP_STATUS.BAD_REQUEST,
       outputBudget.message,
       null,
-      "context_length_exceeded",
-      "invalid_request_error"
+      outputBudget.code,
+      outputBudget.type
     );
   }
   body = outputBudget.body;
@@ -2797,7 +2830,6 @@ async function handleChatCoreInner({
   }
 
   const isClaudePassthrough = sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE;
-  const isClaudeCodeCompatible = usesClaudeBridge(provider, targetFormat, credentials);
   // The client chose reasoning_effort, the Claude translator may lower it: say so in a response header.
   // kimi-coding sends the effort as asked (applyKimiCodingThinking) and the Claude Code bridge maps
   // it on its own (claudeCodeCompatible.ts), so on those paths the header would report a wrong value.
@@ -2830,6 +2862,7 @@ async function handleChatCoreInner({
   // account already produced output is held to the target budget again.
   comboFirstOutput?.onAttemptStart?.();
   const streamForFirstOutput = shouldStreamUpstreamForFirstOutput({
+    maxTokens: body.max_tokens,
     stream,
     upstreamStream: stream || isClaudeCodeCompatible || providerRequiresStreaming,
     targetFormat,
@@ -3177,8 +3210,9 @@ async function handleChatCoreInner({
       log,
     });
   }
-  translatedBody = finalizedRequest.translatedBody;
-  const { requestToolIdentityMap, toolNameMap } = finalizedRequest;
+  const room = outputBudget.availableOutputTokens;
+  const { translatedBody: fittableBody, requestToolIdentityMap, toolNameMap } = finalizedRequest;
+  translatedBody = fitNodeOutputBudget(fittableBody, provider, targetFormat, room, log);
 
   // Strip unsupported parameters for reasoning models (o1, o3, etc.) and any
   // provider that can't accept them at all (e.g. AI Horde's raw completion
@@ -3729,11 +3763,10 @@ async function handleChatCoreInner({
           return;
         if (errorType === PROVIDER_ERROR_TYPES.FORBIDDEN) {
           const probeIsolated = await shouldIsolateProbeFailures();
-          await writeTerminalStatus(
+          const switchedOff = await writeRefusedAccountStatus(
             errorConnectionId,
             {
               testStatus: "banned",
-              isActive: false,
               lastError: persistentMessage,
               lastErrorType: errorType,
               errorCode: String(statusCode),
@@ -3746,7 +3779,7 @@ async function handleChatCoreInner({
             );
           } else {
             console.warn(
-              `[provider] Node ${errorConnectionId} banned (${statusCode}) -- disabling permanently`
+              `[provider] Node ${errorConnectionId} banned (${statusCode}) -- ${switchedOff ? "disabling permanently" : "out of routing, left switched on"}`
             );
           }
         } else if (errorType === PROVIDER_ERROR_TYPES.ACCOUNT_DEACTIVATED) {
@@ -3767,11 +3800,10 @@ async function handleChatCoreInner({
             );
           } else {
             const probeIsolated2 = await shouldIsolateProbeFailures();
-            await writeTerminalStatus(
+            const switchedOff = await writeRefusedAccountStatus(
               errorConnectionId,
               {
                 testStatus: "deactivated",
-                isActive: false,
                 lastError: persistentMessage,
                 lastErrorType: errorType,
                 errorCode: String(statusCode),
@@ -3784,7 +3816,7 @@ async function handleChatCoreInner({
               );
             } else {
               console.warn(
-                `[provider] Node ${errorConnectionId} account deactivated (${statusCode}) -- disabling permanently`
+                `[provider] Node ${errorConnectionId} account deactivated (${statusCode}) -- ${switchedOff ? "disabling permanently" : "out of routing, left switched on"}`
               );
             }
           }
@@ -3818,14 +3850,15 @@ async function handleChatCoreInner({
             let quotaCooldownMs = kimiRateLimitResetAt
               ? Math.max(new Date(kimiRateLimitResetAt).getTime() - Date.now(), 0)
               : retryAfterMs || COOLDOWN_MS.rateLimit;
-            const deferAntigravityQuotaStateToCaller = shouldDeferAntigravityQuotaStateToCaller(
-              provider,
-              typeof onStreamFailure === "function"
-            );
             const isAntigravityQuotaFamily = shouldDeferAntigravityQuotaStateToCaller(
               provider,
               true
             );
+            // #23854: the caller pauses a spent ChatGPT account; a lock here would outlive that.
+            const deferAntigravityQuotaStateToCaller =
+              typeof onStreamFailure === "function" &&
+              (isAntigravityQuotaFamily ||
+                isChatGPTSubscriptionSharingQuota(provider, statusCode, message, upstreamErrorBody));
             let coreOwnedAntigravityLockout: {
               cooldownMs: number;
               failureCount: number;
@@ -3958,6 +3991,16 @@ async function handleChatCoreInner({
                 : `model locked for ${Math.ceil(quotaCooldownMs / 1000)}s`;
               console.warn(
                 `[provider] Node ${errorConnectionId} free quota exhausted (${statusCode}) for ${targetModel} -- ${lockNote}, connection stays active`
+              );
+            } else if (isRenewingWindow429(statusCode, message, provider)) {
+              await updateProviderConnection(errorConnectionId, {
+                lastErrorType: errorType,
+                lastError: persistentMessage,
+                errorCode: statusCode,
+                ...statedWindowWait(retryAfterMs, isConnectionCoolingDisabled(errorConnectionId)),
+              });
+              console.warn(
+                `[provider] Node ${errorConnectionId} usage window reached (429) -- connection not parked`
               );
             } else if (
               statusCode === 400 &&
@@ -4125,6 +4168,7 @@ async function handleChatCoreInner({
   let pipelineRecovered = false;
   if (stream) {
     const streamingOutcome = await runStreamingResponse({
+      agentContext,
       finalizePendingRow,
       cachePrincipalId,
       reportSignatureFailure,
@@ -4243,7 +4287,9 @@ async function handleChatCoreInner({
       effectiveEffortMeta,
       connectionId,
       contextEditingEnabled,
+      contextLimit,
       copilotCompatibleReasoning,
+      correlationId,
       createErrorResult,
       credentials,
       currentModel,

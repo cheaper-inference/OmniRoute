@@ -15,6 +15,7 @@ import {
 } from "../../services/routing/index.ts";
 import { routingUsageDetails } from "../../utils/usageTracking.ts";
 import { routingFinishReason } from "./routingFinishReason.ts";
+import type { RoutingTraceContext } from "./routingTraceContext.ts";
 
 type CostResult = number | { costUsd: number };
 
@@ -25,7 +26,7 @@ type CostResolver = (
   options: { serviceTier?: string }
 ) => Promise<CostResult>;
 
-export type StreamingRoutingEventArgs = {
+export type StreamingRoutingEventArgs = Partial<RoutingTraceContext> & {
   requestId: string;
   provider: string | null | undefined;
   model: string | null | undefined;
@@ -42,6 +43,7 @@ export type StreamingRoutingEventArgs = {
   streamResponseBody?: unknown;
   connectionId?: string | null;
   apiKeyId?: string | null;
+  client?: string | null;
   serviceTier?: string;
   calculateCost: CostResolver;
   /** Test seam: receives the built event instead of the real emitter. */
@@ -69,6 +71,9 @@ function streamOutcome(status: number, errorCode: string | null | undefined) {
 function buildEvent(args: StreamingRoutingEventArgs, cost: number | null) {
   return createRoutingEvent({
     requestId: args.requestId,
+    correlationId: args.correlationId,
+    parentTraceId: args.parentTraceId,
+    parentSpanId: args.parentSpanId,
     provider: args.provider || "unknown",
     model: args.model || "unknown",
     strategy: args.isCombo ? (args.comboStrategy ?? "combo") : "direct",
@@ -88,6 +93,7 @@ function buildEvent(args: StreamingRoutingEventArgs, cost: number | null) {
     finishReason: routingFinishReason(args.streamResponseBody),
     connectionId: args.connectionId ?? null,
     apiKeyId: args.apiKeyId ?? null,
+    client: args.client,
   });
 }
 

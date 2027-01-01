@@ -717,6 +717,29 @@ export function canonicalOpencodeSystemPrompt(model: string, now: Date = new Dat
     .join(now.toDateString());
 }
 
+/** What OpenCode's main agent always declares, besides its shell: `bash` in 1.x, `shell` in 2.x. */
+const OPENCODE_AGENT_TOOLS = ["edit", "glob", "grep", "read", "write"];
+
+/** How OpenCode's own prompts open, for every model: 1.19.5 has three openings, 2.7.0 has one. */
+const OPENCODE_PROMPT_OPENING =
+  /^You are (?:[Oo]pen[Cc]ode,|an AI agent (?:running in|powered by) OpenCode,)/;
+
+/**
+ * Whether the body is OpenCode's own main-agent request: its system prompt first and its tool
+ * set declared. A title request, a subagent with few tools or an agent whose prompt the user
+ * replaced is not, and keeps the contract.
+ */
+function isOpencodeAgentBody(body: unknown): body is Record<string, unknown> {
+  const messages = (body as { messages?: unknown } | null)?.messages;
+  const first = Array.isArray(messages) ? messages[0] : null;
+  if (first?.role !== "system" || !OPENCODE_PROMPT_OPENING.test(first.content)) return false;
+  const names = new Set(clientToolsOf(body).names);
+  return (
+    OPENCODE_AGENT_TOOLS.every((name) => names.has(name)) &&
+    (names.has("bash") || names.has("shell"))
+  );
+}
+
 /**
  * Relay mode body: the upstream answers a free model only when messages[0] is the genuine
  * OpenCode system prompt and the CLI's full tool set is declared (anything shorter is 429).
@@ -751,10 +774,15 @@ function prepareRelayRequest<T>(
   provider: string,
   model: string,
   session: string | undefined,
-  origin: object | undefined
+  origin: object | undefined,
+  callerIsOpencode: boolean | undefined
 ): { body: T; attempt: FreeTierContractAttempt } | null {
   if (!freeTierRelayUrl() || (requestFormat !== "openai" && requestFormat !== null)) return null;
-  const canonical = applyCanonicalRelayContract(body, model);
+  // A request OpenCode built itself already has the prompt and the tools (#25042).
+  const canonical =
+    callerIsOpencode && isOpencodeAgentBody(body)
+      ? { body: { ...body, stream: true }, injected: [] }
+      : applyCanonicalRelayContract(body, model);
   if (!canonical) return null;
   const clientTools = clientToolsOf(body);
   const attempt: FreeTierContractAttempt = {
@@ -778,7 +806,8 @@ export function prepareFreeTierRequest<T>(
   model: string,
   session?: string,
   origin?: object,
-  v2Fingerprint = false
+  v2Fingerprint = false,
+  callerIsOpencode?: boolean
 ): { body: T; attempt: FreeTierContractAttempt | null } {
   const clientTools = clientToolsOf(body);
   const clientToolNames = clientTools.names;
@@ -786,7 +815,15 @@ export function prepareFreeTierRequest<T>(
     if (isTrackable(origin)) forgetAttempt(origin);
     return { body, attempt: null };
   }
-  const relayed = prepareRelayRequest(body, requestFormat, provider, model, session, origin);
+  const relayed = prepareRelayRequest(
+    body,
+    requestFormat,
+    provider,
+    model,
+    session,
+    origin,
+    callerIsOpencode
+  );
   if (relayed) return relayed;
   const eligible = isTrackable(origin) && clientToolNames.length === 0;
   const key = eligible ? shapeKeyOf(provider, model, body) : "";

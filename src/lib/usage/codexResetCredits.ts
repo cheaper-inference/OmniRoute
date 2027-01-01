@@ -13,6 +13,7 @@ import {
   refreshAndUpdateCredentials,
 } from "@/lib/usage/providerLimits";
 import { releaseCodexCooldownAfterResetCredit } from "@/lib/usage/resetCreditCooldownRelease";
+import { isSwitchedOffOrBanned } from "@/shared/utils/parkedStatus";
 import { invalidateCodexQuotaCache } from "@omniroute/open-sse/services/codexQuotaFetcher.ts";
 import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import {
@@ -734,7 +735,8 @@ export async function spendExpiringResetCredits(
     }
 
     const connection = await loadCodexConnection(connectionId);
-    if (connection.isActive === false) {
+    const { isActive, testStatus } = connection;
+    if (isSwitchedOffOrBanned({ isActive, testStatus })) {
       return { ...empty, skipped: "connection_inactive" };
     }
 

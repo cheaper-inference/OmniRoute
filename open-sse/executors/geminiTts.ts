@@ -111,7 +111,7 @@ export async function handleGeminiTtsSpeech(
       status: 200,
       headers: { ...CORS_HEADERS, "Content-Type": contentType },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof GeminiTtsUpstreamError) {
       return upstreamErrorResponse(error.response, error.body);
     }

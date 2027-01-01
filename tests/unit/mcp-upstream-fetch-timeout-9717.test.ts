@@ -16,6 +16,7 @@ const {
   resolveMcpFetchTimeoutMs,
   MCP_FETCH_TIMEOUT_MS,
   MCP_UPSTREAM_FETCH_TIMEOUT_MS,
+  MCP_WEB_MAP_FETCH_TIMEOUT_MS,
   MCP_FETCH_TIMEOUT_ENV,
   MCP_UPSTREAM_FETCH_TIMEOUT_ENV,
 } = await import("../../open-sse/mcp-server/fetchTimeout.ts");
@@ -113,6 +114,13 @@ test("#9717: the upstream budget is larger than the management budget", () => {
     "matches the signal web_search/web_fetch already used"
   );
   assert.ok(MCP_UPSTREAM_FETCH_TIMEOUT_MS > MCP_FETCH_TIMEOUT_MS);
+});
+
+test("#24193: web_map has its own budget that covers the 120s map request", () => {
+  assert.ok(
+    MCP_WEB_MAP_FETCH_TIMEOUT_MS > 120_000,
+    "the MCP hop must outlast the /v1/web/map route's 120s Firecrawl map call"
+  );
 });
 
 test("#9717: each budget reads its own env override", () => {

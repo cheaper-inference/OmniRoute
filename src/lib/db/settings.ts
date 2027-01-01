@@ -73,6 +73,8 @@ const ENCRYPTED_SETTING_KEYS: ReadonlySet<string> = new Set([
   "skillsmpApiKey",
   "cliproxyapi_api_key",
   "ngrokAuthToken",
+  // Operator exact-value denylist for the credential masker: secrets, so encrypted at rest.
+  "credentialExactValues",
 ]);
 
 type ProxyValue = JsonRecord | string | null;
@@ -306,6 +308,13 @@ export async function getSettings() {
     // Opt-in diagnostic: when true, the chat handler emits a `log.debug("TOOLS", …)`
     // line per request summarizing tool count + MCP/hosted/client source breakdown.
     logToolSources: false,
+    // Global call-log payload retention switch. Default `true` preserves the
+    // existing behaviour (log payloads); `false` withholds request/response
+    // message content on EVERY request (metadata — timestamp, model, provider,
+    // status, duration, token counts, sanitized error — is still recorded).
+    // Read by isGlobalNoLogEnabled (open-sse/handlers/chatCore/headers.ts) for chat and by
+    // isCallLogContentOff (callLogContentSwitch.ts) for every other route.
+    loggingEnabled: true,
     // LOCAL_ONLY manage-scope bypass policy defaults (T-011 / spec §Data Model).
     // Preserves PR #2473 behaviour on migration — the bypass starts ENABLED
     // for `/api/mcp/` so existing manage-scope Bearer clients keep working.
@@ -329,6 +338,9 @@ export async function getSettings() {
     // (`:free` suffix, zero-price pricing, or FREE_MODEL_BUDGETS membership). Default
     // false preserves prior behaviour; opt-in only.
     hidePaidModels: false,
+    // Opt-in, default off: leave the Codex models with a fixed reasoning level
+    // (`<model>-high`) out of the lists when the model without the level is listed too.
+    codexHideForcedReasoningModels: false,
     // Opt-in, default off: same shape as hidePaidModels above, but requires a
     // live hard-stop-guaranteed quota check for non-keyless free candidates.
     // See open-sse/services/autoCombo/strictZeroCostFilter.ts.

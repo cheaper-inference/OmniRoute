@@ -412,14 +412,30 @@ export class CompressionWorkerPool {
 
 let pool: CompressionWorkerPool | null = null;
 let workerFactoryOverride: (() => Worker) | undefined;
-export function runCompressionInWorker(
+export async function runCompressionInWorker(
   body: Record<string, unknown>,
   mode: CompressionMode,
   options?: CompressionWorkerOptions,
   onEngineStep?: (step: StackedCompressionStep) => void
 ): Promise<CompressionResult> {
   pool ??= new CompressionWorkerPool({ workerFactory: workerFactoryOverride });
-  return pool.run(body, mode, options, onEngineStep);
+  // Adapter symbols do not survive the transfer, so they travel next to the body as plain data.
+  const messageMeta = Array.isArray(body.messages)
+    ? extractCompressionMessageSymbols(body.messages)
+    : null;
+  const workerOptions = messageMeta ? { ...options, messageMeta } : options;
+  return withMessageSymbols(await pool.run(body, mode, workerOptions, onEngineStep));
+}
+
+/** Put the adapter symbols back on the messages a worker returned. */
+function withMessageSymbols<T extends { body?: Record<string, unknown> | null }>(
+  result: T & { messageMeta?: Array<CompressionMessageSymbolMeta | null> | null }
+): T {
+  const { messageMeta, ...clean } = result;
+  if (messageMeta && Array.isArray(clean.body?.messages)) {
+    applyCompressionMessageSymbols(clean.body.messages, messageMeta);
+  }
+  return clean as unknown as T;
 }
 
 export function runWorkerTask<T = unknown>(
@@ -585,11 +601,7 @@ function finalizeWorkerCompressResult(
   if (!res || typeof res !== "object" || !("compressed" in res) || res.stats === null) {
     return null;
   }
-  if (res.messageMeta && res.body && Array.isArray(res.body.messages)) {
-    applyCompressionMessageSymbols(res.body.messages, res.messageMeta);
-  }
-  const { messageMeta: _meta, ...cleanResult } = res;
-  return cleanResult;
+  return withMessageSymbols(res);
 }
 
 export async function compressContextOffload(

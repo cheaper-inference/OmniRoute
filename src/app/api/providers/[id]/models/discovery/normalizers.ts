@@ -341,7 +341,11 @@ export function normalizeDataRobotCatalogResponse(
         toNonEmptyString(item.model) || toNonEmptyString(item.id) || toNonEmptyString(item.name);
       if (!model) return null;
       if (item.isActive === false) return null;
-      const name = toNonEmptyString(item.label) || toNonEmptyString(item.displayName) || model;
+      const name =
+        toNonEmptyString(item.label) ||
+        toNonEmptyString(item.displayName) ||
+        toNonEmptyString(item.name) ||
+        model;
       return { id: model, name };
     })
     .filter((value): value is { id: string; name: string } => Boolean(value));
@@ -375,6 +379,22 @@ function pickPricingEvidence(item: Record<string, unknown>): Record<string, unkn
   const picked: Record<string, unknown> = {};
   for (const key of ["pricing", "isFree", "is_free", "free", "tags"] as const) {
     if (item[key] !== undefined && item[key] !== null) picked[key] = item[key];
+  }
+  return picked;
+}
+
+// The model limits that the sync extractor reads. Only a positive finite number is a limit.
+function pickTokenLimits(item: Record<string, unknown>): Record<string, unknown> {
+  // An image, video or audio model may report the cap of one prompt here (Poe: 150 to 2000). As a
+  // chat window it would refuse a conversation that reaches the provider today.
+  const outputs = modelStringList.safeParse(
+    item.output_modalities ?? asRecord(item.architecture).output_modalities
+  ).data;
+  if (outputs?.length && !outputs.some((output) => output.toLowerCase() === "text")) return {};
+  const picked: Record<string, unknown> = {};
+  for (const key of ["context_length", "max_model_len", "max_output_tokens"] as const) {
+    const value = item[key];
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) picked[key] = value;
   }
   return picked;
 }
@@ -458,6 +478,7 @@ export function normalizeOpenAiLikeModelsResponse(
         ...(requiresLiveFreeEvidence(fallbackOwner) || hasPayloadPaidEvidence(item)
           ? pickPricingEvidence(item)
           : {}),
+        ...pickTokenLimits(item),
         id,
         name,
         owned_by: ownedBy,

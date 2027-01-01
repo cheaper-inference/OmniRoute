@@ -47,7 +47,7 @@ export function noteProxyOutcome(
     // Steer the local core selector off the set-aside member. Fire-and-
     // forget, off the request path, never blocking, never throwing: the callee
     // owns a defensive catch, this one guards the sync caller.
-    void maybeSwitchOnSetAside(key).catch((e) => {
+    void maybeSwitchOnSetAside(key).catch((e: unknown) => {
       console.warn(`[SelectorControl] trigger failed: ${e instanceof Error ? e.message : e}`);
     });
     return;

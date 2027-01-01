@@ -31,11 +31,11 @@ export interface OpaqueTokenFingerprintOptions {
 const HEX_DIGEST_LENGTH = 64;
 
 export function opaqueTokenFingerprint(
-  token: string,
+  token: string | Buffer,
   options: OpaqueTokenFingerprintOptions = {}
 ): string {
-  if (typeof token !== "string") {
-    throw new TypeError("opaqueTokenFingerprint: token must be a string");
+  if (typeof token !== "string" && !Buffer.isBuffer(token)) {
+    throw new TypeError("opaqueTokenFingerprint: token must be a string or a Buffer");
   }
   const length = options.length ?? HEX_DIGEST_LENGTH;
   if (!Number.isInteger(length) || length < 1 || length > HEX_DIGEST_LENGTH) {

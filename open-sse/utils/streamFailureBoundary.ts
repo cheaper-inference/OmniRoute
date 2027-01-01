@@ -58,7 +58,7 @@ export function createStreamFailureAborter(context: AborterContext) {
         context.onComplete({
           status: failure.status,
           usage: context.getUsage(),
-          responseBody: body,
+          responseBody: { ...body, ...failure.partialReply },
           ttft: context.timing.ttftMs(),
           itlMs: context.timing.avgItlMs(),
           interrupted: context.timing.interrupted,

@@ -205,7 +205,8 @@ function createHistoryIdFactory(messages: ToolMessage[], short: boolean) {
   };
 }
 
-function readToolId(value: unknown): string | undefined {
+/** The id as a string, or undefined when it is missing or blank. */
+export function readToolId(value: unknown): string | undefined {
   if (value == null) return undefined;
   const id = String(value);
   return id.trim() ? id : undefined;

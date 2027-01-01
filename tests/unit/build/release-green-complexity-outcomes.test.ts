@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -108,7 +108,7 @@ test("partial regression output cannot disguise a crashed check as advisory drif
   assert.equal(computeVerdict(results).releaseGreen, false);
 });
 
-test("real subprocess cancellation preserves the receipt and cannot emit a metric PASS", async (t) => {
+test("real subprocess cancellation preserves the receipt and cannot emit a metric PASS", async (t: TestContext) => {
   const directory = mkdtempSync(join(tmpdir(), "release-green-complexity-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const controller = new AbortController();
@@ -128,12 +128,15 @@ test("real subprocess cancellation preserves the receipt and cannot emit a metri
     }
   );
   assert.equal(result.receipt.outcome, "CANCELLED");
-  assert.equal(JSON.parse(readFileSync(result.receiptPath, "utf8")).outcome, "CANCELLED");
+  const receipt: unknown = JSON.parse(readFileSync(result.receiptPath, "utf8"));
+  assert.ok(receipt && typeof receipt === "object" && "outcome" in receipt);
+  assert.equal(receipt.outcome, "CANCELLED");
   const checks = evaluateComplexityRun(result, 100);
   assert.equal(
     checks.some((check) => check.ok),
     false
   );
-  const report = JSON.parse(JSON.stringify({ checks, ...computeVerdict(checks) }));
+  const report: unknown = JSON.parse(JSON.stringify({ checks, ...computeVerdict(checks) }));
+  assert.ok(report && typeof report === "object" && "releaseGreen" in report);
   assert.equal(report.releaseGreen, false);
 });

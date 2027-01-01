@@ -11,7 +11,8 @@ type UsageRecord = UsageLike;
 function previousInputIsKnown(previous: unknown): boolean {
   if (!previous || typeof previous !== "object") return false;
   return (
-    usableTokenCounter((previous as UsageRecord).prompt_tokens) &&
+    "prompt_tokens" in previous &&
+    usableTokenCounter(previous.prompt_tokens) &&
     deriveUsageEvidence(previous).input.source !== "unknown"
   );
 }
@@ -63,10 +64,23 @@ export function resolveTrailingUsageSummary(
   else delete result.estimated;
   return result;
 }
+function isChoiceList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function hasInputCounter(usage: unknown): boolean {
+  if (!usage || (typeof usage !== "object" && typeof usage !== "function")) return false;
+  return (
+    ("prompt_tokens" in usage && usage.prompt_tokens != null) ||
+    ("input_tokens" in usage && usage.input_tokens != null)
+  );
+}
+
 /** Output-only summaries must reach the merge before generic zero-input repair. */
 export function hasPriorInputForTrailingUsage(payload: unknown, previous: unknown): boolean {
-  const event = payload as { choices?: unknown[]; usage?: UsageRecord } | null;
-  if (!Array.isArray(event?.choices) || event.choices.length !== 0 || !event.usage) return false;
-  if (event.usage.prompt_tokens != null || event.usage.input_tokens != null) return false;
+  if (!payload || (typeof payload !== "object" && typeof payload !== "function")) return false;
+  if (!("choices" in payload) || !isChoiceList(payload.choices) || payload.choices.length !== 0)
+    return false;
+  if (!("usage" in payload) || !payload.usage || hasInputCounter(payload.usage)) return false;
   return previousInputIsKnown(previous);
 }

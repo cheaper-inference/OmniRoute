@@ -5,6 +5,7 @@ import {
   createGeminiToolCallIdPairing,
   createStableGeminiCallIdFactory,
 } from "../helpers/geminiToolCallIds.ts";
+import { geminiFunctionCallToOpenAI } from "../helpers/geminiFunctionCall.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
 import { geminiTurnRole } from "./gemini-to-openai.ts";
 import { SCHEMA_SIZE_LIMIT_FIELDS } from "../helpers/schemaCoercion.ts";
@@ -12,10 +13,22 @@ import { coerceContainsCount as coerceNonNegativeIntegerString } from "../helper
 import { applyGeminiToolChoice } from "../helpers/geminiRequestParams.ts";
 import { geminiMediaToOpenAI } from "../helpers/mediaContentParts.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
+import { supportsReasoning } from "../../services/modelCapabilities.ts";
+import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
 import { normalizeEffort } from "@/shared/reasoning/effortStandardization";
-import { effortFromGeminiThinkingBudget } from "../helpers/geminiThinkingEffort.ts";
+import { effortFromGeminiThinkingConfig } from "../helpers/geminiThinkingEffort.ts";
 
 type JsonRecord = Record<string, unknown>;
+
+/**
+ * The level in the envelope is out of reach of applyThinkingBudget(), which clears a client's
+ * level for a model that does not reason and in the operator's AUTO mode. Apply both rules here.
+ */
+function readableThinkingConfig(model: string, config: JsonRecord | undefined) {
+  if (supportsReasoning(model) && getThinkingBudgetConfig().mode !== ThinkingMode.AUTO)
+    return config;
+  return { ...config, thinkingLevel: undefined, thinking_level: undefined };
+}
 
 // Convert Antigravity request to OpenAI format
 // Antigravity body: { project, model, userAgent, requestType, requestId, request: { contents, systemInstruction, tools, toolConfig, generationConfig, sessionId } }
@@ -68,8 +81,10 @@ export function antigravityToOpenAIRequest(model, body, stream) {
     }
 
     // Thinking config → reasoning_effort (skipped when an explicit override is present).
-    if (effortOverride === undefined && config.thinkingConfig) {
-      const effort = effortFromGeminiThinkingBudget(config.thinkingConfig.thinkingBudget || 0);
+    if (effortOverride === undefined) {
+      const effort = effortFromGeminiThinkingConfig(
+        readableThinkingConfig(model, config.thinkingConfig)
+      );
       if (effort) result.reasoning_effort = effort;
     }
   }
@@ -343,35 +358,18 @@ function convertContent(content, toolCallIds) {
       textParts.push({ type: "text", text: part.text });
     }
 
-    // Inline data (images)
-    if (part.inlineData) {
-      textParts.push({
-        type: "image_url",
-        image_url: {
-          url: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`,
-        },
-      });
-    }
-
-    // File reference (fileData): the image, video and audio carriers of gemini-to-openai. Only an
+    // Inline data and file references (fileData): the carriers of gemini-to-openai. Only an
     // http(s) URI of those types maps; a document (PDF, text), a gs:// or a Files API reference
     // would reach `file.file_data`, which the downstream readers take as base64 or a data: URL,
-    // so it stays dropped, as on the release branch.
-    if (part.fileData && isHttpMediaFileUri(part.fileData)) {
+    // so it stays dropped.
+    if (part.inlineData || (part.fileData && isHttpMediaFileUri(part.fileData))) {
       const media = geminiMediaToOpenAI(part);
       if (media) textParts.push(media);
     }
 
     // Function call
     if (part.functionCall) {
-      toolCalls.push({
-        id: toolCallIds.callId(part.functionCall),
-        type: "function",
-        function: {
-          name: part.functionCall.name,
-          arguments: JSON.stringify(part.functionCall.args || {}),
-        },
-      });
+      toolCalls.push(geminiFunctionCallToOpenAI(part.functionCall, toolCallIds));
     }
 
     // Function response → collect all, each becomes a separate tool message

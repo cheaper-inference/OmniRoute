@@ -1,0 +1,1 @@
+- **fix(usage):** the usage history cost, the "spent since added" figure of a connection and the combo forecast cost no longer price the summed tokens of many requests as one long-context request. A model with a long-context tier showed several times its real cost.

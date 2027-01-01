@@ -23,6 +23,7 @@ import {
   DESEARCH_AUTH_HEADER,
   DESEARCH_SEARCH_PROVIDER_ID,
 } from "./desearch.ts";
+import { OLOSTEP_API_BASE, OLOSTEP_SEARCH_PROVIDER_ID } from "./olostep.ts";
 import {
   EPOCHAL_SEARCH_COST_USD,
   EPOCHAL_SEARCH_PROVIDER_ID,
@@ -64,8 +65,8 @@ export interface SearchProviderConfig {
   primaryWhenConfigured?: boolean;
   disabled?: boolean;
   /**
-   * After a 429 or 503, stop calling this provider until its `Retry-After` passes. For keyless
-   * providers, which have no connection to cool down (see handlers/search/keylessBackoff.ts).
+   * After a 429 or 503, stop calling this provider until its `Retry-After` passes. Only for calls
+   * without a key, which have no connection to cool down (see handlers/search/keylessBackoff.ts).
    */
   honorRetryAfter?: boolean;
   /**
@@ -560,6 +561,28 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     extraResultCost: 0.001,
   },
 
+  // Only explicit requests use Context.dev. Its anonymous tier has rate limits, not a monthly allowance.
+  "contextdev-search": {
+    id: "contextdev-search",
+    name: "Context.dev",
+    baseUrl: "https://api.context.dev/v1/search",
+    method: "POST",
+    authType: "none",
+    authHeader: "bearer",
+    // Free without a key. With one, contextdevSearch.ts prices the credits each answer reports.
+    costPerQuery: 0,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-26",
+    searchTypes: ["web", "news"],
+    defaultMaxResults: 5,
+    maxMaxResults: 100,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    explicitOnly: true,
+    fixedBaseUrl: true,
+    honorRetryAfter: true,
+  },
+
   // Keenable (https://keenable.ai): keyless by default through /v1/search/public
   // (per-IP rate limits). A configured key moves the call to /v1/search and only
   // lifts those limits. authType "none" keeps the keyless path reachable, as with
@@ -585,6 +608,29 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     fallbackOnly: true,
   },
 
+  // TinyFish (https://docs.tinyfish.ai/search-api): GET https://api.search.tinyfish.ai with the
+  // X-API-Key header. Shares the id of the TinyFish fetch pool (one stored key, as firecrawl does).
+  // Free on the Hobby plan up to a daily allowance; the Builder plan bills each request, which is
+  // still recorded as cost 0. explicitOnly: a key stored for fetch never sends a search to this host
+  // unless the request names the provider.
+  tinyfish: {
+    id: "tinyfish",
+    name: "TinyFish Search",
+    baseUrl: "https://api.search.tinyfish.ai",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    costPerQuery: 0,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web", "news"],
+    defaultMaxResults: 10,
+    maxMaxResults: 10,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    explicitOnly: true,
+    fixedBaseUrl: true,
+  },
+
   [DESEARCH_SEARCH_PROVIDER_ID]: {
     id: DESEARCH_SEARCH_PROVIDER_ID,
     name: "Desearch",
@@ -598,6 +644,28 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     defaultMaxResults: 5,
     maxMaxResults: 20,
     timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  // Olostep (https://www.olostep.com): the same API key also serves POST /v1/web/fetch
+  // through the Scrape API (open-sse/executors/olostep-fetch.ts). The key is only ever
+  // sent to this fixed host (no base URL override, redirects refused).
+  [OLOSTEP_SEARCH_PROVIDER_ID]: {
+    id: OLOSTEP_SEARCH_PROVIDER_ID,
+    name: "Olostep",
+    baseUrl: `${OLOSTEP_API_BASE}/v1/searches`,
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // 15 credits per search (https://docs.olostep.com/features/search), at $0.50 per
+    // 1,000 credits on the Standard plan (https://www.olostep.com/pricing).
+    costPerQuery: 0.0075,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 25,
+    timeoutMs: 15_000,
     cacheTTLMs: 5 * 60 * 1000,
     fixedBaseUrl: true,
   },
@@ -910,8 +978,10 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   anysearch: "anysearch-search",
   anysearch_search: "anysearch-search",
   parallel: "parallel-search",
+  contextdev: "contextdev-search",
   keenable: "keenable-search",
   desearch: DESEARCH_SEARCH_PROVIDER_ID,
+  olostep: OLOSTEP_SEARCH_PROVIDER_ID,
   epochal: EPOCHAL_SEARCH_PROVIDER_ID,
   codex_search: "codex-search",
   aimlapi: AIMLAPI_SEARCH_PROVIDER_ID,

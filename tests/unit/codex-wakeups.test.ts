@@ -441,3 +441,17 @@ test("account validation accepts inactive accounts and rejects missing or non-Co
     ["claude", "missing"]
   );
 });
+
+test("a wakeup skips a banned account that stays switched on (#21725)", async () => {
+  const { deps, calls } = buildDeps({}, [connection("codex-1", { testStatus: "banned" })]);
+
+  const result = await service.pingCodexAccountForWakeup(
+    "codex-1",
+    deps,
+    service.createCodexWakeupState()
+  );
+
+  assert.deepEqual(result, { status: "skipped", reason: "unavailable" });
+  assert.equal(calls.usage, 0);
+  assert.equal(calls.execute.length, 0);
+});
