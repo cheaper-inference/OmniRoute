@@ -3,13 +3,83 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b6",
+    "batchId": "b7",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b6-3f789b2aff54",
-    "candidateSha": "3f789b2aff54dbc14dc55340f82aa5f57bf2521b",
-    "baseSha": "50c55538c6f3ef3d3a708d24f80e2c514f069333",
-    "treeSha": "caae4f96a5dac92b0c3b63a2ba7bee5bceef0d24",
+    "candidateRef": "omni-queue/release-v3.8.58/b7-9ff8f2007db5",
+    "candidateSha": "9ff8f2007db5cafe9bd987ef5e59cbae493d42f5",
+    "baseSha": "3f789b2aff54dbc14dc55340f82aa5f57bf2521b",
+    "treeSha": "30dae705edf369f19f8c135b75e0c4397b70e96f",
     "prs": [
+      {
+        "n": 25450,
+        "head": "9dd0c81b31193e172139b8319072c22adc1c614f",
+        "title": "fix(sse): send spec-compliant ACP initialize in devin-cli executor",
+        "author": "olehmelnyk",
+        "labeledAt": "2027-01-01T16:15:06Z"
+      },
+      {
+        "n": 25453,
+        "head": "d1f1f6418c83ddff2d105418faf753c116b73e21",
+        "title": "fix(claude): forward the titles and fine-grained streaming betas a client sends",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T16:25:41Z"
+      },
+      {
+        "n": 25454,
+        "head": "348c938f273796a9d13adba8681c649222f81d81",
+        "title": "fix(claude): keep safeguards when Claude Code sends a newer classifier beta",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T16:30:22Z"
+      },
+      {
+        "n": 25455,
+        "head": "04d031a0b5be8dfe587277dd2d63ce38856966a1",
+        "title": "fix(codex): send bare GPT-6 Sol and Luna ids to an active Codex plan",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T16:32:02Z"
+      },
+      {
+        "n": 25227,
+        "head": "cd9f7cd73d2656df99f8512e883281a4024f7be5",
+        "title": "feat(budget): configure fail-closed rule store errors",
+        "author": "fabioKoruja00",
+        "labeledAt": "2027-01-01T16:43:36Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-01T16:44:40.531Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
+    "chainPrs": [
+      {
+        "n": 25459,
+        "head": "63628edd79df284f64e0fbe3e92afdcadd146a0f",
+        "title": "chore(release): sync the published v3.8.57 back into release/v3.8.58",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T15:34:56Z"
+      },
+      {
+        "n": 25193,
+        "head": "f12e34a22f2a74aeb7d89eaaf84caabef7edc227",
+        "title": "fix(providers): remove non-existent models",
+        "author": "backryun",
+        "labeledAt": "2027-01-01T15:39:57Z"
+      },
+      {
+        "n": 25443,
+        "head": "8dca78ac33b9bcfe2eac43631a9792bcf3b522a3",
+        "title": "fix(translator): keep a custom tool call in a non-stream Responses reply for Chat clients",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T15:40:11Z"
+      },
+      {
+        "n": 25411,
+        "head": "6341e0135c68c243dcf61c8cd51ed166137d3919",
+        "title": "fix(translator): keep tool-call text as text unless the request permits that tool",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T15:40:24Z"
+      },
       {
         "n": 25447,
         "head": "2ba8d9cf560cae1e29af5f31727fab522b6e11af",
@@ -59,45 +129,16 @@
         "author": "serenity-X",
         "labeledAt": "2027-01-01T16:05:20Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T16:12:56.000Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
-    "chainPrs": [
-      {
-        "n": 25459,
-        "head": "63628edd79df284f64e0fbe3e92afdcadd146a0f",
-        "title": "chore(release): sync the published v3.8.57 back into release/v3.8.58",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T15:34:56Z"
-      },
-      {
-        "n": 25193,
-        "head": "f12e34a22f2a74aeb7d89eaaf84caabef7edc227",
-        "title": "fix(providers): remove non-existent models",
-        "author": "backryun",
-        "labeledAt": "2027-01-01T15:39:57Z"
-      },
-      {
-        "n": 25443,
-        "head": "8dca78ac33b9bcfe2eac43631a9792bcf3b522a3",
-        "title": "fix(translator): keep a custom tool call in a non-stream Responses reply for Chat clients",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T15:40:11Z"
-      },
-      {
-        "n": 25411,
-        "head": "6341e0135c68c243dcf61c8cd51ed166137d3919",
-        "title": "fix(translator): keep tool-call text as text unless the request permits that tool",
-        "author": "serenity-X",
-        "labeledAt": "2027-01-01T15:40:24Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "3f789b2aff54dbc14dc55340f82aa5f57bf2521b",
+      "ref": "omni-queue/release-v3.8.58/b6-3f789b2aff54",
+      "status": "green",
+      "startedAt": "2027-01-01T16:12:56.000Z",
+      "signatures": []
+    },
     {
       "baseSha": "50c55538c6f3ef3d3a708d24f80e2c514f069333",
       "ref": "omni-queue/release-v3.8.58/b4-50c55538c6f3",
@@ -133,8 +174,8 @@
   "counters": {
     "batchSeq": 7,
     "ciRuns": 7,
-    "landedPrs": 10,
-    "landedBatches": 4,
+    "landedPrs": 17,
+    "landedBatches": 5,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -466,140 +507,42 @@
       ],
       "sha": "3f789b2aff54dbc14dc55340f82aa5f57bf2521b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53167858128"
-    }
-  ],
-  "updatedAt": "2027-01-01T16:45:39.620Z",
-  "lastFullReadAt": "2027-01-01T16:43:43.168Z",
-  "stack": [
+    },
     {
-      "batchId": "b7",
-      "candidateRef": "omni-queue/release-v3.8.58/b7-9ff8f2007db5",
-      "candidateSha": "9ff8f2007db5cafe9bd987ef5e59cbae493d42f5",
-      "baseSha": "3f789b2aff54dbc14dc55340f82aa5f57bf2521b",
-      "compareSha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
-      "treeSha": "30dae705edf369f19f8c135b75e0c4397b70e96f",
+      "at": "2027-01-01T16:45:41.486Z",
+      "type": "land-blessed",
+      "batchId": "b6",
       "prs": [
-        {
-          "n": 25450,
-          "head": "9dd0c81b31193e172139b8319072c22adc1c614f",
-          "title": "fix(sse): send spec-compliant ACP initialize in devin-cli executor",
-          "author": "olehmelnyk",
-          "labeledAt": "2027-01-01T16:15:06Z"
-        },
-        {
-          "n": 25453,
-          "head": "d1f1f6418c83ddff2d105418faf753c116b73e21",
-          "title": "fix(claude): forward the titles and fine-grained streaming betas a client sends",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T16:25:41Z"
-        },
-        {
-          "n": 25454,
-          "head": "348c938f273796a9d13adba8681c649222f81d81",
-          "title": "fix(claude): keep safeguards when Claude Code sends a newer classifier beta",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T16:30:22Z"
-        },
-        {
-          "n": 25455,
-          "head": "04d031a0b5be8dfe587277dd2d63ce38856966a1",
-          "title": "fix(codex): send bare GPT-6 Sol and Luna ids to an active Codex plan",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T16:32:02Z"
-        },
-        {
-          "n": 25227,
-          "head": "cd9f7cd73d2656df99f8512e883281a4024f7be5",
-          "title": "feat(budget): configure fail-closed rule store errors",
-          "author": "fabioKoruja00",
-          "labeledAt": "2027-01-01T16:43:36Z"
-        }
+        25447,
+        25449,
+        25451,
+        25358,
+        25324,
+        25325,
+        25457
       ],
-      "chainPrs": [
-        {
-          "n": 25459,
-          "head": "63628edd79df284f64e0fbe3e92afdcadd146a0f",
-          "title": "chore(release): sync the published v3.8.57 back into release/v3.8.58",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-01T15:34:56Z"
-        },
-        {
-          "n": 25193,
-          "head": "f12e34a22f2a74aeb7d89eaaf84caabef7edc227",
-          "title": "fix(providers): remove non-existent models",
-          "author": "backryun",
-          "labeledAt": "2027-01-01T15:39:57Z"
-        },
-        {
-          "n": 25443,
-          "head": "8dca78ac33b9bcfe2eac43631a9792bcf3b522a3",
-          "title": "fix(translator): keep a custom tool call in a non-stream Responses reply for Chat clients",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T15:40:11Z"
-        },
-        {
-          "n": 25411,
-          "head": "6341e0135c68c243dcf61c8cd51ed166137d3919",
-          "title": "fix(translator): keep tool-call text as text unless the request permits that tool",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T15:40:24Z"
-        },
-        {
-          "n": 25447,
-          "head": "2ba8d9cf560cae1e29af5f31727fab522b6e11af",
-          "title": "fix(translator): fail a Claude call when the Chat upstream ends with finish_reason error",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T15:40:51Z"
-        },
-        {
-          "n": 25449,
-          "head": "2800e79e24b81107c02a99550833b4ca82ad5fe7",
-          "title": "fix(translator): drop a tool call cut by the token limit instead of failing a Claude call",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T15:41:04Z"
-        },
-        {
-          "n": 25451,
-          "head": "cee53592d8d9cdbd0f6462e0a980ef9912f48e71",
-          "title": "fix(translator): hold a think tag that is cut between stream deltas for Responses clients",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T15:41:18Z"
-        },
-        {
-          "n": 25358,
-          "head": "834edd71dd92a7df65356f6c0be483f3ac5f3fdb",
-          "title": "fix(images): an image edit needs an images base URL",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T15:57:01Z"
-        },
-        {
-          "n": 25324,
-          "head": "deb1a058816086906c5581d824119fae29d44ad1",
-          "title": "fix(db): refuse restore and import while another process is using the database",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2027-01-01T16:00:58Z"
-        },
-        {
-          "n": 25325,
-          "head": "64358f8d8d045c6650b52090e6cc888e931922ce",
-          "title": "fix(domain): apply per-key budget changes made by another process",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2027-01-01T16:01:15Z"
-        },
-        {
-          "n": 25457,
-          "head": "adca0d6670f48ab15587f87c1e14dbad223952dd",
-          "title": "docs(setup): add a table of reverse proxy idle limits",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T16:05:20Z"
-        }
+      "sha": "3f789b2aff54dbc14dc55340f82aa5f57bf2521b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53167858128"
+    },
+    {
+      "at": "2027-01-01T16:45:44.861Z",
+      "type": "landed",
+      "batchId": "b6",
+      "prs": [
+        25447,
+        25449,
+        25451,
+        25358,
+        25324,
+        25325,
+        25457
       ],
-      "startedAt": "2027-01-01T16:44:40.531Z",
-      "status": "testing"
+      "sha": "3f789b2aff54dbc14dc55340f82aa5f57bf2521b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53167858128"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-01T16:45:39.620Z"
-  }
+  "updatedAt": "2027-01-01T16:46:09.221Z",
+  "lastFullReadAt": "2027-01-01T16:46:02.156Z",
+  "batchWindow": 7
 }
