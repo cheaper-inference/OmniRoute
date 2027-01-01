@@ -2,6 +2,7 @@ import { getCodeBuddyApiKey } from "@omniroute/open-sse/executors/codebuddy/cred
 import { probeCodeBuddyApiKey } from "@omniroute/open-sse/services/usage/codebuddyConfig.ts";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { probeMoonshotRegions } from "./validation/moonshotRegionProbe";
 import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
 import { MARTLLM_API_BASE_URL } from "@omniroute/open-sse/config/providers/registry/martllm/index.ts";
 import { resolveAnthropicMessagesUrl } from "@omniroute/open-sse/config/anthropicMessagesUrl.ts";
@@ -250,13 +251,29 @@ const validationLog = createLogger("provider-validation");
 /**
  * Validate a provider credential.
  *
+ * Opt-in (MOONSHOT_REGION_PROBE): a Moonshot key rejected on the default host may belong to the
+ * other region; the probe re-validates there and returns that base URL.
+ */
+export async function validateProviderApiKey(args: any) {
+  const first = await validateProviderApiKeyOnce(args);
+  return probeMoonshotRegions(
+    typeof args?.provider === "string" ? resolveProviderId(args.provider) : args?.provider,
+    args?.providerSpecificData,
+    first,
+    (providerSpecificData) => validateProviderApiKeyOnce({ ...args, providerSpecificData })
+  );
+}
+
+/**
+ * Validate a provider credential once.
+ *
  * The provider-specific dispatcher runs inside an upstream-response trace (fed by the shared
  * validation transport) so that a provider-side access refusal — 403 / 451 / geo-block / egress
  * HTML page — is reported as such instead of the canned "Invalid API key", for every validator
  * that goes through the transport. One sanitized log line per validation records provider,
  * endpoint (no query), status and a truncated body — never the key. See ./validation/upstreamRejection.
  */
-export async function validateProviderApiKey(args: any) {
+async function validateProviderApiKeyOnce(args: any) {
   const provider = args?.provider;
   const apiKey = args?.apiKey;
   const { value, responses } = await runWithValidationTrace(apiKey, () =>

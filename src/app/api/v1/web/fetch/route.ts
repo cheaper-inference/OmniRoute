@@ -16,6 +16,7 @@
 
 import { errorResponse, unavailableResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { getSearchCredentialFallbacks } from "@omniroute/open-sse/config/searchRegistry.ts";
 import {
   handleWebFetch,
   type WebFetchCredentials,
@@ -26,7 +27,6 @@ import {
   type WebFetchProviderId,
 } from "@omniroute/open-sse/handlers/webFetch.ts";
 import * as log from "@/sse/utils/logger";
-import { getSearchCredentialFallbacks } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import {
@@ -98,10 +98,9 @@ async function resolveCredentials(
   allowedConnections: string[] | null
 ): Promise<CredentialsLookup> {
   try {
-    const providerIds =
-      providerId === "deepseek-search"
-        ? [providerId, ...getSearchCredentialFallbacks(providerId)]
-        : [providerId];
+    // A search-only provider id (deepseek-search, ollama-search) reuses the key of its parent
+    // provider, the same way /v1/search does.
+    const providerIds = [providerId, ...getSearchCredentialFallbacks(providerId)];
     let limited: RateLimitedCredentials | null = null;
     for (const id of providerIds) {
       const creds = withoutKeyScopeBlocked(

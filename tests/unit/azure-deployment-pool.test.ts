@@ -122,12 +122,16 @@ test("provider configuration validates deployment names on create and edit", asy
   const { createProviderSchema, updateProviderConnectionSchema } =
     await import("../../src/shared/validation/schemas/provider.ts");
   const provider = { provider: "azure-openai", name: "Azure", apiKey: "test-key" };
+  // An Azure connection is refused at save without a base URL, so the fixtures carry one.
+  const baseUrl = "https://resource.openai.azure.com";
   for (const value of ["assistant-a", [""], ["a/b"], [".."], [42]]) {
-    const patch = { providerSpecificData: { azureDeployments: value } };
+    const patch = { providerSpecificData: { baseUrl, azureDeployments: value } };
     assert.equal(createProviderSchema.safeParse({ ...provider, ...patch }).success, false);
     assert.equal(updateProviderConnectionSchema.safeParse(patch).success, false);
   }
-  const patch = { providerSpecificData: { azureDeployments: [" assistant-a ", "assistant-b"] } };
+  const patch = {
+    providerSpecificData: { baseUrl, azureDeployments: [" assistant-a ", "assistant-b"] },
+  };
   assert.equal(createProviderSchema.safeParse({ ...provider, ...patch }).success, true);
   assert.equal(updateProviderConnectionSchema.safeParse(patch).success, true);
   assert.equal(

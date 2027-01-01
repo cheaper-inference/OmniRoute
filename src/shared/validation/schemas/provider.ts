@@ -109,6 +109,22 @@ const accountConcurrencyCap = z
   .pipe(z.number().int().min(-1))
   .nullable()
   .optional();
+// Azure OpenAI has no built-in endpoint (the executor would build a URL on the wrong host),
+// so a connection without a base URL can never work. Refuse it at save.
+function requireAzureOpenAiBaseUrl(
+  data: { provider: string; providerSpecificData?: Record<string, unknown> },
+  ctx: z.RefinementCtx
+): void {
+  // The POST handler saves the canonical id, so the `azure` alias needs the same endpoint.
+  if (resolveProviderId(data.provider) !== "azure-openai") return;
+  const baseUrl = data.providerSpecificData?.baseUrl;
+  if (typeof baseUrl === "string" && baseUrl.trim().length > 0) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: "Azure OpenAI resource endpoint (baseUrl) is required",
+    path: ["providerSpecificData", "baseUrl"],
+  });
+}
 
 export const createProviderSchema = z
   .object({
@@ -156,6 +172,8 @@ export const createProviderSchema = z
         path: ["apiKey"],
       });
     }
+
+    requireAzureOpenAiBaseUrl(data, ctx);
 
     const cx =
       data.providerSpecificData && typeof data.providerSpecificData === "object"

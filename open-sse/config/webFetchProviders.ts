@@ -12,6 +12,7 @@ export const WEB_FETCH_PROVIDERS = Object.freeze([
   "keenable-search",
   "deepseek-search",
   "aimlapi",
+  "ollama-search",
   "outcrawl",
   "fastcrw",
   "epochal-search",
@@ -50,6 +51,8 @@ export const WEB_FETCH_FREE_QUOTA: Readonly<Record<WebFetchProviderId, WebFetchF
   // https://api-docs.deepseek.com/guides/search/#billing
   "deepseek-search": { monthly: 0, unit: "requests" },
   aimlapi: { monthly: 0, unit: "requests" },
+  // No separate fetch allowance is published; usage counts against the Ollama Cloud plan.
+  "ollama-search": { monthly: 0, unit: "requests" },
   // 1 credit per page, drawn from the same 1,000 monthly credits as search.
   // https://outcrawl.ai/docs/billing/credits.md
   outcrawl: { monthly: 1_000, unit: "credits", sharedWithSearch: true },
