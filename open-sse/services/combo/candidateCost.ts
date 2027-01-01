@@ -10,14 +10,18 @@
  * when nothing in the pool is priced (every candidate then ties anyway).
  */
 
+import { applyLongContextTier } from "../../utils/longContextPricing.ts";
+
 /** Share of output tokens assumed when blending input/output prices. */
 export const OUTPUT_TOKEN_RATIO = 0.4;
 const NO_PRICING_FALLBACK = 1;
 
+type CandidatePrice = { input?: unknown; output?: unknown; long_context?: unknown };
+
 export type PricingLookup = (
   provider: string,
   model: string
-) => Promise<{ input?: unknown; output?: unknown } | null | undefined>;
+) => Promise<CandidatePrice | null | undefined>;
 
 export interface CostKey {
   provider: string;
@@ -27,8 +31,12 @@ export interface CostKey {
 export const costKey = (provider: string, model: string): string => `${provider}/${model}`;
 
 export function blend(
-  pricing: { input?: unknown; output?: unknown } | null | undefined
+  pricing: CandidatePrice | null | undefined,
+  estimatedInputTokens = 0
 ): number | null {
+  if (pricing && Number.isFinite(estimatedInputTokens) && estimatedInputTokens > 0) {
+    pricing = applyLongContextTier(pricing, estimatedInputTokens);
+  }
   const input = Number(pricing?.input);
   if (!Number.isFinite(input) || input < 0) return null;
   const output = Number(pricing?.output);
@@ -39,14 +47,15 @@ export function blend(
 export async function lookupBlendedCandidateCost(
   provider: string,
   model: string,
-  getPricing: PricingLookup
+  getPricing: PricingLookup,
+  estimatedInputTokens = 0
 ): Promise<number | null> {
   try {
-    const exact = blend(await getPricing(provider, model));
+    const exact = blend(await getPricing(provider, model), estimatedInputTokens);
     if (exact !== null) return exact;
     // Same fallback as usage/costCalculator: namespaced ids ("org/model").
     const bare = model.includes("/") ? model.split("/").pop() || model : model;
-    return bare !== model ? blend(await getPricing(provider, bare)) : null;
+    return bare !== model ? blend(await getPricing(provider, bare), estimatedInputTokens) : null;
   } catch {
     return null;
   }
@@ -61,14 +70,23 @@ function median(values: number[]): number {
 /** Blended $/1M per `provider/model`; unpriced entries get the priced-pool median. */
 export async function resolvePoolCosts(
   items: CostKey[],
-  getPricing: PricingLookup
+  getPricing: PricingLookup,
+  estimatedInputTokens = 0
 ): Promise<Map<string, number>> {
   const unique = new Map<string, CostKey>();
   for (const item of items) unique.set(costKey(item.provider, item.model), item);
   const entries = await Promise.all(
     [...unique.entries()].map(
       async ([key, item]) =>
-        [key, await lookupBlendedCandidateCost(item.provider, item.model, getPricing)] as const
+        [
+          key,
+          await lookupBlendedCandidateCost(
+            item.provider,
+            item.model,
+            getPricing,
+            estimatedInputTokens
+          ),
+        ] as const
     )
   );
   const priced = entries.filter((e): e is readonly [string, number] => e[1] !== null);

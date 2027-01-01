@@ -409,6 +409,11 @@ carries `0.03` by default and in `quality-first`, and `0.02` in the other packs.
 | `quality`             | 0.03           | Feedback-driven output-quality signal from the routing-event quality tracker; candidates without observations receive a neutral 0.5                                                            |
 | `reliability`         | 0.00           | Observed success share, `1 - failureRate`, from 24h of usage history behind a ten-sample floor (real-time metrics otherwise); candidates with no observations read as 1.0. Disabled by default |
 
+For a priced model with a `long_context` tier, Auto uses the request's estimated
+input size to choose the rates before computing this blend. As in usage accounting,
+the threshold is based on the full prompt, not only uncached tokens. The price
+remains an estimate: cache hits and output length are not known before dispatch.
+
 The in-memory `quality` tracker (`open-sse/services/routing/quality.ts`) is empty
 after a cold restart, so every candidate scores a neutral `0.5` until the
 first observations land.

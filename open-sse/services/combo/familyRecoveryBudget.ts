@@ -6,6 +6,7 @@ import { lookupBlendedCandidateCost, type PricingLookup } from "./candidateCost.
 export interface ComboFamilyBudget {
   readonly maxEstimatedCost: number;
   readonly estimatedInputTokens: number;
+  readonly estimatedPricingInputTokens?: number;
   /** Price source the dispatcher injects; open-sse does not read src/lib/db itself. */
   readonly getPricing?: PricingLookup;
 }
@@ -16,14 +17,19 @@ const budgetScope = new AsyncLocalStorage<ComboFamilyBudget>();
 export function createComboFamilyBudget(
   cap: number | undefined,
   estimatedInputTokens: number,
-  candidates: readonly { costPer1MTokens: number }[]
+  candidates: readonly { costPer1MTokens: number }[],
+  estimatedPricingInputTokens?: number
 ): ComboFamilyBudget | undefined {
   if (!cap || candidates.length === 0) return undefined;
   const lowestEstimate = candidates.reduce(
     (lowest, candidate) => Math.min(lowest, estimateCandidateCost(candidate, estimatedInputTokens)),
     Number.POSITIVE_INFINITY
   );
-  return { maxEstimatedCost: Math.max(cap, lowestEstimate), estimatedInputTokens };
+  return {
+    maxEstimatedCost: Math.max(cap, lowestEstimate),
+    estimatedInputTokens,
+    ...(estimatedPricingInputTokens === undefined ? {} : { estimatedPricingInputTokens }),
+  };
 }
 
 /** Both the combo quality loop and its downstream chat-core recovery share this request scope. */
@@ -49,13 +55,18 @@ export async function isFamilyRecoveryWithinBudget(
   // Without an injected price source the sibling has no established price.
   if (!getPricing) return false;
   const model = parseModel(candidate).model || candidate;
-  const costPer1MTokens = await lookupBlendedCandidateCost(provider, model, async (id, modelId) => {
-    const pricing = await getPricing(id, modelId);
-    const input = pricing?.input;
-    return typeof input === "number" || (typeof input === "string" && input.trim())
-      ? pricing
-      : null;
-  });
+  const costPer1MTokens = await lookupBlendedCandidateCost(
+    provider,
+    model,
+    async (id, modelId) => {
+      const pricing = await getPricing(id, modelId);
+      const input = pricing?.input;
+      return typeof input === "number" || (typeof input === "string" && input.trim())
+        ? pricing
+        : null;
+    },
+    budget.estimatedPricingInputTokens ?? budget.estimatedInputTokens
+  );
   // Unlike the original candidate pool, an implicit replacement cannot inherit an unknown price.
   return (
     costPer1MTokens !== null &&

@@ -35,6 +35,7 @@ import {
   providerSupportsEmulatedToolCalling,
   filterTargetsByRequestCompatibility,
   deriveRequestCompatibilityRequirements,
+  estimateRequestInputTokens,
 } from "./comboStructure.ts";
 import { resolveOutputLimitPolicy } from "./outputLimitPolicy.ts";
 import { hasMediaRequirements, supportsNativeVision } from "./mediaCompatibility.ts";
@@ -82,7 +83,8 @@ type BuildAutoCandidates = (
   resetWindowConfig?: ResetWindowConfig,
   resilienceSettings?: ResilienceSettings | null,
   apiKeyAllowedConnections?: string[] | null,
-  occupancySessionKey?: string | null
+  occupancySessionKey?: string | null,
+  estimatedPricingInputTokens?: number
 ) => Promise<AutoProviderCandidate[]>;
 
 export interface ResolveAutoStrategyDeps {
@@ -142,6 +144,7 @@ export interface EvaluateAutoCandidatesOptions {
   manifestHint?: RoutingHint | null;
   buildAutoCandidates: BuildAutoCandidates;
   apiKeyAllowedConnections?: string[] | null;
+  estimatedPricingInputTokens?: number;
 }
 
 export async function evaluateAutoCandidates(options: EvaluateAutoCandidatesOptions) {
@@ -153,7 +156,8 @@ export async function evaluateAutoCandidates(options: EvaluateAutoCandidatesOpti
     options.resetWindowConfig,
     options.resilienceSettings,
     options.apiKeyAllowedConnections,
-    occupancySessionKey
+    occupancySessionKey,
+    options.estimatedPricingInputTokens ?? estimateRequestInputTokens(options.body)
   );
   const cacheAffinityScores = calculatePromptCacheAffinityScores(
     builtCandidates,
@@ -559,6 +563,7 @@ export async function resolveAutoStrategyOrder(
     resilienceSettings: autoCandidateResilienceSettings,
     manifestHint: autoManifestHint,
     buildAutoCandidates,
+    estimatedPricingInputTokens: mediaRequirements.estimatedInputTokens,
     apiKeyAllowedConnections: deps.apiKeyAllowedConnections ?? null,
   });
   for (let index = 0; index < sourceCandidates.length; index += 1) {
@@ -812,7 +817,8 @@ export async function resolveAutoStrategyOrder(
     familyRecoveryBudget: createComboFamilyBudget(
       strictBudgetCap || (softBudget ? budgetCap : undefined),
       estimatedInputTokens,
-      routableCandidates
+      routableCandidates,
+      mediaRequirements.estimatedInputTokens
     ),
     candidateToken,
   };

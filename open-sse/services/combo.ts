@@ -382,7 +382,8 @@ export async function buildAutoCandidates(
   resetWindowConfig: ResetWindowConfig = resolveAutoResetWindowConfig(null),
   resilienceSettings: ResilienceSettings | null = null,
   apiKeyAllowedConnections: string[] | null = null,
-  occupancySessionKey?: string | null
+  occupancySessionKey?: string | null,
+  estimatedPricingInputTokens?: number
 ): Promise<AutoProviderCandidate[]> {
   const hiddenModelsMap = getHiddenModelsByProvider();
   const metrics = getComboMetrics(comboName);
@@ -484,7 +485,8 @@ export async function buildAutoCandidates(
         model: parsed.model || t.modelStr,
       };
     }),
-    getPricingForModel
+    getPricingForModel,
+    estimatedPricingInputTokens
   );
 
   const candidates = await Promise.all(
