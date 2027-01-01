@@ -22,6 +22,10 @@ export interface ChatGptWebTopicFrameResult {
   done: boolean;
 }
 
+function isUnknownArray(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -93,7 +97,7 @@ export class ChatGptWebHandshakeState {
 }
 
 function optionTopic(options: unknown, type: string): string | null {
-  if (!Array.isArray(options)) return null;
+  if (!isUnknownArray(options)) return null;
   for (const option of options) {
     if (!isRecord(option) || option.type !== type) continue;
     return requireNonEmptyString(option.topic_id, `${type} topic_id`);
@@ -217,7 +221,7 @@ export class ChatGptWebTopicStream {
     } catch {
       throw new Error("ChatGPT WebSocket frame was not valid JSON");
     }
-    if (!Array.isArray(frame)) throw new Error("ChatGPT WebSocket frame must be an array");
+    if (!isUnknownArray(frame)) throw new Error("ChatGPT WebSocket frame must be an array");
 
     const encodedItems: string[] = [];
     const lifecycleTypes: string[] = [];
@@ -237,7 +241,7 @@ export class ChatGptWebTopicStream {
   }
 
   private consumeReply(value: unknown, encodedItems: string[], lifecycleTypes: string[]): void {
-    if (!isRecord(value) || !Array.isArray(value.catchups)) return;
+    if (!isRecord(value) || !isUnknownArray(value.catchups)) return;
     for (const catchup of value.catchups) {
       this.consumeItem(catchup, encodedItems, lifecycleTypes);
     }
