@@ -82,6 +82,12 @@ class ClaudeWebProtocolError extends Error {
   }
 }
 
+function checkSseLineLength(line: string): void {
+  if (line.length > MAX_CLAUDE_WEB_SSE_PENDING_CHARS) {
+    throw new ClaudeWebProtocolError("SSE line exceeded the size limit");
+  }
+}
+
 async function* decodeSseData(
   source: ReadableStream<Uint8Array>,
   control: StreamControl
@@ -95,9 +101,7 @@ async function* decodeSseData(
   let reachedEof = false;
 
   const consumeLine = (rawLine: string): string | null => {
-    if (rawLine.length > MAX_CLAUDE_WEB_SSE_PENDING_CHARS) {
-      throw new ClaudeWebProtocolError("SSE line exceeded the size limit");
-    }
+    checkSseLineLength(rawLine);
     const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
     if (line === "") {
       if (dataLines.length === 0) return null;
@@ -139,9 +143,7 @@ async function* decodeSseData(
         if (frame !== null) yield frame;
         newlineIndex = buffer.indexOf("\n");
       }
-      if (buffer.length > MAX_CLAUDE_WEB_SSE_PENDING_CHARS) {
-        throw new ClaudeWebProtocolError("SSE line exceeded the size limit");
-      }
+      checkSseLineLength(buffer);
     }
 
     buffer += decoder.decode();

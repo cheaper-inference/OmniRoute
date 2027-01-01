@@ -171,3 +171,22 @@ test("historical Moonshot rows use Kimi prices before unrelated model fallback",
     }
   }
 });
+
+test("mixed-case lookups prefer the selected provider's exact model price", () => {
+  const preferred = { marker: 12 };
+  const tables = {
+    other: { "model-v2": { marker: 91 } },
+    selected: { "model-v2": preferred, "model-v2-preview": { marker: 73 } },
+  };
+  const cost = computeUsageRowCost(
+    { provider: "SeLeCtEd", model: "MODEL-V2", promptTokens: 1, completionTokens: 0 },
+    tables,
+    {},
+    (name) => name,
+    (price) => {
+      assert.equal(price, preferred);
+      return Number(price?.marker);
+    }
+  );
+  assert.equal(cost, 12);
+});

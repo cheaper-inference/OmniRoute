@@ -321,8 +321,11 @@ export function qualityValidationFailure(quality: ResponseQualityResult): {
   }
   return {
     ok: false,
-    response: quality.upstreamFailure
-      ? errorResponse(quality.upstreamFailure.status, quality.reason || "Upstream request failed")
+    response: failure
+      ? errorResponse(failure.status, quality.reason || "Upstream request failed", {
+          code: failure.code,
+          type: failure.type,
+        })
       : errorResponse(502, "Upstream response failed quality validation"),
   };
 }

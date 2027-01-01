@@ -17,7 +17,6 @@ import {
   BASE_URL,
   CASE_BUILDERS,
   genHugeContextMessage,
-  readResponsesSSEStream,
   readSSEStream,
   type Message,
 } from "./liveGeminiShared.ts";
@@ -399,82 +398,6 @@ export async function benchmarkTpmStress(
     results.push(r);
   }
   return results;
-}
-
-/** Read one Responses-API benchmark request, mirroring benchmarkRequest(). */
-export async function benchmarkResponsesRequest(
-  spec: FreeModelSpec,
-  tcName: string,
-  buildMessages: () => Message[],
-  timeoutMs = 60_000
-): Promise<BenchmarkResult> {
-  const messages = buildMessages();
-  const start = performance.now();
-
-  try {
-    const res = await fetch(`${BASE_URL}/v1/responses`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: spec.model,
-        input: messages,
-        stream: true,
-        max_output_tokens: 2048,
-        temperature: 0.3,
-      }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-
-    const status = res.status;
-    if (status !== 200) {
-      const body = await res.text().catch(() => "");
-      return {
-        model: spec.model,
-        displayName: spec.displayName,
-        case: tcName,
-        ok: false,
-        status,
-        durationMs: Math.round(performance.now() - start),
-        tokens: 0,
-        contentLength: 0,
-        finishReason: "unknown",
-        error: body.slice(0, 200),
-      };
-    }
-
-    const { fullContent, finishReason, totalTokens } = await readResponsesSSEStream(res);
-    const durationMs = Math.round(performance.now() - start);
-    const ok = fullContent.length > 0;
-
-    return {
-      model: spec.model,
-      displayName: spec.displayName,
-      case: tcName,
-      ok,
-      status,
-      durationMs,
-      tokens: totalTokens,
-      contentLength: fullContent.length,
-      finishReason,
-      error: ok ? undefined : `empty content, finish=${finishReason}`,
-    };
-  } catch (err) {
-    return {
-      model: spec.model,
-      displayName: spec.displayName,
-      case: tcName,
-      ok: false,
-      status: 0,
-      durationMs: Math.round(performance.now() - start),
-      tokens: 0,
-      contentLength: 0,
-      finishReason: "error",
-      error: err instanceof Error ? err.message : String(err),
-    };
-  }
 }
 
 export function summarize(spec: FreeModelSpec, results: BenchmarkResult[]): ModelBenchmarkSummary {

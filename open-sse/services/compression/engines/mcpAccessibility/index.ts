@@ -36,13 +36,19 @@ function tryParseMcpJson(text: string): unknown {
   }
 }
 
-function isTextBlock(value: unknown): value is { type: string; text: string } {
-  return (
-    !!value &&
-    typeof value === "object" &&
-    (value as JsonRecord).type === "text" &&
-    typeof (value as JsonRecord).text === "string"
-  );
+type TextBlock = JsonRecord & { type: "text"; text: string };
+type TruncatableResult = JsonRecord & { content: string | TextBlock[] };
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null;
+}
+
+function isList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isTextBlock(value: unknown): value is TextBlock {
+  return isRecord(value) && value.type === "text" && typeof value.text === "string";
 }
 
 /**
@@ -51,24 +57,20 @@ function isTextBlock(value: unknown): value is { type: string; text: string } {
  * (absent/other-shaped content) is not truncatable here — the filter must not
  * invent a new shape on an opaque result.
  */
-function hasTruncatableContent(value: JsonRecord): boolean {
+function hasTruncatableContent(value: JsonRecord): value is TruncatableResult {
   const content = value.content;
   if (typeof content === "string") return true;
-  if (Array.isArray(content)) {
-    return content.length > 0 && content.every((block) => isTextBlock(block));
+  if (isList(content)) {
+    return content.length > 0 && content.every(isTextBlock);
   }
   return false;
 }
 
 /** Shallow copy of the JSON with `content` emptied and the truncation marks applied. */
-function buildEnvelope(value: JsonRecord, indented: boolean): number {
+function buildEnvelope(value: TruncatableResult, indented: boolean): number {
   const clone: JsonRecord = { ...value };
-  if (typeof clone.content === "string") clone.content = "";
-  else if (Array.isArray(clone.content)) {
-    clone.content = (clone.content as unknown[]).map((block) =>
-      isTextBlock(block) ? { ...block, text: "" } : block
-    );
-  }
+  clone.content =
+    typeof value.content === "string" ? "" : value.content.map((block) => ({ ...block, text: "" }));
   clone[MCP_JSON_TRUNCATED_FIELD] = true;
   clone.hint = MCP_TEXT_TRUNCATION_HINT;
   return JSON.stringify(clone, null, indented ? 2 : undefined).length ?? 0;
@@ -86,7 +88,7 @@ function isIndentedJson(text: string): boolean {
  * shrunk; the truncation marks are applied on the affected blocks here and on
  * the object by the caller.
  */
-function shrinkContentField(clone: JsonRecord, budget: number): boolean {
+function shrinkContentField(clone: TruncatableResult, budget: number): boolean {
   let changed = false;
   if (typeof clone.content === "string") {
     if (clone.content.length > budget) {
@@ -95,10 +97,10 @@ function shrinkContentField(clone: JsonRecord, budget: number): boolean {
     }
     return changed;
   }
-  const blocks = clone.content as unknown[];
+  const blocks = clone.content;
   const share = Math.floor(budget / blocks.length);
   clone.content = blocks.map((block) => {
-    if (!isTextBlock(block) || block.text.length <= share) return block;
+    if (block.text.length <= share) return block;
     changed = true;
     return {
       ...block,
@@ -118,8 +120,12 @@ const MAX_JSON_FIT_ATTEMPTS = 8;
  * marks applied. Returns `null` when the content already fits the budget
  * (nothing to shrink).
  */
-function serializeShrunk(value: JsonRecord, budget: number, indented: boolean): string | null {
-  const clone: JsonRecord = { ...value };
+function serializeShrunk(
+  value: TruncatableResult,
+  budget: number,
+  indented: boolean
+): string | null {
+  const clone: TruncatableResult = { ...value };
   if (!shrinkContentField(clone, budget)) return null;
   clone[MCP_JSON_TRUNCATED_FIELD] = true;
   clone.hint = MCP_TEXT_TRUNCATION_HINT;
@@ -144,9 +150,8 @@ function truncateJsonContent(
   parsed: unknown,
   config: McpAccessibilityConfig
 ): string | null {
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-  const value = parsed as JsonRecord;
-  if (!hasTruncatableContent(value)) return null;
+  if (!isRecord(parsed) || Array.isArray(parsed) || !hasTruncatableContent(parsed)) return null;
+  const value = parsed;
 
   const indented = isIndentedJson(text);
   let budget = Math.max(0, config.maxTextChars - buildEnvelope(value, indented));
@@ -248,12 +253,9 @@ export function smartFilterText(text: string, config: McpAccessibilityConfig): s
  * view of this result is a bounded slice, not the full content.
  */
 function jsonBlockIsTruncated(block: unknown): boolean {
-  if (!block || typeof block !== "object" || (block as JsonRecord).type !== "text") return false;
-  const text = (block as JsonRecord).text;
-  if (typeof text !== "string") return false;
-  const parsed = tryParseMcpJson(text);
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false;
-  return (parsed as JsonRecord)[MCP_JSON_TRUNCATED_FIELD] === true;
+  if (!isTextBlock(block)) return false;
+  const parsed = tryParseMcpJson(block.text);
+  return isRecord(parsed) && !Array.isArray(parsed) && parsed[MCP_JSON_TRUNCATED_FIELD] === true;
 }
 
 /**
@@ -275,13 +277,13 @@ export function propagateTruncationToStructuredContent(result: {
 }): typeof result {
   if (!result || typeof result !== "object") return result;
   const structured = result.structuredContent;
-  if (!structured || typeof structured !== "object" || Array.isArray(structured)) {
+  if (!isRecord(structured) || Array.isArray(structured)) {
     return result;
   }
-  const blocks = Array.isArray(result.content) ? (result.content as unknown[]) : [];
-  if (blocks.some((block) => jsonBlockIsTruncated(block))) {
-    (structured as JsonRecord)[MCP_JSON_TRUNCATED_FIELD] = true;
-    (structured as JsonRecord).hint = MCP_TEXT_TRUNCATION_HINT;
+  const blocks = isList(result.content) ? result.content : [];
+  if (blocks.some(jsonBlockIsTruncated)) {
+    structured[MCP_JSON_TRUNCATED_FIELD] = true;
+    structured.hint = MCP_TEXT_TRUNCATION_HINT;
   }
   return result;
 }

@@ -143,7 +143,7 @@ test("buildUrl: sem targetFormat mantem a URL OpenAI padrao (nao-regressao)", ()
   assert.equal(url, "https://api.xiaomimimo.com/v1/chat/completions");
 });
 
-test("buildUrl: providerSpecificData.baseUrl manual continua vencendo e passa pelo caminho normal", () => {
+test("buildUrl: providerSpecificData.baseUrl manual continua vencendo, no endpoint do protocolo escolhido", () => {
   const executor = new DefaultExecutor("xiaomi-mimo");
   const url = executor.buildUrl("mimo-v2.5-pro", true, 0, {
     apiKey: "sk-x",
@@ -152,7 +152,7 @@ test("buildUrl: providerSpecificData.baseUrl manual continua vencendo e passa pe
       baseUrl: "https://manual.example.com/v1",
     },
   });
-  assert.equal(url, "https://manual.example.com/v1/chat/completions");
+  assert.equal(url, "https://manual.example.com/v1/messages");
 });
 
 test("buildUrl: xiaomi-mimo-token-plan com targetFormat claude usa o host token-plan-sgp", () => {

@@ -1,6 +1,8 @@
-import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
-
-type NoAuthCatalogEntry = (typeof NOAUTH_PROVIDERS)[keyof typeof NOAUTH_PROVIDERS];
+import {
+  getBrowserBackedProviderIds,
+  selectNoAuthProviderIds,
+  type NoAuthCatalogEntry,
+} from "../noAuthCatalog.ts";
 
 /**
  * Auto-discover the no-auth (keyless) providers permitted to enter the
@@ -64,18 +66,6 @@ export function isKeylessTransportGateEnabled(env: EnvLike = process.env): boole
   }
 }
 
-function isEmulatedNoAuthProvider(
-  providerDef: NoAuthCatalogEntry
-): providerDef is NoAuthCatalogEntry & { id: string; toolCalling: "emulated" } {
-  return (
-    providerDef.noAuth === true &&
-    "toolCalling" in providerDef &&
-    providerDef.toolCalling === "emulated" &&
-    typeof providerDef.id === "string" &&
-    providerDef.id.length > 0
-  );
-}
-
 /**
  * Keyless transports that need a local browser or a local CLI bridge, so they
  * cannot serve a request on their own. Both flags are declared on the catalog
@@ -86,11 +76,8 @@ function isInfraDependentTransport(providerDef: NoAuthCatalogEntry): boolean {
   return "browserBacked" in providerDef && providerDef.browserBacked === true;
 }
 
-export const BROWSER_BACKED_NOAUTH_PROVIDER_IDS: ReadonlySet<string> = new Set(
-  Object.values(NOAUTH_PROVIDERS).flatMap((provider) =>
-    "browserBacked" in provider && provider.browserBacked ? [provider.id] : []
-  )
-);
+export const BROWSER_BACKED_NOAUTH_PROVIDER_IDS: ReadonlySet<string> =
+  getBrowserBackedProviderIds();
 
 /**
  * Ids admitted to category/tier and flat-variant `auto/*` pools. `transportGate`
@@ -99,13 +86,14 @@ export const BROWSER_BACKED_NOAUTH_PROVIDER_IDS: ReadonlySet<string> = new Set(
 export function getEmulatedToolCallingNoAuthProviders({
   transportGate = false,
 }: { transportGate?: boolean } = {}): Set<string> {
-  const emulated = new Set<string>();
-  for (const providerDef of Object.values(NOAUTH_PROVIDERS)) {
-    if (!isEmulatedNoAuthProvider(providerDef)) continue;
-    if (transportGate && isInfraDependentTransport(providerDef)) continue;
-    emulated.add(providerDef.id);
-  }
-  return emulated;
+  return new Set(
+    selectNoAuthProviderIds(
+      (entry) =>
+        "toolCalling" in entry &&
+        entry.toolCalling === "emulated" &&
+        (!transportGate || !isInfraDependentTransport(entry))
+    )
+  );
 }
 
 /** Cached at module load; a catalog flag change is visible on the next process start. */

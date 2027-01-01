@@ -1,3 +1,5 @@
+import { formatMinorUnits, minorUnits, toRecord } from "./billingValues";
+
 export const GROK_BUILD_ADDITIONAL_CREDITS_URL = "https://grok.com/build?_s=usage";
 
 export interface GrokAutoTopUpStatus {
@@ -39,16 +41,6 @@ export type GrokBillingCardRow =
       rel: "noreferrer noopener";
     };
 
-type JsonRecord = Record<string, unknown>;
-
-function toRecord(value: unknown): JsonRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
-}
-
-function minorUnits(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
-}
-
 export function sanitizeGrokBillingStatus(value: unknown): GrokBillingStatus | undefined {
   const billing = toRecord(value);
   if (!billing || billing.currency !== "USD") return undefined;
@@ -86,13 +78,7 @@ export function formatGrokMinorUnits(
   currency: GrokBillingStatus["currency"],
   locales?: Intl.LocalesArgument
 ): string | null {
-  if (value === undefined) return null;
-  return new Intl.NumberFormat(locales, {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value / 100);
+  return formatMinorUnits(value, currency, locales);
 }
 
 const fallbackTranslation: GrokBillingTranslator = (_key, fallback) => fallback;

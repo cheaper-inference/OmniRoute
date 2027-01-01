@@ -1,4 +1,4 @@
-import { parseCodexPaidCredits, type CodexPaidCredits } from "@/lib/providers/codexPaidCredits";
+import { parseCodexQuotaMetadata, type CodexQuotaMetadata } from "./codexQuotaMetadata.ts";
 import {
   CODEX_RESERVE_DISPLAY_NAME,
   CODEX_RESERVE_QUOTA_SESSION,
@@ -322,14 +322,6 @@ function parseBankedResetCredits(data: JsonRecord): number | undefined {
   return Number.isFinite(count) ? count : undefined;
 }
 
-function parseRateLimitReachedType(data: JsonRecord): string | undefined {
-  const reachedType = getFieldValue(data, "rate_limit_reached_type", "rateLimitReachedType");
-  if (typeof reachedType === "string" && reachedType.trim().length > 0) return reachedType.trim();
-  const reachedTypeObj = toRecord(reachedType);
-  const type = getFieldValue(reachedTypeObj, "type");
-  return typeof type === "string" && type.trim().length > 0 ? type.trim() : undefined;
-}
-
 /** The payload names this field explicitly (an object or `null`), not by omission. */
 function hasExplicitField(record: JsonRecord, snake: string, camel: string): boolean {
   return Object.hasOwn(record, snake) || Object.hasOwn(record, camel);
@@ -361,21 +353,14 @@ export function codexUsageWindowsComplete(dataValue: unknown): boolean {
   return Object.keys(spark).length === 0 || rateLimitWindowsComplete(spark);
 }
 
-export function buildCodexUsageQuotas(dataValue: unknown): {
-  paidCredits?: CodexPaidCredits;
+export function buildCodexUsageQuotas(dataValue: unknown): CodexQuotaMetadata & {
   rateLimit: JsonRecord;
   quotas: Record<string, CodexUsageQuota>;
-  /** Banked reset credits available on the account (undefined when absent/not eligible). */
-  bankedResetCredits?: number;
-  /** Which window is currently reported as blocking, when the upstream exposes it. */
-  rateLimitReachedType?: string;
 } {
   const data = toRecord(dataValue);
-  const paidCredits = parseCodexPaidCredits(data.credits);
   const rateLimit = toRecord(getFieldValue(data, "rate_limit", "rateLimit"));
   const quotas: Record<string, CodexUsageQuota> = {};
-  const bankedResetCredits = parseBankedResetCredits(data);
-  const rateLimitReachedType = parseRateLimitReachedType(data);
+  const metadata = parseCodexQuotaMetadata(data, parseBankedResetCredits(data));
 
   assignDurationQuotas(quotas, rateLimit, { primary: "session", secondary: "weekly" });
 
@@ -436,31 +421,6 @@ export function buildCodexUsageQuotas(dataValue: unknown): {
   return {
     rateLimit,
     quotas,
-    ...buildOptionalUsageFields({ bankedResetCredits, paidCredits, rateLimitReachedType }),
-  };
-}
-
-/**
- * Merges the optional top-level fields of buildCodexUsageQuotas' return value,
- * isolated so the presence-check ternaries don't count against the parent
- * function's cyclomatic/cognitive complexity ratchet.
- */
-function buildOptionalUsageFields(fields: {
-  bankedResetCredits: number | undefined;
-  paidCredits: CodexPaidCredits | undefined;
-  rateLimitReachedType: string | undefined;
-}): {
-  bankedResetCredits?: number;
-  paidCredits?: CodexPaidCredits;
-  rateLimitReachedType?: string;
-} {
-  return {
-    ...(fields.bankedResetCredits !== undefined
-      ? { bankedResetCredits: fields.bankedResetCredits }
-      : {}),
-    ...(fields.paidCredits ? { paidCredits: fields.paidCredits } : {}),
-    ...(fields.rateLimitReachedType !== undefined
-      ? { rateLimitReachedType: fields.rateLimitReachedType }
-      : {}),
+    ...metadata,
   };
 }

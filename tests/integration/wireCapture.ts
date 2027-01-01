@@ -51,13 +51,6 @@ export function responseStatusLine(record: WireStreamRecord): string | null {
   return null;
 }
 
-export function requestLine(record: WireStreamRecord): string | null {
-  for (const line of [record.firstLineFromA, record.firstLineFromB]) {
-    if (line && /^(GET|POST|PUT|PATCH|DELETE) /.test(line)) return line;
-  }
-  return null;
-}
-
 export async function startWireCapture(
   netnsPath: string,
   pcapPath: string,

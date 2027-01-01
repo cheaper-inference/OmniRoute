@@ -107,6 +107,21 @@ function normalizePolicy(policy: Policy): Policy {
 // Core algorithm
 // ---------------------------------------------------------------------------
 
+function checkHardLimit(
+  dim: FairShareDimension,
+  consumed: number,
+  fairShare: number,
+  saturationThreshold: number
+): FairShareDecision | null {
+  // Consent pools always use the strict ceiling, even when nothing is lent.
+  const isStrict =
+    dim.borrowAvailable !== undefined || dim.globalUsedPercent >= saturationThreshold;
+  const ceiling = isStrict ? fairShare + (dim.borrowAvailable ?? 0) : dim.limit;
+  return consumed >= ceiling
+    ? blockAt(isStrict ? "fair-share" : "global-saturated", dim, consumed, ceiling)
+    : null;
+}
+
 /**
  * Decide whether to allow/block/penalise a request for one API key across
  * all dimensions of a quota pool.
@@ -139,73 +154,16 @@ export function decideFairShare(input: FairShareInput): FairShareDecision {
       return { kind: "block", reason: "cap-absolute" };
     }
 
-    // ── Uncrossable global ceiling ─────────────────────────────────────────
-    // If the pool's global limit is already reached AND this key's request
-    // would exceed it (burst mode without borrow room), block as "global-saturated".
+    // Global saturation blocks every policy, including burst.
     if (dim.consumedTotal >= dim.limit) {
-      if (effectivePolicy !== "burst") {
-        return blockAt("global-saturated", dim, dim.consumedTotal, dim.limit);
-      }
-      // burst also blocked when no room at all
       return blockAt("global-saturated", dim, dim.consumedTotal, dim.limit);
     }
 
-    const isStrict =
-      dim.borrowAvailable !== undefined || dim.globalUsedPercent >= saturationThreshold;
-
-    if (isStrict) {
-      // ── Strict mode ────────────────────────────────────────────────────
-      // effectivePolicy is normalized (unknown → hard), so these cases are
-      // exhaustive and an unknown policy is enforced as hard.
-      switch (effectivePolicy) {
-        case "hard": {
-          // Hard: block once consumed >= fair_share (plus what is lent, in a consent pool)
-          const ceiling = fairShare + (dim.borrowAvailable ?? 0);
-          if (consumed >= ceiling) {
-            return blockAt("fair-share", dim, consumed, ceiling);
-          }
-          break;
-        }
-
-        case "soft":
-          // Soft: allow but penalise if above fair_share
-          if (consumed >= fairShare) {
-            anyPenalized = true;
-          }
-          break;
-
-        case "burst":
-          // Burst: always allow as long as global headroom exists (already
-          // checked above — if we reach here there IS room).
-          break;
-      }
-    } else {
-      // ── Generous mode ──────────────────────────────────────────────────
-      // There is slack — allow borrowing up to the global limit.
-      // effectivePolicy is normalized (unknown → hard).
-      switch (effectivePolicy) {
-        case "hard":
-          // Hard in generous mode: allow if global limit not reached AND
-          // the key is within global limit (which we know because
-          // consumedTotal < limit was checked above).
-          // Only block if key has consumed >= global limit itself
-          // (very unlikely but safe).
-          if (consumed >= dim.limit) {
-            return blockAt("global-saturated", dim, consumed, dim.limit);
-          }
-          break;
-
-        case "soft":
-          // Soft in generous mode: allow but mark penalised if past fair_share
-          if (consumed >= fairShare) {
-            anyPenalized = true;
-          }
-          break;
-
-        case "burst":
-          // Burst: always allow while global headroom exists.
-          break;
-      }
+    if (effectivePolicy === "hard") {
+      const block = checkHardLimit(dim, consumed, fairShare, saturationThreshold);
+      if (block) return block;
+    } else if (effectivePolicy === "soft" && consumed >= fairShare) {
+      anyPenalized = true;
     }
   }
 

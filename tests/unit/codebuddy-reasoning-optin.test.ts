@@ -54,7 +54,7 @@ describe("CodeBuddyCnExecutor reasoning params are opt-in (#2071)", () => {
 
     assert.equal(
       out.system,
-      "You are a helpful AI assistant that helps with software engineering tasks.",
+      "You are a helpful AI assistant that helps with software engineering tasks."
     );
   });
 
@@ -92,8 +92,43 @@ describe("CodeBuddyCnExecutor reasoning params are opt-in (#2071)", () => {
     const system = msgs.find((m) => m.role === "system");
     assert.deepEqual(system, {
       role: "system",
-      content: [{ type: "text", text: "You are a helpful AI assistant that helps with software engineering tasks." }],
+      content: [
+        {
+          type: "text",
+          text: "You are a helpful AI assistant that helps with software engineering tasks.",
+        },
+      ],
     });
     assert.equal(system && (system as { content?: unknown }).content, msgs[0].content);
   });
+});
+
+it("normalizes CodeBuddy request options before formatting messages", () => {
+  const executor = new CodeBuddyCnExecutor();
+  const out = executor.transformRequest(
+    "glm-5.2",
+    {
+      messages: [
+        { role: "developer", content: "Use short sentences." },
+        { role: "user", content: "hi" },
+      ],
+      tools: [],
+      reasoning_effort: "off",
+      max_completion_tokens: 64,
+      stream_options: { include_usage: false },
+    },
+    false,
+    {}
+  ) as Record<string, unknown>;
+  assert.equal(out.stream, true);
+  assert.deepEqual(out.stream_options, { include_usage: true });
+  assert.equal(out.max_tokens, 64);
+  assert.equal(out.max_completion_tokens, undefined);
+  assert.equal(out.tools, undefined);
+  assert.equal(out.reasoning_effort, undefined);
+  assert.equal(out.reasoning_summary, undefined);
+  assert.deepEqual(
+    (out.messages as { role: string }[]).map((message) => message.role),
+    ["system", "user"]
+  );
 });

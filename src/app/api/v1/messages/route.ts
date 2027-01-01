@@ -228,7 +228,7 @@ async function postHandler(request: any, context: any, preParsedBody: any = null
 }
 
 /**
- * Non-streaming: a proxy with an idle-read timeout (Cloudflare 524 at ~100-120 s) cuts a
+ * Non-streaming: a proxy with an idle-read timeout (Cloudflare 524 after 125 s) cuts a
  * slow answer before its first byte. Claude Code retries a failed stream this way. The
  * keepalive covers the Bifrost attempt and the native fallback together, so a slow
  * sidecar cannot hold back the first byte either.

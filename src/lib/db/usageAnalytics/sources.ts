@@ -206,7 +206,7 @@ const RAW_COVERED_BY_SUMMARY = `(
 
 // `npm run backfill-aggregation` stores the number of quota readings of a day in the same
 // table. Those rows name no model and carry no tokens and no usage evidence.
-const SUMMARY_COUNTS_REQUESTS = `(
+export const SUMMARY_COUNTS_REQUESTS = `(
   estimated_requests IS NOT NULL OR model <> 'unknown'
   OR total_input_tokens + total_output_tokens > 0
 )`;

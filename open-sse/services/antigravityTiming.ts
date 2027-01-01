@@ -27,40 +27,44 @@ const MAX_EVENTS_PER_ATTEMPT = 24;
 const MAX_TIMING_OBSERVATION_MS = 300_000;
 type AccountTiming = { inflight: number; lastFinishedAt: number | null };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function hasOutput(value: unknown): boolean {
+  return typeof value === "string" && value.length > 0;
+}
+
 /** Only allow actual Gemini output to set first delta; pings/errors/usage do not. */
-function isMeaningfulPart(value: unknown): boolean {
-  if (!value || typeof value !== "object") return false;
-  const part = value as {
-    text?: unknown;
-    functionCall?: { name?: unknown };
-    inlineData?: { data?: unknown };
-    executableCode?: unknown;
-    codeExecutionResult?: unknown;
-  };
+function isMeaningfulPart(part: unknown): boolean {
+  if (!isRecord(part)) return false;
   return (
-    (typeof part.text === "string" && part.text.length > 0) ||
-    (typeof part.functionCall?.name === "string" && part.functionCall.name.length > 0) ||
-    (typeof part.inlineData?.data === "string" && part.inlineData.data.length > 0) ||
+    hasOutput(part.text) ||
+    (isRecord(part.functionCall) && hasOutput(part.functionCall.name)) ||
+    (isRecord(part.inlineData) && hasOutput(part.inlineData.data)) ||
     Boolean(part.executableCode || part.codeExecutionResult)
   );
 }
 
-function candidateHasMeaningfulPart(value: unknown): boolean {
-  if (!value || typeof value !== "object") return false;
-  const candidate = value as { content?: { parts?: unknown[] } };
-  return Array.isArray(candidate.content?.parts) && candidate.content.parts.some(isMeaningfulPart);
+function candidateHasMeaningfulPart(candidate: unknown): boolean {
+  if (!isRecord(candidate) || !isRecord(candidate.content)) return false;
+  const { parts } = candidate.content;
+  return isList(parts) && parts.some(isMeaningfulPart);
 }
 
 export function hasAntigravityMeaningfulDelta(frame: string): boolean {
   for (const line of frame.split(/\r?\n/)) {
     if (!line.startsWith("data:")) continue;
     try {
-      const parsed = JSON.parse(line.slice(5).trim()) as Record<string, unknown>;
-      const response = (parsed.response ?? parsed) as { candidates?: unknown[] };
-      if (
-        Array.isArray(response.candidates) &&
-        response.candidates.some(candidateHasMeaningfulPart)
-      ) {
+      const parsed: unknown = JSON.parse(line.slice(5).trim());
+      if (!isRecord(parsed)) continue;
+      const response = parsed.response ?? parsed;
+      if (!isRecord(response)) continue;
+      if (isList(response.candidates) && response.candidates.some(candidateHasMeaningfulPart)) {
         return true;
       }
     } catch {
@@ -105,6 +109,7 @@ function createDeltaInspector(onFirstDelta: () => void): (bytes: Uint8Array) => 
 
 function wrapTrackedResponseBody(
   response: Response,
+  stream: ReadableStream<Uint8Array>,
   handlers: {
     finish: (phase: string) => void;
     onChunk: () => void;
@@ -112,7 +117,7 @@ function wrapTrackedResponseBody(
     isFinished: () => boolean;
   }
 ): Response {
-  const reader = response.body!.getReader();
+  const reader = stream.getReader();
   const inspect = createDeltaInspector(handlers.onFirstDelta);
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -127,13 +132,13 @@ function wrapTrackedResponseBody(
           if (!handlers.isFinished()) inspect(chunk.value);
           controller.enqueue(chunk.value);
         }
-      } catch (error) {
+      } catch (error: unknown) {
         handlers.finish("body_error");
         reader.releaseLock();
         controller.error(error);
       }
     },
-    async cancel(reason) {
+    async cancel(reason: unknown) {
       handlers.finish("cancelled");
       try {
         await reader.cancel(reason);
@@ -166,9 +171,10 @@ function claimTimingAccount(
   return account;
 }
 
-function classifyTimingAbort(signal: AbortSignal | null | undefined): string {
-  if (isAntigravityPreResponseTimeout(signal?.reason)) return "pre_response_timeout";
-  if ((signal?.reason as { name?: string } | undefined)?.name === "TimeoutError") {
+function classifyTimingAbort(signal: { readonly reason: unknown } | null | undefined): string {
+  const reason = signal?.reason;
+  if (isAntigravityPreResponseTimeout(reason)) return "pre_response_timeout";
+  if ((isRecord(reason) || typeof reason === "function") && reason.name === "TimeoutError") {
     return "upstream_deadline";
   }
   return "caller_abort";
@@ -254,8 +260,8 @@ export class AntigravityTimingTracker {
       if (finished) return;
       finished = true;
       if (observationTimer !== null) clearTimeout(observationTimer);
-      account!.inflight--;
-      account!.lastFinishedAt = this.now();
+      account.inflight--;
+      account.lastFinishedAt = this.now();
       signal?.removeEventListener("abort", onAbort);
       event(phase);
     };
@@ -290,7 +296,7 @@ export class AntigravityTimingTracker {
         finish("complete");
         return response;
       }
-      return wrapTrackedResponseBody(response, {
+      return wrapTrackedResponseBody(response, response.body, {
         finish,
         onChunk: armObservationTimer,
         isFinished: () => finished,
@@ -299,7 +305,7 @@ export class AntigravityTimingTracker {
           event("first_meaningful_delta");
         },
       });
-    } catch (error) {
+    } catch (error: unknown) {
       finish(
         isAntigravityPreResponseTimeout(error)
           ? "pre_response_timeout"
@@ -328,8 +334,9 @@ export function withAntigravityTiming<T>(
   fn: () => T
 ): T {
   if (!options.enabled) return fn();
-  const requestId = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(options.correlationId ?? "")
-    ? options.correlationId!
+  const correlationId = options.correlationId ?? "";
+  const requestId = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(correlationId)
+    ? correlationId
     : randomUUID();
   const sends =
     options.physicalSendOrdinal &&

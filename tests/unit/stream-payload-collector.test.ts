@@ -779,3 +779,11 @@ test("getEvents() defensive-copy: mutations to returned events do not affect sub
     "third call timestamps must not reflect mutation of first"
   );
 });
+
+test("splitConcatenatedToolCallArguments preserves nested slices and accepts only JSON whitespace", () => {
+  const values = [JSON.stringify([{ text: '\\"}][' }]), '{ "x": [1, 2] }', "[]"];
+  assert.deepEqual(splitConcatenatedToolCallArguments("\t" + values.join("\r\n ") + " "), values);
+  for (const suffix of ["\u00a0[]", "true", "[}", '{"key":}', '["unterminated', "["]) {
+    assert.equal(splitConcatenatedToolCallArguments(values.join("") + suffix), null);
+  }
+});

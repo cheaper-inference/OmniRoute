@@ -25,6 +25,21 @@ export function buildTelegramUrl(botToken: string): string {
   return `https://api.telegram.org/bot${botToken}/sendMessage`;
 }
 
+function telegramAccountLabel(data: Record<string, unknown>): string | null {
+  const account =
+    typeof data.account === "string" && data.account.trim().length > 0
+      ? escapeMd(data.account)
+      : null;
+  const accountId = typeof data.accountId === "string" ? data.accountId.trim() : null;
+  return (
+    account || (accountId ? escapeMd(getAccountDisplayName({ id: accountId, name: null })) : null)
+  );
+}
+
+function finiteMetric(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
 export function buildTelegramPayload(
   event: WebhookEvent,
   data: Record<string, unknown>,
@@ -35,19 +50,9 @@ export function buildTelegramPayload(
   const error = typeof data.error === "string" ? escapeMd(data.error) : null;
   const provider = typeof data.provider === "string" ? escapeMd(data.provider) : null;
   const combo = typeof data.combo === "string" ? escapeMd(data.combo) : null;
-  const account =
-    typeof data.account === "string" && data.account.trim().length > 0
-      ? escapeMd(data.account)
-      : null;
-  const accountId = typeof data.accountId === "string" ? data.accountId.trim() : null;
-  const accountDisplay =
-    account || (accountId ? escapeMd(getAccountDisplayName({ id: accountId, name: null })) : null);
-  const latencyMs =
-    typeof data.latencyMs === "number" && Number.isFinite(data.latencyMs) ? data.latencyMs : null;
-  const fallbackCount =
-    typeof data.fallbackCount === "number" && Number.isFinite(data.fallbackCount)
-      ? data.fallbackCount
-      : null;
+  const accountDisplay = telegramAccountLabel(data);
+  const latencyMs = finiteMetric(data.latencyMs);
+  const fallbackCount = finiteMetric(data.fallbackCount);
 
   const lines: string[] = [`${desc.emoji} *${desc.label}*`];
   if (model) lines.push(`Model: \`${model}\``);

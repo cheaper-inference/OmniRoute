@@ -144,10 +144,7 @@ import {
 import { isEmptyStreamSiblingRecoveryEnabled } from "../streamRecovery.ts";
 import { waitForCooldownAwareRetry } from "../../../src/sse/services/cooldownAwareRetry.ts";
 import { getCachedProviderConnectionById } from "../../../src/lib/db/readCache.ts";
-import {
-  applyComboTargetExhaustion,
-  markChatGPTSubscriptionSharingQuotaExhaustion,
-} from "./targetExhaustion.ts";
+import { applyComboTargetExhaustion, markQualityPathQuotaExhaustion } from "./targetExhaustion.ts";
 import { isRetryAfterEligibleStatus } from "./unavailableRetryGate.ts";
 import { isRecord } from "./comboData.ts";
 import { createRRDashboardEvents, selectedConnectionIdOf } from "./rrDashboardEvents.ts";
@@ -1086,22 +1083,17 @@ export async function handleRoundRobinCombo({
               // Fix #1707: Set terminal state so the fallback doesn't emit
               // misleading ALL_ACCOUNTS_INACTIVE when the real issue is quality.
               const qualityFailure = classifyQualityFailure(quality);
-              // #23854: a ChatGPT Subscription Sharing quota error frame in a
-              // 200 stream exhausts the connection for the remaining legs.
-              const chatGptQuotaFailure = markChatGPTSubscriptionSharingQuotaExhaustion(
+              // #23854/#25215: a ChatGPT Subscription Sharing quota frame or a masked billing
+              // notice in a 200 response exhausts the connection for the remaining legs.
+              const { quotaExhausted } = await markQualityPathQuotaExhaustion(
+                { provider, connectionId: selectedConnectionIdOf(result) || target.connectionId },
                 {
-                  provider,
-                  connectionId: selectedConnectionIdOf(result) || target.connectionId,
-                },
-                {
-                  status: quality.upstreamFailure?.status ?? qualityFailure.status,
-                  errorText: quality.upstreamFailure?.message ?? quality.reason ?? "",
-                  structuredError: quality.upstreamFailure,
-                  sets: {
-                    exhaustedProviders,
-                    exhaustedConnections,
-                    transientRateLimitedProviders,
-                  },
+                  quality,
+                  terminal: qualityValidationFailure(quality).response,
+                  rawModel: parseModel(modelStr).model || modelStr,
+                  profile,
+                  modelStr,
+                  sets: { exhaustedProviders, exhaustedConnections, transientRateLimitedProviders },
                   log,
                   tag: "COMBO-RR",
                 }
@@ -1122,7 +1114,7 @@ export async function handleRoundRobinCombo({
                   retry,
                   { maxRetries, signal, log },
                   modelStr,
-                  chatGptQuotaFailure
+                  quotaExhausted
                 )
               )
                 continue;
@@ -1140,7 +1132,11 @@ export async function handleRoundRobinCombo({
               })
             ) {
               log.warn("COMBO-RR", `${modelStr} ${AGENTIC_STALL_COMBO_REASON}`);
-              rrEvents.failed(AGENTIC_STALL_COMBO_REASON, Date.now() - startTime);
+              rrEvents.failed(
+                AGENTIC_STALL_COMBO_REASON,
+                Date.now() - startTime,
+                selectedConnectionIdOf(result)
+              );
               recordComboRequest(combo.name, modelStr, {
                 success: false,
                 latencyMs: Date.now() - startTime,

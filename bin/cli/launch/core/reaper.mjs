@@ -19,7 +19,7 @@ import { spawn } from "node:child_process";
 import { closeSync, existsSync, openSync, realpathSync } from "node:fs";
 import { isPidRunning, readPidFile, sleep, waitForServer } from "../../utils/pid.mjs";
 import { liveLeases, LEASE_STALE_MS } from "./lease.mjs";
-import { isOurProcessAlive, stopPidGracefully, waitForPidExit } from "./gateway/process.mjs";
+import { isOurProcessAlive, stopPidGracefully } from "./gateway/process.mjs";
 import {
   readGatewayRecord,
   removeFile,

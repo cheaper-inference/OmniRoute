@@ -516,7 +516,7 @@ When you update with `omniroute update` (after confirming, or with `--apply`),
 OmniRoute runs the install with `--include=optional` baked in:
 
 ```bash
-npm install -g omniroute@latest --include=optional
+npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 This is **not** a flag you pass to `omniroute update` — it is always applied by the
@@ -527,7 +527,7 @@ driver and OS-keyring binding. To preview the exact command without applying:
 
 ```bash
 omniroute update --dry-run
-# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 Other `omniroute update` flags (verified in source): `--check` (exit 1 if

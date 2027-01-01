@@ -1,13 +1,11 @@
 import { saveCallLog } from "../../imageResult.ts";
 import { fetchRemoteImage } from "../../../utils/remoteMediaFetch.ts";
-import { safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
 import { sleep } from "../../../utils/sleep.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
 import {
   AI_HORDE_ANONYMOUS_KEY,
-  AI_HORDE_API_BASE,
   AI_HORDE_CATALOG_FETCH_TIMEOUT_MS,
-  AI_HORDE_CLIENT_AGENT,
+  fetchHordeGeneration,
   aiHordeImageCatalog,
 } from "../../../services/aihordeImageCatalog.ts";
 import {
@@ -31,15 +29,6 @@ const HORDE_API_CALL_TIMEOUT_MS = 30_000;
 // OmniRoute-controlled host, so they get the SSRF host guard too.
 const HORDE_IMAGE_DOWNLOAD_TIMEOUT_MS = 60_000;
 const MAX_HORDE_IMAGE_BYTES = 25 * 1024 * 1024;
-
-function hordeHeaders(apiKey: string): Record<string, string> {
-  return {
-    apikey: apiKey,
-    "Client-Agent": AI_HORDE_CLIENT_AGENT,
-    Accept: "application/json",
-    "Content-Type": "application/json",
-  };
-}
 
 /** Bound to whatever is left of the overall request deadline, floored so a
  *  near-expired deadline still gets one last bounded attempt instead of a
@@ -88,10 +77,10 @@ async function cancelHordeJob(jobId: string, apiKey: string): Promise<void> {
     // Best-effort cancel — deliberately not tied to the caller's (already
     // expired/aborted) signal, and given its own short timeout so a hung
     // cancel-DELETE cannot itself hang the cleanup path.
-    await safeOutboundFetch(`${AI_HORDE_API_BASE}/v2/generate/status/${jobId}`, {
-      method: "DELETE",
-      headers: hordeHeaders(apiKey),
-      guard: "none",
+    await fetchHordeGeneration({
+      action: "cancel",
+      jobId,
+      apiKey,
       timeoutMs: HORDE_API_CALL_TIMEOUT_MS,
     });
   } catch {
@@ -196,12 +185,11 @@ export async function handleAiHordeImageGeneration({
 
     const sourceImage = extractHordeSourceB64(body);
     const payload = mapHordeGenerateRequest(body, { sourceImage });
-    const submit = await safeOutboundFetch(`${AI_HORDE_API_BASE}/v2/generate/async`, {
-      method: "POST",
-      headers: hordeHeaders(apiKey),
+    const submit = await fetchHordeGeneration({
+      action: "submit",
+      apiKey,
       body: JSON.stringify(payload),
       signal: signal ?? undefined,
-      guard: "none",
       timeoutMs: boundedTimeoutMs(deadline, HORDE_API_CALL_TIMEOUT_MS),
     });
     const submitBody = await safeJson(submit);
@@ -234,15 +222,13 @@ export async function handleAiHordeImageGeneration({
           throw Object.assign(new Error("Horde image generation timed out"), { status: 504 });
         }
         await sleep(pollDelayMs);
-        const checkRes = await safeOutboundFetch(
-          `${AI_HORDE_API_BASE}/v2/generate/check/${jobId}`,
-          {
-            headers: hordeHeaders(apiKey),
-            signal: signal ?? undefined,
-            guard: "none",
-            timeoutMs: boundedTimeoutMs(deadline, HORDE_API_CALL_TIMEOUT_MS),
-          }
-        );
+        const checkRes = await fetchHordeGeneration({
+          action: "check",
+          jobId,
+          apiKey,
+          signal: signal ?? undefined,
+          timeoutMs: boundedTimeoutMs(deadline, HORDE_API_CALL_TIMEOUT_MS),
+        });
         const check = await safeJson(checkRes);
         if (!checkRes.ok || !check || typeof check !== "object") {
           throw Object.assign(
@@ -297,15 +283,13 @@ export async function handleAiHordeImageGeneration({
           continue;
         }
 
-        const statusRes = await safeOutboundFetch(
-          `${AI_HORDE_API_BASE}/v2/generate/status/${jobId}`,
-          {
-            headers: hordeHeaders(apiKey),
-            signal: signal ?? undefined,
-            guard: "none",
-            timeoutMs: boundedTimeoutMs(deadline, HORDE_API_CALL_TIMEOUT_MS),
-          }
-        );
+        const statusRes = await fetchHordeGeneration({
+          action: "status",
+          jobId,
+          apiKey,
+          signal: signal ?? undefined,
+          timeoutMs: boundedTimeoutMs(deadline, HORDE_API_CALL_TIMEOUT_MS),
+        });
         const status = await safeJson(statusRes);
         if (!statusRes.ok || !status || typeof status !== "object") {
           throw Object.assign(

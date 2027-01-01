@@ -45,6 +45,9 @@ test("push, schedule, dispatch and local runs stay strict (release)", () => {
   for (const env of [
     { GITHUB_EVENT_NAME: "push", GITHUB_REF_NAME: "main" },
     { GITHUB_EVENT_NAME: "push", GITHUB_REF_NAME: "release/v3.8.54" },
+    { GITHUB_EVENT_NAME: "push", GITHUB_REF_NAME: "feat/omni-queue/example" },
+    { GITHUB_EVENT_NAME: "push", GITHUB_REF_NAME: "omni-queue-state" },
+    { GITHUB_EVENT_NAME: "workflow_dispatch", GITHUB_REF_NAME: "omni-queue/example" },
     { GITHUB_EVENT_NAME: "schedule" },
     { GITHUB_EVENT_NAME: "workflow_dispatch" },
     {},

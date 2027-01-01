@@ -22,6 +22,7 @@ import { resolveMemoryCustomEmbeddingProvider } from "./customProvider";
 import { listProviderNodeModalityListings } from "./nodeModalityListings";
 import { getAllActiveSyncedModels } from "@/lib/db/models/activeSyncedCatalog";
 import { getAllCustomModels } from "@/lib/db/models";
+import { hasOperatorNonEmbeddingOverride } from "./embeddingOverride";
 import { inferKnownEmbeddingDimensions } from "@/lib/providerModels/modelDiscovery";
 
 const STATIC_MODEL = process.env.MEMORY_STATIC_MODEL || "minishlab/potion-base-8M";
@@ -343,19 +344,6 @@ interface DiscoveredEmbeddingRow {
 }
 
 type ListedEmbeddingModel = { id: string; name: string; dimensions: number | null };
-
-function hasOperatorNonEmbeddingOverride(row: DiscoveredEmbeddingRow): boolean {
-  const isOperatorOverride =
-    row.endpointCapabilitySource === "operator" || row.source === "endpoint-override";
-  if (!isOperatorOverride) return false;
-  if (Array.isArray(row.supportedEndpoints)) {
-    return !row.supportedEndpoints.includes("embeddings");
-  }
-  return (
-    (typeof row.modelType === "string" && row.modelType !== "embedding") ||
-    (typeof row.apiFormat === "string" && row.apiFormat !== "embeddings")
-  );
-}
 
 function isEmbeddingDiscoveredRow(row: DiscoveredEmbeddingRow): boolean {
   if (row.endpointCapabilitySource === "operator" && Array.isArray(row.supportedEndpoints)) {

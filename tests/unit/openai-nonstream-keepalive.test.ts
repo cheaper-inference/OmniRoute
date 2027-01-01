@@ -2,7 +2,7 @@
  * Non-streaming /v1/responses and /v1/chat/completions behind an idle-read proxy.
  *
  * Both routes sent no bytes until the whole answer was ready, so Cloudflare cut slow
- * answers with a 524 at ~120 s (a reasoning model producing 5-10k reasoning tokens took
+ * answers with a 524 after 125 s (a reasoning model producing 5-10k reasoning tokens took
  * 125-255 s). /v1/messages already wrapped its JSON answer in withEarlyJsonKeepalive;
  * these two routes now do the same whenever the client will receive JSON.
  */

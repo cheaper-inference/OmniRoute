@@ -238,13 +238,10 @@ export function getResolvedComboControlCenterTargets(
   return Array.isArray(health?.targetHealth) ? health.targetHealth : [];
 }
 
-export function summarizeComboControlCenter(
-  combo: ComboControlCenterCombo,
-  metrics?: ComboControlCenterMetrics | null,
-  health?: ComboControlCenterHealth | null
-): ComboControlCenterSummary {
-  const targets = getComboControlCenterTargets(combo, health);
-  const resolvedTargets = getResolvedComboControlCenterTargets(health);
+function countProviders(
+  targets: ComboControlCenterTarget[],
+  resolvedTargets: ComboControlCenterTargetHealth[]
+): number {
   const providers = new Set<string>();
   for (const target of targets) {
     if (target.provider) providers.add(target.provider);
@@ -254,6 +251,61 @@ export function summarizeComboControlCenter(
     if (provider) providers.add(provider);
   }
 
+  return providers.size;
+}
+
+function assessComboHealth({
+  totalRequests,
+  successRate,
+  fallbackRate,
+  worstQuotaRemainingPct,
+  usageSkew,
+  hasExhaustedQuota,
+}: Pick<
+  ComboControlCenterSummary,
+  "totalRequests" | "successRate" | "fallbackRate" | "worstQuotaRemainingPct" | "usageSkew"
+> & { hasExhaustedQuota: boolean }): Pick<
+  ComboControlCenterSummary,
+  "healthState" | "healthReasons"
+> {
+  const healthReasons: string[] = [];
+  let healthState: ComboControlCenterHealthState = "healthy";
+
+  function report(severity: "warning" | "critical", reason: string) {
+    healthReasons.push(reason);
+    if (healthState !== "critical") healthState = severity;
+  }
+
+  if (totalRequests === 0) healthReasons.push("No recent combo traffic");
+  if (successRate > 0 && successRate < 80) report("critical", "Low success rate");
+  else if (successRate > 0 && successRate < 95) report("warning", "Success rate below target");
+  if (fallbackRate >= 20) report("warning", "High fallback rate");
+  else if (fallbackRate >= 10) report("warning", "Elevated fallback rate");
+  const remaining = worstQuotaRemainingPct ?? Infinity;
+  if (hasExhaustedQuota) report("critical", "At least one quota is exhausted");
+  else if (remaining < 10) {
+    report("critical", "Quota is nearly exhausted");
+  } else if (remaining < 25) {
+    report("warning", "Quota is getting low");
+  }
+  if (usageSkew >= 0.5) report("warning", "Traffic distribution is highly skewed");
+
+  // Idle takes precedence, but the dashboard still shows all observed reasons.
+  if (totalRequests === 0 && worstQuotaRemainingPct === null) healthState = "idle";
+  return { healthState, healthReasons };
+}
+
+function getQuotaStatus(quota: ComboControlCenterHealth["quotaHealth"]) {
+  const worstQuotaRemainingPct =
+    typeof quota?.worstRemainingPct === "number" ? quota.worstRemainingPct : null;
+  const hasExhaustedQuota = Boolean(quota?.providers?.some((provider) => provider.isExhausted));
+  return { worstQuotaRemainingPct, hasExhaustedQuota };
+}
+
+function getComboHealthMetrics(
+  metrics?: ComboControlCenterMetrics | null,
+  health?: ComboControlCenterHealth | null
+) {
   const healthRequests = getHealthRequests(health);
   const metricRequests = getMetricRequests(metrics);
   const totalRequests = healthRequests || metricRequests;
@@ -264,46 +316,34 @@ export function summarizeComboControlCenter(
   const avgLatencyMs =
     toNumber(health?.performance?.avgLatencyMs, 0) || toNumber(metrics?.avgLatencyMs, 0);
   const fallbackRate = normalizeSuccessRate(metrics?.fallbackRate);
-  const worstQuotaRemainingPct =
-    typeof health?.quotaHealth?.worstRemainingPct === "number"
-      ? health.quotaHealth.worstRemainingPct
-      : null;
+  const { worstQuotaRemainingPct, hasExhaustedQuota } = getQuotaStatus(health?.quotaHealth);
   const usageSkew = toNumber(health?.usageSkew?.giniCoefficient, 0);
-  const hasExhaustedQuota = Boolean(
-    health?.quotaHealth?.providers?.some((provider) => provider.isExhausted)
-  );
+  const values = {
+    totalRequests,
+    successRate,
+    avgLatencyMs,
+    fallbackRate,
+    worstQuotaRemainingPct,
+    usageSkew,
+  };
+  const { healthState, healthReasons } = assessComboHealth({ ...values, hasExhaustedQuota });
+  return {
+    ...values,
+    healthState,
+    healthReasons: healthReasons.length > 0 ? healthReasons : ["Combo looks healthy"],
+  };
+}
 
-  const healthReasons: string[] = [];
-  if (totalRequests === 0) healthReasons.push("No recent combo traffic");
-  if (successRate > 0 && successRate < 80) healthReasons.push("Low success rate");
-  else if (successRate > 0 && successRate < 95) healthReasons.push("Success rate below target");
-  if (fallbackRate >= 20) healthReasons.push("High fallback rate");
-  else if (fallbackRate >= 10) healthReasons.push("Elevated fallback rate");
-  if (hasExhaustedQuota) healthReasons.push("At least one quota is exhausted");
-  else if (worstQuotaRemainingPct !== null && worstQuotaRemainingPct < 10) {
-    healthReasons.push("Quota is nearly exhausted");
-  } else if (worstQuotaRemainingPct !== null && worstQuotaRemainingPct < 25) {
-    healthReasons.push("Quota is getting low");
-  }
-  if (usageSkew >= 0.5) healthReasons.push("Traffic distribution is highly skewed");
+export function summarizeComboControlCenter(
+  combo: ComboControlCenterCombo,
+  metrics?: ComboControlCenterMetrics | null,
+  health?: ComboControlCenterHealth | null
+): ComboControlCenterSummary {
+  const targets = getComboControlCenterTargets(combo, health);
+  const resolvedTargets = getResolvedComboControlCenterTargets(health);
+  const providerCount = countProviders(targets, resolvedTargets);
 
-  let healthState: ComboControlCenterHealthState = "healthy";
-  if (totalRequests === 0 && worstQuotaRemainingPct === null) {
-    healthState = "idle";
-  } else if (
-    hasExhaustedQuota ||
-    (successRate > 0 && successRate < 80) ||
-    (worstQuotaRemainingPct !== null && worstQuotaRemainingPct < 10)
-  ) {
-    healthState = "critical";
-  } else if (
-    (successRate > 0 && successRate < 95) ||
-    fallbackRate >= 10 ||
-    (worstQuotaRemainingPct !== null && worstQuotaRemainingPct < 25) ||
-    usageSkew >= 0.5
-  ) {
-    healthState = "warning";
-  }
+  const healthMetrics = getComboHealthMetrics(metrics, health);
 
   return {
     strategy: combo.strategy || "priority",
@@ -313,15 +353,8 @@ export function summarizeComboControlCenter(
       (target) => target.kind === "model" || target.kind === "provider-wildcard"
     ).length,
     nestedComboCount: targets.filter((target) => target.kind === "combo-ref").length,
-    providerCount: providers.size,
-    totalRequests,
-    successRate,
-    avgLatencyMs,
-    fallbackRate,
-    worstQuotaRemainingPct,
-    usageSkew,
-    healthState,
-    healthReasons: healthReasons.length > 0 ? healthReasons : ["Combo looks healthy"],
+    providerCount,
+    ...healthMetrics,
   };
 }
 

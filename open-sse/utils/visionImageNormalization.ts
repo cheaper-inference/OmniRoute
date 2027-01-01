@@ -20,20 +20,17 @@
  */
 
 import { parseBase64DataUrl } from "./dataUrl.ts";
+import { createSharpLoader, type SharpModule } from "./sharpLoader.ts";
 
 const MAX_LONG_EDGE = 4096;
 const MAX_TOTAL_PIXELS = 4_194_304;
 const JPEG_QUALITY = 85;
 
-type SharpModule = (typeof import("sharp"))["default"];
-let sharpPromise: Promise<SharpModule | null> | null = null;
+const getSharp = createSharpLoader();
 let missingSharpLogged = false;
 
 async function loadSharp(): Promise<SharpModule | null> {
-  if (!sharpPromise) {
-    sharpPromise = import("sharp").then((m) => (m.default ?? m) as SharpModule).catch(() => null);
-  }
-  const sharp = await sharpPromise;
+  const sharp = await getSharp();
   if (!sharp && !missingSharpLogged) {
     missingSharpLogged = true;
     console.warn(

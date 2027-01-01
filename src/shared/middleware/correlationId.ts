@@ -40,7 +40,7 @@ export function getCorrelationId() {
  * @param {Function} fn - Function to run in context
  * @returns {*} Result of fn()
  */
-export function runWithCorrelation(correlationId, fn) {
+export function runWithCorrelation<T>(correlationId: string | null | undefined, fn: () => T): T {
   const id = correlationId || generateCorrelationId();
   return getCorrelationStore().run(id, fn);
 }

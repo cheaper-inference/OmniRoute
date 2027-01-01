@@ -4,7 +4,7 @@ import {
   getCodexModelScope,
   isCodexSparkLimitDescriptor,
 } from "../config/codexQuotaScopes.ts";
-import { parseCodexPaidCredits } from "@/lib/providers/codexPaidCredits";
+import { parseCodexQuotaMetadata } from "./codexQuotaMetadata.ts";
 import type { CodexDualWindowQuota } from "./codexQuotaFetcher.ts";
 import {
   codexQuotaWindowKey,
@@ -34,13 +34,7 @@ function parseBankedResetCredits(data: Record<string, unknown>): number | undefi
   const count = parseCodexNumber(availableCount, NaN);
   return Number.isFinite(count) ? count : undefined;
 }
-function parseRateLimitReachedType(data: Record<string, unknown>): string | undefined {
-  const reachedType = data["rate_limit_reached_type"] ?? data["rateLimitReachedType"];
-  if (typeof reachedType === "string" && reachedType.trim().length > 0) return reachedType.trim();
-  const reachedTypeObj = toRecord(reachedType);
-  const type = reachedTypeObj["type"];
-  return typeof type === "string" && type.trim().length > 0 ? type.trim() : undefined;
-}
+
 function findSparkRateLimit(data: Record<string, unknown>): Record<string, unknown> | null {
   const additional = data["additional_rate_limits"] ?? data["additionalRateLimits"];
   if (!Array.isArray(additional)) return null;
@@ -158,9 +152,7 @@ export function parseCodexUsageResponse(
   // Fixed compatibility slots follow measured durations, never primary/secondary position.
   const window5h = windows[useSparkWindows ? CODEX_SPARK_QUOTA_SESSION : CODEX_WINDOW_SESSION];
   const window7d = windows[useSparkWindows ? CODEX_SPARK_QUOTA_WEEKLY : CODEX_WINDOW_WEEKLY];
-  const bankedResetCredits = parseBankedResetCredits(obj);
-  const paidCredits = parseCodexPaidCredits(obj.credits);
-  const rateLimitReachedType = parseRateLimitReachedType(obj);
+  const metadata = parseCodexQuotaMetadata(obj, parseBankedResetCredits(obj));
   const plan = parseCodexPlan(obj);
   return {
     ...(plan ? { plan } : {}),
@@ -173,8 +165,6 @@ export function parseCodexUsageResponse(
     window5h,
     window7d,
     limitReached,
-    ...(bankedResetCredits !== undefined ? { bankedResetCredits } : {}),
-    ...(paidCredits ? { paidCredits } : {}),
-    ...(rateLimitReachedType !== undefined ? { rateLimitReachedType } : {}),
+    ...metadata,
   };
 }
