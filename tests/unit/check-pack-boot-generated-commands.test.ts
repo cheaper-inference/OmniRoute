@@ -61,6 +61,8 @@ async function runGate(root: string, { stopDuringPack = false } = {}) {
     PATH: `${shimDir}${path.delimiter}${process.env.PATH ?? ""}`,
     PACK_RECORD: record,
     PACK_HANGS: stopDuringPack ? "1" : "",
+    // As in check-pack-boot-native-bindings.test.ts: no V8 coverage from this script.
+    NODE_V8_COVERAGE: "",
   };
   delete env.OMNIROUTE_PACKED_TARBALL;
   // Its own process group, so the signal reaches the script and npm, as timeout(1) and Ctrl-C do.

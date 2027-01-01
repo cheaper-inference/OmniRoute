@@ -124,6 +124,9 @@ function runGate(transformersRange: string, args: string[]) {
           ...REQUIRED_PASSKEY_RUNTIME_FILES,
         ]),
         [PACKED_TARBALL_ENV]: makeFixtureTarball(root, manifest),
+        // The script imports .ts files without tsx. Their V8 coverage has another source layout,
+        // and the shard's coverage merge rejects it. Node copies the variable when it is absent.
+        NODE_V8_COVERAGE: "",
       },
       encoding: "utf8",
       timeout: 120_000,
