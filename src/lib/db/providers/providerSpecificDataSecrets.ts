@@ -159,9 +159,12 @@ export function providerSpecificSecretKeysIn(data: Record<string, unknown>): str
   return keys;
 }
 
+/** The proxies typed by hand for one account each: the password is the only secret inside. */
+const ACCOUNT_PROXIES_FIELD = "accountProxies";
+
 type SecretTransform = (
   secret: string,
-  field: ProviderSpecificSecretField
+  field: ProviderSpecificSecretField | typeof ACCOUNT_PROXIES_FIELD
 ) => string | null | undefined;
 
 /**
@@ -193,6 +196,25 @@ function mapSecretValue(
   return changed ? next : value;
 }
 
+/**
+ * Apply `transform` to the password of each inline account proxy, as proxy_registry does for its
+ * own. An entry whose password cannot be read keeps its proxy, with an empty password: the account
+ * must not go out without the proxy.
+ */
+function mapAccountProxyPasswords(entries: unknown, transform: SecretTransform): unknown {
+  if (!Array.isArray(entries)) return entries;
+  let changed = false;
+  const next = entries.map((entry) => {
+    const password: unknown = entry?.proxy?.password;
+    if (typeof password !== "string" || !password) return entry;
+    const mapped = transform(password, ACCOUNT_PROXIES_FIELD);
+    if (mapped === password) return entry;
+    changed = true;
+    return { ...entry, proxy: { ...entry.proxy, password: mapped ?? "" } };
+  });
+  return changed ? next : entries;
+}
+
 /** Return a fresh object only if a recognized secret field actually changes. */
 export function mapProviderSpecificDataSecrets(data: unknown, transform: SecretTransform): unknown {
   if (!data || typeof data !== "object" || Array.isArray(data)) return data;
@@ -205,6 +227,10 @@ export function mapProviderSpecificDataSecrets(data: unknown, transform: SecretT
       updated ??= { ...original };
       updated[field] = value;
     }
+  }
+  const accountProxies = mapAccountProxyPasswords(original[ACCOUNT_PROXIES_FIELD], transform);
+  if (accountProxies !== original[ACCOUNT_PROXIES_FIELD]) {
+    updated = { ...(updated ?? original), [ACCOUNT_PROXIES_FIELD]: accountProxies };
   }
   return updated ?? data;
 }

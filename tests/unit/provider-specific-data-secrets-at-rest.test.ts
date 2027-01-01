@@ -295,6 +295,88 @@ test("web-session cookie dedup still matches the stored (now encrypted) credenti
   assert.equal(providers.getProviderConnectionsCount({ provider: "grok-web" }), 1);
 });
 
+const ACCOUNT_PROXIES = [
+  { fingerprint: "pool", proxyId: "proxy-1" },
+  {
+    fingerprint: "typed",
+    proxy: { type: "http", host: "10.0.0.9", port: 8080, username: "someone", password: "a pass" },
+  },
+  { fingerprint: "open", proxy: { type: "http", host: "10.0.0.9", port: 8081 } },
+];
+type StoredAccountProxy = { proxy?: { password?: string } };
+
+function assertStoredAccountProxies(stored: unknown) {
+  const [pool, typed, open] = stored as StoredAccountProxy[];
+  assert.deepEqual([pool, open], [ACCOUNT_PROXIES[0], ACCOUNT_PROXIES[2]]);
+  assert.ok(looksEncrypted(typed.proxy?.password));
+  const shown = { ...typed, proxy: { ...typed.proxy, password: "a pass" } };
+  assert.deepEqual(shown, ACCOUNT_PROXIES[1], "only the password changes form");
+}
+
+test("the password of an account proxy is stored like the one of a pool proxy", async () => {
+  const created = await createPool("account-proxies", { accountProxies: ACCOUNT_PROXIES });
+  const stored = rawPsd(created.id).accountProxies;
+  assertStoredAccountProxies(stored);
+  const read = psdOf(await providers.getProviderConnectionById(created.id)).accountProxies;
+  assert.deepEqual(read, ACCOUNT_PROXIES, "the dispatcher reads the password back");
+
+  // A write that only changes the name, and a list sent back as it was read.
+  await providers.updateProviderConnection(created.id, { name: "renamed" });
+  await providers.updateProviderConnection(created.id, {
+    providerSpecificData: { accountProxies: read },
+  });
+  assertStoredAccountProxies(rawPsd(created.id).accountProxies);
+  const again = psdOf(await providers.getProviderConnectionById(created.id)).accountProxies;
+  assert.deepEqual(again, ACCOUNT_PROXIES);
+});
+
+test("the first-use sweep rewrites the account proxies of an older row", async () => {
+  resetDb();
+  insertLegacyPlaintextRow("legacy-account-proxies", { accountProxies: ACCOUNT_PROXIES });
+  const db = core.getDbInstance() as unknown as Parameters<
+    typeof ensureProviderSpecificDataSecretsEncrypted
+  >[0];
+  assert.equal(ensureProviderSpecificDataSecretsEncrypted(db), 1);
+  assertStoredAccountProxies(rawPsd("legacy-account-proxies").accountProxies);
+});
+
+test("the sweep keeps what another process saved after the sweep read the row", () => {
+  resetDb();
+  const id = "saved-meanwhile";
+  insertLegacyPlaintextRow(id, { accountProxies: ACCOUNT_PROXIES });
+  const db = core.getDbInstance();
+  const saved = JSON.stringify({ accountProxies: [], tags: ["saved by the other process"] });
+  const meanwhile = {
+    prepare: (sql: string) => db.prepare(sql),
+    transaction: (work: () => void) => {
+      db.prepare("UPDATE provider_connections SET provider_specific_data = ? WHERE id = ?").run(
+        saved,
+        id
+      );
+      return db.transaction(work);
+    },
+  } as unknown as Parameters<typeof ensureProviderSpecificDataSecretsEncrypted>[0];
+  assert.equal(ensureProviderSpecificDataSecretsEncrypted(meanwhile), 0);
+  assert.equal(rawRow(id).provider_specific_data, saved);
+});
+
+test("an account proxy whose password cannot be read keeps its address", async () => {
+  const created = await createPool("unreadable-proxy", { accountProxies: ACCOUNT_PROXIES });
+  const psd = rawPsd(created.id);
+  const typed = (psd.accountProxies as StoredAccountProxy[])[1];
+  if (typed.proxy) typed.proxy.password = ENC_PREFIX + "00:00:00";
+  core
+    .getDbInstance()
+    .prepare("UPDATE provider_connections SET provider_specific_data = ? WHERE id = ?")
+    .run(JSON.stringify(psd), created.id);
+  invalidateDbCache("connections");
+  const read = psdOf(await providers.getProviderConnectionById(created.id)).accountProxies;
+  assert.deepEqual((read as StoredAccountProxy[])[1], {
+    ...ACCOUNT_PROXIES[1],
+    proxy: { ...ACCOUNT_PROXIES[1].proxy, password: "" },
+  });
+});
+
 test("without STORAGE_ENCRYPTION_KEY the column stays plaintext, like api_key", async () => {
   const saved = process.env.STORAGE_ENCRYPTION_KEY;
   delete process.env.STORAGE_ENCRYPTION_KEY;
