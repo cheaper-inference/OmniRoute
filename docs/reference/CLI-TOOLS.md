@@ -10,7 +10,7 @@ OmniRoute integrates with three categories of CLI tools spread across three dedi
 
 | Page           | Route                   | Concept                                                                   | Count        |
 | -------------- | ----------------------- | ------------------------------------------------------------------------- | ------------ |
-| **CLI Code's** | `/dashboard/cli-code`   | Coding tools you point at OmniRoute (Client → CLI → OmniRoute → Provider) | 25           |
+| **CLI Code's** | `/dashboard/cli-code`   | Coding tools you point at OmniRoute (Client → CLI → OmniRoute → Provider) | 30           |
 | **CLI Agents** | `/dashboard/cli-agents` | Autonomous agents you point at OmniRoute (same flow, broader scope)       | 11           |
 | **ACP Agents** | `/dashboard/acp-agents` | CLIs that OmniRoute spawns as backend via stdio/ACP (reverse flow)        | see registry |
 
@@ -422,17 +422,18 @@ export GEMINI_API_KEY="sk-your-omniroute-key"
 
 #### Claude Code
 
-```bash
-# Create ~/.claude/settings.json:
-mkdir -p ~/.claude && cat > ~/.claude/settings.json << EOF
+Add these keys to the `env` block of `~/.claude/settings.json`. If the file exists, merge them into it. Do not overwrite the file: it can hold your other Claude Code settings.
+
+```json
 {
   "env": {
     "ANTHROPIC_BASE_URL": "http://localhost:20128",
     "ANTHROPIC_AUTH_TOKEN": "sk-your-omniroute-key"
   }
 }
-EOF
 ```
+
+To let OmniRoute write the Claude Code files, run `omniroute setup-claude`. It writes one `settings.json` per model under `~/.claude/profiles/<name>/`, and it does not edit `~/.claude/settings.json`. Add `--dry-run` to preview.
 
 Use the unified Anthropic gateway root for Claude Code. Do not append `/v1` here.
 
@@ -445,10 +446,11 @@ Use the unified Anthropic gateway root for Claude Code. Do not append `/v1` here
 Modern Codex (v0.137+) reads `~/.codex/config.toml` only — the old
 `config.yaml` belongs to the legacy npm CLI and is silently ignored. The API
 key stays in the `OMNIROUTE_API_KEY` environment variable (`env_key`), never
-inside the file:
+inside the file.
 
-```bash
-mkdir -p ~/.codex && cat > ~/.codex/config.toml << EOF
+Add the lines below to `~/.codex/config.toml`. If the file exists, merge them into it. Do not overwrite the file: it can hold your other Codex settings.
+
+```toml
 model_provider = "omniroute"
 
 [model_providers.omniroute]
@@ -456,9 +458,15 @@ name                 = "OmniRoute"
 base_url             = "http://localhost:20128/v1"
 env_key              = "OMNIROUTE_API_KEY"
 requires_openai_auth = false
-EOF
+```
+
+Then set the key in the shell where you run Codex:
+
+```bash
 export OMNIROUTE_API_KEY="sk-your-omniroute-key"
 ```
+
+To have OmniRoute write profile files for you, run `omniroute setup-codex`. It writes one `<name>.config.toml` per model under `~/.codex/` and does not save the API key in them. Add `--dry-run` to preview.
 
 Full reference (profiles, `wire_api`, context windows): [CODEX-CLI-CONFIGURATION.md](../guides/CODEX-CLI-CONFIGURATION.md).
 
@@ -468,10 +476,13 @@ Full reference (profiles, `wire_api`, context windows): [CODEX-CLI-CONFIGURATION
 
 #### OpenCode
 
-```bash
-mkdir -p ~/.config/opencode && cat > ~/.config/opencode/opencode.json << EOF
+Run `omniroute setup-opencode`. It adds the `omniroute` provider with every catalog model to your OpenCode config and refers to the key as `{env:OMNIROUTE_API_KEY}`, so set `OMNIROUTE_API_KEY` in your shell. Add `--dry-run` to preview.
+
+To edit by hand, merge the `omniroute` provider below into your existing `~/.config/opencode/opencode.json`. Do not overwrite the file:
+
+```json
 {
-  "\$schema": "https://opencode.ai/config.json",
+  "$schema": "https://opencode.ai/config.json",
   "provider": {
     "omniroute": {
       "npm": "@ai-sdk/openai-compatible",
@@ -488,7 +499,6 @@ mkdir -p ~/.config/opencode && cat > ~/.config/opencode/opencode.json << EOF
     }
   }
 }
-EOF
 ```
 
 **Test:** `opencode`
@@ -629,14 +639,29 @@ References: [Pi models and custom providers](https://github.com/earendil-works/p
 
 **CLI mode:**
 
-```bash
-mkdir -p ~/.cline/data && cat > ~/.cline/data/globalState.json << EOF
+Run `omniroute setup-cline --model <id>`. It merges the OmniRoute settings into `~/.cline/data/globalState.json` and keeps your other keys. It writes the API key to `~/.cline/data/secrets.json`. Add `--dry-run` to preview.
+
+To edit the files by hand, merge these keys into the existing files. Do not overwrite them. The base URL is the server root, without `/v1`: Cline adds the rest.
+
+`~/.cline/data/globalState.json`:
+
+```json
 {
-  "apiProvider": "openai",
-  "openAiBaseUrl": "http://localhost:20128/v1",
+  "actModeApiProvider": "openai",
+  "planModeApiProvider": "openai",
+  "openAiBaseUrl": "http://localhost:20128",
+  "openAiModelId": "<model id>",
+  "actModeOpenAiModelId": "<model id>",
+  "planModeOpenAiModelId": "<model id>"
+}
+```
+
+`~/.cline/data/secrets.json`:
+
+```json
+{
   "openAiApiKey": "sk-your-omniroute-key"
 }
-EOF
 ```
 
 **VS Code mode:**
@@ -656,14 +681,47 @@ kilocode --api-base http://localhost:20128/v1 --api-key sk-your-omniroute-key
 
 **VS Code settings:**
 
+Run `omniroute setup-kilo --model <id>`. It writes `~/.local/share/kilo/auth.json` (CLI) and, when your VS Code `settings.json` exists, merges the keys below into it and keeps your other settings. Add `--dry-run` to preview.
+
+To edit `settings.json` by hand, merge these keys into the existing file. Do not overwrite it:
+
 ```json
 {
-  "kilo-code.openAiBaseUrl": "http://localhost:20128/v1",
-  "kilo-code.apiKey": "sk-your-omniroute-key"
+  "kilocode.customProvider": {
+    "name": "OmniRoute",
+    "baseURL": "http://localhost:20128/v1",
+    "apiKey": "sk-your-omniroute-key"
+  },
+  "kilocode.defaultModel": "<model id>"
 }
 ```
 
 Or use the OmniRoute dashboard → **CLI Tools → KiloCode → Apply Config**.
+
+---
+
+#### Mistral Vibe CLI
+
+Open the dashboard → **CLI Code's → Mistral Vibe CLI** and apply the config. OmniRoute merges its entries into `config.toml` in your Vibe home (`~/.vibe`, or `$VIBE_HOME`) and keeps your other entries. It adds an `omniroute` provider, an `omniroute` model, and sets `active_model` to `omniroute`. The key goes to `OMNIROUTE_API_KEY` in `.env` in the same folder. There is no `omniroute setup-*` command for this tool.
+
+The entries look like this. Merge them into the existing file if you edit by hand:
+
+```toml
+active_model = "omniroute"
+
+[[providers]]
+name            = "omniroute"
+api_base        = "http://localhost:20128/v1"
+api_key_env_var = "OMNIROUTE_API_KEY"
+api_style       = "openai"
+backend         = "generic"
+emits_finish_reason = true
+
+[[models]]
+name     = "<model id>"
+provider = "omniroute"
+alias    = "omniroute"
+```
 
 ---
 
@@ -875,8 +933,8 @@ omniroute config disconnect codex      # Same for Codex
 omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
 omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # List available providers (alias of providers list)
-omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute providers list               # List configured provider connections
+omniroute providers add <provider>     # Add an API-key provider connection
 omniroute keys add | list | remove     # Manage API keys
 omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
