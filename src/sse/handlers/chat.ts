@@ -228,6 +228,7 @@ import {
   markCustomNodeResponsePolicies,
 } from "./chat/responsePolicies.ts";
 import { createFailoverOnlyTracker } from "./chat/failoverOnlyResponse.ts";
+import { createVacuumHolds } from "./chat/vacuumHolds.ts";
 import { readSpentClaudeAccount } from "./chat/spentClaudeAccount.ts";
 import { isCustomOpenAICompatibleProvider } from "./chat/customNodeReplayPolicy.ts";
 import { resolveProviderId } from "@/shared/constants/providers";
@@ -2334,8 +2335,9 @@ async function handleSingleModelChat(
     stickyPreferredConnectionId: runtimeOptions.stickyPreferredConnectionId,
   });
 
+  const vacuumHolds = createVacuumHolds();
   requestAttemptLoop: while (true) {
-    const excludedConnectionIds = new Set<string>(agy.on ? agy.attempted : []);
+    const excludedConnectionIds = vacuumHolds.exclusions(agy.on ? agy.attempted : []);
     // Empty unless revokedCredentialFailover closed accounts earlier in this request.
     const revokedBlockedIds = await excludeRevokedConnections(
       revokedFailover,
@@ -2523,6 +2525,7 @@ async function handleSingleModelChat(
           return withRoutingTelemetry(revokedCredentialFailoverBlockedResponse(provider), null);
         }
 
+        if (vacuumHolds.response) return withRoutingTelemetry(vacuumHolds.response, null);
         const breakerFailureStatus = Number(lastStatus);
         // lastError is a string here — check for the proxy_unreachable tag embedded by
         // tagProxyUnreachable (proxyFetch.ts) and OmniRoute's own queue timeouts. Both mean
@@ -3347,16 +3350,13 @@ async function handleSingleModelChat(
       }
 
       if (isAccountLocalCapRefusal(result)) {
-        // A local cap (concurrency, requests per day) is not an upstream quota failure. Prefer
-        // another account when possible; pinned combo steps fall through to combo orchestration.
+        // Not an upstream failure: prefer another account; pinned combo steps fall through.
         if (noInRequestFallback) {
           return withRoutingTelemetry(result.response, credentials?.connectionId);
         }
 
-        log.warn(
-          "AUTH",
-          `Account ${accountId}... at a local concurrency or daily cap, trying fallback account`
-        );
+        log.warn("AUTH", `Account ${accountId}... held back locally, trying another account`);
+        vacuumHolds.note(credentials.connectionId, result);
         noteAccountFallback("capacity", credentials.connectionId);
         excludedConnectionIds.add(credentials.connectionId);
         lastError = result.error;
