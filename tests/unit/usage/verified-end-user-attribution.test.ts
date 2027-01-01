@@ -56,9 +56,14 @@ const { createApiKey, resetApiKeyState, updateApiKeyPermissions } =
   await import("@/lib/db/apiKeys");
 const { createAccessToken } = await import("@/lib/db/accessTokens");
 const { upsertKeyQuotaLimits } = await import("@/lib/db/keyQuota");
-const { createProviderConnection } = await import("@/lib/db/providers");
+const { createProviderConnection, getProviderConnections, updateProviderConnection } =
+  await import("@/lib/db/providers");
+const { updateSettings } = await import("@/lib/db/settings");
+const { mergeModelCompatOverride } = await import("@/lib/db/models");
+const { createCombo } = await import("@/lib/db/combos");
 const { saveRequestUsage } = await import("@/lib/usage/usageHistory");
 const { waitForCallLogSaves } = await import("@/lib/usage/callLogs");
+const { recordGateRejection } = await import("@/sse/handlers/quotaParkedSkipUsage");
 const { withEndUserAttribution } = await import("@/lib/usage/verifiedEndUser");
 const { bindEndUserAttribution, getVerifiedEndUserId } =
   await import("@omniroute/open-sse/utils/endUserAttributionContext.ts");
@@ -420,6 +425,148 @@ test("chat, a consumed stream and embeddings record the correct subjects without
     assert.ok(!logs.includes(profileEmail) && !logs.toLowerCase().includes("x-openwebui-user-"));
   }));
 
+type UsageRow = { end_user_id: string | null; success: number };
+
+async function rowsWrittenBy(call: () => Promise<Response>, expectedStatus: number) {
+  const db = getDbInstance();
+  const { id } = db.prepare("SELECT COALESCE(MAX(id), 0) AS id FROM usage_history").get() as {
+    id: number;
+  };
+  const response = await call();
+  const text = await response.text();
+  assert.equal(response.status, expectedStatus, text);
+  const written = db.prepare("SELECT end_user_id, success FROM usage_history WHERE id > ?");
+  const deadline = Date.now() + 10_000;
+  while (written.all(id).length === 0 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  return written.all(id) as UsageRow[];
+}
+
+test("a Logging switch that is off keeps every usage row without the verified subject", () =>
+  runWithDirectFetchContext(async () => {
+    const [connection] = await getProviderConnections({ provider: "openai" });
+    const connectionId = String(connection.id);
+    const usage = { prompt_tokens: 100, completion_tokens: 40, total_tokens: 140 };
+    const base = { id: "synthetic-switch", model: "gpt-4o-mini" };
+    const message = { role: "assistant", content: "Synthetic" };
+    const replies: Record<string, () => Response> = {
+      complete: () =>
+        Response.json({ ...base, choices: [{ index: 0, message, finish_reason: "stop" }], usage }),
+      stream: () => {
+        const chunk = { ...base, object: "chat.completion.chunk" };
+        const start = { ...chunk, choices: [{ index: 0, delta: message }] };
+        const end = { ...chunk, choices: [{ index: 0, delta: {}, finish_reason: "stop" }], usage };
+        return new Response(
+          `data: ${JSON.stringify(start)}\n\ndata: ${JSON.stringify(end)}\n\ndata: [DONE]\n\n`,
+          { headers: { "content-type": "text/event-stream" } }
+        );
+      },
+      failure: () =>
+        Response.json(
+          { error: { message: "Synthetic rejection", type: "invalid_request_error" } },
+          { status: 400 }
+        ),
+    };
+    let reply = "complete";
+    outbound.set("https://api.openai.com/v1/chat/completions", () => replies[reply]());
+    for (const noLog of [false, true]) {
+      await createCombo({
+        name: noLog ? "synthetic-quiet" : "synthetic-open",
+        models: [{ provider: "openai", model: "gpt-4o-mini" }],
+        strategy: "priority",
+        config: { noLog },
+      });
+    }
+
+    let sequence = 0;
+    async function assertSubject(name: string, model: string, subject: string | null) {
+      const send = async (stream: boolean) =>
+        chat(
+          post("chat/completions", shared.key, await assertion(firstUser), {
+            model,
+            stream,
+            messages: [{ role: "user", content: `Synthetic ${name} ${++sequence}` }],
+          })
+        );
+      // "deferred" goes through the batch writer, outside the context of the request.
+      for (const path of ["complete", "stream", "failure", "deferred"]) {
+        reply = path === "deferred" ? "complete" : path;
+        if (path === "deferred") process.env.OMNIROUTE_USAGE_BATCH_WRITE = "1";
+        try {
+          const rows = await rowsWrittenBy(
+            () => send(path === "stream"),
+            path === "failure" ? 400 : 200
+          );
+          assert.ok(rows.length > 0, `${name} ${path}: the usage row is kept`);
+          for (const row of rows) {
+            assert.equal(row.end_user_id, subject, `${name} ${path}`);
+            assert.equal(row.success, path === "failure" ? 0 : 1, `${name} ${path}`);
+          }
+        } finally {
+          delete process.env.OMNIROUTE_USAGE_BATCH_WRITE;
+        }
+      }
+    }
+
+    const direct = "openai/gpt-4o-mini";
+    await assertSubject("every switch on", direct, firstUser);
+    await assertSubject("combo switch on", "synthetic-open", firstUser);
+    await assertSubject("combo switch off", "synthetic-quiet", null);
+    const switches = [
+      ["global switch off", (off: boolean) => updateSettings({ loggingEnabled: !off })],
+      [
+        "connection switch off",
+        (off: boolean) =>
+          updateProviderConnection(connectionId, { providerSpecificData: { noLog: off } }),
+      ],
+      [
+        "model switch off",
+        async (off: boolean) =>
+          mergeModelCompatOverride("openai", "gpt-4o-mini", { noLog: off || null }),
+      ],
+      [
+        "model switch off for this protocol",
+        async (off: boolean) =>
+          mergeModelCompatOverride("openai", "gpt-4o-mini", {
+            compatByProtocol: { openai: { noLog: off || null } },
+          }),
+      ],
+    ] as const;
+    for (const [name, turn] of switches) {
+      await turn(true);
+      try {
+        await assertSubject(name, direct, null);
+      } finally {
+        await turn(false);
+      }
+    }
+    await assertSubject("every switch on again", direct, firstUser);
+  }));
+
+test("a target refused before dispatch follows the Logging switch of its combo", async () => {
+  const reject = (comboNoLog: boolean) =>
+    withEndUserAttribution(async (request: Request) => {
+      const policy = await enforceApiKeyPolicy(request, "openai/gpt-4o-mini");
+      assert.equal(policy.rejection, null);
+      await recordGateRejection(503, "openai", "gpt-4o-mini", {
+        apiKeyInfo: policy.apiKeyInfo,
+        isCombo: true,
+        comboName: "synthetic",
+        runtimeOptions: { comboNoLog },
+      });
+      return new Response("refused", { status: 503 });
+    })(assertedRequest);
+  let assertedRequest = post("chat/completions", shared.key, await assertion(firstUser), {});
+  assert.deepEqual(await rowsWrittenBy(() => reject(false), 503), [
+    { end_user_id: firstUser, success: 0 },
+  ]);
+  assertedRequest = post("chat/completions", shared.key, await assertion(firstUser), {});
+  assert.deepEqual(await rowsWrittenBy(() => reject(true), 503), [
+    { end_user_id: null, success: 0 },
+  ]);
+});
+
 test("signed shared-key media requests retain attribution and upstream admission", () =>
   runWithDirectFetchContext(async () => {
     const { POST: edit } = await import("@/app/api/v1/images/edits/route");
@@ -489,6 +636,14 @@ test("signed shared-key media requests retain attribution and upstream admission
         [{ api_key_id: shared.id, end_user_id: secondUser }],
         name
       );
+      const proof = await assertion(secondUser);
+      await updateSettings({ loggingEnabled: false });
+      try {
+        const rows = await rowsWrittenBy(() => handler(makeRequest(proof)), 200);
+        assert.deepEqual(rows, [{ end_user_id: null, success: 1 }], name + " with logging off");
+      } finally {
+        await updateSettings({ loggingEnabled: true });
+      }
     }
     const editPayload = {
       model: "openai/gpt-image-2.6-flare",
@@ -525,7 +680,7 @@ test("signed shared-key media requests retain attribution and upstream admission
         body: form,
       });
     });
-    assert.equal(requestsMocked - startCalls, paths.length + 1);
+    assert.equal(requestsMocked - startCalls, 2 * (paths.length + 1));
   }));
 
 test("the additive usage migration replays without changing previous keys or recorded costs", () => {

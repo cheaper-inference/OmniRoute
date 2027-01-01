@@ -312,10 +312,16 @@ the normal inference key policy admits a request. Missing or invalid assertions
 and no-log requests retain their usage without a user ID. Raw assertions and
 profile headers are removed before processing and are not sent to providers.
 
+A request is no-log when its key, its `x-omniroute-no-log` header, or the global,
+connection or model Logging switch turns logging off. On Chat Completions and
+Responses, the Logging switch of the combo counts too.
+
 Supported routes are Chat Completions, Responses, embeddings, reranking, OCR,
 image generation and edits, and audio speech, transcription and translation.
 Every other route, `/v1/messages` and `/v1/completions` included, records its usage
 without a user ID, and the report counts it as unattributed.
+Chat Completions and Messages requests answered by the optional Bifrost backend
+write no usage, so the report does not include them.
 Attribution applies only when these routes write usage. It grants no permissions,
 does not change routing, and never creates another charge.
 

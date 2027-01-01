@@ -24,10 +24,14 @@ export function getVerifiedEndUserId(apiKeyId: string | null): string | null {
   return actor && apiKeyId && apiKeyId === actor.admittedKey ? actor.subject : null;
 }
 
-/** Streaming callbacks can run in a different context, including another request. */
+/**
+ * Streaming callbacks can run in a different context, including another request.
+ * `isNoLog` is read at each call: usage written under a no-log decision carries no subject.
+ */
 export function bindEndUserAttribution<Args extends unknown[], Result>(
-  handler: (...args: Args) => Result
+  handler: (...args: Args) => Result,
+  isNoLog: () => boolean = () => false
 ): (...args: Args) => Result {
   const actor = actorStorage.getStore() ?? null;
-  return (...args: Args) => actorStorage.run(actor, () => handler(...args));
+  return (...args: Args) => actorStorage.run(isNoLog() ? null : actor, () => handler(...args));
 }

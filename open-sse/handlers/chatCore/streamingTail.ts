@@ -835,7 +835,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     });
   };
 
-  const onStreamComplete = bindEndUserAttribution(completeStream);
+  const onStreamComplete = bindEndUserAttribution(completeStream, () => contentNoLog);
   const streamFailureFinalizers = streamFailure.createStreamFailureFinalizers({
     isFailureCompletionRecorded: () => streamFailureCompletionRecorded,
     isStreamCompletionRecorded: () => streamCompletionRecorded,

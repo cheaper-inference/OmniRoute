@@ -912,7 +912,7 @@ async function handleChatCoreInner({
       { deduplicate: false }
     ).catch(() => {});
   };
-  const persistFailureUsage = bindEndUserAttribution(saveFailureUsage);
+  const persistFailureUsage = bindEndUserAttribution(saveFailureUsage, () => contentNoLog);
   // Key-health updater extracted to chatCore/keyHealth.ts (#3501); bind the per-request log once
   // and delegate so the existing call sites stay byte-identical.
   const recordKeyHealthStatus = (
