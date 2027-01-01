@@ -1109,6 +1109,18 @@ stores routing metadata for these responses, not the prompt, the output or crede
 
 ### Dedicated Provider Routes
 
+`GET /api/v1/providers/{provider}/models` lists the selected provider's models with the
+provider prefix removed from each `id`. Add `?view=services` to include dedicated services
+from the unified catalog. Group rows by `type` and `subtype`: a chat model and a dedicated
+service can share an `id`. Use `qualifiedId` for the request's `model` field, including
+any nested vendor prefix. For `webSearch` and `webFetch`, use it as the `provider` field
+instead. `?subtype=speech` keeps its speech-only behavior and takes precedence over `view`.
+
+With `exposeCombosOnly` enabled, signed-in dashboard users can still load the service
+and speech pickers on this route. Anonymous requests, requests with API credentials
+(even alongside a dashboard session), and the default list retain the combos-only
+filter. Model exclusions and visibility rules still apply.
+
 ```bash
 POST /v1/providers/{provider}/chat/completions
 POST /v1/providers/{provider}/embeddings

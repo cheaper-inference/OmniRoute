@@ -16,7 +16,6 @@ import { pickApiKeyForInternalUse } from "../db/apiKeys";
 import { getRuntimePorts } from "../runtime/ports";
 import {
   estimateTokens,
-  parseMetadata,
   rowToMemory,
   getRelevanceScore,
   sanitizeFts5Query,
@@ -435,7 +434,7 @@ async function retrieveMemoriesInternal(
                 await vec.ensureReady(resolution);
                 const hits = await vec.searchVector(embeddingResult.vector, 100, apiKeyId);
                 const hitIds = hits.map((h) => h.memoryId);
-                const hitMemories = fetchMemoriesByIds(hitIds);
+                const hitMemories = fetchMemoriesByIds(hitIds, apiKeyId);
                 const scoreMap = new Map(hits.map((h) => [h.memoryId, h.score]));
 
                 let rankedItems = hitMemories.map((m) => ({
@@ -570,7 +569,7 @@ async function retrieveMemoriesInternal(
                   apiKeyId
                 );
                 const hitIds = hybridHits.map((h) => h.memoryId);
-                const hitMemories = fetchMemoriesByIds(hitIds);
+                const hitMemories = fetchMemoriesByIds(hitIds, apiKeyId);
                 const scoreMap = new Map(
                   hybridHits.map((h) => [
                     h.memoryId,
@@ -814,7 +813,7 @@ export async function retrievePreview(
                 apiKeyId ?? undefined
               );
               const hitIds = hits.map((h) => h.memoryId);
-              const hitMemories = fetchMemoriesByIds(hitIds).slice(0, limit);
+              const hitMemories = fetchMemoriesByIds(hitIds, apiKeyId ?? undefined).slice(0, limit);
               const scoreMap = new Map(hits.map((h) => [h.memoryId, h.score]));
 
               let items: Array<{
@@ -856,7 +855,7 @@ export async function retrievePreview(
                 apiKeyId ?? undefined
               );
               const hitIds = hybridHits.map((h) => h.memoryId);
-              const hitMemories = fetchMemoriesByIds(hitIds);
+              const hitMemories = fetchMemoriesByIds(hitIds, apiKeyId ?? undefined);
               const scoreMap = new Map(
                 hybridHits.map((h) => [
                   h.memoryId,

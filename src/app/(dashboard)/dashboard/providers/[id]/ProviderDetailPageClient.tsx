@@ -992,7 +992,15 @@ function ProviderDetail({ providerId }: { providerId: string }) {
       )}
 
       {/* Search provider info */}
-      {isSearchProvider && <SearchProviderCard providerId={providerId} t={t} />}
+      {isSearchProvider && (
+        <SearchProviderCard
+          providerId={providerId}
+          connections={connections}
+          copied={copied}
+          onCopy={copy}
+          t={t}
+        />
+      )}
 
       {/* Playground + param filters — extracted to components/ProviderExtraPanels.tsx (#6649) */}
       {providerId === "rosebud" && (

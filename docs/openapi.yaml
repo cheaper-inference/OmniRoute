@@ -2492,6 +2492,21 @@ paths:
           schema:
             type: string
           description: Provider id or alias (for example `openai`, `claude`, `cc`).
+        - in: query
+          name: view
+          schema:
+            type: string
+            enum: [services]
+          description: >-
+            Include dedicated services from the unified catalog and preserve separate rows
+            for the same id with different types or subtypes. Use qualifiedId as the request
+            model, or as the provider for web search and fetch operations.
+        - in: query
+          name: subtype
+          schema:
+            type: string
+            enum: [speech]
+          description: Limit the response to text-to-speech models. Takes precedence over view.
       responses:
         "200":
           description: Provider-scoped model list
