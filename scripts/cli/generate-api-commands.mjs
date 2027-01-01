@@ -40,11 +40,23 @@ function camelCase(s) {
   return s.replace(/[-_](\w)/g, (_, c) => c.toUpperCase());
 }
 
+// Text for a double-quoted literal. A folded YAML block ends in a newline, which
+// is a syntax error there. Cut before escaping, so the cut never splits an escape.
 function escapeStr(s) {
-  return String(s || "")
-    .replace(/\\/g, "\\\\")
-    .replace(/"/g, '\\"')
+  const text = String(s || "")
+    .replace(/\s+/g, " ")
+    .trim()
     .slice(0, 150);
+  return JSON.stringify(text).slice(1, -1);
+}
+
+// "image[]" is a valid form field but not a valid JavaScript property. Drop the
+// brackets. When the form also has the plain field ("image"), use --image-list.
+function formFieldOption(name, properties) {
+  const base = name.replace(/\[\]$/, "");
+  const label = base !== name && Object.hasOwn(properties, base) ? `${base}-list` : base;
+  const flag = kebab(label);
+  return { flag, prop: camelCase(flag), label };
 }
 
 // Global CLI options (bin/cli/program.mjs) that a local generated option must
@@ -306,11 +318,14 @@ for (const [tag, ops] of Object.entries(byTag)) {
     if (bodyKind === "multipart") {
       const schema = multipartContent.schema || {};
       const requiredProps = new Set(Array.isArray(schema.required) ? schema.required : []);
-      for (const [propName, propSchema] of Object.entries(schema.properties || {})) {
+      const properties = schema.properties || {};
+      for (const [propName, propSchema] of Object.entries(properties)) {
         const schemaObj = propSchema || {};
-        const isBinary = schemaObj.format === "binary";
+        const isArray = schemaObj.type === "array";
+        const isBinary = (isArray ? schemaObj.items : schemaObj)?.format === "binary";
         const optFlag = requiredProps.has(propName) ? "requiredOption" : "option";
-        const placeholder = isBinary ? "<path>" : `<${propName}>`;
+        const { flag, label } = formFieldOption(propName, properties);
+        const placeholder = isBinary ? "<path>" : `<${label}>`;
         const description = escapeStr(
           schemaObj.description ||
             (isBinary
@@ -319,7 +334,8 @@ for (const [tag, ops] of Object.entries(byTag)) {
                 : `Path to ${propName} upload`
               : `Form field ${propName}`)
         );
-        lines.push(`    .${optFlag}("--${kebab(propName)} ${placeholder}", "${description}")`);
+        const collect = isArray ? ", (value, previous) => [...(previous ?? []), value]" : "";
+        lines.push(`    .${optFlag}("--${flag} ${placeholder}", "${description}"${collect})`);
       }
     } else if (bodyKind === "raw") {
       const rawFlag = bodyRequired ? "requiredOption" : "option";
@@ -391,9 +407,21 @@ for (const [tag, ops] of Object.entries(byTag)) {
     } else if (bodyKind === "multipart") {
       lines.push(`      const form = new FormData();`);
       const schema = multipartContent.schema || {};
-      for (const [propName, propSchema] of Object.entries(schema.properties || {})) {
-        const prop = camelCase(kebab(propName));
-        if ((propSchema || {}).format === "binary") {
+      const properties = schema.properties || {};
+      for (const [propName, propSchema] of Object.entries(properties)) {
+        const { prop } = formFieldOption(propName, properties);
+        if (propSchema?.type === "array") {
+          lines.push(`      for (const value of opts.${prop} ?? []) {`);
+          if (propSchema.items?.format === "binary") {
+            lines.push(
+              `        const upload = getUploadMeta(value);`,
+              `        form.append("${propName}", new Blob([readFileSync(value)], { type: upload.contentType }), upload.filename);`
+            );
+          } else {
+            lines.push(`        form.append("${propName}", String(value));`);
+          }
+          lines.push(`      }`);
+        } else if ((propSchema || {}).format === "binary") {
           lines.push(
             `      if (opts.${prop} != null) {`,
             `        const ${prop}Upload = getUploadMeta(opts.${prop});`,
