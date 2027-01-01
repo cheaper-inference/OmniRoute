@@ -1,0 +1,1 @@
+- **feat(usage):** add WorkBuddy credit quota (billing `get-user-resource`) and its daily Growth Buddy reward claim ([#25501](https://github.com/cheaper-inference/OmniRoute/pull/25501)) — thanks @Stazyu
