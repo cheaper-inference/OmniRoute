@@ -4,8 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-// The operator announced the retirement for 2026-10-31 and the chenzk.top domain has expired, so a
-// saved key could go to whoever registers the domain next.
+// Chenzk API is retired: the operator announced the shutdown for 2026-10-31.
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-chenzk-retirement-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 
