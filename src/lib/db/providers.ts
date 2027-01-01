@@ -87,6 +87,7 @@ import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity
 import { hasCoolingOptOut, stripTransientCoolingForOptOut } from "./providers/coolingOptOut";
 import { withoutRefusalReset } from "./providers/storedRefusal";
 import { invalidateCoolingOptOutCache, isConnectionCoolingDisabled } from "./providers/rateLimit";
+import { insertIfProviderAbsent, readCreateIfProviderAbsent } from "./providers/insertIfAbsent";
 import { sameM365Account } from "@/lib/providers/m365Identity";
 import { hasQuarantineMembership } from "./securityQuarantineStorage";
 import {
@@ -186,6 +187,7 @@ interface StatementLike<TRow = unknown> {
 interface DbLike {
   prepare: <TRow = unknown>(sql: string) => StatementLike<TRow>;
   transaction: <T>(fn: () => T) => () => T;
+  immediate: (fn: () => void) => void;
 }
 
 // Real column set for provider_connections (must match the CREATE TABLE in
@@ -576,6 +578,8 @@ function preserveQuarantine(
 }
 
 export async function createProviderConnection(data: JsonRecord) {
+  const { createIfProviderAbsent, connectionData } = readCreateIfProviderAbsent(data);
+  data = connectionData;
   // Omission must remain omission through the existing-row merge (including
   // internal callers that supply an optional property with value undefined).
   if (data.proxyEnabled === undefined) {
@@ -600,7 +604,10 @@ export async function createProviderConnection(data: JsonRecord) {
   const workspaceId = toStringOrNull(providerSpecificData.workspaceId);
   const chatgptUserId = toStringOrNull(providerSpecificData.chatgptUserId);
 
-  if (data.authType === "oauth" && data.provider === "chatgpt") {
+  if (createIfProviderAbsent) {
+    // This mode never enters any identity deduplication or upsert path.
+    data = { ...data, isActive: false, testStatus: "unknown" };
+  } else if (data.authType === "oauth" && data.provider === "chatgpt") {
     existing = findChatGptConnectionByRegistration(providerSpecificData);
   } else if (data.authType === "oauth" && data.provider === "copilot-m365-web") {
     const candidates = db
@@ -938,11 +945,17 @@ export async function createProviderConnection(data: JsonRecord) {
   }
 
   const providerId = toStringOrNull(data.provider);
-  // One transaction: a failed renumber must not leave a half-renumbered pool behind the new row.
-  db.transaction(() => {
-    _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
-    if (providerId) reorderConnections(db, providerId);
-  })();
+  if (createIfProviderAbsent) {
+    insertIfProviderAbsent(db, providerId, () =>
+      _insertConnectionRow(db, encryptConnectionFields({ ...connection }))
+    );
+  } else {
+    // One transaction: a failed renumber must not leave a half-renumbered pool behind the new row.
+    db.transaction(() => {
+      _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
+      if (providerId) reorderConnections(db, providerId);
+    })();
+  }
   backupDbFile("pre-write");
   invalidateDbCache("connections"); // Bust connections read cache
 
@@ -1639,6 +1652,10 @@ export async function getDistinctGroups(): Promise<string[]> {
   return rows.map((r) => String(r.group ?? "")).filter(Boolean);
 }
 
+export {
+  isProviderAlreadyExistsError,
+  supportsAtomicProviderCreation,
+} from "./providers/insertIfAbsent";
 export { autoMigrateLegacyEncryptedConnections, getGheCopilotHosts } from "./providers/migrations";
 export {
   deleteProviderConnection,
