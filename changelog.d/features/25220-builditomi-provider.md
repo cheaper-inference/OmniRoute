@@ -1,0 +1,1 @@
+- Add BuildItOmi as an OpenAI-compatible API-key provider (`https://api.builditomi.com/v1`) with its own model `arka-1.3-max` and live `/v1/models` discovery.

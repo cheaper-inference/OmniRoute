@@ -455,6 +455,7 @@ import { sidehopProvider } from "./registry/sidehop/index.ts";
 import { ainestraProvider } from "./registry/ainestra/index.ts";
 import { popnowProvider } from "./registry/popnow/index.ts";
 import { nodehelixProvider } from "./registry/nodehelix/index.ts";
+import { builditomiProvider } from "./registry/builditomi/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
   aimlapi: aimlapiProvider,
@@ -914,4 +915,5 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   ainestra: ainestraProvider,
   popnow: popnowProvider,
   nodehelix: nodehelixProvider,
+  builditomi: builditomiProvider,
 };
